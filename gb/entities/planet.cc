@@ -73,7 +73,7 @@ void Planet::update_climate(int temp_variance) noexcept {
       uniform_rand(-PLANET_TEMP_RANDOM_VARIANCE, PLANET_TEMP_RANDOM_VARIANCE);
 }
 
-money_t plinfo::collect_tax(Race::gov& gov, const Race& race) noexcept {
+money_t Colony::collect_tax(Race::gov& gov, const Race& race) noexcept {
   if (!race.has_government_center()) {
     prod_money = 0;
     return 0;
@@ -85,7 +85,7 @@ money_t plinfo::collect_tax(Race::gov& gov, const Race& race) noexcept {
   return prod_money;
 }
 
-double plinfo::invest_tech(Race::gov& gov, Race& race) noexcept {
+double Colony::invest_tech(Race::gov& gov, Race& race) noexcept {
   if (!race.has_government_center() || tech_invest <= 0 ||
       gov.money < tech_invest) {
     prod_tech = 0.0;
@@ -98,7 +98,7 @@ double plinfo::invest_tech(Race::gov& gov, Race& race) noexcept {
   return prod_tech;
 }
 
-void plinfo::update_combat_readiness(std::uint32_t total_mob_points) noexcept {
+void Colony::update_combat_readiness(std::uint32_t total_mob_points) noexcept {
   mob_points = total_mob_points;
   if (numsectsowned > 0) {
     comread = total_mob_points / numsectsowned;
@@ -232,7 +232,7 @@ int Planet::revolt(SectorMap& smap, const Race& victim_race,
          return s.is_owned_by(victim) && s.get_popn() > 0;
        })) {
     // Revolt rate is a function of tax rate.
-    if (!success(info(victim).tax)) continue;
+    if (!success(colony(victim).tax)) continue;
 
     const auto defense_cap = std::mul_sat<population_t>(
         std::mul_sat<population_t>(10, victim_race.fighters), s.get_troops());
@@ -351,7 +351,7 @@ Planet::process_toxic_environmental_damage(SectorMap& smap) const {
 std::optional<player_t> Planet::select_victim_to_steal_from(
     std::span<const player_t> race_order) const {
   for (player_t candidate : race_order) {
-    if (info(candidate).resource > 0) {
+    if (colony(candidate).resource > 0) {
       return candidate;
     }
   }

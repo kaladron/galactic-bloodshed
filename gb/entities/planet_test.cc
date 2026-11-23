@@ -1232,6 +1232,75 @@ int main() {
     test::expect_false(exp.in_bounds({1, 4}));
   }
 
+  // Test 30: Colony API, C++26 std::optional<Colony&>, & constexpr flat_map/set
+  {
+    static_assert([]() consteval {
+      std::flat_set<player_t> players{2, 4};
+      if (!players.contains(2) || players.contains(3)) return false;
+
+      Planet pl{1, 1, PlanetType::EARTH, Coordinates{4, 4}};
+      if (pl.has_colony(2) || pl.colony(2).resource != 0) return false;
+      if (pl.find_colony(2).has_value() || !pl.colonies().empty()) return false;
+
+      pl.mark_explored_by(2);
+      pl.ensure_colony(3).resource = 90;
+      auto opt_mut = pl.find_colony_mut(2);
+      if (!opt_mut || !opt_mut->explored) return false;
+      opt_mut->resource = 250;
+      // Assigning std::optional<Colony&> rebinds to player 3 without mutating 2
+      opt_mut = pl.ensure_colony(3);
+      opt_mut->resource = 400;
+
+      const Planet& cpl = pl;
+      const auto c2 = cpl.find_colony(2);
+      if (!c2 || c2->resource != 250 || cpl.colony(3).resource != 400) {
+        return false;
+      }
+      if (!pl.remove_colony(2) || pl.remove_colony(2)) return false;
+      return !pl.has_colony(2) && pl.colonies().size() == 1;
+    }());
+
+    Planet planet{1, 1, PlanetType::EARTH, Coordinates{5, 5}};
+    const Planet& cplanet = planet;
+    Race r{};
+    r.Playernum = 2;
+
+    // Non-inserting queries on uncolonized planet and player 0
+    test::expect_false(cplanet.has_colony(2));
+    test::expect_eq(cplanet.colony(2).resource, 0);
+    test::expect_eq(cplanet.colony(0).popn, 0);
+    test::expect_eq(cplanet.colony(r).fuel, 0);
+    test::expect_false(cplanet.find_colony(2).has_value());
+    test::expect_false(planet.find_colony_mut(2).has_value());
+    test::expect_false(planet.remove_colony(2));
+    test::expect_true(cplanet.colonies().empty());
+
+    // Invalid player IDs (< 1) fail fast on insertion
+    test::expect_throws<std::out_of_range>(
+        [&] { (void)planet.ensure_colony(0); });
+    test::expect_throws<std::out_of_range>(
+        [&] { (void)planet.ensure_colony(-1); });
+    test::expect_true(cplanet.colonies().empty());
+
+    // Mutation through ensure_colony / find_colony_mut and clean erasure
+    planet.ensure_colony(r).fuel = 120;
+    if (auto col = planet.find_colony_mut(2)) {
+      col->resource = 350;
+      col->tax = 25;
+    }
+    const auto found = cplanet.find_colony(2);
+    test::expect_true(found.has_value());
+    if (found) {
+      test::expect_eq(found->fuel, 120);
+    }
+    test::expect_eq(cplanet.colony(r).resource, 350);
+    test::expect_eq(cplanet.colony(2).tax, 25);
+    test::expect_eq(cplanet.colonies().size(), 1U);
+    test::expect_true(planet.remove_colony(2));
+    test::expect_false(planet.remove_colony(2));
+    test::expect_true(cplanet.colonies().empty());
+  }
+
   std::println("Planet unit tests passed successfully!");
   return 0;
 }

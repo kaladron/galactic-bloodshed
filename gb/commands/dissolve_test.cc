@@ -76,8 +76,13 @@ void test_dissolve_happy_path() {
   TestContext ctx;
   const auto [ship1, ship2] = setup_test_world(ctx);
 
-  // Seed foreign slaved_to, market lots/bids, coalition blocks, and Power stats
-  ctx.em.mutate_planet(2, 1, [](Planet& p) { p.slaved_to() = p1; });
+  // Seed foreign slaved_to (both without and with a p1 colony in an unexplored
+  // star), market lots/bids, coalition blocks, and Power stats
+  ctx.em.mutate_planet(2, 1, [](Planet& p) { p.enslave_to(p1); });
+  ctx.with_populated_planet(3, 1, p1, 200, Coordinates{0, 0});
+  ctx.em.mutate_planet(3, 1, [](Planet& p) { p.enslave_to(p1); });
+  test::expect_false(ctx.em.peek_star(3)->is_explored_by(p1));
+  test::expect_true(ctx.em.peek_planet(1, 2)->colonies().empty());
   int own_lot_id = 0;
   int bid_lot_id = 0;
   {
@@ -168,15 +173,26 @@ void test_dissolve_happy_path() {
     const auto* pl = ctx.em.peek_planet(1, 1);
     test::expect_eq(pl->popn(), 0);
     test::expect_eq(pl->troops(), 0);
-    test::expect_eq(pl->info(p1).numsectsowned, 0);
+    test::expect_false(pl->has_colony(p1));
+    test::expect_true(pl->colonies().empty());
+
+    // Verify uncolonized planet in explored star Sol (1, 2) got zero empty
+    // colony records, and colony/enslavement in unexplored Antares (3, 1) was
+    // scrubbed
+    test::expect_true(ctx.em.peek_planet(1, 2)->colonies().empty());
+    test::expect_false(ctx.em.peek_planet(3, 1)->has_colony(p1));
+    test::expect_eq(ctx.em.peek_planet(3, 1)->slaved_to(), std::nullopt);
+    test::expect_eq(ctx.em.peek_sectormap(3, 1)->get({0, 0}).get_owner(), 0);
 
     const auto* star0 = ctx.em.peek_star(1);
     test::expect_false(star0->is_inhabited_by(p1));
 
-    // Verify Vega Prime (p2 colony) remains intact
+    // Verify Vega Prime (p2 colony) remains intact with zero p1 entry
     const auto* vega_pl = ctx.em.peek_planet(2, 1);
     test::expect_eq(vega_pl->popn(), 1000);
-    test::expect_eq(vega_pl->info(p2).numsectsowned, 1);
+    test::expect_true(vega_pl->has_colony(p2));
+    test::expect_false(vega_pl->has_colony(p1));
+    test::expect_eq(vega_pl->colony(p2).numsectsowned, 1);
 
     ctx.verify_universe_invariants();
   }

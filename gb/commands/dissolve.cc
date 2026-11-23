@@ -41,16 +41,14 @@ void dissolve_empire_colonies(GameObj& g, player_t playernum, bool waste) {
     Star& star = *star_handle;
     for (const auto& planet :
          PlanetList::readonly(g.entity_manager, star.star_id(), star)) {
-      if (planet.slaved_to() == playernum) {
-        g.entity_manager.mutate_planet(
-            star.star_id(), planet.planet_order(),
-            [](Planet& pl) { pl.slaved_to() = std::nullopt; });
-      }
-      if (star.is_explored_by(playernum)) {
+      if (planet.has_colony(playernum)) {
         g.entity_manager.mutate_planet_and_sectors(
             star.star_id(), planet.planet_order(),
             [&](Planet& pl, SectorMap& smap) {
-              pl.info_map().erase(playernum);
+              if (pl.slaved_to() == playernum) {
+                pl.free_slaves();
+              }
+              pl.remove_colony(playernum);
               for (auto& s : smap.owned_by(playernum)) {
                 if (waste) {
                   s.devastate();
@@ -60,6 +58,9 @@ void dissolve_empire_colonies(GameObj& g, player_t playernum, bool waste) {
               }
               pl.sync_demographics(smap);
             });
+      } else if (planet.slaved_to() == playernum) {
+        g.entity_manager.mutate_planet(star.star_id(), planet.planet_order(),
+                                       [](Planet& pl) { pl.free_slaves(); });
       }
     }
     star.clear_inhabited_by(playernum);

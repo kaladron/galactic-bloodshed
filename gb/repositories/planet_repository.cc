@@ -37,8 +37,8 @@ struct meta<plroute> {
 };
 
 template <>
-struct meta<plinfo> {
-  using T = plinfo;
+struct meta<Colony> {
+  using T = Colony;
   static constexpr auto value = object(
       "fuel", &T::fuel, "destruct", &T::destruct, "resource", &T::resource,
       "popn", &T::popn, "troops", &T::troops, "crystals", &T::crystals,

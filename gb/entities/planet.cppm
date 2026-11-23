@@ -162,7 +162,7 @@ export struct Stockpile {
   [[nodiscard]] bool operator==(const Stockpile&) const noexcept = default;
 };
 
-export struct plinfo {      // planetary stockpiles
+export struct Colony {      // per-player planetary colony state
   resource_t fuel = 0;      // fuel for powering things
   resource_t destruct = 0;  // destructive potential
   resource_t resource = 0;  // resources in storage
@@ -267,12 +267,15 @@ export struct plinfo {      // planetary stockpiles
   void update_combat_readiness(std::uint32_t total_mob_points) noexcept;
 };
 
+/// Transitional alias retained while migrating `.info()` callers onto `Colony`.
+export using plinfo = Colony;
+
 // Internal struct holding raw planet data for serialization
 export struct planet_struct {
   SystemCoordinates system_coordinates{0.0, 0.0};
   Coordinates dimensions{0, 0};
 
-  std::flat_map<player_t, plinfo> info{};
+  std::flat_map<player_t, Colony> info;
   temperature_t rtemp{0};
   temperature_t temp{0};
   Percentage toxic{0};
@@ -295,15 +298,16 @@ export struct planet_struct {
 export class Planet {
 public:
   // Constructors
-  Planet(const planet_struct& in) : data_(in) {
+  constexpr Planet(const planet_struct& in) : data_(in) {
     if (data_.star_id < 1 || data_.planet_order < 1) {
       throw std::invalid_argument(std::format(
           "Planet (star_id, planet_order) must be >= (1, 1) (got ({}, {}))",
           data_.star_id, data_.planet_order));
     }
   }
-  Planet(starnum_t star_id, planetnum_t planet_order,
-         PlanetType type = PlanetType::EARTH, Coordinates dimensions = {10, 10})
+  constexpr Planet(starnum_t star_id, planetnum_t planet_order,
+                   PlanetType type = PlanetType::EARTH,
+                   Coordinates dimensions = {10, 10})
       : Planet(planet_struct{
             .dimensions = dimensions,
             .type = type,
@@ -312,9 +316,9 @@ public:
         }) {}
   Planet(Planet&) = delete;
   Planet& operator=(const Planet&) = delete;
-  Planet(Planet&&) = default;
-  Planet& operator=(Planet&&) = default;
-  ~Planet() = default;
+  constexpr Planet(Planet&&) = default;
+  constexpr Planet& operator=(Planet&&) = default;
+  constexpr ~Planet() = default;
 
   /// \brief Returns continuous in-system coordinates relative to the host star
   /// (+/- SYSTEMSIZE = 2,000).
@@ -519,59 +523,101 @@ public:
     return data_.planet_order;
   }
 
-  // Per-player colony information accessors (1-based player ID)
-  [[nodiscard]] bool has_info(player_t player) const noexcept {
+  // Per-player colony accessors (1-based player ID).
+  // Returned references and std::optional<...&> views borrow from the
+  // contiguous std::flat_map storage and are invalidated by ensure_colony() or
+  // remove_colony().
+  [[nodiscard]] constexpr bool has_colony(player_t player) const noexcept {
     return data_.info.contains(player);
   }
-  [[nodiscard]] const std::flat_map<player_t, plinfo>&
-  info_map() const noexcept {
-    return data_.info;
-  }
-  [[nodiscard]] std::flat_map<player_t, plinfo>& info_map() noexcept {
-    return data_.info;
-  }
-  [[nodiscard]] const plinfo& info(player_t player) const {
-    if (player < 1) {
-      throw std::out_of_range(std::format(
-          "Player ID {} out of range (must be >= 1)", player.value));
-    }
-    static const plinfo default_info{};
+  [[nodiscard]] constexpr const Colony& colony(player_t player) const noexcept
+      [[clang::lifetimebound]] {
     const auto it = data_.info.find(player);
-    return (it != data_.info.end()) ? it->second : default_info;
+    return (it != data_.info.end()) ? it->second : default_colony_;
   }
-  plinfo& info(player_t player) {
+  [[nodiscard]] constexpr const Colony& colony(const Race& race) const noexcept
+      [[clang::lifetimebound]] {
+    return colony(race.Playernum);
+  }
+  [[nodiscard]] constexpr std::optional<const Colony&>
+  find_colony(player_t player) const noexcept [[clang::lifetimebound]] {
+    const auto it = data_.info.find(player);
+    if (it == data_.info.end()) return std::nullopt;
+    return it->second;
+  }
+  [[nodiscard]] constexpr std::optional<Colony&>
+  find_colony_mut(player_t player) noexcept [[clang::lifetimebound]] {
+    const auto it = data_.info.find(player);
+    if (it == data_.info.end()) return std::nullopt;
+    return it->second;
+  }
+  constexpr Colony& ensure_colony(player_t player) [[clang::lifetimebound]] {
     if (player < 1) {
       throw std::out_of_range(std::format(
           "Player ID {} out of range (must be >= 1)", player.value));
     }
     return data_.info[player];
   }
-  [[nodiscard]] const plinfo& info(const Race& race) const {
+  constexpr Colony& ensure_colony(const Race& race) [[clang::lifetimebound]] {
+    return ensure_colony(race.Playernum);
+  }
+  constexpr bool remove_colony(player_t player) noexcept {
+    return data_.info.erase(player) > 0;
+  }
+  [[nodiscard]] constexpr const std::flat_map<player_t, Colony>&
+  colonies() const noexcept [[clang::lifetimebound]] {
+    return data_.info;
+  }
+
+  // Legacy per-player colony accessors (retained until Commit 67)
+  [[nodiscard]] bool has_info(player_t player) const noexcept {
+    return has_colony(player);
+  }
+  [[nodiscard]] const std::flat_map<player_t, Colony>&
+  info_map() const noexcept {
+    return data_.info;
+  }
+  [[nodiscard]] std::flat_map<player_t, Colony>& info_map() noexcept {
+    return data_.info;
+  }
+  [[nodiscard]] const Colony& info(player_t player) const {
+    if (player < 1) {
+      throw std::out_of_range(std::format(
+          "Player ID {} out of range (must be >= 1)", player.value));
+    }
+    return colony(player);
+  }
+  Colony& info(player_t player) {
+    return ensure_colony(player);
+  }
+  [[nodiscard]] const Colony& info(const Race& race) const {
     return info(race.Playernum);
   }
-  plinfo& info(const Race& race) {
+  Colony& info(const Race& race) {
     return info(race.Playernum);
   }
 
   /// \brief Returns whether this planet has been explored by the given player.
-  [[nodiscard]] bool is_explored_by(player_t player) const {
-    return info(player).explored;
+  [[nodiscard]] constexpr bool is_explored_by(player_t player) const noexcept {
+    return colony(player).explored;
   }
 
   /// \brief Marks this planet as explored by the given player.
-  void mark_explored_by(player_t player) {
-    info(player).explored = true;
+  constexpr void mark_explored_by(player_t player) {
+    ensure_colony(player).explored = true;
   }
 
   /// \brief Returns the number of sectors owned by the given player on this
   /// planet without inserting into the colony map.
-  [[nodiscard]] sector_count_t sectors_owned_by(player_t player) const {
-    return info(player).numsectsowned;
+  [[nodiscard]] constexpr sector_count_t
+  sectors_owned_by(player_t player) const noexcept {
+    return colony(player).numsectsowned;
   }
 
   /// \brief Returns the number of sectors owned by the given race on this
   /// planet without inserting into the colony map.
-  [[nodiscard]] sector_count_t sectors_owned_by(const Race& race) const {
+  [[nodiscard]] constexpr sector_count_t
+  sectors_owned_by(const Race& race) const noexcept {
     return sectors_owned_by(race.Playernum);
   }
 
@@ -663,9 +709,9 @@ public:
   /// population on the planet falls to or below 0.1% (1/1000th) of the
   /// total planet population, leaving insufficient forces to suppress the
   /// revolt.
-  [[nodiscard]] bool is_slave_revolt_triggered() const noexcept {
+  [[nodiscard]] constexpr bool is_slave_revolt_triggered() const noexcept {
     if (!data_.slaved_to) return false;
-    return info(*data_.slaved_to).popn <= (data_.popn / 1000);
+    return colony(*data_.slaved_to).popn <= (data_.popn / 1000);
   }
 
   /// \brief Calculates the number of random sector draws during a slave
@@ -690,20 +736,20 @@ public:
   /// \param type Type of commodity deposited.
   /// \param amount Quantity of commodity to deposit.
   /// \param player Recipient player owning the stockpile.
-  void deposit_commodity(CommodType type, resource_t amount,
-                         player_t player) noexcept {
+  void deposit_commodity(CommodType type, resource_t amount, player_t player) {
+    auto& col = ensure_colony(player);
     switch (type) {
       case CommodType::RESOURCE:
-        info(player).resource += amount;
+        col.resource += amount;
         break;
       case CommodType::FUEL:
-        info(player).fuel += amount;
+        col.fuel += amount;
         break;
       case CommodType::DESTRUCT:
-        info(player).destruct += amount;
+        col.destruct += amount;
         break;
       case CommodType::CRYSTAL:
-        info(player).crystals += amount;
+        col.crystals += amount;
         break;
     }
   }
@@ -756,6 +802,7 @@ public:
   }
 
 private:
+  static constexpr Colony default_colony_{};
   planet_struct data_{};
 };
 

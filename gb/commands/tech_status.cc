@@ -27,30 +27,30 @@ void tech_report_star(TechStatusViewModel& vm, GameObj& g, const Star& star,
   }
 
   for (const auto& pl : PlanetList::readonly(g.entity_manager, snum, star)) {
-    if (!pl.info(Playernum).explored || !pl.info(Playernum).numsectsowned) {
+    const auto& col = pl.colony(Playernum);
+    if (!col.explored || !col.numsectsowned) {
       continue;
     }
 
     std::string location = std::format("{}/{}{}", star.get_name(),
                                        star.get_planet_name(pl.planet_order()),
-                                       (pl.info(Playernum).autorep ? "*" : ""));
+                                       (col.autorep ? "*" : ""));
 
-    auto gain =
-        tech_prod(pl.info(Playernum).tech_invest, pl.info(Playernum).popn);
-    auto max_gain =
-        tech_prod(pl.info(Playernum).prod_res, pl.info(Playernum).popn);
+    const auto gain = tech_prod(col.tech_invest, col.popn);
+    const auto max_gain =
+        tech_prod(col.last_production.commodities.resources, col.popn);
 
     vm.rows.push_back(TechStatusRow{
         .location = std::move(location),
-        .popn = pl.info(Playernum).popn,
-        .tech_invest = pl.info(Playernum).tech_invest,
+        .popn = col.popn,
+        .tech_invest = col.tech_invest,
         .gain = gain,
         .max_gain = max_gain,
     });
     vm.planets.push_back(GB::presentation::project_planet_view(
         g.entity_manager, g.scope_context(), snum, pl.planet_order()));
 
-    vm.total_invest += pl.info(Playernum).tech_invest;
+    vm.total_invest += col.tech_invest;
     vm.total_gain += gain;
     vm.total_max_gain += max_gain;
   }

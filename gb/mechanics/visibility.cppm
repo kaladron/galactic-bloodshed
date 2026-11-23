@@ -53,7 +53,7 @@ export struct PlanetMapViewModel {
   resource_t total_resources{0};
   Percentage tax{0};
   Percentage newtax{0};
-  double est_production{0.0};
+  double estimated_capacity{0.0};
   std::optional<player_t> slaved_to{std::nullopt};
   bool primary_unstable{false};
   bool use_color{false};

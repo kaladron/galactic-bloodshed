@@ -162,6 +162,16 @@ export struct Stockpile {
   [[nodiscard]] bool operator==(const Stockpile&) const noexcept = default;
 };
 
+/// \brief Telemetry snapshot of a colony's most recent turn update output.
+export struct TurnProduction {
+  Stockpile commodities{};
+  money_t money{0};
+  double tech{0.0};
+  double estimated_capacity{0.0};
+
+  [[nodiscard]] bool operator==(const TurnProduction&) const noexcept = default;
+};
+
 export struct Colony {      // per-player planetary colony state
   resource_t fuel = 0;      // fuel for powering things
   resource_t destruct = 0;  // destructive potential
@@ -170,12 +180,7 @@ export struct Colony {      // per-player planetary colony state
   population_t troops = 0;
   resource_t crystals = 0;
 
-  resource_t prod_res = 0;  // shows last update production
-  resource_t prod_fuel = 0;
-  resource_t prod_dest = 0;
-  resource_t prod_crystals = 0;
-  money_t prod_money = 0;
-  double prod_tech = 0;
+  TurnProduction last_production{};
 
   money_t tech_invest = 0;
   sector_count_t numsectsowned = 0;
@@ -204,7 +209,6 @@ export struct Colony {      // per-player planetary colony state
   }
 
   std::uint32_t mob_points = 0;
-  double est_production = 0;  // estimated production
 
   /// \brief Returns a snapshot of current stockpiles.
   [[nodiscard]] Stockpile stockpile() const noexcept {

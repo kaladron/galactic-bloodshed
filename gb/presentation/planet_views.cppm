@@ -95,10 +95,7 @@ struct ColonyView {
   population_t maxpopn{0};
   gun_count_t guns{0};
   Stockpile stockpile{};
-  Stockpile last_production{};
-  money_t prod_money{0};
-  double prod_tech{0.0};
-  double est_production{0.0};
+  TurnProduction last_production{};
   money_t tech_invest{0};
   Percentage tax{0};
   Percentage target_tax{0};
@@ -589,15 +586,9 @@ struct ProductionRow {
   char type_symbol{' '};
   bool autoreport{false};
   governor_t governor{0};
-  double prod_tech{0.0};
   resource_t total_resources{0};
-  resource_t prod_crystals{0};
-  resource_t prod_res{0};
-  resource_t prod_dest{0};
-  resource_t prod_fuel{0};
-  money_t prod_money{0};
+  TurnProduction production{};
   Percentage tox_thresh{0};
-  double est_production{0.0};
 };
 
 /// View model for `production [<location> ...]` colony output reports.

@@ -26,13 +26,16 @@ void setup_test_world(TestContext& ctx) {
   ctx.em.mutate_star(3, [](Star& s) { s.mark_explored_by(p1); });
 
   ctx.em.mutate_planet(1, 1, [](Planet& planet) {
-    planet.info(p1).explored = true;
-    planet.info(p1).numsectsowned = 10;
-    planet.info(p1).prod_res = 100;
-    planet.info(p1).prod_fuel = 50;
-    planet.info(p1).prod_dest = 20;
-    planet.info(p1).prod_crystals = 5;
-    planet.info(p1).est_production = 175.0;
+    auto& col = planet.ensure_colony(p1);
+    col.explored = true;
+    col.numsectsowned = 10;
+    col.last_production = TurnProduction{
+        .commodities = {.resources = 100,
+                        .destruct = 20,
+                        .fuel = 50,
+                        .crystals = 5},
+        .estimated_capacity = 175.0,
+    };
   });
 
   TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)

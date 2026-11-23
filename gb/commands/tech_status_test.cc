@@ -33,10 +33,11 @@ void setup_test_world(TestContext& ctx) {
   ctx.em.mutate_star(3, [](Star& s) { s.mark_explored_by(p1); });
 
   ctx.em.mutate_planet(1, 1, [](Planet& pl) {
-    pl.info(p1).explored = true;
-    pl.info(p1).autorep = 1;
-    pl.info(p1).tech_invest = 50;
-    pl.info(p1).prod_res = 100;
+    auto& col = pl.ensure_colony(p1);
+    col.explored = true;
+    col.autorep = 1;
+    col.tech_invest = 50;
+    col.last_production.commodities.resources = 100;
   });
   ctx.em.mutate_planet(2, 1, [](Planet& pl) { pl.info(p1).explored = true; });
   ctx.em.mutate_planet(3, 1, [](Planet& pl) { pl.info(p1).explored = false; });

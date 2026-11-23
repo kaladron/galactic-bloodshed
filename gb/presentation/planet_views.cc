@@ -140,7 +140,7 @@ std::string render_ascii_planet_map(const PlanetMapViewModel& vm) {
   std::format_to(std::back_inserter(out),
                  "{} Total Resource Deposits     Tax rate {}%  New {}%\n"
                  "Estimated Production Next Update : {:.2f}\n",
-                 vm.total_resources, vm.tax, vm.newtax, vm.est_production);
+                 vm.total_resources, vm.tax, vm.newtax, vm.estimated_capacity);
 
   if (vm.slaved_to) {
     std::format_to(std::back_inserter(out), "      ENSLAVED to player {};\n",
@@ -1001,15 +1001,15 @@ std::string render_production_report(const ProductionReportViewModel& vm) {
                     row.planet_name.substr(0, 4)),
         row.autoreport ? "*" : " ",
         std::format("{}", row.governor),
-        std::format("{:.4f}", row.prod_tech),
+        std::format("{:.4f}", row.production.tech),
         std::format("{}", row.total_resources),
-        std::format("{}", row.prod_crystals),
-        std::format("{}", row.prod_res),
-        std::format("{}", row.prod_dest),
-        std::format("{}", row.prod_fuel),
-        std::format("{}", row.prod_money),
+        std::format("{}", row.production.commodities.crystals),
+        std::format("{}", row.production.commodities.resources),
+        std::format("{}", row.production.commodities.destruct),
+        std::format("{}", row.production.commodities.fuel),
+        std::format("{}", row.production.money),
         std::format("{}", row.tox_thresh),
-        std::format("{:.2f}", row.est_production),
+        std::format("{:.2f}", row.production.estimated_capacity),
     });
   }
 
@@ -1226,16 +1226,7 @@ PlanetView project_planet_view(EntityManager& em, const ScopeContext& viewer,
           .maxpopn = planet.maxpopn(),
           .guns = pinfo.guns,
           .stockpile = pinfo.stockpile(),
-          .last_production =
-              Stockpile{
-                  .resources = pinfo.prod_res,
-                  .destruct = pinfo.prod_dest,
-                  .fuel = pinfo.prod_fuel,
-                  .crystals = pinfo.prod_crystals,
-              },
-          .prod_money = pinfo.prod_money,
-          .prod_tech = pinfo.prod_tech,
-          .est_production = pinfo.est_production,
+          .last_production = pinfo.last_production,
           .tech_invest = pinfo.tech_invest,
           .tax = pinfo.tax,
           .target_tax = pinfo.newtax,

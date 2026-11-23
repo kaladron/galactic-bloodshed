@@ -37,19 +37,24 @@ struct meta<plroute> {
 };
 
 template <>
+struct meta<TurnProduction> {
+  using T = TurnProduction;
+  static constexpr auto value =
+      object("commodities", &T::commodities, "money", &T::money, "tech",
+             &T::tech, "estimated_capacity", &T::estimated_capacity);
+};
+
+template <>
 struct meta<Colony> {
   using T = Colony;
   static constexpr auto value = object(
       "fuel", &T::fuel, "destruct", &T::destruct, "resource", &T::resource,
       "popn", &T::popn, "troops", &T::troops, "crystals", &T::crystals,
-      "prod_res", &T::prod_res, "prod_fuel", &T::prod_fuel, "prod_dest",
-      &T::prod_dest, "prod_crystals", &T::prod_crystals, "prod_money",
-      &T::prod_money, "prod_tech", &T::prod_tech, "tech_invest",
-      &T::tech_invest, "numsectsowned", &T::numsectsowned, "comread",
-      &T::comread, "mob_set", &T::mob_set, "tox_thresh", &T::tox_thresh,
-      "explored", &T::explored, "autorep", &T::autorep, "tax", &T::tax,
-      "newtax", &T::newtax, "guns", &T::guns, "route", &T::route, "mob_points",
-      &T::mob_points, "est_production", &T::est_production);
+      "last_production", &T::last_production, "tech_invest", &T::tech_invest,
+      "numsectsowned", &T::numsectsowned, "comread", &T::comread, "mob_set",
+      &T::mob_set, "tox_thresh", &T::tox_thresh, "explored", &T::explored,
+      "autorep", &T::autorep, "tax", &T::tax, "newtax", &T::newtax, "guns",
+      &T::guns, "route", &T::route, "mob_points", &T::mob_points);
 };
 
 template <>

@@ -944,6 +944,8 @@ void test_canonical_star_planet_sector_projectors() {
   test::expect_contains(pv_json_full, R"("type":"planet")");
   test::expect_contains(pv_json_full, R"("star_name":"Sol")");
   test::expect_contains(pv_json_full, R"("colony":)");
+  test::expect_contains(pv_json_full, R"("last_production":{"commodities":)");
+  test::expect_contains(pv_json_full, R"("estimated_capacity":)");
   test::expect_contains(pv_json_full, R"("routes":)");
 
   // 3. project_sector_grid_view

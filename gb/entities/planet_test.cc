@@ -321,25 +321,34 @@ int main() {
     info.autorep = 63U;
     info.explored = true;
 
-    // Verify 64-bit resource_t stockpile and production fields
+    // Verify 64-bit resource_t stockpile and TurnProduction fields
+    static_assert(TurnProduction{} == TurnProduction{});
     info.resource = 1'000'000'000LL;
     info.fuel = 500'000'000LL;
     info.destruct = 250'000'000LL;
     info.crystals = 100'000'000LL;
-    info.prod_res = 100'000LL;
-    info.prod_fuel = 80'000LL;
-    info.prod_dest = 70'000LL;
-    info.prod_crystals = 60'000LL;
+    info.last_production = TurnProduction{
+        .commodities = {.resources = 100'000LL,
+                        .destruct = 70'000LL,
+                        .fuel = 80'000LL,
+                        .crystals = 60'000LL},
+        .money = 12'500LL,
+        .tech = 2.75,
+        .estimated_capacity = 310.5,
+    };
     info.numsectsowned = 500;
 
     test::expect_eq(info.resource, 1'000'000'000LL);
     test::expect_eq(info.fuel, 500'000'000LL);
     test::expect_eq(info.destruct, 250'000'000LL);
     test::expect_eq(info.crystals, 100'000'000LL);
-    test::expect_eq(info.prod_res, 100'000LL);
-    test::expect_eq(info.prod_fuel, 80'000LL);
-    test::expect_eq(info.prod_dest, 70'000LL);
-    test::expect_eq(info.prod_crystals, 60'000LL);
+    test::expect_eq(info.last_production.commodities.resources, 100'000LL);
+    test::expect_eq(info.last_production.commodities.fuel, 80'000LL);
+    test::expect_eq(info.last_production.commodities.destruct, 70'000LL);
+    test::expect_eq(info.last_production.commodities.crystals, 60'000LL);
+    test::expect_eq(info.last_production.money, 12'500LL);
+    test::expect_eq(info.last_production.tech, 2.75);
+    test::expect_eq(info.last_production.estimated_capacity, 310.5);
     test::expect_eq(info.numsectsowned, 500U);
   }
 
@@ -461,7 +470,7 @@ int main() {
 
     const money_t revenue = info.collect_tax(race.leader(), race);
     test::expect_gt(revenue, 0);
-    test::expect_eq(info.prod_money, revenue);
+    test::expect_eq(info.last_production.money, revenue);
     test::expect_eq(race.leader().money, revenue);
     test::expect_eq(race.leader().income, revenue);
     test::expect_eq(info.tax, 15U);  // 10 + 5 max increase
@@ -475,7 +484,7 @@ int main() {
     Race anarchic_race{};
     anarchic_race.Gov_ship = std::nullopt;
     info.collect_tax(anarchic_race.leader(), anarchic_race);
-    test::expect_eq(info.prod_money, 0);
+    test::expect_eq(info.last_production.money, 0);
     test::expect_eq(anarchic_race.leader().money, 0);
   }
 
@@ -497,14 +506,14 @@ int main() {
     test::expect_eq(race.leader().money, 400);
     test::expect_eq(race.leader().cost_tech, 100);
     test::expect_gt(race.tech, 10.0);
-    test::expect_eq(info.prod_tech, tech_gain);
+    test::expect_eq(info.last_production.tech, tech_gain);
 
     // Case B: Insufficient funds in treasury
     race.leader().money = 50;  // Less than 100 needed
     const double zero_gain = info.invest_tech(race.leader(), race);
     test::expect_eq(zero_gain, 0.0);
     test::expect_eq(race.leader().money, 50);
-    test::expect_eq(info.prod_tech, 0.0);
+    test::expect_eq(info.last_production.tech, 0.0);
 
     // Case C: No government center
     Race anarchic_race{};

@@ -101,12 +101,15 @@ int main() {
   planet3.info(1).popn = 50000;
   planet3.info(1).troops = 2000;
   planet3.info(1).crystals = 100;
-  planet3.info(1).prod_res = 500;
-  planet3.info(1).prod_fuel = 200;
-  planet3.info(1).prod_dest = 50;
-  planet3.info(1).prod_crystals = 10;
-  planet3.info(1).prod_money = 1000;
-  planet3.info(1).prod_tech = 15.5;
+  planet3.info(1).last_production = TurnProduction{
+      .commodities = {.resources = 500,
+                      .destruct = 50,
+                      .fuel = 200,
+                      .crystals = 10},
+      .money = 1000,
+      .tech = 15.5,
+      .estimated_capacity = 2500.75,
+  };
   planet3.info(1).tech_invest = 5000;
   planet3.info(1).numsectsowned = 150;
   planet3.info(1).comread = 80;
@@ -118,7 +121,6 @@ int main() {
   planet3.info(1).newtax = 18;
   planet3.info(1).guns = 10;
   planet3.info(1).mob_points = 50000;
-  planet3.info(1).est_production = 2500.75;
 
   test::expect_true(repo.save(planet3));
 
@@ -131,12 +133,10 @@ int main() {
   test::expect_eq(retrieved3->info(1).popn, 50000);
   test::expect_eq(retrieved3->info(1).troops, 2000);
   test::expect_eq(retrieved3->info(1).crystals, 100);
-  test::expect_eq(retrieved3->info(1).prod_res, 500);
-  test::expect_eq(retrieved3->info(1).prod_fuel, 200);
-  test::expect_eq(retrieved3->info(1).prod_dest, 50);
-  test::expect_eq(retrieved3->info(1).prod_crystals, 10);
-  test::expect_eq(retrieved3->info(1).prod_money, 1000);
-  test::expect_eq(retrieved3->info(1).prod_tech, 15.5);
+  if (retrieved3) {
+    test::expect_eq(retrieved3->colony(1).last_production,
+                    planet3.colony(1).last_production);
+  }
   test::expect_eq(retrieved3->info(1).tech_invest, 5000);
   test::expect_eq(retrieved3->info(1).numsectsowned, 150);
   test::expect_eq(retrieved3->info(1).comread, 80);
@@ -149,7 +149,6 @@ int main() {
   test::expect_eq(retrieved3->info(1).newtax, 18);
   test::expect_eq(retrieved3->info(1).guns, 10);
   test::expect_eq(retrieved3->info(1).mob_points, 50000);
-  test::expect_eq(retrieved3->info(1).est_production, 2500.75);
   std::println(std::cout, "✓ Player info preserved correctly");
 
   // Save planet with routes

@@ -17,8 +17,8 @@ namespace {
 void append_planet_production(GameObj& g, const Star& star_ref,
                               const Planet& pl,
                               GB::presentation::ProductionReportViewModel& vm) {
-  const auto& info = pl.info(g.player());
-  if (!info.explored || !info.numsectsowned ||
+  const auto& col = pl.colony(g.player());
+  if (!col.explored || !col.numsectsowned ||
       !star_ref.control(g.player(), g.governor())) {
     return;
   }
@@ -28,17 +28,11 @@ void append_planet_production(GameObj& g, const Star& star_ref,
       .star_name = star_ref.get_name(),
       .planet_name = star_ref.get_planet_name(pl.planet_order()),
       .type_symbol = pl.type_symbol(),
-      .autoreport = info.autorep != 0,
+      .autoreport = col.autorep != 0,
       .governor = star_ref.governor(g.player()),
-      .prod_tech = info.prod_tech,
       .total_resources = pl.total_resources(),
-      .prod_crystals = info.prod_crystals,
-      .prod_res = info.prod_res,
-      .prod_dest = info.prod_dest,
-      .prod_fuel = info.prod_fuel,
-      .prod_money = info.prod_money,
-      .tox_thresh = info.tox_thresh.value_or(0),
-      .est_production = info.est_production,
+      .production = col.last_production,
+      .tox_thresh = col.tox_thresh.value_or(0),
   });
   vm.planets.push_back(GB::presentation::project_planet_view(
       g.entity_manager, g.scope_context(), star_ref.star_id(),

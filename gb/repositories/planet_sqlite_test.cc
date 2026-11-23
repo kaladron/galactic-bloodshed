@@ -49,12 +49,15 @@ int main() {
   test_planet.info(1).popn = 50000;
   test_planet.info(1).troops = 2000;
   test_planet.info(1).crystals = 100;
-  test_planet.info(1).prod_res = 500;
-  test_planet.info(1).prod_fuel = 200;
-  test_planet.info(1).prod_dest = 50;
-  test_planet.info(1).prod_crystals = 10;
-  test_planet.info(1).prod_money = 1000;
-  test_planet.info(1).prod_tech = 15.5;
+  test_planet.info(1).last_production = TurnProduction{
+      .commodities = {.resources = 500,
+                      .destruct = 50,
+                      .fuel = 200,
+                      .crystals = 10},
+      .money = 1000,
+      .tech = 15.5,
+      .estimated_capacity = 2500.75,
+  };
   test_planet.info(1).tech_invest = 5000;
   test_planet.info(1).numsectsowned = 150;
   test_planet.info(1).comread = 80;
@@ -66,7 +69,6 @@ int main() {
   test_planet.info(1).newtax = 18;
   test_planet.info(1).guns = 10;
   test_planet.info(1).mob_points = 50000;
-  test_planet.info(1).est_production = 2500.75;
 
   // Initialize routes for player 1
   test_planet.info(1).route[0].set = true;
@@ -143,13 +145,8 @@ int main() {
   test::expect_eq(retrieved.info(1).popn, test_planet.info(1).popn);
   test::expect_eq(retrieved.info(1).troops, test_planet.info(1).troops);
   test::expect_eq(retrieved.info(1).crystals, test_planet.info(1).crystals);
-  test::expect_eq(retrieved.info(1).prod_res, test_planet.info(1).prod_res);
-  test::expect_eq(retrieved.info(1).prod_fuel, test_planet.info(1).prod_fuel);
-  test::expect_eq(retrieved.info(1).prod_dest, test_planet.info(1).prod_dest);
-  test::expect_eq(retrieved.info(1).prod_crystals,
-                  test_planet.info(1).prod_crystals);
-  test::expect_eq(retrieved.info(1).prod_money, test_planet.info(1).prod_money);
-  test::expect_eq(retrieved.info(1).prod_tech, test_planet.info(1).prod_tech);
+  test::expect_eq(retrieved.colony(1).last_production,
+                  test_planet.colony(1).last_production);
   test::expect_eq(retrieved.info(1).tech_invest,
                   test_planet.info(1).tech_invest);
   test::expect_eq(retrieved.info(1).numsectsowned,
@@ -163,8 +160,6 @@ int main() {
   test::expect_eq(retrieved.info(1).newtax, test_planet.info(1).newtax);
   test::expect_eq(retrieved.info(1).guns, test_planet.info(1).guns);
   test::expect_eq(retrieved.info(1).mob_points, test_planet.info(1).mob_points);
-  test::expect_eq(retrieved.info(1).est_production,
-                  test_planet.info(1).est_production);
 
   // Verify routes for player 1
   test::expect_eq(retrieved.info(1).route[0].set,

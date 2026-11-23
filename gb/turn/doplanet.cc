@@ -774,7 +774,7 @@ void reset_planet_turn_state(EntityManager& entity_manager, Planet& planet,
     info.numsectsowned = 0;
     info.troops = 0;
     info.popn = 0;
-    info.est_production = 0.0;
+    info.last_production.estimated_capacity = 0.0;
   }
 
   for (const Race& race : RaceList::readonly(entity_manager)) {
@@ -794,7 +794,7 @@ void process_planet_production(EntityManager& entity_manager, const Star& star,
   for (Sector& p : smap.shuffle_if(&Sector::is_occupied)) {
     produce(entity_manager, star, planet, p, stats);
     if (p.is_owned()) {
-      planet.info(p.get_owner()).est_production +=
+      planet.ensure_colony(p.get_owner()).last_production.estimated_capacity +=
           est_production(p, entity_manager);
     }
     spread(entity_manager, planet, p, smap, stats);
@@ -821,16 +821,13 @@ void send_planet_turn_telegrams(EntityManager& entity_manager, const Star& star,
   for (const Race& race : RaceList::readonly(entity_manager)) {
     const player_t p = race.Playernum;
     const auto& prod = stats.production(p);
-    if (!planet.has_info(p) && prod.empty()) {
+    if (!planet.has_colony(p) && prod.empty()) {
       continue;
     }
-    auto& info = planet.info(race);
-    info.prod_crystals = prod.crystals;
-    info.prod_res = prod.resources;
-    info.prod_fuel = prod.fuel;
-    info.prod_dest = prod.destruct;
-    if (info.autorep) {
-      info.autorep--;
+    auto& col = planet.ensure_colony(race);
+    col.last_production.commodities = prod;
+    if (col.autorep) {
+      col.autorep--;
       const std::string telegram_msg =
           GB::presentation::render_planet_turn_autoreport(
               GB::presentation::PlanetTurnAutoreportViewModel{

@@ -1432,8 +1432,10 @@ void test_64bit_production_and_stockpiles() {
 
   // Verify production recorded as 64-bit resource_t (> 65,535) without 16-bit
   // overflow
-  test::expect_gt(planet.info(player_t{1}).prod_res, 65'535);
-  test::expect_gt(planet.info(player_t{1}).prod_fuel, 65'535);
+  test::expect_gt(
+      planet.colony(player_t{1}).last_production.commodities.resources, 65'535);
+  test::expect_gt(planet.colony(player_t{1}).last_production.commodities.fuel,
+                  65'535);
 
   // Verify stockpiles accumulated as 64-bit resource_t without overflow
   test::expect_gt(planet.info(player_t{1}).resource, 165'535);
@@ -2711,7 +2713,7 @@ void test_reset_planet_turn_state() {
   planet.info(player_t{1}).numsectsowned = 5;
   planet.info(player_t{1}).popn = 200;
   planet.info(player_t{1}).troops = 30;
-  planet.info(player_t{1}).est_production = 50.0;
+  planet.info(player_t{1}).last_production.estimated_capacity = 50.0;
 
   TurnStats stats{};
   stats.Claims = true;
@@ -2730,7 +2732,8 @@ void test_reset_planet_turn_state() {
   test::expect_eq(planet.info(player_t{1}).numsectsowned, 0);
   test::expect_eq(planet.info(player_t{1}).popn, 0);
   test::expect_eq(planet.info(player_t{1}).troops, 0);
-  test::expect_eq(planet.info(player_t{1}).est_production, 0.0);
+  test::expect_eq(planet.colony(player_t{1}).last_production.estimated_capacity,
+                  0.0);
   test::expect_eq(stats.production(player_t{1}).fuel, 0);
   test::expect_eq(stats.production(player_t{1}).resources, 0);
   test::expect_true(stats.compat(player_t{1}) > 0.0);

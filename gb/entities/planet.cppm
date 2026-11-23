@@ -13,6 +13,7 @@ import :tweakables;
 import std;
 
 export class Star;
+export class Planet;
 export class Sector;
 export class SectorMap;
 
@@ -81,7 +82,135 @@ export struct CommodityManifest {
   operator==(const CommodityManifest&) const noexcept = default;
 };
 
-/// Merchant shipping route parameters.
+/// Pure aggregate storage record for a planetary destination (`star`,
+/// `planet`).
+export struct planet_target_struct {
+  starnum_t star{1};
+  planetnum_t planet{1};
+
+  [[nodiscard]] constexpr bool
+  operator==(const planet_target_struct&) const noexcept = default;
+};
+
+/// Pure aggregate storage record for an automated shipping route.
+export struct route_struct {
+  bool active{false};
+  std::optional<planet_target_struct> destination;
+  CommodityManifest load{};
+  CommodityManifest unload{};
+  Coordinates landing_coords{0, 0};
+
+  [[nodiscard]] constexpr bool
+  operator==(const route_struct&) const noexcept = default;
+};
+
+/// Validated planetary destination (`star >= 1`, `planet >= 1`).
+export class PlanetTarget {
+public:
+  constexpr PlanetTarget() noexcept = default;
+
+  constexpr PlanetTarget(starnum_t star, planetnum_t planet)
+      : data_{.star = star, .planet = planet} {
+    if (star < 1 || planet < 1) {
+      throw std::invalid_argument(
+          std::format("PlanetTarget ({}, {}) must be >= (1, 1)", star, planet));
+    }
+  }
+
+  explicit constexpr PlanetTarget(planet_target_struct in)
+      : PlanetTarget(in.star, in.planet) {}
+
+  [[nodiscard]] constexpr starnum_t star() const noexcept {
+    return data_.star;
+  }
+
+  [[nodiscard]] constexpr planetnum_t planet() const noexcept {
+    return data_.planet;
+  }
+
+  [[nodiscard]] constexpr planet_target_struct to_struct() const noexcept {
+    return data_;
+  }
+
+  [[nodiscard]] constexpr bool
+  operator==(const PlanetTarget&) const noexcept = default;
+
+private:
+  planet_target_struct data_{};
+};
+
+/// Declarative specification for configuring a planetary shipping route.
+export struct ShippingRouteSpec {
+  bool active{false};
+  std::optional<PlanetTarget> destination;
+  CommodityManifest load{};
+  CommodityManifest unload{};
+  Coordinates landing_coords{0, 0};
+
+  [[nodiscard]] constexpr bool
+  operator==(const ShippingRouteSpec&) const noexcept = default;
+};
+
+/// Automated merchant shipping route parameters (`1..MAX_ROUTES`).
+/// Wraps pure-aggregate `route_struct` and is mutated exclusively through
+/// `Planet` so sector landing coordinates and sparse-route pruning invariants
+/// are always preserved.
+export class ShippingRoute {
+  friend class Planet;
+
+public:
+  constexpr ShippingRoute() noexcept = default;
+
+  explicit constexpr ShippingRoute(const route_struct& in) : data_(in) {
+    if (data_.destination) {
+      (void)PlanetTarget{*data_.destination};
+    }
+  }
+
+  [[nodiscard]] constexpr bool active() const noexcept {
+    return data_.active;
+  }
+
+  [[nodiscard]] constexpr std::optional<PlanetTarget>
+  destination() const noexcept {
+    if (!data_.destination) return std::nullopt;
+    return PlanetTarget{*data_.destination};
+  }
+
+  [[nodiscard]] constexpr bool has_destination() const noexcept {
+    return data_.destination.has_value();
+  }
+
+  [[nodiscard]] constexpr const CommodityManifest& load() const noexcept
+      [[clang::lifetimebound]] {
+    return data_.load;
+  }
+
+  [[nodiscard]] constexpr const CommodityManifest& unload() const noexcept
+      [[clang::lifetimebound]] {
+    return data_.unload;
+  }
+
+  [[nodiscard]] constexpr Coordinates landing_coords() const noexcept {
+    return data_.landing_coords;
+  }
+
+  [[nodiscard]] constexpr bool is_empty() const noexcept {
+    return data_ == route_struct{};
+  }
+
+  [[nodiscard]] constexpr const route_struct& to_struct() const noexcept {
+    return data_;
+  }
+
+  [[nodiscard]] constexpr bool
+  operator==(const ShippingRoute&) const noexcept = default;
+
+private:
+  route_struct data_{};
+};
+
+/// Legacy merchant shipping route struct (retained until Commit 59).
 export struct plroute {
   bool set{false};  ///< Whether this merchant route is active
   std::optional<starnum_t> dest_star{
@@ -172,7 +301,92 @@ export struct TurnProduction {
   [[nodiscard]] bool operator==(const TurnProduction&) const noexcept = default;
 };
 
-export struct Colony {      // per-player planetary colony state
+/// Pure aggregate storage record for per-player planetary colony state.
+export struct colony_struct {
+  resource_t fuel = 0;
+  resource_t destruct = 0;
+  resource_t resource = 0;
+  population_t popn = 0;
+  population_t troops = 0;
+  resource_t crystals = 0;
+  TurnProduction last_production{};
+  money_t tech_invest = 0;
+  sector_count_t numsectsowned = 0;
+  Percentage comread{0};
+  Percentage mob_set{0};
+  std::optional<Percentage> tox_thresh;
+  bool explored = false;
+  std::uint32_t autorep = 0;
+  Percentage tax{0};
+  Percentage newtax{0};
+  gun_count_t guns = 0;
+  std::array<plroute, MAX_ROUTES> route{};
+  std::flat_map<int, route_struct> routes;
+  std::uint32_t mob_points = 0;
+
+  [[nodiscard]] bool operator==(const colony_struct&) const noexcept = default;
+};
+
+constexpr void validate_route_channel(int route_number) {
+  if (route_number < 1 || route_number > MAX_ROUTES) {
+    throw std::out_of_range(
+        std::format("Route number {} out of range (must be 1..{})",
+                    route_number, MAX_ROUTES));
+  }
+}
+
+export struct Colony {  // per-player planetary colony state
+  friend class Planet;
+
+  constexpr Colony() = default;
+
+  explicit constexpr Colony(const colony_struct& in)
+      : fuel(in.fuel), destruct(in.destruct), resource(in.resource),
+        popn(in.popn), troops(in.troops), crystals(in.crystals),
+        last_production(in.last_production), tech_invest(in.tech_invest),
+        numsectsowned(in.numsectsowned), comread(in.comread),
+        mob_set(in.mob_set), tox_thresh(in.tox_thresh), explored(in.explored),
+        autorep(in.autorep), tax(in.tax), newtax(in.newtax), guns(in.guns),
+        route(in.route), mob_points(in.mob_points) {
+    for (const auto& [route_num, rt_data] : in.routes) {
+      validate_route_channel(route_num);
+      ShippingRoute hydrated{rt_data};
+      if (!hydrated.is_empty()) {
+        routes_.emplace(route_num, hydrated);
+      }
+    }
+  }
+
+  [[nodiscard]] constexpr colony_struct to_struct() const {
+    colony_struct out{
+        .fuel = fuel,
+        .destruct = destruct,
+        .resource = resource,
+        .popn = popn,
+        .troops = troops,
+        .crystals = crystals,
+        .last_production = last_production,
+        .tech_invest = tech_invest,
+        .numsectsowned = numsectsowned,
+        .comread = comread,
+        .mob_set = mob_set,
+        .tox_thresh = tox_thresh,
+        .explored = explored,
+        .autorep = autorep,
+        .tax = tax,
+        .newtax = newtax,
+        .guns = guns,
+        .route = route,
+        .mob_points = mob_points,
+    };
+    for (const auto& [route_num, rt] : routes_) {
+      if (!rt.is_empty()) {
+        out.routes.emplace(route_num, rt.to_struct());
+      }
+    }
+    return out;
+  }
+
   resource_t fuel = 0;      // fuel for powering things
   resource_t destruct = 0;  // destructive potential
   resource_t resource = 0;  // resources in storage
@@ -196,16 +410,32 @@ export struct Colony {      // per-player planetary colony state
   Percentage newtax{0};  // new tax rate (after update)
   gun_count_t guns = 0;  // number of planet guns (mob/5)
 
-  /* merchant shipping parameters */
+  /* legacy merchant shipping parameters (retained until Commit 59) */
   std::array<plroute, MAX_ROUTES> route{};
 
-  /// \brief Access a merchant route slot by its 1-based route number
-  /// (`1..MAX_ROUTES`). Throws `std::out_of_range` if out of bounds.
+  /// \brief Access a legacy merchant route slot by its 1-based route number.
   [[nodiscard]] const plroute& route_at(int route_number) const {
     return route.at(static_cast<std::size_t>(route_number - 1));
   }
   [[nodiscard]] plroute& route_at(int route_number) {
     return route.at(static_cast<std::size_t>(route_number - 1));
+  }
+
+  // Sparse automated shipping routes (1-based `1..MAX_ROUTES`; views borrow
+  // from contiguous std::flat_map storage; mutated via `Planet`).
+  [[nodiscard]] constexpr bool has_route(int route_number) const noexcept {
+    return routes_.contains(route_number);
+  }
+  [[nodiscard]] constexpr std::optional<const ShippingRoute&>
+  find_route(int route_number) const noexcept [[clang::lifetimebound]] {
+    const auto it = routes_.find(route_number);
+    return (it != routes_.end())
+               ? std::optional<const ShippingRoute&>{it->second}
+               : std::nullopt;
+  }
+  [[nodiscard]] constexpr const std::flat_map<int, ShippingRoute>&
+  routes() const noexcept [[clang::lifetimebound]] {
+    return routes_;
   }
 
   std::uint32_t mob_points = 0;
@@ -269,6 +499,9 @@ export struct Colony {      // per-player planetary colony state
   /// \brief Updates combat readiness and planetary defense guns based on
   /// average mobilization.
   void update_combat_readiness(std::uint32_t total_mob_points) noexcept;
+
+private:
+  std::flat_map<int, ShippingRoute> routes_;
 };
 
 /// Transitional alias retained while migrating `.info()` callers onto `Colony`.
@@ -279,7 +512,7 @@ export struct planet_struct {
   SystemCoordinates system_coordinates{0.0, 0.0};
   Coordinates dimensions{0, 0};
 
-  std::flat_map<player_t, Colony> info;
+  std::flat_map<player_t, colony_struct> info;
   temperature_t rtemp{0};
   temperature_t temp{0};
   Percentage toxic{0};
@@ -308,6 +541,15 @@ public:
           "Planet (star_id, planet_order) must be >= (1, 1) (got ({}, {}))",
           data_.star_id, data_.planet_order));
     }
+    for (const auto& [player, col_data] : in.info) {
+      validate_player_id(player);
+      Colony hydrated{col_data};
+      for (const auto& [_, rt] : hydrated.routes()) {
+        validate_landing_coords(rt.landing_coords());
+      }
+      colonies_.emplace(player, std::move(hydrated));
+    }
+    data_.info.clear();
   }
   constexpr Planet(starnum_t star_id, planetnum_t planet_order,
                    PlanetType type = PlanetType::EARTH,
@@ -532,12 +774,12 @@ public:
   // contiguous std::flat_map storage and are invalidated by ensure_colony() or
   // remove_colony().
   [[nodiscard]] constexpr bool has_colony(player_t player) const noexcept {
-    return data_.info.contains(player);
+    return colonies_.contains(player);
   }
   [[nodiscard]] constexpr const Colony& colony(player_t player) const noexcept
       [[clang::lifetimebound]] {
-    const auto it = data_.info.find(player);
-    return (it != data_.info.end()) ? it->second : default_colony_;
+    const auto it = colonies_.find(player);
+    return (it != colonies_.end()) ? it->second : default_colony_;
   }
   [[nodiscard]] constexpr const Colony& colony(const Race& race) const noexcept
       [[clang::lifetimebound]] {
@@ -545,32 +787,133 @@ public:
   }
   [[nodiscard]] constexpr std::optional<const Colony&>
   find_colony(player_t player) const noexcept [[clang::lifetimebound]] {
-    const auto it = data_.info.find(player);
-    if (it == data_.info.end()) return std::nullopt;
+    const auto it = colonies_.find(player);
+    if (it == colonies_.end()) return std::nullopt;
     return it->second;
   }
   [[nodiscard]] constexpr std::optional<Colony&>
   find_colony_mut(player_t player) noexcept [[clang::lifetimebound]] {
-    const auto it = data_.info.find(player);
-    if (it == data_.info.end()) return std::nullopt;
+    const auto it = colonies_.find(player);
+    if (it == colonies_.end()) return std::nullopt;
     return it->second;
   }
   constexpr Colony& ensure_colony(player_t player) [[clang::lifetimebound]] {
-    if (player < 1) {
-      throw std::out_of_range(std::format(
-          "Player ID {} out of range (must be >= 1)", player.value));
-    }
-    return data_.info[player];
+    validate_player_id(player);
+    return colonies_[player];
   }
   constexpr Colony& ensure_colony(const Race& race) [[clang::lifetimebound]] {
     return ensure_colony(race.Playernum);
   }
   constexpr bool remove_colony(player_t player) noexcept {
-    return data_.info.erase(player) > 0;
+    return colonies_.erase(player) > 0;
   }
   [[nodiscard]] constexpr const std::flat_map<player_t, Colony>&
   colonies() const noexcept [[clang::lifetimebound]] {
-    return data_.info;
+    return colonies_;
+  }
+
+  // Validated per-player shipping route mutators (`1..MAX_ROUTES`, sector
+  // landing coordinates checked against `dimensions()`, and empty default
+  // routes automatically pruned).
+  constexpr void configure_route(player_t player, int route_number,
+                                 const ShippingRouteSpec& spec) {
+    validate_player_id(player);
+    validate_route_channel(route_number);
+    validate_landing_coords(spec.landing_coords);
+    ShippingRoute candidate{route_struct{
+        .active = spec.active,
+        .destination =
+            spec.destination
+                ? std::optional<planet_target_struct>{spec.destination
+                                                          ->to_struct()}
+                : std::nullopt,
+        .load = spec.load,
+        .unload = spec.unload,
+        .landing_coords = spec.landing_coords,
+    }};
+    if (candidate.is_empty()) {
+      (void)remove_route(player, route_number);
+      return;
+    }
+    colonies_[player].routes_[route_number] = candidate;
+  }
+
+  constexpr void activate_route(player_t player, int route_number) {
+    validate_player_id(player);
+    validate_route_channel(route_number);
+    colonies_[player].routes_[route_number].data_.active = true;
+  }
+
+  constexpr void deactivate_route(player_t player, int route_number) {
+    validate_player_id(player);
+    validate_route_channel(route_number);
+    clear_route_field_and_prune(player, route_number, [](ShippingRoute& rt) {
+      rt.data_.active = false;
+    });
+  }
+
+  constexpr void set_route_destination(player_t player, int route_number,
+                                       PlanetTarget target) {
+    validate_player_id(player);
+    validate_route_channel(route_number);
+    colonies_[player].routes_[route_number].data_.destination =
+        target.to_struct();
+  }
+
+  constexpr void clear_route_destination(player_t player, int route_number) {
+    validate_player_id(player);
+    validate_route_channel(route_number);
+    clear_route_field_and_prune(player, route_number, [](ShippingRoute& rt) {
+      rt.data_.destination.reset();
+    });
+  }
+
+  constexpr void set_route_landing_coords(player_t player, int route_number,
+                                          Coordinates coords) {
+    validate_player_id(player);
+    validate_route_channel(route_number);
+    validate_landing_coords(coords);
+    if (coords == Coordinates{0, 0}) {
+      clear_route_field_and_prune(player, route_number, [&](ShippingRoute& rt) {
+        rt.data_.landing_coords = coords;
+      });
+      return;
+    }
+    colonies_[player].routes_[route_number].data_.landing_coords = coords;
+  }
+
+  constexpr void set_route_load(player_t player, int route_number,
+                                CommodityManifest manifest) {
+    validate_player_id(player);
+    validate_route_channel(route_number);
+    if (!manifest.any()) {
+      clear_route_field_and_prune(player, route_number, [&](ShippingRoute& rt) {
+        rt.data_.load = manifest;
+      });
+      return;
+    }
+    colonies_[player].routes_[route_number].data_.load = manifest;
+  }
+
+  constexpr void set_route_unload(player_t player, int route_number,
+                                  CommodityManifest manifest) {
+    validate_player_id(player);
+    validate_route_channel(route_number);
+    if (!manifest.any()) {
+      clear_route_field_and_prune(player, route_number, [&](ShippingRoute& rt) {
+        rt.data_.unload = manifest;
+      });
+      return;
+    }
+    colonies_[player].routes_[route_number].data_.unload = manifest;
+  }
+
+  constexpr bool remove_route(player_t player, int route_number) {
+    validate_player_id(player);
+    validate_route_channel(route_number);
+    const auto col_it = colonies_.find(player);
+    if (col_it == colonies_.end()) return false;
+    return col_it->second.routes_.erase(route_number) > 0;
   }
 
   // Legacy per-player colony accessors (retained until Commit 67)
@@ -579,16 +922,13 @@ public:
   }
   [[nodiscard]] const std::flat_map<player_t, Colony>&
   info_map() const noexcept {
-    return data_.info;
+    return colonies_;
   }
   [[nodiscard]] std::flat_map<player_t, Colony>& info_map() noexcept {
-    return data_.info;
+    return colonies_;
   }
   [[nodiscard]] const Colony& info(player_t player) const {
-    if (player < 1) {
-      throw std::out_of_range(std::format(
-          "Player ID {} out of range (must be >= 1)", player.value));
-    }
+    validate_player_id(player);
     return colony(player);
   }
   Colony& info(player_t player) {
@@ -802,12 +1142,47 @@ public:
 
   // For repository serialization
   [[nodiscard]] planet_struct get_struct() const {
-    return data_;
+    planet_struct out = data_;
+    for (const auto& [player, col] : colonies_) {
+      out.info.emplace(player, col.to_struct());
+    }
+    return out;
   }
 
 private:
+  static constexpr void validate_player_id(player_t player) {
+    if (player < 1) {
+      throw std::out_of_range(
+          std::format("Player ID {} out of range (must be >= 1)", player));
+    }
+  }
+
+  constexpr void validate_landing_coords(Coordinates coords) const {
+    if (!is_valid(coords)) {
+      throw std::out_of_range(std::format(
+          "Route landing coordinates ({}, {}) out of bounds for "
+          "planet dimensions ({}, {})",
+          coords.x, coords.y, data_.dimensions.x, data_.dimensions.y));
+    }
+  }
+
+  template <typename Fn>
+  constexpr void clear_route_field_and_prune(player_t player, int route_number,
+                                             Fn&& fn) {
+    const auto col_it = colonies_.find(player);
+    if (col_it == colonies_.end()) return;
+    auto& routes = col_it->second.routes_;
+    const auto rt_it = routes.find(route_number);
+    if (rt_it == routes.end()) return;
+    fn(rt_it->second);
+    if (rt_it->second.is_empty()) {
+      routes.erase(rt_it);
+    }
+  }
+
   static constexpr Colony default_colony_{};
   planet_struct data_{};
+  std::flat_map<player_t, Colony> colonies_;
 };
 
 export enum class PlunderError {

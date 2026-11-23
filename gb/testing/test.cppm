@@ -808,7 +808,7 @@ public:
   TestPlanetBuilder& with_tax(player_t player, int tax,
                               std::optional<int> newtax = std::nullopt);
   TestPlanetBuilder& with_crystals(player_t player, resource_t crystals);
-  TestPlanetBuilder& with_route(player_t player, int route_index,
+  TestPlanetBuilder& with_route(player_t player, int route_number,
                                 starnum_t dest_star, planetnum_t dest_planet,
                                 CommodityManifest load = {},
                                 CommodityManifest unload = {},

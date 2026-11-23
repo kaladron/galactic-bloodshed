@@ -156,47 +156,44 @@ int main() {
   Planet planet4{4, 3, PlanetType::EARTH, Coordinates{30, 30}};
   planet4.set_system_coordinates({10.0, 20.0});
 
-  // Initialize routes for player 1
-  planet4.info(1).route[0].set = true;
-  planet4.info(1).route[0].dest_star = 5;
-  planet4.info(1).route[0].dest_planet = 3;
-  planet4.info(1).route[0].load = CommodityManifest{
-      .fuel = true, .destruct = true, .resources = true, .crystals = true};
-  planet4.info(1).route[0].unload = CommodityManifest{};
-  planet4.info(1).route[0].dest_coords = {10, 20};
-
-  planet4.info(1).route[1].set = true;
-  planet4.info(1).route[1].dest_star = 7;
-  planet4.info(1).route[1].dest_planet = 2;
-  planet4.info(1).route[1].load =
-      CommodityManifest{.fuel = true, .destruct = true};
-  planet4.info(1).route[1].unload =
-      CommodityManifest{.resources = true, .crystals = true};
-  planet4.info(1).route[1].dest_coords = {15, 25};
+  // Initialize sparse shipping routes (channels 1 and 2) for player 1
+  planet4.configure_route(1, 1,
+                          {
+                              .active = true,
+                              .destination = PlanetTarget{5, 3},
+                              .load = CommodityManifest::parse("fdrx"),
+                              .landing_coords = {10, 20},
+                          });
+  planet4.configure_route(1, 2,
+                          {
+                              .active = true,
+                              .destination = PlanetTarget{7, 2},
+                              .load = CommodityManifest::parse("fd"),
+                              .unload = CommodityManifest::parse("rx"),
+                              .landing_coords = {15, 25},
+                          });
 
   test::expect_true(repo.save(planet4));
 
   auto retrieved4 = repo.find_by_location(4, 3);
   test::expect_true(retrieved4.has_value());
-  test::expect_eq(retrieved4->planet_order(), 3);
-  test::expect_true(retrieved4->info(1).route[0].set);
-  test::expect_eq(retrieved4->info(1).route[0].dest_star, starnum_t{5});
-  test::expect_eq(retrieved4->info(1).route[0].dest_planet, planetnum_t{3});
-  test::expect_eq(retrieved4->info(1).route[0].load,
-                  planet4.info(1).route[0].load);
-  test::expect_eq(retrieved4->info(1).route[0].unload,
-                  planet4.info(1).route[0].unload);
-  test::expect_eq(retrieved4->info(1).route[0].dest_coords,
-                  (Coordinates{10, 20}));
-  test::expect_true(retrieved4->info(1).route[1].set);
-  test::expect_eq(retrieved4->info(1).route[1].dest_star, starnum_t{7});
-  test::expect_eq(retrieved4->info(1).route[1].dest_planet, planetnum_t{2});
-  test::expect_eq(retrieved4->info(1).route[1].load,
-                  planet4.info(1).route[1].load);
-  test::expect_eq(retrieved4->info(1).route[1].unload,
-                  planet4.info(1).route[1].unload);
-  test::expect_eq(retrieved4->info(1).route[1].dest_coords,
-                  (Coordinates{15, 25}));
+  if (retrieved4) {
+    test::expect_eq(retrieved4->planet_order(), 3);
+    test::expect_eq(retrieved4->colony(1).routes().size(), 2U);
+    test::expect_eq(retrieved4->colony(1).routes(), planet4.colony(1).routes());
+  }
+  if (const auto valid_json = store.retrieve_multi(
+          "tbl_planet", {{"star_id", 4}, {"planet_order", 3}})) {
+    std::string bad_json = *valid_json;
+    const auto pos = bad_json.find(R"("star":5)");
+    test::expect_ne(pos, std::string::npos);
+    bad_json.replace(pos, 8, R"("star":0)");
+    test::expect_true(store.store_multi(
+        "tbl_planet", {{"star_id", 4}, {"planet_order", 3}}, bad_json));
+    test::expect_throws<std::invalid_argument>(
+        [&] { (void)repo.find_by_location(4, 3); });
+    test::expect_true(repo.save(planet4));
+  }
   std::println(std::cout, "✓ Shipping routes preserved correctly");
 
   // Update existing planet

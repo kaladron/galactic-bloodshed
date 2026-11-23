@@ -70,23 +70,22 @@ int main() {
   test_planet.info(1).guns = 10;
   test_planet.info(1).mob_points = 50000;
 
-  // Initialize routes for player 1
-  test_planet.info(1).route[0].set = true;
-  test_planet.info(1).route[0].dest_star = 5;
-  test_planet.info(1).route[0].dest_planet = 3;
-  test_planet.info(1).route[0].load = CommodityManifest{
-      .fuel = true, .destruct = true, .resources = true, .crystals = true};
-  test_planet.info(1).route[0].unload = CommodityManifest{};
-  test_planet.info(1).route[0].dest_coords = {10, 20};
-
-  test_planet.info(1).route[1].set = true;
-  test_planet.info(1).route[1].dest_star = 7;
-  test_planet.info(1).route[1].dest_planet = 2;
-  test_planet.info(1).route[1].load =
-      CommodityManifest{.fuel = true, .destruct = true};
-  test_planet.info(1).route[1].unload =
-      CommodityManifest{.resources = true, .crystals = true};
-  test_planet.info(1).route[1].dest_coords = {15, 25};
+  // Initialize sparse shipping routes (channels 1 and 2) for player 1
+  test_planet.configure_route(1, 1,
+                              {
+                                  .active = true,
+                                  .destination = PlanetTarget{5, 3},
+                                  .load = CommodityManifest::parse("fdrx"),
+                                  .landing_coords = {10, 15},
+                              });
+  test_planet.configure_route(1, 2,
+                              {
+                                  .active = true,
+                                  .destination = PlanetTarget{7, 2},
+                                  .load = CommodityManifest::parse("fd"),
+                                  .unload = CommodityManifest::parse("rx"),
+                                  .landing_coords = {15, 18},
+                              });
 
   // Initialize plinfo for player 2 (to test multiple players)
   test_planet.info(2).fuel = 300;
@@ -161,32 +160,9 @@ int main() {
   test::expect_eq(retrieved.info(1).guns, test_planet.info(1).guns);
   test::expect_eq(retrieved.info(1).mob_points, test_planet.info(1).mob_points);
 
-  // Verify routes for player 1
-  test::expect_eq(retrieved.info(1).route[0].set,
-                  test_planet.info(1).route[0].set);
-  test::expect_eq(retrieved.info(1).route[0].dest_star,
-                  test_planet.info(1).route[0].dest_star);
-  test::expect_eq(retrieved.info(1).route[0].dest_planet,
-                  test_planet.info(1).route[0].dest_planet);
-  test::expect_eq(retrieved.info(1).route[0].load,
-                  test_planet.info(1).route[0].load);
-  test::expect_eq(retrieved.info(1).route[0].unload,
-                  test_planet.info(1).route[0].unload);
-  test::expect_eq(retrieved.info(1).route[0].dest_coords,
-                  test_planet.info(1).route[0].dest_coords);
-
-  test::expect_eq(retrieved.info(1).route[1].set,
-                  test_planet.info(1).route[1].set);
-  test::expect_eq(retrieved.info(1).route[1].dest_star,
-                  test_planet.info(1).route[1].dest_star);
-  test::expect_eq(retrieved.info(1).route[1].dest_planet,
-                  test_planet.info(1).route[1].dest_planet);
-  test::expect_eq(retrieved.info(1).route[1].load,
-                  test_planet.info(1).route[1].load);
-  test::expect_eq(retrieved.info(1).route[1].unload,
-                  test_planet.info(1).route[1].unload);
-  test::expect_eq(retrieved.info(1).route[1].dest_coords,
-                  test_planet.info(1).route[1].dest_coords);
+  // Verify sparse shipping routes for player 1
+  test::expect_eq(retrieved.colony(1).routes().size(), 2U);
+  test::expect_eq(retrieved.colony(1).routes(), test_planet.colony(1).routes());
 
   // Verify plinfo for player 2
   test::expect_eq(retrieved.info(2).fuel, test_planet.info(2).fuel);

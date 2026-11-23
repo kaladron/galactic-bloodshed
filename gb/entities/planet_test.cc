@@ -192,21 +192,96 @@ int main() {
     sp.crystals = 1;
     test::expect_false(sp.empty());
 
-    plroute route{};
-    test::expect_false(route.set);
-    test::expect_false(route.load.any());
-    test::expect_false(route.unload.any());
-    test::expect_eq(route.dest_star, std::nullopt);
-    test::expect_eq(route.dest_planet, std::nullopt);
-    test::expect_false(route.has_destination());
-    route.set_destination(starnum_t{2}, planetnum_t{3});
-    test::expect_true(route.has_destination());
-    test::expect_eq(route.dest_star, starnum_t{2});
-    test::expect_eq(route.dest_planet, planetnum_t{3});
-    route.clear_destination();
-    test::expect_false(route.has_destination());
-    test::expect_eq(route.dest_star, std::nullopt);
-    test::expect_eq(route.dest_planet, std::nullopt);
+    static_assert([]() consteval {
+      Planet pl{1, 1, PlanetType::EARTH, Coordinates{6, 6}};
+      if (pl.colony(2).has_route(1) || !pl.colony(2).routes().empty()) {
+        return false;
+      }
+      pl.configure_route(2, 1,
+                         {
+                             .active = true,
+                             .destination = PlanetTarget{2, 3},
+                             .load = CommodityManifest::parse("fr"),
+                             .landing_coords = {4, 5},
+                         });
+      const auto found = std::as_const(pl).colony(2).find_route(1);
+      if (!found || !found->active() || !found->has_destination() ||
+          found->destination() != PlanetTarget{2, 3} ||
+          found->landing_coords() != Coordinates{4, 5} || !found->load().fuel ||
+          !found->load().resources) {
+        return false;
+      }
+      return pl.remove_route(2, 1) && !pl.remove_route(2, 1) &&
+             pl.colony(2).routes().empty();
+    }());
+
+    ShippingRoute default_route{};
+    test::expect_true(default_route.is_empty());
+    test::expect_false(default_route.active());
+    test::expect_false(default_route.has_destination());
+    test::expect_false(default_route.load().any());
+    test::expect_false(default_route.unload().any());
+    test::expect_throws<std::invalid_argument>(
+        [] { (void)PlanetTarget{0, 1}; });
+    test::expect_throws<std::invalid_argument>(
+        [] { (void)PlanetTarget{1, 0}; });
+    const PlanetTarget target{2, 3};
+    test::expect_eq(target.star(), starnum_t{2});
+    test::expect_eq(target.planet(), planetnum_t{3});
+
+    Planet route_pl{1, 1, PlanetType::EARTH, Coordinates{6, 6}};
+    // Non-inserting no-op clears on uncolonized planet
+    route_pl.deactivate_route(2, 1);
+    route_pl.clear_route_destination(2, 1);
+    route_pl.set_route_landing_coords(2, 1, {0, 0});
+    route_pl.set_route_load(2, 1, {});
+    route_pl.set_route_unload(2, 1, {});
+    route_pl.configure_route(2, 1, {});
+    test::expect_false(route_pl.remove_route(2, 1));
+    test::expect_false(route_pl.has_colony(2));
+
+    // Player, route channel, and grid bounds validation
+    test::expect_throws<std::out_of_range>(
+        [&] { route_pl.activate_route(0, 1); });
+    test::expect_throws<std::out_of_range>(
+        [&] { route_pl.activate_route(2, 0); });
+    test::expect_throws<std::out_of_range>(
+        [&] { route_pl.activate_route(2, MAX_ROUTES + 1); });
+    test::expect_throws<std::out_of_range>(
+        [&] { route_pl.set_route_landing_coords(2, 1, {6, 0}); });
+    test::expect_throws<std::out_of_range>(
+        [&] { route_pl.configure_route(2, 1, {.landing_coords = {-1, 0}}); });
+    test::expect_false(route_pl.has_colony(2));
+
+    // Hydration from planet_struct prunes default routes and rejects
+    // out-of-bounds landing coordinates
+    planet_struct hydrated_ps{
+        .dimensions = {4, 4}, .star_id = 1, .planet_order = 1};
+    hydrated_ps.info[2].routes.emplace(1, route_struct{});
+    test::expect_true(Planet{hydrated_ps}.colony(2).routes().empty());
+    hydrated_ps.info[2].routes[1] =
+        route_struct{.active = true, .landing_coords = {4, 0}};
+    test::expect_throws<std::out_of_range>([&] { (void)Planet{hydrated_ps}; });
+
+    // Incremental mutations and automatic pruning when all fields return to
+    // default
+    route_pl.activate_route(2, 2);
+    // Absent slot on colonized planet is a non-inserting no-op
+    route_pl.deactivate_route(2, 3);
+    test::expect_false(route_pl.colony(2).has_route(3));
+    route_pl.set_route_destination(2, 2, PlanetTarget{4, 1});
+    route_pl.set_route_landing_coords(2, 2, {3, 4});
+    route_pl.set_route_load(2, 2, CommodityManifest::parse("f"));
+    route_pl.set_route_unload(2, 2, CommodityManifest::parse("d"));
+    test::expect_true(route_pl.colony(2).has_route(2));
+    route_pl.deactivate_route(2, 2);
+    route_pl.clear_route_destination(2, 2);
+    route_pl.set_route_landing_coords(2, 2, {0, 0});
+    route_pl.set_route_load(2, 2, {});
+    test::expect_true(route_pl.colony(2).has_route(2));
+    route_pl.set_route_unload(2, 2, {});
+    test::expect_false(route_pl.colony(2).has_route(2));
+    test::expect_true(route_pl.colony(2).routes().empty());
 
     Commod lot{{
         .id = 1,

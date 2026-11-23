@@ -397,7 +397,7 @@ void test_test_planet_builder() {
           .with_tax(races.empire, 15, 20)
           .with_crystals(races.empire, 7)
           .with_enslaved_to(races.newcomer)
-          .with_route(races.empire, 0, 2, 1, CommodityManifest::parse("fr"), {},
+          .with_route(races.empire, 1, 2, 1, CommodityManifest::parse("fr"), {},
                       Coordinates{1, 1})
           .with_stockpiles(races.empire, 500, 300, 100)
           .with_explored(races.empire, true)
@@ -421,10 +421,13 @@ void test_test_planet_builder() {
   test::expect_eq(ares->info(races.empire).tax, 15);
   test::expect_eq(ares->info(races.empire).newtax, 20);
   test::expect_eq(ares->info(races.empire).crystals, 7);
-  test::expect_true(ares->info(races.empire).route[0].has_destination());
-  test::expect_eq(ares->info(races.empire).route[0].dest_star, starnum_t{2});
-  test::expect_eq(ares->info(races.empire).route[0].dest_planet,
-                  planetnum_t{1});
+  const auto ares_rt = ares->colony(races.empire).find_route(1);
+  test::expect_true(ares_rt.has_value());
+  if (ares_rt) {
+    test::expect_true(ares_rt->has_destination());
+    test::expect_eq(ares_rt->destination(),
+                    std::optional<PlanetTarget>{PlanetTarget{2, 1}});
+  }
   test::expect_eq(ares->info(races.empire).explored, 1);
   test::expect_eq(ares->info(races.empire).resource, 500);
   test::expect_eq(ares->info(races.empire).fuel, 300);

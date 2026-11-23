@@ -860,17 +860,19 @@ TestPlanetBuilder& TestPlanetBuilder::with_crystals(player_t player,
 }
 
 TestPlanetBuilder&
-TestPlanetBuilder::with_route(player_t player, int route_index,
+TestPlanetBuilder::with_route(player_t player, int route_number,
                               starnum_t dest_star, planetnum_t dest_planet,
                               CommodityManifest load, CommodityManifest unload,
                               Coordinates coords) {
-  auto& r =
-      planet_.info(player).route.at(static_cast<std::size_t>(route_index));
-  r.set = true;
-  r.set_destination(dest_star, dest_planet);
-  r.load = load;
-  r.unload = unload;
-  r.dest_coords = coords;
+  planet_.configure_route(
+      player, route_number,
+      {
+          .active = true,
+          .destination = PlanetTarget{dest_star, dest_planet},
+          .load = load,
+          .unload = unload,
+          .landing_coords = coords,
+      });
   return *this;
 }
 

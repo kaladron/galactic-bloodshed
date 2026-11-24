@@ -873,34 +873,29 @@ void test_canonical_star_planet_sector_projectors() {
     r.discoveries.crystal = true;
     r.declare_war_on(alien_id);
   });
-  // Add active route, inactive configured route, route without planet, and
-  // route without star:
+  // Add active route, inactive configured route, active route without
+  // destination, and an empty route spec (pruned automatically):
   ctx.em.mutate_planet(1, 1, [&](Planet& p) {
     p.mark_explored_by(viewer_id);
-    auto& rt1 = p.info(viewer_id).route_at(1);
-    rt1.set = true;
-    rt1.set_destination(2, 1);
-    rt1.dest_coords = Coordinates{3, 4};
-    rt1.load = CommodityManifest::parse("fr");
-    rt1.unload = CommodityManifest::parse("dx");
-
-    auto& rt2 = p.info(viewer_id).route_at(2);
-    rt2.set = false;
-    rt2.set_destination(2, 1);
-    rt2.dest_coords = Coordinates{5, 6};
-
-    auto& rt3 = p.info(viewer_id).route_at(3);
-    rt3.set = true;
-    rt3.dest_star = 2;
-    rt3.dest_planet = std::nullopt;
-
-    auto& rt4 = p.info(viewer_id).route_at(4);
-    rt4.set = true;
-    rt4.dest_star = std::nullopt;
-    rt4.dest_planet = std::nullopt;
+    p.configure_route(viewer_id, 1,
+                      {
+                          .active = true,
+                          .destination = PlanetTarget{2, 1},
+                          .load = CommodityManifest::parse("fr"),
+                          .unload = CommodityManifest::parse("dx"),
+                          .landing_coords = Coordinates{3, 4},
+                      });
+    p.configure_route(viewer_id, 2,
+                      {
+                          .active = false,
+                          .destination = PlanetTarget{2, 1},
+                          .landing_coords = Coordinates{5, 6},
+                      });
+    p.activate_route(viewer_id, 3);
+    p.configure_route(viewer_id, 4, {});
 
     // Alien presence: alien_id owns 1 sector
-    p.info(alien_id).numsectsowned = 1;
+    p.ensure_colony(alien_id).numsectsowned = 1;
   });
   ctx.em.mutate_sectormap(1, 1, [&](SectorMap& smap) {
     smap.get(Coordinates{1, 0}).set_owner(alien_id);
@@ -910,28 +905,38 @@ void test_canonical_star_planet_sector_projectors() {
       GB::presentation::project_planet_view(ctx.em, viewer1, 1, 1);
   test::expect_true(pv_full.explored);
   test::expect_true(pv_full.environment.has_value());
-  test::expect_true(pv_full.environment->crystal_sectors.has_value());
-  test::expect_eq(*pv_full.environment->crystal_sectors, 1);
-  test::expect_false(pv_full.environment->aliens_unknown);
-  test::expect_eq(pv_full.environment->aliens.size(), 1);
-  test::expect_eq(pv_full.environment->aliens[0].player, alien_id);
-  test::expect_true(pv_full.environment->aliens[0].at_war);
+  if (pv_full.environment) {
+    test::expect_true(pv_full.environment->crystal_sectors.has_value());
+    if (pv_full.environment->crystal_sectors) {
+      test::expect_eq(*pv_full.environment->crystal_sectors, 1);
+    }
+    test::expect_false(pv_full.environment->aliens_unknown);
+    test::expect_eq(pv_full.environment->aliens.size(), 1);
+    test::expect_eq(pv_full.environment->aliens[0].player, alien_id);
+    test::expect_true(pv_full.environment->aliens[0].at_war);
+  }
 
   test::expect_true(pv_full.colony.has_value());
-  test::expect_eq(pv_full.colony->routes.size(), 4);
-  test::expect_true(pv_full.colony->routes[0].active);
-  test::expect_eq(pv_full.colony->routes[0].dest_star_name, "Vega");
-  test::expect_eq(pv_full.colony->routes[0].dest_planet_name, "Vega Prime");
-  test::expect_true(pv_full.colony->routes[0].load.fuel);
-  test::expect_true(pv_full.colony->routes[0].load.resources);
-  test::expect_true(pv_full.colony->routes[0].unload.destruct);
-  test::expect_true(pv_full.colony->routes[0].unload.crystals);
-  test::expect_false(pv_full.colony->routes[1].active);
-  test::expect_true(pv_full.colony->routes[2].active);
-  test::expect_eq(pv_full.colony->routes[2].dest_star_name, "Vega");
-  test::expect_eq(pv_full.colony->routes[2].dest_planet_name, "");
-  test::expect_true(pv_full.colony->routes[3].active);
-  test::expect_eq(pv_full.colony->routes[3].dest_star_name, "");
+  if (pv_full.colony) {
+    const auto& col_view = *pv_full.colony;
+    test::expect_eq(col_view.routes.size(), 3);
+    test::expect_true(col_view.routes[0].active);
+    const std::optional<GB::presentation::RouteDestinationView> expected_dest{
+        GB::presentation::RouteDestinationView{.star = 2, .planet = 1}};
+    test::expect_eq(col_view.routes[0].destination, expected_dest);
+    test::expect_eq(col_view.routes[0].dest_star_name, "Vega");
+    test::expect_eq(col_view.routes[0].dest_planet_name, "Vega Prime");
+    test::expect_eq(col_view.routes[0].landing_coords, Coordinates{3, 4});
+    test::expect_true(col_view.routes[0].load.fuel);
+    test::expect_true(col_view.routes[0].load.resources);
+    test::expect_true(col_view.routes[0].unload.destruct);
+    test::expect_true(col_view.routes[0].unload.crystals);
+    test::expect_false(col_view.routes[1].active);
+    test::expect_true(col_view.routes[2].active);
+    test::expect_false(col_view.routes[2].destination.has_value());
+    test::expect_eq(col_view.routes[2].dest_star_name, "");
+    test::expect_eq(col_view.routes[2].dest_planet_name, "");
+  }
 
   // Test neutral alien presence:
   ctx.em.mutate_race(viewer_id, [&](Race& r) { r.make_peace_with(alien_id); });

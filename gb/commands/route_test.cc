@@ -22,59 +22,77 @@ void test_route_persistence() {
 
   // Test: Set route destination
   ctx.em.mutate_planet(1, 1, [&](Planet& p) {
-    p.info(races.empire).route[0].set = true;
-    p.info(races.empire).route[0].set_destination(2, 1);
-    p.info(races.empire).route[0].dest_coords = {5, 5};
-    p.info(races.empire).route[0].load =
-        CommodityManifest{.fuel = true, .resources = true};
-    p.info(races.empire).route[0].unload = CommodityManifest{.destruct = true};
+    p.configure_route(races.empire, 1,
+                      {
+                          .active = true,
+                          .destination = PlanetTarget{2, 1},
+                          .load = {.fuel = true, .resources = true},
+                          .unload = {.destruct = true},
+                          .landing_coords = {5, 5},
+                      });
   });
+  ctx.em.clear_cache();
 
   // Verify: Route was saved
   {
     const auto* saved = ctx.em.peek_planet(1, 1);
     test::expect_ne(saved, nullptr);
-    test::expect_true(saved->info(races.empire).route[0].set);
-    test::expect_eq(saved->info(races.empire).route[0].dest_star, starnum_t{2});
-    test::expect_eq(saved->info(races.empire).route[0].dest_planet,
-                    planetnum_t{1});
-    test::expect_eq(saved->info(races.empire).route[0].dest_coords,
-                    Coordinates(5, 5));
-    test::expect_true(saved->info(races.empire).route[0].load.fuel);
-    test::expect_true(saved->info(races.empire).route[0].load.resources);
-    test::expect_false(saved->info(races.empire).route[0].load.destruct);
-    test::expect_true(saved->info(races.empire).route[0].unload.destruct);
+    const auto rt = saved->colony(races.empire).find_route(1);
+    test::expect_true(rt.has_value());
+    if (rt) {
+      test::expect_true(rt->active());
+      test::expect_eq(rt->destination(),
+                      std::optional<PlanetTarget>{PlanetTarget{2, 1}});
+      test::expect_eq(rt->landing_coords(), Coordinates(5, 5));
+      test::expect_true(rt->load().fuel);
+      test::expect_true(rt->load().resources);
+      test::expect_false(rt->load().destruct);
+      test::expect_true(rt->unload().destruct);
+    }
     std::println(std::cout, "✓ Route destination saved correctly");
   }
 
   // Test: Deactivate route
-  ctx.em.mutate_planet(
-      1, 1, [&](Planet& p) { p.info(races.empire).route[0].set = false; });
+  ctx.em.mutate_planet(1, 1,
+                       [&](Planet& p) { p.deactivate_route(races.empire, 1); });
+  ctx.em.clear_cache();
 
   // Verify: Route deactivated
   {
     const auto* saved = ctx.em.peek_planet(1, 1);
     test::expect_ne(saved, nullptr);
-    test::expect_false(saved->info(races.empire).route[0].set);
+    const auto rt = saved->colony(races.empire).find_route(1);
+    test::expect_true(rt.has_value());
+    if (rt) {
+      test::expect_false(rt->active());
+    }
     std::println(std::cout, "✓ Route deactivation saved correctly");
   }
 
   // Test: Multiple routes
   ctx.em.mutate_planet(1, 1, [&](Planet& p) {
-    for (int i = 0; i < MAX_ROUTES; i++) {
-      p.info(races.empire).route[i].set = true;
-      p.info(races.empire).route[i].set_destination(2, 1);
-      p.info(races.empire).route[i].load = CommodityManifest{.fuel = true};
+    for (int r = 1; r <= MAX_ROUTES; ++r) {
+      p.configure_route(races.empire, r,
+                        {
+                            .active = true,
+                            .destination = PlanetTarget{2, 1},
+                            .load = {.fuel = true},
+                        });
     }
   });
+  ctx.em.clear_cache();
 
   // Verify: All routes saved
   {
     const auto* saved = ctx.em.peek_planet(1, 1);
     test::expect_ne(saved, nullptr);
-    for (int i = 0; i < MAX_ROUTES; i++) {
-      test::expect_true(saved->info(races.empire).route[i].set);
-      test::expect_true(saved->info(races.empire).route[i].load.fuel);
+    for (int r = 1; r <= MAX_ROUTES; ++r) {
+      const auto rt = saved->colony(races.empire).find_route(r);
+      test::expect_true(rt.has_value());
+      if (rt) {
+        test::expect_true(rt->active());
+        test::expect_true(rt->load().fuel);
+      }
     }
     std::println(std::cout, "✓ Multiple routes saved correctly");
   }
@@ -104,7 +122,14 @@ void test_route_command_dispatch() {
   // Activate route 1
   g.out.str("");
   ctx.assert_dispatch_success(g, {"route", "1", "activate"});
-  test::expect_true(ctx.em.peek_planet(1, 1)->info(races.empire).route[0].set);
+  {
+    const auto rt1 =
+        ctx.em.peek_planet(1, 1)->colony(races.empire).find_route(1);
+    test::expect_true(rt1.has_value());
+    if (rt1) {
+      test::expect_true(rt1->active());
+    }
+  }
 
   // Viewing an active route before a destination is configured displays ???/???
   g.out.str("");
@@ -177,7 +202,14 @@ void test_route_command_dispatch() {
   g.out.str("");
   ctx.assert_dispatch_success(g, {"route", "1", "deactivate"});
   test::expect_contains(g.out.str(), "Set");
-  test::expect_false(ctx.em.peek_planet(1, 1)->info(races.empire).route[0].set);
+  {
+    const auto rt1 =
+        ctx.em.peek_planet(1, 1)->colony(races.empire).find_route(1);
+    test::expect_true(rt1.has_value());
+    if (rt1) {
+      test::expect_false(rt1->active());
+    }
+  }
 
   // Inactive configured route is not displayed
   g.out.str("");
@@ -185,7 +217,7 @@ void test_route_command_dispatch() {
   test::expect_eq(g.out.str(), std::string_view{"Done.\n"});
 
   // Multiple active routes with single-route filter (exercises non-matching
-  // route branch)
+  // route branch); deactivating an otherwise unconfigured route prunes it
   ctx.assert_dispatch_success(g, {"route", "1", "activate"});
   ctx.assert_dispatch_success(g, {"route", "2", "activate"});
   g.out.str("");
@@ -193,6 +225,13 @@ void test_route_command_dispatch() {
   test::expect_contains(g.out.str(), "Done");
   ctx.assert_dispatch_success(g, {"route", "1", "deactivate"});
   ctx.assert_dispatch_success(g, {"route", "2", "deactivate"});
+  test::expect_false(
+      ctx.em.peek_planet(1, 1)->colony(races.empire).has_route(2));
+
+  // Deactivating a non-existent route slot is a non-inserting no-op
+  ctx.assert_dispatch_success(g, {"route", "3", "deactivate"});
+  test::expect_false(
+      ctx.em.peek_planet(1, 1)->colony(races.empire).has_route(3));
 
   // 7. Destination validation errors, unknown 4-arg subcommand, and >4 args
   g.out.str("");
@@ -210,6 +249,52 @@ void test_route_command_dispatch() {
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"route", "1", "load", "f", "r"});
   test::expect_contains(g.out.str(), "What are you trying to do?");
+
+  // 8. Unexplored planet route view & deactivate safety (no null optional
+  // dereference and zero Colony map insertion on Mars)
+  g.set_scope_planet(1, 2);
+  test::expect_false(ctx.em.peek_planet(1, 2)->has_colony(races.empire));
+  g.out.str("");
+  ctx.assert_dispatch_success(g, {"route"});
+  test::expect_eq(g.out.str(),
+                  std::string_view{"You have not explored Mars yet.\n"});
+  test::expect_false(ctx.em.peek_planet(1, 2)->has_colony(races.empire));
+
+  g.out.str("");
+  ctx.assert_dispatch_success(g, {"route", "1", "deactivate"});
+  test::expect_false(ctx.em.peek_planet(1, 2)->has_colony(races.empire));
+
+  // 9. Fog-of-war exploration checks prevent unexplored star/planet probing,
+  // while Deity retains omniscient targeting
+  g.set_scope_planet(1, 1);
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"route", "1", "/Antares/Antares Prime"});
+  const std::string unexp_real = g.out.str();
+  test::expect_contains(unexp_real, "You have not explored Antares yet.");
+  test::expect_contains(unexp_real, "Illegal destination");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"route", "1", "/Antares/NoSuchPlanet"});
+  test::expect_eq(g.out.str(), unexp_real);
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"route", "1", "/Sol/Mars"});
+  test::expect_contains(g.out.str(), "You have not explored Mars yet.");
+  test::expect_contains(g.out.str(), "Illegal destination");
+
+  ctx.setup_game_obj(g, races.deity, 1);
+  g.set_scope_planet(1, 1);
+  g.out.str("");
+  ctx.assert_dispatch_success(g, {"route", "1", "/Antares/Antares Prime"});
+  {
+    const auto god_rt =
+        ctx.em.peek_planet(1, 1)->colony(races.deity).find_route(1);
+    test::expect_true(god_rt.has_value());
+    if (god_rt) {
+      test::expect_eq(god_rt->destination(),
+                      std::optional<PlanetTarget>{PlanetTarget{3, 1}});
+    }
+  }
 }
 
 void test_route_json_mode() {
@@ -238,8 +323,7 @@ void test_route_json_mode() {
   g.out.str("");
   ctx.assert_dispatch_success(g, {"route", "2", "/Vega/Vega Prime"});
   test::expect_contains(g.out.str(), R"("type":"planet")");
-  test::expect_contains(g.out.str(), R"("dest_star":2)");
-  test::expect_contains(g.out.str(), R"("dest_planet":1)");
+  test::expect_contains(g.out.str(), R"("destination":{"star":2,"planet":1})");
 
   g.out.str("");
   ctx.assert_dispatch_success(g, {"route", "2", "land", "2,4"});
@@ -251,6 +335,7 @@ void test_route_json_mode() {
   g.out.str("");
   ctx.assert_dispatch_success(g, {"route", "2"});
   test::expect_contains(g.out.str(), R"("type":"planet")");
+  test::expect_contains(g.out.str(), R"("landing_coords":{"x":2,"y":4})");
   test::expect_contains(g.out.str(), R"("fuel":true)");
   test::expect_contains(g.out.str(), R"("resources":true)");
   test::expect_contains(g.out.str(), R"("destruct":true)");

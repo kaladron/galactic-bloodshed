@@ -70,15 +70,23 @@ struct PlanetEnvironmentView {
   std::vector<PlanetAlienView> aliens{};
 };
 
+/// Validated planetary destination for a colony shipping route view.
+struct RouteDestinationView {
+  starnum_t star{1};
+  planetnum_t planet{1};
+
+  [[nodiscard]] constexpr bool
+  operator==(const RouteDestinationView&) const noexcept = default;
+};
+
 /// Single shipping route on a colonized planet.
 struct ColonyRouteView {
   int route_number{0};
   bool active{false};
-  std::optional<starnum_t> dest_star{std::nullopt};
-  std::optional<planetnum_t> dest_planet{std::nullopt};
-  std::string dest_star_name{};
-  std::string dest_planet_name{};
-  Coordinates dest_coords{0, 0};
+  std::optional<RouteDestinationView> destination;
+  std::string dest_star_name;
+  std::string dest_planet_name;
+  Coordinates landing_coords{0, 0};
   CommodityManifest load{};
   CommodityManifest unload{};
 };

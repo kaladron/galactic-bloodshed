@@ -52,17 +52,25 @@ void show_single_route(GameObj& g, int route_num) {
 bool configure_route_target(GameObj& g, int route_num,
                             const std::string& target_arg) {
   const player_t playernum = g.player();
-  if (target_arg == "activate" || target_arg == "deactivate") {
-    const bool active = (target_arg == "activate");
+  if (target_arg == "activate") {
     g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& p) {
-      p.info(playernum).route_at(route_num).set = active;
+      p.activate_route(playernum, route_num);
+    });
+    g.present(GB::presentation::make_output_message("Set.\n"));
+    return true;
+  }
+  if (target_arg == "deactivate") {
+    g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& p) {
+      p.deactivate_route(playernum, route_num);
     });
     g.present(GB::presentation::make_output_message("Set.\n"));
     return true;
   }
 
+  // Enforce star and planet exploration for mortals; Deity bypasses via
+  // ScopeContext::god inside Place::resolve.
   const auto where =
-      Place::resolve(g.entity_manager, g.scope_context(), target_arg, true);
+      Place::resolve(g.entity_manager, g.scope_context(), target_arg);
   if (!where) {
     g.out << format_place_error(where.error());
     g.out << "Illegal destination.\n";
@@ -73,8 +81,8 @@ bool configure_route_target(GameObj& g, int route_num,
     return false;
   }
   g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& p) {
-    p.info(playernum).route_at(route_num).set_destination(where->snum,
-                                                          where->pnum);
+    p.set_route_destination(playernum, route_num,
+                            PlanetTarget{where->snum, where->pnum});
   });
   g.present(GB::presentation::make_output_message("Set.\n"));
   return true;
@@ -95,23 +103,23 @@ bool configure_route_attribute(GameObj& g, int route_num,
       return false;
     }
     g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& p) {
-      p.info(playernum).route_at(route_num).dest_coords = *coords_opt;
+      p.set_route_landing_coords(playernum, route_num, *coords_opt);
     });
     g.present(GB::presentation::make_output_message("Set.\n"));
     return true;
   }
   if (subcmd == "load") {
     g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& p) {
-      p.info(playernum).route_at(route_num).load =
-          CommodityManifest::parse(value_arg);
+      p.set_route_load(playernum, route_num,
+                       CommodityManifest::parse(value_arg));
     });
     g.present(GB::presentation::make_output_message("Set.\n"));
     return true;
   }
   if (subcmd == "unload") {
     g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& p) {
-      p.info(playernum).route_at(route_num).unload =
-          CommodityManifest::parse(value_arg);
+      p.set_route_unload(playernum, route_num,
+                         CommodityManifest::parse(value_arg));
     });
     g.present(GB::presentation::make_output_message("Set.\n"));
     return true;

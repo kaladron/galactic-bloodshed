@@ -825,7 +825,8 @@ std::string render_route_list(const RouteListViewModel& vm) {
 
     table.add_row({
         std::format("{}", row.route_number),
-        std::format("land {:2},{:2}", row.dest_coords.x, row.dest_coords.y),
+        std::format("land {:2},{:2}", row.landing_coords.x,
+                    row.landing_coords.y),
         load_str.empty() ? "" : std::format("load: {}", load_str),
         unload_str.empty() ? "" : std::format("unload: {}", unload_str),
         dest_str,
@@ -1049,8 +1050,8 @@ std::string render_for_mode(UiMode mode, const TechnologyViewModel& vm) {
 namespace {
 
 bool mortal_can_see_planet(EntityManager& em, player_t player, starnum_t snum,
-                           planetnum_t pnum, const plinfo& pinfo) {
-  if (pinfo.explored != 0) return true;
+                           planetnum_t pnum, const Colony& pinfo) {
+  if (pinfo.explored) return true;
   if (pinfo.numsectsowned > 0) return true;
   return has_planet_sight(em, snum, pnum, player, false);
 }
@@ -1060,13 +1061,8 @@ bool mortal_can_see_aliens(const Planet& planet, const Race& race) noexcept {
   return race.tech >= TECH_EXPLORE;
 }
 
-bool is_route_configured(const plroute& rt) noexcept {
-  if (rt.set) return true;
-  return rt.has_destination();
-}
-
-bool mortal_can_see_colony(const plinfo& pinfo) noexcept {
-  if (pinfo.explored != 0) return true;
+bool mortal_can_see_colony(const Colony& pinfo) noexcept {
+  if (pinfo.explored) return true;
   return pinfo.numsectsowned > 0;
 }
 
@@ -1123,8 +1119,8 @@ PlanetView project_planet_view(EntityManager& em, const ScopeContext& viewer,
   const auto& star = *em.peek_star(snum);
   const auto& planet = *em.peek_planet(snum, pnum);
   const auto& race = *em.peek_race(viewer.player);
-  const auto& pinfo = planet.info(viewer.player);
-  const bool explored = (pinfo.explored != 0);
+  const auto& pinfo = planet.colony(viewer.player);
+  const bool explored = pinfo.explored;
 
   std::optional<PlanetEnvironmentView> environment = std::nullopt;
   std::optional<ColonyView> colony = std::nullopt;
@@ -1188,30 +1184,28 @@ PlanetView project_planet_view(EntityManager& em, const ScopeContext& viewer,
 
     if (viewer.can_see(mortal_can_see_colony(pinfo))) {
       std::vector<ColonyRouteView> routes;
-      for (int r = 1; r <= MAX_ROUTES; ++r) {
-        const auto& rt = pinfo.route_at(r);
-        if (!is_route_configured(rt)) {
-          continue;
-        }
+      for (const auto& [route_num, rt] : pinfo.routes()) {
+        std::optional<RouteDestinationView> destination;
         std::string dest_star_name;
         std::string dest_planet_name;
-        if (rt.dest_star.has_value()) {
-          const auto* s = em.peek_star(*rt.dest_star);
-          dest_star_name = s->get_name();
-          if (rt.dest_planet.has_value()) {
-            dest_planet_name = s->get_planet_name(*rt.dest_planet);
-          }
+        if (const auto dest = rt.destination()) {
+          destination = RouteDestinationView{
+              .star = dest->star(),
+              .planet = dest->planet(),
+          };
+          const auto& dest_star = *em.peek_star(dest->star());
+          dest_star_name = dest_star.get_name();
+          dest_planet_name = dest_star.get_planet_name(dest->planet());
         }
         routes.push_back(ColonyRouteView{
-            .route_number = r,
-            .active = rt.set,
-            .dest_star = rt.dest_star,
-            .dest_planet = rt.dest_planet,
+            .route_number = route_num,
+            .active = rt.active(),
+            .destination = destination,
             .dest_star_name = std::move(dest_star_name),
             .dest_planet_name = std::move(dest_planet_name),
-            .dest_coords = rt.dest_coords,
-            .load = rt.load,
-            .unload = rt.unload,
+            .landing_coords = rt.landing_coords(),
+            .load = rt.load(),
+            .unload = rt.unload(),
         });
       }
 

@@ -6,14 +6,14 @@
 ## Syntax
    route - show all active shipping routes for the planet
    route <number> - show the route at the planet specified by <number>
-   route <number> <path> - this will set the route number to the planet
-			   given by the path. The route must be active.
+   route <number> <path> - set the destination of the route to the explored
+			   planet given by the path
    route <number> activate - activate the shipping route
    route <number> deactivate - deactivate the route
    route <number> land <x,y> - ships will land on sector x,y
-   route <number> load <list of commodities> - load the commodies when landed
-   route <number> unload <list of commodities> - unload the commodites when
-			   when landed
+   route <number> load <list of commodities> - load the commodities when landed
+   route <number> unload <list of commodities> - unload the commodities when
+			   landed
 
 ## Description
    This command is used to set up automated shipping for your empires.
@@ -22,11 +22,11 @@ A route has the following components:
 	destination:  This is where ships on the route will travel to
 			next, after loading and unloading at the planet.
 			If a ship has hyperspace capability, jumps will
-			be ordered. Destinations are set suring all
+			be ordered. Destinations are set during all
 			movement segments and updates. Only ships with
 			merchant shipping set to the route will be given
 			the orders.
-	activate/deactive: This will control whether route orders are
+	activate/deactivate: This will control whether route orders are
 			given to arriving merchant ships.
 	land: Ships must land on a sector to perform their loading/unloading
 			orders. If a ship does not have the fuel to
@@ -66,11 +66,11 @@ First create route.
  'route 1 load d'
  'route 1 /Espoo/Nysvaekoto' back to home and ship will start another round
 
-secondly order ship into that route.
- 'order #357 merchant 1'         now #357 know to follow route 1
+Secondly, order the ship into that route.
+ 'order #357 merchant 1'         now #357 knows to follow route 1
  'order #357 dest /Espoo/Otski'  first travel must be ordered
 
-Now ship is on it's way and will do everything else automaticly. 
+Now the ship is on its way and will do everything else automatically.
 
 ## See Also
    order

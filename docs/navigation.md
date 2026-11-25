@@ -241,10 +241,13 @@ The `center` command (`center <star>`) resets the commander's global navigationa
 ## 8. Automated Merchant Shipping Routes (`route`) and Surface AFV Maneuvers (`walk`)
 
 ### Automated Planetary Shipping Routes (`route`)
-Each planet supports up to $4$ independent automated merchant shipping routes (`1` through `4`) per empire:
-- **Activation & Destination (`route <1..4> activate|deactivate|<planet>`)**: Routes must be activated and pointed at a destination planet. Merchant vessels assigned to route $N$ (`order #<ship> merchant <N>`) automatically receive launch, transit, and landing orders during movement segments and turn updates.
-- **Touchdown Coordinates (`route <1..4> land <x,y>`)**: Arriving merchant ships descend onto the configured surface sector $[x, y]$ if the sector is owned by the empire or unowned and the vessel carries sufficient landing propellant.
-- **Automated Cargo Manifests (`route <1..4> load|unload <fdrx>`)**: Upon touchdown, merchant ships automatically embark (`load`) and debark (`unload`) the maximum available quantities of the configured commodities (`f` Fuel, `d` Destruct, `r` Resources, `x` Crystals) before ascending toward the next stop in the loop.
+Each colonized planet supports up to $4$ independent automated merchant shipping route channels (`1` through `4`) per empire:
+- **Landing-Capable Hull Requirement (`order #<ship> merchant <off|1..4>`)**: Only vessels equipped with planetary landing gear (`Land` capability) may be assigned to a merchant route (`1` through `4`, or `off` to disable); orbital-only hulls (such as Carriers, Habitats, Space Stations, and Orbital Assault Platforms) are rejected.
+- **Activation, Explored Destinations, & Touchdown Sectors (`route <1..4> ...`)**: Route destinations (`route <1..4> <planet>`) must reference a star system and planet already explored by the empire, and landing coordinates (`route <1..4> land <x,y>`) must lie within the local planet's surface grid ($`0 \le x < X_{\max}, 0 \le y < Y_{\max}`$).
+- **Safe De-Orbit & Lift-Off Safeguards (Zero Crash-Landings)**: When a merchant ship arrives within landing distance ($D \le 10.0$) of a planet whose corresponding route channel is active and whose landing sector $[x, y]$ is owned by the empire or unowned:
+  1. If onboard fuel is below the controlled landing cost ($`\text{Fuel}_{\text{ship}} < \text{Gravity} \times \text{Mass}_{\text{total}} \times 0.0145`$), the vessel **aborts descent in low orbit** and clears its destination rather than crash-landing.
+  2. Upon touchdown, automated cargo loading (`load`) runs before unloading (`unload`), transferring Fuel (`f`), Destruct (`d`), Resources (`r`), and Crystals (`x`) up to available ship hold capacity and colony reserves.
+  3. If the route specifies a next-stop planet and remaining fuel covers surface liftoff ($`\text{Fuel}_{\text{ship}} \ge \text{Gravity} \times \text{Mass}_{\text{total}} \times 0.18`$), the ship launches to low orbit, sets its planet destination, and—when jumping to another star system on a hyperdrive-equipped hull—engages hyperdrive jump orders (capacitor charge $1$ if a warp crystal is mounted, $0$ otherwise). If fuel is insufficient to launch, the ship remains safely landed on the sector until refueled.
 
 ### Armored Fighting Vehicle (AFV) Surface Movement (`walk`)
 Landed **Armored Fighting Vehicles** (`R`) traverse adjacent planetary surface sectors directly using the `walk <ship> <direction>` command (`1` Star AP, $1.0\text{ Fuel}$ per sector step):

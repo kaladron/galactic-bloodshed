@@ -166,6 +166,7 @@ export enum class OrderErrorReason {
   NoLaser,
   NotEquippedWithCombatLasers,
   NoCrystalMounted,
+  NotEquippedToLand,
   BadRouteNumber,
   NoSpeedRating,
   InvalidSpeed,

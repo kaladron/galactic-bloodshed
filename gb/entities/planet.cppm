@@ -210,37 +210,6 @@ private:
   route_struct data_{};
 };
 
-/// Legacy merchant shipping route struct (retained until Commit 59).
-export struct plroute {
-  bool set{false};  ///< Whether this merchant route is active
-  std::optional<starnum_t> dest_star{
-      std::nullopt};  ///< Destination star system ID
-  std::optional<planetnum_t> dest_planet{
-      std::nullopt};              ///< Destination planet number
-  CommodityManifest load{};       ///< Commodities to load at destination
-  CommodityManifest unload{};     ///< Commodities to unload at destination
-  Coordinates dest_coords{0, 0};  ///< Landing coordinates on destination planet
-
-  /// Returns whether both destination star and planet are configured.
-  [[nodiscard]] constexpr bool has_destination() const noexcept {
-    return dest_star.has_value();
-  }
-
-  /// Atomically configures the destination planet for this shipping route.
-  constexpr void set_destination(starnum_t star, planetnum_t planet) noexcept {
-    dest_star = star;
-    dest_planet = planet;
-  }
-
-  /// Clears the destination planet for this shipping route.
-  constexpr void clear_destination() noexcept {
-    dest_star = std::nullopt;
-    dest_planet = std::nullopt;
-  }
-
-  [[nodiscard]] bool operator==(const plroute&) const noexcept = default;
-};
-
 /// \brief Cohesive bundle of planetary commodity stockpiles.
 export struct Stockpile {
   resource_t resources{0};
@@ -320,7 +289,6 @@ export struct colony_struct {
   Percentage tax{0};
   Percentage newtax{0};
   gun_count_t guns = 0;
-  std::array<plroute, MAX_ROUTES> route{};
   std::flat_map<int, route_struct> routes;
   std::uint32_t mob_points = 0;
 
@@ -347,7 +315,7 @@ export struct Colony {  // per-player planetary colony state
         numsectsowned(in.numsectsowned), comread(in.comread),
         mob_set(in.mob_set), tox_thresh(in.tox_thresh), explored(in.explored),
         autorep(in.autorep), tax(in.tax), newtax(in.newtax), guns(in.guns),
-        route(in.route), mob_points(in.mob_points) {
+        mob_points(in.mob_points) {
     for (const auto& [route_num, rt_data] : in.routes) {
       validate_route_channel(route_num);
       ShippingRoute hydrated{rt_data};
@@ -376,7 +344,6 @@ export struct Colony {  // per-player planetary colony state
         .tax = tax,
         .newtax = newtax,
         .guns = guns,
-        .route = route,
         .mob_points = mob_points,
     };
     for (const auto& [route_num, rt] : routes_) {
@@ -409,17 +376,6 @@ export struct Colony {  // per-player planetary colony state
   Percentage tax{0};     // tax rate
   Percentage newtax{0};  // new tax rate (after update)
   gun_count_t guns = 0;  // number of planet guns (mob/5)
-
-  /* legacy merchant shipping parameters (retained until Commit 59) */
-  std::array<plroute, MAX_ROUTES> route{};
-
-  /// \brief Access a legacy merchant route slot by its 1-based route number.
-  [[nodiscard]] const plroute& route_at(int route_number) const {
-    return route.at(static_cast<std::size_t>(route_number - 1));
-  }
-  [[nodiscard]] plroute& route_at(int route_number) {
-    return route.at(static_cast<std::size_t>(route_number - 1));
-  }
 
   // Sparse automated shipping routes (1-based `1..MAX_ROUTES`; views borrow
   // from contiguous std::flat_map storage; mutated via `Planet`).

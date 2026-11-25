@@ -413,6 +413,11 @@ std::expected<OrderUpdate, OrderError> order_laser(const command_t& argv,
 
 std::expected<OrderUpdate, OrderError> order_merchant(const command_t& argv,
                                                       Ship& ship) {
+  if (!ship.can_land()) {
+    return std::unexpected(OrderError{
+        .reason = OrderErrorReason::NotEquippedToLand,
+    });
+  }
   if (argv.size() <= 3) {
     return OrderUpdate{.modified = false};
   }
@@ -421,7 +426,7 @@ std::expected<OrderUpdate, OrderError> order_merchant(const command_t& argv,
     return OrderUpdate{};
   }
   auto res = parse_int<int>(argv[3]);
-  if (!res || *res < 0 || *res > MAX_ROUTES) {
+  if (!res || *res < 1 || *res > MAX_ROUTES) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::BadRouteNumber,
     });

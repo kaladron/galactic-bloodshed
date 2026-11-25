@@ -60,7 +60,7 @@ export constexpr bool MARKET = true;    // Enable the market
 export constexpr Percentage VICTORY_PERCENT{10};
 export constexpr int VICTORY_UPDATES = 5;
 
-// Shipping routes - DON'T change this unless you know what you are doing
+// Maximum automated merchant shipping route channels per colony (1..MAX_ROUTES)
 export constexpr int MAX_ROUTES = 4;
 
 // Number of AP's to add to each player in each system.

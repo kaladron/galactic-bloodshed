@@ -22,8 +22,8 @@ given, the orders for that ship will be displayed.
 
 Currently the orders that can be changed are:
 
-  merchant -- Controls whether or not ship is in merchant mode. See
-	'help route' for details.
+  merchant -- Controls whether or not a landing-capable ship is in merchant
+	mode (routes 1 through 4). See 'help route' for details.
 	Syntax: order <shipnumber> merchant <off/route number>
 
   destination -- The ship will attempt to move towards the star/planet/ship

@@ -100,6 +100,8 @@ std::string format_order_error(const OrderError& err) {
       return "This ship is not equipped with combat lasers.\n";
     case OrderErrorReason::NoCrystalMounted:
       return "You do not have a crystal mounted.\n";
+    case OrderErrorReason::NotEquippedToLand:
+      return "This ship is not equipped to land.\n";
     case OrderErrorReason::BadRouteNumber:
       return "Bad route number.\n";
     case OrderErrorReason::NoSpeedRating:

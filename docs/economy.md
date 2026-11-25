@@ -39,6 +39,11 @@ Every settled world maintains independent commodity stockpiles for each inhabiti
 
 During each turn update, planetary mining and harvesting operations deposit newly extracted commodities directly into local colony stockpiles.
 
+### Automated Inter-Colony Merchant Logistics (`route`, `order ... merchant`)
+To move bulk commodities between owned worlds without paying Interstellar Exchange freight fees, empires can configure up to $4$ automated shipping route channels (`1` through `4`) on each colonized planet using `route` and assign landing-capable ships via `order #<ship> merchant <1..4>`:
+- **Manifest Execution**: When an assigned merchant vessel arrives within landing range of a planet with an active route on its channel and an unowned or empire-owned touchdown sector, it lands, embarks (`load`) up to its remaining cargo hold capacity from the local colony stockpile, debarks (`unload`) designated cargo into the colony stockpile, and launches toward the route's next destination planet.
+- For complete de-orbit propellant thresholds, non-crash safeguards, and hyperdrive jump rules, see [Interstellar Navigation, Propulsion, and Hyperspace Mechanics](navigation.md).
+
 ### Naval Scrapping and Capital Recycling (`scrap`)
 Empires can decommission obsolete, damaged, or surplus naval hulls to recover vital industrial minerals using the `scrap` command (`scrap <ship>`):
 

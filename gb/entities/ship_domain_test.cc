@@ -1885,19 +1885,43 @@ void test_moveship_and_followable() {
 
   // 4. Sublight arrival at planet (1,1) + automated merchant route execution
   ctx.em.mutate_planet(1, 1, [&](Planet& p) {
-    auto& route = p.info(mortal).route_at(1);
-    route.set = 1;
-    route.dest_star = 2;
-    route.dest_planet = 1;
-    route.dest_coords = {0, 0};
-    route.load = {
-        .fuel = true, .destruct = true, .resources = true, .crystals = true};
-    route.unload = {
-        .fuel = false, .destruct = true, .resources = true, .crystals = true};
+    p.configure_route(mortal, 1,
+                      {
+                          .active = true,
+                          .destination = PlanetTarget{2, 1},
+                          .load = {.fuel = true,
+                                   .destruct = true,
+                                   .resources = true,
+                                   .crystals = true},
+                          .unload = {.fuel = false,
+                                     .destruct = true,
+                                     .resources = true,
+                                     .crystals = true},
+                          .landing_coords = {0, 0},
+                      });
     p.info(mortal).fuel = 1000;
     p.info(mortal).resource = 1000;
     p.info(mortal).destruct = 1000;
     p.info(mortal).crystals = 500;  // Exceeds max_crystals_capacity (127)
+  });
+
+  // Orbital-only hull (!can_land()) with merchant channel set aborts safely in
+  // orbit without landing
+  const auto orb_carrier_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
+                                  .owned_by(mortal, 1)
+                                  .in_star_orbit(1)
+                                  .with_crew(20, 0)
+                                  .with_fuel(500.0)
+                                  .with_speed(4)
+                                  .build();
+  ctx.em.mutate_ship(orb_carrier_id, [&](Ship& carrier) {
+    carrier.set_coordinates(p0_coords +
+                            SystemCoordinates{DIST_TO_LAND * 0.5, 0.0});
+    carrier.set_planet_destination(1, 1);
+    carrier.merchant() = 1;
+    moveship(ctx.em, carrier, true, true, false);
+    test::expect_false(carrier.is_landed());
+    test::expect_eq(carrier.whatdest(), ScopeLevel::LEVEL_UNIV);
   });
 
   ctx.em.mutate_ship(s1_id, [&](Ship& s1) {
@@ -1927,7 +1951,55 @@ void test_moveship_and_followable() {
     s1.set_planet_destination(1, 1);
     moveship(ctx.em, s1, true, true, false);
 
-    // Merchant route execution when arriving from star orbit
+    // Invalid (> MAX_ROUTES), unconfigured, and inactive channels abort safely
+    for (const int bad_chan : {MAX_ROUTES + 1, 2}) {
+      s1.enter_star_orbit(1);
+      s1.set_coordinates(p0_coords +
+                         SystemCoordinates{DIST_TO_LAND * 0.5, 0.0});
+      s1.set_planet_destination(1, 1);
+      s1.merchant() = bad_chan;
+      moveship(ctx.em, s1, true, true, false);
+      test::expect_false(s1.is_landed());
+      test::expect_eq(s1.whatdest(), ScopeLevel::LEVEL_UNIV);
+    }
+
+    ctx.em.mutate_planet(1, 1,
+                         [&](Planet& p) { p.deactivate_route(mortal, 1); });
+    s1.enter_star_orbit(1);
+    s1.set_coordinates(p0_coords + SystemCoordinates{DIST_TO_LAND * 0.5, 0.0});
+    s1.set_planet_destination(1, 1);
+    s1.merchant() = 1;
+    moveship(ctx.em, s1, true, true, false);
+    test::expect_false(s1.is_landed());
+    ctx.em.mutate_planet(1, 1, [&](Planet& p) { p.activate_route(mortal, 1); });
+
+    // Low-fuel merchant (enough sublight cruise fuel at speed 1 across 4
+    // segments, below landing threshold) aborts descent in orbit without
+    // crash-landing
+    const auto old_segments = ctx.em.peek_server_state()->segments;
+    ctx.em.mutate_server_state([](ServerState& s) { s.segments = 4; });
+    const auto old_speed = s1.speed();
+    s1.speed() = 1;
+    s1.enter_star_orbit(1);
+    s1.set_coordinates(p0_coords + SystemCoordinates{DIST_TO_LAND * 0.5, 0.0});
+    s1.set_planet_destination(1, 1);
+    const double cruise_fuse =
+        0.5 * s1.mass() * FUEL_USE /
+        static_cast<double>(ctx.em.peek_server_state()->segments);
+    const double land_fuel =
+        s1.mass() * ctx.em.peek_planet(1, 1)->gravity() * LAND_GRAV_MASS_FACTOR;
+    s1.admin_override_fuel(0.5 * (cruise_fuse + land_fuel));
+    moveship(ctx.em, s1, true, true, false);
+    test::expect_true(s1.alive());
+    test::expect_false(s1.is_landed());
+    test::expect_eq(s1.whatdest(), ScopeLevel::LEVEL_UNIV);
+    s1.speed() = old_speed;
+    ctx.em.mutate_server_state(
+        [&](ServerState& s) { s.segments = old_segments; });
+
+    // Merchant route execution when arriving from star orbit (mounted vs
+    // unmounted hyperdrive)
+    s1.mounted() = true;
     s1.enter_star_orbit(1);
     s1.set_coordinates(p0_coords + SystemCoordinates{DIST_TO_LAND * 0.5, 0.0});
     s1.set_planet_destination(1, 1);
@@ -1938,10 +2010,23 @@ void test_moveship_and_followable() {
     test::expect_false(s1.is_landed());
     test::expect_eq(s1.deststar(), starnum_t{2});
     test::expect_true(s1.hyper_drive().on);
+    test::expect_eq(s1.hyper_drive().charge, HYPER_DRIVE_READY_CHARGE);
     s1.hyper_drive().on = false;
 
+    s1.mounted() = false;
+    s1.enter_star_orbit(1);
+    s1.set_coordinates(p0_coords + SystemCoordinates{DIST_TO_LAND * 0.5, 0.0});
+    s1.set_planet_destination(1, 1);
+    s1.admin_override_fuel(500.0);
+    moveship(ctx.em, s1, true, true, false);
+    test::expect_true(s1.hyper_drive().on);
+    test::expect_eq(s1.hyper_drive().charge, 0);
+    s1.hyper_drive().on = false;
+    s1.mounted() = true;
+
     // Merchant edge cases: unowned sector without hyperdrive, foreign sector,
-    // unload fuel (not enough fuel to launch), and same-system route
+    // active route without destination, unload fuel (not enough fuel to
+    // launch), and same-system route
     ctx.em.mutate_sectormap(
         1, 1, [](SectorMap& smap) { smap.get({0, 0}).set_owner(0); });
     s1.hyper_drive().has = false;
@@ -1964,11 +2049,21 @@ void test_moveship_and_followable() {
     ctx.em.mutate_sectormap(
         1, 1, [&](SectorMap& smap) { smap.get({0, 0}).set_owner(mortal); });
     ctx.em.mutate_planet(1, 1, [&](Planet& p) {
-      auto& route = p.info(mortal).route_at(1);
-      route.dest_star = 1;
-      route.dest_planet = 1;
-      route.load = {};
-      route.unload = {.fuel = true};
+      p.clear_route_destination(mortal, 1);
+      p.set_route_load(mortal, 1, {});
+      p.set_route_unload(mortal, 1, {});
+    });
+    s1.enter_star_orbit(1);
+    s1.set_coordinates(p0_coords + SystemCoordinates{DIST_TO_LAND * 0.5, 0.0});
+    s1.set_planet_destination(1, 1);
+    s1.admin_override_fuel(500.0);
+    moveship(ctx.em, s1, true, true, false);
+    test::expect_true(s1.is_landed());
+    s1.launch_to_orbit(ScopeLevel::LEVEL_STAR);
+
+    ctx.em.mutate_planet(1, 1, [&](Planet& p) {
+      p.set_route_destination(mortal, 1, PlanetTarget{1, 1});
+      p.set_route_unload(mortal, 1, {.fuel = true});
     });
     s1.enter_star_orbit(1);
     s1.set_coordinates(p0_coords + SystemCoordinates{DIST_TO_LAND * 0.5, 0.0});
@@ -1977,17 +2072,15 @@ void test_moveship_and_followable() {
     moveship(ctx.em, s1, true, true, false);
     test::expect_true(s1.is_landed());
 
-    // Already landed merchant refueled on same-system route launches without
-    // hyperdrive
-    ctx.em.mutate_planet(1, 1, [&](Planet& p) {
-      auto& route = p.info(mortal).route_at(1);
-      route.unload = {};
-    });
+    // Refueled merchant on same-system route launches without hyperdrive
+    ctx.em.mutate_planet(1, 1,
+                         [&](Planet& p) { p.set_route_unload(mortal, 1, {}); });
     s1.admin_override_fuel(500.0);
     s1.launch_to_orbit(ScopeLevel::LEVEL_STAR);
     s1.set_coordinates(p0_coords + SystemCoordinates{DIST_TO_LAND * 0.5, 0.0});
     s1.set_planet_destination(1, 1);
     moveship(ctx.em, s1, true, true, false);
+    test::expect_false(s1.is_landed());
     test::expect_false(s1.hyper_drive().on);
     s1.merchant() = 0;
   });

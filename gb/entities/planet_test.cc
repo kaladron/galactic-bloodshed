@@ -165,7 +165,7 @@ int main() {
         std::abs(planet.cylindrical_distance({5, 0}, {5, 7}) - 7.0) < 1e-6);
   }
 
-  // Test 5b: CommodityManifest, plroute, and Commod domain methods
+  // Test 5b: CommodityManifest, ShippingRoute, and Commod domain methods
   {
     CommodityManifest manifest{};
     test::expect_false(manifest.any());

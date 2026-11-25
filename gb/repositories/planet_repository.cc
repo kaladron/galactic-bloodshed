@@ -20,15 +20,6 @@ import std;
 namespace glz {
 
 template <>
-struct meta<plroute> {
-  using T = plroute;
-  static constexpr auto value =
-      object("set", &T::set, "dest_star", &T::dest_star, "dest_planet",
-             &T::dest_planet, "load", &T::load, "unload", &T::unload,
-             "dest_coords", &T::dest_coords);
-};
-
-template <>
 struct meta<planet_struct> {
   using T = planet_struct;
   static constexpr auto value = object(

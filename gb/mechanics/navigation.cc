@@ -139,67 +139,69 @@ namespace {
   return true;
 }
 
-void merchant_load_cargo(Ship& s, plinfo& pinfo, const auto& load,
+void merchant_load_cargo(Ship& s, Colony& colony, const CommodityManifest& load,
                          std::string& telegram) {
   if (!load.any()) return;
 
   telegram += "\t\t";
   if (load.fuel) {
-    const resource_t amount = std::min(s.available_fuel_capacity(), pinfo.fuel);
-    pinfo.fuel -= amount;
+    const resource_t amount =
+        std::min(s.available_fuel_capacity(), colony.fuel);
+    colony.fuel -= amount;
     s.add_fuel(amount);
     std::format_to(std::back_inserter(telegram), "{}f ", amount);
   }
   if (load.resources) {
     const resource_t amount =
-        std::min(s.available_resource_capacity(), pinfo.resource);
-    pinfo.resource -= amount;
+        std::min(s.available_resource_capacity(), colony.resource);
+    colony.resource -= amount;
     s.add_resource(amount);
     std::format_to(std::back_inserter(telegram), "{}r ", amount);
   }
   if (load.crystals) {
     const resource_t amount =
-        std::min(s.available_crystals_capacity(), pinfo.crystals);
-    pinfo.crystals -= amount;
+        std::min(s.available_crystals_capacity(), colony.crystals);
+    colony.crystals -= amount;
     s.add_crystals(amount);
     std::format_to(std::back_inserter(telegram), "{}x ", amount);
   }
   if (load.destruct) {
     const resource_t amount =
-        std::min(s.available_destruct_capacity(), pinfo.destruct);
-    pinfo.destruct -= amount;
+        std::min(s.available_destruct_capacity(), colony.destruct);
+    colony.destruct -= amount;
     s.add_destruct(amount);
     std::format_to(std::back_inserter(telegram), "{}d ", amount);
   }
   telegram += "loaded\n";
 }
 
-void merchant_unload_cargo(Ship& s, plinfo& pinfo, const auto& unload,
+void merchant_unload_cargo(Ship& s, Colony& colony,
+                           const CommodityManifest& unload,
                            std::string& telegram) {
   if (!unload.any()) return;
 
   telegram += "\t\t";
   if (unload.fuel) {
     const resource_t amount = s.fuel_units();
-    pinfo.fuel += amount;
+    colony.fuel += amount;
     std::format_to(std::back_inserter(telegram), "{}f ", amount);
     s.consume_fuel(amount);
   }
   if (unload.resources) {
     const resource_t amount = s.resource();
-    pinfo.resource += amount;
+    colony.resource += amount;
     std::format_to(std::back_inserter(telegram), "{}r ", amount);
     s.consume_resource(amount);
   }
   if (unload.crystals) {
     const resource_t amount = s.crystals();
-    pinfo.crystals += amount;
+    colony.crystals += amount;
     std::format_to(std::back_inserter(telegram), "{}x ", amount);
     s.consume_crystals(amount);
   }
   if (unload.destruct) {
     const resource_t amount = s.destruct();
-    pinfo.destruct += amount;
+    colony.destruct += amount;
     std::format_to(std::back_inserter(telegram), "{}d ", amount);
     s.consume_destruct(amount);
   }
@@ -207,8 +209,10 @@ void merchant_unload_cargo(Ship& s, plinfo& pinfo, const auto& unload,
 }
 
 void merchant_launch_to_next_stop(EntityManager& em, Ship& s, const Planet& p,
-                                  const plroute& route, std::string& telegram) {
-  if (!route.has_destination()) {
+                                  const ShippingRoute& route,
+                                  std::string& telegram) {
+  const auto dest = route.destination();
+  if (!dest) {
     return;
   }
   const double fuel = s.mass() * p.gravity() * LAUNCH_GRAV_MASS_FACTOR;
@@ -217,7 +221,7 @@ void merchant_launch_to_next_stop(EntityManager& em, Ship& s, const Planet& p,
     return;
   }
   s.launch_to_orbit(ScopeLevel::LEVEL_PLAN);
-  s.set_planet_destination(*route.dest_star, *route.dest_planet);
+  s.set_planet_destination(dest->star(), dest->planet());
   s.consume_fuel(fuel);
   std::format_to(std::back_inserter(telegram), "\t\tDestination set to {}\n",
                  format_ship_dest(em, s));
@@ -233,26 +237,31 @@ void merchant_launch_to_next_stop(EntityManager& em, Ship& s, const Planet& p,
         for merchant ships. The ship is within landing distance of
         the target Planet */
 bool do_merchant(EntityManager& em, Ship& s, Planet& p, std::string& telegram) {
-  if (!s.merchant()) {
+  const int channel = s.merchant();
+  if (channel < 1 || channel > MAX_ROUTES) {
+    return false;
+  }
+  if (!s.can_land()) {
     return false;
   }
   const player_t owner = s.owner();
-  const auto& route = p.info(owner).route_at(s.merchant());
-  if (!route.set) {
+  const auto route_opt = p.colony(owner).find_route(channel);
+  if (!route_opt || !route_opt->active()) {
     return false;
   }
-  const auto* smap = em.peek_sectormap(s.storbits(), s.pnumorbits());
-  if (!smap) return false;
-  const auto& sect = smap->get(route.dest_coords);
+  const ShippingRoute route = *route_opt;
+  const auto& smap = *em.peek_sectormap(s.storbits(), s.pnumorbits());
+  const auto& sect = smap.get(route.landing_coords());
   if (sect.get_owner() != 0 && sect.get_owner() != owner) {
     return false;
   }
 
-  if (!merchant_land_ship(em, s, p, route.dest_coords, telegram)) {
+  if (!merchant_land_ship(em, s, p, route.landing_coords(), telegram)) {
     return true;
   }
-  merchant_load_cargo(s, p.info(owner), route.load, telegram);
-  merchant_unload_cargo(s, p.info(owner), route.unload, telegram);
+  auto& colony = p.ensure_colony(owner);
+  merchant_load_cargo(s, colony, route.load(), telegram);
+  merchant_unload_cargo(s, colony, route.unload(), telegram);
   merchant_launch_to_next_stop(em, s, p, route, telegram);
   return true;
 }

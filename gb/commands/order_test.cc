@@ -637,9 +637,24 @@ void test_order_factory_activation_and_errors() {
   ctx.assert_dispatch_success(g, {"order", f1_arg, "retaliate", "on"});
   ctx.assert_dispatch_success(g, {"order", f1_arg, "focus", "on"});
   ctx.assert_dispatch_success(g, {"order", f1_arg, "laser", "on", "5"});
+  ctx.assert_dispatch_success(g, {"order", "#1", "merchant", "0"});
+  test::expect_contains(g.out.str(), "Bad route number");
+  g.out.str("");
   ctx.assert_dispatch_success(g, {"order", "#1", "merchant", "99"});
   ctx.assert_dispatch_success(g, {"order", "#1", "merchant", "-1"});
   ctx.assert_dispatch_success(g, {"order", "#1", "merchant", "bad"});
+
+  // Orbital-only hulls (!can_land()) reject merchant orders
+  const auto carrier_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
+                              .owned_by(fleet_player)
+                              .in_planet_orbit(1, 1)
+                              .with_crew(10, 0)
+                              .build();
+  g.out.str("");
+  ctx.assert_dispatch_success(
+      g, {"order", std::format("#{}", carrier_id), "merchant", "1"});
+  test::expect_contains(g.out.str(), "This ship is not equipped to land.");
+  test::expect_eq(ctx.em.peek_ship(carrier_id)->merchant(), 0);
   ctx.assert_dispatch_success(g, {"order", f1_arg, "speed", "5"});
   ctx.assert_dispatch_success(g, {"order", "#1", "speed", "abc"});
   ctx.assert_dispatch_success(g, {"order", f1_arg, "salvo", "1"});

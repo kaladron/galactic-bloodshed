@@ -129,7 +129,8 @@ PlanetMapViewModel build_planet_map(EntityManager& em, const starnum_t snum,
   }
 
   const auto& star = *em.peek_star(snum);
-  const auto& pinfo = p.info(playernum);
+  const auto& pinfo = p.colony(playernum);
+  const Stockpile stock = pinfo.stockpile();
   const bool aliens_unknown =
       !viewer.can_see(p.explored() || race.tech >= TECH_EXPLORE);
   const population_t effective_maxpopn = static_cast<population_t>(
@@ -150,13 +151,13 @@ PlanetMapViewModel build_planet_map(EntityManager& em, const starnum_t snum,
       .mob_set = pinfo.mob_set,
       .compatibility = p.compatibility(race),
       .toxicity = p.toxic(),
-      .resource_stockpile = pinfo.resource,
-      .fuel_stockpile = pinfo.fuel,
-      .destruct_cap = pinfo.destruct,
+      .resource_stockpile = stock.resources,
+      .fuel_stockpile = stock.fuel,
+      .destruct_cap = stock.destruct,
       .player_popn = pinfo.popn,
       .total_popn = p.popn(),
       .effective_maxpopn = effective_maxpopn,
-      .crystals = pinfo.crystals,
+      .crystals = stock.crystals,
       .player_troops = pinfo.troops,
       .total_troops = p.troops(),
       .total_resources = p.total_resources(),

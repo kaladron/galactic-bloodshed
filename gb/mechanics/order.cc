@@ -778,14 +778,14 @@ activate_factory_on_planet(EntityManager& em, player_t player,
         }
         const resource_t oncost =
             PLAN_FACT_ON_COST * factory.blueprint().build_cost;
-        if (planet.info(player).resource < oncost) {
+        auto col = planet.find_colony_mut(player);
+        if (!col || !col->try_withdraw(CommodType::RESOURCE, oncost)) {
           result = std::unexpected(OrderError{
               .reason = OrderErrorReason::InsufficientPlanetResourcesForFactory,
               .required_resources = oncost,
           });
           return;
         }
-        planet.info(player).resource -= oncost;
         result = oncost;
       });
   return result;

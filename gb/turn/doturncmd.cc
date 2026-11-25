@@ -425,14 +425,16 @@ void calculate_victory_scores(EntityManager& entity_manager) {
          PlanetList::readonly(entity_manager, star.star_id(), star)) {
       for (const Race& race : RaceList::readonly(entity_manager)) {
         const player_t player = race.Playernum;
-        if (!planet.info(player).explored) {
+        const auto& col = planet.colony(player);
+        if (!col.explored) {
           continue;
         }
+        const Stockpile stock = col.stockpile();
         victory[player].numsects +=
-            static_cast<std::int64_t>(planet.info(player).numsectsowned);
-        victory[player].res += planet.info(player).resource;
-        victory[player].des += planet.info(player).destruct;
-        victory[player].fuel += planet.info(player).fuel;
+            static_cast<std::int64_t>(col.numsectsowned);
+        victory[player].res += stock.resources;
+        victory[player].des += stock.destruct;
+        victory[player].fuel += stock.fuel;
       }
     } /* end of planet searchings */
   } /* end of star searchings */

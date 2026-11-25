@@ -354,7 +354,7 @@ Planet::process_toxic_environmental_damage(SectorMap& smap) const {
 std::optional<player_t> Planet::select_victim_to_steal_from(
     std::span<const player_t> race_order) const {
   for (player_t candidate : race_order) {
-    if (colony(candidate).resource > 0) {
+    if (colony(candidate).commodity(CommodType::RESOURCE) > 0) {
       return candidate;
     }
   }

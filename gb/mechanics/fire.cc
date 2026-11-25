@@ -352,9 +352,11 @@ void resolve_bombard_retaliation(EntityManager& em, Ship& from, Planet& p,
     const auto* star = em.peek_star(from.storbits());
     for (player_t i : res.bombard->nuked_players) {
       const auto* alien = em.peek_race(i);
+      auto& col = p.ensure_colony(i);
       const weapon_power_t retal_strength = std::min(
-          static_cast<weapon_power_t>(p.info(i).destruct), p.info(i).guns);
-      p.info(i).destruct -= retal_strength;
+          static_cast<weapon_power_t>(col.commodity(CommodType::DESTRUCT)),
+          col.guns);
+      std::ignore = col.try_withdraw(CommodType::DESTRUCT, retal_strength);
       if (auto shot = shoot_planet_to_ship(em, *alien, from, retal_strength)) {
         res.planet_retaliation.push_back({
             .defender_player = i,
@@ -445,7 +447,8 @@ validate_defend_sector_and_strength(
   const Coordinates sector_coords = *coords_opt;
 
   const auto& p_peek = *em.peek_planet(snum, pnum);
-  if (!p_peek.info(player).numsectsowned) {
+  const auto& col = p_peek.colony(player);
+  if (!col.numsectsowned) {
     return std::unexpected(
         DefendError{.reason = DefendErrorReason::NoSectorsOccupied});
   }
@@ -462,18 +465,18 @@ validate_defend_sector_and_strength(
         DefendError{.reason = DefendErrorReason::SectorNotOwned});
   }
 
+  const resource_t avail_destruct = col.commodity(CommodType::DESTRUCT);
   weapon_power_t strength =
       requested_strength ? std::max<weapon_power_t>(0, *requested_strength)
-                         : p_peek.info(player).guns;
-  strength =
-      std::min(strength, static_cast<weapon_power_t>(std::max<resource_t>(
-                             0, p_peek.info(player).destruct)));
-  strength = std::min(strength, p_peek.info(player).guns);
+                         : col.guns;
+  strength = std::min(strength, static_cast<weapon_power_t>(
+                                    std::max<resource_t>(0, avail_destruct)));
+  strength = std::min(strength, col.guns);
   if (strength <= 0) {
     return std::unexpected(DefendError{
         .reason = DefendErrorReason::NoAttack,
-        .guns = p_peek.info(player).guns,
-        .destruct = p_peek.info(player).destruct,
+        .guns = col.guns,
+        .destruct = avail_destruct,
     });
   }
   return std::pair{sector_coords, strength};
@@ -747,7 +750,8 @@ defend_planet_against_ship(EntityManager& em, starnum_t snum, planetnum_t pnum,
         if (!p2s_opt) {
           return;
         }
-        p.info(player).destruct -= strength;
+        std::ignore = p.ensure_colony(player).try_withdraw(CommodType::DESTRUCT,
+                                                           strength);
         res = DefendPlanetResult{
             .star_id = target_ship.storbits(),
             .target_owner = target_ship.owner(),

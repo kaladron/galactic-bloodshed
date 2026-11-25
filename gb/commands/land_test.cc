@@ -78,6 +78,9 @@ void test_land_on_planet() {
   test::expect_eq(s->destshipno(), std::nullopt);
   test::expect_eq(s->land_coords(), Coordinates(5, 5));
 
+  // Landing must not insert empty Colony entries for uncolonized races.
+  test::expect_false(ctx.em.peek_planet(1, 1)->has_colony(rival_player));
+
   ctx.verify_universe_invariants();
 }
 

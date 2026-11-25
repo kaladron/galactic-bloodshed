@@ -146,29 +146,25 @@ void merchant_load_cargo(Ship& s, Colony& colony, const CommodityManifest& load,
   telegram += "\t\t";
   if (load.fuel) {
     const resource_t amount =
-        std::min(s.available_fuel_capacity(), colony.fuel);
-    colony.fuel -= amount;
+        colony.withdraw_up_to(CommodType::FUEL, s.available_fuel_capacity());
     s.add_fuel(amount);
     std::format_to(std::back_inserter(telegram), "{}f ", amount);
   }
   if (load.resources) {
-    const resource_t amount =
-        std::min(s.available_resource_capacity(), colony.resource);
-    colony.resource -= amount;
+    const resource_t amount = colony.withdraw_up_to(
+        CommodType::RESOURCE, s.available_resource_capacity());
     s.add_resource(amount);
     std::format_to(std::back_inserter(telegram), "{}r ", amount);
   }
   if (load.crystals) {
-    const resource_t amount =
-        std::min(s.available_crystals_capacity(), colony.crystals);
-    colony.crystals -= amount;
+    const resource_t amount = colony.withdraw_up_to(
+        CommodType::CRYSTAL, s.available_crystals_capacity());
     s.add_crystals(amount);
     std::format_to(std::back_inserter(telegram), "{}x ", amount);
   }
   if (load.destruct) {
-    const resource_t amount =
-        std::min(s.available_destruct_capacity(), colony.destruct);
-    colony.destruct -= amount;
+    const resource_t amount = colony.withdraw_up_to(
+        CommodType::DESTRUCT, s.available_destruct_capacity());
     s.add_destruct(amount);
     std::format_to(std::back_inserter(telegram), "{}d ", amount);
   }
@@ -183,25 +179,25 @@ void merchant_unload_cargo(Ship& s, Colony& colony,
   telegram += "\t\t";
   if (unload.fuel) {
     const resource_t amount = s.fuel_units();
-    colony.fuel += amount;
+    colony.deposit(CommodType::FUEL, amount);
     std::format_to(std::back_inserter(telegram), "{}f ", amount);
     s.consume_fuel(amount);
   }
   if (unload.resources) {
     const resource_t amount = s.resource();
-    colony.resource += amount;
+    colony.deposit(CommodType::RESOURCE, amount);
     std::format_to(std::back_inserter(telegram), "{}r ", amount);
     s.consume_resource(amount);
   }
   if (unload.crystals) {
     const resource_t amount = s.crystals();
-    colony.crystals += amount;
+    colony.deposit(CommodType::CRYSTAL, amount);
     std::format_to(std::back_inserter(telegram), "{}x ", amount);
     s.consume_crystals(amount);
   }
   if (unload.destruct) {
     const resource_t amount = s.destruct();
-    colony.destruct += amount;
+    colony.deposit(CommodType::DESTRUCT, amount);
     std::format_to(std::back_inserter(telegram), "{}d ", amount);
     s.consume_destruct(amount);
   }
@@ -967,8 +963,8 @@ compute_planet_transfer_limits(EntityManager& em, const Ship& s,
   switch (cargo) {
     case ShipCargoType::Crystal:
       em.with_planet(snum, pnum, [&](const Planet& p) {
-        lim.uplim =
-            std::min(p.info(player).crystals, s.available_crystals_capacity());
+        lim.uplim = std::min(p.colony(player).commodity(CommodType::CRYSTAL),
+                             s.available_crystals_capacity());
         lim.lolim = -s.crystals();
       });
       break;
@@ -988,25 +984,25 @@ compute_planet_transfer_limits(EntityManager& em, const Ship& s,
       break;
     case ShipCargoType::Destruct:
       em.with_planet(snum, pnum, [&](const Planet& p) {
-        lim.uplim =
-            std::min(p.info(player).destruct, s.available_destruct_capacity());
+        lim.uplim = std::min(p.colony(player).commodity(CommodType::DESTRUCT),
+                             s.available_destruct_capacity());
         lim.lolim = -s.destruct();
       });
       break;
     case ShipCargoType::Fuel:
       em.with_planet(snum, pnum, [&](const Planet& p) {
-        lim.uplim = std::min(p.info(player).fuel, s.available_fuel_capacity());
+        lim.uplim = std::min(p.colony(player).commodity(CommodType::FUEL),
+                             s.available_fuel_capacity());
         lim.lolim = -s.fuel_units();
       });
       break;
     case ShipCargoType::Resource:
       em.with_planet(snum, pnum, [&](const Planet& p) {
-        if (s.can_strap_cargo_to_hull()) {
-          lim.uplim = p.info(player).resource;
-        } else {
-          lim.uplim = std::min(p.info(player).resource,
-                               s.available_resource_capacity());
-        }
+        const resource_t avail =
+            p.colony(player).commodity(CommodType::RESOURCE);
+        lim.uplim = s.can_strap_cargo_to_hull()
+                        ? avail
+                        : std::min(avail, s.available_resource_capacity());
         lim.lolim = -s.resource();
       });
       break;
@@ -1015,6 +1011,24 @@ compute_planet_transfer_limits(EntityManager& em, const Ship& s,
 }
 
 namespace {
+
+[[nodiscard]] constexpr CommodType
+ship_cargo_to_commod(ShipCargoType cargo) noexcept {
+  switch (cargo) {
+    case ShipCargoType::Resource:
+      return CommodType::RESOURCE;
+    case ShipCargoType::Destruct:
+      return CommodType::DESTRUCT;
+    case ShipCargoType::Fuel:
+      return CommodType::FUEL;
+    case ShipCargoType::Crystal:
+      return CommodType::CRYSTAL;
+    case ShipCargoType::Crew:
+    case ShipCargoType::Troops:
+      std::unreachable();
+  }
+  std::unreachable();
+}
 
 AlienSectorAssaultResult
 unload_onto_alien_sector(EntityManager& em, Planet& planet, SectorMap& smap,
@@ -1186,16 +1200,12 @@ execute_planet_cargo_transfer(EntityManager& em, Ship& s, player_t player,
         break;
       }
       case ShipCargoType::Destruct:
-        p.info(player).destruct -= amt;
-        break;
       case ShipCargoType::Crystal:
-        p.info(player).crystals -= amt;
-        break;
       case ShipCargoType::Fuel:
-        p.info(player).fuel -= amt;
-        break;
       case ShipCargoType::Resource:
-        p.info(player).resource -= amt;
+        if (amt != 0) {
+          p.ensure_colony(player).deposit(ship_cargo_to_commod(cargo), -amt);
+        }
         break;
     }
   });
@@ -1850,9 +1860,12 @@ void resolve_planetary_defense_fire(
     if (!s.alive()) break;
     const player_t i = alien_race.Playernum;
     if (i == player) continue;
+    auto defender = p.find_colony_mut(i);
+    if (!defender) continue;
     const weapon_power_t strength = std::min(
-        p.info(i).guns, static_cast<weapon_power_t>(p.info(i).destruct));
-    if (p.info(i).popn <= 0 || strength <= 0) continue;
+        defender->guns,
+        static_cast<weapon_power_t>(defender->commodity(CommodType::DESTRUCT)));
+    if (defender->popn <= 0 || strength <= 0) continue;
     if (!alien_race.is_at_war_with(s.owner())) continue;
 
     if (auto p2s_opt = shoot_planet_to_ship(em, alien_race, s, strength)) {
@@ -1862,7 +1875,7 @@ void resolve_planetary_defense_fire(
           .shot = std::move(*p2s_opt),
       });
     }
-    p.info(i).destruct -= strength;
+    std::ignore = defender->try_withdraw(CommodType::DESTRUCT, strength);
   }
 }
 
@@ -1984,7 +1997,7 @@ land_on_planet_sector(EntityManager& em, Ship& s, std::string_view target_arg,
 
       for (const Race& race : RaceList::readonly(em)) {
         const player_t i = race.Playernum;
-        if (p.info(i).numsectsowned || i == player) {
+        if (p.sectors_owned_by(i) || i == player) {
           res.observers.push_back(LandObserverTarget{
               .player = i,
               .governor = star.governor(i),
@@ -2030,7 +2043,7 @@ land_on_planet_sector(EntityManager& em, Ship& s, std::string_view target_arg,
 
     for (const Race& race : RaceList::readonly(em)) {
       const player_t i = race.Playernum;
-      if (p.info(i).numsectsowned && i != player) {
+      if (p.sectors_owned_by(i) && i != player) {
         res.observers.push_back(LandObserverTarget{
             .player = i,
             .governor = star.governor(i),

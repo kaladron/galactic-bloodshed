@@ -206,11 +206,10 @@ std::pair<population_t, fuel_t> autoload_at_planet(player_t Playernum,
                                                    Planet& planet,
                                                    Sector& sector) {
   const population_t crew = std::min(s.max_crew_capacity(), sector.get_popn());
-  const fuel_t fuel =
-      std::min(static_cast<fuel_t>(s.max_fuel_capacity()),
-               static_cast<fuel_t>(planet.info(Playernum).fuel));
   planet.adjust_sector_population(sector, Playernum, -crew, 0);
-  planet.info(Playernum).fuel -= static_cast<resource_t>(fuel);
+  const auto fuel =
+      static_cast<fuel_t>(planet.ensure_colony(Playernum).withdraw_up_to(
+          CommodType::FUEL, static_cast<resource_t>(s.max_fuel_capacity())));
   return {crew, fuel};
 }
 
@@ -256,7 +255,8 @@ CreatedShipSummary create_ship_by_planet(EntityManager& entity_manager,
                                : "Standard");
   }
   newship.land_on_planet(snum, pnum, land_coords);
-  planet.info(Playernum).resource -= newship.build_cost();
+  std::ignore = planet.ensure_colony(Playernum).try_withdraw(
+      CommodType::RESOURCE, newship.build_cost());
 
   newship.number() = entity_manager.next_available_ship_number();
   newship.owner() = Playernum;
@@ -524,10 +524,13 @@ scrap_single_ship(EntityManager& em, Ship& s, const Race& race) {
         if (was_unowned && sector.is_owned()) {
           result.colonized_sector = s.land_coords();
         }
-        planet.info(race.Playernum).resource += scrapval;
-        planet.info(race.Playernum).destruct += destval;
-        planet.info(race.Playernum).fuel += static_cast<int>(fuelval);
-        planet.info(race.Playernum).crystals += xtalval;
+        planet.ensure_colony(race.Playernum)
+            .deposit_stockpile({
+                .resources = scrapval,
+                .destruct = destval,
+                .fuel = static_cast<resource_t>(fuelval),
+                .crystals = xtalval,
+            });
       });
     });
   }
@@ -1139,7 +1142,8 @@ void commit_ship_upgrade(EntityManager& entity_manager, Ship& dirship,
   if (remaining > 0 && dirship.is_landed()) {
     entity_manager.mutate_planet(
         dirship.storbits(), dirship.pnumorbits(), [&](Planet& planet) {
-          planet.info(race.Playernum).resource -= remaining;
+          std::ignore = planet.ensure_colony(race.Playernum)
+                            .try_withdraw(CommodType::RESOURCE, remaining);
         });
   }
 
@@ -1218,9 +1222,7 @@ upgrade_single_ship(EntityManager& entity_manager, Ship& dirship,
   if (dirship.is_landed()) {
     const auto& planet =
         *entity_manager.peek_planet(dirship.storbits(), dirship.pnumorbits());
-    if (planet.has_info(race.Playernum)) {
-      available += planet.info(race.Playernum).resource;
-    }
+    available += planet.colony(race.Playernum).commodity(CommodType::RESOURCE);
   } else if (dirship.whatorbits() == ScopeLevel::LEVEL_SHIP) {
     const auto& carrier = *entity_manager.peek_ship(*dirship.destshipno());
     if (carrier.owner() == race.Playernum) {

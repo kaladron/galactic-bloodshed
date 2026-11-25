@@ -179,8 +179,8 @@ StealResult steal_planetary_resources(EntityManager& em, AutonomousShip& ship) {
     auto victim = planet_mut.select_victim_to_steal_from(race_order);
     if (!victim) return;
     f = *victim;
-    prod = std::min(planet_mut.info(f).resource, max_take);
-    planet_mut.info(f).resource -= prod;
+    prod = planet_mut.ensure_colony(f).withdraw_up_to(CommodType::RESOURCE,
+                                                      max_take);
   });
 
   if (f == 0) return StealResult{};

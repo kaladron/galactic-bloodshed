@@ -555,8 +555,33 @@ void test_order_factory_activation_and_errors() {
                                expected_plan_cost));
   ctx.em.clear_cache();
   test::expect_eq(ctx.em.peek_ship(f1_id)->on(), 1);
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(fleet_player).resource,
+  test::expect_eq(ctx.em.peek_planet(1, 1)
+                      ->colony(fleet_player)
+                      .commodity(CommodType::RESOURCE),
                   initial_res - expected_plan_cost);
+
+  // Activating a landed factory on an uncolonized planet fails without
+  // inserting an empty Colony record into SQLite.
+  auto uncol_fact = TestShipBuilder(ctx.em, ShipType::OTYPE_FACTORY)
+                        .owned_by(fleet_player)
+                        .named("MarsFact")
+                        .landed_on(1, 2, {0, 0})
+                        .with_crew(5, 0)
+                        .with_on(false)
+                        .build_handle();
+  auto& uncol_bp = uncol_fact->as<FactoryShip>()->blueprint_mut();
+  uncol_bp.build_type = ShipType::STYPE_SHUTTLE;
+  uncol_bp.build_cost = 50;
+  const auto uncol_arg = std::format("#{}", uncol_fact->number());
+  uncol_fact.save();
+  g.set_scope_planet(1, 2);
+  g.out.str("");
+  ctx.assert_dispatch_success(g, {"order", uncol_arg, "on"});
+  test::expect_contains(g.out.str(),
+                        std::format("You don't have {} resources on the planet",
+                                    expected_plan_cost));
+  test::expect_false(ctx.em.peek_planet(1, 2)->has_colony(fleet_player));
+  g.set_scope_planet(1, 1);
 
   // Cannot turn off an online factory
   g.out.str("");

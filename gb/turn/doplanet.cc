@@ -502,14 +502,16 @@ void process_planet_climate(Planet& planet, const Star& star,
 std::optional<shipnum_t>
 build_automated_waste_can(EntityManager& entity_manager, const Star& star,
                           Planet& planet, SectorMap& smap, const Race& race) {
-  auto& info = planet.info(race);
+  const auto& col_peek = planet.colony(race.Playernum);
   const resource_t build_cost = Shipcost(ShipType::OTYPE_TOXWC, race);
-  if (!info.tox_thresh.has_value() || planet.toxic() < *info.tox_thresh ||
-      info.resource < build_cost) {
+  if (!col_peek.tox_thresh.has_value() ||
+      planet.toxic() < *col_peek.tox_thresh ||
+      col_peek.commodity(CommodType::RESOURCE) < build_cost) {
     return std::nullopt;
   }
 
-  info.resource -= build_cost;
+  std::ignore = planet.ensure_colony(race.Playernum)
+                    .try_withdraw(CommodType::RESOURCE, build_cost);
   const int t = std::min(TOXMAX, static_cast<int>(planet.toxic()));
   planet.toxic() -= t;
 
@@ -749,16 +751,17 @@ void process_planet_economy(EntityManager& entity_manager, const Star& star,
   for (const Race& race : RaceList::readonly(entity_manager)) {
     const player_t p = race.Playernum;
     const std::uint32_t mob = stats.mob_points(p);
-    if (!planet.has_info(p) && mob == 0) {
+    if (!planet.has_colony(p) && mob == 0) {
       continue;
     }
-    auto& info = planet.info(race);
+    auto& col = planet.ensure_colony(p);
+    const Stockpile stock = col.stockpile();
     auto& pwr = stats.mutable_power_stats(p);
-    pwr.resource += info.resource;
-    pwr.destruct += info.destruct;
-    pwr.fuel += info.fuel;
-    pwr.planets_owned += !!info.numsectsowned;
-    info.update_combat_readiness(mob);
+    pwr.resource += stock.resources;
+    pwr.destruct += stock.destruct;
+    pwr.fuel += stock.fuel;
+    pwr.planets_owned += !!col.numsectsowned;
+    col.update_combat_readiness(mob);
   }
 }
 

@@ -315,8 +315,9 @@ arm_sector_militia(EntityManager& em, starnum_t snum, planetnum_t pnum,
 
   const population_t max_allowed =
       std::min(sect_peek.get_popn(),
-               static_cast<population_t>(planet_peek.info(player).destruct *
-                                         (sect_peek.get_mobilization() + 1)));
+               static_cast<population_t>(
+                   planet_peek.colony(player).commodity(CommodType::DESTRUCT) *
+                   (sect_peek.get_mobilization() + 1)));
   const population_t amount =
       std::min(requested_amount.value_or(max_allowed), max_allowed);
   if (amount <= 0) {
@@ -355,7 +356,8 @@ arm_sector_militia(EntityManager& em, starnum_t snum, planetnum_t pnum,
     planet.info(player).popn -= amount;
     planet.troops() += amount;
     planet.info(player).troops += amount;
-    planet.info(player).destruct -= cost;
+    std::ignore =
+        planet.ensure_colony(player).try_withdraw(CommodType::DESTRUCT, cost);
   });
 
   return ArmSectorResult{

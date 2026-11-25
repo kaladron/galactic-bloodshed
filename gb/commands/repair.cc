@@ -71,11 +71,15 @@ bool repair(const command_t& argv, GameObj& g) {
   g.entity_manager.mutate_sectormap(
       where.snum, where.pnum, [&](SectorMap& smap) {
         g.entity_manager.mutate_planet(where.snum, where.pnum, [&](Planet& p) {
+          auto colony = p.find_colony_mut(Playernum);
+          if (!colony) {
+            return;
+          }
           for (Sector& s : smap.within_box(low, high)) {
-            if (p.info(Playernum).resource >= SECTOR_REPAIR_COST &&
-                s.is_repairable_by(Playernum)) {
+            if (s.is_repairable_by(Playernum) &&
+                colony->try_withdraw(CommodType::RESOURCE,
+                                     SECTOR_REPAIR_COST)) {
               s.repair();
-              p.info(Playernum).resource -= SECTOR_REPAIR_COST;
               cost += SECTOR_REPAIR_COST;
               sectors += 1;
             }

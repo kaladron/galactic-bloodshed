@@ -59,36 +59,12 @@ bool sell(const command_t& argv, GameObj& g) {
     return false;
   }
   const CommodType item = *item_opt;
-  switch (item) {
-    case CommodType::RESOURCE:
-      if (!p_peek.info(Playernum).resource) {
-        g.out << "You don't have any resources here to sell!\n";
-        return false;
-      }
-      amount = std::min<resource_t>(amount, p_peek.info(Playernum).resource);
-      break;
-    case CommodType::DESTRUCT:
-      if (!p_peek.info(Playernum).destruct) {
-        g.out << "You don't have any destruct here to sell!\n";
-        return false;
-      }
-      amount = std::min<resource_t>(amount, p_peek.info(Playernum).destruct);
-      break;
-    case CommodType::FUEL:
-      if (!p_peek.info(Playernum).fuel) {
-        g.out << "You don't have any fuel here to sell!\n";
-        return false;
-      }
-      amount = std::min<resource_t>(amount, p_peek.info(Playernum).fuel);
-      break;
-    case CommodType::CRYSTAL:
-      if (!p_peek.info(Playernum).crystals) {
-        g.out << "You don't have any crystals here to sell!\n";
-        return false;
-      }
-      amount = std::min<resource_t>(amount, p_peek.info(Playernum).crystals);
-      break;
+  const resource_t available = p_peek.colony(Playernum).commodity(item);
+  if (available <= 0) {
+    g.out << std::format("You don't have any {} here to sell!\n", item);
+    return false;
   }
+  amount = std::min(amount, available);
 
   const ap_t APcount = std::min<ap_t>(20, std::saturate_cast<ap_t>(amount));
   if (!g.deduct_ap(snum, APcount)) {
@@ -97,20 +73,7 @@ bool sell(const command_t& argv, GameObj& g) {
   }
 
   g.entity_manager.mutate_planet(snum, pnum, [&](Planet& p) {
-    switch (item) {
-      case CommodType::RESOURCE:
-        p.info(Playernum).resource -= amount;
-        break;
-      case CommodType::DESTRUCT:
-        p.info(Playernum).destruct -= amount;
-        break;
-      case CommodType::FUEL:
-        p.info(Playernum).fuel -= amount;
-        break;
-      case CommodType::CRYSTAL:
-        p.info(Playernum).crystals -= amount;
-        break;
-    }
+    std::ignore = p.ensure_colony(Playernum).try_withdraw(item, amount);
   });
 
   auto commod_handle = g.entity_manager.create_commod({

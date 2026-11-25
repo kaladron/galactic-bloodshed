@@ -207,6 +207,19 @@ int main() {
     test::expect_contains(g.out.str(), "enslaved to player 2");
     ctx.em.mutate_planet(1, 1, [](Planet& p) { p.free_slaves(); });
 
+    // Uncolonized sender fails cleanly without inserting a Colony entry
+    Race race3{};
+    race3.Playernum = 3;
+    race3.name = "Nomad";
+    races.save(race3);
+    ctx.em.mutate_star(1, [](Star& s) { s.AP(3) = 10; });
+    ctx.setup_game_obj(g, 3, 1);
+    g.set_scope_planet(1, 1);
+    ctx.assert_dispatch_rejected(g, {"transfer", "Receiver", "r", "10"});
+    test::expect_false(ctx.em.peek_planet(1, 1)->has_colony(3));
+    ctx.setup_game_obj(g, 1, 1);
+    g.set_scope_planet(1, 1);
+
     // Should not have changed (command fails with error message)
     ctx.em.clear_cache();
     const auto* p_after = ctx.em.peek_planet(1, 1);

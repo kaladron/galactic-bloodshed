@@ -32,6 +32,7 @@ void colonies_at_star(ColoniesViewModel& vm, GameObj& g, const Race& race,
       continue;
     }
 
+    const Stockpile stock = pl.colony(Playernum).stockpile();
     ColonyRow row{
         .type_symbol = pl.type_symbol(),
         .star_name = star_ref.get_name(),
@@ -41,10 +42,10 @@ void colonies_at_star(ColoniesViewModel& vm, GameObj& g, const Race& race,
         .sectors_owned = pl.info(Playernum).numsectsowned,
         .tech_invest = pl.info(Playernum).tech_invest,
         .popn = pl.info(Playernum).popn,
-        .crystals = pl.info(Playernum).crystals,
-        .resource = pl.info(Playernum).resource,
-        .destruct = pl.info(Playernum).destruct,
-        .fuel = pl.info(Playernum).fuel,
+        .crystals = stock.crystals,
+        .resource = stock.resources,
+        .destruct = stock.destruct,
+        .fuel = stock.fuel,
         .tax = pl.info(Playernum).tax,
         .newtax = pl.info(Playernum).newtax,
         .compatibility = pl.compatibility(race),

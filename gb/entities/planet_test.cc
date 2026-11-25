@@ -192,6 +192,82 @@ int main() {
     sp.crystals = 1;
     test::expect_false(sp.empty());
 
+    // Stockpile::operator[](CommodType) (const & mutable) and try_withdraw,
+    // plus Colony::commodity / deposit / try_withdraw / withdraw_up_to
+    static_assert([]() consteval {
+      Stockpile s{};
+      s[CommodType::RESOURCE] = 100;
+      s[CommodType::DESTRUCT] = 40;
+      s[CommodType::FUEL] = 60;
+      s[CommodType::CRYSTAL] = 10;
+      const Stockpile& cs = s;
+      if (cs[CommodType::RESOURCE] != 100 || cs[CommodType::DESTRUCT] != 40 ||
+          cs[CommodType::FUEL] != 60 || cs[CommodType::CRYSTAL] != 10) {
+        return false;
+      }
+      if (s.try_withdraw(CommodType::RESOURCE, -1) ||
+          s.try_withdraw(CommodType::RESOURCE, 101) ||
+          !s.try_withdraw(CommodType::RESOURCE, 0) ||
+          !s.try_withdraw(CommodType::RESOURCE, 100) ||
+          cs[CommodType::RESOURCE] != 0) {
+        return false;
+      }
+
+      Colony col{};
+      col.deposit(CommodType::RESOURCE, 50);
+      col.deposit(CommodType::DESTRUCT, 20);
+      col.deposit(CommodType::FUEL, 30);
+      col.deposit(CommodType::CRYSTAL, 5);
+      // Negative adjustments clamp at 0.
+      col.deposit(CommodType::CRYSTAL, -99);
+      if (col.commodity(CommodType::RESOURCE) != 50 ||
+          col.commodity(CommodType::DESTRUCT) != 20 ||
+          col.commodity(CommodType::FUEL) != 30 ||
+          col.commodity(CommodType::CRYSTAL) != 0) {
+        return false;
+      }
+      if (col.try_withdraw(CommodType::FUEL, -1) ||
+          col.try_withdraw(CommodType::FUEL, 31) ||
+          !col.try_withdraw(CommodType::FUEL, 0) ||
+          !col.try_withdraw(CommodType::FUEL, 30) ||
+          col.commodity(CommodType::FUEL) != 0) {
+        return false;
+      }
+      return col.withdraw_up_to(CommodType::DESTRUCT, 0) == 0 &&
+             col.withdraw_up_to(CommodType::DESTRUCT, -5) == 0 &&
+             col.withdraw_up_to(CommodType::DESTRUCT, 12) == 12 &&
+             col.withdraw_up_to(CommodType::DESTRUCT, 50) == 8 &&
+             col.commodity(CommodType::DESTRUCT) == 0;
+    }());
+    {
+      Stockpile rt_sp{
+          .resources = 10, .destruct = 20, .fuel = 30, .crystals = 4};
+      test::expect_eq(std::as_const(rt_sp)[CommodType::RESOURCE], 10);
+      test::expect_eq(std::as_const(rt_sp)[CommodType::DESTRUCT], 20);
+      test::expect_eq(std::as_const(rt_sp)[CommodType::FUEL], 30);
+      test::expect_eq(std::as_const(rt_sp)[CommodType::CRYSTAL], 4);
+      test::expect_false(rt_sp.try_withdraw(CommodType::FUEL, -1));
+      test::expect_false(rt_sp.try_withdraw(CommodType::FUEL, 31));
+      test::expect_true(rt_sp.try_withdraw(CommodType::FUEL, 0));
+      test::expect_true(rt_sp.try_withdraw(CommodType::FUEL, 30));
+      test::expect_eq(rt_sp[CommodType::FUEL], 0);
+
+      Colony rt_col{};
+      rt_col.deposit(CommodType::RESOURCE, 15);
+      rt_col.deposit(CommodType::DESTRUCT, 25);
+      rt_col.deposit(CommodType::FUEL, 35);
+      rt_col.deposit(CommodType::CRYSTAL, 5);
+      test::expect_eq(rt_col.commodity(CommodType::RESOURCE), 15);
+      test::expect_eq(rt_col.commodity(CommodType::DESTRUCT), 25);
+      test::expect_false(rt_col.try_withdraw(CommodType::RESOURCE, -1));
+      test::expect_false(rt_col.try_withdraw(CommodType::RESOURCE, 16));
+      test::expect_true(rt_col.try_withdraw(CommodType::RESOURCE, 15));
+      test::expect_eq(rt_col.withdraw_up_to(CommodType::DESTRUCT, 0), 0);
+      test::expect_eq(rt_col.withdraw_up_to(CommodType::DESTRUCT, 100), 25);
+      test::expect_eq(rt_col.commodity(CommodType::FUEL), 35);
+      test::expect_eq(rt_col.commodity(CommodType::CRYSTAL), 5);
+    }
+
     static_assert([]() consteval {
       Planet pl{1, 1, PlanetType::EARTH, Coordinates{6, 6}};
       if (pl.colony(2).has_route(1) || !pl.colony(2).routes().empty()) {

@@ -53,10 +53,10 @@ bool enslave(const command_t& argv, GameObj& g) {
   bool has_aliens = false;
   resource_t defense_strength = 0;
   resource_t attack_strength = 0;
-  for (const auto& [i, info] : p_ref.info_map()) {
-    if (info.numsectsowned && i != Playernum) {
+  for (const auto& [i, col] : p_ref.colonies()) {
+    if (col.numsectsowned && i != Playernum) {
       has_aliens = true;
-      defense_strength += info.destruct;
+      defense_strength += col.commodity(CommodType::DESTRUCT);
     }
   }
 

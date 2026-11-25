@@ -143,7 +143,7 @@ bool execute_single_planet_build(GameObj& g, const PlanetBuildPlan& plan,
       }
     }
     const resource_t shipcost = newship->build_cost();
-    if (shipcost > planet.info(Playernum).resource) {
+    if (shipcost > planet.colony(Playernum).commodity(CommodType::RESOURCE)) {
       g.out << std::format("You need {}r to construct this ship.\n", shipcost);
       return;
     }
@@ -370,7 +370,7 @@ bool execute_single_factory_build(GameObj& g, const FactoryShip& builder,
       }
     }
     const resource_t shipcost = newship->build_cost();
-    if (shipcost > planet.info(Playernum).resource) {
+    if (shipcost > planet.colony(Playernum).commodity(CommodType::RESOURCE)) {
       g.out << std::format("You need {}r to construct this ship.\n", shipcost);
       return;
     }

@@ -301,34 +301,26 @@ std::optional<bool> bless_planet_or_star(player_t who, std::string_view prop,
   return std::nullopt;
 }
 
-enum class BlessCommodity : std::uint8_t {
-  Resources,
-  Destruct,
-  Fuel,
-  Crystals,
-  ActionPoints,
-};
-
 struct CommodityAlias {
   std::string_view alias;
-  BlessCommodity commodity;
+  std::optional<CommodType> commodity;
   BlessProperty property;
 };
 
 constexpr std::array<CommodityAlias, 13> commodity_aliases{{
-    {"r", BlessCommodity::Resources, BlessProperty::Resources},
-    {"resource", BlessCommodity::Resources, BlessProperty::Resources},
-    {"resources", BlessCommodity::Resources, BlessProperty::Resources},
-    {"d", BlessCommodity::Destruct, BlessProperty::Destruct},
-    {"destruct", BlessCommodity::Destruct, BlessProperty::Destruct},
-    {"f", BlessCommodity::Fuel, BlessProperty::Fuel},
-    {"fuel", BlessCommodity::Fuel, BlessProperty::Fuel},
-    {"x", BlessCommodity::Crystals, BlessProperty::Crystals},
-    {"crystal", BlessCommodity::Crystals, BlessProperty::Crystals},
-    {"crystals", BlessCommodity::Crystals, BlessProperty::Crystals},
-    {"a", BlessCommodity::ActionPoints, BlessProperty::ActionPoints},
-    {"ap", BlessCommodity::ActionPoints, BlessProperty::ActionPoints},
-    {"action", BlessCommodity::ActionPoints, BlessProperty::ActionPoints},
+    {"r", CommodType::RESOURCE, BlessProperty::Resources},
+    {"resource", CommodType::RESOURCE, BlessProperty::Resources},
+    {"resources", CommodType::RESOURCE, BlessProperty::Resources},
+    {"d", CommodType::DESTRUCT, BlessProperty::Destruct},
+    {"destruct", CommodType::DESTRUCT, BlessProperty::Destruct},
+    {"f", CommodType::FUEL, BlessProperty::Fuel},
+    {"fuel", CommodType::FUEL, BlessProperty::Fuel},
+    {"x", CommodType::CRYSTAL, BlessProperty::Crystals},
+    {"crystal", CommodType::CRYSTAL, BlessProperty::Crystals},
+    {"crystals", CommodType::CRYSTAL, BlessProperty::Crystals},
+    {"a", std::nullopt, BlessProperty::ActionPoints},
+    {"ap", std::nullopt, BlessProperty::ActionPoints},
+    {"action", std::nullopt, BlessProperty::ActionPoints},
 }};
 
 std::optional<CommodityAlias> parse_commodity(std::string_view prop) {
@@ -342,31 +334,13 @@ std::optional<CommodityAlias> parse_commodity(std::string_view prop) {
 
 bool bless_commodity(player_t who, CommodityAlias commod, int amount,
                      GameObj& g) {
-  switch (commod.commodity) {
-    case BlessCommodity::Resources:
-      g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& planet) {
-        planet.info(who).resource += amount;
-      });
-      break;
-    case BlessCommodity::Destruct:
-      g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& planet) {
-        planet.info(who).destruct += amount;
-      });
-      break;
-    case BlessCommodity::Fuel:
-      g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& planet) {
-        planet.info(who).fuel += amount;
-      });
-      break;
-    case BlessCommodity::Crystals:
-      g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& planet) {
-        planet.info(who).crystals += amount;
-      });
-      break;
-    case BlessCommodity::ActionPoints:
-      g.entity_manager.mutate_star(g.snum(),
-                                   [&](Star& s) { s.AP(who) += amount; });
-      break;
+  if (commod.commodity) {
+    g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& planet) {
+      planet.ensure_colony(who).deposit(*commod.commodity, amount);
+    });
+  } else {
+    g.entity_manager.mutate_star(g.snum(),
+                                 [&](Star& s) { s.AP(who) += amount; });
   }
   emit_planet_blessing(g, who, commod.property, amount);
   return true;

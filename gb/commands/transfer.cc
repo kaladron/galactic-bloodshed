@@ -50,42 +50,13 @@ bool transfer(const command_t& argv, GameObj& g) {
 
   bool ok = false;
   g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& planet) {
-    switch (type) {
-      case CommodType::RESOURCE: {
-        if (give > planet.info(Playernum).resource) {
-          g.out << std::format("You don't have {} on this planet.\n", give);
-          return;
-        }
-        planet.info(Playernum).resource -= give;
-        planet.info(player).resource += give;
-      } break;
-      case CommodType::CRYSTAL: {
-        if (give > planet.info(Playernum).crystals) {
-          g.out << std::format("You don't have {} on this planet.\n", give);
-          return;
-        }
-        planet.info(Playernum).crystals -= give;
-        planet.info(player).crystals += give;
-      } break;
-      case CommodType::FUEL: {
-        if (give > planet.info(Playernum).fuel) {
-          g.out << std::format("You don't have {} fuel on this planet.\n",
-                               give);
-          return;
-        }
-        planet.info(Playernum).fuel -= give;
-        planet.info(player).fuel += give;
-      } break;
-      case CommodType::DESTRUCT: {
-        if (give > planet.info(Playernum).destruct) {
-          g.out << std::format("You don't have {} destruct on this planet.\n",
-                               give);
-          return;
-        }
-        planet.info(Playernum).destruct -= give;
-        planet.info(player).destruct += give;
-      } break;
+    auto sender = planet.find_colony_mut(Playernum);
+    if (!sender || !sender->try_withdraw(type, give)) {
+      g.out << std::format("You don't have {} {} on this planet.\n", give,
+                           type);
+      return;
     }
+    planet.ensure_colony(player).deposit(type, give);
     ok = true;
   });
 

@@ -91,15 +91,15 @@ bool survey_planet_sectors(GameObj& g, const Place& where,
   const auto [low, high] = bounds;
 
   const double compat = p.compatibility(race);
-  const auto& pinfo = p.info(g.player());
+  const Stockpile stock = p.colony(g.player()).stockpile();
 
   GB::presentation::SurveySectorViewModel vm{
       .dimensions = p.dimensions(),
       .star_name = star.get_name(),
       .planet_name = star.get_planet_name(where.pnum),
-      .resource_stock = pinfo.resource,
-      .fuel_stock = pinfo.fuel,
-      .destruct_stock = pinfo.destruct,
+      .resource_stock = stock.resources,
+      .fuel_stock = stock.fuel,
+      .destruct_stock = stock.destruct,
       .popn = p.popn(),
       .maxpopn = p.maxpopn(),
       .toxicity = p.toxic(),
@@ -170,7 +170,7 @@ bool survey_planet_overview(GameObj& g, const Place& where) {
     }
   }
 
-  const auto& pinfo = p.info(g.player());
+  const Stockpile stock = p.colony(g.player()).stockpile();
   const int num_sects = std::max(1, p.num_sectors());
   const GB::presentation::SurveyPlanetOverviewViewModel vm{
       .planet_name = star.get_planet_name(where.pnum),
@@ -190,9 +190,9 @@ bool survey_planet_overview(GameObj& g, const Place& where) {
       .crystal_sectors = crystal_count,
       .total_resources = p.total_resources(),
       .is_metamorph = race.Metamorph,
-      .fuel_stock = pinfo.fuel,
-      .resource_stock = pinfo.resource,
-      .destruct_stock = pinfo.destruct,
+      .fuel_stock = stock.fuel,
+      .resource_stock = stock.resources,
+      .destruct_stock = stock.destruct,
       .popn = p.popn(),
       .maxpopn = p.maxpopn(),
       .slaved_to = p.slaved_to(),

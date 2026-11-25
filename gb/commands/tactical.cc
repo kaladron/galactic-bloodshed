@@ -367,12 +367,13 @@ void PlanetTacticalItem::populate_header(TacticalReportEntry& entry, GameObj& g,
   const auto& p = *planet_;
   const auto* star = g.entity_manager.peek_star(p.star_id());
 
+  const auto& col = p.colony(player_num);
   entry.planet_header = TacticalPlanetHeader{
       .planet_name = star ? star->get_planet_name(p.planet_order()) : "Unknown",
       .tech = params.tech,
-      .guns = p.info(player_num).guns,
-      .destruct = p.info(player_num).destruct,
-      .fuel = p.info(player_num).fuel,
+      .guns = col.guns,
+      .destruct = col.commodity(CommodType::DESTRUCT),
+      .fuel = col.commodity(CommodType::FUEL),
   };
 }
 

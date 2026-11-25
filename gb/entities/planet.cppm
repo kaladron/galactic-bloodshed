@@ -221,6 +221,38 @@ export struct Stockpile {
     return resources == 0 && destruct == 0 && fuel == 0 && crystals == 0;
   }
 
+  template <typename Self>
+  [[nodiscard]] constexpr auto&& operator[](this Self&& self
+                                            [[clang::lifetimebound]],
+                                            CommodType type) noexcept {
+    switch (type) {
+      case CommodType::RESOURCE:
+        return std::forward_like<Self>(self.resources);
+      case CommodType::DESTRUCT:
+        return std::forward_like<Self>(self.destruct);
+      case CommodType::FUEL:
+        return std::forward_like<Self>(self.fuel);
+      case CommodType::CRYSTAL:
+        return std::forward_like<Self>(self.crystals);
+    }
+    std::unreachable();
+  }
+
+  /// \brief Withdraws `amount` (`>= 0`) of `type` if available; returns `false`
+  /// without modifying the stockpile when `amount < 0` or balance is too low.
+  [[nodiscard]] constexpr bool try_withdraw(CommodType type,
+                                            resource_t amount) noexcept {
+    if (amount < 0) {
+      return false;
+    }
+    auto& slot = (*this)[type];
+    if (slot < amount) {
+      return false;
+    }
+    slot -= amount;
+    return true;
+  }
+
   constexpr Stockpile& operator+=(const Stockpile& other) noexcept {
     resources = std::add_sat(resources, other.resources);
     destruct = std::add_sat(destruct, other.destruct);
@@ -397,13 +429,54 @@ export struct Colony {  // per-player planetary colony state
   std::uint32_t mob_points = 0;
 
   /// \brief Returns a snapshot of current stockpiles.
-  [[nodiscard]] Stockpile stockpile() const noexcept {
+  [[nodiscard]] constexpr Stockpile stockpile() const noexcept {
     return Stockpile{
         .resources = resource,
         .destruct = destruct,
         .fuel = fuel,
         .crystals = crystals,
     };
+  }
+
+  /// \brief Returns the stored quantity of `type` in this colony's stockpile.
+  [[nodiscard]] constexpr resource_t commodity(CommodType type) const noexcept {
+    return stockpile()[type];
+  }
+
+  /// \brief Adjusts or deposits `amount` of `type` into this colony's stockpile
+  /// (clamping at 0 on negative adjustments and saturating on overflow).
+  constexpr void deposit(CommodType type, resource_t amount) noexcept {
+    auto& slot = commodity_slot(type);
+    slot = std::max<resource_t>(0, std::add_sat(slot, amount));
+  }
+
+  /// \brief Withdraws `amount` (`>= 0`) of `type` if available; returns `false`
+  /// without mutating the colony when `amount < 0` or reserves are
+  /// insufficient.
+  [[nodiscard]] constexpr bool try_withdraw(CommodType type,
+                                            resource_t amount) noexcept {
+    if (amount < 0) {
+      return false;
+    }
+    auto& slot = commodity_slot(type);
+    if (slot < amount) {
+      return false;
+    }
+    slot -= amount;
+    return true;
+  }
+
+  /// \brief Withdraws up to `max_amount` (`>= 0`) of `type`, returning the
+  /// actual quantity withdrawn.
+  [[nodiscard]] constexpr resource_t
+  withdraw_up_to(CommodType type, resource_t max_amount) noexcept {
+    if (max_amount <= 0) {
+      return 0;
+    }
+    auto& slot = commodity_slot(type);
+    const resource_t taken = std::min(slot, max_amount);
+    slot -= taken;
+    return taken;
   }
 
   /// \brief Atomically extracts all stored stockpiles from this colony and
@@ -457,6 +530,21 @@ export struct Colony {  // per-player planetary colony state
   void update_combat_readiness(std::uint32_t total_mob_points) noexcept;
 
 private:
+  [[nodiscard]] constexpr resource_t& commodity_slot(CommodType type) noexcept
+      [[clang::lifetimebound]] {
+    switch (type) {
+      case CommodType::RESOURCE:
+        return resource;
+      case CommodType::DESTRUCT:
+        return destruct;
+      case CommodType::FUEL:
+        return fuel;
+      case CommodType::CRYSTAL:
+        return crystals;
+    }
+    std::unreachable();
+  }
+
   std::flat_map<int, ShippingRoute> routes_;
 };
 
@@ -1037,21 +1125,7 @@ public:
   /// \param amount Quantity of commodity to deposit.
   /// \param player Recipient player owning the stockpile.
   void deposit_commodity(CommodType type, resource_t amount, player_t player) {
-    auto& col = ensure_colony(player);
-    switch (type) {
-      case CommodType::RESOURCE:
-        col.resource += amount;
-        break;
-      case CommodType::FUEL:
-        col.fuel += amount;
-        break;
-      case CommodType::DESTRUCT:
-        col.destruct += amount;
-        break;
-      case CommodType::CRYSTAL:
-        col.crystals += amount;
-        break;
-    }
+    ensure_colony(player).deposit(type, amount);
   }
 
   /// \brief Adjusts a sector's population, automatically maintaining

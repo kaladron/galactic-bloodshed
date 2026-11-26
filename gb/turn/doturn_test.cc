@@ -50,10 +50,11 @@ Planet createTestPlanet(starnum_t star_id = 1, planetnum_t pnum = 1) {
   planet.rtemp() = 50;
   planet.temp() = 50;
   for (player_t p : all_players()) {
-    planet.info(p).tax = 10;
-    planet.info(p).mob_set = 0;
-    planet.info(p).resource = 0;
-    planet.info(p).autorep = 0;
+    auto& col = planet.ensure_colony(p);
+    col.tax = 10;
+    col.mob_set = 0;
+    col.drain_stockpile();
+    col.autorep = 0;
   }
   return planet;
 }
@@ -228,7 +229,7 @@ void test_do_turn_market_and_maintenance() {
 
   // Bidder 2 received resources on planet2
   const auto& p2_after = *em.peek_planet(starnum_t{2}, planetnum_t{1});
-  test::expect_eq(p2_after.info(player_t{2}).resource, 100);
+  test::expect_eq(p2_after.colony(2).commodity(CommodType::RESOURCE), 100);
 }
 
 void test_do_turn_victory_scores_and_discoveries() {
@@ -253,9 +254,10 @@ void test_do_turn_victory_scores_and_discoveries() {
   star_repo.save(star);
 
   Planet planet = createTestPlanet(starnum_t{1}, planetnum_t{1});
-  planet.info(player_t{1}).numsectsowned = 5;
-  planet.info(player_t{1}).explored = 1;
-  planet.info(player_t{1}).resource = 100000;
+  auto& col = planet.ensure_colony(1);
+  col.numsectsowned = 5;
+  col.explored = 1;
+  col.deposit(CommodType::RESOURCE, 100000);
   PlanetRepository planet_repo(store);
   planet_repo.save(planet);
 
@@ -305,12 +307,14 @@ void test_do_turn_victory_scores_with_derelict_and_multiple_players() {
   star_repo.save(star);
 
   Planet planet = createTestPlanet(starnum_t{1}, planetnum_t{1});
-  planet.info(player_t{1}).numsectsowned = 10;
-  planet.info(player_t{1}).explored = 1;
-  planet.info(player_t{1}).resource = 50000;
-  planet.info(player_t{2}).numsectsowned = 5;
-  planet.info(player_t{2}).explored = 1;
-  planet.info(player_t{2}).resource = 50000;
+  auto& col1 = planet.ensure_colony(1);
+  col1.numsectsowned = 10;
+  col1.explored = 1;
+  col1.deposit(CommodType::RESOURCE, 50000);
+  auto& col2 = planet.ensure_colony(2);
+  col2.numsectsowned = 5;
+  col2.explored = 1;
+  col2.deposit(CommodType::RESOURCE, 50000);
   PlanetRepository planet_repo(store);
   planet_repo.save(planet);
 
@@ -348,16 +352,16 @@ void test_planet_deposit_commodity() {
   const player_t p{1};
 
   planet.deposit_commodity(CommodType::RESOURCE, 150, p);
-  test::expect_eq(planet.info(p).resource, 150);
+  test::expect_eq(planet.colony(p).commodity(CommodType::RESOURCE), 150);
 
   planet.deposit_commodity(CommodType::FUEL, 80, p);
-  test::expect_eq(planet.info(p).fuel, 80);
+  test::expect_eq(planet.colony(p).commodity(CommodType::FUEL), 80);
 
   planet.deposit_commodity(CommodType::DESTRUCT, 45, p);
-  test::expect_eq(planet.info(p).destruct, 45);
+  test::expect_eq(planet.colony(p).commodity(CommodType::DESTRUCT), 45);
 
   planet.deposit_commodity(CommodType::CRYSTAL, 10, p);
-  test::expect_eq(planet.info(p).crystals, 10);
+  test::expect_eq(planet.colony(p).commodity(CommodType::CRYSTAL), 10);
 }
 
 void test_process_market_transactions_isolated() {
@@ -442,7 +446,7 @@ void test_process_market_transactions_isolated() {
   const auto* buyer = em.peek_race(player_t{2});
   test::expect_lt(buyer->leader().money, 700);  // 1000 - 300 - shipping_cost
   const auto& dest_planet = *em.peek_planet(starnum_t{2}, planetnum_t{1});
-  test::expect_eq(dest_planet.info(player_t{2}).fuel, 50);
+  test::expect_eq(dest_planet.colony(2).commodity(CommodType::FUEL), 50);
 }
 
 void test_compute_governed_status() {
@@ -711,10 +715,10 @@ void test_calculate_victory_scores_isolated() {
   star_repo.save(star);
 
   Planet planet = createTestPlanet(starnum_t{1}, planetnum_t{1});
-  planet.info(player_t{1}).explored = true;
-  planet.info(player_t{1}).numsectsowned = 10;
-  planet.info(player_t{1}).resource = 100;
-  planet.info(player_t{1}).fuel = 50;
+  auto& col = planet.ensure_colony(1);
+  col.explored = true;
+  col.numsectsowned = 10;
+  col.deposit_stockpile({.resources = 100, .fuel = 50});
   PlanetRepository planet_repo(store);
   planet_repo.save(planet);
 
@@ -872,12 +876,16 @@ void test_calculate_victory_scores_large_accumulation() {
   });
 
   ctx.em.mutate_planet(starnum_t{1}, planetnum_t{1}, [&](Planet& planet) {
-    planet.info(races.empire).explored = true;
-    planet.info(races.empire).numsectsowned = 500;
-    // 3 billion resources on planet
-    planet.info(races.empire).resource = 3'000'000'000LL;
-    planet.info(races.empire).destruct = 500'000'000LL;
-    planet.info(races.empire).fuel = 100'000'000;
+    auto& col = planet.ensure_colony(races.empire);
+    col.explored = true;
+    col.numsectsowned = 500;
+    // 3 billion resources on planet (with_races seeded 1,000 initially)
+    col.drain_stockpile();
+    col.deposit_stockpile({
+        .resources = 3'000'000'000LL,
+        .destruct = 500'000'000LL,
+        .fuel = 100'000'000,
+    });
   });
 
   calculate_victory_scores(ctx.em);
@@ -1302,10 +1310,10 @@ void test_end_to_end_multi_turn_game_lifecycle() {
       sect.set_efficiency_bounded(80);
     });
     em.mutate_planet(home_star, home_pnum, [&](Planet& p) {
-      p.info(pid).resource = 1000;
-      p.info(pid).fuel = 1000;
-      p.info(pid).destruct = 500;
-      p.info(pid).tax = 10;
+      auto& col = p.ensure_colony(pid);
+      col.drain_stockpile();
+      col.deposit_stockpile({.resources = 1000, .destruct = 500, .fuel = 1000});
+      col.tax = 10;
       p.sync_demographics(*em.peek_sectormap(home_star, home_pnum));
     });
   }

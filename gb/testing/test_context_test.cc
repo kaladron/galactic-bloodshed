@@ -204,9 +204,9 @@ void test_test_world_builder() {
   const auto* planet = ctx.em.peek_planet(1, 1);
   test::expect_true(planet != nullptr, "Planet /1/1 must exist");
   test::expect_eq(planet->type(), PlanetType::EARTH);
-  test::expect_eq(planet->info(player_t{1}).explored, 1);
-  test::expect_eq(planet->info(player_t{2}).explored, 1);
-  test::expect_eq(planet->info(player_t{1}).destruct, 1000);
+  test::expect_eq(planet->colony(1).explored, 1);
+  test::expect_eq(planet->colony(2).explored, 1);
+  test::expect_eq(planet->colony(1).commodity(CommodType::DESTRUCT), 1000);
 
   const auto* smap = ctx.em.peek_sectormap(1, 1);
   test::expect_true(smap != nullptr, "SectorMap for /1/1 must exist");
@@ -418,20 +418,21 @@ void test_test_planet_builder() {
   test::expect_eq(ares->rtemp(), 60);
   test::expect_eq(ares->conditions(AtmosphereConditions::CO2), 85);
   test::expect_eq(ares->slaved_to(), races.newcomer);
-  test::expect_eq(ares->info(races.empire).tax, 15);
-  test::expect_eq(ares->info(races.empire).newtax, 20);
-  test::expect_eq(ares->info(races.empire).crystals, 7);
-  const auto ares_rt = ares->colony(races.empire).find_route(1);
+  const auto& ares_col = ares->colony(races.empire);
+  test::expect_eq(ares_col.tax, 15);
+  test::expect_eq(ares_col.newtax, 20);
+  test::expect_eq(ares_col.commodity(CommodType::CRYSTAL), 7);
+  const auto ares_rt = ares_col.find_route(1);
   test::expect_true(ares_rt.has_value());
   if (ares_rt) {
     test::expect_true(ares_rt->has_destination());
     test::expect_eq(ares_rt->destination(),
                     std::optional<PlanetTarget>{PlanetTarget{2, 1}});
   }
-  test::expect_eq(ares->info(races.empire).explored, 1);
-  test::expect_eq(ares->info(races.empire).resource, 500);
-  test::expect_eq(ares->info(races.empire).fuel, 300);
-  test::expect_eq(ares->info(races.empire).destruct, 100);
+  test::expect_eq(ares_col.explored, 1);
+  test::expect_eq(ares_col.commodity(CommodType::RESOURCE), 500);
+  test::expect_eq(ares_col.commodity(CommodType::FUEL), 300);
+  test::expect_eq(ares_col.commodity(CommodType::DESTRUCT), 100);
   test::expect_eq(ares->popn(), 2000);
   test::expect_eq(ares->troops(), 200);
   test::expect_eq(ares->info(races.empire).numsectsowned, 1);
@@ -817,9 +818,13 @@ void test_galaxy_and_archetype_races_fixture() {
     test::expect_true(ctx.em.peek_star(1)->is_explored_by(races.empire));
     test::expect_true(ctx.em.peek_star(2)->is_explored_by(races.empire));
     test::expect_false(ctx.em.peek_star(3)->is_explored_by(races.empire));
-    test::expect_eq(ctx.em.peek_planet(1, 1)->info(races.empire).resource,
+    test::expect_eq(ctx.em.peek_planet(1, 1)
+                        ->colony(races.empire)
+                        .commodity(CommodType::RESOURCE),
                     1000);
-    test::expect_eq(ctx.em.peek_planet(2, 1)->info(races.empire).resource,
+    test::expect_eq(ctx.em.peek_planet(2, 1)
+                        ->colony(races.empire)
+                        .commodity(CommodType::RESOURCE),
                     1000);
     test::expect_eq(ctx.em.peek_ship(races.empire_cruiser)->whatorbits(),
                     ScopeLevel::LEVEL_PLAN);

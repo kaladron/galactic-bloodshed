@@ -607,10 +607,9 @@ TestWorldBuilder& TestWorldBuilder::add_planet(
   Planet p{snum, pnum, type, Coordinates{maxx, maxy}};
   p.explored() = true;
   for (player_t pid : registered_races_) {
-    p.info(pid).explored = 1;
-    p.info(pid).destruct = 1000;
-    p.info(pid).fuel = 1000;
-    p.info(pid).resource = 1000;
+    auto& col = p.ensure_colony(pid);
+    col.explored = 1;
+    col.deposit_stockpile({.resources = 1000, .destruct = 1000, .fuel = 1000});
   }
 
   // Keep star planet names synchronized before saving child planet
@@ -855,7 +854,10 @@ TestPlanetBuilder& TestPlanetBuilder::with_tax(player_t player, int tax,
 
 TestPlanetBuilder& TestPlanetBuilder::with_crystals(player_t player,
                                                     resource_t crystals) {
-  planet_.info(player).crystals = crystals;
+  auto& col = planet_.ensure_colony(player);
+  std::ignore = col.withdraw_up_to(CommodType::CRYSTAL,
+                                   col.commodity(CommodType::CRYSTAL));
+  col.deposit(CommodType::CRYSTAL, crystals);
   return *this;
 }
 
@@ -880,9 +882,15 @@ TestPlanetBuilder& TestPlanetBuilder::with_stockpiles(player_t player,
                                                       resource_t res,
                                                       resource_t fuel,
                                                       resource_t destruct) {
-  planet_.info(player).resource = res;
-  planet_.info(player).fuel = fuel;
-  planet_.info(player).destruct = destruct;
+  auto& col = planet_.ensure_colony(player);
+  const resource_t crystals = col.commodity(CommodType::CRYSTAL);
+  col.drain_stockpile();
+  col.deposit_stockpile({
+      .resources = res,
+      .destruct = destruct,
+      .fuel = fuel,
+      .crystals = crystals,
+  });
   return *this;
 }
 

@@ -335,11 +335,11 @@ TestRaces TestContext::with_races() {
                                   std::pair{starnum_t{2}, planetnum_t{1}}}) {
     with_populated_planet(snum, pnum, out.empire, 1'000, {0, 0});
     em.mutate_planet(snum, pnum, [&](Planet& p) {
-      p.info(out.empire).explored = 1;
-      p.info(out.empire).resource = 1'000;
-      p.info(out.empire).fuel = 1'000;
-      p.info(out.empire).destruct = 1'000;
-      p.info(out.empire).tax = 10;
+      auto& col = p.ensure_colony(out.empire);
+      col.explored = 1;
+      col.deposit_stockpile(
+          {.resources = 1'000, .destruct = 1'000, .fuel = 1'000});
+      col.tax = 10;
     });
     em.mutate_star(snum, [&](Star& s) {
       s.mark_explored_by(out.empire);

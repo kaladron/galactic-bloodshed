@@ -66,9 +66,10 @@ Planet createTestPlanet(unsigned char maxx = 10, unsigned char maxy = 10) {
 
   // Initialize player info
   for (player_t p : all_players()) {
-    planet.info(p).tax = 0;
-    planet.info(p).mob_set = 0;
-    planet.info(p).resource = 0;
+    auto& col = planet.ensure_colony(p);
+    col.tax = 0;
+    col.mob_set = 0;
+    col.drain_stockpile();
   }
 
   return planet;
@@ -232,9 +233,9 @@ void test_planet_creation() {
 
   // Test player info initialization
   for (player_t p : all_players()) {
-    test::expect_eq(planet.info(p).tax, 0);
-    test::expect_eq(planet.info(p).mob_set, 0);
-    test::expect_eq(planet.info(p).resource, 0);
+    test::expect_eq(planet.colony(p).tax, 0);
+    test::expect_eq(planet.colony(p).mob_set, 0);
+    test::expect_eq(planet.colony(p).commodity(CommodType::RESOURCE), 0);
   }
 }
 
@@ -442,9 +443,9 @@ void test_produce_and_troop_maintenance() {
 
 void test_update_mobilization() {
   TurnStats stats{};
-  plinfo pinf{};
+  Colony pinf{};
   pinf.mob_set = 20;
-  pinf.resource = 100;
+  pinf.deposit(CommodType::RESOURCE, 100);
 
   // 1. Sector mobilization below target: increases by 1, tracks stats
   Sector low_mob =
@@ -470,9 +471,8 @@ void test_update_mobilization() {
                   55U);  // 35 + 20 = 55
 
   // 4. Insufficient resources: mobilization cannot increase
-  plinfo poor_pinf{};
+  Colony poor_pinf{};
   poor_pinf.mob_set = 50;
-  poor_pinf.resource = 0;
   TurnStats zero_res_stats{};
   Sector poor_mob =
       createTestSector(0, 0, 50, 50, 10, 0, 100, 1000, 0, player_t{1});
@@ -495,9 +495,10 @@ void test_produce_sector_lifecycle() {
 
   Star star = createTestStar();
   Planet planet = createTestPlanet(5, 5);
-  planet.info(player_t{1}).tax = 0;
-  planet.info(player_t{1}).mob_set = 10;
-  planet.info(player_t{1}).resource = 100;
+  auto& col = planet.ensure_colony(1);
+  col.tax = 0;
+  col.mob_set = 10;
+  col.deposit(CommodType::RESOURCE, 100);
 
   // Sector with 100% efficiency, resources, crystals, and land condition
   Sector s = createTestSector(0, 0, 100, 50, 0, 2, 500, 1000, 0, player_t{1},

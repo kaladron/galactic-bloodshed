@@ -15,7 +15,7 @@ export population_t attempt_colonist_migration(EntityManager&, const Planet&,
                                                population_t, SectorMap&,
                                                TurnStats&);
 
-export void update_mobilization(Sector&, const plinfo&, TurnStats&);
+export void update_mobilization(Sector&, const Colony&, TurnStats&);
 export void produce(EntityManager&, const Star&, const Planet&, Sector&,
                     TurnStats&);
 export void spread(EntityManager&, const Planet&, Sector&, SectorMap&,

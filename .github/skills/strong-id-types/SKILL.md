@@ -84,11 +84,21 @@ Do not reach for `gov.value` to "make it compile" — if a comparison fails, you
 
 ## Construction and Conversion
 
-```cpp
-player_t p{1};                 // explicit construction from int
-governor_t gov = governor_t::leader();
+`ID<"brand", T>` defines a **non-explicit** converting constructor from its underlying integer type `T`, while refusing implicit conversion across different ID brands:
 
-player_t bad = 1;              // ❌ implicit conversion is rejected
+```cpp
+// ✅ Unambiguous single-brand assignment or single-ID call: bare literal is fine
+race.Playernum = 1;
+const auto& col = planet.colony(2);
+
+// ✅ Multi-numeric calls & deduced template assertions: keep explicit typed IDs
+//    so argument roles stay clear (and resist swapped arguments) and brand
+//    checks remain enforced.
+auto* p = em.peek_planet(starnum_t{1}, planetnum_t{2});
+notify(player_t{2}, governor_t{1}, msg);
+test::expect_eq(result.victim, player_t{2});
+
+governor_t gov = governor_t::leader();
 governor_t mixed = player_id;  // ❌ cannot cross ID brands
 ```
 
@@ -141,7 +151,8 @@ If you find a function still typed `int player, int gov`, fix the signature; tha
 - ❌ Using fixed-size player arrays instead of `std::flat_map<player_t, V>` / `std::flat_set<player_t>` or `RaceList::readonly(em)`.
 - ❌ Using `int` / `unsigned` to hold IDs.
 - ❌ `static_cast<int>(gov)` or `gov.value` just to compile a comparison.
-- ❌ Implicit construction (`player_t p = 1;`).
+- ❌ Passing a string of bare integers to multi-ID or multi-numeric interfaces where roles could be confused or swapped — use typed IDs (`starnum_t{1}`, `planetnum_t{2}`, `player_t{2}`, `governor_t{1}`).
+- ❌ Dropping typed IDs on deduced template assertions like `test::expect_eq(actual, player_t{2})`.
 - ❌ Mixing brands (`player_t = governor_t{1};`).
 - ❌ Custom JSON meta for ID fields — Glaze already handles it.
 - ❌ Reintroducing `int` parameters in new APIs that take an identifier.
@@ -151,7 +162,7 @@ If you find a function still typed `int player, int gov`, fix the signature; tha
 
 - [ ] Every variable, parameter, field, and return type that holds an identifier uses the typed alias
 - [ ] No `.value` access in comparisons
-- [ ] No implicit ID construction from raw integers
+- [ ] Multi-numeric/multi-ID calls and deduced template assertions use explicit typed IDs; bare literals are used only where the single target brand is unambiguous
 - [ ] User input is parsed into a primitive, validated, then wrapped in the strong ID
 - [ ] New function signatures use distinct types when both player and governor are accepted
 - [ ] No casts between different ID brands

@@ -26,11 +26,11 @@ int main() {
   {
     Planet planet{1, 1};
 
-    // Set up resources on planet info for various players
-    planet.info(player_t{1}).resource = 0;
-    planet.info(player_t{2}).resource = 500;
-    planet.info(player_t{3}).resource = 1000;
-    planet.info(player_t{4}).resource = 0;
+    // Set up resources on planet colonies for various players
+    planet.ensure_colony(1);
+    planet.ensure_colony(2).deposit(CommodType::RESOURCE, 500);
+    planet.ensure_colony(3).deposit(CommodType::RESOURCE, 1000);
+    planet.ensure_colony(4);
 
     // 1. Order [1, 2, 3, 4] -> Should pick player 2 (first with resources > 0)
     std::vector<player_t> order1 = {player_t{1}, player_t{2}, player_t{3},
@@ -380,8 +380,9 @@ int main() {
     std::println(std::cout, "\nTest: steal_planetary_resources");
 
     // Add Player 2 colony with resources on Star 1, Planet 1
-    em.mutate_planet(1, 1,
-                     [](Planet& p) { p.info(player_t{2}).resource = 1000; });
+    em.mutate_planet(1, 1, [](Planet& p) {
+      p.ensure_colony(2).deposit(CommodType::RESOURCE, 1000);
+    });
 
     auto vn_ship =
         ShipFactory::create_from_template(ShipType::OTYPE_VN, player_t{1});
@@ -397,7 +398,8 @@ int main() {
     test::expect_eq(vn->resource(), vn_cost);
 
     const auto& planet_after = *em.peek_planet(1, 1);
-    test::expect_eq(planet_after.info(player_t{2}).resource, 1000 - vn_cost);
+    test::expect_eq(planet_after.colony(2).commodity(CommodType::RESOURCE),
+                    1000 - vn_cost);
 
     // Berserker theft converts stolen resources into destruct and sends
     // identical theft telegram
@@ -419,11 +421,13 @@ int main() {
 
     // Fully armed Berserker (500/500 destruct) does not vaporize colony stock
     bers_thief->add_destruct(500);
-    const auto p2_before = em.peek_planet(1, 1)->info(player_t{2}).resource;
+    const auto p2_before =
+        em.peek_planet(1, 1)->colony(2).commodity(CommodType::RESOURCE);
     auto full_bers_steal = steal_planetary_resources(em, *bers_thief);
     test::expect_eq(full_bers_steal.amount, 0);
-    test::expect_eq(em.peek_planet(1, 1)->info(player_t{2}).resource,
-                    p2_before);
+    test::expect_eq(
+        em.peek_planet(1, 1)->colony(2).commodity(CommodType::RESOURCE),
+        p2_before);
 
     std::println(
         std::cout,
@@ -894,8 +898,10 @@ int main() {
     test::expect_eq(landed_fueled->whatdest(), ScopeLevel::LEVEL_UNIV);
 
     // 5. Landed, underfueled VN steals planetary resources
-    em.mutate_planet(1, 1,
-                     [](Planet& p) { p.info(player_t{2}).resource = 200; });
+    em.mutate_planet(1, 1, [](Planet& p) {
+      p.ensure_colony(2).drain_stockpile();
+      p.ensure_colony(2).deposit(CommodType::RESOURCE, 200);
+    });
     auto landed_low_fuel =
         TestShipBuilder(ShipType::OTYPE_VN)
             .numbered(705)
@@ -1050,8 +1056,9 @@ int main() {
     // 4. steal_planetary_resources with no victim and self-owner victim
     {
       em.mutate_planet(1, 1, [](Planet& p) {
-        for (player_t pl = 1; pl <= 4; ++pl)
-          p.info(pl).resource = 0;
+        for (player_t pl = 1; pl <= 4; ++pl) {
+          p.ensure_colony(pl).drain_stockpile();
+        }
       });
       auto vn_ship = TestShipBuilder(ShipType::OTYPE_VN)
                          .numbered(903)
@@ -1067,20 +1074,23 @@ int main() {
 
       em.purge_all_telegrams();
       // Player 1 stockpiles are protected from VN theft
-      em.mutate_planet(1, 1,
-                       [](Planet& p) { p.info(player_t{1}).resource = 300; });
+      em.mutate_planet(1, 1, [](Planet& p) {
+        p.ensure_colony(1).deposit(CommodType::RESOURCE, 300);
+      });
       auto skip_p1 =
           steal_planetary_resources(em, *vn_ship->as<AutonomousShip>());
       test::expect_eq(skip_p1.victim, player_t{0});
       test::expect_eq(skip_p1.amount, 0);
-      test::expect_eq(em.peek_planet(1, 1)->info(player_t{1}).resource, 300);
+      test::expect_eq(
+          em.peek_planet(1, 1)->colony(1).commodity(CommodType::RESOURCE), 300);
 
       // Mortal seed VN (owner = 2) stealing from Player 2 sends a single
       // telegram (f == ship.owner())
       vn_ship->owner() = player_t{2};
       em.mutate_planet(1, 1, [](Planet& p) {
-        p.info(player_t{1}).resource = 0;
-        p.info(player_t{2}).resource = 300;
+        p.ensure_colony(1).drain_stockpile();
+        p.ensure_colony(2).drain_stockpile();
+        p.ensure_colony(2).deposit(CommodType::RESOURCE, 300);
       });
       auto self_steal =
           steal_planetary_resources(em, *vn_ship->as<AutonomousShip>());

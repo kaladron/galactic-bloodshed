@@ -48,15 +48,17 @@ population_t attempt_colonist_migration(EntityManager& entity_manager,
 
 /// \brief Adjusts sector mobilization level towards the governor's planetary
 /// target setting.
-void update_mobilization(Sector& s, const plinfo& pinf, TurnStats& stats) {
+void update_mobilization(Sector& s, const Colony& colony, TurnStats& stats) {
   player_t owner = s.get_owner();
 
-  if (s.get_mobilization() < pinf.mob_set) {
-    if (pinf.resource + stats.production(owner).resources > 0) {
+  if (s.get_mobilization() < colony.mob_set) {
+    if (colony.commodity(CommodType::RESOURCE) +
+            stats.production(owner).resources >
+        0) {
       s.adjust_mobilization(1);
       stats.spend_produced_resources(owner, round_rand(MOB_COST));
     }
-  } else if (s.get_mobilization() > pinf.mob_set) {
+  } else if (s.get_mobilization() > colony.mob_set) {
     s.adjust_mobilization(-1);
   }
 
@@ -107,8 +109,7 @@ void produce(EntityManager& entity_manager, const Star& star,
     stats.record_production(s.get_owner(), produced);
 
     // Handle mobilization
-    const auto& pinf = planet.info(s.get_owner());
-    update_mobilization(s, pinf, stats);
+    update_mobilization(s, planet.colony(s.get_owner()), stats);
 
     // Update efficiency, fertility and sector condition
     s.update_efficiency(race, planet);

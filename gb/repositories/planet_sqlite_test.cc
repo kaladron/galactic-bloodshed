@@ -43,12 +43,14 @@ int main() {
   test_planet.toxic() = 25;
 
   // Initialize plinfo for player 1
-  test_planet.info(1).fuel = 500;
-  test_planet.info(1).destruct = 250;
-  test_planet.info(1).resource = 10000;
+  test_planet.ensure_colony(1).deposit_stockpile({
+      .resources = 10000,
+      .destruct = 250,
+      .fuel = 500,
+      .crystals = 100,
+  });
   test_planet.info(1).popn = 50000;
   test_planet.info(1).troops = 2000;
-  test_planet.info(1).crystals = 100;
   test_planet.info(1).last_production = TurnProduction{
       .commodities = {.resources = 500,
                       .destruct = 50,
@@ -88,12 +90,14 @@ int main() {
                               });
 
   // Initialize plinfo for player 2 (to test multiple players)
-  test_planet.info(2).fuel = 300;
-  test_planet.info(2).destruct = 150;
-  test_planet.info(2).resource = 5000;
+  test_planet.ensure_colony(2).deposit_stockpile({
+      .resources = 5000,
+      .destruct = 150,
+      .fuel = 300,
+      .crystals = 20,
+  });
   test_planet.info(2).popn = 20000;
   test_planet.info(2).troops = 1000;
-  test_planet.info(2).crystals = 20;
 
   // Save planet using repository
   JsonStore store(ctx.db);
@@ -138,12 +142,10 @@ int main() {
   test::expect_eq(retrieved.toxic(), test_planet.toxic());
 
   // Verify plinfo for player 1
-  test::expect_eq(retrieved.info(1).fuel, test_planet.info(1).fuel);
-  test::expect_eq(retrieved.info(1).destruct, test_planet.info(1).destruct);
-  test::expect_eq(retrieved.info(1).resource, test_planet.info(1).resource);
+  test::expect_eq(retrieved.colony(1).stockpile(),
+                  test_planet.colony(1).stockpile());
   test::expect_eq(retrieved.info(1).popn, test_planet.info(1).popn);
   test::expect_eq(retrieved.info(1).troops, test_planet.info(1).troops);
-  test::expect_eq(retrieved.info(1).crystals, test_planet.info(1).crystals);
   test::expect_eq(retrieved.colony(1).last_production,
                   test_planet.colony(1).last_production);
   test::expect_eq(retrieved.info(1).tech_invest,
@@ -165,12 +167,10 @@ int main() {
   test::expect_eq(retrieved.colony(1).routes(), test_planet.colony(1).routes());
 
   // Verify plinfo for player 2
-  test::expect_eq(retrieved.info(2).fuel, test_planet.info(2).fuel);
-  test::expect_eq(retrieved.info(2).destruct, test_planet.info(2).destruct);
-  test::expect_eq(retrieved.info(2).resource, test_planet.info(2).resource);
+  test::expect_eq(retrieved.colony(2).stockpile(),
+                  test_planet.colony(2).stockpile());
   test::expect_eq(retrieved.info(2).popn, test_planet.info(2).popn);
   test::expect_eq(retrieved.info(2).troops, test_planet.info(2).troops);
-  test::expect_eq(retrieved.info(2).crystals, test_planet.info(2).crystals);
 
   // Database connection will be cleaned up automatically by Database destructor
 

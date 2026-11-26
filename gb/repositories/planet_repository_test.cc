@@ -95,12 +95,14 @@ int main() {
   planet3.set_system_coordinates({123.4, 567.8});
 
   // Initialize plinfo for player 1
-  planet3.info(1).fuel = 500;
-  planet3.info(1).destruct = 250;
-  planet3.info(1).resource = 10000;
+  planet3.ensure_colony(1).deposit_stockpile({
+      .resources = 10000,
+      .destruct = 250,
+      .fuel = 500,
+      .crystals = 100,
+  });
   planet3.info(1).popn = 50000;
   planet3.info(1).troops = 2000;
-  planet3.info(1).crystals = 100;
   planet3.info(1).last_production = TurnProduction{
       .commodities = {.resources = 500,
                       .destruct = 50,
@@ -127,13 +129,13 @@ int main() {
   auto retrieved3 = repo.find_by_location(3, 1);
   test::expect_true(retrieved3.has_value());
   test::expect_eq(retrieved3->planet_order(), 1);
-  test::expect_eq(retrieved3->info(1).fuel, 500);
-  test::expect_eq(retrieved3->info(1).destruct, 250);
-  test::expect_eq(retrieved3->info(1).resource, 10000);
   test::expect_eq(retrieved3->info(1).popn, 50000);
   test::expect_eq(retrieved3->info(1).troops, 2000);
-  test::expect_eq(retrieved3->info(1).crystals, 100);
   if (retrieved3) {
+    test::expect_eq(
+        retrieved3->colony(1).stockpile(),
+        Stockpile{
+            .resources = 10000, .destruct = 250, .fuel = 500, .crystals = 100});
     test::expect_eq(retrieved3->colony(1).last_production,
                     planet3.colony(1).last_production);
   }
@@ -242,24 +244,26 @@ int main() {
   Planet planet7{6, 1, PlanetType::EARTH, Coordinates{20, 20}};
   planet7.set_system_coordinates({111.1, 222.2});
 
-  planet7.info(1).fuel = 1000;
+  planet7.ensure_colony(1).deposit(CommodType::FUEL, 1000);
   planet7.info(1).popn = 50000;
-  planet7.info(2).fuel = 500;
+  planet7.ensure_colony(2).deposit(CommodType::FUEL, 500);
   planet7.info(2).popn = 30000;
-  planet7.info(3).fuel = 250;
+  planet7.ensure_colony(3).deposit(CommodType::FUEL, 250);
   planet7.info(3).popn = 10000;
 
   test::expect_true(repo.save(planet7));
 
   auto retrieved7 = repo.find_by_location(6, 1);
   test::expect_true(retrieved7.has_value());
-  test::expect_eq(retrieved7->planet_order(), 1);
-  test::expect_eq(retrieved7->info(1).fuel, 1000);
-  test::expect_eq(retrieved7->info(1).popn, 50000);
-  test::expect_eq(retrieved7->info(2).fuel, 500);
-  test::expect_eq(retrieved7->info(2).popn, 30000);
-  test::expect_eq(retrieved7->info(3).fuel, 250);
-  test::expect_eq(retrieved7->info(3).popn, 10000);
+  if (retrieved7) {
+    test::expect_eq(retrieved7->planet_order(), 1);
+    test::expect_eq(retrieved7->colony(1).commodity(CommodType::FUEL), 1000);
+    test::expect_eq(retrieved7->info(1).popn, 50000);
+    test::expect_eq(retrieved7->colony(2).commodity(CommodType::FUEL), 500);
+    test::expect_eq(retrieved7->info(2).popn, 30000);
+    test::expect_eq(retrieved7->colony(3).commodity(CommodType::FUEL), 250);
+    test::expect_eq(retrieved7->info(3).popn, 10000);
+  }
   std::println(std::cout, "✓ Multiple players per planet preserved correctly");
 
   std::println(std::cout, "\n✅ All PlanetRepository tests passed!");

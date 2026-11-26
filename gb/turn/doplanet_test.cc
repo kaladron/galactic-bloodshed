@@ -36,10 +36,11 @@ Planet createTestPlanet(Coordinates dimensions = Coordinates{10, 10}) {
   planet.rtemp() = 50;
   planet.temp() = 50;
   for (player_t p : all_players()) {
-    planet.info(p).tax = 10;
-    planet.info(p).mob_set = 0;
-    planet.info(p).resource = 0;
-    planet.info(p).autorep = 0;
+    auto& col = planet.ensure_colony(p);
+    col.tax = 10;
+    col.mob_set = 0;
+    col.drain_stockpile();
+    col.autorep = 0;
   }
   return planet;
 }
@@ -1254,22 +1255,21 @@ void test_do_recover() {
   Star star = createTestStar();
   Planet planet = createTestPlanet();
 
-  planet.info(player_t{3}).resource = 100;
-  planet.info(player_t{3}).destruct = 50;
+  planet.ensure_colony(3).deposit_stockpile({.resources = 100, .destruct = 50});
 
   planet.info(player_t{1}).numsectsowned = 5;
   planet.info(player_t{2}).numsectsowned = 5;
 
   do_recover(em, star, planet);
 
-  test::expect_eq(planet.info(player_t{1}).resource +
-                      planet.info(player_t{2}).resource,
+  test::expect_eq(planet.colony(1).commodity(CommodType::RESOURCE) +
+                      planet.colony(2).commodity(CommodType::RESOURCE),
                   100);
-  test::expect_eq(planet.info(player_t{1}).destruct +
-                      planet.info(player_t{2}).destruct,
+  test::expect_eq(planet.colony(1).commodity(CommodType::DESTRUCT) +
+                      planet.colony(2).commodity(CommodType::DESTRUCT),
                   50);
-  test::expect_eq(planet.info(player_t{3}).resource, 0);
-  test::expect_eq(planet.info(player_t{3}).destruct, 0);
+  test::expect_eq(planet.colony(3).commodity(CommodType::RESOURCE), 0);
+  test::expect_eq(planet.colony(3).commodity(CommodType::DESTRUCT), 0);
 }
 
 void test_doplanet_full_cycle() {
@@ -1395,11 +1395,14 @@ void test_64bit_production_and_stockpiles() {
   stars.save(star);
 
   Planet planet = createTestPlanet();
-  planet.info(player_t{1}).numsectsowned = 5;
-  planet.info(player_t{1}).resource = 100'000;
-  planet.info(player_t{1}).fuel = 200'000;
-  planet.info(player_t{1}).destruct = 300'000;
-  planet.info(player_t{1}).crystals = 400'000;
+  auto& col = planet.ensure_colony(1);
+  col.numsectsowned = 5;
+  col.deposit_stockpile({
+      .resources = 100'000,
+      .destruct = 300'000,
+      .fuel = 200'000,
+      .crystals = 400'000,
+  });
 
   PlanetRepository planets(store);
   planets.save(planet);
@@ -1438,10 +1441,11 @@ void test_64bit_production_and_stockpiles() {
                   65'535);
 
   // Verify stockpiles accumulated as 64-bit resource_t without overflow
-  test::expect_gt(planet.info(player_t{1}).resource, 165'535);
-  test::expect_gt(planet.info(player_t{1}).fuel, 265'535);
-  test::expect_eq(planet.info(player_t{1}).destruct, 300'000);
-  test::expect_eq(planet.info(player_t{1}).crystals, 400'000);
+  const Stockpile stock = planet.colony(1).stockpile();
+  test::expect_gt(stock.resources, 165'535);
+  test::expect_gt(stock.fuel, 265'535);
+  test::expect_eq(stock.destruct, 300'000);
+  test::expect_eq(stock.crystals, 400'000);
 }
 
 void test_turnstats_playervector_accumulation() {
@@ -1596,14 +1600,16 @@ void test_build_automated_waste_can() {
   races.save(race);
 
   // 1. No threshold set -> returns nullopt, toxicity unmodified
-  planet.info(race).tox_thresh = std::nullopt;
-  planet.info(race).resource = 1000;
+  auto& col = planet.ensure_colony(race.Playernum);
+  col.tox_thresh = std::nullopt;
+  col.drain_stockpile();
+  col.deposit(CommodType::RESOURCE, 1000);
   auto res1 = build_automated_waste_can(em, star, planet, smap, race);
   test::expect_false(res1.has_value());
   test::expect_eq(planet.toxic(), 80);
 
   // 2. Threshold higher than toxicity (90 > 80) -> returns nullopt
-  planet.info(race).tox_thresh = 90;
+  col.tox_thresh = 90;
   auto res2 = build_automated_waste_can(em, star, planet, smap, race);
   test::expect_false(res2.has_value());
   test::expect_eq(planet.toxic(), 80);
@@ -1612,20 +1618,22 @@ void test_build_automated_waste_can() {
   // returns nullopt without deducting resources or toxicity
   const resource_t toxwc_cost = Shipcost(ShipType::OTYPE_TOXWC, race);
   test::expect_gt(toxwc_cost, resource_t{0});
-  planet.info(race).tox_thresh = 50;
-  planet.info(race).resource = toxwc_cost - 1;
+  col.tox_thresh = 50;
+  col.drain_stockpile();
+  col.deposit(CommodType::RESOURCE, toxwc_cost - 1);
   auto res3 = build_automated_waste_can(em, star, planet, smap, race);
   test::expect_false(res3.has_value());
   test::expect_eq(planet.toxic(), 80);
-  test::expect_eq(planet.info(race).resource, toxwc_cost - 1);
+  test::expect_eq(col.commodity(CommodType::RESOURCE), toxwc_cost - 1);
 
   // 4. Threshold met and resources available -> deducts Shipcost, builds toxic
   // waste can holding min(TOXMAX, 80) = 20 with canonical speed, tech, & class
-  planet.info(race).resource = 1000;
+  col.drain_stockpile();
+  col.deposit(CommodType::RESOURCE, 1000);
   auto res4 = build_automated_waste_can(em, star, planet, smap, race);
   test::expect_true(res4.has_value());
   test::expect_eq(planet.toxic(), 80 - TOXMAX);
-  test::expect_eq(planet.info(race).resource, 1000 - toxwc_cost);
+  test::expect_eq(col.commodity(CommodType::RESOURCE), 1000 - toxwc_cost);
 
   const auto* ship = em.peek_ship(*res4);
   test::expect_true(ship != nullptr);
@@ -1645,8 +1653,9 @@ void test_build_automated_waste_can() {
 
   // 5. Partial extraction (toxicity < TOXMAX)
   planet.toxic() = 15;
-  planet.info(race).tox_thresh = 10;
-  planet.info(race).resource = 1000;
+  col.tox_thresh = 10;
+  col.drain_stockpile();
+  col.deposit(CommodType::RESOURCE, 1000);
   auto res5 = build_automated_waste_can(em, star, planet, smap, race);
   test::expect_true(res5.has_value());
   test::expect_eq(planet.toxic(), 0);
@@ -1656,8 +1665,9 @@ void test_build_automated_waste_can() {
 
   // 6. Exact threshold boundary (toxicity == tox_thresh)
   planet.toxic() = 25;
-  planet.info(race).tox_thresh = 25;
-  planet.info(race).resource = 1000;
+  col.tox_thresh = 25;
+  col.drain_stockpile();
+  col.deposit(CommodType::RESOURCE, 1000);
   auto res6 = build_automated_waste_can(em, star, planet, smap, race);
   test::expect_true(res6.has_value());
   test::expect_eq(planet.toxic(), 5);
@@ -1815,12 +1825,11 @@ void test_recover_conquered_stockpiles() {
   Planet planet = createTestPlanet();
 
   // 1. No conquerors -> returns nullopt, defeated stockpiles untouched
-  planet.info(player_t{3})
-      .deposit_stockpile(Stockpile{
-          .resources = 100, .destruct = 50, .fuel = 20, .crystals = 5});
+  planet.ensure_colony(3).deposit_stockpile(
+      Stockpile{.resources = 100, .destruct = 50, .fuel = 20, .crystals = 5});
   auto report1 = recover_conquered_stockpiles(em, star, planet);
   test::expect_false(report1.has_value());
-  test::expect_eq(planet.info(player_t{3}).resource, 100U);
+  test::expect_eq(planet.colony(3).commodity(CommodType::RESOURCE), 100U);
 
   // 2. Conqueror present, but unallied with another conqueror -> returns
   // nullopt
@@ -1828,7 +1837,7 @@ void test_recover_conquered_stockpiles() {
   planet.info(player_t{2}).numsectsowned = 5;
   auto report2 = recover_conquered_stockpiles(em, star, planet);
   test::expect_false(report2.has_value());
-  test::expect_eq(planet.info(player_t{3}).resource, 100U);
+  test::expect_eq(planet.colony(3).commodity(CommodType::RESOURCE), 100U);
 
   // 3. Mutual alliance established -> plunder distributed, defeated player
   // drained
@@ -1848,33 +1857,27 @@ void test_recover_conquered_stockpiles() {
   test::expect_eq(rep.total_stolen.crystals, 5U);
 
   // Conquerors received their shares
-  test::expect_eq(planet.info(player_t{1}).resource +
-                      planet.info(player_t{2}).resource,
-                  100U);
-  test::expect_eq(planet.info(player_t{1}).destruct +
-                      planet.info(player_t{2}).destruct,
-                  50U);
-  test::expect_eq(planet.info(player_t{1}).fuel + planet.info(player_t{2}).fuel,
-                  20U);
-  test::expect_eq(planet.info(player_t{1}).crystals +
-                      planet.info(player_t{2}).crystals,
-                  5U);
+  const Stockpile s1 = planet.colony(1).stockpile();
+  const Stockpile s2 = planet.colony(2).stockpile();
+  test::expect_eq(s1.resources + s2.resources, 100U);
+  test::expect_eq(s1.destruct + s2.destruct, 50U);
+  test::expect_eq(s1.fuel + s2.fuel, 20U);
+  test::expect_eq(s1.crystals + s2.crystals, 5U);
 
   // Defeated player's stockpiles drained
-  test::expect_true(planet.info(player_t{3}).stockpile().empty());
+  test::expect_true(planet.colony(3).stockpile().empty());
 
   // 4. God race (Player 1 as God) without sectors -> protected from theft
   {
     Planet god_planet = createTestPlanet();
-    god_planet.info(player_t{1})
-        .deposit_stockpile(Stockpile{
-            .resources = 500, .destruct = 500, .fuel = 500, .crystals = 500});
+    god_planet.ensure_colony(1).deposit_stockpile(Stockpile{
+        .resources = 500, .destruct = 500, .fuel = 500, .crystals = 500});
     god_planet.info(player_t{2}).numsectsowned = 5;
 
     auto god_report = recover_conquered_stockpiles(em, star, god_planet);
     test::expect_false(god_report.has_value());
-    test::expect_eq(god_planet.info(player_t{1}).resource, 500U);
-    test::expect_eq(god_planet.info(player_t{2}).resource, 0U);
+    test::expect_eq(god_planet.colony(1).commodity(CommodType::RESOURCE), 500U);
+    test::expect_eq(god_planet.colony(2).commodity(CommodType::RESOURCE), 0U);
   }
 }
 
@@ -2215,9 +2218,8 @@ void test_process_enslavement_and_revolts() {
   planet.popn() = 10000;
   planet.info(player_t{1}).popn = 10000;
   planet.info(player_t{2}).numsectsowned = 5;
-  planet.info(player_t{1}).resource = 10;
-  planet.info(player_t{1}).fuel = 5;
-  planet.info(player_t{1}).destruct = 2;
+  planet.ensure_colony(1).deposit_stockpile(
+      {.resources = 10, .destruct = 2, .fuel = 5});
 
   TurnStats stats2{};
   stats2.record_production(
@@ -2226,9 +2228,10 @@ void test_process_enslavement_and_revolts() {
   auto res2 = process_enslavement_and_revolts(em, star, planet, smap, stats2);
   test::expect_eq(res2.outcome, EnslavementOutcome::ProductionDiverted);
   test::expect_eq(res2.master, player_t{1});
-  test::expect_eq(planet.info(player_t{1}).resource, 60);
-  test::expect_eq(planet.info(player_t{1}).fuel, 30);
-  test::expect_eq(planet.info(player_t{1}).destruct, 10);
+  const Stockpile master_stock = planet.colony(1).stockpile();
+  test::expect_eq(master_stock.resources, 60);
+  test::expect_eq(master_stock.fuel, 30);
+  test::expect_eq(master_stock.destruct, 10);
   test::expect_eq(stats2.production(player_t{2}).resources, 0);
   test::expect_eq(stats2.production(player_t{2}).fuel, 0);
   test::expect_eq(stats2.production(player_t{2}).destruct, 0);
@@ -2287,13 +2290,14 @@ void test_process_enslavement_and_revolts() {
     TurnStats trial_stats{};
     trial_stats.set_intimidated(star.star_id(), planet.planet_order(), true);
     trial_stats.record_production(player_t{2}, Stockpile{.resources = 10});
-    const auto before_res = planet.info(player_t{1}).resource;
+    const auto before_res = planet.colony(1).commodity(CommodType::RESOURCE);
     const auto out =
         process_enslavement_and_revolts(em, star, planet, smap, trial_stats);
     if (out.outcome == EnslavementOutcome::ProductionDiverted) {
       ++suppressed_count;
       test::expect_true(planet.is_enslaved());
-      test::expect_eq(planet.info(player_t{1}).resource, before_res + 10);
+      test::expect_eq(planet.colony(1).commodity(CommodType::RESOURCE),
+                      before_res + 10);
     } else {
       ++revolted_count;
       test::expect_false(planet.is_enslaved());
@@ -2318,9 +2322,8 @@ void test_divert_slave_tribute() {
   races.save(slave_race);
 
   Planet planet = createTestPlanet();
-  planet.info(player_t{1}).resource = 100;
-  planet.info(player_t{1}).fuel = 50;
-  planet.info(player_t{1}).destruct = 10;
+  planet.ensure_colony(1).deposit_stockpile(
+      {.resources = 100, .destruct = 10, .fuel = 50});
   planet.info(player_t{2}).numsectsowned = 3;
 
   TurnStats stats{};
@@ -2329,9 +2332,10 @@ void test_divert_slave_tribute() {
 
   divert_slave_tribute(em, planet, stats, player_t{1});
 
-  test::expect_eq(planet.info(player_t{1}).resource, 130);
-  test::expect_eq(planet.info(player_t{1}).fuel, 65);
-  test::expect_eq(planet.info(player_t{1}).destruct, 15);
+  const Stockpile trib_stock = planet.colony(1).stockpile();
+  test::expect_eq(trib_stock.resources, 130);
+  test::expect_eq(trib_stock.fuel, 65);
+  test::expect_eq(trib_stock.destruct, 15);
   test::expect_eq(stats.production(player_t{2}).resources, 0);
   test::expect_eq(stats.production(player_t{2}).fuel, 0);
   test::expect_eq(stats.production(player_t{2}).destruct, 0);
@@ -2602,14 +2606,13 @@ void test_process_planet_economy() {
   planet.toxic() = 5;
   planet.popn() = 200;
   planet.maxpopn() = 100;
-  planet.info(player_t{1}).numsectsowned = 2;
-  planet.info(player_t{1}).popn = 200;
-  planet.info(player_t{1}).tax = 10;
-  planet.info(player_t{1}).tech_invest = 10;
-  planet.info(player_t{1}).resource = 100;
-  planet.info(player_t{1}).fuel = 50;
-  planet.info(player_t{1}).destruct = 20;
-  planet.info(player_t{1}).crystals = 5;
+  auto& econ_col = planet.ensure_colony(1);
+  econ_col.numsectsowned = 2;
+  econ_col.popn = 200;
+  econ_col.tax = 10;
+  econ_col.tech_invest = 10;
+  econ_col.deposit_stockpile(
+      {.resources = 100, .destruct = 20, .fuel = 50, .crystals = 5});
 
   PlanetRepository planets(store);
   planets.save(planet);
@@ -2625,10 +2628,11 @@ void test_process_planet_economy() {
   process_planet_economy(em, star, planet, smap, stats);
 
   // Stockpiles increased by production deposits
-  test::expect_eq(planet.info(player_t{1}).fuel, 75);
-  test::expect_eq(planet.info(player_t{1}).resource, 115);
-  test::expect_eq(planet.info(player_t{1}).destruct, 30);
-  test::expect_eq(planet.info(player_t{1}).crystals, 7);
+  const Stockpile econ_stock = planet.colony(1).stockpile();
+  test::expect_eq(econ_stock.fuel, 75);
+  test::expect_eq(econ_stock.resources, 115);
+  test::expect_eq(econ_stock.destruct, 30);
+  test::expect_eq(econ_stock.crystals, 7);
 
   // Toxicity updated: 5 + (200 / 100) = 7
   test::expect_eq(planet.toxic(), 7);
@@ -2663,10 +2667,11 @@ void test_process_planet_economy_automated_waste_can() {
   planet.toxic() = 50;
   planet.popn() = 100;
   planet.maxpopn() = 1000;
-  planet.info(player_t{1}).numsectsowned = 1;
-  planet.info(player_t{1}).popn = 100;
-  planet.info(player_t{1}).tox_thresh = 40;
-  planet.info(player_t{1}).resource = 500;
+  auto& wc_col = planet.ensure_colony(1);
+  wc_col.numsectsowned = 1;
+  wc_col.popn = 100;
+  wc_col.tox_thresh = 40;
+  wc_col.deposit(CommodType::RESOURCE, 500);
 
   PlanetRepository planets(store);
   planets.save(planet);
@@ -2687,7 +2692,8 @@ void test_process_planet_economy_automated_waste_can() {
   // stays 30.
   const resource_t toxwc_cost = Shipcost(ShipType::OTYPE_TOXWC, race);
   test::expect_eq(planet.toxic(), 30);
-  test::expect_eq(planet.info(player_t{1}).resource, 500 - toxwc_cost);
+  test::expect_eq(planet.colony(1).commodity(CommodType::RESOURCE),
+                  500 - toxwc_cost);
   test::expect_eq(stats.power_stats(player_t{1}).resource, 500 - toxwc_cost);
 }
 

@@ -645,8 +645,11 @@ void test_upgrade_json_god_mode_and_edge_cases() {
     r.discoveries.cew = true;
   });
   ctx.em.mutate_star(1, [&](Star& s) { s.AP(races.empire) = 50; });
-  ctx.em.mutate_planet(1, 1,
-                       [&](Planet& p) { p.info(races.empire).resource = 500; });
+  ctx.em.mutate_planet(1, 1, [&](Planet& p) {
+    auto& col = p.ensure_colony(races.empire);
+    col.drain_stockpile();
+    col.deposit(CommodType::RESOURCE, 500);
+  });
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_ui_mode(UiMode::ASCII);
 
@@ -658,7 +661,10 @@ void test_upgrade_json_god_mode_and_edge_cases() {
   g.set_scope_ship(landed_ftr);
   ctx.assert_dispatch_success(g, {"upgrade", "armor", "5"}, 1);
   test::expect_eq(ctx.em.peek_ship(landed_ftr)->armor(), 5);
-  test::expect_lt(ctx.em.peek_planet(1, 1)->info(races.empire).resource, 500);
+  test::expect_lt(ctx.em.peek_planet(1, 1)
+                      ->colony(races.empire)
+                      .commodity(CommodType::RESOURCE),
+                  500);
 
   const shipnum_t carrier = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
                                 .owned_by(races.empire, 1)

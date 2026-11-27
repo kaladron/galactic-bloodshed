@@ -475,8 +475,9 @@ void test_scrap_query_and_scope_reconciliation() {
   ctx.with_populated_planet(1, 1, scrap_player, 1000, Coordinates{5, 5});
   ctx.em.mutate_race(scrap_player, [](Race& r) { r.tech = 200.0; });
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
-    p.info(scrap_player).resource = 5000;
-    p.info(scrap_player).fuel = 500;
+    auto& col = p.ensure_colony(scrap_player);
+    col.drain_stockpile();
+    col.deposit_stockpile({.resources = 5000, .fuel = 500});
   });
 
   auto& registry = get_test_session_registry();

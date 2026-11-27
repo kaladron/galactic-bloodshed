@@ -29,10 +29,10 @@ shipnum_t setup_test_world(TestContext& ctx) {
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     p.info(seller).explored = true;
     p.info(seller).numsectsowned = 5;
-    p.info(seller).resource = 1000;
-    p.info(seller).fuel = 500;
-    p.info(seller).destruct = 200;
-    p.info(seller).crystals = 50;
+    auto& col = p.ensure_colony(seller);
+    col.drain_stockpile();
+    col.deposit_stockpile(
+        {.resources = 1000, .destruct = 200, .fuel = 500, .crystals = 50});
   });
 
   return TestShipBuilder(ctx.em, ShipType::OTYPE_GOV)
@@ -54,7 +54,7 @@ void test_sell_happy_paths() {
   ctx.assert_dispatch_success(g, {"sell", "r", "100"}, 20);
   test::expect_contains(g.out.str(), "Lot #1 - 100 units of resources.");
   const auto* p1 = ctx.em.peek_planet(1, 1);
-  test::expect_eq(p1->info(seller).resource, 900);
+  test::expect_eq(p1->colony(seller).commodity(CommodType::RESOURCE), 900);
   const auto* lot1 = ctx.em.peek_commod(1);
   test::expect_ne(lot1, nullptr);
   test::expect_eq(lot1->star_from(), starnum_t{1});
@@ -65,12 +65,12 @@ void test_sell_happy_paths() {
   // 2. Sell fuel (min(20, 50) = 20 AP)
   ctx.assert_dispatch_success(g, {"sell", "f", "50"}, 20);
   const auto* p2 = ctx.em.peek_planet(1, 1);
-  test::expect_eq(p2->info(seller).fuel, 450);
+  test::expect_eq(p2->colony(seller).commodity(CommodType::FUEL), 450);
 
   // 3. Sell destruct (min(20, 25) = 20 AP)
   ctx.assert_dispatch_success(g, {"sell", "d", "25"}, 20);
   const auto* p3 = ctx.em.peek_planet(1, 1);
-  test::expect_eq(p3->info(seller).destruct, 175);
+  test::expect_eq(p3->colony(seller).commodity(CommodType::DESTRUCT), 175);
 
   // 4. Sell crystals in JSON mode (min(20, 10) = 10 AP)
   g.set_ui_mode(UiMode::JSON);
@@ -80,13 +80,16 @@ void test_sell_happy_paths() {
   test::expect_contains(g.out.str(), R"("type":"planet")");
   g.set_ui_mode(UiMode::ASCII);
   const auto* p4 = ctx.em.peek_planet(1, 1);
-  test::expect_eq(p4->info(seller).crystals, 40);
+  test::expect_eq(p4->colony(seller).commodity(CommodType::CRYSTAL), 40);
 
   // 5. Sell 64-bit resource lot (4'294'967'296 == 2^32) saturates AP to 20
   // instead of narrowing to 0 AP
   ctx.em.mutate_star(1, [](Star& s) { s.AP(seller) = 50; });
-  ctx.em.mutate_planet(
-      1, 1, [](Planet& p) { p.info(seller).resource = 5'000'000'000LL; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) {
+    auto& col = p.ensure_colony(seller);
+    col.drain_stockpile();
+    col.deposit(CommodType::RESOURCE, 5'000'000'000LL);
+  });
   ctx.assert_dispatch_success(g, {"sell", "r", "4294967296"}, 20);
   test::expect_eq(ctx.em.peek_commod(5)->amount(), 4'294'967'296LL);
 }
@@ -187,12 +190,8 @@ void test_sell_domain_errors() {
   ctx.em.mutate_ship(port_ship, [](Ship& s) { s.admin_override_damage(0); });
 
   // 6. Zero stockpile for r, d, f, x
-  ctx.em.mutate_planet(1, 1, [](Planet& p) {
-    p.info(seller).resource = 0;
-    p.info(seller).destruct = 0;
-    p.info(seller).fuel = 0;
-    p.info(seller).crystals = 0;
-  });
+  ctx.em.mutate_planet(
+      1, 1, [](Planet& p) { p.ensure_colony(seller).drain_stockpile(); });
   ctx.assert_dispatch_rejected(g, {"sell", "r", "10"});
   test::expect_contains(g.out.str(),
                         "You don't have any resources here to sell!");

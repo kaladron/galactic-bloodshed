@@ -22,7 +22,9 @@ void setup_test_world(TestContext& ctx) {
 
   ctx.em.mutate_planet(1, 1, [](Planet& planet) {
     planet.info(player_t{1}).numsectsowned = 5;
-    planet.info(player_t{1}).resource = 1000;
+    auto& col = planet.ensure_colony(1);
+    col.drain_stockpile();
+    col.deposit(CommodType::RESOURCE, 1000);
   });
 
   // Populate test sectormap with wasted sectors
@@ -84,7 +86,7 @@ void test_repair_happy_path() {
   // Verify planet resources decreased
   const auto* saved_planet = ctx.em.peek_planet(1, 1);
   test::expect_ne(saved_planet, nullptr);
-  test::expect_eq(saved_planet->info(player_t{1}).resource,
+  test::expect_eq(saved_planet->colony(1).commodity(CommodType::RESOURCE),
                   1000 - (3 * SECTOR_REPAIR_COST));
 }
 
@@ -94,7 +96,9 @@ void test_repair_whole_planet_and_json() {
   // Limit resources so only 2 of the 3 repairable wasted sectors can be
   // repaired
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
-    p.info(player_t{1}).resource = 2 * SECTOR_REPAIR_COST;
+    auto& col = p.ensure_colony(1);
+    col.drain_stockpile();
+    col.deposit(CommodType::RESOURCE, 2 * SECTOR_REPAIR_COST);
   });
 
   auto& registry = get_test_session_registry();
@@ -111,8 +115,11 @@ void test_repair_whole_planet_and_json() {
   test::expect_contains(g.out.str(), R"("type":"planet")");
 
   // Repairing by explicit planet path when 1 wasted sector remains
-  ctx.em.mutate_planet(1, 1,
-                       [](Planet& p) { p.info(player_t{1}).resource = 100; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) {
+    auto& col = p.ensure_colony(1);
+    col.drain_stockpile();
+    col.deposit(CommodType::RESOURCE, 100);
+  });
   g.out.str("");
   ctx.assert_dispatch_success(g, {"repair", "/Test Star/Test Planet"});
   test::expect_contains(g.out.str(), R"("type":"message")");

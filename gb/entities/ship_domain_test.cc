@@ -1899,10 +1899,11 @@ void test_moveship_and_followable() {
                                      .crystals = true},
                           .landing_coords = {0, 0},
                       });
-    p.info(mortal).fuel = 1000;
-    p.info(mortal).resource = 1000;
-    p.info(mortal).destruct = 1000;
-    p.info(mortal).crystals = 500;  // Exceeds max_crystals_capacity (127)
+    // Crystals intentionally exceed max_crystals_capacity (127)
+    auto& col = p.ensure_colony(mortal);
+    col.drain_stockpile();
+    col.deposit_stockpile(
+        {.resources = 1000, .destruct = 1000, .fuel = 1000, .crystals = 500});
   });
 
   // Orbital-only hull (!can_land()) with merchant channel set aborts safely in

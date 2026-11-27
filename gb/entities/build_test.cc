@@ -217,7 +217,9 @@ int main() {
       p.popn() = 100;
       p.info(mortal).popn = 100;
       p.info(mortal).numsectsowned = 1;
-      p.info(mortal).fuel = 500;
+      auto& col = p.ensure_colony(mortal);
+      col.drain_stockpile();
+      col.deposit(CommodType::FUEL, 500);
     });
     ctx.em.mutate_sectormap(1, 1, [&](SectorMap& smap) {
       for (auto& s : smap) {
@@ -250,7 +252,7 @@ int main() {
     test::expect_eq(p_after->popn(), 0);
     test::expect_eq(p_after->info(mortal).popn, 0);
     test::expect_eq(p_after->info(mortal).numsectsowned, 0);
-    test::expect_eq(p_after->info(mortal).fuel, 450);
+    test::expect_eq(p_after->colony(mortal).commodity(CommodType::FUEL), 450);
     test::expect_eq(smap_after->get(Coordinates{1, 1}).get_owner(), 0);
     std::println(std::cout,
                  "Test 11 passed: autoload_at_planet synchronizes planetary "
@@ -406,7 +408,9 @@ int main() {
 
     ctx.em.mutate_planet(1, 1, [&](Planet& p) {
       p.toxic() = 80;
-      p.info(mortal).resource = 1000;
+      auto& col = p.ensure_colony(mortal);
+      col.drain_stockpile();
+      col.deposit(CommodType::RESOURCE, 1000);
     });
 
     auto tox_ship = getship(ShipType::OTYPE_TOXWC, r1);

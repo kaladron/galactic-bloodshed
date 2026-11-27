@@ -42,24 +42,15 @@ int main() {
   stars_repo.save(star);
 
   // Create test planet with resources for player 1
-  planet_struct ps{};
-  ps.star_id = 1;
-  ps.planet_order = 1;
-  ps.type = PlanetType::EARTH;
-  ps.dimensions = {10, 10};
-  ps.info[player_t{1}].explored = true;
-  ps.info[player_t{1}].numsectsowned = 5;
-  ps.info[player_t{1}].resource = 1000;
-  ps.info[player_t{1}].fuel = 500;
-  ps.info[player_t{1}].destruct = 200;
-  ps.info[player_t{1}].crystals = 50;
-  ps.info[player_t{2}].explored = true;
-  ps.info[player_t{2}].numsectsowned = 3;
-  ps.info[player_t{2}].resource = 100;
-  ps.info[player_t{2}].fuel = 50;
-  ps.info[player_t{2}].destruct = 20;
-  ps.info[player_t{2}].crystals = 5;
-  Planet planet(ps);
+  Planet planet{1, 1, PlanetType::EARTH, Coordinates{10, 10}};
+  planet.info(player_t{1}).explored = true;
+  planet.info(player_t{1}).numsectsowned = 5;
+  planet.ensure_colony(1).deposit_stockpile(
+      {.resources = 1000, .destruct = 200, .fuel = 500, .crystals = 50});
+  planet.info(player_t{2}).explored = true;
+  planet.info(player_t{2}).numsectsowned = 3;
+  planet.ensure_colony(2).deposit_stockpile(
+      {.resources = 100, .destruct = 20, .fuel = 50, .crystals = 5});
 
   PlanetRepository planets_repo(store);
   planets_repo.save(planet);
@@ -100,16 +91,18 @@ int main() {
   std::println(std::cout, "Transfer resources");
   {
     const auto* p_before = ctx.em.peek_planet(1, 1);
-    int p1_resource_before = p_before->info(player_t{1}).resource;
-    int p2_resource_before = p_before->info(player_t{2}).resource;
+    resource_t p1_resource_before =
+        p_before->colony(1).commodity(CommodType::RESOURCE);
+    resource_t p2_resource_before =
+        p_before->colony(2).commodity(CommodType::RESOURCE);
 
     ctx.assert_dispatch_success(g, {"transfer", "Receiver", "r", "100"}, 1);
 
     ctx.em.clear_cache();
     const auto* p_after = ctx.em.peek_planet(1, 1);
-    test::expect_eq(p_after->info(player_t{1}).resource,
+    test::expect_eq(p_after->colony(1).commodity(CommodType::RESOURCE),
                     p1_resource_before - 100);
-    test::expect_eq(p_after->info(player_t{2}).resource,
+    test::expect_eq(p_after->colony(2).commodity(CommodType::RESOURCE),
                     p2_resource_before + 100);
     std::println(std::cout, "✓ Resources transferred");
   }
@@ -117,31 +110,35 @@ int main() {
   std::println(std::cout, "Transfer fuel");
   {
     const auto* p_before = ctx.em.peek_planet(1, 1);
-    int p1_fuel_before = p_before->info(player_t{1}).fuel;
-    int p2_fuel_before = p_before->info(player_t{2}).fuel;
+    resource_t p1_fuel_before = p_before->colony(1).commodity(CommodType::FUEL);
+    resource_t p2_fuel_before = p_before->colony(2).commodity(CommodType::FUEL);
 
     ctx.assert_dispatch_success(g, {"transfer", "Receiver", "f", "75"}, 1);
 
     ctx.em.clear_cache();
     const auto* p_after = ctx.em.peek_planet(1, 1);
-    test::expect_eq(p_after->info(player_t{1}).fuel, p1_fuel_before - 75);
-    test::expect_eq(p_after->info(player_t{2}).fuel, p2_fuel_before + 75);
+    test::expect_eq(p_after->colony(1).commodity(CommodType::FUEL),
+                    p1_fuel_before - 75);
+    test::expect_eq(p_after->colony(2).commodity(CommodType::FUEL),
+                    p2_fuel_before + 75);
     std::println(std::cout, "✓ Fuel transferred");
   }
 
   std::println(std::cout, "Transfer destruct");
   {
     const auto* p_before = ctx.em.peek_planet(1, 1);
-    int p1_destruct_before = p_before->info(player_t{1}).destruct;
-    int p2_destruct_before = p_before->info(player_t{2}).destruct;
+    resource_t p1_destruct_before =
+        p_before->colony(1).commodity(CommodType::DESTRUCT);
+    resource_t p2_destruct_before =
+        p_before->colony(2).commodity(CommodType::DESTRUCT);
 
     ctx.assert_dispatch_success(g, {"transfer", "Receiver", "d", "50"}, 1);
 
     ctx.em.clear_cache();
     const auto* p_after = ctx.em.peek_planet(1, 1);
-    test::expect_eq(p_after->info(player_t{1}).destruct,
+    test::expect_eq(p_after->colony(1).commodity(CommodType::DESTRUCT),
                     p1_destruct_before - 50);
-    test::expect_eq(p_after->info(player_t{2}).destruct,
+    test::expect_eq(p_after->colony(2).commodity(CommodType::DESTRUCT),
                     p2_destruct_before + 50);
     std::println(std::cout, "✓ Destruct transferred");
   }
@@ -149,8 +146,10 @@ int main() {
   std::println(std::cout, "Transfer crystals ('x' in ASCII and JSON mode)");
   {
     const auto* p_before = ctx.em.peek_planet(1, 1);
-    int p1_crystals_before = p_before->info(player_t{1}).crystals;
-    int p2_crystals_before = p_before->info(player_t{2}).crystals;
+    resource_t p1_crystals_before =
+        p_before->colony(1).commodity(CommodType::CRYSTAL);
+    resource_t p2_crystals_before =
+        p_before->colony(2).commodity(CommodType::CRYSTAL);
 
     ctx.assert_dispatch_success(g, {"transfer", "Receiver", "x", "10"}, 1);
     g.set_ui_mode(UiMode::JSON);
@@ -166,9 +165,9 @@ int main() {
 
     ctx.em.clear_cache();
     const auto* p_after = ctx.em.peek_planet(1, 1);
-    test::expect_eq(p_after->info(player_t{1}).crystals,
+    test::expect_eq(p_after->colony(1).commodity(CommodType::CRYSTAL),
                     p1_crystals_before - 15);
-    test::expect_eq(p_after->info(player_t{2}).crystals,
+    test::expect_eq(p_after->colony(2).commodity(CommodType::CRYSTAL),
                     p2_crystals_before + 15);
     std::println(std::cout, "✓ Crystals transferred");
   }
@@ -177,8 +176,10 @@ int main() {
                "Cannot transfer more than available or invalid args");
   {
     const auto* p_before = ctx.em.peek_planet(1, 1);
-    int p1_resource_before = p_before->info(player_t{1}).resource;
-    int p2_resource_before = p_before->info(player_t{2}).resource;
+    resource_t p1_resource_before =
+        p_before->colony(1).commodity(CommodType::RESOURCE);
+    resource_t p2_resource_before =
+        p_before->colony(2).commodity(CommodType::RESOURCE);
 
     ctx.assert_dispatch_rejected(g, {"transfer", "Receiver", "r", "10000"});
     ctx.assert_dispatch_rejected(g, {"transfer", "Receiver", "f", "10000"});
@@ -223,8 +224,10 @@ int main() {
     // Should not have changed (command fails with error message)
     ctx.em.clear_cache();
     const auto* p_after = ctx.em.peek_planet(1, 1);
-    test::expect_eq(p_after->info(player_t{1}).resource, p1_resource_before);
-    test::expect_eq(p_after->info(player_t{2}).resource, p2_resource_before);
+    test::expect_eq(p_after->colony(1).commodity(CommodType::RESOURCE),
+                    p1_resource_before);
+    test::expect_eq(p_after->colony(2).commodity(CommodType::RESOURCE),
+                    p2_resource_before);
     std::println(std::cout, "✓ Transfer prevented when insufficient resources");
   }
 

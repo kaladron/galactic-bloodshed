@@ -35,10 +35,10 @@ void test_unload_happy_path() {
   setup_unload_world(ctx);
 
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
-    p.info(trader_player).fuel = 1000;
-    p.info(trader_player).resource = 500;
-    p.info(trader_player).destruct = 200;
-    p.info(trader_player).crystals = 50;
+    auto& col = p.ensure_colony(trader_player);
+    col.drain_stockpile();
+    col.deposit_stockpile(
+        {.resources = 500, .destruct = 200, .fuel = 1000, .crystals = 50});
   });
 
   const shipnum_t ship_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARGO)
@@ -56,31 +56,35 @@ void test_unload_happy_path() {
   ctx.setup_game_obj(g, trader_player, 1);
   g.set_scope_planet(1, 1);
 
+  const auto trader_commodity = [&](CommodType type) {
+    return ctx.em.peek_planet(1, 1)->colony(trader_player).commodity(type);
+  };
+
   ctx.assert_dispatch_success(
       g, {"unload", std::format("#{}", ship_id.value), "r", "50"});
   test::expect_eq(ctx.em.peek_ship(ship_id)->resource(), 150);
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(trader_player).resource, 550);
+  test::expect_eq(trader_commodity(CommodType::RESOURCE), 550);
 
   // Default full unload when amount is omitted (amt == 0 -> lim.lolim)
   ctx.assert_dispatch_success(
       g, {"unload", std::format("#{}", ship_id.value), "r"});
   test::expect_eq(ctx.em.peek_ship(ship_id)->resource(), 0);
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(trader_player).resource, 700);
+  test::expect_eq(trader_commodity(CommodType::RESOURCE), 700);
 
   ctx.assert_dispatch_success(
       g, {"unload", std::format("#{}", ship_id.value), "f", "40"});
   test::expect_eq(ctx.em.peek_ship(ship_id)->fuel(), 60.0);
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(trader_player).fuel, 1040);
+  test::expect_eq(trader_commodity(CommodType::FUEL), 1040);
 
   ctx.assert_dispatch_success(
       g, {"unload", std::format("#{}", ship_id.value), "d", "20"});
   test::expect_eq(ctx.em.peek_ship(ship_id)->destruct(), 30);
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(trader_player).destruct, 220);
+  test::expect_eq(trader_commodity(CommodType::DESTRUCT), 220);
 
   ctx.assert_dispatch_success(
       g, {"unload", std::format("#{}", ship_id.value), "x", "4"});
   test::expect_eq(ctx.em.peek_ship(ship_id)->crystals(), 6);
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(trader_player).crystals, 54);
+  test::expect_eq(trader_commodity(CommodType::CRYSTAL), 54);
 
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");

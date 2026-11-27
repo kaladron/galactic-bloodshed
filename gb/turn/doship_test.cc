@@ -433,6 +433,30 @@ void test_do_meta_infect() {
   do_meta_infect(1, 1, 2, pod_planet, em, /*pod_terraform=*/true);
   test::expect_eq(em.peek_sectormap(1, 2)->get({0, 0}).get_condition(),
                   SectorType::SEC_LAND);
+
+  // Infecting an already-owned enemy sector decrements victim demographics and
+  // keeps planet and colony totals synchronized
+  Planet enemy_planet{1, 3, PlanetType::EARTH, Coordinates{1, 1}};
+  SectorMap enemy_smap(enemy_planet);
+  auto& enemy_sec = enemy_smap.get({0, 0});
+  enemy_sec.colonize(player_t{2}, 500);
+  enemy_sec.set_troops(0);
+  enemy_sec.set_mobilization(40);
+  enemy_sec.set_type(SectorType::SEC_DESERT);
+  enemy_planet.sync_demographics(enemy_smap);
+  PlanetRepository(store).save(enemy_planet);
+  SectorRepository(store).save_map(enemy_smap);
+
+  do_meta_infect(player_t{1}, starnum_t{1}, planetnum_t{3}, enemy_planet, em,
+                 /*pod_terraform=*/true);
+  test::expect_eq(enemy_planet.colony(2).numsectsowned, 0U);
+  test::expect_eq(enemy_planet.colony(2).popn, 0);
+  test::expect_eq(enemy_planet.colony(2).mob_points, 0U);
+  test::expect_eq(enemy_planet.colony(1).numsectsowned, 1U);
+  test::expect_eq(enemy_planet.colony(1).popn, 2);
+  test::expect_eq(enemy_planet.colony(1).mob_points, 40U);
+  test::expect_eq(enemy_planet.popn(), 2);
+  test::expect_eq(enemy_planet.troops(), 0);
 }
 
 void test_intercept_missile_by_pdn() {

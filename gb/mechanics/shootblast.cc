@@ -256,17 +256,8 @@ shoot_ship_to_planet(EntityManager& em, const Ship& ship, Planet& pl,
       }
     }
   }
-  pl.sync_demographics(smap);
-  auto num_sectors = pl.num_sectors();
-  for (const Race& race : RaceList::readonly(em)) {
-    player_t i = race.Playernum;
-    if (!pl.has_info(i)) {
-      continue;
-    }
-    const int mob = pl.info(i).mob_points;
-    pl.info(i).comread = mob / num_sectors;
-    pl.info(i).guns = planet_guns(mob);
-  }
+  pl.recalculate_mobilization(smap);
+  const auto num_sectors = pl.num_sectors();
 
   /* planet toxicity goes up a bit */
   pl.toxic() +=

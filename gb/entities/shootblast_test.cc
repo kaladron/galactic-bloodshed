@@ -175,7 +175,9 @@ void test_shoot_ship_to_planet_valid_attack() {
   test::expect_false(res->location_display.empty());
   test::expect_eq(res->previous_sector_owner, player_t{2});
   test::expect_true(res->nuked_players.contains(player_t{2}));
-  test::expect_eq(planet.info(player_t{5}).mob_points, 50);
+  test::expect_eq(planet.colony(player_t{5}).mob_points, 50U);
+  test::expect_eq(planet.colony(player_t{5}).comread, 50U);
+  test::expect_eq(planet.colony(player_t{5}).guns, planet_guns(50));
 
   std::println(std::cout,
                "  ✓ shoot_ship_to_planet valid attack passed (numdest={})",
@@ -197,8 +199,11 @@ void test_shoot_ship_to_planet_cylindrical_seam_symmetry() {
   auto& s_a = smap_a.get(Coordinates{9, 5});
   s_a.set_owner(races.newcomer);
   s_a.set_popn_exact(100);
+  s_a.set_mobilization(40);
   s_a.set_condition(SectorType::SEC_LAND);
   s_a.set_type(SectorType::SEC_LAND);
+  planet.recalculate_mobilization(smap_a);
+  test::expect_eq(planet.colony(races.newcomer).comread, 40U);
 
   // Case B: Target at x = 9, sector at seam boundary x = 0 (dx = 1, dy = 0)
   SectorMap smap_b(planet);
@@ -223,6 +228,9 @@ void test_shoot_ship_to_planet_cylindrical_seam_symmetry() {
                                     smap_a, 0, guntype_t::HEAVY);
   test::expect_true(res_a.has_value());
   test::expect_true(res_a->nuked_players.contains(2));
+  test::expect_eq(planet.colony(races.newcomer).numsectsowned, 0U);
+  test::expect_eq(planet.colony(races.newcomer).comread, 0U);
+  test::expect_eq(planet.colony(races.newcomer).guns, 0);
 
   auto res_b = shoot_ship_to_planet(ctx.em, ship, planet, 50, Coordinates{9, 5},
                                     smap_b, 0, guntype_t::HEAVY);

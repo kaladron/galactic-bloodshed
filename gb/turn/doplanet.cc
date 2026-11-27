@@ -684,16 +684,9 @@ EnslavementResult process_enslavement_and_revolts(EntityManager& entity_manager,
 void recalculate_census(EntityManager& entity_manager, const Star& star,
                         Planet& planet, const SectorMap& smap,
                         TurnStats& stats) {
-  planet.popn() = 0;
-  planet.troops() = 0;
+  planet.sync_demographics(smap);
   planet.maxpopn() = 0;
   planet.total_resources() = 0;
-
-  for (auto&& [_, info] : planet.info_map()) {
-    info.numsectsowned = 0;
-    info.popn = 0;
-    info.troops = 0;
-  }
 
   const auto toxic = planet.toxic();
   const auto star_id = star.star_id();
@@ -705,13 +698,6 @@ void recalculate_census(EntityManager& entity_manager, const Star& star,
     }
 
     const player_t owner = s.get_owner();
-    auto& pinfo = planet.info(owner);
-    pinfo.numsectsowned++;
-    pinfo.troops += s.get_troops();
-    pinfo.popn += s.get_popn();
-    planet.popn() += s.get_popn();
-    planet.troops() += s.get_troops();
-
     const auto& owner_race = *entity_manager.peek_race(owner);
     planet.maxpopn() += maxsupport(owner_race, s, stats.compat(owner), toxic);
 
@@ -768,17 +754,7 @@ void process_planet_economy(EntityManager& entity_manager, const Star& star,
 void reset_planet_turn_state(EntityManager& entity_manager, Planet& planet,
                              TurnStats& stats) {
   stats.reset_planet_accumulators();
-  planet.maxpopn() = 0;
-  planet.popn() = 0;
-  planet.troops() = 0;
-  planet.total_resources() = 0;
-
-  for (auto&& [_, info] : planet.info_map()) {
-    info.numsectsowned = 0;
-    info.troops = 0;
-    info.popn = 0;
-    info.last_production.estimated_capacity = 0.0;
-  }
+  planet.reset_turn_state();
 
   for (const Race& race : RaceList::readonly(entity_manager)) {
     const player_t p = race.Playernum;
@@ -877,9 +853,7 @@ void doplanet(EntityManager& entity_manager, const Star& star, Planet& planet,
 
         process_planet_production(entity_manager, star, planet, smap, stats);
 
-        for (const auto& p : smap.owned()) {
-          planet.info(p.get_owner()).numsectsowned++;
-        }
+        planet.sync_demographics(smap);
 
         process_island_exploration(entity_manager, star, planet, smap, stats);
 

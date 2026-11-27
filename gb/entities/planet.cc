@@ -204,6 +204,36 @@ void Planet::move_sector_population(Sector& from, Sector& to, player_t player,
   }
 }
 
+void Planet::infect_sector(Sector& sect, player_t new_owner,
+                           population_t spores, SectorType new_condition) {
+  validate_player_id(new_owner);
+  if (spores <= 0) {
+    return;
+  }
+  // Clear any existing garrison, population, and ownership on the sector
+  // before seeding spores so planet and colony census totals stay exact.
+  adjust_sector_population(sect, sect.get_owner(), -sect.get_popn(),
+                           -sect.get_troops());
+  sect.set_condition(new_condition);
+  adjust_sector_population(sect, new_owner, spores, 0);
+}
+
+void Planet::enlist_troops(Sector& sect, population_t amount) noexcept {
+  const population_t converted = std::min(sect.get_popn(), amount);
+  if (!sect.is_owned() || converted <= 0) {
+    return;
+  }
+  adjust_sector_population(sect, sect.get_owner(), -converted, converted);
+}
+
+void Planet::demobilize_troops(Sector& sect, population_t amount) noexcept {
+  const population_t converted = std::min(sect.get_troops(), amount);
+  if (!sect.is_owned() || converted <= 0) {
+    return;
+  }
+  adjust_sector_population(sect, sect.get_owner(), converted, -converted);
+}
+
 void Planet::sync_demographics(const SectorMap& smap) noexcept {
   data_.popn = 0;
   data_.troops = 0;
@@ -224,6 +254,26 @@ void Planet::sync_demographics(const SectorMap& smap) noexcept {
       colonies_[owner].numsectsowned += 1;
       colonies_[owner].mob_points += s.get_mobilization();
     }
+  }
+}
+
+void Planet::recalculate_mobilization(const SectorMap& smap) noexcept {
+  sync_demographics(smap);
+  for (auto [_, col] : colonies_) {
+    col.update_combat_readiness(col.mob_points);
+  }
+}
+
+void Planet::reset_turn_state() noexcept {
+  data_.maxpopn = 0;
+  data_.popn = 0;
+  data_.troops = 0;
+  data_.total_resources = 0;
+  for (auto [_, col] : colonies_) {
+    col.numsectsowned = 0;
+    col.troops = 0;
+    col.popn = 0;
+    col.last_production.estimated_capacity = 0.0;
   }
 }
 

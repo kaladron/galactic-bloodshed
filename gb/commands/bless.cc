@@ -267,12 +267,12 @@ std::optional<bool> bless_planet_or_star(player_t who, std::string_view prop,
 
   if (prop == "planetpopulation") {
     auto val = parse_bless_int(val_str);
-    if (!val) {
+    if (!val || *val < 0) {
       g.out << "Invalid population count.\n";
       return false;
     }
     g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& planet) {
-      planet.info(who).popn = *val;
+      planet.admin_override_colony_demographics(who, {.popn = *val});
     });
     emit_planet_blessing(g, who, BlessProperty::PlanetPopulation, *val);
     return true;
@@ -287,12 +287,13 @@ std::optional<bool> bless_planet_or_star(player_t who, std::string_view prop,
 
   if (prop == "numsectsowned") {
     auto val = parse_bless_int(val_str);
-    if (!val) {
+    if (!val || *val < 0) {
       g.out << "Invalid sector count.\n";
       return false;
     }
     g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& planet) {
-      planet.info(who).numsectsowned = *val;
+      planet.admin_override_colony_demographics(
+          who, {.numsectsowned = static_cast<sector_count_t>(*val)});
     });
     emit_planet_blessing(g, who, BlessProperty::NumSectsOwned, *val);
     return true;

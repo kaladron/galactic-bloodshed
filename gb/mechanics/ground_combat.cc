@@ -343,22 +343,15 @@ arm_sector_militia(EntityManager& em, starnum_t snum, planetnum_t pnum,
   population_t final_popn = 0;
   population_t final_troops = 0;
 
-  em.mutate_sectormap(snum, pnum, [&](SectorMap& smap) {
-    auto& sect = smap.get(coords);
-    sect.set_troops(sect.get_troops() + amount);
-    sect.subtract_popn(amount);
-    final_popn = sect.get_popn();
-    final_troops = sect.get_troops();
-  });
-
-  em.mutate_planet(snum, pnum, [&](Planet& planet) {
-    planet.popn() -= amount;
-    planet.info(player).popn -= amount;
-    planet.troops() += amount;
-    planet.info(player).troops += amount;
-    std::ignore =
-        planet.ensure_colony(player).try_withdraw(CommodType::DESTRUCT, cost);
-  });
+  em.mutate_planet_and_sectors(
+      snum, pnum, [&](Planet& planet, SectorMap& smap) {
+        auto& sect = smap.get(coords);
+        planet.enlist_troops(sect, amount);
+        std::ignore = planet.ensure_colony(player).try_withdraw(
+            CommodType::DESTRUCT, cost);
+        final_popn = sect.get_popn();
+        final_troops = sect.get_troops();
+      });
 
   return ArmSectorResult{
       .armed = amount,
@@ -387,20 +380,13 @@ std::expected<DisarmSectorResult, MilitiaError> disarm_sector_militia(
   population_t final_popn = 0;
   population_t final_troops = 0;
 
-  em.mutate_sectormap(snum, pnum, [&](SectorMap& smap) {
-    auto& sect = smap.get(coords);
-    sect.add_popn(amount);
-    sect.set_troops(sect.get_troops() - amount);
-    final_popn = sect.get_popn();
-    final_troops = sect.get_troops();
-  });
-
-  em.mutate_planet(snum, pnum, [&](Planet& planet) {
-    planet.popn() += amount;
-    planet.troops() -= amount;
-    planet.info(player).popn += amount;
-    planet.info(player).troops -= amount;
-  });
+  em.mutate_planet_and_sectors(snum, pnum,
+                               [&](Planet& planet, SectorMap& smap) {
+                                 auto& sect = smap.get(coords);
+                                 planet.demobilize_troops(sect, amount);
+                                 final_popn = sect.get_popn();
+                                 final_troops = sect.get_troops();
+                               });
 
   return DisarmSectorResult{
       .disarmed = amount,
@@ -782,9 +768,8 @@ bool can_afv_operate(const Ship& ship) {
 }
 
 void engage_sector_defenders(EntityManager& em, const Race& attacker_race,
-                             Ship& ship, const Star& star, Planet& planet,
-                             Sector& sect, Coordinates new_coords,
-                             WalkResult& res) {
+                             Ship& ship, const Star& star, Sector& sect,
+                             Coordinates new_coords, WalkResult& res) {
   if (!ship.retal_strength()) {
     res.unarmed_against_garrison = true;
     return;
@@ -810,11 +795,7 @@ void engage_sector_defenders(EntityManager& em, const Race& attacker_race,
     });
     sect.set_popn_exact(civ);
     sect.set_troops(mil);
-    if (sect.is_empty()) {
-      planet.info(oldowner).mob_points -=
-          static_cast<int>(sect.get_mobilization());
-      sect.clear_owner();
-    }
+    sect.clear_owner_if_empty();
   }
 }
 
@@ -877,7 +858,7 @@ execute_afv_walk(EntityManager& em, shipnum_t shipno, char direction,
         snum, pnum, [&](Planet& planet, SectorMap& smap) {
           auto& sect = smap.get(*new_coords);
           if (!is_mutually_allied(em, attacker_race, sect.get_owner())) {
-            engage_sector_defenders(em, attacker_race, ship, star, planet, sect,
+            engage_sector_defenders(em, attacker_race, ship, star, sect,
                                     *new_coords, res);
             planet.sync_demographics(smap);
             if (!can_afv_operate(ship)) {

@@ -335,8 +335,12 @@ void test_bless_error_handling() {
 
   ctx.assert_dispatch_rejected(g, {"bless", "2", "planetpopulation", "bad"});
   test::expect_contains(g.out.str(), "Invalid population count.");
+  ctx.assert_dispatch_rejected(g, {"bless", "2", "planetpopulation", "-1"});
+  test::expect_contains(g.out.str(), "Invalid population count.");
 
   ctx.assert_dispatch_rejected(g, {"bless", "2", "numsectsowned", "bad"});
+  test::expect_contains(g.out.str(), "Invalid sector count.");
+  ctx.assert_dispatch_rejected(g, {"bless", "2", "numsectsowned", "-1"});
   test::expect_contains(g.out.str(), "Invalid sector count.");
 
   ctx.assert_dispatch_rejected(g, {"bless", "2", "fuel", "bad"});

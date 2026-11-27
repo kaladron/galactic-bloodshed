@@ -510,6 +510,17 @@ private:
 /// Transitional alias retained while migrating `.info()` callers onto `Colony`.
 export using plinfo = Colony;
 
+/// \brief Administrative or test-fixture overrides for per-colony demographic
+/// summary fields without rebuilding a full `SectorMap`.
+export struct ColonyDemographicOverride {
+  std::optional<population_t> popn;
+  std::optional<population_t> troops;
+  std::optional<sector_count_t> numsectsowned;
+  std::optional<std::uint32_t> mob_points;
+  std::optional<Percentage> comread;
+  std::optional<gun_count_t> guns;
+};
+
 // Internal struct holding raw planet data for serialization
 export struct planet_struct {
   SystemCoordinates system_coordinates{0.0, 0.0};
@@ -1100,10 +1111,50 @@ public:
                               population_t amount,
                               PopulationType type) noexcept;
 
+  /// \brief Infects a sector with `spores` belonging to `new_owner`, clearing
+  /// any previous owner's population/garrison and keeping planet and colony
+  /// census totals synchronized.
+  void infect_sector(Sector& sect, player_t new_owner, population_t spores,
+                     SectorType new_condition);
+
+  /// \brief Converts up to `amount` civilians into troops on an owned sector,
+  /// updating planet and colony demographic totals atomically.
+  void enlist_troops(Sector& sect, population_t amount) noexcept;
+
+  /// \brief Converts up to `amount` troops back into civilians on an owned
+  /// sector, updating planet and colony demographic totals atomically.
+  void demobilize_troops(Sector& sect, population_t amount) noexcept;
+
   /// \brief Reconciles and synchronizes all planet population totals, troop
   /// garrisons, owned sector counts, and mobilization points directly from the
   /// ground-truth sector grid.
   void sync_demographics(const SectorMap& smap) noexcept;
+
+  /// \brief Synchronizes demographics from `smap` and recalculates each
+  /// colony's combat readiness (`mob_points / numsectsowned`) and gun count.
+  void recalculate_mobilization(const SectorMap& smap) noexcept;
+
+  /// \brief Resets planet and per-colony turn demographic accumulators at the
+  /// start of a planetary turn update.
+  void reset_turn_state() noexcept;
+
+  /// \brief Administrative/test-fixture override of per-colony demographic
+  /// summary fields (`popn`, `troops`, `guns` must be `>= 0`).
+  constexpr void admin_override_colony_demographics(
+      player_t player, const ColonyDemographicOverride& overrides) {
+    validate_player_id(player);
+    if (overrides.popn.value_or(0) < 0 || overrides.troops.value_or(0) < 0 ||
+        overrides.guns.value_or(0) < 0) {
+      throw std::invalid_argument("Colony demographic override must be >= 0");
+    }
+    auto& col = colonies_[player];
+    if (overrides.popn) col.popn = *overrides.popn;
+    if (overrides.troops) col.troops = *overrides.troops;
+    if (overrides.numsectsowned) col.numsectsowned = *overrides.numsectsowned;
+    if (overrides.mob_points) col.mob_points = *overrides.mob_points;
+    if (overrides.comread) col.comread = *overrides.comread;
+    if (overrides.guns) col.guns = *overrides.guns;
+  }
 
   /// \brief Executes a planetary insurgency revolt against sectors owned by
   /// `victim_race`, transferring revolted sectors to `agent`, eliminating

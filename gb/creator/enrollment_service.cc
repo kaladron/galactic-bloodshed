@@ -310,11 +310,9 @@ EnrollmentService::enroll_player(const RaceEnrollmentSpec& spec) {
       sect.set_efficiency_bounded(10);
       sect.set_troops(0);
 
-      planet.info(playernum).numsectsowned = 1;
+      planet.sync_demographics(smap);
       planet.explored() = 0;
-      planet.info(playernum).explored = 1;
-      planet.popn() = race.number_sexes;
-      planet.troops() = 0;
+      planet.mark_explored_by(playernum);
       planet.maxpopn() =
           maxsupport(race, sect, 100.0, 0) * planet.num_sectors() / 2;
     });

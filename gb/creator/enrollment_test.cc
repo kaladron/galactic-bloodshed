@@ -96,6 +96,10 @@ void test_seed_deity_and_first_mortal_enrollment() {
   test::expect_true(enrolled_race != nullptr);
   if (enrolled_race) {
     test::expect_false(enrolled_race->God);
+    const auto* home = em.peek_planet(result.star, result.pnum);
+    test::expect_eq(home->colony(player_t{2}).numsectsowned, 1U);
+    test::expect_eq(home->colony(player_t{2}).popn,
+                    enrolled_race->number_sexes);
   }
 
   std::println(std::cout,

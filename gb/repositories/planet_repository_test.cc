@@ -151,6 +151,18 @@ int main() {
   test::expect_eq(retrieved3->info(1).newtax, 18);
   test::expect_eq(retrieved3->info(1).guns, 10);
   test::expect_eq(retrieved3->info(1).mob_points, 50000);
+  if (const auto valid_json = store.retrieve_multi(
+          "tbl_planet", {{"star_id", 3}, {"planet_order", 1}})) {
+    std::string bad_json = *valid_json;
+    const auto pos = bad_json.find(R"("resources":10000)");
+    test::expect_ne(pos, std::string::npos);
+    bad_json.replace(pos, 17, R"("resources":-1)");
+    test::expect_true(store.store_multi(
+        "tbl_planet", {{"star_id", 3}, {"planet_order", 1}}, bad_json));
+    test::expect_throws<std::invalid_argument>(
+        [&] { (void)repo.find_by_location(3, 1); });
+    test::expect_true(repo.save(planet3));
+  }
   std::println(std::cout, "✓ Player info preserved correctly");
 
   // Save planet with routes

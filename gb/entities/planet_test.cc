@@ -474,10 +474,12 @@ int main() {
 
     // Verify 64-bit resource_t stockpile and TurnProduction fields
     static_assert(TurnProduction{} == TurnProduction{});
-    info.resource = 1'000'000'000LL;
-    info.fuel = 500'000'000LL;
-    info.destruct = 250'000'000LL;
-    info.crystals = 100'000'000LL;
+    info.deposit_stockpile({
+        .resources = 1'000'000'000LL,
+        .destruct = 250'000'000LL,
+        .fuel = 500'000'000LL,
+        .crystals = 100'000'000LL,
+    });
     info.last_production = TurnProduction{
         .commodities = {.resources = 100'000LL,
                         .destruct = 70'000LL,
@@ -489,10 +491,10 @@ int main() {
     };
     info.numsectsowned = 500;
 
-    test::expect_eq(info.resource, 1'000'000'000LL);
-    test::expect_eq(info.fuel, 500'000'000LL);
-    test::expect_eq(info.destruct, 250'000'000LL);
-    test::expect_eq(info.crystals, 100'000'000LL);
+    test::expect_eq(info.commodity(CommodType::RESOURCE), 1'000'000'000LL);
+    test::expect_eq(info.commodity(CommodType::FUEL), 500'000'000LL);
+    test::expect_eq(info.commodity(CommodType::DESTRUCT), 250'000'000LL);
+    test::expect_eq(info.commodity(CommodType::CRYSTAL), 100'000'000LL);
     test::expect_eq(info.last_production.commodities.resources, 100'000LL);
     test::expect_eq(info.last_production.commodities.fuel, 80'000LL);
     test::expect_eq(info.last_production.commodities.destruct, 70'000LL);
@@ -590,20 +592,22 @@ int main() {
     test::expect_false(planet.is_slave_revolt_triggered());
   }
 
-  // Test 13: plinfo::deposit_production
+  // Test 13: Colony::deposit_production
   {
-    plinfo info{};
-    info.deposit_production(100, 200, 50, 5);
-    test::expect_eq(info.fuel, 100);
-    test::expect_eq(info.resource, 200);
-    test::expect_eq(info.destruct, 50);
-    test::expect_eq(info.crystals, 5);
+    Colony info{};
+    info.deposit_production(
+        {.resources = 200, .destruct = 50, .fuel = 100, .crystals = 5});
+    test::expect_eq(info.stockpile(), Stockpile{.resources = 200,
+                                                .destruct = 50,
+                                                .fuel = 100,
+                                                .crystals = 5});
 
-    info.deposit_production(50, 100, 25, 2);
-    test::expect_eq(info.fuel, 150);
-    test::expect_eq(info.resource, 300);
-    test::expect_eq(info.destruct, 75);
-    test::expect_eq(info.crystals, 7);
+    info.deposit_production(
+        {.resources = 100, .destruct = 25, .fuel = 50, .crystals = 2});
+    test::expect_eq(info.stockpile(), Stockpile{.resources = 300,
+                                                .destruct = 75,
+                                                .fuel = 150,
+                                                .crystals = 7});
   }
 
   // Test 14: plinfo::collect_tax
@@ -909,21 +913,33 @@ int main() {
     test::expect_eq(a.fuel, 50U);
     test::expect_eq(a.crystals, 5U);
 
-    plinfo info{};
+    Colony info{};
     info.deposit_stockpile(clamped);
-    test::expect_eq(info.resource, 100U);
-    test::expect_eq(info.destruct, 80U);
-    test::expect_eq(info.fuel, 200U);
-    test::expect_eq(info.crystals, 10U);
+    test::expect_eq(info.commodity(CommodType::RESOURCE), 100U);
+    test::expect_eq(info.commodity(CommodType::DESTRUCT), 80U);
+    test::expect_eq(info.commodity(CommodType::FUEL), 200U);
+    test::expect_eq(info.commodity(CommodType::CRYSTAL), 10U);
     test::expect_eq(info.stockpile(), clamped);
 
     const Stockpile drained = info.drain_stockpile();
     test::expect_eq(drained, clamped);
-    test::expect_eq(info.resource, 0U);
-    test::expect_eq(info.destruct, 0U);
-    test::expect_eq(info.fuel, 0U);
-    test::expect_eq(info.crystals, 0U);
+    test::expect_eq(info.commodity(CommodType::RESOURCE), 0U);
+    test::expect_eq(info.commodity(CommodType::DESTRUCT), 0U);
+    test::expect_eq(info.commodity(CommodType::FUEL), 0U);
+    test::expect_eq(info.commodity(CommodType::CRYSTAL), 0U);
     test::expect_true(info.stockpile().empty());
+
+    // deposit_stockpile saturates on overflow and clamps negative adjustments
+    // at 0, preserving Colony's non-negative stockpile invariant.
+    constexpr auto max_res = std::numeric_limits<resource_t>::max();
+    info.deposit_stockpile(
+        {.resources = max_res, .destruct = 10, .fuel = 20, .crystals = 5});
+    info.deposit_stockpile(
+        {.resources = 100, .destruct = -50, .fuel = -5, .crystals = -99});
+    test::expect_eq(info.stockpile(), Stockpile{.resources = max_res,
+                                                .destruct = 0,
+                                                .fuel = 15,
+                                                .crystals = 0});
   }
 
   // Test 20: Planet system_coordinates and absolute_coordinates
@@ -1394,26 +1410,42 @@ int main() {
 
   // Test 30: Colony API, C++26 std::optional<Colony&>, & constexpr flat_map/set
   {
+    static_assert(std::is_aggregate_v<Stockpile>);
+    static_assert(std::is_aggregate_v<colony_struct>);
+    static_assert(std::same_as<decltype(std::declval<Colony&>().stockpile()),
+                               const Stockpile&>);
+    static_assert(![]<typename T>(std::type_identity<T>) {
+      return requires(T& c) { c.stockpile().resources = 1; };
+    }(std::type_identity<Colony>{}));
+    static_assert(![]<typename T>(std::type_identity<T>) {
+      return requires(T& c) { c.resource; } || requires(T& c) { c.fuel; } ||
+             requires(T& c) { c.destruct; } || requires(T& c) { c.crystals; };
+    }(std::type_identity<Colony>{}));
+
     static_assert([]() consteval {
       std::flat_set<player_t> players{2, 4};
       if (!players.contains(2) || players.contains(3)) return false;
 
       Planet pl{1, 1, PlanetType::EARTH, Coordinates{4, 4}};
-      if (pl.has_colony(2) || pl.colony(2).resource != 0) return false;
+      if (pl.has_colony(2) || pl.colony(2).commodity(CommodType::RESOURCE) != 0)
+        return false;
       if (pl.find_colony(2).has_value() || !pl.colonies().empty()) return false;
 
       pl.mark_explored_by(2);
-      pl.ensure_colony(3).resource = 90;
+      pl.ensure_colony(3).deposit(CommodType::RESOURCE, 90);
       auto opt_mut = pl.find_colony_mut(2);
       if (!opt_mut || !opt_mut->explored) return false;
-      opt_mut->resource = 250;
+      opt_mut->deposit(CommodType::RESOURCE, 250);
       // Assigning std::optional<Colony&> rebinds to player 3 without mutating 2
       opt_mut = pl.ensure_colony(3);
-      opt_mut->resource = 400;
+      const Stockpile drained = opt_mut->drain_stockpile();
+      if (drained.resources != 90) return false;
+      opt_mut->deposit(CommodType::RESOURCE, 400);
 
       const Planet& cpl = pl;
       const auto c2 = cpl.find_colony(2);
-      if (!c2 || c2->resource != 250 || cpl.colony(3).resource != 400) {
+      if (!c2 || c2->commodity(CommodType::RESOURCE) != 250 ||
+          cpl.colony(3).commodity(CommodType::RESOURCE) != 400) {
         return false;
       }
       if (!pl.remove_colony(2) || pl.remove_colony(2)) return false;
@@ -1427,9 +1459,9 @@ int main() {
 
     // Non-inserting queries on uncolonized planet and player 0
     test::expect_false(cplanet.has_colony(2));
-    test::expect_eq(cplanet.colony(2).resource, 0);
+    test::expect_eq(cplanet.colony(2).commodity(CommodType::RESOURCE), 0);
     test::expect_eq(cplanet.colony(0).popn, 0);
-    test::expect_eq(cplanet.colony(r).fuel, 0);
+    test::expect_eq(cplanet.colony(r).commodity(CommodType::FUEL), 0);
     test::expect_false(cplanet.find_colony(2).has_value());
     test::expect_false(planet.find_colony_mut(2).has_value());
     test::expect_false(planet.remove_colony(2));
@@ -1442,18 +1474,48 @@ int main() {
         [&] { (void)planet.ensure_colony(-1); });
     test::expect_true(cplanet.colonies().empty());
 
+    // Hydration rejects any negative stockpile commodity (MC/DC across all 4)
+    {
+      colony_struct valid{};
+      valid.stockpile = {
+          .resources = 10, .destruct = 20, .fuel = 30, .crystals = 40};
+      const Colony hydrated{valid};
+      test::expect_eq(hydrated.stockpile(), valid.stockpile);
+      test::expect_eq(hydrated.to_struct().stockpile, valid.stockpile);
+
+      colony_struct bad_res{};
+      bad_res.stockpile.resources = -1;
+      test::expect_throws<std::invalid_argument>(
+          [&] { (void)Colony{bad_res}; });
+
+      colony_struct bad_dest{};
+      bad_dest.stockpile.destruct = -1;
+      test::expect_throws<std::invalid_argument>(
+          [&] { (void)Colony{bad_dest}; });
+
+      colony_struct bad_fuel{};
+      bad_fuel.stockpile.fuel = -1;
+      test::expect_throws<std::invalid_argument>(
+          [&] { (void)Colony{bad_fuel}; });
+
+      colony_struct bad_crys{};
+      bad_crys.stockpile.crystals = -1;
+      test::expect_throws<std::invalid_argument>(
+          [&] { (void)Colony{bad_crys}; });
+    }
+
     // Mutation through ensure_colony / find_colony_mut and clean erasure
-    planet.ensure_colony(r).fuel = 120;
+    planet.ensure_colony(r).deposit(CommodType::FUEL, 120);
     if (auto col = planet.find_colony_mut(2)) {
-      col->resource = 350;
+      col->deposit(CommodType::RESOURCE, 350);
       col->tax = 25;
     }
     const auto found = cplanet.find_colony(2);
     test::expect_true(found.has_value());
     if (found) {
-      test::expect_eq(found->fuel, 120);
+      test::expect_eq(found->commodity(CommodType::FUEL), 120);
     }
-    test::expect_eq(cplanet.colony(r).resource, 350);
+    test::expect_eq(cplanet.colony(r).commodity(CommodType::RESOURCE), 350);
     test::expect_eq(cplanet.colony(2).tax, 25);
     test::expect_eq(cplanet.colonies().size(), 1U);
     test::expect_true(planet.remove_colony(2));

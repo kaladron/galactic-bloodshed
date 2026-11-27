@@ -304,12 +304,9 @@ export struct TurnProduction {
 
 /// Pure aggregate storage record for per-player planetary colony state.
 export struct colony_struct {
-  resource_t fuel = 0;
-  resource_t destruct = 0;
-  resource_t resource = 0;
+  Stockpile stockpile{};
   population_t popn = 0;
   population_t troops = 0;
-  resource_t crystals = 0;
   TurnProduction last_production{};
   money_t tech_invest = 0;
   sector_count_t numsectsowned = 0;
@@ -335,19 +332,29 @@ constexpr void validate_route_channel(int route_number) {
   }
 }
 
+constexpr void validate_stockpile(const Stockpile& stock) {
+  if (stock.resources < 0 || stock.destruct < 0 || stock.fuel < 0 ||
+      stock.crystals < 0) {
+    throw std::invalid_argument(std::format(
+        "Negative colony stockpile balance "
+        "(resources={}, destruct={}, fuel={}, crystals={})",
+        stock.resources, stock.destruct, stock.fuel, stock.crystals));
+  }
+}
+
 export struct Colony {  // per-player planetary colony state
   friend class Planet;
 
   constexpr Colony() = default;
 
   explicit constexpr Colony(const colony_struct& in)
-      : fuel(in.fuel), destruct(in.destruct), resource(in.resource),
-        popn(in.popn), troops(in.troops), crystals(in.crystals),
-        last_production(in.last_production), tech_invest(in.tech_invest),
-        numsectsowned(in.numsectsowned), comread(in.comread),
-        mob_set(in.mob_set), tox_thresh(in.tox_thresh), explored(in.explored),
-        autorep(in.autorep), tax(in.tax), newtax(in.newtax), guns(in.guns),
-        mob_points(in.mob_points) {
+      : popn(in.popn), troops(in.troops), last_production(in.last_production),
+        tech_invest(in.tech_invest), numsectsowned(in.numsectsowned),
+        comread(in.comread), mob_set(in.mob_set), tox_thresh(in.tox_thresh),
+        explored(in.explored), autorep(in.autorep), tax(in.tax),
+        newtax(in.newtax), guns(in.guns), mob_points(in.mob_points),
+        stockpile_(in.stockpile) {
+    validate_stockpile(stockpile_);
     for (const auto& [route_num, rt_data] : in.routes) {
       validate_route_channel(route_num);
       ShippingRoute hydrated{rt_data};
@@ -359,12 +366,9 @@ export struct Colony {  // per-player planetary colony state
 
   [[nodiscard]] constexpr colony_struct to_struct() const {
     colony_struct out{
-        .fuel = fuel,
-        .destruct = destruct,
-        .resource = resource,
+        .stockpile = stockpile_,
         .popn = popn,
         .troops = troops,
-        .crystals = crystals,
         .last_production = last_production,
         .tech_invest = tech_invest,
         .numsectsowned = numsectsowned,
@@ -386,12 +390,8 @@ export struct Colony {  // per-player planetary colony state
     return out;
   }
 
-  resource_t fuel = 0;      // fuel for powering things
-  resource_t destruct = 0;  // destructive potential
-  resource_t resource = 0;  // resources in storage
   population_t popn = 0;
   population_t troops = 0;
-  resource_t crystals = 0;
 
   TurnProduction last_production{};
 
@@ -428,25 +428,21 @@ export struct Colony {  // per-player planetary colony state
 
   std::uint32_t mob_points = 0;
 
-  /// \brief Returns a snapshot of current stockpiles.
-  [[nodiscard]] constexpr Stockpile stockpile() const noexcept {
-    return Stockpile{
-        .resources = resource,
-        .destruct = destruct,
-        .fuel = fuel,
-        .crystals = crystals,
-    };
+  /// \brief Returns a read-only view of current stockpiles.
+  [[nodiscard]] constexpr const Stockpile& stockpile() const noexcept
+      [[clang::lifetimebound]] {
+    return stockpile_;
   }
 
   /// \brief Returns the stored quantity of `type` in this colony's stockpile.
   [[nodiscard]] constexpr resource_t commodity(CommodType type) const noexcept {
-    return stockpile()[type];
+    return stockpile_[type];
   }
 
   /// \brief Adjusts or deposits `amount` of `type` into this colony's stockpile
   /// (clamping at 0 on negative adjustments and saturating on overflow).
   constexpr void deposit(CommodType type, resource_t amount) noexcept {
-    auto& slot = commodity_slot(type);
+    auto& slot = stockpile_[type];
     slot = std::max<resource_t>(0, std::add_sat(slot, amount));
   }
 
@@ -455,15 +451,7 @@ export struct Colony {  // per-player planetary colony state
   /// insufficient.
   [[nodiscard]] constexpr bool try_withdraw(CommodType type,
                                             resource_t amount) noexcept {
-    if (amount < 0) {
-      return false;
-    }
-    auto& slot = commodity_slot(type);
-    if (slot < amount) {
-      return false;
-    }
-    slot -= amount;
-    return true;
+    return stockpile_.try_withdraw(type, amount);
   }
 
   /// \brief Withdraws up to `max_amount` (`>= 0`) of `type`, returning the
@@ -473,7 +461,7 @@ export struct Colony {  // per-player planetary colony state
     if (max_amount <= 0) {
       return 0;
     }
-    auto& slot = commodity_slot(type);
+    auto& slot = stockpile_[type];
     const resource_t taken = std::min(slot, max_amount);
     slot -= taken;
     return taken;
@@ -481,36 +469,21 @@ export struct Colony {  // per-player planetary colony state
 
   /// \brief Atomically extracts all stored stockpiles from this colony and
   /// resets them to zero.
-  Stockpile drain_stockpile() noexcept {
-    const Stockpile looted = stockpile();
-    resource = 0;
-    destruct = 0;
-    fuel = 0;
-    crystals = 0;
-    return looted;
+  constexpr Stockpile drain_stockpile() noexcept {
+    return std::exchange(stockpile_, Stockpile{});
   }
 
-  /// \brief Atomically deposits a stockpile bundle into this colony.
-  void deposit_stockpile(const Stockpile& bundle) noexcept {
-    resource += bundle.resources;
-    destruct += bundle.destruct;
-    fuel += bundle.fuel;
-    crystals += bundle.crystals;
-  }
-
-  /// \brief Deposits turn production outputs into planetary stockpiles.
-  void deposit_production(resource_t fuel_in, resource_t res_in,
-                          resource_t dest_in, resource_t crystals_in) noexcept {
-    deposit_stockpile(Stockpile{
-        .resources = res_in,
-        .destruct = dest_in,
-        .fuel = fuel_in,
-        .crystals = crystals_in,
-    });
+  /// \brief Atomically deposits a stockpile bundle into this colony
+  /// (clamping each commodity at 0 and saturating on overflow).
+  constexpr void deposit_stockpile(const Stockpile& bundle) noexcept {
+    deposit(CommodType::RESOURCE, bundle.resources);
+    deposit(CommodType::DESTRUCT, bundle.destruct);
+    deposit(CommodType::FUEL, bundle.fuel);
+    deposit(CommodType::CRYSTAL, bundle.crystals);
   }
 
   /// \brief Deposits a stockpile bundle into planetary stockpiles.
-  void deposit_production(const Stockpile& bundle) noexcept {
+  constexpr void deposit_production(const Stockpile& bundle) noexcept {
     deposit_stockpile(bundle);
   }
 
@@ -530,21 +503,7 @@ export struct Colony {  // per-player planetary colony state
   void update_combat_readiness(std::uint32_t total_mob_points) noexcept;
 
 private:
-  [[nodiscard]] constexpr resource_t& commodity_slot(CommodType type) noexcept
-      [[clang::lifetimebound]] {
-    switch (type) {
-      case CommodType::RESOURCE:
-        return resource;
-      case CommodType::DESTRUCT:
-        return destruct;
-      case CommodType::FUEL:
-        return fuel;
-      case CommodType::CRYSTAL:
-        return crystals;
-    }
-    std::unreachable();
-  }
-
+  Stockpile stockpile_{};
   std::flat_map<int, ShippingRoute> routes_;
 };
 

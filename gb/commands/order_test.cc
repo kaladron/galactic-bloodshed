@@ -30,7 +30,9 @@ void setup_test_world(TestContext& ctx) {
   });
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     p.mark_explored_by(fleet_player);
-    p.info(fleet_player).resource = 5000;
+    auto& col = p.ensure_colony(fleet_player);
+    col.drain_stockpile();
+    col.deposit(CommodType::RESOURCE, 5000);
   });
   ctx.em.mutate_star(2, [](Star& s) { s.mark_explored_by(fleet_player); });
   ctx.em.mutate_planet(2, 1,
@@ -533,11 +535,14 @@ void test_order_factory_activation_and_errors() {
 
   ctx.assert_dispatch_success(g, {"order", f1_arg, "off"});
 
-  const auto initial_res =
-      ctx.em.peek_planet(1, 1)->info(fleet_player).resource;
+  const auto initial_res = ctx.em.peek_planet(1, 1)
+                               ->colony(fleet_player)
+                               .commodity(CommodType::RESOURCE);
   const resource_t expected_plan_cost = PLAN_FACT_ON_COST * 50;
   ctx.em.mutate_planet(1, 1, [&](Planet& p) {
-    p.info(fleet_player).resource = expected_plan_cost - 1;
+    auto& col = p.ensure_colony(fleet_player);
+    col.drain_stockpile();
+    col.deposit(CommodType::RESOURCE, expected_plan_cost - 1);
   });
   g.out.str("");
   ctx.assert_dispatch_success(g, {"order", f1_arg, "on"});
@@ -546,8 +551,11 @@ void test_order_factory_activation_and_errors() {
                                     expected_plan_cost));
   test::expect_eq(ctx.em.peek_ship(f1_id)->on(), 0);
 
-  ctx.em.mutate_planet(
-      1, 1, [&](Planet& p) { p.info(fleet_player).resource = initial_res; });
+  ctx.em.mutate_planet(1, 1, [&](Planet& p) {
+    auto& col = p.ensure_colony(fleet_player);
+    col.drain_stockpile();
+    col.deposit(CommodType::RESOURCE, initial_res);
+  });
   g.out.str("");
   ctx.assert_dispatch_success(g, {"order", f1_arg, "on"});
   test::expect_contains(
@@ -1154,7 +1162,9 @@ void test_special_ship_order_mcdc_and_notices() {
 
   ctx.em.mutate_ship(f_err_id, [](Ship& s) { s.land_on_planet(1, 1, {0, 0}); });
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
-    p.info(fleet_player).resource = 500;
+    auto& col = p.ensure_colony(fleet_player);
+    col.drain_stockpile();
+    col.deposit(CommodType::RESOURCE, 500);
     p.enslave_to(rival_player);
   });
   g.out.str("");
@@ -1162,7 +1172,7 @@ void test_special_ship_order_mcdc_and_notices() {
   test::expect_contains(g.out.str(), "This planet is enslaved to player 3.");
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     p.free_slaves();
-    p.info(fleet_player).resource = 0;
+    p.ensure_colony(fleet_player).drain_stockpile();
   });
   g.out.str("");
   ctx.assert_dispatch_success(g, {"order", f_err_arg, "on"});
@@ -1170,8 +1180,9 @@ void test_special_ship_order_mcdc_and_notices() {
                         "resources on the planet to activate this factory");
 
   // 6. UiMode::JSON rendering of OrderUpdate notice
-  ctx.em.mutate_planet(1, 1,
-                       [](Planet& p) { p.info(fleet_player).resource = 500; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) {
+    p.ensure_colony(fleet_player).deposit(CommodType::RESOURCE, 500);
+  });
   g.out.str("");
   g.set_ui_mode(UiMode::JSON);
   ctx.assert_dispatch_success(g, {"order", f_err_arg, "on"});

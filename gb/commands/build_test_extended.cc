@@ -38,10 +38,12 @@ struct BuildTestFixture {
     });
     ctx.em.mutate_planet(star_id, planet_id, [this](Planet& p) {
       p.mark_explored_by(builder_id);
-      p.info(builder_id).resource = 50000;
-      p.info(builder_id).fuel = 10000;
-      p.info(deity_id).resource = 50000;
-      p.info(deity_id).fuel = 10000;
+      auto& builder_col = p.ensure_colony(builder_id);
+      builder_col.drain_stockpile();
+      builder_col.deposit_stockpile({.resources = 50000, .fuel = 10000});
+      auto& deity_col = p.ensure_colony(deity_id);
+      deity_col.drain_stockpile();
+      deity_col.deposit_stockpile({.resources = 50000, .fuel = 10000});
     });
     ctx.em.mutate_sectormap(star_id, planet_id, [](SectorMap& smap) {
       smap.get(Coordinates{5, 5}).set_condition(SectorType::SEC_LAND);
@@ -89,8 +91,9 @@ void test_planet_multiple_builds() {
   fixture.init_game_obj(g);
 
   shipnum_t initial_ships = fixture.count_ships();
-  resource_t initial_resource =
-      fixture.get_planet()->info(fixture.builder_id).resource;
+  resource_t initial_resource = fixture.get_planet()
+                                    ->colony(fixture.builder_id)
+                                    .commodity(CommodType::RESOURCE);
 
   // Build 5 probes at sector 5,5
   command_t argv = {"build", ":", "5,5", "5"};
@@ -116,7 +119,9 @@ void test_planet_multiple_builds() {
   const auto* race = fixture.em.peek_race(fixture.builder_id);
   resource_t cost_per_probe = Shipcost(ShipType::OTYPE_PROBE, *race);
   resource_t expected_resource = initial_resource - (5 * cost_per_probe);
-  test::expect_eq(planet->info(fixture.builder_id).resource, expected_resource);
+  test::expect_eq(
+      planet->colony(fixture.builder_id).commodity(CommodType::RESOURCE),
+      expected_resource);
 
   std::println(std::cout, "✓ Planet multiple builds test passed");
 }
@@ -576,14 +581,16 @@ void test_planet_and_factory_mcdc_branches() {
 
   // Insufficient planet resources on factory build
   fixture.em.mutate_planet(fixture.star_id, fixture.planet_id, [&](Planet& p) {
-    p.info(fixture.builder_id).resource = 0;
+    auto& col = p.ensure_colony(fixture.builder_id);
+    (void)col.withdraw_up_to(CommodType::RESOURCE,
+                             col.commodity(CommodType::RESOURCE));
   });
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, fac_id);
   g.out.str("");
   test::expect_false(GB::commands::build({"build", "1"}, g));
   test::expect_contains(g.out.str(), "You need");
   fixture.em.mutate_planet(fixture.star_id, fixture.planet_id, [&](Planet& p) {
-    p.info(fixture.builder_id).resource = 50000;
+    p.ensure_colony(fixture.builder_id).deposit(CommodType::RESOURCE, 50000);
   });
 
   // Insufficient star AP on factory build

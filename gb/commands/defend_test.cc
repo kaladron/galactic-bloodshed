@@ -44,7 +44,9 @@ void setup_test_world(TestContext& ctx) {
     planet.mark_explored_by(defender);
     planet.info(defender).numsectsowned = 5;
     planet.info(defender).guns = 50;
-    planet.info(defender).destruct = 100;
+    auto& col = planet.ensure_colony(defender);
+    col.drain_stockpile();
+    col.deposit(CommodType::DESTRUCT, 100);
     planet.info(defender).popn = 1000;
     planet.info(defender).troops = 500;
     planet.info(attacker).popn = 200;
@@ -82,7 +84,8 @@ void test_defend_happy_path() {
   ctx.em.clear_cache();
   const auto* saved_planet = ctx.em.peek_planet(1, 1);
   test::expect_ne(saved_planet, nullptr);
-  test::expect_lt(saved_planet->info(defender).destruct, 100);
+  test::expect_lt(
+      saved_planet->colony(defender).commodity(CommodType::DESTRUCT), 100);
   std::println(std::cout, "    ✓ Defend with explicit strength succeeded");
 
   // 2. Defend with default strength (omitted 4th argument, 1 star AP deducted)
@@ -165,7 +168,9 @@ void test_defend_retaliation_and_escort() {
   for (int attempt = 0; attempt < 40 && !escort_burned_out; ++attempt) {
     ctx.em.mutate_star(1, [](Star& s) { s.AP(defender) = 10; });
     ctx.em.mutate_planet(1, 1, [](Planet& p) {
-      p.info(defender).destruct = 100;
+      auto& col = p.ensure_colony(defender);
+      col.drain_stockpile();
+      col.deposit(CommodType::DESTRUCT, 100);
       p.info(defender).guns = 50;
     });
     ctx.em.mutate_ship(target_id, [](Ship& s) { s.repair_damage(100); });

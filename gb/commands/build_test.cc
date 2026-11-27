@@ -30,8 +30,9 @@ void setup_test_world(TestContext& ctx) {
   });
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     p.mark_explored_by(builder_player);
-    p.info(builder_player).resource = 10000;
-    p.info(builder_player).fuel = 1000;
+    auto& col = p.ensure_colony(builder_player);
+    col.drain_stockpile();
+    col.deposit_stockpile({.resources = 10000, .fuel = 1000});
   });
   ctx.em.mutate_sectormap(1, 1, [](SectorMap& smap) {
     smap.get(Coordinates{5, 5}).set_condition(SectorType::SEC_LAND);
@@ -69,8 +70,9 @@ void test_build_happy_paths() {
   ctx.em.clear_cache();
   const auto* planet_verify = ctx.em.peek_planet(1, 1);
   test::expect_ne(planet_verify, nullptr);
-  test::expect_lt(planet_verify->info(builder_player).resource,
-                  10000);  // Resources should be deducted
+  test::expect_lt(
+      planet_verify->colony(builder_player).commodity(CommodType::RESOURCE),
+      10000);  // Resources should be deducted
 
   // Verify ship was created (assigned lowest available ship ID #1)
   const auto* ship = ctx.em.peek_ship(1);
@@ -127,8 +129,9 @@ void test_build_domain_errors() {
 
   // 4. Test: Build with insufficient resources
   // Drain resources completely
-  ctx.em.mutate_planet(1, 1,
-                       [](Planet& p) { p.info(builder_player).resource = 0; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) {
+    p.ensure_colony(builder_player).drain_stockpile();
+  });
   g.out.str("");
   // Try to build probe with no resources
   ctx.assert_dispatch_rejected(g, {"build", ":", "5,5", "1"});
@@ -221,7 +224,9 @@ void test_factory_all_classes_and_toxic_waste() {
   setup_test_world(ctx);
   ctx.em.mutate_star(1, [](Star& s) { s.AP(builder_player) = 200; });
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
-    p.info(builder_player).resource = 500000;
+    auto& col = p.ensure_colony(builder_player);
+    col.drain_stockpile();
+    col.deposit_stockpile({.resources = 500000, .fuel = 1000});
     p.toxic() = 50;
   });
 

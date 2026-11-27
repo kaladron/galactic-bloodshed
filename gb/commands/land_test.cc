@@ -441,10 +441,15 @@ void test_land_planet_preconditions_and_crashes() {
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     p.info(rival_player).popn = 500;
     p.info(rival_player).guns = 5;
-    p.info(rival_player).destruct = 5;
+    auto& col = p.ensure_colony(rival_player);
+    col.drain_stockpile();
+    col.deposit(CommodType::DESTRUCT, 5);
   });
   ctx.assert_dispatch_success(g, {"land", "#1", "3,3"}, 1);
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(rival_player).destruct, 0);
+  test::expect_eq(ctx.em.peek_planet(1, 1)
+                      ->colony(rival_player)
+                      .commodity(CommodType::DESTRUCT),
+                  0);
 
   // 4. Crash from insufficient fuel with Deity AP bypass on uncolonized planet
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.info(1).numsectsowned = 0; });
@@ -578,7 +583,7 @@ void test_land_json_and_remaining_conditions() {
     p.info(rival_player).numsectsowned = 1;
     p.info(rival_player).popn = 100;
     p.info(rival_player).guns = 0;
-    p.info(rival_player).destruct = 0;
+    p.ensure_colony(rival_player).drain_stockpile();
   });
   ctx.em.mutate_race(pilot_player,
                      [](Race& r) { r.declare_alliance_with(rival_player); });
@@ -625,7 +630,9 @@ void test_land_json_and_remaining_conditions() {
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     p.info(rival_player).popn = 5000;
     p.info(rival_player).guns = 50;
-    p.info(rival_player).destruct = 50;
+    auto& col = p.ensure_colony(rival_player);
+    col.drain_stockpile();
+    col.deposit(CommodType::DESTRUCT, 50);
   });
   ctx.assert_dispatch_success(
       g, {"land", std::format("#{}", doomed_id.value), "1,1"}, 1);

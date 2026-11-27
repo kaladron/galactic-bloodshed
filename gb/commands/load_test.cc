@@ -34,10 +34,10 @@ void setup_test_world(TestContext& ctx) {
   setup_empty_cargo_galaxy(ctx);
 
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
-    p.info(trader_player).fuel = 1000;
-    p.info(trader_player).resource = 500;
-    p.info(trader_player).destruct = 200;
-    p.info(trader_player).crystals = 50;
+    auto& col = p.ensure_colony(trader_player);
+    col.drain_stockpile();
+    col.deposit_stockpile(
+        {.resources = 500, .destruct = 200, .fuel = 1000, .crystals = 50});
   });
 
   // Create a landed ship to load cargo onto
@@ -68,7 +68,8 @@ void test_load_happy_path() {
     test::expect_ne(s_before, nullptr);
     test::expect_ne(p_before, nullptr);
     double initial_ship_fuel = s_before->fuel();
-    int initial_planet_fuel = p_before->info(trader_player).fuel;
+    resource_t initial_planet_fuel =
+        p_before->colony(trader_player).commodity(CommodType::FUEL);
 
     ctx.assert_dispatch_success(g, {"load", "#1", "f", "100"});
 
@@ -77,7 +78,7 @@ void test_load_happy_path() {
     test::expect_ne(s_after, nullptr);
     test::expect_ne(p_after, nullptr);
     test::expect_eq(s_after->fuel(), initial_ship_fuel + 100);
-    test::expect_eq(p_after->info(trader_player).fuel,
+    test::expect_eq(p_after->colony(trader_player).commodity(CommodType::FUEL),
                     initial_planet_fuel - 100);
     std::println(std::cout, "✓ Fuel loaded from planet to ship");
   }
@@ -89,7 +90,8 @@ void test_load_happy_path() {
     test::expect_ne(s_before, nullptr);
     test::expect_ne(p_before, nullptr);
     int initial_ship_resource = s_before->resource();
-    int initial_planet_resource = p_before->info(trader_player).resource;
+    resource_t initial_planet_resource =
+        p_before->colony(trader_player).commodity(CommodType::RESOURCE);
 
     ctx.assert_dispatch_success(g, {"load", "#1", "r", "200"});
 
@@ -98,8 +100,9 @@ void test_load_happy_path() {
     test::expect_ne(s_after, nullptr);
     test::expect_ne(p_after, nullptr);
     test::expect_eq(s_after->resource(), initial_ship_resource + 200);
-    test::expect_eq(p_after->info(trader_player).resource,
-                    initial_planet_resource - 200);
+    test::expect_eq(
+        p_after->colony(trader_player).commodity(CommodType::RESOURCE),
+        initial_planet_resource - 200);
     std::println(std::cout, "✓ Resources loaded from planet to ship");
   }
 
@@ -110,7 +113,8 @@ void test_load_happy_path() {
     test::expect_ne(s_before, nullptr);
     test::expect_ne(p_before, nullptr);
     int initial_ship_destruct = s_before->destruct();
-    int initial_planet_destruct = p_before->info(trader_player).destruct;
+    resource_t initial_planet_destruct =
+        p_before->colony(trader_player).commodity(CommodType::DESTRUCT);
 
     ctx.assert_dispatch_success(g, {"load", "#1", "d", "50"});
 
@@ -119,8 +123,9 @@ void test_load_happy_path() {
     test::expect_ne(s_after, nullptr);
     test::expect_ne(p_after, nullptr);
     test::expect_eq(s_after->destruct(), initial_ship_destruct + 50);
-    test::expect_eq(p_after->info(trader_player).destruct,
-                    initial_planet_destruct - 50);
+    test::expect_eq(
+        p_after->colony(trader_player).commodity(CommodType::DESTRUCT),
+        initial_planet_destruct - 50);
     std::println(std::cout, "✓ Destruct loaded from planet to ship");
   }
 
@@ -131,7 +136,8 @@ void test_load_happy_path() {
     test::expect_ne(s_before, nullptr);
     test::expect_ne(p_before, nullptr);
     int initial_ship_crystals = s_before->crystals();
-    int initial_planet_crystals = p_before->info(trader_player).crystals;
+    resource_t initial_planet_crystals =
+        p_before->colony(trader_player).commodity(CommodType::CRYSTAL);
 
     ctx.assert_dispatch_success(g, {"load", "#1", "x", "10"});
 
@@ -140,8 +146,9 @@ void test_load_happy_path() {
     test::expect_ne(s_after, nullptr);
     test::expect_ne(p_after, nullptr);
     test::expect_eq(s_after->crystals(), initial_ship_crystals + 10);
-    test::expect_eq(p_after->info(trader_player).crystals,
-                    initial_planet_crystals - 10);
+    test::expect_eq(
+        p_after->colony(trader_player).commodity(CommodType::CRYSTAL),
+        initial_planet_crystals - 10);
     std::println(std::cout, "✓ Crystals loaded from planet to ship");
   }
 }
@@ -913,8 +920,12 @@ void test_docking_and_validation_edge_cases() {
                            .with_destruct(0)
                            .with_max_destruct(100)
                            .build();
-  ctx.em.mutate_planet(1, 1,
-                       [](Planet& p) { p.info(trader_player).destruct = 100; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) {
+    auto& col = p.ensure_colony(trader_player);
+    (void)col.withdraw_up_to(CommodType::DESTRUCT,
+                             col.commodity(CommodType::DESTRUCT));
+    col.deposit(CommodType::DESTRUCT, 100);
+  });
   g.out.str("");
   ctx.assert_dispatch_success(
       g, {"load", std::format("#{}", robot_id.value), "d", "10"});

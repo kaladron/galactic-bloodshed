@@ -37,7 +37,9 @@ void test_arm_command() {
   ctx.em.mutate_planet(1, 1, [](Planet& planet) {
     planet.mark_explored_by(p1);
     planet.info(p1).numsectsowned += 1;
-    planet.info(p1).destruct = 1000;
+    auto& col = planet.ensure_colony(p1);
+    col.drain_stockpile();
+    col.deposit(CommodType::DESTRUCT, 1000);
     planet.popn() += 1000;
   });
 
@@ -103,11 +105,14 @@ void test_arm_command() {
                         "You must specify a positive number of civs to arm.");
 
   // 6. Zero destruct / zero civs -> cannot arm
-  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.info(p1).destruct = 0; });
+  ctx.em.mutate_planet(
+      1, 1, [](Planet& p) { p.ensure_colony(p1).drain_stockpile(); });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"arm", "5,5", "10"});
   test::expect_contains(g.out.str(), "You can't arm any civilians now.");
-  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.info(p1).destruct = 1000; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) {
+    p.ensure_colony(p1).deposit(CommodType::DESTRUCT, 1000);
+  });
 
   // 7. Insufficient money
   g.out.str("");

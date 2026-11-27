@@ -244,34 +244,38 @@ void test_bless_commodities() {
   ctx.setup_game_obj(g, races.deity, 1);
   g.set_scope_planet(1, 1);
 
+  const auto empire_commodity = [&](CommodType type) {
+    return ctx.em.peek_planet(1, 1)->colony(races.empire).commodity(type);
+  };
+
   // resources: full word, plural, and char
   ctx.assert_dispatch_success(g, {"bless", "4", "resource", "100"});
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(races.empire).resource, 1100);
+  test::expect_eq(empire_commodity(CommodType::RESOURCE), 1100);
   test::expect_eq(g.out.str(), "");
   ctx.assert_dispatch_success(g, {"bless", "4", "resources", "25"});
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(races.empire).resource, 1125);
+  test::expect_eq(empire_commodity(CommodType::RESOURCE), 1125);
   ctx.assert_dispatch_success(g, {"bless", "4", "r", "50"});
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(races.empire).resource, 1175);
+  test::expect_eq(empire_commodity(CommodType::RESOURCE), 1175);
 
   // destruct
   ctx.assert_dispatch_success(g, {"bless", "4", "destruct", "200"});
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(races.empire).destruct, 1200);
+  test::expect_eq(empire_commodity(CommodType::DESTRUCT), 1200);
   ctx.assert_dispatch_success(g, {"bless", "4", "d", "50"});
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(races.empire).destruct, 1250);
+  test::expect_eq(empire_commodity(CommodType::DESTRUCT), 1250);
 
   // fuel
   ctx.assert_dispatch_success(g, {"bless", "4", "fuel", "300"});
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(races.empire).fuel, 1300);
+  test::expect_eq(empire_commodity(CommodType::FUEL), 1300);
   ctx.assert_dispatch_success(g, {"bless", "4", "f", "50"});
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(races.empire).fuel, 1350);
+  test::expect_eq(empire_commodity(CommodType::FUEL), 1350);
 
   // crystals: singular, plural, and char
   ctx.assert_dispatch_success(g, {"bless", "4", "crystal", "400"});
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(races.empire).crystals, 400);
+  test::expect_eq(empire_commodity(CommodType::CRYSTAL), 400);
   ctx.assert_dispatch_success(g, {"bless", "4", "crystals", "25"});
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(races.empire).crystals, 425);
+  test::expect_eq(empire_commodity(CommodType::CRYSTAL), 425);
   ctx.assert_dispatch_success(g, {"bless", "4", "x", "50"});
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(races.empire).crystals, 475);
+  test::expect_eq(empire_commodity(CommodType::CRYSTAL), 475);
 
   // action points: ap, char, and full word (by race name in JSON mode)
   ctx.assert_dispatch_success(g, {"bless", "4", "ap", "30"});

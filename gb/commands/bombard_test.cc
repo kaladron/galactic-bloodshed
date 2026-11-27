@@ -265,7 +265,9 @@ void test_bombard_preconditions_afv_and_retaliation() {
   });
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     p.info(defender).guns = 3;
-    p.info(defender).destruct = 5;
+    auto& col = p.ensure_colony(defender);
+    col.drain_stockpile();
+    col.deposit(CommodType::DESTRUCT, 5);
   });
   const auto protector_id = TestShipBuilder(ctx.em, ShipType::STYPE_BATTLE)
                                 .owned_by(defender, 1)
@@ -293,8 +295,9 @@ void test_bombard_preconditions_afv_and_retaliation() {
   // Bombard with excessive strength (clamped to maxstrength) on (5,5)
   ctx.assert_dispatch_success(g, {"bombard", "#1", "5,5", "999"}, 1);
   test::expect_contains(g.out.str(), "Laser strength set to");
-  test::expect_lt(ctx.em.peek_planet(1, 1)->info(defender).destruct, 5,
-                  g.out.str());
+  test::expect_lt(ctx.em.peek_planet(1, 1)->colony(defender).commodity(
+                      CommodType::DESTRUCT),
+                  5, g.out.str());
   test::expect_lt(ctx.em.peek_ship(protector_id)->destruct(), 50);
 
   // Bombard with omitted coordinates (random sector selection)

@@ -34,8 +34,12 @@ void setup_test_world(TestContext& ctx) {
     planet.info(enslaver).numsectsowned = 5;
     planet.info(victim).popn = 1000;
     planet.info(victim).numsectsowned = 5;
-    planet.info(enslaver).destruct = 1000;
-    planet.info(victim).destruct = 10;
+    auto& enslaver_col = planet.ensure_colony(enslaver);
+    enslaver_col.drain_stockpile();
+    enslaver_col.deposit(CommodType::DESTRUCT, 1000);
+    auto& victim_col = planet.ensure_colony(victim);
+    victim_col.drain_stockpile();
+    victim_col.deposit(CommodType::DESTRUCT, 10);
     planet.free_slaves();
   });
 
@@ -220,8 +224,12 @@ void test_enslave_maxplayers_boundary() {
     planet.info(player_t{1}).numsectsowned = 5;
     planet.info(player_t{100}).popn = 1000;
     planet.info(player_t{100}).numsectsowned = 5;
-    planet.info(player_t{1}).destruct = 1000;
-    planet.info(player_t{100}).destruct = 10;
+    auto& p1_col = planet.ensure_colony(1);
+    p1_col.drain_stockpile();
+    p1_col.deposit(CommodType::DESTRUCT, 1000);
+    auto& p100_col = planet.ensure_colony(100);
+    p100_col.drain_stockpile();
+    p100_col.deposit(CommodType::DESTRUCT, 10);
     planet.free_slaves();
   });
 

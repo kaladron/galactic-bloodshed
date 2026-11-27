@@ -66,11 +66,9 @@ void setup_test_world(TestContext& ctx) {
   planet0.info(player_t{1}).mob_points = 100;
   planet0.info(player_t{1}).comread = 50;
   planet0.info(player_t{1}).mob_set = 75;
-  planet0.info(player_t{1}).resource = 1000;
-  planet0.info(player_t{1}).fuel = 500;
-  planet0.info(player_t{1}).destruct = 25;
+  planet0.ensure_colony(1).deposit_stockpile(
+      {.resources = 1000, .destruct = 25, .fuel = 500, .crystals = 10});
   planet0.info(player_t{1}).popn = 5000;
-  planet0.info(player_t{1}).crystals = 10;
   planet0.info(player_t{1}).troops = 200;
   planet0.info(player_t{1}).tax = 10;
   planet0.info(player_t{1}).newtax = 12;

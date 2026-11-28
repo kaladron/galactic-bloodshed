@@ -27,7 +27,7 @@ void colonies_at_star(ColoniesViewModel& vm, GameObj& g, const Race& race,
 
   for (const auto& pl :
        PlanetList::readonly(g.entity_manager, star, star_ref)) {
-    if (!pl.info(Playernum).explored || !pl.info(Playernum).numsectsowned ||
+    if (!pl.is_explored_by(Playernum) || !pl.info(Playernum).numsectsowned ||
         !star_ref.control(Playernum, Governor)) {
       continue;
     }

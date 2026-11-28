@@ -619,7 +619,7 @@ void test_scrap_query_and_scope_reconciliation() {
 
   // Unexplored planet -> explored star; unexplored star -> UNIV
   ctx.em.mutate_planet(2, 1,
-                       [](Planet& p) { p.info(scrap_player).explored = 0; });
+                       [](Planet& p) { p.clear_explored_by(scrap_player); });
   g.set_scope_planet(2, 1);
   g.reconcile_scope();
   test::expect_eq(g.level(), ScopeLevel::LEVEL_STAR);
@@ -631,7 +631,7 @@ void test_scrap_query_and_scope_reconciliation() {
 
   ctx.em.mutate_star(2, [](Star& s) { s.mark_explored_by(scrap_player); });
   ctx.em.mutate_planet(2, 1,
-                       [](Planet& p) { p.info(scrap_player).explored = 1; });
+                       [](Planet& p) { p.mark_explored_by(scrap_player); });
 
   const auto deep_id = TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
                            .owned_by(scrap_player, 1)

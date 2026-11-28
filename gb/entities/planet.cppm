@@ -376,11 +376,11 @@ export struct Colony {  // per-player planetary colony state
 
   explicit constexpr Colony(const colony_struct& in)
       : popn(in.popn), troops(in.troops), numsectsowned(in.numsectsowned),
-        comread(in.comread), explored(in.explored), guns(in.guns),
-        mob_points(in.mob_points), last_production_(in.last_production),
-        tech_invest_(in.tech_invest), mob_set_(in.mob_set),
-        tox_thresh_(normalize_tox_thresh(in.tox_thresh)), autorep_(in.autorep),
-        tax_(in.tax), newtax_(in.newtax), stockpile_(in.stockpile) {
+        comread(in.comread), guns(in.guns), mob_points(in.mob_points),
+        last_production_(in.last_production), tech_invest_(in.tech_invest),
+        mob_set_(in.mob_set), tox_thresh_(normalize_tox_thresh(in.tox_thresh)),
+        explored_(in.explored), autorep_(in.autorep), tax_(in.tax),
+        newtax_(in.newtax), stockpile_(in.stockpile) {
     validate_stockpile(stockpile_);
     validate_tech_invest(tech_invest_);
     validate_turn_production(last_production_);
@@ -404,7 +404,7 @@ export struct Colony {  // per-player planetary colony state
         .comread = comread,
         .mob_set = mob_set_,
         .tox_thresh = tox_thresh_,
-        .explored = explored,
+        .explored = explored_,
         .autorep = autorep_,
         .tax = tax_,
         .newtax = newtax_,
@@ -426,11 +426,17 @@ export struct Colony {  // per-player planetary colony state
 
   Percentage comread{0};  // combat readiness (mobilization)
 
-  bool explored = false;
   gun_count_t guns = 0;  // number of planet guns (mob/5)
 
-  // Fiscal and policy settings (tax, target tax, mobilization target, tech
-  // investment >= 0, toxicity auto-canister threshold, autoreport counter).
+  // Exploration state, fiscal/policy settings (tax, target tax, mobilization
+  // target, tech investment >= 0, toxicity auto-canister threshold, autoreport
+  // counter).
+  [[nodiscard]] constexpr bool explored() const noexcept {
+    return explored_;
+  }
+  constexpr void set_explored(bool value) noexcept {
+    explored_ = value;
+  }
   [[nodiscard]] constexpr Percentage tax() const noexcept {
     return tax_;
   }
@@ -610,6 +616,7 @@ private:
   money_t tech_invest_ = 0;
   Percentage mob_set_{0};                                // mobilization target
   std::optional<Percentage> tox_thresh_ = std::nullopt;  // min for waste can
+  bool explored_ = false;
   std::uint32_t autorep_ = 0;
   Percentage tax_{0};     // tax rate
   Percentage newtax_{0};  // new tax rate (after update)
@@ -1067,12 +1074,20 @@ public:
 
   /// \brief Returns whether this planet has been explored by the given player.
   [[nodiscard]] constexpr bool is_explored_by(player_t player) const noexcept {
-    return colony(player).explored;
+    return colony(player).explored();
   }
 
   /// \brief Marks this planet as explored by the given player.
   constexpr void mark_explored_by(player_t player) {
-    ensure_colony(player).explored = true;
+    ensure_colony(player).set_explored(true);
+  }
+
+  /// \brief Clears exploration status for the given player without inserting
+  /// into the colony map if absent.
+  constexpr void clear_explored_by(player_t player) noexcept {
+    if (auto col = find_colony_mut(player)) {
+      col->set_explored(false);
+    }
   }
 
   /// \brief Returns the number of sectors owned by the given player on this

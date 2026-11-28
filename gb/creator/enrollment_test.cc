@@ -250,7 +250,7 @@ void test_enroll_first_race_mortal_success() {
   if (planet) {
     test::expect_eq(planet->popn(), 2);
     test::expect_eq(planet->info(player_t{2}).numsectsowned, 1u);
-    test::expect_true(planet->info(player_t{2}).explored);
+    test::expect_true(planet->is_explored_by(player_t{2}));
   }
 
   // Verify SectorMap

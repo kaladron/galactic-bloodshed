@@ -75,7 +75,7 @@ TelescopeSurveyResult survey_aim_target(EntityManager& em, player_t player,
         em.mutate_star(aimed_star,
                        [&](Star& star) { star.mark_explored_by(player); });
         em.mutate_planet(aimed_star, aimed_planet, [&](Planet& planet) {
-          planet.info(player).explored = 1;
+          planet.mark_explored_by(player);
         });
         return TelescopeSurveyResult{
             .outcome = TelescopeSurveyOutcome::PlanetSurveyed,

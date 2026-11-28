@@ -204,8 +204,8 @@ void test_test_world_builder() {
   const auto* planet = ctx.em.peek_planet(1, 1);
   test::expect_true(planet != nullptr, "Planet /1/1 must exist");
   test::expect_eq(planet->type(), PlanetType::EARTH);
-  test::expect_eq(planet->colony(1).explored, 1);
-  test::expect_eq(planet->colony(2).explored, 1);
+  test::expect_true(planet->is_explored_by(1));
+  test::expect_true(planet->is_explored_by(2));
   test::expect_eq(planet->colony(1).commodity(CommodType::DESTRUCT), 1000);
 
   const auto* smap = ctx.em.peek_sectormap(1, 1);
@@ -429,7 +429,7 @@ void test_test_planet_builder() {
     test::expect_eq(ares_rt->destination(),
                     std::optional<PlanetTarget>{PlanetTarget{2, 1}});
   }
-  test::expect_eq(ares_col.explored, 1);
+  test::expect_true(ares_col.explored());
   test::expect_eq(ares_col.commodity(CommodType::RESOURCE), 500);
   test::expect_eq(ares_col.commodity(CommodType::FUEL), 300);
   test::expect_eq(ares_col.commodity(CommodType::DESTRUCT), 100);

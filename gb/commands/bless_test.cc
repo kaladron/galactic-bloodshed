@@ -149,12 +149,12 @@ void test_bless_race_characteristics() {
   // planet scope
   ctx.em.mutate_star(1, [&](Star& s) { s.mark_explored_by(races.deity); });
   ctx.em.mutate_planet(1, 1,
-                       [&](Planet& p) { p.info(races.deity).explored = 0; });
+                       [&](Planet& p) { p.clear_explored_by(races.deity); });
   ctx.assert_dispatch_success(g, {"bless", "1", "mortal", "0"});
   test::expect_false(g.god());
   test::expect_eq(g.level(), ScopeLevel::LEVEL_STAR);
   ctx.em.mutate_planet(1, 1,
-                       [&](Planet& p) { p.info(races.deity).explored = 1; });
+                       [&](Planet& p) { p.mark_explored_by(races.deity); });
   ctx.em.mutate_race(races.deity, [](Race& r) { r.God = true; });
   g.set_god(true);
   g.set_scope_planet(1, 1);
@@ -212,11 +212,16 @@ void test_bless_planet_and_star() {
 
   // explorebit / noexplorebit on newcomer (who has not explored Sol/Earth)
   ctx.assert_dispatch_success(g, {"bless", "2", "explorebit", "0"});
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(races.newcomer).explored, 1);
+  test::expect_true(ctx.em.peek_planet(1, 1)->is_explored_by(races.newcomer));
   test::expect_true(ctx.em.peek_star(1)->is_explored_by(races.newcomer));
 
   ctx.assert_dispatch_success(g, {"bless", "2", "noexplorebit", "0"});
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(races.newcomer).explored, 0);
+  test::expect_false(ctx.em.peek_planet(1, 1)->is_explored_by(races.newcomer));
+
+  // noexplorebit on a player without a colony record does not insert one
+  test::expect_false(ctx.em.peek_planet(1, 1)->has_colony(races.nomad));
+  ctx.assert_dispatch_success(g, {"bless", "3", "noexplorebit", "0"});
+  test::expect_false(ctx.em.peek_planet(1, 1)->has_colony(races.nomad));
 
   // planetpopulation
   ctx.assert_dispatch_success(g, {"bless", "2", "planetpopulation", "2500"});

@@ -24,7 +24,7 @@ static void transfer_star_data(EntityManager& em, const ScopeContext& donor,
   for (auto planet_handle : PlanetList(em, star_id, star)) {
     auto& planet = *planet_handle;
     if (donor.can_see_planet(planet)) {
-      planet.info(recipient_id).explored = 1;
+      planet.mark_explored_by(recipient_id);
     }
   }
 }

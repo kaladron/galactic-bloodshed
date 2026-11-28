@@ -285,15 +285,15 @@ void test_survey_sector_presence_crystals_and_cloaking() {
 
   // Survey sectors in JSON mode on unexplored planet with no sight returns
   // nullopt grid
-  ctx.em.mutate_planet(
-      2, 2, [&](Planet& p) { p.info(races.empire).explored = false; });
+  ctx.em.mutate_planet(2, 2,
+                       [&](Planet& p) { p.clear_explored_by(races.empire); });
   ctx.assert_dispatch_success(g, {"survey", "0:0,0:0"});
   test::expect_contains(g.out.str(), R"("type":"planet")");
   test::expect_false(g.out.str().contains(R"("type":"sectors")"));
 
   // Restore explored status on planet (2, 2) -> grid present in JSON mode
-  ctx.em.mutate_planet(
-      2, 2, [&](Planet& p) { p.info(races.empire).explored = true; });
+  ctx.em.mutate_planet(2, 2,
+                       [&](Planet& p) { p.mark_explored_by(races.empire); });
   g.out.str("");
   ctx.assert_dispatch_success(g, {"survey", "0:0,0:0"});
   test::expect_contains(g.out.str(), R"("type":"planet")");

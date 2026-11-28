@@ -502,12 +502,12 @@ int main() {
         Place::resolve(ctx.em, g.scope_context(), ".", true).has_value());
 
     ctx.em.mutate_ship(fighter_id, [](Ship& f) { f.enter_planet_orbit(1, 1); });
-    ctx.em.mutate_planet(1, 1, [&](Planet& p) { p.info(mortal).explored = 0; });
+    ctx.em.mutate_planet(1, 1, [&](Planet& p) { p.clear_explored_by(mortal); });
     auto p_unexp_plan_up = Place::resolve(ctx.em, g.scope_context(), ".");
     test::expect_false(p_unexp_plan_up.has_value());
     test::expect_true(p_unexp_plan_up.error().kind ==
                       PlaceErrorKind::PlanetUnexplored);
-    ctx.em.mutate_planet(1, 1, [&](Planet& p) { p.info(mortal).explored = 1; });
+    ctx.em.mutate_planet(1, 1, [&](Planet& p) { p.mark_explored_by(mortal); });
 
     ctx.em.mutate_ship(fighter_id, [](Ship& f) { f.enter_star_orbit(1); });
     ctx.em.mutate_star(1, [&](Star& s) { s.clear_explored_by(mortal); });
@@ -557,13 +557,13 @@ int main() {
     test::expect_contains(format_place_error(p_bad_compound_star.error()),
                           "No such star BadStar.");
 
-    ctx.em.mutate_planet(1, 1, [&](Planet& p) { p.info(mortal).explored = 0; });
+    ctx.em.mutate_planet(1, 1, [&](Planet& p) { p.clear_explored_by(mortal); });
     auto p_unexplored_planet =
         Place::resolve(ctx.em, g.scope_context(), "/Sol/Earth");
     test::expect_false(p_unexplored_planet.has_value());
     test::expect_contains(format_place_error(p_unexplored_planet.error()),
                           "You have not explored Earth yet.");
-    ctx.em.mutate_planet(1, 1, [&](Planet& p) { p.info(mortal).explored = 1; });
+    ctx.em.mutate_planet(1, 1, [&](Planet& p) { p.mark_explored_by(mortal); });
 
     auto p_bad_planet = Place::resolve(ctx.em, g.scope_context(), "/Sol/Pluto");
     test::expect_false(p_bad_planet.has_value());
@@ -646,12 +646,12 @@ int main() {
     // Unexplored star/planet succeeds when god == true even with ignore_explore
     // == false
     ctx.em.mutate_star(1, [&](Star& s) { s.clear_explored_by(mortal); });
-    ctx.em.mutate_planet(1, 1, [&](Planet& p) { p.info(mortal).explored = 0; });
+    ctx.em.mutate_planet(1, 1, [&](Planet& p) { p.clear_explored_by(mortal); });
     auto god_unexp = Place::resolve(ctx.em, god_ctx, "/Sol/Earth", false);
     test::expect_true(god_unexp.has_value());
     test::expect_eq(god_unexp->level, ScopeLevel::LEVEL_PLAN);
     ctx.em.mutate_star(1, [&](Star& s) { s.mark_explored_by(mortal); });
-    ctx.em.mutate_planet(1, 1, [&](Planet& p) { p.info(mortal).explored = 1; });
+    ctx.em.mutate_planet(1, 1, [&](Planet& p) { p.mark_explored_by(mortal); });
 
     // Missing parent carrier when ascending "." from docked ship returns
     // ShipNotFound instead of throwing EntityNotFoundError

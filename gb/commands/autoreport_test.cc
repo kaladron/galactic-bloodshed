@@ -82,7 +82,7 @@ void test_autoreport_dispatch() {
   // 7. Regression test: unexplored planet or invalid sub-path from planet scope
   // must be rejected (place.err check when place.level == LEVEL_PLAN)
   ctx.em.mutate_planet(1, 1, [&](Planet& p) {
-    p.info(races.empire).explored = 0;
+    p.clear_explored_by(races.empire);
     p.ensure_colony(races.empire).set_autorep(0);
   });
   g.set_scope_star(1);
@@ -91,7 +91,7 @@ void test_autoreport_dispatch() {
   test::expect_contains(g.out.str(), "You have not explored Earth yet.");
   test::expect_eq(ctx.em.peek_planet(1, 1)->colony(races.empire).autorep(), 0);
   ctx.em.mutate_planet(1, 1,
-                       [&](Planet& p) { p.info(races.empire).explored = 1; });
+                       [&](Planet& p) { p.mark_explored_by(races.empire); });
   std::println(std::cout, "    ✓ Unexplored planet rejected in autoreport");
 
   // 8. Cross-star governor authorization: governor controlling Sol cannot

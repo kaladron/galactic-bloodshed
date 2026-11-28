@@ -68,7 +68,7 @@ int main() {
   col1.set_tech_invest(5000);
   col1.set_mob_set(90);
   col1.set_tox_thresh(30);
-  col1.explored = true;
+  col1.set_explored(true);
   col1.set_autorep(1);
   col1.set_tax(15);
   col1.set_newtax(18);
@@ -158,7 +158,8 @@ int main() {
                   test_planet.colony(1).mob_set());
   test::expect_eq(retrieved.colony(1).tox_thresh(),
                   test_planet.colony(1).tox_thresh());
-  test::expect_eq(retrieved.info(1).explored, test_planet.info(1).explored);
+  test::expect_eq(retrieved.colony(1).explored(),
+                  test_planet.colony(1).explored());
   test::expect_eq(retrieved.colony(1).autorep(),
                   test_planet.colony(1).autorep());
   test::expect_eq(retrieved.colony(1).tax(), test_planet.colony(1).tax());

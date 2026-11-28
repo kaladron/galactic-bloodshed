@@ -180,7 +180,7 @@ Place::ascend_parent_scope(EntityManager& em, const ScopeContext& ctx,
             if (level == ScopeLevel::LEVEL_PLAN) {
               const auto& star = *em.peek_star(snum);
               const auto& planet = *em.peek_planet(snum, pnum);
-              if (!planet.info(ctx.player).explored) {
+              if (!planet.is_explored_by(ctx.player)) {
                 return std::unexpected(PlaceError{
                     .kind = PlaceErrorKind::PlanetUnexplored,
                     .target = star.get_planet_name(pnum),
@@ -256,7 +256,7 @@ std::expected<void, PlaceError> Place::descend_from_star(
     level = ScopeLevel::LEVEL_PLAN;
     pnum = i;
     if (should_check_exploration(ctx, ignore_explore)) {
-      if (!planet.info(ctx.player).explored) {
+      if (!planet.is_explored_by(ctx.player)) {
         return std::unexpected(PlaceError{
             .kind = PlaceErrorKind::PlanetUnexplored,
             .target = star.get_planet_name(i),

@@ -74,7 +74,7 @@ void test_give_dispatch() {
 
   const auto* planet_verify = ctx.em.peek_planet(1, 1);
   test::expect_ne(planet_verify, nullptr);
-  test::expect_eq(planet_verify->info(recipient).explored, 1);
+  test::expect_true(planet_verify->is_explored_by(recipient));
 
   const auto* star_verify = ctx.em.peek_star(1);
   test::expect_ne(star_verify, nullptr);

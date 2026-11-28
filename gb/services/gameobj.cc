@@ -282,7 +282,7 @@ void GameObj::reconcile_celestial_scope() {
   const auto* star = entity_manager.peek_star(snum_);
   if (level_ == ScopeLevel::LEVEL_PLAN) {
     const auto* planet = entity_manager.peek_planet(snum_, pnum_);
-    if (god_ || planet->info(player_).explored) {
+    if (god_ || planet->is_explored_by(player_)) {
       return;
     }
     level_ = ScopeLevel::LEVEL_STAR;

@@ -43,11 +43,11 @@ int main() {
 
   // Create test planet with resources for player 1
   Planet planet{1, 1, PlanetType::EARTH, Coordinates{10, 10}};
-  planet.info(player_t{1}).explored = true;
+  planet.mark_explored_by(1);
   planet.info(player_t{1}).numsectsowned = 5;
   planet.ensure_colony(1).deposit_stockpile(
       {.resources = 1000, .destruct = 200, .fuel = 500, .crystals = 50});
-  planet.info(player_t{2}).explored = true;
+  planet.mark_explored_by(2);
   planet.info(player_t{2}).numsectsowned = 3;
   planet.ensure_colony(2).deposit_stockpile(
       {.resources = 100, .destruct = 20, .fuel = 50, .crystals = 5});

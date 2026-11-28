@@ -34,13 +34,13 @@ void setup_test_world(TestContext& ctx) {
 
   ctx.em.mutate_planet(1, 1, [](Planet& pl) {
     auto& col = pl.ensure_colony(p1);
-    col.explored = true;
+    col.set_explored(true);
     col.set_autorep(1);
     col.set_tech_invest(50);
     col.record_turn_commodities({.resources = 100});
   });
-  ctx.em.mutate_planet(2, 1, [](Planet& pl) { pl.info(p1).explored = true; });
-  ctx.em.mutate_planet(3, 1, [](Planet& pl) { pl.info(p1).explored = false; });
+  ctx.em.mutate_planet(2, 1, [](Planet& pl) { pl.mark_explored_by(p1); });
+  ctx.em.mutate_planet(3, 1, [](Planet& pl) { pl.clear_explored_by(p1); });
 
   TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
       .owned_by(p1)

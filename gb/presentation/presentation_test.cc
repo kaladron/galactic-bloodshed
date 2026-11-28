@@ -843,7 +843,7 @@ void test_canonical_star_planet_sector_projectors() {
 
   // Mortal with numsectsowned > 0 on an unexplored planet
   ctx.em.mutate_planet(2, 1, [&](Planet& p) {
-    p.info(viewer_id).explored = false;
+    p.clear_explored_by(viewer_id);
     p.admin_override_colony_demographics(viewer_id, {.numsectsowned = 1});
   });
   const auto pv_unexp_owned =

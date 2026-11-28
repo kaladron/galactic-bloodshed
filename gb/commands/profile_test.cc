@@ -41,7 +41,7 @@ void test_profile_dispatch() {
     s.mark_inhabited_by(p1);
     s.AP(p1) = 50;
   });
-  ctx.em.mutate_planet(1, 1, [](Planet& pl) { pl.info(p1).explored = true; });
+  ctx.em.mutate_planet(1, 1, [](Planet& pl) { pl.mark_explored_by(p1); });
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);

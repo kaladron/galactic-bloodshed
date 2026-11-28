@@ -120,7 +120,7 @@ int main() {
   col3.set_tech_invest(5000);
   col3.set_mob_set(90);
   col3.set_tox_thresh(30);
-  col3.explored = 1;
+  col3.set_explored(true);
   col3.set_autorep(1);
   col3.set_tax(15);
   col3.set_newtax(18);
@@ -145,7 +145,7 @@ int main() {
     test::expect_eq(retrieved3->colony(1).mob_set(), 90);
     test::expect_eq(retrieved3->colony(1).tox_thresh(),
                     std::optional<std::uint32_t>{30});
-    test::expect_eq(retrieved3->info(1).explored, true);
+    test::expect_eq(retrieved3->colony(1).explored(), true);
     test::expect_eq(retrieved3->colony(1).autorep(), 1);
     test::expect_eq(retrieved3->colony(1).tax(), 15);
     test::expect_eq(retrieved3->colony(1).newtax(), 18);

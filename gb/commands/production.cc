@@ -18,7 +18,7 @@ void append_planet_production(GameObj& g, const Star& star_ref,
                               const Planet& pl,
                               GB::presentation::ProductionReportViewModel& vm) {
   const auto& col = pl.colony(g.player());
-  if (!col.explored || !col.numsectsowned ||
+  if (!col.explored() || !col.numsectsowned ||
       !star_ref.control(g.player(), g.governor())) {
     return;
   }

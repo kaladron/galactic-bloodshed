@@ -620,7 +620,7 @@ void test_json_dirty_entity_auto_emission() {
     smap.get({0, 0}).clear_owner();
     smap.get({0, 0}).set_popn_exact(0);
     p.sync_demographics(smap);
-    p.info(races.empire).explored = 0;
+    p.clear_explored_by(races.empire);
   });
 
   GB::commands::CommandDescriptor star_planet_cmd{

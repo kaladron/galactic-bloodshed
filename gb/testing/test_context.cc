@@ -336,7 +336,7 @@ TestRaces TestContext::with_races() {
     with_populated_planet(snum, pnum, out.empire, 1'000, {0, 0});
     em.mutate_planet(snum, pnum, [&](Planet& p) {
       auto& col = p.ensure_colony(out.empire);
-      col.explored = 1;
+      col.set_explored(true);
       col.deposit_stockpile(
           {.resources = 1'000, .destruct = 1'000, .fuel = 1'000});
       col.set_tax(10);

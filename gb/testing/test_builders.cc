@@ -608,7 +608,7 @@ TestWorldBuilder& TestWorldBuilder::add_planet(
   p.explored() = true;
   for (player_t pid : registered_races_) {
     auto& col = p.ensure_colony(pid);
-    col.explored = 1;
+    col.set_explored(true);
     col.deposit_stockpile({.resources = 1000, .destruct = 1000, .fuel = 1000});
   }
 
@@ -833,9 +833,11 @@ TestPlanetBuilder& TestPlanetBuilder::with_explored(bool explored) {
 
 TestPlanetBuilder& TestPlanetBuilder::with_explored(player_t player,
                                                     bool explored) {
-  planet_.info(player).explored = explored ? 1 : 0;
   if (explored) {
-    planet_.explored() = 1;
+    planet_.mark_explored_by(player);
+    planet_.explored() = true;
+  } else {
+    planet_.clear_explored_by(player);
   }
   return *this;
 }

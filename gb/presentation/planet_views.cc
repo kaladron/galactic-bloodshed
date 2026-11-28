@@ -1051,7 +1051,7 @@ namespace {
 
 bool mortal_can_see_planet(EntityManager& em, player_t player, starnum_t snum,
                            planetnum_t pnum, const Colony& pinfo) {
-  if (pinfo.explored) return true;
+  if (pinfo.explored()) return true;
   if (pinfo.numsectsowned > 0) return true;
   return has_planet_sight(em, snum, pnum, player, false);
 }
@@ -1062,7 +1062,7 @@ bool mortal_can_see_aliens(const Planet& planet, const Race& race) noexcept {
 }
 
 bool mortal_can_see_colony(const Colony& pinfo) noexcept {
-  if (pinfo.explored) return true;
+  if (pinfo.explored()) return true;
   return pinfo.numsectsowned > 0;
 }
 
@@ -1089,7 +1089,7 @@ StarView project_star_view(EntityManager& em, const ScopeContext& viewer,
       planets.push_back(StarPlanetStubView{
           .pnum = pnum,
           .name = star.get_planet_name(pnum),
-          .explored = (pinfo.explored != 0),
+          .explored = pinfo.explored(),
           .inhabited = (pinfo.numsectsowned > 0),
       });
     }
@@ -1120,7 +1120,7 @@ PlanetView project_planet_view(EntityManager& em, const ScopeContext& viewer,
   const auto& planet = *em.peek_planet(snum, pnum);
   const auto& race = *em.peek_race(viewer.player);
   const auto& pinfo = planet.colony(viewer.player);
-  const bool explored = pinfo.explored;
+  const bool explored = pinfo.explored();
 
   std::optional<PlanetEnvironmentView> environment = std::nullopt;
   std::optional<ColonyView> colony = std::nullopt;

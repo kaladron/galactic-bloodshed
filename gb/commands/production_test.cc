@@ -27,7 +27,7 @@ void setup_test_world(TestContext& ctx) {
 
   ctx.em.mutate_planet(1, 1, [](Planet& planet) {
     auto& col = planet.ensure_colony(p1);
-    col.explored = true;
+    col.set_explored(true);
     col.numsectsowned = 10;
     col.set_last_production(TurnProduction{
         .commodities =
@@ -58,7 +58,7 @@ void test_production_dispatch() {
   // 2. Planet-scoped argument filters to only that planet
   ctx.with_populated_planet(1, 2, p1, 500);
   ctx.em.mutate_planet(1, 2,
-                       [](Planet& planet) { planet.info(p1).explored = true; });
+                       [](Planet& planet) { planet.mark_explored_by(p1); });
   g.out.str("");
   ctx.assert_dispatch_success(g, {"production", "/Sol/Earth"});
   test::expect_contains(g.out.str(), "Sol/Eart");

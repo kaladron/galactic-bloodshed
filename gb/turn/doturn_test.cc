@@ -110,7 +110,7 @@ void test_do_turn_segment_vs_update() {
 
   Planet planet = createTestPlanet(1, 1);
   planet.admin_override_colony_demographics(1, {.numsectsowned = 25});
-  planet.info(1).explored = true;
+  planet.mark_explored_by(1);
   PlanetRepository planets(store);
   planets.save(planet);
 
@@ -256,7 +256,7 @@ void test_do_turn_victory_scores_and_discoveries() {
   Planet planet = createTestPlanet(starnum_t{1}, planetnum_t{1});
   planet.admin_override_colony_demographics(1, {.numsectsowned = 5});
   auto& col = planet.ensure_colony(1);
-  col.explored = 1;
+  col.set_explored(true);
   col.deposit(CommodType::RESOURCE, 100000);
   PlanetRepository planet_repo(store);
   planet_repo.save(planet);
@@ -309,11 +309,11 @@ void test_do_turn_victory_scores_with_derelict_and_multiple_players() {
   Planet planet = createTestPlanet(starnum_t{1}, planetnum_t{1});
   planet.admin_override_colony_demographics(1, {.numsectsowned = 10});
   auto& col1 = planet.ensure_colony(1);
-  col1.explored = 1;
+  col1.set_explored(true);
   col1.deposit(CommodType::RESOURCE, 50000);
   planet.admin_override_colony_demographics(2, {.numsectsowned = 5});
   auto& col2 = planet.ensure_colony(2);
-  col2.explored = 1;
+  col2.set_explored(true);
   col2.deposit(CommodType::RESOURCE, 50000);
   PlanetRepository planet_repo(store);
   planet_repo.save(planet);
@@ -717,7 +717,7 @@ void test_calculate_victory_scores_isolated() {
   Planet planet = createTestPlanet(starnum_t{1}, planetnum_t{1});
   planet.admin_override_colony_demographics(1, {.numsectsowned = 10});
   auto& col = planet.ensure_colony(1);
-  col.explored = true;
+  col.set_explored(true);
   col.deposit_stockpile({.resources = 100, .fuel = 50});
   PlanetRepository planet_repo(store);
   planet_repo.save(planet);
@@ -879,7 +879,7 @@ void test_calculate_victory_scores_large_accumulation() {
     planet.admin_override_colony_demographics(races.empire,
                                               {.numsectsowned = 500});
     auto& col = planet.ensure_colony(races.empire);
-    col.explored = true;
+    col.set_explored(true);
     // 3 billion resources on planet (with_races seeded 1,000 initially)
     col.drain_stockpile();
     col.deposit_stockpile({

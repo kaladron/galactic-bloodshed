@@ -413,7 +413,7 @@ void test_do_meta_infect() {
     do_meta_infect(player_t{1}, starnum_t{1}, planetnum_t{1}, planet, em);
   }
   test::expect_gt(planet.info(player_t{1}).numsectsowned, 0);
-  test::expect_eq(planet.info(player_t{1}).explored, 1);
+  test::expect_true(planet.is_explored_by(player_t{1}));
 
   // Verify pod_terraform = false preserves native sector type vs
   // pod_terraform = true terraforming to race.likesbest

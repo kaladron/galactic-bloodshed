@@ -30,10 +30,10 @@ void setup_test_world(TestContext& ctx) {
   ctx.em.mutate_planet(2, 1, [](Planet& pl) { pl.mark_explored_by(p1); });
   ctx.em.mutate_star(3, [](Star& s) { s.mark_explored_by(p1); });
   ctx.em.mutate_planet(1, 1, [](Planet& pl) {
-    pl.info(p1).explored = true;
+    pl.mark_explored_by(p1);
     pl.ensure_colony(p1).set_autorep(1);
   });
-  ctx.em.mutate_planet(3, 1, [](Planet& pl) { pl.info(p1).explored = false; });
+  ctx.em.mutate_planet(3, 1, [](Planet& pl) { pl.clear_explored_by(p1); });
   TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
       .owned_by(p1)
       .in_deep_space()

@@ -426,7 +426,7 @@ void calculate_victory_scores(EntityManager& entity_manager) {
       for (const Race& race : RaceList::readonly(entity_manager)) {
         const player_t player = race.Playernum;
         const auto& col = planet.colony(player);
-        if (!col.explored) {
+        if (!col.explored()) {
           continue;
         }
         const Stockpile stock = col.stockpile();

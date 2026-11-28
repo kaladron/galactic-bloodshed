@@ -445,7 +445,7 @@ int main() {
 
     // Verify initial default states
     test::expect_eq(info.tox_thresh(), std::nullopt);
-    test::expect_false(info.explored);
+    test::expect_false(info.explored());
     test::expect_eq(info.autorep(), 0U);
     test::expect_false(info.has_autoreport());
     test::expect_eq(info.tax(), 0U);
@@ -499,7 +499,17 @@ int main() {
     info.set_mob_set(95U);
     info.set_tech_invest(1200);
     info.set_autorep(63U);
-    info.explored = true;
+    info.set_explored(true);
+    test::expect_true(info.explored());
+    test::expect_true(planet.is_explored_by(1));
+    planet.clear_explored_by(1);
+    test::expect_false(info.explored());
+    test::expect_false(planet.is_explored_by(1));
+    // clear_explored_by on an absent player does not insert a colony entry
+    test::expect_false(planet.has_colony(9));
+    planet.clear_explored_by(9);
+    test::expect_false(planet.has_colony(9));
+    info.set_explored(true);
     test::expect_eq(info.tax(), 45U);
     test::expect_eq(info.newtax(), 50U);
     test::expect_eq(info.mob_set(), 95U);
@@ -529,6 +539,9 @@ int main() {
     }(std::type_identity<Colony>{}));
     static_assert(![]<typename T>(std::type_identity<T>) {
       return requires(T& c) { c.last_production = TurnProduction{}; };
+    }(std::type_identity<Colony>{}));
+    static_assert(![]<typename T>(std::type_identity<T>) {
+      return requires(T& c) { c.explored = true; };
     }(std::type_identity<Colony>{}));
 
     // Verify 64-bit resource_t stockpile and TurnProduction fields
@@ -1512,10 +1525,12 @@ int main() {
         return false;
       if (pl.find_colony(2).has_value() || !pl.colonies().empty()) return false;
 
+      pl.clear_explored_by(2);
+      if (pl.has_colony(2)) return false;
       pl.mark_explored_by(2);
       pl.ensure_colony(3).deposit(CommodType::RESOURCE, 90);
       auto opt_mut = pl.find_colony_mut(2);
-      if (!opt_mut || !opt_mut->explored) return false;
+      if (!opt_mut || !opt_mut->explored()) return false;
       opt_mut->deposit(CommodType::RESOURCE, 250);
       // Assigning std::optional<Colony&> rebinds to player 3 without mutating 2
       opt_mut = pl.ensure_colony(3);

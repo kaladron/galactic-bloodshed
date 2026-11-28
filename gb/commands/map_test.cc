@@ -60,7 +60,7 @@ void setup_test_world(TestContext& ctx) {
   // Create planet on star 1
   Planet planet0{1, 1, PlanetType::EARTH, Coordinates{5, 5}};
   planet0.explored() = true;
-  planet0.info(player_t{1}).explored = 1;
+  planet0.mark_explored_by(1);
   planet0.info(player_t{1}).numsectsowned = 3;
   planet0.info(player_t{1}).guns = 10;
   planet0.info(player_t{1}).mob_points = 100;
@@ -156,7 +156,7 @@ void test_map_dispatch() {
 
   // 1c. JSON mode on unseen planet without sight -> sectors is nullopt
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
-    p.info(1).explored = false;
+    p.clear_explored_by(1);
     p.info(1).numsectsowned = 0;
   });
   g.out.str("");
@@ -164,7 +164,7 @@ void test_map_dispatch() {
   test::expect_contains(g.out.str(), R"("type":"planet")");
   test::expect_false(g.out.str().contains(R"("type":"sectors")"));
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
-    p.info(1).explored = true;
+    p.mark_explored_by(1);
     p.info(1).numsectsowned = 3;
   });
   g.set_ui_mode(UiMode::ASCII);

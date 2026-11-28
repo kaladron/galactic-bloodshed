@@ -79,8 +79,8 @@ export struct ScopeContext {
   /// Returns true if the viewer has explored or colonized the planet (or is a
   /// Deity).
   [[nodiscard]] bool can_see_planet(const Planet& planet) const noexcept {
-    const auto& pinfo = planet.info(player);
-    return can_see(pinfo.explored != 0 || pinfo.numsectsowned > 0);
+    const auto& pinfo = planet.colony(player);
+    return can_see(pinfo.explored() || pinfo.numsectsowned > 0);
   }
 
   /// Returns true if private sector telemetry (such as mobilization) is visible

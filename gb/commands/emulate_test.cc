@@ -36,7 +36,7 @@ void test_emulate_matrix() {
                                    .owned_by(1, 1)
                                    .in_planet_orbit(3, 1)
                                    .build();
-  ctx.em.mutate_planet(3, 1, [](Planet& p) { p.info(2).explored = 0; });
+  ctx.em.mutate_planet(3, 1, [](Planet& p) { p.clear_explored_by(2); });
   ctx.setup_game_obj(g, 1, 1);
   g.set_god(true);
   ctx.assert_dispatch_success(g, {"cs", std::format("#{}", deity_ship)});
@@ -50,7 +50,7 @@ void test_emulate_matrix() {
   test::expect_false(g.god());  // Emulated session drops god privileges
   test::expect_eq(g.level(), ScopeLevel::LEVEL_STAR);
   test::expect_eq(g.snum(), starnum_t{3});
-  ctx.em.mutate_planet(3, 1, [](Planet& p) { p.info(2).explored = 1; });
+  ctx.em.mutate_planet(3, 1, [](Planet& p) { p.mark_explored_by(2); });
 
   // --- Case 2: Role Rejection (Mortal player cannot emulate) ---
   ctx.setup_game_obj(g, 2, 1);

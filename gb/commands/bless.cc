@@ -249,7 +249,7 @@ std::optional<bool> bless_planet_or_star(player_t who, std::string_view prop,
                                          std::string_view val_str, GameObj& g) {
   if (prop == "explorebit") {
     g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& planet) {
-      planet.info(who).explored = 1;
+      planet.mark_explored_by(who);
     });
     g.entity_manager.mutate_star(
         g.snum(), [&](Star& star) { star.mark_explored_by(who); });
@@ -259,7 +259,7 @@ std::optional<bool> bless_planet_or_star(player_t who, std::string_view prop,
 
   if (prop == "noexplorebit") {
     g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& planet) {
-      planet.info(who).explored = 0;
+      planet.clear_explored_by(who);
     });
     emit_planet_blessing(g, who, BlessProperty::NoExploreBit);
     return true;

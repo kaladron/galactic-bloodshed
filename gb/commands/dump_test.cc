@@ -36,14 +36,14 @@ void test_dump_happy_paths() {
 
   // Mark Earth and Sol as unvisited by Klingons to test exploration data
   // transfer
-  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.info(recipient).explored = 0; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.clear_explored_by(recipient); });
   ctx.em.mutate_star(1, [](Star& s) { s.clear_explored_by(recipient); });
 
   // Mark Star 3 as unexplored by Federation to test skipping unexplored stars
   ctx.em.mutate_star(3, [](Star& s) { s.clear_explored_by(donor); });
   // Mark Planet (2, 1) as unexplored by Federation to test skipping unexplored
   // planets
-  ctx.em.mutate_planet(2, 1, [](Planet& p) { p.info(donor).explored = false; });
+  ctx.em.mutate_planet(2, 1, [](Planet& p) { p.clear_explored_by(donor); });
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);
@@ -56,7 +56,7 @@ void test_dump_happy_paths() {
 
   const auto* p_after = ctx.em.peek_planet(1, 1);
   test::expect_ne(p_after, nullptr);
-  test::expect_true(p_after->info(recipient).explored);
+  test::expect_true(p_after->is_explored_by(recipient));
 
   const auto* s_after = ctx.em.peek_star(1);
   test::expect_ne(s_after, nullptr);
@@ -76,7 +76,7 @@ void test_dump_happy_paths() {
   ctx.em.clear_cache();
   const auto* p_persisted = ctx.em.peek_planet(1, 1);
   test::expect_ne(p_persisted, nullptr);
-  test::expect_true(p_persisted->info(recipient).explored);
+  test::expect_true(p_persisted->is_explored_by(recipient));
 }
 
 void test_dump_insufficient_ap() {
@@ -154,24 +154,24 @@ void test_dump_specific_places() {
   g.set_scope_star(1);
 
   // Reset explored status on recipient for further tests
-  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.info(recipient).explored = 0; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.clear_explored_by(recipient); });
   ctx.em.mutate_star(1, [](Star& s) { s.clear_explored_by(recipient); });
 
   // 1. Dump specific star (/Sol)
   ctx.assert_dispatch_success(g, {"dump", "Klingons", "/Sol"}, 10);
   test::expect_contains(g.out.str(), "Exploration Data transferred");
-  test::expect_true(ctx.em.peek_planet(1, 1)->info(recipient).explored);
+  test::expect_true(ctx.em.peek_planet(1, 1)->is_explored_by(recipient));
   test::expect_true(ctx.em.peek_star(1)->is_explored_by(recipient));
 
   // Reset explored status on recipient for further tests
-  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.info(recipient).explored = 0; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.clear_explored_by(recipient); });
   ctx.em.mutate_star(1, [](Star& s) { s.clear_explored_by(recipient); });
 
   // 2. Dump specific planet (/Sol/Earth)
   g.out.str("");
   ctx.assert_dispatch_success(g, {"dump", "Klingons", "/Sol/Earth"}, 10);
   test::expect_contains(g.out.str(), "Exploration Data transferred");
-  test::expect_true(ctx.em.peek_planet(1, 1)->info(recipient).explored);
+  test::expect_true(ctx.em.peek_planet(1, 1)->is_explored_by(recipient));
 
   // 3. Dump with universe, valid ship (#1), and invalid scopes (safely ignored)
   TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)

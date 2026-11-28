@@ -342,6 +342,13 @@ constexpr void validate_stockpile(const Stockpile& stock) {
   }
 }
 
+constexpr void validate_tech_invest(money_t invest) {
+  if (invest < 0) {
+    throw std::invalid_argument(
+        std::format("Negative colony tech investment ({})", invest));
+  }
+}
+
 export struct Colony {  // per-player planetary colony state
   friend class Planet;
 
@@ -349,12 +356,13 @@ export struct Colony {  // per-player planetary colony state
 
   explicit constexpr Colony(const colony_struct& in)
       : popn(in.popn), troops(in.troops), last_production(in.last_production),
-        tech_invest(in.tech_invest), numsectsowned(in.numsectsowned),
-        comread(in.comread), mob_set(in.mob_set), tox_thresh(in.tox_thresh),
-        explored(in.explored), autorep(in.autorep), tax(in.tax),
-        newtax(in.newtax), guns(in.guns), mob_points(in.mob_points),
+        numsectsowned(in.numsectsowned), comread(in.comread),
+        tox_thresh(in.tox_thresh), explored(in.explored), autorep(in.autorep),
+        guns(in.guns), mob_points(in.mob_points), tech_invest_(in.tech_invest),
+        mob_set_(in.mob_set), tax_(in.tax), newtax_(in.newtax),
         stockpile_(in.stockpile) {
     validate_stockpile(stockpile_);
+    validate_tech_invest(tech_invest_);
     for (const auto& [route_num, rt_data] : in.routes) {
       validate_route_channel(route_num);
       ShippingRoute hydrated{rt_data};
@@ -370,15 +378,15 @@ export struct Colony {  // per-player planetary colony state
         .popn = popn,
         .troops = troops,
         .last_production = last_production,
-        .tech_invest = tech_invest,
+        .tech_invest = tech_invest_,
         .numsectsowned = numsectsowned,
         .comread = comread,
-        .mob_set = mob_set,
+        .mob_set = mob_set_,
         .tox_thresh = tox_thresh,
         .explored = explored,
         .autorep = autorep,
-        .tax = tax,
-        .newtax = newtax,
+        .tax = tax_,
+        .newtax = newtax_,
         .guns = guns,
         .mob_points = mob_points,
     };
@@ -395,19 +403,43 @@ export struct Colony {  // per-player planetary colony state
 
   TurnProduction last_production{};
 
-  money_t tech_invest = 0;
   sector_count_t numsectsowned = 0;
 
   Percentage comread{0};  // combat readiness (mobilization)
-  Percentage mob_set{0};  // mobilization target
   std::optional<Percentage> tox_thresh =
       std::nullopt;  // min to build a waste can
 
   bool explored = false;
   std::uint32_t autorep = 0;
-  Percentage tax{0};     // tax rate
-  Percentage newtax{0};  // new tax rate (after update)
   gun_count_t guns = 0;  // number of planet guns (mob/5)
+
+  // Fiscal and policy settings (tax, target tax, mobilization target, tech
+  // investment >= 0).
+  [[nodiscard]] constexpr Percentage tax() const noexcept {
+    return tax_;
+  }
+  constexpr void set_tax(Percentage value) noexcept {
+    tax_ = value;
+  }
+  [[nodiscard]] constexpr Percentage newtax() const noexcept {
+    return newtax_;
+  }
+  constexpr void set_newtax(Percentage value) noexcept {
+    newtax_ = value;
+  }
+  [[nodiscard]] constexpr Percentage mob_set() const noexcept {
+    return mob_set_;
+  }
+  constexpr void set_mob_set(Percentage value) noexcept {
+    mob_set_ = value;
+  }
+  [[nodiscard]] constexpr money_t tech_invest() const noexcept {
+    return tech_invest_;
+  }
+  constexpr void set_tech_invest(money_t value) {
+    validate_tech_invest(value);
+    tech_invest_ = value;
+  }
 
   // Sparse automated shipping routes (1-based `1..MAX_ROUTES`; views borrow
   // from contiguous std::flat_map storage; mutated via `Planet`).
@@ -503,6 +535,10 @@ export struct Colony {  // per-player planetary colony state
   void update_combat_readiness(std::uint32_t total_mob_points) noexcept;
 
 private:
+  money_t tech_invest_ = 0;
+  Percentage mob_set_{0};  // mobilization target
+  Percentage tax_{0};      // tax rate
+  Percentage newtax_{0};   // new tax rate (after update)
   Stockpile stockpile_{};
   std::flat_map<int, ShippingRoute> routes_;
 };

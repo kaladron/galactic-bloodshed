@@ -847,8 +847,9 @@ TestPlanetBuilder& TestPlanetBuilder::with_enslaved_to(player_t master) {
 
 TestPlanetBuilder& TestPlanetBuilder::with_tax(player_t player, int tax,
                                                std::optional<int> newtax) {
-  planet_.info(player).tax = tax;
-  planet_.info(player).newtax = newtax.value_or(tax);
+  auto& col = planet_.ensure_colony(player);
+  col.set_tax(tax);
+  col.set_newtax(newtax.value_or(tax));
   return *this;
 }
 

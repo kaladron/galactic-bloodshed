@@ -606,7 +606,7 @@ void test_sector_update_efficiency() {
   race.likes[SectorType::SEC_GAS] = 1.0;
 
   Planet planet{1, 1};
-  planet.info(player_t{1}).tax = 0;  // 100% chance of development
+  planet.ensure_colony(1).set_tax(0);  // 100% chance of development
 
   // 1. Unowned sector does not mutate or throw
   Sector unowned(sector_struct{

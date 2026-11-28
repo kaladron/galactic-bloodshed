@@ -37,7 +37,7 @@ bool tax(const command_t& argv, GameObj& g) {
   const auto new_tax = static_cast<Percentage>(*parsed_tax);
 
   g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& planet) {
-    planet.info(Playernum).newtax = new_tax;
+    planet.ensure_colony(Playernum).set_newtax(new_tax);
   });
   g.present(GB::presentation::make_output_message("Set.\n"));
   return true;

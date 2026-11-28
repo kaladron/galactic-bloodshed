@@ -447,11 +447,12 @@ int main() {
     test::expect_eq(info.tox_thresh, std::nullopt);
     test::expect_false(info.explored);
     test::expect_eq(info.autorep, 0U);
-    test::expect_eq(info.tax, 0U);
-    test::expect_eq(info.newtax, 0U);
+    test::expect_eq(info.tax(), 0U);
+    test::expect_eq(info.newtax(), 0U);
     test::expect_eq(info.comread, 0U);
-    test::expect_eq(info.mob_set, 0U);
+    test::expect_eq(info.mob_set(), 0U);
     test::expect_eq(info.guns, 0U);
+    test::expect_eq(info.tech_invest(), 0);
 
     // Verify mutating tox_thresh with value and resetting to nullopt
     info.tox_thresh = 35U;
@@ -463,14 +464,35 @@ int main() {
     test::expect_false(info.tox_thresh.has_value());
     test::expect_eq(info.tox_thresh.value_or(0U), 0U);
 
-    // Verify 32-bit unsigned fields
+    // Verify 32-bit unsigned and encapsulated fiscal/policy fields
     info =
         Colony{colony_struct{.numsectsowned = 500, .comread = 85U, .guns = 19}};
-    info.tax = 45U;
-    info.newtax = 50U;
-    info.mob_set = 95U;
+    info.set_tax(45U);
+    info.set_newtax(50U);
+    info.set_mob_set(95U);
+    info.set_tech_invest(1200);
     info.autorep = 63U;
     info.explored = true;
+    test::expect_eq(info.tax(), 45U);
+    test::expect_eq(info.newtax(), 50U);
+    test::expect_eq(info.mob_set(), 95U);
+    test::expect_eq(info.tech_invest(), 1200);
+    test::expect_throws<std::invalid_argument>(
+        [&] { info.set_tech_invest(-1); });
+    test::expect_throws<std::invalid_argument>(
+        [] { (void)Colony{colony_struct{.tech_invest = -1}}; });
+    static_assert(![]<typename T>(std::type_identity<T>) {
+      return requires(T& c) { c.tax = 1; };
+    }(std::type_identity<Colony>{}));
+    static_assert(![]<typename T>(std::type_identity<T>) {
+      return requires(T& c) { c.newtax = 1; };
+    }(std::type_identity<Colony>{}));
+    static_assert(![]<typename T>(std::type_identity<T>) {
+      return requires(T& c) { c.mob_set = 1; };
+    }(std::type_identity<Colony>{}));
+    static_assert(![]<typename T>(std::type_identity<T>) {
+      return requires(T& c) { c.tech_invest = 1; };
+    }(std::type_identity<Colony>{}));
 
     // Verify 64-bit resource_t stockpile and TurnProduction fields
     static_assert(TurnProduction{} == TurnProduction{});
@@ -624,12 +646,12 @@ int main() {
     test::expect_eq(info.last_production.money, revenue);
     test::expect_eq(race.leader().money, revenue);
     test::expect_eq(race.leader().income, revenue);
-    test::expect_eq(info.tax, 15U);  // 10 + 5 max increase
+    test::expect_eq(info.tax(), 15U);  // 10 + 5 max increase
 
     // Case B: Tax rate decrease applies immediately
-    info.newtax = 5;
+    info.set_newtax(5);
     info.collect_tax(race.leader(), race);
-    test::expect_eq(info.tax, 5U);
+    test::expect_eq(info.tax(), 5U);
 
     // Case C: No government center disables tax collection
     Race anarchic_race{};
@@ -677,7 +699,7 @@ int main() {
     test::expect_eq(tech_prod(0, 5'000), 0.0);
     test::expect_eq(tech_prod(-50, 5'000), 0.0);
     test::expect_eq(tech_prod(100, 0), 0.0);
-    info.tech_invest = 0;
+    info.set_tech_invest(0);
     test::expect_eq(info.invest_tech(race.leader(), race), 0.0);
 
     info = plinfo{colony_struct{
@@ -1208,7 +1230,7 @@ int main() {
     });
     ctx.em.mutate_planet(1, 2, [&](Planet& p) {
       p.sync_demographics(*ctx.em.peek_sectormap(1, 2));
-      p.info(races.empire).tax = 100;
+      p.ensure_colony(races.empire).set_tax(100);
     });
 
     // High troop garrison suppresses revolt
@@ -1228,7 +1250,7 @@ int main() {
         1, 2, [](SectorMap& smap) { smap.get({0, 0}).set_troops_exact(0); });
     ctx.em.mutate_planet_and_sectors(1, 2, [&](Planet& p, SectorMap& smap) {
       p.sync_demographics(smap);
-      p.info(races.empire).tax = 100;
+      p.ensure_colony(races.empire).set_tax(100);
       const int revolted =
           p.revolt(smap, *ctx.em.peek_race(races.empire), races.newcomer);
       test::expect_eq(revolted, 1);
@@ -1503,7 +1525,7 @@ int main() {
     planet.ensure_colony(r).deposit(CommodType::FUEL, 120);
     if (auto col = planet.find_colony_mut(2)) {
       col->deposit(CommodType::RESOURCE, 350);
-      col->tax = 25;
+      col->set_tax(25);
     }
     const auto found = cplanet.find_colony(2);
     test::expect_true(found.has_value());
@@ -1511,7 +1533,7 @@ int main() {
       test::expect_eq(found->commodity(CommodType::FUEL), 120);
     }
     test::expect_eq(cplanet.colony(r).commodity(CommodType::RESOURCE), 350);
-    test::expect_eq(cplanet.colony(2).tax, 25);
+    test::expect_eq(cplanet.colony(2).tax(), 25);
     test::expect_eq(cplanet.colonies().size(), 1U);
     test::expect_true(planet.remove_colony(2));
     test::expect_false(planet.remove_colony(2));

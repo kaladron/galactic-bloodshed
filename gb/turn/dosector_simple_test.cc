@@ -67,8 +67,8 @@ Planet createTestPlanet(unsigned char maxx = 10, unsigned char maxy = 10) {
   // Initialize player info
   for (player_t p : all_players()) {
     auto& col = planet.ensure_colony(p);
-    col.tax = 0;
-    col.mob_set = 0;
+    col.set_tax(0);
+    col.set_mob_set(0);
     col.drain_stockpile();
   }
 
@@ -233,8 +233,8 @@ void test_planet_creation() {
 
   // Test player info initialization
   for (player_t p : all_players()) {
-    test::expect_eq(planet.colony(p).tax, 0);
-    test::expect_eq(planet.colony(p).mob_set, 0);
+    test::expect_eq(planet.colony(p).tax(), 0);
+    test::expect_eq(planet.colony(p).mob_set(), 0);
     test::expect_eq(planet.colony(p).commodity(CommodType::RESOURCE), 0);
   }
 }
@@ -444,7 +444,7 @@ void test_produce_and_troop_maintenance() {
 void test_update_mobilization() {
   TurnStats stats{};
   Colony pinf{};
-  pinf.mob_set = 20;
+  pinf.set_mob_set(20);
   pinf.deposit(CommodType::RESOURCE, 100);
 
   // 1. Sector mobilization below target: increases by 1, tracks stats
@@ -472,7 +472,7 @@ void test_update_mobilization() {
 
   // 4. Insufficient resources: mobilization cannot increase
   Colony poor_pinf{};
-  poor_pinf.mob_set = 50;
+  poor_pinf.set_mob_set(50);
   TurnStats zero_res_stats{};
   Sector poor_mob =
       createTestSector(0, 0, 50, 50, 10, 0, 100, 1000, 0, player_t{1});
@@ -496,8 +496,8 @@ void test_produce_sector_lifecycle() {
   Star star = createTestStar();
   Planet planet = createTestPlanet(5, 5);
   auto& col = planet.ensure_colony(1);
-  col.tax = 0;
-  col.mob_set = 10;
+  col.set_tax(0);
+  col.set_mob_set(10);
   col.deposit(CommodType::RESOURCE, 100);
 
   // Sector with 100% efficiency, resources, crystals, and land condition

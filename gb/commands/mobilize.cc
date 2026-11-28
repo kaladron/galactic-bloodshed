@@ -44,7 +44,7 @@ bool mobilize(const command_t& argv, GameObj& g) {
   }
 
   g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& planet) {
-    planet.info(Playernum).mob_set = sum_mob;
+    planet.ensure_colony(Playernum).set_mob_set(sum_mob);
   });
   return true;
 }

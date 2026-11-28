@@ -45,7 +45,7 @@ void setup_test_world(TestContext& ctx) {
     p.info(target).popn = 100;
     p.info(target).troops = 0;
     p.info(target).numsectsowned = 5;
-    p.info(target).tax = 100;
+    p.ensure_colony(target).set_tax(100);
   });
 
   ctx.em.mutate_sectormap(1, 1, [](SectorMap& smap) {
@@ -85,7 +85,7 @@ void test_insurgency_happy_path_success() {
   // Verify planet tax rate inherited
   const auto* saved_planet = ctx.em.peek_planet(1, 1);
   test::expect_ne(saved_planet, nullptr);
-  test::expect_eq(saved_planet->info(instigator).tax, 100);
+  test::expect_eq(saved_planet->colony(instigator).tax(), 100);
   std::println(std::cout, "    ✓ Insurgency success path verified");
 }
 

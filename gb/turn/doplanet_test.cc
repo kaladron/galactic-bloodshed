@@ -37,8 +37,8 @@ Planet createTestPlanet(Coordinates dimensions = Coordinates{10, 10}) {
   planet.temp() = 50;
   for (player_t p : all_players()) {
     auto& col = planet.ensure_colony(p);
-    col.tax = 10;
-    col.mob_set = 0;
+    col.set_tax(10);
+    col.set_mob_set(0);
     col.drain_stockpile();
     col.autorep = 0;
   }
@@ -2610,8 +2610,8 @@ void test_process_planet_economy() {
   planet.admin_override_colony_demographics(1,
                                             {.popn = 200, .numsectsowned = 2});
   auto& econ_col = planet.ensure_colony(1);
-  econ_col.tax = 10;
-  econ_col.tech_invest = 10;
+  econ_col.set_tax(10);
+  econ_col.set_tech_invest(10);
   econ_col.deposit_stockpile(
       {.resources = 100, .destruct = 20, .fuel = 50, .crystals = 5});
 

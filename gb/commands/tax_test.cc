@@ -16,8 +16,9 @@ void test_tax_happy_paths() {
   TestContext ctx;
   const auto races = ctx.with_races();
   ctx.em.mutate_planet(1, 1, [&](Planet& p) {
-    p.info(races.empire).tax = 10;
-    p.info(races.empire).newtax = 10;
+    auto& col = p.ensure_colony(races.empire);
+    col.set_tax(10);
+    col.set_newtax(10);
   });
 
   auto& registry = get_test_session_registry();
@@ -34,17 +35,17 @@ void test_tax_happy_paths() {
   g.out.str("");
   ctx.assert_dispatch_success(g, {"tax", "25"});
   test::expect_contains(g.out.str(), "Set.");
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(races.empire).newtax, 25);
+  test::expect_eq(ctx.em.peek_planet(1, 1)->colony(races.empire).newtax(), 25);
 
   // 3. Set new tax rate to 100% (max)
   g.out.str("");
   ctx.assert_dispatch_success(g, {"tax", "100"});
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(races.empire).newtax, 100);
+  test::expect_eq(ctx.em.peek_planet(1, 1)->colony(races.empire).newtax(), 100);
 
   // 4. Set new tax rate to 0% (min)
   g.out.str("");
   ctx.assert_dispatch_success(g, {"tax", "0"});
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(races.empire).newtax, 0);
+  test::expect_eq(ctx.em.peek_planet(1, 1)->colony(races.empire).newtax(), 0);
 
   ctx.verify_universe_invariants();
 }
@@ -98,8 +99,9 @@ void test_tax_domain_errors() {
   TestContext ctx;
   const auto races = ctx.with_races();
   ctx.em.mutate_planet(1, 1, [&](Planet& p) {
-    p.info(races.empire).tax = 10;
-    p.info(races.empire).newtax = 10;
+    auto& col = p.ensure_colony(races.empire);
+    col.set_tax(10);
+    col.set_newtax(10);
   });
 
   // Ensure Gov_ship is std::nullopt (no government center active)
@@ -120,12 +122,12 @@ void test_tax_domain_errors() {
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"tax", "150"});
   test::expect_contains(g.out.str(), "Illegal value.");
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(races.empire).newtax, 10);
+  test::expect_eq(ctx.em.peek_planet(1, 1)->colony(races.empire).newtax(), 10);
 
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"tax", "-10"});
   test::expect_contains(g.out.str(), "Illegal value.");
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(races.empire).newtax, 10);
+  test::expect_eq(ctx.em.peek_planet(1, 1)->colony(races.empire).newtax(), 10);
 
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"tax", "abc"});

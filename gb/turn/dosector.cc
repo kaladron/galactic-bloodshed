@@ -51,14 +51,14 @@ population_t attempt_colonist_migration(EntityManager& entity_manager,
 void update_mobilization(Sector& s, const Colony& colony, TurnStats& stats) {
   player_t owner = s.get_owner();
 
-  if (s.get_mobilization() < colony.mob_set) {
+  if (s.get_mobilization() < colony.mob_set()) {
     if (colony.commodity(CommodType::RESOURCE) +
             stats.production(owner).resources >
         0) {
       s.adjust_mobilization(1);
       stats.spend_produced_resources(owner, round_rand(MOB_COST));
     }
-  } else if (s.get_mobilization() > colony.mob_set) {
+  } else if (s.get_mobilization() > colony.mob_set()) {
     s.adjust_mobilization(-1);
   }
 

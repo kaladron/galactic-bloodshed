@@ -93,7 +93,7 @@ bool insurgency(const command_t& argv, GameObj& g) {
     }
 
     const population_t target_planet_pop = p.info(who).popn;
-    const int target_tax_rate = p.info(who).tax;
+    const int target_tax_rate = p.colony(who).tax();
     double x = INSURG_FACTOR * static_cast<double>(amount) *
                static_cast<double>(target_tax_rate) /
                static_cast<double>(target_planet_pop);
@@ -113,7 +113,7 @@ bool insurgency(const command_t& argv, GameObj& g) {
           g.snum(), g.pnum(), [&](SectorMap& smap) {
             changed_hands = p.revolt(smap, *alien, Playernum);
           });
-      p.info(Playernum).tax = p.info(who).tax;
+      p.ensure_colony(Playernum).set_tax(p.colony(who).tax());
       /* you inherit their tax rate (insurgency wars he he ) */
     }
 

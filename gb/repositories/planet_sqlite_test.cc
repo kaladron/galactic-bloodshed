@@ -66,13 +66,14 @@ int main() {
       .tech = 15.5,
       .estimated_capacity = 2500.75,
   };
-  test_planet.info(1).tech_invest = 5000;
-  test_planet.info(1).mob_set = 90;
-  test_planet.info(1).tox_thresh = 30;
-  test_planet.info(1).explored = true;
-  test_planet.info(1).autorep = 1;
-  test_planet.info(1).tax = 15;
-  test_planet.info(1).newtax = 18;
+  auto& col1 = test_planet.ensure_colony(1);
+  col1.set_tech_invest(5000);
+  col1.set_mob_set(90);
+  col1.tox_thresh = 30;
+  col1.explored = true;
+  col1.autorep = 1;
+  col1.set_tax(15);
+  col1.set_newtax(18);
 
   // Initialize sparse shipping routes (channels 1 and 2) for player 1
   test_planet.configure_route(1, 1,
@@ -150,17 +151,18 @@ int main() {
   test::expect_eq(retrieved.info(1).troops, test_planet.info(1).troops);
   test::expect_eq(retrieved.colony(1).last_production,
                   test_planet.colony(1).last_production);
-  test::expect_eq(retrieved.info(1).tech_invest,
-                  test_planet.info(1).tech_invest);
+  test::expect_eq(retrieved.colony(1).tech_invest(),
+                  test_planet.colony(1).tech_invest());
   test::expect_eq(retrieved.info(1).numsectsowned,
                   test_planet.info(1).numsectsowned);
   test::expect_eq(retrieved.info(1).comread, test_planet.info(1).comread);
-  test::expect_eq(retrieved.info(1).mob_set, test_planet.info(1).mob_set);
+  test::expect_eq(retrieved.colony(1).mob_set(),
+                  test_planet.colony(1).mob_set());
   test::expect_eq(retrieved.info(1).tox_thresh, test_planet.info(1).tox_thresh);
   test::expect_eq(retrieved.info(1).explored, test_planet.info(1).explored);
   test::expect_eq(retrieved.info(1).autorep, test_planet.info(1).autorep);
-  test::expect_eq(retrieved.info(1).tax, test_planet.info(1).tax);
-  test::expect_eq(retrieved.info(1).newtax, test_planet.info(1).newtax);
+  test::expect_eq(retrieved.colony(1).tax(), test_planet.colony(1).tax());
+  test::expect_eq(retrieved.colony(1).newtax(), test_planet.colony(1).newtax());
   test::expect_eq(retrieved.info(1).guns, test_planet.info(1).guns);
   test::expect_eq(retrieved.info(1).mob_points, test_planet.info(1).mob_points);
 

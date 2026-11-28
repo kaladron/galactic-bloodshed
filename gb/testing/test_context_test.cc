@@ -419,8 +419,8 @@ void test_test_planet_builder() {
   test::expect_eq(ares->conditions(AtmosphereConditions::CO2), 85);
   test::expect_eq(ares->slaved_to(), races.newcomer);
   const auto& ares_col = ares->colony(races.empire);
-  test::expect_eq(ares_col.tax, 15);
-  test::expect_eq(ares_col.newtax, 20);
+  test::expect_eq(ares_col.tax(), 15);
+  test::expect_eq(ares_col.newtax(), 20);
   test::expect_eq(ares_col.commodity(CommodType::CRYSTAL), 7);
   const auto ares_rt = ares_col.find_route(1);
   test::expect_true(ares_rt.has_value());

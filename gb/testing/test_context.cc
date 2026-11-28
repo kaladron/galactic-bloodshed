@@ -339,7 +339,7 @@ TestRaces TestContext::with_races() {
       col.explored = 1;
       col.deposit_stockpile(
           {.resources = 1'000, .destruct = 1'000, .fuel = 1'000});
-      col.tax = 10;
+      col.set_tax(10);
     });
     em.mutate_star(snum, [&](Star& s) {
       s.mark_explored_by(out.empire);

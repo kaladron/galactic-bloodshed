@@ -78,22 +78,22 @@ money_t Colony::collect_tax(Race::gov& gov, const Race& race) noexcept {
     last_production.money = 0;
     return 0;
   }
-  last_production.money = round_rand(popn * tax.value(), INCOME_FACTOR);
+  last_production.money = round_rand(popn * tax_.value(), INCOME_FACTOR);
   gov.money += last_production.money;
   gov.income += last_production.money;
-  tax += std::min(newtax.value() - tax.value(), MAX_TAX_STEP_PER_UPDATE);
+  tax_ += std::min(newtax_.value() - tax_.value(), MAX_TAX_STEP_PER_UPDATE);
   return last_production.money;
 }
 
 double Colony::invest_tech(Race::gov& gov, Race& race) noexcept {
-  if (!race.has_government_center() || tech_invest <= 0 ||
-      gov.money < tech_invest) {
+  if (!race.has_government_center() || tech_invest_ <= 0 ||
+      gov.money < tech_invest_) {
     last_production.tech = 0.0;
     return 0.0;
   }
-  last_production.tech = tech_prod(tech_invest, popn);
-  gov.money -= tech_invest;
-  gov.cost_tech += tech_invest;
+  last_production.tech = tech_prod(tech_invest_, popn);
+  gov.money -= tech_invest_;
+  gov.cost_tech += tech_invest_;
   race.tech += last_production.tech;
   return last_production.tech;
 }
@@ -285,7 +285,7 @@ int Planet::revolt(SectorMap& smap, const Race& victim_race,
          return s.is_owned_by(victim) && s.get_popn() > 0;
        })) {
     // Revolt rate is a function of tax rate.
-    if (!success(colony(victim).tax)) continue;
+    if (!success(colony(victim).tax())) continue;
 
     const auto defense_cap = std::mul_sat<population_t>(
         std::mul_sat<population_t>(10, victim_race.fighters), s.get_troops());

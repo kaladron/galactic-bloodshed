@@ -18,7 +18,7 @@ void setup_technology_world(TestContext& ctx, ap_t star_ap = 10) {
       .add_star("TestStar", star_ap)
       .add_planet(1, PlanetType::EARTH, "TestPlanet");
   ctx.em.mutate_planet(1, 1, [](Planet& planet) {
-    planet.info(1).tech_invest = 100;
+    planet.ensure_colony(1).set_tech_invest(100);
     planet.info(1).popn = 1000;
   });
 }
@@ -44,13 +44,13 @@ void test_technology_happy_paths() {
   g.out.str("");
   ctx.assert_dispatch_success(g, {"technology", "500"}, 1);
   test::expect_contains(g.out.str(), "New (ideal) tech production:");
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(1).tech_invest, 500);
+  test::expect_eq(ctx.em.peek_planet(1, 1)->colony(1).tech_invest(), 500);
 
   // 3. Set 64-bit technology investment and verify UiMode::JSON envelope
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
   ctx.assert_dispatch_success(g, {"technology", "3000000000"}, 1);
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(1).tech_invest,
+  test::expect_eq(ctx.em.peek_planet(1, 1)->colony(1).tech_invest(),
                   3'000'000'000LL);
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), "New (ideal) tech production:");
@@ -82,7 +82,7 @@ void test_technology_insufficient_ap() {
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"technology", "500"});
   test::expect_contains(g.out.str(), "You don't have 1 action points there.");
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(1).tech_invest, 100);
+  test::expect_eq(ctx.em.peek_planet(1, 1)->colony(1).tech_invest(), 100);
 }
 
 // Test technology command role and scope rejections
@@ -126,7 +126,7 @@ void test_technology_domain_errors() {
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"technology", "500", "extra"});
   test::expect_contains(g.out.str(), "Syntax: technology [<investment>]");
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(1).tech_invest, 100);
+  test::expect_eq(ctx.em.peek_planet(1, 1)->colony(1).tech_invest(), 100);
 }
 
 }  // namespace

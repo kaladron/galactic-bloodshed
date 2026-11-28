@@ -206,11 +206,11 @@ void Sector::recover_fertility(const Race& race) noexcept {
 
 void Sector::update_efficiency(const Race& race,
                                const Planet& planet) noexcept {
-  if (!is_owned()) return;
+  if (!data_.owner) return;
 
   if (data_.eff < 100) {
     const int chance =
-        round_rand(planet.info(*data_.owner).tax.complement().value(),
+        round_rand(planet.colony(*data_.owner).tax().complement().value(),
                    race.sector_compatibility(*this));
     if (success(chance)) {
       improve_efficiency(round_rand(race.metabolism));

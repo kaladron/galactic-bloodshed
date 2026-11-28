@@ -51,8 +51,8 @@ Planet createTestPlanet(starnum_t star_id = 1, planetnum_t pnum = 1) {
   planet.temp() = 50;
   for (player_t p : all_players()) {
     auto& col = planet.ensure_colony(p);
-    col.tax = 10;
-    col.mob_set = 0;
+    col.set_tax(10);
+    col.set_mob_set(0);
     col.drain_stockpile();
     col.autorep = 0;
   }
@@ -1314,7 +1314,7 @@ void test_end_to_end_multi_turn_game_lifecycle() {
       auto& col = p.ensure_colony(pid);
       col.drain_stockpile();
       col.deposit_stockpile({.resources = 1000, .destruct = 500, .fuel = 1000});
-      col.tax = 10;
+      col.set_tax(10);
       p.sync_demographics(*em.peek_sectormap(home_star, home_pnum));
     });
   }

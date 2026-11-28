@@ -20,7 +20,7 @@ void test_mobilize_dispatch() {
       .add_planet(1, PlanetType::EARTH, "Earth");
   ctx.em.mutate_planet(1, 1, [](Planet& planet) {
     planet.info(player_t{1}).comread = 20;
-    planet.info(player_t{1}).mob_set = 20;
+    planet.ensure_colony(1).set_mob_set(20);
   });
 
   auto& registry = get_test_session_registry();
@@ -39,7 +39,7 @@ void test_mobilize_dispatch() {
   ctx.assert_dispatch_success(g, {"mobilize", "50"});
   auto saved = ctx.em.peek_planet(1, 1);
   test::expect_ne(saved, nullptr);
-  test::expect_eq(saved->info(player_t{1}).mob_set, 50);
+  test::expect_eq(saved->colony(1).mob_set(), 50);
   std::println(std::cout, "    ✓ Set mobilization to 50% succeeded");
 
   // 3. Set mobilization to 100%
@@ -47,7 +47,7 @@ void test_mobilize_dispatch() {
   ctx.assert_dispatch_success(g, {"mobilize", "100"});
   saved = ctx.em.peek_planet(1, 1);
   test::expect_ne(saved, nullptr);
-  test::expect_eq(saved->info(player_t{1}).mob_set, 100);
+  test::expect_eq(saved->colony(1).mob_set(), 100);
   std::println(std::cout, "    ✓ Set mobilization to 100% succeeded");
 
   // 4. Reject illegal values (>100, <0, non-numeric)

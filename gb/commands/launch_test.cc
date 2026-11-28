@@ -416,8 +416,9 @@ void test_launch_mcdc_undock_observers_and_json() {
     s1.land_on_planet(1, 1, {5, 5});
     s1.add_fuel(100.0);
   });
-  ctx.em.mutate_planet(
-      1, 1, [](Planet& p) { p.info(observer_player).numsectsowned = 3; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) {
+    p.admin_override_colony_demographics(observer_player, {.numsectsowned = 3});
+  });
 
   g.set_ui_mode(UiMode::JSON);
   ctx.assert_dispatch_success(g, {"launch", "#1"}, 1);

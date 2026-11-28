@@ -21,7 +21,7 @@ void setup_test_world(TestContext& ctx) {
       .add_planet(1, PlanetType::EARTH, "Test Planet");
 
   ctx.em.mutate_planet(1, 1, [](Planet& planet) {
-    planet.info(player_t{1}).numsectsowned = 5;
+    planet.admin_override_colony_demographics(1, {.numsectsowned = 5});
     auto& col = planet.ensure_colony(1);
     col.drain_stockpile();
     col.deposit(CommodType::RESOURCE, 1000);
@@ -163,14 +163,15 @@ void test_repair_scope_and_domain_errors() {
 
   // 4. Domain error: no sectors owned on planet, enslaved planet, and
   // subordinate governor without star control
-  ctx.em.mutate_planet(
-      1, 1, [](Planet& p) { p.info(player_t{1}).numsectsowned = 0; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) {
+    p.admin_override_colony_demographics(1, {.numsectsowned = 0});
+  });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"repair", "3:5,3:5"});
   test::expect_contains(g.out.str(),
                         "You don't own any sectors on this planet");
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
-    p.info(player_t{1}).numsectsowned = 5;
+    p.admin_override_colony_demographics(1, {.numsectsowned = 5});
     p.enslave_to(player_t{2});
   });
   ctx.assert_dispatch_rejected(g, {"repair"});

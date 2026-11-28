@@ -28,7 +28,7 @@ shipnum_t setup_test_world(TestContext& ctx) {
   });
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     p.mark_explored_by(seller);
-    p.info(seller).numsectsowned = 5;
+    p.admin_override_colony_demographics(seller, {.numsectsowned = 5});
     auto& col = p.ensure_colony(seller);
     col.drain_stockpile();
     col.deposit_stockpile(

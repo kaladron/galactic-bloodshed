@@ -19,7 +19,7 @@ void test_mobilize_dispatch() {
       .add_star("Sol", 10)
       .add_planet(1, PlanetType::EARTH, "Earth");
   ctx.em.mutate_planet(1, 1, [](Planet& planet) {
-    planet.info(player_t{1}).comread = 20;
+    planet.admin_override_colony_demographics(1, {.comread = 20});
     planet.ensure_colony(1).set_mob_set(20);
   });
 

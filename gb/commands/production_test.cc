@@ -26,9 +26,9 @@ void setup_test_world(TestContext& ctx) {
   ctx.em.mutate_star(3, [](Star& s) { s.mark_explored_by(p1); });
 
   ctx.em.mutate_planet(1, 1, [](Planet& planet) {
+    planet.admin_override_colony_demographics(p1, {.numsectsowned = 10});
     auto& col = planet.ensure_colony(p1);
     col.set_explored(true);
-    col.numsectsowned = 10;
     col.set_last_production(TurnProduction{
         .commodities =
             {.resources = 100, .destruct = 20, .fuel = 50, .crystals = 5},

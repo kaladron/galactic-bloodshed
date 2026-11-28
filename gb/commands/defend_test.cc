@@ -40,18 +40,13 @@ void setup_test_world(TestContext& ctx) {
   });
 
   // Setup planet info and sectors for defender
-  ctx.em.mutate_planet(1, 1, [](Planet& planet) {
+  ctx.em.mutate_planet(1, 1, [&](Planet& planet) {
     planet.mark_explored_by(defender);
-    planet.info(defender).numsectsowned = 5;
-    planet.info(defender).guns = 50;
+    planet.sync_demographics(*ctx.em.peek_sectormap(1, 1));
+    planet.admin_override_colony_demographics(defender, {.guns = 50});
     auto& col = planet.ensure_colony(defender);
     col.drain_stockpile();
     col.deposit(CommodType::DESTRUCT, 100);
-    planet.info(defender).popn = 1000;
-    planet.info(defender).troops = 500;
-    planet.info(attacker).popn = 200;
-    planet.popn() = 1200;
-    planet.troops() = 500;
   });
 
   // Create first attacking enemy ship in planet orbit
@@ -171,7 +166,7 @@ void test_defend_retaliation_and_escort() {
       auto& col = p.ensure_colony(defender);
       col.drain_stockpile();
       col.deposit(CommodType::DESTRUCT, 100);
-      p.info(defender).guns = 50;
+      p.admin_override_colony_demographics(defender, {.guns = 50});
     });
     ctx.em.mutate_ship(target_id, [](Ship& s) { s.repair_damage(100); });
     ctx.assert_dispatch_success(
@@ -282,13 +277,15 @@ void test_defend_planetary_validations() {
   g.set_scope_planet(1, 1);
 
   // 1. Player owns no sectors
-  ctx.em.mutate_planet(1, 1,
-                       [](Planet& p) { p.info(defender).numsectsowned = 0; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) {
+    p.admin_override_colony_demographics(defender, {.numsectsowned = 0});
+  });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"defend", "1", "5,5", "10"});
   test::expect_contains(g.out.str(), "You do not occupy any sectors here.");
-  ctx.em.mutate_planet(1, 1,
-                       [](Planet& p) { p.info(defender).numsectsowned = 5; });
+  ctx.em.mutate_planet(1, 1, [&](Planet& p) {
+    p.sync_demographics(*ctx.em.peek_sectormap(1, 1));
+  });
 
   // 2. Planet enslaved to another player
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.enslave_to(attacker); });
@@ -308,7 +305,9 @@ void test_defend_planetary_validations() {
   test::expect_contains(g.out.str(), "Nice try.");
 
   // 5. Zero guns available
-  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.info(defender).guns = 0; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) {
+    p.admin_override_colony_demographics(defender, {.guns = 0});
+  });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"defend", "1", "5,5", "10"});
   test::expect_contains(g.out.str(), "No attack - 0 guns");

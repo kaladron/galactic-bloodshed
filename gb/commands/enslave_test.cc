@@ -31,9 +31,9 @@ void setup_test_world(TestContext& ctx) {
   // Setup planet info
   ctx.em.mutate_planet(1, 1, [](Planet& planet) {
     planet.mark_explored_by(enslaver);
-    planet.info(enslaver).numsectsowned = 5;
-    planet.info(victim).popn = 1000;
-    planet.info(victim).numsectsowned = 5;
+    planet.admin_override_colony_demographics(enslaver, {.numsectsowned = 5});
+    planet.admin_override_colony_demographics(
+        victim, {.popn = 1000, .numsectsowned = 5});
     auto& enslaver_col = planet.ensure_colony(enslaver);
     enslaver_col.drain_stockpile();
     enslaver_col.deposit(CommodType::DESTRUCT, 1000);
@@ -173,16 +173,18 @@ void test_enslave_domain_errors() {
   test::expect_contains(g.out.str(), "Ship not found.");
 
   // 3. No aliens on planet
-  ctx.em.mutate_planet(1, 1,
-                       [](Planet& p) { p.info(victim).numsectsowned = 0; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) {
+    p.admin_override_colony_demographics(victim, {.numsectsowned = 0});
+  });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"enslave", "1"});
   test::expect_contains(g.out.str(),
                         "There is no one else on this planet to enslave!");
 
   // 4. No garrison on planet
-  ctx.em.mutate_planet(1, 1,
-                       [](Planet& p) { p.info(enslaver).numsectsowned = 0; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) {
+    p.admin_override_colony_demographics(enslaver, {.numsectsowned = 0});
+  });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"enslave", "1"});
   test::expect_contains(g.out.str(),
@@ -221,9 +223,9 @@ void test_enslave_maxplayers_boundary() {
       .add_planet(1, PlanetType::EARTH);
 
   ctx.em.mutate_planet(1, 1, [](Planet& planet) {
-    planet.info(player_t{1}).numsectsowned = 5;
-    planet.info(player_t{100}).popn = 1000;
-    planet.info(player_t{100}).numsectsowned = 5;
+    planet.admin_override_colony_demographics(1, {.numsectsowned = 5});
+    planet.admin_override_colony_demographics(
+        100, {.popn = 1000, .numsectsowned = 5});
     auto& p1_col = planet.ensure_colony(1);
     p1_col.drain_stockpile();
     p1_col.deposit(CommodType::DESTRUCT, 1000);

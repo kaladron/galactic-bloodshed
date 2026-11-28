@@ -34,15 +34,6 @@ void test_arm_command() {
     s.AP(p1) = 50;
   });
 
-  ctx.em.mutate_planet(1, 1, [](Planet& planet) {
-    planet.mark_explored_by(p1);
-    planet.info(p1).numsectsowned += 1;
-    auto& col = planet.ensure_colony(p1);
-    col.drain_stockpile();
-    col.deposit(CommodType::DESTRUCT, 1000);
-    planet.popn() += 1000;
-  });
-
   ctx.em.mutate_sectormap(1, 1, [](SectorMap& smap) {
     auto& sect = smap.get(Coordinates{5, 5});
     sect.set_owner(p1);
@@ -50,6 +41,14 @@ void test_arm_command() {
     sect.set_troops(0);
     sect.set_mobilization(1);
     sect.set_condition(SectorType::SEC_MOUNT);
+  });
+
+  ctx.em.mutate_planet(1, 1, [&](Planet& planet) {
+    planet.mark_explored_by(p1);
+    planet.sync_demographics(*ctx.em.peek_sectormap(1, 1));
+    auto& col = planet.ensure_colony(p1);
+    col.drain_stockpile();
+    col.deposit(CommodType::DESTRUCT, 1000);
   });
 
   auto& registry = get_test_session_registry();

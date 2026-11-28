@@ -39,9 +39,9 @@ shipnum_t setup_test_world(TestContext& ctx) {
                    player_t{2}, 500)
       .build();
 
-  ctx.em.mutate_planet(starnum_t{1}, planetnum_t{1}, [](Planet& earth) {
+  ctx.em.mutate_planet(starnum_t{1}, planetnum_t{1}, [&](Planet& earth) {
     earth.ensure_colony(player_t{1}).set_autorep(1);
-    earth.info(player_t{2}).numsectsowned = 1;
+    earth.sync_demographics(*ctx.em.peek_sectormap(1, 1));
   });
 
   ctx.create_planet(starnum_t{1}, PlanetType::MARS, Coordinates{10, 10},
@@ -51,7 +51,7 @@ shipnum_t setup_test_world(TestContext& ctx) {
       .build();
 
   ctx.em.mutate_planet(starnum_t{1}, planetnum_t{2}, [](Planet& mars) {
-    mars.info(player_t{2}).numsectsowned = 0;
+    mars.admin_override_colony_demographics(2, {.numsectsowned = 0});
   });
 
   // Star 2 (unexplored)

@@ -40,11 +40,10 @@ void setup_test_world(TestContext& ctx) {
 
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     p.mark_explored_by(instigator);
-    p.info(instigator).popn = 1000;
-    p.info(instigator).numsectsowned = 1;
-    p.info(target).popn = 100;
-    p.info(target).troops = 0;
-    p.info(target).numsectsowned = 5;
+    p.admin_override_colony_demographics(instigator,
+                                         {.popn = 1000, .numsectsowned = 1});
+    p.admin_override_colony_demographics(
+        target, {.popn = 100, .troops = 0, .numsectsowned = 5});
     p.ensure_colony(target).set_tax(100);
   });
 
@@ -103,9 +102,8 @@ void test_insurgency_failed_revolt() {
     r.fighters = 20;
   });
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
-    p.info(instigator).popn = 1;
-    p.info(instigator).troops = 0;
-    p.info(target).troops = 1000;
+    p.admin_override_colony_demographics(instigator, {.popn = 1, .troops = 0});
+    p.admin_override_colony_demographics(target, {.troops = 1000});
   });
 
   auto& registry = get_test_session_registry();
@@ -197,19 +195,27 @@ void test_insurgency_domain_errors() {
   test::expect_contains(g.out.str(), "yourself");
 
   // 5. Instigator has no population in star system
-  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.info(instigator).popn = 0; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) {
+    p.admin_override_colony_demographics(instigator, {.popn = 0});
+  });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"insurgency", "3", "5000"});
   test::expect_contains(g.out.str(),
                         "You must have population in the star system");
-  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.info(instigator).popn = 1000; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) {
+    p.admin_override_colony_demographics(instigator, {.popn = 1000});
+  });
 
   // 6. Target player does not occupy this planet
-  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.info(target).popn = 0; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) {
+    p.admin_override_colony_demographics(target, {.popn = 0});
+  });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"insurgency", "3", "5000"});
   test::expect_contains(g.out.str(), "does not occupy this planet");
-  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.info(target).popn = 1000; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) {
+    p.admin_override_colony_demographics(target, {.popn = 1000});
+  });
 
   // 7. Negative, zero, and non-numeric money amount
   g.out.str("");

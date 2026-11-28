@@ -54,11 +54,9 @@ void setup_test_world(TestContext& ctx) {
     sect.set_condition(SectorType::SEC_LAND);
   });
 
-  ctx.em.mutate_planet(1, 1, [](Planet& planet) {
+  ctx.em.mutate_planet(1, 1, [&](Planet& planet) {
     planet.mark_explored_by(attacker);
-    planet.info(attacker).numsectsowned += 1;
-    planet.popn() += 50;
-    planet.troops() += 100;
+    planet.sync_demographics(*ctx.em.peek_sectormap(1, 1));
   });
 
   // Create defender's ship (landed on planet at 5, 5)

@@ -38,12 +38,10 @@ void setup_test_world(TestContext& ctx) {
     sect.set_owner(defender);
     sect.set_troops(10);
   });
-  ctx.em.mutate_planet(1, 1, [](Planet& planet) {
+  ctx.em.mutate_planet(1, 1, [&](Planet& planet) {
     planet.mark_explored_by(attacker);
     planet.mark_explored_by(defender);
-    planet.info(defender).numsectsowned += 1;
-    planet.popn() += 100;
-    planet.troops() += 10;
+    planet.sync_demographics(*ctx.em.peek_sectormap(1, 1));
   });
 
   // Create attacker ship in orbit with guns and ammo
@@ -263,8 +261,9 @@ void test_bombard_preconditions_afv_and_retaliation() {
     target.set_popn_exact(50000);
     target.set_troops(50000);
   });
-  ctx.em.mutate_planet(1, 1, [](Planet& p) {
-    p.info(defender).guns = 3;
+  ctx.em.mutate_planet(1, 1, [&](Planet& p) {
+    p.sync_demographics(*ctx.em.peek_sectormap(1, 1));
+    p.admin_override_colony_demographics(defender, {.guns = 3});
     auto& col = p.ensure_colony(defender);
     col.drain_stockpile();
     col.deposit(CommodType::DESTRUCT, 5);

@@ -40,7 +40,7 @@ TestUniverseShips setup_test_universe(TestContext& ctx) {
   });
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     p.mark_explored_by(2);
-    p.info(2).guns = 5;
+    p.admin_override_colony_demographics(2, {.guns = 5});
   });
 
   ctx.em.mutate_race(2, [](Race& r) { r.declare_war_on(3); });

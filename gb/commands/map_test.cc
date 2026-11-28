@@ -61,15 +61,15 @@ void setup_test_world(TestContext& ctx) {
   Planet planet0{1, 1, PlanetType::EARTH, Coordinates{5, 5}};
   planet0.explored() = true;
   planet0.mark_explored_by(1);
-  planet0.info(player_t{1}).numsectsowned = 3;
-  planet0.info(player_t{1}).guns = 10;
-  planet0.info(player_t{1}).mob_points = 100;
-  planet0.info(player_t{1}).comread = 50;
+  planet0.admin_override_colony_demographics(1, {.popn = 5000,
+                                                 .troops = 200,
+                                                 .numsectsowned = 3,
+                                                 .mob_points = 100,
+                                                 .comread = 50,
+                                                 .guns = 10});
   planet0.ensure_colony(1).set_mob_set(75);
   planet0.ensure_colony(1).deposit_stockpile(
       {.resources = 1000, .destruct = 25, .fuel = 500, .crystals = 10});
-  planet0.info(player_t{1}).popn = 5000;
-  planet0.info(player_t{1}).troops = 200;
   planet0.ensure_colony(1).set_tax(10);
   planet0.ensure_colony(1).set_newtax(12);
   planet0.ensure_colony(1).add_estimated_capacity(150.5);
@@ -117,7 +117,7 @@ void setup_test_world(TestContext& ctx) {
   // Create planet on star 2
   Planet planet1{2, 1, PlanetType::EARTH, Coordinates{3, 3}};
   planet1.explored() = true;
-  planet1.info(player_t{1}).numsectsowned = 1;
+  planet1.admin_override_colony_demographics(1, {.numsectsowned = 1});
   planets_repo.save(planet1);
 
   SectorMap usmap(planet1);
@@ -157,7 +157,7 @@ void test_map_dispatch() {
   // 1c. JSON mode on unseen planet without sight -> sectors is nullopt
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     p.clear_explored_by(1);
-    p.info(1).numsectsowned = 0;
+    p.admin_override_colony_demographics(1, {.numsectsowned = 0});
   });
   g.out.str("");
   ctx.assert_dispatch_success(g, {"map"});
@@ -165,7 +165,7 @@ void test_map_dispatch() {
   test::expect_false(g.out.str().contains(R"("type":"sectors")"));
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     p.mark_explored_by(1);
-    p.info(1).numsectsowned = 3;
+    p.admin_override_colony_demographics(1, {.numsectsowned = 3});
   });
   g.set_ui_mode(UiMode::ASCII);
   std::println(std::cout, "    ✓ Map in JSON mode succeeded");
@@ -326,8 +326,8 @@ void test_show_map_rendering_options() {
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     p.toxic() = 75;
     p.enslave_to(player_t{2});
-    p.info(player_t{2}).numsectsowned = 1;
-    p.info(player_t{3}).numsectsowned = 1;
+    p.admin_override_colony_demographics(2, {.numsectsowned = 1});
+    p.admin_override_colony_demographics(3, {.numsectsowned = 1});
   });
 
   const auto* race1 = ctx.em.peek_race(1);
@@ -375,7 +375,7 @@ void test_ship_visual_iq_and_wide_map() {
   ctx.em.mutate_star(1, [](Star& s) { s.set_planet_name(2, "WidePlanet"); });
   Planet wide{1, 2, PlanetType::EARTH, Coordinates{12, 2}};
   wide.explored() = true;
-  wide.info(player_t{1}).numsectsowned = 0;
+  wide.admin_override_colony_demographics(1, {.numsectsowned = 0});
   JsonStore store(ctx.db);
   PlanetRepository(store).save(wide);
   SectorMap wide_smap(wide);

@@ -411,8 +411,9 @@ void test_land_planet_preconditions_and_crashes() {
     s.set_coordinates(planet_coords);
     s.add_fuel(50.0);
   });
-  ctx.em.mutate_planet(
-      1, 1, [](Planet& p) { p.info(rival_player).numsectsowned = 1; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) {
+    p.admin_override_colony_demographics(rival_player, {.numsectsowned = 1});
+  });
   ctx.assert_dispatch_success(g, {"land", "#1", "3,3"}, 1);
   test::expect_contains(g.out.str(), "You have landed on an alien sector");
 
@@ -439,8 +440,8 @@ void test_land_planet_preconditions_and_crashes() {
   ctx.em.mutate_race(rival_player,
                      [](Race& r) { r.declare_war_on(pilot_player); });
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
-    p.info(rival_player).popn = 500;
-    p.info(rival_player).guns = 5;
+    p.admin_override_colony_demographics(rival_player,
+                                         {.popn = 500, .guns = 5});
     auto& col = p.ensure_colony(rival_player);
     col.drain_stockpile();
     col.deposit(CommodType::DESTRUCT, 5);
@@ -452,7 +453,9 @@ void test_land_planet_preconditions_and_crashes() {
                   0);
 
   // 4. Crash from insufficient fuel with Deity AP bypass on uncolonized planet
-  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.info(1).numsectsowned = 0; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) {
+    p.admin_override_colony_demographics(1, {.numsectsowned = 0});
+  });
   ctx.em.mutate_star(1, [](Star& st) { st.AP(1) = 0; });
   GameObj god_g(ctx.em, registry);
   ctx.setup_game_obj(god_g, 1, 1);
@@ -579,10 +582,9 @@ void test_land_json_and_remaining_conditions() {
     smap.get({3, 3}).set_owner(rival_player);
   });
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
-    p.info(pilot_player).numsectsowned = 1;
-    p.info(rival_player).numsectsowned = 1;
-    p.info(rival_player).popn = 100;
-    p.info(rival_player).guns = 0;
+    p.admin_override_colony_demographics(pilot_player, {.numsectsowned = 1});
+    p.admin_override_colony_demographics(
+        rival_player, {.popn = 100, .numsectsowned = 1, .guns = 0});
     p.ensure_colony(rival_player).drain_stockpile();
   });
   ctx.em.mutate_race(pilot_player,
@@ -628,8 +630,8 @@ void test_land_json_and_remaining_conditions() {
     r.tech = 500.0;
   });
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
-    p.info(rival_player).popn = 5000;
-    p.info(rival_player).guns = 50;
+    p.admin_override_colony_demographics(rival_player,
+                                         {.popn = 5000, .guns = 50});
     auto& col = p.ensure_colony(rival_player);
     col.drain_stockpile();
     col.deposit(CommodType::DESTRUCT, 50);

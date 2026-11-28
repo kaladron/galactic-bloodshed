@@ -30,15 +30,6 @@ void setup_test_world(TestContext& ctx) {
   });
 
   // Setup sectormap and planet population
-  ctx.em.mutate_planet(1, 1, [](Planet& planet) {
-    planet.mark_explored_by(p1);
-    planet.popn() = 1000;
-    planet.troops() = 500;
-    planet.info(p1).popn = 1000;
-    planet.info(p1).troops = 500;
-    planet.info(p1).numsectsowned = 2;
-  });
-
   ctx.em.mutate_sectormap(1, 1, [](SectorMap& smap) {
     smap.get(Coordinates{0, 0}).set_owner(0);
     smap.get(Coordinates{0, 0}).set_popn_exact(0);
@@ -52,6 +43,11 @@ void setup_test_world(TestContext& ctx) {
     smap.get(Coordinates{5, 6}).set_popn_exact(0);
     smap.get(Coordinates{5, 6}).set_troops(0);
     smap.get(Coordinates{5, 6}).set_condition(SectorType::SEC_LAND);
+  });
+
+  ctx.em.mutate_planet(1, 1, [&](Planet& planet) {
+    planet.mark_explored_by(p1);
+    planet.sync_demographics(*ctx.em.peek_sectormap(1, 1));
   });
 }
 
@@ -181,10 +177,8 @@ void test_move_popn_domain_errors() {
     smap.get(Coordinates{5, 0}).set_owner(p1);
     smap.get(Coordinates{5, 0}).set_popn_exact(100);
   });
-  ctx.em.mutate_planet(1, 1, [](Planet& p) {
-    p.popn() += 100;
-    p.info(p1).popn += 100;
-    p.info(p1).numsectsowned += 1;
+  ctx.em.mutate_planet(1, 1, [&](Planet& p) {
+    p.sync_demographics(*ctx.em.peek_sectormap(1, 1));
   });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"move", "5,0", "j", "10"});
@@ -213,12 +207,8 @@ void test_move_popn_assault_and_unowned() {
     smap.get(Coordinates{5, 7}).set_troops(50);
   });
 
-  ctx.em.mutate_planet(1, 1, [](Planet& planet) {
-    planet.popn() = 1100;
-    planet.troops() = 550;
-    planet.info(p2).popn = 100;
-    planet.info(p2).troops = 50;
-    planet.info(p2).numsectsowned = 1;
+  ctx.em.mutate_planet(1, 1, [&](Planet& planet) {
+    planet.sync_demographics(*ctx.em.peek_sectormap(1, 1));
   });
 
   auto& registry = get_test_session_registry();
@@ -378,13 +368,8 @@ void test_move_popn_assault_metamorph_and_wiped() {
     smap.get(Coordinates{5, 6}).set_troops(0);
   });
 
-  ctx.em.mutate_planet(1, 1, [](Planet& planet) {
-    planet.popn() = 1010;
-    planet.troops() = 0;
-    planet.info(p1).popn = 1000;
-    planet.info(p1).numsectsowned = 1;
-    planet.info(p2).popn = 10;
-    planet.info(p2).numsectsowned = 1;
+  ctx.em.mutate_planet(1, 1, [&](Planet& planet) {
+    planet.sync_demographics(*ctx.em.peek_sectormap(1, 1));
   });
 
   auto& registry = get_test_session_registry();
@@ -418,12 +403,8 @@ void test_move_popn_assault_metamorph_and_wiped() {
     sm.get(Coordinates{5, 7}).set_troops(500);
   });
 
-  ctx.em.mutate_planet(1, 1, [](Planet& planet) {
-    planet.popn() += 1000;
-    planet.troops() += 500;
-    planet.info(p2).popn += 1000;
-    planet.info(p2).troops += 500;
-    planet.info(p2).numsectsowned += 1;
+  ctx.em.mutate_planet(1, 1, [&](Planet& planet) {
+    planet.sync_demographics(*ctx.em.peek_sectormap(1, 1));
   });
 
   g.out.str("");

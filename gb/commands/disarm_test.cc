@@ -27,21 +27,17 @@ void test_disarm_command() {
     s.AP(p1) = 50;
   });
 
-  ctx.em.mutate_planet(1, 1, [](Planet& planet) {
-    planet.mark_explored_by(p1);
-    planet.info(p1).numsectsowned += 1;
-    planet.popn() += 900;
-    planet.troops() += 100;
-    planet.info(p1).popn += 900;
-    planet.info(p1).troops += 100;
-  });
-
   ctx.em.mutate_sectormap(1, 1, [](SectorMap& smap) {
     auto& sect = smap.get(Coordinates{5, 5});
     sect.set_owner(p1);
     sect.set_popn_exact(900);
     sect.set_troops(100);
     sect.set_condition(SectorType::SEC_MOUNT);
+  });
+
+  ctx.em.mutate_planet(1, 1, [&](Planet& planet) {
+    planet.mark_explored_by(p1);
+    planet.sync_demographics(*ctx.em.peek_sectormap(1, 1));
   });
 
   auto& registry = get_test_session_registry();

@@ -19,7 +19,7 @@ void setup_technology_world(TestContext& ctx, ap_t star_ap = 10) {
       .add_planet(1, PlanetType::EARTH, "TestPlanet");
   ctx.em.mutate_planet(1, 1, [](Planet& planet) {
     planet.ensure_colony(1).set_tech_invest(100);
-    planet.info(1).popn = 1000;
+    planet.admin_override_colony_demographics(1, {.popn = 1000});
   });
 }
 

@@ -57,7 +57,7 @@ bool explore(const command_t& argv, GameObj& g) {
     for (const Planet& pl :
          PlanetList::readonly(g.entity_manager, star_ref.star_id(), star_ref)) {
       const planetnum_t pnum = pl.planet_order();
-      const auto& pinfo = pl.info(Playernum);
+      const auto& pinfo = pl.colony(Playernum);
       GB::presentation::ExplorePlanetRow row{
           .planet_order = pnum,
           .planet_name = star_ref.get_planet_name(pnum),

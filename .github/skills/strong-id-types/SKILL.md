@@ -124,7 +124,7 @@ There is no fixed upper player cap (`MAXPLAYERS`). Per-player sets and maps use 
    ```cpp
    // ✅ Iterate over players who have explored a star or planet
    for (player_t p : star.explored()) { ... }
-   for (const auto& [player_id, pinfo] : planet.info_map()) { ... }
+   for (const auto& [player_id, colony] : planet.colonies()) { ... }
    ```
 
 3. **Iterating over active governors**:

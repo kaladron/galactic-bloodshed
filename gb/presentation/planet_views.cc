@@ -1250,7 +1250,7 @@ project_sector_grid_view(EntityManager& em, const ScopeContext& viewer,
                          starnum_t snum, planetnum_t pnum,
                          const std::flat_set<Coordinates>* coords_filter) {
   const auto& planet = *em.peek_planet(snum, pnum);
-  const auto& pinfo = planet.info(viewer.player);
+  const auto& pinfo = planet.colony(viewer.player);
   if (!viewer.can_see(
           mortal_can_see_planet(em, viewer.player, snum, pnum, pinfo))) {
     return std::nullopt;

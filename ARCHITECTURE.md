@@ -311,6 +311,8 @@ Monomorphic entities (`Planet`, `Star`, `Sector`, `Commod`, `Block`, `Power`, `U
 #### Aggregate Storage Records & JSON Serialization
 Each rich domain entity wraps a pure default-constructible C++ aggregate (`ship_struct`, `planet_struct`, `star_struct`, `sector_struct`, etc.). Repositories define `glz::meta<*_struct>` schemas inside `gb/repositories/` `.cc` implementation units (and `gb.repositories.glaze`) and convert between the storage aggregate and the domain wrapper at the persistence boundary (e.g., `ShipPersistence::from_struct()` and `ShipPersistence::to_struct()` in `ship_repository.cc`). This keeps Glaze headers out of `gb.entities` and `gb.repositories`'s public module interfaces while avoiding manual field-by-field serialization glue.
 
+`Planet` exemplifies this nested aggregate boundary: pure storage aggregates (`planet_struct`, `colony_struct`, `route_struct`, `planet_target_struct`) hold serialized data with zero private members, while the runtime domain wrappers (`Planet`, `Colony`, `ShippingRoute`, `PlanetTarget`) enforce all invariants and expose zero public data members on `Colony`, `ShippingRoute`, and `PlanetTarget`. Read queries on `Planet` never auto-insert colony records: `colony(player)` returns a non-inserting `const Colony&` (falling back to a static default empty `Colony`), while presence-sensitive lookups return C++26 `std::optional<const Colony&>` / `std::optional<Colony&>` borrowing views (`find_colony`, `find_colony_mut`, and `Colony::find_route`). Explicit colony creation goes through `ensure_colony(player)`, and all sector-coupled demographic and route mutations flow exclusively through `Planet` methods. By convention, `std::optional<T&>` is used for value aggregates nested inside an entity, while `EntityManager::peek_*()` continues returning `const T*` across the service layer.
+
 ---
 
 ### Layer 3: Service Layer
@@ -546,7 +548,7 @@ export constexpr CommandDescriptor tax_cmd{
 
 ## Planetary Turn Pipeline Architecture
 
-Planetary simulation during turn execution (`update = true`) is modeled as an **n-tier sequential pipeline** orchestrated by `doplanet()`. Each pass is a single-responsibility domain function with low cyclomatic complexity ($\text{CC} \le 10$), operating over rich domain entities (`Planet`, `SectorMap`, `Sector`, `plinfo`) and returning structured result records before decoupled presentation helpers dispatch telegram notifications.
+Planetary simulation during turn execution (`update = true`) is modeled as an **n-tier sequential pipeline** orchestrated by `doplanet()`. Each pass is a single-responsibility domain function with low cyclomatic complexity ($\text{CC} \le 10$), operating over rich domain entities (`Planet`, `SectorMap`, `Sector`, `Colony`) and returning structured result records before decoupled presentation helpers dispatch telegram notifications.
 
 ```mermaid
 flowchart TD
@@ -571,7 +573,7 @@ flowchart TD
 1. **Decoupled Simulation and Presentation**:
    Simulation passes never call `push_telegram()` directly. Instead, passes return structured event records (`RecoveryReport`, `EnslavementResult`, `IslandDiscovery`, `std::optional<Coordinates>`), which presentation helpers format into ASCII bulletins.
 2. **Point-of-Action State Consistency**:
-   Domain mutating methods (`Sector::devastate()`, `Sector::terraform()`, `Planet::free_slaves()`, `plinfo::collect_tax()`) leave entities in an invariant-satisfying state atomically at the point of action, eliminating end-of-loop cleanup sweeps.
+   Domain mutating methods (`Sector::devastate()`, `Sector::terraform()`, `Planet::free_slaves()`, `Colony::collect_tax()`) leave entities in an invariant-satisfying state atomically at the point of action, eliminating end-of-loop cleanup sweeps.
 3. **Sparse Per-Player Containers (`std::flat_map<player_t, V>`)**:
    Multi-player metrics are stored in `std::flat_map<player_t, V>` and `std::flat_set<player_t>`, offering strong `player_t` indexing without a fixed upper player cap and direct JSON serialization via Glaze.
 4. **Dimensions & `num_sectors()` Encapsulation**:

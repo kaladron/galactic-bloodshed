@@ -358,13 +358,13 @@ recover_conquered_stockpiles(EntityManager& entity_manager, const Star& star,
   Stockpile total_stolen;
 
   for (const Race& race : RaceList::readonly(entity_manager)) {
-    if (!planet.has_info(race.Playernum)) continue;
-    const auto& cinfo = planet.info(race);
-    if (cinfo.has_sectors()) {
+    const auto cinfo = planet.find_colony(race.Playernum);
+    if (!cinfo) continue;
+    if (cinfo->has_sectors()) {
       owners.push_back(race.Playernum);
     } else if (!race.God) { /* Can't steal from God */
       defeated.push_back(race.Playernum);
-      total_stolen += cinfo.stockpile();
+      total_stolen += cinfo->stockpile();
     }
   }
 
@@ -379,12 +379,12 @@ recover_conquered_stockpiles(EntityManager& entity_manager, const Star& star,
 
   // 1. Deposit plunder into conqueror colonies
   for (const auto& item : distribution->shares) {
-    planet.info(item.player).deposit_stockpile(item.share);
+    planet.ensure_colony(item.player).deposit_stockpile(item.share);
   }
 
   // 2. Drain stockpiles from defeated non-god races
   for (const player_t victim : defeated) {
-    planet.info(victim).drain_stockpile();
+    planet.ensure_colony(victim).drain_stockpile();
   }
 
   const planetnum_t planetnum = planet.planet_order();
@@ -595,12 +595,15 @@ process_island_exploration(EntityManager& entity_manager, const Star& star,
 
 void divert_slave_tribute(EntityManager& entity_manager, Planet& planet,
                           TurnStats& stats, player_t master) {
-  auto& master_info = planet.info(master);
+  Stockpile tribute{};
   for (const Race& race : RaceList::readonly(entity_manager)) {
     const player_t p = race.Playernum;
     if (planet.sectors_owned_by(p) > 0) {
-      master_info.deposit_production(stats.extract_slave_tribute(p));
+      tribute += stats.extract_slave_tribute(p);
     }
+  }
+  if (!tribute.empty()) {
+    planet.ensure_colony(master).deposit_production(tribute);
   }
 }
 
@@ -716,7 +719,7 @@ void process_planet_economy(EntityManager& entity_manager, const Star& star,
     if (planet.sectors_owned_by(race) == 0) {
       continue;
     }
-    auto& info = planet.info(race);
+    auto& info = planet.ensure_colony(race);
 
     info.deposit_production(stats.production(player));
 

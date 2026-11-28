@@ -300,7 +300,7 @@ g.print("Player {} has {} ships\n", player_id, ship_count);
 ##### Fog-of-War View Projection Pattern (`ScopeContext::can_see`)
 When projecting canonical ViewModels (`StarView`, `PlanetView`, `SectorGridView`, `ShipView`, `RaceView`, `MarketLotView`), never scatter `if (viewer.god)` checks across projector functions or helper predicates:
 - **Use `viewer.can_see(bool mortal_visible)`**: Gate all visibility tiers through `ScopeContext::can_see(bool)` (e.g., `if (viewer.can_see(race.tech >= TECH_SEE_STABILITY))`, `if (viewer.can_see(ship.owner() == viewer.player))`). Because deity viewers always unlock the same data tier as an authorized mortal, centralizing `if (god) return true;` inside `ScopeContext::can_see` guarantees deity visibility everywhere without per-projector `god` branches or redundant god-mode test cases for each view.
-- **Keep mortal helpers `ScopeContext`-free**: Multi-condition mortal visibility helpers (e.g., `mortal_can_see_planet`, `mortal_can_see_aliens`) must accept only domain types (`player_t`, `const Planet&`, `const Race&`, `const plinfo&`) and **never** `ScopeContext`, making it a compile error to bypass `viewer.can_see(...)`.
+- **Keep mortal helpers `ScopeContext`-free**: Multi-condition mortal visibility helpers (e.g., `mortal_can_see_planet`, `mortal_can_see_aliens`) must accept only domain types (`player_t`, `const Planet&`, `const Race&`, `const Colony&`) and **never** `ScopeContext`, making it a compile error to bypass `viewer.can_see(...)`.
 - **Use raw string literals in JSON tests**: Prefer raw string literals (`R"("type":"sectors")"` instead of `"\"type\":\"sectors\""`) when asserting JSON substrings in unit tests.
 
 ## 🔧 Common Tasks
@@ -367,7 +367,7 @@ Rules:
 
 - **Point-of-Action Completeness**: Domain mutating operations (`Sector::devastate()`, `Sector::terraform()`, `Sector::colonize()`, `Planet::free_slaves()`) must leave the entity in a fully consistent, invariant-satisfying state at the point of action.
 - **No End-of-Loop "Mistake Sweeps"**: Do not write catch-all loops at the end of processing passes to fix up incomplete state mutations or clear unowned entities. Fix the state transition atomically within the domain method itself.
-- **Pass Rich Domain References**: Keep local colony state (`plinfo`) distinct from empire-wide state (`Race`). Pass rich domain references (`Race::gov&`, `Race&`, `const Race&`) to domain methods rather than breaking them apart into loose primitive references (`money_t&`, `unsigned long&`, `bool has_gov`).
+- **Pass Rich Domain References**: Keep local colony state (`Colony`) distinct from empire-wide state (`Race`). Pass rich domain references (`Race::gov&`, `Race&`, `const Race&`) to domain methods rather than breaking them apart into loose primitive references (`money_t&`, `unsigned long&`, `bool has_gov`).
 
 #### Multi-Player Spatial Grid Tracking
 

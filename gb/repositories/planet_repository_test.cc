@@ -94,7 +94,7 @@ int main() {
   Planet planet3{3, 1, PlanetType::ASTEROID, Coordinates{25, 25}};
   planet3.set_system_coordinates({123.4, 567.8});
 
-  // Initialize plinfo for player 1
+  // Initialize Colony for player 1
   planet3.ensure_colony(1).deposit_stockpile({
       .resources = 10000,
       .destruct = 250,
@@ -154,6 +154,7 @@ int main() {
   }
   if (const auto valid_json = store.retrieve_multi(
           "tbl_planet", {{"star_id", 3}, {"planet_order", 1}})) {
+    test::expect_ne(valid_json->find(R"("colonies":)"), std::string::npos);
     std::string bad_json = *valid_json;
     const auto pos = bad_json.find(R"("resources":10000)");
     test::expect_ne(pos, std::string::npos);

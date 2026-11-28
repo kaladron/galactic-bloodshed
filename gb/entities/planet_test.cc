@@ -333,9 +333,9 @@ int main() {
     // out-of-bounds landing coordinates
     planet_struct hydrated_ps{
         .dimensions = {4, 4}, .star_id = 1, .planet_order = 1};
-    hydrated_ps.info[2].routes.emplace(1, route_struct{});
+    hydrated_ps.colonies[2].routes.emplace(1, route_struct{});
     test::expect_true(Planet{hydrated_ps}.colony(2).routes().empty());
-    hydrated_ps.info[2].routes[1] =
+    hydrated_ps.colonies[2].routes[1] =
         route_struct{.active = true, .landing_coords = {4, 0}};
     test::expect_throws<std::out_of_range>([&] { (void)Planet{hydrated_ps}; });
 
@@ -438,10 +438,10 @@ int main() {
     test::expect_eq(planet.compatibility(race), 0.0);
   }
 
-  // Test 7: plinfo defaults and optional tox_thresh behavior
+  // Test 7: Colony defaults and optional tox_thresh behavior
   {
     Planet planet{1, 1, PlanetType::EARTH, Coordinates{0, 0}};
-    auto& info = planet.info(player_t{1});
+    auto& info = planet.ensure_colony(player_t{1});
 
     // Verify initial default states
     test::expect_eq(info.tox_thresh(), std::nullopt);
@@ -636,33 +636,43 @@ int main() {
     test::expect_true(planet.explored());
   }
 
-  // Test 10: Planet::info sparse map and bounds checking
+  // Test 10: Planet sparse colony map, non-inserting reads, and bounds checking
   {
     Planet planet{1, 1, PlanetType::EARTH, Coordinates{0, 0}};
     const Planet& cplanet = planet;
     Race r1{};
     r1.Playernum = player_t{1};
-    test::expect_true(cplanet.get_struct().info.empty());
-    test::expect_eq(cplanet.info(player_t{42}).popn(), 0);
+    test::expect_true(cplanet.get_struct().colonies.empty());
+    test::expect_eq(cplanet.colony(player_t{42}).popn(), 0);
     test::expect_eq(planet.sectors_owned_by(player_t{1}), 0u);
     test::expect_eq(planet.sectors_owned_by(r1), 0u);
-    test::expect_true(cplanet.get_struct().info.empty());
+    test::expect_true(cplanet.get_struct().colonies.empty());
 
     planet.admin_override_colony_demographics(
         player_t{1}, {.popn = 5000, .numsectsowned = 7});
     planet.admin_override_colony_demographics(player_t{2}, {.popn = 9999});
 
-    test::expect_eq(cplanet.info(player_t{1}).popn(), 5000);
+    test::expect_eq(cplanet.colony(player_t{1}).popn(), 5000);
     test::expect_eq(planet.sectors_owned_by(player_t{1}), 7u);
     test::expect_eq(planet.sectors_owned_by(r1), 7u);
     test::expect_eq(planet.sectors_owned_by(player_t{2}), 0u);
-    test::expect_eq(cplanet.info(player_t{2}).popn(), 9999);
-    test::expect_eq(cplanet.get_struct().info.size(), 2zu);
+    test::expect_eq(cplanet.colony(player_t{2}).popn(), 9999);
+    test::expect_eq(cplanet.get_struct().colonies.size(), 2zu);
 
     test::expect_throws<std::out_of_range>(
-        [&]() { (void)planet.info(player_t{0}); });
-    test::expect_throws<std::out_of_range>(
-        [&]() { (void)cplanet.info(player_t{0}); });
+        [&]() { (void)planet.ensure_colony(player_t{0}); });
+    test::expect_eq(cplanet.colony(player_t{0}).popn(), 0);
+
+    // Legacy info()/info_map()/has_info() accessors are removed
+    static_assert(![]<typename T>(std::type_identity<T>) {
+      return requires(T& p) { p.info(player_t{1}); };
+    }(std::type_identity<Planet>{}));
+    static_assert(![]<typename T>(std::type_identity<T>) {
+      return requires(T& p) { p.info_map(); };
+    }(std::type_identity<Planet>{}));
+    static_assert(![]<typename T>(std::type_identity<T>) {
+      return requires(const T& p) { p.has_info(player_t{1}); };
+    }(std::type_identity<Planet>{}));
   }
 
   // Test 11: Planet::update_climate
@@ -728,10 +738,10 @@ int main() {
                                                 .crystals = 7});
   }
 
-  // Test 14: plinfo::collect_tax
+  // Test 14: Colony::collect_tax
   {
     // Case A: Tax rate increase capped at +5% per update
-    plinfo info{colony_struct{.popn = 10'000, .tax = 10, .newtax = 25}};
+    Colony info{colony_struct{.popn = 10'000, .tax = 10, .newtax = 25}};
 
     Race race{};
     race.Gov_ship = 100;
@@ -758,9 +768,9 @@ int main() {
     test::expect_eq(anarchic_race.leader().money, 0);
   }
 
-  // Test 15: plinfo::invest_tech
+  // Test 15: Colony::invest_tech
   {
-    plinfo info{colony_struct{.popn = 5'000, .tech_invest = 100}};
+    Colony info{colony_struct{.popn = 5'000, .tech_invest = 100}};
 
     Race race{};
     race.Gov_ship = 100;
@@ -799,7 +809,7 @@ int main() {
     info.set_tech_invest(0);
     test::expect_eq(info.invest_tech(race.leader(), race), 0.0);
 
-    info = plinfo{colony_struct{
+    info = Colony{colony_struct{
         .popn = 3'000'000'000LL,
         .tech_invest = 3'000'000'000LL,
     }};
@@ -810,9 +820,9 @@ int main() {
     test::expect_eq(race.leader().money, 2'000'000'000LL);
   }
 
-  // Test 16: plinfo::update_combat_readiness & Percentage clamping
+  // Test 16: Colony::update_combat_readiness & Percentage clamping
   {
-    plinfo info{colony_struct{.numsectsowned = 25}};
+    Colony info{colony_struct{.numsectsowned = 25}};
 
     info.update_combat_readiness(2000);  // 2000 mob points across 25 sectors
     test::expect_eq(info.mob_points(), 2000);
@@ -820,18 +830,18 @@ int main() {
     test::expect_eq(info.guns(), 2U);               // 2000 / 1000
 
     // Out-of-bounds average (> 100% per sector) clamps comread to 100%
-    info = plinfo{colony_struct{.numsectsowned = 4}};
+    info = Colony{colony_struct{.numsectsowned = 4}};
     info.update_combat_readiness(2000);
     test::expect_eq(info.combat_readiness(), 100U);
     test::expect_eq(info.guns(), 2U);
 
-    info = plinfo{colony_struct{.numsectsowned = 0}};
+    info = Colony{colony_struct{.numsectsowned = 0}};
     info.update_combat_readiness(0);
     test::expect_eq(info.combat_readiness(), 0U);
     test::expect_eq(info.guns(), 0U);
 
     // High mobilization caps guns at PLAN_FIRE_LIM
-    info = plinfo{colony_struct{.numsectsowned = 300}};
+    info = Colony{colony_struct{.numsectsowned = 300}};
     info.update_combat_readiness(25000);
     test::expect_eq(info.guns(), PLAN_FIRE_LIM);
     static_assert(planet_guns(-500) == 0);
@@ -998,7 +1008,7 @@ int main() {
                     population_t{0});
   }
 
-  // Test 17: Stockpile value type & plinfo atomic operations
+  // Test 17: Stockpile value type & Colony atomic operations
   {
     Stockpile empty_stock{};
     test::expect_true(empty_stock.empty());

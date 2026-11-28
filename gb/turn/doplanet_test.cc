@@ -2341,6 +2341,11 @@ void test_divert_slave_tribute() {
   test::expect_eq(stats.production(player_t{2}).resources, 0);
   test::expect_eq(stats.production(player_t{2}).fuel, 0);
   test::expect_eq(stats.production(player_t{2}).destruct, 0);
+
+  // Zero tribute must not insert an empty colony record for an absent master
+  planet.remove_colony(1);
+  divert_slave_tribute(em, planet, stats, player_t{1});
+  test::expect_false(planet.has_colony(1));
 }
 
 void test_notify_slave_revolt() {
@@ -3049,14 +3054,14 @@ void test_moveplanet_and_ground_mcdc() {
                          [](Ship& b) { b.land_on_planet(1, 1, {0, 0}); });
       process_planetary_ships(ctx.em, p, smap, stats);
 
-      // process_planet_economy & send_planet_turn_telegrams when !has_info(2)
+      // process_planet_economy & send_planet_turn_telegrams when !has_colony(2)
       // but mob > 0 or !prod.empty()
       stats.add_mob_points(2, 10);
       stats.record_production(2, Stockpile{.resources = 5});
-      p.info_map().erase(2);
+      p.remove_colony(2);
       send_planet_turn_telegrams(ctx.em, *ctx.em.peek_star(1), p, std::nullopt,
                                  stats);
-      p.info_map().erase(2);
+      p.remove_colony(2);
       process_planet_economy(ctx.em, *ctx.em.peek_star(1), p, smap, stats);
       test::expect_eq(p.colony(2).mob_points(), 10U);
 

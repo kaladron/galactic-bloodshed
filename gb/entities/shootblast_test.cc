@@ -152,7 +152,7 @@ void test_shoot_ship_to_planet_valid_attack() {
   s.set_type(SectorType::SEC_LAND);
 
   // Far sector owned by player 5 with mobilization so sum_mob[5] > 0 when
-  // !planet.has_info(5)
+  // !planet.has_colony(5)
   auto& far_sec = smap.get(Coordinates{9, 9});
   far_sec.set_owner(player_t{5});
   far_sec.set_popn_exact(100);

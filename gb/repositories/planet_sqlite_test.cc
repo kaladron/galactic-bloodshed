@@ -42,7 +42,7 @@ int main() {
   test_planet.conditions().methane = 1;
   test_planet.toxic() = 25;
 
-  // Initialize plinfo for player 1
+  // Initialize Colony for player 1
   test_planet.ensure_colony(1).deposit_stockpile({
       .resources = 10000,
       .destruct = 250,
@@ -90,7 +90,7 @@ int main() {
                                   .landing_coords = {15, 18},
                               });
 
-  // Initialize plinfo for player 2 (to test multiple players)
+  // Initialize Colony for player 2 (to test multiple players)
   test_planet.ensure_colony(2).deposit_stockpile({
       .resources = 5000,
       .destruct = 150,
@@ -142,7 +142,7 @@ int main() {
                   test_planet.conditions(METHANE));
   test::expect_eq(retrieved.toxic(), test_planet.toxic());
 
-  // Verify plinfo for player 1
+  // Verify Colony for player 1
   test::expect_eq(retrieved.colony(1).stockpile(),
                   test_planet.colony(1).stockpile());
   test::expect_eq(retrieved.colony(1).popn(), test_planet.colony(1).popn());
@@ -173,11 +173,27 @@ int main() {
   test::expect_eq(retrieved.colony(1).routes().size(), 2U);
   test::expect_eq(retrieved.colony(1).routes(), test_planet.colony(1).routes());
 
-  // Verify plinfo for player 2
+  // Verify Colony for player 2
   test::expect_eq(retrieved.colony(2).stockpile(),
                   test_planet.colony(2).stockpile());
   test::expect_eq(retrieved.colony(2).popn(), test_planet.colony(2).popn());
   test::expect_eq(retrieved.colony(2).troops(), test_planet.colony(2).troops());
+
+  // Verify non-inserting colony reads never pollute in-memory or stored state
+  test::expect_eq(retrieved.colonies().size(), 2U);
+  test::expect_false(retrieved.has_colony(3));
+  test::expect_false(retrieved.find_colony(3).has_value());
+  test::expect_eq(retrieved.colony(3).popn(), 0);
+  test::expect_false(retrieved.is_explored_by(3));
+  test::expect_eq(retrieved.sectors_owned_by(3), 0);
+  test::expect_eq(retrieved.colonies().size(), 2U);
+  test::expect_false(retrieved.has_colony(3));
+  const auto reloaded = planet_repo.find_by_location(1, 2);
+  test::expect_true(reloaded.has_value());
+  if (reloaded) {
+    test::expect_eq(reloaded->colonies().size(), 2U);
+    test::expect_false(reloaded->has_colony(3));
+  }
 
   // Database connection will be cleaned up automatically by Database destructor
 

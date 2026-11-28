@@ -302,7 +302,7 @@ export constexpr int DISSIPATE = 80;  // updates to dissipate dust and gases
 export constexpr int MOVE_FACTOR = 1;
 
 export constexpr int TELEG_MAX_AUTO =
-    7;  // when changing, alter field in plinfo
+    7;  // default autoreport countdown turns stored in Colony
 
 export constexpr const char* CUTE_MESSAGE = "\nThe Galactic News\n\n";
 

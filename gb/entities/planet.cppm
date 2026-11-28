@@ -656,9 +656,6 @@ private:
   std::flat_map<int, ShippingRoute> routes_;
 };
 
-/// Transitional alias retained while migrating `.info()` callers onto `Colony`.
-export using plinfo = Colony;
-
 /// \brief Administrative or test-fixture overrides for per-colony demographic
 /// summary fields without rebuilding a full `SectorMap`.
 export struct ColonyDemographicOverride {
@@ -675,7 +672,7 @@ export struct planet_struct {
   SystemCoordinates system_coordinates{0.0, 0.0};
   Coordinates dimensions{0, 0};
 
-  std::flat_map<player_t, colony_struct> info;
+  std::flat_map<player_t, colony_struct> colonies;
   temperature_t rtemp{0};
   temperature_t temp{0};
   Percentage toxic{0};
@@ -704,7 +701,7 @@ public:
           "Planet (star_id, planet_order) must be >= (1, 1) (got ({}, {}))",
           data_.star_id, data_.planet_order));
     }
-    for (const auto& [player, col_data] : in.info) {
+    for (const auto& [player, col_data] : in.colonies) {
       validate_player_id(player);
       Colony hydrated{col_data};
       for (const auto& [_, rt] : hydrated.routes()) {
@@ -712,7 +709,7 @@ public:
       }
       colonies_.emplace(player, std::move(hydrated));
     }
-    data_.info.clear();
+    data_.colonies.clear();
   }
   constexpr Planet(starnum_t star_id, planetnum_t planet_order,
                    PlanetType type = PlanetType::EARTH,
@@ -1079,31 +1076,6 @@ public:
     return col_it->second.routes_.erase(route_number) > 0;
   }
 
-  // Legacy per-player colony accessors (retained until Commit 67)
-  [[nodiscard]] bool has_info(player_t player) const noexcept {
-    return has_colony(player);
-  }
-  [[nodiscard]] const std::flat_map<player_t, Colony>&
-  info_map() const noexcept {
-    return colonies_;
-  }
-  [[nodiscard]] std::flat_map<player_t, Colony>& info_map() noexcept {
-    return colonies_;
-  }
-  [[nodiscard]] const Colony& info(player_t player) const {
-    validate_player_id(player);
-    return colony(player);
-  }
-  Colony& info(player_t player) {
-    return ensure_colony(player);
-  }
-  [[nodiscard]] const Colony& info(const Race& race) const {
-    return info(race.Playernum);
-  }
-  Colony& info(const Race& race) {
-    return info(race.Playernum);
-  }
-
   /// \brief Returns whether this planet has been explored by the given player.
   [[nodiscard]] constexpr bool is_explored_by(player_t player) const noexcept {
     return colony(player).explored();
@@ -1340,7 +1312,7 @@ public:
   [[nodiscard]] planet_struct get_struct() const {
     planet_struct out = data_;
     for (const auto& [player, col] : colonies_) {
-      out.info.emplace(player, col.to_struct());
+      out.colonies.emplace(player, col.to_struct());
     }
     return out;
   }

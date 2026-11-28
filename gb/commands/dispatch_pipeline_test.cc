@@ -183,19 +183,15 @@ void test_role_star_control() {
   r2.name = "Enslaver";
   ctx.em.create_race(r2);
   PlanetRepository planets(store);
-  planet_struct pdata{
-      .dimensions = {4, 4},
-      .slaved_to = player_t{2},
-      .star_id = 1,
-      .planet_order = 1,
-  };
-  pdata.info[player_t{1}].explored = true;
-  pdata.info[player_t{2}].explored = true;
+  Planet planet{1, 1, PlanetType::EARTH, {4, 4}};
+  planet.enslave_to(player_t{2});
+  planet.mark_explored_by(player_t{1});
+  planet.mark_explored_by(player_t{2});
   sdata.pnames = {"Earth"};
   sdata.explored.insert(player_t{1});
   sdata.explored.insert(player_t{2});
   stars.save(Star{sdata});
-  planets.save(Planet{pdata});
+  planets.save(planet);
   ctx.em.clear_cache();
 
   GB::commands::CommandDescriptor enslaved_desc{

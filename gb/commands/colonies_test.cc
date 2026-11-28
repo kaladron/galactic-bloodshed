@@ -31,7 +31,7 @@ void setup_test_world(TestContext& ctx) {
   ctx.em.mutate_star(3, [](Star& s) { s.mark_explored_by(p1); });
   ctx.em.mutate_planet(1, 1, [](Planet& pl) {
     pl.info(p1).explored = true;
-    pl.info(p1).autorep = 1;
+    pl.ensure_colony(p1).set_autorep(1);
   });
   ctx.em.mutate_planet(3, 1, [](Planet& pl) { pl.info(p1).explored = false; });
   TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)

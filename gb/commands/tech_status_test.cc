@@ -35,9 +35,9 @@ void setup_test_world(TestContext& ctx) {
   ctx.em.mutate_planet(1, 1, [](Planet& pl) {
     auto& col = pl.ensure_colony(p1);
     col.explored = true;
-    col.autorep = 1;
+    col.set_autorep(1);
     col.set_tech_invest(50);
-    col.last_production.commodities.resources = 100;
+    col.record_turn_commodities({.resources = 100});
   });
   ctx.em.mutate_planet(2, 1, [](Planet& pl) { pl.info(p1).explored = true; });
   ctx.em.mutate_planet(3, 1, [](Planet& pl) { pl.info(p1).explored = false; });

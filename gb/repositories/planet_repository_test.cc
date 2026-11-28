@@ -109,21 +109,19 @@ int main() {
                                                     .comread = 80,
                                                     .guns = 10,
                                                 });
-  planet3.info(1).last_production = TurnProduction{
-      .commodities = {.resources = 500,
-                      .destruct = 50,
-                      .fuel = 200,
-                      .crystals = 10},
+  auto& col3 = planet3.ensure_colony(1);
+  col3.set_last_production(TurnProduction{
+      .commodities =
+          {.resources = 500, .destruct = 50, .fuel = 200, .crystals = 10},
       .money = 1000,
       .tech = 15.5,
       .estimated_capacity = 2500.75,
-  };
-  auto& col3 = planet3.ensure_colony(1);
+  });
   col3.set_tech_invest(5000);
   col3.set_mob_set(90);
-  col3.tox_thresh = 30;
+  col3.set_tox_thresh(30);
   col3.explored = 1;
-  col3.autorep = 1;
+  col3.set_autorep(1);
   col3.set_tax(15);
   col3.set_newtax(18);
 
@@ -139,16 +137,16 @@ int main() {
         retrieved3->colony(1).stockpile(),
         Stockpile{
             .resources = 10000, .destruct = 250, .fuel = 500, .crystals = 100});
-    test::expect_eq(retrieved3->colony(1).last_production,
-                    planet3.colony(1).last_production);
+    test::expect_eq(retrieved3->colony(1).last_production(),
+                    planet3.colony(1).last_production());
     test::expect_eq(retrieved3->colony(1).tech_invest(), 5000);
     test::expect_eq(retrieved3->info(1).numsectsowned, 150);
     test::expect_eq(retrieved3->info(1).comread, 80);
     test::expect_eq(retrieved3->colony(1).mob_set(), 90);
-    test::expect_eq(retrieved3->info(1).tox_thresh,
+    test::expect_eq(retrieved3->colony(1).tox_thresh(),
                     std::optional<std::uint32_t>{30});
     test::expect_eq(retrieved3->info(1).explored, true);
-    test::expect_eq(retrieved3->info(1).autorep, 1);
+    test::expect_eq(retrieved3->colony(1).autorep(), 1);
     test::expect_eq(retrieved3->colony(1).tax(), 15);
     test::expect_eq(retrieved3->colony(1).newtax(), 18);
     test::expect_eq(retrieved3->info(1).guns, 10);

@@ -349,20 +349,41 @@ constexpr void validate_tech_invest(money_t invest) {
   }
 }
 
+constexpr void validate_turn_production(const TurnProduction& prod) {
+  validate_stockpile(prod.commodities);
+  if (prod.money < 0 || !std::isfinite(prod.tech) || prod.tech < 0.0 ||
+      !std::isfinite(prod.estimated_capacity) ||
+      prod.estimated_capacity < 0.0) {
+    throw std::invalid_argument(
+        std::format("Invalid colony turn production (money={}, tech={}, "
+                    "estimated_capacity={})",
+                    prod.money, prod.tech, prod.estimated_capacity));
+  }
+}
+
+[[nodiscard]] constexpr std::optional<Percentage>
+normalize_tox_thresh(std::optional<Percentage> value) noexcept {
+  if (!value || *value == 0) {
+    return std::nullopt;
+  }
+  return value;
+}
+
 export struct Colony {  // per-player planetary colony state
   friend class Planet;
 
   constexpr Colony() = default;
 
   explicit constexpr Colony(const colony_struct& in)
-      : popn(in.popn), troops(in.troops), last_production(in.last_production),
-        numsectsowned(in.numsectsowned), comread(in.comread),
-        tox_thresh(in.tox_thresh), explored(in.explored), autorep(in.autorep),
-        guns(in.guns), mob_points(in.mob_points), tech_invest_(in.tech_invest),
-        mob_set_(in.mob_set), tax_(in.tax), newtax_(in.newtax),
-        stockpile_(in.stockpile) {
+      : popn(in.popn), troops(in.troops), numsectsowned(in.numsectsowned),
+        comread(in.comread), explored(in.explored), guns(in.guns),
+        mob_points(in.mob_points), last_production_(in.last_production),
+        tech_invest_(in.tech_invest), mob_set_(in.mob_set),
+        tox_thresh_(normalize_tox_thresh(in.tox_thresh)), autorep_(in.autorep),
+        tax_(in.tax), newtax_(in.newtax), stockpile_(in.stockpile) {
     validate_stockpile(stockpile_);
     validate_tech_invest(tech_invest_);
+    validate_turn_production(last_production_);
     for (const auto& [route_num, rt_data] : in.routes) {
       validate_route_channel(route_num);
       ShippingRoute hydrated{rt_data};
@@ -377,14 +398,14 @@ export struct Colony {  // per-player planetary colony state
         .stockpile = stockpile_,
         .popn = popn,
         .troops = troops,
-        .last_production = last_production,
+        .last_production = last_production_,
         .tech_invest = tech_invest_,
         .numsectsowned = numsectsowned,
         .comread = comread,
         .mob_set = mob_set_,
-        .tox_thresh = tox_thresh,
+        .tox_thresh = tox_thresh_,
         .explored = explored,
-        .autorep = autorep,
+        .autorep = autorep_,
         .tax = tax_,
         .newtax = newtax_,
         .guns = guns,
@@ -401,20 +422,15 @@ export struct Colony {  // per-player planetary colony state
   population_t popn = 0;
   population_t troops = 0;
 
-  TurnProduction last_production{};
-
   sector_count_t numsectsowned = 0;
 
   Percentage comread{0};  // combat readiness (mobilization)
-  std::optional<Percentage> tox_thresh =
-      std::nullopt;  // min to build a waste can
 
   bool explored = false;
-  std::uint32_t autorep = 0;
   gun_count_t guns = 0;  // number of planet guns (mob/5)
 
   // Fiscal and policy settings (tax, target tax, mobilization target, tech
-  // investment >= 0).
+  // investment >= 0, toxicity auto-canister threshold, autoreport counter).
   [[nodiscard]] constexpr Percentage tax() const noexcept {
     return tax_;
   }
@@ -439,6 +455,61 @@ export struct Colony {  // per-player planetary colony state
   constexpr void set_tech_invest(money_t value) {
     validate_tech_invest(value);
     tech_invest_ = value;
+  }
+  [[nodiscard]] constexpr std::optional<Percentage>
+  tox_thresh() const noexcept {
+    return tox_thresh_;
+  }
+  /// \brief Sets the auto-waste-canister toxicity threshold (1..100%);
+  /// `std::nullopt` or `0%` disables automatic construction.
+  constexpr void set_tox_thresh(std::optional<Percentage> value) noexcept {
+    tox_thresh_ = normalize_tox_thresh(value);
+  }
+  [[nodiscard]] constexpr std::uint32_t autorep() const noexcept {
+    return autorep_;
+  }
+  [[nodiscard]] constexpr bool has_autoreport() const noexcept {
+    return autorep_ > 0;
+  }
+  constexpr void set_autorep(std::uint32_t value) noexcept {
+    autorep_ = value;
+  }
+  /// \brief Toggles automatic turn reports between `0` and `max_reports`,
+  /// returning whether autoreport is now enabled.
+  constexpr bool
+  toggle_autoreport(std::uint32_t max_reports =
+                        static_cast<std::uint32_t>(TELEG_MAX_AUTO)) noexcept {
+    autorep_ = (autorep_ == 0) ? max_reports : 0;
+    return autorep_ > 0;
+  }
+  /// \brief Consumes one pending automatic turn report if enabled, returning
+  /// `true` when a report should be sent.
+  [[nodiscard]] constexpr bool consume_autoreport() noexcept {
+    if (autorep_ == 0) {
+      return false;
+    }
+    --autorep_;
+    return true;
+  }
+
+  // Turn-production telemetry (commodities, tax money, tech gain, estimated
+  // capacity; all non-negative and finite).
+  [[nodiscard]] constexpr const TurnProduction& last_production() const noexcept
+      [[clang::lifetimebound]] {
+    return last_production_;
+  }
+  constexpr void set_last_production(const TurnProduction& value) {
+    validate_turn_production(value);
+    last_production_ = value;
+  }
+  constexpr void record_turn_commodities(const Stockpile& prod) {
+    validate_stockpile(prod);
+    last_production_.commodities = prod;
+  }
+  constexpr void add_estimated_capacity(double delta) noexcept {
+    if (std::isfinite(delta) && delta > 0.0) {
+      last_production_.estimated_capacity += delta;
+    }
   }
 
   // Sparse automated shipping routes (1-based `1..MAX_ROUTES`; views borrow
@@ -535,10 +606,13 @@ export struct Colony {  // per-player planetary colony state
   void update_combat_readiness(std::uint32_t total_mob_points) noexcept;
 
 private:
+  TurnProduction last_production_{};
   money_t tech_invest_ = 0;
-  Percentage mob_set_{0};  // mobilization target
-  Percentage tax_{0};      // tax rate
-  Percentage newtax_{0};   // new tax rate (after update)
+  Percentage mob_set_{0};                                // mobilization target
+  std::optional<Percentage> tox_thresh_ = std::nullopt;  // min for waste can
+  std::uint32_t autorep_ = 0;
+  Percentage tax_{0};     // tax rate
+  Percentage newtax_{0};  // new tax rate (after update)
   Stockpile stockpile_{};
   std::flat_map<int, ShippingRoute> routes_;
 };

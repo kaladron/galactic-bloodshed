@@ -24,12 +24,9 @@ bool toxicity(const command_t& argv, GameObj& g) {
 
   std::optional<Percentage> new_val;
   g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& p) {
-    if (thresh == 0) {
-      p.info(g.player()).tox_thresh = std::nullopt;
-    } else {
-      p.info(g.player()).tox_thresh = static_cast<Percentage>(thresh);
-    }
-    new_val = p.info(g.player()).tox_thresh;
+    auto& col = p.ensure_colony(g.player());
+    col.set_tox_thresh(static_cast<Percentage>(thresh));
+    new_val = col.tox_thresh();
   });
 
   g.present(GB::presentation::make_output_message(

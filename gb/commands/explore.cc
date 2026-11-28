@@ -64,7 +64,7 @@ bool explore(const command_t& argv, GameObj& g) {
           .explored = viewer.can_see_planet(pl),
       };
       if (row.explored) {
-        row.autorep = (pinfo.autorep != 0);
+        row.autorep = pinfo.has_autoreport();
         row.inhabited = (pinfo.numsectsowned > 0);
         row.enslaved = pl.is_enslaved();
         for (const auto& [other_player, info] : pl.info_map()) {

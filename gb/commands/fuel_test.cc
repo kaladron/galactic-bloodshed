@@ -275,8 +275,8 @@ void test_fuel_matrix() {
     ctx.em.with_race(pilot_player, [&](const Race& race) {
       ctx.em.mutate_planet_and_sectors(1, 1, [&](Planet& pl, SectorMap& smap) {
         pl.toxic() = 40;
-        pl.info(pilot_player).tox_thresh = 20;
         auto& col = pl.ensure_colony(pilot_player);
+        col.set_tox_thresh(20);
         col.drain_stockpile();
         col.deposit(CommodType::RESOURCE, 100);
         toxwc_id = build_automated_waste_can(ctx.em, star, pl, smap, race);

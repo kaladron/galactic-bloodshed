@@ -40,7 +40,7 @@ Planet createTestPlanet(Coordinates dimensions = Coordinates{10, 10}) {
     col.set_tax(10);
     col.set_mob_set(0);
     col.drain_stockpile();
-    col.autorep = 0;
+    col.set_autorep(0);
   }
   return planet;
 }
@@ -1436,8 +1436,9 @@ void test_64bit_production_and_stockpiles() {
   // Verify production recorded as 64-bit resource_t (> 65,535) without 16-bit
   // overflow
   test::expect_gt(
-      planet.colony(player_t{1}).last_production.commodities.resources, 65'535);
-  test::expect_gt(planet.colony(player_t{1}).last_production.commodities.fuel,
+      planet.colony(player_t{1}).last_production().commodities.resources,
+      65'535);
+  test::expect_gt(planet.colony(player_t{1}).last_production().commodities.fuel,
                   65'535);
 
   // Verify stockpiles accumulated as 64-bit resource_t without overflow
@@ -1601,7 +1602,7 @@ void test_build_automated_waste_can() {
 
   // 1. No threshold set -> returns nullopt, toxicity unmodified
   auto& col = planet.ensure_colony(race.Playernum);
-  col.tox_thresh = std::nullopt;
+  col.set_tox_thresh(std::nullopt);
   col.drain_stockpile();
   col.deposit(CommodType::RESOURCE, 1000);
   auto res1 = build_automated_waste_can(em, star, planet, smap, race);
@@ -1609,7 +1610,7 @@ void test_build_automated_waste_can() {
   test::expect_eq(planet.toxic(), 80);
 
   // 2. Threshold higher than toxicity (90 > 80) -> returns nullopt
-  col.tox_thresh = 90;
+  col.set_tox_thresh(90);
   auto res2 = build_automated_waste_can(em, star, planet, smap, race);
   test::expect_false(res2.has_value());
   test::expect_eq(planet.toxic(), 80);
@@ -1618,7 +1619,7 @@ void test_build_automated_waste_can() {
   // returns nullopt without deducting resources or toxicity
   const resource_t toxwc_cost = Shipcost(ShipType::OTYPE_TOXWC, race);
   test::expect_gt(toxwc_cost, resource_t{0});
-  col.tox_thresh = 50;
+  col.set_tox_thresh(50);
   col.drain_stockpile();
   col.deposit(CommodType::RESOURCE, toxwc_cost - 1);
   auto res3 = build_automated_waste_can(em, star, planet, smap, race);
@@ -1653,7 +1654,7 @@ void test_build_automated_waste_can() {
 
   // 5. Partial extraction (toxicity < TOXMAX)
   planet.toxic() = 15;
-  col.tox_thresh = 10;
+  col.set_tox_thresh(10);
   col.drain_stockpile();
   col.deposit(CommodType::RESOURCE, 1000);
   auto res5 = build_automated_waste_can(em, star, planet, smap, race);
@@ -1665,7 +1666,7 @@ void test_build_automated_waste_can() {
 
   // 6. Exact threshold boundary (toxicity == tox_thresh)
   planet.toxic() = 25;
-  col.tox_thresh = 25;
+  col.set_tox_thresh(25);
   col.drain_stockpile();
   col.deposit(CommodType::RESOURCE, 1000);
   auto res6 = build_automated_waste_can(em, star, planet, smap, race);
@@ -2671,7 +2672,7 @@ void test_process_planet_economy_automated_waste_can() {
   planet.admin_override_colony_demographics(1,
                                             {.popn = 100, .numsectsowned = 1});
   auto& wc_col = planet.ensure_colony(1);
-  wc_col.tox_thresh = 40;
+  wc_col.set_tox_thresh(40);
   wc_col.deposit(CommodType::RESOURCE, 500);
 
   PlanetRepository planets(store);
@@ -2719,7 +2720,7 @@ void test_reset_planet_turn_state() {
   planet.total_resources() = 100;
   planet.admin_override_colony_demographics(
       player_t{1}, {.popn = 200, .troops = 30, .numsectsowned = 5});
-  planet.info(player_t{1}).last_production.estimated_capacity = 50.0;
+  planet.ensure_colony(player_t{1}).add_estimated_capacity(50.0);
 
   TurnStats stats{};
   stats.Claims = true;
@@ -2738,8 +2739,8 @@ void test_reset_planet_turn_state() {
   test::expect_eq(planet.info(player_t{1}).numsectsowned, 0);
   test::expect_eq(planet.info(player_t{1}).popn, 0);
   test::expect_eq(planet.info(player_t{1}).troops, 0);
-  test::expect_eq(planet.colony(player_t{1}).last_production.estimated_capacity,
-                  0.0);
+  test::expect_eq(
+      planet.colony(player_t{1}).last_production().estimated_capacity, 0.0);
   test::expect_eq(stats.production(player_t{1}).fuel, 0);
   test::expect_eq(stats.production(player_t{1}).resources, 0);
   test::expect_true(stats.compat(player_t{1}) > 0.0);
@@ -2803,7 +2804,7 @@ void test_send_planet_turn_telegrams() {
   planet.rtemp() = 200;
   planet.temp() = 250;
   planet.enslave_to(2);
-  planet.info(player_t{1}).autorep = 2;
+  planet.ensure_colony(player_t{1}).set_autorep(2);
 
   TurnStats stats{};
   stats.record_production(
@@ -2814,7 +2815,7 @@ void test_send_planet_turn_telegrams() {
 
   send_planet_turn_telegrams(em, star, planet, Coordinates{1, 1}, stats);
 
-  test::expect_eq(planet.info(player_t{1}).autorep, 1);
+  test::expect_eq(planet.colony(player_t{1}).autorep(), 1);
   auto telegrams = em.get_telegrams(1, 1);
   test::expect_eq(telegrams.size(), 1);
   test::expect_true(

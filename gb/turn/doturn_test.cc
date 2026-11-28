@@ -54,7 +54,7 @@ Planet createTestPlanet(starnum_t star_id = 1, planetnum_t pnum = 1) {
     col.set_tax(10);
     col.set_mob_set(0);
     col.drain_stockpile();
-    col.autorep = 0;
+    col.set_autorep(0);
   }
   return planet;
 }

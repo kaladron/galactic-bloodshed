@@ -163,7 +163,7 @@ PlanetMapViewModel build_planet_map(EntityManager& em, const starnum_t snum,
       .total_resources = p.total_resources(),
       .tax = pinfo.tax(),
       .newtax = pinfo.newtax(),
-      .estimated_capacity = pinfo.last_production.estimated_capacity,
+      .estimated_capacity = pinfo.last_production().estimated_capacity,
       .slaved_to = p.slaved_to(),
       .primary_unstable = viewer.can_see(race.tech >= TECH_SEE_STABILITY) &&
                           star.stability() > 50,

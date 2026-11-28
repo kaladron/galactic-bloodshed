@@ -75,27 +75,27 @@ void Planet::update_climate(int temp_variance) noexcept {
 
 money_t Colony::collect_tax(Race::gov& gov, const Race& race) noexcept {
   if (!race.has_government_center()) {
-    last_production.money = 0;
+    last_production_.money = 0;
     return 0;
   }
-  last_production.money = round_rand(popn * tax_.value(), INCOME_FACTOR);
-  gov.money += last_production.money;
-  gov.income += last_production.money;
+  last_production_.money = round_rand(popn * tax_.value(), INCOME_FACTOR);
+  gov.money += last_production_.money;
+  gov.income += last_production_.money;
   tax_ += std::min(newtax_.value() - tax_.value(), MAX_TAX_STEP_PER_UPDATE);
-  return last_production.money;
+  return last_production_.money;
 }
 
 double Colony::invest_tech(Race::gov& gov, Race& race) noexcept {
   if (!race.has_government_center() || tech_invest_ <= 0 ||
       gov.money < tech_invest_) {
-    last_production.tech = 0.0;
+    last_production_.tech = 0.0;
     return 0.0;
   }
-  last_production.tech = tech_prod(tech_invest_, popn);
+  last_production_.tech = tech_prod(tech_invest_, popn);
   gov.money -= tech_invest_;
   gov.cost_tech += tech_invest_;
-  race.tech += last_production.tech;
-  return last_production.tech;
+  race.tech += last_production_.tech;
+  return last_production_.tech;
 }
 
 void Colony::update_combat_readiness(std::uint32_t total_mob_points) noexcept {
@@ -273,7 +273,7 @@ void Planet::reset_turn_state() noexcept {
     col.numsectsowned = 0;
     col.troops = 0;
     col.popn = 0;
-    col.last_production.estimated_capacity = 0.0;
+    col.last_production_.estimated_capacity = 0.0;
   }
 }
 

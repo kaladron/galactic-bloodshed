@@ -55,9 +55,7 @@ bool autoreport(const command_t& argv, GameObj& g) {
 
   bool enabled = false;
   g.entity_manager.mutate_planet(snum, pnum, [&](Planet& p) {
-    auto& info = p.info(g.player());
-    enabled = (info.autorep == 0);
-    info.autorep = enabled ? TELEG_MAX_AUTO : 0;
+    enabled = p.ensure_colony(g.player()).toggle_autoreport();
   });
 
   g.present(GB::presentation::make_output_message(std::format(

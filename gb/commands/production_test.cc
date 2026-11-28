@@ -29,13 +29,11 @@ void setup_test_world(TestContext& ctx) {
     auto& col = planet.ensure_colony(p1);
     col.explored = true;
     col.numsectsowned = 10;
-    col.last_production = TurnProduction{
-        .commodities = {.resources = 100,
-                        .destruct = 20,
-                        .fuel = 50,
-                        .crystals = 5},
+    col.set_last_production(TurnProduction{
+        .commodities =
+            {.resources = 100, .destruct = 20, .fuel = 50, .crystals = 5},
         .estimated_capacity = 175.0,
-    };
+    });
   });
 
   TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)

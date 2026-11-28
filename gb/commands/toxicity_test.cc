@@ -18,8 +18,9 @@ void test_toxicity_dispatch() {
       .add_race("Toxicologists")
       .add_star("Sol", 10)
       .add_planet(1, PlanetType::EARTH, "Earth");
-  ctx.em.mutate_planet(
-      1, 1, [](Planet& planet) { planet.info(player_t{1}).tox_thresh = 50; });
+  ctx.em.mutate_planet(1, 1, [](Planet& planet) {
+    planet.ensure_colony(player_t{1}).set_tox_thresh(50);
+  });
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);
@@ -31,7 +32,7 @@ void test_toxicity_dispatch() {
   test::expect_contains(g.out.str(), "New threshold is: 75");
   auto saved = ctx.em.peek_planet(1, 1);
   test::expect_ne(saved, nullptr);
-  test::expect_eq(saved->info(player_t{1}).tox_thresh,
+  test::expect_eq(saved->colony(player_t{1}).tox_thresh(),
                   std::optional<std::uint32_t>{75});
   std::println(std::cout, "    ✓ Set toxicity threshold to 75 succeeded");
 
@@ -40,7 +41,7 @@ void test_toxicity_dispatch() {
   ctx.assert_dispatch_success(g, {"toxicity", "0"});
   test::expect_contains(g.out.str(), "New threshold is: 0");
   saved = ctx.em.peek_planet(1, 1);
-  test::expect_eq(saved->info(player_t{1}).tox_thresh, std::nullopt);
+  test::expect_eq(saved->colony(player_t{1}).tox_thresh(), std::nullopt);
   std::println(std::cout,
                "    ✓ Reset toxicity threshold to 0 (nullopt) succeeded");
 

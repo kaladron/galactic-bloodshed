@@ -57,21 +57,19 @@ int main() {
                                                         .comread = 80,
                                                         .guns = 10,
                                                     });
-  test_planet.info(1).last_production = TurnProduction{
-      .commodities = {.resources = 500,
-                      .destruct = 50,
-                      .fuel = 200,
-                      .crystals = 10},
+  auto& col1 = test_planet.ensure_colony(1);
+  col1.set_last_production(TurnProduction{
+      .commodities =
+          {.resources = 500, .destruct = 50, .fuel = 200, .crystals = 10},
       .money = 1000,
       .tech = 15.5,
       .estimated_capacity = 2500.75,
-  };
-  auto& col1 = test_planet.ensure_colony(1);
+  });
   col1.set_tech_invest(5000);
   col1.set_mob_set(90);
-  col1.tox_thresh = 30;
+  col1.set_tox_thresh(30);
   col1.explored = true;
-  col1.autorep = 1;
+  col1.set_autorep(1);
   col1.set_tax(15);
   col1.set_newtax(18);
 
@@ -149,8 +147,8 @@ int main() {
                   test_planet.colony(1).stockpile());
   test::expect_eq(retrieved.info(1).popn, test_planet.info(1).popn);
   test::expect_eq(retrieved.info(1).troops, test_planet.info(1).troops);
-  test::expect_eq(retrieved.colony(1).last_production,
-                  test_planet.colony(1).last_production);
+  test::expect_eq(retrieved.colony(1).last_production(),
+                  test_planet.colony(1).last_production());
   test::expect_eq(retrieved.colony(1).tech_invest(),
                   test_planet.colony(1).tech_invest());
   test::expect_eq(retrieved.info(1).numsectsowned,
@@ -158,9 +156,11 @@ int main() {
   test::expect_eq(retrieved.info(1).comread, test_planet.info(1).comread);
   test::expect_eq(retrieved.colony(1).mob_set(),
                   test_planet.colony(1).mob_set());
-  test::expect_eq(retrieved.info(1).tox_thresh, test_planet.info(1).tox_thresh);
+  test::expect_eq(retrieved.colony(1).tox_thresh(),
+                  test_planet.colony(1).tox_thresh());
   test::expect_eq(retrieved.info(1).explored, test_planet.info(1).explored);
-  test::expect_eq(retrieved.info(1).autorep, test_planet.info(1).autorep);
+  test::expect_eq(retrieved.colony(1).autorep(),
+                  test_planet.colony(1).autorep());
   test::expect_eq(retrieved.colony(1).tax(), test_planet.colony(1).tax());
   test::expect_eq(retrieved.colony(1).newtax(), test_planet.colony(1).newtax());
   test::expect_eq(retrieved.info(1).guns, test_planet.info(1).guns);

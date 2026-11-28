@@ -40,7 +40,7 @@ shipnum_t setup_test_world(TestContext& ctx) {
       .build();
 
   ctx.em.mutate_planet(starnum_t{1}, planetnum_t{1}, [](Planet& earth) {
-    earth.info(player_t{1}).autorep = 1;
+    earth.ensure_colony(player_t{1}).set_autorep(1);
     earth.info(player_t{2}).numsectsowned = 1;
   });
 

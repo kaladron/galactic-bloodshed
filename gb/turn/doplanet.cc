@@ -504,8 +504,8 @@ build_automated_waste_can(EntityManager& entity_manager, const Star& star,
                           Planet& planet, SectorMap& smap, const Race& race) {
   const auto& col_peek = planet.colony(race.Playernum);
   const resource_t build_cost = Shipcost(ShipType::OTYPE_TOXWC, race);
-  if (!col_peek.tox_thresh.has_value() ||
-      planet.toxic() < *col_peek.tox_thresh ||
+  const auto thresh = col_peek.tox_thresh();
+  if (!thresh.has_value() || planet.toxic() < *thresh ||
       col_peek.commodity(CommodType::RESOURCE) < build_cost) {
     return std::nullopt;
   }
@@ -773,8 +773,8 @@ void process_planet_production(EntityManager& entity_manager, const Star& star,
   for (Sector& p : smap.shuffle_if(&Sector::is_occupied)) {
     produce(entity_manager, star, planet, p, stats);
     if (p.is_owned()) {
-      planet.ensure_colony(p.get_owner()).last_production.estimated_capacity +=
-          est_production(p, entity_manager);
+      planet.ensure_colony(p.get_owner())
+          .add_estimated_capacity(est_production(p, entity_manager));
     }
     spread(entity_manager, planet, p, smap, stats);
     p.clear_owner_if_empty();
@@ -804,9 +804,8 @@ void send_planet_turn_telegrams(EntityManager& entity_manager, const Star& star,
       continue;
     }
     auto& col = planet.ensure_colony(race);
-    col.last_production.commodities = prod;
-    if (col.autorep) {
-      col.autorep--;
+    col.record_turn_commodities(prod);
+    if (col.consume_autoreport()) {
       const std::string telegram_msg =
           GB::presentation::render_planet_turn_autoreport(
               GB::presentation::PlanetTurnAutoreportViewModel{

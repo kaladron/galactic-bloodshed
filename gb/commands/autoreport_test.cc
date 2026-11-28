@@ -32,7 +32,7 @@ void test_autoreport_dispatch() {
   ctx.em.clear_cache();
   const auto* p_on = ctx.em.peek_planet(1, 1);
   test::expect_ne(p_on, nullptr);
-  test::expect_eq(p_on->info(races.empire).autorep, TELEG_MAX_AUTO);
+  test::expect_eq(p_on->colony(races.empire).autorep(), TELEG_MAX_AUTO);
   std::println(std::cout, "    ✓ Autoreport toggled ON and persisted");
 
   // 2. Happy path: toggle autoreport OFF at planet scope without args
@@ -43,7 +43,7 @@ void test_autoreport_dispatch() {
   ctx.em.clear_cache();
   const auto* p_off = ctx.em.peek_planet(1, 1);
   test::expect_ne(p_off, nullptr);
-  test::expect_eq(p_off->info(races.empire).autorep, 0);
+  test::expect_eq(p_off->colony(races.empire).autorep(), 0);
   std::println(std::cout, "    ✓ Autoreport toggled OFF and persisted");
 
   // 3. Happy path: toggle autoreport with explicit planet argument from star
@@ -56,7 +56,7 @@ void test_autoreport_dispatch() {
   ctx.em.clear_cache();
   const auto* p_arg = ctx.em.peek_planet(1, 1);
   test::expect_ne(p_arg, nullptr);
-  test::expect_eq(p_arg->info(races.empire).autorep, TELEG_MAX_AUTO);
+  test::expect_eq(p_arg->colony(races.empire).autorep(), TELEG_MAX_AUTO);
   std::println(std::cout,
                "    ✓ Autoreport toggled with explicit planet argument");
 
@@ -83,13 +83,13 @@ void test_autoreport_dispatch() {
   // must be rejected (place.err check when place.level == LEVEL_PLAN)
   ctx.em.mutate_planet(1, 1, [&](Planet& p) {
     p.info(races.empire).explored = 0;
-    p.info(races.empire).autorep = 0;
+    p.ensure_colony(races.empire).set_autorep(0);
   });
   g.set_scope_star(1);
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"autoreport", "Earth"});
   test::expect_contains(g.out.str(), "You have not explored Earth yet.");
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(races.empire).autorep, 0);
+  test::expect_eq(ctx.em.peek_planet(1, 1)->colony(races.empire).autorep(), 0);
   ctx.em.mutate_planet(1, 1,
                        [&](Planet& p) { p.info(races.empire).explored = 1; });
   std::println(std::cout, "    ✓ Unexplored planet rejected in autoreport");
@@ -104,7 +104,7 @@ void test_autoreport_dispatch() {
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"autoreport", "/Vega/Vega Prime"});
   test::expect_contains(g.out.str(), "You are not authorized to do this here.");
-  test::expect_eq(ctx.em.peek_planet(2, 1)->info(races.empire).autorep, 0);
+  test::expect_eq(ctx.em.peek_planet(2, 1)->colony(races.empire).autorep(), 0);
   ctx.em.mutate_star(
       1, [&](Star& s) { s.set_governor(races.empire, Race::leader_id); });
   ctx.em.mutate_race(races.empire, [](Race& r) { r.revoke_governor(2); });

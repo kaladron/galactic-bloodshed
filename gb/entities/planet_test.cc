@@ -444,9 +444,10 @@ int main() {
     auto& info = planet.info(player_t{1});
 
     // Verify initial default states
-    test::expect_eq(info.tox_thresh, std::nullopt);
+    test::expect_eq(info.tox_thresh(), std::nullopt);
     test::expect_false(info.explored);
-    test::expect_eq(info.autorep, 0U);
+    test::expect_eq(info.autorep(), 0U);
+    test::expect_false(info.has_autoreport());
     test::expect_eq(info.tax(), 0U);
     test::expect_eq(info.newtax(), 0U);
     test::expect_eq(info.comread, 0U);
@@ -454,15 +455,41 @@ int main() {
     test::expect_eq(info.guns, 0U);
     test::expect_eq(info.tech_invest(), 0);
 
-    // Verify mutating tox_thresh with value and resetting to nullopt
-    info.tox_thresh = 35U;
-    test::expect_true(info.tox_thresh.has_value());
-    test::expect_eq(info.tox_thresh.value(), 35U);
-    test::expect_eq(info.tox_thresh.value_or(0U), 35U);
+    // Verify mutating tox_thresh with value, 0 normalization, and nullopt
+    info.set_tox_thresh(35U);
+    test::expect_true(info.tox_thresh().has_value());
+    if (const auto thresh = info.tox_thresh()) {
+      test::expect_eq(*thresh, 35U);
+    }
+    test::expect_eq(info.tox_thresh().value_or(0U), 35U);
 
-    info.tox_thresh = std::nullopt;
-    test::expect_false(info.tox_thresh.has_value());
-    test::expect_eq(info.tox_thresh.value_or(0U), 0U);
+    info.set_tox_thresh(0U);
+    test::expect_false(info.tox_thresh().has_value());
+    test::expect_eq(
+        Colony{colony_struct{.tox_thresh = Percentage{0}}}.tox_thresh(),
+        std::nullopt);
+
+    info.set_tox_thresh(35U);
+    info.set_tox_thresh(std::nullopt);
+    test::expect_false(info.tox_thresh().has_value());
+    test::expect_eq(info.tox_thresh().value_or(0U), 0U);
+
+    // Verify autoreport toggling, consumption, and direct setter
+    test::expect_false(info.consume_autoreport());
+    test::expect_false(info.toggle_autoreport(0));
+    test::expect_true(info.toggle_autoreport());
+    test::expect_true(info.has_autoreport());
+    test::expect_eq(info.autorep(), static_cast<std::uint32_t>(TELEG_MAX_AUTO));
+    test::expect_false(info.toggle_autoreport());
+    test::expect_false(info.has_autoreport());
+    test::expect_eq(info.autorep(), 0U);
+
+    info.set_autorep(2U);
+    test::expect_true(info.consume_autoreport());
+    test::expect_eq(info.autorep(), 1U);
+    test::expect_true(info.consume_autoreport());
+    test::expect_eq(info.autorep(), 0U);
+    test::expect_false(info.consume_autoreport());
 
     // Verify 32-bit unsigned and encapsulated fiscal/policy fields
     info =
@@ -471,12 +498,13 @@ int main() {
     info.set_newtax(50U);
     info.set_mob_set(95U);
     info.set_tech_invest(1200);
-    info.autorep = 63U;
+    info.set_autorep(63U);
     info.explored = true;
     test::expect_eq(info.tax(), 45U);
     test::expect_eq(info.newtax(), 50U);
     test::expect_eq(info.mob_set(), 95U);
     test::expect_eq(info.tech_invest(), 1200);
+    test::expect_eq(info.autorep(), 63U);
     test::expect_throws<std::invalid_argument>(
         [&] { info.set_tech_invest(-1); });
     test::expect_throws<std::invalid_argument>(
@@ -493,6 +521,15 @@ int main() {
     static_assert(![]<typename T>(std::type_identity<T>) {
       return requires(T& c) { c.tech_invest = 1; };
     }(std::type_identity<Colony>{}));
+    static_assert(![]<typename T>(std::type_identity<T>) {
+      return requires(T& c) { c.tox_thresh = std::nullopt; };
+    }(std::type_identity<Colony>{}));
+    static_assert(![]<typename T>(std::type_identity<T>) {
+      return requires(T& c) { c.autorep = 1; };
+    }(std::type_identity<Colony>{}));
+    static_assert(![]<typename T>(std::type_identity<T>) {
+      return requires(T& c) { c.last_production = TurnProduction{}; };
+    }(std::type_identity<Colony>{}));
 
     // Verify 64-bit resource_t stockpile and TurnProduction fields
     static_assert(TurnProduction{} == TurnProduction{});
@@ -502,7 +539,7 @@ int main() {
         .fuel = 500'000'000LL,
         .crystals = 100'000'000LL,
     });
-    info.last_production = TurnProduction{
+    info.set_last_production(TurnProduction{
         .commodities = {.resources = 100'000LL,
                         .destruct = 70'000LL,
                         .fuel = 80'000LL,
@@ -510,20 +547,47 @@ int main() {
         .money = 12'500LL,
         .tech = 2.75,
         .estimated_capacity = 310.5,
-    };
+    });
 
     test::expect_eq(info.commodity(CommodType::RESOURCE), 1'000'000'000LL);
     test::expect_eq(info.commodity(CommodType::FUEL), 500'000'000LL);
     test::expect_eq(info.commodity(CommodType::DESTRUCT), 250'000'000LL);
     test::expect_eq(info.commodity(CommodType::CRYSTAL), 100'000'000LL);
-    test::expect_eq(info.last_production.commodities.resources, 100'000LL);
-    test::expect_eq(info.last_production.commodities.fuel, 80'000LL);
-    test::expect_eq(info.last_production.commodities.destruct, 70'000LL);
-    test::expect_eq(info.last_production.commodities.crystals, 60'000LL);
-    test::expect_eq(info.last_production.money, 12'500LL);
-    test::expect_eq(info.last_production.tech, 2.75);
-    test::expect_eq(info.last_production.estimated_capacity, 310.5);
+    test::expect_eq(info.last_production().commodities.resources, 100'000LL);
+    test::expect_eq(info.last_production().commodities.fuel, 80'000LL);
+    test::expect_eq(info.last_production().commodities.destruct, 70'000LL);
+    test::expect_eq(info.last_production().commodities.crystals, 60'000LL);
+    test::expect_eq(info.last_production().money, 12'500LL);
+    test::expect_eq(info.last_production().tech, 2.75);
+    test::expect_eq(info.last_production().estimated_capacity, 310.5);
     test::expect_eq(info.numsectsowned, 500U);
+
+    // Verify TurnProduction validation and incremental mutators
+    info.record_turn_commodities({.resources = 42, .fuel = 7});
+    test::expect_eq(info.last_production().commodities.resources, 42);
+    test::expect_eq(info.last_production().commodities.fuel, 7);
+    info.add_estimated_capacity(10.5);
+    info.add_estimated_capacity(-5.0);
+    info.add_estimated_capacity(std::numeric_limits<double>::quiet_NaN());
+    test::expect_eq(info.last_production().estimated_capacity, 321.0);
+    test::expect_throws<std::invalid_argument>(
+        [&] { info.record_turn_commodities({.resources = -1}); });
+    test::expect_throws<std::invalid_argument>(
+        [&] { info.set_last_production({.money = -1}); });
+    test::expect_throws<std::invalid_argument>([&] {
+      info.set_last_production(
+          {.tech = std::numeric_limits<double>::quiet_NaN()});
+    });
+    test::expect_throws<std::invalid_argument>(
+        [&] { info.set_last_production({.tech = -0.1}); });
+    test::expect_throws<std::invalid_argument>([&] {
+      info.set_last_production(
+          {.estimated_capacity = std::numeric_limits<double>::infinity()});
+    });
+    test::expect_throws<std::invalid_argument>(
+        [&] { info.set_last_production({.estimated_capacity = -0.1}); });
+    test::expect_throws<std::invalid_argument>(
+        [] { (void)Colony{colony_struct{.last_production = {.money = -1}}}; });
   }
 
   // Test 8: Planet exploration timer and explored flag
@@ -643,7 +707,7 @@ int main() {
 
     const money_t revenue = info.collect_tax(race.leader(), race);
     test::expect_gt(revenue, 0);
-    test::expect_eq(info.last_production.money, revenue);
+    test::expect_eq(info.last_production().money, revenue);
     test::expect_eq(race.leader().money, revenue);
     test::expect_eq(race.leader().income, revenue);
     test::expect_eq(info.tax(), 15U);  // 10 + 5 max increase
@@ -657,7 +721,7 @@ int main() {
     Race anarchic_race{};
     anarchic_race.Gov_ship = std::nullopt;
     info.collect_tax(anarchic_race.leader(), anarchic_race);
-    test::expect_eq(info.last_production.money, 0);
+    test::expect_eq(info.last_production().money, 0);
     test::expect_eq(anarchic_race.leader().money, 0);
   }
 
@@ -677,14 +741,14 @@ int main() {
     test::expect_eq(race.leader().money, 400);
     test::expect_eq(race.leader().cost_tech, 100);
     test::expect_gt(race.tech, 10.0);
-    test::expect_eq(info.last_production.tech, tech_gain);
+    test::expect_eq(info.last_production().tech, tech_gain);
 
     // Case B: Insufficient funds in treasury
     race.leader().money = 50;  // Less than 100 needed
     const double zero_gain = info.invest_tech(race.leader(), race);
     test::expect_eq(zero_gain, 0.0);
     test::expect_eq(race.leader().money, 50);
-    test::expect_eq(info.last_production.tech, 0.0);
+    test::expect_eq(info.last_production().tech, 0.0);
 
     // Case C: No government center
     Race anarchic_race{};
@@ -1635,7 +1699,7 @@ int main() {
     // reset_turn_state clears planet & colony turn demographic accumulators
     planet.maxpopn() = 500;
     planet.total_resources() = 99;
-    planet.ensure_colony(2).last_production.estimated_capacity = 42.0;
+    planet.ensure_colony(2).add_estimated_capacity(42.0);
     planet.reset_turn_state();
     test::expect_eq(planet.maxpopn(), 0);
     test::expect_eq(planet.popn(), 0);
@@ -1644,7 +1708,7 @@ int main() {
     test::expect_eq(planet.colony(2).numsectsowned, 0U);
     test::expect_eq(planet.colony(2).popn, 0);
     test::expect_eq(planet.colony(2).troops, 0);
-    test::expect_eq(planet.colony(2).last_production.estimated_capacity, 0.0);
+    test::expect_eq(planet.colony(2).last_production().estimated_capacity, 0.0);
   }
 
   std::println("Planet unit tests passed successfully!");

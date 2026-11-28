@@ -72,7 +72,7 @@ void setup_test_world(TestContext& ctx) {
   planet0.info(player_t{1}).troops = 200;
   planet0.ensure_colony(1).set_tax(10);
   planet0.ensure_colony(1).set_newtax(12);
-  planet0.info(player_t{1}).last_production.estimated_capacity = 150.5;
+  planet0.ensure_colony(1).add_estimated_capacity(150.5);
   planet0.toxic() = 25;
 
   PlanetRepository planets_repo(store);

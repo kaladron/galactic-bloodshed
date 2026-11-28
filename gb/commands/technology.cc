@@ -26,7 +26,7 @@ bool technology(const command_t& argv, GameObj& g) {
     const auto& info = planet.colony(player);
     g.present(GB::presentation::TechnologyViewModel{
         .investment = info.tech_invest(),
-        .tech_production = tech_prod(info.tech_invest(), info.popn),
+        .tech_production = tech_prod(info.tech_invest(), info.popn()),
         .planet = GB::presentation::project_planet_view(
             g.entity_manager, g.scope_context(), g.snum(), g.pnum()),
     });
@@ -51,7 +51,7 @@ bool technology(const command_t& argv, GameObj& g) {
   g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& p) {
     auto& info = p.ensure_colony(player);
     info.set_tech_invest(invest);
-    new_prod = tech_prod(info.tech_invest(), info.popn);
+    new_prod = tech_prod(info.tech_invest(), info.popn());
   });
   g.present(GB::presentation::make_output_message(std::format(
       "   New (ideal) tech production: {:.3f} (this planet)\n", new_prod)));

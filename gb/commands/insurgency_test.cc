@@ -85,6 +85,12 @@ void test_insurgency_happy_path_success() {
   const auto* saved_planet = ctx.em.peek_planet(1, 1);
   test::expect_ne(saved_planet, nullptr);
   test::expect_eq(saved_planet->colony(instigator).tax(), 100);
+  // System-wide population scan must not insert colony entries on sibling
+  // planets
+  const auto* sibling_planet = ctx.em.peek_planet(1, 2);
+  test::expect_ne(sibling_planet, nullptr);
+  test::expect_false(sibling_planet->has_colony(instigator));
+  test::expect_false(sibling_planet->has_colony(target));
   std::println(std::cout, "    ✓ Insurgency success path verified");
 }
 

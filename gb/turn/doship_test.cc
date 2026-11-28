@@ -450,11 +450,11 @@ void test_do_meta_infect() {
   do_meta_infect(player_t{1}, starnum_t{1}, planetnum_t{3}, enemy_planet, em,
                  /*pod_terraform=*/true);
   test::expect_eq(enemy_planet.colony(2).sectors_owned(), 0U);
-  test::expect_eq(enemy_planet.colony(2).popn, 0);
-  test::expect_eq(enemy_planet.colony(2).mob_points, 0U);
+  test::expect_eq(enemy_planet.colony(2).popn(), 0);
+  test::expect_eq(enemy_planet.colony(2).mob_points(), 0U);
   test::expect_eq(enemy_planet.colony(1).sectors_owned(), 1U);
-  test::expect_eq(enemy_planet.colony(1).popn, 2);
-  test::expect_eq(enemy_planet.colony(1).mob_points, 40U);
+  test::expect_eq(enemy_planet.colony(1).popn(), 2);
+  test::expect_eq(enemy_planet.colony(1).mob_points(), 40U);
   test::expect_eq(enemy_planet.popn(), 2);
   test::expect_eq(enemy_planet.troops(), 0);
 }

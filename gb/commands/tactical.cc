@@ -371,7 +371,7 @@ void PlanetTacticalItem::populate_header(TacticalReportEntry& entry, GameObj& g,
   entry.planet_header = TacticalPlanetHeader{
       .planet_name = star ? star->get_planet_name(p.planet_order()) : "Unknown",
       .tech = params.tech,
-      .guns = col.guns,
+      .guns = col.guns(),
       .destruct = col.commodity(CommodType::DESTRUCT),
       .fuel = col.commodity(CommodType::FUEL),
   };

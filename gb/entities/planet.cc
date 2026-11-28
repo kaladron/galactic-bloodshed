@@ -78,7 +78,7 @@ money_t Colony::collect_tax(Race::gov& gov, const Race& race) noexcept {
     last_production_.money = 0;
     return 0;
   }
-  last_production_.money = round_rand(popn * tax_.value(), INCOME_FACTOR);
+  last_production_.money = round_rand(popn_ * tax_.value(), INCOME_FACTOR);
   gov.money += last_production_.money;
   gov.income += last_production_.money;
   tax_ += std::min(newtax_.value() - tax_.value(), MAX_TAX_STEP_PER_UPDATE);
@@ -91,7 +91,7 @@ double Colony::invest_tech(Race::gov& gov, Race& race) noexcept {
     last_production_.tech = 0.0;
     return 0.0;
   }
-  last_production_.tech = tech_prod(tech_invest_, popn);
+  last_production_.tech = tech_prod(tech_invest_, popn_);
   gov.money -= tech_invest_;
   gov.cost_tech += tech_invest_;
   race.tech += last_production_.tech;
@@ -99,13 +99,13 @@ double Colony::invest_tech(Race::gov& gov, Race& race) noexcept {
 }
 
 void Colony::update_combat_readiness(std::uint32_t total_mob_points) noexcept {
-  mob_points = total_mob_points;
+  mob_points_ = total_mob_points;
   if (numsectsowned_ > 0) {
-    comread = total_mob_points / numsectsowned_;
+    comread_ = total_mob_points / numsectsowned_;
   } else {
-    comread = 0;
+    comread_ = 0;
   }
-  guns = planet_guns(mob_points);
+  guns_ = planet_guns(mob_points_);
 }
 
 UniverseCoordinates
@@ -119,7 +119,7 @@ void Planet::apply_sector_civ_delta(Sector& sect, player_t owner,
     sect.add_popn(civ_delta);
     data_.popn += civ_delta;
     if (owner != 0) {
-      colonies_[owner].popn += civ_delta;
+      colonies_[owner].popn_ += civ_delta;
     }
   } else if (civ_delta < 0) {
     const population_t loss = std::min(sect.get_popn(), -civ_delta);
@@ -127,7 +127,7 @@ void Planet::apply_sector_civ_delta(Sector& sect, player_t owner,
     data_.popn = (data_.popn >= loss) ? (data_.popn - loss) : 0;
     if (owner != 0) {
       auto& pinfo = colonies_[owner];
-      pinfo.popn = (pinfo.popn >= loss) ? (pinfo.popn - loss) : 0;
+      pinfo.popn_ = (pinfo.popn_ >= loss) ? (pinfo.popn_ - loss) : 0;
     }
   }
 }
@@ -138,7 +138,7 @@ void Planet::apply_sector_mil_delta(Sector& sect, player_t owner,
     sect.add_troops(mil_delta);
     data_.troops += mil_delta;
     if (owner != 0) {
-      colonies_[owner].troops += mil_delta;
+      colonies_[owner].troops_ += mil_delta;
     }
   } else if (mil_delta < 0) {
     const population_t loss = std::min(sect.get_troops(), -mil_delta);
@@ -146,7 +146,7 @@ void Planet::apply_sector_mil_delta(Sector& sect, player_t owner,
     data_.troops = (data_.troops >= loss) ? (data_.troops - loss) : 0;
     if (owner != 0) {
       auto& pinfo = colonies_[owner];
-      pinfo.troops = (pinfo.troops >= loss) ? (pinfo.troops - loss) : 0;
+      pinfo.troops_ = (pinfo.troops_ >= loss) ? (pinfo.troops_ - loss) : 0;
     }
   }
 }
@@ -162,7 +162,7 @@ void Planet::abandon_sector_if_empty(Sector& sect, player_t owner) noexcept {
   }
   const auto sect_mob =
       static_cast<std::uint32_t>(sect.get_mobilization().value());
-  pinfo.mob_points = std::sub_sat(pinfo.mob_points, sect_mob);
+  pinfo.mob_points_ = std::sub_sat(pinfo.mob_points_, sect_mob);
 }
 
 void Planet::adjust_sector_population(Sector& sect, player_t player,
@@ -172,7 +172,7 @@ void Planet::adjust_sector_population(Sector& sect, player_t player,
   if (!sect.is_owned() && player != 0 && (civ_delta > 0 || mil_delta > 0)) {
     sect.claim(player);
     colonies_[player].numsectsowned_ += 1;
-    colonies_[player].mob_points += sect.get_mobilization();
+    colonies_[player].mob_points_ += sect.get_mobilization();
   }
 
   const player_t owner = sect.get_owner();
@@ -230,10 +230,10 @@ void Planet::sync_demographics(const SectorMap& smap) noexcept {
   data_.popn = 0;
   data_.troops = 0;
   for (auto [_, pinfo] : colonies_) {
-    pinfo.popn = 0;
-    pinfo.troops = 0;
+    pinfo.popn_ = 0;
+    pinfo.troops_ = 0;
     pinfo.numsectsowned_ = 0;
-    pinfo.mob_points = 0;
+    pinfo.mob_points_ = 0;
   }
 
   for (const Sector& s : smap) {
@@ -241,10 +241,10 @@ void Planet::sync_demographics(const SectorMap& smap) noexcept {
     data_.troops += s.get_troops();
     if (s.is_owned()) {
       const player_t owner = s.get_owner();
-      colonies_[owner].popn += s.get_popn();
-      colonies_[owner].troops += s.get_troops();
+      colonies_[owner].popn_ += s.get_popn();
+      colonies_[owner].troops_ += s.get_troops();
       colonies_[owner].numsectsowned_ += 1;
-      colonies_[owner].mob_points += s.get_mobilization();
+      colonies_[owner].mob_points_ += s.get_mobilization();
     }
   }
 }
@@ -252,7 +252,7 @@ void Planet::sync_demographics(const SectorMap& smap) noexcept {
 void Planet::recalculate_mobilization(const SectorMap& smap) noexcept {
   sync_demographics(smap);
   for (auto [_, col] : colonies_) {
-    col.update_combat_readiness(col.mob_points);
+    col.update_combat_readiness(col.mob_points_);
   }
 }
 
@@ -263,8 +263,8 @@ void Planet::reset_turn_state() noexcept {
   data_.total_resources = 0;
   for (auto [_, col] : colonies_) {
     col.numsectsowned_ = 0;
-    col.troops = 0;
-    col.popn = 0;
+    col.troops_ = 0;
+    col.popn_ = 0;
     col.last_production_.estimated_capacity = 0.0;
   }
 }

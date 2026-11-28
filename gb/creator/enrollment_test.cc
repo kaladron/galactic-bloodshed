@@ -98,7 +98,7 @@ void test_seed_deity_and_first_mortal_enrollment() {
     test::expect_false(enrolled_race->God);
     const auto* home = em.peek_planet(result.star, result.pnum);
     test::expect_eq(home->colony(player_t{2}).sectors_owned(), 1U);
-    test::expect_eq(home->colony(player_t{2}).popn,
+    test::expect_eq(home->colony(player_t{2}).popn(),
                     enrolled_race->number_sexes);
   }
 

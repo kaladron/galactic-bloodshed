@@ -36,13 +36,13 @@ void tech_report_star(TechStatusViewModel& vm, GameObj& g, const Star& star,
                                        star.get_planet_name(pl.planet_order()),
                                        (col.has_autoreport() ? "*" : ""));
 
-    const auto gain = tech_prod(col.tech_invest(), col.popn);
+    const auto gain = tech_prod(col.tech_invest(), col.popn());
     const auto max_gain =
-        tech_prod(col.last_production().commodities.resources, col.popn);
+        tech_prod(col.last_production().commodities.resources, col.popn());
 
     vm.rows.push_back(TechStatusRow{
         .location = std::move(location),
-        .popn = col.popn,
+        .popn = col.popn(),
         .tech_invest = col.tech_invest(),
         .gain = gain,
         .max_gain = max_gain,

@@ -1863,9 +1863,9 @@ void resolve_planetary_defense_fire(
     auto defender = p.find_colony_mut(i);
     if (!defender) continue;
     const weapon_power_t strength = std::min(
-        defender->guns,
+        defender->guns(),
         static_cast<weapon_power_t>(defender->commodity(CommodType::DESTRUCT)));
-    if (defender->popn <= 0 || strength <= 0) continue;
+    if (defender->popn() <= 0 || strength <= 0) continue;
     if (!alien_race.is_at_war_with(s.owner())) continue;
 
     if (auto p2s_opt = shoot_planet_to_ship(em, alien_race, s, strength)) {

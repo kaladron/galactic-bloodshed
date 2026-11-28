@@ -381,19 +381,20 @@ constexpr void validate_colony_demographics(population_t popn,
   }
 }
 
-export struct Colony {  // per-player planetary colony state
+export class Colony {  // per-player planetary colony state
   friend class Planet;
 
+public:
   constexpr Colony() = default;
 
   explicit constexpr Colony(const colony_struct& in)
-      : popn(in.popn), troops(in.troops), comread(in.comread), guns(in.guns),
-        mob_points(in.mob_points), numsectsowned_(in.numsectsowned),
+      : popn_(in.popn), troops_(in.troops), numsectsowned_(in.numsectsowned),
+        mob_points_(in.mob_points), comread_(in.comread), guns_(in.guns),
         last_production_(in.last_production), tech_invest_(in.tech_invest),
         mob_set_(in.mob_set), tox_thresh_(normalize_tox_thresh(in.tox_thresh)),
         explored_(in.explored), autorep_(in.autorep), tax_(in.tax),
         newtax_(in.newtax), stockpile_(in.stockpile) {
-    validate_colony_demographics(popn, troops, numsectsowned_, guns);
+    validate_colony_demographics(popn_, troops_, numsectsowned_, guns_);
     validate_stockpile(stockpile_);
     validate_tech_invest(tech_invest_);
     validate_turn_production(last_production_);
@@ -409,20 +410,20 @@ export struct Colony {  // per-player planetary colony state
   [[nodiscard]] constexpr colony_struct to_struct() const {
     colony_struct out{
         .stockpile = stockpile_,
-        .popn = popn,
-        .troops = troops,
+        .popn = popn_,
+        .troops = troops_,
         .last_production = last_production_,
         .tech_invest = tech_invest_,
         .numsectsowned = numsectsowned_,
-        .comread = comread,
+        .comread = comread_,
         .mob_set = mob_set_,
         .tox_thresh = tox_thresh_,
         .explored = explored_,
         .autorep = autorep_,
         .tax = tax_,
         .newtax = newtax_,
-        .guns = guns,
-        .mob_points = mob_points,
+        .guns = guns_,
+        .mob_points = mob_points_,
     };
     for (const auto& [route_num, rt] : routes_) {
       if (!rt.is_empty()) {
@@ -432,19 +433,27 @@ export struct Colony {  // per-player planetary colony state
     return out;
   }
 
-  population_t popn = 0;
-  population_t troops = 0;
-
-  Percentage comread{0};  // combat readiness (mobilization)
-
-  gun_count_t guns = 0;  // number of planet guns (mob/5)
-
   // Sector-coupled demographics (mutated exclusively via Planet helpers).
+  [[nodiscard]] constexpr population_t popn() const noexcept {
+    return popn_;
+  }
+  [[nodiscard]] constexpr population_t troops() const noexcept {
+    return troops_;
+  }
   [[nodiscard]] constexpr sector_count_t sectors_owned() const noexcept {
     return numsectsowned_;
   }
   [[nodiscard]] constexpr bool has_sectors() const noexcept {
     return numsectsowned_ > 0;
+  }
+  [[nodiscard]] constexpr std::uint32_t mob_points() const noexcept {
+    return mob_points_;
+  }
+  [[nodiscard]] constexpr Percentage combat_readiness() const noexcept {
+    return comread_;
+  }
+  [[nodiscard]] constexpr gun_count_t guns() const noexcept {
+    return guns_;
   }
 
   // Exploration state, fiscal/policy settings (tax, target tax, mobilization
@@ -554,8 +563,6 @@ export struct Colony {  // per-player planetary colony state
     return routes_;
   }
 
-  std::uint32_t mob_points = 0;
-
   /// \brief Returns a read-only view of current stockpiles.
   [[nodiscard]] constexpr const Stockpile& stockpile() const noexcept
       [[clang::lifetimebound]] {
@@ -631,7 +638,12 @@ export struct Colony {  // per-player planetary colony state
   void update_combat_readiness(std::uint32_t total_mob_points) noexcept;
 
 private:
+  population_t popn_ = 0;
+  population_t troops_ = 0;
   sector_count_t numsectsowned_ = 0;
+  std::uint32_t mob_points_ = 0;
+  Percentage comread_{0};  // combat readiness (mobilization)
+  gun_count_t guns_ = 0;   // number of planet guns (mob/5)
   TurnProduction last_production_{};
   money_t tech_invest_ = 0;
   Percentage mob_set_{0};                                // mobilization target
@@ -1214,7 +1226,7 @@ public:
   /// revolt.
   [[nodiscard]] constexpr bool is_slave_revolt_triggered() const noexcept {
     if (!data_.slaved_to) return false;
-    return colony(*data_.slaved_to).popn <= (data_.popn / 1000);
+    return colony(*data_.slaved_to).popn() <= (data_.popn / 1000);
   }
 
   /// \brief Calculates the number of random sector draws during a slave
@@ -1292,12 +1304,12 @@ public:
         overrides.popn.value_or(0), overrides.troops.value_or(0),
         overrides.numsectsowned.value_or(0), overrides.guns.value_or(0));
     auto& col = colonies_[player];
-    if (overrides.popn) col.popn = *overrides.popn;
-    if (overrides.troops) col.troops = *overrides.troops;
+    if (overrides.popn) col.popn_ = *overrides.popn;
+    if (overrides.troops) col.troops_ = *overrides.troops;
     if (overrides.numsectsowned) col.numsectsowned_ = *overrides.numsectsowned;
-    if (overrides.mob_points) col.mob_points = *overrides.mob_points;
-    if (overrides.comread) col.comread = *overrides.comread;
-    if (overrides.guns) col.guns = *overrides.guns;
+    if (overrides.mob_points) col.mob_points_ = *overrides.mob_points;
+    if (overrides.comread) col.comread_ = *overrides.comread;
+    if (overrides.guns) col.guns_ = *overrides.guns;
   }
 
   /// \brief Executes a planetary insurgency revolt against sectors owned by

@@ -129,10 +129,10 @@ int main() {
 
   auto retrieved3 = repo.find_by_location(3, 1);
   test::expect_true(retrieved3.has_value());
-  test::expect_eq(retrieved3->planet_order(), 1);
-  test::expect_eq(retrieved3->info(1).popn, 50000);
-  test::expect_eq(retrieved3->info(1).troops, 2000);
   if (retrieved3) {
+    test::expect_eq(retrieved3->planet_order(), 1);
+    test::expect_eq(retrieved3->colony(1).popn(), 50000);
+    test::expect_eq(retrieved3->colony(1).troops(), 2000);
     test::expect_eq(
         retrieved3->colony(1).stockpile(),
         Stockpile{
@@ -141,7 +141,7 @@ int main() {
                     planet3.colony(1).last_production());
     test::expect_eq(retrieved3->colony(1).tech_invest(), 5000);
     test::expect_eq(retrieved3->colony(1).sectors_owned(), 150);
-    test::expect_eq(retrieved3->info(1).comread, 80);
+    test::expect_eq(retrieved3->colony(1).combat_readiness(), 80);
     test::expect_eq(retrieved3->colony(1).mob_set(), 90);
     test::expect_eq(retrieved3->colony(1).tox_thresh(),
                     std::optional<std::uint32_t>{30});
@@ -149,8 +149,8 @@ int main() {
     test::expect_eq(retrieved3->colony(1).autorep(), 1);
     test::expect_eq(retrieved3->colony(1).tax(), 15);
     test::expect_eq(retrieved3->colony(1).newtax(), 18);
-    test::expect_eq(retrieved3->info(1).guns, 10);
-    test::expect_eq(retrieved3->info(1).mob_points, 50000);
+    test::expect_eq(retrieved3->colony(1).guns(), 10);
+    test::expect_eq(retrieved3->colony(1).mob_points(), 50000);
   }
   if (const auto valid_json = store.retrieve_multi(
           "tbl_planet", {{"star_id", 3}, {"planet_order", 1}})) {
@@ -280,11 +280,11 @@ int main() {
   if (retrieved7) {
     test::expect_eq(retrieved7->planet_order(), 1);
     test::expect_eq(retrieved7->colony(1).commodity(CommodType::FUEL), 1000);
-    test::expect_eq(retrieved7->info(1).popn, 50000);
+    test::expect_eq(retrieved7->colony(1).popn(), 50000);
     test::expect_eq(retrieved7->colony(2).commodity(CommodType::FUEL), 500);
-    test::expect_eq(retrieved7->info(2).popn, 30000);
+    test::expect_eq(retrieved7->colony(2).popn(), 30000);
     test::expect_eq(retrieved7->colony(3).commodity(CommodType::FUEL), 250);
-    test::expect_eq(retrieved7->info(3).popn, 10000);
+    test::expect_eq(retrieved7->colony(3).popn(), 10000);
   }
   std::println(std::cout, "✓ Multiple players per planet preserved correctly");
 

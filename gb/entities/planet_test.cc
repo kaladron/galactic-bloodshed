@@ -450,9 +450,9 @@ int main() {
     test::expect_false(info.has_autoreport());
     test::expect_eq(info.tax(), 0U);
     test::expect_eq(info.newtax(), 0U);
-    test::expect_eq(info.comread, 0U);
+    test::expect_eq(info.combat_readiness(), 0U);
     test::expect_eq(info.mob_set(), 0U);
-    test::expect_eq(info.guns, 0U);
+    test::expect_eq(info.guns(), 0U);
     test::expect_eq(info.tech_invest(), 0);
 
     // Verify mutating tox_thresh with value, 0 normalization, and nullopt
@@ -546,6 +546,22 @@ int main() {
     static_assert(![]<typename T>(std::type_identity<T>) {
       return requires(T& c) { c.numsectsowned = 1; };
     }(std::type_identity<Colony>{}));
+    static_assert(![]<typename T>(std::type_identity<T>) {
+      return requires(T& c) { c.popn = 1; };
+    }(std::type_identity<Colony>{}));
+    static_assert(![]<typename T>(std::type_identity<T>) {
+      return requires(T& c) { c.troops = 1; };
+    }(std::type_identity<Colony>{}));
+    static_assert(![]<typename T>(std::type_identity<T>) {
+      return requires(T& c) { c.mob_points = 1; };
+    }(std::type_identity<Colony>{}));
+    static_assert(![]<typename T>(std::type_identity<T>) {
+      return requires(T& c) { c.comread = 1; };
+    }(std::type_identity<Colony>{}));
+    static_assert(![]<typename T>(std::type_identity<T>) {
+      return requires(T& c) { c.guns = 1; };
+    }(std::type_identity<Colony>{}));
+    static_assert(!std::is_aggregate_v<Colony>);
 
     // Verify 64-bit resource_t stockpile and TurnProduction fields
     static_assert(TurnProduction{} == TurnProduction{});
@@ -627,7 +643,7 @@ int main() {
     Race r1{};
     r1.Playernum = player_t{1};
     test::expect_true(cplanet.get_struct().info.empty());
-    test::expect_eq(cplanet.info(player_t{42}).popn, 0);
+    test::expect_eq(cplanet.info(player_t{42}).popn(), 0);
     test::expect_eq(planet.sectors_owned_by(player_t{1}), 0u);
     test::expect_eq(planet.sectors_owned_by(r1), 0u);
     test::expect_true(cplanet.get_struct().info.empty());
@@ -636,11 +652,11 @@ int main() {
         player_t{1}, {.popn = 5000, .numsectsowned = 7});
     planet.admin_override_colony_demographics(player_t{2}, {.popn = 9999});
 
-    test::expect_eq(cplanet.info(player_t{1}).popn, 5000);
+    test::expect_eq(cplanet.info(player_t{1}).popn(), 5000);
     test::expect_eq(planet.sectors_owned_by(player_t{1}), 7u);
     test::expect_eq(planet.sectors_owned_by(r1), 7u);
     test::expect_eq(planet.sectors_owned_by(player_t{2}), 0u);
-    test::expect_eq(cplanet.info(player_t{2}).popn, 9999);
+    test::expect_eq(cplanet.info(player_t{2}).popn(), 9999);
     test::expect_eq(cplanet.get_struct().info.size(), 2zu);
 
     test::expect_throws<std::out_of_range>(
@@ -799,25 +815,25 @@ int main() {
     plinfo info{colony_struct{.numsectsowned = 25}};
 
     info.update_combat_readiness(2000);  // 2000 mob points across 25 sectors
-    test::expect_eq(info.mob_points, 2000);
-    test::expect_eq(info.comread, 80U);  // 2000 / 25
-    test::expect_eq(info.guns, 2U);      // 2000 / 1000
+    test::expect_eq(info.mob_points(), 2000);
+    test::expect_eq(info.combat_readiness(), 80U);  // 2000 / 25
+    test::expect_eq(info.guns(), 2U);               // 2000 / 1000
 
     // Out-of-bounds average (> 100% per sector) clamps comread to 100%
     info = plinfo{colony_struct{.numsectsowned = 4}};
     info.update_combat_readiness(2000);
-    test::expect_eq(info.comread, 100U);
-    test::expect_eq(info.guns, 2U);
+    test::expect_eq(info.combat_readiness(), 100U);
+    test::expect_eq(info.guns(), 2U);
 
     info = plinfo{colony_struct{.numsectsowned = 0}};
     info.update_combat_readiness(0);
-    test::expect_eq(info.comread, 0U);
-    test::expect_eq(info.guns, 0U);
+    test::expect_eq(info.combat_readiness(), 0U);
+    test::expect_eq(info.guns(), 0U);
 
     // High mobilization caps guns at PLAN_FIRE_LIM
     info = plinfo{colony_struct{.numsectsowned = 300}};
     info.update_combat_readiness(25000);
-    test::expect_eq(info.guns, PLAN_FIRE_LIM);
+    test::expect_eq(info.guns(), PLAN_FIRE_LIM);
     static_assert(planet_guns(-500) == 0);
     static_assert(planet_guns(0) == 0);
     static_assert(planet_guns(999) == 0);
@@ -1158,9 +1174,9 @@ int main() {
     test::expect_eq(planet.popn(), 100);
     test::expect_eq(planet.troops(), 50);
     test::expect_eq(planet.sectors_owned_by(player_t{1}), 1U);
-    test::expect_eq(planet.info(player_t{1}).mob_points, 25);
-    test::expect_eq(planet.info(player_t{1}).popn, 100);
-    test::expect_eq(planet.info(player_t{1}).troops, 50);
+    test::expect_eq(planet.colony(1).mob_points(), 25);
+    test::expect_eq(planet.colony(1).popn(), 100);
+    test::expect_eq(planet.colony(1).troops(), 50);
 
     // 2. Increase population
     planet.adjust_sector_population(sect, player_t{1}, 50, 20);
@@ -1189,9 +1205,9 @@ int main() {
     test::expect_eq(planet.popn(), 0);
     test::expect_eq(planet.troops(), 0);
     test::expect_eq(planet.sectors_owned_by(player_t{1}), 0U);
-    test::expect_eq(planet.info(player_t{1}).mob_points, 0);
-    test::expect_eq(planet.info(player_t{1}).popn, 0);
-    test::expect_eq(planet.info(player_t{1}).troops, 0);
+    test::expect_eq(planet.colony(1).mob_points(), 0);
+    test::expect_eq(planet.colony(1).popn(), 0);
+    test::expect_eq(planet.colony(1).troops(), 0);
   }
 
   // Test 24: move_sector_population between friendly and empty sectors
@@ -1207,7 +1223,7 @@ int main() {
     test::expect_eq(planet.popn(), 500);
     test::expect_eq(planet.troops(), 200);
     test::expect_eq(planet.sectors_owned_by(player_t{1}), 1U);
-    test::expect_eq(planet.info(player_t{1}).mob_points, 30);
+    test::expect_eq(planet.colony(1).mob_points(), 30);
 
     // Move all civilians to unowned sector
     planet.move_sector_population(from_sect, to_sect, player_t{1}, 500,
@@ -1220,7 +1236,7 @@ int main() {
     test::expect_eq(planet.popn(), 500);      // conserved
     test::expect_eq(planet.troops(), 200);    // conserved
     test::expect_eq(planet.sectors_owned_by(player_t{1}), 2U);
-    test::expect_eq(planet.info(player_t{1}).mob_points, 50);  // 30 + 20
+    test::expect_eq(planet.colony(1).mob_points(), 50);  // 30 + 20
 
     // Move all troops out of from_sect, emptying it completely
     planet.move_sector_population(from_sect, to_sect, player_t{1}, 200,
@@ -1229,7 +1245,7 @@ int main() {
     test::expect_eq(from_sect.get_owner(), 0);  // abandoned!
     test::expect_eq(to_sect.get_troops(), 200);
     test::expect_eq(planet.sectors_owned_by(player_t{1}), 1U);
-    test::expect_eq(planet.info(player_t{1}).mob_points, 20);
+    test::expect_eq(planet.colony(1).mob_points(), 20);
   }
 
   // Test 25: sync_demographics full reconciliation from SectorMap
@@ -1267,15 +1283,15 @@ int main() {
 
     test::expect_eq(planet.popn(), 650);    // 300 + 200 + 150
     test::expect_eq(planet.troops(), 225);  // 100 + 50 + 75
-    test::expect_eq(planet.info(player_t{1}).popn, 500);
-    test::expect_eq(planet.info(player_t{1}).troops, 150);
+    test::expect_eq(planet.colony(1).popn(), 500);
+    test::expect_eq(planet.colony(1).troops(), 150);
     test::expect_eq(planet.sectors_owned_by(player_t{1}), 2U);
-    test::expect_eq(planet.info(player_t{1}).mob_points, 40);  // 15 + 25
+    test::expect_eq(planet.colony(1).mob_points(), 40);  // 15 + 25
 
-    test::expect_eq(planet.info(player_t{2}).popn, 150);
-    test::expect_eq(planet.info(player_t{2}).troops, 75);
+    test::expect_eq(planet.colony(2).popn(), 150);
+    test::expect_eq(planet.colony(2).troops(), 75);
     test::expect_eq(planet.sectors_owned_by(player_t{2}), 1U);
-    test::expect_eq(planet.info(player_t{2}).mob_points, 40);
+    test::expect_eq(planet.colony(2).mob_points(), 40);
   }
 
   // Test 26: Zero-dimension adjacent_coordinates and non-positive
@@ -1337,8 +1353,8 @@ int main() {
       test::expect_eq(revolted, 1);
       test::expect_eq(p.sectors_owned_by(races.empire), 0U);
       test::expect_eq(p.sectors_owned_by(races.newcomer), 1U);
-      test::expect_eq(p.info(races.empire).popn, 0);
-      test::expect_eq(p.info(races.newcomer).popn, p.popn());
+      test::expect_eq(p.colony(races.empire).popn(), 0);
+      test::expect_eq(p.colony(races.newcomer).popn(), p.popn());
     });
     ctx.verify_universe_invariants();
   }
@@ -1560,7 +1576,7 @@ int main() {
     // Non-inserting queries on uncolonized planet and player 0
     test::expect_false(cplanet.has_colony(2));
     test::expect_eq(cplanet.colony(2).commodity(CommodType::RESOURCE), 0);
-    test::expect_eq(cplanet.colony(0).popn, 0);
+    test::expect_eq(cplanet.colony(0).popn(), 0);
     test::expect_eq(cplanet.colony(r).commodity(CommodType::FUEL), 0);
     test::expect_false(cplanet.find_colony(2).has_value());
     test::expect_false(planet.find_colony_mut(2).has_value());
@@ -1642,7 +1658,7 @@ int main() {
     test::expect_eq(sect.get_condition(), SectorType::SEC_FOREST);
     test::expect_eq(planet.popn(), 10);
     test::expect_eq(planet.colony(1).sectors_owned(), 1U);
-    test::expect_eq(planet.colony(1).mob_points, 30U);
+    test::expect_eq(planet.colony(1).mob_points(), 30U);
 
     // enlist_troops & demobilize_troops (unowned, non-positive, clamped, full)
     Sector unowned{};
@@ -1656,13 +1672,13 @@ int main() {
     test::expect_eq(sect.get_troops(), 10);
     test::expect_eq(planet.popn(), 0);
     test::expect_eq(planet.troops(), 10);
-    test::expect_eq(planet.colony(1).popn, 0);
-    test::expect_eq(planet.colony(1).troops, 10);
+    test::expect_eq(planet.colony(1).popn(), 0);
+    test::expect_eq(planet.colony(1).troops(), 10);
     planet.demobilize_troops(sect, 4);
     test::expect_eq(sect.get_popn(), 4);
     test::expect_eq(sect.get_troops(), 6);
-    test::expect_eq(planet.colony(1).popn, 4);
-    test::expect_eq(planet.colony(1).troops, 6);
+    test::expect_eq(planet.colony(1).popn(), 4);
+    test::expect_eq(planet.colony(1).troops(), 6);
 
     // Enemy spore takeover decrements previous owner and updates totals
     planet.infect_sector(sect, player_t{2}, 3, SectorType::SEC_DESERT);
@@ -1673,13 +1689,13 @@ int main() {
     test::expect_eq(planet.troops(), 0);
     test::expect_eq(planet.colony(1).sectors_owned(), 0U);
     test::expect_false(planet.colony(1).has_sectors());
-    test::expect_eq(planet.colony(1).popn, 0);
-    test::expect_eq(planet.colony(1).troops, 0);
-    test::expect_eq(planet.colony(1).mob_points, 0U);
+    test::expect_eq(planet.colony(1).popn(), 0);
+    test::expect_eq(planet.colony(1).troops(), 0);
+    test::expect_eq(planet.colony(1).mob_points(), 0U);
     test::expect_eq(planet.colony(2).sectors_owned(), 1U);
     test::expect_true(planet.colony(2).has_sectors());
-    test::expect_eq(planet.colony(2).popn, 3);
-    test::expect_eq(planet.colony(2).mob_points, 30U);
+    test::expect_eq(planet.colony(2).popn(), 3);
+    test::expect_eq(planet.colony(2).mob_points(), 30U);
 
     // recalculate_mobilization divides by owned sectors, not planet area (25)
     SectorMap smap(planet);
@@ -1689,10 +1705,10 @@ int main() {
     smap.get({0, 1}).set_mobilization(60);
     planet.admin_override_colony_demographics(2, {.comread = 80U, .guns = 5});
     planet.recalculate_mobilization(smap);
-    test::expect_eq(planet.colony(1).comread, 50U);
-    test::expect_eq(planet.colony(1).guns, planet_guns(100));
-    test::expect_eq(planet.colony(2).comread, 0U);
-    test::expect_eq(planet.colony(2).guns, 0);
+    test::expect_eq(planet.colony(1).combat_readiness(), 50U);
+    test::expect_eq(planet.colony(1).guns(), planet_guns(100));
+    test::expect_eq(planet.colony(2).combat_readiness(), 0U);
+    test::expect_eq(planet.colony(2).guns(), 0);
 
     // admin_override_colony_demographics & Colony hydration validation
     planet.admin_override_colony_demographics(2, {.popn = 12,
@@ -1702,12 +1718,12 @@ int main() {
                                                   .comread = 35U,
                                                   .guns = 7});
     planet.admin_override_colony_demographics(2, {});
-    test::expect_eq(planet.colony(2).popn, 12);
-    test::expect_eq(planet.colony(2).troops, 3);
+    test::expect_eq(planet.colony(2).popn(), 12);
+    test::expect_eq(planet.colony(2).troops(), 3);
     test::expect_eq(planet.colony(2).sectors_owned(), 2U);
-    test::expect_eq(planet.colony(2).mob_points, 70U);
-    test::expect_eq(planet.colony(2).comread, 35U);
-    test::expect_eq(planet.colony(2).guns, 7);
+    test::expect_eq(planet.colony(2).mob_points(), 70U);
+    test::expect_eq(planet.colony(2).combat_readiness(), 35U);
+    test::expect_eq(planet.colony(2).guns(), 7);
     test::expect_throws<std::out_of_range>(
         [&] { planet.admin_override_colony_demographics(0, {.popn = 1}); });
     test::expect_throws<std::invalid_argument>(
@@ -1739,8 +1755,8 @@ int main() {
     test::expect_eq(planet.total_resources(), 0);
     test::expect_eq(planet.colony(2).sectors_owned(), 0U);
     test::expect_false(planet.colony(2).has_sectors());
-    test::expect_eq(planet.colony(2).popn, 0);
-    test::expect_eq(planet.colony(2).troops, 0);
+    test::expect_eq(planet.colony(2).popn(), 0);
+    test::expect_eq(planet.colony(2).troops(), 0);
     test::expect_eq(planet.colony(2).last_production().estimated_capacity, 0.0);
   }
 

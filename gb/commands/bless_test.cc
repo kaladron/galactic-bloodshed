@@ -225,7 +225,8 @@ void test_bless_planet_and_star() {
 
   // planetpopulation
   ctx.assert_dispatch_success(g, {"bless", "2", "planetpopulation", "2500"});
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(races.newcomer).popn, 2500);
+  test::expect_eq(ctx.em.peek_planet(1, 1)->colony(races.newcomer).popn(),
+                  2500);
 
   // inhabited bit - verify latent bug fix (marks target race 2, not deity race
   // 1)

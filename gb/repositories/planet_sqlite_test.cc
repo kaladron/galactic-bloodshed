@@ -145,15 +145,16 @@ int main() {
   // Verify plinfo for player 1
   test::expect_eq(retrieved.colony(1).stockpile(),
                   test_planet.colony(1).stockpile());
-  test::expect_eq(retrieved.info(1).popn, test_planet.info(1).popn);
-  test::expect_eq(retrieved.info(1).troops, test_planet.info(1).troops);
+  test::expect_eq(retrieved.colony(1).popn(), test_planet.colony(1).popn());
+  test::expect_eq(retrieved.colony(1).troops(), test_planet.colony(1).troops());
   test::expect_eq(retrieved.colony(1).last_production(),
                   test_planet.colony(1).last_production());
   test::expect_eq(retrieved.colony(1).tech_invest(),
                   test_planet.colony(1).tech_invest());
   test::expect_eq(retrieved.colony(1).sectors_owned(),
                   test_planet.colony(1).sectors_owned());
-  test::expect_eq(retrieved.info(1).comread, test_planet.info(1).comread);
+  test::expect_eq(retrieved.colony(1).combat_readiness(),
+                  test_planet.colony(1).combat_readiness());
   test::expect_eq(retrieved.colony(1).mob_set(),
                   test_planet.colony(1).mob_set());
   test::expect_eq(retrieved.colony(1).tox_thresh(),
@@ -164,8 +165,9 @@ int main() {
                   test_planet.colony(1).autorep());
   test::expect_eq(retrieved.colony(1).tax(), test_planet.colony(1).tax());
   test::expect_eq(retrieved.colony(1).newtax(), test_planet.colony(1).newtax());
-  test::expect_eq(retrieved.info(1).guns, test_planet.info(1).guns);
-  test::expect_eq(retrieved.info(1).mob_points, test_planet.info(1).mob_points);
+  test::expect_eq(retrieved.colony(1).guns(), test_planet.colony(1).guns());
+  test::expect_eq(retrieved.colony(1).mob_points(),
+                  test_planet.colony(1).mob_points());
 
   // Verify sparse shipping routes for player 1
   test::expect_eq(retrieved.colony(1).routes().size(), 2U);
@@ -174,8 +176,8 @@ int main() {
   // Verify plinfo for player 2
   test::expect_eq(retrieved.colony(2).stockpile(),
                   test_planet.colony(2).stockpile());
-  test::expect_eq(retrieved.info(2).popn, test_planet.info(2).popn);
-  test::expect_eq(retrieved.info(2).troops, test_planet.info(2).troops);
+  test::expect_eq(retrieved.colony(2).popn(), test_planet.colony(2).popn());
+  test::expect_eq(retrieved.colony(2).troops(), test_planet.colony(2).troops());
 
   // Database connection will be cleaned up automatically by Database destructor
 

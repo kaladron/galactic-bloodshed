@@ -64,10 +64,10 @@ bool insurgency(const command_t& argv, GameObj& g) {
     g.out << "You can't revolt against yourself!\n";
     return false;
   }
-  PlanetList planets(g.entity_manager, g.snum(), star);
-  for (auto planet_handle : planets) {
-    eligible += planet_handle->info(Playernum).popn;
-    them += planet_handle->info(who).popn;
+  for (const Planet& pl :
+       PlanetList::readonly(g.entity_manager, g.snum(), star)) {
+    eligible += pl.colony(Playernum).popn();
+    them += pl.colony(who).popn();
   }
   if (!eligible) {
     g.out << "You must have population in the star system to attempt "
@@ -76,7 +76,7 @@ bool insurgency(const command_t& argv, GameObj& g) {
   }
   bool ok = false;
   g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& p) {
-    if (!p.info(who).popn) {
+    if (!p.colony(who).popn()) {
       g.out << "This player does not occupy this planet.\n";
       return;
     }
@@ -92,7 +92,7 @@ bool insurgency(const command_t& argv, GameObj& g) {
       return;
     }
 
-    const population_t target_planet_pop = p.info(who).popn;
+    const population_t target_planet_pop = p.colony(who).popn();
     const int target_tax_rate = p.colony(who).tax();
     double x = INSURG_FACTOR * static_cast<double>(amount) *
                static_cast<double>(target_tax_rate) /
@@ -100,10 +100,10 @@ bool insurgency(const command_t& argv, GameObj& g) {
     x *= morale_factor(g.race->morale - alien->morale);
     x *= morale_factor(static_cast<double>(eligible - them) /
                        POPULATION_DIFF_SCALE);
-    x *= morale_factor(
-             TROOP_STRENGTH_SCALE *
-             static_cast<double>(g.race->fighters * p.info(Playernum).troops -
-                                 alien->fighters * p.info(who).troops)) /
+    x *= morale_factor(TROOP_STRENGTH_SCALE *
+                       static_cast<double>(
+                           g.race->fighters * p.colony(Playernum).troops() -
+                           alien->fighters * p.colony(who).troops())) /
          INSURGENCY_ODDS_DIVISOR;
     const int chance = round_rand(ATAN_TO_PERCENT_SCALE * std::atan(x));
     const bool succeeded = success(chance);

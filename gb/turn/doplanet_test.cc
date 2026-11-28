@@ -2265,7 +2265,7 @@ void test_process_enslavement_and_revolts() {
   test::expect_false(planet.is_enslaved());
   test::expect_eq(planet.slaved_to(), std::nullopt);
   test::expect_eq(planet.sectors_owned_by(player_t{1}), 0);
-  test::expect_eq(planet.info(player_t{1}).popn, 0);
+  test::expect_eq(planet.colony(player_t{1}).popn(), 0);
 
   // Verify telegram was pushed to BOTH slave player AND wiped-out former master
   auto master_telegrams = em.get_telegrams(player_t{1}, governor_t{1});
@@ -2422,9 +2422,9 @@ void test_execute_slave_revolt() {
     test::expect_eq(planet.slaved_to(), std::nullopt);
     test::expect_eq(planet.popn(), 500);
     test::expect_eq(planet.sectors_owned_by(player_t{1}), 0);
-    test::expect_eq(planet.info(player_t{1}).popn, 0);
+    test::expect_eq(planet.colony(player_t{1}).popn(), 0);
     test::expect_eq(planet.sectors_owned_by(player_t{2}), 5);
-    test::expect_eq(planet.info(player_t{2}).popn, 500);
+    test::expect_eq(planet.colony(player_t{2}).popn(), 500);
 
     auto tele1 = em.get_telegrams(player_t{1}, governor_t{1});
     test::expect_false(tele1.empty());
@@ -2459,7 +2459,7 @@ void test_execute_slave_revolt() {
     test::expect_gt(res.collateral_devastated_count, 0);
     test::expect_gt(res.master_devastated_count, 0);
     test::expect_gt(planet.sectors_owned_by(player_t{1}), 0);
-    test::expect_eq(planet.popn(), planet.info(player_t{1}).popn);
+    test::expect_eq(planet.popn(), planet.colony(player_t{1}).popn());
     test::expect_false(planet.is_enslaved());
     test::expect_eq(planet.slaved_to(), std::nullopt);
     // notify_slave_revolt must not insert colony entries for uninvolved races
@@ -2543,12 +2543,12 @@ void test_recalculate_census() {
   test::expect_eq(planet.troops(), 90);
 
   test::expect_eq(planet.sectors_owned_by(player_t{1}), 2);
-  test::expect_eq(planet.info(player_t{1}).popn, 300);
-  test::expect_eq(planet.info(player_t{1}).troops, 50);
+  test::expect_eq(planet.colony(player_t{1}).popn(), 300);
+  test::expect_eq(planet.colony(player_t{1}).troops(), 50);
 
   test::expect_eq(planet.sectors_owned_by(player_t{2}), 1);
-  test::expect_eq(planet.info(player_t{2}).popn, 300);
-  test::expect_eq(planet.info(player_t{2}).troops, 40);
+  test::expect_eq(planet.colony(player_t{2}).popn(), 300);
+  test::expect_eq(planet.colony(player_t{2}).troops(), 40);
 
   test::expect_eq(stats.power_stats(player_t{1}).popn, 300);
   test::expect_eq(stats.power_stats(player_t{1}).troops, 50);
@@ -2740,8 +2740,8 @@ void test_reset_planet_turn_state() {
   test::expect_eq(planet.total_resources(), 0);
 
   test::expect_eq(planet.sectors_owned_by(player_t{1}), 0);
-  test::expect_eq(planet.info(player_t{1}).popn, 0);
-  test::expect_eq(planet.info(player_t{1}).troops, 0);
+  test::expect_eq(planet.colony(player_t{1}).popn(), 0);
+  test::expect_eq(planet.colony(player_t{1}).troops(), 0);
   test::expect_eq(
       planet.colony(player_t{1}).last_production().estimated_capacity, 0.0);
   test::expect_eq(stats.production(player_t{1}).fuel, 0);
@@ -3058,7 +3058,7 @@ void test_moveplanet_and_ground_mcdc() {
                                  stats);
       p.info_map().erase(2);
       process_planet_economy(ctx.em, *ctx.em.peek_star(1), p, smap, stats);
-      test::expect_eq(p.info(2).mob_points, 10U);
+      test::expect_eq(p.colony(2).mob_points(), 10U);
 
       p.expltimer() = 0;
       p.admin_override_colony_demographics(1, {.numsectsowned = 1});

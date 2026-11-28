@@ -1052,7 +1052,7 @@ namespace {
 bool mortal_can_see_planet(EntityManager& em, player_t player, starnum_t snum,
                            planetnum_t pnum, const Colony& pinfo) {
   if (pinfo.explored()) return true;
-  if (pinfo.numsectsowned > 0) return true;
+  if (pinfo.has_sectors()) return true;
   return has_planet_sight(em, snum, pnum, player, false);
 }
 
@@ -1063,7 +1063,7 @@ bool mortal_can_see_aliens(const Planet& planet, const Race& race) noexcept {
 
 bool mortal_can_see_colony(const Colony& pinfo) noexcept {
   if (pinfo.explored()) return true;
-  return pinfo.numsectsowned > 0;
+  return pinfo.has_sectors();
 }
 
 }  // namespace
@@ -1085,12 +1085,12 @@ StarView project_star_view(EntityManager& em, const ScopeContext& viewer,
     planets.reserve(static_cast<std::size_t>(star.numplanets()));
     for (const Planet& pl : PlanetList::readonly(em, snum, star)) {
       const planetnum_t pnum = pl.planet_order();
-      const auto& pinfo = pl.info(viewer.player);
+      const auto& pinfo = pl.colony(viewer.player);
       planets.push_back(StarPlanetStubView{
           .pnum = pnum,
           .name = star.get_planet_name(pnum),
           .explored = pinfo.explored(),
-          .inhabited = (pinfo.numsectsowned > 0),
+          .inhabited = pinfo.has_sectors(),
       });
     }
 
@@ -1145,9 +1145,9 @@ PlanetView project_planet_view(EntityManager& em, const ScopeContext& viewer,
 
     std::vector<PlanetAlienView> aliens;
     if (!aliens_unknown) {
-      for (const auto& [other_player, other_info] : planet.info_map()) {
+      for (const auto& [other_player, other_info] : planet.colonies()) {
         if (other_player != viewer.player) {
-          if (other_info.numsectsowned > 0) {
+          if (other_info.has_sectors()) {
             aliens.push_back(PlanetAlienView{
                 .player = other_player,
                 .at_war = race.is_at_war_with(other_player),
@@ -1212,7 +1212,7 @@ PlanetView project_planet_view(EntityManager& em, const ScopeContext& viewer,
       colony = ColonyView{
           .governor = star.governor(viewer.player),
           .autoreport = pinfo.has_autoreport(),
-          .sectors_owned = pinfo.numsectsowned,
+          .sectors_owned = pinfo.sectors_owned(),
           .popn = pinfo.popn,
           .troops = pinfo.troops,
           .total_popn = planet.popn(),

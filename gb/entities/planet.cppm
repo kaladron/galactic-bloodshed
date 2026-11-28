@@ -369,18 +369,31 @@ normalize_tox_thresh(std::optional<Percentage> value) noexcept {
   return value;
 }
 
+constexpr void validate_colony_demographics(population_t popn,
+                                            population_t troops,
+                                            sector_count_t sectors_owned,
+                                            gun_count_t guns) {
+  if (popn < 0 || troops < 0 || sectors_owned < 0 || guns < 0) {
+    throw std::invalid_argument(std::format(
+        "Invalid colony demographics (popn={}, troops={}, sectors_owned={}, "
+        "guns={})",
+        popn, troops, sectors_owned, guns));
+  }
+}
+
 export struct Colony {  // per-player planetary colony state
   friend class Planet;
 
   constexpr Colony() = default;
 
   explicit constexpr Colony(const colony_struct& in)
-      : popn(in.popn), troops(in.troops), numsectsowned(in.numsectsowned),
-        comread(in.comread), guns(in.guns), mob_points(in.mob_points),
+      : popn(in.popn), troops(in.troops), comread(in.comread), guns(in.guns),
+        mob_points(in.mob_points), numsectsowned_(in.numsectsowned),
         last_production_(in.last_production), tech_invest_(in.tech_invest),
         mob_set_(in.mob_set), tox_thresh_(normalize_tox_thresh(in.tox_thresh)),
         explored_(in.explored), autorep_(in.autorep), tax_(in.tax),
         newtax_(in.newtax), stockpile_(in.stockpile) {
+    validate_colony_demographics(popn, troops, numsectsowned_, guns);
     validate_stockpile(stockpile_);
     validate_tech_invest(tech_invest_);
     validate_turn_production(last_production_);
@@ -400,7 +413,7 @@ export struct Colony {  // per-player planetary colony state
         .troops = troops,
         .last_production = last_production_,
         .tech_invest = tech_invest_,
-        .numsectsowned = numsectsowned,
+        .numsectsowned = numsectsowned_,
         .comread = comread,
         .mob_set = mob_set_,
         .tox_thresh = tox_thresh_,
@@ -422,11 +435,17 @@ export struct Colony {  // per-player planetary colony state
   population_t popn = 0;
   population_t troops = 0;
 
-  sector_count_t numsectsowned = 0;
-
   Percentage comread{0};  // combat readiness (mobilization)
 
   gun_count_t guns = 0;  // number of planet guns (mob/5)
+
+  // Sector-coupled demographics (mutated exclusively via Planet helpers).
+  [[nodiscard]] constexpr sector_count_t sectors_owned() const noexcept {
+    return numsectsowned_;
+  }
+  [[nodiscard]] constexpr bool has_sectors() const noexcept {
+    return numsectsowned_ > 0;
+  }
 
   // Exploration state, fiscal/policy settings (tax, target tax, mobilization
   // target, tech investment >= 0, toxicity auto-canister threshold, autoreport
@@ -612,6 +631,7 @@ export struct Colony {  // per-player planetary colony state
   void update_combat_readiness(std::uint32_t total_mob_points) noexcept;
 
 private:
+  sector_count_t numsectsowned_ = 0;
   TurnProduction last_production_{};
   money_t tech_invest_ = 0;
   Percentage mob_set_{0};                                // mobilization target
@@ -1094,7 +1114,7 @@ public:
   /// planet without inserting into the colony map.
   [[nodiscard]] constexpr sector_count_t
   sectors_owned_by(player_t player) const noexcept {
-    return colony(player).numsectsowned;
+    return colony(player).sectors_owned();
   }
 
   /// \brief Returns the number of sectors owned by the given race on this
@@ -1264,18 +1284,17 @@ public:
   void reset_turn_state() noexcept;
 
   /// \brief Administrative/test-fixture override of per-colony demographic
-  /// summary fields (`popn`, `troops`, `guns` must be `>= 0`).
+  /// summary fields (`popn`, `troops`, `numsectsowned`, `guns` must be `>= 0`).
   constexpr void admin_override_colony_demographics(
       player_t player, const ColonyDemographicOverride& overrides) {
     validate_player_id(player);
-    if (overrides.popn.value_or(0) < 0 || overrides.troops.value_or(0) < 0 ||
-        overrides.guns.value_or(0) < 0) {
-      throw std::invalid_argument("Colony demographic override must be >= 0");
-    }
+    validate_colony_demographics(
+        overrides.popn.value_or(0), overrides.troops.value_or(0),
+        overrides.numsectsowned.value_or(0), overrides.guns.value_or(0));
     auto& col = colonies_[player];
     if (overrides.popn) col.popn = *overrides.popn;
     if (overrides.troops) col.troops = *overrides.troops;
-    if (overrides.numsectsowned) col.numsectsowned = *overrides.numsectsowned;
+    if (overrides.numsectsowned) col.numsectsowned_ = *overrides.numsectsowned;
     if (overrides.mob_points) col.mob_points = *overrides.mob_points;
     if (overrides.comread) col.comread = *overrides.comread;
     if (overrides.guns) col.guns = *overrides.guns;
@@ -1315,6 +1334,12 @@ public:
   }
 
 private:
+  void apply_sector_civ_delta(Sector& sect, player_t owner,
+                              population_t civ_delta) noexcept;
+  void apply_sector_mil_delta(Sector& sect, player_t owner,
+                              population_t mil_delta) noexcept;
+  void abandon_sector_if_empty(Sector& sect, player_t owner) noexcept;
+
   static constexpr void validate_player_id(player_t player) {
     if (player < 1) {
       throw std::out_of_range(

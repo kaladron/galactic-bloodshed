@@ -55,7 +55,7 @@ LandedShipGrid scan_planet_ships_for_map(EntityManager& em, starnum_t snum,
   if (race.governor(viewer.governor).toggle.geography) {
     return grid;
   }
-  grid.has_visual_iq = viewer.can_see(p.info(viewer.player).numsectsowned > 0);
+  grid.has_visual_iq = viewer.can_see(p.colony(viewer.player).has_sectors());
   for (const Ship& s : ShipList::readonly_on_planet(em, snum, pnum)) {
     if (viewer.can_command_ship(s) && s.has_sight()) {
       grid.has_visual_iq = true;
@@ -93,8 +93,8 @@ collect_planet_aliens(const Planet& p, const ScopeContext& viewer,
   if (!viewer.can_see(p.explored() || race.tech >= TECH_EXPLORE)) {
     return aliens;
   }
-  for (const auto& [i, info] : p.info_map()) {
-    if (info.numsectsowned != 0 && i != viewer.player) {
+  for (const auto& [i, info] : p.colonies()) {
+    if (info.has_sectors() && i != viewer.player) {
       aliens.push_back(PlanetAlienPresence{
           .player = i,
           .at_war = race.is_at_war_with(i),
@@ -142,7 +142,7 @@ PlanetMapViewModel build_planet_map(EntityManager& em, const starnum_t snum,
       .sectors = std::move(sectors),
       .planet_type_name = std::string(p.type_name()),
       .is_metamorph = race.Metamorph,
-      .sectors_owned = pinfo.numsectsowned,
+      .sectors_owned = pinfo.sectors_owned(),
       .aliens_unknown = aliens_unknown,
       .aliens = collect_planet_aliens(p, viewer, race),
       .guns = pinfo.guns,

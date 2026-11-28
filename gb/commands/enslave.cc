@@ -54,7 +54,7 @@ bool enslave(const command_t& argv, GameObj& g) {
   resource_t defense_strength = 0;
   resource_t attack_strength = 0;
   for (const auto& [i, col] : p_ref.colonies()) {
-    if (col.numsectsowned && i != Playernum) {
+    if (col.has_sectors() && i != Playernum) {
       has_aliens = true;
       defense_strength += col.commodity(CommodType::DESTRUCT);
     }
@@ -101,8 +101,8 @@ bool enslave(const command_t& argv, GameObj& g) {
   const std::string telegram = GB::presentation::render_enslave_telegram(
       star.get_name(), star.get_planet_name(s.pnumorbits()),
       std::format("{}", s), result);
-  for (const auto& [i, info] : p_ref.info_map()) {
-    if (info.numsectsowned && i != Playernum) {
+  for (const auto& [i, info] : p_ref.colonies()) {
+    if (info.has_sectors() && i != Playernum) {
       warn_player(g.session_registry, g.entity_manager, i, star.governor(i),
                   telegram);
     }

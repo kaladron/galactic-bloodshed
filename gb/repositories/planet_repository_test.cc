@@ -140,7 +140,7 @@ int main() {
     test::expect_eq(retrieved3->colony(1).last_production(),
                     planet3.colony(1).last_production());
     test::expect_eq(retrieved3->colony(1).tech_invest(), 5000);
-    test::expect_eq(retrieved3->info(1).numsectsowned, 150);
+    test::expect_eq(retrieved3->colony(1).sectors_owned(), 150);
     test::expect_eq(retrieved3->info(1).comread, 80);
     test::expect_eq(retrieved3->colony(1).mob_set(), 90);
     test::expect_eq(retrieved3->colony(1).tox_thresh(),
@@ -160,6 +160,15 @@ int main() {
     bad_json.replace(pos, 17, R"("resources":-1)");
     test::expect_true(store.store_multi(
         "tbl_planet", {{"star_id", 3}, {"planet_order", 1}}, bad_json));
+    test::expect_throws<std::invalid_argument>(
+        [&] { (void)repo.find_by_location(3, 1); });
+
+    std::string bad_sects_json = *valid_json;
+    const auto sects_pos = bad_sects_json.find(R"("numsectsowned":150)");
+    test::expect_ne(sects_pos, std::string::npos);
+    bad_sects_json.replace(sects_pos, 19, R"("numsectsowned":-1)");
+    test::expect_true(store.store_multi(
+        "tbl_planet", {{"star_id", 3}, {"planet_order", 1}}, bad_sects_json));
     test::expect_throws<std::invalid_argument>(
         [&] { (void)repo.find_by_location(3, 1); });
     test::expect_true(repo.save(planet3));

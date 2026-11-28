@@ -228,7 +228,7 @@ void test_shoot_ship_to_planet_cylindrical_seam_symmetry() {
                                     smap_a, 0, guntype_t::HEAVY);
   test::expect_true(res_a.has_value());
   test::expect_true(res_a->nuked_players.contains(2));
-  test::expect_eq(planet.colony(races.newcomer).numsectsowned, 0U);
+  test::expect_eq(planet.colony(races.newcomer).sectors_owned(), 0U);
   test::expect_eq(planet.colony(races.newcomer).comread, 0U);
   test::expect_eq(planet.colony(races.newcomer).guns, 0);
 

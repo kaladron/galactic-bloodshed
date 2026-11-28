@@ -101,8 +101,8 @@ EnrollmentService::find_suitable_planet(PlanetType ppref,
          PlanetList::readonly(entity_manager_, star, star_data)) {
       if (planet.type() == ppref) {
         bool vacant = true;
-        for (const auto& [_, info] : planet.info_map()) {
-          if (info.numsectsowned > 0) {
+        for (const auto& [_, info] : planet.colonies()) {
+          if (info.has_sectors()) {
             vacant = false;
             break;
           }

@@ -435,7 +435,7 @@ void test_test_planet_builder() {
   test::expect_eq(ares_col.commodity(CommodType::DESTRUCT), 100);
   test::expect_eq(ares->popn(), 2000);
   test::expect_eq(ares->troops(), 200);
-  test::expect_eq(ares->info(races.empire).numsectsowned, 1);
+  test::expect_eq(ares->sectors_owned_by(races.empire), 1);
   test::expect_eq(ares->info(races.empire).popn, 2000);
   test::expect_eq(ares->info(races.empire).troops, 200);
 
@@ -782,8 +782,8 @@ void test_galaxy_and_archetype_races_fixture() {
     test::expect_false(ctx.em.peek_star(1)->is_explored_by(races.newcomer));
     test::expect_false(ctx.em.peek_star(2)->is_explored_by(races.newcomer));
     test::expect_true(ctx.em.peek_star(3)->is_explored_by(races.newcomer));
-    test::expect_eq(
-        ctx.em.peek_planet(3, 1)->info(races.newcomer).numsectsowned, 1);
+    test::expect_eq(ctx.em.peek_planet(3, 1)->sectors_owned_by(races.newcomer),
+                    1);
 
     // Nomad (Player 3): 0 planetary colonies, cruiser in Sol orbit + shuttle in
     // deep space
@@ -797,8 +797,8 @@ void test_galaxy_and_archetype_races_fixture() {
                     ScopeLevel::LEVEL_UNIV);
     for (starnum_t s = 1; s <= 3; ++s) {
       for (planetnum_t p = 1; p <= 2; ++p) {
-        test::expect_eq(
-            ctx.em.peek_planet(s, p)->info(races.nomad).numsectsowned, 0);
+        test::expect_eq(ctx.em.peek_planet(s, p)->sectors_owned_by(races.nomad),
+                        0);
       }
     }
 
@@ -831,7 +831,7 @@ void test_galaxy_and_archetype_races_fixture() {
     ctx.with_populated_planet(1, 1, races.empire, 1500, Coordinates{2, 3});
     const auto* pop_planet = ctx.em.peek_planet(1, 1);
     test::expect_eq(pop_planet->popn(), 2500);
-    test::expect_eq(pop_planet->info(races.empire).numsectsowned, 2);
+    test::expect_eq(pop_planet->sectors_owned_by(races.empire), 2);
     test::expect_eq(pop_planet->info(races.empire).popn, 2500);
 
     const auto* smap = ctx.em.peek_sectormap(1, 1);

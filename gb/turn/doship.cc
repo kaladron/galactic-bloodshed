@@ -212,7 +212,7 @@ void do_atmosphere_canister(CanisterShip& ship, EntityManager& entity_manager,
   const auto& planet =
       *entity_manager.peek_planet(ship.storbits(), ship.pnumorbits());
   for (const Race& race : RaceList::readonly(entity_manager)) {
-    if (planet.info(race.Playernum).numsectsowned) {
+    if (planet.colony(race.Playernum).has_sectors()) {
       push_telegram(entity_manager, race.Playernum,
                     star.governor(race.Playernum), telegram);
     }

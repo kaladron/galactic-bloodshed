@@ -97,7 +97,7 @@ void test_seed_deity_and_first_mortal_enrollment() {
   if (enrolled_race) {
     test::expect_false(enrolled_race->God);
     const auto* home = em.peek_planet(result.star, result.pnum);
-    test::expect_eq(home->colony(player_t{2}).numsectsowned, 1U);
+    test::expect_eq(home->colony(player_t{2}).sectors_owned(), 1U);
     test::expect_eq(home->colony(player_t{2}).popn,
                     enrolled_race->number_sexes);
   }
@@ -249,7 +249,7 @@ void test_enroll_first_race_mortal_success() {
   test::expect_true(planet != nullptr);
   if (planet) {
     test::expect_eq(planet->popn(), 2);
-    test::expect_eq(planet->info(player_t{2}).numsectsowned, 1u);
+    test::expect_eq(planet->sectors_owned_by(player_t{2}), 1u);
     test::expect_true(planet->is_explored_by(player_t{2}));
   }
 

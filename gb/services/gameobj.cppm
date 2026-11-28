@@ -80,7 +80,7 @@ export struct ScopeContext {
   /// Deity).
   [[nodiscard]] bool can_see_planet(const Planet& planet) const noexcept {
     const auto& pinfo = planet.colony(player);
-    return can_see(pinfo.explored() || pinfo.numsectsowned > 0);
+    return can_see(pinfo.explored() || pinfo.has_sectors());
   }
 
   /// Returns true if private sector telemetry (such as mobilization) is visible

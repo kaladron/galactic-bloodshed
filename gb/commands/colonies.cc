@@ -27,34 +27,35 @@ void colonies_at_star(ColoniesViewModel& vm, GameObj& g, const Race& race,
 
   for (const auto& pl :
        PlanetList::readonly(g.entity_manager, star, star_ref)) {
-    if (!pl.is_explored_by(Playernum) || !pl.info(Playernum).numsectsowned ||
+    const auto& col = pl.colony(Playernum);
+    if (!col.explored() || !col.has_sectors() ||
         !star_ref.control(Playernum, Governor)) {
       continue;
     }
 
-    const Stockpile stock = pl.colony(Playernum).stockpile();
+    const Stockpile stock = col.stockpile();
     ColonyRow row{
         .type_symbol = pl.type_symbol(),
         .star_name = star_ref.get_name(),
         .planet_name = star_ref.get_planet_name(pl.planet_order()),
-        .autorep = pl.colony(Playernum).has_autoreport(),
+        .autorep = col.has_autoreport(),
         .governor = star_ref.governor(Playernum),
-        .sectors_owned = pl.info(Playernum).numsectsowned,
-        .tech_invest = pl.colony(Playernum).tech_invest(),
-        .popn = pl.info(Playernum).popn,
+        .sectors_owned = col.sectors_owned(),
+        .tech_invest = col.tech_invest(),
+        .popn = col.popn,
         .crystals = stock.crystals,
         .resource = stock.resources,
         .destruct = stock.destruct,
         .fuel = stock.fuel,
-        .tax = pl.colony(Playernum).tax(),
-        .newtax = pl.colony(Playernum).newtax(),
+        .tax = col.tax(),
+        .newtax = col.newtax(),
         .compatibility = pl.compatibility(race),
         .toxicity = pl.toxic(),
-        .comread = pl.info(Playernum).comread,
-        .mob_set = pl.colony(Playernum).mob_set(),
+        .comread = col.comread,
+        .mob_set = col.mob_set(),
     };
-    for (const auto& [j, info] : pl.info_map()) {
-      if ((j != Playernum) && (info.numsectsowned > 0)) {
+    for (const auto& [j, info] : pl.colonies()) {
+      if ((j != Playernum) && info.has_sectors()) {
         row.alien_owners.push_back(j);
       }
     }

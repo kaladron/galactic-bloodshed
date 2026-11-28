@@ -1648,7 +1648,7 @@ launch_from_planet(EntityManager& em, Ship& s, player_t player, bool god) {
 
     for (const Race& race : RaceList::readonly(em)) {
       const player_t i = race.Playernum;
-      if (p.info(i).numsectsowned && i != player) {
+      if (p.colony(i).has_sectors() && i != player) {
         res.observers.push_back(LaunchObserverTarget{
             .player = i,
             .governor = star.governor(i),

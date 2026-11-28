@@ -28,7 +28,7 @@ void tech_report_star(TechStatusViewModel& vm, GameObj& g, const Star& star,
 
   for (const auto& pl : PlanetList::readonly(g.entity_manager, snum, star)) {
     const auto& col = pl.colony(Playernum);
-    if (!col.explored() || !col.numsectsowned) {
+    if (!col.explored() || !col.has_sectors()) {
       continue;
     }
 

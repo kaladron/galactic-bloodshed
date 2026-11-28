@@ -49,7 +49,7 @@ bool repair(const command_t& argv, GameObj& g) {
       return false;
     }
   }
-  if (!planet_ref.info(Playernum).numsectsowned) {
+  if (!planet_ref.colony(Playernum).has_sectors()) {
     g.out << "You don't own any sectors on this planet.\n";
     return false;
   }

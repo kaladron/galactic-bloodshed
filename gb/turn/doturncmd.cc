@@ -345,8 +345,8 @@ static void process_abms_and_missiles(TurnState& state, bool update) {
       if (update) {
         doplanet(state.entity_manager, *star_handle, *planet_handle,
                  state.stats);
-        for (const auto& [owner, info] : planet_handle->info_map()) {
-          if (info.numsectsowned > 0) {
+        for (const auto& [owner, info] : planet_handle->colonies()) {
+          if (info.has_sectors()) {
             post_update_colonies.insert(owner);
           }
         }
@@ -431,7 +431,7 @@ void calculate_victory_scores(EntityManager& entity_manager) {
         }
         const Stockpile stock = col.stockpile();
         victory[player].numsects +=
-            static_cast<std::int64_t>(col.numsectsowned);
+            static_cast<std::int64_t>(col.sectors_owned());
         victory[player].res += stock.resources;
         victory[player].des += stock.destruct;
         victory[player].fuel += stock.fuel;

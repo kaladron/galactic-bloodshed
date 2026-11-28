@@ -57,6 +57,8 @@ void test_launch_happy_paths() {
   test::expect_eq(launched_ship->docked(), 0);
   test::expect_eq(launched_ship->whatdest(), ScopeLevel::LEVEL_UNIV);
   test::expect_lt(launched_ship->fuel(), 1000.0);  // Fuel consumed
+  // Launching must not insert empty colony records for uninvolved races
+  test::expect_false(ctx.em.peek_planet(1, 1)->has_colony(observer_player));
 
   // Verify planet is now explored
   const auto* explored_planet = ctx.em.peek_planet(1, 1);

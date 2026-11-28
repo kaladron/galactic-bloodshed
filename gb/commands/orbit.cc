@@ -127,7 +127,7 @@ build_planet_entry(const GameObj& g, ScopeLevel level, const Planet& p,
       .coords = coords,
       .symbol = explored ? p.type_symbol() : '?',
       .symbol_standout = explored,
-      .label_standout = p.info(g.player()).numsectsowned > 0,
+      .label_standout = p.colony(g.player()).has_sectors(),
       .label = opts.show_planet_names ? std::string(name) : std::string{},
       .compatibility = compat,
   };

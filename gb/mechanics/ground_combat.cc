@@ -807,8 +807,8 @@ void advance_afv_to_sector(EntityManager& em, const Race& attacker_race,
   res.location_display = dispshiploc(em, ship);
   ship.set_land_coords(new_coords);
   ship.consume_fuel(AFV_FUEL_COST);
-  for (const auto& [i, info] : planet.info_map()) {
-    if (i != attacker_race.Playernum && info.numsectsowned) {
+  for (const auto& [i, info] : planet.colonies()) {
+    if (i != attacker_race.Playernum && info.has_sectors()) {
       res.move_observers.push_back({
           .player = i,
           .governor = star.governor(i),

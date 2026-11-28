@@ -234,7 +234,7 @@ void test_bless_planet_and_star() {
 
   // numsectsowned
   ctx.assert_dispatch_success(g, {"bless", "2", "numsectsowned", "42"});
-  test::expect_eq(ctx.em.peek_planet(1, 1)->info(races.newcomer).numsectsowned,
+  test::expect_eq(ctx.em.peek_planet(1, 1)->sectors_owned_by(races.newcomer),
                   42);
 
   ctx.verify_universe_invariants();

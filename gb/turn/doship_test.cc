@@ -409,10 +409,10 @@ void test_do_meta_infect() {
   // Infect planet sector (2 of the 4 sectors are infectable)
   seed_rand(42);
   for (int attempt = 0;
-       attempt < 16 && planet.info(player_t{1}).numsectsowned == 0; ++attempt) {
+       attempt < 16 && !planet.colony(player_t{1}).has_sectors(); ++attempt) {
     do_meta_infect(player_t{1}, starnum_t{1}, planetnum_t{1}, planet, em);
   }
-  test::expect_gt(planet.info(player_t{1}).numsectsowned, 0);
+  test::expect_gt(planet.sectors_owned_by(player_t{1}), 0);
   test::expect_true(planet.is_explored_by(player_t{1}));
 
   // Verify pod_terraform = false preserves native sector type vs
@@ -449,10 +449,10 @@ void test_do_meta_infect() {
 
   do_meta_infect(player_t{1}, starnum_t{1}, planetnum_t{3}, enemy_planet, em,
                  /*pod_terraform=*/true);
-  test::expect_eq(enemy_planet.colony(2).numsectsowned, 0U);
+  test::expect_eq(enemy_planet.colony(2).sectors_owned(), 0U);
   test::expect_eq(enemy_planet.colony(2).popn, 0);
   test::expect_eq(enemy_planet.colony(2).mob_points, 0U);
-  test::expect_eq(enemy_planet.colony(1).numsectsowned, 1U);
+  test::expect_eq(enemy_planet.colony(1).sectors_owned(), 1U);
   test::expect_eq(enemy_planet.colony(1).popn, 2);
   test::expect_eq(enemy_planet.colony(1).mob_points, 40U);
   test::expect_eq(enemy_planet.popn(), 2);

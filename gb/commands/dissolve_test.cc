@@ -192,7 +192,7 @@ void test_dissolve_happy_path() {
     test::expect_eq(vega_pl->popn(), 1000);
     test::expect_true(vega_pl->has_colony(p2));
     test::expect_false(vega_pl->has_colony(p1));
-    test::expect_eq(vega_pl->colony(p2).numsectsowned, 1);
+    test::expect_eq(vega_pl->colony(p2).sectors_owned(), 1);
 
     ctx.verify_universe_invariants();
   }

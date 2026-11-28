@@ -360,7 +360,7 @@ recover_conquered_stockpiles(EntityManager& entity_manager, const Star& star,
   for (const Race& race : RaceList::readonly(entity_manager)) {
     if (!planet.has_info(race.Playernum)) continue;
     const auto& cinfo = planet.info(race);
-    if (cinfo.numsectsowned > 0) {
+    if (cinfo.has_sectors()) {
       owners.push_back(race.Playernum);
     } else if (!race.God) { /* Can't steal from God */
       defeated.push_back(race.Playernum);
@@ -615,7 +615,7 @@ void notify_slave_revolt(EntityManager& entity_manager, const Star& star,
 
   for (const Race& race : RaceList::readonly(entity_manager)) {
     const player_t r_id = race.Playernum;
-    if (planet.info(r_id).numsectsowned > 0) {
+    if (planet.colony(r_id).has_sectors()) {
       push_telegram(entity_manager, r_id, star.governor(r_id), message);
     }
   }
@@ -746,7 +746,9 @@ void process_planet_economy(EntityManager& entity_manager, const Star& star,
     pwr.resource += stock.resources;
     pwr.destruct += stock.destruct;
     pwr.fuel += stock.fuel;
-    pwr.planets_owned += !!col.numsectsowned;
+    if (col.has_sectors()) {
+      ++pwr.planets_owned;
+    }
     col.update_combat_readiness(mob);
   }
 }

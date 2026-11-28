@@ -448,7 +448,7 @@ validate_defend_sector_and_strength(
 
   const auto& p_peek = *em.peek_planet(snum, pnum);
   const auto& col = p_peek.colony(player);
-  if (!col.numsectsowned) {
+  if (!col.has_sectors()) {
     return std::unexpected(
         DefendError{.reason = DefendErrorReason::NoSectorsOccupied});
   }

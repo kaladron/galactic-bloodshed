@@ -403,7 +403,7 @@ TacticalParams PlanetTacticalItem::get_tactical_params(const Race& race) const {
 
 bool PlanetTacticalItem::should_report_tactical(
     const ScopeContext& viewer) const {
-  return viewer.can_see(planet_->info(viewer.player).numsectsowned != 0);
+  return viewer.can_see(planet_->colony(viewer.player).has_sectors());
 }
 
 void generate_tactical_reports(

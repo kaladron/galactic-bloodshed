@@ -247,7 +247,7 @@ int main() {
     const auto* smap_after = ctx.em.peek_sectormap(1, 1);
     test::expect_eq(p_after->popn(), 0);
     test::expect_eq(p_after->info(mortal).popn, 0);
-    test::expect_eq(p_after->info(mortal).numsectsowned, 0);
+    test::expect_eq(p_after->sectors_owned_by(mortal), 0);
     test::expect_eq(p_after->colony(mortal).commodity(CommodType::FUEL), 450);
     test::expect_eq(smap_after->get(Coordinates{1, 1}).get_owner(), 0);
     std::println(std::cout,

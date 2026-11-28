@@ -151,8 +151,8 @@ int main() {
                   test_planet.colony(1).last_production());
   test::expect_eq(retrieved.colony(1).tech_invest(),
                   test_planet.colony(1).tech_invest());
-  test::expect_eq(retrieved.info(1).numsectsowned,
-                  test_planet.info(1).numsectsowned);
+  test::expect_eq(retrieved.colony(1).sectors_owned(),
+                  test_planet.colony(1).sectors_owned());
   test::expect_eq(retrieved.info(1).comread, test_planet.info(1).comread);
   test::expect_eq(retrieved.colony(1).mob_set(),
                   test_planet.colony(1).mob_set());

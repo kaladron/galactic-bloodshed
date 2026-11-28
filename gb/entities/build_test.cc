@@ -213,15 +213,7 @@ int main() {
     const auto races = ctx.with_races();
     const player_t mortal = races.empire;
 
-    ctx.em.mutate_planet(1, 1, [&](Planet& p) {
-      p.popn() = 100;
-      p.info(mortal).popn = 100;
-      p.info(mortal).numsectsowned = 1;
-      auto& col = p.ensure_colony(mortal);
-      col.drain_stockpile();
-      col.deposit(CommodType::FUEL, 500);
-    });
-    ctx.em.mutate_sectormap(1, 1, [&](SectorMap& smap) {
+    ctx.em.mutate_planet_and_sectors(1, 1, [&](Planet& p, SectorMap& smap) {
       for (auto& s : smap) {
         s.clear_popn();
         s.set_troops_exact(0);
@@ -230,6 +222,10 @@ int main() {
       auto& sect = smap.get(Coordinates{1, 1});
       sect.set_owner(mortal);
       sect.set_popn_exact(100);
+      p.sync_demographics(smap);
+      auto& col = p.ensure_colony(mortal);
+      col.drain_stockpile();
+      col.deposit(CommodType::FUEL, 500);
     });
 
     auto ship = getship(ShipType::STYPE_SHUTTLE, *ctx.em.peek_race(mortal));

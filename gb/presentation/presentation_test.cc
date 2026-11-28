@@ -844,14 +844,15 @@ void test_canonical_star_planet_sector_projectors() {
   // Mortal with numsectsowned > 0 on an unexplored planet
   ctx.em.mutate_planet(2, 1, [&](Planet& p) {
     p.info(viewer_id).explored = false;
-    p.info(viewer_id).numsectsowned = 1;
+    p.admin_override_colony_demographics(viewer_id, {.numsectsowned = 1});
   });
   const auto pv_unexp_owned =
       GB::presentation::project_planet_view(ctx.em, viewer1, 2, 1);
   test::expect_true(pv_unexp_owned.environment.has_value());
   test::expect_true(pv_unexp_owned.colony.has_value());
-  ctx.em.mutate_planet(2, 1,
-                       [&](Planet& p) { p.info(viewer_id).numsectsowned = 0; });
+  ctx.em.mutate_planet(2, 1, [&](Planet& p) {
+    p.admin_override_colony_demographics(viewer_id, {.numsectsowned = 0});
+  });
 
   // Explored & colonized planet (Earth = star 1, planet 1)
   // Without crystal discovery:
@@ -895,7 +896,7 @@ void test_canonical_star_planet_sector_projectors() {
     p.configure_route(viewer_id, 4, {});
 
     // Alien presence: alien_id owns 1 sector
-    p.ensure_colony(alien_id).numsectsowned = 1;
+    p.admin_override_colony_demographics(alien_id, {.numsectsowned = 1});
   });
   ctx.em.mutate_sectormap(1, 1, [&](SectorMap& smap) {
     smap.get(Coordinates{1, 0}).set_owner(alien_id);

@@ -673,10 +673,9 @@ void test_domissile_integration() {
   ctx.em.mutate_ship(pdn_id, [&](Ship& s) { ctx.em.destroy_ship(s); });
 
   // 2. Missile arrives at planet without PDN -> strikes planet surface
-  ctx.em.mutate_planet(
-      1, 1, [&](Planet& p) { p.info(races.newcomer).numsectsowned = 5; });
-  ctx.em.mutate_sectormap(1, 1, [&](SectorMap& smap) {
+  ctx.em.mutate_planet_and_sectors(1, 1, [&](Planet& p, SectorMap& smap) {
     smap.get(Coordinates{2, 2}).colonize(races.newcomer, 500);
+    p.sync_demographics(smap);
   });
 
   shipnum_t m2_id = TestShipBuilder(ctx.em, ShipType::STYPE_MISSILE)

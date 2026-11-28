@@ -49,8 +49,14 @@ int main() {
       .fuel = 500,
       .crystals = 100,
   });
-  test_planet.info(1).popn = 50000;
-  test_planet.info(1).troops = 2000;
+  test_planet.admin_override_colony_demographics(1, {
+                                                        .popn = 50000,
+                                                        .troops = 2000,
+                                                        .numsectsowned = 150,
+                                                        .mob_points = 50000,
+                                                        .comread = 80,
+                                                        .guns = 10,
+                                                    });
   test_planet.info(1).last_production = TurnProduction{
       .commodities = {.resources = 500,
                       .destruct = 50,
@@ -61,16 +67,12 @@ int main() {
       .estimated_capacity = 2500.75,
   };
   test_planet.info(1).tech_invest = 5000;
-  test_planet.info(1).numsectsowned = 150;
-  test_planet.info(1).comread = 80;
   test_planet.info(1).mob_set = 90;
   test_planet.info(1).tox_thresh = 30;
   test_planet.info(1).explored = true;
   test_planet.info(1).autorep = 1;
   test_planet.info(1).tax = 15;
   test_planet.info(1).newtax = 18;
-  test_planet.info(1).guns = 10;
-  test_planet.info(1).mob_points = 50000;
 
   // Initialize sparse shipping routes (channels 1 and 2) for player 1
   test_planet.configure_route(1, 1,
@@ -96,8 +98,8 @@ int main() {
       .fuel = 300,
       .crystals = 20,
   });
-  test_planet.info(2).popn = 20000;
-  test_planet.info(2).troops = 1000;
+  test_planet.admin_override_colony_demographics(
+      2, {.popn = 20000, .troops = 1000});
 
   // Save planet using repository
   JsonStore store(ctx.db);

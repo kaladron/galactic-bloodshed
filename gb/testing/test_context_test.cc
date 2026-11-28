@@ -657,13 +657,11 @@ void test_universe_invariants() {
                         "Standard test world must satisfy universe invariants");
 
   // Verify that population in planet matches sectors
-  ctx.em.mutate_planet(starnum_t{1}, planetnum_t{1}, [&](Planet& p) {
-    p.popn() = 1234;
-    p.info(races.empire).popn = 1234;
-  });
-  ctx.em.mutate_sectormap(starnum_t{1}, planetnum_t{1}, [](SectorMap& smap) {
-    smap.get(Coordinates{0, 0}).set_popn_exact(1234);
-  });
+  ctx.em.mutate_planet_and_sectors(
+      starnum_t{1}, planetnum_t{1}, [&](Planet& p, SectorMap& smap) {
+        smap.get(Coordinates{0, 0}).set_popn_exact(1234);
+        p.sync_demographics(smap);
+      });
   test::expect_no_throw(
       [&]() { ctx.verify_universe_invariants(); },
       "Aligned planet and sector populations must satisfy invariants");

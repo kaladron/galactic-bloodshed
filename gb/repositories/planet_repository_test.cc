@@ -101,8 +101,14 @@ int main() {
       .fuel = 500,
       .crystals = 100,
   });
-  planet3.info(1).popn = 50000;
-  planet3.info(1).troops = 2000;
+  planet3.admin_override_colony_demographics(1, {
+                                                    .popn = 50000,
+                                                    .troops = 2000,
+                                                    .numsectsowned = 150,
+                                                    .mob_points = 50000,
+                                                    .comread = 80,
+                                                    .guns = 10,
+                                                });
   planet3.info(1).last_production = TurnProduction{
       .commodities = {.resources = 500,
                       .destruct = 50,
@@ -113,16 +119,12 @@ int main() {
       .estimated_capacity = 2500.75,
   };
   planet3.info(1).tech_invest = 5000;
-  planet3.info(1).numsectsowned = 150;
-  planet3.info(1).comread = 80;
   planet3.info(1).mob_set = 90;
   planet3.info(1).tox_thresh = 30;
   planet3.info(1).explored = 1;
   planet3.info(1).autorep = 1;
   planet3.info(1).tax = 15;
   planet3.info(1).newtax = 18;
-  planet3.info(1).guns = 10;
-  planet3.info(1).mob_points = 50000;
 
   test::expect_true(repo.save(planet3));
 
@@ -257,11 +259,11 @@ int main() {
   planet7.set_system_coordinates({111.1, 222.2});
 
   planet7.ensure_colony(1).deposit(CommodType::FUEL, 1000);
-  planet7.info(1).popn = 50000;
+  planet7.admin_override_colony_demographics(1, {.popn = 50000});
   planet7.ensure_colony(2).deposit(CommodType::FUEL, 500);
-  planet7.info(2).popn = 30000;
+  planet7.admin_override_colony_demographics(2, {.popn = 30000});
   planet7.ensure_colony(3).deposit(CommodType::FUEL, 250);
-  planet7.info(3).popn = 10000;
+  planet7.admin_override_colony_demographics(3, {.popn = 10000});
 
   test::expect_true(repo.save(planet7));
 

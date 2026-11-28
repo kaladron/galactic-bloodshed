@@ -464,11 +464,11 @@ int main() {
     test::expect_eq(info.tox_thresh.value_or(0U), 0U);
 
     // Verify 32-bit unsigned fields
+    info =
+        Colony{colony_struct{.numsectsowned = 500, .comread = 85U, .guns = 19}};
     info.tax = 45U;
     info.newtax = 50U;
-    info.comread = 85U;
     info.mob_set = 95U;
-    info.guns = 19U;
     info.autorep = 63U;
     info.explored = true;
 
@@ -489,7 +489,6 @@ int main() {
         .tech = 2.75,
         .estimated_capacity = 310.5,
     };
-    info.numsectsowned = 500;
 
     test::expect_eq(info.commodity(CommodType::RESOURCE), 1'000'000'000LL);
     test::expect_eq(info.commodity(CommodType::FUEL), 500'000'000LL);
@@ -530,9 +529,9 @@ int main() {
     test::expect_eq(planet.sectors_owned_by(r1), 0u);
     test::expect_true(cplanet.get_struct().info.empty());
 
-    planet.info(player_t{1}).popn = 5000;
-    planet.info(player_t{1}).numsectsowned = 7;
-    planet.info(player_t{2}).popn = 9999;
+    planet.admin_override_colony_demographics(
+        player_t{1}, {.popn = 5000, .numsectsowned = 7});
+    planet.admin_override_colony_demographics(player_t{2}, {.popn = 9999});
 
     test::expect_eq(cplanet.info(player_t{1}).popn, 5000);
     test::expect_eq(planet.sectors_owned_by(player_t{1}), 7u);
@@ -571,13 +570,13 @@ int main() {
 
     planet.popn() = 100'000;
     // Revolt threshold is planet.popn() / 1000 = 100
-    planet.info(player_t{2}).popn = 101;
+    planet.admin_override_colony_demographics(player_t{2}, {.popn = 101});
     test::expect_false(planet.is_slave_revolt_triggered());
 
-    planet.info(player_t{2}).popn = 100;
+    planet.admin_override_colony_demographics(player_t{2}, {.popn = 100});
     test::expect_true(planet.is_slave_revolt_triggered());
 
-    planet.info(player_t{2}).popn = 50;
+    planet.admin_override_colony_demographics(player_t{2}, {.popn = 50});
     test::expect_true(planet.is_slave_revolt_triggered());
     test::expect_eq(planet.calculate_revolt_devastation_count(), 100);
 
@@ -613,10 +612,7 @@ int main() {
   // Test 14: plinfo::collect_tax
   {
     // Case A: Tax rate increase capped at +5% per update
-    plinfo info{};
-    info.popn = 10'000;
-    info.tax = 10;
-    info.newtax = 25;  // Requesting +15%
+    plinfo info{colony_struct{.popn = 10'000, .tax = 10, .newtax = 25}};
 
     Race race{};
     race.Gov_ship = 100;
@@ -645,9 +641,7 @@ int main() {
 
   // Test 15: plinfo::invest_tech
   {
-    plinfo info{};
-    info.popn = 5'000;
-    info.tech_invest = 100;
+    plinfo info{colony_struct{.popn = 5'000, .tech_invest = 100}};
 
     Race race{};
     race.Gov_ship = 100;
@@ -686,8 +680,10 @@ int main() {
     info.tech_invest = 0;
     test::expect_eq(info.invest_tech(race.leader(), race), 0.0);
 
-    info.tech_invest = 3'000'000'000LL;
-    info.popn = 3'000'000'000LL;
+    info = plinfo{colony_struct{
+        .popn = 3'000'000'000LL,
+        .tech_invest = 3'000'000'000LL,
+    }};
     race.leader().money = 5'000'000'000LL;
     const double large_gain = info.invest_tech(race.leader(), race);
     test::expect_true(std::isfinite(large_gain) && large_gain > 0.14);
@@ -697,8 +693,7 @@ int main() {
 
   // Test 16: plinfo::update_combat_readiness & Percentage clamping
   {
-    plinfo info{};
-    info.numsectsowned = 25;
+    plinfo info{colony_struct{.numsectsowned = 25}};
 
     info.update_combat_readiness(2000);  // 2000 mob points across 25 sectors
     test::expect_eq(info.mob_points, 2000);
@@ -706,18 +701,18 @@ int main() {
     test::expect_eq(info.guns, 2U);      // 2000 / 1000
 
     // Out-of-bounds average (> 100% per sector) clamps comread to 100%
-    info.numsectsowned = 4;
+    info = plinfo{colony_struct{.numsectsowned = 4}};
     info.update_combat_readiness(2000);
     test::expect_eq(info.comread, 100U);
     test::expect_eq(info.guns, 2U);
 
-    info.numsectsowned = 0;
+    info = plinfo{colony_struct{.numsectsowned = 0}};
     info.update_combat_readiness(0);
     test::expect_eq(info.comread, 0U);
     test::expect_eq(info.guns, 0U);
 
     // High mobilization caps guns at PLAN_FIRE_LIM
-    info.numsectsowned = 300;
+    info = plinfo{colony_struct{.numsectsowned = 300}};
     info.update_combat_readiness(25000);
     test::expect_eq(info.guns, PLAN_FIRE_LIM);
     static_assert(planet_guns(-500) == 0);
@@ -1161,8 +1156,8 @@ int main() {
     // Corrupt planet totals
     planet.popn() = 9999;
     planet.troops() = 8888;
-    planet.info(player_t{1}).popn = 0;
-    planet.info(player_t{1}).numsectsowned = 0;
+    planet.admin_override_colony_demographics(player_t{1},
+                                              {.popn = 0, .numsectsowned = 0});
 
     // Full synchronization from SectorMap
     planet.sync_demographics(smap);

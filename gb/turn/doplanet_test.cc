@@ -1257,8 +1257,8 @@ void test_do_recover() {
 
   planet.ensure_colony(3).deposit_stockpile({.resources = 100, .destruct = 50});
 
-  planet.info(player_t{1}).numsectsowned = 5;
-  planet.info(player_t{2}).numsectsowned = 5;
+  planet.admin_override_colony_demographics(player_t{1}, {.numsectsowned = 5});
+  planet.admin_override_colony_demographics(player_t{2}, {.numsectsowned = 5});
 
   do_recover(em, star, planet);
 
@@ -1395,8 +1395,8 @@ void test_64bit_production_and_stockpiles() {
   stars.save(star);
 
   Planet planet = createTestPlanet();
+  planet.admin_override_colony_demographics(1, {.numsectsowned = 5});
   auto& col = planet.ensure_colony(1);
-  col.numsectsowned = 5;
   col.deposit_stockpile({
       .resources = 100'000,
       .destruct = 300'000,
@@ -1833,8 +1833,8 @@ void test_recover_conquered_stockpiles() {
 
   // 2. Conqueror present, but unallied with another conqueror -> returns
   // nullopt
-  planet.info(player_t{1}).numsectsowned = 5;
-  planet.info(player_t{2}).numsectsowned = 5;
+  planet.admin_override_colony_demographics(player_t{1}, {.numsectsowned = 5});
+  planet.admin_override_colony_demographics(player_t{2}, {.numsectsowned = 5});
   auto report2 = recover_conquered_stockpiles(em, star, planet);
   test::expect_false(report2.has_value());
   test::expect_eq(planet.colony(3).commodity(CommodType::RESOURCE), 100U);
@@ -1872,7 +1872,8 @@ void test_recover_conquered_stockpiles() {
     Planet god_planet = createTestPlanet();
     god_planet.ensure_colony(1).deposit_stockpile(Stockpile{
         .resources = 500, .destruct = 500, .fuel = 500, .crystals = 500});
-    god_planet.info(player_t{2}).numsectsowned = 5;
+    god_planet.admin_override_colony_demographics(player_t{2},
+                                                  {.numsectsowned = 5});
 
     auto god_report = recover_conquered_stockpiles(em, star, god_planet);
     test::expect_false(god_report.has_value());
@@ -2132,7 +2133,7 @@ void test_process_island_exploration() {
   s00.set_owner(1);
   s00.set_popn_exact(100);
   s00.set_condition(SectorType::SEC_LAND);
-  planet.info(player_t{1}).numsectsowned = 1;
+  planet.sync_demographics(smap);
 
   // Neighbor (1, 0) is land matching race1.likesbest
   auto& s10 = smap.get(Coordinates{1, 0});
@@ -2216,8 +2217,8 @@ void test_process_enslavement_and_revolts() {
   // revolt triggers.
   planet.enslave_to(1);
   planet.popn() = 10000;
-  planet.info(player_t{1}).popn = 10000;
-  planet.info(player_t{2}).numsectsowned = 5;
+  planet.admin_override_colony_demographics(player_t{1}, {.popn = 10000});
+  planet.admin_override_colony_demographics(player_t{2}, {.numsectsowned = 5});
   planet.ensure_colony(1).deposit_stockpile(
       {.resources = 10, .destruct = 2, .fuel = 5});
 
@@ -2324,7 +2325,7 @@ void test_divert_slave_tribute() {
   Planet planet = createTestPlanet();
   planet.ensure_colony(1).deposit_stockpile(
       {.resources = 100, .destruct = 10, .fuel = 50});
-  planet.info(player_t{2}).numsectsowned = 3;
+  planet.admin_override_colony_demographics(player_t{2}, {.numsectsowned = 3});
 
   TurnStats stats{};
   stats.record_production(
@@ -2357,7 +2358,7 @@ void test_notify_slave_revolt() {
 
   Star star = createTestStar();
   Planet planet = createTestPlanet();
-  planet.info(player_t{2}).numsectsowned = 1;
+  planet.admin_override_colony_demographics(player_t{2}, {.numsectsowned = 1});
 
   notify_slave_revolt(em, star, planet, player_t{1});
 
@@ -2606,9 +2607,9 @@ void test_process_planet_economy() {
   planet.toxic() = 5;
   planet.popn() = 200;
   planet.maxpopn() = 100;
+  planet.admin_override_colony_demographics(1,
+                                            {.popn = 200, .numsectsowned = 2});
   auto& econ_col = planet.ensure_colony(1);
-  econ_col.numsectsowned = 2;
-  econ_col.popn = 200;
   econ_col.tax = 10;
   econ_col.tech_invest = 10;
   econ_col.deposit_stockpile(
@@ -2667,9 +2668,9 @@ void test_process_planet_economy_automated_waste_can() {
   planet.toxic() = 50;
   planet.popn() = 100;
   planet.maxpopn() = 1000;
+  planet.admin_override_colony_demographics(1,
+                                            {.popn = 100, .numsectsowned = 1});
   auto& wc_col = planet.ensure_colony(1);
-  wc_col.numsectsowned = 1;
-  wc_col.popn = 100;
   wc_col.tox_thresh = 40;
   wc_col.deposit(CommodType::RESOURCE, 500);
 
@@ -2716,9 +2717,8 @@ void test_reset_planet_turn_state() {
   planet.popn() = 250;
   planet.troops() = 50;
   planet.total_resources() = 100;
-  planet.info(player_t{1}).numsectsowned = 5;
-  planet.info(player_t{1}).popn = 200;
-  planet.info(player_t{1}).troops = 30;
+  planet.admin_override_colony_demographics(
+      player_t{1}, {.popn = 200, .troops = 30, .numsectsowned = 5});
   planet.info(player_t{1}).last_production.estimated_capacity = 50.0;
 
   TurnStats stats{};
@@ -2851,8 +2851,10 @@ void test_send_planet_turn_telegrams_nova() {
   {
     Planet planet = createTestPlanet();
     planet.type() = PlanetType::EARTH;
-    planet.info(player_t{1}).numsectsowned = 5;
-    planet.info(player_t{2}).numsectsowned = 0;
+    planet.admin_override_colony_demographics(player_t{1},
+                                              {.numsectsowned = 5});
+    planet.admin_override_colony_demographics(player_t{2},
+                                              {.numsectsowned = 0});
 
     TurnStats stats{};
     send_planet_turn_telegrams(em, star, planet, std::nullopt, stats);
@@ -2876,7 +2878,8 @@ void test_send_planet_turn_telegrams_nova() {
   {
     Planet planet_water = createTestPlanet();
     planet_water.type() = PlanetType::WATER;
-    planet_water.info(player_t{1}).numsectsowned = 3;
+    planet_water.admin_override_colony_demographics(player_t{1},
+                                                    {.numsectsowned = 3});
 
     TurnStats stats{};
     send_planet_turn_telegrams(em, star, planet_water, std::nullopt, stats);
@@ -2887,7 +2890,8 @@ void test_send_planet_turn_telegrams_nova() {
 
     Planet planet_forest = createTestPlanet();
     planet_forest.type() = PlanetType::FOREST;
-    planet_forest.info(player_t{1}).numsectsowned = 3;
+    planet_forest.admin_override_colony_demographics(player_t{1},
+                                                     {.numsectsowned = 3});
 
     send_planet_turn_telegrams(em, star, planet_forest, std::nullopt, stats);
     auto tele_f = em.get_telegrams(player_t{1}, governor_t{1});
@@ -2899,7 +2903,8 @@ void test_send_planet_turn_telegrams_nova() {
   {
     Planet planet_desert = createTestPlanet();
     planet_desert.type() = PlanetType::DESERT;
-    planet_desert.info(player_t{1}).numsectsowned = 5;
+    planet_desert.admin_override_colony_demographics(player_t{1},
+                                                     {.numsectsowned = 5});
 
     TurnStats stats{};
     send_planet_turn_telegrams(em, star, planet_desert, std::nullopt, stats);
@@ -3052,7 +3057,7 @@ void test_moveplanet_and_ground_mcdc() {
       test::expect_eq(p.info(2).mob_points, 10U);
 
       p.expltimer() = 0;
-      p.info(1).numsectsowned = 1;
+      p.admin_override_colony_demographics(1, {.numsectsowned = 1});
       smap.get({0, 0}).set_owner(0);
       test::expect_false(process_island_exploration(
                              ctx.em, *ctx.em.peek_star(1), p, smap, stats)

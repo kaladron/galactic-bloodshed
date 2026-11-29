@@ -439,6 +439,83 @@ void test_survey_star_stability_and_god_branches() {
   std::println(std::cout, "    ✓ Star stability thresholds and God verified");
 }
 
+void test_survey_atmospheric_effects_ascii_and_json() {
+  std::println(std::cout,
+               "Test: survey atmospheric effects ASCII alignment and JSON");
+
+  TestContext ctx;
+  const auto races = setup_test_world(ctx);
+
+  auto& registry = get_test_session_registry();
+  GameObj g(ctx.em, registry);
+  ctx.setup_game_obj(g, races.empire, 1);
+  g.set_scope_planet(1, 1);
+
+  // 1. No active atmospheric effects -> omitted in both ASCII and JSON
+  ctx.assert_dispatch_success(g, {"survey"});
+  test::expect_false(g.out.str().contains("Atmospheric effects"));
+  g.set_ui_mode(GB::presentation::UiMode::JSON);
+  g.out.str("");
+  ctx.assert_dispatch_success(g, {"survey"});
+  test::expect_false(g.out.str().contains("atmospheric_effects"));
+  g.set_ui_mode(GB::presentation::UiMode::ASCII);
+
+  // 2. Dust only -> aligned above Toxicity with negative modifier
+  ctx.em.mutate_planet(1, 1, [](Planet& p) {
+    p.add_atmospheric_effect(AtmosphericEffectKind::Dust);
+    p.add_atmospheric_effect(AtmosphericEffectKind::Dust);
+  });
+  g.out.str("");
+  ctx.assert_dispatch_success(g, {"survey"});
+  test::expect_contains(g.out.str(),
+                        "          Atmospheric effects: 2 dust (-20 temp)\n"
+                        "                     Toxicity:");
+
+  // 3. Mixed cancelling (2 dust + 2 greenhouse -> 0 temp)
+  ctx.em.mutate_planet(1, 1, [](Planet& p) {
+    p.add_atmospheric_effect(AtmosphericEffectKind::Greenhouse);
+    p.add_atmospheric_effect(AtmosphericEffectKind::Greenhouse);
+  });
+  g.out.str("");
+  ctx.assert_dispatch_success(g, {"survey"});
+  test::expect_contains(
+      g.out.str(),
+      "          Atmospheric effects: 2 dust, 2 greenhouse (0 temp)\n"
+      "                     Toxicity:");
+
+  // 4. Greenhouse only (+30 temp) on planet (2, 1) and JSON output
+  ctx.em.mutate_planet(2, 1, [](Planet& p) {
+    p.add_atmospheric_effect(AtmosphericEffectKind::Greenhouse);
+    p.add_atmospheric_effect(AtmosphericEffectKind::Greenhouse);
+    p.add_atmospheric_effect(AtmosphericEffectKind::Greenhouse);
+  });
+  g.set_scope_planet(2, 1);
+  g.out.str("");
+  ctx.assert_dispatch_success(g, {"survey"});
+  test::expect_contains(
+      g.out.str(), "          Atmospheric effects: 3 greenhouse (+30 temp)\n"
+                   "                     Toxicity:");
+
+  g.set_ui_mode(GB::presentation::UiMode::JSON);
+  g.out.str("");
+  ctx.assert_dispatch_success(g, {"survey"});
+  test::expect_contains(
+      g.out.str(),
+      R"("atmospheric_effects":{"dust_count":0,"greenhouse_count":3,"temp_modifier":30})");
+  test::expect_false(g.out.str().contains(R"("age")"));
+
+  // 5. Fog-of-war: mortal without visibility of planet (2, 1) sees no
+  // atmospheric_effects in JSON
+  ctx.setup_game_obj(g, races.newcomer, 1);
+  g.set_ui_mode(GB::presentation::UiMode::JSON);
+  g.set_scope_planet(2, 1);
+  g.out.str("");
+  ctx.assert_dispatch_success(g, {"survey"});
+  test::expect_false(g.out.str().contains("atmospheric_effects"));
+
+  std::println(std::cout, "    ✓ Atmospheric effects survey output verified");
+}
+
 }  // namespace
 
 int main() {
@@ -451,6 +528,7 @@ int main() {
   test_survey_location_and_scope_errors();
   test_survey_sector_presence_crystals_and_cloaking();
   test_survey_star_stability_and_god_branches();
+  test_survey_atmospheric_effects_ascii_and_json();
 
   std::println(std::cout, "\n✅ All survey tests passed!");
   return 0;

@@ -68,6 +68,7 @@ flowchart LR
 $$\Delta T = \operatorname{round}\!\left(\left(1 - 0.01 \times \text{Damage}\right) \times I_{\text{effective}}\right)$$
 
 Mirror intensity is clamped to $[0, 100]$.
+- **Atmospheric Canister Clouds (`g`, `h`)**: Active dust ($-10^{\circ}\text{C}$) and greenhouse ($+10^{\circ}\text{C}$) clouds stored on the planet advance by one update each full turn, expiring after $80$ updates (with dissipation telegrams sent to colonized empires). Remaining active clouds contribute $\Delta T_{\text{canisters}} = \operatorname{clamp}\!\left((N_{\text{greenhouse}} - N_{\text{dust}}) \times 10,\; -100,\; +100\right)$, which adds directly to orbital space mirror heating before applying seasonal drift.
 
 ---
 

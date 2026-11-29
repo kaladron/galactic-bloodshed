@@ -247,11 +247,34 @@ std::string_view stability_label(int pct) {
   return "undergoing nova";
 }
 
+std::string format_atmospheric_effects_line(const AtmosphericEffectsView& atm) {
+  std::string detail;
+  if (atm.dust_count > 0) {
+    std::format_to(std::back_inserter(detail), "{} dust", atm.dust_count);
+  }
+  if (atm.greenhouse_count > 0) {
+    if (!detail.empty()) detail += ", ";
+    std::format_to(std::back_inserter(detail), "{} greenhouse",
+                   atm.greenhouse_count);
+  }
+  if (atm.temp_modifier > 0) {
+    return std::format("{:>29}: {} (+{} temp)\n", "Atmospheric effects", detail,
+                       atm.temp_modifier);
+  }
+  return std::format("{:>29}: {} ({} temp)\n", "Atmospheric effects", detail,
+                     atm.temp_modifier);
+}
+
 }  // namespace
 
 std::string
 render_survey_planet_overview(const SurveyPlanetOverviewViewModel& vm) {
   const std::string_view pop_label = vm.is_metamorph ? "biomass" : "popltn";
+  std::string atm_line;
+  if (vm.planet.environment && vm.planet.environment->atmospheric_effects) {
+    atm_line = format_atmospheric_effects_line(
+        *vm.planet.environment->atmospheric_effects);
+  }
   std::string out = std::format(
       "{}:\n"
       "gravity   x,y absolute     x,y relative to {}\n"
@@ -264,6 +287,7 @@ render_survey_planet_overview(const SurveyPlanetOverviewViewModel& vm) {
       "    nitrogen {:02d}%({:02d}%)     sulfur {:02d}%({:02d}%)           "
       "normal: {:3d}\n"
       "      helium {:02d}%({:02d}%)      other {:02d}%({:02d}%)\n"
+      "{}"
       "                     Toxicity: {}% ({})\n"
       "Total planetary compatibility: {:.2f}%\n"
       "{:>29}: {}\n{:>29}: {}\n{:>29}: {}\n"
@@ -280,9 +304,9 @@ render_survey_planet_overview(const SurveyPlanetOverviewViewModel& vm) {
       vm.race_conditions.nitrogen, vm.planet_conditions.sulfur,
       vm.race_conditions.sulfur, vm.normal_temp, vm.planet_conditions.helium,
       vm.race_conditions.helium, vm.planet_conditions.other,
-      vm.race_conditions.other, vm.toxicity, toxicity_description(vm.toxicity),
-      vm.compatibility, "Average fertility", vm.avg_fertility,
-      "Average resource", vm.avg_resource, "Crystal sectors",
+      vm.race_conditions.other, atm_line, vm.toxicity,
+      toxicity_description(vm.toxicity), vm.compatibility, "Average fertility",
+      vm.avg_fertility, "Average resource", vm.avg_resource, "Crystal sectors",
       vm.crystal_sectors, "Total resource deposits", vm.total_resources,
       pop_label, pop_label, vm.fuel_stock, vm.resource_stock, vm.destruct_stock,
       vm.popn, vm.maxpopn);
@@ -1162,6 +1186,15 @@ PlanetView project_planet_view(EntityManager& em, const ScopeContext& viewer,
       crystal_sectors = static_cast<sector_count_t>(crystal_count);
     }
 
+    std::optional<AtmosphericEffectsView> atmospheric_effects;
+    if (const auto atm = planet.summarize_atmospheric_effects(); !atm.empty()) {
+      atmospheric_effects = AtmosphericEffectsView{
+          .dust_count = atm.dust_count,
+          .greenhouse_count = atm.greenhouse_count,
+          .temp_modifier = atm.temp_modifier,
+      };
+    }
+
     environment = PlanetEnvironmentView{
         .type = planet.type(),
         .type_symbol = planet_type_symbol(planet.type()),
@@ -1180,6 +1213,7 @@ PlanetView project_planet_view(EntityManager& em, const ScopeContext& viewer,
         .slaved_to = planet.slaved_to(),
         .aliens_unknown = aliens_unknown,
         .aliens = std::move(aliens),
+        .atmospheric_effects = atmospheric_effects,
     };
 
     if (viewer.can_see(mortal_can_see_colony(pinfo))) {

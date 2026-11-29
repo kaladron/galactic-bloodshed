@@ -49,6 +49,14 @@ struct PlanetAlienView {
   bool at_war{false};
 };
 
+/// Active dispersed atmospheric canister summary visible on planetary surveys
+/// (intentionally omits per-effect ages/remaining updates for fog-of-war).
+struct AtmosphericEffectsView {
+  int dust_count{0};
+  int greenhouse_count{0};
+  temp_delta_t temp_modifier{0};
+};
+
 /// Environmental and survey data for a planet.
 struct PlanetEnvironmentView {
   PlanetType type{PlanetType::EARTH};
@@ -68,6 +76,7 @@ struct PlanetEnvironmentView {
   std::optional<player_t> slaved_to{std::nullopt};
   bool aliens_unknown{false};
   std::vector<PlanetAlienView> aliens{};
+  std::optional<AtmosphericEffectsView> atmospheric_effects;
 };
 
 /// Validated planetary destination for a colony shipping route view.

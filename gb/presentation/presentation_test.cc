@@ -953,6 +953,45 @@ void test_canonical_star_planet_sector_projectors() {
   test::expect_contains(pv_json_full, R"("last_production":{"commodities":)");
   test::expect_contains(pv_json_full, R"("estimated_capacity":)");
   test::expect_contains(pv_json_full, R"("routes":)");
+  test::expect_false(pv_json_full.contains("atmospheric_effects"));
+
+  // Active atmospheric effects: projected for visible planet, hidden on unseen
+  // planet, omitted when empty, and never exposing per-effect ages
+  ctx.em.mutate_planet(1, 1, [](Planet& p) {
+    p.add_atmospheric_effect(AtmosphericEffectKind::Dust);
+    p.add_atmospheric_effect(AtmosphericEffectKind::Greenhouse);
+    p.add_atmospheric_effect(AtmosphericEffectKind::Greenhouse);
+  });
+  ctx.em.mutate_planet(3, 1, [](Planet& p) {
+    p.add_atmospheric_effect(AtmosphericEffectKind::Dust);
+  });
+  const auto pv_atm =
+      GB::presentation::project_planet_view(ctx.em, viewer1, 1, 1);
+  if (pv_atm.environment && pv_atm.environment->atmospheric_effects) {
+    const auto& atm = *pv_atm.environment->atmospheric_effects;
+    test::expect_eq(atm.dust_count, 1);
+    test::expect_eq(atm.greenhouse_count, 2);
+    test::expect_eq(atm.temp_modifier, 10);
+  } else {
+    test::expect_true(false, "Expected projected atmospheric_effects on (1,1)");
+  }
+  const std::string pv_json_atm =
+      GB::presentation::render_json_planet_view(pv_atm);
+  test::expect_contains(
+      pv_json_atm,
+      R"("atmospheric_effects":{"dust_count":1,"greenhouse_count":2,"temp_modifier":10})");
+  test::expect_false(pv_json_atm.contains(R"("age")"));
+
+  const auto pv_unseen_atm =
+      GB::presentation::project_planet_view(ctx.em, viewer1, 3, 1);
+  test::expect_false(pv_unseen_atm.environment.has_value());
+  test::expect_false(GB::presentation::render_json_planet_view(pv_unseen_atm)
+                         .contains("atmospheric_effects"));
+
+  // render_survey_planet_overview with nullopt vm.planet.environment omits line
+  test::expect_false(GB::presentation::render_survey_planet_overview(
+                         GB::presentation::SurveyPlanetOverviewViewModel{})
+                         .contains("Atmospheric effects"));
 
   // 3. project_sector_grid_view
   // Unseen planet returns std::nullopt (Star 3, Planet 1 for mortal viewer1)

@@ -186,6 +186,9 @@ Governors configure an automated environmental cleanup policy using the `toxicit
 1. **Automated Trigger**: When planetary toxicity meets or exceeds the configured threshold, and the colony maintains sufficient mineral resources, local shipyards automatically fabricate a **Toxic Waste Canister** vessel.
 2. **Ecological Purge**: Constructing the canister absorbs up to $20$ points of toxicity from the biosphere, trapping contaminants within the vessel's containment hold for subsequent orbital launch, deep-space disposal, or environmental deployment against hostile worlds.
 
+### Active Atmospheric Climate Effects
+Launching Dust Canisters (`g`) or Greenhouse Gas Canisters (`h`) consumes the canister ship and records a persistent planetary atmospheric effect lasting $80$ full turn updates. Planetary surveys display active dust and greenhouse counts alongside their net clamped temperature shift ($[-100^{\circ}\text{C}, +100^{\circ}\text{C}]$) whenever clouds are present, while keeping individual expiration timers hidden.
+
 ---
 
 ## 7. Enslavement and Slave Revolts

@@ -34,8 +34,9 @@ Space Mirrors are massive orbital reflector arrays designed to capture and redir
 - **Thermal Redirection Formula**: Within planetary orbit range ($\text{Range} \le 50$), effective intensity equals $\text{Intensity}$; beyond $\text{Range} > 50$, $`I_{\text{effective}} = \lfloor 50 \times \text{Intensity} / \text{Range} \rfloor`$. Accounting for hull damage, $`\Delta T = \text{round}\!\left((1 - 0.01 \times \text{Damage}) \times I_{\text{effective}}\right)`$.
 
 ### Atmospheric Aerosol Canisters
-- **Greenhouse Gas Canisters (`h`)**: Injected into the troposphere to trap infrared radiation, raising global planetary temperatures.
-- **Dust Canister Aerosols (`g`)**: Dispersed into the stratosphere to create artificial cloud cover, reflecting incoming sunlight and lowering global temperatures to counteract runaway greenhouse effects.
+- **Greenhouse Gas Canisters (`h`)**: Launching a greenhouse canister from a planet surface (or from a carrier in planetary orbit) consumes the canister and adds a persistent $+10^{\circ}\text{C}$ warming effect to the planet's atmosphere for $80$ full turn updates.
+- **Dust Canister Aerosols (`g`)**: Launching a dust canister consumes the canister and adds a persistent $-10^{\circ}\text{C}$ cooling effect for $80$ full turn updates to counteract runaway greenhouse effects or cool hot worlds.
+- **Net Clamping & Survey Visibility**: Active canister effects combine into a single clamped delta $\Delta T_{\text{canisters}} = \operatorname{clamp}\!\left((N_{\text{greenhouse}} - N_{\text{dust}}) \times 10,\; -100,\; +100\right)$ that adds independently to orbital space mirror heating. When any dust or greenhouse clouds are active, `survey` reports the active counts and net temperature modifier without revealing who launched them or how many updates remain before dissipation.
 
 ---
 

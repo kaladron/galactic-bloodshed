@@ -56,7 +56,10 @@ Example planet Ergos:
   Gives the atmospheric concentrations of certain key elements in the
     planet's atmosphere: Oxygen, CO2, Methane, Hydrogen, Nitrogen, Helium,
     Sulfur, surface temperature, normal temperature (without artificial
-    influencing factors like space mirrors), and 'Other'.  The 'Total 
+    influencing factors like space mirrors or canisters), and 'Other'.  When
+    dispersed dust canisters or greenhouse gases are active in the planet's
+    atmosphere, an 'Atmospheric effects' line also appears above Toxicity
+    showing active counts and their net temperature modifier.  The 'Total 
     planetary compatibility' is the difference between the weighted sum 
     of each of these characteristics and the preferences of the player 
     (expressed in parentheses after each characteristic).

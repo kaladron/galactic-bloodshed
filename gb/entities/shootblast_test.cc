@@ -704,7 +704,7 @@ void test_critical_hit_systems_and_mine_guards() {
   test::expect_true(full_crit->critical.systems.cloak_destroyed);
   test::expect_true(full_crit->critical.systems.hyper_drive_destroyed);
 
-  // 3. Mine proximity, greenhouse immunity, and domine guard clauses
+  // 3. Mine proximity, unlaunched canister targeting, and domine guard clauses
   test::expect_false(check_mine_proximity_trigger(attacker, ctx.em));
 
   auto mine_h = TestShipBuilder(ctx.em, ShipType::STYPE_MINE)
@@ -731,16 +731,18 @@ void test_critical_hit_systems_and_mine_guards() {
   test::expect_false(domine(mine, true, ctx.em).has_value());
   mine.alive() = true;
 
-  // Greenhouse gas (OTYPE_GREEN) is immune to mine detonation against ships
-  TestShipBuilder(ctx.em, ShipType::OTYPE_GREEN)
-      .owned_by(2, 1)
-      .in_star_orbit(1, SystemCoordinates{0.0, 0.0})
-      .build();
+  // Unlaunched greenhouse canister within mine range is a normal target
+  const shipnum_t gh_id = TestShipBuilder(ctx.em, ShipType::OTYPE_GREEN)
+                              .owned_by(2, 1)
+                              .named("Greenhouse")
+                              .in_star_orbit(1, SystemCoordinates{0.0, 0.0})
+                              .build();
   const auto victims = detonate_mine_against_ships(mine, ctx.em);
-  for (const auto& v : victims) {
-    test::expect_eq(v.shot.target_display.find("Greenhouse"),
-                    std::string::npos);
-  }
+  test::expect_true(std::ranges::any_of(victims, [](const auto& v) {
+    return v.shot.target_display.contains("Greenhouse");
+  }));
+  test::expect_throws<EntityNotFoundError>(
+      [&] { (void)ctx.em.peek_ship(gh_id); });
 
   // Inactive mine fails natural domine (detonate = false) but succeeds when
   // forced (detonate = true)

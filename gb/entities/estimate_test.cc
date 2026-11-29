@@ -66,11 +66,11 @@ void test_ship_visibility_helpers() {
                                        .build();
   const shipnum_t p2_canist = TestShipBuilder(ctx.em, ShipType::OTYPE_CANIST)
                                   .owned_by(foreign, 1)
-                                  .in_planet_orbit(2, 1)
+                                  .landed_on(2, 1, {0, 0})
                                   .build();
   const shipnum_t p2_green = TestShipBuilder(ctx.em, ShipType::OTYPE_GREEN)
                                  .owned_by(foreign, 1)
-                                 .in_planet_orbit(2, 1)
+                                 .landed_on(2, 1, {0, 0})
                                  .build();
   const shipnum_t p2_deep = TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
                                 .owned_by(foreign, 1)
@@ -86,10 +86,14 @@ void test_ship_visibility_helpers() {
       is_ship_visible_to(*ctx.em.peek_ship(p2_mine), foreign, false, false));
   test::expect_true(is_ship_visible_to(*ctx.em.peek_ship(p2_landed_mine),
                                        viewer, false, true));
-  test::expect_false(
+  test::expect_true(
       is_ship_visible_to(*ctx.em.peek_ship(p2_canist), viewer, false, true));
   test::expect_false(
+      is_ship_visible_to(*ctx.em.peek_ship(p2_canist), viewer, false, false));
+  test::expect_true(
       is_ship_visible_to(*ctx.em.peek_ship(p2_green), viewer, false, true));
+  test::expect_false(
+      is_ship_visible_to(*ctx.em.peek_ship(p2_green), viewer, false, false));
   test::expect_false(
       is_ship_visible_to(*ctx.em.peek_ship(p2_deep), viewer, false, true));
   test::expect_true(

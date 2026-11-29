@@ -196,8 +196,6 @@ bool should_report_ship(const Ship& s, const ScopeContext& viewer,
   if (!s.alive()) return false;
   if (!viewer.can_command_ship(s)) return false;
   if (!rep_on.contains(s.type_letter())) return false;
-  if (s.type() == ShipType::OTYPE_CANIST && !s.docked()) return false;
-  if (s.type() == ShipType::OTYPE_GREEN && !s.docked()) return false;
   return true;
 }
 

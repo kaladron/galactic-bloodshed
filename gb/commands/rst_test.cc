@@ -196,18 +196,8 @@ void test_rst_filters_scopes_and_json() {
                            .build();
   TestShipBuilder(ctx.em, ShipType::OTYPE_CANIST)
       .owned_by(1)
-      .named("FreeCan")
-      .in_star_orbit(1)
-      .build();
-  TestShipBuilder(ctx.em, ShipType::OTYPE_CANIST)
-      .owned_by(1)
       .named("LandedCan")
       .landed_on(1, 1, {3, 4})
-      .build();
-  TestShipBuilder(ctx.em, ShipType::OTYPE_GREEN)
-      .owned_by(1)
-      .named("FreeGreen")
-      .in_star_orbit(1)
       .build();
   TestShipBuilder(ctx.em, ShipType::OTYPE_GREEN)
       .owned_by(1)
@@ -236,8 +226,8 @@ void test_rst_filters_scopes_and_json() {
   GameObj g(ctx.em, registry);
   ctx.setup_game_obj(g, 1, 1);
 
-  // Universe scope report for governor 1 (skips FreeCan, FreeGreen,
-  // EnemyShip; includes Terraformer, LandedCan, INACTIVE(50)).
+  // Universe scope report for governor 1 (skips EnemyShip; includes
+  // Terraformer, LandedCan, INACTIVE(50)).
   g.set_scope_univ();
   ctx.assert_dispatch_success(g, {"report"});
   const std::string univ_out = g.out.str();
@@ -245,8 +235,6 @@ void test_rst_filters_scopes_and_json() {
   test::expect_contains(univ_out, "LandedCan");
   test::expect_contains(univ_out, "L3,4");
   test::expect_contains(univ_out, "INACTIVE(50)");
-  test::expect_true(!univ_out.contains("FreeCan"));
-  test::expect_true(!univ_out.contains("FreeGreen"));
   test::expect_true(!univ_out.contains("EnemyShip"));
 
   // Subordinate governor 2 skips governor 3's ship

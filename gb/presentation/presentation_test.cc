@@ -988,7 +988,7 @@ void test_canonical_star_planet_sector_projectors() {
       .in_planet_orbit(1, 1)
       .with_crew(10, 0)
       .build();
-  // Add foreign invisible landed canister at {0, 0}
+  // Add foreign landed canister at {0, 0} (visible to viewers with sight)
   TestShipBuilder(ctx.em, ShipType::OTYPE_CANIST)
       .owned_by(alien_id)
       .landed_on(1, 1, Coordinates{0, 0})
@@ -1002,12 +1002,14 @@ void test_canonical_star_planet_sector_projectors() {
   test::expect_true(grid_filtered->partial);
   test::expect_eq(grid_filtered->sectors.size(), 3);
 
-  // Sector {0, 0}: owned by viewer_id, has landed ship, has crystals
+  // Sector {0, 0}: owned by viewer_id, has viewer + foreign landed ships, and
+  // crystals
   const auto& sec0 = grid_filtered->sectors[0];
   test::expect_eq(sec0.coords, (Coordinates{0, 0}));
   test::expect_eq(sec0.owner, viewer_id);
-  test::expect_eq(sec0.ships.size(), 1);
+  test::expect_eq(sec0.ships.size(), 2);
   test::expect_eq(sec0.ships[0].owner, viewer_id);
+  test::expect_eq(sec0.ships[1].owner, alien_id);
   test::expect_true(sec0.details.has_value());
   test::expect_true(sec0.details->crystals);
   test::expect_true(sec0.details->mobilization.has_value());
@@ -1149,10 +1151,10 @@ void test_canonical_ship_view_projectors() {
   test::expect_true(foreign_orbit_proj.has_value());
   test::expect_false(foreign_orbit_proj->location->landed);
 
-  // Foreign invisible ship (e.g. canister) -> returns nullopt
-  const auto foreign_invis_id = TestShipBuilder(ctx.em, ShipType::OTYPE_CANIST)
+  // Foreign invisible ship (orbiting stealth mine) -> returns nullopt
+  const auto foreign_invis_id = TestShipBuilder(ctx.em, ShipType::STYPE_MINE)
                                     .owned_by(foreign_id)
-                                    .landed_on(1, 1, Coordinates{0, 0})
+                                    .in_planet_orbit(1, 1)
                                     .build();
   const auto foreign_invis_proj = GB::presentation::project_ship_view(
       ctx.em, viewer1, *ctx.em.peek_ship(foreign_invis_id), &sight);

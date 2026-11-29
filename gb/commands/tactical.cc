@@ -266,8 +266,7 @@ bool is_valid_ship_target(const Ship& s, const GameObj& g,
       s.is_authorized_for(g.governor())) {
     return false;
   }
-  if (!is_ship_visible_to(s, g.scope_context(), true) ||
-      s.type() == ShipType::OTYPE_CANIST || s.type() == ShipType::OTYPE_GREEN) {
+  if (!is_ship_visible_to(s, g.scope_context(), true)) {
     return false;
   }
   if (ctx.enemies_only && race.is_allied_with(s.owner())) {

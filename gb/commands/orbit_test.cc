@@ -217,16 +217,7 @@ void test_orbit_visibility_and_filtering() {
       .with_explored(player_t{1}, false)
       .build();
 
-  // Add canister, greenhouse, friendly mine, enemy mine, enemy fighter in star
-  const auto canist_id =
-      TestShipBuilder(ctx.em, ShipType::OTYPE_CANIST)
-          .owned_by(1, 1)
-          .in_star_orbit(1, UniverseCoordinates{100.0, 200.0})
-          .build();
-  const auto green_id = TestShipBuilder(ctx.em, ShipType::OTYPE_GREEN)
-                            .owned_by(1, 1)
-                            .in_star_orbit(1, UniverseCoordinates{100.0, 200.0})
-                            .build();
+  // Add friendly mine, enemy mine, and enemy fighter in star
   const auto mine1_id = TestShipBuilder(ctx.em, ShipType::STYPE_MINE)
                             .owned_by(1, 1)
                             .in_star_orbit(1, UniverseCoordinates{100.0, 200.0})
@@ -279,8 +270,8 @@ void test_orbit_visibility_and_filtering() {
   ctx.setup_game_obj(g, 1, 1);
 
   // 1. Star scope with sight (ship #1 has crew): sees friendly mine and
-  // enemy fighter, hides canister, green, enemy mine,
-  // and out-of-bounds ships. Unexplored planet 2 renders '?' symbol.
+  // enemy fighter, hides enemy mine and out-of-bounds ships. Unexplored
+  // planet 2 renders '?' symbol.
   ctx.em.mutate_ship(1, [](Ship& s) { s.popn() = 1; });
   ctx.em.mutate_ship(3, [](Ship& s) { s.popn() = 1; });
   ctx.em.mutate_race(1, [](Race& r) { r.governor(1).toggle.compat = true; });
@@ -291,8 +282,6 @@ void test_orbit_visibility_and_filtering() {
   test::expect_contains(star_out, "? HiddenWorld");
   test::expect_contains(star_out, std::format("+ #{}", mine1_id));
   test::expect_contains(star_out, std::format("f #{}", fighter_id));
-  test::expect_false(star_out.contains(std::format("#{}", canist_id)));
-  test::expect_false(star_out.contains(std::format("#{}", green_id)));
   test::expect_false(star_out.contains(std::format("#{}", mine2_id)));
   test::expect_false(star_out.contains(std::format("#{}", ob1_id)));
   test::expect_false(star_out.contains(std::format("#{}", ob2_id)));

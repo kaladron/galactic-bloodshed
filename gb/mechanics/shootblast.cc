@@ -612,8 +612,7 @@ detonate_mine_against_ships(Ship& mine, EntityManager& entity_manager) {
                                          mine.pnumorbits());
 
   for (const auto& s : scoped_ships) {
-    if (s.number() != mine.number() && s.type() != ShipType::OTYPE_CANIST &&
-        s.type() != ShipType::OTYPE_GREEN) {
+    if (s.number() != mine.number()) {
       victims.push_back(s.number());
     }
   }

@@ -854,9 +854,11 @@ void test_detonate_mine_against_ships() {
 
   ctx.em.mutate_ship(mine_id, [&](Ship& mine) {
     const auto victims = detonate_mine_against_ships(mine, ctx.em);
-    test::expect_eq(victims.size(), 1u);
-    test::expect_eq(victims[0].victim_owner, races.newcomer);
-    test::expect_false(victims[0].shot.target_alive);
+    test::expect_eq(victims.size(), 2u);
+    for (const auto& victim : victims) {
+      test::expect_eq(victim.victim_owner, races.newcomer);
+      test::expect_false(victim.shot.target_alive);
+    }
   });
 
   test::expect_throws<EntityNotFoundError>(
@@ -864,8 +866,7 @@ void test_detonate_mine_against_ships() {
 
   test::expect_throws<EntityNotFoundError>([&] { ctx.em.peek_ship(dead_id); });
 
-  const auto* can = ctx.em.peek_ship(can_id);
-  test::expect_eq(can->damage(), 0);
+  test::expect_throws<EntityNotFoundError>([&] { ctx.em.peek_ship(can_id); });
 }
 
 void test_detonate_mine_against_planet() {

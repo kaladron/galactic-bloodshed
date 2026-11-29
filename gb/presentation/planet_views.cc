@@ -1263,9 +1263,6 @@ project_sector_grid_view(EntityManager& em, const ScopeContext& viewer,
   std::flat_map<Coordinates, std::vector<SectorLandedShipView>> landed_ships;
   for (const Ship& s : ShipList::readonly_on_planet(em, snum, pnum)) {
     if (!s.is_landed()) continue;
-    if (!is_ship_visible_to(s, viewer, true)) {
-      continue;
-    }
     landed_ships[s.land_coords()].push_back(SectorLandedShipView{
         .id = s.number(),
         .type_letter = s.type_letter(),

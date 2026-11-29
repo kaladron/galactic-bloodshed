@@ -60,8 +60,7 @@ LandedShipGrid scan_planet_ships_for_map(EntityManager& em, starnum_t snum,
     if (viewer.can_command_ship(s) && s.has_sight()) {
       grid.has_visual_iq = true;
     }
-    if (s.is_landed() && smap.in_bounds(s.land_coords()) &&
-        is_ship_visible_to(s, viewer, true)) {
+    if (s.is_landed() && smap.in_bounds(s.land_coords())) {
       grid.shiplocs[s.land_coords()] = s.type_letter();
     }
   }
@@ -208,10 +207,6 @@ bool is_ship_visible_to(const Ship& ship, const player_t viewer, const bool god,
                         const bool has_sight_at_location) noexcept {
   if (!ship.alive()) return false;
   if (ship.owner() == viewer || god) return true;
-  if (ship.type() == ShipType::OTYPE_CANIST ||
-      ship.type() == ShipType::OTYPE_GREEN) {
-    return false;
-  }
   if (ship.type() == ShipType::STYPE_MINE && !ship.is_landed()) {
     return false;
   }

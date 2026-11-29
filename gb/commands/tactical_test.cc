@@ -96,11 +96,11 @@ TestUniverseShips setup_test_universe(TestContext& ctx) {
                          .landed_on(1, 1, {2, 3})
                          .build();
 
-  // Ship 5: Canister (should be excluded from tactical target rows)
+  // Ship 5: Enemy landed Dust Canister (visible target before launch)
   ships.canister = TestShipBuilder(ctx.em, ShipType::OTYPE_CANIST)
                        .owned_by(ships.enemy)
                        .named("DustCanister")
-                       .in_planet_orbit(1, 1)
+                       .landed_on(1, 1, {2, 3})
                        .build();
 
   return ships;
@@ -125,8 +125,8 @@ void test_tactical_planet_scope() {
                      "Tactical should produce output at planet scope");
   test::expect_contains(tactical_output, "Earth",
                         "Tactical at planet scope should show planet");
-  // Verify same-coordinate enemy targets (dist == 0) are shown and canisters
-  // excluded
+  // Verify same-coordinate enemy targets (dist == 0) and landed canisters are
+  // shown
   test::expect_contains(
       tactical_output, "EnemyCruiser",
       "Tactical should include enemy ship at same orbital coordinates");
@@ -134,8 +134,8 @@ void test_tactical_planet_scope() {
                         "Tactical should include landed inactive enemy ship");
   test::expect_contains(tactical_output, "INACTIVE",
                         "Tactical should mark inactive target ship");
-  test::expect_false(tactical_output.contains("DustCanister"),
-                     "Tactical should exclude canisters from targets");
+  test::expect_contains(tactical_output, "DustCanister",
+                        "Tactical should include landed unlaunched canisters");
 
   std::println(
       std::cout,
@@ -436,10 +436,10 @@ void test_tactical_combat_params_and_target_filtering() {
     s8->protect().evade = true;
   }
 
-  // Ship 9: Greenhouse (excluded from tactical targets)
-  TestShipBuilder(ctx.em, ShipType::OTYPE_GREEN)
+  // Ship 9: Orbiting enemy mine (hidden via is_ship_visible_to)
+  TestShipBuilder(ctx.em, ShipType::STYPE_MINE)
       .owned_by(player_t{3}, governor_t{1})
-      .named("Greenhouse")
+      .named("StealthMine")
       .in_planet_orbit(1, 1)
       .build();
 
@@ -463,8 +463,8 @@ void test_tactical_combat_params_and_target_filtering() {
   test::expect_contains(out, "AlliedLanded");
   test::expect_contains(out, "+4,1");
   test::expect_contains(out, "NeutralInact");
-  test::expect_false(out.contains("Greenhouse"),
-                     "OTYPE_GREEN should be excluded from targets");
+  test::expect_false(out.contains("StealthMine"),
+                     "Orbiting STYPE_MINE should be excluded from targets");
 
   std::println(std::cout, "  ✓ Combat params and target filtering verified");
 }

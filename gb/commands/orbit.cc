@@ -138,17 +138,8 @@ build_ship_entry(const GameObj& g, EntityManager& em, const Place& where,
                  const Ship& ship, const Race& r, const OrbitViewport& vp,
                  const Planet* pl = nullptr) {
   bearing_t mirror_heading = 0;
-  switch (ship.type()) {
-    case ShipType::STYPE_MIRROR: {
-      const auto* mirror = ship.as<SpaceMirrorShip>();
-      mirror_heading = em.resolve_mirror_aim_direction(*mirror);
-      break;
-    }
-    case ShipType::OTYPE_CANIST:
-    case ShipType::OTYPE_GREEN:
-      return std::nullopt;
-    default:
-      break;
+  if (const auto* mirror = ship.as<SpaceMirrorShip>()) {
+    mirror_heading = em.resolve_mirror_aim_direction(*mirror);
   }
 
   SystemCoordinates coords{};

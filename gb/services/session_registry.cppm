@@ -176,7 +176,7 @@ public:
     return false;
   }
 
-  /// Clear pending turn request flag
+  /// Clear pending turn request flag and any armed schedule timer
   virtual void clear_pending_turn() {
     // Default implementation does nothing
   }

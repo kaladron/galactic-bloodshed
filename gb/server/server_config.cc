@@ -128,6 +128,26 @@ std::string format_startup_banner(std::time_t current_time) {
                      GB_VERSION, format_timestamp(current_time));
 }
 
+std::vector<std::string>
+format_startup_schedule_lines(const ServerState& state) {
+  std::vector<std::string> lines;
+  lines.reserve(4);
+  if (state.last_update_time != 0) {
+    lines.push_back(std::format("Last Update {:3d} : {}", state.nupdates_done,
+                                format_timestamp(state.last_update_time)));
+  }
+  if (state.last_segment_time != 0) {
+    lines.push_back(std::format("Last Segment {:2d} : {}", state.nsegments_done,
+                                format_timestamp(state.last_segment_time)));
+  }
+  lines.push_back(std::format("Next Update {:3d} : {}", state.nupdates_done + 1,
+                              format_timestamp(state.next_update_time)));
+  lines.push_back(std::format("Next Segment {:2d} : {}",
+                              state.next_segment_number(),
+                              format_timestamp(state.next_segment_time)));
+  return lines;
+}
+
 void initialize_schedule_state(ServerState& state, const ServerConfig& config,
                                std::time_t current_time) {
   state.update_time_minutes = config.update_time.count();

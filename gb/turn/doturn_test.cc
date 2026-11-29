@@ -902,6 +902,31 @@ void test_calculate_victory_scores_large_accumulation() {
 }
 
 void test_schedule_calculation_pure() {
+  // 0. ServerState segment predicates (consteval + runtime MC/DC)
+  static_assert(!ServerState{.segments = 1, .nsegments_done = 0}
+                     .has_remaining_segments());
+  static_assert(!ServerState{.segments = 1, .nsegments_done = 1}
+                     .has_remaining_segments());
+  static_assert(
+      ServerState{.segments = 3, .nsegments_done = 1}.has_remaining_segments());
+  static_assert(!ServerState{.segments = 3, .nsegments_done = 3}
+                     .has_remaining_segments());
+  static_assert(
+      ServerState{.segments = 1, .nsegments_done = 0}.next_segment_number() ==
+      1);
+  static_assert(
+      ServerState{.segments = 3, .nsegments_done = 1}.next_segment_number() ==
+      2);
+  static_assert(
+      ServerState{.segments = 3, .nsegments_done = 3}.next_segment_number() ==
+      1);
+  test::expect_false(
+      ServerState{.segments = 1, .nsegments_done = 0}.has_remaining_segments());
+  test::expect_true(
+      ServerState{.segments = 3, .nsegments_done = 1}.has_remaining_segments());
+  test::expect_false(
+      ServerState{.segments = 3, .nsegments_done = 3}.has_remaining_segments());
+
   ServerState state{};
   state.segments = 4;
   state.update_time_minutes =
@@ -1059,11 +1084,11 @@ void test_do_next_thing_dispatch() {
   test::expect_true(reg.has_broadcast("Update"));
   test::expect_eq(state2->nupdates_done, updates_before + 1);
 
-  // 3. Single-segment game (segments = 1, nsegments_done = 1) dispatches
-  // do_update() directly instead of no-op do_segment()
+  // 3. Single-segment game (segments = 1, even with nsegments_done = 0)
+  // dispatches do_update() directly instead of no-op do_segment()
   ctx.em.mutate_server_state([](ServerState& s) {
     s.segments = 1;
-    s.nsegments_done = 1;
+    s.nsegments_done = 0;
   });
   reg.clear_notifications();
   const unsigned int single_updates_before =

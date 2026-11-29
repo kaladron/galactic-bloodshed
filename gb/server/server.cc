@@ -54,7 +54,7 @@ std::string format_command_text(const command_t& argv,
 
 std::string_view turn_phase_name(const ServerState* state) noexcept {
   if (!state) return "turn";
-  return (state->nsegments_done < state->segments) ? "segment" : "update";
+  return state->has_remaining_segments() ? "segment" : "update";
 }
 
 }  // namespace
@@ -184,7 +184,7 @@ void Server::check_turn_events(std::time_t current_time) {
             uniform_rand(0, DEFAULT_RANDOM_UPDATE_RANGE.count())};
         go_time_ = current_time + std::chrono::seconds{jitter}.count();
       } else if (current_time >= state->next_segment_time &&
-                 state->nsegments_done < state->segments) {
+                 state->has_remaining_segments()) {
         const auto jitter = std::chrono::minutes{
             uniform_rand(0, DEFAULT_RANDOM_SEGMENT_RANGE.count())};
         go_time_ = current_time + std::chrono::seconds{jitter}.count();
@@ -193,8 +193,7 @@ void Server::check_turn_events(std::time_t current_time) {
     if (pending_turn_ || (go_time_ > 0 && current_time >= go_time_)) {
       phase = turn_phase_name(state);
       do_next_thing(entity_manager_, *this);
-      go_time_ = 0;
-      pending_turn_ = false;
+      clear_pending_turn();
     }
   } catch (const std::exception& e) {
     set_update_in_progress(false);

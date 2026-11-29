@@ -1040,6 +1040,14 @@ export struct ServerState {
     last_segment_time = clk;
   }
 
+  [[nodiscard]] constexpr bool has_remaining_segments() const noexcept {
+    return segments > 1 && nsegments_done < segments;
+  }
+
+  [[nodiscard]] constexpr segments_t next_segment_number() const noexcept {
+    return has_remaining_segments() ? nsegments_done + 1 : 1;
+  }
+
   [[nodiscard]] std::string start_line() const {
     if (server_start_time == 0) return {};
     return std::format("Server started  : {}\n",

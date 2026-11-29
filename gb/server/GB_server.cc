@@ -55,13 +55,9 @@ int main(int argc, char** argv) {
       GB::log::info("{} segments/update", state.segments);
 
       // Log initial schedule status
-      GB::log::info("Last Update {:3d} : {}", 0, format_timestamp(clk));
-      GB::log::info("Last Segment {:2d} : {}", state.nsegments_done,
-                    format_timestamp(clk));
-      GB::log::info("Next Update {}  : {}", 1,
-                    format_timestamp(state.next_update_time));
-      GB::log::info("Next Segment   : {}",
-                    format_timestamp(state.next_segment_time));
+      for (const std::string& line : format_startup_schedule_lines(state)) {
+        GB::log::info("{}", line);
+      }
     });
 
     // Verify universe is initialized (created by makeuniv)

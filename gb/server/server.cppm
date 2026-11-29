@@ -50,6 +50,7 @@ public:
   }
   void clear_pending_turn() override {
     pending_turn_ = false;
+    go_time_ = 0;
   }
 
   EntityManager& entity_manager() {

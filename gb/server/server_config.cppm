@@ -28,6 +28,8 @@ export ServerConfig parse_server_args(int argc, const char* const* argv);
 export void print_server_usage(const char* prog_name);
 export [[nodiscard]] std::string
 format_startup_banner(std::time_t current_time);
+export [[nodiscard]] std::vector<std::string>
+format_startup_schedule_lines(const ServerState& state);
 export void initialize_schedule_state(ServerState& state,
                                       const ServerConfig& config,
                                       std::time_t current_time);

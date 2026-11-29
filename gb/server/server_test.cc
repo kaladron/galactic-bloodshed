@@ -83,6 +83,10 @@ void setup_test_universe(TestContext& ctx) {
   powers.save(Power{{.id = 1}});
   powers.save(Power{{.id = 2}});
 
+  BlockRepository blocks(store);
+  blocks.save(Block{{.Playernum = 1}});
+  blocks.save(Block{{.Playernum = 2}});
+
   UniverseRepository univ_repo(store);
   Universe u{};
   univ_repo.save(u);
@@ -306,6 +310,41 @@ void test_server_quotas_idle_timeout_and_turn_events() {
   test::expect_true(server.has_pending_turn());
   server.check_turn_events(std::time(nullptr));
   test::expect_false(server.has_pending_turn());
+
+  // Manual @@update / @@segment clears pending_turn_ so check_turn_events()
+  // does not double-fire a second turn step on the next tick.
+  server.request_next_thing();
+  test::expect_true(server.has_pending_turn());
+  GameObj deity(ctx.em, server);
+  ctx.setup_game_obj(deity, 1, 1);
+  test::expect_true(GB::commands::dispatch_command(
+      deity, GB::commands::update_cmd, {"@@update"}));
+  test::expect_false(server.has_pending_turn());
+  server.request_next_thing();
+  test::expect_true(GB::commands::dispatch_command(
+      deity, GB::commands::segment_cmd, {"@@segment"}));
+  test::expect_false(server.has_pending_turn());
+  const turn_t updates_after_forced = ctx.em.peek_server_state()->nupdates_done;
+  const segments_t segs_after_forced =
+      ctx.em.peek_server_state()->nsegments_done;
+  server.check_turn_events(std::time(nullptr));
+  test::expect_eq(ctx.em.peek_server_state()->nupdates_done,
+                  updates_after_forced);
+  test::expect_eq(ctx.em.peek_server_state()->nsegments_done,
+                  segs_after_forced);
+
+  // Single-segment game with nsegments_done == 0 still runs an update rather
+  // than treating segment 0 as a remaining movement segment.
+  ctx.em.mutate_server_state([](ServerState& s) {
+    s.segments = 1;
+    s.nsegments_done = 0;
+  });
+  const turn_t updates_before_single =
+      ctx.em.peek_server_state()->nupdates_done;
+  server.request_next_thing();
+  server.check_turn_events(std::time(nullptr));
+  test::expect_eq(ctx.em.peek_server_state()->nupdates_done,
+                  updates_before_single + 1);
 
   server.shutdown();
 }

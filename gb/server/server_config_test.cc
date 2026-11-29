@@ -239,6 +239,50 @@ void test_format_startup_banner() {
   test::expect_false(banner.contains("%s"));
 }
 
+void test_format_startup_schedule_lines() {
+  // Fresh server (last_update_time == 0, last_segment_time == 0): omits Last
+  // lines instead of fabricating update 0 with startup timestamp
+  {
+    ServerState fresh{};
+    fresh.segments = 3;
+    fresh.nsegments_done = 1;
+    fresh.nupdates_done = 0;
+    fresh.next_update_time = 1700003600;
+    fresh.next_segment_time = 1700001200;
+
+    const auto lines = format_startup_schedule_lines(fresh);
+    test::expect_eq(lines.size(), 2u);
+    test::expect_eq(lines[0], std::format("Next Update   1 : {}",
+                                          format_timestamp(1700003600)));
+    test::expect_eq(lines[1], std::format("Next Segment  2 : {}",
+                                          format_timestamp(1700001200)));
+  }
+
+  // Restarted server with persisted update/segment history and all segments
+  // done (wraps Next Segment to 1)
+  {
+    ServerState restarted{};
+    restarted.segments = 3;
+    restarted.nsegments_done = 3;
+    restarted.nupdates_done = 27;
+    restarted.last_update_time = 1700000000;
+    restarted.last_segment_time = 1700001000;
+    restarted.next_update_time = 1700003600;
+    restarted.next_segment_time = 1700003600;
+
+    const auto lines = format_startup_schedule_lines(restarted);
+    test::expect_eq(lines.size(), 4u);
+    test::expect_eq(lines[0], std::format("Last Update  27 : {}",
+                                          format_timestamp(1700000000)));
+    test::expect_eq(lines[1], std::format("Last Segment  3 : {}",
+                                          format_timestamp(1700001000)));
+    test::expect_eq(lines[2], std::format("Next Update  28 : {}",
+                                          format_timestamp(1700003600)));
+    test::expect_eq(lines[3], std::format("Next Segment  1 : {}",
+                                          format_timestamp(1700003600)));
+  }
+}
+
 }  // namespace
 
 int main() {
@@ -256,6 +300,7 @@ int main() {
   test_initialize_schedule_state_catchup_past_segments();
   test_initialize_block_data();
   test_format_startup_banner();
+  test_format_startup_schedule_lines();
 
   std::println(std::cout, "✓ server_config_test passed!");
   return 0;

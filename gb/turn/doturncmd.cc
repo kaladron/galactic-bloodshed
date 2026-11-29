@@ -850,8 +850,7 @@ void do_update(EntityManager& entity_manager, SessionRegistry& session_registry,
 
   std::time_t next_seg_time = 0;
   std::time_t next_upd_time = 0;
-  segments_t segs_done = 0;
-  segments_t total_segs = 0;
+  segments_t next_seg_num = 1;
   turn_t updates_done = 0;
 
   entity_manager.mutate_server_state([&](ServerState& state) {
@@ -863,15 +862,15 @@ void do_update(EntityManager& entity_manager, SessionRegistry& session_registry,
 
     next_seg_time = state.next_segment_time;
     next_upd_time = state.next_update_time;
-    segs_done = state.nsegments_done;
-    total_segs = state.segments;
+    next_seg_num = state.next_segment_number();
     updates_done = state.nupdates_done;
   });
 
+  session_registry.clear_pending_turn();
+
   GB::log::info("Next Update {:3d} : {}", updates_done + 1,
                 format_timestamp(next_upd_time));
-  GB::log::info("Next Segment {:2d} : {}",
-                segs_done == total_segs ? 1U : segs_done + 1U,
+  GB::log::info("Next Segment {:2d} : {}", next_seg_num,
                 format_timestamp(next_seg_time));
 
   session_registry.set_update_in_progress(true);
@@ -907,8 +906,7 @@ void do_segment(EntityManager& entity_manager,
   }
 
   std::time_t next_seg_time = 0;
-  segments_t segs_done = 0;
-  segments_t total_segs = 1;
+  segments_t next_seg_num = 1;
 
   entity_manager.mutate_server_state([&](ServerState& state) {
     auto calc = compute_segment_schedule(state, clk, override != 0, segment);
@@ -918,15 +916,15 @@ void do_segment(EntityManager& entity_manager,
     state.record_segment_completed(clk);
 
     next_seg_time = state.next_segment_time;
-    segs_done = state.nsegments_done;
-    total_segs = std::max<segments_t>(1, state.segments);
+    next_seg_num = state.next_segment_number();
   });
+
+  session_registry.clear_pending_turn();
 
   session_registry.set_update_in_progress(true);
   if (!fakeit) do_turn(entity_manager, session_registry, false);
   session_registry.set_update_in_progress(false);
-  GB::log::info("Next Segment {:2d} : {}",
-                segs_done >= total_segs ? 1U : segs_done + 1U,
+  GB::log::info("Next Segment {:2d} : {}", next_seg_num,
                 format_timestamp(next_seg_time));
   clk = std::time(nullptr);
   std::string segment_msg =
@@ -941,7 +939,7 @@ void do_next_thing(EntityManager& entity_manager,
                    SessionRegistry& session_registry) {
   const auto& state = *entity_manager.peek_server_state();
 
-  if (state.nsegments_done < state.segments)
+  if (state.has_remaining_segments())
     do_segment(entity_manager, session_registry, 0, 1);
   else
     do_update(entity_manager, session_registry, false);

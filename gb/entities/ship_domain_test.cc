@@ -2506,15 +2506,24 @@ void test_subclass_special_data_clamping() {
   pod.set_temperature(12);
   test::expect_eq(pod.temperature(), 12);
 
-  // 4. CanisterShip count and TerraformerShip index clamped to >= 0
+  // 4. CanisterShip count, atmospheric_effect_kind, and TerraformerShip index
   auto canister_ptr = ShipFactory::create_from_template(ShipType::OTYPE_CANIST);
   auto& canister = *canister_ptr->as<CanisterShip>();
+  test::expect_eq(
+      canister_ptr->atmospheric_effect_kind(),
+      std::optional<AtmosphericEffectKind>{AtmosphericEffectKind::Dust});
   canister.set_count(-1);
   test::expect_eq(canister.count(), 0);
   canister.set_count(5);
   test::expect_eq(canister.count(), 5);
 
+  auto green_ptr = ShipFactory::create_from_template(ShipType::OTYPE_GREEN);
+  test::expect_eq(
+      green_ptr->atmospheric_effect_kind(),
+      std::optional<AtmosphericEffectKind>{AtmosphericEffectKind::Greenhouse});
+
   auto terra_ptr = ShipFactory::create_from_template(ShipType::OTYPE_TERRA);
+  test::expect_eq(terra_ptr->atmospheric_effect_kind(), std::nullopt);
   auto& terra = *terra_ptr->as<TerraformerShip>();
   terra.set_index(-4);
   test::expect_eq(terra.index(), 0);

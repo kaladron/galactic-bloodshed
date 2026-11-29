@@ -777,9 +777,26 @@ std::string format_launch_error(const LaunchError& err) {
                      "{} does not have enough fuel! ({:.1f})\n",
                      err.ship_display, err.required_fuel);
       break;
+    case LaunchErrorReason::CanisterRequiresPlanetOrbit:
+      out += "Canisters can only be launched in planetary orbit.\n";
+      break;
   }
   return out;
 }
+
+namespace {
+
+constexpr std::string_view
+canister_dispersal_message(AtmosphericEffectKind kind) noexcept {
+  switch (kind) {
+    case AtmosphericEffectKind::Dust:
+      return "A cloud of dust envelopes your planet.\n";
+    case AtmosphericEffectKind::Greenhouse:
+      return "Greenhouse gases surround the planet.\n";
+  }
+}
+
+}  // namespace
 
 std::string render_launch_ship_result(const LaunchShipResult& res) {
   switch (res.mode) {
@@ -797,6 +814,9 @@ std::string render_launch_ship_result(const LaunchShipResult& res) {
       } else {
         out += "Universe level.\n";
       }
+      if (res.dispersed_effect) {
+        out += canister_dispersal_message(*res.dispersed_effect);
+      }
       return out;
     }
     case LaunchMode::UndockedFromShip:
@@ -808,12 +828,8 @@ std::string render_launch_ship_result(const LaunchShipResult& res) {
                       "{} launched from planet, using {:.1f} fuel.\n",
                       res.star_name, res.planet_name, res.planet_gravity,
                       res.ship_display, res.fuel_used);
-      if (res.is_canister) {
-        if (res.ship_type == ShipType::OTYPE_CANIST) {
-          out += "A cloud of dust envelopes your planet.\n";
-        } else if (res.ship_type == ShipType::OTYPE_GREEN) {
-          out += "Greenhouse gases surround the planet.\n";
-        }
+      if (res.dispersed_effect) {
+        out += canister_dispersal_message(*res.dispersed_effect);
       }
       return out;
     }

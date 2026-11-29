@@ -1480,6 +1480,9 @@ launch_from_carrier(EntityManager& em, Ship& s) {
     });
   }
 
+  const auto effect_kind = s.atmospheric_effect_kind();
+  bool launched = false;
+  std::optional<AtmosphericEffectKind> dispersed_effect;
   std::optional<std::expected<LaunchShipResult, LaunchError>> outcome;
   em.mutate_ship(*s.destshipno(), [&](Ship& s2) {
     if (s2.whatorbits() == ScopeLevel::LEVEL_SHIP) {
@@ -1501,6 +1504,7 @@ launch_from_carrier(EntityManager& em, Ship& s) {
       const auto& star = *em.peek_star(s2.storbits());
       s.land_on_planet(s2);
       s2.unload_docked_craft(s);
+      launched = true;
       outcome = LaunchShipResult{
           .mode = LaunchMode::DeployedFromLandedCarrier,
           .ship_display = std::format("{}", s),
@@ -1512,14 +1516,24 @@ launch_from_carrier(EntityManager& em, Ship& s) {
       return;
     }
 
+    if (effect_kind && s2.whatorbits() != ScopeLevel::LEVEL_PLAN) {
+      outcome = std::unexpected(LaunchError{
+          .reason = LaunchErrorReason::CanisterRequiresPlanetOrbit,
+      });
+      return;
+    }
+
     LaunchShipResult res{
         .mode = LaunchMode::LaunchedFromOrbitingCarrier,
         .ship_display = std::format("{}", s),
         .target_ship_display = std::format("{}", s2),
         .orbit_scope = s2.whatorbits(),
+        .dispersed_effect = effect_kind,
     };
     s.launch_from_carrier_to_orbit(s2);
     s2.unload_docked_craft(s);
+    launched = true;
+    dispersed_effect = effect_kind;
 
     if (s2.whatorbits() == ScopeLevel::LEVEL_PLAN) {
       const auto& star = *em.peek_star(s2.storbits());
@@ -1531,7 +1545,12 @@ launch_from_carrier(EntityManager& em, Ship& s) {
     }
     outcome = std::move(res);
   });
-  if (outcome && outcome->has_value()) {
+  if (dispersed_effect) {
+    em.mutate_planet(s.storbits(), s.pnumorbits(), [&](Planet& p) {
+      p.add_atmospheric_effect(*dispersed_effect);
+    });
+    em.destroy_ship(s);
+  } else if (launched) {
     em.sync_carrier_descendants(s);
   }
   return *outcome;
@@ -1587,6 +1606,7 @@ launch_from_planet(EntityManager& em, Ship& s, player_t player, bool god) {
   const std::string star_name = star.get_name();
   const std::string planet_name = star.get_planet_name(s.pnumorbits());
 
+  bool destroy_canister = false;
   std::optional<std::expected<LaunchShipResult, LaunchError>> outcome;
   em.mutate_planet(s.storbits(), s.pnumorbits(), [&](Planet& p) {
     const double gravity = p.gravity();
@@ -1624,10 +1644,12 @@ launch_from_planet(EntityManager& em, Ship& s, player_t player, bool god) {
 
     s.consume_fuel(fuel);
     s.launch_to_orbit(ScopeLevel::LEVEL_PLAN);
-    em.sync_carrier_descendants(s);
-    const bool is_canister = (s.as<CanisterShip>() != nullptr);
-    if (auto* canist = s.as<CanisterShip>()) {
-      canist->reset_timer();
+    const auto effect_kind = s.atmospheric_effect_kind();
+    if (effect_kind) {
+      p.add_atmospheric_effect(*effect_kind);
+      destroy_canister = true;
+    } else {
+      em.sync_carrier_descendants(s);
     }
     s.notified() = 0;
     if (!p.explored()) {
@@ -1642,8 +1664,7 @@ launch_from_planet(EntityManager& em, Ship& s, player_t player, bool god) {
         .planet_name = planet_name,
         .planet_gravity = gravity,
         .fuel_used = fuel,
-        .ship_type = s.type(),
-        .is_canister = is_canister,
+        .dispersed_effect = effect_kind,
     };
 
     for (const Race& race : RaceList::readonly(em)) {
@@ -1659,6 +1680,9 @@ launch_from_planet(EntityManager& em, Ship& s, player_t player, bool god) {
     outcome = std::move(res);
   });
 
+  if (destroy_canister) {
+    em.destroy_ship(s);
+  }
   return *outcome;
 }
 

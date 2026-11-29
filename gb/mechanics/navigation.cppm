@@ -519,6 +519,7 @@ export enum class LaunchErrorReason {
   InsufficientUniverseAp,
   InsufficientStarAp,
   InsufficientFuel,
+  CanisterRequiresPlanetOrbit,
 };
 
 export inline constexpr std::array all_launch_error_reasons = {
@@ -530,6 +531,7 @@ export inline constexpr std::array all_launch_error_reasons = {
     LaunchErrorReason::InsufficientUniverseAp,
     LaunchErrorReason::InsufficientStarAp,
     LaunchErrorReason::InsufficientFuel,
+    LaunchErrorReason::CanisterRequiresPlanetOrbit,
 };
 
 export struct LaunchError {
@@ -563,8 +565,7 @@ export struct LaunchShipResult {
   std::string planet_name{};
   double planet_gravity{0.0};
   double fuel_used{0.0};
-  ShipType ship_type{ShipType::STYPE_SHUTTLE};
-  bool is_canister{false};
+  std::optional<AtmosphericEffectKind> dispersed_effect;
   std::vector<LaunchObserverTarget> observers{};
 };
 

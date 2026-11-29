@@ -287,6 +287,12 @@ protected:
   }
 
 public:
+  [[nodiscard]] std::optional<AtmosphericEffectKind>
+  atmospheric_effect_kind() const noexcept override {
+    return data_.type == ShipType::OTYPE_GREEN
+               ? AtmosphericEffectKind::Greenhouse
+               : AtmosphericEffectKind::Dust;
+  }
   [[nodiscard]] int count() const noexcept {
     return timer().count;
   }

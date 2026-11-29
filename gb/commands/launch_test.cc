@@ -125,7 +125,8 @@ void test_launch_canister_ships() {
   ctx.setup_game_obj(g, pilot_player, 1);
   g.set_scope_planet(1, 1);
 
-  // Create test canister ship landed on planet with initial count 5
+  // 1. Launching landed Dust canister disperses effect on planet and destroys
+  // ship
   const auto canist_id = TestShipBuilder(ctx.em, ShipType::OTYPE_CANIST)
                              .owned_by(pilot_player)
                              .named("DustCanister")
@@ -134,19 +135,27 @@ void test_launch_canister_ships() {
                              .with_max_speed(1)
                              .landed_on(1, 1, {5, 5})
                              .with_fuel(1000.0)
-                             .with_special(TimerData{.count = 5})
                              .build();
 
   ctx.assert_dispatch_success(
       g, {"launch", std::format("#{}", canist_id.value)}, 1);
-  test::expect_contains(g.out.str(), "A cloud of dust envelopes your planet");
+  test::expect_contains(g.out.str(), "A cloud of dust envelopes your planet.");
 
   ctx.em.clear_cache();
-  const auto* launched = ctx.em.peek_ship(canist_id)->as<CanisterShip>();
-  test::expect_ne(launched, nullptr);
-  test::expect_eq(launched->count(), 0U);
+  test::expect_throws<EntityNotFoundError>(
+      [&] { (void)ctx.em.peek_ship(canist_id); });
+  {
+    const auto effects = ctx.em.peek_planet(1, 1)->atmospheric_effects();
+    test::expect_eq(effects.size(), 1U);
+    test::expect_eq(effects[0].kind, AtmosphericEffectKind::Dust);
+    test::expect_eq(effects[0].age, 0);
+  }
 
-  // Also test Greenhouse gas canister launch message
+  // 2. Launching landed Greenhouse canister while scoped inside it reconciles
+  // scope back to planet, disperses Greenhouse, and destroys ship
+  ctx.em.mutate_planet(1, 1, [](Planet& p) {
+    p.ensure_colony(pilot_player).set_explored(true);
+  });
   const auto green_id = TestShipBuilder(ctx.em, ShipType::OTYPE_GREEN)
                             .owned_by(pilot_player)
                             .named("GreenCanister")
@@ -155,11 +164,123 @@ void test_launch_canister_ships() {
                             .with_max_speed(1)
                             .landed_on(1, 1, {5, 5})
                             .with_fuel(1000.0)
-                            .with_special(TimerData{.count = 3})
                             .build();
+  g.set_scope_ship(green_id);
   ctx.assert_dispatch_success(g, {"launch", std::format("#{}", green_id.value)},
                               1);
   test::expect_contains(g.out.str(), "Greenhouse gases surround the planet.");
+  test::expect_eq(g.level(), ScopeLevel::LEVEL_PLAN);
+  ctx.em.clear_cache();
+  test::expect_throws<EntityNotFoundError>(
+      [&] { (void)ctx.em.peek_ship(green_id); });
+  test::expect_eq(ctx.em.peek_planet(1, 1)->atmospheric_effects().size(), 2U);
+
+  // 3. Carrier canister launch rules across landed, star, deep space, and
+  // planetary orbit scopes
+  const auto carrier_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
+                              .owned_by(pilot_player, 1)
+                              .named("GasCarrier")
+                              .landed_on(1, 1, {5, 5})
+                              .with_max_hanger(100)
+                              .build();
+  const auto landed_can = TestShipBuilder(ctx.em, ShipType::OTYPE_CANIST)
+                              .owned_by(pilot_player, 1)
+                              .landed_on(1, 1, {5, 5})
+                              .build();
+  const auto orb_can = TestShipBuilder(ctx.em, ShipType::OTYPE_CANIST)
+                           .owned_by(pilot_player, 1)
+                           .landed_on(1, 1, {5, 5})
+                           .build();
+  const auto orb_green = TestShipBuilder(ctx.em, ShipType::OTYPE_GREEN)
+                             .owned_by(pilot_player, 1)
+                             .landed_on(1, 1, {5, 5})
+                             .build();
+  test::expect_true(ctx.em.dock_carrier(landed_can, carrier_id).has_value());
+  test::expect_true(ctx.em.dock_carrier(orb_can, carrier_id).has_value());
+  test::expect_true(ctx.em.dock_carrier(orb_green, carrier_id).has_value());
+  g.set_scope_ship(carrier_id);
+
+  // 3a. Landed carrier deploys canister onto planet surface without dispersing
+  ctx.assert_dispatch_success(
+      g, {"launch", std::format("#{}", landed_can.value)}, 0);
+  test::expect_contains(g.out.str(), "Landed on Sol/Earth.");
+  test::expect_true(ctx.em.peek_ship(landed_can)->is_landed());
+  test::expect_eq(ctx.em.peek_planet(1, 1)->atmospheric_effects().size(), 2U);
+
+  // 3b. Orbiting carrier in LEVEL_STAR / LEVEL_UNIV rejects canister launch
+  ctx.em.mutate_ship(carrier_id, [](Ship& c) { c.enter_star_orbit(1); });
+  ctx.em.sync_carrier_descendants(*ctx.em.peek_ship(carrier_id));
+  const auto hanger_before = ctx.em.peek_ship(carrier_id)->hanger();
+  ctx.assert_dispatch_rejected(g,
+                               {"launch", std::format("#{}", orb_green.value)});
+  test::expect_contains(g.out.str(),
+                        "Canisters can only be launched in planetary orbit.");
+  test::expect_eq(ctx.em.peek_ship(carrier_id)->hanger(), hanger_before);
+  test::expect_eq(ctx.em.peek_ship(orb_green)->whatorbits(),
+                  ScopeLevel::LEVEL_SHIP);
+
+  ctx.em.mutate_ship(carrier_id, [](Ship& c) { c.enter_deep_space(); });
+  ctx.em.sync_carrier_descendants(*ctx.em.peek_ship(carrier_id));
+  ctx.assert_dispatch_rejected(g,
+                               {"launch", std::format("#{}", orb_green.value)});
+  test::expect_contains(g.out.str(),
+                        "Canisters can only be launched in planetary orbit.");
+
+  // 3c. Orbiting carrier in LEVEL_PLAN disperses & destroys canisters cleanly
+  ctx.em.mutate_ship(carrier_id, [](Ship& c) { c.enter_planet_orbit(1, 1); });
+  ctx.em.sync_carrier_descendants(*ctx.em.peek_ship(carrier_id));
+  ctx.assert_dispatch_success(
+      g, {"launch", std::format("#{}", orb_green.value)}, 0);
+  test::expect_contains(g.out.str(), "Orbiting Sol/Earth.");
+  test::expect_contains(g.out.str(), "Greenhouse gases surround the planet.");
+  ctx.assert_dispatch_success(g, {"launch", std::format("#{}", orb_can.value)},
+                              0);
+  test::expect_contains(g.out.str(), "A cloud of dust envelopes your planet.");
+
+  ctx.em.clear_cache();
+  test::expect_throws<EntityNotFoundError>(
+      [&] { (void)ctx.em.peek_ship(orb_green); });
+  test::expect_throws<EntityNotFoundError>(
+      [&] { (void)ctx.em.peek_ship(orb_can); });
+  const auto summary =
+      ctx.em.peek_planet(1, 1)->summarize_atmospheric_effects();
+  test::expect_eq(summary.dust_count, 2);
+  test::expect_eq(summary.greenhouse_count, 2);
+  test::expect_eq(summary.temp_modifier, 0);
+
+  ctx.verify_universe_invariants();
+}
+
+void test_canister_relaunch_no_ghost_ships() {
+  TestContext ctx;
+  const auto races = ctx.with_races();
+
+  ctx.em.mutate_race(races.empire, [](Race& r) { r.tech = 50.0; });
+  ctx.em.mutate_planet(1, 1, [&](Planet& p) {
+    p.ensure_colony(races.empire).deposit(CommodType::RESOURCE, 100);
+    p.ensure_colony(races.empire).deposit(CommodType::FUEL, 50);
+  });
+
+  auto& registry = get_test_session_registry();
+  GameObj g(ctx.em, registry);
+  ctx.setup_game_obj(g, races.empire, 1);
+  g.set_scope_planet(1, 1);
+
+  ctx.assert_dispatch_success(g, {"build", "h", "0,0"});
+  ctx.assert_dispatch_success(g, {"load", "h", "f"});
+  ctx.assert_dispatch_success(g, {"launch", "h"});
+  test::expect_contains(g.out.str(), "Greenhouse gases surround the planet.");
+
+  // Rebuilding and fueling a second greenhouse canister must not hit a ghost
+  // ship from the first launch
+  ctx.assert_dispatch_success(g, {"build", "h", "0,0"});
+  ctx.assert_dispatch_success(g, {"load", "h", "f", "1"});
+  test::expect_false(g.out.str().contains("not landed"));
+
+  const auto summary =
+      ctx.em.peek_planet(1, 1)->summarize_atmospheric_effects();
+  test::expect_eq(summary.greenhouse_count, 1);
+  test::expect_eq(summary.temp_modifier, 10);
 
   ctx.verify_universe_invariants();
 }
@@ -498,6 +619,7 @@ void test_launch_mcdc_undock_observers_and_json() {
 int main() {
   test_launch_happy_paths();
   test_launch_canister_ships();
+  test_canister_relaunch_no_ghost_ships();
   test_launch_insufficient_ap();
   test_launch_domain_errors();
   test_launch_from_carrier_all_scopes();

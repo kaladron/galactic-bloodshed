@@ -1352,6 +1352,13 @@ public:
     return static_cast<int>(data_.build_cost);
   }
 
+  /// Atmospheric effect dispersed when this ship is launched into planetary
+  /// orbit (`std::nullopt` for non-canister hulls).
+  [[nodiscard]] virtual std::optional<AtmosphericEffectKind>
+  atmospheric_effect_kind() const noexcept {
+    return std::nullopt;
+  }
+
   /// Ship classification type letter code.
   [[nodiscard]] char type_letter() const noexcept {
     return get_template().letter;

@@ -36,14 +36,31 @@ void test_default_race_costs() {
   // Default spec leaves preferred natural terrain unset until configured
   test::expect_false(default_spec.preferred_sector.has_value());
 
-  // Shared planet/sector alias parsers in gb.entities
-  static_assert(parse_planet_type("Earth") == PlanetType::EARTH);
+  // Shared planet/sector alias parsers in gb.entities are strictly lowercase,
+  // while creator CLI wrappers fold ASCII case for enrol and racegen.
+  static_assert(parse_planet_type("earth") == PlanetType::EARTH);
+  static_assert(!parse_planet_type("Earth").has_value());
   static_assert(parse_planet_type("a") == PlanetType::MARS);
   static_assert(parse_planet_type("j") == PlanetType::GASGIANT);
   static_assert(!parse_planet_type("asteroid").has_value());
   static_assert(parse_sector_type("ocean") == SectorType::SEC_SEA);
+  static_assert(!parse_sector_type("Ocean").has_value());
   static_assert(parse_sector_type("mountainous") == SectorType::SEC_MOUNT);
   static_assert(!parse_sector_type("wasted").has_value());
+  static_assert(GB::creator::parse_planet_type_icase("Earth") ==
+                PlanetType::EARTH);
+  static_assert(GB::creator::parse_planet_type_icase("JOVIAN") ==
+                PlanetType::GASGIANT);
+  static_assert(GB::creator::parse_sector_type_icase("Ocean") ==
+                SectorType::SEC_SEA);
+  static_assert(GB::creator::parse_sector_type_icase("MOUNTAINOUS") ==
+                SectorType::SEC_MOUNT);
+  // Runtime call exercises ASCII characters below 'A' (' '), within 'A'..'Z',
+  // and above 'Z' for full MC/DC on to_lower_ascii_char.
+  test::expect_eq(GB::creator::parse_planet_type_icase("Class M"),
+                  PlanetType::EARTH);
+  test::expect_eq(GB::creator::parse_sector_type_icase("Ocean"),
+                  SectorType::SEC_SEA);
 
   // Total cost: 75 (Earth) + 100 (Plated) = 175
   test::expect_eq(breakdown.total_cost, 175,

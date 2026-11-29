@@ -457,7 +457,7 @@ bool RacegenSession::modify_field(std::string_view field_name,
   } else if (field.starts_with("addr")) {
     spec_.address = std::string(val_trimmed);
   } else if (field.starts_with("plan")) {
-    auto ptype = parse_planet_type(val_trimmed);
+    auto ptype = parse_planet_type_icase(val_trimmed);
     if (!ptype) {
       std::println(out_,
                    "Error: Unknown planet type '{}'. Supported: Earth, "
@@ -625,7 +625,7 @@ bool RacegenSession::modify_field(std::string_view field_name,
       return false;
     }
   } else if (field.starts_with("pref")) {
-    auto sec = parse_sector_type(val_trimmed);
+    auto sec = parse_sector_type_icase(val_trimmed);
     if (!sec) {
       std::println(out_,
                    "Error: Unknown sector type '{}' for preferred sector.",

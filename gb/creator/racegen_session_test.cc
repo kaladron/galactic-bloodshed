@@ -155,8 +155,8 @@ void test_modify_planet_and_gas_restrictions() {
   test::expect_eq(session.spec().sector_compatibilities.plated, 0.0,
                   "Jovian home planet must clear plated compatibility");
 
-  // Switch to Water
-  test::expect_true(session.execute_command("modify planet water"));
+  // Switch to Water (verify case-insensitive planet names work in racegen)
+  test::expect_true(session.execute_command("modify planet Water"));
   test::expect_eq(session.spec().home_planet_type, PlanetType::WATER);
   test::expect_false(session.spec().preferred_sector.has_value(),
                      "switching away from Jovian must clear gas preferred");
@@ -164,6 +164,8 @@ void test_modify_planet_and_gas_restrictions() {
                   "non-Jovian home planet must clear gas compatibility");
   test::expect_eq(session.spec().sector_compatibilities.plated, 1.0,
                   "non-Jovian home planet must restore plated compatibility");
+  test::expect_true(session.execute_command("modify planet EARTH"));
+  test::expect_eq(session.spec().home_planet_type, PlanetType::EARTH);
 }
 
 void test_modify_sector_compatibilities() {
@@ -171,11 +173,11 @@ void test_modify_sector_compatibilities() {
   std::ostringstream out;
   GB::creator::RacegenSession session(in, out);
 
-  // Set Land to 100% and select it as preferred, then verify lowering Land
-  // below 100% automatically clears the stale preferred_sector
-  test::expect_true(session.execute_command("modify land 100"));
+  // Set Land to 100% and select it as preferred (case-insensitive in racegen),
+  // then verify lowering Land below 100% clears the stale preferred_sector
+  test::expect_true(session.execute_command("modify LAND 100"));
   test::expect_eq(session.spec().sector_compatibilities.land, 1.0);
-  test::expect_true(session.execute_command("modify preferred land"));
+  test::expect_true(session.execute_command("modify preferred Land"));
   test::expect_eq(session.spec().preferred_sector, SectorType::SEC_LAND);
   test::expect_true(session.execute_command("modify land 80%"));
   test::expect_false(session.spec().preferred_sector.has_value());

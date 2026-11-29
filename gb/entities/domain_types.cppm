@@ -163,22 +163,10 @@ constexpr std::string_view trim_ascii(std::string_view s) noexcept {
   return s.substr(first, last - first + 1);
 }
 
-constexpr char to_lower_ascii(char c) noexcept {
-  return (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c;
-}
-
-constexpr bool iequals_ascii(std::string_view a, std::string_view b) noexcept {
-  if (a.size() != b.size()) return false;
-  for (std::size_t i = 0; i < a.size(); ++i) {
-    if (to_lower_ascii(a[i]) != to_lower_ascii(b[i])) return false;
-  }
-  return true;
-}
-
 }  // namespace detail
 
 /// Parses a habitable planet type name or single-letter alias
-/// (case-insensitive, ASCII-trimmed).
+/// (case-sensitive lowercase, ASCII-trimmed).
 export constexpr std::optional<PlanetType>
 parse_planet_type(std::string_view input) noexcept {
   static constexpr std::array<std::pair<std::string_view, PlanetType>, 21>
@@ -207,7 +195,7 @@ parse_planet_type(std::string_view input) noexcept {
       }};
   const std::string_view key = detail::trim_ascii(input);
   for (const auto& [name, val] : aliases) {
-    if (detail::iequals_ascii(name, key)) return val;
+    if (name == key) return val;
   }
   return std::nullopt;
 }
@@ -465,7 +453,7 @@ export constexpr std::string_view to_string(SectorType type) noexcept {
   return "unknown";
 }
 
-/// Parses a settleable sector type name or alias (case-insensitive,
+/// Parses a settleable sector type name or alias (case-sensitive lowercase,
 /// ASCII-trimmed).
 export constexpr std::optional<SectorType>
 parse_sector_type(std::string_view input) noexcept {
@@ -487,7 +475,7 @@ parse_sector_type(std::string_view input) noexcept {
       }};
   const std::string_view key = detail::trim_ascii(input);
   for (const auto& [name, val] : aliases) {
-    if (detail::iequals_ascii(name, key)) return val;
+    if (name == key) return val;
   }
   return std::nullopt;
 }

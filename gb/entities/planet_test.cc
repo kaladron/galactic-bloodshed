@@ -1477,6 +1477,10 @@ int main() {
     test::expect_eq(std::format("{:d}", SectorType::SEC_LAND), "1");
     test::expect_eq(parse_planet_type("j"), PlanetType::GASGIANT);
     test::expect_eq(parse_planet_type("g"), PlanetType::GASGIANT);
+    test::expect_false(parse_planet_type("Earth").has_value());
+    test::expect_false(parse_planet_type("J").has_value());
+    test::expect_eq(parse_sector_type("ocean"), SectorType::SEC_SEA);
+    test::expect_false(parse_sector_type("Ocean").has_value());
     test::expect_false(Race::is_valid_password(""));
     test::expect_false(Race::is_valid_password("has\ttab"));
     test::expect_true(Race::is_valid_password("cleanpass"));

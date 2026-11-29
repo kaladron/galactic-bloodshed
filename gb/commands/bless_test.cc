@@ -325,8 +325,12 @@ void test_bless_error_handling() {
   ctx.assert_dispatch_rejected(g, {"bless", "1abc", "technology", "10"});
   test::expect_contains(g.out.str(), "No such player number.");
 
-  // Unknown property or commodity
+  // Unknown property or commodity (including uppercase sector names)
   ctx.assert_dispatch_rejected(g, {"bless", "2", "invalidprop", "10"});
+  test::expect_contains(g.out.str(), "No such commodity.");
+  ctx.assert_dispatch_rejected(g, {"bless", "2", "Water", "60"});
+  test::expect_contains(g.out.str(), "No such commodity.");
+  ctx.assert_dispatch_rejected(g, {"bless", "2", "OCEAN", "60"});
   test::expect_contains(g.out.str(), "No such commodity.");
 
   // Invalid amounts

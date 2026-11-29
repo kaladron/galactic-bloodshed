@@ -186,7 +186,7 @@ int main(int argc, char* argv[]) {
   std::string role_line;
   std::getline(std::cin, role_line);
   char role_char = (!role_line.empty()) ? role_line[0] : 'n';
-  bool is_guest = (role_char == 'g');
+  bool is_guest = (role_char == 'g' || role_char == 'G');
 
   starnum_t star{0};
   planetnum_t pnum{0};
@@ -203,7 +203,7 @@ int main(int argc, char* argv[]) {
     std::getline(std::cin, planet_line);
     if (planet_line.empty()) {
       ppref = archetype.default_planet;
-    } else if (auto parsed = parse_planet_type(planet_line)) {
+    } else if (auto parsed = parse_planet_type_icase(planet_line)) {
       ppref = *parsed;
     } else {
       std::println(std::cout, "Oh well.");

@@ -22,6 +22,33 @@ import std;
 
 namespace GB::creator {
 
+namespace detail {
+
+[[nodiscard]] constexpr char to_lower_ascii_char(char c) noexcept {
+  return (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c;
+}
+
+[[nodiscard]] constexpr std::string to_lower_ascii(std::string_view s) {
+  return s | std::views::transform(to_lower_ascii_char) |
+         std::ranges::to<std::string>();
+}
+
+}  // namespace detail
+
+/// Parses a habitable planet type name or single-letter alias
+/// case-insensitively for interactive enrollment and racegen CLIs.
+export [[nodiscard]] constexpr std::optional<PlanetType>
+parse_planet_type_icase(std::string_view input) {
+  return parse_planet_type(detail::to_lower_ascii(input));
+}
+
+/// Parses a colonizable sector type name case-insensitively for interactive
+/// racegen CLI commands.
+export [[nodiscard]] constexpr std::optional<SectorType>
+parse_sector_type_icase(std::string_view input) {
+  return parse_sector_type(detail::to_lower_ascii(input));
+}
+
 /// Returns default pre-rolled sector compatibilities and preferred sector for a
 /// given home planet type.
 export inline std::pair<SectorType, SectorCompatibilities>

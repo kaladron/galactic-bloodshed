@@ -17,6 +17,18 @@ export struct VictoryResult {
   std::flat_set<player_t> lesser_winners;
 };
 
+/// \brief How a turn simulation step was triggered.
+export enum class TurnTrigger {
+  Scheduled,  ///< Automatic timer tick or unanimous player vote.
+  Forced,     ///< Explicit deity command (@@next, @@segment, @@update).
+};
+
+/// \brief Which kind of turn simulation step was executed.
+export enum class TurnStepKind {
+  Segment,
+  Update,
+};
+
 /// \brief Executes a turn simulation pass (movement segment or full turn
 /// update).
 /// \param em Entity manager for world queries and mutations.
@@ -29,27 +41,34 @@ export void do_turn(EntityManager& em, SessionRegistry& reg, bool update);
 /// or full update) based on the current completed segment count.
 /// \param entity_manager Database entity manager.
 /// \param session_registry Session registry for player notifications.
-export void do_next_thing(EntityManager& entity_manager,
-                          SessionRegistry& session_registry);
+/// \param trigger Whether this step was triggered automatically or forced by a
+/// deity command.
+/// \return Which turn step (segment or full update) was executed.
+export TurnStepKind do_next_thing(EntityManager& entity_manager,
+                                  SessionRegistry& session_registry,
+                                  TurnTrigger trigger = TurnTrigger::Scheduled);
 
 /// \brief Executes a full turn update across all systems, including planetary
 /// production, AP distribution, market fulfillment, and tech progression.
 /// \param entity_manager Database entity manager.
 /// \param session_registry Session registry for player notifications.
-/// \param force If true, ignores server pause state and advances immediately.
+/// \param trigger If Forced, ignores server pause state and re-anchors schedule
+/// to current time.
 export void do_update(EntityManager& entity_manager,
-                      SessionRegistry& session_registry, bool force = false);
+                      SessionRegistry& session_registry,
+                      TurnTrigger trigger = TurnTrigger::Scheduled);
 
 /// \brief Executes a movement simulation segment (ship trajectory steps,
 /// repairs, ABM tracking).
 /// \param entity_manager Database entity manager.
 /// \param session_registry Session registry for player notifications.
-/// \param override If true, forces segment execution regardless of segments
-/// setting.
-/// \param segment Specific target segment index if overriding schedule.
+/// \param trigger If Forced, overrides pause state and single-segment guard.
+/// \param target_segment Optional target segment index (1..segments) to
+/// re-anchor both segment and update schedules when Forced.
 export void do_segment(EntityManager& entity_manager,
-                       SessionRegistry& session_registry, int override,
-                       int segment);
+                       SessionRegistry& session_registry,
+                       TurnTrigger trigger = TurnTrigger::Scheduled,
+                       std::optional<segments_t> target_segment = std::nullopt);
 
 /// \brief Evaluates victory condition thresholds (controlled planets, victory
 /// turns) and broadcasts game-over victory bulletins.
@@ -174,17 +193,18 @@ export struct ScheduleCalculation {
 /// \brief Computes schedule timestamps for an update pass.
 /// \param state Current server state.
 /// \param current_time Current UNIX epoch timestamp.
-/// \param force Whether the update was forced immediately.
-export ScheduleCalculation compute_update_schedule(const ServerState& state,
-                                                   std::time_t current_time,
-                                                   bool force = false);
+/// \param trigger Whether the update was scheduled or forced immediately.
+export ScheduleCalculation
+compute_update_schedule(const ServerState& state, std::time_t current_time,
+                        TurnTrigger trigger = TurnTrigger::Scheduled);
 
 /// \brief Computes schedule timestamps for a movement segment pass.
 /// \param state Current server state.
 /// \param current_time Current UNIX epoch timestamp.
-/// \param override Whether segment was manually triggered or overridden.
-/// \param target_segment Specific target segment index if overriding schedule.
-export ScheduleCalculation compute_segment_schedule(const ServerState& state,
-                                                    std::time_t current_time,
-                                                    bool override = false,
-                                                    int target_segment = 0);
+/// \param trigger Whether segment was scheduled or forced by a deity command.
+/// \param target_segment Optional target segment index (1..segments) to
+/// re-anchor both segment and update schedules when Forced.
+export ScheduleCalculation compute_segment_schedule(
+    const ServerState& state, std::time_t current_time,
+    TurnTrigger trigger = TurnTrigger::Scheduled,
+    std::optional<segments_t> target_segment = std::nullopt);

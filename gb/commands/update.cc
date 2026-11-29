@@ -21,7 +21,7 @@ bool update(const command_t& argv, GameObj& g) {
     return false;
   }
   g.session_registry.flush_all();
-  do_update(g.entity_manager, g.session_registry, true);
+  do_update(g.entity_manager, g.session_registry, TurnTrigger::Forced);
   g.present(GB::presentation::make_output_message(
       "Starting update...\nUpdate completed.\n"));
   return true;

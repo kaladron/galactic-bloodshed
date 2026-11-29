@@ -759,12 +759,14 @@ void output_ground_attacks(EntityManager& em) {
 
 ScheduleCalculation compute_update_schedule(const ServerState& state,
                                             std::time_t current_time,
-                                            bool force) {
+                                            TurnTrigger trigger) {
   constexpr auto no_segments_offset = std::chrono::hours{144};
   const segments_t segs = std::max<segments_t>(1, state.segments);
   const auto update_span = std::chrono::duration_cast<std::chrono::seconds>(
       std::chrono::minutes{state.update_time_minutes});
   const auto segment_span = update_span / segs;
+  const std::time_t base_time =
+      (trigger == TurnTrigger::Forced) ? current_time : state.next_update_time;
   ScheduleCalculation result{};
 
   if (segs <= 1) {
@@ -772,71 +774,75 @@ ScheduleCalculation compute_update_schedule(const ServerState& state,
         current_time + std::chrono::seconds{no_segments_offset}.count();
     result.nsegments_done = segs;
   } else {
-    const std::time_t base_time = force ? current_time : state.next_update_time;
     result.next_segment_time = base_time + segment_span.count();
     result.nsegments_done = 1;
   }
 
-  const std::time_t update_base = force ? current_time : state.next_update_time;
-  result.next_update_time = update_base + update_span.count();
+  result.next_update_time = base_time + update_span.count();
   return result;
 }
 
-ScheduleCalculation compute_segment_schedule(const ServerState& state,
-                                             std::time_t current_time,
-                                             bool override,
-                                             int target_segment) {
+ScheduleCalculation
+compute_segment_schedule(const ServerState& state, std::time_t current_time,
+                         TurnTrigger trigger,
+                         std::optional<segments_t> target_segment) {
   constexpr auto no_segments_offset = std::chrono::hours{144};
   const segments_t segs = std::max<segments_t>(1, state.segments);
   const auto update_span = std::chrono::duration_cast<std::chrono::seconds>(
       std::chrono::minutes{state.update_time_minutes});
   const auto segment_span = update_span / segs;
+  const bool forced = (trigger == TurnTrigger::Forced);
+  const bool reanchor_to_target =
+      forced && target_segment.has_value() && *target_segment > 0;
   ScheduleCalculation result{};
 
   if (segs <= 1) {
     result.next_segment_time =
         current_time + std::chrono::seconds{no_segments_offset}.count();
     result.nsegments_done = segs;
-    result.next_update_time = (override && target_segment > 0)
+    result.next_update_time = reanchor_to_target
                                   ? current_time + update_span.count()
                                   : state.next_update_time;
     return result;
   }
 
-  if (override) {
+  if (reanchor_to_target) {
+    const segments_t clamped = std::min<segments_t>(segs, *target_segment);
+    result.nsegments_done = clamped;
     result.next_segment_time = current_time + segment_span.count();
-    if (target_segment > 0) {
-      const segments_t clamped =
-          std::min<segments_t>(segs, static_cast<segments_t>(target_segment));
-      result.nsegments_done = clamped;
-      result.next_update_time =
-          current_time + ((segs - clamped + 1) * update_span / segs).count();
-    } else {
-      result.nsegments_done =
-          std::min<segments_t>(segs, state.nsegments_done + 1);
-      result.next_update_time = state.next_update_time;
-    }
+    result.next_update_time =
+        current_time + ((segs - clamped + 1) * update_span / segs).count();
+    return result;
+  }
+
+  result.nsegments_done = std::min<segments_t>(segs, state.nsegments_done + 1);
+  result.next_update_time = state.next_update_time;
+  const std::time_t candidate_segment_time =
+      (forced ? current_time : state.next_segment_time) + segment_span.count();
+  if (state.next_update_time > 0) {
+    result.next_segment_time =
+        result.nsegments_done >= segs
+            ? state.next_update_time
+            : std::min(candidate_segment_time, state.next_update_time);
   } else {
-    result.next_segment_time = state.next_segment_time + segment_span.count();
-    result.nsegments_done =
-        std::min<segments_t>(segs, state.nsegments_done + 1);
-    result.next_update_time = state.next_update_time;
+    result.next_segment_time = candidate_segment_time;
   }
 
   return result;
 }
 
 namespace {
-bool is_turn_suppressed(bool forced) {
-  return !forced && std::filesystem::exists(pkg_state_path("nogo"));
+bool is_turn_suppressed(TurnTrigger trigger) {
+  return trigger == TurnTrigger::Scheduled &&
+         std::filesystem::exists(pkg_state_path("nogo"));
 }
 }  // namespace
 
 void do_update(EntityManager& entity_manager, SessionRegistry& session_registry,
-               bool force) {
+               TurnTrigger trigger) {
   std::time_t clk = std::time(nullptr);
 
-  bool fakeit = is_turn_suppressed(force);
+  bool fakeit = is_turn_suppressed(trigger);
 
   std::string update_msg =
       std::format("{}\nDOING UPDATE...\n", format_timestamp(clk));
@@ -854,7 +860,7 @@ void do_update(EntityManager& entity_manager, SessionRegistry& session_registry,
   turn_t updates_done = 0;
 
   entity_manager.mutate_server_state([&](ServerState& state) {
-    auto calc = compute_update_schedule(state, clk, force);
+    auto calc = compute_update_schedule(state, clk, trigger);
     state.next_segment_time = calc.next_segment_time;
     state.next_update_time = calc.next_update_time;
     state.nsegments_done = calc.nsegments_done;
@@ -887,13 +893,15 @@ void do_update(EntityManager& entity_manager, SessionRegistry& session_registry,
 }
 
 void do_segment(EntityManager& entity_manager,
-                SessionRegistry& session_registry, int override, int segment) {
+                SessionRegistry& session_registry, TurnTrigger trigger,
+                std::optional<segments_t> target_segment) {
   std::time_t clk = std::time(nullptr);
+  const bool forced = (trigger == TurnTrigger::Forced);
 
   const auto& server_state = *entity_manager.peek_server_state();
-  if (!override && server_state.segments <= 1) return;
+  if (!forced && server_state.segments <= 1) return;
 
-  bool fakeit = is_turn_suppressed(override != 0);
+  bool fakeit = is_turn_suppressed(trigger);
 
   std::string movement_msg =
       std::format("{}\nDOING MOVEMENT...\n", format_timestamp(clk));
@@ -906,17 +914,24 @@ void do_segment(EntityManager& entity_manager,
   }
 
   std::time_t next_seg_time = 0;
+  std::time_t next_upd_time = 0;
   segments_t next_seg_num = 1;
+  turn_t next_upd_num = 1;
+  bool update_rescheduled = false;
 
   entity_manager.mutate_server_state([&](ServerState& state) {
-    auto calc = compute_segment_schedule(state, clk, override != 0, segment);
+    const std::time_t prev_update_time = state.next_update_time;
+    auto calc = compute_segment_schedule(state, clk, trigger, target_segment);
     state.next_segment_time = calc.next_segment_time;
     state.next_update_time = calc.next_update_time;
     state.nsegments_done = calc.nsegments_done;
     state.record_segment_completed(clk);
 
+    update_rescheduled = (state.next_update_time != prev_update_time);
     next_seg_time = state.next_segment_time;
+    next_upd_time = state.next_update_time;
     next_seg_num = state.next_segment_number();
+    next_upd_num = state.nupdates_done + 1;
   });
 
   session_registry.clear_pending_turn();
@@ -924,6 +939,10 @@ void do_segment(EntityManager& entity_manager,
   session_registry.set_update_in_progress(true);
   if (!fakeit) do_turn(entity_manager, session_registry, false);
   session_registry.set_update_in_progress(false);
+  if (update_rescheduled) {
+    GB::log::info("Next Update {:3d} : {}", next_upd_num,
+                  format_timestamp(next_upd_time));
+  }
   GB::log::info("Next Segment {:2d} : {}", next_seg_num,
                 format_timestamp(next_seg_time));
   clk = std::time(nullptr);
@@ -935,12 +954,22 @@ void do_segment(EntityManager& entity_manager,
   }
 }
 
-void do_next_thing(EntityManager& entity_manager,
-                   SessionRegistry& session_registry) {
+TurnStepKind do_next_thing(EntityManager& entity_manager,
+                           SessionRegistry& session_registry,
+                           TurnTrigger trigger) {
   const auto& state = *entity_manager.peek_server_state();
 
-  if (state.has_remaining_segments())
-    do_segment(entity_manager, session_registry, 0, 1);
-  else
-    do_update(entity_manager, session_registry, false);
+  if (state.has_remaining_segments()) {
+    if (trigger == TurnTrigger::Forced) {
+      do_segment(entity_manager, session_registry, TurnTrigger::Forced,
+                 state.next_segment_number());
+    } else {
+      do_segment(entity_manager, session_registry, TurnTrigger::Scheduled,
+                 std::nullopt);
+    }
+    return TurnStepKind::Segment;
+  }
+
+  do_update(entity_manager, session_registry, trigger);
+  return TurnStepKind::Update;
 }

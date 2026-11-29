@@ -54,13 +54,19 @@ void test_segment_matrix() {
   test::expect_contains(out, "Starting segment movement...");
   test::expect_contains(out, "Segment completed.");
 
-  // --- Case 1b: Happy Path with explicit segment number ---
+  // --- Case 1b: Happy Path with explicit segment number (and 0 = no reanchor)
+  // ---
   g.out.str("");
   test::expect_true(GB::commands::dispatch_command(g, GB::commands::segment_cmd,
                                                    {"@@segment", "2"}));
   out = g.out.str();
   test::expect_contains(out, "Starting segment movement...");
   test::expect_contains(out, "Segment completed.");
+  const std::time_t anchored_update =
+      ctx.em.peek_server_state()->next_update_time;
+  ctx.assert_dispatch_success(g, {"@@segment", "0"});
+  test::expect_eq(ctx.em.peek_server_state()->next_update_time,
+                  anchored_update);
 
   // --- Case 2: Role Rejection (Mortal player cannot run @@segment) ---
   ctx.setup_game_obj(g, 2, 1);

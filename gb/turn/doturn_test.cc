@@ -7,6 +7,7 @@
 import dallib;
 import gb.creator;
 import gb.entities;
+import gb.log;
 import gb.mechanics;
 import gb.repositories;
 import gb.services;
@@ -755,7 +756,7 @@ void test_do_update_voting_reset_and_scheduling() {
   auto& registry = get_test_session_registry();
 
   // Execute full turn update
-  do_update(em, registry, true);
+  do_update(em, registry, TurnTrigger::Forced);
 
   // Verify that all races have their votes reset to false (wait) and persisted
   const auto* r1 = em.peek_race(player_t{1});
@@ -935,23 +936,23 @@ void test_schedule_calculation_pure() {
   state.next_segment_time = 9'100;
   state.nsegments_done = 2;
 
-  // 1. Normal Update Schedule (force = false)
+  // 1. Normal Update Schedule (Scheduled)
   // next_update_time becomes 10000 + 3600 = 13600
   // next_segment_time becomes next_update_time (10000) + 3600 / 4 = 10900
   // nsegments_done becomes 1
-  auto upd =
-      compute_update_schedule(state, /*current_time=*/9'900, /*force=*/false);
+  auto upd = compute_update_schedule(state, /*current_time=*/9'900,
+                                     TurnTrigger::Scheduled);
   test::expect_eq(upd.next_update_time, 13'600);
   test::expect_eq(upd.next_segment_time, 10'900);
   test::expect_eq(upd.nsegments_done, 1U);
 
-  // 2. Forced Update Schedule (force = true)
+  // 2. Forced Update Schedule (Forced)
   // based on current_time = 9900
   // next_update_time becomes 9900 + 3600 = 13500
   // next_segment_time becomes 9900 + 900 = 10800
   // nsegments_done becomes 1
-  auto forced_upd =
-      compute_update_schedule(state, /*current_time=*/9'900, /*force=*/true);
+  auto forced_upd = compute_update_schedule(state, /*current_time=*/9'900,
+                                            TurnTrigger::Forced);
   test::expect_eq(forced_upd.next_update_time, 13'500);
   test::expect_eq(forced_upd.next_segment_time, 10'800);
   test::expect_eq(forced_upd.nsegments_done, 1U);
@@ -960,49 +961,79 @@ void test_schedule_calculation_pure() {
   ServerState single_seg_state{};
   single_seg_state.segments = 1;
   single_seg_state.update_time_minutes = 60;
+  single_seg_state.next_update_time = 15'000;
   auto single_upd = compute_update_schedule(
-      single_seg_state, /*current_time=*/10'000, /*force=*/true);
+      single_seg_state, /*current_time=*/10'000, TurnTrigger::Forced);
   test::expect_eq(single_upd.next_segment_time, 10'000 + (144 * 3600));
   test::expect_eq(single_upd.nsegments_done, 1U);
 
-  // 4. Normal Segment Cadence (override = false)
+  // 4. Normal Segment Cadence (Scheduled)
   // next_segment_time advances by 3600 / 4 = 900: 9100 + 900 = 10000
   // nsegments_done increments from 2 to 3
   // next_update_time preserved as 10000
   auto seg = compute_segment_schedule(state, /*current_time=*/9'200,
-                                      /*override=*/false);
+                                      TurnTrigger::Scheduled);
   test::expect_eq(seg.next_segment_time, 10'000);
   test::expect_eq(seg.nsegments_done, 3U);
   test::expect_eq(seg.next_update_time, 10'000);
 
-  // 5. Override Segment with specific segment (override = true, target_segment
-  // = 2) next_segment_time becomes current_time + 900 = 9200 + 900 = 10100
+  // 4b. Scheduled ignores target_segment; final segment aligns to update time
+  state.nsegments_done = 3;
+  auto sched_final = compute_segment_schedule(
+      state, /*current_time=*/9'200, TurnTrigger::Scheduled, segments_t{2});
+  test::expect_eq(sched_final.nsegments_done, 4U);
+  test::expect_eq(sched_final.next_segment_time, 10'000);
+  test::expect_eq(sched_final.next_update_time, 10'000);
+
+  // 5. Forced Segment with specific target_segment = 2
+  // next_segment_time becomes current_time + 900 = 9200 + 900 = 10100
   // nsegments_done becomes 2
-  // next_update_time = current_time + (3600 * (4 - 2 + 1)) / 4 = 9200 + 2700 =
-  // 11900
+  // next_update_time = current_time + (3600 * (4 - 2 + 1)) / 4 = 11900
+  state.nsegments_done = 2;
   auto override_seg = compute_segment_schedule(
-      state, /*current_time=*/9'200, /*override=*/true, /*target_segment=*/2);
+      state, /*current_time=*/9'200, TurnTrigger::Forced, segments_t{2});
   test::expect_eq(override_seg.next_segment_time, 10'100);
   test::expect_eq(override_seg.nsegments_done, 2U);
   test::expect_eq(override_seg.next_update_time, 11'900);
 
-  // 5b. Clamping on override without target when nsegments_done == segments,
-  //     out-of-range target_segment (> segments), and single-segment game
+  // 5b. Bare @@segment (no target or target 0) never pushes next_segment_time
+  // past next_update_time (neither mid-cycle nor when nsegments_done == segs)
+  auto mid_clamped = compute_segment_schedule(
+      state, /*current_time=*/9'500, TurnTrigger::Forced, segments_t{0});
+  test::expect_eq(mid_clamped.nsegments_done, 3U);
+  test::expect_eq(mid_clamped.next_segment_time, 10'000);
+  test::expect_eq(mid_clamped.next_update_time, 10'000);
+
   state.nsegments_done = 4;
-  auto clamped_inc = compute_segment_schedule(
-      state, /*current_time=*/9'200, /*override=*/true, /*target_segment=*/0);
+  auto clamped_inc = compute_segment_schedule(state, /*current_time=*/9'200,
+                                              TurnTrigger::Forced);
   test::expect_eq(clamped_inc.nsegments_done, 4U);
+  test::expect_eq(clamped_inc.next_segment_time, 10'000);
+  test::expect_eq(clamped_inc.next_update_time, 10'000);
+
+  ServerState unanchored{};
+  unanchored.segments = 4;
+  unanchored.update_time_minutes = 60;
+  unanchored.nsegments_done = 1;
+  auto unanchored_seg = compute_segment_schedule(
+      unanchored, /*current_time=*/9'200, TurnTrigger::Forced);
+  test::expect_eq(unanchored_seg.next_segment_time, 10'100);
 
   auto clamped_target = compute_segment_schedule(
-      state, /*current_time=*/9'200, /*override=*/true, /*target_segment=*/10);
+      state, /*current_time=*/9'200, TurnTrigger::Forced, segments_t{10});
   test::expect_eq(clamped_target.nsegments_done, 4U);
   test::expect_eq(clamped_target.next_update_time, 10'100);
 
   auto single_seg = compute_segment_schedule(
-      single_seg_state, /*current_time=*/10'000, /*override=*/true,
-      /*target_segment=*/0);
+      single_seg_state, /*current_time=*/10'000, TurnTrigger::Forced);
   test::expect_eq(single_seg.nsegments_done, 1U);
   test::expect_eq(single_seg.next_segment_time, 10'000 + (144 * 3600));
+  test::expect_eq(single_seg.next_update_time, 15'000);
+
+  auto single_seg_reanchor =
+      compute_segment_schedule(single_seg_state, /*current_time=*/10'000,
+                               TurnTrigger::Forced, segments_t{1});
+  test::expect_eq(single_seg_reanchor.next_update_time, 13'600);
 
   // 6. ServerState::record_server_start
   std::time_t t = 1'700'000'000;
@@ -1025,26 +1056,41 @@ void test_do_segment_execution() {
 
   RecordingSessionRegistry reg;
 
-  // Execute normal segment
-  do_segment(ctx.em, reg, 0, 0);
+  // Execute normal segment (next_update_time unchanged -> omits Next Update)
+  {
+    std::ostringstream log_buf;
+    GB::log::ScopedSink sink{log_buf};
+    do_segment(ctx.em, reg, TurnTrigger::Scheduled);
+    test::expect_false(log_buf.str().contains("Next Update"));
+    test::expect_contains(log_buf.str(), "Next Segment  3 :");
+  }
 
   const auto* state = ctx.em.peek_server_state();
   test::expect_ne(state, nullptr);
   test::expect_eq(state->nsegments_done, 2U);
   test::expect_eq(state->next_segment_time, 1'000'600);
 
+  // Forced segment with target reschedules next_update_time and logs it
+  {
+    std::ostringstream log_buf;
+    GB::log::ScopedSink sink{log_buf};
+    do_segment(ctx.em, reg, TurnTrigger::Forced, segments_t{3});
+    test::expect_contains(log_buf.str(), "Next Update   1 :");
+    test::expect_contains(log_buf.str(), "Next Segment  1 :");
+  }
+
   // Notifications broadcast
   test::expect_true(reg.has_broadcast("DOING MOVEMENT"));
   test::expect_true(reg.has_broadcast("Segment finished"));
 
-  // If segments <= 1 and no override, do_segment returns immediately without
+  // If segments <= 1 and not forced, do_segment returns immediately without
   // running
   ctx.em.mutate_server_state([](ServerState& s) {
     s.segments = 1;
     s.nsegments_done = 1;
   });
   reg.clear_notifications();
-  do_segment(ctx.em, reg, 0, 0);
+  do_segment(ctx.em, reg, TurnTrigger::Scheduled);
   test::expect_false(reg.has_broadcast("DOING MOVEMENT"));
 }
 
@@ -1062,38 +1108,46 @@ void test_do_next_thing_dispatch() {
 
   RecordingSessionRegistry reg;
 
-  // 1. When nsegments_done (1) < segments (3), do_next_thing dispatches
-  // do_segment()
-  do_next_thing(ctx.em, reg);
+  // 1. Scheduled: nsegments_done (1) < segments (3) -> dispatches Segment
+  test::expect_eq(do_next_thing(ctx.em, reg, TurnTrigger::Scheduled),
+                  TurnStepKind::Segment);
   const auto* state1 = ctx.em.peek_server_state();
   test::expect_eq(state1->nsegments_done, 2U);
   test::expect_true(reg.has_broadcast("DOING MOVEMENT"));
 
-  // Advance to final segment
-  ctx.em.mutate_server_state([](ServerState& s) { s.nsegments_done = 3; });
+  // 2. Forced: advances segment 2 -> 3 and re-anchors next_update_time
   reg.clear_notifications();
+  const std::time_t before_forced = std::time(nullptr);
+  test::expect_eq(do_next_thing(ctx.em, reg, TurnTrigger::Forced),
+                  TurnStepKind::Segment);
+  const auto* state_forced = ctx.em.peek_server_state();
+  test::expect_eq(state_forced->nsegments_done, 3U);
+  test::expect_eq(state_forced->next_segment_time,
+                  state_forced->next_update_time);
+  test::expect_ge(state_forced->next_update_time, before_forced + 600);
 
-  const unsigned int updates_before = ctx.em.peek_server_state()->nupdates_done;
-
-  // 2. When nsegments_done (3) >= segments (3), do_next_thing dispatches
-  // do_update()
-  do_next_thing(ctx.em, reg);
+  // 3. When nsegments_done (3) >= segments (3), dispatches Update
+  reg.clear_notifications();
+  const turn_t updates_before = ctx.em.peek_server_state()->nupdates_done;
+  test::expect_eq(do_next_thing(ctx.em, reg, TurnTrigger::Scheduled),
+                  TurnStepKind::Update);
   const auto* state2 = ctx.em.peek_server_state();
   test::expect_eq(state2->nsegments_done, 1U);
   test::expect_true(reg.has_broadcast("DOING UPDATE"));
   test::expect_true(reg.has_broadcast("Update"));
   test::expect_eq(state2->nupdates_done, updates_before + 1);
 
-  // 3. Single-segment game (segments = 1, even with nsegments_done = 0)
-  // dispatches do_update() directly instead of no-op do_segment()
+  // 4. Single-segment game (segments = 1, even with nsegments_done = 0)
+  // dispatches Update directly instead of no-op do_segment()
   ctx.em.mutate_server_state([](ServerState& s) {
     s.segments = 1;
     s.nsegments_done = 0;
   });
   reg.clear_notifications();
-  const unsigned int single_updates_before =
+  const turn_t single_updates_before =
       ctx.em.peek_server_state()->nupdates_done;
-  do_next_thing(ctx.em, reg);
+  test::expect_eq(do_next_thing(ctx.em, reg, TurnTrigger::Scheduled),
+                  TurnStepKind::Update);
   const auto* state3 = ctx.em.peek_server_state();
   test::expect_eq(state3->nsegments_done, 1U);
   test::expect_true(reg.has_broadcast("DOING UPDATE"));
@@ -1400,10 +1454,10 @@ void test_end_to_end_multi_turn_game_lifecycle() {
 
   // 6. Execute movement segment followed by Turn 1 full update
   RecordingSessionRegistry reg;
-  do_segment(em, reg, 0, 0);
+  do_segment(em, reg, TurnTrigger::Scheduled);
   test::verify_universe_invariants(em);
 
-  do_update(em, reg, true);
+  do_update(em, reg, TurnTrigger::Forced);
   test::verify_universe_invariants(em);
 
   // Verify market lot marked ready for delivery on Turn 1
@@ -1443,7 +1497,7 @@ void test_end_to_end_multi_turn_game_lifecycle() {
   test::expect_eq(em.peek_race(4)->Gov_ship, std::nullopt);
   test::verify_universe_invariants(em);
 
-  do_update(em, reg, true);
+  do_update(em, reg, TurnTrigger::Forced);
   em.clear_cache();
   test::verify_universe_invariants(em);
 
@@ -1471,14 +1525,14 @@ void test_doturn_mcdc_branches() {
     test::expect_ge(s.stability(), 0);
   });
 
-  // 2. compute_segment_schedule with override = true and target_segment = 0
+  // 2. compute_segment_schedule with Forced and no target_segment
   ServerState state{};
   state.segments = 4;
   state.update_time_minutes = 60;
   state.nsegments_done = 2;
   state.next_update_time = 20'000;
   auto calc = compute_segment_schedule(state, /*current_time=*/10'000,
-                                       /*override=*/true, /*target_segment=*/0);
+                                       TurnTrigger::Forced);
   test::expect_eq(calc.nsegments_done, 3U);
   test::expect_eq(calc.next_update_time, 20'000);
   test::expect_eq(calc.next_segment_time, 10'900);
@@ -1554,13 +1608,13 @@ void test_doturn_mcdc_branches() {
   test::expect_true(ctx.em.peek_star(2)->is_inhabited_by(races.newcomer));
   test::expect_eq(ctx.em.peek_star(2)->governor(races.newcomer), governor_t{2});
 
-  // 6. do_segment override when segments <= 1 and nogo turn suppression
+  // 6. do_segment Forced when segments <= 1 and nogo turn suppression
   ctx.em.mutate_server_state([](ServerState& s) {
     s.segments = 1;
     s.nsegments_done = 1;
   });
-  do_segment(ctx.em, reg, /*override=*/1, /*segment=*/0);
-  do_segment(ctx.em, reg, /*override=*/1, /*segment=*/1);
+  do_segment(ctx.em, reg, TurnTrigger::Forced, std::nullopt);
+  do_segment(ctx.em, reg, TurnTrigger::Forced, segments_t{1});
 
   const std::filesystem::path nogo_path = pkg_state_path("nogo");
   std::filesystem::create_directories(nogo_path.parent_path());
@@ -1568,7 +1622,7 @@ void test_doturn_mcdc_branches() {
     std::ofstream nogo_file(nogo_path);
     nogo_file << "1\n";
   }
-  do_update(ctx.em, reg, /*force=*/false);
+  do_update(ctx.em, reg, TurnTrigger::Scheduled);
   std::filesystem::remove(nogo_path);
 }
 

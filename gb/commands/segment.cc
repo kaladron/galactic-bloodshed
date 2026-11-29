@@ -21,21 +21,24 @@ bool segment(const command_t& argv, GameObj& g) {
     return false;
   }
 
-  int seg_num = 0;
+  std::optional<segments_t> seg_num;
   if (argv.size() == 2) {
     const auto* state = g.entity_manager.peek_server_state();
-    const int max_segs =
-        state ? static_cast<int>(std::max<segments_t>(1, state->segments)) : 1;
-    auto res = parse_int<int>(argv[1]);
+    const segments_t max_segs =
+        state ? std::max<segments_t>(1, state->segments) : 1;
+    auto res = parse_int<segments_t>(argv[1]);
     if (!res || *res < 0 || *res > max_segs) {
       g.out << "Invalid segment number.\n";
       return false;
     }
-    seg_num = *res;
+    if (*res > 0) {
+      seg_num = *res;
+    }
   }
 
   g.session_registry.flush_all();
-  do_segment(g.entity_manager, g.session_registry, 1, seg_num);
+  do_segment(g.entity_manager, g.session_registry, TurnTrigger::Forced,
+             seg_num);
   g.present(GB::presentation::make_output_message(
       "Starting segment movement...\nSegment completed.\n"));
   return true;

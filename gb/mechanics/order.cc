@@ -435,9 +435,26 @@ std::expected<OrderUpdate, OrderError> order_merchant(const command_t& argv,
   return OrderUpdate{};
 }
 
+struct MaxSpeed {};
+using SpeedOrderArg = std::variant<speed_t, MaxSpeed>;
+
+// Validate against global speed_t bounds before constructing speed_t so values
+// outside 0..9 hard-reject instead of silently clamping inside Bounded.
+std::optional<SpeedOrderArg> parse_speed_order(std::string_view arg) noexcept {
+  if (arg == "max") {
+    return MaxSpeed{};
+  }
+  const auto res = parse_int<speed_t::value_type>(arg);
+  if (!res || *res < speed_t::min() || *res > speed_t::max()) {
+    return std::nullopt;
+  }
+  return speed_t{*res};
+}
+
 std::expected<OrderUpdate, OrderError> order_speed(const command_t& argv,
                                                    Ship& ship) {
-  if (!ship.max_speed_capacity()) {
+  const speed_t max_speed = ship.max_speed_capacity();
+  if (!max_speed) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::NoSpeedRating,
     });
@@ -447,13 +464,26 @@ std::expected<OrderUpdate, OrderError> order_speed(const command_t& argv,
         .reason = OrderErrorReason::InvalidSpeed,
     });
   }
-  auto res = parse_int<speed_t::value_type>(argv[3]);
-  if (!res || *res < 0) {
+  const auto parsed = parse_speed_order(argv[3]);
+  if (!parsed) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::InvalidSpeed,
     });
   }
-  ship.set_speed(speed_t{*res});
+  const auto* requested = std::get_if<speed_t>(&*parsed);
+  if (!requested) {
+    ship.set_speed(max_speed);
+    return OrderUpdate{};
+  }
+  ship.set_speed(*requested);
+  if (*requested > max_speed) {
+    return OrderUpdate{
+        .notice = OrderUpdateNotice::SpeedClamped,
+        .ship_display = std::format("{}", ship),
+        .requested_speed = *requested,
+        .effective_speed = ship.speed(),
+    };
+  }
   return OrderUpdate{};
 }
 

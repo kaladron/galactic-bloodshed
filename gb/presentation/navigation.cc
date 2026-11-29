@@ -107,7 +107,7 @@ std::string format_order_error(const OrderError& err) {
     case OrderErrorReason::NoSpeedRating:
       return "This ship does not have a speed rating.\n";
     case OrderErrorReason::InvalidSpeed:
-      return "Specify a positive speed.\n";
+      return "Specify a speed between 0 and 9 (or 'max').\n";
     case OrderErrorReason::InvalidSalvoGunCount:
       return "Specify a positive number of guns.\n";
     case OrderErrorReason::NoPrimaryGuns:
@@ -196,6 +196,13 @@ std::string render_order_update(const OrderUpdate& update) {
   std::string out;
   switch (update.notice) {
     case OrderUpdateNotice::None:
+      break;
+    case OrderUpdateNotice::SpeedClamped:
+      std::format_to(std::back_inserter(out),
+                     "Warning: {} max speed is {} (requested {}); speed set to "
+                     "{}.\n",
+                     update.ship_display, update.effective_speed,
+                     update.requested_speed, update.effective_speed);
       break;
     case OrderUpdateNotice::MineArmed:
       out += "Mine armed and ready.\n";

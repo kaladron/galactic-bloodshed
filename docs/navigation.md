@@ -70,6 +70,7 @@ During discrete movement segments, active vessels traverse tactical space using 
 
 ### Impulse Engine Throttle ($0$ to $9$)
 Vessels cruise at discrete engine speeds from $0$ (stationary) to $9$ (maximum sub-light velocity):
+- Ordering `order <ships> speed <0..9>` accepts integer speed factors from `0` through `9` and rejects out-of-range values; if a vessel's hull maximum speed is lower than the requested value, the ship's speed is clamped to its hull maximum with a warning. Use `order <ships> speed max` to set each selected ship directly to its maximum rated speed without warnings.
 - Slower vessels resolve movement earlier in the turn sequence, allowing faster interceptors and fighters to adjust trajectories.
 - Setting course vectors $(dx, dy)$ with the `course` command directs the vessel along a continuous trajectory across planetary orbits or interplanetary space.
 

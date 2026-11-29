@@ -845,11 +845,13 @@ void test_navigation_and_combat_order_mcdc_and_json() {
 
   g.out.str("");
   ctx.assert_dispatch_success(g, {"order", "#1", "speed"});
-  test::expect_contains(g.out.str(), "Specify a positive speed.");
+  test::expect_contains(g.out.str(),
+                        "Specify a speed between 0 and 9 (or 'max').");
 
   g.out.str("");
   ctx.assert_dispatch_success(g, {"order", "#1", "speed", "-1"});
-  test::expect_contains(g.out.str(), "Specify a positive speed.");
+  test::expect_contains(g.out.str(),
+                        "Specify a speed between 0 and 9 (or 'max').");
 
   g.out.str("");
   ctx.assert_dispatch_success(g, {"order", "#1", "salvo"});
@@ -1196,7 +1198,8 @@ void test_special_ship_order_mcdc_and_notices() {
   // 7. Trailing garbage on numeric ship orders and unknown subcommands reject
   // cleanly
   ctx.assert_dispatch_success(g, {"order", "#1", "speed", "3abc"});
-  test::expect_contains(g.out.str(), "Specify a positive speed.");
+  test::expect_contains(g.out.str(),
+                        "Specify a speed between 0 and 9 (or 'max').");
   ctx.assert_dispatch_success(g, {"order", "#1", "merchant", "1abc"});
   test::expect_contains(g.out.str(), "Bad route number");
   ctx.assert_dispatch_success(g, {"order", "#1", "online"});
@@ -1208,6 +1211,114 @@ void test_special_ship_order_mcdc_and_notices() {
                "    ✓ Special ship order MC/DC and notices verified");
 }
 
+void test_order_speed_validation_clamping_and_max() {
+  TestContext ctx;
+  setup_test_world(ctx);
+
+  auto& registry = get_test_session_registry();
+  GameObj g(ctx.em, registry);
+  ctx.setup_game_obj(g, fleet_player, 1);
+  g.set_scope_planet(1, 1);
+
+  // Shuttle template has max_speed == 4; Battleship (#1) has max_speed == 9.
+  const auto shuttle_id = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
+                              .owned_by(fleet_player)
+                              .named("Ferry")
+                              .in_planet_orbit(1, 1)
+                              .with_crew(5, 0)
+                              .with_speed(2)
+                              .build();
+  const std::string shuttle_arg = std::format("#{}", shuttle_id);
+  const auto factory_id = TestShipBuilder(ctx.em, ShipType::OTYPE_FACTORY)
+                              .owned_by(fleet_player)
+                              .landed_on(1, 1, {0, 0})
+                              .with_crew(5, 0)
+                              .build();
+
+  // 1. Stationary ship rejects even 'max' with NoSpeedRating.
+  g.out.str("");
+  ctx.assert_dispatch_success(
+      g, {"order", std::format("#{}", factory_id), "speed", "max"});
+  test::expect_contains(g.out.str(), "This ship does not have a speed rating.");
+
+  // 2. Out-of-range (> 9, < 0), uppercase, and non-keyword args hard-reject
+  // without mutating speed or clearing notified().
+  ctx.em.mutate_ship(shuttle_id, [](Ship& s) { s.notified() = 1; });
+  for (const char* bad_arg :
+       {"-1", "10", "11", "abc", "3abc", "MAX", "Max", "ma", "maximum"}) {
+    g.out.str("");
+    ctx.assert_dispatch_success(g, {"order", shuttle_arg, "speed", bad_arg});
+    test::expect_contains(g.out.str(),
+                          "Specify a speed between 0 and 9 (or 'max').\n");
+    ctx.em.clear_cache();
+    const auto* saved = ctx.em.peek_ship(shuttle_id);
+    test::expect_eq(saved->speed(), speed_t{2});
+    test::expect_eq(saved->notified(), 1);
+  }
+
+  // 3. Valid in-range speeds (0 and exact max_speed) emit no warning.
+  g.out.str("");
+  ctx.assert_dispatch_success(g, {"order", shuttle_arg, "speed", "0"});
+  test::expect_not_contains(g.out.str(), "Warning:");
+  ctx.em.clear_cache();
+  test::expect_eq(ctx.em.peek_ship(shuttle_id)->speed(), speed_t{0});
+  test::expect_eq(ctx.em.peek_ship(shuttle_id)->notified(), 0);
+
+  g.out.str("");
+  ctx.assert_dispatch_success(g, {"order", shuttle_arg, "speed", "4"});
+  test::expect_not_contains(g.out.str(), "Warning:");
+  ctx.em.clear_cache();
+  test::expect_eq(ctx.em.peek_ship(shuttle_id)->speed(), speed_t{4});
+
+  // 4. Per-ship clamping (max_speed < requested <= 9) clamps and warns in
+  // both ASCII and JSON modes.
+  g.out.str("");
+  ctx.assert_dispatch_success(g, {"order", shuttle_arg, "speed", "9"});
+  test::expect_contains(g.out.str(),
+                        "max speed is 4 (requested 9); speed set to 4.\n");
+  ctx.em.clear_cache();
+  test::expect_eq(ctx.em.peek_ship(shuttle_id)->speed(), speed_t{4});
+
+  g.out.str("");
+  g.set_ui_mode(UiMode::JSON);
+  ctx.assert_dispatch_success(g, {"order", shuttle_arg, "speed", "7"});
+  test::expect_contains(g.out.str(), R"("type":"message")");
+  test::expect_contains(g.out.str(),
+                        "max speed is 4 (requested 7); speed set to 4.");
+  g.set_ui_mode(UiMode::ASCII);
+
+  // 5. Exact lowercase 'max' reaches each hull's cap with zero warnings, while
+  // mixed-fleet 'order * speed 9' still clamps the slower ship cleanly.
+  ctx.em.mutate_ship(shuttle_id, [](Ship& s) { s.set_speed(speed_t{1}); });
+  g.out.str("");
+  ctx.assert_dispatch_success(g, {"order", shuttle_arg, "speed", "max"});
+  test::expect_not_contains(g.out.str(), "Warning:");
+  test::expect_eq(ctx.em.peek_ship(shuttle_id)->speed(), speed_t{4});
+
+  ctx.em.mutate_ship(1, [](Ship& s) { s.set_speed(speed_t{1}); });
+  ctx.em.mutate_ship(shuttle_id, [](Ship& s) { s.set_speed(speed_t{1}); });
+  g.out.str("");
+  ctx.assert_dispatch_success(g, {"order", "Bs", "speed", "max"});
+  test::expect_not_contains(g.out.str(), "Warning:");
+  ctx.em.clear_cache();
+  test::expect_eq(ctx.em.peek_ship(1)->speed(), speed_t{9});
+  test::expect_eq(ctx.em.peek_ship(shuttle_id)->speed(), speed_t{4});
+
+  ctx.em.mutate_ship(1, [](Ship& s) { s.set_speed(speed_t{1}); });
+  ctx.em.mutate_ship(shuttle_id, [](Ship& s) { s.set_speed(speed_t{1}); });
+  g.out.str("");
+  ctx.assert_dispatch_success(g, {"order", "Bs", "speed", "9"});
+  test::expect_contains(g.out.str(),
+                        "max speed is 4 (requested 9); speed set to 4.\n");
+  test::expect_not_contains(g.out.str(), "TestShip max speed");
+  ctx.em.clear_cache();
+  test::expect_eq(ctx.em.peek_ship(1)->speed(), speed_t{9});
+  test::expect_eq(ctx.em.peek_ship(shuttle_id)->speed(), speed_t{4});
+
+  std::println(std::cout,
+               "    ✓ Order speed validation, clamping, and 'max' verified");
+}
+
 }  // namespace
 
 int main() {
@@ -1217,6 +1328,7 @@ int main() {
   test_order_factory_activation_and_errors();
   test_navigation_and_combat_order_mcdc_and_json();
   test_special_ship_order_mcdc_and_notices();
+  test_order_speed_validation_clamping_and_max();
   std::println(std::cout, "\n✅ All order tests passed!");
   return 0;
 }

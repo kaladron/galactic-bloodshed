@@ -221,6 +221,7 @@ export struct OrderError {
 
 export enum class OrderUpdateNotice {
   None,
+  SpeedClamped,
   MineArmed,
   MineDisarmed,
   TransporterReady,
@@ -245,6 +246,9 @@ export enum class TelescopeSurveyOutcome {
 export struct OrderUpdate {
   bool modified{true};
   OrderUpdateNotice notice{OrderUpdateNotice::None};
+  std::string ship_display;
+  speed_t requested_speed{0};
+  speed_t effective_speed{0};
   std::size_t max_moves{0};
   char truncated_after_char{'\0'};
   shipnum_t target_ship{0};

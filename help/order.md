@@ -31,9 +31,12 @@ Currently the orders that can be changed are:
 	or docked.
 	Syntax: order <shipnumber> destination <destination>
 
-  speed -- Change the speed of a ship. All speed factors are between 0 and 9.
-	Higher speeds used fuel less efficiently than lower speeds.
-	Syntax: order <shipnumber> speed <speed factor>
+  speed -- Change the speed of a ship. Speed factors are between 0 and 9, or
+	'max' to set each ship to its own maximum rated speed. Requesting a
+	speed above a ship's maximum rating clamps it to the ship's maximum
+	and prints a warning. Higher speeds use fuel less efficiently than
+	lower speeds.
+	Syntax: order <shipnumber> speed <0..9 | max>
 
   jump -- This orders the ship to activate it's hyper-space engines in order to
 	jump to another star system. The ship cannot be ordered to navigate

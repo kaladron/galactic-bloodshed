@@ -320,6 +320,11 @@ public:
     impact().coords = Coordinates{0, 0};
     impact().scatter = true;
   }
+
+  [[nodiscard]] bool
+  preserves_planet_destination_on_arrival() const noexcept override {
+    return data_.on != 0;
+  }
 };
 
 export class MineShip : public Ship {

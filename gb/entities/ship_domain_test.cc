@@ -2871,6 +2871,22 @@ void test_ship_constructor_lockdown_and_polymorphic_clone() {
                   "Vanguard");
   test::expect_eq(fac_clone->effective_cost(), fac->effective_cost());
 
+  // Ship::is_operational_starport() MC/DC: alive, damage, is_starport, and
+  // ground-only landed requirement
+  auto gov = TestShipBuilder(ShipType::OTYPE_GOV).owned_by(2).build_in_memory();
+  test::expect_false(gov->is_operational_starport());
+  gov->land_on_planet(1, 1, {0, 0});
+  test::expect_true(gov->is_operational_starport());
+  gov->admin_override_damage(10);
+  test::expect_false(gov->is_operational_starport());
+  gov->admin_override_damage(0);
+  gov->admin_destroy();
+  test::expect_false(gov->is_operational_starport());
+  auto hab =
+      TestShipBuilder(ShipType::STYPE_HABITAT).owned_by(2).build_in_memory();
+  test::expect_true(hab->is_operational_starport());
+  test::expect_false(fac->is_operational_starport());
+
   // SimulatedShip::clone preserves simulation guard and source_ship_number
   SimulatedShip sim{*fac};
   auto sim_clone = sim.clone();

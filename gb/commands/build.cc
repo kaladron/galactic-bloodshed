@@ -278,12 +278,8 @@ validate_non_factory_ship_build(const command_t& argv, GameObj& g,
     g.out << "Give a positive number of builds.\n";
     return std::nullopt;
   }
-  double tech = ship_template(*what).base_tech;
-  if (tech > race.tech && !race.God) {
-    g.out << std::format(
-        "You are not advanced enough to build this ship.\n"
-        "{:.1f} engineering technology needed. You have {:.1f}.\n",
-        tech, race.tech);
+  if (const auto build_ok = can_build_this(*what, race); !build_ok) {
+    g.out << build_ok.error();
     return std::nullopt;
   }
   return ShipBuildPlan{.what = *what,

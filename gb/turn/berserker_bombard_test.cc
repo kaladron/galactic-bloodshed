@@ -61,12 +61,12 @@ int main() {
   int destroyed = berserker_bombard(ctx.em, ship, planet, race1);
   test::expect_gt(destroyed, 0);
 
-  // Test 2: PDN presence prevents bombardment
+  // Test 2: Landed PDN presence prevents bombardment
   TestShipBuilder(ctx.em, ShipType::OTYPE_PLANDEF)
       .owned_by(2)
       .with_alive(true)
       .with_on(true)
-      .in_planet_orbit(1, 1)
+      .landed_on(1, 1, {0, 0})
       .build();
 
   int pdn_destroyed = berserker_bombard(ctx.em, ship, planet, race1);
@@ -121,7 +121,7 @@ int main() {
     auto f_handle = TestShipBuilder(ctx.em, ShipType::OTYPE_PLANDEF)
                         .owned_by(1)
                         .with_alive(true)
-                        .in_planet_orbit(1, 3)
+                        .landed_on(1, 3, {0, 0})
                         .build_handle();
 
     test::expect_false(
@@ -141,21 +141,24 @@ int main() {
     const auto dead_pdn_id = TestShipBuilder(ctx.em, ShipType::OTYPE_PLANDEF)
                                  .owned_by(2)
                                  .with_alive(true)
-                                 .in_planet_orbit(1, 3)
+                                 .landed_on(1, 3, {0, 0})
                                  .build();
     ctx.em.mutate_ship(dead_pdn_id, [&](Ship& s) { ctx.em.destroy_ship(s); });
 
     test::expect_false(
         check_orbital_pdn_defense(ctx.em, orbit_planet, player_t{1}));
 
-    // 5. Destroyed, irradiated, unowned, or one-sided-allied PDNs: only live,
-    // active, online, non-mutually-allied hostile PDNs block bombardment
+    // 5. Destroyed, irradiated, unlanded, or one-sided-allied PDNs: only live,
+    // active, online, landed, non-mutually-allied hostile PDNs block
+    // bombardment
     auto rad_pdn = TestShipBuilder(ctx.em, ShipType::OTYPE_PLANDEF)
                        .owned_by(2)
                        .with_alive(true)
-                       .in_planet_orbit(1, 3)
+                       .landed_on(1, 3, {0, 0})
                        .build_handle();
     rad_pdn->alive() = false;
+    test::expect_false(
+        is_hostile_planet_defense(ctx.em, *rad_pdn, player_t{1}));
     test::expect_false(
         check_orbital_pdn_defense(ctx.em, orbit_planet, player_t{1}));
     rad_pdn->alive() = true;
@@ -163,14 +166,24 @@ int main() {
     test::expect_false(
         check_orbital_pdn_defense(ctx.em, orbit_planet, player_t{1}));
 
+    // Unlanded orbital PDN does not block bombardment
+    auto orbital_pdn = TestShipBuilder(ctx.em, ShipType::OTYPE_PLANDEF)
+                           .owned_by(2)
+                           .with_alive(true)
+                           .with_on(true)
+                           .in_planet_orbit(1, 3)
+                           .build_handle();
+    test::expect_false(
+        check_orbital_pdn_defense(ctx.em, orbit_planet, player_t{1}));
+
     // One-sided alliance (Race 1 allies with Race 2, Race 2 does not ally back)
-    // still treats Race 2's online PDN as hostile
+    // still treats Race 2's online landed PDN as hostile
     ctx.em.mutate_race(1,
                        [](Race& r) { r.declare_alliance_with(player_t{2}); });
     auto h_handle = TestShipBuilder(ctx.em, ShipType::OTYPE_PLANDEF)
                         .owned_by(2)
                         .with_alive(true)
-                        .in_planet_orbit(1, 3)
+                        .landed_on(1, 3, {0, 0})
                         .build_handle();
 
     test::expect_true(

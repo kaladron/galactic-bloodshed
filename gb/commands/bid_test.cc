@@ -31,10 +31,11 @@ int main() {
   ctx.em.mutate_race(buyer, [](Race& r) { r.leader().money = 10000; });
   ctx.em.mutate_race(seller, [](Race& r) { r.leader().money = 5000; });
 
-  // Create a space port for bidding on Sol / Earth (Star 1, Planet 1)
+  // Create a landed government center for bidding on Sol / Earth (Star 1,
+  // Planet 1)
   const shipnum_t port_ship = TestShipBuilder(ctx.em, ShipType::OTYPE_GOV)
                                   .owned_by(buyer, 1)
-                                  .in_planet_orbit(1, 1)
+                                  .landed_on(1, 1, {0, 0})
                                   .build();
 
   (void)ctx.em.create_commod({
@@ -242,13 +243,34 @@ int main() {
     ctx.assert_dispatch_rejected(g, {"bid", "4", "999999"});
     test::expect_contains(g.out.str(), "Sorry, no buying on credit allowed.");
 
-    // Damaged starport / no undamaged starport
+    // Damaged starport, rival starport, unlanded ground-only starport, and
+    // orbital Habitat
+    const shipnum_t rival_port = TestShipBuilder(ctx.em, ShipType::OTYPE_GOV)
+                                     .owned_by(seller, 1)
+                                     .landed_on(1, 1, {1, 0})
+                                     .build();
     ctx.em.mutate_ship(port_ship, [](Ship& s) { s.admin_override_damage(50); });
     ctx.assert_dispatch_rejected(g, {"bid", "4", "500"});
     test::expect_contains(
         g.out.str(),
         "You don't have an undamaged space port or government center here.");
-    ctx.em.mutate_ship(port_ship, [](Ship& s) { s.admin_override_damage(0); });
+    ctx.em.mutate_ship(rival_port, [&](Ship& s) { ctx.em.destroy_ship(s); });
+    ctx.em.mutate_ship(port_ship, [](Ship& s) {
+      s.admin_override_damage(0);
+      s.launch_to_orbit(ScopeLevel::LEVEL_PLAN);
+    });
+    ctx.assert_dispatch_rejected(g, {"bid", "4", "500"});
+    test::expect_contains(
+        g.out.str(),
+        "You don't have an undamaged space port or government center here.");
+    const shipnum_t orb_hab = TestShipBuilder(ctx.em, ShipType::STYPE_HABITAT)
+                                  .owned_by(buyer, 1)
+                                  .in_planet_orbit(1, 1)
+                                  .build();
+    ctx.assert_dispatch_success(g, {"bid", "4", "150"});
+    ctx.em.mutate_ship(orb_hab, [&](Ship& s) { ctx.em.destroy_ship(s); });
+    ctx.em.mutate_ship(port_ship,
+                       [](Ship& s) { s.land_on_planet(1, 1, {0, 0}); });
 
     // Enslaved planet
     ctx.em.mutate_planet(1, 1, [](Planet& p) { p.slaved_to() = seller; });

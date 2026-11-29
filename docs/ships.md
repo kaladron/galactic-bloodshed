@@ -383,9 +383,9 @@ flowchart TD
     PDNCheck -->|No| Bombard["Berserker Orbital Strike\nPrioritize war targets & saturation bomb surface"]
 ```
 
-### Point Defense Networks (PDNs) and Bombardment Deterrence
-Point Defense Networks (PDNs) are specialized heavy defense installations stationed on planetary surfaces or in low orbit:
-- **Strategic Deterrence**: The presence of any operational, unallied PDN on a planet acts as an absolute strategic deterrent against automated Berserker saturation bombing. Automated bombardment runs are immediately aborted upon detecting active foreign PDNs.
+### Planetary Defense Networks (PDNs) and Bombardment Deterrence
+Planetary Defense Networks (PDNs) are specialized heavy defense installations stationed on planetary surfaces:
+- **Strategic Deterrence**: The presence of any landed, active, online, unallied PDN on a planet blocks orbital bombardment, diverts incoming hostile missiles onto the PDN, and acts as an absolute strategic deterrent against automated Berserker saturation bombing. Automated bombardment runs are immediately aborted upon detecting active foreign surface PDNs.
 
 ### Autonomous Berserker Saturation Bombardment
 Automated Berserker warships orbiting foreign planets execute tactical saturation bombardment against surface colonies:

@@ -482,6 +482,16 @@ public:
     return get_template().is_starport;
   }
 
+  /// \brief Returns whether this ship currently functions as an operational
+  /// planetary starport (alive, undamaged, starport-capable, and landed for
+  /// ground-only facilities such as Space Ports and Government Centers).
+  [[nodiscard]] constexpr bool is_operational_starport() const noexcept {
+    if (!data_.alive || data_.damage != 0 || !is_starport()) {
+      return false;
+    }
+    return get_template().base_speed > 0 || is_landed();
+  }
+
   /// \brief Indicates whether this ship class is equipped to construct other
   /// ships.
   [[nodiscard]] constexpr bool can_construct_ships() const noexcept {
@@ -903,6 +913,13 @@ public:
   /// ship).
   [[nodiscard]] bool has_destination() const noexcept {
     return data_.whatdest != ScopeLevel::LEVEL_UNIV;
+  }
+
+  /// Whether this ship retains its planetary destination upon arriving within
+  /// landing distance (e.g. armed missiles awaiting impact in `domissile()`).
+  [[nodiscard]] virtual bool
+  preserves_planet_destination_on_arrival() const noexcept {
+    return false;
   }
 
   /// Whether the ship has a celestial navigation destination (star or planet).

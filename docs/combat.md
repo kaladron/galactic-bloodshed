@@ -267,7 +267,7 @@ Effective orbital bombardment power (`bombard <ship> [<x,y> [<strength>]]`) is b
 - **Distance-Attenuated Sector Damage Factor**: Each sector at distance $d \le r$ from ground zero sustains a blast intensity factor:
   $$\text{Factor}(d) = \frac{0.3 \times S \times K}{d + 1}$$
   where $K \in \{1, 2, 3\}$ is the active gun caliber multiplier ($K = 1$ for armed combat lasers).
-- **Landed Armored Fighting Vehicles (AFVs)**: Landed AFVs (`R`) can bombard only adjacent sectors ($\max(|dx|, |dy|) \le 1$), bypass orbital Point Defense Network deterrence, and are immune to surface-to-orbit gun and orbital fleet retaliation.
+- **Landed Armored Fighting Vehicles (AFVs)**: Landed AFVs (`R`) can bombard only adjacent sectors ($\max(|dx|, |dy|) \le 1$), bypass Planetary Defense Network deterrence, and are immune to surface-to-orbit gun and orbital fleet retaliation.
 
 ### Surface Devastation, Nuclear Fallout, and Retaliation
 - **Civilian & Entrenched Troop Casualties**: Civilian populations draw bombardment casualties uniformly from $\left[0, \left\lfloor \frac{\text{Factor}(d)}{10} \times P_{\text{civ}} \right\rfloor\right]$, halved on plated sectors and clamped to $P_{\text{civ}}$. Entrenched military troops are sheltered from bombardment casualties unless the local blast intensity exceeds five times the sector's natural terrain defense bonus:
@@ -278,9 +278,9 @@ Effective orbital bombardment power (`bombard <ship> [<x,y> [<strength>]]`) is b
   $$\Delta \text{Toxicity} = (100 - \text{Toxicity}) \times \frac{N_{\text{destroyed}}}{N_{\text{total\_sectors}}}$$
 - **Surface-to-Orbit & Orbital Protector Retaliation**: Whenever an orbital bombardment destroys one or more sectors ($`N_{\text{destroyed}} > 0`$) on an unenslaved planet, every empire whose sectors were devastated immediately fires its planetary surface defense batteries ($\min(\text{Guns}, \text{Destruct})$) back at the bombarding vessel, followed by counter-fire from all active ships in orbit configured with planetary protection orders (`order <ship> protect`).
 
-### Point Defense Networks (PDNs) and Strategic Deterrence
-Point Defense Networks (PDNs `P`) are heavy defensive grid installations stationed on planetary surfaces:
-- The presence of any active, unallied PDN on a world blocks orbital bombardment from spaceborne warships (`Target has planetary defense networks`) without deducting Action Points, and acts as an **absolute strategic deterrent** against automated Berserker saturation strikes.
+### Planetary Defense Networks (PDNs) and Strategic Deterrence
+Planetary Defense Networks (PDNs `P`) are heavy defensive grid installations stationed on planetary surfaces:
+- The presence of any landed, active, online, unallied PDN on a world blocks orbital bombardment from spaceborne warships (`Target has planetary defense networks`) without deducting Action Points, diverts incoming hostile missiles onto the PDN, and acts as an **absolute strategic deterrent** against automated Berserker saturation strikes.
 
 ---
 

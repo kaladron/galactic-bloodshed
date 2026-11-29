@@ -37,7 +37,7 @@ shipnum_t setup_test_world(TestContext& ctx) {
 
   return TestShipBuilder(ctx.em, ShipType::OTYPE_GOV)
       .owned_by(seller, 1)
-      .in_planet_orbit(1, 1)
+      .landed_on(1, 1, {0, 0})
       .build();
 }
 
@@ -187,7 +187,22 @@ void test_sell_domain_errors() {
   test::expect_contains(
       g.out.str(),
       "You don't have an undamaged space port or government center here.");
-  ctx.em.mutate_ship(port_ship, [](Ship& s) { s.admin_override_damage(0); });
+  ctx.em.mutate_ship(port_ship, [](Ship& s) {
+    s.admin_override_damage(0);
+    s.launch_to_orbit(ScopeLevel::LEVEL_PLAN);
+  });
+  ctx.assert_dispatch_rejected(g, {"sell", "r", "100"});
+  test::expect_contains(
+      g.out.str(),
+      "You don't have an undamaged space port or government center here.");
+  const shipnum_t orb_station = TestShipBuilder(ctx.em, ShipType::STYPE_STATION)
+                                    .owned_by(seller, 1)
+                                    .in_planet_orbit(1, 1)
+                                    .build();
+  ctx.assert_dispatch_success(g, {"sell", "r", "1"}, 1);
+  ctx.em.mutate_ship(orb_station, [&](Ship& s) { ctx.em.destroy_ship(s); });
+  ctx.em.mutate_ship(port_ship,
+                     [](Ship& s) { s.land_on_planet(1, 1, {0, 0}); });
 
   // 6. Zero stockpile for r, d, f, x
   ctx.em.mutate_planet(

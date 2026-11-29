@@ -654,6 +654,12 @@ void test_non_factory_ship_mcdc_and_hangar_accounting() {
   test::expect_false(GB::commands::build({"build", "D"}, g));
   test::expect_contains(g.out.str(), "This ship type cannot be built by a");
 
+  // Unprogrammed OTYPE_OMCL ('l') is rejected inside a Habitat via
+  // can_build_this()
+  g.out.str("");
+  test::expect_false(GB::commands::build({"build", "l", "1"}, g));
+  test::expect_contains(g.out.str(), "This ship type has not been programmed.");
+
   g.out.str("");
   test::expect_false(GB::commands::build({"build", ":", "0"}, g));
   test::expect_contains(g.out.str(), "Give a positive number of builds.\n");

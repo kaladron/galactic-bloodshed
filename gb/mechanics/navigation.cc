@@ -586,7 +586,8 @@ void handle_planet_landing_distance(EntityManager& em, Ship& s,
   em.mutate_planet(deststar, destpnum, [&](Planet& dpl_planet) {
     const bool merch =
         checking_fuel ? false : do_merchant(em, s, dpl_planet, telegram);
-    if (!merch && s.whatdest() == ScopeLevel::LEVEL_PLAN) {
+    if (!merch && s.whatdest() == ScopeLevel::LEVEL_PLAN &&
+        !s.preserves_planet_destination_on_arrival()) {
       s.clear_destination();
     }
   });

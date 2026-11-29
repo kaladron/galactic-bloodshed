@@ -481,22 +481,28 @@ void test_intercept_missile_by_pdn() {
     test::expect_eq(m.whatdest(), ScopeLevel::LEVEL_PLAN);
   });
 
-  // 2. Dead PDN does not intercept
+  // 2. Dead or unlanded orbital PDN does not intercept
   shipnum_t dead_pdn_id = TestShipBuilder(ctx.em, ShipType::OTYPE_PLANDEF)
                               .owned_by(races.newcomer)
-                              .in_planet_orbit(1, 1)
+                              .landed_on(1, 1, {0, 0})
                               .build();
   ctx.em.mutate_ship(dead_pdn_id, [&](Ship& s) { ctx.em.destroy_ship(s); });
+
+  TestShipBuilder(ctx.em, ShipType::OTYPE_PLANDEF)
+      .owned_by(races.newcomer)
+      .in_planet_orbit(1, 1, SystemCoordinates{15.0, 25.0})
+      .with_on(true)
+      .build();
 
   ctx.em.mutate_ship(missile_id, [&](Ship& m) {
     test::expect_false(intercept_missile_by_pdn(m, ctx.em));
     test::expect_eq(m.whatdest(), ScopeLevel::LEVEL_PLAN);
   });
 
-  // 3. Active alive PDN intercepts and redirects missile
+  // 3. Active alive landed PDN intercepts and redirects missile
   shipnum_t pdn_id = TestShipBuilder(ctx.em, ShipType::OTYPE_PLANDEF)
                          .owned_by(races.newcomer)
-                         .in_planet_orbit(1, 1, SystemCoordinates{15.0, 25.0})
+                         .landed_on(1, 1, {0, 0})
                          .build();
 
   ctx.em.mutate_ship(missile_id, [&](Ship& m) {
@@ -646,10 +652,10 @@ void test_domissile_integration() {
   TestContext ctx;
   const auto races = ctx.with_races();
 
-  // 1. Missile arrives at planet with PDN present -> re-targeted to PDN
+  // 1. Missile arrives at planet with landed PDN present -> re-targeted to PDN
   shipnum_t pdn_id = TestShipBuilder(ctx.em, ShipType::OTYPE_PLANDEF)
                          .owned_by(races.newcomer)
-                         .in_planet_orbit(1, 1, SystemCoordinates{10.0, 10.0})
+                         .landed_on(1, 1, {0, 0})
                          .build();
 
   shipnum_t m1_id = TestShipBuilder(ctx.em, ShipType::STYPE_MISSILE)
@@ -718,6 +724,58 @@ void test_domissile_integration() {
   });
   test::expect_throws<EntityNotFoundError>(
       [&] { ctx.em.peek_ship(victim_id); });
+
+  // 4. Armed missile flying into DIST_TO_LAND via doship() preserves whatdest
+  // and impacts planet instead of becoming an orbital dud; unarmed missile
+  // clears whatdest and orbits safely
+  ctx.em.mutate_planet_and_sectors(1, 1, [&](Planet& p, SectorMap& smap) {
+    smap.get(Coordinates{3, 3}).colonize(races.newcomer, 500);
+    p.sync_demographics(smap);
+  });
+  const auto planet_abs =
+      ctx.em.peek_planet(1, 1)->absolute_coordinates(*ctx.em.peek_star(1));
+  const UniverseCoordinates approach_pos{planet_abs.x + 10.0, planet_abs.y};
+
+  const shipnum_t armed_flight_id =
+      TestShipBuilder(ctx.em, ShipType::STYPE_MISSILE)
+          .owned_by(races.empire)
+          .in_planet_orbit(1, 1, approach_pos)
+          .targeting_planet(1, 1)
+          .with_speed(6)
+          .with_fuel(100.0)
+          .with_destruct(20)
+          .with_impact(Coordinates{3, 3}, /*scatter=*/false)
+          .with_on(true)
+          .build();
+  const shipnum_t unarmed_flight_id =
+      TestShipBuilder(ctx.em, ShipType::STYPE_MISSILE)
+          .owned_by(races.empire)
+          .in_planet_orbit(1, 1, approach_pos)
+          .targeting_planet(1, 1)
+          .with_speed(6)
+          .with_fuel(100.0)
+          .with_destruct(20)
+          .with_on(false)
+          .build();
+
+  TurnStats flight_stats{};
+  {
+    auto barrier = ctx.em.create_deletion_barrier();
+    ctx.em.mutate_ship(armed_flight_id, [&](Ship& m) {
+      doship(m, /*update=*/true, ctx.em, flight_stats);
+      test::expect_eq(m.whatdest(), ScopeLevel::LEVEL_PLAN);
+      domissile(m, ctx.em);
+      test::expect_false(m.alive());
+    });
+    ctx.em.mutate_ship(unarmed_flight_id, [&](Ship& m) {
+      doship(m, /*update=*/true, ctx.em, flight_stats);
+      test::expect_eq(m.whatdest(), ScopeLevel::LEVEL_UNIV);
+      domissile(m, ctx.em);
+      test::expect_true(m.alive());
+    });
+  }
+  const auto& impacted = ctx.em.peek_sectormap(1, 1)->get(Coordinates{3, 3});
+  test::expect_true(impacted.is_wasted() || impacted.get_popn() < 500);
 }
 
 void test_check_mine_proximity_trigger() {

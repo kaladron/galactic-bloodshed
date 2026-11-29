@@ -41,8 +41,7 @@ bool sell(const command_t& argv, GameObj& g) {
   /* check to see if there is an undamaged gov center or space port here */
   bool has_starport = false;
   for (const Ship& s : ShipList::readonly(g)) {
-    if (s.alive() && (s.owner() == Playernum) && !s.damage() &&
-        s.is_starport()) {
+    if ((s.owner() == Playernum) && s.is_operational_starport()) {
       has_starport = true;
       break;
     }

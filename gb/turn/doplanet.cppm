@@ -94,10 +94,12 @@ export void process_planetary_ships(EntityManager& entity_manager,
                                     Planet& planet, SectorMap& smap,
                                     TurnStats& stats);
 
-/// \brief Updates planetary temperature and climate based on space mirror
-/// warming/cooling trends.
-export void process_planet_climate(Planet& planet, const Star& star,
-                                   const TurnStats& stats);
+/// \brief Advances active planetary atmospheric canister timers, sends
+/// dissipation telegrams to colonies, composes their net temperature delta with
+/// space mirror variance, and updates planetary temperature.
+export void process_planet_climate(EntityManager& entity_manager,
+                                   Planet& planet, const Star& star,
+                                   TurnStats& stats);
 
 /// \brief If automated waste canister threshold is set and conditions met,
 /// builds a toxic waste canister ship, reduces planetary toxicity, and places

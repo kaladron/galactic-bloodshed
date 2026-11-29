@@ -104,6 +104,48 @@ export struct route_struct {
   operator==(const route_struct&) const noexcept = default;
 };
 
+/// Kind of active dispersed atmospheric canister effect on a planet.
+export enum class AtmosphericEffectKind {
+  Dust,
+  Greenhouse,
+};
+
+/// Pure aggregate storage record for an active dispersed atmospheric canister
+/// effect on a planet (`0 <= age < DISSIPATE`).
+export struct atmospheric_effect_struct {
+  AtmosphericEffectKind kind{AtmosphericEffectKind::Dust};
+  int age{0};
+
+  [[nodiscard]] constexpr bool
+  operator==(const atmospheric_effect_struct&) const noexcept = default;
+};
+
+/// Summary of active dispersed atmospheric canister effects on a planet
+/// (intentionally omits per-effect remaining-update timers for fog-of-war).
+export struct AtmosphericEffectsSummary {
+  int dust_count{0};
+  int greenhouse_count{0};
+  temp_delta_t temp_modifier{0};
+
+  [[nodiscard]] constexpr bool empty() const noexcept {
+    return dust_count == 0 && greenhouse_count == 0;
+  }
+
+  [[nodiscard]] constexpr bool
+  operator==(const AtmosphericEffectsSummary&) const noexcept = default;
+};
+
+/// Result of advancing a planet's active atmospheric effects by one full turn
+/// update.
+export struct AtmosphericTickResult {
+  temp_delta_t temp_modifier{0};
+  int dust_dissipated{0};
+  int greenhouse_dissipated{0};
+
+  [[nodiscard]] constexpr bool
+  operator==(const AtmosphericTickResult&) const noexcept = default;
+};
+
 /// Validated planetary destination (`star >= 1`, `planet >= 1`).
 export class PlanetTarget {
 public:
@@ -687,6 +729,7 @@ export struct planet_struct {
   PlanetType type = PlanetType::EARTH;
   std::uint32_t expltimer = 0;
   bool explored = false;
+  std::vector<atmospheric_effect_struct> atmospheric_effects;
 
   starnum_t star_id{};
   planetnum_t planet_order{};
@@ -700,6 +743,9 @@ public:
       throw std::invalid_argument(std::format(
           "Planet (star_id, planet_order) must be >= (1, 1) (got ({}, {}))",
           data_.star_id, data_.planet_order));
+    }
+    for (const auto& effect : data_.atmospheric_effects) {
+      validate_atmospheric_effect(effect);
     }
     for (const auto& [player, col_data] : in.colonies) {
       validate_player_id(player);
@@ -1178,6 +1224,67 @@ public:
   /// thermal variance to baseline surface temperature.
   void update_climate(int temp_variance = 0) noexcept;
 
+  /// \brief Records a newly dispersed atmospheric canister effect on this
+  /// planet (`age = 0`), lasting for `DISSIPATE` full turn updates.
+  constexpr void add_atmospheric_effect(AtmosphericEffectKind kind) {
+    data_.atmospheric_effects.push_back(
+        atmospheric_effect_struct{.kind = kind, .age = 0});
+  }
+
+  /// \brief Returns a read-only view of active atmospheric canister effects on
+  /// this planet.
+  [[nodiscard]] constexpr std::span<const atmospheric_effect_struct>
+  atmospheric_effects() const noexcept [[clang::lifetimebound]] {
+    return data_.atmospheric_effects;
+  }
+
+  /// \brief Summarizes active dust/greenhouse counts and their net clamped
+  /// temperature modifier (`[-100, +100]`) without exposing per-effect ages.
+  [[nodiscard]] constexpr AtmosphericEffectsSummary
+  summarize_atmospheric_effects() const noexcept {
+    AtmosphericEffectsSummary summary{};
+    for (const auto& effect : data_.atmospheric_effects) {
+      if (effect.kind == AtmosphericEffectKind::Greenhouse) {
+        ++summary.greenhouse_count;
+      } else {
+        ++summary.dust_count;
+      }
+    }
+    summary.temp_modifier = compute_atmospheric_temp_modifier(
+        summary.dust_count, summary.greenhouse_count);
+    return summary;
+  }
+
+  /// \brief Advances all active atmospheric effects by one full turn update,
+  /// retiring expired effects (`age >= DISSIPATE`) and returning the net
+  /// clamped temperature modifier and dissipation counts.
+  constexpr AtmosphericTickResult tick_atmospheric_effects() noexcept {
+    AtmosphericTickResult result{};
+    int active_dust = 0;
+    int active_greenhouse = 0;
+    std::erase_if(data_.atmospheric_effects,
+                  [&](atmospheric_effect_struct& effect) {
+                    ++effect.age;
+                    if (effect.age >= DISSIPATE) {
+                      if (effect.kind == AtmosphericEffectKind::Greenhouse) {
+                        ++result.greenhouse_dissipated;
+                      } else {
+                        ++result.dust_dissipated;
+                      }
+                      return true;
+                    }
+                    if (effect.kind == AtmosphericEffectKind::Greenhouse) {
+                      ++active_greenhouse;
+                    } else {
+                      ++active_dust;
+                    }
+                    return false;
+                  });
+    result.temp_modifier =
+        compute_atmospheric_temp_modifier(active_dust, active_greenhouse);
+    return result;
+  }
+
   /// \brief Returns whether this planet is currently enslaved to a player.
   [[nodiscard]] constexpr bool is_enslaved() const noexcept {
     return data_.slaved_to.has_value();
@@ -1329,6 +1436,22 @@ private:
       throw std::out_of_range(
           std::format("Player ID {} out of range (must be >= 1)", player));
     }
+  }
+
+  static constexpr void
+  validate_atmospheric_effect(const atmospheric_effect_struct& effect) {
+    if (effect.age < 0 || effect.age >= DISSIPATE) {
+      throw std::invalid_argument(
+          std::format("Atmospheric effect age {} out of range [0, {})",
+                      effect.age, DISSIPATE));
+    }
+  }
+
+  [[nodiscard]] static constexpr temp_delta_t
+  compute_atmospheric_temp_modifier(int dust_count,
+                                    int greenhouse_count) noexcept {
+    return static_cast<temp_delta_t>(std::clamp<std::int64_t>(
+        (std::int64_t{greenhouse_count} - dust_count) * 10, -100, 100));
   }
 
   constexpr void validate_landing_coords(Coordinates coords) const {

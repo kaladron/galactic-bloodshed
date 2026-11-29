@@ -289,6 +289,37 @@ int main() {
   }
   std::println(std::cout, "✓ Multiple players per planet preserved correctly");
 
+  // Test 9: Atmospheric canister effects round-trip & corrupt age rejection
+  planet7.add_atmospheric_effect(AtmosphericEffectKind::Dust);
+  planet7.add_atmospheric_effect(AtmosphericEffectKind::Greenhouse);
+  (void)planet7.tick_atmospheric_effects();
+  test::expect_true(repo.save(planet7));
+
+  auto retrieved_atm = repo.find_by_location(6, 1);
+  test::expect_true(retrieved_atm.has_value());
+  if (retrieved_atm) {
+    test::expect_eq(retrieved_atm->atmospheric_effects().size(), 2U);
+    test::expect_eq(retrieved_atm->atmospheric_effects()[0].kind,
+                    AtmosphericEffectKind::Dust);
+    test::expect_eq(retrieved_atm->atmospheric_effects()[0].age, 1);
+    test::expect_eq(retrieved_atm->atmospheric_effects()[1].kind,
+                    AtmosphericEffectKind::Greenhouse);
+    test::expect_eq(retrieved_atm->atmospheric_effects()[1].age, 1);
+  }
+
+  if (const auto valid_json = store.retrieve_multi(
+          "tbl_planet", {{"star_id", 6}, {"planet_order", 1}})) {
+    std::string bad_json = *valid_json;
+    const auto pos = bad_json.find(R"("age":1)");
+    test::expect_ne(pos, std::string::npos);
+    bad_json.replace(pos, 7, R"("age":-1)");
+    test::expect_true(store.store_multi(
+        "tbl_planet", {{"star_id", 6}, {"planet_order", 1}}, bad_json));
+    test::expect_throws<std::invalid_argument>(
+        [&] { (void)repo.find_by_location(6, 1); });
+    test::expect_true(repo.save(planet7));
+  }
+
   std::println(std::cout, "\n✅ All PlanetRepository tests passed!");
   return 0;
 }

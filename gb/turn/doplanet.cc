@@ -6,6 +6,7 @@
 
 module;
 
+import gb.presentation.combat;
 import gb.presentation.planet_views;
 import std;
 
@@ -492,10 +493,43 @@ void process_planetary_ships(EntityManager& entity_manager, Planet& planet,
   }
 }
 
-void process_planet_climate(Planet& planet, const Star& star,
-                            const TurnStats& stats) {
+namespace {
+
+void notify_atmosphere_dissipated(EntityManager& entity_manager,
+                                  const Star& star, const Planet& planet,
+                                  AtmosphericEffectKind kind, int count) {
+  if (count <= 0) return;
+  const std::string planet_path = std::format(
+      "/{}/{}", star.get_name(), star.get_planet_name(planet.planet_order()));
+  const std::string telegram =
+      GB::presentation::render_atmosphere_device_dissipated(
+          planet_path, kind == AtmosphericEffectKind::Greenhouse);
+  for (int i = 0; i < count; ++i) {
+    for (const Race& race : RaceList::readonly(entity_manager)) {
+      if (planet.colony(race.Playernum).has_sectors()) {
+        push_telegram(entity_manager, race.Playernum,
+                      star.governor(race.Playernum), telegram);
+      }
+    }
+  }
+}
+
+}  // namespace
+
+void process_planet_climate(EntityManager& entity_manager, Planet& planet,
+                            const Star& star, TurnStats& stats) {
   const starnum_t starnum = star.star_id();
   const planetnum_t planetnum = planet.planet_order();
+  const AtmosphericTickResult atm = planet.tick_atmospheric_effects();
+  if (atm.temp_modifier != 0) {
+    stats.add_temp(starnum, planetnum, atm.temp_modifier);
+  }
+  notify_atmosphere_dissipated(entity_manager, star, planet,
+                               AtmosphericEffectKind::Dust,
+                               atm.dust_dissipated);
+  notify_atmosphere_dissipated(entity_manager, star, planet,
+                               AtmosphericEffectKind::Greenhouse,
+                               atm.greenhouse_dissipated);
   planet.update_climate(stats.temp_add(starnum, planetnum));
 }
 
@@ -853,7 +887,7 @@ void doplanet(EntityManager& entity_manager, const Star& star, Planet& planet,
   entity_manager.mutate_sectormap(
       star.star_id(), planet.planet_order(), [&](SectorMap& smap) {
         process_planetary_ships(entity_manager, planet, smap, stats);
-        process_planet_climate(planet, star, stats);
+        process_planet_climate(entity_manager, planet, star, stats);
 
         process_planet_production(entity_manager, star, planet, smap, stats);
 

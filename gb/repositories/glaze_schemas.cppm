@@ -273,4 +273,17 @@ struct meta<GunBattery> {
       object("count", &T::count, "caliber", &T::caliber);
 };
 
+template <>
+struct meta<AtmosphericEffectKind> {
+  using enum AtmosphericEffectKind;
+  static constexpr auto value =
+      enumerate("dust", Dust, "greenhouse", Greenhouse);
+};
+
+template <>
+struct meta<atmospheric_effect_struct> {
+  using T = atmospheric_effect_struct;
+  static constexpr auto value = object("kind", &T::kind, "age", &T::age);
+};
+
 }  // namespace glz

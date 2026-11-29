@@ -675,7 +675,7 @@ int main() {
     }(std::type_identity<Planet>{}));
   }
 
-  // Test 11: Planet::update_climate
+  // Test 11: Planet::update_climate and atmospheric effects lifecycle
   {
     Planet planet{1, 1, PlanetType::EARTH, Coordinates{0, 0}};
     planet.rtemp() = 75;
@@ -685,6 +685,68 @@ int main() {
 
     planet.update_climate(-20);
     test::expect_true(planet.temp() >= 50 && planet.temp() <= 60);
+
+    // Consteval & runtime verification of atmospheric effect summary/ticking
+    static_assert(AtmosphericEffectsSummary{}.empty());
+    static_assert(
+        !AtmosphericEffectsSummary{.dust_count = 1, .greenhouse_count = 0}
+             .empty());
+    static_assert(
+        !AtmosphericEffectsSummary{.dust_count = 0, .greenhouse_count = 1}
+             .empty());
+
+    test::expect_true(planet.atmospheric_effects().empty());
+    test::expect_true(planet.summarize_atmospheric_effects().empty());
+    test::expect_false(
+        AtmosphericEffectsSummary{.dust_count = 0, .greenhouse_count = 1}
+            .empty());
+
+    // Order-independent clamping: 12 greenhouse + 1 dust -> +100 (clamped)
+    for (int i = 0; i < 12; ++i) {
+      planet.add_atmospheric_effect(AtmosphericEffectKind::Greenhouse);
+    }
+    planet.add_atmospheric_effect(AtmosphericEffectKind::Dust);
+    const auto sum = planet.summarize_atmospheric_effects();
+    test::expect_false(sum.empty());
+    test::expect_eq(sum.greenhouse_count, 12);
+    test::expect_eq(sum.dust_count, 1);
+    test::expect_eq(sum.temp_modifier, 100);
+
+    // Lower clamp (-100) and expiration at DISSIPATE
+    planet_struct expiring{};
+    expiring.star_id = 1;
+    expiring.planet_order = 1;
+    expiring.atmospheric_effects = {
+        {.kind = AtmosphericEffectKind::Dust, .age = DISSIPATE - 1},
+        {.kind = AtmosphericEffectKind::Greenhouse, .age = DISSIPATE - 1},
+        {.kind = AtmosphericEffectKind::Dust, .age = 0},
+    };
+    for (int i = 0; i < 11; ++i) {
+      expiring.atmospheric_effects.push_back(
+          {.kind = AtmosphericEffectKind::Dust, .age = 5});
+    }
+    Planet p_exp{expiring};
+    const auto tick = p_exp.tick_atmospheric_effects();
+    test::expect_eq(tick.dust_dissipated, 1);
+    test::expect_eq(tick.greenhouse_dissipated, 1);
+    test::expect_eq(tick.temp_modifier, -100);
+    test::expect_eq(p_exp.atmospheric_effects().size(), 12U);
+    test::expect_eq(p_exp.atmospheric_effects()[0].age, 1);
+
+    // Hydration rejects out-of-range age (< 0 or >= DISSIPATE)
+    planet_struct bad_neg{};
+    bad_neg.star_id = 1;
+    bad_neg.planet_order = 1;
+    bad_neg.atmospheric_effects = {
+        {.kind = AtmosphericEffectKind::Dust, .age = -1}};
+    test::expect_throws<std::invalid_argument>([&] { (void)Planet{bad_neg}; });
+
+    planet_struct bad_high{};
+    bad_high.star_id = 1;
+    bad_high.planet_order = 1;
+    bad_high.atmospheric_effects = {
+        {.kind = AtmosphericEffectKind::Greenhouse, .age = DISSIPATE}};
+    test::expect_throws<std::invalid_argument>([&] { (void)Planet{bad_high}; });
   }
 
   // Test 12: Enslavement, revolt threshold, and slave liberation

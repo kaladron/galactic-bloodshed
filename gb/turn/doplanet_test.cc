@@ -1483,19 +1483,61 @@ void test_turnstats_playervector_accumulation() {
 }
 
 void test_process_planet_climate() {
-  Star star{3};
+  TestContext ctx;
+  const auto races = ctx.with_races();
+  const Star& star = *ctx.em.peek_star(1);
 
-  Planet planet(3, 1, PlanetType::EARTH, Coordinates{10, 10});
-  planet.temp() = 20;
-  planet.rtemp() = 20;
+  // 1. Space mirror delta composes commutatively with atmospheric canister
+  // delta without mirror clobbering (+150 mirror + +10 greenhouse = +160)
+  ctx.em.mutate_planet(1, 1, [&](Planet& planet) {
+    planet.temp() = 20;
+    planet.rtemp() = 20;
+    planet.add_atmospheric_effect(AtmosphericEffectKind::Greenhouse);
 
-  TurnStats stats{};
-  stats.set_temp_add(3, 1, 10);
+    TurnStats stats{};
+    stats.set_temp_add(1, 1, 150);
 
-  process_planet_climate(planet, star, stats);
+    process_planet_climate(ctx.em, planet, star, stats);
+    test::expect_eq(stats.temp_add(1, 1), 160);
+    test::expect_ge(planet.temp(), 175);
+    test::expect_le(planet.temp(), 185);
+    test::expect_eq(planet.atmospheric_effects().size(), 1U);
+    test::expect_eq(planet.atmospheric_effects()[0].age, 1);
+  });
 
-  test::expect_ge(planet.temp(), 25);
-  test::expect_le(planet.temp(), 35);
+  // 2. Expiring dust & greenhouse effects notify colony owners (not
+  // uncolonized races) and retire from Planet::atmospheric_effects
+  planet_struct expiring = ctx.em.peek_planet(1, 1)->get_struct();
+  expiring.atmospheric_effects = {
+      {.kind = AtmosphericEffectKind::Dust, .age = DISSIPATE - 1},
+      {.kind = AtmosphericEffectKind::Greenhouse, .age = DISSIPATE - 1},
+  };
+  Planet p_exp{expiring};
+  TurnStats exp_stats{};
+  process_planet_climate(ctx.em, p_exp, star, exp_stats);
+  test::expect_true(p_exp.atmospheric_effects().empty());
+  test::expect_eq(exp_stats.temp_add(1, 1), 0);
+
+  const auto empire_tels =
+      ctx.em.get_telegrams(races.empire, star.governor(races.empire));
+  test::expect_true(std::ranges::any_of(empire_tels, [](const auto& t) {
+    return t.message.contains("dust") && t.message.contains("/Sol/Earth");
+  }));
+  test::expect_true(std::ranges::any_of(empire_tels, [](const auto& t) {
+    return t.message.contains("Greenhouse") && t.message.contains("/Sol/Earth");
+  }));
+  test::expect_true(
+      ctx.em.get_telegrams(races.nomad, star.governor(races.nomad)).empty());
+
+  // 3. Uncolonized planet still ticks and retires atmospheric effects
+  ctx.em.mutate_planet(1, 2, [&](Planet& mars) {
+    mars.add_atmospheric_effect(AtmosphericEffectKind::Dust);
+    TurnStats mars_stats{};
+    doplanet(ctx.em, star, mars, mars_stats);
+    test::expect_eq(mars.atmospheric_effects().size(), 1U);
+    test::expect_eq(mars.atmospheric_effects()[0].age, 1);
+    test::expect_eq(mars_stats.temp_add(1, 2), -10);
+  });
 }
 
 void test_process_toxic_environmental_damage() {

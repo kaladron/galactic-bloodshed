@@ -1367,6 +1367,23 @@ void test_mirror_aim_and_formatting_helpers() {
     child.dock_into_carrier(target_ship_id);
   });
 
+  // Verify std::formatter<Ship> inserts a space before non-empty ship names
+  // and omits the extra space when unnamed
+  test::expect_eq(std::format("{}", *ctx.em.peek_ship(mirror_id)),
+                  std::format("M{} SolarMirror [1]", mirror_id));
+  auto named_green = TestShipBuilder(ShipType::OTYPE_GREEN)
+                         .numbered(15)
+                         .owned_by(2, 1)
+                         .named("Greenhouse Gases")
+                         .build_in_memory();
+  test::expect_eq(std::format("{}", *named_green), "h15 Greenhouse Gases [2]");
+  auto unnamed_green = TestShipBuilder(ShipType::OTYPE_GREEN)
+                           .numbered(16)
+                           .owned_by(2, 1)
+                           .named("")
+                           .build_in_memory();
+  test::expect_eq(std::format("{}", *unnamed_green), "h16 [2]");
+
   // Test location display helpers across all ScopeLevels
   test::expect_contains(dispshiploc_brief(ctx.em, *ctx.em.peek_ship(mirror_id)),
                         "/Sol");

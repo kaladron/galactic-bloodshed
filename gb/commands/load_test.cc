@@ -590,7 +590,7 @@ void test_planet_crew_load_and_unload() {
     const PlanetCargoTransferResult sample{
         .commodity = ShipCargoType::Crew,
         .amount = 10,
-        .ship_display = "c1ColonyShip [1]",
+        .ship_display = "c1 ColonyShip [1]",
         .sector_coords = {5, 5},
         .sector_event = ev,
         .resulting_popn = 80,
@@ -911,7 +911,14 @@ void test_docking_and_validation_edge_cases() {
       g, {"load", std::format("#{}", cargo_id.value), "r", "-999999"});
   test::expect_contains(g.out.str(), "you can only transfer between");
 
-  // 7. Boobytrap message when loading destruct on robot ship (max_crew == 0)
+  // 7. Boobytrap transitions when loading destruct on robot ships
+  // (max_crew == 0): 0->0 stays silent (including 0-capacity canisters),
+  // 0->N arms, and N->M (already armed) stays silent.
+  shipnum_t canister_id = TestShipBuilder(ctx.em, ShipType::OTYPE_GREEN)
+                              .owned_by(trader_player, 1)
+                              .named("Greenhouse Gases")
+                              .landed_on(1, 1, {1, 1})
+                              .build();
   shipnum_t robot_id = TestShipBuilder(ctx.em, ShipType::STYPE_MINE)
                            .owned_by(trader_player, 1)
                            .named("MineShip")
@@ -928,8 +935,73 @@ void test_docking_and_validation_edge_cases() {
   });
   g.out.str("");
   ctx.assert_dispatch_success(
+      g, {"load", std::format("#{}", canister_id.value), "d"});
+  test::expect_contains(g.out.str(), "0 destruct transferred.");
+  test::expect_false(g.out.str().contains("boobytrapped"));
+
+  g.out.str("");
+  ctx.assert_dispatch_success(
       g, {"load", std::format("#{}", robot_id.value), "d", "10"});
-  test::expect_contains(g.out.str(), "now boobytrapped");
+  test::expect_contains(g.out.str(),
+                        std::format("+{} MineShip [{}] now boobytrapped.",
+                                    robot_id.value, trader_player));
+
+  g.out.str("");
+  ctx.assert_dispatch_success(
+      g, {"load", std::format("#{}", robot_id.value), "d", "5"});
+  test::expect_contains(g.out.str(), "5 destruct transferred.");
+  test::expect_false(g.out.str().contains("boobytrapped"));
+
+  // Ship-to-ship boobytrap transitions (0->5 armed, 5->8 silent, 8->3 still
+  // armed, 3->0 disarmed, 0->0 silent)
+  shipnum_t dock_robot_id = TestShipBuilder(ctx.em, ShipType::STYPE_MINE)
+                                .owned_by(trader_player, 1)
+                                .named("OrbitalMine")
+                                .in_star_orbit(1)
+                                .with_max_crew(0)
+                                .with_destruct(0)
+                                .with_max_destruct(100)
+                                .build();
+  shipnum_t tender_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARGO)
+                            .owned_by(trader_player, 1)
+                            .named("AmmoTender")
+                            .in_star_orbit(1)
+                            .with_destruct(8)
+                            .with_max_destruct(100)
+                            .build();
+  ctx.em.mutate_ship(dock_robot_id,
+                     [&](Ship& s) { s.dock_with_ship(tender_id); });
+  ctx.em.mutate_ship(tender_id,
+                     [&](Ship& s) { s.dock_with_ship(dock_robot_id); });
+  g.set_scope_star(1);
+  g.out.str("");
+  ctx.assert_dispatch_success(
+      g, {"load", std::format("#{}", dock_robot_id.value), "d", "5"});
+  test::expect_contains(g.out.str(),
+                        std::format("+{} OrbitalMine [{}] now boobytrapped.",
+                                    dock_robot_id.value, trader_player));
+  g.out.str("");
+  ctx.assert_dispatch_success(
+      g, {"load", std::format("#{}", dock_robot_id.value), "d", "3"});
+  test::expect_false(g.out.str().contains("boobytrapped"));
+  g.out.str("");
+  ctx.assert_dispatch_success(
+      g, {"load", std::format("#{}", dock_robot_id.value), "d", "-5"});
+  test::expect_contains(g.out.str(),
+                        std::format("+{} OrbitalMine [{}] still boobytrapped.",
+                                    dock_robot_id.value, trader_player));
+  g.out.str("");
+  ctx.assert_dispatch_success(
+      g, {"load", std::format("#{}", dock_robot_id.value), "d", "-3"});
+  test::expect_contains(
+      g.out.str(), std::format("+{} OrbitalMine [{}] no longer boobytrapped.",
+                               dock_robot_id.value, trader_player));
+  ctx.em.mutate_ship(tender_id, [](Ship& s) { s.consume_destruct(8); });
+  g.out.str("");
+  ctx.assert_dispatch_success(
+      g, {"load", std::format("#{}", dock_robot_id.value), "d"});
+  test::expect_contains(g.out.str(), "0 destruct transferred.");
+  test::expect_false(g.out.str().contains("boobytrapped"));
 
   // 8. Shuttle ship-to-ship resource load/unload (external hull strapping
   // beyond standard internal max_resource = 25)

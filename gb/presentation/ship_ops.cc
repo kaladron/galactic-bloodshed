@@ -6,6 +6,7 @@
 module gb.presentation.ship_ops;
 
 import gb.presentation.core;
+import gb.presentation.navigation;
 import glaze.core;
 import glaze.json;
 import gb.repositories.glaze;
@@ -65,11 +66,7 @@ std::string render_jettison_result(const JettisonResult& res) {
                          res.ship_number, res.remaining_complement);
     case ShipCargoType::Destruct: {
       std::string out = std::format("{} destruct jettisoned.\n", res.amount);
-      if (res.check_boobytrap) {
-        std::format_to(std::back_inserter(out), "\n{} {}\n", res.ship_display,
-                       res.still_boobytrapped ? "still boobytrapped."
-                                              : "no longer boobytrapped.");
-      }
+      append_boobytrap_status(out, res.ship_display, res.boobytrap);
       return out;
     }
     case ShipCargoType::Fuel:

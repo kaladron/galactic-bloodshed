@@ -284,14 +284,20 @@ export struct JettisonError {
   std::int64_t max_available{0};
 };
 
+export enum class BoobytrapStatus {
+  Unchanged,
+  Armed,
+  StillArmed,
+  Disarmed,
+};
+
 export struct JettisonResult {
   ShipCargoType commodity{ShipCargoType::Resource};
   std::int64_t amount{0};
   std::string ship_display{};
   shipnum_t ship_number{0};
   population_t remaining_complement{0};
-  bool check_boobytrap{false};
-  bool still_boobytrapped{false};
+  BoobytrapStatus boobytrap{BoobytrapStatus::Unchanged};
 };
 
 export std::expected<JettisonResult, JettisonError>
@@ -399,8 +405,7 @@ export struct PlanetCargoTransferResult {
   PlanetSectorEvent sector_event{PlanetSectorEvent::None};
   population_t resulting_popn{0};
   population_t resulting_troops{0};
-  bool check_boobytrap{false};
-  bool is_boobytrapped{false};
+  BoobytrapStatus boobytrap{BoobytrapStatus::Unchanged};
   std::optional<AlienSectorAssaultResult> assault{std::nullopt};
 };
 
@@ -464,8 +469,7 @@ export struct ShipCargoTransferResult {
   bool is_metamorph{false};
   population_t resulting_popn{0};
   population_t resulting_troops{0};
-  bool check_boobytrap{false};
-  bool is_boobytrapped{false};
+  BoobytrapStatus boobytrap{BoobytrapStatus::Unchanged};
 };
 
 export ShipCargoTransferResult

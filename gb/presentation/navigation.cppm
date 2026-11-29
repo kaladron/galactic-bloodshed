@@ -86,6 +86,10 @@ render_alien_assault_defender_telegram(const AlienSectorAssaultResult& assault);
 [[nodiscard]] std::string
 render_alien_assault_news(const AlienSectorAssaultResult& assault);
 
+/// Appends a boobytrap transition notice for crewless ships, if any.
+void append_boobytrap_status(std::string& out, std::string_view ship_display,
+                             BoobytrapStatus status);
+
 /// Formats a `PlanetCargoTransferResult` into its ASCII presentation string.
 [[nodiscard]] std::string
 render_planet_cargo_transfer(const PlanetCargoTransferResult& res);

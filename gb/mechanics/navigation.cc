@@ -810,6 +810,25 @@ resolve_jettison_amount(std::int64_t requested_amount,
   }
   return amount;
 }
+
+BoobytrapStatus compute_boobytrap_status(const Ship& s,
+                                         resource_t old_destruct) noexcept {
+  if (s.max_crew_capacity() != 0) {
+    return BoobytrapStatus::Unchanged;
+  }
+  const resource_t new_destruct = s.destruct();
+  if (old_destruct == 0) {
+    return new_destruct > 0 ? BoobytrapStatus::Armed
+                            : BoobytrapStatus::Unchanged;
+  }
+  if (new_destruct == 0) {
+    return BoobytrapStatus::Disarmed;
+  }
+  if (new_destruct < old_destruct) {
+    return BoobytrapStatus::StillArmed;
+  }
+  return BoobytrapStatus::Unchanged;
+}
 }  // namespace
 
 std::expected<JettisonResult, JettisonError>
@@ -867,13 +886,13 @@ jettison_ship_cargo(Ship& ship, char commod, std::int64_t requested_amount,
     case ShipCargoType::Destruct: {
       auto amt = resolve_jettison_amount(requested_amount, ship.destruct());
       if (!amt) return std::unexpected(amt.error());
+      const resource_t old_destruct = ship.destruct();
       ship.consume_destruct(*amt);
       return JettisonResult{
           .commodity = ShipCargoType::Destruct,
           .amount = *amt,
           .ship_display = std::format("{}", ship),
-          .check_boobytrap = !ship.max_crew_capacity(),
-          .still_boobytrapped = ship.destruct() > 0,
+          .boobytrap = compute_boobytrap_status(ship, old_destruct),
       };
     }
     case ShipCargoType::Fuel: {
@@ -1216,6 +1235,7 @@ execute_planet_cargo_transfer(EntityManager& em, Ship& s, player_t player,
     return result;
   }
 
+  const resource_t old_destruct = s.destruct();
   switch (cargo) {
     case ShipCargoType::Crew:
       s.add_popn(amt, race_mass);
@@ -1239,8 +1259,7 @@ execute_planet_cargo_transfer(EntityManager& em, Ship& s, player_t player,
 
   result.resulting_popn = s.popn();
   result.resulting_troops = s.troops();
-  result.check_boobytrap = !s.max_crew_capacity();
-  result.is_boobytrapped = s.destruct() > 0;
+  result.boobytrap = compute_boobytrap_status(s, old_destruct);
   return result;
 }
 
@@ -1376,6 +1395,7 @@ execute_ship_to_ship_cargo_transfer(EntityManager& em, Ship& s,
       .is_metamorph = is_metamorph,
   };
 
+  const resource_t old_destruct = s.destruct();
   const double old_s_mass = s.mass();
   double s2_delta = 0.0;
   const shipnum_t target_no = *s.destshipno();
@@ -1397,8 +1417,7 @@ execute_ship_to_ship_cargo_transfer(EntityManager& em, Ship& s,
 
   result.resulting_popn = s.popn();
   result.resulting_troops = s.troops();
-  result.check_boobytrap = !s.max_crew_capacity();
-  result.is_boobytrapped = s.destruct() > 0;
+  result.boobytrap = compute_boobytrap_status(s, old_destruct);
   return result;
 }
 

@@ -480,6 +480,26 @@ std::string render_alien_assault_news(const AlienSectorAssaultResult& assault) {
                      assault.sector_coords);
 }
 
+void append_boobytrap_status(std::string& out, std::string_view ship_display,
+                             BoobytrapStatus status) {
+  switch (status) {
+    case BoobytrapStatus::Unchanged:
+      break;
+    case BoobytrapStatus::Armed:
+      std::format_to(std::back_inserter(out), "\n{} now boobytrapped.\n",
+                     ship_display);
+      break;
+    case BoobytrapStatus::StillArmed:
+      std::format_to(std::back_inserter(out), "\n{} still boobytrapped.\n",
+                     ship_display);
+      break;
+    case BoobytrapStatus::Disarmed:
+      std::format_to(std::back_inserter(out), "\n{} no longer boobytrapped.\n",
+                     ship_display);
+      break;
+  }
+}
+
 namespace {
 
 void append_cargo_transfer_summary(std::string& out, ShipCargoType commodity,
@@ -487,7 +507,7 @@ void append_cargo_transfer_summary(std::string& out, ShipCargoType commodity,
                                    std::string_view ship_display,
                                    population_t resulting_popn,
                                    population_t resulting_troops,
-                                   bool check_boobytrap, bool is_boobytrapped) {
+                                   BoobytrapStatus boobytrap) {
   switch (commodity) {
     case ShipCargoType::Crew:
       std::format_to(std::back_inserter(out),
@@ -502,11 +522,7 @@ void append_cargo_transfer_summary(std::string& out, ShipCargoType commodity,
     case ShipCargoType::Destruct:
       std::format_to(std::back_inserter(out), "{} destruct transferred.\n",
                      amount);
-      if (check_boobytrap) {
-        std::format_to(std::back_inserter(out), "\n{} {}\n", ship_display,
-                       is_boobytrapped ? "now boobytrapped."
-                                       : "no longer boobytrapped.");
-      }
+      append_boobytrap_status(out, ship_display, boobytrap);
       break;
     case ShipCargoType::Crystal:
       std::format_to(std::back_inserter(out), "{} crystal(s) transferred.\n",
@@ -547,9 +563,9 @@ std::string render_planet_cargo_transfer(const PlanetCargoTransferResult& res) {
       break;
   }
 
-  append_cargo_transfer_summary(
-      out, res.commodity, res.amount, res.ship_display, res.resulting_popn,
-      res.resulting_troops, res.check_boobytrap, res.is_boobytrapped);
+  append_cargo_transfer_summary(out, res.commodity, res.amount,
+                                res.ship_display, res.resulting_popn,
+                                res.resulting_troops, res.boobytrap);
   return out;
 }
 
@@ -600,9 +616,9 @@ std::string render_for_mode(UiMode mode, const ShipDockingStatus& vm) {
 
 std::string render_ship_cargo_transfer(const ShipCargoTransferResult& res) {
   std::string out;
-  append_cargo_transfer_summary(
-      out, res.commodity, res.amount, res.ship_display, res.resulting_popn,
-      res.resulting_troops, res.check_boobytrap, res.is_boobytrapped);
+  append_cargo_transfer_summary(out, res.commodity, res.amount,
+                                res.ship_display, res.resulting_popn,
+                                res.resulting_troops, res.boobytrap);
   return out;
 }
 

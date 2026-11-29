@@ -178,11 +178,28 @@ void test_unload_syntax_and_errors() {
       g, {"unload", std::format("#{}", vn_id.value), "r"});
   test::expect_contains(g.out.str(), "You can't unload VNs");
 
-  // 7. Boobytrap disarmed message when unloading destruct from robot ship
+  // 7. Boobytrap transitions when unloading destruct from robot ship:
+  // partial unload (10->6) reports still boobytrapped, full unload (6->0)
+  // reports disarmed, and 0->0 stays silent.
   g.out.str("");
   ctx.assert_dispatch_success(
-      g, {"unload", std::format("#{}", robot_id.value), "d", "10"});
-  test::expect_contains(g.out.str(), "no longer boobytrapped");
+      g, {"unload", std::format("#{}", robot_id.value), "d", "4"});
+  test::expect_contains(g.out.str(),
+                        std::format("+{} MineShip [{}] still boobytrapped.",
+                                    robot_id.value, trader_player));
+
+  g.out.str("");
+  ctx.assert_dispatch_success(
+      g, {"unload", std::format("#{}", robot_id.value), "d", "6"});
+  test::expect_contains(g.out.str(),
+                        std::format("+{} MineShip [{}] no longer boobytrapped.",
+                                    robot_id.value, trader_player));
+
+  g.out.str("");
+  ctx.assert_dispatch_success(
+      g, {"unload", std::format("#{}", robot_id.value), "d"});
+  test::expect_contains(g.out.str(), "0 destruct transferred.");
+  test::expect_false(g.out.str().contains("boobytrapped"));
 
   std::println(std::cout, "✓ Unload syntax and validation edge cases verified");
 }
@@ -289,8 +306,8 @@ void test_unload_ship_to_ship_and_alien_telegrams() {
       const ShipCargoTransferResult sample{
           .commodity = cargo,
           .amount = -5,
-          .ship_display = "c2Tender [1]",
-          .target_ship_display = "c3KlingonFreighter [2]",
+          .ship_display = "c2 Tender [1]",
+          .target_ship_display = "c3 KlingonFreighter [2]",
           .target_owner = alien_player,
           .target_governor = 1,
           .notify_target_owner = true,
@@ -299,10 +316,12 @@ void test_unload_ship_to_ship_and_alien_telegrams() {
       const auto tele =
           GB::presentation::render_ship_cargo_transfer_telegram(sample);
       test::expect_true(tele.has_value());
-      test::expect_false(tele->empty());
-      test::expect_false(tele->contains("Audio-vibatory"));
-      test::expect_contains(
-          *tele, "c2Tender [1] gave your ship c3KlingonFreighter [2]");
+      if (tele) {
+        test::expect_false(tele->empty());
+        test::expect_false(tele->contains("Audio-vibatory"));
+        test::expect_contains(
+            *tele, "c2 Tender [1] gave your ship c3 KlingonFreighter [2]");
+      }
     }
   }
 

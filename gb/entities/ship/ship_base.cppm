@@ -1932,7 +1932,11 @@ struct std::formatter<T> {
   }
 
   auto format(const T& s, auto& ctx) const {
-    return std::format_to(ctx.out(), "{}{}{} [{}]", s.type_letter(), s.number(),
-                          s.name(), s.owner());
+    if (s.name().empty()) {
+      return std::format_to(ctx.out(), "{}{} [{}]", s.type_letter(), s.number(),
+                            s.owner());
+    }
+    return std::format_to(ctx.out(), "{}{} {} [{}]", s.type_letter(),
+                          s.number(), s.name(), s.owner());
   }
 };

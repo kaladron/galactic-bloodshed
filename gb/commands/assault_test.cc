@@ -555,7 +555,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
                                  .with_guns(guntype_t::HEAVY, 100)
                                  .with_destruct(500)
                                  .with_armor(0)
-                                 .with_size(10000)
+                                 .with_max_resource(500000)
                                  .with_max_hanger(0)
                                  .with_crew(200, 20)
                                  .with_fuel(500.0)
@@ -563,6 +563,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
   ctx.em.mutate_ship(heavy_attacker, [](Ship& s) {
     s.tech() = 1000.0;
     s.protect().retaliate = true;
+    s.recalculate_hull_stats();
   });
 
   g.out.str("");
@@ -780,13 +781,14 @@ void test_assault_defensive_fire_and_escort_retaliation() {
     });
     ctx.em.mutate_ship(heavy_attacker, [](Ship& s) {
       s.admin_override_damage(0);
-      s.size() = 1000;
+      s.max_resource() = 50000;
       s.armor() = 0;
       s.tech() = 1.0;
       s.popn() = 1;
       s.troops() = 0;
       s.laser() = 0;
       s.protect().retaliate = false;
+      s.recalculate_hull_stats();
     });
     ctx.em.mutate_ship(heavy_attacker, [&](Ship& s) {
       auto res =

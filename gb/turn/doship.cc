@@ -481,8 +481,6 @@ void doship(Ship& ship, bool update, EntityManager& entity_manager,
     }
   }
 
-  ship.size() = ship.calculate_size(); /* for debugging */
-
   synchronize_docked_carrier_ownership(ship, entity_manager);
   update_ship_inhabited_and_exploration(ship, entity_manager);
   accumulate_ship_power_stats(ship, entity_manager, stats, update);

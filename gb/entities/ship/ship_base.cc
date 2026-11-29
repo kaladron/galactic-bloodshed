@@ -24,13 +24,24 @@ double Ship::local_mass(double race_mass) const noexcept {
          static_cast<double>(popn() + troops()) * race_mass;
 }
 
-ship_size_t Ship::calculate_size() const noexcept {
+ship_size_t Ship::calculate_hull_size(gun_count_t primary_guns,
+                                      gun_count_t secondary_guns,
+                                      population_t max_crew,
+                                      resource_t max_resource, fuel_t max_fuel,
+                                      resource_t max_destruct,
+                                      hangar_t max_hanger) noexcept {
   const double calculated =
-      1.0 + SIZE_GUNS * static_cast<double>(primary_battery().count) +
-      SIZE_GUNS * static_cast<double>(secondary_battery().count) +
-      SIZE_CREW * max_crew() + SIZE_RESOURCE * max_resource() +
-      SIZE_FUEL * max_fuel() + SIZE_DESTRUCT * max_destruct() + max_hanger();
+      1.0 + SIZE_GUNS * static_cast<double>(primary_guns) +
+      SIZE_GUNS * static_cast<double>(secondary_guns) + SIZE_CREW * max_crew +
+      SIZE_RESOURCE * max_resource + SIZE_FUEL * max_fuel +
+      SIZE_DESTRUCT * max_destruct + max_hanger;
   return static_cast<ship_size_t>(std::floor(calculated));
+}
+
+ship_size_t Ship::calculate_size() const noexcept {
+  return calculate_hull_size(primary_battery().count, secondary_battery().count,
+                             max_crew(), max_resource(), max_fuel(),
+                             max_destruct(), max_hanger());
 }
 
 void Ship::recalculate_hull_stats(bool free_build) noexcept {

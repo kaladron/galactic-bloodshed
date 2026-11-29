@@ -39,6 +39,13 @@ protected:
     return data_;
   }
 
+  /// \brief Computes physical hull volume from gun counts and capacity limits.
+  [[nodiscard]] static ship_size_t
+  calculate_hull_size(gun_count_t primary_guns, gun_count_t secondary_guns,
+                      population_t max_crew, resource_t max_resource,
+                      fuel_t max_fuel, resource_t max_destruct,
+                      hangar_t max_hanger) noexcept;
+
   Ship() {
     ensure_valid_special_data();
   }
@@ -215,7 +222,7 @@ public:
 
   /// \brief Computes the physical hull size (volume) of this ship from its
   /// gun batteries, crew, cargo, fuel, destruct, and hangar capacities.
-  [[nodiscard]] ship_size_t calculate_size() const noexcept;
+  [[nodiscard]] virtual ship_size_t calculate_size() const noexcept;
 
   /// \brief Synchronizes derived hull size, base_mass, mass (preserving loaded
   /// cargo and hangar craft deltas), build_cost, and complexity.
@@ -651,7 +658,8 @@ public:
     data_.secondary_battery.set(battery.count, battery.caliber);
   }
 
-  /// \brief Applies collateral damage to the primary gun battery mounts.
+  /// \brief Applies collateral damage to the primary gun battery mounts and
+  /// keeps physical hull size synchronized.
   /// \return The actual number of primary guns destroyed.
   gun_count_t damage_primary_guns(gun_count_t hits) noexcept {
     const auto destroyed = data_.primary_battery.damage(hits);
@@ -659,16 +667,23 @@ public:
       data_.retaliate = std::min<weapon_power_t>(data_.retaliate,
                                                  data_.primary_battery.count);
     }
+    if (destroyed > 0) {
+      data_.size = calculate_size();
+    }
     return destroyed;
   }
 
-  /// \brief Applies collateral damage to the secondary gun battery mounts.
+  /// \brief Applies collateral damage to the secondary gun battery mounts and
+  /// keeps physical hull size synchronized.
   /// \return The actual number of secondary guns destroyed.
   gun_count_t damage_secondary_guns(gun_count_t hits) noexcept {
     const auto destroyed = data_.secondary_battery.damage(hits);
     if (data_.guns == ActiveBattery::SECONDARY) {
       data_.retaliate = std::min<weapon_power_t>(data_.retaliate,
                                                  data_.secondary_battery.count);
+    }
+    if (destroyed > 0) {
+      data_.size = calculate_size();
     }
     return destroyed;
   }

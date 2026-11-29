@@ -804,9 +804,7 @@ activate_factory_on_habitat(EntityManager& em, FactoryShip& factory) {
       });
       return;
     }
-    const int new_size =
-        1 + static_cast<int>(HAB_FACT_SIZE *
-                             static_cast<double>(factory.blueprint_size()));
+    const ship_size_t new_size = factory.online_habitat_size();
     const int hanger_needed =
         new_size - ((habitat.max_hanger() - habitat.hanger()) + factory.size());
     if (hanger_needed > 0) {

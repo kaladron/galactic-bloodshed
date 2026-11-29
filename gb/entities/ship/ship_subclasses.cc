@@ -126,8 +126,11 @@ ship_size_t FactoryShip::recalculate_blueprint_stats(bool free_build) {
   return proto->size();
 }
 
-ship_size_t FactoryShip::blueprint_size() const {
-  return instantiate_blueprint()->size();
+ship_size_t FactoryShip::blueprint_size() const noexcept {
+  const auto& bp = blueprint();
+  return calculate_hull_size(
+      bp.primary_battery.count, bp.secondary_battery.count, bp.max_crew,
+      bp.max_resource, bp.max_fuel, bp.max_destruct, bp.max_hanger);
 }
 
 std::unique_ptr<Ship> FactoryShip::instantiate_blueprint() const {

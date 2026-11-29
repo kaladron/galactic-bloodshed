@@ -524,7 +524,20 @@ public:
   ship_size_t recalculate_blueprint_stats(bool free_build = false);
 
   /// Computes the physical hull volume of the manufactured vessel design.
-  [[nodiscard]] ship_size_t blueprint_size() const;
+  [[nodiscard]] ship_size_t blueprint_size() const noexcept;
+
+  /// Computes the hangar volume occupied once brought online inside a Habitat.
+  [[nodiscard]] ship_size_t online_habitat_size() const noexcept {
+    return 1 + static_cast<ship_size_t>(HAB_FACT_SIZE *
+                                        static_cast<double>(blueprint_size()));
+  }
+
+  [[nodiscard]] ship_size_t calculate_size() const noexcept override {
+    if (data_.on && data_.whatorbits == ScopeLevel::LEVEL_SHIP) {
+      return online_habitat_size();
+    }
+    return Ship::calculate_size();
+  }
 
   /// Materializes a standalone prototype `Ship` from this factory's blueprint.
   [[nodiscard]] std::unique_ptr<Ship> instantiate_blueprint() const;

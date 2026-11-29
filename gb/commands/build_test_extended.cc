@@ -694,6 +694,31 @@ void test_non_factory_ship_mcdc_and_hangar_accounting() {
   test::expect_false(GB::commands::build({"build", ":", "1"}, g));
   test::expect_contains(g.out.str(), "You need 1 universe action point.\n");
 
+  // Shuttle building outside (plan.outside == true) in deep space deducts
+  // Universe AP rather than looking up star 0
+  shipnum_t univ_shuttle = TestShipBuilder(fixture.em, ShipType::STYPE_SHUTTLE)
+                               .owned_by(fixture.builder_id, 1)
+                               .in_deep_space({123.0, 456.0})
+                               .with_resource(5000)
+                               .with_crew(20, 0)
+                               .build();
+  fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, univ_shuttle);
+  g.out.str("");
+  test::expect_false(GB::commands::build({"build", "S", "1"}, g));
+  test::expect_contains(g.out.str(), "You need 1 universe action point.\n");
+
+  fixture.em.mutate_universe(
+      [&](Universe& u) { u.set_AP(fixture.builder_id, 2); });
+  const shipnum_t expected_station_id = fixture.em.next_available_ship_number();
+  g.out.str("");
+  test::expect_true(GB::commands::build({"build", "S", "1"}, g));
+  test::expect_eq(fixture.em.peek_universe()->AP(fixture.builder_id), ap_t{1});
+  const auto* built_station = fixture.get_ship(expected_station_id);
+  test::expect_eq(built_station->type(), ShipType::STYPE_STATION);
+  test::expect_eq(built_station->whatorbits(), ScopeLevel::LEVEL_UNIV);
+  test::expect_eq(built_station->coordinates(),
+                  UniverseCoordinates{123.0, 456.0});
+
   // 4. Hangar space accounting across multi-ship build loop
   const auto probe_size =
       getship(ShipType::OTYPE_PROBE, *fixture.em.peek_race(fixture.builder_id))

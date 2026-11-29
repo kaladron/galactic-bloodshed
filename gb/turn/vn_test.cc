@@ -1154,6 +1154,46 @@ int main() {
       }
     }
 
+    // 6. Berthed and moored OTYPE_VN / OTYPE_BERS must not wipe destshipno in
+    // do_VN() or wedge ancestor_carriers()
+    {
+      TurnStats stats{};
+      const shipnum_t carrier_id = TestShipBuilder(em, ShipType::STYPE_HABITAT)
+                                       .owned_by(1)
+                                       .in_star_orbit(1)
+                                       .with_max_hanger(200)
+                                       .build();
+      const shipnum_t berthed_vn_id = TestShipBuilder(em, ShipType::OTYPE_VN)
+                                          .owned_by(1)
+                                          .with_special(MindData{.busy = false})
+                                          .build();
+      em.mutate_ship(berthed_vn_id, [&](Ship& s) {
+        s.dock_into_carrier(carrier_id);
+        do_VN(em, *s.as<AutonomousShip>(), stats);
+        test::expect_true(s.is_docked());
+        test::expect_eq(s.whatorbits(), ScopeLevel::LEVEL_SHIP);
+        test::expect_eq(s.destshipno(), carrier_id);
+        test::expect_false(s.as<AutonomousShip>()->is_busy());
+      });
+      const auto ancestors = em.ancestor_carriers(berthed_vn_id);
+      test::expect_eq(ancestors.size(), 1U);
+      test::expect_eq(ancestors[0], carrier_id);
+
+      const shipnum_t moored_bers_id =
+          TestShipBuilder(em, ShipType::OTYPE_BERS)
+              .owned_by(1)
+              .in_star_orbit(1)
+              .with_special(MindData{.busy = false})
+              .build();
+      em.mutate_ship(moored_bers_id, [&](Ship& s) {
+        s.dock_with_ship(carrier_id);
+        do_VN(em, *s.as<AutonomousShip>(), stats);
+        test::expect_true(s.is_docked());
+        test::expect_eq(s.destshipno(), carrier_id);
+        test::expect_false(s.as<AutonomousShip>()->is_busy());
+      });
+    }
+
     std::println(std::cout, "  ✓ VN MC/DC branch extensions passed");
   }
 

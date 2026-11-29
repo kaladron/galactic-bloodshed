@@ -403,8 +403,7 @@ bool execute_single_factory_build(GameObj& g, const FactoryShip& builder,
 }
 
 bool execute_single_non_factory_ship_build(GameObj& g, shipnum_t builder_id,
-                                           const ShipBuildPlan& plan,
-                                           starnum_t snum) {
+                                           const ShipBuildPlan& plan) {
   const player_t Playernum = g.player();
   const governor_t Governor = g.governor();
   const auto& race = *g.race;
@@ -424,13 +423,14 @@ bool execute_single_non_factory_ship_build(GameObj& g, shipnum_t builder_id,
     g.out << std::format("You need {}r to construct the ship.\n", shipcost);
     return false;
   }
-  if (!plan.outside && builder_ref.whatorbits() == ScopeLevel::LEVEL_UNIV) {
+  const auto builder_orbit = g.entity_manager.effective_ship_orbit(builder_ref);
+  if (builder_orbit.level == ScopeLevel::LEVEL_UNIV) {
     if (!g.deduct_univ_ap(1)) {
       g.out << "You need 1 universe action point.\n";
       return false;
     }
   } else {
-    if (!g.deduct_ap(snum, 1)) {
+    if (!g.deduct_ap(builder_orbit.snum, 1)) {
       g.out << "You don't have 1 action points there.\n";
       return false;
     }
@@ -487,7 +487,7 @@ bool execute_ship_build_command(const command_t& argv, GameObj& g) {
             ? execute_single_factory_build(
                   g, *g.entity_manager.peek_ship(builder_id)->as<FactoryShip>(),
                   *plan, build_level, snum, pnum)
-            : execute_single_non_factory_ship_build(g, builder_id, *plan, snum);
+            : execute_single_non_factory_ship_build(g, builder_id, *plan);
     if (!built) {
       break;
     }

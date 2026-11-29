@@ -608,21 +608,42 @@ void test_gun_battery_invariants_and_operations() {
   test::expect_eq(ship.secondary_battery().count, 4u);
   test::expect_eq(ship.secondary_battery().caliber, guntype_t::LIGHT);
   test::expect_true(ship.secondary_battery().has_guns());
+  ship.recalculate_hull_stats();
+  const ship_size_t armed_size = ship.size();
 
-  // Damage via Ship domain methods returning actual guns lost
+  // Zero-hit gun damage leaves size untouched; actual gun loss resyncs size
+  test::expect_eq(ship.damage_primary_guns(0), 0u);
+  test::expect_eq(ship.size(), armed_size);
   test::expect_eq(ship.damage_primary_guns(2), 2u);
   test::expect_eq(ship.primary_battery().count, 4u);
   test::expect_eq(ship.primary_battery().caliber, guntype_t::MEDIUM);
+  test::expect_eq(ship.size(), ship.calculate_size());
 
   test::expect_eq(ship.damage_primary_guns(10), 4u);  // clamped to 4 remaining
   test::expect_eq(ship.primary_battery().count, 0u);
   test::expect_eq(ship.primary_battery().caliber, guntype_t::NONE);
   test::expect_false(ship.primary_battery().has_guns());
+  test::expect_eq(ship.size(), ship.calculate_size());
 
+  const ship_size_t before_sec_loss = ship.size();
+  test::expect_eq(ship.damage_secondary_guns(0), 0u);
+  test::expect_eq(ship.size(), before_sec_loss);
   test::expect_eq(ship.damage_secondary_guns(4), 4u);
   test::expect_eq(ship.secondary_battery().count, 0u);
   test::expect_eq(ship.secondary_battery().caliber, guntype_t::NONE);
   test::expect_false(ship.secondary_battery().has_guns());
+  test::expect_eq(ship.size(), ship.calculate_size());
+  test::expect_lt(ship.size(), armed_size);
+
+  // Heavy battery loss immediately shrinks stored hull size (SIZE_GUNS = 0.1)
+  ship.set_primary_battery(20, guntype_t::HEAVY);
+  ship.set_secondary_battery(20, guntype_t::MEDIUM);
+  ship.recalculate_hull_stats();
+  const ship_size_t heavy_size = ship.size();
+  test::expect_eq(ship.damage_primary_guns(10), 10u);
+  test::expect_eq(ship.size(), heavy_size - 1);
+  test::expect_eq(ship.damage_secondary_guns(10), 10u);
+  test::expect_eq(ship.size(), heavy_size - 2);
 }
 
 void test_active_gun_battery_and_formatting() {
@@ -2830,6 +2851,19 @@ void test_ship_constructor_lockdown_and_polymorphic_clone() {
                  .build_in_memory();
   fac->as<FactoryShip>()->configure_blueprint(ShipType::STYPE_CRUISER, nullptr,
                                               "Vanguard");
+  auto* fac_ship = fac->as<FactoryShip>();
+  const ship_size_t base_fac_size = fac->Ship::calculate_size();
+  // Online on planet uses base hull size; offline in carrier uses base hull
+  // size; online inside a Habitat uses online_habitat_size()
+  fac->land_on_planet(1, 1, {0, 0});
+  test::expect_eq(fac->calculate_size(), base_fac_size);
+  fac->dock_into_carrier(shipnum_t{99});
+  fac->on() = 0;
+  test::expect_eq(fac->calculate_size(), base_fac_size);
+  fac->on() = 1;
+  test::expect_eq(fac->calculate_size(), fac_ship->online_habitat_size());
+  test::expect_gt(fac_ship->online_habitat_size(), base_fac_size);
+
   auto fac_clone = fac->clone();
   test::expect_ne(fac_clone->as<FactoryShip>(), nullptr);
   test::expect_eq(fac_clone->number(), shipnum_t{42});

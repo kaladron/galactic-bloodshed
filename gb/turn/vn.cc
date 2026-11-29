@@ -229,6 +229,9 @@ bool try_launch_unassigned_vn(EntityManager& em, AutonomousShip& ship) {
 
 /*  do_VN() -- called by doship() */
 void do_VN(EntityManager& em, AutonomousShip& ship, TurnStats& stats) {
+  if (ship.is_docked()) {
+    return;
+  }
   if (!ship.is_landed()) {
     if (ship.is_busy()) {
       return;

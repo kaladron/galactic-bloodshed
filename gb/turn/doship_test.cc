@@ -2260,6 +2260,35 @@ void test_doship_mcdc_branches() {
     ctx.em.mutate_ship(env_vn,
                        [&](Ship& s) { kill_ship(ctx.em, player_t{0}, s); });
   }
+
+  // 8. Online Habitat FactoryShip retains its expanded hangar size across
+  // doship() and subsequent domass() passes
+  const shipnum_t fac_hab_id = TestShipBuilder(ctx.em, ShipType::STYPE_HABITAT)
+                                   .owned_by(p1)
+                                   .in_star_orbit(2)
+                                   .with_max_hanger(200)
+                                   .build();
+  auto hab_fac = TestShipBuilder(ctx.em, ShipType::OTYPE_FACTORY)
+                     .owned_by(p1)
+                     .with_on(true)
+                     .build_handle();
+  auto* fac_ptr = hab_fac->as<FactoryShip>();
+  fac_ptr->configure_blueprint(ShipType::STYPE_BATTLE, nullptr, "Dreadnought");
+  hab_fac->dock_into_carrier(fac_hab_id);
+  const ship_size_t expected_hab_size = fac_ptr->online_habitat_size();
+  hab_fac->size() = expected_hab_size;
+  const shipnum_t hab_fac_id = hab_fac->number();
+  hab_fac.save();
+
+  TurnStats fac_stats{};
+  ctx.em.mutate_ship(fac_hab_id, [&](Ship& h) { domass(h, ctx.em); });
+  test::expect_eq(ctx.em.peek_ship(fac_hab_id)->hanger(), expected_hab_size);
+  ctx.em.mutate_ship(hab_fac_id, [&](Ship& f) {
+    doship(f, /*update=*/true, ctx.em, fac_stats);
+  });
+  test::expect_eq(ctx.em.peek_ship(hab_fac_id)->size(), expected_hab_size);
+  ctx.em.mutate_ship(fac_hab_id, [&](Ship& h) { domass(h, ctx.em); });
+  test::expect_eq(ctx.em.peek_ship(fac_hab_id)->hanger(), expected_hab_size);
 }
 
 }  // namespace

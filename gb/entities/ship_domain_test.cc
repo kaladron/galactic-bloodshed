@@ -1528,7 +1528,7 @@ void test_blueprint_complexity_defense_and_capture() {
           std::holds_alternative<PodData>(persisted_special.special));
     } else if (stype == ShipType::OTYPE_CANIST) {
       test::expect_true(
-          std::holds_alternative<TimerData>(persisted_special.special));
+          std::holds_alternative<std::monostate>(persisted_special.special));
     } else if (stype == ShipType::STYPE_MISSILE) {
       test::expect_true(
           std::holds_alternative<ImpactData>(persisted_special.special));
@@ -2506,16 +2506,12 @@ void test_subclass_special_data_clamping() {
   pod.set_temperature(12);
   test::expect_eq(pod.temperature(), 12);
 
-  // 4. CanisterShip count, atmospheric_effect_kind, and TerraformerShip index
+  // 4. CanisterShip atmospheric_effect_kind and TerraformerShip index
   auto canister_ptr = ShipFactory::create_from_template(ShipType::OTYPE_CANIST);
-  auto& canister = *canister_ptr->as<CanisterShip>();
+  test::expect_ne(canister_ptr->as<CanisterShip>(), nullptr);
   test::expect_eq(
       canister_ptr->atmospheric_effect_kind(),
       std::optional<AtmosphericEffectKind>{AtmosphericEffectKind::Dust});
-  canister.set_count(-1);
-  test::expect_eq(canister.count(), 0);
-  canister.set_count(5);
-  test::expect_eq(canister.count(), 5);
 
   auto green_ptr = ShipFactory::create_from_template(ShipType::OTYPE_GREEN);
   test::expect_eq(

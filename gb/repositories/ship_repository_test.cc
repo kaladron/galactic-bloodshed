@@ -447,12 +447,13 @@ int main() {
     ship_struct canist_data{};
     canist_data.number = 203;
     canist_data.type = ShipType::OTYPE_CANIST;
-    canist_data.special = TimerData{.count = 8};
     auto canist_ship = ShipPersistence::from_struct(canist_data);
     test::expect_true(canist_ship != nullptr);
     auto* canist = canist_ship->as<CanisterShip>();
     test::expect_true(canist != nullptr);
-    test::expect_eq(canist->count(), 8);
+    test::expect_eq(
+        canist->atmospheric_effect_kind(),
+        std::optional<AtmosphericEffectKind>{AtmosphericEffectKind::Dust});
 
     // MissileShip
     ship_struct missile_data{};

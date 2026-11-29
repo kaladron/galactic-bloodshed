@@ -286,7 +286,7 @@ Weapon Plants (`W`) convert raw industrial resources and propellant into destruc
 
 ### Biological Spore Pods and Climate Modifiers
 - **Spore Pods (`p`)**: Bio-seeding craft grown by mesomorphic races. In star orbit, a pod warms by $`\operatorname{round}(T_{\text{star}} / S)`$ per segment until reaching its thermal germination threshold ($18$), when it bursts and attempts to seed a random planet in the system ($25\%$ spore germination probability). In planetary orbit, a pod deteriorates by $\operatorname{round}(1 / S)$ until reaching its orbital decay limit ($4$).
-- **Dust Canisters (`g`) and Greenhouse Gases (`h`)**: Spaceborne canisters in planetary orbit lower planetary temperature by $10^\circ$ per update (clamped at $-100^\circ$), while greenhouse gas devices raise planetary temperature by $10^\circ$ per update (clamped at $+100^\circ$), dissipating after $80$ updates.
+- **Dust Canisters (`g`) and Greenhouse Gases (`h`)**: Launching a dust or greenhouse canister from a planet (or from a carrier in planetary orbit) consumes the canister and adds a persistent atmospheric effect to the planet for $80$ full updates. Each active greenhouse effect shifts surface temperature by $+10^\circ$ and each active dust effect shifts it by $-10^\circ$, with the combined canister delta clamped to $[-100^\circ, +100^\circ]$ and composed independently with orbital space mirrors.
 
 ---
 

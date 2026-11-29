@@ -113,7 +113,7 @@ $$\text{Launch Fuel Cost} = \text{Gravity} \times \text{Mass}_{\text{total}} \ti
 
 - **Pre-Launch Fuel & AP Verification**: Fuel sufficiency ($`\text{Fuel}_{\text{ship}} \ge \text{Launch Fuel Cost}`$) is verified before deducting $1\text{ Star AP}$ or altering the vessel's surface coordinates. A vessel without sufficient escape propellant remains safely grounded on its sector with its action points intact.
 - **Orbital Insertion Jitter**: Upon liftoff, the vessel ascends into low planetary orbit with a continuous randomized coordinate offset $\Delta x, \Delta y \in [-2.5, +2.5)$ ($`\pm D_{\text{land}} / 4`$, where $`D_{\text{land}} = 10.0`$) relative to the planet's center and marks the planet as explored.
-- **Atmospheric Canister Deployment**: Launching a **Dust Canister** (`g`) or **Greenhouse Gas Canister** (`h`) resets its internal dissipation timer to $0$ and disperses climate-altering aerosols or greenhouse gases into the planet's upper atmosphere.
+- **Atmospheric Canister Deployment**: Launching a **Dust Canister** (`g`) or **Greenhouse Gas Canister** (`h`) from a planet surface or from a carrier in planetary orbit consumes the canister ship and records an active atmospheric effect on the planet lasting $80$ full turn updates. Canisters berthed inside a landed carrier deploy onto the planet surface unlaunched; canisters cannot be launched from carriers in star orbit or deep space.
 
 ### Planetary Landing Operations
 Vessels equipped with atmospheric landing gear (`Land` capability) and maneuvering thrusters ($\text{Max Speed} > 0$) within landing range ($D \le 10.0$) can descend from low orbit to touch down on a specific surface sector $[x, y]$:

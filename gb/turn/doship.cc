@@ -186,39 +186,6 @@ void do_pod(SporePodShip& ship, EntityManager& entity_manager) {
 
 namespace {
 
-void do_atmosphere_canister(CanisterShip& ship, EntityManager& entity_manager,
-                            TurnStats& stats, bool is_greenhouse) {
-  if (ship.whatorbits() != ScopeLevel::LEVEL_PLAN || ship.is_landed()) {
-    return;
-  }
-
-  ship.set_count(ship.count() + 1);
-  if (ship.count() < DISSIPATE) {
-    const int current = stats.temp_add(ship.storbits(), ship.pnumorbits());
-    const int updated = is_greenhouse ? std::min(100, current + 10)
-                                      : std::max(-100, current - 10);
-    stats.set_temp_add(ship.storbits(), ship.pnumorbits(), updated);
-    return;
-  }
-
-  /* timer expired; destroy canister */
-  kill_ship(entity_manager, ship.owner(), ship);
-
-  const std::string telegram =
-      GB::presentation::render_atmosphere_device_dissipated(
-          prin_ship_orbits(entity_manager, ship), is_greenhouse);
-
-  const auto& star = *entity_manager.peek_star(ship.storbits());
-  const auto& planet =
-      *entity_manager.peek_planet(ship.storbits(), ship.pnumorbits());
-  for (const Race& race : RaceList::readonly(entity_manager)) {
-    if (planet.colony(race.Playernum).has_sectors()) {
-      push_telegram(entity_manager, race.Playernum,
-                    star.governor(race.Playernum), telegram);
-    }
-  }
-}
-
 constexpr bool is_in_star_system(const Ship& s) noexcept {
   return s.whatorbits() == ScopeLevel::LEVEL_STAR ||
          s.whatorbits() == ScopeLevel::LEVEL_PLAN;
@@ -231,16 +198,6 @@ bool is_targeting_orbited_planet(const Ship& ship) noexcept {
          ship.whatdest() == ScopeLevel::LEVEL_PLAN &&
          ship.deststar() == ship.storbits() &&
          ship.destpnum() == ship.pnumorbits();
-}
-
-void do_canister(CanisterShip& ship, EntityManager& entity_manager,
-                 TurnStats& stats) {
-  do_atmosphere_canister(ship, entity_manager, stats, false);
-}
-
-void do_greenhouse(CanisterShip& ship, EntityManager& entity_manager,
-                   TurnStats& stats) {
-  do_atmosphere_canister(ship, entity_manager, stats, true);
 }
 
 void do_mirror(SpaceMirrorShip& ship, EntityManager& entity_manager,
@@ -462,16 +419,6 @@ void dispatch_ship_subsystems(Ship& ship, bool update,
 
   if (update) {
     switch (ship.type()) { /* do this stuff during updates only*/
-      case ShipType::OTYPE_CANIST:
-        if (auto* canist = ship.as<CanisterShip>()) {
-          do_canister(*canist, entity_manager, stats);
-        }
-        break;
-      case ShipType::OTYPE_GREEN:
-        if (auto* canist = ship.as<CanisterShip>()) {
-          do_greenhouse(*canist, entity_manager, stats);
-        }
-        break;
       case ShipType::STYPE_MIRROR:
         if (auto* mirror = ship.as<SpaceMirrorShip>()) {
           do_mirror(*mirror, entity_manager, stats);

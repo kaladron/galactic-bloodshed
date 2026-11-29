@@ -422,10 +422,6 @@ export struct PodData {
   int temperature{0};
 };
 
-export struct TimerData {
-  int count{0};
-};
-
 export struct ImpactData {
   Coordinates coords{0, 0};
   bool scatter{false};
@@ -484,7 +480,6 @@ export using SpecialData =
                  AimedAtData,     /* Space Mirror, telescopes, tractor beams */
                  MindData,        /* VNs and berserkers */
                  PodData,         /* spore pods */
-                 TimerData,       /* dust canisters, greenhouse gases */
                  ImpactData,      /* missiles */
                  TriggerData,     /* mines */
                  TerraformData,   /* terraformers, ground plows */
@@ -514,9 +509,6 @@ default_special_data(ShipType type, player_t owner = 1) noexcept {
       return AimedAtData{};
     case ShipType::STYPE_POD:
       return PodData{};
-    case ShipType::OTYPE_CANIST:
-    case ShipType::OTYPE_GREEN:
-      return TimerData{};
     case ShipType::STYPE_MISSILE:
       return ImpactData{};
     case ShipType::STYPE_MINE:
@@ -530,6 +522,8 @@ default_special_data(ShipType type, player_t owner = 1) noexcept {
       return WasteData{};
     case ShipType::OTYPE_FACTORY:
       return FactoryBlueprint{};
+    case ShipType::OTYPE_CANIST:
+    case ShipType::OTYPE_GREEN:
     case ShipType::STYPE_SHUTTLE:
     case ShipType::STYPE_CARRIER:
     case ShipType::STYPE_DREADNT:

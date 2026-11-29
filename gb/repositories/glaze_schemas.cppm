@@ -192,12 +192,6 @@ struct meta<PodData> {
 };
 
 template <>
-struct meta<TimerData> {
-  using T = TimerData;
-  static constexpr auto value = object("count", &T::count);
-};
-
-template <>
 struct meta<ImpactData> {
   using T = ImpactData;
   static constexpr auto value =

@@ -261,30 +261,12 @@ public:
 export class CanisterShip : public Ship {
   friend class ShipFactory;
 
-private:
-  [[nodiscard]] TimerData& timer() noexcept {
-    if (!std::holds_alternative<TimerData>(data_.special)) {
-      data_.special = TimerData{};
-    }
-    return std::get<TimerData>(data_.special);
-  }
-  [[nodiscard]] const TimerData& timer() const noexcept {
-    if (!std::holds_alternative<TimerData>(data_.special)) {
-      data_.special = TimerData{};
-    }
-    return std::get<TimerData>(data_.special);
-  }
-
 protected:
   CanisterShip() {
     data_.type = ShipType::OTYPE_CANIST;
     ensure_valid_special_data();
   }
-  explicit CanisterShip(ship_struct in) : Ship(std::move(in)) {
-    if (!std::holds_alternative<TimerData>(data_.special)) {
-      data_.special = TimerData{};
-    }
-  }
+  explicit CanisterShip(ship_struct in) : Ship(std::move(in)) {}
 
 public:
   [[nodiscard]] std::optional<AtmosphericEffectKind>
@@ -292,15 +274,6 @@ public:
     return data_.type == ShipType::OTYPE_GREEN
                ? AtmosphericEffectKind::Greenhouse
                : AtmosphericEffectKind::Dust;
-  }
-  [[nodiscard]] int count() const noexcept {
-    return timer().count;
-  }
-  void set_count(int count) noexcept {
-    timer().count = std::max(0, count);
-  }
-  void reset_timer() noexcept {
-    timer().count = 0;
   }
 };
 
@@ -671,7 +644,7 @@ struct ShipTypeTraits<SporePodShip> {
 
 export template <>
 struct ShipTypeTraits<CanisterShip> {
-  using payload_type = TimerData;
+  using payload_type = std::monostate;
   [[nodiscard]] static constexpr bool matches(ShipType type) noexcept {
     return type == ShipType::OTYPE_CANIST || type == ShipType::OTYPE_GREEN;
   }

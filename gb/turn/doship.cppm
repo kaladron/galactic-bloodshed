@@ -72,14 +72,6 @@ export void do_habitat(Ship& ship, EntityManager& entity_manager);
 /// seeding.
 export void do_pod(SporePodShip& ship, EntityManager& entity_manager);
 
-/// \brief Simulates dust canister atmospheric cooling and eventual dissipation.
-export void do_canister(CanisterShip& ship, EntityManager& entity_manager,
-                        TurnStats& stats);
-
-/// \brief Simulates greenhouse gas warming and eventual dissipation.
-export void do_greenhouse(CanisterShip& ship, EntityManager& entity_manager,
-                          TurnStats& stats);
-
 /// \brief Simulates orbital assault platform intimidation of the planet below.
 export void do_oap(Ship& ship, TurnStats& stats);
 

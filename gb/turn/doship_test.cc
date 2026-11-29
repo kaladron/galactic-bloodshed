@@ -1081,115 +1081,6 @@ void test_doabm_intercept() {
   test::expect_eq(updated_allied->damage(), 0);
 }
 
-void test_do_canister_and_greenhouse() {
-  TestContext ctx;
-  const auto races = ctx.with_races();
-  TurnStats stats{};
-
-  // 1. Test do_canister
-  shipnum_t can_id = TestShipBuilder(ctx.em, ShipType::OTYPE_CANIST)
-                         .owned_by(races.empire)
-                         .in_planet_orbit(1, 1)
-                         .with_special(TimerData{.count = 0})
-                         .build();
-
-  ctx.em.mutate_ship(can_id, [&](Ship& canister) {
-    auto* canist_ship = canister.as<CanisterShip>();
-    test::expect_true(canist_ship != nullptr);
-
-    do_canister(*canist_ship, ctx.em, stats);
-    test::expect_eq(canist_ship->count(), 1);
-    test::expect_eq(stats.temp_add(1, 1), -10);
-
-    // Clamped at -100
-    stats.set_temp_add(1, 1, -95);
-    do_canister(*canist_ship, ctx.em, stats);
-    test::expect_eq(stats.temp_add(1, 1), -100);
-
-    // Dissipation on timer expiration
-    canist_ship->set_count(DISSIPATE);
-    do_canister(*canist_ship, ctx.em, stats);
-    test::expect_false(canister.alive());
-  });
-
-  // 2. Test do_greenhouse
-  stats.set_temp_add(1, 1, 0);
-  shipnum_t gh_id = TestShipBuilder(ctx.em, ShipType::OTYPE_GREEN)
-                        .owned_by(races.empire)
-                        .in_planet_orbit(1, 1)
-                        .with_special(TimerData{.count = 0})
-                        .build();
-
-  ctx.em.mutate_ship(gh_id, [&](Ship& gh) {
-    auto* gh_ship = gh.as<CanisterShip>();
-    test::expect_true(gh_ship != nullptr);
-
-    do_greenhouse(*gh_ship, ctx.em, stats);
-    test::expect_eq(gh_ship->count(), 1);
-    test::expect_eq(stats.temp_add(1, 1), 10);
-
-    // Clamped at +100
-    stats.set_temp_add(1, 1, 95);
-    do_greenhouse(*gh_ship, ctx.em, stats);
-    test::expect_eq(stats.temp_add(1, 1), 100);
-
-    // Dissipation on timer expiration
-    gh_ship->set_count(DISSIPATE);
-    do_greenhouse(*gh_ship, ctx.em, stats);
-    test::expect_false(gh.alive());
-  });
-
-  // 3. Test do_greenhouse scope and landing guards
-  {
-    stats.set_temp_add(1, 1, 0);
-    shipnum_t landed_gh = TestShipBuilder(ctx.em, ShipType::OTYPE_GREEN)
-                              .owned_by(races.empire)
-                              .landed_on(1, 1, Coordinates{0, 0})
-                              .with_special(TimerData{.count = 0})
-                              .build();
-    ctx.em.mutate_as<CanisterShip>(landed_gh, [&](CanisterShip& gh) {
-      do_greenhouse(gh, ctx.em, stats);
-      test::expect_eq(gh.count(), 0);
-      test::expect_eq(stats.temp_add(1, 1), 0);
-    });
-
-    shipnum_t star_gh = TestShipBuilder(ctx.em, ShipType::OTYPE_GREEN)
-                            .owned_by(races.empire)
-                            .in_star_orbit(1)
-                            .with_special(TimerData{.count = 0})
-                            .build();
-    ctx.em.mutate_as<CanisterShip>(star_gh, [&](CanisterShip& gh) {
-      do_greenhouse(gh, ctx.em, stats);
-      test::expect_eq(gh.count(), 0);
-      test::expect_eq(stats.temp_add(1, 1), 0);
-    });
-  }
-
-  // 4. Test integrated doship() turn update for greenhouse
-  {
-    stats.set_temp_add(1, 1, 0);
-    shipnum_t turn_gh = TestShipBuilder(ctx.em, ShipType::OTYPE_GREEN)
-                            .owned_by(races.empire)
-                            .in_planet_orbit(1, 1)
-                            .with_special(TimerData{.count = 0})
-                            .build();
-
-    // Segment pass (update = false) should NOT trigger greenhouse
-    ctx.em.mutate_ship(turn_gh, [&](Ship& gh) {
-      doship(gh, /*update=*/false, ctx.em, stats);
-      test::expect_eq(gh.as<CanisterShip>()->count(), 0);
-      test::expect_eq(stats.temp_add(1, 1), 0);
-    });
-
-    // Full update pass (update = true) DOES trigger greenhouse
-    ctx.em.mutate_ship(turn_gh, [&](Ship& gh) {
-      doship(gh, /*update=*/true, ctx.em, stats);
-      test::expect_eq(gh.as<CanisterShip>()->count(), 1);
-      test::expect_eq(stats.temp_add(1, 1), 10);
-    });
-  }
-}
-
 void test_do_oap() {
   TestContext ctx;
   const auto races = ctx.with_races();
@@ -1887,29 +1778,7 @@ void test_special_subsystems_extended() {
   int produced = do_weapon_plant(*wplant_handle, em);
   test::expect_eq(produced, 0);
 
-  // 3. Canister clamped at -100
-  auto can_handle = TestShipBuilder(em, ShipType::OTYPE_CANIST)
-                        .owned_by(1)
-                        .in_planet_orbit(1, 1)
-                        .with_active(true)
-                        .with_alive(true)
-                        .build_handle();
-  stats.set_temp_add(1, 1, -95);
-  do_canister(*can_handle->as<CanisterShip>(), em, stats);
-  test::expect_eq(stats.temp_add(1, 1), -100);
-
-  // 4. Greenhouse clamped at +100
-  auto gh_handle = TestShipBuilder(em, ShipType::OTYPE_GREEN)
-                       .owned_by(1)
-                       .in_planet_orbit(1, 1)
-                       .with_active(true)
-                       .with_alive(true)
-                       .build_handle();
-  stats.set_temp_add(1, 1, 95);
-  do_greenhouse(*gh_handle->as<CanisterShip>(), em, stats);
-  test::expect_eq(stats.temp_add(1, 1), 100);
-
-  // 5. Space mirror destroys target ship when damage exceeds 100
+  // 3. Space mirror destroys target ship when damage exceeds 100
   seed_rand(42);
   auto target_handle = TestShipBuilder(em, ShipType::STYPE_SHUTTLE)
                            .owned_by(1)
@@ -2059,26 +1928,20 @@ void test_dispatch_ship_subsystems() {
     test::expect_true(stats.is_inhabited(1, 1));
   });
 
-  // 2. Segment pass (update == false) skips update-only subsystems (e.g.
-  // canister)
-  shipnum_t can_id = TestShipBuilder(ctx.em, ShipType::OTYPE_CANIST)
+  // 2. Segment pass (update == false) skips update-only subsystems (e.g. OAP)
+  shipnum_t oap_id = TestShipBuilder(ctx.em, ShipType::STYPE_OAP)
                          .owned_by(races.empire)
                          .in_planet_orbit(1, 1)
                          .build();
-  ctx.em.mutate_ship(can_id, [&](Ship& s) {
-    auto* can = s.as<CanisterShip>();
-    test::expect_true(can != nullptr);
-    can->set_count(DISSIPATE - 1);
+  ctx.em.mutate_ship(oap_id, [&](Ship& s) {
     dispatch_ship_subsystems(s, false, ctx.em, stats);
-    // Canister is only updated/dissipated during update pass!
-    test::expect_true(s.alive());
-    test::expect_eq(can->count(), DISSIPATE - 1);
+    test::expect_false(stats.is_intimidated(1, 1));
   });
 
-  // 3. Update pass (update == true) executes canister dissipate & destruction
-  ctx.em.mutate_ship(can_id, [&](Ship& s) {
+  // 3. Update pass (update == true) executes update-only subsystems
+  ctx.em.mutate_ship(oap_id, [&](Ship& s) {
     dispatch_ship_subsystems(s, true, ctx.em, stats);
-    test::expect_false(s.alive());
+    test::expect_true(stats.is_intimidated(1, 1));
   });
 }
 
@@ -2458,10 +2321,6 @@ int main() {
 
   std::println(std::cout, "  Testing doabm intercept... ");
   test_doabm_intercept();
-  std::println(std::cout, "PASS");
-
-  std::println(std::cout, "  Testing do_canister and do_greenhouse... ");
-  test_do_canister_and_greenhouse();
   std::println(std::cout, "PASS");
 
   std::println(std::cout, "  Testing do_oap intimidation... ");

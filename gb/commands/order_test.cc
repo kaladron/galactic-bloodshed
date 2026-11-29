@@ -855,15 +855,18 @@ void test_navigation_and_combat_order_mcdc_and_json() {
 
   g.out.str("");
   ctx.assert_dispatch_success(g, {"order", "#1", "salvo"});
-  test::expect_contains(g.out.str(), "Specify a positive number of guns.");
+  test::expect_contains(g.out.str(),
+                        "Specify a nonnegative number of guns (or 'max').");
 
   g.out.str("");
   ctx.assert_dispatch_success(g, {"order", "#1", "salvo", "-5"});
-  test::expect_contains(g.out.str(), "Specify a positive number of guns.");
+  test::expect_contains(g.out.str(),
+                        "Specify a nonnegative number of guns (or 'max').");
 
   g.out.str("");
   ctx.assert_dispatch_success(g, {"order", "#1", "primary", "-2"});
-  test::expect_contains(g.out.str(), "Specify a nonnegative number of guns.");
+  test::expect_contains(g.out.str(),
+                        "Specify a nonnegative number of guns (or 'max').");
 
   ctx.assert_dispatch_success(g, {"order", "#1", "laser", "on", "-5"});
   ctx.em.clear_cache();
@@ -922,15 +925,24 @@ void test_special_ship_order_mcdc_and_notices() {
   test::expect_eq(
       ctx.em.peek_ship(mirror_id)->as<SpaceMirrorShip>()->intensity(), 75);
 
-  // Intensity with missing/invalid args and on non-mirror ship
+  // Intensity rejects missing/invalid args and non-mirror ships without
+  // overwriting the mirror's existing intensity
+  g.out.str("");
   ctx.assert_dispatch_success(
       g, {"order", std::format("#{}", mirror_id), "intensity"});
+  test::expect_contains(g.out.str(),
+                        "Specify an intensity between 0 and 100.\n");
   ctx.em.clear_cache();
   test::expect_eq(
-      ctx.em.peek_ship(mirror_id)->as<SpaceMirrorShip>()->intensity(), 0);
+      ctx.em.peek_ship(mirror_id)->as<SpaceMirrorShip>()->intensity(), 75);
+  g.out.str("");
   ctx.assert_dispatch_success(
       g, {"order", std::format("#{}", mirror_id), "intensity", "bad"});
+  test::expect_contains(g.out.str(),
+                        "Specify an intensity between 0 and 100.\n");
+  g.out.str("");
   ctx.assert_dispatch_success(g, {"order", "#1", "intensity", "50"});
+  test::expect_contains(g.out.str(), "This ship is not a space mirror.\n");
 
   // Aim errors: missing arg, invalid place, docked mirror, insufficient fuel
   g.out.str("");
@@ -1319,6 +1331,150 @@ void test_order_speed_validation_clamping_and_max() {
                "    ✓ Order speed validation, clamping, and 'max' verified");
 }
 
+void test_order_salvo_battery_and_intensity_validation() {
+  TestContext ctx;
+  setup_test_world(ctx);
+
+  auto& registry = get_test_session_registry();
+  GameObj g(ctx.em, registry);
+  ctx.setup_game_obj(g, fleet_player, 1);
+  g.set_scope_planet(1, 1);
+
+  // Battleship (#1): primary=4, secondary=2. Destroyer: primary=2.
+  const auto dd_id = TestShipBuilder(ctx.em, ShipType::STYPE_DESTROYER)
+                         .owned_by(fleet_player)
+                         .named("Escort")
+                         .in_planet_orbit(1, 1)
+                         .with_crew(20, 0)
+                         .with_guns(guntype_t::MEDIUM, 2)
+                         .build();
+  const auto disarmed_id = TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
+                               .owned_by(fleet_player)
+                               .named("Disarmed")
+                               .in_planet_orbit(1, 1)
+                               .with_crew(20, 0)
+                               .with_guns(guntype_t::NONE, 0)
+                               .build();
+  const std::string disarmed_arg = std::format("#{}", disarmed_id);
+
+  // 1. order salvo: excess clamps with warning (including active_guns == 0),
+  // exact/zero/'max' emit no warning, mixed fleet clamps only smaller ship.
+  g.out.str("");
+  ctx.assert_dispatch_success(g, {"order", "#1", "salvo", "10"});
+  test::expect_contains(g.out.str(),
+                        "max salvo is 4 (requested 10); salvo set to 4.\n");
+  ctx.em.clear_cache();
+  test::expect_eq(ctx.em.peek_ship(1)->retaliate(), 4);
+
+  g.out.str("");
+  ctx.assert_dispatch_success(g, {"order", disarmed_arg, "salvo", "3"});
+  test::expect_contains(g.out.str(),
+                        "max salvo is 0 (requested 3); salvo set to 0.\n");
+  g.out.str("");
+  ctx.assert_dispatch_success(g, {"order", disarmed_arg, "salvo", "0"});
+  ctx.assert_dispatch_success(g, {"order", disarmed_arg, "salvo", "max"});
+  test::expect_not_contains(g.out.str(), "Warning:");
+
+  g.out.str("");
+  ctx.assert_dispatch_success(g, {"order", "Bd", "salvo", "max"});
+  test::expect_not_contains(g.out.str(), "Warning:");
+  ctx.em.clear_cache();
+  test::expect_eq(ctx.em.peek_ship(1)->retaliate(), 4);
+  test::expect_eq(ctx.em.peek_ship(dd_id)->retaliate(), 2);
+
+  g.out.str("");
+  ctx.assert_dispatch_success(g, {"order", "#1", "salvo", "MAX"});
+  test::expect_contains(g.out.str(),
+                        "Specify a nonnegative number of guns (or 'max').\n");
+
+  g.out.str("");
+  ctx.assert_dispatch_success(g, {"order", "Bd", "salvo", "4"});
+  test::expect_contains(g.out.str(),
+                        "max salvo is 2 (requested 4); salvo set to 2.\n");
+  test::expect_not_contains(g.out.str(), "TestShip max salvo");
+
+  // 2. order primary/secondary: implicit clamp when switching to smaller
+  // battery, explicit clamp in JSON mode, 'max', and error preserves battery.
+  ctx.assert_dispatch_success(g, {"order", "#1", "primary", "max"});
+  g.out.str("");
+  ctx.assert_dispatch_success(g, {"order", "#1", "secondary"});
+  test::expect_contains(g.out.str(),
+                        "max salvo is 2 (requested 4); salvo set to 2.\n");
+  ctx.em.clear_cache();
+  test::expect_eq(ctx.em.peek_ship(1)->guns(), SECONDARY);
+  test::expect_eq(ctx.em.peek_ship(1)->retaliate(), 2);
+
+  g.out.str("");
+  g.set_ui_mode(UiMode::JSON);
+  ctx.assert_dispatch_success(g, {"order", "#1", "secondary", "5"});
+  test::expect_contains(g.out.str(), R"("type":"message")");
+  test::expect_contains(g.out.str(),
+                        "max salvo is 2 (requested 5); salvo set to 2.");
+  g.set_ui_mode(UiMode::ASCII);
+
+  g.out.str("");
+  ctx.assert_dispatch_success(g, {"order", "#1", "primary", "max"});
+  test::expect_not_contains(g.out.str(), "Warning:");
+  test::expect_eq(ctx.em.peek_ship(1)->guns(), PRIMARY);
+  test::expect_eq(ctx.em.peek_ship(1)->retaliate(), 4);
+
+  ctx.em.mutate_ship(1, [](Ship& s) { s.notified() = 1; });
+  for (const char* bad : {"bad", "Max"}) {
+    g.out.str("");
+    ctx.assert_dispatch_success(g, {"order", "#1", "secondary", bad});
+    test::expect_contains(g.out.str(),
+                          "Specify a nonnegative number of guns (or 'max').\n");
+    test::expect_eq(ctx.em.peek_ship(1)->guns(), PRIMARY);
+    test::expect_eq(ctx.em.peek_ship(1)->notified(), 1);
+  }
+
+  // 3. order intensity: STYPE_MIRROR accepts 0..100, rejects out-of-range
+  // without mutating state/notified(), and rejects telescopes & other hulls.
+  const auto mirror_id = TestShipBuilder(ctx.em, ShipType::STYPE_MIRROR)
+                             .owned_by(fleet_player)
+                             .in_planet_orbit(1, 1)
+                             .with_crew(10, 0)
+                             .build();
+  const auto tele_id = TestShipBuilder(ctx.em, ShipType::OTYPE_STELE)
+                           .owned_by(fleet_player)
+                           .in_planet_orbit(1, 1)
+                           .with_crew(2, 0)
+                           .build();
+  const std::string mirror_arg = std::format("#{}", mirror_id);
+
+  ctx.assert_dispatch_success(g, {"order", mirror_arg, "intensity", "0"});
+  test::expect_eq(
+      ctx.em.peek_ship(mirror_id)->as<SpaceMirrorShip>()->intensity(), 0);
+  ctx.assert_dispatch_success(g, {"order", mirror_arg, "intensity", "100"});
+  ctx.em.clear_cache();
+  test::expect_eq(
+      ctx.em.peek_ship(mirror_id)->as<SpaceMirrorShip>()->intensity(), 100);
+
+  ctx.em.mutate_ship(mirror_id, [](Ship& s) { s.notified() = 1; });
+  for (const char* bad : {"-1", "101", "abc", "50x", "max"}) {
+    g.out.str("");
+    ctx.assert_dispatch_success(g, {"order", mirror_arg, "intensity", bad});
+    test::expect_contains(g.out.str(),
+                          "Specify an intensity between 0 and 100.\n");
+    ctx.em.clear_cache();
+    test::expect_eq(
+        ctx.em.peek_ship(mirror_id)->as<SpaceMirrorShip>()->intensity(), 100);
+    test::expect_eq(ctx.em.peek_ship(mirror_id)->notified(), 1);
+  }
+
+  ctx.em.mutate_ship(tele_id, [](Ship& s) { s.notified() = 1; });
+  g.out.str("");
+  ctx.assert_dispatch_success(
+      g, {"order", std::format("#{}", tele_id), "intensity", "50"});
+  test::expect_contains(g.out.str(), "This ship is not a space mirror.\n");
+  test::expect_eq(ctx.em.peek_ship(tele_id)->as<SpaceMirrorShip>()->intensity(),
+                  0);
+  test::expect_eq(ctx.em.peek_ship(tele_id)->notified(), 1);
+
+  std::println(std::cout,
+               "    ✓ Order salvo, battery, and intensity validation verified");
+}
+
 }  // namespace
 
 int main() {
@@ -1329,6 +1485,7 @@ int main() {
   test_navigation_and_combat_order_mcdc_and_json();
   test_special_ship_order_mcdc_and_notices();
   test_order_speed_validation_clamping_and_max();
+  test_order_salvo_battery_and_intensity_validation();
   std::println(std::cout, "\n✅ All order tests passed!");
   return 0;
 }

@@ -74,8 +74,8 @@ Currently the orders that can be changed are:
 	corresponding to the intensity.
 	Syntax: order <shipnumber> aim <target>
 
-  intensity -- change degree of focus for a space mirror.
-	Syntax: order <shipnumber> intensity <new intensity>
+  intensity -- Change degree of focus (0 through 100) for a space mirror.
+	Syntax: order <shipnumber> intensity <0..100>
 
   transport -- this sets the target device for a transporter.
 	Syntax: order <shipnumber> transport <target device>
@@ -85,10 +85,12 @@ Currently the orders that can be changed are:
 	twice as much fuel as normal.
 	Syntax: order <shipnumber> evade <on or off>
 
-  primary/secondary -- activate primary or secondary gun systems. If no
-	argument is given the old default retaliation strength is used.
-	Syntax: order <shipnumber> primary [<strength>]
-	Syntax: order <shipnumber> secondary [<strength>]
+  primary/secondary -- Activate primary or secondary gun systems. If no
+	argument is given the current salvo strength is kept (clamped with a
+	warning if the new battery has fewer guns). Use 'max' to set the
+	salvo to the selected battery's full gun count without warnings.
+	Syntax: order <shipnumber> primary [<strength | max>]
+	Syntax: order <shipnumber> secondary [<strength | max>]
 
   bombard -- When enabled on an orbiting warship, automatically bombards
 	enemy or neutral planetary sectors during updates.
@@ -130,10 +132,11 @@ Currently the orders that can be changed are:
 	specified protect will be turned off.
 	Syntax: order <shipnumber> protect <ship to protect>
 
-  salvo -- This allows players to control the strength of their
-	retaliate/defense/protect response.  By default it is set
-	to the number of guns of the ship.
-	Syntax: order <shipnumber> salvo <number of guns>
+  salvo -- Controls the strength of retaliate/defense/protect responses.
+	By default it is set to the number of guns of the active battery.
+	Values above the active battery's gun count are clamped with a
+	warning; use 'max' to set each ship to its full active battery.
+	Syntax: order <shipnumber> salvo <number of guns | max>
 
   defense -- If this is set 'on' it will retaliate
 	if the planet that it is in orbit around or landed on is

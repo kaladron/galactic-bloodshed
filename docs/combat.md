@@ -119,7 +119,7 @@ flowchart TD
 ### Automated Retaliation and Salvo Limits
 Captains program automated counter-fire using standing tactical orders:
 - `order <ship> retaliate on|off`: Arms or disarms automated defensive counter-fire when struck by hostile fire.
-- `order <ship> salvo <guns>`: Sets a ceiling on the number of guns fired per defensive volley (clamped to the active battery's operational gun count).
+- `order <ship> salvo <guns | max>`: Sets a ceiling on the number of guns fired per defensive volley (values above the active battery's operational gun count are clamped with a warning; `max` sets each ship to its full active battery without warnings).
 - `order <ship> laser on <strength>`: Arms directed-energy retaliation using combat lasers and fuel reserves.
 
 #### Retaliation Prerequisites and Firepower

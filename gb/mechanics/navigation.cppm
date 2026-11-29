@@ -187,6 +187,8 @@ export enum class OrderErrorReason {
   NotATransporter,
   CannotTransportToSelf,
   CannotAimShip,
+  NotASpaceMirror,
+  InvalidIntensity,
   NotEnoughManeuveringFuel,
   MirrorDocked,
   AimDestinationError,
@@ -222,6 +224,7 @@ export struct OrderError {
 export enum class OrderUpdateNotice {
   None,
   SpeedClamped,
+  SalvoClamped,
   MineArmed,
   MineDisarmed,
   TransporterReady,
@@ -249,6 +252,8 @@ export struct OrderUpdate {
   std::string ship_display;
   speed_t requested_speed{0};
   speed_t effective_speed{0};
+  gun_count_t requested_salvo{0};
+  gun_count_t effective_salvo{0};
   std::size_t max_moves{0};
   char truncated_after_char{'\0'};
   shipnum_t target_ship{0};

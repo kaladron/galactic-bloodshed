@@ -327,16 +327,16 @@ During combat encounters, a vessel's tactical fire control directs kinetic broad
 
 Captains select the active battery using the `order` command:
 ```text
-order <ship> primary [<salvo>]    # Activates primary battery (optional salvo cap)
-order <ship> secondary [<salvo>]  # Activates secondary battery (optional salvo cap)
-order <ship> none                 # Places kinetic weapons on standby
+order <ship> primary [<salvo | max>]    # Activates primary battery (optional salvo cap)
+order <ship> secondary [<salvo | max>]  # Activates secondary battery (optional salvo cap)
+order <ship> none                       # Places kinetic weapons on standby
 ```
 
 ### Automated Retaliation and Salvo Limits
 
 Warships can be integrated into automated fleet defense networks using standing retaliation orders:
 - **Retaliation Toggle (`order <ship> retaliate on|off`)**: Enables or disables automated defensive counter-fire when struck by hostile fire.
-- **Salvo Cap (`order <ship> salvo <guns>`)**: Regulates ammunition expenditure by capping the maximum number of guns fired per defensive volley (clamped to the active battery's operational gun count).
+- **Salvo Cap (`order <ship> salvo <guns | max>`)**: Regulates ammunition expenditure by capping the maximum number of guns fired per defensive volley (values above the active battery's operational gun count are clamped with a warning; `max` sets each ship to its full active battery without warnings).
 - **Laser Retaliation (`order <ship> laser on <strength>`)**: Configures the vessel to return fire using combat lasers instead of kinetic guns (consuming $2.0\text{ fuel per strength point}$, requiring an operational propulsion crystal).
 
 #### Retaliation Gating and Firepower Resolution

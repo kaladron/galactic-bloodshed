@@ -487,6 +487,40 @@ std::expected<OrderUpdate, OrderError> order_speed(const command_t& argv,
   return OrderUpdate{};
 }
 
+struct MaxGuns {};
+using GunOrderArg = std::variant<gun_count_t, MaxGuns>;
+
+std::optional<GunOrderArg>
+parse_gun_count_order(std::string_view arg) noexcept {
+  if (arg == "max") {
+    return MaxGuns{};
+  }
+  const auto res = parse_int<gun_count_t>(arg);
+  if (!res || *res < 0) {
+    return std::nullopt;
+  }
+  return *res;
+}
+
+OrderUpdate apply_salvo_order(Ship& ship, const GunOrderArg& arg) {
+  const auto* requested = std::get_if<gun_count_t>(&arg);
+  if (!requested) {
+    ship.set_retaliate(ship.active_guns());
+    return OrderUpdate{};
+  }
+  const gun_count_t max_guns = ship.active_guns();
+  ship.set_retaliate(*requested);
+  if (*requested > max_guns) {
+    return OrderUpdate{
+        .notice = OrderUpdateNotice::SalvoClamped,
+        .ship_display = std::format("{}", ship),
+        .requested_salvo = *requested,
+        .effective_salvo = ship.retaliate(),
+    };
+  }
+  return OrderUpdate{};
+}
+
 std::expected<OrderUpdate, OrderError> order_salvo(const command_t& argv,
                                                    Ship& ship) {
   if (!ship.can_bombard()) {
@@ -499,14 +533,13 @@ std::expected<OrderUpdate, OrderError> order_salvo(const command_t& argv,
         .reason = OrderErrorReason::InvalidSalvoGunCount,
     });
   }
-  auto res = parse_int<gun_count_t>(argv[3]);
-  if (!res || *res < 0) {
+  const auto parsed = parse_gun_count_order(argv[3]);
+  if (!parsed) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::InvalidSalvoGunCount,
     });
   }
-  ship.set_retaliate(*res);
-  return OrderUpdate{};
+  return apply_salvo_order(ship, *parsed);
 }
 
 std::expected<OrderUpdate, OrderError>
@@ -521,18 +554,16 @@ order_battery(const command_t& argv, Ship& ship, ActiveBattery mode) {
   }
   if (argv.size() < 4) {
     ship.guns() = mode;
-    ship.set_retaliate(ship.retaliate());
-    return OrderUpdate{};
+    return apply_salvo_order(ship, ship.retaliate());
   }
-  auto res = parse_int<gun_count_t>(argv[3]);
-  if (!res || *res < 0) {
+  const auto parsed = parse_gun_count_order(argv[3]);
+  if (!parsed) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::InvalidBatteryGunCount,
     });
   }
   ship.guns() = mode;
-  ship.set_retaliate(*res);
-  return OrderUpdate{};
+  return apply_salvo_order(ship, *parsed);
 }
 
 std::expected<OrderUpdate, OrderError> order_primary(const command_t& argv,
@@ -733,15 +764,23 @@ std::expected<OrderUpdate, OrderError> order_aim(EntityManager& em,
 
 std::expected<OrderUpdate, OrderError> order_intensity(const command_t& argv,
                                                        Ship& ship) {
-  if (auto* mirror = ship.as<SpaceMirrorShip>()) {
-    int val = 0;
-    if (argv.size() > 3) {
-      if (auto res = parse_int<int>(argv[3])) {
-        val = *res;
-      }
-    }
-    mirror->set_intensity(std::clamp(val, 0, 100));
+  if (ship.type() != ShipType::STYPE_MIRROR) {
+    return std::unexpected(OrderError{
+        .reason = OrderErrorReason::NotASpaceMirror,
+    });
   }
+  if (argv.size() <= 3) {
+    return std::unexpected(OrderError{
+        .reason = OrderErrorReason::InvalidIntensity,
+    });
+  }
+  const auto res = parse_int<int>(argv[3]);
+  if (!res || *res < 0 || *res > 100) {
+    return std::unexpected(OrderError{
+        .reason = OrderErrorReason::InvalidIntensity,
+    });
+  }
+  ship.as<SpaceMirrorShip>()->set_intensity(*res);
   return OrderUpdate{};
 }
 

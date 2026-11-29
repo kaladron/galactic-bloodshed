@@ -109,13 +109,13 @@ std::string format_order_error(const OrderError& err) {
     case OrderErrorReason::InvalidSpeed:
       return "Specify a speed between 0 and 9 (or 'max').\n";
     case OrderErrorReason::InvalidSalvoGunCount:
-      return "Specify a positive number of guns.\n";
+      return "Specify a nonnegative number of guns (or 'max').\n";
     case OrderErrorReason::NoPrimaryGuns:
       return "This ship does not have primary guns.\n";
     case OrderErrorReason::NoSecondaryGuns:
       return "This ship does not have secondary guns.\n";
     case OrderErrorReason::InvalidBatteryGunCount:
-      return "Specify a nonnegative number of guns.\n";
+      return "Specify a nonnegative number of guns (or 'max').\n";
     case OrderErrorReason::OnlyMissilesCanScatter:
       return "Only missiles can be given this order.\n";
     case OrderErrorReason::OnlyMissilesCanBeDesignated:
@@ -143,6 +143,10 @@ std::string format_order_error(const OrderError& err) {
       return "A transporter cannot transport to itself.\n";
     case OrderErrorReason::CannotAimShip:
       return "You can't aim that kind of ship.\n";
+    case OrderErrorReason::NotASpaceMirror:
+      return "This ship is not a space mirror.\n";
+    case OrderErrorReason::InvalidIntensity:
+      return "Specify an intensity between 0 and 100.\n";
     case OrderErrorReason::NotEnoughManeuveringFuel:
       return std::format("Not enough maneuvering fuel ({:.2f}).\n",
                          err.required_fuel);
@@ -203,6 +207,13 @@ std::string render_order_update(const OrderUpdate& update) {
                      "{}.\n",
                      update.ship_display, update.effective_speed,
                      update.requested_speed, update.effective_speed);
+      break;
+    case OrderUpdateNotice::SalvoClamped:
+      std::format_to(std::back_inserter(out),
+                     "Warning: {} max salvo is {} (requested {}); salvo set to "
+                     "{}.\n",
+                     update.ship_display, update.effective_salvo,
+                     update.requested_salvo, update.effective_salvo);
       break;
     case OrderUpdateNotice::MineArmed:
       out += "Mine armed and ready.\n";

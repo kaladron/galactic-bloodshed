@@ -826,7 +826,8 @@ inspect_factory_specs(const FactoryShip& dirship, const Race& race) {
 
 std::expected<FactoryMakeResult, FactoryMakeError>
 configure_factory_blueprint(FactoryShip& dirship, const Race& race,
-                            shipnum_t factory_shipno, char shipc) {
+                            shipnum_t factory_shipno, char shipc,
+                            const Ship* carrier) {
   auto i = get_build_type(shipc);
   if ((!i) || ((*i == ShipType::STYPE_POD) && (!race.pods))) {
     return std::unexpected(FactoryMakeError::IllegalShipLetter);
@@ -837,6 +838,9 @@ configure_factory_blueprint(FactoryShip& dirship, const Race& race,
   }
   if (!itmpl.can_be_built_by(ship_template(ShipType::OTYPE_FACTORY))) {
     return std::unexpected(FactoryMakeError::DoesNotRequireFactory);
+  }
+  if (carrier != nullptr && !carrier->can_land() && !itmpl.has_engines()) {
+    return std::unexpected(FactoryMakeError::GroundUnitRequiresSurfaceFactory);
   }
 
   const FactoryBlueprint original_bp = dirship.blueprint();

@@ -39,10 +39,15 @@ bool make(const command_t& argv, GameObj& g) {
     return false;
   }
 
+  const Ship* carrier =
+      (fac_view->whatorbits() == ScopeLevel::LEVEL_SHIP)
+          ? g.entity_manager.peek_ship(*fac_view->destshipno())
+          : nullptr;
   bool ok = false;
   g.entity_manager.mutate_ship(g.shipno(), [&](Ship& dirship) {
-    auto res = configure_factory_blueprint(*dirship.as<FactoryShip>(), *g.race,
-                                           g.shipno(), first_char(argv[1]));
+    auto res =
+        configure_factory_blueprint(*dirship.as<FactoryShip>(), *g.race,
+                                    g.shipno(), first_char(argv[1]), carrier);
     if (!res) {
       g.out << GB::presentation::format_factory_make_error(res.error());
       return;

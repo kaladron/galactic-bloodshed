@@ -872,6 +872,27 @@ void test_multi_build_loop_revalidation() {
                                    *fixture.get_ship(carrier_fac), &fixture.em)
                          .has_value());
 
+  // Online Habitat Factory with a ground-only (OTYPE_AFV) blueprint is
+  // rejected before consuming Habitat resources or creating a trapped AFV
+  const shipnum_t hab_afv_fac =
+      TestShipBuilder(fixture.em, ShipType::OTYPE_FACTORY)
+          .owned_by(fixture.builder_id, 1)
+          .docked_to(hab_id, fixture.star_id)
+          .with_build_type(ShipType::OTYPE_AFV)
+          .with_crew(5, 0)
+          .with_damage(0)
+          .with_on(true)
+          .build();
+  const resource_t hab_res_before = fixture.get_ship(hab_id)->resource();
+  const shipnum_t ships_before_afv = fixture.count_ships();
+  fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, hab_afv_fac);
+  g.out.str("");
+  test::expect_false(GB::commands::build({"build", "1"}, g));
+  test::expect_contains(g.out.str(),
+                        "Ground-only units cannot be built inside a Habitat.");
+  test::expect_eq(fixture.get_ship(hab_id)->resource(), hab_res_before);
+  test::expect_eq(fixture.count_ships(), ships_before_afv);
+
   fixture.em.mutate_race(fixture.deity_id, [](Race& r) { r.tech = 0.0; });
   const shipnum_t god_hab_id =
       TestShipBuilder(fixture.em, ShipType::STYPE_HABITAT)

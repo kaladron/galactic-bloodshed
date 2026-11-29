@@ -168,6 +168,8 @@ std::string format_order_error(const OrderError& err) {
       return "No ship type specified. Use 'make' first.\n";
     case OrderErrorReason::FactoryBeingTransported:
       return "The factory is currently being transported.\n";
+    case OrderErrorReason::GroundUnitInHabitatFactory:
+      return "Ground-only units cannot be produced inside a Habitat.\n";
     case OrderErrorReason::InsufficientHabitatResourcesForFactory:
       return std::format(
           "You don't have {} resources on Habitat #{} to activate this "

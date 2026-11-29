@@ -489,7 +489,7 @@ public:
     if (!data_.alive || data_.damage != 0 || !is_starport()) {
       return false;
     }
-    return get_template().base_speed > 0 || is_landed();
+    return get_template().has_engines() || is_landed();
   }
 
   /// \brief Indicates whether this ship class is equipped to construct other
@@ -883,7 +883,13 @@ public:
   /// Whether this ship can be deployed onto a planetary surface from a landed
   /// carrier (true for landable vessels and surface-only ground units).
   [[nodiscard]] constexpr bool can_deploy_to_planet_surface() const noexcept {
-    return can_land() || get_template().base_speed == 0;
+    return can_land() || !get_template().has_engines();
+  }
+
+  /// Whether this ship can launch into space (true for vessels with engines;
+  /// false for speed-0 surface installations and ground vehicles).
+  [[nodiscard]] constexpr bool can_launch_into_space() const noexcept {
+    return max_speed_capacity() > 0;
   }
 
   /// Moors the ship to another spaceborne ship (ship-to-ship docking).
@@ -1359,7 +1365,7 @@ public:
   }
 
   /// Maximum impulse engine speed throttle.
-  [[nodiscard]] speed_t max_speed_capacity() const noexcept {
+  [[nodiscard]] constexpr speed_t max_speed_capacity() const noexcept {
     return data_.max_speed;
   }
 

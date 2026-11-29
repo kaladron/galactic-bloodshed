@@ -79,6 +79,13 @@ export struct ShipTemplate {
     return max_secondary_caliber != guntype_t::NONE;
   }
 
+  /// \brief Returns whether this ship class has engines for spaceflight
+  /// (false for speed-0 surface installations, ground vehicles, and
+  /// Habitat-internal modules).
+  [[nodiscard]] constexpr bool has_engines() const noexcept {
+    return base_speed > 0;
+  }
+
   /// \brief Returns whether this ship type can be built on a planetary surface.
   [[nodiscard]] constexpr bool can_build_on_planet() const noexcept {
     return buildable_at.planet;

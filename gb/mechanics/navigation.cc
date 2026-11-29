@@ -1536,6 +1536,13 @@ launch_from_carrier(EntityManager& em, Ship& s) {
       return;
     }
 
+    if (!s.can_launch_into_space()) {
+      outcome = std::unexpected(LaunchError{
+          .reason = LaunchErrorReason::NotDesignedToLaunch,
+      });
+      return;
+    }
+
     if (effect_kind && s2.whatorbits() != ScopeLevel::LEVEL_PLAN) {
       outcome = std::unexpected(LaunchError{
           .reason = LaunchErrorReason::CanisterRequiresPlanetOrbit,
@@ -1710,7 +1717,7 @@ launch_from_planet(EntityManager& em, Ship& s, player_t player, bool god) {
 
 std::expected<LaunchShipResult, LaunchError>
 launch_single_ship(EntityManager& em, Ship& s, player_t player, bool god) {
-  if (!s.max_speed_capacity() && s.is_landed()) {
+  if (!s.can_launch_into_space() && s.is_landed()) {
     return std::unexpected(LaunchError{
         .reason = LaunchErrorReason::NotDesignedToLaunch,
     });

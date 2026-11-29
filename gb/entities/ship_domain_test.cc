@@ -2887,6 +2887,15 @@ void test_ship_constructor_lockdown_and_polymorphic_clone() {
   test::expect_true(hab->is_operational_starport());
   test::expect_false(fac->is_operational_starport());
 
+  // ShipTemplate::has_engines() and Ship::can_launch_into_space()
+  test::expect_true(ship_template(ShipType::STYPE_SHUTTLE).has_engines());
+  test::expect_true(ship_template(ShipType::OTYPE_CANIST).has_engines());
+  test::expect_false(ship_template(ShipType::OTYPE_PLANDEF).has_engines());
+  test::expect_false(ship_template(ShipType::OTYPE_AFV).has_engines());
+  test::expect_true(hab->can_launch_into_space());
+  test::expect_false(gov->can_launch_into_space());
+  test::expect_false(fac->can_launch_into_space());
+
   // SimulatedShip::clone preserves simulation guard and source_ship_number
   SimulatedShip sim{*fac};
   auto sim_clone = sim.clone();

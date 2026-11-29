@@ -154,6 +154,7 @@ $$\text{Approach Fuel Cost} = 0.05 + \text{Distance} \times 0.025 \times \sqrt{\
 
 4. **Hierarchical Debarkation Order (`launch`)**:
    - A parasite craft berthed inside a carrier cannot launch into independent orbit while its parent carrier is berthed inside a higher-tier vessel. The host carrier must launch or deploy first before subsidiary craft can debark.
+   - Surface-only installations and ground vehicles without engines (speed rating $0$, such as Planetary Defense Networks, Space Ports, Government Centers, Factories, and Mech AFVs) can be deployed onto a planetary surface from a **landed** carrier, but cannot launch into space from an orbiting carrier.
 
 ---
 

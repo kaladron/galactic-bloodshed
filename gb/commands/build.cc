@@ -225,6 +225,10 @@ validate_factory_ship_build(const command_t& argv, GameObj& g,
     return std::nullopt;
   }
   if (build_level == ScopeLevel::LEVEL_SHIP) {
+    if (!ship_template(what).has_engines()) {
+      g.out << "Ground-only units cannot be built inside a Habitat.\n";
+      return std::nullopt;
+    }
     return ShipBuildPlan{
         .what = what, .land_coords = bcoords, .count = count, .outside = false};
   }

@@ -190,6 +190,7 @@ export enum class FactoryMakeError {
   IllegalShipLetter,
   GodOnlyShip,
   DoesNotRequireFactory,
+  GroundUnitRequiresSurfaceFactory,
   MaxCostExceeded,
 };
 
@@ -222,7 +223,8 @@ inspect_factory_specs(const FactoryShip& dirship, const Race& race);
 
 export [[nodiscard]] std::expected<FactoryMakeResult, FactoryMakeError>
 configure_factory_blueprint(FactoryShip& dirship, const Race& race,
-                            shipnum_t factory_shipno, char shipc);
+                            shipnum_t factory_shipno, char shipc,
+                            const Ship* carrier = nullptr);
 
 export [[nodiscard]] std::expected<FactoryModifyResult, FactoryModifyError>
 modify_factory_attribute(FactoryShip& dirship, const Race& race,

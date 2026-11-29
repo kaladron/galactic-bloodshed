@@ -198,6 +198,7 @@ export enum class OrderErrorReason {
   ShipAlreadyActivated,
   FactoryNoDesign,
   FactoryBeingTransported,
+  GroundUnitInHabitatFactory,
   InsufficientHabitatResourcesForFactory,
   InsufficientHabitatHangarForFactory,
   CannotActivateFactoryHere,

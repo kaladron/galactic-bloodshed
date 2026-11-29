@@ -1141,6 +1141,24 @@ void test_special_ship_order_mcdc_and_notices() {
                           .build();
   ctx.em.mutate_ship(f_err_id, [&](Ship& s) { s.dock_into_carrier(hab_id); });
   g.set_scope_ship(hab_id);
+
+  // Ground-only (OTYPE_AFV) factory blueprint cannot be activated in a Habitat
+  ctx.em.mutate_ship(f_err_id, [](Ship& s) {
+    s.as<FactoryShip>()->configure_blueprint(ShipType::OTYPE_AFV);
+  });
+  g.out.str("");
+  ctx.assert_dispatch_success(g, {"order", f_err_arg, "on"});
+  test::expect_contains(g.out.str(),
+                        "Ground-only units cannot be produced inside a "
+                        "Habitat.");
+  test::expect_false(ctx.em.peek_ship(f_err_id)->on());
+  test::expect_eq(ctx.em.peek_ship(hab_id)->resource(), 10);
+  ctx.em.mutate_ship(f_err_id, [](Ship& s) {
+    s.as<FactoryShip>()->configure_blueprint(ShipType::STYPE_SHUTTLE);
+    s.as<FactoryShip>()->blueprint_mut().build_cost = 50;
+    s.as<FactoryShip>()->blueprint_mut().max_hanger = 100;
+  });
+
   g.out.str("");
   ctx.assert_dispatch_success(g, {"order", f_err_arg, "on"});
   test::expect_contains(g.out.str(), "You don't have");

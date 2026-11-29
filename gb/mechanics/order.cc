@@ -795,6 +795,12 @@ activate_factory_on_habitat(EntityManager& em, FactoryShip& factory) {
       });
       return;
     }
+    if (!ship_template(factory.blueprint().build_type).has_engines()) {
+      result = std::unexpected(OrderError{
+          .reason = OrderErrorReason::GroundUnitInHabitatFactory,
+      });
+      return;
+    }
     const resource_t oncost = HAB_FACT_ON_COST * factory.blueprint().build_cost;
     if (habitat.resource() < oncost) {
       result = std::unexpected(OrderError{

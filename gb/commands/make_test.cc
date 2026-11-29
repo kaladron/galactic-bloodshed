@@ -172,7 +172,38 @@ void test_make_designations_and_errors() {
   test::expect_contains(g.out.str(), R"("type":"message")");
   g.set_ui_mode(GB::presentation::UiMode::ASCII);
 
-  // 11. Factory already online allows 0-arg inspection but rejects make <type>
+  // 11. Ground-only blueprint (OTYPE_AFV 'R') is allowed on surface and
+  // landable-carrier factories, but rejected inside non-landable carriers
+  // (e.g. Habitats), while spaceflight blueprints still work inside Habitats
+  ctx.assert_dispatch_success(g, {"make", "R"});
+  test::expect_contains(g.out.str(), "Factory designated to produce Mechs.");
+
+  const shipnum_t lander_id = TestShipBuilder(ctx.em, ShipType::STYPE_LANDER)
+                                  .owned_by(races.empire, 1)
+                                  .in_planet_orbit(1, 1)
+                                  .with_max_hanger(200)
+                                  .build();
+  const shipnum_t hab_id = TestShipBuilder(ctx.em, ShipType::STYPE_HABITAT)
+                               .owned_by(races.empire, 1)
+                               .in_planet_orbit(1, 1)
+                               .with_max_hanger(200)
+                               .build();
+  ctx.em.mutate_ship(factory_id,
+                     [&](Ship& f) { f.dock_into_carrier(lander_id); });
+  ctx.assert_dispatch_success(g, {"make", "R"});
+  test::expect_contains(g.out.str(), "Factory designated to produce Mechs.");
+
+  ctx.em.mutate_ship(factory_id, [&](Ship& f) { f.dock_into_carrier(hab_id); });
+  ctx.assert_dispatch_success(g, {"make", "f"});
+  test::expect_contains(g.out.str(),
+                        "Factory designated to produce Fighter Groups.");
+  ctx.assert_dispatch_rejected(g, {"make", "R"});
+  test::expect_contains(
+      g.out.str(),
+      "Ground-only units can only be produced by planetary surface factories.");
+  ctx.em.mutate_ship(factory_id, [](Ship& f) { f.enter_star_orbit(1); });
+
+  // 12. Factory already online allows 0-arg inspection but rejects make <type>
   ctx.em.mutate_ship(factory_id, [](Ship& s) { s.on() = true; });
   ctx.assert_dispatch_success(g, {"make"});
   test::expect_contains(g.out.str(), "Online");

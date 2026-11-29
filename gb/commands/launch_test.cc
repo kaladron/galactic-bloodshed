@@ -598,6 +598,37 @@ void test_launch_mcdc_undock_observers_and_json() {
                               0);
   test::expect_true(ctx.em.peek_ship(afv_id)->is_landed());
 
+  // 7. Orbiting carrier rejects launching speed-0 ground installations/AFVs
+  // into space while landed carrier still deploys them onto planet surface
+  const auto pdn_id = TestShipBuilder(ctx.em, ShipType::OTYPE_PLANDEF)
+                          .owned_by(pilot_player, 1)
+                          .with_size(10)
+                          .build();
+  ctx.em.mutate_ship(afv_id,
+                     [&](Ship& s) { s.dock_into_carrier(landed_mothership); });
+  ctx.em.mutate_ship(pdn_id,
+                     [&](Ship& s) { s.dock_into_carrier(landed_mothership); });
+  ctx.em.mutate_ship(landed_mothership, [](Ship& m) {
+    m.enter_planet_orbit(1, 1);
+    m.hanger() = 25;
+  });
+  ctx.em.sync_carrier_descendants(*ctx.em.peek_ship(landed_mothership));
+  const hangar_t orb_hanger_before =
+      ctx.em.peek_ship(landed_mothership)->hanger();
+  ctx.assert_dispatch_rejected(g, {"launch", std::format("#{}", pdn_id.value)});
+  test::expect_contains(g.out.str(), "not designed to be launched");
+  ctx.assert_dispatch_rejected(g, {"launch", std::format("#{}", afv_id.value)});
+  test::expect_contains(g.out.str(), "not designed to be launched");
+  test::expect_eq(ctx.em.peek_ship(landed_mothership)->hanger(),
+                  orb_hanger_before);
+  test::expect_eq(ctx.em.peek_ship(pdn_id)->whatorbits(),
+                  ScopeLevel::LEVEL_SHIP);
+  ctx.em.mutate_ship(landed_mothership,
+                     [](Ship& m) { m.land_on_planet(1, 1, {5, 5}); });
+  ctx.assert_dispatch_success(g, {"launch", std::format("#{}", pdn_id.value)},
+                              0);
+  test::expect_true(ctx.em.peek_ship(pdn_id)->is_landed());
+
   const auto orb_ftr = TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
                            .owned_by(pilot_player, 1)
                            .in_planet_orbit(1, 1)

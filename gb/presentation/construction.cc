@@ -171,6 +171,9 @@ std::string format_factory_make_error(FactoryMakeError err) {
       return "Nice try!\n";
     case FactoryMakeError::DoesNotRequireFactory:
       return "This kind of ship does not require a factory to construct.\n";
+    case FactoryMakeError::GroundUnitRequiresSurfaceFactory:
+      return "Ground-only units can only be produced by planetary surface "
+             "factories.\n";
     case FactoryMakeError::MaxCostExceeded:
       return "Woah!! YOU CHEATER!!!  The max cost allowed "
              "is 65535!!! I'm Telllllllling!!!\n";

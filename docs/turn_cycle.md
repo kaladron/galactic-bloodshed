@@ -108,6 +108,14 @@ In games where turn acceleration voting is enabled, empires can vote to bypass r
 - **Unanimity Rule**: If **all mortal empires** currently active in the galaxy vote `go` (excluding Deities, Guest observers, and dissolved empires), the simulation immediately triggers the next scheduled movement segment or turn update.
 - **Automatic Reset**: Upon completion of a full turn update, all player votes are automatically reset to `wait`.
 
+### Deity Turn Controls
+
+Deities can advance or override the simulation schedule manually from any scope:
+
+- `@@next`: Executes the next scheduled step in the current cadence (advancing to the next movement segment if any remain before the update, or running a full turn update once all segments are complete or when `1` segment per update is configured) and re-anchors both segment and update timers to the current time.
+- `@@segment [seg_num]`: Forces an immediate movement segment. Without an argument (or with `0`), the scheduled update timestamp is preserved and the next segment timer is clamped so it never exceeds the update time; with an explicit segment number (`1` through the configured segment count), both segment and update timers are re-anchored to the current time.
+- `@@update`: Forces an immediate full turn update and re-anchors both segment and update timers to the current time.
+
 ---
 
 ## 7. Technological Discoveries & Thresholds

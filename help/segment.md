@@ -22,4 +22,4 @@ percent reduced by some amount.
 `@@segment [seg_num]` (where `seg_num`, if given, is `0` or `1..segments`).
 
 ## See Also
-  update, shutdown
+  next, update, shutdown

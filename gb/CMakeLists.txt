@@ -363,6 +363,7 @@ target_sources(
           commands/mount.cc
           commands/move_popn.cc
           commands/name.cc
+          commands/next.cc
           commands/orbit.cc
           commands/order.cc
           commands/page.cc
@@ -551,6 +552,7 @@ gb_add_test(move_popn_test SOURCES commands/move_popn_test.cc)
 gb_add_test(move_test SOURCES entities/move_test.cc)
 gb_add_test(name_test SOURCES commands/name_test.cc)
 gb_add_test(news_test SOURCES services/news_test.cc)
+gb_add_test(next_test SOURCES commands/next_test.cc)
 gb_add_test(notification_test SOURCES server/notification_test.cc EXTRA_LIBS session notification)
 gb_add_test(numships_test SOURCES entities/numships_test.cc)
 gb_add_test(orbit_test SOURCES commands/orbit_test.cc)

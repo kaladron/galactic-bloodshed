@@ -128,6 +128,7 @@ zoom -- declare zoom values
 
 ## Deity Commands
 
+@@next -- advance to the next movement segment or full update (deity only)
 @@segment -- trigger a movement segment (deity only)
 @@shutdown -- initiate server shutdown (deity only)
 @@update -- trigger a full game update (deity only)

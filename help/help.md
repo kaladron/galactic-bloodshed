@@ -61,5 +61,5 @@ OTHER -
 	toggle		toxicity	vote		zoom
 
 DEITY -
-	bless		emulate		fix		purge
-	shout		shutdown
+	bless		emulate		fix		next
+	purge		shout		shutdown

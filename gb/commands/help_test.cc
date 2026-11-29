@@ -80,6 +80,10 @@ void test_help_command_dispatch() {
   test::expect_contains(g.out.str(), "# ANNOUNCE");
 
   g.out.str("");
+  ctx.assert_dispatch_success(g, {"help", "@@next"});
+  test::expect_contains(g.out.str(), "# NEXT");
+
+  g.out.str("");
   ctx.assert_dispatch_success(g, {"help", "@@segment"});
   test::expect_contains(g.out.str(), "# SEGMENT");
 

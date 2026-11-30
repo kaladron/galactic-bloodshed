@@ -235,15 +235,54 @@ void test_land_spaceborne_on_carrier_and_edge_cases() {
       g, {"land", "#1", std::format("#{}", carrier_id.value)});
   test::expect_contains(g.out.str(), "not in the same scope");
 
-  // 6. Universe scope rejected WITHOUT losing fuel
-  g.set_scope_univ();
-  ctx.em.mutate_ship(1, [](Ship& s) { s.enter_deep_space(); });
-  ctx.em.mutate_ship(carrier_id, [](Ship& c) { c.enter_deep_space(); });
-  const double fuel_before = ctx.em.peek_ship(1)->fuel();
+  // 5b. Same scope (star / planet) but different star or planet rejected
+  ctx.em.mutate_ship(1, [](Ship& s) { s.enter_star_orbit(1); });
+  ctx.em.mutate_ship(carrier_id, [](Ship& c) { c.enter_star_orbit(2); });
+  g.set_scope_star(1);
   ctx.assert_dispatch_rejected(
       g, {"land", "#1", std::format("#{}", carrier_id.value)});
-  test::expect_contains(g.out.str(), "not in planet or star scope");
-  test::expect_eq(ctx.em.peek_ship(1)->fuel(), fuel_before);
+  test::expect_contains(g.out.str(), "not in the same star system");
+
+  ctx.em.mutate_ship(1, [](Ship& s) { s.enter_planet_orbit(1, 1); });
+  ctx.em.mutate_ship(carrier_id, [](Ship& c) { c.enter_planet_orbit(1, 2); });
+  g.set_scope_planet(1, 1);
+  ctx.assert_dispatch_rejected(
+      g, {"land", "#1", std::format("#{}", carrier_id.value)});
+  test::expect_contains(g.out.str(), "not landed on the same planet");
+
+  // 6. Powered-on spaceborne ship (armed mine) rejected without losing fuel;
+  // deep-space (LEVEL_UNIV) carrier landing succeeds when powered off
+  g.set_scope_univ();
+  const auto mine_id = TestShipBuilder(ctx.em, ShipType::STYPE_MINE)
+                           .owned_by(pilot_player, 1)
+                           .in_deep_space()
+                           .with_coordinates({10.0, 20.0})
+                           .with_fuel(20.0)
+                           .with_on(true)
+                           .build();
+  ctx.em.mutate_ship(1, [](Ship& s) {
+    s.enter_deep_space();
+    s.set_coordinates({10.0, 20.0});
+  });
+  ctx.em.mutate_ship(carrier_id, [](Ship& c) {
+    c.enter_deep_space();
+    c.set_coordinates({11.0, 20.0});
+  });
+  const double mine_fuel_before = ctx.em.peek_ship(mine_id)->fuel();
+  ctx.assert_dispatch_rejected(g, {"land", std::format("#{}", mine_id.value),
+                                   std::format("#{}", carrier_id.value)});
+  test::expect_contains(g.out.str(), "must be turned off before loading");
+  test::expect_eq(ctx.em.peek_ship(mine_id)->fuel(), mine_fuel_before);
+
+  const double fuel_before = ctx.em.peek_ship(1)->fuel();
+  ctx.assert_dispatch_success(
+      g, {"land", "#1", std::format("#{}", carrier_id.value)}, 0);
+  test::expect_contains(g.out.str(), "landed on");
+  test::expect_eq(ctx.em.peek_ship(1)->whatorbits(), ScopeLevel::LEVEL_SHIP);
+  test::expect_eq(ctx.em.peek_ship(1)->destshipno(), carrier_id);
+  test::expect_lt(ctx.em.peek_ship(1)->fuel(), fuel_before);
+  test::expect_true(
+      ctx.em.undock_carrier(1, ScopeLevel::LEVEL_UNIV).has_value());
 
   // Restore both to planet orbit, test distance > DIST_TO_DOCK
   g.set_scope_planet(1, 1);

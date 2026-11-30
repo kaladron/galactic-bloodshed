@@ -17,7 +17,7 @@ void TestShipBuilder<HasEntityManager>::init(ShipType type) {
   auto ship = ShipFactory::create_from_template(type, 1);
   ship_ = ShipPersistence::to_struct(*ship);
   ship_.number = 0;
-  ship_.on = true;
+  ship_.on = ship_template(type).has_switch;
   ship_.tech = 100.0;
   ship_.fuel = ship_.max_fuel;
   ship_.destruct = ship_.max_destruct;

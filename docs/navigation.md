@@ -133,7 +133,8 @@ $$\text{Landing Fuel Cost} = \text{Gravity} \times \text{Mass}_{\text{total}} \t
 Beyond planetary touchdowns, naval flight operations encompass berthing into host carriers and spaceborne mooring:
 
 1. **Carrier Recovery (`land <craft> <#carrier>`)**:
-   - Parasite craft maneuver into the internal hangar bay of an orbital carrier or station in the same orbital reference frame.
+   - Parasite craft maneuver into the internal hangar bay of an orbital carrier or station in the same orbital reference frame (planetary orbit, star orbit, or interstellar deep space).
+   - **Prerequisites**: The parasite craft must be powered down (`off`), both ships must share the same orbital scope, and the carrier must have sufficient remaining hangar volume.
    - Proximity approach propellant depends on spatial separation and vessel displacement:
 
 $$\text{Approach Fuel Cost} = 0.05 + \text{Distance} \times 0.025 \times \sqrt{\text{Mass}_{\text{craft}}}$$

@@ -79,7 +79,8 @@ void do_habitat(Ship& ship, EntityManager& entity_manager) {
       if (room <= 0) {
         break;
       }
-      if (nested_ship->type() == ShipType::OTYPE_WPLANT) {
+      if (nested_ship->type() == ShipType::OTYPE_WPLANT &&
+          nested_ship->active()) {
         const double old_nested_mass = nested_ship->mass();
         ship.add_destruct(do_weapon_plant(*nested_ship, entity_manager, room));
         ship.set_mass(

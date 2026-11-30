@@ -273,9 +273,9 @@ Atmosphere Processors (`Y`) perform large-scale planetary geoengineering by conv
 
 ### Orbital Habitats and Population Incubators
 Orbital Habitats (`H`) function as residential space colonies and industrial hubs:
-- **Fuel-to-Resource Synthesis**: When switched online (`order <habitat> on`), manned habitats convert propellant into mineral resources at $20.0$ fuel per resource unit:
+- **Fuel-to-Resource Synthesis**: When switched online (`order <habitat> on`; non-factory ships cannot be activated while berthed inside another carrier's hangar), manned habitats convert propellant into mineral resources at $20.0$ fuel per resource unit:
   $$\Delta \text{Resources} = \min\left(\left\lfloor \frac{\text{Fuel} \times r_{\text{crew}} \times (1 - 0.01 \times \text{Damage})}{20} \right\rfloor,\; \text{Available Resource Capacity}\right)$$
-  and automatically trigger any Weapon Plants (`W`) docked inside their hangar bay to manufacture destructive ordnance directly into the Habitat's munitions magazine.
+  and automatically trigger any active (non-irradiated) Weapon Plants (`W`) docked inside their hangar bay to manufacture destructive ordnance directly into the Habitat's munitions magazine.
 - **Population Reproduction**: Crewed habitats reproduce civilian colonists at the owning species' racial birthrate ($\Delta \text{Population} = \operatorname{round}(\text{Population} \times \text{Birthrate})$), dynamically increasing vessel displacement by $`\Delta \text{Population} \times M_{\text{race}}`$.
 
 ### Weapon Plants and Munitions Manufacturing

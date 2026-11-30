@@ -1788,13 +1788,8 @@ land_spaceborne_on_carrier(EntityManager& em, Ship& s, const Ship& carrier) {
         .reason = LandErrorReason::NotInSameScope,
     });
   }
-  if (s.whatorbits() != ScopeLevel::LEVEL_PLAN &&
-      s.whatorbits() != ScopeLevel::LEVEL_STAR) {
-    return std::unexpected(LandError{
-        .reason = LandErrorReason::NotInPlanetOrStarScope,
-    });
-  }
-  if (s.storbits() != carrier.storbits()) {
+  if (s.whatorbits() != ScopeLevel::LEVEL_UNIV &&
+      s.storbits() != carrier.storbits()) {
     return std::unexpected(LandError{
         .reason = LandErrorReason::NotInSameStarSystem,
     });
@@ -1803,6 +1798,12 @@ land_spaceborne_on_carrier(EntityManager& em, Ship& s, const Ship& carrier) {
       s.pnumorbits() != carrier.pnumorbits()) {
     return std::unexpected(LandError{
         .reason = LandErrorReason::NotOnSamePlanet,
+    });
+  }
+  if (s.on()) {
+    return std::unexpected(LandError{
+        .reason = LandErrorReason::MustTurnOffBeforeLoading,
+        .ship_display = std::format("{}", s),
     });
   }
 

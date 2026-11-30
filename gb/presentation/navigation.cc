@@ -948,9 +948,6 @@ std::string format_land_error(const LandError& err) {
     case LandErrorReason::NotInSameScope:
       out += "Those ships are not in the same scope.\n";
       break;
-    case LandErrorReason::NotInPlanetOrStarScope:
-      out += "Ship is not in planet or star scope.\n";
-      break;
     case LandErrorReason::TooFarFromCarrier:
       std::format_to(std::back_inserter(out),
                      "{} must be {} or closer to {}.\n", err.ship_display,

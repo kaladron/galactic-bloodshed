@@ -882,6 +882,12 @@ std::expected<OrderUpdate, OrderError> order_on(EntityManager& em,
         .reason = OrderErrorReason::ShipAlreadyActivated,
     });
   }
+  if (ship.whatorbits() == ScopeLevel::LEVEL_SHIP &&
+      !ship.can_be_activated_in_hangar()) {
+    return std::unexpected(OrderError{
+        .reason = OrderErrorReason::ShipBeingTransported,
+    });
+  }
   if (factory) {
     if (!factory->has_design()) {
       return std::unexpected(OrderError{

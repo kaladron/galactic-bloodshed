@@ -2896,6 +2896,11 @@ void test_ship_constructor_lockdown_and_polymorphic_clone() {
   test::expect_false(gov->can_launch_into_space());
   test::expect_false(fac->can_launch_into_space());
 
+  // Ship::can_be_activated_in_hangar() (polymorphic: true only on FactoryShip)
+  test::expect_true(fac->can_be_activated_in_hangar());
+  test::expect_false(hab->can_be_activated_in_hangar());
+  test::expect_false(gov->can_be_activated_in_hangar());
+
   // SimulatedShip::clone preserves simulation guard and source_ship_number
   SimulatedShip sim{*fac};
   auto sim_clone = sim.clone();

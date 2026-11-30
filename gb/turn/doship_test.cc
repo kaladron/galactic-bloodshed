@@ -250,6 +250,22 @@ void test_do_habitat_nested_weapon_plant() {
                             .with_resource(100)
                             .build();
 
+  // Irradiated (inactive) Weapon Plant and non-Weapon-Plant craft inside a
+  // Habitat must not produce destruct or consume stock
+  shipnum_t rad_wplant_id = TestShipBuilder(ctx.em, ShipType::OTYPE_WPLANT)
+                                .owned_by(races.empire)
+                                .docked_to(hab_id, 1)
+                                .with_fuel(50.0)
+                                .with_crew(50, 0)
+                                .with_resource(100)
+                                .with_active(false)
+                                .build();
+  TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
+      .owned_by(races.empire)
+      .docked_to(hab_id, 1)
+      .with_active(true)
+      .build();
+
   ctx.em.mutate_ship(hab_id, [&](Ship& habitat) {
     do_habitat(habitat, ctx.em);
     test::expect_gt(habitat.destruct(), 0);
@@ -258,6 +274,9 @@ void test_do_habitat_nested_weapon_plant() {
   const auto* wplant = ctx.em.peek_ship(wplant_id);
   test::expect_lt(wplant->resource(), 100);
   test::expect_lt(wplant->fuel(), 50.0);
+  const auto* rad_wplant = ctx.em.peek_ship(rad_wplant_id);
+  test::expect_eq(rad_wplant->resource(), 100);
+  expect_near(rad_wplant->fuel(), 50.0);
 
   // Full Habitat destruct magazine does not waste Weapon Plant stock
   const resource_t rem_res = wplant->resource();

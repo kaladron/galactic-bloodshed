@@ -547,6 +547,10 @@ public:
   /// Materializes a standalone prototype `Ship` from this factory's blueprint.
   [[nodiscard]] std::unique_ptr<Ship> instantiate_blueprint() const;
 
+  [[nodiscard]] bool can_be_activated_in_hangar() const noexcept override {
+    return true;
+  }
+
   [[nodiscard]] long repair_capacity() const noexcept override {
     return data_.on;
   }

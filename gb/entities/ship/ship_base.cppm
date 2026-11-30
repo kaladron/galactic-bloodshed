@@ -892,6 +892,12 @@ public:
     return max_speed_capacity() > 0;
   }
 
+  /// Whether this ship can be activated (`order on`) while berthed inside
+  /// another vessel's hangar (true only for factories inside a Habitat).
+  [[nodiscard]] virtual bool can_be_activated_in_hangar() const noexcept {
+    return false;
+  }
+
   /// Moors the ship to another spaceborne ship (ship-to-ship docking).
   ///
   /// Note: Unlike carrier hangar docking (`dock_into_carrier`), the ship

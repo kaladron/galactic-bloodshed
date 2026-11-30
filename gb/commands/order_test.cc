@@ -1153,6 +1153,21 @@ void test_special_ship_order_mcdc_and_notices() {
                         "Habitat.");
   test::expect_false(ctx.em.peek_ship(f_err_id)->on());
   test::expect_eq(ctx.em.peek_ship(hab_id)->resource(), 10);
+
+  // Non-factory ships (e.g. a berthed STYPE_HABITAT) cannot be activated
+  // while transported inside a carrier's hangar
+  const auto berthed_hab_id = TestShipBuilder(ctx.em, ShipType::STYPE_HABITAT)
+                                  .owned_by(fleet_player, 1)
+                                  .docked_to(hab_id, 1)
+                                  .with_crew(5, 0)
+                                  .with_damage(0)
+                                  .with_on(false)
+                                  .build();
+  g.out.str("");
+  ctx.assert_dispatch_success(
+      g, {"order", std::format("#{}", berthed_hab_id), "on"});
+  test::expect_contains(g.out.str(), "That ship is being transported.");
+  test::expect_false(ctx.em.peek_ship(berthed_hab_id)->on());
   ctx.em.mutate_ship(f_err_id, [](Ship& s) {
     s.as<FactoryShip>()->configure_blueprint(ShipType::STYPE_SHUTTLE);
     s.as<FactoryShip>()->blueprint_mut().build_cost = 50;

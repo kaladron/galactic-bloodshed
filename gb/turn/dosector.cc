@@ -61,8 +61,6 @@ void update_mobilization(Sector& s, const Colony& colony, TurnStats& stats) {
   } else if (s.get_mobilization() > colony.mob_set()) {
     s.adjust_mobilization(-1);
   }
-
-  stats.add_mob_points(owner, s.get_mobilization());
 }
 
 namespace {

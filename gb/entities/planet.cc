@@ -229,6 +229,7 @@ void Planet::demobilize_troops(Sector& sect, population_t amount) noexcept {
 void Planet::sync_demographics(const SectorMap& smap) noexcept {
   data_.popn = 0;
   data_.troops = 0;
+  data_.total_resources = 0;
   for (auto [_, pinfo] : colonies_) {
     pinfo.popn_ = 0;
     pinfo.troops_ = 0;
@@ -239,6 +240,7 @@ void Planet::sync_demographics(const SectorMap& smap) noexcept {
   for (const Sector& s : smap) {
     data_.popn += s.get_popn();
     data_.troops += s.get_troops();
+    data_.total_resources += s.get_resource();
     if (s.is_owned()) {
       const player_t owner = s.get_owner();
       colonies_[owner].popn_ += s.get_popn();
@@ -384,12 +386,13 @@ void PlanetExplorationContext::explore_sector(const Planet& planet,
 }
 
 std::optional<Coordinates>
-Planet::process_toxic_environmental_damage(SectorMap& smap) const {
+Planet::process_toxic_environmental_damage(SectorMap& smap) {
   if (toxic() <= ENVIR_DAMAGE_TOX) {
     return std::nullopt;
   }
   auto& p = smap.get_random();
   p.devastate();
+  sync_demographics(smap);
   return p.coords();
 }
 

@@ -1362,8 +1362,8 @@ public:
   void demobilize_troops(Sector& sect, population_t amount) noexcept;
 
   /// \brief Reconciles and synchronizes all planet population totals, troop
-  /// garrisons, owned sector counts, and mobilization points directly from the
-  /// ground-truth sector grid.
+  /// garrisons, mineral resource totals, owned sector counts, and mobilization
+  /// points directly from the ground-truth sector grid.
   void sync_demographics(const SectorMap& smap) noexcept;
 
   /// \brief Synchronizes demographics from `smap` and recalculates each
@@ -1406,10 +1406,10 @@ public:
   }
 
   /// \brief If planetary toxicity exceeds ENVIR_DAMAGE_TOX, devastates a random
-  /// sector and returns the devastated coordinates, or std::nullopt if no
-  /// damage occurred.
+  /// sector, synchronizes planet demographics, and returns the devastated
+  /// coordinates, or std::nullopt if no damage occurred.
   std::optional<Coordinates>
-  process_toxic_environmental_damage(SectorMap& smap) const;
+  process_toxic_environmental_damage(SectorMap& smap);
 
   /// \brief Selects an alien colony on the planet to steal resources from.
   [[nodiscard]] std::optional<player_t>

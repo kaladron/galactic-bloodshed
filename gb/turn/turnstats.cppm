@@ -118,8 +118,7 @@ export struct TurnStats {
     planet_turn_info_[{snum, pnum}].intimidated = intimidated;
   }
 
-  // --- Per-Player Power & Per-Planet Production / Mobilization / Compatibility
-  // ---
+  // --- Per-Player Power & Per-Planet Production / Compatibility ---
 
   [[nodiscard]] const power_struct& power_stats(player_t p) const {
     check_player_bounds(p);
@@ -173,22 +172,6 @@ export struct TurnStats {
     return tribute;
   }
 
-  [[nodiscard]] std::uint32_t mob_points(player_t p) const {
-    check_player_bounds(p);
-    if (const auto it = total_mob_points_.find(p);
-        it != total_mob_points_.end()) {
-      return it->second;
-    }
-    return 0;
-  }
-
-  /// \brief Accumulates sector mobilization points for a player on the current
-  /// planet.
-  void add_mob_points(player_t p, std::uint32_t points) {
-    check_player_bounds(p);
-    total_mob_points_[p] += points;
-  }
-
   [[nodiscard]] double compat(player_t p) const {
     check_player_bounds(p);
     if (const auto it = compat_.find(p); it != compat_.end()) {
@@ -204,12 +187,11 @@ export struct TurnStats {
   }
 
   /// \brief Resets per-planet accumulators (`Claims`, `tot_captured`,
-  /// `production`, `mob_points`, and `compat`) at the start of a planet pass.
+  /// `production`, and `compat`) at the start of a planet pass.
   void reset_planet_accumulators() noexcept {
     Claims = false;
     tot_captured = 0;
     prod_.clear();
-    total_mob_points_.clear();
     compat_.clear();
   }
 
@@ -249,6 +231,5 @@ private:
       planet_turn_info_{};
   std::flat_map<player_t, power_struct> power_{};
   std::flat_map<player_t, Stockpile> prod_{};
-  std::flat_map<player_t, std::uint32_t> total_mob_points_{};
   std::flat_map<player_t, double> compat_{};
 };

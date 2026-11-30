@@ -1316,6 +1316,65 @@ void test_doplanet_full_cycle() {
   test::expect_eq(planet.sectors_owned_by(player_t{1}), 100);
 }
 
+void test_doplanet_revolt_and_orphaned_quarry_sync() {
+  seed_rand(7);
+  TestContext ctx;
+  const auto races = ctx.with_races();
+
+  // Enslave Planet (1, 1) to Newcomer with 1 tiny mobilized sector vs Empire's
+  // large slave population (guaranteed slave revolt wiping Newcomer's sector),
+  // plus a landed Nomad Quarry with 0 owned sectors on Planet (1, 1).
+  ctx.em.mutate_sectormap(1, 1, [&](SectorMap& smap) {
+    for (Sector& s : smap) {
+      s.set_owner(0);
+      s.clear_popn();
+      s.clear_troops();
+      s.set_condition(SectorType::SEC_LAND);
+      s.set_fert(100);
+      s.set_efficiency_bounded(50);
+      s.set_resource(50);
+    }
+    auto& master_sect = smap.get({0, 0});
+    master_sect.colonize(races.newcomer, 1);
+    master_sect.set_mobilization(80);
+    auto& slave_sect = smap.get({1, 0});
+    slave_sect.colonize(races.empire, 5000);
+  });
+  ctx.em.mutate_planet(1, 1, [&](Planet& p) {
+    p.toxic() = 0;
+    p.expltimer() = 5;
+    p.enslave_to(races.newcomer);
+    p.sync_demographics(*ctx.em.peek_sectormap(1, 1));
+    p.remove_colony(races.nomad);
+  });
+  TestShipBuilder(ctx.em, ShipType::OTYPE_QUARRY)
+      .owned_by(races.nomad)
+      .landed_on(1, 1, {2, 0})
+      .with_crew(ship_template(ShipType::OTYPE_QUARRY).max_crew, 0)
+      .with_fuel(50.0)
+      .with_on(true)
+      .build();
+
+  TurnStats stats{};
+  const auto& star = *ctx.em.peek_star(1);
+  ctx.em.mutate_planet(1, 1,
+                       [&](Planet& p) { doplanet(ctx.em, star, p, stats); });
+
+  const auto& post = *ctx.em.peek_planet(1, 1);
+  test::expect_false(post.is_enslaved());
+  test::expect_eq(post.sectors_owned_by(races.newcomer), 0);
+  // Post-revolt mobilization and census reflect the wiped-out master sector
+  test::expect_eq(post.colony(races.newcomer).mob_points(), 0U);
+  test::expect_eq(post.colony(races.newcomer).combat_readiness(), 0U);
+  test::expect_eq(post.colony(races.newcomer).guns(), 0);
+  test::expect_eq(stats.power_stats(races.newcomer).popn, 0);
+  test::expect_eq(stats.star_player_stats(starnum_t{1}, races.newcomer).popn,
+                  0);
+  // Orphaned Nomad Quarry output was deposited despite 0 owned sectors
+  test::expect_gt(post.colony(races.nomad).commodity(CommodType::RESOURCE), 0);
+  test::expect_eq(stats.power_stats(races.nomad).planets_owned, 0);
+}
+
 void test_exploration_island_discovery() {
   seed_rand(123);
   Database db(":memory:");
@@ -1460,7 +1519,6 @@ void test_turnstats_playervector_accumulation() {
   test::expect_eq(stats.power_stats(player_t{1}).popn, 0U);
   test::expect_eq(stats.star_player_stats(1, player_t{1}).popn, 0);
   test::expect_eq(stats.star_player_stats(1, player_t{1}).num_ships, 0U);
-  test::expect_eq(stats.mob_points(player_t{1}), 0U);
 
   // Mutate player stats using strongly-typed player_t keys
   stats.record_production(player_t{1},
@@ -1548,26 +1606,37 @@ void test_process_toxic_environmental_damage() {
     for (int x = 0; x < planet.dimensions().x; ++x) {
       auto& sect = smap.get(Coordinates{x, y});
       sect.set_coords(Coordinates{x, y});
+      sect.colonize(player_t{1}, 10);
       sect.set_condition(SectorType::SEC_LAND);
       sect.set_type(SectorType::SEC_LAND);
       sect.set_fert(80);
       sect.set_resource(50);
     }
   }
+  planet.sync_demographics(smap);
+  test::expect_eq(planet.popn(), 1000);
+  test::expect_eq(planet.sectors_owned_by(player_t{1}), 100);
+  test::expect_eq(planet.total_resources(), 5000);
 
   // 1. Below or at toxic threshold (ENVIR_DAMAGE_TOX = 70) -> no damage
   planet.toxic() = ENVIR_DAMAGE_TOX;
   auto safe_res = planet.process_toxic_environmental_damage(smap);
   test::expect_false(safe_res.has_value());
+  test::expect_eq(planet.popn(), 1000);
 
-  // 2. Above toxic threshold -> sector devastated
+  // 2. Above toxic threshold -> sector devastated and planet demographics
+  // synchronized immediately
   planet.toxic() = ENVIR_DAMAGE_TOX + 1;
   auto damage_res = planet.process_toxic_environmental_damage(smap);
   test::expect_true(damage_res.has_value());
-  test::expect_true(smap.in_bounds(*damage_res));
-
-  const auto& devastated_sector = smap.get(*damage_res);
-  test::expect_eq(devastated_sector.get_condition(), SectorType::SEC_WASTED);
+  if (damage_res.has_value()) {
+    test::expect_true(smap.in_bounds(*damage_res));
+    const auto& devastated_sector = smap.get(*damage_res);
+    test::expect_eq(devastated_sector.get_condition(), SectorType::SEC_WASTED);
+  }
+  test::expect_eq(planet.popn(), 990);
+  test::expect_eq(planet.sectors_owned_by(player_t{1}), 99);
+  test::expect_eq(planet.total_resources(), 5000);
 }
 
 void test_process_supernova_sector_devastation() {
@@ -2210,10 +2279,12 @@ void test_process_island_exploration() {
     test::expect_eq(planet.expltimer(), 5);
 
     // Sector (1, 0) is now colonized by player 1 with population = number_sexes
-    // (2)
+    // (2), and planet demographics are synced immediately
     auto& s_discovered = smap.get(disc3->coords);
     test::expect_eq(s_discovered.get_owner(), player_t{1});
     test::expect_eq(s_discovered.get_popn(), 2);
+    test::expect_eq(planet.sectors_owned_by(player_t{1}), 2);
+    test::expect_eq(planet.popn(), 102);
   }
 }
 
@@ -2645,9 +2716,12 @@ void test_process_planet_economy() {
   race1.name = "Player1Race";
   Race race2 = createTestRace(2);
   race2.name = "Player2Race";
+  Race race3 = createTestRace(3);
+  race3.name = "Player3Race";
   RaceRepository races(store);
   races.save(race1);
   races.save(race2);
+  races.save(race3);
 
   Star star = createTestStar();
   StarRepository stars(store);
@@ -2656,10 +2730,9 @@ void test_process_planet_economy() {
   Planet planet = createTestPlanet();
   planet.dimensions() = Coordinates{2, 2};
   planet.toxic() = 5;
-  planet.popn() = 200;
   planet.maxpopn() = 100;
-  planet.admin_override_colony_demographics(1,
-                                            {.popn = 200, .numsectsowned = 2});
+  planet.remove_colony(2);
+  planet.remove_colony(3);
   auto& econ_col = planet.ensure_colony(1);
   econ_col.set_tax(10);
   econ_col.set_tech_invest(10);
@@ -2670,21 +2743,31 @@ void test_process_planet_economy() {
   planets.save(planet);
 
   SectorMap smap(planet);
+  smap.get({0, 0}).colonize(player_t{1}, 100);
+  smap.get({0, 0}).set_mobilization(20);
+  smap.get({0, 1}).colonize(player_t{1}, 100);
+  smap.get({0, 1}).set_mobilization(30);
 
   TurnStats stats{};
   stats.record_production(
       player_t{1},
       Stockpile{.resources = 15, .destruct = 10, .fuel = 25, .crystals = 2});
-  stats.add_mob_points(player_t{1}, 50);
+  // Orphaned Quarry / Weapons Plant output for Player 2 (0 owned sectors)
+  stats.record_production(player_t{2},
+                          Stockpile{.resources = 7, .destruct = 3});
 
   process_planet_economy(em, star, planet, smap, stats);
 
-  // Stockpiles increased by production deposits
+  // Stockpiles increased by production deposits; mobilization computed from
+  // live sectors (20 + 30 = 50 across 2 sectors -> 25% readiness)
   const Stockpile econ_stock = planet.colony(1).stockpile();
   test::expect_eq(econ_stock.fuel, 75);
   test::expect_eq(econ_stock.resources, 115);
   test::expect_eq(econ_stock.destruct, 30);
   test::expect_eq(econ_stock.crystals, 7);
+  test::expect_eq(planet.colony(1).mob_points(), 50U);
+  test::expect_eq(planet.colony(1).combat_readiness(), 25U);
+  test::expect_eq(planet.colony(1).guns(), planet_guns(50));
 
   // Toxicity updated: 5 + (200 / 100) = 7
   test::expect_eq(planet.toxic(), 7);
@@ -2695,8 +2778,14 @@ void test_process_planet_economy() {
   test::expect_eq(stats.power_stats(player_t{1}).destruct, 30);
   test::expect_eq(stats.power_stats(player_t{1}).planets_owned, 1);
 
-  // Player 2 with 0 sectors owned has 0 power accumulation
+  // Player 2 receives orphaned production without owning sectors or taxing;
+  // Player 3 with 0 sectors and no production does not get a colony entry
+  test::expect_eq(planet.colony(2).commodity(CommodType::RESOURCE), 7);
+  test::expect_eq(planet.colony(2).commodity(CommodType::DESTRUCT), 3);
+  test::expect_eq(stats.power_stats(player_t{2}).resource, 7);
+  test::expect_eq(stats.power_stats(player_t{2}).destruct, 3);
   test::expect_eq(stats.power_stats(player_t{2}).planets_owned, 0);
+  test::expect_false(planet.has_colony(3));
 }
 
 void test_process_planet_economy_automated_waste_can() {
@@ -2717,10 +2806,7 @@ void test_process_planet_economy_automated_waste_can() {
   Planet planet = createTestPlanet();
   planet.dimensions() = Coordinates{2, 2};
   planet.toxic() = 50;
-  planet.popn() = 100;
   planet.maxpopn() = 1000;
-  planet.admin_override_colony_demographics(1,
-                                            {.popn = 100, .numsectsowned = 1});
   auto& wc_col = planet.ensure_colony(1);
   wc_col.set_tox_thresh(40);
   wc_col.deposit(CommodType::RESOURCE, 500);
@@ -2734,6 +2820,7 @@ void test_process_planet_economy_automated_waste_can() {
       smap.get(Coordinates{x, y}).set_coords(Coordinates{x, y});
     }
   }
+  smap.get({0, 0}).colonize(player_t{1}, 100);
 
   TurnStats stats{};
   process_planet_economy(em, star, planet, smap, stats);
@@ -3091,15 +3178,15 @@ void test_moveplanet_and_ground_mcdc() {
       process_planetary_ships(ctx.em, p, smap, stats);
 
       // process_planet_economy & send_planet_turn_telegrams when !has_colony(2)
-      // but mob > 0 or !prod.empty()
-      stats.add_mob_points(2, 10);
+      // with orphaned production deposits resources without phantom mob points
       stats.record_production(2, Stockpile{.resources = 5});
       p.remove_colony(2);
       send_planet_turn_telegrams(ctx.em, *ctx.em.peek_star(1), p, std::nullopt,
                                  stats);
       p.remove_colony(2);
       process_planet_economy(ctx.em, *ctx.em.peek_star(1), p, smap, stats);
-      test::expect_eq(p.colony(2).mob_points(), 10U);
+      test::expect_eq(p.colony(2).commodity(CommodType::RESOURCE), 5);
+      test::expect_eq(p.colony(2).mob_points(), 0U);
 
       p.expltimer() = 0;
       p.admin_override_colony_demographics(1, {.numsectsowned = 1});
@@ -3299,6 +3386,11 @@ int main() {
 
   std::println(std::cout, "  Testing doplanet full cycle... ");
   test_doplanet_full_cycle();
+  std::println(std::cout, "PASS");
+
+  std::println(std::cout,
+               "  Testing doplanet revolt and orphaned quarry sync... ");
+  test_doplanet_revolt_and_orphaned_quarry_sync();
   std::println(std::cout, "PASS");
 
   std::println(std::cout, "  Testing exploration island discovery... ");

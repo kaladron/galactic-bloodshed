@@ -623,6 +623,9 @@ process_island_exploration(EntityManager& entity_manager, const Star& star,
   if (allexp) {
     planet.expltimer() = 5;
   }
+  if (discovery.has_value()) {
+    planet.sync_demographics(smap);
+  }
 
   return discovery;
 }
@@ -723,13 +726,11 @@ void recalculate_census(EntityManager& entity_manager, const Star& star,
                         TurnStats& stats) {
   planet.sync_demographics(smap);
   planet.maxpopn() = 0;
-  planet.total_resources() = 0;
 
   const auto toxic = planet.toxic();
   const auto star_id = star.star_id();
 
   for (const Sector& s : smap) {
-    planet.total_resources() += s.get_resource();
     if (!s.is_owned()) {
       continue;
     }
@@ -747,15 +748,22 @@ void recalculate_census(EntityManager& entity_manager, const Star& star,
 
 void process_planet_economy(EntityManager& entity_manager, const Star& star,
                             Planet& planet, SectorMap& smap, TurnStats& stats) {
+  planet.recalculate_mobilization(smap);
+
   for (auto race_handle : RaceList(entity_manager)) {
     auto& race = *race_handle;
     const player_t player = race.Playernum;
-    if (planet.sectors_owned_by(race) == 0) {
+    const bool has_sectors = planet.sectors_owned_by(race) > 0;
+    const Stockpile& prod = stats.production(player);
+    if (!has_sectors && prod.empty()) {
       continue;
     }
     auto& info = planet.ensure_colony(race);
 
-    info.deposit_production(stats.production(player));
+    info.deposit_production(prod);
+    if (!has_sectors) {
+      continue;
+    }
 
     auto& gov = race.governor(star.governor(player));
 
@@ -771,13 +779,7 @@ void process_planet_economy(EntityManager& entity_manager, const Star& star,
 
   planet.update_toxicity();
 
-  for (const Race& race : RaceList::readonly(entity_manager)) {
-    const player_t p = race.Playernum;
-    const std::uint32_t mob = stats.mob_points(p);
-    if (!planet.has_colony(p) && mob == 0) {
-      continue;
-    }
-    auto& col = planet.ensure_colony(p);
+  for (const auto& [p, col] : planet.colonies()) {
     const Stockpile stock = col.stockpile();
     auto& pwr = stats.mutable_power_stats(p);
     pwr.resource += stock.resources;
@@ -786,7 +788,6 @@ void process_planet_economy(EntityManager& entity_manager, const Star& star,
     if (col.has_sectors()) {
       ++pwr.planets_owned;
     }
-    col.update_combat_readiness(mob);
   }
 }
 
@@ -903,10 +904,10 @@ void doplanet(EntityManager& entity_manager, const Star& star, Planet& planet,
 
         do_recover(entity_manager, star, planet);
 
-        recalculate_census(entity_manager, star, planet, smap, stats);
-
         process_enslavement_and_revolts(entity_manager, star, planet, smap,
                                         stats);
+
+        recalculate_census(entity_manager, star, planet, smap, stats);
 
         process_planet_economy(entity_manager, star, planet, smap, stats);
       });

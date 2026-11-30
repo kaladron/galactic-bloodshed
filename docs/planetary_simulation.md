@@ -15,8 +15,8 @@ flowchart TD
     P4 --> P5["5. Planetary Island Exploration"]
     P5 --> P6["6. Environmental Toxicity & Disasters"]
     P6 --> P7["7. Conquered Stockpile Plunder"]
-    P7 --> P8["8. Imperial Census & Power Ratings"]
-    P8 --> P9["9. Enslavement & Slave Revolts"]
+    P7 --> P8["8. Enslavement & Slave Revolts"]
+    P8 --> P9["9. Imperial Census & Power Ratings"]
     P9 --> P10["10. Planetary Economy & Defenses"]
     P10 --> End(["Turn Finalized & Telegrams Dispatched"])
 ```
@@ -168,16 +168,7 @@ When planetary invaders eradicate the defending garrison and capture a world:
 
 ---
 
-## 8. Imperial Census and Power Ratings
-
-A single comprehensive census traversal audits the planetary grid:
-- Aggregates planetary mineral reserves, fuel yields, and crystal deposits.
-- Tallies civilian population, military garrisons, and maximum planetary carrying capacity.
-- Updates stellar system demographics and empire-wide galactic power scores.
-
----
-
-## 9. Enslavement and Slave Revolts
+## 8. Enslavement and Slave Revolts
 
 Subjugated enemy populations on conquered worlds are managed through enslavement policies:
 
@@ -203,11 +194,20 @@ An enslaved population requires an active military presence to maintain order. I
 
 ---
 
+## 9. Imperial Census and Power Ratings
+
+A single comprehensive census traversal audits the surviving planetary grid (reflecting any sector losses from starvation, toxic disasters, or slave revolts):
+- Aggregates planetary mineral reserves, fuel yields, and crystal deposits.
+- Tallies civilian population, military garrisons, and maximum planetary carrying capacity.
+- Updates stellar system demographics and empire-wide galactic power scores.
+
+---
+
 ## 10. Planetary Economy, Taxation, and Defenses
 
 The turn simulation finalizes local economic accounting and defense readiness:
 
-- **Harvest Deposits**: Newly mined mineral resources, petroleum fuel, and extracted crystals are credited directly to local colony stockpiles.
+- **Harvest Deposits**: Newly mined mineral resources, petroleum fuel, destructive ordnance, and extracted crystals are credited directly to local colony stockpiles (including output produced by landed Quarries or Weapons Plants even if the owning empire currently holds no surface sectors).
 - **Tax Collection & Rate-Limiting**: Civilian income taxes are levied and transferred into the planetary governor's treasury. To prevent destabilizing social unrest and economic collapse, tax rate increases are constrained to a maximum increase of **$+5\%$ per turn update**.
 - **Scientific Research & Technology Grants**: Research allocations set by the governor are deducted from imperial revenues and converted into imperial technology advancement points ($`\text{Tech}`$), unlocking advanced ship hulls, warp crystal drives, and weapons.
 - **Ground Defense Batteries**: Total sector mobilization points across all owned territory are converted into active ground defense gun batteries:

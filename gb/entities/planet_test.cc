@@ -1773,14 +1773,19 @@ int main() {
     test::expect_eq(planet.colony(2).popn(), 3);
     test::expect_eq(planet.colony(2).mob_points(), 30U);
 
-    // recalculate_mobilization divides by owned sectors, not planet area (25)
+    // recalculate_mobilization divides by owned sectors, not planet area (25),
+    // and sync_demographics reconciles total_resources across all sectors
     SectorMap smap(planet);
     smap.get({0, 0}).colonize(player_t{1}, 100);
     smap.get({0, 0}).set_mobilization(40);
+    smap.get({0, 0}).set_resource(35);
     smap.get({0, 1}).colonize(player_t{1}, 100);
     smap.get({0, 1}).set_mobilization(60);
+    smap.get({0, 1}).set_resource(45);
+    smap.get({1, 0}).set_resource(20);
     planet.admin_override_colony_demographics(2, {.comread = 80U, .guns = 5});
     planet.recalculate_mobilization(smap);
+    test::expect_eq(planet.total_resources(), 100);
     test::expect_eq(planet.colony(1).combat_readiness(), 50U);
     test::expect_eq(planet.colony(1).guns(), planet_guns(100));
     test::expect_eq(planet.colony(2).combat_readiness(), 0U);

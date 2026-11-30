@@ -37,11 +37,25 @@ void test_declare_dispatch() {
   test::expect_ge(saved_race2->translation_for(races.empire), 30);
   std::println(std::cout, "    ✓ Alliance declared and translation updated");
 
-  // 2. Declare alliance with explicit modifier (50) and invalid modifier
+  // 2. Declare alliance with explicit modifier (50, 30, 100) and reject
+  // non-numeric / out-of-range (< 30 or > 100) modifiers without spending AP
   ctx.assert_dispatch_success(g, {"declare", "3", "alliance", "50"});
   saved_race2 = ctx.em.peek_race(races.nomad);
   test::expect_ge(saved_race2->translation_for(races.empire), 50);
-  ctx.assert_dispatch_success(g, {"declare", "3", "alliance", "invalid"});
+
+  const ap_t ap_before_bad = ctx.em.peek_universe()->get_AP(races.empire);
+  for (std::string_view bad : {"invalid", "29", "-5", "101"}) {
+    g.out.str("");
+    ctx.assert_dispatch_rejected(
+        g, {"declare", "3", "alliance", std::string(bad)});
+    test::expect_contains(
+        g.out.str(),
+        "Alliance translation modifier must be an integer between 30 and 100.");
+  }
+  test::expect_eq(ctx.em.peek_universe()->get_AP(races.empire), ap_before_bad);
+
+  ctx.assert_dispatch_success(g, {"declare", "3", "alliance", "30"});
+  ctx.assert_dispatch_success(g, {"declare", "3", "alliance", "100"});
   std::println(std::cout,
                "    ✓ Alliance declared with explicit translation modifier");
 

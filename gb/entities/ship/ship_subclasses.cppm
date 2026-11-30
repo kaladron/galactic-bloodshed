@@ -125,6 +125,10 @@ public:
   /// sector is depleted.
   Coordinates roam_to_adjacent_sector(const Planet& planet);
 
+  [[nodiscard]] bool can_navigate() const noexcept override {
+    return false;
+  }
+
   /// \brief Generates a random binary name for a new Von Neumann machine.
   [[nodiscard]] static std::string generate_binary_name();
 };

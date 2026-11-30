@@ -38,9 +38,13 @@ bool declare(const command_t& argv, GameObj& g) {
       result.relation = GB::presentation::DiplomaticRelation::Alliance;
       result.rare_quip = success(5);
       if (argv.size() > 3) {
-        if (auto parsed = parse_int<int>(argv[3])) {
-          result.translation_modifier = std::max(*parsed, 30);
+        const auto parsed = parse_int<int>(argv[3]);
+        if (!parsed || *parsed < 30 || *parsed > 100) {
+          g.out << "Alliance translation modifier must be an integer between "
+                   "30 and 100.\n";
+          return false;
         }
+        result.translation_modifier = *parsed;
       }
       break;
     case 'n':

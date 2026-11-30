@@ -140,6 +140,23 @@ void test_detonate_domain_errors() {
   ctx.assert_dispatch_rejected(g, {"detonate", "#1"});
   test::expect_contains(g.out.str(), "The mine is docked or landed.");
 
+  // 4b. Active, undocked mine in deep space cannot detonate and emits explicit
+  // error while remaining alive
+  const auto deep_mine_id = TestShipBuilder(ctx.em, ShipType::STYPE_MINE)
+                                .owned_by(p1, 1)
+                                .in_deep_space()
+                                .with_destruct(10)
+                                .with_on(true)
+                                .build();
+  g.set_scope_univ();
+  g.out.str("");
+  ctx.assert_dispatch_rejected(
+      g, {"detonate", std::format("#{}", deep_mine_id.value)});
+  test::expect_contains(g.out.str(),
+                        "Mines cannot be detonated in deep space.");
+  test::expect_true(ctx.em.peek_ship(deep_mine_id)->alive());
+  g.set_scope_star(1);
+
   // 5. Mine in planetary orbit detonating against planet surface
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.enter_planet_orbit(1, 1);

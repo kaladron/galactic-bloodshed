@@ -1290,11 +1290,9 @@ public:
     return get_template().max_guns != 0;
   }
 
-  /// Whether ship is capable of independent orbital navigation.
-  [[nodiscard]] bool can_navigate() const noexcept {
-    return get_template().base_speed > 0 &&
-           data_.type != ShipType::OTYPE_TERRA &&
-           data_.type != ShipType::OTYPE_VN;
+  /// Whether ship is capable of manual independent orbital navigation.
+  [[nodiscard]] virtual bool can_navigate() const noexcept {
+    return max_speed_capacity() > 0;
   }
 
   /// Whether ship can be aimed at specific orbital targets (mirrors/tractors).

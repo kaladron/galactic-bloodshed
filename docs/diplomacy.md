@@ -51,7 +51,7 @@ Whenever an empire executes `declare`, foreign cryptographers analyze the offici
 $$\text{Knowledge}_{\text{alien}\to\text{declarant}} = \min(\text{Knowledge} + \Delta_{\text{mod}}, 100\%)$$
 
 - **Neutrality or War**: Increases foreign translation knowledge by $+30\%$.
-- **Alliance**: Increases foreign translation knowledge by $\max(\text{modifier}, 30)\%$, where $\text{modifier}$ defaults to $30\%$ if not explicitly specified.
+- **Alliance**: Increases foreign translation knowledge by the optional $\text{modifier}$ (an integer from $30$ to $100$; defaults to $30\%$ if omitted, and rejects non-numeric or out-of-range values).
 
 ---
 

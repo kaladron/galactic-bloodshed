@@ -2700,10 +2700,16 @@ void test_subclass_special_data_clamping() {
 
   test::expect_true(ftr.can_navigate());
   test::expect_false(fac.can_navigate());
-  test::expect_false(terra.can_navigate());
+  test::expect_true(terra.can_navigate());
   auto vn_ptr = ShipFactory::create_from_template(ShipType::OTYPE_VN);
   auto& vn = *vn_ptr->as<VonNeumannShip>();
   test::expect_false(vn.can_navigate());
+  auto bers_nav_ptr = ShipFactory::create_from_template(ShipType::OTYPE_BERS);
+  test::expect_false(bers_nav_ptr->can_navigate());
+  auto crippled_ftr =
+      ShipFactory::create_from_template(ShipType::STYPE_FIGHTER);
+  crippled_ftr->max_speed() = 0;
+  test::expect_false(crippled_ftr->can_navigate());
   test::expect_false(ftr.can_aim());
   test::expect_true(mirror.can_aim());
   test::expect_false(vn.can_aim());

@@ -205,6 +205,16 @@ order_protect(EntityManager& em, const command_t& argv, Ship& ship) {
 
 std::expected<OrderUpdate, OrderError> order_navigate(const command_t& argv,
                                                       Ship& ship) {
+  if (!ship.can_navigate()) {
+    return std::unexpected(OrderError{
+        .reason = OrderErrorReason::CannotBeAssignedOrders,
+    });
+  }
+  if (ship.docked()) {
+    return std::unexpected(OrderError{
+        .reason = OrderErrorReason::ShipDockedUndockOrLaunchFirst,
+    });
+  }
   if (argv.size() >= 5) {
     auto bearing = parse_int<unsigned>(argv[3]);
     auto turns = parse_int<unsigned>(argv[4]);

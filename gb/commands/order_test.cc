@@ -752,6 +752,57 @@ void test_navigation_and_combat_order_mcdc_and_json() {
   ctx.assert_dispatch_success(g, {"order", "#1", "navigate", "bad", "3"});
   ctx.assert_dispatch_success(g, {"order", "#1", "navigate", "90", "bad"});
 
+  // 1b. order_navigate rejects speed-0 structures, autonomous OTYPE_VN, and
+  // docked ships, while permitting spaceborne OTYPE_TERRA navigation
+  const auto port_id = TestShipBuilder(ctx.em, ShipType::OTYPE_PORT)
+                           .owned_by(fleet_player, 1)
+                           .in_planet_orbit(1, 1)
+                           .with_crew(5, 0)
+                           .build();
+  const auto vn_id = TestShipBuilder(ctx.em, ShipType::OTYPE_VN)
+                         .owned_by(fleet_player, 1)
+                         .in_planet_orbit(1, 1)
+                         .build();
+  const auto landed_cruiser_id =
+      TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
+          .owned_by(fleet_player, 1)
+          .landed_on(1, 1, {1, 1})
+          .with_crew(5, 0)
+          .build();
+  const auto terra_id = TestShipBuilder(ctx.em, ShipType::OTYPE_TERRA)
+                            .owned_by(fleet_player, 1)
+                            .in_planet_orbit(1, 1)
+                            .with_crew(5, 0)
+                            .build();
+
+  g.out.str("");
+  ctx.assert_dispatch_success(
+      g, {"order", std::format("#{}", port_id), "navigate", "90", "3"});
+  test::expect_contains(g.out.str(),
+                        "That ship cannot be assigned those orders.");
+  test::expect_false(ctx.em.peek_ship(port_id)->navigate().on);
+
+  g.out.str("");
+  ctx.assert_dispatch_success(
+      g, {"order", std::format("#{}", vn_id), "navigate", "90", "3"});
+  test::expect_contains(g.out.str(),
+                        "That ship cannot be assigned those orders.");
+  test::expect_false(ctx.em.peek_ship(vn_id)->navigate().on);
+
+  g.out.str("");
+  ctx.assert_dispatch_success(
+      g,
+      {"order", std::format("#{}", landed_cruiser_id), "navigate", "90", "3"});
+  test::expect_contains(g.out.str(),
+                        "That ship is docked; use undock or launch first.");
+  test::expect_false(ctx.em.peek_ship(landed_cruiser_id)->navigate().on);
+
+  ctx.assert_dispatch_success(
+      g, {"order", std::format("#{}", terra_id), "navigate", "180", "2"});
+  test::expect_true(ctx.em.peek_ship(terra_id)->navigate().on);
+  test::expect_eq(ctx.em.peek_ship(terra_id)->navigate().bearing, 180U);
+  test::expect_eq(ctx.em.peek_ship(terra_id)->navigate().turns, 2U);
+
   // 2. Destination edge cases: explored vs unexplored foreign system planet,
   // invalid place, out-of-range target ship, docked ship, missing arg
   ctx.assert_dispatch_success(

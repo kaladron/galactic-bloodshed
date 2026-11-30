@@ -24,7 +24,7 @@ std::string render_detonate_error(DetonateError err) {
     case DetonateError::DockedOrLanded:
       return "The mine is docked or landed.\n";
     case DetonateError::DetonationFailed:
-      return "";
+      return "Mines cannot be detonated in deep space.\n";
   }
   std::unreachable();
 }

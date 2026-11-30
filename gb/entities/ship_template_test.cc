@@ -158,6 +158,17 @@ int main() {
     test::expect_eq(cargo_tmpl.max_resource, 1000);
     test::expect_eq(cargo_tmpl.max_fuel, 1000);
     test::expect_true(cargo_tmpl.can_modify);
+
+    // Atmospheric canisters disperse unconditionally on launch and have no
+    // toggleable on/off switch.
+    for (const ShipType can_type :
+         {ShipType::OTYPE_CANIST, ShipType::OTYPE_GREEN}) {
+      const auto& can_tmpl = ship_template(can_type);
+      test::expect_false(can_tmpl.has_switch);
+      test::expect_true(can_tmpl.can_land);
+      test::expect_eq(can_tmpl.max_fuel, 1);
+      test::expect_eq(can_tmpl.max_crew, 0);
+    }
   }
 
   std::println(std::cout, "Testing Ship entity helper accessors...");

@@ -1555,6 +1555,20 @@ void test_order_salvo_battery_and_intensity_validation() {
                   0);
   test::expect_eq(ctx.em.peek_ship(tele_id)->notified(), 1);
 
+  // Atmospheric canisters (Dust & Greenhouse) have no on/off switch.
+  for (const ShipType can_type :
+       {ShipType::OTYPE_CANIST, ShipType::OTYPE_GREEN}) {
+    const auto can_id = TestShipBuilder(ctx.em, can_type)
+                            .owned_by(fleet_player)
+                            .landed_on(1, 1, {0, 0})
+                            .build();
+    g.out.str("");
+    ctx.assert_dispatch_success(g, {"order", std::format("#{}", can_id), "on"});
+    test::expect_contains(g.out.str(),
+                          "This ship does not have an on/off setting.\n");
+    test::expect_false(ctx.em.peek_ship(can_id)->on());
+  }
+
   std::println(std::cout,
                "    ✓ Order salvo, battery, and intensity validation verified");
 }

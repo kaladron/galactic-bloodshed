@@ -1044,7 +1044,21 @@ void test_schedule_calculation_pure() {
 
 void test_do_segment_execution() {
   TestContext ctx;
-  ctx.with_races();
+  const auto races = ctx.with_races();
+
+  // Give Empire a clear majority on Planet (1, 1) so full updates count it as
+  // controlled and award planet_points.
+  ctx.em.mutate_sectormap(1, 1, [&](SectorMap& smap) {
+    for (Sector& s : smap) {
+      s.colonize(races.empire, 100);
+      s.set_condition(SectorType::SEC_LAND);
+      s.set_fert(100);
+      s.set_efficiency_bounded(50);
+    }
+  });
+  ctx.em.mutate_planet(1, 1, [&](Planet& p) {
+    p.sync_demographics(*ctx.em.peek_sectormap(1, 1));
+  });
 
   ctx.em.mutate_server_state([](ServerState& s) {
     s.segments = 3;
@@ -1055,6 +1069,12 @@ void test_do_segment_execution() {
   });
 
   RecordingSessionRegistry reg;
+
+  // Baseline full update populates controlled_planets and planet_points once.
+  do_turn(ctx.em, reg, /*update=*/true);
+  test::expect_eq(ctx.em.peek_race(races.empire)->controlled_planets, 1);
+  const ap_t baseline_points = ctx.em.peek_race(races.empire)->planet_points;
+  test::expect_gt(baseline_points, 0);
 
   // Execute normal segment (next_update_time unchanged -> omits Next Update)
   {
@@ -1070,6 +1090,12 @@ void test_do_segment_execution() {
   test::expect_eq(state->nsegments_done, 2U);
   test::expect_eq(state->next_segment_time, 1'000'600);
 
+  // Movement segments must not re-accumulate controlled_planets or
+  // planet_points.
+  test::expect_eq(ctx.em.peek_race(races.empire)->controlled_planets, 1);
+  test::expect_eq(ctx.em.peek_race(races.empire)->planet_points,
+                  baseline_points);
+
   // Forced segment with target reschedules next_update_time and logs it
   {
     std::ostringstream log_buf;
@@ -1078,6 +1104,12 @@ void test_do_segment_execution() {
     test::expect_contains(log_buf.str(), "Next Update   1 :");
     test::expect_contains(log_buf.str(), "Next Segment  1 :");
   }
+
+  // Still unchanged after a second movement segment.
+  ctx.em.clear_cache();
+  test::expect_eq(ctx.em.peek_race(races.empire)->controlled_planets, 1);
+  test::expect_eq(ctx.em.peek_race(races.empire)->planet_points,
+                  baseline_points);
 
   // Notifications broadcast
   test::expect_true(reg.has_broadcast("DOING MOVEMENT"));
@@ -1596,6 +1628,13 @@ void test_doturn_mcdc_branches() {
       .build();
 
   RecordingSessionRegistry reg;
+  // Troop-only garrison on Planet (2, 2) has zero civilian star_stats.popn and
+  // no ships in Star 2, yet keeps Star 2 inhabited via post_update_colonies.
+  ctx.em.mutate_sectormap(2, 2, [&](SectorMap& smap) {
+    auto& s = smap.get({0, 0});
+    s.set_owner(races.nomad);
+    s.set_troops(10);
+  });
   // Probe controlled by sub-governor 2 arriving/orbiting at an uninhabited star
   // assigns initial star governor and retains Star::inhabited across do_turn
   ctx.em.mutate_race(races.newcomer, [](Race& r) { r.appoint_governor(2); });
@@ -1606,6 +1645,7 @@ void test_doturn_mcdc_branches() {
   do_turn(ctx.em, reg, true);
   test::expect_true(ctx.em.peek_star(2)->is_explored_by(races.newcomer));
   test::expect_true(ctx.em.peek_star(2)->is_inhabited_by(races.newcomer));
+  test::expect_true(ctx.em.peek_star(2)->is_inhabited_by(races.nomad));
   test::expect_eq(ctx.em.peek_star(2)->governor(races.newcomer), governor_t{2});
 
   // 6. do_segment Forced when segments <= 1 and nogo turn suppression

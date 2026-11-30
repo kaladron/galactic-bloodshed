@@ -2972,18 +2972,12 @@ void test_send_planet_turn_telegrams_nova() {
 void test_planet_turn_simulation_defaults() {
   TurnStats stats{};
   test::expect_eq(stats.temp_add(1, 1), 0);
-  test::expect_false(stats.has_alien_colony(1, 1));
-  test::expect_false(stats.is_inhabited(1, 1));
   test::expect_false(stats.is_intimidated(1, 1));
 
   stats.set_temp_add(1, 1, -25);
-  stats.set_alien_colony(1, 1, true);
-  stats.mark_inhabited(1, 1, true);
   stats.set_intimidated(1, 1, true);
 
   test::expect_eq(stats.temp_add(1, 1), -25);
-  test::expect_true(stats.has_alien_colony(1, 1));
-  test::expect_true(stats.is_inhabited(1, 1));
   test::expect_true(stats.is_intimidated(1, 1));
 }
 

@@ -38,7 +38,8 @@ static void process_stars_and_planets(TurnState& state, bool update);
 static void process_races(TurnState& state, bool update);
 static void process_ship_masses_and_ownership(TurnState& state);
 static void process_ship_turns(TurnState& state, bool update);
-static void process_abms_and_missiles(TurnState& state, bool update);
+static void process_abms_and_missiles(TurnState& state);
+static void process_planet_updates(TurnState& state);
 static void finalize_turn(TurnState& state, bool update);
 
 /**
@@ -76,8 +77,9 @@ void do_turn(EntityManager& entity_manager, SessionRegistry& session_registry,
     }
     process_ship_masses_and_ownership(state);
     process_ship_turns(state, update);
-    process_abms_and_missiles(state, update);
+    process_abms_and_missiles(state);
     if (update) {
+      process_planet_updates(state);
       calculate_victory_scores(state.entity_manager);
     }
     finalize_turn(state, update);
@@ -138,11 +140,6 @@ static void process_stars_and_planets(TurnState& state, bool update) {
          PlanetList(state.entity_manager, star, *star_handle)) {
       const planetnum_t pnum = planet_handle->planet_order();
       if (update) {
-        if (planet_handle->popn() ||
-            !ShipList::readonly_on_planet(state.entity_manager, star, pnum)
-                 .empty()) {
-          state.stats.mark_inhabited(star, pnum);
-        }
         moveplanet(state.entity_manager, *star_handle, *planet_handle);
       }
       if (!star_handle->planet_name_isset(pnum)) {
@@ -290,7 +287,7 @@ static void process_ship_turns(TurnState& state, bool update) {
   }
 }
 
-static void process_abms_and_missiles(TurnState& state, bool update) {
+static void process_abms_and_missiles(TurnState& state) {
   /* put ABMs and surviving missiles here because ABMs need to have the missile
      in the shiplist of the target planet  Maarten */
   for (auto ship_handle :
@@ -307,16 +304,16 @@ static void process_abms_and_missiles(TurnState& state, bool update) {
       domissile(*ship_handle, state.entity_manager);
     }
   }
+}
 
+static void process_planet_updates(TurnState& state) {
   std::flat_map<starnum_t, std::flat_set<player_t>> ship_inhabited{};
-  if (update) {
-    for (const Ship& s : ShipList::readonly(
-             state.entity_manager, ShipList::IterationType::AllAlive)) {
-      if (!s.is_exploration_capable()) continue;
-      const auto orbit = state.entity_manager.effective_ship_orbit(s);
-      if (orbit.level != ScopeLevel::LEVEL_UNIV) {
-        ship_inhabited[orbit.snum].insert(s.owner());
-      }
+  for (const Ship& s : ShipList::readonly(state.entity_manager,
+                                          ShipList::IterationType::AllAlive)) {
+    if (!s.is_exploration_capable()) continue;
+    const auto orbit = state.entity_manager.effective_ship_orbit(s);
+    if (orbit.level != ScopeLevel::LEVEL_UNIV) {
+      ship_inhabited[orbit.snum].insert(s.owner());
     }
   }
 
@@ -342,59 +339,50 @@ static void process_abms_and_missiles(TurnState& state, bool update) {
           race_handle->planet_points += planet_handle->get_points();
         }
       }
-      if (update) {
-        doplanet(state.entity_manager, *star_handle, *planet_handle,
-                 state.stats);
-        for (const auto& [owner, info] : planet_handle->colonies()) {
-          if (info.has_sectors()) {
-            post_update_colonies.insert(owner);
-          }
+      doplanet(state.entity_manager, *star_handle, *planet_handle, state.stats);
+      for (const auto& [owner, info] : planet_handle->colonies()) {
+        if (info.has_sectors()) {
+          post_update_colonies.insert(owner);
         }
       }
     }
 
-    if (update) {
-      // Build inhabited bitmap from colonies + exploration-capable ships and
-      // calculate APs
-      star_handle->clear_all_inhabitants();
-      const auto ship_it = ship_inhabited.find(star);
-      for (const Race& race : RaceList::readonly(state.entity_manager)) {
-        const player_t player = race.Playernum;
+    // Build inhabited bitmap from colonies + exploration-capable ships and
+    // calculate APs
+    star_handle->clear_all_inhabitants();
+    const auto ship_it = ship_inhabited.find(star);
+    for (const Race& race : RaceList::readonly(state.entity_manager)) {
+      const player_t player = race.Playernum;
 
-        const auto& star_stats = state.stats.star_player_stats(star, player);
-        const bool has_ship_presence =
-            ship_it != ship_inhabited.end() && ship_it->second.contains(player);
-        if (star_stats.popn || post_update_colonies.contains(player) ||
-            has_ship_presence) {
-          star_handle->mark_inhabited_by(player);
-        }
-        if (star_stats.popn) {
-          ap_t APs = star_handle->AP(player) +
-                     compute_star_action_points(
-                         static_cast<int>(star_stats.num_ships),
-                         star_stats.popn, race, state.entity_manager);
-          star_handle->AP(player) = std::min(APs, LIMIT_APs);
-        }
-        // Compute victory points for the block
-        if (!star_inhabited.empty()) {
-          const auto* block_player = state.entity_manager.peek_block(player);
-          if (std::ranges::all_of(star_inhabited, [&](player_t occupant) {
-                return block_player->is_member(occupant);
-              })) {
-            state.entity_manager.mutate_block(
-                player, [](Block& b) { b.systems_owned()++; });
-          }
+      const auto& star_stats = state.stats.star_player_stats(star, player);
+      const bool has_ship_presence =
+          ship_it != ship_inhabited.end() && ship_it->second.contains(player);
+      if (star_stats.popn || post_update_colonies.contains(player) ||
+          has_ship_presence) {
+        star_handle->mark_inhabited_by(player);
+      }
+      if (star_stats.popn) {
+        ap_t APs = star_handle->AP(player) +
+                   compute_star_action_points(
+                       static_cast<int>(star_stats.num_ships), star_stats.popn,
+                       race, state.entity_manager);
+        star_handle->AP(player) = std::min(APs, LIMIT_APs);
+      }
+      // Compute victory points for the block
+      if (!star_inhabited.empty()) {
+        const auto* block_player = state.entity_manager.peek_block(player);
+        if (std::ranges::all_of(star_inhabited, [&](player_t occupant) {
+              return block_player->is_member(occupant);
+            })) {
+          state.entity_manager.mutate_block(
+              player, [](Block& b) { b.systems_owned()++; });
         }
       }
     }
   }
 
   /* add APs to sdata for ea. player */
-  if (update) {
-    distribute_universe_action_points(state.entity_manager);
-  }
-
-  /* here is where we do victory calculations. */
+  distribute_universe_action_points(state.entity_manager);
 }
 
 void calculate_victory_scores(EntityManager& entity_manager) {

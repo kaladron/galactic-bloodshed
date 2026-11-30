@@ -404,13 +404,6 @@ bool evaluate_ship_hazards(Ship& ship, EntityManager& entity_manager) {
 
 void dispatch_ship_subsystems(Ship& ship, bool update,
                               EntityManager& entity_manager, TurnStats& stats) {
-  /* bombard the planet */
-  if (ship.can_bombard() && ship.bombard() &&
-      is_targeting_orbited_planet(ship)) {
-    /* ship bombards planet */
-    stats.mark_inhabited(ship.storbits(), ship.pnumorbits());
-  }
-
   /* repair ship by the amount of crew it has */
   /* industrial complexes can repair (robot ships
      and offline factories can't repair) */

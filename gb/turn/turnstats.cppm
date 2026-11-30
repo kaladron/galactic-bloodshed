@@ -118,34 +118,6 @@ export struct TurnStats {
     planet_turn_info_[{snum, pnum}].intimidated = intimidated;
   }
 
-  /// \brief Returns whether any race inhabits or explored this planet this
-  /// turn.
-  [[nodiscard]] bool is_inhabited(starnum_t snum, planetnum_t pnum) const {
-    check_planet_bounds(snum, pnum);
-    auto it = planet_turn_info_.find({snum, pnum});
-    return it != planet_turn_info_.end() ? it->second.inhabited : false;
-  }
-
-  /// \brief Marks whether any race inhabits or explored this planet this turn.
-  void mark_inhabited(starnum_t snum, planetnum_t pnum, bool inhabited = true) {
-    check_planet_bounds(snum, pnum);
-    planet_turn_info_[{snum, pnum}].inhabited = inhabited;
-  }
-
-  /// \brief Returns whether an alien colony has spawned on this planet this
-  /// turn.
-  [[nodiscard]] bool has_alien_colony(starnum_t snum, planetnum_t pnum) const {
-    check_planet_bounds(snum, pnum);
-    auto it = planet_turn_info_.find({snum, pnum});
-    return it != planet_turn_info_.end() ? it->second.alien_colony : false;
-  }
-
-  /// \brief Sets whether an alien colony has spawned on this planet this turn.
-  void set_alien_colony(starnum_t snum, planetnum_t pnum, bool spawned = true) {
-    check_planet_bounds(snum, pnum);
-    planet_turn_info_[{snum, pnum}].alien_colony = spawned;
-  }
-
   // --- Per-Player Power & Per-Planet Production / Mobilization / Compatibility
   // ---
 
@@ -267,10 +239,6 @@ private:
   struct PlanetTurnInfo {
     temp_delta_t temp_add{
         0};  ///< Thermal adjustment applied to planet temperature
-    bool alien_colony{
-        false};  ///< Whether a new alien Thing colony spawned on this planet
-    bool inhabited{false};  ///< Whether any race inhabits or explored this
-                            ///< planet this turn
     bool intimidated{
         false};  ///< Whether an assault platform is suppressing slave revolts
   };

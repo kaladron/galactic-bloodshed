@@ -246,8 +246,6 @@ void do_VN(EntityManager& em, AutonomousShip& ship, TurnStats& stats) {
     return;
   }
 
-  stats.mark_inhabited(ship.storbits(), ship.pnumorbits());
-
   if (!try_launch_unassigned_vn(em, ship)) {
     steal_planetary_resources(em, ship);
   }

@@ -1994,19 +1994,7 @@ void test_dispatch_ship_subsystems() {
   const auto races = ctx.with_races();
   TurnStats stats{};
 
-  // 1. Bombarding ship in planet orbit marks planet inhabited
-  shipnum_t bombardier_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
-                                .owned_by(races.empire)
-                                .in_planet_orbit(1, 1)
-                                .build();
-  ctx.em.mutate_ship(bombardier_id, [&](Ship& s) {
-    s.set_planet_destination(1, 1);
-    s.bombard() = 1;
-    dispatch_ship_subsystems(s, true, ctx.em, stats);
-    test::expect_true(stats.is_inhabited(1, 1));
-  });
-
-  // 2. Segment pass (update == false) skips update-only subsystems (e.g. OAP)
+  // 1. Segment pass (update == false) skips update-only subsystems (e.g. OAP)
   shipnum_t oap_id = TestShipBuilder(ctx.em, ShipType::STYPE_OAP)
                          .owned_by(races.empire)
                          .in_planet_orbit(1, 1)
@@ -2016,7 +2004,7 @@ void test_dispatch_ship_subsystems() {
     test::expect_false(stats.is_intimidated(1, 1));
   });
 
-  // 3. Update pass (update == true) executes update-only subsystems
+  // 2. Update pass (update == true) executes update-only subsystems
   ctx.em.mutate_ship(oap_id, [&](Ship& s) {
     dispatch_ship_subsystems(s, true, ctx.em, stats);
     test::expect_true(stats.is_intimidated(1, 1));

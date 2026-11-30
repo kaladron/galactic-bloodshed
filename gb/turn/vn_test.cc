@@ -893,7 +893,6 @@ int main() {
                              .build_in_memory();
     test::expect_true(landed_fueled->is_landed());
     do_VN(em, *landed_fueled->as<AutonomousShip>(), stats);
-    test::expect_true(stats.is_inhabited(1, 1));
     test::expect_false(landed_fueled->is_landed());
     test::expect_eq(landed_fueled->whatdest(), ScopeLevel::LEVEL_UNIV);
 

@@ -205,8 +205,8 @@ void test_upgrade_numeric_attributes_and_validations() {
   ctx.em.mutate_ship(ship_id, [](Ship& s) { s.build_cost() += 500; });
   const auto cur_armor = ctx.em.peek_ship(ship_id)->armor();
   g.out.str("");
-  ctx.assert_dispatch_rejected(g,
-                               {"upgrade", "armor", std::to_string(cur_armor)});
+  ctx.assert_dispatch_rejected(
+      g, {"upgrade", "armor", std::to_string(cur_armor + 1)});
   test::expect_contains(g.out.str(), "You cannot downgrade ships!");
   ctx.em.mutate_ship(ship_id, [](Ship& s) {
     s.build_cost() = static_cast<resource_t>(cost(s));
@@ -604,16 +604,50 @@ void test_upgrade_json_god_mode_and_edge_cases() {
                   ActiveBattery::PRIMARY);
   test::expect_gt(ctx.em.peek_ship(ship1_id)->base_mass(), base_mass_before);
 
-  // 5. "resource" alias for "cargo" and 2-arg no-op upgrade (net_cost = 1)
+  // 5. "resource" alias for "cargo" (small sub-integer-cost bump exercises
+  // minimum net_cost = 1), plus missing value, downward value, and no-op
+  // rejections (0r, 0 AP)
   const auto cur_res_cap = ctx.em.peek_ship(ship1_id)->max_resource();
   ctx.assert_dispatch_success(
-      g, {"upgrade", "resource", std::to_string(cur_res_cap + 10)}, 1);
-  test::expect_eq(ctx.em.peek_ship(ship1_id)->max_resource(), cur_res_cap + 10);
-
+      g, {"upgrade", "resource", std::to_string(cur_res_cap + 1)}, 1);
+  test::expect_eq(ctx.em.peek_ship(ship1_id)->max_resource(), cur_res_cap + 1);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"upgrade", "armor"}, 1);
+  ctx.assert_dispatch_success(
+      g, {"upgrade", "resource", std::to_string(cur_res_cap + 2)}, 1);
+  test::expect_eq(ctx.em.peek_ship(ship1_id)->max_resource(), cur_res_cap + 2);
   test::expect_contains(g.out.str(),
                         "Characteristic modified at a cost of 1 resources.");
+
+  const auto res_before_reject = ctx.em.peek_ship(ship1_id)->resource();
+  const auto ap_before_reject = ctx.em.peek_star(1)->AP(races.empire);
+  const auto cur_armor = ctx.em.peek_ship(ship1_id)->armor();
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"upgrade", "armor"});
+  test::expect_contains(g.out.str(), "That's a ridiculous setting.");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(
+      g, {"upgrade", "armor", std::to_string(cur_armor - 1)});
+  test::expect_contains(g.out.str(), "You cannot downgrade ships!");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"upgrade", "primary", "strength", "1"});
+  test::expect_contains(g.out.str(), "You cannot downgrade ships!");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"upgrade", "primary", "caliber", "light"});
+  test::expect_contains(g.out.str(), "You cannot downgrade ships!");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"upgrade", "speed", "0"});
+  test::expect_contains(g.out.str(), "You cannot downgrade ships!");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g,
+                               {"upgrade", "armor", std::to_string(cur_armor)});
+  test::expect_contains(g.out.str(), "No change;");
+  test::expect_eq(ctx.em.peek_ship(ship1_id)->resource(), res_before_reject);
+  test::expect_eq(ctx.em.peek_star(1)->AP(races.empire), ap_before_reject);
 
   // 6. God mode + UiMode::JSON: Deity upgrades for free even with 0 tech (and
   // FixedStar AP bypassed for Deity)
@@ -659,6 +693,9 @@ void test_upgrade_json_god_mode_and_edge_cases() {
                                    .with_resource(0)
                                    .build();
   g.set_scope_ship(landed_ftr);
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"upgrade", "cargo", "10"});
+  test::expect_contains(g.out.str(), "doesn't exist or can't be modified");
   ctx.assert_dispatch_success(g, {"upgrade", "armor", "5"}, 1);
   test::expect_eq(ctx.em.peek_ship(landed_ftr)->armor(), 5);
   test::expect_lt(ctx.em.peek_planet(1, 1)
@@ -724,12 +761,12 @@ void test_upgrade_json_god_mode_and_edge_cases() {
   ctx.em.mutate_universe([&](Universe& u) { u.set_AP(races.empire, 0); });
   ctx.assert_dispatch_success(g, {"cs", std::format("#{}", deep_ship)});
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "armor", "5"});
+  ctx.assert_dispatch_rejected(g, {"upgrade", "armor", "6"});
   test::expect_contains(g.out.str(), "You need 1 universe action point.");
 
   ctx.em.mutate_universe([&](Universe& u) { u.set_AP(races.empire, 5); });
-  ctx.assert_dispatch_success(g, {"upgrade", "armor", "5"}, 0, 1);
-  test::expect_eq(ctx.em.peek_ship(deep_ship)->armor(), 5);
+  ctx.assert_dispatch_success(g, {"upgrade", "armor", "6"}, 0, 1);
+  test::expect_eq(ctx.em.peek_ship(deep_ship)->armor(), 6);
   test::expect_eq(ctx.em.peek_universe()->get_AP(races.empire), 4);
 
   const shipnum_t deity_deep_ship =
@@ -740,8 +777,8 @@ void test_upgrade_json_god_mode_and_edge_cases() {
           .build();
   god_g.set_ui_mode(UiMode::ASCII);
   god_g.set_scope_ship(deity_deep_ship);
-  ctx.assert_dispatch_success(god_g, {"upgrade", "armor", "5"}, 0, 0);
-  test::expect_eq(ctx.em.peek_ship(deity_deep_ship)->armor(), 5);
+  ctx.assert_dispatch_success(god_g, {"upgrade", "armor", "6"}, 0, 0);
+  test::expect_eq(ctx.em.peek_ship(deity_deep_ship)->armor(), 6);
 
   std::println(std::cout,
                "    ✓ JSON output, God mode, battery activation, and edge "

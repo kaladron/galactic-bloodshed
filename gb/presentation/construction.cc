@@ -501,6 +501,9 @@ std::string format_upgrade_error(const UpgradeError& err) {
                          err.more_hangar_needed);
     case UpgradeErrorReason::CannotDowngrade:
       return "You cannot downgrade ships!\n";
+    case UpgradeErrorReason::NoChange:
+      return "No change; that characteristic is already at or above the "
+             "requested level.\n";
     case UpgradeErrorReason::InsufficientResources:
       return std::format(
           "Old value {}r   New value {}r\n"

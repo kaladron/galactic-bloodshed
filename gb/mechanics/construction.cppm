@@ -245,6 +245,7 @@ export enum class UpgradeErrorReason {
   InsufficientTech,
   InsufficientCarrierHangar,
   CannotDowngrade,
+  NoChange,
   InsufficientResources,
 };
 

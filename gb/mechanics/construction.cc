@@ -863,6 +863,32 @@ modify_factory_attribute(FactoryShip& dirship, const Race& race,
 
 namespace {
 
+template <typename T>
+std::expected<T, UpgradeError> checked_upgrade_value(T current, T requested,
+                                                     T max_allowed) {
+  if (requested < current) {
+    return std::unexpected(
+        UpgradeError{.reason = UpgradeErrorReason::CannotDowngrade});
+  }
+  const T target = std::min(requested, max_allowed);
+  if (target <= current) {
+    return std::unexpected(
+        UpgradeError{.reason = UpgradeErrorReason::NoChange});
+  }
+  return target;
+}
+
+template <typename T>
+std::expected<void, UpgradeError> upgrade_field(T& dst, T current, T requested,
+                                                T max_allowed) {
+  const auto target = checked_upgrade_value(current, requested, max_allowed);
+  if (!target) {
+    return std::unexpected(target.error());
+  }
+  dst = *target;
+  return {};
+}
+
 std::expected<void, UpgradeError> upgrade_battery(Ship& ship,
                                                   const Ship& dirship,
                                                   const command_t& argv,
@@ -884,11 +910,16 @@ std::expected<void, UpgradeError> upgrade_battery(Ship& ship,
       return std::unexpected(
           UpgradeError{.reason = UpgradeErrorReason::RidiculousSetting});
     }
-    const auto count = std::max(*parsed, current_battery.count);
+    const auto count = checked_upgrade_value<gun_count_t>(
+        current_battery.count, static_cast<gun_count_t>(*parsed),
+        std::numeric_limits<gun_count_t>::max());
+    if (!count) {
+      return std::unexpected(count.error());
+    }
     if (is_primary) {
-      ship.set_primary_battery(count, current_battery.caliber);
+      ship.set_primary_battery(*count, current_battery.caliber);
     } else {
-      ship.set_secondary_battery(count, current_battery.caliber);
+      ship.set_secondary_battery(*count, current_battery.caliber);
     }
     return {};
   }
@@ -902,12 +933,15 @@ std::expected<void, UpgradeError> upgrade_battery(Ship& ship,
     const auto max_caliber = is_primary
                                  ? shipdata_primary(dirship.build_type())
                                  : shipdata_secondary(dirship.build_type());
-    const auto new_caliber =
-        std::min(max_caliber, std::max(*requested, current_battery.caliber));
+    const auto new_caliber = checked_upgrade_value<guntype_t>(
+        current_battery.caliber, *requested, max_caliber);
+    if (!new_caliber) {
+      return std::unexpected(new_caliber.error());
+    }
     if (is_primary) {
-      ship.set_primary_battery(current_battery.count, new_caliber);
+      ship.set_primary_battery(current_battery.count, *new_caliber);
     } else {
-      ship.set_secondary_battery(current_battery.count, new_caliber);
+      ship.set_secondary_battery(current_battery.count, *new_caliber);
     }
     return {};
   }
@@ -933,12 +967,14 @@ std::expected<void, UpgradeError> upgrade_cew(Ship& ship, const Ship& dirship,
         UpgradeError{.reason = UpgradeErrorReason::RidiculousSetting});
   }
   if (argv[2] == "strength") {
-    ship.cew() = std::max(dirship.cew(), *parsed);
-    return {};
+    return upgrade_field<weapon_power_t>(
+        ship.cew(), dirship.cew(), *parsed,
+        std::numeric_limits<weapon_power_t>::max());
   }
   if (argv[2] == "range") {
-    ship.cew_range() = std::max(dirship.cew_range(), *parsed);
-    return {};
+    return upgrade_field<weapon_range_t>(
+        ship.cew_range(), dirship.cew_range(), *parsed,
+        std::numeric_limits<weapon_range_t>::max());
   }
   return std::unexpected(
       UpgradeError{.reason = UpgradeErrorReason::InvalidCewOption});
@@ -948,10 +984,14 @@ std::expected<void, UpgradeError>
 upgrade_simple_attribute(Ship& ship, const Ship& dirship, const Race& race,
                          const ShipTemplate& btmpl, ShipAttr attr,
                          const command_t& argv) {
+  const auto invalid = []() -> std::expected<void, UpgradeError> {
+    return std::unexpected(
+        UpgradeError{.reason = UpgradeErrorReason::InvalidCharacteristic});
+  };
   switch (attr) {
     case ShipAttr::Mount:
-      if (!btmpl.can_mount) break;
-      if (dirship.mount()) break;
+      if (!btmpl.can_mount) return invalid();
+      if (dirship.mount()) return invalid();
       if (!race.discoveries.crystal) {
         return std::unexpected(
             UpgradeError{.reason = UpgradeErrorReason::NoCrystalDiscovery});
@@ -959,14 +999,14 @@ upgrade_simple_attribute(Ship& ship, const Ship& dirship, const Race& race,
       ship.mount() = true;
       return {};
     case ShipAttr::Hyperdrive:
-      if (!btmpl.can_hyperjump) break;
-      if (dirship.hyper_drive().has) break;
-      if (!race.discoveries.hyperdrive) break;
+      if (!btmpl.can_hyperjump) return invalid();
+      if (dirship.hyper_drive().has) return invalid();
+      if (!race.discoveries.hyperdrive) return invalid();
       ship.hyper_drive().has = true;
       return {};
     case ShipAttr::Laser:
-      if (!btmpl.can_mount_laser) break;
-      if (dirship.laser()) break;
+      if (!btmpl.can_mount_laser) return invalid();
+      if (dirship.laser()) return invalid();
       if (!race.discoveries.laser) {
         return std::unexpected(
             UpgradeError{.reason = UpgradeErrorReason::NoLaserDiscovery});
@@ -977,62 +1017,56 @@ upgrade_simple_attribute(Ship& ship, const Ship& dirship, const Race& race,
       break;
   }
 
-  int value = 0;
-  if (argv.size() == 3) {
-    auto parsed = parse_non_negative_int(argv[2]);
-    if (!parsed) {
-      return std::unexpected(
-          UpgradeError{.reason = UpgradeErrorReason::RidiculousSetting});
-    }
-    value = *parsed;
+  if (argv.size() < 3) {
+    return std::unexpected(
+        UpgradeError{.reason = UpgradeErrorReason::RidiculousSetting});
   }
+  auto parsed = parse_non_negative_int(argv[2]);
+  if (!parsed) {
+    return std::unexpected(
+        UpgradeError{.reason = UpgradeErrorReason::RidiculousSetting});
+  }
+  const int value = *parsed;
 
   switch (attr) {
     case ShipAttr::Armor:
-      ship.armor() = std::max(dirship.armor(),
-                              std::min<armor_t>(value, MAX_FACTORY_ARMOR));
-      return {};
+      return upgrade_field<armor_t>(ship.armor(), dirship.armor(), value,
+                                    MAX_FACTORY_ARMOR);
     case ShipAttr::Crew:
       if (!btmpl.max_crew) break;
-      ship.max_crew() =
-          std::max(dirship.max_crew(),
-                   std::min<population_t>(value, MAX_FACTORY_CAPACITY));
-      return {};
+      return upgrade_field<population_t>(ship.max_crew(), dirship.max_crew(),
+                                         value, MAX_FACTORY_CAPACITY);
     case ShipAttr::Cargo:
       if (!btmpl.max_resource) break;
-      ship.max_resource() =
-          std::max(dirship.max_resource(),
-                   std::min<resource_t>(value, MAX_FACTORY_CAPACITY));
-      return {};
+      return upgrade_field<resource_t>(ship.max_resource(),
+                                       dirship.max_resource(), value,
+                                       MAX_FACTORY_CAPACITY);
     case ShipAttr::Hangar:
       if (!btmpl.max_hangar) break;
-      ship.max_hanger() =
-          std::max(dirship.max_hanger(),
-                   std::min<hangar_t>(value, MAX_FACTORY_CAPACITY));
-      return {};
+      return upgrade_field<hangar_t>(ship.max_hanger(), dirship.max_hanger(),
+                                     value, MAX_FACTORY_CAPACITY);
     case ShipAttr::Fuel:
       if (!btmpl.max_fuel) break;
-      ship.max_fuel() = std::max(dirship.max_fuel(),
-                                 std::min<fuel_t>(value, MAX_FACTORY_CAPACITY));
-      return {};
+      return upgrade_field<fuel_t>(ship.max_fuel(), dirship.max_fuel(), value,
+                                   MAX_FACTORY_CAPACITY);
     case ShipAttr::Destruct:
       if (!btmpl.max_destruct) break;
-      ship.max_destruct() =
-          std::max(dirship.max_destruct(),
-                   std::min<resource_t>(value, MAX_FACTORY_CAPACITY));
-      return {};
-    case ShipAttr::Speed:
+      return upgrade_field<resource_t>(ship.max_destruct(),
+                                       dirship.max_destruct(), value,
+                                       MAX_FACTORY_CAPACITY);
+    case ShipAttr::Speed: {
       if (!btmpl.base_speed) break;
-      ship.max_speed() = std::max(
-          dirship.max_speed(),
-          std::clamp<speed_t>(value, MIN_FACTORY_SPEED, MAX_FACTORY_SPEED));
+      const auto target = checked_upgrade_value<int>(dirship.max_speed().get(),
+                                                     value, MAX_FACTORY_SPEED);
+      if (!target) return std::unexpected(target.error());
+      ship.max_speed() = speed_t{*target};
       return {};
+    }
     default:
       break;
   }
 
-  return std::unexpected(
-      UpgradeError{.reason = UpgradeErrorReason::InvalidCharacteristic});
+  return invalid();
 }
 
 std::expected<void, UpgradeError>

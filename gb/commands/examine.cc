@@ -15,8 +15,6 @@ module commands;
 
 namespace GB::commands {
 bool examine(const command_t& argv, GameObj& g) {
-  const ap_t APcount = 0;
-
   auto shipno = string_to_shipnum(argv[1]);
   if (!shipno) {
     return false;
@@ -65,11 +63,6 @@ bool examine(const command_t& argv, GameObj& g) {
   });
 
   if (!ship->examined() && !g.entity_manager.is_read_only()) {
-    if (ship->storbits() != 0) {
-      g.deduct_ap(ship->storbits(), APcount);
-    } else {
-      g.deduct_univ_ap(APcount);
-    }
     g.entity_manager.mutate_ship(*shipno, [](Ship& s) { s.examined() = 1; });
   }
 

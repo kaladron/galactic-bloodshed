@@ -41,7 +41,7 @@ const CommandDescriptor upgrade_cmd{
     .name = "upgrade",
     .roles = {.no_guests = true},
     .scopes = AllowedScopes::ship_only(),
-    .ap = APCost::fixed_star(1),
+    .ap = APCost::fixed_star_or_univ(1),
     .min_args = 2,
     .syntax = "upgrade <characteristic> [<value>]",
     .description = "Upgrade ship characteristics and systems",

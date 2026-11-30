@@ -38,8 +38,7 @@ bool validate_command_descriptor(const CommandDescriptor& desc,
     }
     return false;
   }
-  if (desc.ap.model == APModel::FixedStar ||
-      desc.ap.model == APModel::FixedUniv) {
+  if (desc.ap.is_fixed()) {
     if (desc.ap.amount == 0) {
       if (error) {
         *error = std::format(

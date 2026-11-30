@@ -40,7 +40,11 @@ void test_deduct_ap_star() {
   test::expect_true(g.deduct_ap(starnum_t{1}, 5));
   test::expect_eq(ctx.em.peek_star(1)->AP(player_t{1}), 15);
 
-  // 5. Insufficient AP fails and leaves AP unchanged
+  // 5. Insufficient AP fails and leaves AP unchanged, returning typed shortfall
+  const auto star_err = g.try_deduct_ap(starnum_t{1}, 20);
+  test::expect_false(star_err.has_value());
+  test::expect_eq(star_err.error().pool, APPool::Star);
+  test::expect_eq(star_err.error().required, 20);
   test::expect_false(g.deduct_ap(starnum_t{1}, 20));
   test::expect_eq(ctx.em.peek_star(1)->AP(player_t{1}), 15);
 
@@ -82,7 +86,11 @@ void test_deduct_univ_ap() {
   test::expect_true(g.deduct_univ_ap(10));
   test::expect_eq(ctx.em.peek_universe()->get_AP(1), 15);
 
-  // 4. Insufficient AP fails and leaves Univ AP unchanged
+  // 4. Insufficient AP fails and leaves Univ AP unchanged, returning shortfall
+  const auto univ_err = g.try_deduct_ap(std::nullopt, 20);
+  test::expect_false(univ_err.has_value());
+  test::expect_eq(univ_err.error().pool, APPool::Universe);
+  test::expect_eq(univ_err.error().required, 20);
   test::expect_false(g.deduct_univ_ap(20));
   test::expect_eq(ctx.em.peek_universe()->get_AP(1), 15);
 

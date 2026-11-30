@@ -92,6 +92,16 @@ template <typename T>
   };
 }
 
+/// Formats an `APShortfall` diagnostic message for either star or universe AP.
+[[nodiscard]] inline std::string format_ap_shortfall(APShortfall err) {
+  if (err.pool == APPool::Star) {
+    return std::format("You don't have {} action points there.\n",
+                       err.required);
+  }
+  return std::format("You need {} universe action {}.\n", err.required,
+                     err.required == 1 ? "point" : "points");
+}
+
 [[nodiscard]] inline std::string render_error(const ErrorView& vm) {
   return vm.message;
 }

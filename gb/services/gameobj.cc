@@ -9,25 +9,61 @@ import std;
 
 module gb.services;
 
-bool GameObj::deduct_ap(starnum_t snum, ap_t amount) {
-  if (amount == 0 || god_) return true;
-  const auto* star = entity_manager.peek_star(snum);
-  if (star->AP(player_) < amount) {
-    return false;
+std::expected<void, APShortfall> check_ap(EntityManager& em, player_t player,
+                                          bool god,
+                                          std::optional<starnum_t> star_id,
+                                          ap_t amount) {
+  if (amount <= 0 || god) {
+    return {};
   }
-  entity_manager.mutate_star(snum, [&](Star& s) { s.AP(player_) -= amount; });
-  return true;
+  if (star_id) {
+    if (em.peek_star(*star_id)->AP(player) < amount) {
+      return std::unexpected(
+          APShortfall{.pool = APPool::Star, .required = amount});
+    }
+    return {};
+  }
+  if (em.peek_universe()->get_AP(player) < amount) {
+    return std::unexpected(
+        APShortfall{.pool = APPool::Universe, .required = amount});
+  }
+  return {};
+}
+
+std::expected<void, APShortfall> try_deduct_ap(EntityManager& em,
+                                               player_t player, bool god,
+                                               std::optional<starnum_t> star_id,
+                                               ap_t amount) {
+  if (const auto ok = check_ap(em, player, god, star_id, amount); !ok) {
+    return ok;
+  }
+  if (amount <= 0 || god) {
+    return {};
+  }
+  if (star_id) {
+    em.mutate_star(*star_id, [&](Star& s) { s.AP(player) -= amount; });
+  } else {
+    em.mutate_universe([&](Universe& u) { u.deduct_AP(player, amount); });
+  }
+  return {};
+}
+
+std::expected<void, APShortfall>
+GameObj::check_ap(std::optional<starnum_t> star_id, ap_t amount) const {
+  return ::check_ap(entity_manager, player_, god_, star_id, amount);
+}
+
+std::expected<void, APShortfall>
+GameObj::try_deduct_ap(std::optional<starnum_t> star_id, ap_t amount) {
+  return ::try_deduct_ap(entity_manager, player_, god_, star_id, amount);
+}
+
+bool GameObj::deduct_ap(starnum_t snum, ap_t amount) {
+  return try_deduct_ap(snum, amount).has_value();
 }
 
 bool GameObj::deduct_univ_ap(ap_t amount) {
-  if (amount == 0 || god_) return true;
-  const auto* univ = entity_manager.peek_universe();
-  if (univ->get_AP(player_) < amount) {
-    return false;
-  }
-  entity_manager.mutate_universe(
-      [&](Universe& u) { u.deduct_AP(player_, amount); });
-  return true;
+  return try_deduct_ap(std::nullopt, amount).has_value();
 }
 
 std::expected<void, CommandableError> validate_commandable(const Ship& ship,

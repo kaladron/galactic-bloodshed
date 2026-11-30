@@ -65,15 +65,22 @@ export struct AllowedScopes {
 
 /// AP cost configuration
 export enum class APModel {
-  Free,       ///< 0 AP cost
-  FixedStar,  ///< Fixed cost deducted from current star system
-  FixedUniv,  ///< Fixed cost deducted from universe AP pool
-  Dynamic     ///< Dynamic cost (deducted per-action via GameObj::deduct_ap)
+  Free,             ///< 0 AP cost
+  FixedStar,        ///< Fixed cost deducted from current star system
+  FixedUniv,        ///< Fixed cost deducted from universe AP pool
+  FixedStarOrUniv,  ///< Fixed cost: current star system, or universe in deep
+                    ///< space
+  Dynamic           ///< Dynamic cost (deducted per-action via GameObj)
 };
 
 export struct APCost {
   APModel model = APModel::Free;
   ap_t amount = 0;
+
+  [[nodiscard]] constexpr bool is_fixed() const noexcept {
+    return model == APModel::FixedStar || model == APModel::FixedUniv ||
+           model == APModel::FixedStarOrUniv;
+  }
 
   static constexpr APCost free() {
     return {APModel::Free, 0};
@@ -83,6 +90,9 @@ export struct APCost {
   }
   static constexpr APCost fixed_univ(ap_t cost) {
     return {APModel::FixedUniv, cost};
+  }
+  static constexpr APCost fixed_star_or_univ(ap_t cost) {
+    return {APModel::FixedStarOrUniv, cost};
   }
   static constexpr APCost dynamic() {
     return {APModel::Dynamic, 0};

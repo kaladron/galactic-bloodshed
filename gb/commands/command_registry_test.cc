@@ -209,10 +209,17 @@ void test_command_spec_utilities() {
   auto univ_ap = APCost::fixed_univ(10);
   test::expect_eq(univ_ap.model, APModel::FixedUniv);
   test::expect_eq(univ_ap.amount, 10);
+  test::expect_true(univ_ap.is_fixed());
+
+  auto star_or_univ_ap = APCost::fixed_star_or_univ(3);
+  test::expect_eq(star_or_univ_ap.model, APModel::FixedStarOrUniv);
+  test::expect_eq(star_or_univ_ap.amount, 3);
+  test::expect_true(star_or_univ_ap.is_fixed());
 
   auto dyn_ap = APCost::dynamic();
   test::expect_eq(dyn_ap.model, APModel::Dynamic);
   test::expect_eq(dyn_ap.amount, 0);
+  test::expect_false(dyn_ap.is_fixed());
 }
 
 }  // namespace

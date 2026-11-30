@@ -306,6 +306,14 @@ void test_fixed_star_ap_transactions() {
   test::expect_contains(g.out.str(), "You don't have 15 action points there");
   test::expect_eq(ctx.em.peek_star(1)->AP(player_t{1}), 10);
 
+  // Case 1b: FixedStar in universe scope (no enclosing star) -> Rejected
+  g.set_scope_univ();
+  g.out.str("");
+  test::expect_false(
+      GB::commands::dispatch_command(g, success_desc, {"mock_cost"}));
+  test::expect_contains(g.out.str(), "You don't have 15 action points there");
+  g.set_scope_star(1);
+
   // Set AP to 20
   ctx.em.mutate_star(1, [](Star& s) { s.AP(player_t{1}) = 20; });
 
@@ -325,6 +333,24 @@ void test_fixed_star_ap_transactions() {
   g.out.str("");
   test::expect_true(
       GB::commands::dispatch_command(g, success_desc, {"mock_cost"}));
+  test::expect_eq(ctx.em.peek_star(1)->AP(player_t{1}), 5);
+
+  // Case 4: If handler drains AP before Step 6 deduction, dispatch rolls back
+  // the transaction and truncates tentative output instead of going negative
+  GB::commands::CommandDescriptor drain_desc{
+      .name = "mock_drain",
+      .scopes = GB::commands::AllowedScopes::any(),
+      .ap = GB::commands::APCost::fixed_star(5),
+      .handler = [](const command_t&, GameObj& game) -> bool {
+        game.out << "Tentative output.\n";
+        return game.deduct_ap(starnum_t{1}, 5);
+      },
+  };
+  g.out.str("");
+  test::expect_false(
+      GB::commands::dispatch_command(g, drain_desc, {"mock_drain"}));
+  test::expect_false(g.out.str().contains("Tentative output."));
+  test::expect_contains(g.out.str(), "You don't have 5 action points there");
   test::expect_eq(ctx.em.peek_star(1)->AP(player_t{1}), 5);
 
   ctx.verify_universe_invariants();

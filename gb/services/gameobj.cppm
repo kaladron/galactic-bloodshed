@@ -44,6 +44,32 @@ export [[nodiscard]] std::expected<void, CommandableError>
 validate_commandable(const Ship& ship, player_t player, governor_t governor,
                      bool god = false) noexcept;
 
+/// Action point pool targeted by a command or domain action.
+export enum class APPool : std::uint8_t {
+  Star,
+  Universe
+};
+
+/// Error payload returned when a player lacks action points for an action.
+export struct APShortfall {
+  APPool pool{APPool::Star};
+  ap_t required{0};
+};
+
+/// Checks whether `player` has at least `amount` AP in `*star_id` (when
+/// present) or the global universe pool (when `std::nullopt`). Returns empty
+/// expected for non-positive cost or Deity (`god == true`).
+export [[nodiscard]] std::expected<void, APShortfall>
+check_ap(EntityManager& em, player_t player, bool god,
+         std::optional<starnum_t> star_id, ap_t amount);
+
+/// Atomically verifies and deducts `amount` AP from `*star_id` (when present)
+/// or the global universe pool (when `std::nullopt`). Returns `APShortfall`
+/// without mutating entities when insufficient.
+export [[nodiscard]] std::expected<void, APShortfall>
+try_deduct_ap(EntityManager& em, player_t player, bool god,
+              std::optional<starnum_t> star_id, ap_t amount);
+
 export namespace GB::presentation {
 /// Wire protocol / presentation mode for a client session.
 enum class UiMode {
@@ -362,18 +388,28 @@ public:
     return system_center_;
   }
 
+  /// Checks whether the active player has `amount` AP in `*star_id` (or the
+  /// universe pool when `star_id` is `std::nullopt`).
+  [[nodiscard]] std::expected<void, APShortfall>
+  check_ap(std::optional<starnum_t> star_id, ap_t amount) const;
+
+  /// Atomically checks and deducts `amount` AP from `*star_id` (or the
+  /// universe pool when `star_id` is `std::nullopt`).
+  [[nodiscard]] std::expected<void, APShortfall>
+  try_deduct_ap(std::optional<starnum_t> star_id, ap_t amount);
+
   /// Deduct action points for a star system.
   /// \param snum Star system number.
   /// \param amount Number of AP to deduct.
   /// \return true if deduction was successful (or 0 cost / god mode), false if
-  /// insufficient AP or star not found.
-  bool deduct_ap(starnum_t snum, ap_t amount);
+  /// insufficient AP.
+  [[nodiscard]] bool deduct_ap(starnum_t snum, ap_t amount);
 
   /// Deduct global universe action points.
   /// \param amount Number of AP to deduct.
   /// \return true if deduction was successful (or 0 cost / god mode), false if
-  /// insufficient AP or universe not found.
-  bool deduct_univ_ap(ap_t amount);
+  /// insufficient AP.
+  [[nodiscard]] bool deduct_univ_ap(ap_t amount);
 
   /// Validates that a ship is owned by player(), authorized for governor()
   /// (unless god() is true), alive, and active (not irradiated). Emits

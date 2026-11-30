@@ -706,17 +706,32 @@ void test_upgrade_json_god_mode_and_edge_cases() {
   ctx.assert_dispatch_rejected(g, {"upgrade", "cew", "strength", "5"});
   test::expect_contains(g.out.str(), "doesn't exist or can't be modified");
 
-  // Deep-space ship (snum == 0): mortal lacks star AP cleanly; Deity upgrades
-  // for 0 AP without throwing EntityNotFoundError
+  // In-system 0 Star AP rejected cleanly before mutating the ship
+  ctx.em.mutate_star(1, [&](Star& s) { s.AP(races.empire) = 0; });
+  g.set_scope_ship(gr_id);
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"upgrade", "armor", "5"});
+  test::expect_contains(g.out.str(), "You don't have 1 action points there.");
+  ctx.em.mutate_star(1, [&](Star& s) { s.AP(races.empire) = 50; });
+
+  // Deep-space ship (snum == 0): mortal requires and deducts 1 Universe AP;
+  // Deity upgrades for 0 AP without throwing EntityNotFoundError
   const shipnum_t deep_ship = TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
                                   .owned_by(races.empire, 1)
                                   .in_deep_space()
                                   .with_resource(200)
                                   .build();
+  ctx.em.mutate_universe([&](Universe& u) { u.set_AP(races.empire, 0); });
   ctx.assert_dispatch_success(g, {"cs", std::format("#{}", deep_ship)});
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"upgrade", "armor", "5"});
-  test::expect_contains(g.out.str(), "You don't have 1 action points there.");
+  test::expect_contains(g.out.str(), "You need 1 universe action point.");
+
+  ctx.em.mutate_universe([&](Universe& u) { u.set_AP(races.empire, 5); });
+  ctx.assert_dispatch_success(g, {"upgrade", "armor", "5"}, 0, 1);
+  test::expect_eq(ctx.em.peek_ship(deep_ship)->armor(), 5);
+  test::expect_eq(ctx.em.peek_universe()->get_AP(races.empire), 4);
+
   const shipnum_t deity_deep_ship =
       TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
           .owned_by(races.deity, 1)
@@ -725,7 +740,7 @@ void test_upgrade_json_god_mode_and_edge_cases() {
           .build();
   god_g.set_ui_mode(UiMode::ASCII);
   god_g.set_scope_ship(deity_deep_ship);
-  ctx.assert_dispatch_success(god_g, {"upgrade", "armor", "5"}, 0);
+  ctx.assert_dispatch_success(god_g, {"upgrade", "armor", "5"}, 0, 0);
   test::expect_eq(ctx.em.peek_ship(deity_deep_ship)->armor(), 5);
 
   std::println(std::cout,

@@ -109,33 +109,28 @@ bool dispatch_command(GameObj& g, const CommandDescriptor& desc,
   }
 
   // 4. Fixed-Cost AP Pre-check
-  if (!g.god()) {
+  const bool has_fixed_ap = desc.ap.is_fixed();
+  std::optional<starnum_t> fixed_ap_star;
+  if (has_fixed_ap && !g.god()) {
     if (desc.ap.model == APModel::FixedStar) {
-      const auto star_id = g.enclosing_star();
-      if (!star_id) {
-        g.out << std::format("You don't have {} action points there.\n",
-                             desc.ap.amount);
+      fixed_ap_star = g.enclosing_star();
+      if (!fixed_ap_star) {
+        g.out << GB::presentation::format_ap_shortfall(
+            {.pool = APPool::Star, .required = desc.ap.amount});
         return false;
       }
-      try {
-        const auto& star = *g.entity_manager.peek_star(*star_id);
-        if (star.AP(g.player()) < desc.ap.amount) {
-          g.out << std::format("You don't have {} action points there.\n",
-                               desc.ap.amount);
-          return false;
-        }
-      } catch (const EntityNotFoundError&) {
-        g.out << std::format("You don't have {} action points there.\n",
-                             desc.ap.amount);
+    } else if (desc.ap.model == APModel::FixedStarOrUniv) {
+      fixed_ap_star = g.enclosing_star();
+    }
+    try {
+      if (const auto ok = g.check_ap(fixed_ap_star, desc.ap.amount); !ok) {
+        g.out << GB::presentation::format_ap_shortfall(ok.error());
         return false;
       }
-    } else if (desc.ap.model == APModel::FixedUniv) {
-      const auto& univ = *g.entity_manager.peek_universe();
-      if (univ.get_AP(g.player()) < desc.ap.amount) {
-        g.out << std::format("You need {} universe action points.\n",
-                             desc.ap.amount);
-        return false;
-      }
+    } catch (const EntityNotFoundError&) {
+      g.out << GB::presentation::format_ap_shortfall(
+          {.pool = APPool::Star, .required = desc.ap.amount});
+      return false;
     }
   }
 
@@ -180,17 +175,14 @@ bool dispatch_command(GameObj& g, const CommandDescriptor& desc,
     }
     success = desc.handler(argv, g);
 
-    // 6. Deduct Fixed AP on success
-    if (success && !g.god()) {
-      if (desc.ap.amount > 0) {
-        if (desc.ap.model == APModel::FixedStar) {
-          g.entity_manager.mutate_star(g.snum(), [&](Star& star) {
-            star.AP(g.player()) -= desc.ap.amount;
-          });
-        } else if (desc.ap.model == APModel::FixedUniv) {
-          g.entity_manager.mutate_universe(
-              [&](Universe& u) { u.deduct_AP(g.player(), desc.ap.amount); });
-        }
+    // 6. Deduct Fixed AP on success (rolls back transaction if AP was
+    // exhausted during handler execution)
+    if (success && has_fixed_ap && !g.god()) {
+      if (const auto deducted = g.try_deduct_ap(fixed_ap_star, desc.ap.amount);
+          !deducted) {
+        g.out.truncate(out_checkpoint);
+        g.out << GB::presentation::format_ap_shortfall(deducted.error());
+        success = false;
       }
     }
   } catch (const ReadOnlyError&) {

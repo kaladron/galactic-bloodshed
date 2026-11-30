@@ -190,12 +190,36 @@ void test_validate_commandable() {
   }
 }
 
+void test_ship_orbit_enclosing_star() {
+  static_assert(ShipOrbit{.level = ScopeLevel::LEVEL_UNIV}.enclosing_star() ==
+                std::nullopt);
+  static_assert(ShipOrbit{.level = ScopeLevel::LEVEL_STAR, .snum = starnum_t{3}}
+                    .enclosing_star() == starnum_t{3});
+  static_assert(ShipOrbit{.level = ScopeLevel::LEVEL_PLAN,
+                          .snum = starnum_t{4},
+                          .pnum = planetnum_t{2}}
+                    .enclosing_star() == starnum_t{4});
+
+  test::expect_eq(ShipOrbit{.level = ScopeLevel::LEVEL_UNIV}.enclosing_star(),
+                  std::nullopt);
+  test::expect_eq(
+      ShipOrbit{.level = ScopeLevel::LEVEL_STAR, .snum = starnum_t{3}}
+          .enclosing_star(),
+      std::optional<starnum_t>{starnum_t{3}});
+  test::expect_eq(ShipOrbit{.level = ScopeLevel::LEVEL_PLAN,
+                            .snum = starnum_t{4},
+                            .pnum = planetnum_t{2}}
+                      .enclosing_star(),
+                  std::optional<starnum_t>{starnum_t{4}});
+}
+
 }  // namespace
 
 int main() {
   test_deduct_ap_star();
   test_deduct_univ_ap();
   test_validate_commandable();
+  test_ship_orbit_enclosing_star();
 
   std::println(std::cout, "✓ gameobj_ap_test passed!");
   return 0;

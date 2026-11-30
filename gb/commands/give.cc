@@ -64,19 +64,14 @@ bool give(const command_t& argv, GameObj& g) {
             return;
           }
 
-          if (ship.whatorbits() == ScopeLevel::LEVEL_UNIV) {
-            if (!g.deduct_univ_ap(5)) {
-              g.out << "You don't have enough universe action points.\n";
-              return;
-            }
-          } else if (ship.whatorbits() == ScopeLevel::LEVEL_STAR ||
-                     ship.whatorbits() == ScopeLevel::LEVEL_PLAN) {
-            if (!g.deduct_ap(ship.storbits(), 5)) {
-              g.out << "You don't have enough action points in that system.\n";
-              return;
-            }
-          } else {
+          if (ship.whatorbits() == ScopeLevel::LEVEL_SHIP) {
             g.out << "Something wrong with this ship's scope.\n";
+            return;
+          }
+          const auto orbit = g.entity_manager.effective_ship_orbit(ship);
+          if (const auto ap_ok = g.try_deduct_ap(orbit.enclosing_star(), 5);
+              !ap_ok) {
+            g.out << GB::presentation::format_ap_shortfall(ap_ok.error());
             return;
           }
 

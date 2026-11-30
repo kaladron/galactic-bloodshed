@@ -104,8 +104,7 @@ void test_give_dispatch() {
   g.out.str("");
   ctx.assert_dispatch_rejected(
       g, {"give", "Klingons", std::format("#{}", ship_no_ap.value)});
-  test::expect_contains(g.out.str(),
-                        "You don't have enough action points in that system.");
+  test::expect_contains(g.out.str(), "You don't have 5 action points there.");
 
   // 5. Insufficient AP in universe
   const shipnum_t ship_no_uap =
@@ -114,8 +113,7 @@ void test_give_dispatch() {
   g.out.str("");
   ctx.assert_dispatch_rejected(
       g, {"give", "Klingons", std::format("#{}", ship_no_uap.value)});
-  test::expect_contains(g.out.str(),
-                        "You don't have enough universe action points.");
+  test::expect_contains(g.out.str(), "You need 5 universe action points.");
 
   // Restore AP for subsequent tests
   ctx.em.mutate_star(1, [](Star& s) { s.AP(donor) = 100; });

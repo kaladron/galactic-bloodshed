@@ -125,6 +125,35 @@ void test_fire_universe_ap_and_god_exemption() {
   test::expect_contains(g.out.str(), "Illegal attack.");
   test::expect_eq(ctx.em.peek_universe()->get_AP(attacker), 50);
 
+  // 4. A ship berthed inside a deep-space carrier resolves its AP pool through
+  // effective_ship_orbit() (Universe AP) instead of crashing on peek_star(0).
+  const shipnum_t carrier_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
+                                   .owned_by(attacker, 1)
+                                   .in_deep_space()
+                                   .with_max_hanger(200)
+                                   .build();
+  const shipnum_t berthed_id = TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
+                                   .owned_by(attacker, 1)
+                                   .in_deep_space()
+                                   .with_guns(guntype_t::LIGHT, 2)
+                                   .with_destruct(10)
+                                   .with_crew(5, 0)
+                                   .build();
+  test::expect_true(ctx.em.dock_carrier(berthed_id, carrier_id).has_value());
+  g.set_scope_ship(carrier_id);
+  ctx.em.mutate_universe([](Universe& u) { u.set_AP(attacker, 0); });
+  g.out.str("");
+  ctx.assert_dispatch_rejected(
+      g, {"fire", std::format("#{}", berthed_id.value), "#2", "5"});
+  test::expect_contains(g.out.str(), "You need 1 universe action points.");
+
+  ctx.em.mutate_universe([](Universe& u) { u.set_AP(attacker, 50); });
+  g.out.str("");
+  ctx.assert_dispatch_rejected(
+      g, {"fire", std::format("#{}", berthed_id.value), "#2", "5"});
+  test::expect_contains(g.out.str(), "Illegal attack.");
+  test::expect_eq(ctx.em.peek_universe()->get_AP(attacker), 50);
+
   ctx.verify_universe_invariants();
 }
 

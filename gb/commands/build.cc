@@ -147,8 +147,8 @@ bool execute_single_planet_build(GameObj& g, const PlanetBuildPlan& plan,
       g.out << std::format("You need {}r to construct this ship.\n", shipcost);
       return;
     }
-    if (!g.deduct_ap(snum, 1)) {
-      g.out << "You don't have 1 action points there.\n";
+    if (const auto ap_ok = g.try_deduct_ap(snum, 1); !ap_ok) {
+      g.out << GB::presentation::format_ap_shortfall(ap_ok.error());
       return;
     }
     g.present(create_ship_by_planet(g.entity_manager, Playernum, Governor, race,
@@ -311,16 +311,10 @@ bool execute_single_habitat_factory_build(GameObj& g,
     return false;
   }
   const auto hab_orbit = g.entity_manager.effective_ship_orbit(habitat_ref);
-  if (hab_orbit.level == ScopeLevel::LEVEL_UNIV) {
-    if (!g.deduct_univ_ap(1)) {
-      g.out << "You need 1 universe action point.\n";
-      return false;
-    }
-  } else {
-    if (!g.deduct_ap(hab_orbit.snum, 1)) {
-      g.out << "You don't have 1 action points there.\n";
-      return false;
-    }
+  if (const auto ap_ok = g.try_deduct_ap(hab_orbit.enclosing_star(), 1);
+      !ap_ok) {
+    g.out << GB::presentation::format_ap_shortfall(ap_ok.error());
+    return false;
   }
 
   double hab_delta = 0.0;
@@ -374,8 +368,8 @@ bool execute_single_factory_build(GameObj& g, const FactoryShip& builder,
       g.out << std::format("You need {}r to construct this ship.\n", shipcost);
       return;
     }
-    if (!g.deduct_ap(snum, 1)) {
-      g.out << "You don't have 1 action points there.\n";
+    if (const auto ap_ok = g.try_deduct_ap(snum, 1); !ap_ok) {
+      g.out << GB::presentation::format_ap_shortfall(ap_ok.error());
       return;
     }
     g.present(create_ship_by_planet(g.entity_manager, Playernum, Governor, race,
@@ -424,16 +418,10 @@ bool execute_single_non_factory_ship_build(GameObj& g, shipnum_t builder_id,
     return false;
   }
   const auto builder_orbit = g.entity_manager.effective_ship_orbit(builder_ref);
-  if (builder_orbit.level == ScopeLevel::LEVEL_UNIV) {
-    if (!g.deduct_univ_ap(1)) {
-      g.out << "You need 1 universe action point.\n";
-      return false;
-    }
-  } else {
-    if (!g.deduct_ap(builder_orbit.snum, 1)) {
-      g.out << "You don't have 1 action points there.\n";
-      return false;
-    }
+  if (const auto ap_ok = g.try_deduct_ap(builder_orbit.enclosing_star(), 1);
+      !ap_ok) {
+    g.out << GB::presentation::format_ap_shortfall(ap_ok.error());
+    return false;
   }
 
   double builder_delta = 0.0;

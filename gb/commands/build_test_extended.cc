@@ -768,12 +768,33 @@ void test_non_factory_ship_mcdc_and_hangar_accounting() {
   const shipnum_t hab_fac_id = hab_fac->number();
   hab_fac.save();
 
+  fixture.em.mutate_star(fixture.star_id,
+                         [&](Star& s) { s.AP(fixture.builder_id) = 0; });
+  fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, hab_fac_id);
+  g.out.str("");
+  test::expect_false(GB::commands::build({"build", "1"}, g));
+  test::expect_contains(g.out.str(), "You don't have 1 action points there.\n");
+  fixture.em.mutate_star(fixture.star_id,
+                         [&](Star& s) { s.AP(fixture.builder_id) = 50; });
+
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, hab_fac_id);
   g.out.str("");
   test::expect_true(GB::commands::build({"build", "2"}, g));
   test::expect_eq(fixture.em.ships_in_hangar(fac_hab).size(), 3U);
   test::expect_lt(fixture.get_ship(fac_hab)->resource(), 500);
   test::expect_gt(fixture.get_ship(fac_hab)->hanger(), 15);
+
+  fixture.em.mutate_ship(fac_hab, [](Ship& s) { s.enter_deep_space(); });
+  fixture.em.mutate_universe(
+      [&](Universe& u) { u.set_AP(fixture.builder_id, 0); });
+  fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, hab_fac_id);
+  g.out.str("");
+  test::expect_false(GB::commands::build({"build", "1"}, g));
+  test::expect_contains(g.out.str(), "You need 1 universe action point.\n");
+  fixture.em.mutate_universe(
+      [&](Universe& u) { u.set_AP(fixture.builder_id, 50); });
+  fixture.em.mutate_ship(fac_hab,
+                         [&](Ship& s) { s.enter_star_orbit(fixture.star_id); });
 
   // Online Factory berthed inside a non-Habitat carrier is rejected
   shipnum_t carrier_id = TestShipBuilder(fixture.em, ShipType::STYPE_CARRIER)

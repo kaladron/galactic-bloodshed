@@ -233,31 +233,23 @@ std::optional<FireError> validate_cew_fire(const Ship& from, const Ship& to) {
 
 std::optional<FireErrorReason>
 check_fire_ap(EntityManager& em, const Ship& from, player_t player, bool god) {
-  if (god) {
-    return std::nullopt;
-  }
-  if (from.whatorbits() == ScopeLevel::LEVEL_UNIV) {
-    if (em.peek_universe()->get_AP(player) < 1) {
-      return FireErrorReason::InsufficientUniverseAp;
-    }
-    return std::nullopt;
-  }
-  if (em.peek_star(from.storbits())->AP(player) < 1) {
-    return FireErrorReason::InsufficientStarAp;
+  const auto ap_ok = check_ap(
+      em, player, god, em.effective_ship_orbit(from).enclosing_star(), 1);
+  if (!ap_ok) {
+    return ap_ok.error().pool == APPool::Universe
+               ? FireErrorReason::InsufficientUniverseAp
+               : FireErrorReason::InsufficientStarAp;
   }
   return std::nullopt;
 }
 
 void deduct_fire_ap(EntityManager& em, const Ship& from, player_t player,
                     bool god) {
-  if (god) {
-    return;
+  if (!try_deduct_ap(em, player, god,
+                     em.effective_ship_orbit(from).enclosing_star(), 1)) {
+    throw std::logic_error(
+        "deduct_fire_ap called without sufficient AP after check_fire_ap");
   }
-  if (from.whatorbits() == ScopeLevel::LEVEL_UNIV) {
-    em.mutate_universe([&](Universe& u) { u.deduct_AP(player, 1); });
-    return;
-  }
-  em.mutate_star(from.storbits(), [&](Star& s) { s.AP(player) -= 1; });
 }
 
 std::optional<FireErrorReason>

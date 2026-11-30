@@ -592,14 +592,11 @@ std::expected<MovePopnResult, MovePopnError> execute_planet_sector_movement(
                                : log_people * std::numbers::log10e;
     const ap_t ap_cost =
         MOVE_FACTOR * (static_cast<int>(pop_log) + (is_assault ? 1 : 0)) + 1;
-    if (!god && em.peek_star(snum)->AP(player) < ap_cost) {
+    if (!try_deduct_ap(em, player, god, snum, ap_cost)) {
       res.steps.push_back(std::move(step));
       res.stop_reason = MovePopnStopReason::InsufficientAp;
       res.required_ap = ap_cost;
       return res;
-    }
-    if (!god) {
-      em.mutate_star(snum, [&](Star& s) { s.AP(player) -= ap_cost; });
     }
     res.any_moved = true;
 
@@ -658,7 +655,7 @@ namespace {
 
 std::expected<const Ship*, WalkError>
 validate_walk_afv(EntityManager& em, shipnum_t shipno, player_t player,
-                  governor_t governor, bool god, ap_t ap_cost) {
+                  governor_t governor, bool god) {
   const Ship* ship_peek = nullptr;
   try {
     ship_peek = em.peek_ship(shipno);
@@ -689,12 +686,6 @@ validate_walk_afv(EntityManager& em, shipnum_t shipno, player_t player,
     return std::unexpected(WalkError{
         .reason = WalkErrorReason::InsufficientFuel,
         .required_fuel = AFV_FUEL_COST,
-    });
-  }
-  if (!god && em.peek_star(ship_peek->storbits())->AP(player) < ap_cost) {
-    return std::unexpected(WalkError{
-        .reason = WalkErrorReason::InsufficientAp,
-        .required_ap = ap_cost,
     });
   }
   return ship_peek;
@@ -823,7 +814,7 @@ std::expected<WalkResult, WalkError>
 execute_afv_walk(EntityManager& em, shipnum_t shipno, char direction,
                  player_t player, governor_t governor, bool god) {
   constexpr ap_t ap_cost = 1;
-  auto ship_res = validate_walk_afv(em, shipno, player, governor, god, ap_cost);
+  auto ship_res = validate_walk_afv(em, shipno, player, governor, god);
   if (!ship_res) {
     return std::unexpected(ship_res.error());
   }
@@ -833,7 +824,6 @@ execute_afv_walk(EntityManager& em, shipnum_t shipno, char direction,
   const auto old_coords = ship_peek->land_coords();
 
   const auto& attacker_race = *em.peek_race(player);
-  const auto& star = *em.peek_star(snum);
   const auto& planet_peek = *em.peek_planet(snum, pnum);
   const auto& smap_peek = *em.peek_sectormap(snum, pnum);
 
@@ -842,7 +832,14 @@ execute_afv_walk(EntityManager& em, shipnum_t shipno, char direction,
   if (!new_coords) {
     return std::unexpected(new_coords.error());
   }
+  if (!try_deduct_ap(em, player, god, snum, ap_cost)) {
+    return std::unexpected(WalkError{
+        .reason = WalkErrorReason::InsufficientAp,
+        .required_ap = ap_cost,
+    });
+  }
 
+  const auto& star = *em.peek_star(snum);
   WalkResult res{
       .star_id = snum,
       .old_coords = old_coords,
@@ -873,9 +870,5 @@ execute_afv_walk(EntityManager& em, shipnum_t shipno, char direction,
         });
   });
 
-  if (!god) {
-    em.mutate_star(snum,
-                   [&](Star& star_mut) { star_mut.AP(player) -= ap_cost; });
-  }
   return res;
 }

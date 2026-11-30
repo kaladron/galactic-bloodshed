@@ -305,24 +305,15 @@ validate_assault_target(const Ship& s, const Ship& s2, PopulationType what,
 
 std::optional<AssaultError> deduct_assault_ap(EntityManager& em, const Ship& s,
                                               player_t player, bool god) {
-  if (god) {
-    return std::nullopt;
-  }
-  if (s.whatorbits() == ScopeLevel::LEVEL_UNIV) {
-    if (em.peek_universe()->get_AP(player) < 1) {
-      return AssaultError{
-          .reason = AssaultErrorReason::InsufficientUniverseAp,
-      };
-    }
-    em.mutate_universe([&](Universe& u) { u.deduct_AP(player, 1); });
-    return std::nullopt;
-  }
-  if (em.peek_star(s.storbits())->AP(player) < 1) {
+  const auto ap_ok = try_deduct_ap(
+      em, player, god, em.effective_ship_orbit(s).enclosing_star(), 1);
+  if (!ap_ok) {
     return AssaultError{
-        .reason = AssaultErrorReason::InsufficientStarAp,
+        .reason = ap_ok.error().pool == APPool::Universe
+                      ? AssaultErrorReason::InsufficientUniverseAp
+                      : AssaultErrorReason::InsufficientStarAp,
     };
   }
-  em.mutate_star(s.storbits(), [&](Star& st) { st.AP(player) -= 1; });
   return std::nullopt;
 }
 
@@ -749,14 +740,11 @@ std::expected<LandedBoardingResult, CaptureError> capture_landed_ship(
   }
 
   constexpr ap_t ap_cost = 1;
-  if (!god) {
-    if (em.peek_star(snum)->AP(player) < ap_cost) {
-      return std::unexpected(CaptureError{
-          .reason = CaptureErrorReason::InsufficientAp,
-          .required_ap = ap_cost,
-      });
-    }
-    em.mutate_star(snum, [&](Star& star) { star.AP(player) -= ap_cost; });
+  if (!try_deduct_ap(em, player, god, snum, ap_cost)) {
+    return std::unexpected(CaptureError{
+        .reason = CaptureErrorReason::InsufficientAp,
+        .required_ap = ap_cost,
+    });
   }
 
   return execute_landed_ship_boarding(em, target_shipno, *boarders_res, what,

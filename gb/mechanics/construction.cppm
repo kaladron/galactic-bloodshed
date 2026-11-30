@@ -113,7 +113,6 @@ resolve_ship_planet_orbit(EntityManager& em, const Ship& ship);
 
 export enum class ScrapError {
   NoCrew,
-  StarNotFound,
   InsufficientUniverseAp,
   InsufficientStarAp,
   OtherShipNotDocked,

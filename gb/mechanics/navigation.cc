@@ -1588,19 +1588,14 @@ undock_moored_ship(EntityManager& em, Ship& s, player_t player, bool god) {
   const shipnum_t partner_id = *s.destshipno();
   const auto* s2_peek = em.peek_ship(partner_id);
 
-  const bool use_univ_ap = (s2_peek->whatorbits() == ScopeLevel::LEVEL_UNIV);
-  if (use_univ_ap) {
-    if (!god && em.peek_universe()->get_AP(player) < 1) {
-      return std::unexpected(LaunchError{
-          .reason = LaunchErrorReason::InsufficientUniverseAp,
-      });
-    }
-  } else {
-    if (!god && em.peek_star(s.storbits())->AP(player) < 1) {
-      return std::unexpected(LaunchError{
-          .reason = LaunchErrorReason::InsufficientStarAp,
-      });
-    }
+  const auto ap_ok = try_deduct_ap(
+      em, player, god, em.effective_ship_orbit(*s2_peek).enclosing_star(), 1);
+  if (!ap_ok) {
+    return std::unexpected(LaunchError{
+        .reason = ap_ok.error().pool == APPool::Universe
+                      ? LaunchErrorReason::InsufficientUniverseAp
+                      : LaunchErrorReason::InsufficientStarAp,
+    });
   }
 
   const std::string s_str = std::format("{}", s);
@@ -1611,14 +1606,6 @@ undock_moored_ship(EntityManager& em, Ship& s, player_t player, bool god) {
       s2.undock_from_ship();
     }
   });
-
-  if (!god) {
-    if (use_univ_ap) {
-      em.mutate_universe([&](Universe& u) { u.deduct_AP(player, 1); });
-    } else {
-      em.mutate_star(s.storbits(), [&](Star& st) { st.AP(player) -= 1; });
-    }
-  }
 
   return LaunchShipResult{
       .mode = LaunchMode::UndockedFromShip,
@@ -1650,7 +1637,7 @@ launch_from_planet(EntityManager& em, Ship& s, player_t player, bool god) {
       return;
     }
 
-    if (!god && star.AP(player) < 1) {
+    if (!try_deduct_ap(em, player, god, s.storbits(), 1)) {
       outcome = std::unexpected(LaunchError{
           .reason = LaunchErrorReason::InsufficientStarAp,
           .star_name = star_name,
@@ -1658,10 +1645,6 @@ launch_from_planet(EntityManager& em, Ship& s, player_t player, bool god) {
           .planet_gravity = gravity,
       });
       return;
-    }
-
-    if (!god) {
-      em.mutate_star(s.storbits(), [&](Star& st) { st.AP(player) -= 1; });
     }
 
     const SystemCoordinates launch_offset{
@@ -2002,7 +1985,7 @@ land_on_planet_sector(EntityManager& em, Ship& s, std::string_view target_arg,
       return;
     }
 
-    if (!god && star.AP(player) < 1) {
+    if (!try_deduct_ap(em, player, god, s.storbits(), 1)) {
       outcome = std::unexpected(LandError{
           .reason = LandErrorReason::InsufficientStarAp,
           .star_name = star_name,
@@ -2011,10 +1994,6 @@ land_on_planet_sector(EntityManager& em, Ship& s, std::string_view target_arg,
           .distance_to_planet = dist,
       });
       return;
-    }
-
-    if (!god) {
-      em.mutate_star(s.storbits(), [&](Star& st) { st.AP(player) -= 1; });
     }
 
     const double fuel = s.mass() * gravity * LAND_GRAV_MASS_FACTOR;

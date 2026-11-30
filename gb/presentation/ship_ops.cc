@@ -130,8 +130,6 @@ std::string render_scrap_error(ScrapError err) {
   switch (err) {
     case ScrapError::NoCrew:
       return "Can't scrap that ship - no crew.\n";
-    case ScrapError::StarNotFound:
-      return "Star not found.\n";
     case ScrapError::InsufficientUniverseAp:
       return "You need 1 universe action point.\n";
     case ScrapError::InsufficientStarAp:

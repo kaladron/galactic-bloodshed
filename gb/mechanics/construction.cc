@@ -382,26 +382,12 @@ scrap_single_ship(EntityManager& em, Ship& s, const Race& race) {
   }
 
   const auto orbit = em.effective_ship_orbit(s);
-  const bool in_deep_space = (orbit.level == ScopeLevel::LEVEL_UNIV);
-  if (in_deep_space) {
-    if (!race.God) {
-      const auto* univ = em.peek_universe();
-      if (univ->get_AP(race.Playernum) < 1) {
-        return std::unexpected(ScrapError::InsufficientUniverseAp);
-      }
-      em.mutate_universe([&](Universe& u) { u.deduct_AP(race.Playernum, 1); });
-    }
-  } else {
-    const auto* star = em.peek_star(orbit.snum);
-    if (!star) {
-      return std::unexpected(ScrapError::StarNotFound);
-    }
-    if (!race.God) {
-      if (star->AP(race.Playernum) < 1) {
-        return std::unexpected(ScrapError::InsufficientStarAp);
-      }
-      em.mutate_star(orbit.snum, [&](Star& st) { st.AP(race.Playernum) -= 1; });
-    }
+  if (const auto ap_ok = try_deduct_ap(em, race.Playernum, race.God,
+                                       orbit.enclosing_star(), 1);
+      !ap_ok) {
+    return std::unexpected(ap_ok.error().pool == APPool::Universe
+                               ? ScrapError::InsufficientUniverseAp
+                               : ScrapError::InsufficientStarAp);
   }
 
   ScrapShipResult result{

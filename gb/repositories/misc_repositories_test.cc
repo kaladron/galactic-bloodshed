@@ -22,46 +22,34 @@ void test_commod_repository() {
   CommodRepository repo(store);
 
   // Test data
-  Commod c1{{
-      .id = 1,
-      .owner = 1,
-      .governor = 2,
-      .type = CommodType::FUEL,
-      .amount = 100,
-      .deliver = true,
-      .bid = 75,
-      .bidder = 4,
-      .bidder_gov = 5,
-      .star_from = 1,
-      .planet_from = 1,
-      .star_to = 2,
-      .planet_to = 1,
-  }};
+  Commod c1{1, 1, 2, CommodType::FUEL, 100, PlanetTarget{1, 1}};
+  c1.mark_ready_for_delivery();
+  c1.place_bid(MarketBid{4, 5, 75, PlanetTarget{2, 1}});
 
   // Save and retrieve
   test::expect_true(repo.save(c1));
   auto retrieved = repo.find_by_id(1);
   test::expect_true(retrieved.has_value());
-  test::expect_eq(retrieved->owner(), 1);
-  test::expect_eq(retrieved->governor(), 2);
-  test::expect_eq(retrieved->amount(), 100);
-  test::expect_eq(retrieved->bid(), 75);
+  if (retrieved) {
+    test::expect_eq(retrieved->owner(), 1);
+    test::expect_eq(retrieved->governor(), 2);
+    test::expect_eq(retrieved->amount(), 100);
+    test::expect_eq(retrieved->bid(), 75);
+    test::expect_eq(retrieved->active_bid(), c1.active_bid());
+  }
 
-  // Update
-  c1.set_amount(200);
+  // Update via domain bid raise
+  c1.place_bid(MarketBid{4, 5, 200, PlanetTarget{2, 1}});
   test::expect_true(repo.save(c1));
   retrieved = repo.find_by_id(1);
   test::expect_true(retrieved.has_value());
-  test::expect_eq(retrieved->amount(), 200);
+  if (retrieved) {
+    test::expect_eq(retrieved->bid(), 200);
+    test::expect_eq(retrieved->active_bid(), c1.active_bid());
+  }
 
   // Multiple commods
-  Commod c2{{
-      .id = 5,
-      .owner = 2,
-      .amount = 500,
-      .star_from = 3,
-      .planet_from = 1,
-  }};
+  Commod c2{5, 2, 1, CommodType::RESOURCE, 500, PlanetTarget{3, 1}};
   test::expect_true(repo.save(c2));
   test::expect_true(repo.find_by_id(1).has_value());
   test::expect_true(repo.find_by_id(5).has_value());
@@ -74,6 +62,22 @@ void test_commod_repository() {
   test::expect_true(repo.remove(1));
   test::expect_false(repo.find_by_id(1).has_value());
   test::expect_true(repo.find_by_id(5).has_value());  // Other still exists
+
+  // Corrupt JSON hydration fails fast via CommodPersistence::from_struct
+  const std::array<std::string_view, 5> corrupt_rows{
+      R"({"id":0,"owner":1,"governor":1,"type":0,"amount":10,"origin":{"star":1,"planet":1}})",
+      R"({"id":20,"owner":1,"governor":0,"type":0,"amount":10,"origin":{"star":1,"planet":1}})",
+      R"({"id":21,"owner":1,"governor":1,"type":99,"amount":10,"origin":{"star":1,"planet":1}})",
+      R"({"id":22,"owner":1,"governor":1,"type":0,"amount":0,"origin":{"star":1,"planet":1}})",
+      R"({"id":23,"owner":1,"governor":1,"type":0,"amount":10,"origin":{"star":1,"planet":1},"active_bid":{"bidder":2,"governor":1,"amount":0,"destination":{"star":1,"planet":1}}})",
+  };
+  for (std::size_t i = 0; i < corrupt_rows.size(); ++i) {
+    const commodnum_t row_id{static_cast<commodnum_t::value_type>(20 + i)};
+    test::expect_true(
+        store.store("tbl_commod", row_id, std::string(corrupt_rows[i])));
+    test::expect_throws<std::invalid_argument>(
+        [&] { (void)repo.find_by_id(row_id); });
+  }
 
   std::println(std::cout, "✓ All CommodRepository tests passed");
 }

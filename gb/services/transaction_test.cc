@@ -234,14 +234,8 @@ void test_transaction_rollback_clears_pending_deletions(TestContext& ctx) {
                                 .build();
   commodnum_t commod_id{0};
   {
-    auto ch = ctx.em.create_commod(commod_struct{
-        .owner = 1,
-        .governor = 1,
-        .type = CommodType::FUEL,
-        .amount = 10,
-        .star_from = 1,
-        .planet_from = 1,
-    });
+    auto ch =
+        ctx.em.create_commod(1, 1, CommodType::FUEL, 10, PlanetTarget{1, 1});
     commod_id = ch->id();
   }
 

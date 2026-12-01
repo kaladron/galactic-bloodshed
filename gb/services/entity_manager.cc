@@ -383,8 +383,13 @@ void EntityManager::delete_commod(commodnum_t id) {
   queue_deletion_impl(*this, pending_commod_deletions_, id, "delete_commod");
 }
 
-EntityHandle<Commod> EntityManager::persist_new_commod(Commod new_commod) {
-  const commodnum_t id = new_commod.id();
+EntityHandle<Commod> EntityManager::create_commod(player_t owner,
+                                                  governor_t governor,
+                                                  CommodType type,
+                                                  resource_t amount,
+                                                  PlanetTarget origin) {
+  const commodnum_t id{storage_->commods.next_available_id()};
+  Commod new_commod{id, owner, governor, type, amount, origin};
   // Save through repository (DAL) before mutating in-memory caches
   storage_->commods.save(new_commod);
   std::erase(pending_commod_deletions_, id);
@@ -396,21 +401,6 @@ EntityHandle<Commod> EntityManager::persist_new_commod(Commod new_commod) {
   commod_cache.insert_or_assign(
       id, std::make_unique<Commod>(std::move(new_commod)));
   return get_commod(id);
-}
-
-EntityHandle<Commod> EntityManager::create_commod(player_t owner,
-                                                  governor_t governor,
-                                                  CommodType type,
-                                                  resource_t amount,
-                                                  PlanetTarget origin) {
-  const commodnum_t id{storage_->commods.next_available_id()};
-  return persist_new_commod(Commod{id, owner, governor, type, amount, origin});
-}
-
-EntityHandle<Commod> EntityManager::create_commod(commod_struct init_data) {
-  const commodnum_t id{storage_->commods.next_available_id()};
-  init_data.id = id;
-  return persist_new_commod(Commod{init_data});
 }
 
 // Planet entity methods

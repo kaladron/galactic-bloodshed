@@ -230,15 +230,7 @@ void test_deferred_write_deletion_rollback_and_commit(TestContext& ctx) {
   ctx.em.mutate_ship(ship22_id, [&](Ship& s) { s.protect().ship = ship20_id; });
   ctx.em.mutate_race(5, [&](Race& race) { race.Gov_ship = ship20_id; });
 
-  Commod c{{
-      .id = 10,
-      .owner = 5,
-      .governor = 1,
-      .type = CommodType::RESOURCE,
-      .amount = 250,
-      .star_from = 2,
-      .planet_from = 1,
-  }};
+  Commod c{10, 5, 1, CommodType::RESOURCE, 250, PlanetTarget{2, 1}};
   {
     JsonStore store(ctx.db);
     CommodRepository commod_repo(store);

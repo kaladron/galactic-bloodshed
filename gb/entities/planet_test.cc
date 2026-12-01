@@ -366,6 +366,7 @@ int main() {
     test::expect_eq(bid1.governor(), governor_t{1});
     test::expect_eq(bid1.amount(), 500);
     test::expect_eq(bid1.destination(), PlanetTarget{3, 2});
+    test::expect_eq(bid1.to_struct(), MarketBid{bid1.to_struct()}.to_struct());
     test::expect_eq(MarketBid{bid1.to_struct()}, bid1);
     test::expect_throws<std::invalid_argument>(
         [] { (void)MarketBid{player_t{0}, governor_t{1}, 10, {1, 1}}; });
@@ -381,25 +382,24 @@ int main() {
                             .destination = {.star = 0, .planet = 1}}};
     });
 
+    static_assert(!std::is_constructible_v<Commod, const commod_struct&>,
+                  "Commod hydration from commod_struct must go through "
+                  "CommodPersistence");
     Commod lot{commodnum_t{1},       player_t{1}, governor_t{1},
                CommodType::RESOURCE, 100,         PlanetTarget{1, 1}};
     test::expect_false(lot.has_bid());
     test::expect_false(lot.active_bid().has_value());
+    test::expect_eq(lot.bidder(), std::nullopt);
     test::expect_eq(lot.origin(), PlanetTarget{1, 1});
     test::expect_true(lot.is_origin(PlanetTarget{1, 1}));
     test::expect_false(lot.is_origin(PlanetTarget{2, 1}));
-    test::expect_true(lot.is_origin(starnum_t{1}, planetnum_t{1}));
-    test::expect_false(lot.is_origin(starnum_t{2}, planetnum_t{1}));
-    test::expect_false(lot.is_origin(starnum_t{1}, planetnum_t{2}));
+    test::expect_false(lot.is_origin(PlanetTarget{1, 2}));
     lot.place_bid(bid1);
     test::expect_true(lot.has_bid());
     test::expect_eq(lot.active_bid(), std::optional<MarketBid>{bid1});
     test::expect_eq(lot.bidder(), player_t{2});
-    test::expect_eq(lot.bidder_gov(), governor_t{1});
     test::expect_eq(lot.bid(), 500);
     test::expect_eq(lot.cost_per_unit(), 5.0);
-    test::expect_eq(lot.star_to(), starnum_t{3});
-    test::expect_eq(lot.planet_to(), planetnum_t{2});
     test::expect_throws<std::invalid_argument>([&] {
       lot.place_bid(MarketBid{player_t{3}, governor_t{1}, 500, {2, 1}});
     });
@@ -421,12 +421,11 @@ int main() {
     test::expect_false(lot.has_bid());
     test::expect_false(lot.active_bid().has_value());
     test::expect_eq(lot.bidder(), std::nullopt);
-    test::expect_eq(lot.bidder_gov(), governor_t{1});
     test::expect_eq(lot.bid(), 0);
-    test::expect_eq(lot.star_to(), std::nullopt);
-    test::expect_eq(lot.planet_to(), std::nullopt);
+    lot.transfer_governor(player_t{1}, governor_t{2}, governor_t{3});
+    test::expect_eq(lot.governor(), governor_t{3});
 
-    // Commod domain constructor invariant enforcement
+    // Commod domain constructor & CommodPersistence hydration enforcement
     for (CommodType ct : {CommodType::RESOURCE, CommodType::DESTRUCT,
                           CommodType::FUEL, CommodType::CRYSTAL}) {
       const Commod typed{1, 1, 1, ct, 1, PlanetTarget{1, 1}};
@@ -443,8 +442,25 @@ int main() {
     });
     test::expect_throws<std::invalid_argument>(
         [] { Commod{1, 1, 1, CommodType::RESOURCE, 0, PlanetTarget{1, 1}}; });
-    test::expect_throws<std::invalid_argument>(
-        [] { Commod{{.id = 0, .owner = 1, .amount = 100}}; });
+    test::expect_throws<std::invalid_argument>([] {
+      (void)CommodPersistence::from_struct(
+          {.id = 0, .owner = 1, .amount = 100});
+    });
+    test::expect_throws<std::invalid_argument>([] {
+      (void)CommodPersistence::from_struct(
+          {.id = 1,
+           .owner = 1,
+           .amount = 100,
+           .origin = {.star = 0, .planet = 1}});
+    });
+    test::expect_throws<std::invalid_argument>([] {
+      (void)CommodPersistence::from_struct(
+          {.id = 1,
+           .owner = 1,
+           .amount = 100,
+           .origin = {.star = 1, .planet = 1},
+           .active_bid = market_bid_struct{.bidder = 0, .amount = 10}});
+    });
   }
 
   // Test 6: Planet compatibility with race conditions

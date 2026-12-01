@@ -474,7 +474,6 @@ public:
   EntityHandle<Commod> create_commod(player_t owner, governor_t governor,
                                      CommodType type, resource_t amount,
                                      PlanetTarget origin);
-  EntityHandle<Commod> create_commod(commod_struct data);
   void delete_commod(commodnum_t id);
   commodnum_t next_available_commod_id();
   shipnum_t next_available_ship_number();
@@ -675,5 +674,4 @@ private:
   [[nodiscard]] std::vector<shipnum_t>
   reconcile_ship_query(std::vector<shipnum_t> ids, Pred&& matches) const;
   void drain_pending_deletions();
-  EntityHandle<Commod> persist_new_commod(Commod new_commod);
 };

@@ -47,25 +47,11 @@ void populate_base_entities(EntityManager& em, JsonStore& store) {
   }
 
   CommodRepository commod_repo(store);
-  commod_repo.save(Commod{{
-      .id = 1,
-      .owner = 1,
-      .governor = 1,
-      .type = CommodType::RESOURCE,
-      .amount = 100,
-      .star_from = 1,
-      .planet_from = 1,
-  }});
+  commod_repo.save(
+      Commod{1, 1, 1, CommodType::RESOURCE, 100, PlanetTarget{1, 1}});
   // IDs 2 and 3 intentionally absent to test sparse iteration
-  commod_repo.save(Commod{{
-      .id = 4,
-      .owner = 3,
-      .governor = 1,
-      .type = CommodType::CRYSTAL,
-      .amount = 400,
-      .star_from = 2,
-      .planet_from = 1,
-  }});
+  commod_repo.save(
+      Commod{4, 3, 1, CommodType::CRYSTAL, 400, PlanetTarget{2, 1}});
 
   em.clear_cache();
 }
@@ -457,25 +443,8 @@ void test_sparse_entity_lists() {
     StarRepository(store).save(Star{1, "Star1"});
     PlanetRepository(store).save(Planet{1, 1});
     CommodRepository commods(store);
-    Commod c1{{
-        .id = 1,
-        .owner = 1,
-        .type = CommodType::RESOURCE,
-        .amount = 50,
-        .star_from = 1,
-        .planet_from = 1,
-    }};
-    commods.save(c1);
-
-    Commod c6{{
-        .id = 6,
-        .owner = 4,
-        .type = CommodType::CRYSTAL,
-        .amount = 200,
-        .star_from = 1,
-        .planet_from = 1,
-    }};
-    commods.save(c6);
+    commods.save(Commod{1, 1, 1, CommodType::RESOURCE, 50, PlanetTarget{1, 1}});
+    commods.save(Commod{6, 4, 1, CommodType::CRYSTAL, 200, PlanetTarget{1, 1}});
 
     std::vector<commodnum_t> visited_commods;
     for (const Commod& c : CommodList::readonly(em)) {

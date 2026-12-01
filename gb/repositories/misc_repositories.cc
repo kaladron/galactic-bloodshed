@@ -25,10 +25,8 @@ struct meta<commod_struct> {
   using T = commod_struct;
   static constexpr auto value =
       object("id", &T::id, "owner", &T::owner, "governor", &T::governor, "type",
-             &T::type, "amount", &T::amount, "deliver", &T::deliver, "bid",
-             &T::bid, "bidder", &T::bidder, "bidder_gov", &T::bidder_gov,
-             "star_from", &T::star_from, "planet_from", &T::planet_from,
-             "star_to", &T::star_to, "planet_to", &T::planet_to);
+             &T::type, "amount", &T::amount, "deliver", &T::deliver, "origin",
+             &T::origin, "active_bid", &T::active_bid);
 };
 
 template <>
@@ -108,7 +106,7 @@ struct meta<TelegramItem> {
 
 std::optional<std::string>
 CommodRepository::serialize(const Commod& commod) const {
-  auto result = glz::write_json(commod.get_struct());
+  auto result = glz::write_json(CommodPersistence::to_struct(commod));
   if (result.has_value()) {
     return result.value();
   }
@@ -120,7 +118,7 @@ CommodRepository::deserialize(const std::string& json_str) const {
   commod_struct data{};
   auto result = glz::read_json(data, json_str);
   if (!result) {
-    return Commod{data};
+    return CommodPersistence::from_struct(data);
   }
   return std::nullopt;
 }

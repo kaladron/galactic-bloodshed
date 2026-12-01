@@ -77,8 +77,8 @@ private:
   market_bid_struct data_{};
 };
 
-/// \brief Serialization and designated-initializer data structure for a market
-/// commodity lot.
+/// \brief Pure aggregate storage record for a market commodity lot (used for
+/// Glaze JSON serialization via `CommodPersistence`).
 export struct commod_struct {
   commodnum_t id{0};
   player_t owner{0};
@@ -86,17 +86,16 @@ export struct commod_struct {
   CommodType type{CommodType::RESOURCE};
   resource_t amount{0};
   bool deliver{false};
-  money_t bid{0};
-  std::optional<player_t> bidder{std::nullopt};
-  governor_t bidder_gov{1};
-  starnum_t star_from{0};
-  planetnum_t planet_from{0};
-  std::optional<starnum_t> star_to{std::nullopt};
-  std::optional<planetnum_t> planet_to{std::nullopt};
+  planet_target_struct origin{};
+  std::optional<market_bid_struct> active_bid{std::nullopt};
 };
+
+export struct CommodPersistence;
 
 /// \brief Domain entity representing a commodity lot listed on the market.
 export class Commod {
+  friend struct CommodPersistence;
+
 public:
   Commod() = delete;
 
@@ -108,19 +107,10 @@ public:
               .type = type,
               .amount = amount,
               .deliver = false,
-              .bid = 0,
-              .bidder = std::nullopt,
-              .bidder_gov = governor_t{1},
-              .star_from = origin.star(),
-              .planet_from = origin.planet(),
-              .star_to = std::nullopt,
-              .planet_to = std::nullopt} {
+              .origin = origin.to_struct(),
+              .active_bid = std::nullopt} {
     validate_listing(data_.id, data_.owner, data_.governor, data_.type,
                      data_.amount);
-  }
-
-  Commod(const commod_struct& in) : data_(in) {
-    validate(data_);
   }
 
   [[nodiscard]] commodnum_t id() const noexcept {
@@ -143,14 +133,6 @@ public:
     return data_.amount;
   }
 
-  void set_amount(resource_t amount) {
-    if (amount < 1) {
-      throw std::invalid_argument(
-          std::format("Commod amount must be >= 1 (got {})", amount));
-    }
-    data_.amount = amount;
-  }
-
   [[nodiscard]] bool deliver() const noexcept {
     return data_.deliver;
   }
@@ -160,58 +142,26 @@ public:
   }
 
   [[nodiscard]] money_t bid() const noexcept {
-    return data_.bid;
-  }
-
-  void set_bid(money_t bid) {
-    if (bid < 0) {
-      throw std::invalid_argument(
-          std::format("Commod bid must be >= 0 (got {})", bid));
-    }
-    data_.bid = bid;
+    return data_.active_bid ? data_.active_bid->amount : money_t{0};
   }
 
   [[nodiscard]] std::optional<player_t> bidder() const noexcept {
-    return data_.bidder;
-  }
-
-  [[nodiscard]] governor_t bidder_gov() const noexcept {
-    return data_.bidder_gov;
-  }
-
-  [[nodiscard]] starnum_t star_from() const noexcept {
-    return data_.star_from;
-  }
-
-  [[nodiscard]] planetnum_t planet_from() const noexcept {
-    return data_.planet_from;
-  }
-
-  void set_origin(starnum_t star, planetnum_t planet) noexcept {
-    data_.star_from = star;
-    data_.planet_from = planet;
+    if (!data_.active_bid) {
+      return std::nullopt;
+    }
+    return data_.active_bid->bidder;
   }
 
   [[nodiscard]] constexpr PlanetTarget origin() const noexcept {
-    return PlanetTarget{data_.star_from, data_.planet_from};
-  }
-
-  [[nodiscard]] std::optional<starnum_t> star_to() const noexcept {
-    return data_.star_to;
-  }
-
-  [[nodiscard]] std::optional<planetnum_t> planet_to() const noexcept {
-    return data_.planet_to;
+    return PlanetTarget{data_.origin};
   }
 
   /// Returns the active bid on this commodity lot, if any.
   [[nodiscard]] constexpr std::optional<MarketBid> active_bid() const noexcept {
-    if (!data_.bidder) {
+    if (!data_.active_bid) {
       return std::nullopt;
     }
-    return MarketBid{*data_.bidder, data_.bidder_gov, data_.bid,
-                     PlanetTarget{data_.star_to.value_or(starnum_t{1}),
-                                  data_.planet_to.value_or(planetnum_t{1})}};
+    return MarketBid{*data_.active_bid};
   }
 
   /// Returns whether this commodity lot originated from `target`.
@@ -219,29 +169,24 @@ public:
     return origin() == target;
   }
 
-  /// Returns whether this commodity lot originated from `(star, planet)`.
-  [[nodiscard]] constexpr bool is_origin(starnum_t star,
-                                         planetnum_t planet) const noexcept {
-    return data_.star_from == star && data_.planet_from == planet;
-  }
-
-  /// Returns whether this commodity lot has a complete active bid.
+  /// Returns whether this commodity lot has an active bid.
   [[nodiscard]] constexpr bool has_bid() const noexcept {
-    return data_.bidder.has_value();
+    return data_.active_bid.has_value();
   }
 
   /// Returns the current bid price per unit of commodity.
   [[nodiscard]] constexpr double cost_per_unit() const noexcept {
-    return static_cast<double>(data_.bid) / static_cast<double>(data_.amount);
+    return static_cast<double>(bid()) / static_cast<double>(data_.amount);
   }
 
   /// Returns the minimum bid required to outbid the current price.
   [[nodiscard]] money_t min_next_bid() const noexcept {
-    if (data_.bid <= 0) {
+    const money_t current = bid();
+    if (current <= 0) {
       return 0;
     }
     const double scaled =
-        std::floor(static_cast<double>(data_.bid) * (1.0 + UP_BID));
+        std::floor(static_cast<double>(current) * (1.0 + UP_BID));
     if (scaled >= std::ldexp(1.0, 63)) {
       return std::numeric_limits<money_t>::max();
     }
@@ -257,28 +202,12 @@ public:
           std::format("Commod bid {} must be >= minimum next bid {}",
                       bid.amount(), min_bid));
     }
-    data_.bid = bid.amount();
-    data_.bidder = bid.bidder();
-    data_.bidder_gov = bid.governor();
-    data_.star_to = bid.destination().star();
-    data_.planet_to = bid.destination().planet();
-  }
-
-  /// Places or raises a bid on this commodity lot, atomically recording the
-  /// bidder, governor, bid amount, and destination planet.
-  void place_bid(player_t new_bidder, governor_t gov, money_t amount,
-                 starnum_t dest_star, planetnum_t dest_planet) {
-    place_bid(MarketBid{new_bidder, gov, amount,
-                        PlanetTarget{dest_star, dest_planet}});
+    data_.active_bid = bid.to_struct();
   }
 
   /// Clears any active bid and destination on this commodity lot.
   constexpr void clear_bid() noexcept {
-    data_.bid = 0;
-    data_.bidder = std::nullopt;
-    data_.bidder_gov = 1;
-    data_.star_to = std::nullopt;
-    data_.planet_to = std::nullopt;
+    data_.active_bid = std::nullopt;
   }
 
   /// Reassigns ownership or active bid jurisdiction from `src_gov` to `tgt_gov`
@@ -292,17 +221,21 @@ public:
     if (data_.owner == player && data_.governor == src_gov) {
       data_.governor = tgt_gov;
     }
-    if (data_.bidder == player && data_.bidder_gov == src_gov) {
-      data_.bidder_gov = tgt_gov;
+    if (data_.active_bid && data_.active_bid->bidder == player &&
+        data_.active_bid->governor == src_gov) {
+      data_.active_bid->governor = tgt_gov;
     }
   }
 
-  // For repository serialization only.
-  [[nodiscard]] const commod_struct& get_struct() const noexcept {
+private:
+  explicit Commod(const commod_struct& in) : data_(in) {
+    validate(data_);
+  }
+
+  [[nodiscard]] const commod_struct& to_struct() const noexcept {
     return data_;
   }
 
-private:
   static void validate_listing(commodnum_t id, player_t owner,
                                governor_t governor, CommodType type,
                                resource_t amount) {
@@ -336,11 +269,24 @@ private:
   }
 
   static void validate(const commod_struct& d) {
-    if (d.id < 1) {
-      throw std::invalid_argument(
-          std::format("Commod id must be >= 1 (got {})", d.id));
+    validate_listing(d.id, d.owner, d.governor, d.type, d.amount);
+    (void)PlanetTarget{d.origin};
+    if (d.active_bid) {
+      (void)MarketBid{*d.active_bid};
     }
   }
 
   commod_struct data_{};
+};
+
+/// \brief Persistence hydration boundary between aggregate `commod_struct`
+/// storage records (used by Glaze JSON reflection) and `Commod` entities.
+export struct CommodPersistence {
+  [[nodiscard]] static Commod from_struct(const commod_struct& data) {
+    return Commod{data};
+  }
+  [[nodiscard]] static const commod_struct&
+  to_struct(const Commod& commod) noexcept {
+    return commod.to_struct();
+  }
 };

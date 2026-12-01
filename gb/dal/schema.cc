@@ -63,11 +63,15 @@ void initialize_schema(Database& db) {
     id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id >= 1),
     data TEXT NOT NULL CHECK (json_valid(data)),
     owner INT NOT NULL GENERATED ALWAYS AS (json_extract(data, '$.owner')) STORED,
-    bidder INT GENERATED ALWAYS AS (json_extract(data, '$.bidder')) STORED,
-    star_from INT GENERATED ALWAYS AS (json_extract(data, '$.star_from')) STORED,
-    planet_from INT GENERATED ALWAYS AS (json_extract(data, '$.planet_from')) STORED,
-    star_to INT GENERATED ALWAYS AS (json_extract(data, '$.star_to')) STORED,
-    planet_to INT GENERATED ALWAYS AS (json_extract(data, '$.planet_to')) STORED,
+    bidder INT GENERATED ALWAYS AS (json_extract(data, '$.active_bid.bidder')) STORED,
+    star_from INT NOT NULL GENERATED ALWAYS AS (json_extract(data, '$.origin.star')) STORED,
+    planet_from INT NOT NULL GENERATED ALWAYS AS (json_extract(data, '$.origin.planet')) STORED,
+    star_to INT GENERATED ALWAYS AS (json_extract(data, '$.active_bid.destination.star')) STORED,
+    planet_to INT GENERATED ALWAYS AS (json_extract(data, '$.active_bid.destination.planet')) STORED,
+    CHECK (
+      (bidder IS NULL AND star_to IS NULL AND planet_to IS NULL) OR
+      (bidder IS NOT NULL AND star_to IS NOT NULL AND planet_to IS NOT NULL)
+    ),
     FOREIGN KEY(owner) REFERENCES tbl_race(id),
     FOREIGN KEY(bidder) REFERENCES tbl_race(id),
     FOREIGN KEY(star_from, planet_from) REFERENCES tbl_planet(star_id, planet_order),

@@ -67,40 +67,16 @@ int main() {
   std::println(std::cout, "✓ Empty commod table returns ID 1");
 
   // Create some commods
-  Commod c1{{
-      .id = 1,
-      .owner = 1,
-      .governor = 1,
-      .type = CommodType::RESOURCE,
-      .amount = 100,
-      .deliver = true,
-      .star_from = 1,
-      .planet_from = 1,
-  }};
+  Commod c1{1, 1, 1, CommodType::RESOURCE, 100, PlanetTarget{1, 1}};
+  c1.mark_ready_for_delivery();
   commod_repo.save(c1);
 
-  Commod c2{{
-      .id = 2,
-      .owner = 1,
-      .governor = 1,
-      .type = CommodType::FUEL,
-      .amount = 200,
-      .deliver = true,
-      .star_from = 1,
-      .planet_from = 1,
-  }};
+  Commod c2{2, 1, 1, CommodType::FUEL, 200, PlanetTarget{1, 1}};
+  c2.mark_ready_for_delivery();
   commod_repo.save(c2);
 
-  Commod c4{{
-      .id = 4,
-      .owner = 1,
-      .governor = 1,
-      .type = CommodType::CRYSTAL,
-      .amount = 300,
-      .deliver = true,
-      .star_from = 1,
-      .planet_from = 1,
-  }};
+  Commod c4{4, 1, 1, CommodType::CRYSTAL, 300, PlanetTarget{1, 1}};
+  c4.mark_ready_for_delivery();
   commod_repo.save(c4);
 
   int cid2 = commod_repo.next_available_id();

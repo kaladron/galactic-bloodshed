@@ -570,19 +570,8 @@ void test_entity_manager_commods() {
   JsonStore store(db);
   CommodRepository repo(store);
 
-  Commod c{{
-      .id = 1,
-      .owner = 2,
-      .governor = 1,
-      .type = CommodType::FUEL,
-      .amount = 500,
-      .bid = 100,
-      .bidder = 1,
-      .star_from = 1,
-      .planet_from = 1,
-      .star_to = 1,
-      .planet_to = 1,
-  }};
+  Commod c{1, 2, 1, CommodType::FUEL, 500, PlanetTarget{1, 1}};
+  c.place_bid(MarketBid{1, 1, 100, PlanetTarget{1, 1}});
   repo.save(c);
 
   const auto* peek = em.peek_commod(1);
@@ -597,14 +586,16 @@ void test_entity_manager_commods() {
   std::println(std::cout, "  ✓ with_commod works");
 
   em.mutate_commod(1, [](Commod& cmd) {
-    cmd.set_amount(800);
-    cmd.set_bid(150);
+    cmd.mark_ready_for_delivery();
+    cmd.place_bid(MarketBid{1, 1, 150, PlanetTarget{1, 1}});
   });
 
   auto updated = repo.find_by_id(1);
   test::expect_true(updated.has_value());
-  test::expect_eq(updated->amount(), 800);
-  test::expect_eq(updated->bid(), 150);
+  if (updated) {
+    test::expect_true(updated->deliver());
+    test::expect_eq(updated->bid(), 150);
+  }
   std::println(std::cout, "  ✓ mutate_commod auto-save persisted changes");
 
   test::expect_throws<EntityNotFoundError>([&]() { em.peek_commod(999); });
@@ -962,13 +953,8 @@ void test_deletion_barrier() {
   // 4. Deferred commodity deletion
   commodnum_t commod_id{0};
   {
-    auto new_commod = em.create_commod({
-        .owner = 1,
-        .governor = 1,
-        .amount = 123,
-        .star_from = 1,
-        .planet_from = 1,
-    });
+    auto new_commod =
+        em.create_commod(1, 1, CommodType::RESOURCE, 123, PlanetTarget{1, 1});
     commod_id = new_commod->id();
   }
   {
@@ -1195,11 +1181,13 @@ void test_entity_manager_mutation_tracking() {
   // Create & mutate commod
   commodnum_t commod_id{0};
   {
-    auto ch = em.create_commod(commod_struct{
-        .owner = 1, .amount = 100, .star_from = 1, .planet_from = 1});
+    auto ch =
+        em.create_commod(1, 1, CommodType::RESOURCE, 100, PlanetTarget{1, 1});
     commod_id = ch->id();
   }
-  em.mutate_commod(commod_id, [](Commod& c) { c.set_amount(200); });
+  em.mutate_commod(commod_id, [](Commod& c) {
+    c.place_bid(MarketBid{1, 1, 200, PlanetTarget{1, 1}});
+  });
 
   // Create race
   player_t new_player{0};
@@ -1234,7 +1222,9 @@ void test_entity_manager_mutation_tracking() {
 
   // 3. Test ship and commod deletion superseding mutation
   em.mutate_ship(ship_id, [](Ship& s) { s.name() = "MutatedShip2"; });
-  em.mutate_commod(commod_id, [](Commod& c) { c.set_amount(300); });
+  em.mutate_commod(commod_id, [](Commod& c) {
+    c.place_bid(MarketBid{1, 1, 300, PlanetTarget{1, 1}});
+  });
   // Verify they are in dirty set
   DirtyEntitySet pre_del = em.take_dirty_entities();
   test::expect_true(pre_del.ships.contains(ship_id));
@@ -1242,7 +1232,9 @@ void test_entity_manager_mutation_tracking() {
 
   // Now delete them under DeletionBarrier
   em.mutate_ship(ship_id, [](Ship& s) { s.name() = "MutatedShip3"; });
-  em.mutate_commod(commod_id, [](Commod& c) { c.set_amount(400); });
+  em.mutate_commod(commod_id, [](Commod& c) {
+    c.place_bid(MarketBid{1, 1, 400, PlanetTarget{1, 1}});
+  });
   {
     auto barrier = em.create_deletion_barrier();
     em.delete_ship(ship_id);

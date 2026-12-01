@@ -398,11 +398,36 @@ int main() {
 
     test::expect_throws<SqliteError>([&] {
       store.store("tbl_commod", 1,
-                  R"({"owner":99,"star_from":1,"planet_from":1})");
+                  R"({"owner":99,"origin":{"star":1,"planet":1}})");
     });
     test::expect_throws<SqliteError>([&] {
       store.store("tbl_commod", 1,
-                  R"({"owner":1,"star_from":1,"planet_from":99})");
+                  R"({"owner":1,"origin":{"star":1,"planet":99}})");
+    });
+    // Missing origin rejected by NOT NULL generated columns
+    test::expect_throws<SqliteError>(
+        [&] { store.store("tbl_commod", 1, R"({"owner":1})"); });
+    // Orphan active_bid bidder or destination rejected by FKs
+    test::expect_throws<SqliteError>([&] {
+      store.store(
+          "tbl_commod", 1,
+          R"({"owner":1,"origin":{"star":1,"planet":1},"active_bid":{"bidder":99,"destination":{"star":1,"planet":1}}})");
+    });
+    test::expect_throws<SqliteError>([&] {
+      store.store(
+          "tbl_commod", 1,
+          R"({"owner":1,"origin":{"star":1,"planet":1},"active_bid":{"bidder":1,"destination":{"star":1,"planet":99}}})");
+    });
+    // Half-populated active_bid rejected by coupled CHECK constraint
+    test::expect_throws<SqliteError>([&] {
+      store.store(
+          "tbl_commod", 1,
+          R"({"owner":1,"origin":{"star":1,"planet":1},"active_bid":{"bidder":1}})");
+    });
+    test::expect_throws<SqliteError>([&] {
+      store.store(
+          "tbl_commod", 1,
+          R"({"owner":1,"origin":{"star":1,"planet":1},"active_bid":{"destination":{"star":1,"planet":1}}})");
     });
     test::expect_throws<SqliteError>(
         [&] { store.store("tbl_race", 2, R"({"Gov_ship":999})"); });

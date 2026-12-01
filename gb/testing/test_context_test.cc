@@ -642,13 +642,8 @@ void test_universe_invariants() {
       .build();
 
   // Add a commodity
-  Commod commod{{
-      .id = 1,
-      .owner = races.empire,
-      .amount = 500,
-      .star_from = 1,
-      .planet_from = 1,
-  }};
+  Commod commod{1,   races.empire,      1, CommodType::RESOURCE,
+                500, PlanetTarget{1, 1}};
   JsonStore store(ctx.db);
   CommodRepository(store).save(commod);
 

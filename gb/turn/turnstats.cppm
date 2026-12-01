@@ -153,10 +153,16 @@ export struct TurnStats {
   }
 
   /// \brief Deducts resources from the owning player's per-planet produced
-  /// stockpile (e.g. for sector mobilization).
+  /// stockpile (e.g. for sector mobilization), floored at zero.
   void spend_produced_resources(player_t owner, resource_t amount) {
     check_player_bounds(owner);
-    prod_[owner].resources -= amount;
+    if (amount <= 0) {
+      return;
+    }
+    if (auto it = prod_.find(owner); it != prod_.end()) {
+      it->second.resources =
+          std::max<resource_t>(0, std::sub_sat(it->second.resources, amount));
+    }
   }
 
   /// \brief Extracts and zeroes out the enslaved player's produced resources,

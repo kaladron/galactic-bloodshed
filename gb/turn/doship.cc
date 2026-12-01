@@ -268,9 +268,11 @@ void do_mirror(SpaceMirrorShip& ship, EntityManager& entity_manager,
     case ScopeLevel::LEVEL_STAR:
       /* have to be in the same system as the star; otherwise
          it's not too fair.. */
-      if (ship.aimed_star() == ship.storbits()) {
+      if (ship.aimed_star() == ship.storbits() &&
+          entity_manager.peek_star(ship.storbits())->nova_stage() == 0) {
         entity_manager.mutate_star(ship.storbits(), [&](Star& star) {
-          star.stability() += uniform_rand(0, 1);
+          star.stability() =
+              std::min(100, star.stability() + uniform_rand(0, 1));
         });
       }
       break;
@@ -298,28 +300,30 @@ constexpr double ap_planet_factor(const Planet& p) {
 
 void do_ap(Ship& ship, EntityManager& entity_manager) {
   /* if landed on planet, change conditions to be like race */
-  if (ship.is_landed() && ship.on()) {
-    const auto& race = *entity_manager.peek_race(ship.owner());
-    entity_manager.mutate_planet(
-        ship.storbits(), ship.pnumorbits(), [&](Planet& p) {
-          if (ship.fuel() >= ATMOSPHERE_PROCESSOR_FUEL_USE) {
-            ship.consume_fuel(ATMOSPHERE_PROCESSOR_FUEL_USE);
-            for (AtmosphereConditions cond : all_atmosphere_conditions) {
-              auto d =
-                  round_rand(ap_planet_factor(p) * ship.crew_ratio() *
-                             static_cast<double>(race.conditions[cond].value() -
-                                                 p.conditions(cond).value()));
-              if (d) {
-                p.conditions(cond) += d;
-              }
-            }
-          } else if (!ship.notified()) {
-            ship.notified() = true;
-            ship.on() = false;
-            msg_OOF(entity_manager, ship);
-          }
-        });
+  if (!ship.is_landed() || !ship.on() || !ship.popn()) {
+    return;
   }
+  if (!ship.try_consume_fuel(ATMOSPHERE_PROCESSOR_FUEL_USE)) {
+    if (!ship.notified()) {
+      ship.notified() = true;
+      msg_OOF(entity_manager, ship);
+    }
+    ship.on() = false;
+    return;
+  }
+  const auto& race = *entity_manager.peek_race(ship.owner());
+  entity_manager.mutate_planet(
+      ship.storbits(), ship.pnumorbits(), [&](Planet& p) {
+        for (AtmosphereConditions cond : all_atmosphere_conditions) {
+          auto d =
+              round_rand(ap_planet_factor(p) * ship.crew_ratio() *
+                         static_cast<double>(race.conditions[cond].value() -
+                                             p.conditions(cond).value()));
+          if (d) {
+            p.conditions(cond) += d;
+          }
+        }
+      });
 }
 
 void do_oap(Ship& ship, TurnStats& stats) {
@@ -687,13 +691,15 @@ resource_t do_weapon_plant(Ship& ship, EntityManager& entity_manager,
     return 0;
   }
 
-  double available_batches = std::min(static_cast<double>(ship.resource()) /
-                                          static_cast<double>(RES_COST_WPLANT),
-                                      ship.fuel() / FUEL_COST_WPLANT);
+  double available_batches =
+      std::min(static_cast<double>(ship.resource()) /
+                   static_cast<double>(RES_COST_WPLANT),
+               (ship.fuel() + Ship::FUEL_EPSILON) / FUEL_COST_WPLANT);
   auto rate = round_rand<resource_t>(
       available_batches * ship.hull_efficiency() * ship.crew_ratio());
-  rate = std::min({rate, maxrate, max_output, ship.resource() / RES_COST_WPLANT,
-                   clamp_batches(ship.fuel() / FUEL_COST_WPLANT)});
+  rate = std::min(
+      {rate, maxrate, max_output, ship.resource() / RES_COST_WPLANT,
+       clamp_batches((ship.fuel() + Ship::FUEL_EPSILON) / FUEL_COST_WPLANT)});
   if (rate <= 0) {
     return 0;
   }

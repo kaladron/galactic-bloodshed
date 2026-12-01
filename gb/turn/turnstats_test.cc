@@ -106,6 +106,18 @@ void test_turnstats_record_production() {
   test::expect_eq(p1_prod.fuel, 80);
   test::expect_eq(p1_prod.crystals, 3);
   test::expect_eq(stats.production(2).resources, 0);
+
+  // spend_produced_resources ignores non-positive amounts, ignores players
+  // with no production entry, deducts normally, and floors at zero
+  stats.spend_produced_resources(1, 0);
+  stats.spend_produced_resources(1, -10);
+  test::expect_eq(stats.production(1).resources, 40);
+  stats.spend_produced_resources(2, 5);
+  test::expect_eq(stats.production(2).resources, 0);
+  stats.spend_produced_resources(1, 15);
+  test::expect_eq(stats.production(1).resources, 25);
+  stats.spend_produced_resources(1, 100);
+  test::expect_eq(stats.production(1).resources, 0);
 }
 
 void test_turnstats_player_and_star_accumulators() {

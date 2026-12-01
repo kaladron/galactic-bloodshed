@@ -74,12 +74,14 @@ void update_population_and_owner(EntityManager& entity_manager, Sector& s,
       maxsupport(race, s, stats.compat(s.get_owner()), planet.toxic());
   s.add_popn(calculate_population_change(race, s, maxsup));
 
-  // Handle troops maintenance costs - mutate race for governor update
-  if (s.get_troops()) {
-    entity_manager.mutate_race(s.get_owner(), [&](Race& r) {
-      r.governor(star.governor(s.get_owner())).maintain +=
-          UPDATE_TROOP_COST * s.get_troops();
-    });
+  if constexpr (MARKET) {
+    // Handle troops maintenance costs - mutate race for governor update
+    if (s.get_troops()) {
+      entity_manager.mutate_race(s.get_owner(), [&](Race& r) {
+        r.governor(star.governor(s.get_owner())).maintain +=
+            UPDATE_TROOP_COST * s.get_troops();
+      });
+    }
   }
 
   // Update ownership if no population remains

@@ -1303,6 +1303,37 @@ void test_do_ap_and_god() {
   const auto* p_after = ctx.em.peek_planet(1, 1);
   test::expect_eq(p_after->temp(), -50);
   test::expect_gt(p_after->conditions(METHANE), 10);
+
+  // 2b. Uncrewed AP does not burn fuel or modify planetary atmosphere
+  const auto methane_before_uncrewed = p_after->conditions(METHANE);
+  ctx.em.mutate_ship(ap_ship_id, [&](Ship& ap_ship) {
+    ap_ship.popn() = 0;
+    ap_ship.admin_override_fuel(10.0);
+    do_ap(ap_ship, ctx.em);
+    expect_near(ap_ship.fuel(), 10.0);
+    test::expect_true(ap_ship.on());
+  });
+  test::expect_eq(ctx.em.peek_planet(1, 1)->conditions(METHANE),
+                  methane_before_uncrewed);
+
+  // 2c. Crewed AP within FUEL_EPSILON of ATMOSPHERE_PROCESSOR_FUEL_USE runs
+  // and drains cleanly to 0; subsequent already-notified OOF still turns off
+  ctx.em.mutate_ship(ap_ship_id, [&](Ship& ap_ship) {
+    ap_ship.popn() = 100;
+    ap_ship.admin_override_fuel(ATMOSPHERE_PROCESSOR_FUEL_USE -
+                                Ship::FUEL_EPSILON * 0.5);
+    ap_ship.notified() = false;
+    do_ap(ap_ship, ctx.em);
+    expect_near(ap_ship.fuel(), 0.0);
+    test::expect_true(ap_ship.on());
+
+    ap_ship.notified() = true;
+    const auto telegrams_before = ctx.em.get_telegrams(races.empire, 0).size();
+    do_ap(ap_ship, ctx.em);
+    test::expect_false(ap_ship.on());
+    test::expect_eq(ctx.em.get_telegrams(races.empire, 0).size(),
+                    telegrams_before);
+  });
 }
 
 void test_do_pod() {
@@ -1424,6 +1455,30 @@ void test_do_mirror() {
       mirror_star_id,
       [&](SpaceMirrorShip& mirror) { do_mirror(mirror, ctx.em, stats); });
   test::expect_ge(ctx.em.peek_star(1)->stability(), initial_stability);
+
+  // 3b. Space mirror clamps non-nova star stability at <= 100 and skips stars
+  // already undergoing a nova
+  ctx.em.mutate_star(1, [](Star& s) {
+    s.nova_stage() = 0;
+    s.stability() = 100;
+  });
+  for (int i = 0; i < 8; ++i) {
+    ctx.em.mutate_as<SpaceMirrorShip>(
+        mirror_star_id,
+        [&](SpaceMirrorShip& mirror) { do_mirror(mirror, ctx.em, stats); });
+  }
+  test::expect_eq(ctx.em.peek_star(1)->stability(), 100);
+
+  ctx.em.mutate_star(1, [](Star& s) {
+    s.nova_stage() = 3;
+    s.stability() = 50;
+  });
+  for (int i = 0; i < 8; ++i) {
+    ctx.em.mutate_as<SpaceMirrorShip>(
+        mirror_star_id,
+        [&](SpaceMirrorShip& mirror) { do_mirror(mirror, ctx.em, stats); });
+  }
+  test::expect_eq(ctx.em.peek_star(1)->stability(), 50);
 
   // 4. Unaimed mirror (LEVEL_UNIV) does nothing
   shipnum_t mirror_unaimed_id = TestShipBuilder(ctx.em, ShipType::STYPE_MIRROR)
@@ -2203,6 +2258,7 @@ void test_doship_mcdc_branches() {
                         .owned_by(p1)
                         .landed_on(2, 2, {0, 0})
                         .with_fuel(1.0)
+                        .with_crew(5, 0)
                         .with_resource(0)
                         .with_on(true)
                         .build();

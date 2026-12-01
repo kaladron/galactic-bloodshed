@@ -1251,9 +1251,12 @@ void test_check_language_translation_unlock() {
   TestContext ctx;
   const auto races = ctx.with_races();
 
-  // Reset Newcomers' translation of Imperium to 0
+  // Reset Newcomers' translation of Imperium to 0 and remove any enrolled
+  // self-entry from Imperium to verify unlock skips self
   ctx.em.mutate_race(races.newcomer,
                      [&](Race& r) { r.translate[races.empire] = 0; });
+  ctx.em.mutate_race(races.empire,
+                     [&](Race& r) { r.translate.erase(races.empire); });
 
   // 1. Zero controlled planets: no unlock
   bool unlocked0 = check_language_translation_unlock(
@@ -1277,6 +1280,10 @@ void test_check_language_translation_unlock() {
   test::expect_true(unlocked);
   test::expect_eq(
       ctx.em.peek_race(races.newcomer)->translation_for(races.empire), 100);
+  test::expect_false(
+      ctx.em.peek_race(races.empire)->translate.contains(races.empire));
+  test::expect_eq(ctx.em.peek_race(races.empire)->translation_for(races.empire),
+                  100);
 }
 
 void test_sync_power_ratings() {

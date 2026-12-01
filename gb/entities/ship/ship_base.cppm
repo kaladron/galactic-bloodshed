@@ -1461,6 +1461,12 @@ public:
     return data_.fuel > FUEL_EPSILON;
   }
 
+  /// \brief Returns whether ship has at least the requested amount of fuel
+  /// (within floating-point epsilon). Non-positive costs are always satisfied.
+  [[nodiscard]] bool has_fuel(fuel_t cost) const noexcept {
+    return cost <= 0.0 || data_.fuel + FUEL_EPSILON >= cost;
+  }
+
   /// \brief Available cargo capacity remaining for resources.
   [[nodiscard]] resource_t available_resource_capacity() const noexcept {
     return std::max<resource_t>(0, max_resource_capacity() - data_.resource);
@@ -1592,7 +1598,7 @@ public:
   /// success, false if insufficient fuel.
   [[nodiscard]] bool try_consume_fuel(fuel_t cost) noexcept {
     if (cost <= 0.0) return true;
-    if (data_.fuel + FUEL_EPSILON < cost) return false;
+    if (!has_fuel(cost)) return false;
     const auto actual = std::min(data_.fuel, cost);
     data_.fuel -= actual;
     if (data_.fuel < 0.0) data_.fuel = 0.0;

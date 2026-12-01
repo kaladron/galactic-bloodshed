@@ -410,6 +410,25 @@ void test_execute_terraforming() {
     test::expect_true(ship.notified());
   }
 
+  // 3c. Fuel within FUEL_EPSILON of FUEL_COST_TERRA still succeeds, and zero
+  // max_crew_capacity safely computes 0% chance without division by zero
+  ship.set_land_coords({2, 2});
+  ship.as<TerraformerShip>()->set_index(0);
+  smap.get(Coordinates{2, 3}).set_condition(SectorType::SEC_DESERT);
+  ship.admin_override_fuel(FUEL_COST_TERRA - Ship::FUEL_EPSILON * 0.5);
+  auto res_eps = execute_terraforming(ship, planet, smap, em);
+  test::expect_true(res_eps.has_value() && *res_eps);
+  test::expect_eq(ship.fuel(), 0.0);
+
+  ship.set_land_coords({2, 2});
+  ship.as<TerraformerShip>()->set_index(0);
+  smap.get(Coordinates{2, 3}).set_condition(SectorType::SEC_DESERT);
+  ship.admin_override_fuel(FUEL_COST_TERRA);
+  ship.max_crew() = 0;
+  auto res_zero_max_crew = execute_terraforming(ship, planet, smap, em);
+  test::expect_true(res_zero_max_crew.has_value() && !*res_zero_max_crew);
+  ship.max_crew() = 100;
+
   // 4. Insufficient fuel
   ship.consume_fuel(ship.fuel());
   ship.notified() = 0;
@@ -491,6 +510,15 @@ void test_execute_plowing() {
   test::expect_gt(*res_success, 0);
   test::expect_gt(smap.get(Coordinates{1, 2}).get_fert(), 60U);
   test::expect_eq(ship.fuel(), initial_fuel - FUEL_COST_PLOW);
+
+  // 3b. Fuel within FUEL_EPSILON of FUEL_COST_PLOW still succeeds
+  ship.set_land_coords({1, 1});
+  ship.as<TerraformerShip>()->set_index(0);
+  smap.get(Coordinates{1, 2}).set_fert(10);
+  ship.admin_override_fuel(FUEL_COST_PLOW - Ship::FUEL_EPSILON * 0.5);
+  auto res_plow_eps = execute_plowing(ship, planet, smap, em);
+  test::expect_true(res_plow_eps.has_value());
+  test::expect_eq(ship.fuel(), 0.0);
 
   // 4. Insufficient fuel
   ship.consume_fuel(ship.fuel());
@@ -992,6 +1020,14 @@ void test_process_weapon_plant_turn() {
   test::expect_false(tele_fuel.empty());
   test::expect_true(
       tele_fuel.back().message.contains("does not have enough fuel"));
+
+  // 5. Fuel within FUEL_EPSILON of FUEL_COST_WPLANT still manufactures destruct
+  const auto destruct_before_eps = stats.production(player_t{1}).destruct;
+  ship.admin_override_fuel(FUEL_COST_WPLANT - Ship::FUEL_EPSILON * 0.5);
+  process_weapon_plant_turn(em, ship, stats);
+  test::expect_eq(stats.production(player_t{1}).destruct,
+                  destruct_before_eps + 1);
+  test::expect_eq(ship.fuel(), 0.0);
 }
 
 void test_execute_berserker_bombardment() {

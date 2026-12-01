@@ -138,6 +138,15 @@ void test_fuel_predicates() {
 
   ship.admin_override_fuel(200.0 - Ship::FUEL_EPSILON * 0.5);
   test::expect_true(ship.is_fully_fueled());
+
+  // Cost-parameterized has_fuel(cost): non-positive, exact, within epsilon,
+  // insufficient, and NaN
+  ship.admin_override_fuel(3.0 - Ship::FUEL_EPSILON * 0.5);
+  test::expect_true(ship.has_fuel(0.0));
+  test::expect_true(ship.has_fuel(-1.0));
+  test::expect_true(ship.has_fuel(3.0));
+  test::expect_false(ship.has_fuel(3.0 + Ship::FUEL_EPSILON));
+  test::expect_false(ship.has_fuel(std::numeric_limits<double>::quiet_NaN()));
 }
 
 void test_available_resource_capacity() {

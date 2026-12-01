@@ -53,7 +53,7 @@ flowchart TD
 
 ### Atmosphere Processors (`a`)
 Atmosphere Processors are fixed industrial installations constructed on planetary sectors:
-- **Catalytic Gas Synthesis**: During each **full turn update**, an active (`order on`) landed processor expends $3.0$ fuel and shifts each of the eight atmospheric gas percentages toward the owning species' ideal respiratory profile, scaled by crew complement and inverse planet size ($`50 / (50 + N_{\text{sectors}})`$).
+- **Catalytic Gas Synthesis**: During each **full turn update**, a crewed, active (`order on`) landed processor expends $3.0$ fuel (automatically switching off if fuel drops below $3.0$) and shifts each of the eight atmospheric gas percentages toward the owning species' ideal respiratory profile, scaled by crew complement and inverse planet size ($`50 / (50 + N_{\text{sectors}})`$). Uncrewed processors remain idle and do not burn fuel.
 - **Scope Boundary**: Atmosphere Processors adjust gas composition only; they **do not** scrub planetary `Toxicity` (toxicity remediation requires Toxic Waste Canisters `w`).
 - **Safety Clamping**: All eight gas concentrations remain bounded within $[0\%, 100\%]$.
 

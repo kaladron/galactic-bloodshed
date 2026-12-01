@@ -90,7 +90,7 @@ execute_terraforming(Ship& ship, Planet& planet, SectorMap& smap,
   if (!ship.on()) return std::unexpected(GroundActionError::NotSwitchedOn);
   if (!ship.is_landed()) return std::unexpected(GroundActionError::NotLanded);
   if (!ship.popn()) return std::unexpected(GroundActionError::NoCrew);
-  if (ship.fuel() < static_cast<double>(FUEL_COST_TERRA)) {
+  if (!ship.has_fuel(FUEL_COST_TERRA)) {
     if (!ship.notified()) {
       ship.notified() = 1;
       msg_OOF(entity_manager, ship);
@@ -118,15 +118,14 @@ execute_terraforming(Ship& ship, Planet& planet, SectorMap& smap,
     return std::unexpected(GroundActionError::IncompatibleSector);
   }
 
-  const int chance =
-      ship.damage().complement() * ship.popn() / ship.max_crew_capacity();
+  const int chance = static_cast<int>(
+      std::lround(100.0 * ship.hull_efficiency() * ship.crew_ratio()));
   if (success(chance)) {
     /* only condition can be terraformed, type doesn't change */
     s.terraform(race.likesbest);
     ship.consume_fuel(FUEL_COST_TERRA);
     maybe_increase_planet_toxicity(planet);
-    if ((ship.fuel() < static_cast<double>(FUEL_COST_TERRA)) &&
-        (!ship.notified())) {
+    if (!ship.has_fuel(FUEL_COST_TERRA) && !ship.notified()) {
       ship.notified() = 1;
       msg_OOF(entity_manager, ship);
     }
@@ -141,7 +140,7 @@ execute_plowing(Ship& ship, Planet& planet, SectorMap& smap,
   if (!ship.on()) return std::unexpected(GroundActionError::NotSwitchedOn);
   if (!ship.is_landed()) return std::unexpected(GroundActionError::NotLanded);
   if (!ship.popn()) return std::unexpected(GroundActionError::NoCrew);
-  if (ship.fuel() < FUEL_COST_PLOW) {
+  if (!ship.has_fuel(FUEL_COST_PLOW)) {
     if (!ship.notified()) {
       ship.notified() = 1;
       msg_OOF(entity_manager, ship);
@@ -303,7 +302,7 @@ void process_weapon_plant_turn(EntityManager& entity_manager, Ship& ship,
         std::format("W{} does not have enough resources.", ship.number()));
     return;
   }
-  if (ship.fuel() < FUEL_COST_WPLANT) {
+  if (!ship.has_fuel(FUEL_COST_WPLANT)) {
     push_telegram(entity_manager, ship.owner(), ship.governor(),
                   std::format("W{} does not have enough fuel.", ship.number()));
     return;

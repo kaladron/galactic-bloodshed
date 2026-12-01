@@ -1248,13 +1248,25 @@ void test_do_ap_and_god() {
   TestContext ctx;
   const auto races = ctx.with_races();
 
-  // 1. Test do_god fills Deity ship to maximum capacity
-  shipnum_t god_ship_id = TestShipBuilder(ctx.em, ShipType::STYPE_HABITAT)
+  // 1. Test do_god fills Deity ship to maximum capacity and propagates mass
+  // delta to enclosing carrier when berthed
+  shipnum_t deity_carrier_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
+                                   .owned_by(races.deity)
+                                   .in_star_orbit(1)
+                                   .with_max_hanger(500)
+                                   .build();
+  shipnum_t god_ship_id = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
                               .owned_by(races.deity)
+                              .in_star_orbit(1)
                               .with_fuel(0.0)
                               .with_destruct(0)
                               .with_resource(0)
                               .build();
+  test::expect_true(
+      ctx.em.dock_carrier(god_ship_id, deity_carrier_id).has_value());
+  const double carrier_mass_before_god =
+      ctx.em.peek_ship(deity_carrier_id)->mass();
+  const double god_mass_before = ctx.em.peek_ship(god_ship_id)->mass();
 
   ctx.em.mutate_ship(god_ship_id, [&](Ship& god_ship) {
     do_god(god_ship, ctx.em);
@@ -1262,6 +1274,11 @@ void test_do_ap_and_god() {
     test::expect_eq(god_ship.destruct(), god_ship.max_destruct_capacity());
     test::expect_eq(god_ship.resource(), god_ship.max_resource_capacity());
   });
+  const double god_delta =
+      ctx.em.peek_ship(god_ship_id)->mass() - god_mass_before;
+  test::expect_gt(god_delta, 0.0);
+  expect_near(ctx.em.peek_ship(deity_carrier_id)->mass(),
+              carrier_mass_before_god + god_delta);
 
   // 2. Test do_ap (modifies planetary atmosphere gases without altering temp)
   ctx.em.mutate_race(races.empire, [](Race& r) { r.conditions.methane = 80; });
@@ -1560,6 +1577,48 @@ void test_do_repair() {
     do_repair(station, ctx.em);
     test::expect_lt(station.damage(), 30);
   });
+
+  // 5. Berthed ship repairing damage propagates resource mass delta to carrier,
+  // and berthed irradiated ship losing crew in doship() propagates crew mass
+  // delta to carrier
+  shipnum_t carrier_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
+                             .owned_by(races.empire)
+                             .in_star_orbit(1)
+                             .with_max_hanger(200)
+                             .build();
+  shipnum_t berthed_id = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
+                             .owned_by(races.empire)
+                             .in_star_orbit(1)
+                             .with_crew(10, 0)
+                             .with_resource(100)
+                             .with_damage(50)
+                             .build();
+  test::expect_true(ctx.em.dock_carrier(berthed_id, carrier_id).has_value());
+  const double carrier_before_rep = ctx.em.peek_ship(carrier_id)->mass();
+  const double child_before_rep = ctx.em.peek_ship(berthed_id)->mass();
+  ctx.em.mutate_ship(berthed_id, [&](Ship& s) { do_repair(s, ctx.em); });
+  const double rep_delta =
+      ctx.em.peek_ship(berthed_id)->mass() - child_before_rep;
+  test::expect_lt(rep_delta, 0.0);
+  expect_near(ctx.em.peek_ship(carrier_id)->mass(),
+              carrier_before_rep + rep_delta);
+
+  seed_rand(1);
+  ctx.em.mutate_ship(berthed_id, [](Ship& s) {
+    s.admin_override_damage(0);
+    s.apply_radiation(50);
+  });
+  const double carrier_before_rad = ctx.em.peek_ship(carrier_id)->mass();
+  const double child_before_rad = ctx.em.peek_ship(berthed_id)->mass();
+  TurnStats rad_stats{};
+  ctx.em.mutate_ship(berthed_id, [&](Ship& s) {
+    doship(s, /*update=*/true, ctx.em, rad_stats);
+  });
+  const double rad_delta =
+      ctx.em.peek_ship(berthed_id)->mass() - child_before_rad;
+  test::expect_lt(rad_delta, 0.0);
+  expect_near(ctx.em.peek_ship(carrier_id)->mass(),
+              carrier_before_rad + rad_delta);
 }
 
 void test_process_ship_radiation() {

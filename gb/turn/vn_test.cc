@@ -595,6 +595,11 @@ int main() {
     test::expect_true(bers->hyper_drive().has);
     test::expect_eq(bers->hyper_drive().charge, HYPER_DRIVE_READY_CHARGE);
     test::expect_false(bers->hyper_drive().on);
+    test::expect_true(bers->mount());
+    test::expect_true(bers->mounted());
+    test::expect_eq(bers->build_cost(), ::cost(*bers));
+    test::expect_true(std::abs(bers->complexity() - ::complexity(*bers)) <
+                      1e-6);
     test::expect_eq(bers->bombard(), 1);
 
     auto* bers_ship = bers->as<BerserkerShip>();

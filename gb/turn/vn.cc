@@ -306,6 +306,13 @@ shipnum_t construct_replicated_berserker(EntityManager& em,
   s2.set_coordinates(parent.coordinates());
   s2.armor() = parent.armor() + BERSERKER_REPLICATION_ARMOR_BONUS;
   s2.tech() = parent.tech() + BERSERKER_REPLICATION_TECH_BONUS;
+  s2.on() = true;
+  s2.protect() = ProtectData{.planet = true, .retaliate = true};
+  s2.hyper_drive() = HyperDriveData{
+      .charge = HYPER_DRIVE_READY_CHARGE, .on = false, .has = true};
+  s2.mount() = true;
+  s2.mounted() = true;
+  s2.bombard() = true;
   s2.recalculate_hull_stats();
   s2.add_fuel(BERSERKER_REPLICATION_FUEL_MULTIPLIER * parent.fuel());
   parent.consume_fuel(parent.fuel() * VN_REPLICATION_FUEL_SHARE);
@@ -313,14 +320,8 @@ shipnum_t construct_replicated_berserker(EntityManager& em,
   if (auto* auto_ship = s2.as<AutonomousShip>()) {
     auto_ship->inherit_berserker_mind_from(parent, stats.VN_brain.most_mad);
   }
-  s2.on() = true;
-  s2.protect() = ProtectData{.planet = true, .retaliate = true};
-  s2.hyper_drive() = HyperDriveData{
-      .charge = HYPER_DRIVE_READY_CHARGE, .on = false, .has = true};
   s2.land_on_planet(planet.star_id(), planet.planet_order(),
                     parent.land_coords());
-  s2.bombard() = true;
-  s2.mounted() = true;
 
   push_telegram(em, parent.owner(), parent.governor(),
                 GB::presentation::render_berserker_constructed_telegram(

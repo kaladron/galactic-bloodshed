@@ -65,6 +65,7 @@ advance_ground_vehicle(Ship& ship, const Planet& planet,
         reflect_polar_order(ship.shipclass()[terraform->index()]);
   }
   ship.set_land_coords(destination);
+  entity_manager.sync_carrier_descendants(ship);
   return destination;
 }
 

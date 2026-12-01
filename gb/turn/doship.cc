@@ -40,6 +40,7 @@ void do_repair(Ship& ship, EntityManager& entity_manager) {
                             static_cast<double>(ship.effective_cost()));
   }();
 
+  const double old_mass = ship.mass();
   if (cost <= ship.resource()) {
     const int drep = static_cast<int>(maxrep);
     if (drep <= 0) {
@@ -57,6 +58,7 @@ void do_repair(Ship& ship, EntityManager& entity_manager) {
     ship.consume_resource(ship.resource());
     ship.repair_damage(drep);
   }
+  entity_manager.propagate_carried_mass_delta(ship, ship.mass() - old_mass);
 }
 
 void do_habitat(Ship& ship, EntityManager& entity_manager) {
@@ -281,9 +283,11 @@ void do_god(Ship& ship, EntityManager& entity_manager) {
   /* gods have infinite power.... heh heh heh */
   const auto& race = *entity_manager.peek_race(ship.owner());
   if (race.God) {
+    const double old_mass = ship.mass();
     ship.admin_override_fuel(ship.max_fuel_capacity(), race.mass);
     ship.admin_override_destruct(ship.max_destruct_capacity(), race.mass);
     ship.admin_override_resource(ship.max_resource_capacity(), race.mass);
+    entity_manager.propagate_carried_mass_delta(ship, ship.mass() - old_mass);
   }
 }
 
@@ -455,12 +459,14 @@ void doship(Ship& ship, bool update, EntityManager& entity_manager,
             TurnStats& stats) {
   const Race* owner_race =
       (ship.owner() > 0) ? entity_manager.peek_race(ship.owner()) : nullptr;
+  const double old_mass = ship.mass();
   if (!ship.prepare_for_flight(update, owner_race ? owner_race->mass : 1.0)) {
     if (!ship.alive()) {
       kill_ship(entity_manager, ship.owner(), ship);
     }
     return;
   }
+  entity_manager.propagate_carried_mass_delta(ship, ship.mass() - old_mass);
 
   if (!evaluate_ship_hazards(ship, entity_manager)) {
     return;

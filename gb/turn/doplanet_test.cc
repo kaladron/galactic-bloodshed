@@ -3120,6 +3120,28 @@ void test_moveplanet_and_ground_mcdc() {
     test::expect_true(advance_ground_vehicle(s, planet, ctx.em).has_value());
   });
 
+  // Walking ground vehicle syncs berthed descendant land coordinates
+  ctx.em.mutate_ship(terra_id, [](Ship& s) {
+    s.max_hanger() = 10;
+    s.land_on_planet(1, 1, {2, 2});
+    s.on() = 1;
+    s.shipclass() = "66";
+    s.as<TerraformerShip>()->set_index(0);
+  });
+  const shipnum_t passenger_id = TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)
+                                     .owned_by(1)
+                                     .landed_on(1, 1, {2, 2})
+                                     .build();
+  test::expect_true(ctx.em.dock_carrier(passenger_id, terra_id).has_value());
+  ctx.em.mutate_ship(terra_id, [&](Ship& s) {
+    auto moved = advance_ground_vehicle(s, planet, ctx.em);
+    test::expect_true(moved.has_value());
+    test::expect_eq(s.land_coords(), Coordinates{3, 2});
+  });
+  test::expect_eq(ctx.em.peek_ship(passenger_id)->land_coords(),
+                  Coordinates{3, 2});
+  ctx.em.mutate_ship(passenger_id, [&](Ship& s) { ctx.em.destroy_ship(s); });
+
   // 2. execute_terraforming NotLanded, NoCrew, MovementFailed, toxic=100, and
   // post-terraform low fuel notifications
   ctx.em.mutate_planet(1, 1, [&](Planet& p) {

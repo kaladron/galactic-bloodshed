@@ -86,19 +86,13 @@ void test_dissolve_happy_path() {
   commodnum_t own_lot_id{0};
   commodnum_t bid_lot_id{0};
   {
-    auto own_lot = ctx.em.create_commod({.owner = p1,
-                                         .governor = 1,
-                                         .amount = 10,
-                                         .star_from = 1,
-                                         .planet_from = 1});
+    auto own_lot = ctx.em.create_commod(p1, 1, CommodType::RESOURCE, 10,
+                                        PlanetTarget{1, 1});
     own_lot_id = own_lot->id();
     own_lot.save();
-    auto bid_lot = ctx.em.create_commod({.owner = p2,
-                                         .governor = 1,
-                                         .amount = 15,
-                                         .star_from = 2,
-                                         .planet_from = 1});
-    bid_lot->place_bid(p1, 1, 200, 1, 1);
+    auto bid_lot = ctx.em.create_commod(p2, 1, CommodType::RESOURCE, 15,
+                                        PlanetTarget{2, 1});
+    bid_lot->place_bid(MarketBid{p1, 1, 200, PlanetTarget{1, 1}});
     bid_lot_id = bid_lot->id();
     bid_lot.save();
   }

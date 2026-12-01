@@ -1603,14 +1603,8 @@ void test_canonical_race_block_market_combat_views() {
   test::expect_false(block2_low.standings->victory_score.has_value());
 
   // 5. project_market_lot_view and project_deleted_market_lot_view
-  auto commod_handle = ctx.em.create_commod({
-      .owner = foreign_id,
-      .type = CommodType::RESOURCE,
-      .amount = 100,
-      .bid = 500,
-      .star_from = 1,
-      .planet_from = 1,
-  });
+  auto commod_handle = ctx.em.create_commod(foreign_id, 1, CommodType::RESOURCE,
+                                            100, PlanetTarget{1, 1});
 
   // A. No shipping dest star, no bid
   const auto lot1 = GB::presentation::project_market_lot_view(ctx.em, viewer1,
@@ -1621,14 +1615,14 @@ void test_canonical_race_block_market_combat_views() {
   test::expect_false(lot1.dest_star.has_value());
   test::expect_false(lot1.dest_planet.has_value());
 
-  // B. With shipping dest star (Vega = 2) at distance >= 10000
+  // B. Foreign bidder (bidder = third_id, destination hidden from viewer1)
+  //    and non-zero shipping cost to Vega (star 2) at distance >= 10000
+  commod_handle->place_bid(MarketBid{third_id, 1, 600, PlanetTarget{2, 1}});
   ctx.em.mutate_star(2, [](Star& s) { s.set_coordinates({20000.0, 0.0}); });
   const auto lot_shipping = GB::presentation::project_market_lot_view(
       ctx.em, viewer1, *commod_handle, std::optional<starnum_t>{2});
   test::expect_gt(lot_shipping.shipping_cost, 0);
 
-  // C. Foreign bidder (bidder = third_id, destination hidden from viewer1)
-  commod_handle->place_bid(third_id, 1, 600, 2, 1);
   const auto lot_foreign_bid = GB::presentation::project_market_lot_view(
       ctx.em, viewer1, *commod_handle);
   test::expect_eq(lot_foreign_bid.bidder, third_id);
@@ -1636,8 +1630,8 @@ void test_canonical_race_block_market_combat_views() {
   test::expect_false(lot_foreign_bid.dest_star.has_value());
   test::expect_false(lot_foreign_bid.dest_planet.has_value());
 
-  // D. Self bidder (bidder = self_id, destination visible to viewer1)
-  commod_handle->place_bid(self_id, 1, 700, 1, 1);
+  // C. Self bidder (bidder = self_id, destination visible to viewer1)
+  commod_handle->place_bid(MarketBid{self_id, 1, 700, PlanetTarget{1, 1}});
   const auto lot_self_bid = GB::presentation::project_market_lot_view(
       ctx.em, viewer1, *commod_handle);
   test::expect_eq(lot_self_bid.bidder, self_id);

@@ -28,16 +28,19 @@ void present_commodities(GameObj& g, std::optional<CommodType> filter) {
         g.entity_manager, g.scope_context(), c, shipping_dest_star));
 
     std::string destination;
-    if (c.has_bid() && g.scope_context().can_see(c.bidder() == g.player())) {
-      const auto* star_to = g.entity_manager.peek_star(*c.star_to());
-      destination = std::format("{:4.4s}/{:<4.4s}", star_to->get_name(),
-                                star_to->get_planet_name(*c.planet_to()));
+    if (const auto bid = c.active_bid();
+        bid && g.scope_context().can_see(bid->bidder() == g.player())) {
+      const auto* star_to =
+          g.entity_manager.peek_star(bid->destination().star());
+      destination =
+          std::format("{:4.4s}/{:<4.4s}", star_to->get_name(),
+                      star_to->get_planet_name(bid->destination().planet()));
     }
 
     money_t ship_cost = 0;
     if (shipping_dest_star) {
       std::tie(ship_cost, std::ignore) = shipping_cost(
-          g.entity_manager, c.star_from(), *shipping_dest_star, c.bid());
+          g.entity_manager, c.origin().star(), *shipping_dest_star, c.bid());
     }
 
     vm.rows.push_back(GB::presentation::CommodityLotRow{
@@ -114,7 +117,8 @@ bool place_bid(const command_t& argv, GameObj& g) {
     g.out << "No such lot for sale.\n";
     return false;
   }
-  if (c_peek->owner() == g.player() && !c_peek->is_origin(g.snum(), g.pnum())) {
+  if (c_peek->owner() == g.player() &&
+      !c_peek->is_origin(PlanetTarget{g.snum(), g.pnum()})) {
     g.out << "You can only set a minimum price for your "
              "lot from the location it was sold.\n";
     return false;
@@ -135,15 +139,16 @@ bool place_bid(const command_t& argv, GameObj& g) {
 
   money_t shipping = 0;
   g.entity_manager.mutate_commod(lot, [&](Commod& c) {
-    if (c.bidder()) {
+    if (const auto prev = c.active_bid()) {
       std::string bid_message = GB::presentation::render_outbid_telegram(
           lot, c.amount(), c.type(), bid_amount, g.race->name, g.player());
-      warn_player(g.session_registry, g.entity_manager, *c.bidder(),
-                  c.bidder_gov(), bid_message);
+      warn_player(g.session_registry, g.entity_manager, prev->bidder(),
+                  prev->governor(), bid_message);
     }
-    c.place_bid(g.player(), g.governor(), bid_amount, snum, pnum);
-    auto [ship_cost, dist] =
-        shipping_cost(g.entity_manager, *c.star_to(), c.star_from(), c.bid());
+    const PlanetTarget dest{snum, pnum};
+    c.place_bid(MarketBid{g.player(), g.governor(), bid_amount, dest});
+    auto [ship_cost, dist] = shipping_cost(g.entity_manager, dest.star(),
+                                           c.origin().star(), c.bid());
     shipping = ship_cost;
   });
 

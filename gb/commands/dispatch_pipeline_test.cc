@@ -777,29 +777,15 @@ void test_json_dirty_entity_auto_emission() {
   ctx.em.mutate_star(2, [](Star& s) { s.set_coordinates({20000.0, 0.0}); });
 
   {
-    auto commod1 = ctx.em.create_commod({
-        .owner = races.nomad,
-        .type = CommodType::RESOURCE,
-        .amount = 100,
-        .bid = 500,
-        .bidder = races.empire,
-        .star_from = 1,
-        .planet_from = 1,
-        .star_to = 1,
-        .planet_to = 1,
-    });
+    auto commod1 = ctx.em.create_commod(races.nomad, 1, CommodType::RESOURCE,
+                                        100, PlanetTarget{1, 1});
+    commod1->place_bid(MarketBid{races.empire, 1, 500, PlanetTarget{1, 1}});
     g_c1_id = commod1->id();
   }
 
   {
-    auto commod2 = ctx.em.create_commod({
-        .owner = races.empire,
-        .type = CommodType::FUEL,
-        .amount = 200,
-        .bid = 300,
-        .star_from = 1,
-        .planet_from = 1,
-    });
+    auto commod2 = ctx.em.create_commod(races.empire, 1, CommodType::FUEL, 200,
+                                        PlanetTarget{1, 1});
     g_c2_id = commod2->id();
   }
 
@@ -810,8 +796,9 @@ void test_json_dirty_entity_auto_emission() {
       .name = "commod_star",
       .scopes = GB::commands::AllowedScopes::any(),
       .handler = [](const command_t&, GameObj& game) -> bool {
-        game.entity_manager.mutate_commod(g_c1_id,
-                                          [](Commod& c) { c.set_bid(550); });
+        game.entity_manager.mutate_commod(g_c1_id, [&](Commod& c) {
+          c.place_bid(MarketBid{game.player(), 1, 550, PlanetTarget{1, 1}});
+        });
         return true;
       },
   };
@@ -831,8 +818,9 @@ void test_json_dirty_entity_auto_emission() {
       .name = "commod_plan",
       .scopes = GB::commands::AllowedScopes::any(),
       .handler = [](const command_t&, GameObj& game) -> bool {
-        game.entity_manager.mutate_commod(g_c1_id,
-                                          [](Commod& c) { c.set_bid(600); });
+        game.entity_manager.mutate_commod(g_c1_id, [&](Commod& c) {
+          c.place_bid(MarketBid{game.player(), 1, 610, PlanetTarget{1, 1}});
+        });
         return true;
       },
   };
@@ -849,8 +837,9 @@ void test_json_dirty_entity_auto_emission() {
       .name = "commod_univ",
       .scopes = GB::commands::AllowedScopes::any(),
       .handler = [](const command_t&, GameObj& game) -> bool {
-        game.entity_manager.mutate_commod(g_c1_id,
-                                          [](Commod& c) { c.set_bid(700); });
+        game.entity_manager.mutate_commod(g_c1_id, [&](Commod& c) {
+          c.place_bid(MarketBid{game.player(), 1, 700, PlanetTarget{1, 1}});
+        });
         {
           auto barrier = game.entity_manager.create_deletion_barrier();
           game.entity_manager.delete_commod(g_c2_id);

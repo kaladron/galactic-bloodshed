@@ -212,10 +212,10 @@ void verify_universe_invariants(EntityManager& em, std::source_location loc) {
                 std::format("Commodity #{} has invalid governor {}",
                             commod.id(), commod.governor().value),
                 loc);
-      if (commod.bidder().has_value()) {
-        expect_ge(commod.bidder_gov().value, 1,
+      if (const auto bid = commod.active_bid()) {
+        expect_ge(bid->governor().value, 1,
                   std::format("Commodity #{} has invalid bidder_gov {}",
-                              commod.id(), commod.bidder_gov().value),
+                              commod.id(), bid->governor().value),
                   loc);
       }
     }

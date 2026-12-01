@@ -38,73 +38,29 @@ int main() {
                                   .landed_on(1, 1, {0, 0})
                                   .build();
 
-  (void)ctx.em.create_commod({
-      .owner = seller,
-      .governor = 1,
-      .type = CommodType::RESOURCE,
-      .amount = 100,
-      .deliver = false,
-      .bid = 500,
-      .star_from = 1,
-      .planet_from = 1,
-  });
-  (void)ctx.em.create_commod({
-      .owner = buyer,
-      .governor = 1,
-      .type = CommodType::DESTRUCT,
-      .amount = 50,
-      .deliver = true,
-      .bid = 0,
-      .star_from = 1,
-      .planet_from = 1,
-  });
-  (void)ctx.em.create_commod({
-      .owner = seller,
-      .governor = 1,
-      .type = CommodType::FUEL,
-      .amount = 200,
-      .deliver = false,
-      .bid = 100,
-      .bidder = seller,
-      .bidder_gov = 1,
-      .star_from = 1,
-      .planet_from = 1,
-      .star_to = starnum_t{1},
-      .planet_to = planetnum_t{1},
-  });
-  (void)ctx.em.create_commod({
-      .owner = seller,
-      .governor = 1,
-      .type = CommodType::CRYSTAL,
-      .amount = 10,
-      .deliver = false,
-      .bid = 100,
-      .star_from = 1,
-      .planet_from = 1,
-  });
+  (void)ctx.em.create_commod(seller, 1, CommodType::RESOURCE, 100,
+                             PlanetTarget{1, 1});
+  {
+    auto lot2 = ctx.em.create_commod(buyer, 1, CommodType::DESTRUCT, 50,
+                                     PlanetTarget{1, 1});
+    lot2->mark_ready_for_delivery();
+  }
+  {
+    auto lot3 = ctx.em.create_commod(seller, 1, CommodType::FUEL, 200,
+                                     PlanetTarget{1, 1});
+    lot3->place_bid(MarketBid{seller, 1, 100, PlanetTarget{1, 1}});
+  }
+  (void)ctx.em.create_commod(seller, 1, CommodType::CRYSTAL, 10,
+                             PlanetTarget{1, 1});
   // Create and delete lot 5 to test missing lot lookup within 1..max_commod_id
-  (void)ctx.em.create_commod({
-      .owner = seller,
-      .governor = 1,
-      .type = CommodType::RESOURCE,
-      .amount = 25,
-      .bid = 10,
-      .star_from = 1,
-      .planet_from = 1,
-  });
+  (void)ctx.em.create_commod(seller, 1, CommodType::RESOURCE, 25,
+                             PlanetTarget{1, 1});
   {
     auto barrier = ctx.em.create_deletion_barrier();
     ctx.em.delete_commod(5);
   }
-  (void)ctx.em.create_commod({
-      .owner = seller,
-      .governor = 1,
-      .type = CommodType::RESOURCE,
-      .amount = 25,
-      .bid = 10,
-      .star_from = 1,
-      .planet_from = 1,
-  });
+  (void)ctx.em.create_commod(seller, 1, CommodType::RESOURCE, 25,
+                             PlanetTarget{1, 1});
 
   // Create GameObj for mortal buyer
   auto& registry = get_test_session_registry();
@@ -156,16 +112,14 @@ int main() {
 
     ctx.em.clear_cache();
     const auto* c_after = ctx.em.peek_commod(1);
-    test::expect_eq(c_after->bid(), 1000);
-    test::expect_eq(c_after->bidder(), buyer);
-    test::expect_eq(c_after->bidder_gov(), 1);
-    test::expect_eq(c_after->star_to(), starnum_t{1});
-    test::expect_eq(c_after->planet_to(), planetnum_t{1});
+    test::expect_eq(c_after->active_bid(),
+                    std::optional<MarketBid>{
+                        MarketBid{buyer, 1, 1000, PlanetTarget{1, 1}}});
 
     // Listing at PLAN scope hides seller's destination on lot 3 from mortals,
     // reveals buyer's destination on lot 1, and reveals all to Deity
     ctx.em.mutate_commod(3, [](Commod& c) {
-      c.place_bid(seller, 1, 200, 1, 2);  // Sol/Mars -> "Sol /Mars"
+      c.place_bid(MarketBid{seller, 1, 200, PlanetTarget{1, 2}});
     });
     ctx.assert_dispatch_success(g, {"bid"});
     test::expect_contains(g.out.str(), "Sol /Eart");
@@ -230,13 +184,23 @@ int main() {
 
     // Seller setting minimum price from same vs different planet/star
     ctx.assert_dispatch_success(g, {"bid", "2", "200"});
-    ctx.em.mutate_commod(2, [](Commod& c) { c.set_origin(1, 2); });
-    ctx.assert_dispatch_rejected(g, {"bid", "2", "300"});
+    const commodnum_t other_planet_lot =
+        ctx.em
+            .create_commod(buyer, 1, CommodType::DESTRUCT, 50,
+                           PlanetTarget{1, 2})
+            ->id();
+    ctx.assert_dispatch_rejected(
+        g, {"bid", std::format("{}", other_planet_lot), "300"});
     test::expect_contains(
         g.out.str(),
         "You can only set a minimum price for your lot from the location");
-    ctx.em.mutate_commod(2, [](Commod& c) { c.set_origin(2, 1); });
-    ctx.assert_dispatch_rejected(g, {"bid", "2", "300"});
+    const commodnum_t other_star_lot =
+        ctx.em
+            .create_commod(buyer, 1, CommodType::DESTRUCT, 50,
+                           PlanetTarget{2, 1})
+            ->id();
+    ctx.assert_dispatch_rejected(
+        g, {"bid", std::format("{}", other_star_lot), "300"});
     test::expect_contains(
         g.out.str(),
         "You can only set a minimum price for your lot from the location");

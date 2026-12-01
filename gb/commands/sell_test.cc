@@ -57,10 +57,8 @@ void test_sell_happy_paths() {
   test::expect_eq(p1->colony(seller).commodity(CommodType::RESOURCE), 900);
   const auto* lot1 = ctx.em.peek_commod(1);
   test::expect_ne(lot1, nullptr);
-  test::expect_eq(lot1->star_from(), starnum_t{1});
-  test::expect_eq(lot1->planet_from(), planetnum_t{1});
-  test::expect_eq(lot1->star_to(), std::nullopt);
-  test::expect_eq(lot1->planet_to(), std::nullopt);
+  test::expect_eq(lot1->origin(), PlanetTarget{1, 1});
+  test::expect_false(lot1->active_bid().has_value());
 
   // 2. Sell fuel (min(20, 50) = 20 AP)
   ctx.assert_dispatch_success(g, {"sell", "f", "50"}, 20);

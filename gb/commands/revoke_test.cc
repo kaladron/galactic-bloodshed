@@ -110,13 +110,8 @@ void test_revoke_validation_and_transfers() {
     ctx.em.delete_ship(1);
   }
   {
-    auto commod =
-        ctx.em.create_commod(commod_struct{.owner = 1,
-                                           .governor = 2,
-                                           .type = CommodType::RESOURCE,
-                                           .amount = 20,
-                                           .star_from = 1,
-                                           .planet_from = 1});
+    auto commod = ctx.em.create_commod(1, 2, CommodType::RESOURCE, 20,
+                                       PlanetTarget{1, 1});
     commod.save();
   }
 

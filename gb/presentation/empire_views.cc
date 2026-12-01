@@ -1611,10 +1611,11 @@ resolve_diplomatic_relation(const Race& subject, player_t other) noexcept {
 
 [[nodiscard]] bool mortal_can_see_market_dest(const Commod& commod,
                                               player_t player) noexcept {
-  if (!commod.has_bid()) {
+  const auto bid = commod.active_bid();
+  if (!bid) {
     return false;
   }
-  if (commod.bidder() != player) {
+  if (bid->bidder() != player) {
     return false;
   }
   return true;
@@ -1849,16 +1850,18 @@ project_market_lot_view(EntityManager& em, const ScopeContext& viewer,
                         std::optional<starnum_t> shipping_dest_star) {
   money_t ship_cost{0};
   if (shipping_dest_star.has_value()) {
-    ship_cost = std::get<0>(shipping_cost(em, *shipping_dest_star,
-                                          commod.star_from(), commod.bid()));
+    ship_cost = std::get<0>(shipping_cost(
+        em, *shipping_dest_star, commod.origin().star(), commod.bid()));
   }
 
   std::optional<starnum_t> dest_star = std::nullopt;
   std::optional<planetnum_t> dest_planet = std::nullopt;
   const bool can_see_dest = mortal_can_see_market_dest(commod, viewer.player);
   if (viewer.can_see(can_see_dest)) {
-    dest_star = commod.star_to();
-    dest_planet = commod.planet_to();
+    if (const auto bid = commod.active_bid()) {
+      dest_star = bid->destination().star();
+      dest_planet = bid->destination().planet();
+    }
   }
 
   return MarketLotView{

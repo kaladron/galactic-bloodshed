@@ -75,16 +75,8 @@ bool sell(const command_t& argv, GameObj& g) {
     std::ignore = p.ensure_colony(Playernum).try_withdraw(item, amount);
   });
 
-  auto commod_handle = g.entity_manager.create_commod({
-      .owner = Playernum,
-      .governor = Governor,
-      .type = item,
-      .amount = amount,
-      .deliver = false,
-      .bid = 0,
-      .star_from = snum,
-      .planet_from = pnum,
-  });
+  auto commod_handle = g.entity_manager.create_commod(
+      Playernum, Governor, item, amount, PlanetTarget{snum, pnum});
   const commodnum_t commodno = commod_handle->id();
 
   g.present(GB::presentation::SellResult{

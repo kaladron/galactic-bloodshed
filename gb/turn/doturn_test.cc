@@ -193,18 +193,10 @@ void test_do_turn_market_and_maintenance() {
   sector_repo.save_map(smap2);
 
   // Post a commodity lot: Seller 1, Bidder 2
-  Commod commod{{
-      .id = 1,
-      .owner = player_t{1},
-      .governor = governor_t{1},
-      .type = CommodType::RESOURCE,
-      .amount = 100,
-      .deliver = false,
-      .star_from = starnum_t{1},
-      .planet_from = planetnum_t{1},
-  }};
-  commod.place_bid(player_t{2}, governor_t{1}, 500, starnum_t{2},
-                   planetnum_t{1});
+  Commod commod{1,   player_t{1},       governor_t{1}, CommodType::RESOURCE,
+                100, PlanetTarget{1, 1}};
+  commod.place_bid(
+      MarketBid{player_t{2}, governor_t{1}, 500, PlanetTarget{2, 1}});
   CommodRepository commod_repo(store);
   commod_repo.save(commod);
 
@@ -396,17 +388,10 @@ void test_process_market_transactions_isolated() {
   CommodRepository commod_repo(store);
 
   // 1. Undelivered lot: delivery flag is updated to true on first pass
-  Commod lot1{{
-      .id = 1,
-      .owner = player_t{1},
-      .governor = governor_t{1},
-      .type = CommodType::FUEL,
-      .amount = 50,
-      .deliver = false,
-      .star_from = starnum_t{1},
-      .planet_from = planetnum_t{1},
-  }};
-  lot1.place_bid(player_t{2}, governor_t{1}, 200, starnum_t{2}, planetnum_t{1});
+  Commod lot1{1,  player_t{1},       governor_t{1}, CommodType::FUEL,
+              50, PlanetTarget{1, 1}};
+  lot1.place_bid(
+      MarketBid{player_t{2}, governor_t{1}, 200, PlanetTarget{2, 1}});
   commod_repo.save(lot1);
 
   process_market_transactions(em);
@@ -417,21 +402,21 @@ void test_process_market_transactions_isolated() {
   // 2. Insufficient buyer funds: bid exceeds money -> bid is cleared
   lot1_after = nullptr;
   em.mutate_commod(1, [](Commod& c) {
-    c.set_bid(5000);  // Bidder only has 1000
+    // Bidder only has 1000
+    c.place_bid(
+        MarketBid{player_t{2}, governor_t{1}, 5000, PlanetTarget{2, 1}});
   });
 
   process_market_transactions(em);
   const auto* lot1_cleared = em.peek_commod(1);
   test::expect_ne(lot1_cleared, nullptr);
   test::expect_eq(lot1_cleared->bid(), 0);
-  test::expect_eq(lot1_cleared->bidder(), std::nullopt);
-  test::expect_eq(lot1_cleared->star_to(), std::nullopt);
-  test::expect_eq(lot1_cleared->planet_to(), std::nullopt);
+  test::expect_false(lot1_cleared->active_bid().has_value());
 
   // 3. Successful transaction: Valid bid executed, money transferred, lot
   // deleted
   em.mutate_commod(1, [](Commod& c) {
-    c.place_bid(player_t{2}, governor_t{1}, 300, starnum_t{2}, planetnum_t{1});
+    c.place_bid(MarketBid{player_t{2}, governor_t{1}, 300, PlanetTarget{2, 1}});
   });
 
   process_market_transactions(em);
@@ -1471,21 +1456,11 @@ void test_end_to_end_multi_turn_game_lifecycle() {
       .build();
 
   // 5. Post a market commodity lot from Player 2 with a bid from Player 3
-  Commod lot{{
-      .id = 1,
-      .owner = 2,
-      .governor = 1,
-      .type = CommodType::RESOURCE,
-      .amount = 200,
-      .deliver = false,
-      .bid = 300,
-      .bidder = 3,
-      .bidder_gov = 1,
-      .star_from = enrolled[0].star,
-      .planet_from = enrolled[0].pnum,
-      .star_to = enrolled[1].star,
-      .planet_to = enrolled[1].pnum,
-  }};
+  Commod lot{1,   2,
+             1,   CommodType::RESOURCE,
+             200, PlanetTarget{enrolled[0].star, enrolled[0].pnum}};
+  lot.place_bid(
+      MarketBid{3, 1, 300, PlanetTarget{enrolled[1].star, enrolled[1].pnum}});
   CommodRepository(store).save(lot);
 
   em.clear_cache();

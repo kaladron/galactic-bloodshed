@@ -132,13 +132,13 @@ public:
   bool remove(const std::string& table, const KeyValue& id);
 
   // ID management
-  std::vector<int> list_ids(const std::string& table);
+  std::vector<std::int64_t> list_ids(const std::string& table);
   std::int64_t find_next_available_id(const std::string& table);
 
   // Query operations
-  std::vector<int> query_ids(const std::string& table,
-                             const std::string& where_clause,
-                             const std::vector<KeyValue>& params = {});
+  std::vector<std::int64_t> query_ids(const std::string& table,
+                                      const std::string& where_clause,
+                                      const std::vector<KeyValue>& params = {});
   std::vector<std::string>
   retrieve_where(const std::string& table, const std::string& where_clause = "",
                  const std::vector<KeyValue>& params = {});

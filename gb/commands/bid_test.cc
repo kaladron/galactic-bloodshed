@@ -3,7 +3,9 @@
 /// \file bid_test.cc
 /// \brief Unit tests for the commodities market bidding system.
 
+import dallib;
 import gb.entities;
+import gb.repositories;
 import gb.services;
 import test;
 import commands;
@@ -271,6 +273,19 @@ int main() {
     test::expect_contains(g.out.str(),
                           "You are not authorized in this system.");
     g.set_governor(1);
+
+    // 64-bit lot ID accepted by bid and listed by live-ID CommodList
+    constexpr commodnum_t wide_lot{5'000'000'000LL};
+    {
+      JsonStore store(ctx.db);
+      CommodRepository(store).save(Commod{wide_lot, seller, 1, CommodType::FUEL,
+                                          25, PlanetTarget{1, 1}});
+    }
+    ctx.assert_dispatch_success(g, {"bid", "5000000000", "250"});
+    test::expect_contains(g.out.str(), "Bid accepted.");
+    test::expect_eq(ctx.em.peek_commod(wide_lot)->bid(), 250);
+    ctx.assert_dispatch_success(g, {"bid"});
+    test::expect_contains(g.out.str(), "5000000000");
 
     // Guest race cannot bid
     ctx.em.mutate_race(buyer, [](Race& r) { r.Guest = true; });

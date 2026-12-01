@@ -231,6 +231,30 @@ int main() {
     std::println(std::cout, "✓ SqliteError thrown on non-existent table store");
   }
 
+  // 64-bit ID preservation in list_ids() and query_ids() (including values
+  // that would wrap negative or truncate if read via 32-bit sqlite3_column_int)
+  {
+    constexpr std::int64_t wrap_neg_id = 3'000'000'000LL;
+    constexpr std::int64_t trunc_pos_id = 5'000'000'000LL;
+    test::expect_true(
+        store.store("tbl_news", wrap_neg_id, R"({"type":1,"timestamp":100})"));
+    test::expect_true(
+        store.store("tbl_news", trunc_pos_id, R"({"type":1,"timestamp":200})"));
+    const auto all_ids = store.list_ids("tbl_news");
+    test::expect_eq(all_ids.size(), 2u);
+    test::expect_eq(all_ids[0], wrap_neg_id);
+    test::expect_eq(all_ids[1], trunc_pos_id);
+
+    const auto queried_ids =
+        store.query_ids("tbl_news", "type = ? ORDER BY id", {1});
+    test::expect_eq(queried_ids.size(), 2u);
+    test::expect_eq(queried_ids[0], wrap_neg_id);
+    test::expect_eq(queried_ids[1], trunc_pos_id);
+
+    test::expect_true(store.remove("tbl_news", wrap_neg_id));
+    test::expect_true(store.remove("tbl_news", trunc_pos_id));
+  }
+
   // ReadOnlyScope blocks all 4 write methods and Database::optimize across
   // all JsonStore instances on the connection
   {

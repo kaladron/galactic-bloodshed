@@ -218,15 +218,17 @@ void test_planet_list_shuffle(EntityManager& em) {
 
 void test_commod_list_readonly(EntityManager& em) {
   std::println(std::cout, "Testing CommodList...");
-  test::expect_false(EntityListTraits<Commod>::is_valid(nullptr));
 
   int count = 0;
   std::uint64_t total_amount = 0;
   std::vector<commodnum_t> seen_ids;
 
-  for (const Commod& commod : CommodList::readonly(em)) {
-    static_assert(std::is_same_v<decltype(commod), const Commod&>,
+  const auto ro_list = CommodList::readonly(em);
+  for (auto it = ro_list.begin(); it != ro_list.end(); ++it) {
+    const Commod& commod = *it;
+    static_assert(std::is_same_v<decltype(*it), const Commod&>,
                   "CommodList::readonly() should yield const Commod&");
+    test::expect_eq(it->id(), commod.id());
 
     count++;
     total_amount += commod.amount();
@@ -438,21 +440,92 @@ void test_sparse_entity_lists() {
     std::println(std::cout, "  ✓ Sparse RaceList iteration passed");
   }
 
-  // 2. Sparse commods: lot 1 and lot 6 (gaps at 2, 3, 4, 5)
+  // 2. Sparse commods: lot 1, lot 6, and sparse 64-bit IDs (plus pending and
+  // mid-iteration deletion skipping on both mutable and readonly iterators)
   {
     StarRepository(store).save(Star{1, "Star1"});
     PlanetRepository(store).save(Planet{1, 1});
     CommodRepository commods(store);
     commods.save(Commod{1, 1, 1, CommodType::RESOURCE, 50, PlanetTarget{1, 1}});
     commods.save(Commod{6, 4, 1, CommodType::CRYSTAL, 200, PlanetTarget{1, 1}});
+    commods.save(Commod{3'000'000'000LL, 1, 1, CommodType::FUEL, 10,
+                        PlanetTarget{1, 1}});
+    commods.save(Commod{5'000'000'000LL, 4, 1, CommodType::DESTRUCT, 20,
+                        PlanetTarget{1, 1}});
 
     std::vector<commodnum_t> visited_commods;
     for (const Commod& c : CommodList::readonly(em)) {
       visited_commods.push_back(c.id());
     }
-    test::expect_eq(visited_commods.size(), 2);
+    test::expect_eq(visited_commods.size(), 4u);
     test::expect_eq(visited_commods[0], 1);
     test::expect_eq(visited_commods[1], 6);
+    test::expect_eq(visited_commods[2], 3'000'000'000LL);
+    test::expect_eq(visited_commods[3], 5'000'000'000LL);
+
+    // Pending deletion filtered out of commods_all() / CommodList, and both
+    // pending and hard mid-iteration deletions skipped cleanly by Iterator and
+    // ConstIterator
+    {
+      auto barrier = em.create_deletion_barrier();
+      em.delete_commod(6);
+      test::expect_eq(em.commods_all().size(), 3u);
+
+      std::vector<commodnum_t> mut_seen;
+      for (auto h : CommodList(em)) {
+        const commodnum_t id = h.read().id();
+        mut_seen.push_back(id);
+        if (id == 1) {
+          em.delete_commod(3'000'000'000LL);
+        }
+      }
+      test::expect_eq(mut_seen.size(), 2u);
+      test::expect_eq(mut_seen[0], 1);
+      test::expect_eq(mut_seen[1], 5'000'000'000LL);
+    }
+    // Exercise hard-deleted (drained) mid-iteration skip on both Iterator and
+    // ConstIterator
+    commods.save(Commod{6, 4, 1, CommodType::CRYSTAL, 200, PlanetTarget{1, 1}});
+    {
+      std::vector<commodnum_t> mut_hard_seen;
+      for (auto h : CommodList(em)) {
+        const commodnum_t id = h.read().id();
+        mut_hard_seen.push_back(id);
+        if (id == 1) {
+          auto nested = em.create_deletion_barrier();
+          em.delete_commod(6);
+        }
+      }
+      test::expect_eq(mut_hard_seen.size(), 2u);
+      test::expect_eq(mut_hard_seen[0], 1);
+      test::expect_eq(mut_hard_seen[1], 5'000'000'000LL);
+    }
+    {
+      std::vector<commodnum_t> ro_seen;
+      for (const Commod& c : CommodList::readonly(em)) {
+        ro_seen.push_back(c.id());
+        if (c.id() == 1) {
+          auto nested = em.create_deletion_barrier();
+          em.delete_commod(5'000'000'000LL);
+        }
+      }
+      test::expect_eq(ro_seen.size(), 1u);
+      test::expect_eq(ro_seen[0], 1);
+    }
+    {
+      commods.save(
+          Commod{6, 4, 1, CommodType::CRYSTAL, 200, PlanetTarget{1, 1}});
+      auto barrier = em.create_deletion_barrier();
+      std::vector<commodnum_t> ro_pending_seen;
+      for (const Commod& c : CommodList::readonly(em)) {
+        ro_pending_seen.push_back(c.id());
+        if (c.id() == 1) {
+          em.delete_commod(6);
+        }
+      }
+      test::expect_eq(ro_pending_seen.size(), 1u);
+      test::expect_eq(ro_pending_seen[0], 1);
+    }
     std::println(std::cout, "  ✓ Sparse CommodList iteration passed");
   }
 }

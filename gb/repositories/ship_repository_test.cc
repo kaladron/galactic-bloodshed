@@ -301,6 +301,20 @@ int main() {
     test::expect_eq(all_alive[1], 3);
     test::expect_eq(all_alive[2], 5);
     std::println(std::cout, "  ✓ find_alive matches all alive ships");
+
+    // 64-bit shipnum_t preservation across list_ids(), query_ids(), and
+    // find_alive() without 32-bit truncation
+    constexpr shipnum_t wide_ship_id{5'000'000'000ULL};
+    auto s_wide = TestShipBuilder(ShipType::STYPE_POD)
+                      .numbered(wide_ship_id)
+                      .owned_by(1)
+                      .in_deep_space()
+                      .build_in_memory();
+    test::expect_true(repo.save(*s_wide));
+    test::expect_eq(repo.list_ids().back(),
+                    static_cast<std::int64_t>(wide_ship_id.value));
+    test::expect_eq(repo.find_alive().back(), wide_ship_id);
+    repo.delete_ship(wide_ship_id);
   }
 
   // =========================================================================

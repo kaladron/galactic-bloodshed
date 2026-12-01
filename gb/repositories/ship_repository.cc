@@ -106,7 +106,21 @@ shipnum_t ShipRepository::next_ship_number() {
   return static_cast<shipnum_t>(next_available_id());
 }
 
-std::vector<int> ShipRepository::list_ids() {
+namespace {
+
+[[nodiscard]] std::vector<shipnum_t>
+to_ship_ids(const std::vector<std::int64_t>& ids) {
+  std::vector<shipnum_t> result;
+  result.reserve(ids.size());
+  for (const std::int64_t id : ids) {
+    result.emplace_back(static_cast<shipnum_t::value_type>(id));
+  }
+  return result;
+}
+
+}  // namespace
+
+std::vector<std::int64_t> ShipRepository::list_ids() {
   return store.list_ids(table_name);
 }
 
@@ -119,13 +133,7 @@ std::vector<shipnum_t> ShipRepository::find_in_star_system(starnum_t star_id) {
       "storbits = ? AND whatorbits != ? AND alive = 1 ORDER BY id";
   std::vector<KeyValue> params{star_id.value,
                                static_cast<int>(ScopeLevel::LEVEL_UNIV)};
-  auto ids = store.query_ids(table_name, where, params);
-  std::vector<shipnum_t> result;
-  result.reserve(ids.size());
-  for (int id : ids) {
-    result.emplace_back(id);
-  }
-  return result;
+  return to_ship_ids(store.query_ids(table_name, where, params));
 }
 
 std::vector<shipnum_t> ShipRepository::find_in_star(starnum_t star_id) {
@@ -133,13 +141,7 @@ std::vector<shipnum_t> ShipRepository::find_in_star(starnum_t star_id) {
       "storbits = ? AND whatorbits = ? AND alive = 1 ORDER BY id";
   std::vector<KeyValue> params{star_id.value,
                                static_cast<int>(ScopeLevel::LEVEL_STAR)};
-  auto ids = store.query_ids(table_name, where, params);
-  std::vector<shipnum_t> result;
-  result.reserve(ids.size());
-  for (int id : ids) {
-    result.emplace_back(id);
-  }
-  return result;
+  return to_ship_ids(store.query_ids(table_name, where, params));
 }
 
 std::vector<shipnum_t> ShipRepository::find_on_planet(starnum_t star_id,
@@ -148,13 +150,7 @@ std::vector<shipnum_t> ShipRepository::find_on_planet(starnum_t star_id,
                       "alive = 1 ORDER BY id";
   std::vector<KeyValue> params{star_id.value, planet_id.value,
                                static_cast<int>(ScopeLevel::LEVEL_PLAN)};
-  auto ids = store.query_ids(table_name, where, params);
-  std::vector<shipnum_t> result;
-  result.reserve(ids.size());
-  for (int id : ids) {
-    result.emplace_back(id);
-  }
-  return result;
+  return to_ship_ids(store.query_ids(table_name, where, params));
 }
 
 std::vector<shipnum_t> ShipRepository::find_in_hangar(shipnum_t carrier_id) {
@@ -162,45 +158,21 @@ std::vector<shipnum_t> ShipRepository::find_in_hangar(shipnum_t carrier_id) {
       "destshipno = ? AND whatorbits = ? AND alive = 1 ORDER BY id";
   std::vector<KeyValue> params{carrier_id.value,
                                static_cast<int>(ScopeLevel::LEVEL_SHIP)};
-  auto ids = store.query_ids(table_name, where, params);
-  std::vector<shipnum_t> result;
-  result.reserve(ids.size());
-  for (int id : ids) {
-    result.emplace_back(id);
-  }
-  return result;
+  return to_ship_ids(store.query_ids(table_name, where, params));
 }
 
 std::vector<shipnum_t> ShipRepository::find_by_owner(player_t owner_id) {
   std::string where = "owner = ? AND alive = 1 ORDER BY id";
   std::vector<KeyValue> params{owner_id.value};
-  auto ids = store.query_ids(table_name, where, params);
-  std::vector<shipnum_t> result;
-  result.reserve(ids.size());
-  for (int id : ids) {
-    result.emplace_back(id);
-  }
-  return result;
+  return to_ship_ids(store.query_ids(table_name, where, params));
 }
 
 std::vector<shipnum_t> ShipRepository::find_at_scope(ScopeLevel scope) {
   std::string where = "whatorbits = ? AND alive = 1 ORDER BY id";
   std::vector<KeyValue> params{static_cast<int>(scope)};
-  auto ids = store.query_ids(table_name, where, params);
-  std::vector<shipnum_t> result;
-  result.reserve(ids.size());
-  for (int id : ids) {
-    result.emplace_back(id);
-  }
-  return result;
+  return to_ship_ids(store.query_ids(table_name, where, params));
 }
 
 std::vector<shipnum_t> ShipRepository::find_alive() {
-  auto ids = store.query_ids(table_name, "alive = 1 ORDER BY id", {});
-  std::vector<shipnum_t> result;
-  result.reserve(ids.size());
-  for (int id : ids) {
-    result.emplace_back(id);
-  }
-  return result;
+  return to_ship_ids(store.query_ids(table_name, "alive = 1 ORDER BY id", {}));
 }

@@ -183,12 +183,12 @@ bool JsonStore::remove(const std::string& table, const KeyValue& id) {
   return true;
 }
 
-std::vector<int> JsonStore::list_ids(const std::string& table) {
+std::vector<std::int64_t> JsonStore::list_ids(const std::string& table) {
   if (!db.is_open()) {
     throw SqliteError("Database connection is not open");
   }
 
-  std::vector<int> ids;
+  std::vector<std::int64_t> ids;
   std::string sql = std::format("SELECT id FROM {} ORDER BY id", table);
 
   sqlite3_stmt* stmt = nullptr;
@@ -201,7 +201,7 @@ std::vector<int> JsonStore::list_ids(const std::string& table) {
 
   int step_rc;
   while ((step_rc = sqlite3_step(stmt)) == SQLITE_ROW) {
-    ids.push_back(sqlite3_column_int(stmt, 0));
+    ids.push_back(sqlite3_column_int64(stmt, 0));
   }
 
   if (step_rc != SQLITE_DONE) {
@@ -345,9 +345,9 @@ std::optional<std::string> JsonStore::retrieve_multi(
   return result;
 }
 
-std::vector<int> JsonStore::query_ids(const std::string& table,
-                                      const std::string& where_clause,
-                                      const std::vector<KeyValue>& params) {
+std::vector<std::int64_t>
+JsonStore::query_ids(const std::string& table, const std::string& where_clause,
+                     const std::vector<KeyValue>& params) {
   if (!db.is_open()) {
     throw SqliteError("Database connection is not open");
   }
@@ -357,10 +357,10 @@ std::vector<int> JsonStore::query_ids(const std::string& table,
   auto stmt = prepare_table_stmt(db.impl_->conn, table, sql);
   bind_params(stmt.get(), params);
 
-  std::vector<int> ids;
+  std::vector<std::int64_t> ids;
   int rc = SQLITE_OK;
   while ((rc = sqlite3_step(stmt.get())) == SQLITE_ROW) {
-    ids.push_back(sqlite3_column_int(stmt.get(), 0));
+    ids.push_back(sqlite3_column_int64(stmt.get(), 0));
   }
 
   if (rc != SQLITE_DONE) {

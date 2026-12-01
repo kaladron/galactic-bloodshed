@@ -61,17 +61,30 @@ int main() {
       MarketBid{3, 1, std::numeric_limits<money_t>::max(), PlanetTarget{2, 3}});
   test::expect_eq(max_bid_commod.min_next_bid(), std::nullopt);
 
-  // Verify 64-bit commodnum_t round-trips through SQLite and EntityManager
-  // without 32-bit truncation
+  // Verify 64-bit commodnum_t round-trips through SQLite, max_commod_id(),
+  // next_available_commod_id(), and live-ID CommodList without 32-bit
+  // truncation or negative wrapping
+  constexpr commodnum_t wrap_id{3'000'000'000LL};
   constexpr commodnum_t wide_id{5'000'000'000LL};
-  Commod wide_commod{wide_id,           1, 1, CommodType::CRYSTAL, 15,
-                     PlanetTarget{1, 2}};
-  test::expect_true(commod_repo.save(wide_commod));
+  test::expect_true(commod_repo.save(
+      Commod{wrap_id, 1, 1, CommodType::FUEL, 5, PlanetTarget{1, 2}}));
+  test::expect_true(commod_repo.save(
+      Commod{wide_id, 1, 1, CommodType::CRYSTAL, 15, PlanetTarget{1, 2}}));
   const auto* wide_peek = ctx.em.peek_commod(wide_id);
   test::expect_ne(wide_peek, nullptr);
   test::expect_eq(wide_peek->id(), wide_id);
+  test::expect_eq(ctx.em.max_commod_id(), wide_id);
   test::expect_eq(ctx.em.next_available_commod_id(),
                   commodnum_t{wide_id.value + 1});
+  std::vector<commodnum_t> live_ids;
+  for (const Commod& c : CommodList::readonly(ctx.em)) {
+    live_ids.push_back(c.id());
+  }
+  test::expect_eq(live_ids.size(), 3u);
+  test::expect_eq(live_ids[0], commodnum);
+  test::expect_eq(live_ids[1], wrap_id);
+  test::expect_eq(live_ids[2], wide_id);
+  commod_repo.delete_commod(wrap_id);
   commod_repo.delete_commod(wide_id);
   test::expect_false(commod_repo.find_by_id(wide_id).has_value());
 

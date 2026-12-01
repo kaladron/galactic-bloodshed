@@ -100,39 +100,6 @@ struct EntityListTraits<Star> {
 };
 
 export template <>
-struct EntityListTraits<Commod> {
-  using index_type = commodnum_t;
-
-  static index_type count(EntityManager& em) {
-    return em.max_commod_id();
-  }
-
-  static constexpr index_type first_index() {
-    return index_type{1};
-  }
-
-  static index_type end_index(index_type count) {
-    return index_type{count.value + 1};
-  }
-
-  static index_type next(index_type current) {
-    return index_type{current.value + 1};
-  }
-
-  static EntityHandle<Commod> get(EntityManager& em, index_type index) {
-    return em.get_commod(index);
-  }
-
-  static const Commod* peek(EntityManager& em, index_type index) {
-    return em.peek_commod(index);
-  }
-
-  static bool is_valid(const Commod* entity) {
-    return entity != nullptr;
-  }
-};
-
-export template <>
 struct EntityListTraits<Block> {
   using index_type = player_t;
 
@@ -652,17 +619,75 @@ public:
 };
 
 /**
- * Iterator class for commodities (1-indexed up to max_commod_id).
- * Returns EntityHandle<Commod> for RAII auto-save behavior.
- * Only returns valid commodities (non-null, has owner, has amount).
+ * Live-ID iterator class for market commodities.
+ * Materializes the live commodity IDs from SQLite (excluding pending
+ * deletions) so iteration is O(live lots) even across sparse 64-bit monotonic
+ * AUTOINCREMENT IDs. Returns EntityHandle<Commod> for mutable iteration and
+ * const Commod& for CommodList::readonly().
  */
-export class CommodList : public SimpleEntityList<Commod, CommodList> {
+export class CommodList : public ReadonlyFactory<CommodList> {
 public:
-  using Base = SimpleEntityList<Commod, CommodList>;
-  using Iterator = typename Base::Iterator;
-  using ConstIterator = typename Base::ConstIterator;
+  explicit CommodList(EntityManager& em);
 
-  explicit CommodList(EntityManager& em) : Base(em) {}
+  class Iterator {
+  public:
+    using iterator_concept = std::input_iterator_tag;
+    using iterator_category = std::input_iterator_tag;
+    using value_type = EntityHandle<Commod>;
+    using difference_type = std::ptrdiff_t;
+    using pointer = EntityHandle<Commod>*;
+    using reference = EntityHandle<Commod>;
+
+    Iterator(EntityManager& em, std::vector<commodnum_t>::const_iterator it,
+             std::vector<commodnum_t>::const_iterator end);
+
+    Iterator& operator++();
+    [[nodiscard]] EntityHandle<Commod> operator*() const;
+    [[nodiscard]] bool operator==(const Iterator& other) const noexcept;
+
+  private:
+    void advance_to_valid();
+
+    EntityManager* em_{nullptr};
+    std::vector<commodnum_t>::const_iterator it_;
+    std::vector<commodnum_t>::const_iterator end_;
+  };
+
+  class ConstIterator {
+  public:
+    using iterator_concept = std::forward_iterator_tag;
+    using iterator_category = std::forward_iterator_tag;
+    using value_type = Commod;
+    using difference_type = std::ptrdiff_t;
+    using pointer = const Commod*;
+    using reference = const Commod&;
+
+    ConstIterator() = default;
+    ConstIterator(EntityManager& em,
+                  std::vector<commodnum_t>::const_iterator it,
+                  std::vector<commodnum_t>::const_iterator end);
+
+    ConstIterator& operator++();
+    [[nodiscard]] const Commod& operator*() const;
+    [[nodiscard]] const Commod* operator->() const;
+    [[nodiscard]] bool operator==(const ConstIterator& other) const noexcept;
+
+  private:
+    void advance_to_valid();
+
+    EntityManager* em_{nullptr};
+    std::vector<commodnum_t>::const_iterator it_;
+    std::vector<commodnum_t>::const_iterator end_;
+  };
+
+  [[nodiscard]] Iterator begin();
+  [[nodiscard]] Iterator end();
+  [[nodiscard]] ConstIterator begin() const;
+  [[nodiscard]] ConstIterator end() const;
+
+private:
+  EntityManager* em_{nullptr};
+  std::vector<commodnum_t> commod_ids_;
 };
 
 /**

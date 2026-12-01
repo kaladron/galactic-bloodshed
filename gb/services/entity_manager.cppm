@@ -188,6 +188,7 @@ public:
 export template <typename Entity>
 struct EntityListTraits;
 
+export class CommodList;
 export class ShipList;
 
 export struct DirtyEntitySet {
@@ -222,6 +223,7 @@ export struct DirtyEntitySet {
 // Entity manager with caching and lifecycle management
 export class EntityManager {
   friend class DeferredWriteScope;
+  friend class CommodList;
   friend class ShipList;
   template <typename Entity>
   friend struct EntityListTraits;
@@ -505,6 +507,7 @@ public:
   [[nodiscard]] std::vector<shipnum_t> ships_at_scope(ScopeLevel scope);
   [[nodiscard]] std::vector<shipnum_t> ships_alive();
   [[nodiscard]] std::vector<shipnum_t> ships_all();
+  [[nodiscard]] std::vector<commodnum_t> commods_all();
 
   // Business logic operations (service layer)
   std::optional<player_t> find_player_by_name(const std::string& name);
@@ -668,6 +671,7 @@ private:
   void release_planet(starnum_t star, planetnum_t pnum);
   void release_star(starnum_t num);
   void release_commod(commodnum_t id);
+  [[nodiscard]] bool is_commod_pending_deletion(commodnum_t id) const;
   void release_block(player_t id);
   void release_power(player_t id);
   void release_universe();

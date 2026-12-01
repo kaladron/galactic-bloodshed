@@ -22,6 +22,102 @@ std::vector<shipnum_t> ships_in_ship_scope(EntityManager& em,
 }
 }  // namespace
 
+// CommodList implementation
+
+CommodList::CommodList(EntityManager& em)
+    : em_(&em), commod_ids_(em.commods_all()) {}
+
+CommodList::Iterator CommodList::begin() {
+  return {*em_, commod_ids_.begin(), commod_ids_.end()};
+}
+
+CommodList::Iterator CommodList::end() {
+  return {*em_, commod_ids_.end(), commod_ids_.end()};
+}
+
+CommodList::ConstIterator CommodList::begin() const {
+  return {*em_, commod_ids_.begin(), commod_ids_.end()};
+}
+
+CommodList::ConstIterator CommodList::end() const {
+  return {*em_, commod_ids_.end(), commod_ids_.end()};
+}
+
+CommodList::Iterator::Iterator(EntityManager& em,
+                               std::vector<commodnum_t>::const_iterator it,
+                               std::vector<commodnum_t>::const_iterator end)
+    : em_(&em), it_(it), end_(end) {
+  advance_to_valid();
+}
+
+void CommodList::Iterator::advance_to_valid() {
+  while (it_ != end_) {
+    if (!em_->is_commod_pending_deletion(*it_)) {
+      try {
+        (void)em_->peek_commod(*it_);
+        return;
+      } catch (const EntityNotFoundError&) {
+        // Commodity was hard-deleted mid-iteration; skip it
+      }
+    }
+    ++it_;
+  }
+}
+
+CommodList::Iterator& CommodList::Iterator::operator++() {
+  ++it_;
+  advance_to_valid();
+  return *this;
+}
+
+EntityHandle<Commod> CommodList::Iterator::operator*() const {
+  return em_->get_commod(*it_);
+}
+
+bool CommodList::Iterator::operator==(const Iterator& other) const noexcept {
+  return it_ == other.it_;
+}
+
+CommodList::ConstIterator::ConstIterator(
+    EntityManager& em, std::vector<commodnum_t>::const_iterator it,
+    std::vector<commodnum_t>::const_iterator end)
+    : em_(&em), it_(it), end_(end) {
+  advance_to_valid();
+}
+
+void CommodList::ConstIterator::advance_to_valid() {
+  while (it_ != end_) {
+    if (!em_->is_commod_pending_deletion(*it_)) {
+      try {
+        (void)em_->peek_commod(*it_);
+        return;
+      } catch (const EntityNotFoundError&) {
+        // Commodity was hard-deleted mid-iteration; skip it
+      }
+    }
+    ++it_;
+  }
+}
+
+CommodList::ConstIterator& CommodList::ConstIterator::operator++() {
+  ++it_;
+  advance_to_valid();
+  return *this;
+}
+
+const Commod& CommodList::ConstIterator::operator*() const {
+  return *em_->peek_commod(*it_);
+}
+
+const Commod* CommodList::ConstIterator::operator->() const {
+  return em_->peek_commod(*it_);
+}
+
+bool CommodList::ConstIterator::operator==(
+    const ConstIterator& other) const noexcept {
+  return it_ == other.it_;
+}
+
 // ShipList constructors
 
 ShipList::ShipList(EntityManager& em, const ScopeContext& ctx,

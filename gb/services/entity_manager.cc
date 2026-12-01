@@ -520,6 +520,10 @@ void EntityManager::release_commod(commodnum_t id) {
   release_entity_impl<Commod>(id, commod_cache, commod_refcount);
 }
 
+bool EntityManager::is_commod_pending_deletion(commodnum_t id) const {
+  return std::ranges::contains(pending_commod_deletions_, id);
+}
+
 // Block entity methods
 EntityHandle<Block> EntityManager::get_block(player_t id) {
   auto handle = get_entity_impl<Block>(
@@ -696,7 +700,8 @@ commodnum_t EntityManager::next_available_commod_id() {
 
 player_t EntityManager::max_race_player() {
   auto ids = storage_->store.list_ids("tbl_race");
-  return ids.empty() ? player_t{0} : player_t{ids.back()};
+  return ids.empty() ? player_t{0}
+                     : player_t{static_cast<player_t::value_type>(ids.back())};
 }
 
 starnum_t EntityManager::num_stars() {
@@ -734,7 +739,8 @@ player_t EntityManager::num_blocks() {
 
 player_t EntityManager::max_block_id() {
   auto ids = storage_->store.list_ids("tbl_block");
-  return ids.empty() ? player_t{0} : player_t{ids.back()};
+  return ids.empty() ? player_t{0}
+                     : player_t{static_cast<player_t::value_type>(ids.back())};
 }
 
 player_t EntityManager::num_powers() {
@@ -744,7 +750,8 @@ player_t EntityManager::num_powers() {
 
 player_t EntityManager::max_power_id() {
   auto ids = storage_->store.list_ids("tbl_power");
-  return ids.empty() ? player_t{0} : player_t{ids.back()};
+  return ids.empty() ? player_t{0}
+                     : player_t{static_cast<player_t::value_type>(ids.back())};
 }
 
 template <typename Pred>
@@ -836,10 +843,23 @@ std::vector<shipnum_t> EntityManager::ships_all() {
   auto ids = storage_->store.list_ids("tbl_ship");
   std::vector<shipnum_t> result;
   result.reserve(ids.size());
-  for (int id : ids) {
-    shipnum_t snum = id;
+  for (const std::int64_t id : ids) {
+    const shipnum_t snum{static_cast<shipnum_t::value_type>(id)};
     if (!std::ranges::contains(pending_ship_deletions_, snum)) {
       result.push_back(snum);
+    }
+  }
+  return result;
+}
+
+std::vector<commodnum_t> EntityManager::commods_all() {
+  auto ids = storage_->store.list_ids("tbl_commod");
+  std::vector<commodnum_t> result;
+  result.reserve(ids.size());
+  for (const std::int64_t id : ids) {
+    const commodnum_t cnum{id};
+    if (!std::ranges::contains(pending_commod_deletions_, cnum)) {
+      result.push_back(cnum);
     }
   }
   return result;

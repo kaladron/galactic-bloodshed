@@ -70,7 +70,7 @@ public:
   }
 
   // List all IDs in the table
-  std::vector<int> list_ids() {
+  std::vector<std::int64_t> list_ids() {
     return store.list_ids(table_name);
   }
 
@@ -138,7 +138,7 @@ public:
   shipnum_t next_ship_number();
   std::int64_t next_available_id();
   shipnum_t count_all_ships();
-  std::vector<int> list_ids();
+  std::vector<std::int64_t> list_ids();
 
   // Spatial and indexed query methods
   [[nodiscard]] std::vector<shipnum_t> find_in_star_system(starnum_t star_id);

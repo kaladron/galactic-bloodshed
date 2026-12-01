@@ -394,18 +394,27 @@ int main() {
     test::expect_true(lot.is_origin(PlanetTarget{1, 1}));
     test::expect_false(lot.is_origin(PlanetTarget{2, 1}));
     test::expect_false(lot.is_origin(PlanetTarget{1, 2}));
+    test::expect_eq(lot.min_next_bid(), std::optional<money_t>{1});
     lot.place_bid(bid1);
     test::expect_true(lot.has_bid());
     test::expect_eq(lot.active_bid(), std::optional<MarketBid>{bid1});
     test::expect_eq(lot.bidder(), player_t{2});
     test::expect_eq(lot.bid(), 500);
     test::expect_eq(lot.cost_per_unit(), 5.0);
+    test::expect_eq(lot.min_next_bid(), std::optional<money_t>{550});
     test::expect_throws<std::invalid_argument>([&] {
       lot.place_bid(MarketBid{player_t{3}, governor_t{1}, 500, {2, 1}});
     });
     test::expect_eq(lot.active_bid(), std::optional<MarketBid>{bid1});
-    lot.place_bid(MarketBid{player_t{2}, governor_t{1}, lot.min_next_bid(),
-                            PlanetTarget{3, 2}});
+    if (const auto next_bid = lot.min_next_bid()) {
+      lot.place_bid(
+          MarketBid{player_t{2}, governor_t{1}, *next_bid, PlanetTarget{3, 2}});
+    }
+    test::expect_true(lot.involves_governor(player_t{1}, governor_t{1}));
+    test::expect_false(lot.involves_governor(player_t{1}, governor_t{2}));
+    test::expect_true(lot.involves_governor(player_t{2}, governor_t{1}));
+    test::expect_false(lot.involves_governor(player_t{2}, governor_t{2}));
+    test::expect_false(lot.involves_governor(player_t{3}, governor_t{1}));
     lot.transfer_governor(player_t{1}, governor_t{2}, governor_t{3});
     lot.transfer_governor(player_t{2}, governor_t{2}, governor_t{3});
     lot.transfer_governor(player_t{1}, governor_t{1}, governor_t{2});
@@ -418,12 +427,38 @@ int main() {
       lot.transfer_governor(player_t{1}, governor_t{2}, governor_t{0});
     });
     lot.clear_bid();
+    test::expect_false(lot.involves_governor(player_t{2}, governor_t{2}));
     test::expect_false(lot.has_bid());
     test::expect_false(lot.active_bid().has_value());
     test::expect_eq(lot.bidder(), std::nullopt);
     test::expect_eq(lot.bid(), 0);
     lot.transfer_governor(player_t{1}, governor_t{2}, governor_t{3});
     test::expect_eq(lot.governor(), governor_t{3});
+
+    // Low-bid minimum increment (prevents stealing 1..9 bids at same price)
+    // and exact 64-bit INT64_MAX outbid boundary
+    lot.place_bid(MarketBid{player_t{2}, governor_t{1}, 5, PlanetTarget{2, 1}});
+    test::expect_eq(lot.min_next_bid(), std::optional<money_t>{6});
+    test::expect_throws<std::invalid_argument>([&] {
+      lot.place_bid(MarketBid{player_t{3}, governor_t{1}, 5, {2, 1}});
+    });
+    lot.place_bid(MarketBid{player_t{3}, governor_t{1}, 15, {2, 1}});
+    test::expect_eq(lot.min_next_bid(), std::optional<money_t>{16});
+    lot.place_bid(MarketBid{player_t{2}, governor_t{1},
+                            8'384'883'669'867'978'007LL, PlanetTarget{2, 1}});
+    test::expect_eq(
+        lot.min_next_bid(),
+        std::optional<money_t>{std::numeric_limits<money_t>::max()});
+    lot.place_bid(MarketBid{player_t{3}, governor_t{1},
+                            std::numeric_limits<money_t>::max(),
+                            PlanetTarget{2, 1}});
+    test::expect_eq(lot.min_next_bid(), std::nullopt);
+    test::expect_throws<std::invalid_argument>([&] {
+      lot.place_bid(MarketBid{player_t{2},
+                              governor_t{1},
+                              std::numeric_limits<money_t>::max(),
+                              {2, 1}});
+    });
 
     // Commod domain constructor & CommodPersistence hydration enforcement
     for (CommodType ct : {CommodType::RESOURCE, CommodType::DESTRUCT,

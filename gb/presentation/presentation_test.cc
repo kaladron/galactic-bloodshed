@@ -1606,14 +1606,26 @@ void test_canonical_race_block_market_combat_views() {
   auto commod_handle = ctx.em.create_commod(foreign_id, 1, CommodType::RESOURCE,
                                             100, PlanetTarget{1, 1});
 
-  // A. No shipping dest star, no bid
+  // A. No shipping dest star, no bid, not yet ready for delivery
   const auto lot1 = GB::presentation::project_market_lot_view(ctx.em, viewer1,
                                                               *commod_handle);
   test::expect_eq(lot1.id, commod_handle->id());
   test::expect_true(lot1.active);
+  test::expect_false(lot1.deliver);
   test::expect_eq(lot1.shipping_cost, 0);
   test::expect_false(lot1.dest_star.has_value());
   test::expect_false(lot1.dest_planet.has_value());
+
+  // A2. Ready-for-delivery (*) lot remains active in JSON (distinct from
+  // deleted tombstone)
+  commod_handle->mark_ready_for_delivery();
+  const auto lot_deliver = GB::presentation::project_market_lot_view(
+      ctx.em, viewer1, *commod_handle);
+  test::expect_true(lot_deliver.active);
+  test::expect_true(lot_deliver.deliver);
+  test::expect_contains(
+      GB::presentation::render_json_market_lot_view(lot_deliver),
+      R"("active":true,"deliver":true)");
 
   // B. Foreign bidder (bidder = third_id, destination hidden from viewer1)
   //    and non-zero shipping cost to Vega (star 2) at distance >= 10000
@@ -1646,6 +1658,7 @@ void test_canonical_race_block_market_combat_views() {
       GB::presentation::project_deleted_market_lot_view(commod_handle->id());
   test::expect_eq(deleted_lot.id, commod_handle->id());
   test::expect_false(deleted_lot.active);
+  test::expect_false(deleted_lot.deliver);
 
   // 6. JSON rendering with raw string literals R"(...)"
   const std::string race_json =

@@ -49,18 +49,17 @@ int main() {
   test::expect_eq(retrieved_commod->origin(), test_commod.origin());
   test::expect_eq(retrieved_commod->active_bid(), test_commod.active_bid());
 
-  // Verify min_next_bid() normal scaling, unbid 0 guard, and INT64_MAX
-  // saturation
+  // Verify min_next_bid() normal scaling, unbid minimum of 1, and INT64_MAX
+  // unoutbiddable nullopt
   test::expect_eq(retrieved_commod->min_next_bid(),
-                  static_cast<money_t>(100.0 * (1.0 + UP_BID)));
+                  std::optional<money_t>{100 + UP_BID.value()});
   Commod zero_bid_commod{
       43, 1, 1, CommodType::RESOURCE, 10, PlanetTarget{1, 2}};
-  test::expect_eq(zero_bid_commod.min_next_bid(), 0);
+  test::expect_eq(zero_bid_commod.min_next_bid(), std::optional<money_t>{1});
   Commod max_bid_commod{44, 1, 1, CommodType::RESOURCE, 10, PlanetTarget{1, 2}};
   max_bid_commod.place_bid(
       MarketBid{3, 1, std::numeric_limits<money_t>::max(), PlanetTarget{2, 3}});
-  test::expect_eq(max_bid_commod.min_next_bid(),
-                  std::numeric_limits<money_t>::max());
+  test::expect_eq(max_bid_commod.min_next_bid(), std::nullopt);
 
   // Verify 64-bit commodnum_t round-trips through SQLite and EntityManager
   // without 32-bit truncation

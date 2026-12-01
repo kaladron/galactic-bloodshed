@@ -123,9 +123,13 @@ bool place_bid(const command_t& argv, GameObj& g) {
              "lot from the location it was sold.\n";
     return false;
   }
-  money_t minbid = c_peek->min_next_bid();
-  if (bid_amount <= 0 || bid_amount < minbid) {
-    g.out << std::format("You have to bid more than {}.\n", minbid);
+  const auto minbid = c_peek->min_next_bid();
+  if (!minbid) {
+    g.out << "This lot is already at the maximum bid.\n";
+    return false;
+  }
+  if (bid_amount < *minbid) {
+    g.out << std::format("You must bid at least {}.\n", *minbid);
     return false;
   }
   if (g.race->Guest) {

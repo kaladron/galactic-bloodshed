@@ -179,28 +179,36 @@ public:
     return static_cast<double>(bid()) / static_cast<double>(data_.amount);
   }
 
-  /// Returns the minimum bid required to outbid the current price.
-  [[nodiscard]] money_t min_next_bid() const noexcept {
-    const money_t current = bid();
-    if (current <= 0) {
-      return 0;
+  /// Returns the minimum bid required to outbid the current price, or
+  /// `std::nullopt` when the current bid cannot be outbid without exceeding
+  /// the maximum representable treasury amount.
+  [[nodiscard]] constexpr std::optional<money_t> min_next_bid() const noexcept {
+    if (!data_.active_bid) {
+      return money_t{1};
     }
-    const double scaled =
-        std::floor(static_cast<double>(current) * (1.0 + UP_BID));
-    if (scaled >= std::ldexp(1.0, 63)) {
-      return std::numeric_limits<money_t>::max();
+    const money_t current = data_.active_bid->amount;
+    constexpr auto pct = static_cast<money_t>(UP_BID.value());
+    const money_t pct_increment =
+        (current / 100) * pct + ((current % 100) * pct) / 100;
+    const money_t increment = std::max<money_t>(1, pct_increment);
+    if (current > std::numeric_limits<money_t>::max() - increment) {
+      return std::nullopt;
     }
-    return static_cast<money_t>(scaled);
+    return current + increment;
   }
 
   /// Places or raises an active bid on this commodity lot, enforcing the
   /// minimum next-bid increment.
   void place_bid(const MarketBid& bid) {
-    const money_t min_bid = min_next_bid();
-    if (bid.amount() < min_bid) {
+    const auto min_bid = min_next_bid();
+    if (!min_bid) {
+      throw std::invalid_argument(
+          "Commod lot is already at the maximum bid and cannot be outbid");
+    }
+    if (bid.amount() < *min_bid) {
       throw std::invalid_argument(
           std::format("Commod bid {} must be >= minimum next bid {}",
-                      bid.amount(), min_bid));
+                      bid.amount(), *min_bid));
     }
     data_.active_bid = bid.to_struct();
   }
@@ -208,6 +216,17 @@ public:
   /// Clears any active bid and destination on this commodity lot.
   constexpr void clear_bid() noexcept {
     data_.active_bid = std::nullopt;
+  }
+
+  /// Returns whether `player`'s `gov` is either the seller or the active
+  /// bidder on this commodity lot.
+  [[nodiscard]] constexpr bool
+  involves_governor(player_t player, governor_t gov) const noexcept {
+    if (data_.owner == player && data_.governor == gov) {
+      return true;
+    }
+    return data_.active_bid && data_.active_bid->bidder == player &&
+           data_.active_bid->governor == gov;
   }
 
   /// Reassigns ownership or active bid jurisdiction from `src_gov` to `tgt_gov`

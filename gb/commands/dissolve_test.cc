@@ -310,6 +310,11 @@ void test_dissolve_without_waste_and_json() {
     TestContext ctx;
     setup_test_world(ctx);
 
+    auto untouched_lot =
+        ctx.em.create_commod(p2, 1, CommodType::FUEL, 20, PlanetTarget{2, 1});
+    const commodnum_t untouched_lot_id = untouched_lot->id();
+    untouched_lot.save();
+
     auto& registry = get_test_session_registry();
     GameObj g(ctx.em, registry);
     ctx.setup_game_obj(g, p1, 1);
@@ -321,6 +326,8 @@ void test_dissolve_without_waste_and_json() {
     test::expect_contains(g.out.str(), "Ship #1, self-destruct enabled");
     test::expect_contains(g.out.str(), R"("type":"race")");
     test::expect_contains(g.out.str(), R"("dissolved":true)");
+    test::expect_false(g.out.str().contains(std::format(
+        R"("type":"market_lot","data":{{"id":{})", untouched_lot_id)));
     ctx.verify_universe_invariants();
   }
 }

@@ -123,6 +123,7 @@ struct BlockView {
 struct MarketLotView {
   commodnum_t id{0};
   bool active{true};
+  bool deliver{false};
   CommodType type{CommodType::RESOURCE};
   resource_t amount{0};
   player_t owner{0};

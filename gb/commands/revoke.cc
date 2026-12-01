@@ -42,7 +42,9 @@ money_t do_revoke(Race& race, const governor_t src_gov,
   }
 
   for (auto commod_handle : CommodList(entity_manager)) {
-    commod_handle->transfer_governor(race.Playernum, src_gov, tgt_gov);
+    if (commod_handle.read().involves_governor(race.Playernum, src_gov)) {
+      commod_handle->transfer_governor(race.Playernum, src_gov, tgt_gov);
+    }
   }
 
   const money_t transferred = race.revoke_governor(src_gov, tgt_gov);

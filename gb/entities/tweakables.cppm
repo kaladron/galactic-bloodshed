@@ -228,7 +228,7 @@ export constexpr double SYSTEMGRAVCONST = 150000.0;
 export constexpr double MERCHANT_LENGTH = 200000.0;
 export constexpr double INCOME_FACTOR = 0.002;
 export constexpr int INSURG_FACTOR = 1;
-export constexpr double UP_BID = 0.10;
+export constexpr Percentage UP_BID{10};
 
 export constexpr double GUN_COST = 1.00;
 export constexpr double CREW_COST = 0.05;

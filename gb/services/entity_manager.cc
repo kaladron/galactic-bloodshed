@@ -211,7 +211,7 @@ EntityHandle<Race> EntityManager::get_race(player_t player) {
         }
       },
       [this](player_t p) { release_race(p); });
-  if (!handle.get()) {
+  if (!handle) {
     throw EntityNotFoundError(std::format("Race not found: player={}", player));
   }
   return handle;
@@ -311,7 +311,7 @@ EntityHandle<Ship> EntityManager::get_ship(shipnum_t num) {
         }
       },
       [this](shipnum_t n) { release_ship(n); });
-  if (!handle.get()) {
+  if (!handle) {
     throw EntityNotFoundError(std::format("Ship not found: ship_id={}", num));
   }
   return handle;
@@ -419,7 +419,7 @@ EntityHandle<Planet> EntityManager::get_planet(starnum_t star,
         }
       },
       [this, star, pnum](auto) { release_planet(star, pnum); });
-  if (!handle.get()) {
+  if (!handle) {
     throw EntityNotFoundError(
         std::format("Planet not found: star_id={}, planet_id={}", star, pnum));
   }
@@ -456,7 +456,7 @@ EntityHandle<Star> EntityManager::get_star(starnum_t num) {
         }
       },
       [this](starnum_t n) { release_star(n); });
-  if (!handle.get()) {
+  if (!handle) {
     throw EntityNotFoundError(std::format("Star not found: star_id={}", num));
   }
   return handle;
@@ -496,7 +496,7 @@ EntityHandle<Commod> EntityManager::get_commod(commodnum_t id) {
         }
       },
       [this](commodnum_t i) { release_commod(i); });
-  if (!handle.get()) {
+  if (!handle) {
     throw EntityNotFoundError(std::format("Commodity not found: id={}", id));
   }
   return handle;
@@ -532,7 +532,7 @@ EntityHandle<Block> EntityManager::get_block(player_t id) {
         }
       },
       [this](player_t i) { release_block(i); });
-  if (!handle.get()) {
+  if (!handle) {
     throw EntityNotFoundError(std::format("Block not found: id={}", id));
   }
   return handle;
@@ -559,7 +559,7 @@ EntityHandle<Power> EntityManager::get_power(player_t id) {
       [this](player_t i) { return storage_->powers.find_by_id(i); },
       [this](Power& p) { storage_->powers.save(p); },
       [this](player_t i) { release_power(i); });
-  if (!handle.get()) {
+  if (!handle) {
     throw EntityNotFoundError(std::format("Power not found: id={}", id));
   }
   return handle;
@@ -591,7 +591,7 @@ EntityHandle<Universe> EntityManager::get_universe() {
         }
       },
       [this]() { release_universe(); });
-  if (!handle.get()) {
+  if (!handle) {
     throw EntityNotFoundError("Universe not found");
   }
   return handle;

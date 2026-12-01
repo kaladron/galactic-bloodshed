@@ -8,6 +8,7 @@ module;
 import gb.entities;
 import gb.presentation;
 import gb.services;
+import std;
 
 module commands;
 
@@ -15,8 +16,9 @@ namespace GB::commands {
 bool treasury(const command_t&, GameObj& g) {
   const auto& gov = g.current_governor();
   g.present(GB::presentation::TreasuryViewModel{
-      .total_income = gov.income + gov.profit_market,
-      .total_costs = gov.maintain + gov.cost_tech + gov.cost_market,
+      .total_income = std::add_sat(gov.income, gov.profit_market),
+      .total_costs = std::add_sat(std::add_sat(gov.maintain, gov.cost_tech),
+                                  gov.cost_market),
       .profit_market = gov.profit_market,
       .cost_market = gov.cost_market,
       .income_taxes = gov.income,

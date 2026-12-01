@@ -1866,7 +1866,8 @@ project_market_lot_view(EntityManager& em, const ScopeContext& viewer,
 
   return MarketLotView{
       .id = commod.id(),
-      .active = !commod.deliver(),
+      .active = true,
+      .deliver = commod.deliver(),
       .type = commod.type(),
       .amount = commod.amount(),
       .owner = commod.owner(),
@@ -1883,6 +1884,7 @@ MarketLotView project_deleted_market_lot_view(commodnum_t id) {
   return MarketLotView{
       .id = id,
       .active = false,
+      .deliver = false,
   };
 }
 
@@ -1896,17 +1898,6 @@ std::string render_json_block_view(const BlockView& vm) {
 
 std::string render_json_market_lot_view(const MarketLotView& vm) {
   return render_json_envelope("market_lot", vm);
-}
-
-[[nodiscard]] std::optional<starnum_t>
-resolve_shipping_dest_star(const ScopeContext& viewer) noexcept {
-  if (viewer.level == ScopeLevel::LEVEL_STAR) {
-    return viewer.snum;
-  }
-  if (viewer.level == ScopeLevel::LEVEL_PLAN) {
-    return viewer.snum;
-  }
-  return std::nullopt;
 }
 
 std::string render_dirty_entities_json(EntityManager& em,
@@ -1959,7 +1950,7 @@ std::string render_dirty_entities_json(EntityManager& em,
     out += render_json_block_view(project_block_view(em, viewer, block_id));
   }
 
-  const auto shipping_dest = resolve_shipping_dest_star(viewer);
+  const auto shipping_dest = viewer.enclosing_star();
   for (commodnum_t commod_id : dirty.commods) {
     const auto& commod = *em.peek_commod(commod_id);
     out += render_json_market_lot_view(

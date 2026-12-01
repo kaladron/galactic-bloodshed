@@ -181,46 +181,50 @@ void process_market_transactions(EntityManager& entity_manager) {
 
   /* reset market - note: CommodList filters out null/invalid entries */
   for (auto commod_handle : CommodList(entity_manager)) {
-    auto& c = *commod_handle;
+    const auto& c_ro = commod_handle.read();
 
-    if (!c.deliver()) {
-      c.mark_ready_for_delivery();
+    if (!c_ro.deliver()) {
+      commod_handle->mark_ready_for_delivery();
       continue;
     }
 
-    if (const auto bid = c.active_bid()) {
+    if (const auto bid = c_ro.active_bid()) {
       const player_t bidder = bid->bidder();
       const governor_t bidder_gov = bid->governor();
       const PlanetTarget dest = bid->destination();
       const auto& bidder_race = *entity_manager.peek_race(bidder);
-      const auto& owner_race = *entity_manager.peek_race(c.owner());
+      const auto& owner_race = *entity_manager.peek_race(c_ro.owner());
 
       if (bidder_race.governor(bidder_gov).money >= bid->amount()) {
         auto [cost, dist] = shipping_cost(entity_manager, dest.star(),
-                                          c.origin().star(), bid->amount());
+                                          c_ro.origin().star(), bid->amount());
 
         entity_manager.mutate_race(bidder, [&](Race& b_race) {
-          b_race.governor(bidder_gov).money -= bid->amount();
-          b_race.governor(bidder_gov).cost_market += bid->amount() + cost;
+          auto& b_gov = b_race.governor(bidder_gov);
+          b_gov.money -= bid->amount();
+          b_gov.cost_market = std::add_sat(b_gov.cost_market,
+                                           std::add_sat(bid->amount(), cost));
           b_race.deduct_maintenance(bidder_gov, cost);
         });
-        entity_manager.mutate_race(c.owner(), [&](Race& o_race) {
-          o_race.governor(c.governor()).money += bid->amount();
-          o_race.governor(c.governor()).profit_market += bid->amount();
+        entity_manager.mutate_race(c_ro.owner(), [&](Race& o_race) {
+          auto& o_gov = o_race.governor(c_ro.governor());
+          o_gov.money = std::add_sat(o_gov.money, bid->amount());
+          o_gov.profit_market =
+              std::add_sat(o_gov.profit_market, bid->amount());
         });
 
         entity_manager.mutate_planet(
             dest.star(), dest.planet(), [&](Planet& planet) {
-              planet.deposit_commodity(c.type(), c.amount(), bidder);
+              planet.deposit_commodity(c_ro.type(), c_ro.amount(), bidder);
             });
 
         const auto& star = *entity_manager.peek_star(dest.star());
         const GB::presentation::MarketLotSettlementNotice notice{
-            .lot = c.id(),
-            .type = c.type(),
-            .amount = c.amount(),
+            .lot = c_ro.id(),
+            .type = c_ro.type(),
+            .amount = c_ro.amount(),
             .bid = bid->amount(),
-            .seller = c.owner(),
+            .seller = c_ro.owner(),
             .seller_name = owner_race.name,
             .buyer = bidder,
             .buyer_name = bidder_race.name,
@@ -230,15 +234,12 @@ void process_market_transactions(EntityManager& entity_manager) {
         push_telegram(
             entity_manager, bidder, bidder_gov,
             GB::presentation::render_market_purchase_telegram(notice));
-        push_telegram(entity_manager, c.owner(), c.governor(),
+        push_telegram(entity_manager, c_ro.owner(), c_ro.governor(),
                       GB::presentation::render_market_sale_telegram(notice));
-        c.clear_bid();
-        entity_manager.delete_commod(c.id());
+        entity_manager.delete_commod(c_ro.id());
       } else {
-        c.clear_bid();
+        commod_handle->clear_bid();
       }
-    } else {
-      c.clear_bid();
     }
   }
 }

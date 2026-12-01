@@ -71,11 +71,11 @@ void scrub_empire_market_and_blocks(EntityManager& em, player_t playernum) {
   {
     auto barrier = em.create_deletion_barrier();
     for (auto commod_handle : CommodList(em)) {
-      auto& commod = *commod_handle;
-      if (commod.owner() == playernum) {
-        em.delete_commod(commod.id());
-      } else if (commod.bidder() == playernum) {
-        commod.clear_bid();
+      const auto& commod_ro = commod_handle.read();
+      if (commod_ro.owner() == playernum) {
+        em.delete_commod(commod_ro.id());
+      } else if (commod_ro.bidder() == playernum) {
+        commod_handle->clear_bid();
       }
     }
   }

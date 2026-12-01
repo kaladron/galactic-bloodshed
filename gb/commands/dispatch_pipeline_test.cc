@@ -831,6 +831,30 @@ void test_json_dirty_entity_auto_emission() {
   test::expect_contains(out, R"("type":"market_lot")");
   test::expect_contains(out, R"("dest_star":1)");
 
+  // 11b2. In-system LEVEL_SHIP scope calculates shipping cost via
+  // enclosing_star()
+  const shipnum_t ship_in_star2 = TestShipBuilder(ctx.em, ShipType::STYPE_POD)
+                                      .owned_by(races.empire, 1)
+                                      .in_star_orbit(2)
+                                      .build();
+  g.set_scope_ship(ship_in_star2);
+  GB::commands::CommandDescriptor commod_ship_cmd{
+      .name = "commod_ship",
+      .scopes = GB::commands::AllowedScopes::any(),
+      .handler = [](const command_t&, GameObj& game) -> bool {
+        game.entity_manager.mutate_commod(g_c1_id, [&](Commod& c) {
+          c.place_bid(MarketBid{game.player(), 1, 680, PlanetTarget{1, 1}});
+        });
+        return true;
+      },
+  };
+  g.out.clear();
+  test::expect_true(
+      GB::commands::dispatch_command(g, commod_ship_cmd, {"commod_ship"}));
+  out = g.out.str();
+  test::expect_contains(out, R"("type":"market_lot")");
+  test::expect_false(out.contains(R"("shipping_cost":0)"));
+
   // 11c. LEVEL_UNIV scope with active and deleted commod
   g.set_scope_univ();
   GB::commands::CommandDescriptor commod_univ_cmd{
@@ -838,7 +862,7 @@ void test_json_dirty_entity_auto_emission() {
       .scopes = GB::commands::AllowedScopes::any(),
       .handler = [](const command_t&, GameObj& game) -> bool {
         game.entity_manager.mutate_commod(g_c1_id, [&](Commod& c) {
-          c.place_bid(MarketBid{game.player(), 1, 700, PlanetTarget{1, 1}});
+          c.place_bid(MarketBid{game.player(), 1, 750, PlanetTarget{1, 1}});
         });
         {
           auto barrier = game.entity_manager.create_deletion_barrier();

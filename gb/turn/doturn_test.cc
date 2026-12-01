@@ -413,16 +413,21 @@ void test_process_market_transactions_isolated() {
   test::expect_eq(lot1_cleared->bid(), 0);
   test::expect_false(lot1_cleared->active_bid().has_value());
 
-  // 3. Successful transaction: Valid bid executed, money transferred, lot
-  // deleted
+  // 3. Unbid deliverable lot stays on market untouched while valid bid settles
+  Commod unbid_lot{2,  player_t{1},       governor_t{1}, CommodType::RESOURCE,
+                   25, PlanetTarget{1, 1}};
+  unbid_lot.mark_ready_for_delivery();
+  commod_repo.save(unbid_lot);
+
   em.mutate_commod(1, [](Commod& c) {
     c.place_bid(MarketBid{player_t{2}, governor_t{1}, 300, PlanetTarget{2, 1}});
   });
 
   process_market_transactions(em);
 
-  // Lot deleted
+  // Lot 1 deleted; unbid lot 2 remains intact
   test::expect_throws<EntityNotFoundError>([&]() { em.peek_commod(1); });
+  test::expect_false(em.peek_commod(2)->has_bid());
 
   // Seller received payment
   const auto* seller = em.peek_race(player_t{1});
@@ -433,6 +438,25 @@ void test_process_market_transactions_isolated() {
   test::expect_lt(buyer->leader().money, 700);  // 1000 - 300 - shipping_cost
   const auto& dest_planet = *em.peek_planet(starnum_t{2}, planetnum_t{1});
   test::expect_eq(dest_planet.colony(2).commodity(CommodType::FUEL), 50);
+
+  // 4. 64-bit saturation on seller money/profit_market and buyer cost_market
+  constexpr money_t max_money = std::numeric_limits<money_t>::max();
+  em.mutate_race(player_t{1}, [](Race& r) {
+    r.leader().money = max_money - 10;
+    r.leader().profit_market = max_money - 10;
+  });
+  em.mutate_race(player_t{2}, [](Race& r) {
+    r.leader().money = max_money;
+    r.leader().cost_market = max_money - 10;
+  });
+  em.mutate_commod(2, [](Commod& c) {
+    c.place_bid(
+        MarketBid{player_t{2}, governor_t{1}, 1000, PlanetTarget{2, 1}});
+  });
+  process_market_transactions(em);
+  test::expect_eq(em.peek_race(player_t{1})->leader().money, max_money);
+  test::expect_eq(em.peek_race(player_t{1})->leader().profit_market, max_money);
+  test::expect_eq(em.peek_race(player_t{2})->leader().cost_market, max_money);
 }
 
 void test_compute_governed_status() {

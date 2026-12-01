@@ -166,6 +166,11 @@ public:
     return entity;
   }
 
+  // Explicit non-null check (doesn't mark dirty)
+  [[nodiscard]] explicit operator bool() const noexcept {
+    return entity != nullptr;
+  }
+
   // Explicit read-only access (doesn't mark dirty)
   [[nodiscard]] const T& read() const {
     return *entity;

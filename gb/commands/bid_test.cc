@@ -139,8 +139,9 @@ int main() {
   std::println(std::cout, "Raise existing bid in JSON mode");
   {
     const auto* c_before = ctx.em.peek_commod(1);
-    int previous_bid = c_before->bid();
-    int new_bid = static_cast<int>(previous_bid * (1.0 + UP_BID)) + 10;
+    const auto min_next = c_before->min_next_bid();
+    test::expect_true(min_next.has_value());
+    const money_t new_bid = min_next.value_or(0) + 10;
 
     g.set_ui_mode(UiMode::JSON);
     ctx.assert_dispatch_success(g, {"bid", "1", std::to_string(new_bid)});
@@ -176,11 +177,30 @@ int main() {
     ctx.assert_dispatch_rejected(g, {"bid", "5", "1000"});
     test::expect_contains(g.out.str(), "No such lot for sale.");
 
-    // Zero bid on a 0-bid lot and low bid on an existing bid
+    // Zero bid on an unbid lot, low bid on an existing bid, low-price (1..9)
+    // same-bid rejection, and INT64_MAX unoutbiddable lot rejection
     ctx.assert_dispatch_rejected(g, {"bid", "2", "0"});
-    test::expect_contains(g.out.str(), "You have to bid more than 0.");
+    test::expect_contains(g.out.str(), "You must bid at least 1.");
     ctx.assert_dispatch_rejected(g, {"bid", "1", "100"});
-    test::expect_contains(g.out.str(), "You have to bid more than");
+    test::expect_contains(g.out.str(), "You must bid at least");
+    ctx.assert_dispatch_success(g, {"bid", "4", "5"});
+    ctx.assert_dispatch_rejected(g, {"bid", "4", "5"});
+    test::expect_contains(g.out.str(), "You must bid at least 6.");
+    ctx.assert_dispatch_success(g, {"bid", "4", "6"});
+    const commodnum_t max_lot =
+        ctx.em
+            .create_commod(seller, 1, CommodType::CRYSTAL, 1,
+                           PlanetTarget{1, 1})
+            ->id();
+    ctx.em.mutate_commod(max_lot, [](Commod& c) {
+      c.place_bid(MarketBid{seller, 1, std::numeric_limits<money_t>::max(),
+                            PlanetTarget{1, 1}});
+    });
+    ctx.assert_dispatch_rejected(
+        g, {"bid", std::format("{}", max_lot),
+            std::format("{}", std::numeric_limits<money_t>::max())});
+    test::expect_contains(g.out.str(),
+                          "This lot is already at the maximum bid.");
 
     // Seller setting minimum price from same vs different planet/star
     ctx.assert_dispatch_success(g, {"bid", "2", "200"});

@@ -113,6 +113,9 @@ void test_revoke_validation_and_transfers() {
     auto commod = ctx.em.create_commod(1, 2, CommodType::RESOURCE, 20,
                                        PlanetTarget{1, 1});
     commod.save();
+    auto untouched =
+        ctx.em.create_commod(1, 1, CommodType::FUEL, 30, PlanetTarget{1, 1});
+    untouched.save();
   }
 
   g.set_ui_mode(UiMode::JSON);
@@ -123,9 +126,12 @@ void test_revoke_validation_and_transfers() {
   test::expect_eq(ctx.em.peek_star(1)->governor(1), governor_t{3});
   test::expect_eq(ctx.em.peek_ship(2)->governor(), governor_t{3});
   test::expect_eq(ctx.em.peek_commod(1)->governor(), governor_t{3});
+  test::expect_eq(ctx.em.peek_commod(2)->governor(), governor_t{1});
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), "Done.");
   test::expect_contains(g.out.str(), R"("type":"race")");
+  test::expect_contains(g.out.str(), R"("id":1,"active":true)");
+  test::expect_false(g.out.str().contains(R"("id":2,"active":true)"));
   test::expect_false(registry.is_connected(1, 2));
   test::expect_true(registry.is_connected(1, 1));
   test::expect_true(

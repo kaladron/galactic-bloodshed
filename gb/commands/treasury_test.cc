@@ -48,6 +48,19 @@ void test_treasury_dispatch() {
   test::expect_contains(g.out.str(), R"("name":"Bankers")");
   g.set_ui_mode(UiMode::ASCII);
 
+  // Verify 64-bit saturating totals do not overflow near INT64_MAX
+  constexpr money_t max_money = std::numeric_limits<money_t>::max();
+  ctx.em.mutate_race(1, [](Race& r) {
+    r.leader().income = max_money - 5;
+    r.leader().profit_market = 100;
+    r.leader().maintain = max_money - 5;
+    r.leader().cost_tech = 50;
+    r.leader().cost_market = 50;
+  });
+  g.out.str("");
+  ctx.assert_dispatch_success(g, {"treasury"});
+  test::expect_contains(g.out.str(), std::format("{}", max_money));
+
   ctx.verify_universe_invariants();
 }
 

@@ -742,6 +742,8 @@ export using percent_t = Percentage;
 export using fertilize_t = Percentage;
 export using damage_t = Percentage;    ///< Hull damage percentage [0..100]
 export using hit_odds_t = Percentage;  ///< Weapon hit probability [0..100]
+export using radiation_t =
+    Percentage;  ///< Accumulated radiation dose percentage [0..100]
 
 export template <>
 struct std::formatter<Percentage, char> : std::formatter<int, char> {

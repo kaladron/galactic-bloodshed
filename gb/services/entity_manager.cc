@@ -1620,11 +1620,11 @@ EntityManager::resolve_mirror_target_coordinates(
   }
 }
 
-bearing_t
+compass_octant_t
 EntityManager::resolve_mirror_aim_direction(const SpaceMirrorShip& mirror) {
   const auto target_coords = resolve_mirror_target_coordinates(mirror);
   if (!target_coords) {
-    return 0;
+    return compass_octant_t{0};
   }
   return mirror.aim_direction(*target_coords);
 }

@@ -137,7 +137,7 @@ std::optional<GB::presentation::OrbitShipEntry>
 build_ship_entry(const GameObj& g, EntityManager& em, const Place& where,
                  const Ship& ship, const Race& r, const OrbitViewport& vp,
                  const Planet* pl = nullptr) {
-  bearing_t mirror_heading = 0;
+  compass_octant_t mirror_heading{0};
   if (const auto* mirror = ship.as<SpaceMirrorShip>()) {
     mirror_heading = em.resolve_mirror_aim_direction(*mirror);
   }

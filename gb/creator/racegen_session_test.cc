@@ -615,11 +615,28 @@ void test_modify_field_abbreviations_and_input_validation() {
   std::ostringstream out;
   GB::creator::RacegenSession session(in, out);
 
-  // Fractional fertilize input (0 <= f <= 1.0 scales by 100)
+  // Fractional, percentage, and out-of-range fertilize inputs
   test::expect_true(session.execute_command("modify fert 0.5"));
   test::expect_eq(session.spec().fertilize, 50);
   test::expect_true(session.execute_command("modify fert 0"));
   test::expect_eq(session.spec().fertilize, 0);
+  test::expect_true(session.execute_command("modify fert 1%"));
+  test::expect_eq(session.spec().fertilize, 1);
+  test::expect_true(session.execute_command("modify fert 25"));
+  test::expect_eq(session.spec().fertilize, 25);
+  test::expect_false(session.modify_field("fert", "-5"));
+  test::expect_eq(session.spec().fertilize, 25);
+  test::expect_false(session.modify_field("fert", "150"));
+  test::expect_eq(session.spec().fertilize, 25);
+
+  // Explicit '%' suffix on sector compatibility divides by 100 even when <= 1,
+  // while unit-fraction inputs without '%' stay in [0, 1]
+  test::expect_true(session.modify_field("land", "1%"));
+  test::expect_true(
+      std::abs(session.spec().sector_compatibilities.land - 0.01) < 1e-9);
+  test::expect_true(session.modify_field("land", "0.5"));
+  test::expect_true(std::abs(session.spec().sector_compatibilities.land - 0.5) <
+                    1e-9);
 
   // Invalid numeric, non-finite, and trailing-character inputs for double/int
   test::expect_false(session.modify_field("mass", "abc"));

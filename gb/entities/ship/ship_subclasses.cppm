@@ -215,7 +215,7 @@ public:
 
   /// Calculates the 0..7 compass aim direction heading toward the given target
   /// coordinates.
-  [[nodiscard]] bearing_t
+  [[nodiscard]] compass_octant_t
   aim_direction(UniverseCoordinates target_coords) const noexcept;
 };
 

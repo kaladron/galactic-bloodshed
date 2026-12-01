@@ -166,34 +166,50 @@ int main() {
   }
 
   // ---------------------------------------------------------------------------
-  // Modular<Tag, T, Mod> Tests
+  // Modular<Tag, T, Mod> Tests (bearing_t & compass_octant_t)
   // ---------------------------------------------------------------------------
   {
-    using test_bearing_t = Modular<"bearing", std::int32_t, 360>;
+    static_assert(
+        std::same_as<bearing_t, Modular<"bearing", std::int32_t, 360>>);
+    static_assert(std::same_as<compass_octant_t,
+                               Modular<"compass_octant", std::int32_t, 8>>);
+    static_assert(!std::same_as<bearing_t, compass_octant_t>);
+    static_assert(!std::convertible_to<compass_octant_t, bearing_t>);
+    static_assert(!std::convertible_to<bearing_t, compass_octant_t>);
+    static_assert(std::same_as<radiation_t, Percentage>);
 
     // Construction wrapping (0..359)
-    test_bearing_t b0{0};
-    test_bearing_t b180{180};
-    test_bearing_t b360{360};
-    test_bearing_t b725{725};
-    test_bearing_t b_neg{-10};
+    bearing_t b0{0};
+    bearing_t b180{180};
+    bearing_t b360{360};
+    bearing_t b725{725};
+    bearing_t b_neg{-10};
+    bearing_t b_min{std::numeric_limits<std::int32_t>::min()};
 
     test::expect_eq(b0.value, 0);
     test::expect_eq(b180.value, 180);
     test::expect_eq(b360.value, 0);     // 360 % 360 = 0
     test::expect_eq(b725.value, 5);     // 725 % 360 = 5
     test::expect_eq(b_neg.value, 350);  // (-10 + 360) % 360 = 350
-    test::expect_eq(test_bearing_t::modulus(), 360);
+    test::expect_eq(b_min.value, 232);  // (-2147483648 mod 360) = 232
+    test::expect_eq(bearing_t::modulus(), 360);
+
+    // 8-way compass octant wrapping (0..7)
+    test::expect_eq(compass_octant_t{0}, 0);
+    test::expect_eq(compass_octant_t{8}, 0);
+    test::expect_eq(compass_octant_t{-1}, 7);
+    test::expect_eq(compass_octant_t{-9}, 7);
+    test::expect_eq(compass_octant_t::modulus(), 8);
 
     // Mutating arithmetic wrapping
-    test_bearing_t b{350};
+    bearing_t b{350};
     b += 20;
     test::expect_eq(b.value, 10);  // (350 + 20) % 360 = 10
     b -= 30;
     test::expect_eq(b.value, 340);  // (10 - 30 + 360) % 360 = 340
 
     // Increment / Decrement
-    test_bearing_t b_edge{359};
+    bearing_t b_edge{359};
     ++b_edge;
     test::expect_eq(b_edge.value, 0);  // Wrapped from 359 to 0
     --b_edge;
@@ -204,9 +220,9 @@ int main() {
     test::expect_eq(b_str, "Bearing: 340 deg");
 
     // Hash support
-    std::unordered_map<test_bearing_t, std::string> heading_map;
-    heading_map[test_bearing_t{90}] = "East";
-    test::expect_eq(heading_map[test_bearing_t{90}], "East");
+    std::unordered_map<bearing_t, std::string> heading_map;
+    heading_map[bearing_t{90}] = "East";
+    test::expect_eq(heading_map[bearing_t{90}], "East");
   }
 
   std::println(std::cout, "All strong_id, bounded, and modular tests passed!");

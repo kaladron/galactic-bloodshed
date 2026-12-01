@@ -412,8 +412,10 @@ void test_orbit_space_mirror_aiming() {
   test::expect_eq(ship_coords->x, 150.0);
   test::expect_eq(ship_coords->y, 250.0);
 
-  const bearing_t dir = ctx.em.resolve_mirror_aim_direction(*updated_mirror);
-  test::expect_eq(dir, 3u);  // slope = +1.0, dy > 0 -> direction 3
+  const compass_octant_t dir =
+      ctx.em.resolve_mirror_aim_direction(*updated_mirror);
+  test::expect_eq(dir,
+                  compass_octant_t{3});  // slope = +1.0, dy > 0 -> octant 3
 
   // 3. Verify orbit command includes the mirror in system view
   auto& registry = get_test_session_registry();

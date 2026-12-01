@@ -652,10 +652,9 @@ std::optional<ShipView> project_ship_view(EntityManager& em,
     pnum = ship.pnumorbits();
   }
 
-  std::optional<int> mirror_orientation = std::nullopt;
+  std::optional<compass_octant_t> mirror_orientation = std::nullopt;
   if (const auto* mirror = ship.as<SpaceMirrorShip>()) {
-    mirror_orientation =
-        static_cast<int>(em.resolve_mirror_aim_direction(*mirror));
+    mirror_orientation = em.resolve_mirror_aim_direction(*mirror);
   }
 
   ShipLocationView loc_view{

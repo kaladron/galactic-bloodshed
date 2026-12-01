@@ -118,7 +118,7 @@ struct ShipLocationView {
   Coordinates land_coords{0, 0};
   UniverseCoordinates coordinates{0.0, 0.0};
   std::string orbits_path{};
-  std::optional<int> mirror_orientation{std::nullopt};
+  std::optional<compass_octant_t> mirror_orientation{std::nullopt};
 };
 
 /// Commodity and personnel inventory onboard a ship.

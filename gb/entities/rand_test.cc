@@ -126,10 +126,10 @@ int main() {
                       "uniform_rand(0, max_pop) must be in [0, 500]");
 
     constexpr double REPAIR_RATE_BOUND = 25.0;
-    auto r_rad = uniform_rand<radiation_t>(0, REPAIR_RATE_BOUND);
-    static_assert(std::same_as<decltype(r_rad), radiation_t>);
+    auto r_rad = uniform_rand<std::int32_t>(0, REPAIR_RATE_BOUND);
+    static_assert(std::same_as<decltype(r_rad), std::int32_t>);
     test::expect_true(r_rad >= 0 && r_rad <= 25,
-                      "uniform_rand<radiation_t>(0, 25.0) must be in [0, 25]");
+                      "uniform_rand<int32_t>(0, 25.0) must be in [0, 25]");
 
     auto r_u8 = uniform_rand<std::uint8_t>(0, 10);
     static_assert(std::same_as<decltype(r_u8), std::uint8_t>);

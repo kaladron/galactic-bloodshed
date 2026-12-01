@@ -988,51 +988,65 @@ void test_damage_and_radiation_subsystem() {
   }
   test::expect_eq(damage_logs.str(), "");
 
-  // 6. apply_radiation peak-dose semantics
-  ship.apply_radiation(30);
-  test::expect_eq(ship.rad(), 30u);
+  // 6. apply_radiation peak-dose semantics & silent saturation
+  std::ostringstream rad_logs;
+  {
+    GB::log::ScopedSink sink{rad_logs};
+    ship.apply_radiation(30);
+    test::expect_eq(ship.rad(), 30);
 
-  // Lower dosage does not reduce radiation
-  ship.apply_radiation(20);
-  test::expect_eq(ship.rad(), 30u);
+    // Lower dosage does not reduce radiation
+    ship.apply_radiation(20);
+    test::expect_eq(ship.rad(), 30);
 
-  // Higher dosage sets new peak
-  ship.apply_radiation(75);
-  test::expect_eq(ship.rad(), 75u);
+    // Higher dosage sets new peak
+    ship.apply_radiation(75);
+    test::expect_eq(ship.rad(), 75);
 
-  // Clamped at 100%
-  ship.apply_radiation(150);
-  test::expect_eq(ship.rad(), 100u);
+    // Clamped at 100% silently via radiation_t::clamped
+    ship.apply_radiation(radiation_t::clamped(150));
+    test::expect_eq(ship.rad(), 100);
 
-  // Signed negative dosage does not mutate
-  ship.repair_radiation(60);
-  test::expect_eq(ship.rad(), 40u);
-  ship.apply_radiation(-10);
-  test::expect_eq(ship.rad(), 40u);
+    // 7. repair_radiation bounds safety
+    ship.repair_radiation(60);
+    test::expect_eq(ship.rad(), 40);
+    ship.repair_radiation(15);
+    test::expect_eq(ship.rad(), 25);
 
-  // 7. repair_radiation bounds safety
-  ship.repair_radiation(15);
-  test::expect_eq(ship.rad(), 25u);
+    // Over-repair clamped to 0 without underflow
+    ship.repair_radiation(std::numeric_limits<int>::max());
+    test::expect_eq(ship.rad(), 0);
 
-  // Over-repair clamped to 0 without underflow
-  ship.repair_radiation(50);
-  test::expect_eq(ship.rad(), 0u);
+    // Signed negative repair does not mutate
+    ship.apply_radiation(20);
+    ship.repair_radiation(-10);
+    test::expect_eq(ship.rad(), 20);
 
-  // Signed negative repair does not mutate
-  ship.apply_radiation(20);
-  ship.repair_radiation(-10);
-  test::expect_eq(ship.rad(), 20u);
+    // 8. Admin overrides with signedness protection
+    ship.admin_override_damage(-10);
+    test::expect_eq(ship.damage(), 0);
+    ship.admin_override_damage(150);
+    test::expect_eq(ship.damage(), 100);
 
-  // 8. Admin overrides with signedness protection
-  ship.admin_override_damage(-10);
-  test::expect_eq(ship.damage(), 0u);
-  ship.admin_override_damage(150);
-  test::expect_eq(ship.damage(), 100u);
+    ship.admin_override_radiation(-10);
+    test::expect_eq(ship.rad(), 0);
+    ship.admin_override_radiation(150);
+    test::expect_eq(ship.rad(), 100);
+  }
+  test::expect_eq(rad_logs.str(), "");
 
-  ship.admin_override_radiation(-10);
-  test::expect_eq(ship.rad(), 0u);
-  ship.admin_override_radiation(150);
-  test::expect_eq(ship.rad(), 100u);
+  // Direct out-of-range radiation_t construction clamps and logs an invariant
+  // violation while preserving peak-dose semantics
+  std::ostringstream rad_violation_logs;
+  {
+    GB::log::ScopedSink sink{rad_violation_logs};
+    ship.admin_override_radiation(40);
+    ship.apply_radiation(-10);
+    test::expect_eq(ship.rad(), 40);
+    ship.apply_radiation(150);
+    test::expect_eq(ship.rad(), 100);
+  }
+  test::expect_contains(rad_violation_logs.str(), "Percentage");
 }
 
 void test_dock_state_transitions() {
@@ -1461,7 +1475,8 @@ void test_mirror_aim_and_formatting_helpers() {
     test::expect_eq(mirror->aimed_ship(), std::nullopt);
     test::expect_false(
         ctx.em.resolve_mirror_target_coordinates(*mirror).has_value());
-    test::expect_eq(ctx.em.resolve_mirror_aim_direction(*mirror), 0u);
+    test::expect_eq(ctx.em.resolve_mirror_aim_direction(*mirror),
+                    compass_octant_t{0});
 
     // Aimed at star 1 and planet (1,1)
     mirror->aim_at_star(1);
@@ -1492,28 +1507,30 @@ void test_mirror_aim_and_formatting_helpers() {
       return ctx.em.resolve_mirror_aim_direction(*mirror);
     };
 
-    test::expect_eq(check_heading(0.0, 0.0), 0u);    // Coincident zero vector
-    test::expect_eq(check_heading(0.0, -10.0), 0u);  // North (xt == x, yt < y)
-    test::expect_eq(check_heading(0.0, 10.0), 4u);   // South (xt == x, yt > y)
-    test::expect_eq(check_heading(10.0, 0.0), 2u);   // East  (yt == y, xt > x)
-    test::expect_eq(check_heading(-10.0, 0.0), 6u);  // West  (yt == y, xt < x)
-    test::expect_eq(check_heading(1.0, 10.0), 4u);   // Positive dy, steep +x
-    test::expect_eq(check_heading(-1.0, 10.0), 4u);  // Positive dy, steep -x
-    test::expect_eq(check_heading(10.0, 10.0), 3u);  // SE (slope = 1.0)
-    test::expect_eq(check_heading(10.0, 1.0), 2u);   // E-SE (0 < slope < 0.414)
+    static_assert(
+        std::same_as<decltype(check_heading(0.0, 0.0)), compass_octant_t>);
+    test::expect_eq(check_heading(0.0, 0.0), 0);    // Coincident zero vector
+    test::expect_eq(check_heading(0.0, -10.0), 0);  // North (xt == x, yt < y)
+    test::expect_eq(check_heading(0.0, 10.0), 4);   // South (xt == x, yt > y)
+    test::expect_eq(check_heading(10.0, 0.0), 2);   // East  (yt == y, xt > x)
+    test::expect_eq(check_heading(-10.0, 0.0), 6);  // West  (yt == y, xt < x)
+    test::expect_eq(check_heading(1.0, 10.0), 4);   // Positive dy, steep +x
+    test::expect_eq(check_heading(-1.0, 10.0), 4);  // Positive dy, steep -x
+    test::expect_eq(check_heading(10.0, 10.0), 3);  // SE (slope = 1.0)
+    test::expect_eq(check_heading(10.0, 1.0), 2);   // E-SE (0 < slope < 0.414)
     test::expect_eq(check_heading(-10.0, 1.0),
-                    6u);  // W-SW (-0.414 < slope < 0)
-    test::expect_eq(check_heading(-10.0, 10.0), 5u);  // SW (slope = -1.0)
-    test::expect_eq(check_heading(1.0, -10.0), 0u);   // Negative dy, steep +x
-    test::expect_eq(check_heading(-1.0, -10.0), 0u);  // Negative dy, steep -x
+                    6);  // W-SW (-0.414 < slope < 0)
+    test::expect_eq(check_heading(-10.0, 10.0), 5);  // SW (slope = -1.0)
+    test::expect_eq(check_heading(1.0, -10.0), 0);   // Negative dy, steep +x
+    test::expect_eq(check_heading(-1.0, -10.0), 0);  // Negative dy, steep -x
     test::expect_eq(check_heading(-10.0, -10.0),
-                    7u);  // NW (slope = 1.0, yt < y)
+                    7);  // NW (slope = 1.0, yt < y)
     test::expect_eq(check_heading(-10.0, -1.0),
-                    6u);  // W-NW (0 < slope < 0.414)
+                    6);  // W-NW (0 < slope < 0.414)
     test::expect_eq(check_heading(10.0, -1.0),
-                    2u);  // E-NE (-0.414 < slope < 0)
+                    2);  // E-NE (-0.414 < slope < 0)
     test::expect_eq(check_heading(10.0, -10.0),
-                    1u);  // NE (slope = -1.0, yt < y)
+                    1);  // NE (slope = -1.0, yt < y)
   });
 
   // Verify destroy_ship clears any SpaceMirrorShip aimed at the destroyed ship
@@ -1891,13 +1908,13 @@ void test_moveship_and_followable() {
 
     // Multi-turn navigate (turns > 1 stays on)
     s1.set_coordinates(p0_coords);
-    s1.navigate() = {.on = true, .turns = 2, .bearing = 90};
+    s1.navigate() = {.on = true, .turns = 2, .bearing = bearing_t{90}};
     moveship(ctx.em, s1, true, true, false);
     test::expect_true(s1.navigate().on);
     test::expect_eq(s1.navigate().turns, 1);
 
     s1.set_coordinates(p0_coords + SystemCoordinates{PLORBITSIZE + 5.0, 0.0});
-    s1.navigate() = {.on = true, .turns = 1, .bearing = 90};
+    s1.navigate() = {.on = true, .turns = 1, .bearing = bearing_t{90}};
     moveship(ctx.em, s1, true, true, false);
     test::expect_false(s1.navigate().on);
     test::expect_eq(s1.whatorbits(), ScopeLevel::LEVEL_STAR);
@@ -1912,7 +1929,7 @@ void test_moveship_and_followable() {
     // Break star orbit into LEVEL_UNIV
     s1.set_coordinates(star0_coords +
                        SystemCoordinates{SYSTEMSIZE + 50.0, 0.0});
-    s1.navigate() = {.on = true, .turns = 1, .bearing = 90};
+    s1.navigate() = {.on = true, .turns = 1, .bearing = bearing_t{90}};
     moveship(ctx.em, s1, true, true, false);
     test::expect_eq(s1.whatorbits(), ScopeLevel::LEVEL_UNIV);
 

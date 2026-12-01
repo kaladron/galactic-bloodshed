@@ -421,7 +421,8 @@ bool RacegenSession::modify_field(std::string_view field_name,
   }
   if (auto sec = parse_sector_type(field); sec.has_value()) {
     std::string_view num_str = val_trimmed;
-    if (num_str.ends_with('%')) {
+    const bool has_percent = num_str.ends_with('%');
+    if (has_percent) {
       num_str.remove_suffix(1);
     }
     auto parsed = parse_number<double>(num_str);
@@ -431,7 +432,7 @@ bool RacegenSession::modify_field(std::string_view field_name,
       return false;
     }
     double compat = *parsed;
-    if (compat > 1.0) {
+    if (has_percent || compat > 1.0) {
       compat /= 100.0;
     }
     spec_.sector_compatibilities[*sec] = compat;
@@ -551,15 +552,20 @@ bool RacegenSession::modify_field(std::string_view field_name,
     }
   } else if (field.starts_with("fert")) {
     std::string_view num_str = val_trimmed;
-    if (num_str.ends_with('%')) {
+    const bool has_percent = num_str.ends_with('%');
+    if (has_percent) {
       num_str.remove_suffix(1);
     }
     if (auto num = parse_number<double>(num_str)) {
       double f = *num;
-      if (f <= 1.0) {
+      if (!has_percent && f > 0.0 && f <= 1.0) {
         f *= 100.0;
       }
-      spec_.fertilize = static_cast<fertilize_t>(std::round(f));
+      if (f < 0.0 || f > 100.0) {
+        std::println(out_, "Error: Fertilize must be between 0% and 100%.");
+        return false;
+      }
+      spec_.fertilize = fertilize_t{static_cast<int>(std::lround(f))};
     } else {
       std::println(out_, "Error: Invalid number '{}' for fertilize.",
                    val_trimmed);

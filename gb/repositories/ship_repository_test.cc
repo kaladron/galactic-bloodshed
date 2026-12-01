@@ -61,7 +61,7 @@ int main() {
   test_data.troops = 100;
   test_data.crystals = 50;
   test_data.damage = 0;
-  test_data.rad = 0;
+  test_data.rad = 35;
   test_data.type = ShipType::STYPE_CRUISER;
   test_data.speed = 5;
   test_data.active = true;
@@ -81,7 +81,7 @@ int main() {
   test_data.navigate.on = true;
   test_data.navigate.speed = 4;
   test_data.navigate.turns = 3;
-  test_data.navigate.bearing = 270;
+  test_data.navigate.bearing = bearing_t{270};
 
   test_data.protect.on = true;
   test_data.protect.planet = true;
@@ -141,11 +141,12 @@ int main() {
   test::expect_eq(retrieved->secondary_battery().count, 2U);
   test::expect_eq(retrieved->secondary_battery().caliber, guntype_t::LIGHT);
 
-  // Verify NavigateData integrity
+  // Verify NavigateData and radiation_t integrity
   test::expect_true(retrieved->navigate().on);
   test::expect_eq(retrieved->navigate().speed, 4U);
   test::expect_eq(retrieved->navigate().turns, 3U);
-  test::expect_eq(retrieved->navigate().bearing, 270U);
+  test::expect_eq(retrieved->navigate().bearing, bearing_t{270});
+  test::expect_eq(retrieved->rad(), 35);
 
   // Verify ProtectData integrity
   test::expect_true(retrieved->protect().on);

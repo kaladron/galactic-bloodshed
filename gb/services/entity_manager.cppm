@@ -516,7 +516,7 @@ public:
   void destroy_ship(Ship& ship);
   [[nodiscard]] std::optional<UniverseCoordinates>
   resolve_mirror_target_coordinates(const SpaceMirrorShip& mirror);
-  [[nodiscard]] bearing_t
+  [[nodiscard]] compass_octant_t
   resolve_mirror_aim_direction(const SpaceMirrorShip& mirror);
 
   // Docking & Mooring operations (service layer)

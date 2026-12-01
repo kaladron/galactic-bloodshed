@@ -87,6 +87,16 @@ void test_bless_race_characteristics() {
 
   ctx.assert_dispatch_success(g, {"bless", "4", "fertility", "75"});
   test::expect_eq(ctx.em.peek_race(races.empire)->fertilize, 75);
+  ctx.assert_dispatch_success(g, {"bless", "4", "fertility", "150"});
+  test::expect_eq(ctx.em.peek_race(races.empire)->fertilize, 100);
+  ctx.assert_dispatch_success(g, {"bless", "4", "fertility", "-10"});
+  test::expect_eq(ctx.em.peek_race(races.empire)->fertilize, 0);
+  {
+    const auto telegrams = ctx.em.get_telegrams(races.empire, Race::leader_id);
+    test::expect_ge(telegrams.size(), std::size_t{2});
+    test::expect_contains(telegrams[telegrams.size() - 2].message, "100");
+    test::expect_contains(telegrams[telegrams.size() - 1].message, "0");
+  }
 
   ctx.assert_dispatch_success(g, {"bless", "4", "IQ", "120"});
   test::expect_eq(ctx.em.peek_race(races.empire)->IQ, 120);

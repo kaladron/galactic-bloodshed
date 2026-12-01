@@ -1248,7 +1248,11 @@ void test_canonical_ship_view_projectors() {
   const auto mirror_proj = GB::presentation::project_ship_view(
       ctx.em, viewer1, *ctx.em.peek_ship(mirror_id));
   test::expect_true(mirror_proj.has_value());
-  test::expect_true(mirror_proj->location->mirror_orientation.has_value());
+  if (mirror_proj.has_value() && mirror_proj->location.has_value()) {
+    test::expect_true(mirror_proj->location->mirror_orientation.has_value());
+    test::expect_contains(GB::presentation::render_json_ship_view(*mirror_proj),
+                          "\"mirror_orientation\":");
+  }
   test::expect_false(
       foreign_star_proj->location->mirror_orientation.has_value());
 

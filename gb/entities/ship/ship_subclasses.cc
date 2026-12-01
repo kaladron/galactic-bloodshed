@@ -28,16 +28,16 @@ module gb.entities;
 ///
 /// \param target_coords Absolute universe coordinates of the target.
 /// \return Compass direction heading index (0..7).
-bearing_t SpaceMirrorShip::aim_direction(
+compass_octant_t SpaceMirrorShip::aim_direction(
     UniverseCoordinates target_coords) const noexcept {
   const SystemCoordinates delta = target_coords - coordinates();
   if (delta.x == 0.0 && delta.y == 0.0) {
-    return 0;
+    return compass_octant_t{0};
   }
   constexpr double OCTANTS_PER_RADIAN = 4.0 * std::numbers::inv_pi;
   const double angle = std::atan2(delta.x, -delta.y);
   const int sector = static_cast<int>(std::lround(angle * OCTANTS_PER_RADIAN));
-  return static_cast<bearing_t>((sector + 8) % 8);
+  return compass_octant_t{sector};
 }
 
 SimulatedShip::SimulatedShip(const Ship& base)

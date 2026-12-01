@@ -36,7 +36,6 @@ export using armor_t =
 export using speed_t =
     Bounded<"speed", std::int32_t, 0,
             9>;  ///< Clamped tactical engine speed throttle [0..9]
-export using radiation_t = std::int32_t;  ///< Accumulated radiation dose level
 export using gun_count_t =
     std::int32_t;  ///< Number of gun mounts or battery power rating
 export using gun_caliber_t =
@@ -45,7 +44,11 @@ export using gun_caliber_t =
 export using charge_t =
     std::int32_t;  ///< Faster-than-light hyperdrive charge accumulator
 export using bearing_t =
-    std::int32_t;  ///< Course navigation heading angle in degrees (0..359)
+    Modular<"bearing", std::int32_t,
+            360>;  ///< Course navigation heading angle in degrees [0..359]
+export using compass_octant_t =
+    Modular<"compass_octant", std::int32_t,
+            8>;  ///< 8-way compass octant heading (0=N..7=NW)
 export using hangar_t = std::int32_t;  ///< Internal carried ship hangar space
 export using ship_size_t = std::int32_t;  ///< Ship physical size / volume
 export using weapon_power_t =

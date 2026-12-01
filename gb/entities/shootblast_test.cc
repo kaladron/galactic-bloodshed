@@ -607,13 +607,14 @@ void test_shoot_ship_to_ship_and_cew_caliber() {
   test::expect_eq(cew_res->strength, 10);
 
   // 3. Out of range fails
+  const auto orig_attacker_coords = attacker.coordinates();
   const auto orig_coords = target.coordinates();
-  target.coordinates() = UniverseCoordinates{10000.0, 10000.0};
+  target.set_coordinates(UniverseCoordinates{10000.0, 10000.0});
   test::expect_false(
-      shoot_ship_to_ship(ctx.em, attacker, target, 10, 0, false).has_value());
+      shoot_ship_to_ship(ctx.em, attacker, target, 10, 2, false).has_value());
 
   // 4. Radiative weapon mode (mode == 1) and manual navigation evasion
-  target.coordinates() = orig_coords;
+  target.set_coordinates(orig_coords);
   target.alive() = true;
   target.active() = true;
   target.navigate().on = 1;
@@ -625,6 +626,33 @@ void test_shoot_ship_to_ship_and_cew_caliber() {
   test::expect_true(rad_res.has_value());
   test::expect_eq(rad_res->weapon, ShipShotWeaponKind::Radiation);
   test::expect_eq(rad_res->damage, rad_res->radiation_dosage);
+
+  // 4b. High-strength radiative CEW hit must not overflow 32-bit 40*penetrate
+  // or emit Percentage invariant warnings (60M > INT32_MAX / 40).
+  {
+    attacker.mode() = 1;
+    attacker.cew_range() = 50;
+    attacker.set_coordinates(UniverseCoordinates{0.0, 0.0});
+    target.set_coordinates(UniverseCoordinates{50.0, 0.0});
+    target.armor() = 0;
+    target.admin_override_radiation(0);
+    std::ostringstream rad_logs;
+    {
+      GB::log::ScopedSink sink{rad_logs};
+      auto high_rad =
+          shoot_ship_to_ship(ctx.em, attacker, target, 60'000'000, 50, false);
+      test::expect_true(high_rad.has_value());
+      if (high_rad.has_value()) {
+        test::expect_eq(high_rad->weapon, ShipShotWeaponKind::Radiation);
+        test::expect_eq(high_rad->radiation_dosage, 100);
+        test::expect_eq(high_rad->total_radiation, 100);
+      }
+      test::expect_eq(target.rad(), 100);
+    }
+    test::expect_eq(rad_logs.str(), "");
+    attacker.set_coordinates(orig_attacker_coords);
+    target.set_coordinates(orig_coords);
+  }
 
   // 5. Focused laser mode (is_laser_on() && focus())
   attacker.mode() = 0;

@@ -1503,8 +1503,8 @@ public:
   }
 
   /// \brief Deity override: sets radiation dosage clamped to [0, 100]%.
-  void admin_override_radiation(radiation_t amt) noexcept {
-    data_.rad = std::clamp<radiation_t>(amt, 0, 100);
+  void admin_override_radiation(int amt) noexcept {
+    data_.rad = radiation_t::clamped(amt);
   }
 
   /// \brief Deity override: sets fuel clamped to capacity and synchronizes
@@ -1711,18 +1711,15 @@ public:
     data_.damage -= amt;
   }
 
-  /// \brief Applies radiation dosage following peak-dose semantics, clamped to
-  /// [0, 100]%.
+  /// \brief Applies radiation dosage following peak-dose semantics.
   void apply_radiation(radiation_t dosage) noexcept {
-    if (dosage <= 0) return;
-    const auto clamped_dose = std::min<radiation_t>(dosage, 100);
-    data_.rad = std::max(data_.rad, clamped_dose);
+    data_.rad = std::max(data_.rad, dosage);
   }
 
-  /// \brief Reduces accumulated radiation dose, clamped to 0.
-  void repair_radiation(radiation_t amt) noexcept {
+  /// \brief Reduces accumulated radiation dose, clamped to 0%.
+  void repair_radiation(int amt) noexcept {
     if (amt <= 0) return;
-    data_.rad = std::max<radiation_t>(0, data_.rad - amt);
+    data_.rad -= amt;
   }
 
   /// \brief Consumes fuel and decrements ship mass accordingly, clamped to 0.

@@ -216,11 +216,11 @@ std::expected<OrderUpdate, OrderError> order_navigate(const command_t& argv,
     });
   }
   if (argv.size() >= 5) {
-    auto bearing = parse_int<unsigned>(argv[3]);
+    auto bearing = parse_int<bearing_t::value_type>(argv[3]);
     auto turns = parse_int<unsigned>(argv[4]);
     if (bearing && turns && *turns > 0) {
       ship.navigate().on = true;
-      ship.navigate().bearing = *bearing % 360;
+      ship.navigate().bearing = bearing_t{*bearing};
       ship.navigate().turns = *turns;
     } else {
       ship.navigate().on = false;

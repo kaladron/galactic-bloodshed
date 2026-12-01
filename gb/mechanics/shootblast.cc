@@ -287,7 +287,7 @@ static std::pair<radiation_t, radiation_t> do_radiation(Ship& ship, double tech,
   const hit_count_t penetrate = binomial_rand(hits, r);
 
   const radiation_t dosage =
-      std::clamp(round_rand(40 * penetrate, body), 0, 100);
+      radiation_t::clamped(round_rand(40LL * penetrate, body));
 
   ship.apply_radiation(dosage);
   if (success(ship.rad())) ship.active() = false;

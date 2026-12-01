@@ -95,7 +95,7 @@ void test_order_happy_path() {
     ctx.em.clear_cache();
     const auto* saved_ship = ctx.em.peek_ship(1);
     test::expect_true(saved_ship->navigate().on);
-    test::expect_eq(saved_ship->navigate().bearing, 270U);
+    test::expect_eq(saved_ship->navigate().bearing, bearing_t{270});
     test::expect_eq(saved_ship->navigate().turns, 4U);
     test::expect_contains(g.out.str(), "/nav 270 (4)");
   }
@@ -737,12 +737,18 @@ void test_navigation_and_combat_order_mcdc_and_json() {
   g.set_scope_planet(1, 1);
 
   // 1. Navigate with turns == 0 or invalid args disables navigation;
-  // bearing >= 360 wraps modulo 360
+  // bearings >= 360 and negative bearings wrap modulo 360
   ctx.assert_dispatch_success(g, {"order", "#1", "navigate", "450", "3"});
   ctx.em.clear_cache();
   test::expect_true(ctx.em.peek_ship(1)->navigate().on);
-  test::expect_eq(ctx.em.peek_ship(1)->navigate().bearing, 90U);
+  test::expect_eq(ctx.em.peek_ship(1)->navigate().bearing, bearing_t{90});
   test::expect_eq(ctx.em.peek_ship(1)->navigate().turns, 3U);
+
+  ctx.assert_dispatch_success(g, {"order", "#1", "navigate", "-90", "2"});
+  ctx.em.clear_cache();
+  test::expect_true(ctx.em.peek_ship(1)->navigate().on);
+  test::expect_eq(ctx.em.peek_ship(1)->navigate().bearing, bearing_t{270});
+  test::expect_eq(ctx.em.peek_ship(1)->navigate().turns, 2U);
 
   ctx.assert_dispatch_success(g, {"order", "#1", "navigate", "90", "0"});
   ctx.em.clear_cache();
@@ -800,7 +806,8 @@ void test_navigation_and_combat_order_mcdc_and_json() {
   ctx.assert_dispatch_success(
       g, {"order", std::format("#{}", terra_id), "navigate", "180", "2"});
   test::expect_true(ctx.em.peek_ship(terra_id)->navigate().on);
-  test::expect_eq(ctx.em.peek_ship(terra_id)->navigate().bearing, 180U);
+  test::expect_eq(ctx.em.peek_ship(terra_id)->navigate().bearing,
+                  bearing_t{180});
   test::expect_eq(ctx.em.peek_ship(terra_id)->navigate().turns, 2U);
 
   // 2. Destination edge cases: explored vs unexplored foreign system planet,

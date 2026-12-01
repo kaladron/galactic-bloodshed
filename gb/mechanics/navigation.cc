@@ -452,7 +452,7 @@ void check_and_break_orbit(EntityManager& em, Ship& s) {
 
 void execute_navigation_step(EntityManager& em, Ship& s, double fuse,
                              double mfactor) {
-  const double heading = DEGREES_TO_RADIANS * s.navigate().bearing;
+  const double heading = DEGREES_TO_RADIANS * s.navigate().bearing.get();
   s.consume_fuel(fuse);
   const double sn = std::sin(heading);
   const double cs = std::cos(heading);

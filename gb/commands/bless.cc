@@ -42,31 +42,59 @@ void emit_planet_blessing(GameObj& g, player_t who, BlessProperty prop,
 struct RaceIntProp {
   std::string_view name;
   BlessProperty property;
-  void (*apply)(Race&, int);
+  int (*apply)(Race&, int);
 };
 
 constexpr std::array<RaceIntProp, 7> race_int_props{{
     {.name = "money",
      .property = BlessProperty::Money,
-     .apply = [](Race& r, int amt) { r.leader().money += amt; }},
+     .apply =
+         [](Race& r, int amt) {
+           r.leader().money += amt;
+           return amt;
+         }},
     {.name = "morale",
      .property = BlessProperty::Morale,
-     .apply = [](Race& r, int amt) { r.morale += amt; }},
+     .apply =
+         [](Race& r, int amt) {
+           r.morale += amt;
+           return amt;
+         }},
     {.name = "fertility",
      .property = BlessProperty::Fertility,
-     .apply = [](Race& r, int amt) { r.fertilize = amt; }},
+     .apply =
+         [](Race& r, int amt) {
+           r.fertilize = fertilize_t::clamped(amt);
+           return r.fertilize.value();
+         }},
     {.name = "IQ",
      .property = BlessProperty::Iq,
-     .apply = [](Race& r, int amt) { r.IQ = amt; }},
+     .apply =
+         [](Race& r, int amt) {
+           r.IQ = amt;
+           return amt;
+         }},
     {.name = "fight",
      .property = BlessProperty::Fight,
-     .apply = [](Race& r, int amt) { r.fighters = amt; }},
+     .apply =
+         [](Race& r, int amt) {
+           r.fighters = amt;
+           return amt;
+         }},
     {.name = "technology",
      .property = BlessProperty::Technology,
-     .apply = [](Race& r, int amt) { r.tech += static_cast<double>(amt); }},
+     .apply =
+         [](Race& r, int amt) {
+           r.tech += static_cast<double>(amt);
+           return amt;
+         }},
     {.name = "maxiq",
      .property = BlessProperty::MaxIq,
-     .apply = [](Race& r, int amt) { r.IQ_limit = amt; }},
+     .apply =
+         [](Race& r, int amt) {
+           r.IQ_limit = amt;
+           return amt;
+         }},
 }};
 
 struct RaceFloatProp {
@@ -188,10 +216,12 @@ std::optional<bool> bless_race_ints(player_t who, std::string_view prop,
         g.out << "Invalid amount.\n";
         return false;
       }
+      int reported = *val;
       g.entity_manager.mutate_race(
-          who, [&](Race& race) { entry.apply(race, *val); });
-      emit_blessing(
-          g, {.target_player = who, .property = entry.property, .value = *val});
+          who, [&](Race& race) { reported = entry.apply(race, *val); });
+      emit_blessing(g, {.target_player = who,
+                        .property = entry.property,
+                        .value = reported});
       return true;
     }
   }

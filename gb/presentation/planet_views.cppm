@@ -294,7 +294,7 @@ struct OrbitPlanetEntry {
 /// Ship entry in an orbital map.
 struct OrbitShipEntry {
   SystemCoordinates coords{0.0, 0.0};
-  bearing_t mirror_heading{0};
+  compass_octant_t mirror_heading{0};
   char symbol{' '};
   bool standout{false};
   shipnum_t shipno{0};

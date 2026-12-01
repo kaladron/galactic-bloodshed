@@ -348,9 +348,9 @@ bool Ship::process_radiation(bool update, double race_mass) {
     auto new_popn = round_rand(popn(), 0.80);
     auto new_troops = round_rand(troops(), 0.80);
     apply_casualties(popn() - new_popn, troops() - new_troops, race_mass);
-    auto repair_amt = (rad() >= REPAIR_RATE)
-                          ? uniform_rand<radiation_t>(0, REPAIR_RATE)
-                          : uniform_rand(0, rad());
+    const int repair_amt = (rad() >= REPAIR_RATE)
+                               ? uniform_rand<int>(0, REPAIR_RATE)
+                               : uniform_rand(0, rad().value());
     repair_radiation(repair_amt);
   }
   return is_mobile;

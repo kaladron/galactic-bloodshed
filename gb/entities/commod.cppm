@@ -12,7 +12,7 @@ import std;
 /// \brief Serialization and designated-initializer data structure for a market
 /// commodity lot.
 export struct commod_struct {
-  int id{0};
+  commodnum_t id{0};
   player_t owner{0};
   governor_t governor{1};
   CommodType type{CommodType::RESOURCE};
@@ -36,7 +36,7 @@ public:
     validate(data_);
   }
 
-  [[nodiscard]] int id() const noexcept {
+  [[nodiscard]] commodnum_t id() const noexcept {
     return data_.id;
   }
 

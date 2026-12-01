@@ -233,7 +233,7 @@ export class EntityManager {
   std::unordered_map<std::pair<starnum_t, planetnum_t>,
                      std::unique_ptr<SectorMap>>
       sectormap_cache;
-  std::unordered_map<int, std::unique_ptr<Commod>> commod_cache;
+  std::unordered_map<commodnum_t, std::unique_ptr<Commod>> commod_cache;
   std::unordered_map<player_t, std::unique_ptr<Block>> block_cache;
   std::unordered_map<player_t, std::unique_ptr<Power>> power_cache;
   std::unordered_map<ShipType, std::unique_ptr<ShipExam>> ship_exam_cache;
@@ -246,7 +246,7 @@ export class EntityManager {
   std::unordered_map<std::pair<starnum_t, planetnum_t>, int> planet_refcount;
   std::unordered_map<starnum_t, int> star_refcount;
   std::unordered_map<std::pair<starnum_t, planetnum_t>, int> sectormap_refcount;
-  std::unordered_map<int, int> commod_refcount;
+  std::unordered_map<commodnum_t, int> commod_refcount;
   std::unordered_map<player_t, int> block_refcount;
   std::unordered_map<player_t, int> power_refcount;
   std::unordered_map<ShipType, int> ship_exam_refcount;
@@ -255,7 +255,7 @@ export class EntityManager {
   int deferred_write_depth_ = 0;
   bool deletion_barrier_active_ = false;
   std::vector<shipnum_t> pending_ship_deletions_;
-  std::vector<int> pending_commod_deletions_;
+  std::vector<commodnum_t> pending_commod_deletions_;
   bool tracking_mutations_{false};
   DirtyEntitySet dirty_entities_;
 
@@ -266,7 +266,7 @@ export class EntityManager {
   [[nodiscard]] EntityHandle<Planet> get_planet(starnum_t star,
                                                 planetnum_t pnum);
   [[nodiscard]] EntityHandle<Star> get_star(starnum_t num);
-  [[nodiscard]] EntityHandle<Commod> get_commod(int id);
+  [[nodiscard]] EntityHandle<Commod> get_commod(commodnum_t id);
   [[nodiscard]] EntityHandle<Block> get_block(player_t id);
   [[nodiscard]] EntityHandle<Power> get_power(player_t id);
   [[nodiscard]] EntityHandle<Universe> get_universe();
@@ -287,7 +287,7 @@ public:
   const Ship* peek_ship(shipnum_t num);
   const Planet* peek_planet(starnum_t star, planetnum_t pnum);
   const Star* peek_star(starnum_t num);
-  const Commod* peek_commod(int id);
+  const Commod* peek_commod(commodnum_t id);
   const Block* peek_block(player_t id);
   const Power* peek_power(player_t id);
   const Universe* peek_universe();
@@ -354,7 +354,7 @@ public:
   }
 
   template <typename Fn>
-  decltype(auto) with_commod(int id, Fn&& fn) {
+  decltype(auto) with_commod(commodnum_t id, Fn&& fn) {
     const auto* commod = peek_commod(id);
     return std::forward<Fn>(fn)(*commod);
   }
@@ -431,7 +431,7 @@ public:
   }
 
   template <typename Fn>
-  decltype(auto) mutate_commod(int id, Fn&& fn) {
+  decltype(auto) mutate_commod(commodnum_t id, Fn&& fn) {
     auto handle = get_commod(id);
     return std::forward<Fn>(fn)(*handle);
   }
@@ -472,12 +472,12 @@ public:
   EntityHandle<Ship> create_ship(ShipType type, player_t owner = 1);
   void delete_ship(shipnum_t num);
   EntityHandle<Commod> create_commod(commod_struct data);
-  void delete_commod(int id);
-  int next_available_commod_id();
+  void delete_commod(commodnum_t id);
+  commodnum_t next_available_commod_id();
   shipnum_t next_available_ship_number();
 
   // Count and ID boundary methods (for queries and iteration)
-  int max_commod_id();
+  commodnum_t max_commod_id();
   player_t max_race_player();
   starnum_t num_stars();
   starnum_t max_star_id();
@@ -660,7 +660,7 @@ private:
   void release_ship(shipnum_t num);
   void release_planet(starnum_t star, planetnum_t pnum);
   void release_star(starnum_t num);
-  void release_commod(int id);
+  void release_commod(commodnum_t id);
   void release_block(player_t id);
   void release_power(player_t id);
   void release_universe();

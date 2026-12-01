@@ -236,7 +236,7 @@ void test_commod_list_readonly(EntityManager& em) {
 
   int count = 0;
   std::uint64_t total_amount = 0;
-  std::vector<int> seen_ids;
+  std::vector<commodnum_t> seen_ids;
 
   for (const Commod& commod : CommodList::readonly(em)) {
     static_assert(std::is_same_v<decltype(commod), const Commod&>,
@@ -477,7 +477,7 @@ void test_sparse_entity_lists() {
     }};
     commods.save(c6);
 
-    std::vector<int> visited_commods;
+    std::vector<commodnum_t> visited_commods;
     for (const Commod& c : CommodList::readonly(em)) {
       visited_commods.push_back(c.id());
     }

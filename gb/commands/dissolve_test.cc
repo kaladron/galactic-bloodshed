@@ -83,8 +83,8 @@ void test_dissolve_happy_path() {
   ctx.em.mutate_planet(3, 1, [](Planet& p) { p.enslave_to(p1); });
   test::expect_false(ctx.em.peek_star(3)->is_explored_by(p1));
   test::expect_true(ctx.em.peek_planet(1, 2)->colonies().empty());
-  int own_lot_id = 0;
-  int bid_lot_id = 0;
+  commodnum_t own_lot_id{0};
+  commodnum_t bid_lot_id{0};
   {
     auto own_lot = ctx.em.create_commod({.owner = p1,
                                          .governor = 1,

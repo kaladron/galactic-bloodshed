@@ -788,7 +788,7 @@ void test_json_dirty_entity_auto_emission() {
         .star_to = 1,
         .planet_to = 1,
     });
-    g_c1_id = commodnum_t{commod1->id()};
+    g_c1_id = commod1->id();
   }
 
   {
@@ -800,7 +800,7 @@ void test_json_dirty_entity_auto_emission() {
         .star_from = 1,
         .planet_from = 1,
     });
-    g_c2_id = commodnum_t{commod2->id()};
+    g_c2_id = commod2->id();
   }
 
   // 11a. LEVEL_STAR scope with star 2 as viewer location (calculates shipping
@@ -810,7 +810,7 @@ void test_json_dirty_entity_auto_emission() {
       .name = "commod_star",
       .scopes = GB::commands::AllowedScopes::any(),
       .handler = [](const command_t&, GameObj& game) -> bool {
-        game.entity_manager.mutate_commod(g_c1_id.value,
+        game.entity_manager.mutate_commod(g_c1_id,
                                           [](Commod& c) { c.set_bid(550); });
         return true;
       },
@@ -820,7 +820,7 @@ void test_json_dirty_entity_auto_emission() {
       GB::commands::dispatch_command(g, commod_star_cmd, {"commod_star"}));
   out = g.out.str();
   test::expect_contains(out, R"("type":"market_lot")");
-  test::expect_contains(out, std::format(R"("id":{})", g_c1_id.value));
+  test::expect_contains(out, std::format(R"("id":{})", g_c1_id));
   test::expect_contains(out, R"("dest_star":1)");
   test::expect_contains(out, R"("dest_planet":1)");
   test::expect_false(out.contains(R"("shipping_cost":0)"));
@@ -831,7 +831,7 @@ void test_json_dirty_entity_auto_emission() {
       .name = "commod_plan",
       .scopes = GB::commands::AllowedScopes::any(),
       .handler = [](const command_t&, GameObj& game) -> bool {
-        game.entity_manager.mutate_commod(g_c1_id.value,
+        game.entity_manager.mutate_commod(g_c1_id,
                                           [](Commod& c) { c.set_bid(600); });
         return true;
       },
@@ -849,11 +849,11 @@ void test_json_dirty_entity_auto_emission() {
       .name = "commod_univ",
       .scopes = GB::commands::AllowedScopes::any(),
       .handler = [](const command_t&, GameObj& game) -> bool {
-        game.entity_manager.mutate_commod(g_c1_id.value,
+        game.entity_manager.mutate_commod(g_c1_id,
                                           [](Commod& c) { c.set_bid(700); });
         {
           auto barrier = game.entity_manager.create_deletion_barrier();
-          game.entity_manager.delete_commod(g_c2_id.value);
+          game.entity_manager.delete_commod(g_c2_id);
         }
         return true;
       },
@@ -862,10 +862,9 @@ void test_json_dirty_entity_auto_emission() {
   test::expect_true(
       GB::commands::dispatch_command(g, commod_univ_cmd, {"commod_univ"}));
   out = g.out.str();
-  test::expect_contains(out, std::format(R"("id":{})", g_c1_id.value));
+  test::expect_contains(out, std::format(R"("id":{})", g_c1_id));
   test::expect_contains(out, R"("shipping_cost":0)");
-  test::expect_contains(
-      out, std::format(R"("id":{},"active":false)", g_c2_id.value));
+  test::expect_contains(out, std::format(R"("id":{},"active":false)", g_c2_id));
 
   // 12. Fixed AP deduction mutates star and emits updated StarView
   g.set_scope_star(1);

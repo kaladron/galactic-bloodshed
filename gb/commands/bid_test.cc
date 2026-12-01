@@ -215,6 +215,8 @@ int main() {
     test::expect_contains(g.out.str(), "Illegal lot number.");
     ctx.assert_dispatch_rejected(g, {"bid", "999", "1000"});
     test::expect_contains(g.out.str(), "Illegal lot number.");
+    ctx.assert_dispatch_rejected(g, {"bid", "5000000000", "1000"});
+    test::expect_contains(g.out.str(), "Illegal lot number.");
 
     // Non-existent lot (id 5 within 1..max_commod_id)
     ctx.assert_dispatch_rejected(g, {"bid", "5", "1000"});

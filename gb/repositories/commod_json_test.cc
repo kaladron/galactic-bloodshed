@@ -38,7 +38,9 @@ int main() {
       .planet_to = 3,
   }};
 
-  int commodnum = 42;
+  static_assert(std::is_same_v<decltype(test_commod.id()), commodnum_t>,
+                "Commod::id() must return strong commodnum_t");
+  const commodnum_t commodnum{42};
 
   // Test Repository::save - stores in SQLite as JSON
   commod_repo.save(test_commod);
@@ -46,6 +48,7 @@ int main() {
   // Test EntityManager::peek_commod - reads from SQLite
   const auto* retrieved_commod = ctx.em.peek_commod(commodnum);
   test::expect_ne(retrieved_commod, nullptr);
+  test::expect_eq(retrieved_commod->id(), commodnum);
 
   // Verify key fields
   test::expect_eq(retrieved_commod->owner(), test_commod.owner());
@@ -71,6 +74,27 @@ int main() {
       {.id = 44, .amount = 10, .bid = std::numeric_limits<money_t>::max()}};
   test::expect_eq(max_bid_commod.min_next_bid(),
                   std::numeric_limits<money_t>::max());
+
+  // Verify 64-bit commodnum_t round-trips through SQLite and EntityManager
+  // without 32-bit truncation
+  constexpr commodnum_t wide_id{5'000'000'000LL};
+  Commod wide_commod{{
+      .id = wide_id,
+      .owner = 1,
+      .governor = 1,
+      .type = CommodType::CRYSTAL,
+      .amount = 15,
+      .star_from = 1,
+      .planet_from = 2,
+  }};
+  test::expect_true(commod_repo.save(wide_commod));
+  const auto* wide_peek = ctx.em.peek_commod(wide_id);
+  test::expect_ne(wide_peek, nullptr);
+  test::expect_eq(wide_peek->id(), wide_id);
+  test::expect_eq(ctx.em.next_available_commod_id(),
+                  commodnum_t{wide_id.value + 1});
+  commod_repo.delete_commod(wide_id);
+  test::expect_false(commod_repo.find_by_id(wide_id).has_value());
 
   // Database connection will be cleaned up automatically by Sql destructor
 

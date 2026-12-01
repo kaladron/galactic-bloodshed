@@ -258,13 +258,13 @@ public:
       : Repository<Commod>(store, "tbl_commod") {}
 
   // Domain-specific methods
-  std::optional<Commod> find_by_id(int id) {
+  std::optional<Commod> find_by_id(commodnum_t id) {
     return find(id);
   }
   bool save(const Commod& commod) {
     return Repository<Commod>::save(commod.id(), commod);
   }
-  void delete_commod(int id) {
+  void delete_commod(commodnum_t id) {
     store.remove(table_name, id);
   }
 

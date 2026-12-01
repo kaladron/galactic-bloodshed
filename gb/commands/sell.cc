@@ -85,7 +85,7 @@ bool sell(const command_t& argv, GameObj& g) {
       .star_from = snum,
       .planet_from = pnum,
   });
-  const int commodno = commod_handle->id();
+  const commodnum_t commodno = commod_handle->id();
 
   g.present(GB::presentation::SellResult{
       .lot = commodno,

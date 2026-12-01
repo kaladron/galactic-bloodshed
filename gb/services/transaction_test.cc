@@ -232,7 +232,7 @@ void test_transaction_rollback_clears_pending_deletions(TestContext& ctx) {
                                 .owned_by(1, 1)
                                 .in_deep_space()
                                 .build();
-  int commod_id = 0;
+  commodnum_t commod_id{0};
   {
     auto ch = ctx.em.create_commod(commod_struct{
         .owner = 1,

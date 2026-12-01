@@ -960,7 +960,7 @@ void test_deletion_barrier() {
       "barrier exit");
 
   // 4. Deferred commodity deletion
-  int commod_id;
+  commodnum_t commod_id{0};
   {
     auto new_commod = em.create_commod({
         .owner = 1,
@@ -1197,9 +1197,9 @@ void test_entity_manager_mutation_tracking() {
   {
     auto ch = em.create_commod(commod_struct{
         .owner = 1, .amount = 100, .star_from = 1, .planet_from = 1});
-    commod_id = commodnum_t{ch->id()};
+    commod_id = ch->id();
   }
-  em.mutate_commod(commod_id.value, [](Commod& c) { c.set_amount(200); });
+  em.mutate_commod(commod_id, [](Commod& c) { c.set_amount(200); });
 
   // Create race
   player_t new_player{0};
@@ -1234,7 +1234,7 @@ void test_entity_manager_mutation_tracking() {
 
   // 3. Test ship and commod deletion superseding mutation
   em.mutate_ship(ship_id, [](Ship& s) { s.name() = "MutatedShip2"; });
-  em.mutate_commod(commod_id.value, [](Commod& c) { c.set_amount(300); });
+  em.mutate_commod(commod_id, [](Commod& c) { c.set_amount(300); });
   // Verify they are in dirty set
   DirtyEntitySet pre_del = em.take_dirty_entities();
   test::expect_true(pre_del.ships.contains(ship_id));
@@ -1242,11 +1242,11 @@ void test_entity_manager_mutation_tracking() {
 
   // Now delete them under DeletionBarrier
   em.mutate_ship(ship_id, [](Ship& s) { s.name() = "MutatedShip3"; });
-  em.mutate_commod(commod_id.value, [](Commod& c) { c.set_amount(400); });
+  em.mutate_commod(commod_id, [](Commod& c) { c.set_amount(400); });
   {
     auto barrier = em.create_deletion_barrier();
     em.delete_ship(ship_id);
-    em.delete_commod(commod_id.value);
+    em.delete_commod(commod_id);
   }
   // After barrier drain, deleted_ships / deleted_commods are populated and
   // ships / commods are cleared

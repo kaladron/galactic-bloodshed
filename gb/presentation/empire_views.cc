@@ -703,8 +703,8 @@ std::string render_for_mode(UiMode mode, const BidPlacedResult& vm) {
                               : render_bid_placed_result(vm);
 }
 
-std::string render_outbid_telegram(int lot, resource_t amount, CommodType type,
-                                   money_t new_bid,
+std::string render_outbid_telegram(commodnum_t lot, resource_t amount,
+                                   CommodType type, money_t new_bid,
                                    std::string_view bidder_name,
                                    player_t bidder) {
   return std::format(
@@ -722,7 +722,8 @@ std::string render_for_mode(UiMode mode, const SellResult& vm) {
              : render_sell_result(vm);
 }
 
-std::string render_sell_market_news(int lot, resource_t amount, CommodType type,
+std::string render_sell_market_news(commodnum_t lot, resource_t amount,
+                                    CommodType type,
                                     std::string_view seller_name,
                                     player_t seller) {
   return std::format("Lot #{} - {} units of {} for sale by {} [{}].\n", lot,
@@ -1957,7 +1958,7 @@ std::string render_dirty_entities_json(EntityManager& em,
 
   const auto shipping_dest = resolve_shipping_dest_star(viewer);
   for (commodnum_t commod_id : dirty.commods) {
-    const auto& commod = *em.peek_commod(static_cast<int>(commod_id.value));
+    const auto& commod = *em.peek_commod(commod_id);
     out += render_json_market_lot_view(
         project_market_lot_view(em, viewer, commod, shipping_dest));
   }

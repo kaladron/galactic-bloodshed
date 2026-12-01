@@ -101,22 +101,22 @@ struct EntityListTraits<Star> {
 
 export template <>
 struct EntityListTraits<Commod> {
-  using index_type = int;
+  using index_type = commodnum_t;
 
   static index_type count(EntityManager& em) {
     return em.max_commod_id();
   }
 
   static constexpr index_type first_index() {
-    return 1;
+    return index_type{1};
   }
 
   static index_type end_index(index_type count) {
-    return count + 1;
+    return index_type{count.value + 1};
   }
 
   static index_type next(index_type current) {
-    return current + 1;
+    return index_type{current.value + 1};
   }
 
   static EntityHandle<Commod> get(EntityManager& em, index_type index) {

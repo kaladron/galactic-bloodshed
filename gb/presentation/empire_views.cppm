@@ -601,7 +601,7 @@ struct LoginViewModel {
 
 /// Single market lot row in a `bid` commodities market listing.
 struct CommodityLotRow {
-  int lot{0};
+  commodnum_t lot{0};
   bool deliver{false};
   resource_t amount{0};
   CommodType type{CommodType::RESOURCE};
@@ -627,7 +627,7 @@ render_commodity_market(const CommodityMarketViewModel& vm);
 
 /// Result of placing a bid on a commodity lot (`bid <lot> <bid>`).
 struct BidPlacedResult {
-  int lot{0};
+  commodnum_t lot{0};
   money_t bid{0};
   money_t shipping_cost{0};
 };
@@ -635,25 +635,23 @@ struct BidPlacedResult {
 [[nodiscard]] std::string render_bid_placed_result(const BidPlacedResult& vm);
 [[nodiscard]] std::string render_for_mode(UiMode mode,
                                           const BidPlacedResult& vm);
-[[nodiscard]] std::string render_outbid_telegram(int lot, resource_t amount,
-                                                 CommodType type,
-                                                 money_t new_bid,
-                                                 std::string_view bidder_name,
-                                                 player_t bidder);
+[[nodiscard]] std::string
+render_outbid_telegram(commodnum_t lot, resource_t amount, CommodType type,
+                       money_t new_bid, std::string_view bidder_name,
+                       player_t bidder);
 
 /// Result of listing a commodity lot for sale (`sell <r|d|f|x> <amount>`).
 struct SellResult {
-  int lot{0};
+  commodnum_t lot{0};
   resource_t amount{0};
   CommodType type{CommodType::RESOURCE};
 };
 
 [[nodiscard]] std::string render_sell_result(const SellResult& vm);
 [[nodiscard]] std::string render_for_mode(UiMode mode, const SellResult& vm);
-[[nodiscard]] std::string render_sell_market_news(int lot, resource_t amount,
-                                                  CommodType type,
-                                                  std::string_view seller_name,
-                                                  player_t seller);
+[[nodiscard]] std::string
+render_sell_market_news(commodnum_t lot, resource_t amount, CommodType type,
+                        std::string_view seller_name, player_t seller);
 
 /// View model for `treasury` command.
 struct TreasuryViewModel {
@@ -1107,7 +1105,7 @@ struct HelpViewModel {
 
 /// Turn bulletin payload when a commodity market lot settles.
 struct MarketLotSettlementNotice {
-  int lot{0};
+  commodnum_t lot{0};
   CommodType type{CommodType::RESOURCE};
   resource_t amount{0};
   money_t bid{0};

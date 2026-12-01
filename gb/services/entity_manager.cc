@@ -379,13 +379,13 @@ void EntityManager::delete_ship(shipnum_t num) {
   queue_deletion_impl(*this, pending_ship_deletions_, num, "delete_ship");
 }
 
-void EntityManager::delete_commod(int id) {
+void EntityManager::delete_commod(commodnum_t id) {
   queue_deletion_impl(*this, pending_commod_deletions_, id, "delete_commod");
 }
 
 EntityHandle<Commod> EntityManager::create_commod(commod_struct init_data) {
   // Get next available commod ID
-  int id = storage_->commods.next_available_id();
+  const commodnum_t id{storage_->commods.next_available_id()};
 
   // Assign ID and construct validated Commod
   init_data.id = id;
@@ -395,8 +395,8 @@ EntityHandle<Commod> EntityManager::create_commod(commod_struct init_data) {
   storage_->commods.save(new_commod);
   std::erase(pending_commod_deletions_, id);
   if (tracking_mutations_) {
-    dirty_entities_.deleted_commods.erase(commodnum_t{id});
-    dirty_entities_.commods.insert(commodnum_t{id});
+    dirty_entities_.deleted_commods.erase(id);
+    dirty_entities_.commods.insert(id);
   }
 
   commod_cache.insert_or_assign(
@@ -479,10 +479,10 @@ void EntityManager::release_star(starnum_t num) {
 }
 
 // Commod entity methods
-EntityHandle<Commod> EntityManager::get_commod(int id) {
+EntityHandle<Commod> EntityManager::get_commod(commodnum_t id) {
   auto handle = get_entity_impl<Commod>(
       this, id, commod_cache, commod_refcount,
-      [this](int i) -> std::optional<Commod> {
+      [this](commodnum_t i) -> std::optional<Commod> {
         if (std::ranges::contains(pending_commod_deletions_, i)) {
           return std::nullopt;
         }
@@ -492,20 +492,20 @@ EntityHandle<Commod> EntityManager::get_commod(int id) {
         if (!std::ranges::contains(pending_commod_deletions_, c.id())) {
           storage_->commods.save(c);
           if (tracking_mutations_) {
-            dirty_entities_.commods.insert(commodnum_t{id});
+            dirty_entities_.commods.insert(id);
           }
         }
       },
-      [this](int i) { release_commod(i); });
+      [this](commodnum_t i) { release_commod(i); });
   if (!handle.get()) {
     throw EntityNotFoundError(std::format("Commodity not found: id={}", id));
   }
   return handle;
 }
 
-const Commod* EntityManager::peek_commod(int id) {
+const Commod* EntityManager::peek_commod(commodnum_t id) {
   const auto* commod = peek_entity_impl<Commod>(
-      id, commod_cache, [this](int i) -> std::optional<Commod> {
+      id, commod_cache, [this](commodnum_t i) -> std::optional<Commod> {
         if (std::ranges::contains(pending_commod_deletions_, i)) {
           return std::nullopt;
         }
@@ -517,7 +517,7 @@ const Commod* EntityManager::peek_commod(int id) {
   return commod;
 }
 
-void EntityManager::release_commod(int id) {
+void EntityManager::release_commod(commodnum_t id) {
   release_entity_impl<Commod>(id, commod_cache, commod_refcount);
 }
 
@@ -686,13 +686,13 @@ void EntityManager::release_ship_exam(ShipType ship_type) {
 }
 
 // Query methods
-int EntityManager::max_commod_id() {
+commodnum_t EntityManager::max_commod_id() {
   auto ids = storage_->store.list_ids("tbl_commod");
-  return ids.empty() ? 0 : ids.back();
+  return ids.empty() ? commodnum_t{0} : commodnum_t{ids.back()};
 }
 
-int EntityManager::next_available_commod_id() {
-  return storage_->commods.next_available_id();
+commodnum_t EntityManager::next_available_commod_id() {
+  return commodnum_t{storage_->commods.next_available_id()};
 }
 
 player_t EntityManager::max_race_player() {
@@ -890,7 +890,7 @@ void EntityManager::flush_all() {
   }
   pending_ship_deletions_.clear();
 
-  for (int id : pending_commod_deletions_) {
+  for (commodnum_t id : pending_commod_deletions_) {
     commod_cache.erase(id);
     commod_refcount.erase(id);
     storage_->commods.delete_commod(id);
@@ -1503,7 +1503,7 @@ void EntityManager::drain_pending_deletions() {
     pending_ship_deletions_.clear();
   }
 
-  for (int id : pending_commod_deletions_) {
+  for (commodnum_t id : pending_commod_deletions_) {
     if (auto ref_it = commod_refcount.find(id);
         ref_it != commod_refcount.end()) {
       throw EntityInUseError(
@@ -1516,8 +1516,8 @@ void EntityManager::drain_pending_deletions() {
     if (!is_deferred_write()) {
       storage_->commods.delete_commod(id);
       if (tracking_mutations_) {
-        dirty_entities_.commods.erase(commodnum_t{id});
-        dirty_entities_.deleted_commods.insert(commodnum_t{id});
+        dirty_entities_.commods.erase(id);
+        dirty_entities_.deleted_commods.insert(id);
       }
     }
   }

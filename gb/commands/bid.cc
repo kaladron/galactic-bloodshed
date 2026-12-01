@@ -90,7 +90,7 @@ bool place_bid(const command_t& argv, GameObj& g) {
     return false;
   }
 
-  auto parsed_lot = parse_int<int>(argv[1]);
+  auto parsed_lot = parse_int<commodnum_t::value_type>(argv[1]);
   if (!parsed_lot) {
     g.out << "Illegal lot number.\n";
     return false;
@@ -100,9 +100,9 @@ bool place_bid(const command_t& argv, GameObj& g) {
     g.out << "Illegal bid amount.\n";
     return false;
   }
-  int lot = *parsed_lot;
+  const commodnum_t lot{*parsed_lot};
   money_t bid_amount = *parsed_bid;
-  if ((lot <= 0) || lot > g.entity_manager.max_commod_id()) {
+  if (lot < 1 || lot > g.entity_manager.max_commod_id()) {
     g.out << "Illegal lot number.\n";
     return false;
   }

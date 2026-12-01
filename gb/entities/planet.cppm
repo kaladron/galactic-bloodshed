@@ -82,16 +82,6 @@ export struct CommodityManifest {
   operator==(const CommodityManifest&) const noexcept = default;
 };
 
-/// Pure aggregate storage record for a planetary destination (`star`,
-/// `planet`).
-export struct planet_target_struct {
-  starnum_t star{1};
-  planetnum_t planet{1};
-
-  [[nodiscard]] constexpr bool
-  operator==(const planet_target_struct&) const noexcept = default;
-};
-
 /// Pure aggregate storage record for an automated shipping route.
 export struct route_struct {
   bool active{false};
@@ -144,41 +134,6 @@ export struct AtmosphericTickResult {
 
   [[nodiscard]] constexpr bool
   operator==(const AtmosphericTickResult&) const noexcept = default;
-};
-
-/// Validated planetary destination (`star >= 1`, `planet >= 1`).
-export class PlanetTarget {
-public:
-  constexpr PlanetTarget() noexcept = default;
-
-  constexpr PlanetTarget(starnum_t star, planetnum_t planet)
-      : data_{.star = star, .planet = planet} {
-    if (star < 1 || planet < 1) {
-      throw std::invalid_argument(
-          std::format("PlanetTarget ({}, {}) must be >= (1, 1)", star, planet));
-    }
-  }
-
-  explicit constexpr PlanetTarget(planet_target_struct in)
-      : PlanetTarget(in.star, in.planet) {}
-
-  [[nodiscard]] constexpr starnum_t star() const noexcept {
-    return data_.star;
-  }
-
-  [[nodiscard]] constexpr planetnum_t planet() const noexcept {
-    return data_.planet;
-  }
-
-  [[nodiscard]] constexpr planet_target_struct to_struct() const noexcept {
-    return data_;
-  }
-
-  [[nodiscard]] constexpr bool
-  operator==(const PlanetTarget&) const noexcept = default;
-
-private:
-  planet_target_struct data_{};
 };
 
 /// Declarative specification for configuring a planetary shipping route.

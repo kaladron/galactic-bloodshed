@@ -1385,3 +1385,48 @@ get4args(std::string_view s) {
   return std::make_pair(Coordinates{x_range->first, y_range->first},
                         Coordinates{x_range->second, y_range->second});
 }
+
+/// Pure aggregate storage record for a planetary destination (`star`,
+/// `planet`).
+export struct planet_target_struct {
+  starnum_t star{1};
+  planetnum_t planet{1};
+
+  [[nodiscard]] constexpr bool
+  operator==(const planet_target_struct&) const noexcept = default;
+};
+
+/// Validated planetary destination (`star >= 1`, `planet >= 1`).
+export class PlanetTarget {
+public:
+  constexpr PlanetTarget() noexcept = default;
+
+  constexpr PlanetTarget(starnum_t star, planetnum_t planet)
+      : data_{.star = star, .planet = planet} {
+    if (star < 1 || planet < 1) {
+      throw std::invalid_argument(
+          std::format("PlanetTarget ({}, {}) must be >= (1, 1)", star, planet));
+    }
+  }
+
+  explicit constexpr PlanetTarget(planet_target_struct in)
+      : PlanetTarget(in.star, in.planet) {}
+
+  [[nodiscard]] constexpr starnum_t star() const noexcept {
+    return data_.star;
+  }
+
+  [[nodiscard]] constexpr planetnum_t planet() const noexcept {
+    return data_.planet;
+  }
+
+  [[nodiscard]] constexpr planet_target_struct to_struct() const noexcept {
+    return data_;
+  }
+
+  [[nodiscard]] constexpr bool
+  operator==(const PlanetTarget&) const noexcept = default;
+
+private:
+  planet_target_struct data_{};
+};

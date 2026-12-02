@@ -155,12 +155,8 @@ int main() {
     stats.VN_brain.most_mad = player_t{2};
 
     em.mutate_universe([](Universe& u) {
-      u.set_vn_target(2, VnTargetRecord{.hits = 2,
-                                        .primary_star = starnum_t{2},
-                                        .secondary_star = starnum_t{2}});
-      u.set_vn_target(3, VnTargetRecord{.hits = 2,
-                                        .primary_star = starnum_t{4},
-                                        .secondary_star = starnum_t{4}});
+      u.set_vn_target(2, VnTargetRecord(2, starnum_t{2}, starnum_t{2}));
+      u.set_vn_target(3, VnTargetRecord(2, starnum_t{4}, starnum_t{4}));
     });
 
     auto bers_ship = TestShipBuilder(ShipType::OTYPE_BERS)
@@ -184,9 +180,7 @@ int main() {
 
     // Test hitlist target routing when only primary_star is recorded
     em.mutate_universe([](Universe& u) {
-      u.set_vn_target(3, VnTargetRecord{.hits = 1,
-                                        .primary_star = starnum_t{4},
-                                        .secondary_star = std::nullopt});
+      u.set_vn_target(3, VnTargetRecord(1, starnum_t{4}, std::nullopt));
     });
     stats.VN_brain.most_mad = player_t{3};
     for (int i = 0; i < 10; ++i) {
@@ -198,9 +192,7 @@ int main() {
 
     // Test hitlist target routing when only secondary_star is recorded
     em.mutate_universe([](Universe& u) {
-      u.set_vn_target(3, VnTargetRecord{.hits = 1,
-                                        .primary_star = std::nullopt,
-                                        .secondary_star = starnum_t{2}});
+      u.set_vn_target(3, VnTargetRecord(1, std::nullopt, starnum_t{2}));
     });
     for (int i = 0; i < 10; ++i) {
       select_berserker_destination(em, *bers, stats);
@@ -212,9 +204,7 @@ int main() {
     // killed VNs in deep space (both primary_star and secondary_star are
     // std::nullopt)
     em.mutate_universe([](Universe& u) {
-      u.set_vn_target(3, VnTargetRecord{.hits = 3,
-                                        .primary_star = std::nullopt,
-                                        .secondary_star = std::nullopt});
+      u.set_vn_target(3, VnTargetRecord(3, std::nullopt, std::nullopt));
     });
     select_berserker_destination(em, *bers, stats);
     test::expect_ge(bers->deststar(), starnum_t{1});

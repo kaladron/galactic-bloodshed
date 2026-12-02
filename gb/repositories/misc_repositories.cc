@@ -30,8 +30,8 @@ struct meta<commod_struct> {
 };
 
 template <>
-struct meta<VnTargetRecord> {
-  using T = VnTargetRecord;
+struct meta<vn_target_struct> {
+  using T = vn_target_struct;
   static constexpr auto value =
       object("hits", &T::hits, "primary_star", &T::primary_star,
              "secondary_star", &T::secondary_star);

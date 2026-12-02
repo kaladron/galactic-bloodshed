@@ -588,8 +588,7 @@ void distribute_universe_action_points(EntityManager& entity_manager) {
     for (const Race& race : RaceList::readonly(entity_manager)) {
       const player_t player = race.Playernum;
       if (compute_governed_status(race, entity_manager)) {
-        ap_t APs = sdata.get_AP(player) + race.planet_points;
-        sdata.set_AP(player, std::min(APs, LIMIT_APs));
+        sdata.add_AP_capped(player, race.planet_points, LIMIT_APs);
       }
     }
   });

@@ -23,10 +23,7 @@ int main() {
   // Initialize some basic fields for testing
   test_stardata.set_AP(1, 10);
   test_stardata.set_AP(2, 20);
-  test_stardata.set_vn_target(1,
-                              VnTargetRecord{.hits = 3,
-                                             .primary_star = starnum_t{1},
-                                             .secondary_star = starnum_t{2}});
+  test_stardata.set_vn_target(1, VnTargetRecord(3, starnum_t{1}, starnum_t{2}));
 
   // Test EntityManager - stores and retrieves universe data
   // First save using repository to create the database record

@@ -300,23 +300,23 @@ int main() {
 
     // Slot 1 empty -> recorded in primary_star
     record.record_destruction_star(10, true);
-    test::expect_eq(record.primary_star, starnum_t{10});
-    test::expect_eq(record.secondary_star, std::nullopt);
+    test::expect_eq(record.primary_star(), starnum_t{10});
+    test::expect_eq(record.secondary_star(), std::nullopt);
 
     // Slot 2 empty -> recorded in secondary_star
     record.record_destruction_star(20, false);
-    test::expect_eq(record.primary_star, starnum_t{10});
-    test::expect_eq(record.secondary_star, starnum_t{20});
+    test::expect_eq(record.primary_star(), starnum_t{10});
+    test::expect_eq(record.secondary_star(), starnum_t{20});
 
     // Both slots filled -> replace primary_star when replace_primary is true
     record.record_destruction_star(30, true);
-    test::expect_eq(record.primary_star, starnum_t{30});
-    test::expect_eq(record.secondary_star, starnum_t{20});
+    test::expect_eq(record.primary_star(), starnum_t{30});
+    test::expect_eq(record.secondary_star(), starnum_t{20});
 
     // Both slots filled -> replace secondary_star when replace_primary is false
     record.record_destruction_star(40, false);
-    test::expect_eq(record.primary_star, starnum_t{30});
-    test::expect_eq(record.secondary_star, starnum_t{40});
+    test::expect_eq(record.primary_star(), starnum_t{30});
+    test::expect_eq(record.secondary_star(), starnum_t{40});
 
     std::println(
         std::cout,

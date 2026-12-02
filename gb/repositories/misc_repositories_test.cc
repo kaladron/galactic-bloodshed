@@ -218,12 +218,8 @@ void test_universe_repository() {
   for (player_t p : all_players()) {
     sd.set_AP(p, static_cast<ap_t>((p.value - 1) * 10));
   }
-  sd.set_vn_target(1, VnTargetRecord{.hits = 1,
-                                     .primary_star = starnum_t{5},
-                                     .secondary_star = starnum_t{10}});
-  sd.set_vn_target(2, VnTargetRecord{.hits = 2,
-                                     .primary_star = std::nullopt,
-                                     .secondary_star = starnum_t{15}});
+  sd.set_vn_target(1, VnTargetRecord(1, starnum_t{5}, starnum_t{10}));
+  sd.set_vn_target(2, VnTargetRecord(2, std::nullopt, starnum_t{15}));
 
   // Save and retrieve global data
   test::expect_true(repo.save(sd));

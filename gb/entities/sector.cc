@@ -13,7 +13,32 @@ module gb.entities;
 namespace {
 // Reasonable maximum population per sector
 constexpr population_t max_population_per_sector = 10'000'000;
+
+template <typename T>
+[[nodiscard]] T clamp_non_negative(T val, std::string_view field) noexcept {
+  if (val < 0) {
+    log_invariant_violation("Sector", field, val, T{0});
+    return T{0};
+  }
+  return val;
+}
 }  // namespace
+
+void Sector::set_popn_exact(population_t val) noexcept {
+  data_.popn = clamp_non_negative(val, "popn");
+}
+
+void Sector::set_troops_exact(population_t val) noexcept {
+  data_.troops = clamp_non_negative(val, "troops");
+}
+
+void Sector::set_crystals(resource_t val) noexcept {
+  data_.crystals = clamp_non_negative(val, "crystals");
+}
+
+void Sector::set_resource(resource_t val) noexcept {
+  data_.resource = clamp_non_negative(val, "resource");
+}
 
 void Sector::add_popn(population_t amount) noexcept {
   if (amount == 0) return;
@@ -32,6 +57,13 @@ void Sector::add_popn(population_t amount) noexcept {
 void Sector::subtract_popn(population_t amount) noexcept {
   if (amount == 0) return;
 
+  if (amount < 0) {
+    log_invariant_violation("Sector", "popn",
+                            std::format("subtract {}", amount),
+                            "negative amount ignored");
+    return;
+  }
+
   // Log if trying to subtract more than available
   if (amount > data_.popn) {
     log_invariant_violation("Sector", "popn",
@@ -43,7 +75,14 @@ void Sector::subtract_popn(population_t amount) noexcept {
 }
 
 void Sector::transfer_popn_to(Sector& dest, population_t amount) noexcept {
-  if (amount == 0) return;
+  if (amount == 0 || &dest == this) return;
+
+  if (amount < 0) {
+    log_invariant_violation("Sector", "transfer_popn",
+                            std::format("transfer {}", amount),
+                            "negative amount ignored");
+    return;
+  }
 
   // Check if transfer amount exceeds source
   if (amount > data_.popn) {
@@ -79,6 +118,13 @@ void Sector::add_troops(population_t amount) noexcept {
 void Sector::subtract_troops(population_t amount) noexcept {
   if (amount == 0) return;
 
+  if (amount < 0) {
+    log_invariant_violation("Sector", "troops",
+                            std::format("subtract {}", amount),
+                            "negative amount ignored");
+    return;
+  }
+
   if (amount > data_.troops) {
     log_invariant_violation("Sector", "troops",
                             std::format("subtract {}", amount), "clamped to 0");
@@ -99,7 +145,14 @@ void Sector::set_mobilization_bounded(int val) noexcept {
 // Resource operation implementations
 void Sector::add_resource(resource_t amount) noexcept {
   if (amount == 0) return;
-  data_.resource += amount;
+
+  if (amount < 0) {
+    log_invariant_violation("Sector", "resource", std::format("add {}", amount),
+                            "negative amount ignored");
+    return;
+  }
+
+  data_.resource = std::add_sat(data_.resource, amount);
 }
 
 void Sector::subtract_resource(resource_t amount) noexcept {
@@ -172,7 +225,8 @@ void Sector::degrade_efficiency(int delta) noexcept {
 void Sector::apply_supernova(int stage) noexcept {
   // Heavy element nucleosynthesis from stellar radiation deposits mineral
   // resources.
-  data_.resource += NOVA_RESOURCE_DEPOSIT;
+  data_.resource =
+      std::add_sat<resource_t>(data_.resource, NOVA_RESOURCE_DEPOSIT);
 
   // Intense thermal and ionizing radiation degrades planetary agricultural
   // fertility.

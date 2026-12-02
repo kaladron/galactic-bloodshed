@@ -825,14 +825,13 @@ void test_calculate_population_change() {
   change = calculate_population_change(race, sector_stable, 1000);
   test::expect_eq(change, 0);
 
-  // 7. Empty or corrupt/negative population -> 0.
+  // 7. Empty sector returns 0; negative population is rejected at construction.
   Sector sector_empty = createTestSector(0, 0, 50, 50, 0, 0, 100, 0, 0, 0);
   change = calculate_population_change(race, sector_empty, 1000);
   test::expect_eq(change, 0);
 
-  Sector sector_negative = createTestSector(0, 0, 50, 50, 0, 0, 100, -25, 0, 0);
-  change = calculate_population_change(race, sector_negative, 1000);
-  test::expect_eq(change, 0);
+  test::expect_throws<std::invalid_argument>(
+      []() { (void)createTestSector(0, 0, 50, 50, 0, 0, 100, -25, 0, 0); });
 
   // 8. Mild overpopulation starvation die-off: popn = 1200, maxsup = 1000 ->
   // diff = 200. Die-off must be non-positive and within [-400, 0].

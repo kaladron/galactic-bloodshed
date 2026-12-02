@@ -69,19 +69,44 @@ export struct sector_struct {
 
 export class Sector {
 private:
+  static constexpr void validate_sector_struct(const sector_struct& s) {
+    if (s.coords.x < 0 || s.coords.y < 0) {
+      throw std::invalid_argument("Sector coordinates must be non-negative");
+    }
+    if (s.crystals < 0) {
+      throw std::invalid_argument("Sector crystals must be non-negative");
+    }
+    if (s.resource < 0) {
+      throw std::invalid_argument("Sector resource must be non-negative");
+    }
+    if (s.popn < 0) {
+      throw std::invalid_argument("Sector population must be non-negative");
+    }
+    if (s.troops < 0) {
+      throw std::invalid_argument("Sector troops must be non-negative");
+    }
+    if (s.owner.has_value() && *s.owner < 1) {
+      throw std::invalid_argument("Sector owner must be >= 1 when set");
+    }
+  }
+
   sector_struct data_;  // Private data member for encapsulation
 
 public:
   // Constructor from sector_struct (for new pattern)
-  explicit constexpr Sector(const sector_struct& s) noexcept : data_(s) {}
+  explicit constexpr Sector(const sector_struct& s) : data_(s) {
+    validate_sector_struct(data_);
+  }
 
   constexpr Sector(Coordinates coords_, Percentage eff_, Percentage fert_,
                    Percentage mobilization_, resource_t crystals_,
                    resource_t resource_, population_t popn_,
                    population_t troops_, std::optional<player_t> owner_,
-                   SectorType type_, SectorType condition_) noexcept
+                   SectorType type_, SectorType condition_)
       : data_{coords_, eff_,    fert_,  mobilization_, crystals_, resource_,
-              popn_,   troops_, owner_, type_,         condition_} {}
+              popn_,   troops_, owner_, type_,         condition_} {
+    validate_sector_struct(data_);
+  }
 
   constexpr Sector() noexcept = default;
   constexpr ~Sector() = default;
@@ -164,16 +189,20 @@ public:
   }
 
   // Write accessors (non-const)
-  void set_coords(Coordinates val) noexcept {
+  constexpr void set_coords(Coordinates val) {
+    if (val.x < 0 || val.y < 0) {
+      throw std::invalid_argument("Sector coordinates must be non-negative");
+    }
     data_.coords = val;
   }
   void set_fert(int val) noexcept;
-  void set_crystals(resource_t val) noexcept {
-    data_.crystals = std::max<resource_t>(0, val);
+  /// \brief Adjusts sector fertility by a signed delta, saturating smoothly at
+  /// [0, 100]% without logging an invariant violation.
+  constexpr void adjust_fertility(int delta) noexcept {
+    data_.fert.adjust(delta);
   }
-  void set_resource(resource_t val) noexcept {
-    data_.resource = val;
-  }
+  void set_crystals(resource_t val) noexcept;
+  void set_resource(resource_t val) noexcept;
 
   /// Resource operations with invariant protection
   /// Add resources to sector (no max limit)
@@ -224,11 +253,9 @@ public:
   constexpr void clear_troops() noexcept {
     data_.troops = 0;
   }
-  void set_troops_exact(population_t val) noexcept {
-    data_.troops = val;
-  }
+  void set_troops_exact(population_t val) noexcept;
   void set_troops(population_t val) noexcept {
-    data_.troops = val;
+    set_troops_exact(val);
   }
 
   constexpr void clear_owner() noexcept {
@@ -306,7 +333,7 @@ public:
   /// increases fertility by 20 (capped at 100).
   void repair() noexcept {
     set_condition(data_.type);
-    set_fert(std::min(100, static_cast<int>(data_.fert) + 20));
+    adjust_fertility(20);
   }
 
   /// \brief Clears all colony presence and infrastructure (owner,
@@ -363,6 +390,14 @@ public:
   /// \return Extracted commodity bundle (`Stockpile`).
   [[nodiscard]] Stockpile produce_resources(const Race& race) noexcept;
 
+  /// \brief Estimates this sector's expected turn resource production capacity
+  /// for the owning race (`metabolism * eff^2 / 200`).
+  [[nodiscard]] constexpr double
+  estimated_production(const Race& race) const noexcept {
+    const auto eff = static_cast<double>(data_.eff.value());
+    return std::max(0.0, race.metabolism) * eff * eff / 200.0;
+  }
+
   /// \brief Mines crystal deposits from a sector if race has crystal discovery.
   /// \return True if a crystal deposit was successfully mined.
   [[nodiscard]] bool mine_crystals(const Race& race) noexcept;
@@ -395,11 +430,8 @@ public:
   }
 
   /// Set population to exact value (used during initialization/loading).
-  /// This is the only public population setter - used when loading state
-  /// from database or initializing colonization.
-  void set_popn_exact(population_t val) noexcept {
-    data_.popn = val;
-  }
+  /// Clamps negative values to zero and logs an invariant violation.
+  void set_popn_exact(population_t val) noexcept;
 
   // Struct conversion method - FOR SERIALIZATION USE ONLY
   // Exposes read-only underlying POD struct for serialization. Regular code
@@ -443,10 +475,21 @@ constexpr double Race::sector_combat_factor(const Sector& sect) const {
 }
 
 export class SectorMap {
+private:
+  static constexpr Coordinates validated_dimensions(Coordinates dims) {
+    if (dims.x < 0 || dims.y < 0) {
+      throw std::invalid_argument("SectorMap dimensions must be non-negative");
+    }
+    if (dims.x == 0 || dims.y == 0) {
+      return Coordinates{0, 0};
+    }
+    return dims;
+  }
+
 public:
   explicit SectorMap(const Planet& planet)
       : star_id_(planet.star_id()), planet_order_(planet.planet_order()),
-        dimensions_(planet.dimensions()),
+        dimensions_(validated_dimensions(planet.dimensions())),
         grid_(static_cast<std::size_t>(dimensions_.x) *
               static_cast<std::size_t>(dimensions_.y)),
         dirty_(static_cast<std::size_t>(dimensions_.x) *
@@ -1180,6 +1223,9 @@ public:
 
   template <typename URBG>
   Sector& get_random(URBG& g) {
+    if (grid_.empty()) {
+      throw std::out_of_range("SectorMap::get_random() called on empty map");
+    }
     std::uniform_int_distribution<int> dis_x(0, dimensions_.x - 1);
     std::uniform_int_distribution<int> dis_y(0, dimensions_.y - 1);
     return get(Coordinates{dis_x(g), dis_y(g)});
@@ -1188,6 +1234,9 @@ public:
 
   template <typename URBG>
   const Sector& get_random(URBG& g) const {
+    if (grid_.empty()) {
+      throw std::out_of_range("SectorMap::get_random() called on empty map");
+    }
     std::uniform_int_distribution<int> dis_x(0, dimensions_.x - 1);
     std::uniform_int_distribution<int> dis_y(0, dimensions_.y - 1);
     return get(Coordinates{dis_x(g), dis_y(g)});

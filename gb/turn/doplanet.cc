@@ -165,7 +165,7 @@ execute_plowing(Ship& ship, Planet& planet, SectorMap& smap,
 
   const int adjust =
       round_rand(10.0 * ship.hull_efficiency() * ship.crew_ratio());
-  s.set_fert(std::min(100, s.get_fert() + adjust));
+  s.adjust_fertility(adjust);
   if (s.get_fert() >= 100) {
     push_telegram(entity_manager, ship.owner(), ship.governor(),
                   std::format(" K{} is full of zealots!!!", ship.number()));
@@ -262,11 +262,7 @@ strip_mine_quarry(Ship& ship, Planet& planet, SectorMap& smap,
   stats.record_production(ship.owner(), {.resources = prod});
   const int tox = uniform_rand(0, uniform_rand(0, prod));
   planet.toxic() += tox;
-  if (s.get_fert() >= prod) {
-    s.set_fert(s.get_fert() - prod);
-  } else {
-    s.set_fert(0);
-  }
+  s.adjust_fertility(-prod);
   return prod;
 }
 
@@ -569,12 +565,6 @@ build_automated_waste_can(EntityManager& entity_manager, const Star& star,
   return ship.number();
 }
 
-double est_production(const Sector& s, EntityManager& entity_manager) {
-  const auto& race = *entity_manager.peek_race(s.get_owner());
-  const double eff = static_cast<double>(s.get_eff());
-  return race.metabolism * eff * eff / 200.0;
-}
-
 std::optional<IslandDiscovery>
 process_island_exploration(EntityManager& entity_manager, const Star& star,
                            Planet& planet, SectorMap& smap, TurnStats& stats) {
@@ -813,8 +803,9 @@ void process_planet_production(EntityManager& entity_manager, const Star& star,
   for (Sector& p : smap.shuffle_if(&Sector::is_occupied)) {
     produce(entity_manager, star, planet, p, stats);
     if (p.is_owned()) {
+      const auto& race = *entity_manager.peek_race(p.get_owner());
       planet.ensure_colony(p.get_owner())
-          .add_estimated_capacity(est_production(p, entity_manager));
+          .add_estimated_capacity(p.estimated_production(race));
     }
     spread(entity_manager, planet, p, smap, stats);
     p.clear_owner_if_empty();

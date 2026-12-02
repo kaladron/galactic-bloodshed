@@ -247,11 +247,10 @@ shoot_ship_to_planet(EntityManager& em, const Ship& ship, Planet& pl,
         s.set_condition(SectorType::SEC_WASTED);
         numdest++;
       } else {
-        s.set_fert(std::max(0, static_cast<int>(s.get_fert()) -
-                                   static_cast<int>(fac)));
+        const int blast_loss = static_cast<int>(std::min(fac, 100.0));
+        s.adjust_fertility(-blast_loss);
         s.degrade_efficiency(std::lround(fac));
-        s.set_mobilization(std::max(0, static_cast<int>(s.get_mobilization()) -
-                                           static_cast<int>(fac)));
+        s.adjust_mobilization(-blast_loss);
         s.deplete_resource(std::lround(fac));
       }
     }

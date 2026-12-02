@@ -5,6 +5,7 @@
 /// radiation, and invariant handling.
 
 import gb.entities;
+import gb.log;
 import test;
 import std;
 
@@ -914,6 +915,125 @@ void test_sector_type_and_condition_names() {
                                                 "Condition: plated\n");
 }
 
+void test_sector_hydration_setters_and_helpers() {
+  // 1. Hydration validation rejects negative counters/coords and owner < 1
+  test::expect_throws<std::invalid_argument>(
+      []() { (void)Sector(sector_struct{.coords = {-1, 0}}); });
+  test::expect_throws<std::invalid_argument>(
+      []() { (void)Sector(sector_struct{.coords = {0, -1}}); });
+  test::expect_throws<std::invalid_argument>(
+      []() { (void)Sector(sector_struct{.crystals = -1}); });
+  test::expect_throws<std::invalid_argument>(
+      []() { (void)Sector(sector_struct{.resource = -1}); });
+  test::expect_throws<std::invalid_argument>(
+      []() { (void)Sector(sector_struct{.popn = -1}); });
+  test::expect_throws<std::invalid_argument>(
+      []() { (void)Sector(sector_struct{.troops = -1}); });
+  test::expect_throws<std::invalid_argument>(
+      []() { (void)Sector(sector_struct{.owner = player_t{0}}); });
+  test::expect_throws<std::invalid_argument>([]() {
+    (void)Sector(Coordinates{0, 0}, 0, 0, 0, 0, -5, 0, 0, std::nullopt,
+                 SectorType::SEC_LAND, SectorType::SEC_LAND);
+  });
+
+  // 2. set_coords rejects negative coordinates
+  Sector s{};
+  test::expect_throws<std::invalid_argument>([&]() { s.set_coords({-1, 0}); });
+  test::expect_throws<std::invalid_argument>([&]() { s.set_coords({0, -1}); });
+
+  // 3. Negative setters and arithmetic guards clamp/ignore and log violations
+  std::ostringstream inv_logs;
+  {
+    GB::log::ScopedSink sink{inv_logs};
+    s.set_crystals(-3);
+    s.set_resource(-10);
+    s.set_popn_exact(-20);
+    s.set_troops(-5);
+    s.set_troops_exact(-8);
+    test::expect_eq(s.get_crystals(), 0);
+    test::expect_eq(s.get_resource(), 0);
+    test::expect_eq(s.get_popn(), 0);
+    test::expect_eq(s.get_troops(), 0);
+
+    s.set_resource(50);
+    s.add_resource(-10);
+    test::expect_eq(s.get_resource(), 50);
+    s.add_resource(std::numeric_limits<resource_t>::max());
+    test::expect_eq(s.get_resource(), std::numeric_limits<resource_t>::max());
+
+    s.set_popn_exact(100);
+    s.subtract_popn(-10);
+    test::expect_eq(s.get_popn(), 100);
+
+    s.set_troops_exact(40);
+    s.subtract_troops(-10);
+    test::expect_eq(s.get_troops(), 40);
+
+    Sector dest{};
+    s.transfer_popn_to(dest, 0);  // Zero transfer is a no-op
+    test::expect_eq(s.get_popn(), 100);
+    s.transfer_popn_to(s, 10);  // Self-transfer is a no-op
+    test::expect_eq(s.get_popn(), 100);
+    s.transfer_popn_to(dest, -10);  // Negative transfer ignored
+    test::expect_eq(s.get_popn(), 100);
+    test::expect_eq(dest.get_popn(), 0);
+  }
+  test::expect_contains(inv_logs.str(), "Sector");
+
+  // 4. adjust_fertility saturates silently and estimated_production computes
+  // metabolism * eff^2 / 200
+  std::ostringstream fert_logs;
+  {
+    GB::log::ScopedSink sink{fert_logs};
+    s.set_fert(80);
+    s.adjust_fertility(50);
+    test::expect_eq(s.get_fert(), 100);
+    s.adjust_fertility(-150);
+    test::expect_eq(s.get_fert(), 0);
+  }
+  test::expect_eq(fert_logs.str(), "");
+
+  Race race{};
+  race.metabolism = 2.0;
+  s.set_efficiency_bounded(50);
+  test::expect_eq(s.estimated_production(race), 25.0);
+  s.set_efficiency_bounded(0);
+  test::expect_eq(s.estimated_production(race), 0.0);
+  race.metabolism = -1.0;
+  s.set_efficiency_bounded(100);
+  test::expect_eq(s.estimated_production(race), 0.0);
+
+  // 5. SectorMap guards negative dimensions and empty get_random()
+  test::expect_throws<std::invalid_argument>([]() {
+    Planet bad_x{1, 1, PlanetType::EARTH, Coordinates{-1, 2}};
+    (void)SectorMap(bad_x);
+  });
+  test::expect_throws<std::invalid_argument>([]() {
+    Planet bad_y{1, 1, PlanetType::EARTH, Coordinates{2, -1}};
+    (void)SectorMap(bad_y);
+  });
+
+  Planet empty_zero{1, 1, PlanetType::EARTH, Coordinates{0, 0}};
+  SectorMap empty_map(empty_zero);
+  test::expect_eq(empty_map.num_sectors(), 0);
+  test::expect_eq(empty_map.dimensions(), Coordinates{0, 0});
+  test::expect_throws<std::out_of_range>(
+      [&]() { (void)empty_map.get_random(); });
+  const SectorMap& const_empty = empty_map;
+  test::expect_throws<std::out_of_range>(
+      [&]() { (void)const_empty.get_random(); });
+
+  Planet zero_x{1, 1, PlanetType::EARTH, Coordinates{0, 3}};
+  SectorMap zero_x_map(zero_x);
+  test::expect_eq(zero_x_map.dimensions(), Coordinates{0, 0});
+  test::expect_eq(zero_x_map.num_sectors(), 0);
+
+  Planet zero_y{1, 1, PlanetType::EARTH, Coordinates{3, 0}};
+  SectorMap zero_y_map(zero_y);
+  test::expect_eq(zero_y_map.dimensions(), Coordinates{0, 0});
+  test::expect_eq(zero_y_map.num_sectors(), 0);
+}
+
 }  // namespace
 
 int main() {
@@ -936,5 +1056,6 @@ int main() {
   test_sector_deplete_resource();
   test_sector_defense_bonus();
   test_sector_type_and_condition_names();
+  test_sector_hydration_setters_and_helpers();
   return 0;
 }

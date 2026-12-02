@@ -25,13 +25,13 @@ void setup_scrap_galaxy(TestContext& ctx) {
   ctx.em.mutate_star(1, [](Star& s) {
     s.mark_explored_by(scrap_player);
     s.mark_inhabited_by(scrap_player);
-    s.AP(scrap_player) = 50;
+    s.set_AP(scrap_player, 50);
   });
   ctx.em.mutate_planet(1, 1,
                        [](Planet& p) { p.mark_explored_by(scrap_player); });
   ctx.em.mutate_star(2, [](Star& s) {
     s.mark_explored_by(scrap_player);
-    s.AP(scrap_player) = 50;
+    s.set_AP(scrap_player, 50);
   });
   ctx.em.mutate_planet(2, 1,
                        [](Planet& p) { p.mark_explored_by(scrap_player); });
@@ -326,7 +326,7 @@ void test_scrap_insufficient_ap() {
   setup_test_world(ctx);
 
   // Set Star AP to 0
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(scrap_player) = 0; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(scrap_player, 0); });
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);

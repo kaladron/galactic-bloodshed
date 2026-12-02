@@ -26,7 +26,7 @@ void setup_test_world(TestContext& ctx) {
   ctx.em.mutate_star(1, [](Star& s) {
     s.mark_explored_by(fleet_player);
     s.mark_inhabited_by(fleet_player);
-    s.AP(fleet_player) = 50;
+    s.set_AP(fleet_player, 50);
   });
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     p.mark_explored_by(fleet_player);

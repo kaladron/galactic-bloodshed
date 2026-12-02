@@ -15,7 +15,7 @@ void test_upgrade_command() {
   TestContext ctx;
   const auto races = ctx.with_races();
   ctx.em.mutate_race(races.empire, [](Race& r) { r.tech = 500.0; });
-  ctx.em.mutate_star(1, [&](Star& s) { s.AP(races.empire) = 10; });
+  ctx.em.mutate_star(1, [&](Star& s) { s.set_AP(races.empire, 10); });
 
   const auto type = ShipType::STYPE_FIGHTER;
   const auto ship_id = TestShipBuilder(ctx.em, type)
@@ -678,7 +678,7 @@ void test_upgrade_json_god_mode_and_edge_cases() {
     r.tech = 500.0;
     r.discoveries.cew = true;
   });
-  ctx.em.mutate_star(1, [&](Star& s) { s.AP(races.empire) = 50; });
+  ctx.em.mutate_star(1, [&](Star& s) { s.set_AP(races.empire, 50); });
   ctx.em.mutate_planet(1, 1, [&](Planet& p) {
     auto& col = p.ensure_colony(races.empire);
     col.drain_stockpile();
@@ -744,12 +744,12 @@ void test_upgrade_json_god_mode_and_edge_cases() {
   test::expect_contains(g.out.str(), "doesn't exist or can't be modified");
 
   // In-system 0 Star AP rejected cleanly before mutating the ship
-  ctx.em.mutate_star(1, [&](Star& s) { s.AP(races.empire) = 0; });
+  ctx.em.mutate_star(1, [&](Star& s) { s.set_AP(races.empire, 0); });
   g.set_scope_ship(gr_id);
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"upgrade", "armor", "5"});
   test::expect_contains(g.out.str(), "You don't have 1 action points there.");
-  ctx.em.mutate_star(1, [&](Star& s) { s.AP(races.empire) = 50; });
+  ctx.em.mutate_star(1, [&](Star& s) { s.set_AP(races.empire, 50); });
 
   // Deep-space ship (snum == 0): mortal requires and deducts 1 Universe AP;
   // Deity upgrades for 0 AP without throwing EntityNotFoundError

@@ -25,7 +25,7 @@ void setup_test_world(TestContext& ctx) {
   ctx.em.mutate_star(1, [](Star& s) {
     s.mark_explored_by(pilot_player);
     s.mark_inhabited_by(pilot_player);
-    s.AP(pilot_player) = 50;
+    s.set_AP(pilot_player, 50);
   });
   ctx.em.mutate_universe([](Universe& u) { u.set_AP(pilot_player, 50); });
 
@@ -81,7 +81,7 @@ void test_launch_insufficient_ap() {
   setup_test_world(ctx);
 
   // Set Star AP to 0
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(pilot_player) = 0; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(pilot_player, 0); });
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);
@@ -518,8 +518,8 @@ void test_launch_mcdc_undock_observers_and_json() {
     ctx.em.mutate_ship(plan_s2, [&](Ship& s2) { s1.moor_together(s2); });
   });
   ctx.em.mutate_star(1, [](Star& st) {
-    st.AP(pilot_player) = 0;
-    st.AP(1) = 0;
+    st.set_AP(pilot_player, 0);
+    st.set_AP(1, 0);
   });
   ctx.assert_dispatch_rejected(g, {"undock", "#1"});
   test::expect_contains(g.out.str(), "You don't have 1 action points there.");
@@ -534,7 +534,7 @@ void test_launch_mcdc_undock_observers_and_json() {
 
   // 3. Foreign player with sectors on planet receives launch observation
   // telegram, and UiMode::JSON renders canonical message and dirty ship stanzas
-  ctx.em.mutate_star(1, [](Star& st) { st.AP(pilot_player) = 10; });
+  ctx.em.mutate_star(1, [](Star& st) { st.set_AP(pilot_player, 10); });
   ctx.em.mutate_ship(1, [](Ship& s1) {
     s1.land_on_planet(1, 1, {5, 5});
     s1.add_fuel(100.0);

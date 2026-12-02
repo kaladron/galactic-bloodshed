@@ -357,7 +357,7 @@ int main() {
 
     ctx.em.mutate_star(1, [](Star& s) {
       s.set_coordinates({0.0, 0.0});
-      s.AP(2) = 50;
+      s.set_AP(2, 50);
     });
     ctx.em.mutate_star(2,
                        [](Star& s) { s.set_coordinates({30000.0, 40000.0}); });

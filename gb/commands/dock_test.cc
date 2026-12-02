@@ -25,7 +25,7 @@ void setup_test_world(TestContext& ctx) {
   ctx.em.mutate_race(fleet_owner, [](Race& r) { r.appoint_governor(2); });
   ctx.em.mutate_star(1, [](Star& s) {
     s.mark_explored_by(fleet_owner);
-    s.AP(fleet_owner) = 50;
+    s.set_AP(fleet_owner, 50);
   });
 
   // Ship 1: Fleet owner Fighter

@@ -31,7 +31,7 @@ void test_arm_command() {
   ctx.em.mutate_star(1, [](Star& s) {
     s.mark_explored_by(p1);
     s.mark_inhabited_by(p1);
-    s.AP(p1) = 50;
+    s.set_AP(p1, 50);
   });
 
   ctx.em.mutate_sectormap(1, 1, [](SectorMap& smap) {

@@ -24,7 +24,7 @@ void setup_unload_world(TestContext& ctx) {
   ctx.em.mutate_star(1, [](Star& s) {
     s.mark_explored_by(trader_player);
     s.mark_inhabited_by(trader_player);
-    s.AP(trader_player) = 50;
+    s.set_AP(trader_player, 50);
   });
   ctx.em.mutate_planet(1, 1,
                        [](Planet& p) { p.mark_explored_by(trader_player); });
@@ -367,15 +367,15 @@ void test_unload_onto_alien_sector() {
 
   // 0. Zero Star AP rejects hostile sector disembarkation without combat
   const ap_t saved_ap = ctx.em.peek_star(1)->AP(trader_player);
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(trader_player) = 0; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(trader_player, 0); });
   g.out.str("");
   ctx.assert_dispatch_rejected(
       g, {"unload", std::format("#{}", assault_id.value), "m", "50"});
   test::expect_contains(g.out.str(), "You don't have 1 action points there.");
   test::expect_eq(
       ctx.em.peek_race(trader_player)->translation_for(alien_player), 0);
-  ctx.em.mutate_star(1,
-                     [saved_ap](Star& s) { s.AP(trader_player) = saved_ap; });
+  ctx.em.mutate_star(
+      1, [saved_ap](Star& s) { s.set_AP(trader_player, saved_ap); });
 
   // 1. Victory assault with troops (and metamorph body absorption)
   g.out.str("");
@@ -450,7 +450,7 @@ void test_unload_onto_alien_sector() {
     map.get({2, 2}).set_owner(alien_player);
     p.sync_demographics(map);
   });
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(trader_player) = 0; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(trader_player, 0); });
   g.out.str("");
   ctx.assert_dispatch_rejected(
       g, {"unload", std::format("#{}", assault_id.value), "m", "5"});

@@ -164,7 +164,7 @@ void test_deferred_write_multi_entity_simulation(TestContext& ctx) {
     ctx.em.mutate_ship(shipnum_t{10}, [](Ship& s) { s.consume_fuel(50.0); });
 
     // 3. Star regenerates AP
-    ctx.em.mutate_star(starnum_t{2}, [](Star& s) { s.AP(player_t{4}) += 5; });
+    ctx.em.mutate_star(starnum_t{2}, [](Star& s) { s.add_AP(player_t{4}, 5); });
 
     // 4. Planet population grows
     ctx.em.mutate_planet(starnum_t{2}, planetnum_t{1},

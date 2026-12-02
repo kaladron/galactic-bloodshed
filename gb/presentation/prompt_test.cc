@@ -259,7 +259,8 @@ void test_prompt_json_mode() {
 
   ctx.em.mutate_universe(
       [&](Universe& u) { u.set_AP(races.empire, ap_t{42}); });
-  ctx.em.mutate_star(1, [&](Star& star) { star.AP(races.empire) = ap_t{17}; });
+  ctx.em.mutate_star(1,
+                     [&](Star& star) { star.set_AP(races.empire, ap_t{17}); });
   ctx.em.mutate_server_state([](ServerState& state) {
     state.update_time_minutes = 45;
     state.segments = 3;

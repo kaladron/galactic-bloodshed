@@ -24,10 +24,10 @@ void setup_test_world(TestContext& ctx) {
   ctx.em.mutate_star(1, [](Star& s) {
     s.mark_explored_by(attacker);
     s.mark_inhabited_by(attacker);
-    s.AP(attacker) = 50;
+    s.set_AP(attacker, 50);
     s.mark_explored_by(defender);
     s.mark_inhabited_by(defender);
-    s.AP(defender) = 50;
+    s.set_AP(defender, 50);
   });
 
   // Set attacker race likes and governor
@@ -104,7 +104,7 @@ void test_capture_insufficient_ap() {
   setup_test_world(ctx);
 
   // Set AP to 0
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(attacker) = 0; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(attacker, 0); });
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);
@@ -315,7 +315,7 @@ void test_capture_civilian_victory() {
                               .with_destruct(0)
                               .build();
     while (ctx.em.peek_ship(manned_id)->owner() != attacker) {
-      ctx.em.mutate_star(1, [](Star& s) { s.AP(attacker) = 10; });
+      ctx.em.mutate_star(1, [](Star& s) { s.set_AP(attacker, 10); });
       ctx.em.mutate_ship(manned_id, [](Ship& s) {
         s.admin_override_damage(0);
         s.popn() = 1;

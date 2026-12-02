@@ -27,10 +27,10 @@ void setup_test_world(TestContext& ctx) {
   ctx.em.mutate_star(1, [](Star& s) {
     s.mark_explored_by(attacker);
     s.mark_inhabited_by(attacker);
-    s.AP(attacker) = 50;
+    s.set_AP(attacker, 50);
     s.mark_explored_by(defender);
     s.mark_inhabited_by(defender);
-    s.AP(defender) = 50;
+    s.set_AP(defender, 50);
   });
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     p.mark_explored_by(attacker);
@@ -113,7 +113,7 @@ void test_assault_insufficient_ap_and_guest_rejection() {
   setup_test_world(ctx);
 
   // Set Star AP to 0 for attacker
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(attacker) = 0; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(attacker, 0); });
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);
@@ -145,7 +145,7 @@ void test_assault_validation_and_ap_invariants() {
   g.set_scope_star(1);
 
   // Set star AP to 5 to verify failed assaults do NOT deduct AP
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(attacker) = 5; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(attacker, 5); });
 
   // 0. Direct handler missing args check
   g.out.str("");
@@ -493,7 +493,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_star(1);
 
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(attacker) = 10; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(attacker, 10); });
 
   // 1. Defensive gun fire from target destroys the attacking ship (!s.alive()).
   // Transaction must commit so AP is deducted and attacker stays dead, and
@@ -771,7 +771,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
   bool civ_lost = false;
   for (int attempt = 0; attempt < 25 && !civ_lost; ++attempt) {
     (void)ctx.em.unmoor_ships(heavy_attacker);
-    ctx.em.mutate_star(1, [](Star& s) { s.AP(attacker) = 10; });
+    ctx.em.mutate_star(1, [](Star& s) { s.set_AP(attacker, 10); });
     ctx.em.mutate_ship(moderate_defender, [](Ship& s) {
       s.owner() = defender;
       s.admin_override_damage(0);

@@ -206,7 +206,7 @@ void test_process_command_fail_fast_logging_and_rollback() {
     TestContext ctx;
     const auto races = ctx.with_races();
     ctx.with_populated_planet(1, 1, races.nomad, 100, Coordinates{1, 1});
-    ctx.em.mutate_star(1, [&](Star& star) { star.AP(races.nomad) = 60; });
+    ctx.em.mutate_star(1, [&](Star& star) { star.set_AP(races.nomad, 60); });
 
     const shipnum_t gov_ship = TestShipBuilder(ctx.em, ShipType::OTYPE_GOV)
                                    .owned_by(races.nomad, 1)
@@ -313,7 +313,7 @@ void test_process_command_fail_fast_logging_and_rollback() {
     ctx.with_populated_planet(1, 1, 2, 500, Coordinates{2, 2});
     ctx.em.mutate_star(1, [](Star& star) {
       star.mark_explored_by(2);
-      star.AP(2) = 20;
+      star.set_AP(2, 20);
     });
     ctx.em.mutate_planet(1, 1, [](Planet& p) { p.mark_explored_by(2); });
     const shipnum_t fac_id = TestShipBuilder(ctx.em, ShipType::OTYPE_FACTORY)

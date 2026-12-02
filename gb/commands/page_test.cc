@@ -27,7 +27,7 @@ void setup_test_world(TestContext& ctx) {
   ctx.em.mutate_star(1, [](Star& s) {
     s.mark_explored_by(p1);
     s.mark_inhabited_by(p1);
-    s.AP(p1) = 5;
+    s.set_AP(p1, 5);
   });
 
   // Setup alliance block for p1
@@ -94,7 +94,7 @@ void test_page_dispatch() {
   ctx.em.mutate_race(p2, [](Race& r) { r.God = false; });
 
   // 6. Insufficient AP rejected cleanly without spurious "Paging alliance..."
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(p1) = 0; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(p1, 0); });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"page", "block"});
   test::expect_eq(g.out.str(), "You don't have 1 action points there.\n");

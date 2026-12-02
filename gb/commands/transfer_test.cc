@@ -213,7 +213,7 @@ int main() {
     race3.Playernum = 3;
     race3.name = "Nomad";
     races.save(race3);
-    ctx.em.mutate_star(1, [](Star& s) { s.AP(3) = 10; });
+    ctx.em.mutate_star(1, [](Star& s) { s.set_AP(3, 10); });
     ctx.setup_game_obj(g, 3, 1);
     g.set_scope_planet(1, 1);
     ctx.assert_dispatch_rejected(g, {"transfer", "Receiver", "r", "10"});

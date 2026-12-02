@@ -25,7 +25,7 @@ void setup_test_world(TestContext& ctx) {
   ctx.em.mutate_star(1, [](Star& s) {
     s.mark_explored_by(enslaver);
     s.mark_inhabited_by(enslaver);
-    s.AP(enslaver) = 50;
+    s.set_AP(enslaver, 50);
   });
 
   // Setup planet info
@@ -119,7 +119,7 @@ void test_enslave_insufficient_ap() {
   setup_test_world(ctx);
 
   // Set AP to 0
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(enslaver) = 0; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(enslaver, 0); });
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);

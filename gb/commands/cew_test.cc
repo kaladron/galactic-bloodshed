@@ -26,7 +26,7 @@ void setup_cew_world(TestContext& ctx) {
   ctx.em.mutate_star(1, [](Star& s) {
     s.mark_explored_by(attacker);
     s.mark_inhabited_by(attacker);
-    s.AP(attacker) = 50;
+    s.set_AP(attacker, 50);
   });
 
   // Create attacker ship #1 - armed with CEW (power 10, range 1000, mounted)
@@ -230,7 +230,7 @@ void test_cew_equipment_and_state_validation() {
   ctx.em.mutate_ship(2, [&](Ship& s2) { s2.set_coordinates(orig_s2_coords); });
 
   // 9. Insufficient Star AP
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(attacker) = 0; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(attacker, 0); });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"cew", "#1", "#2"});
   test::expect_contains(g.out.str(), "You don't have 1 action points there.");

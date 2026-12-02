@@ -23,7 +23,7 @@ void setup_test_world(TestContext& ctx) {
   ctx.em.mutate_star(1, [](Star& s) {
     s.mark_explored_by(defender);
     s.mark_inhabited_by(defender);
-    s.AP(defender) = 50;
+    s.set_AP(defender, 50);
   });
 
   ctx.em.mutate_sectormap(1, 1, [](SectorMap& smap) {
@@ -161,7 +161,7 @@ void test_defend_retaliation_and_escort() {
   });
   bool escort_burned_out = false;
   for (int attempt = 0; attempt < 40 && !escort_burned_out; ++attempt) {
-    ctx.em.mutate_star(1, [](Star& s) { s.AP(defender) = 10; });
+    ctx.em.mutate_star(1, [](Star& s) { s.set_AP(defender, 10); });
     ctx.em.mutate_planet(1, 1, [](Planet& p) {
       auto& col = p.ensure_colony(defender);
       col.drain_stockpile();
@@ -253,7 +253,7 @@ void test_defend_target_scope_validations() {
                                      .build();
   ctx.em.mutate_ship(armed_target,
                      [](Ship& s) { s.protect().retaliate = false; });
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(defender) = 10; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(defender, 10); });
   ctx.assert_dispatch_success(
       g, {"defend", std::format("#{}", armed_target.value), "5,5", "10"}, 1);
   test::expect_eq(ctx.em.peek_ship(armed_target)->destruct(), 50);
@@ -321,7 +321,7 @@ void test_defend_insufficient_ap() {
   setup_test_world(ctx);
 
   // Set AP to 0
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(defender) = 0; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(defender, 0); });
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);

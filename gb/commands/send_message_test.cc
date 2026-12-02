@@ -36,7 +36,7 @@ void setup_test_world(TestContext& ctx) {
   });
 
   ctx.em.mutate_star(1, [](Star& s) {
-    s.AP(p1) = 10;
+    s.set_AP(p1, 10);
     s.mark_explored_by(p1);
     s.mark_explored_by(p2);
     s.mark_inhabited_by(p1);
@@ -215,7 +215,7 @@ void test_send_validation_errors() {
   test::expect_eq(g.out.str(), "No such star.\n");
 
   // Insufficient AP at star scope (no spurious "Sending message..." output)
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(p1) = 0; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(p1, 0); });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"send", "3", "No", "AP"});
   test::expect_eq(g.out.str(), "You don't have 1 action points there.\n");

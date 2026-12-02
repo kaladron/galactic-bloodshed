@@ -24,10 +24,10 @@ void setup_test_world(TestContext& ctx) {
   ctx.em.mutate_star(1, [](Star& s) {
     s.mark_explored_by(attacker);
     s.mark_inhabited_by(attacker);
-    s.AP(attacker) = 50;
+    s.set_AP(attacker, 50);
     s.mark_explored_by(defender);
     s.mark_inhabited_by(defender);
-    s.AP(defender) = 50;
+    s.set_AP(defender, 50);
   });
 
   // Configure target sector (5,5) on planet (1,1) for defender
@@ -98,7 +98,7 @@ void test_bombard_insufficient_ap() {
   setup_test_world(ctx);
 
   // Set Star AP to 0
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(attacker) = 0; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(attacker, 0); });
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);
@@ -221,7 +221,8 @@ void test_bombard_preconditions_afv_and_retaliation() {
   });
   ctx.assert_dispatch_success(
       g, {"bombard", std::format("#{}", afv_id.value), "0,1", "5"}, 1);
-  ctx.em.mutate_star(1, [ap_before](Star& s) { s.AP(attacker) = ap_before; });
+  ctx.em.mutate_star(1,
+                     [ap_before](Star& s) { s.set_AP(attacker, ap_before); });
 
   // 5. Planetary defense network blocks orbital bombardment without AP loss
   const auto pdef_id = TestShipBuilder(ctx.em, ShipType::OTYPE_PLANDEF)
@@ -341,7 +342,7 @@ void test_bombard_crystal_overload_burnout_and_explosion() {
 
   bool burned_out = false;
   for (int attempt = 0; attempt < 40 && !burned_out; ++attempt) {
-    ctx.em.mutate_star(1, [](Star& s) { s.AP(attacker) = 10; });
+    ctx.em.mutate_star(1, [](Star& s) { s.set_AP(attacker, 10); });
     g.out.str("");
     ctx.assert_dispatch_success(
         g, {"bombard", std::format("#{}", burnout_bomber.value), "5,5", "1"},
@@ -372,7 +373,7 @@ void test_bombard_crystal_overload_burnout_and_explosion() {
     s.fire_laser() = 10000;
     s.mounted() = true;
   });
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(attacker) = 5; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(attacker, 5); });
   g.out.str("");
   ctx.assert_dispatch_success(
       g, {"bombard", std::format("#{}", explode_bomber.value), "5,5", "10000"},

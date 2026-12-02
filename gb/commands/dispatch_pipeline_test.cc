@@ -315,7 +315,7 @@ void test_fixed_star_ap_transactions() {
   g.set_scope_star(1);
 
   // Set AP to 20
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(player_t{1}) = 20; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(player_t{1}, 20); });
 
   // Case 2: Sufficient AP, Handler returns false -> Rejected, AP unchanged
   GB::commands::CommandDescriptor fail_desc{
@@ -906,7 +906,7 @@ void test_guest_read_only_scope_enforcement() {
   ctx.em.mutate_star(1, [](Star& s) {
     s.mark_explored_by(2);
     s.mark_inhabited_by(2);
-    s.AP(2) = 10;
+    s.set_AP(2, 10);
   });
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.mark_explored_by(2); });
   const auto sid = TestShipBuilder(ctx.em, ShipType::STYPE_DESTROYER)
@@ -1010,7 +1010,7 @@ void test_guest_read_only_scope_enforcement() {
       .scopes = GB::commands::AllowedScopes::any(),
       .handler = [](const command_t&, GameObj& game) -> bool {
         auto guard = game.entity_manager.create_read_only_scope();
-        game.entity_manager.mutate_star(1, [](Star& s) { s.AP(2) = 99; });
+        game.entity_manager.mutate_star(1, [](Star& s) { s.set_AP(2, 99); });
         return true;
       },
   };

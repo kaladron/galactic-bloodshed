@@ -223,10 +223,6 @@ public:
   }
 
   // Action points (1-based player ID)
-  ap_t& AP(player_t playernum) {
-    validate_player_id(playernum);
-    return data_.AP[playernum];
-  }
   [[nodiscard]] ap_t AP(player_t playernum) const {
     validate_player_id(playernum);
     const auto it = data_.AP.find(playernum);
@@ -248,22 +244,17 @@ public:
     }
   }
   void add_AP(player_t playernum, ap_t amount) {
-    set_AP(playernum,
-           std::max<ap_t>(
-               0, std::add_sat(std::as_const(*this).AP(playernum), amount)));
+    set_AP(playernum, std::max<ap_t>(0, std::add_sat(AP(playernum), amount)));
   }
   /// \brief Adds action points with saturating arithmetic, capped at `cap`
   /// (defaults to `LIMIT_APs`) and floored at 0.
   void add_AP_capped(player_t playernum, ap_t amount, ap_t cap = LIMIT_APs) {
-    set_AP(playernum,
-           std::min(cap, std::max<ap_t>(
-                             0, std::add_sat(std::as_const(*this).AP(playernum),
-                                             amount))));
+    set_AP(
+        playernum,
+        std::min(cap, std::max<ap_t>(0, std::add_sat(AP(playernum), amount))));
   }
   void deduct_AP(player_t playernum, ap_t amount) {
-    set_AP(playernum,
-           std::max<ap_t>(
-               0, std::sub_sat(std::as_const(*this).AP(playernum), amount)));
+    set_AP(playernum, std::max<ap_t>(0, std::sub_sat(AP(playernum), amount)));
   }
 
   // Governor managing the system for each empire (1-based player ID, defaults

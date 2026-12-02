@@ -26,7 +26,7 @@ void setup_test_world(TestContext& ctx) {
   ctx.em.mutate_star(1, [](Star& s) {
     s.mark_explored_by(p1);
     s.mark_inhabited_by(p1);
-    s.AP(p1) = 50;
+    s.set_AP(p1, 50);
   });
 
   // Setup sectormap and planet population
@@ -92,7 +92,7 @@ void test_move_popn_insufficient_ap() {
   setup_test_world(ctx);
 
   // Set Star AP to 0
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(p1) = 0; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(p1, 0); });
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);
@@ -424,11 +424,11 @@ void test_move_popn_assault_metamorph_and_wiped() {
           .with_destruct(10)
           .with_armor(20)
           .build();
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(p1) = 0; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(p1, 0); });
   ctx.assert_dispatch_rejected(g, {"move", "5,6", "k", "50"});
   test::expect_eq(ctx.em.peek_ship(afv_id)->destruct(), 10);
 
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(p1) = 20; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(p1, 20); });
   const population_t before_planet_pop = ctx.em.peek_planet(1, 1)->popn();
   const population_t before_origin_pop =
       ctx.em.peek_sectormap(1, 1)->get({5, 6}).get_popn();

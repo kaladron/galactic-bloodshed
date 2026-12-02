@@ -24,7 +24,7 @@ shipnum_t setup_test_world(TestContext& ctx) {
     s.mark_explored_by(seller);
     s.mark_inhabited_by(seller);
     s.set_governor(seller, 1);
-    s.AP(seller) = 100;
+    s.set_AP(seller, 100);
   });
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     p.mark_explored_by(seller);
@@ -82,7 +82,7 @@ void test_sell_happy_paths() {
 
   // 5. Sell 64-bit resource lot (4'294'967'296 == 2^32) saturates AP to 20
   // instead of narrowing to 0 AP
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(seller) = 50; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(seller, 50); });
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     auto& col = p.ensure_colony(seller);
     col.drain_stockpile();
@@ -97,7 +97,7 @@ void test_sell_insufficient_ap() {
   setup_test_world(ctx);
 
   // Set Star AP to 5 (< 20 required for 100 units)
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(seller) = 5; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(seller, 5); });
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);

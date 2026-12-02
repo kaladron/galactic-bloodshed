@@ -25,7 +25,7 @@ void setup_test_world(TestContext& ctx) {
   ctx.em.mutate_star(1, [](Star& s) {
     s.mark_explored_by(pilot_player);
     s.mark_inhabited_by(pilot_player);
-    s.AP(pilot_player) = 50;
+    s.set_AP(pilot_player, 50);
   });
   ctx.em.mutate_planet(1, 1,
                        [](Planet& p) { p.mark_explored_by(pilot_player); });
@@ -152,7 +152,7 @@ void test_land_insufficient_ap() {
   setup_test_world(ctx);
 
   // Set Star AP to 0
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(pilot_player) = 0; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(pilot_player, 0); });
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);
@@ -495,7 +495,7 @@ void test_land_planet_preconditions_and_crashes() {
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     p.admin_override_colony_demographics(1, {.numsectsowned = 0});
   });
-  ctx.em.mutate_star(1, [](Star& st) { st.AP(1) = 0; });
+  ctx.em.mutate_star(1, [](Star& st) { st.set_AP(1, 0); });
   GameObj god_g(ctx.em, registry);
   ctx.setup_game_obj(god_g, 1, 1);
   god_g.set_scope_planet(1, 1);

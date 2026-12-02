@@ -36,7 +36,7 @@ TestUniverseShips setup_test_universe(TestContext& ctx) {
   ctx.em.mutate_star(1, [](Star& s) {
     s.mark_explored_by(2);
     s.mark_inhabited_by(2);
-    s.AP(2) = 100;
+    s.set_AP(2, 100);
   });
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     p.mark_explored_by(2);

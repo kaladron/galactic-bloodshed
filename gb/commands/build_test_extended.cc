@@ -33,8 +33,8 @@ struct BuildTestFixture {
     ctx.em.mutate_star(star_id, [this](Star& s) {
       s.mark_explored_by(builder_id);
       s.mark_inhabited_by(builder_id);
-      s.AP(builder_id) = 50;
-      s.AP(deity_id) = 50;
+      s.set_AP(builder_id, 50);
+      s.set_AP(deity_id, 50);
     });
     ctx.em.mutate_planet(star_id, planet_id, [this](Planet& p) {
       p.mark_explored_by(builder_id);
@@ -595,13 +595,13 @@ void test_planet_and_factory_mcdc_branches() {
 
   // Insufficient star AP on factory build
   fixture.em.mutate_star(fixture.star_id,
-                         [&](Star& s) { s.AP(fixture.builder_id) = 0; });
+                         [&](Star& s) { s.set_AP(fixture.builder_id, 0); });
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, fac_id);
   g.out.str("");
   test::expect_false(GB::commands::build({"build", "1"}, g));
   test::expect_contains(g.out.str(), "You don't have 1 action points there.\n");
   fixture.em.mutate_star(fixture.star_id,
-                         [&](Star& s) { s.AP(fixture.builder_id) = 50; });
+                         [&](Star& s) { s.set_AP(fixture.builder_id, 50); });
 
   // Autoload on factory build
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, fac_id);
@@ -677,13 +677,13 @@ void test_non_factory_ship_mcdc_and_hangar_accounting() {
   fixture.em.mutate_ship(hab_id, [](Ship& s) { s.resource() = 50000; });
 
   fixture.em.mutate_star(fixture.star_id,
-                         [&](Star& s) { s.AP(fixture.builder_id) = 0; });
+                         [&](Star& s) { s.set_AP(fixture.builder_id, 0); });
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, hab_id);
   g.out.str("");
   test::expect_false(GB::commands::build({"build", ":", "1"}, g));
   test::expect_contains(g.out.str(), "You don't have 1 action points there.\n");
   fixture.em.mutate_star(fixture.star_id,
-                         [&](Star& s) { s.AP(fixture.builder_id) = 50; });
+                         [&](Star& s) { s.set_AP(fixture.builder_id, 50); });
 
   shipnum_t univ_hab = TestShipBuilder(fixture.em, ShipType::STYPE_HABITAT)
                            .owned_by(fixture.builder_id, 1)
@@ -769,13 +769,13 @@ void test_non_factory_ship_mcdc_and_hangar_accounting() {
   hab_fac.save();
 
   fixture.em.mutate_star(fixture.star_id,
-                         [&](Star& s) { s.AP(fixture.builder_id) = 0; });
+                         [&](Star& s) { s.set_AP(fixture.builder_id, 0); });
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, hab_fac_id);
   g.out.str("");
   test::expect_false(GB::commands::build({"build", "1"}, g));
   test::expect_contains(g.out.str(), "You don't have 1 action points there.\n");
   fixture.em.mutate_star(fixture.star_id,
-                         [&](Star& s) { s.AP(fixture.builder_id) = 50; });
+                         [&](Star& s) { s.set_AP(fixture.builder_id, 50); });
 
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, hab_fac_id);
   g.out.str("");

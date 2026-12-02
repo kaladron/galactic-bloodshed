@@ -27,12 +27,12 @@ void test_give_dispatch() {
   ctx.em.mutate_star(1, [](Star& s) {
     s.mark_explored_by(donor);
     s.mark_inhabited_by(donor);
-    s.AP(donor) = 100;
+    s.set_AP(donor, 100);
   });
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.mark_explored_by(donor); });
   ctx.em.mutate_star(2, [](Star& s) {
     s.mark_explored_by(donor);
-    s.AP(donor) = 100;
+    s.set_AP(donor, 100);
   });
   ctx.em.mutate_universe([](Universe& u) { u.set_AP(donor, 100); });
 
@@ -100,7 +100,7 @@ void test_give_dispatch() {
                                    .owned_by(donor, 1)
                                    .in_star_orbit(1)
                                    .build();
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(donor) = 0; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(donor, 0); });
   g.out.str("");
   ctx.assert_dispatch_rejected(
       g, {"give", "Klingons", std::format("#{}", ship_no_ap.value)});
@@ -116,7 +116,7 @@ void test_give_dispatch() {
   test::expect_contains(g.out.str(), "You need 5 universe action points.");
 
   // Restore AP for subsequent tests
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(donor) = 100; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(donor, 100); });
   ctx.em.mutate_universe([](Universe& u) { u.set_AP(donor, 100); });
 
   // 6. Non-existent recipient
@@ -253,7 +253,7 @@ void test_give_dispatch() {
                                .in_star_orbit(2)
                                .build();
   ctx.em.mutate_star(2, [](Star& s) {
-    s.AP(donor) = 10;
+    s.set_AP(donor, 10);
     s.clear_explored_by(recipient);
     s.clear_inhabited_by(recipient);
   });
@@ -267,7 +267,7 @@ void test_give_dispatch() {
                                .in_star_orbit(1)
                                .build();
   ctx.em.mutate_race(donor, [&](Race& r) { r.Gov_ship = gov_id; });
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(donor) = 10; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(donor, 10); });
   ctx.assert_dispatch_success(
       g, {"give", "Klingons", std::format("#{}", gov_id.value)});
   test::expect_eq(ctx.em.peek_race(donor)->Gov_ship, std::nullopt);

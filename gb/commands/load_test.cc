@@ -24,7 +24,7 @@ void setup_empty_cargo_galaxy(TestContext& ctx) {
   ctx.em.mutate_star(1, [](Star& s) {
     s.mark_explored_by(trader_player);
     s.mark_inhabited_by(trader_player);
-    s.AP(trader_player) = 50;
+    s.set_AP(trader_player, 50);
   });
   ctx.em.mutate_planet(1, 1,
                        [](Planet& p) { p.mark_explored_by(trader_player); });

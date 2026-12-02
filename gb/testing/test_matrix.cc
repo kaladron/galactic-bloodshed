@@ -150,7 +150,7 @@ void TestCommandMatrix::run_insufficient_ap_check(GameObj& g) const {
   if (expected_star_ap_ > 0) {
     try {
       ctx_.em.mutate_star(snum, [&](Star& s) {
-        orig_star_ap = std::as_const(s).AP(g.player());
+        orig_star_ap = s.AP(g.player());
         s.set_AP(g.player(), 0);
       });
     } catch (const EntityNotFoundError&) {

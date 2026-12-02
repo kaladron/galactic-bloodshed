@@ -26,7 +26,7 @@ int main() {
   ctx.em.mutate_star(1, [](Star& s) {
     s.mark_explored_by(buyer);
     s.mark_inhabited_by(buyer);
-    s.AP(buyer) = 50;
+    s.set_AP(buyer, 50);
   });
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.mark_explored_by(buyer); });
 

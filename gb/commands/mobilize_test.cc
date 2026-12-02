@@ -79,7 +79,7 @@ void test_mobilize_dispatch() {
   g.set_ui_mode(UiMode::ASCII);
 
   // 6. Reject when star lacks AP
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(player_t{1}) = 0; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(player_t{1}, 0); });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"mobilize", "50"});
   test::expect_contains(g.out.str(), "You don't have 1 action points there.");

@@ -25,7 +25,7 @@ void test_capital_matrix() {
   ctx.em.mutate_star(1, [](Star& s) {
     s.mark_explored_by(p1);
     s.mark_inhabited_by(p1);
-    s.AP(p1) = 100;
+    s.set_AP(p1, 100);
   });
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.mark_explored_by(p1); });
 
@@ -115,7 +115,7 @@ void test_capital_matrix() {
   // whereas one inside a deep-space Habitat is rejected
   ctx.setup_game_obj(g, p1, 1);
   g.set_scope_star(1);
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(p1) = 100; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(p1, 100); });
   const shipnum_t star_hab = TestShipBuilder(ctx.em, ShipType::STYPE_HABITAT)
                                  .owned_by(p1, 1)
                                  .in_star_orbit(1)
@@ -167,7 +167,7 @@ void test_capital_matrix() {
       g, {"capital", std::format("#{}", non_hab_gov.value)});
   test::expect_contains(g.out.str(), "Try landing this ship first!");
 
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(p1) = 100; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(p1, 100); });
   const shipnum_t plan_hab = TestShipBuilder(ctx.em, ShipType::STYPE_HABITAT)
                                  .owned_by(p1, 1)
                                  .in_planet_orbit(1, 1)

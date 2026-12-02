@@ -26,7 +26,7 @@ void setup_test_world(TestContext& ctx) {
   ctx.em.mutate_star(1, [](Star& s) {
     s.mark_explored_by(attacker);
     s.mark_inhabited_by(attacker);
-    s.AP(attacker) = 50;
+    s.set_AP(attacker, 50);
   });
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.mark_explored_by(attacker); });
 
@@ -105,7 +105,7 @@ void test_fire_universe_ap_and_god_exemption() {
   test::expect_eq(ctx.em.peek_star(1)->AP(attacker), star_ap_before - 1);
 
   // 2. God player with 0 Star AP can still fire without deducting AP.
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(attacker) = 0; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(attacker, 0); });
   g.set_god(true);
   g.out.str("");
   ctx.assert_dispatch_success(g, {"fire", "#1", "#2", "1"}, 0);
@@ -161,7 +161,7 @@ void test_fire_insufficient_ap() {
   TestContext ctx;
   setup_test_world(ctx);
 
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(attacker) = 0; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(attacker, 0); });
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);
@@ -406,7 +406,7 @@ void test_fire_crystal_overload_burnout_and_explosion() {
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_star(1);
 
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(attacker) = 20; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(attacker, 20); });
 
   // 1. Direct check_overload early-return MC/DC branches:
   ctx.em.mutate_ship(1, [&](Ship& s) {
@@ -441,7 +441,7 @@ void test_fire_crystal_overload_burnout_and_explosion() {
 
   bool burned_out = false;
   for (int attempt = 0; attempt < 40 && !burned_out; ++attempt) {
-    ctx.em.mutate_star(1, [](Star& s) { s.AP(attacker) = 10; });
+    ctx.em.mutate_star(1, [](Star& s) { s.set_AP(attacker, 10); });
     g.out.str("");
     ctx.assert_dispatch_success(
         g, {"fire", std::format("#{}", burnout_ship.value), "#2", "1"}, 1);
@@ -471,7 +471,7 @@ void test_fire_crystal_overload_burnout_and_explosion() {
     s.fire_laser() = 10000;
     s.mounted() = true;
   });
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(attacker) = 5; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(attacker, 5); });
   g.out.str("");
   ctx.assert_dispatch_success(
       g, {"fire", std::format("#{}", star_explode_ship.value), "#2", "10000"},

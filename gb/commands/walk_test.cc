@@ -32,7 +32,7 @@ void setup_test_world(TestContext& ctx) {
   ctx.em.mutate_star(1, [](Star& s) {
     s.mark_explored_by(p1);
     s.mark_inhabited_by(p1);
-    s.AP(p1) = 100;
+    s.set_AP(p1, 100);
   });
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.mark_explored_by(p1); });
 
@@ -160,7 +160,7 @@ void test_walk_role_and_domain_errors() {
 
   // 9. Insufficient Star AP rejection
   ctx.em.mutate_race(p1, [](Race& r) { r.likes[SectorType::SEC_MOUNT] = 1.0; });
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(p1) = 0; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(p1, 0); });
   ctx.setup_game_obj(g, p1, 1);
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"walk", "1", "k"});
@@ -368,7 +368,7 @@ void test_walk_afv_and_sector_combat() {
       sect.set_troops(1000);
       p.sync_demographics(smap);
     });
-    ctx.em.mutate_star(1, [](Star& s) { s.AP(p1) = 50; });
+    ctx.em.mutate_star(1, [](Star& s) { s.set_AP(p1, 50); });
     ctx.assert_dispatch_success(
         g, {"walk", std::format("{}", garrison_afv.value), "k"});
     const auto* s = ctx.em.peek_ship(garrison_afv);

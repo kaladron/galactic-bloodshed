@@ -26,7 +26,7 @@ void setup_test_world(TestContext& ctx) {
   ctx.em.mutate_star(1, [](Star& s) {
     s.mark_explored_by(builder_player);
     s.mark_inhabited_by(builder_player);
-    s.AP(builder_player) = 50;
+    s.set_AP(builder_player, 50);
   });
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     p.mark_explored_by(builder_player);
@@ -90,7 +90,7 @@ void test_build_insufficient_ap() {
   setup_test_world(ctx);
 
   // Set Star AP to 0
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(builder_player) = 0; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(builder_player, 0); });
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);
@@ -222,7 +222,7 @@ void test_build_from_ships() {
 void test_factory_all_classes_and_toxic_waste() {
   TestContext ctx;
   setup_test_world(ctx);
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(builder_player) = 200; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(builder_player, 200); });
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     auto& col = p.ensure_colony(builder_player);
     col.drain_stockpile();

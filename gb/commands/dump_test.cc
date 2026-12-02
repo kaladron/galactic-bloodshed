@@ -23,7 +23,7 @@ void setup_dump_world(TestContext& ctx) {
   ctx.em.mutate_star(1, [](Star& s) {
     s.mark_explored_by(donor);
     s.mark_inhabited_by(donor);
-    s.AP(donor) = 100;
+    s.set_AP(donor, 100);
   });
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.mark_explored_by(donor); });
   ctx.em.mutate_star(2, [](Star& s) { s.mark_explored_by(donor); });
@@ -84,7 +84,7 @@ void test_dump_insufficient_ap() {
   setup_dump_world(ctx);
 
   // Set Star AP to 5 (< 10)
-  ctx.em.mutate_star(1, [](Star& s) { s.AP(donor) = 5; });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(donor, 5); });
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);

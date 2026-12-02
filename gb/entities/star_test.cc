@@ -266,6 +266,8 @@ int main() {
     const Star& cstar = star;
 
     // Read-only access on unpopulated star returns defaults without mutating
+    static_assert(!std::is_reference_v<decltype(star.AP(player_t{1}))>);
+    test::expect_eq(star.AP(player_t{1}), 0);
     test::expect_eq(cstar.AP(player_t{1}), 0);
     test::expect_false(cstar.has_AP(player_t{1}));
     test::expect_false(cstar.has_any_AP());

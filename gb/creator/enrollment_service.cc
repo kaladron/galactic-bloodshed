@@ -322,7 +322,7 @@ EnrollmentService::enroll_player(const RaceEnrollmentSpec& spec) {
   entity_manager_.mutate_star(star, [&](Star& s) {
     s.mark_explored_by(playernum);
     s.mark_inhabited_by(playernum);
-    s.AP(playernum) = 5;
+    s.set_AP(playernum, 5);
   });
 
   return EnrollmentResult{

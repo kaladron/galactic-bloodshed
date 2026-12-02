@@ -296,7 +296,7 @@ TestRaces TestContext::with_races() {
   em.mutate_star(1, [&](Star& sol) {
     sol.mark_explored_by(out.nomad);
     sol.mark_inhabited_by(out.nomad);
-    sol.AP(out.nomad) = 50;
+    sol.set_AP(out.nomad, 50);
   });
 
   // 3. Player 4: Established two-system empire across Sol/Earth & Vega/Prime
@@ -344,7 +344,7 @@ TestRaces TestContext::with_races() {
     em.mutate_star(snum, [&](Star& s) {
       s.mark_explored_by(out.empire);
       s.mark_inhabited_by(out.empire);
-      s.AP(out.empire) = 100;
+      s.set_AP(out.empire, 100);
     });
   }
 
@@ -449,7 +449,7 @@ TestContext::with_universe(std::optional<GB::creator::UniverseConfig> config) {
       for (player_t p = 1; p <= 4; ++p) {
         star_opt->mark_explored_by(p);
         star_opt->mark_inhabited_by(p);
-        star_opt->AP(p) = 100;
+        star_opt->set_AP(p, 100);
       }
       star_repo.save(*star_opt);
     }

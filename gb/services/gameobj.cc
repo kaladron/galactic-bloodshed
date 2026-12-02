@@ -41,7 +41,7 @@ std::expected<void, APShortfall> try_deduct_ap(EntityManager& em,
     return {};
   }
   if (star_id) {
-    em.mutate_star(*star_id, [&](Star& s) { s.AP(player) -= amount; });
+    em.mutate_star(*star_id, [&](Star& s) { s.deduct_AP(player, amount); });
   } else {
     em.mutate_universe([&](Universe& u) { u.deduct_AP(player, amount); });
   }

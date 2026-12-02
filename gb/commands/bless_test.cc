@@ -306,6 +306,16 @@ void test_bless_commodities() {
   test::expect_contains(g.out.str(), R"("type":"star")");
   test::expect_contains(g.out.str(), R"("name":"Sol")");
 
+  // Negative and overflowing AP blessings floor/prune at 0 and saturate safely
+  ctx.assert_dispatch_success(g, {"bless", "4", "ap", "-500"});
+  test::expect_eq(ctx.em.peek_star(1)->AP(races.empire), 0);
+  test::expect_false(ctx.em.peek_star(1)->has_AP(races.empire));
+
+  ctx.assert_dispatch_success(g, {"bless", "4", "ap", "2147483647"});
+  ctx.assert_dispatch_success(g, {"bless", "4", "ap", "10"});
+  test::expect_eq(ctx.em.peek_star(1)->AP(races.empire),
+                  std::numeric_limits<ap_t>::max());
+
   ctx.verify_universe_invariants();
 }
 

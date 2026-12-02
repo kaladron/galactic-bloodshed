@@ -96,6 +96,14 @@ int main() {
   test::expect_contains(g.out.str(), R"("ap":40)");
   g.set_ui_mode(UiMode::ASCII);
 
+  // 6b. Deity-blessed star AP above LIMIT_APs yields maximum = 0 (not negative)
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(1, LIMIT_APs + 45); });
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"allocate", "10"});
+  test::expect_contains(g.out.str(), "Illegal value (10) - maximum = 0");
+  test::expect_eq(ctx.em.peek_star(1)->AP(1), LIMIT_APs + 45);
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(1, 40); });
+
   // 7. Guest race rejection
   ctx.em.mutate_race(1, [](Race& r) { r.Guest = true; });
   ctx.setup_game_obj(g, player_t{1}, governor_t{1});

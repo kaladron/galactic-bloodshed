@@ -582,7 +582,7 @@ TestWorldBuilder::add_star(std::string_view name, ap_t initial_ap,
       starnum_t{static_cast<starnum_t::value_type>(next_star_id_++)});
   Star star{snum, name};
   for (player_t pid : registered_races_) {
-    star.AP(pid) = initial_ap;
+    star.set_AP(pid, initial_ap);
     star.mark_explored_by(pid);
     star.mark_inhabited_by(pid);
   }
@@ -687,7 +687,7 @@ TestStarBuilder& TestStarBuilder::with_gravity(double grav) {
 }
 
 TestStarBuilder& TestStarBuilder::with_ap(player_t player, ap_t ap) {
-  star_.AP(player) = ap;
+  star_.set_AP(player, ap);
   return *this;
 }
 

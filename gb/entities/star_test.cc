@@ -267,6 +267,8 @@ int main() {
 
     // Read-only access on unpopulated star returns defaults without mutating
     test::expect_eq(cstar.AP(player_t{1}), 0);
+    test::expect_false(cstar.has_AP(player_t{1}));
+    test::expect_false(cstar.has_any_AP());
     test::expect_eq(star.governor(player_t{1}), Race::leader_id);
     test::expect_eq(cstar.governor(player_t{1}), Race::leader_id);
     test::expect_eq(cstar.ground_assault_count(player_t{1}, player_t{2}), 0u);
@@ -274,10 +276,46 @@ int main() {
     test::expect_true(cstar.get_struct().governor.empty());
     test::expect_true(cstar.get_struct().ground_assaults.empty());
 
-    star.AP(player_t{1}) = 42;
-    star.AP(player_t{2}) = 99;
+    star.set_AP(player_t{1}, 42);
+    star.set_AP(player_t{2}, 99);
+    test::expect_true(cstar.has_any_AP());
+    test::expect_true(cstar.has_AP(player_t{1}));
     test::expect_eq(cstar.AP(player_t{1}), 42);
     test::expect_eq(cstar.AP(player_t{2}), 99);
+
+    // Non-positive set_AP prunes sparse entries
+    star.set_AP(player_t{1}, 0);
+    test::expect_false(cstar.has_AP(player_t{1}));
+    test::expect_eq(cstar.AP(player_t{1}), 0);
+    star.set_AP(player_t{2}, -10);
+    test::expect_false(cstar.has_AP(player_t{2}));
+    test::expect_false(cstar.has_any_AP());
+
+    // add_AP saturates at INT32_MAX and floors/prunes at 0
+    star.add_AP(player_t{1}, 50);
+    test::expect_eq(cstar.AP(player_t{1}), 50);
+    star.add_AP(player_t{1}, std::numeric_limits<ap_t>::max());
+    test::expect_eq(cstar.AP(player_t{1}), std::numeric_limits<ap_t>::max());
+    star.add_AP(player_t{1}, -std::numeric_limits<ap_t>::max());
+    test::expect_false(cstar.has_AP(player_t{1}));
+
+    // add_AP_capped respects default LIMIT_APs, saturation, and zero pruning
+    star.add_AP_capped(player_t{3}, 100);
+    test::expect_eq(cstar.AP(player_t{3}), 100);
+    star.add_AP_capped(player_t{3}, std::numeric_limits<ap_t>::max(),
+                       LIMIT_APs);
+    test::expect_eq(cstar.AP(player_t{3}), LIMIT_APs);
+    star.add_AP_capped(player_t{3}, -500);
+    test::expect_false(cstar.has_AP(player_t{3}));
+
+    // deduct_AP clamps at 0 and prunes sparse entries without underflow
+    star.set_AP(player_t{4}, 30);
+    star.deduct_AP(player_t{4}, 10);
+    test::expect_eq(cstar.AP(player_t{4}), 20);
+    star.deduct_AP(player_t{4}, 20);
+    test::expect_false(cstar.has_AP(player_t{4}));
+    star.deduct_AP(player_t{4}, std::numeric_limits<ap_t>::max());
+    test::expect_false(cstar.has_AP(player_t{4}));
 
     star.set_governor(player_t{1}, 3);
     test::expect_eq(cstar.governor(player_t{1}), 3);
@@ -298,6 +336,16 @@ int main() {
         [&]() { (void)star.AP(player_t{0}); });
     test::expect_throws<std::out_of_range>(
         [&]() { (void)cstar.AP(player_t{0}); });
+    test::expect_throws<std::out_of_range>(
+        [&]() { (void)cstar.has_AP(player_t{0}); });
+    test::expect_throws<std::out_of_range>(
+        [&]() { star.set_AP(player_t{0}, 5); });
+    test::expect_throws<std::out_of_range>(
+        [&]() { star.add_AP(player_t{0}, 5); });
+    test::expect_throws<std::out_of_range>(
+        [&]() { star.add_AP_capped(player_t{0}, 5); });
+    test::expect_throws<std::out_of_range>(
+        [&]() { star.deduct_AP(player_t{0}, 5); });
     test::expect_throws<std::out_of_range>(
         [&]() { (void)star.governor(player_t{0}); });
     test::expect_throws<std::out_of_range>(

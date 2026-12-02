@@ -53,6 +53,7 @@ void test_deduct_ap_star() {
   test::expect_eq(ctx.em.peek_star(1)->AP(player_t{1}), 5);
   test::expect_true(g.deduct_ap(starnum_t{1}, 5));
   test::expect_eq(ctx.em.peek_star(1)->AP(player_t{1}), 0);
+  test::expect_false(ctx.em.peek_star(1)->has_AP(player_t{1}));
 
   // 7. God mode bypasses AP check and leaves 0 AP intact
   g.set_god(true);

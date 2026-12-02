@@ -224,36 +224,57 @@ public:
 
   // Action points (1-based player ID)
   ap_t& AP(player_t playernum) {
-    if (playernum < 1) {
-      throw std::out_of_range(std::format(
-          "Player ID {} out of range (must be >= 1)", playernum.value));
-    }
+    validate_player_id(playernum);
     return data_.AP[playernum];
   }
   [[nodiscard]] ap_t AP(player_t playernum) const {
-    if (playernum < 1) {
-      throw std::out_of_range(std::format(
-          "Player ID {} out of range (must be >= 1)", playernum.value));
-    }
+    validate_player_id(playernum);
     const auto it = data_.AP.find(playernum);
     return (it != data_.AP.end()) ? it->second : 0;
+  }
+  [[nodiscard]] bool has_AP(player_t playernum) const {
+    validate_player_id(playernum);
+    return data_.AP.contains(playernum);
+  }
+  [[nodiscard]] bool has_any_AP() const noexcept {
+    return !data_.AP.empty();
+  }
+  void set_AP(player_t playernum, ap_t amount) {
+    validate_player_id(playernum);
+    if (amount <= 0) {
+      data_.AP.erase(playernum);
+    } else {
+      data_.AP[playernum] = amount;
+    }
+  }
+  void add_AP(player_t playernum, ap_t amount) {
+    set_AP(playernum,
+           std::max<ap_t>(
+               0, std::add_sat(std::as_const(*this).AP(playernum), amount)));
+  }
+  /// \brief Adds action points with saturating arithmetic, capped at `cap`
+  /// (defaults to `LIMIT_APs`) and floored at 0.
+  void add_AP_capped(player_t playernum, ap_t amount, ap_t cap = LIMIT_APs) {
+    set_AP(playernum,
+           std::min(cap, std::max<ap_t>(
+                             0, std::add_sat(std::as_const(*this).AP(playernum),
+                                             amount))));
+  }
+  void deduct_AP(player_t playernum, ap_t amount) {
+    set_AP(playernum,
+           std::max<ap_t>(
+               0, std::sub_sat(std::as_const(*this).AP(playernum), amount)));
   }
 
   // Governor managing the system for each empire (1-based player ID, defaults
   // to Race::leader_id)
   [[nodiscard]] governor_t governor(player_t playernum) const {
-    if (playernum < 1) {
-      throw std::out_of_range(std::format(
-          "Player ID {} out of range (must be >= 1)", playernum.value));
-    }
+    validate_player_id(playernum);
     const auto it = data_.governor.find(playernum);
     return (it != data_.governor.end()) ? it->second : Race::leader_id;
   }
   void set_governor(player_t playernum, governor_t gov) {
-    if (playernum < 1) {
-      throw std::out_of_range(std::format(
-          "Player ID {} out of range (must be >= 1)", playernum.value));
-    }
+    validate_player_id(playernum);
     if (gov == Race::leader_id) {
       data_.governor.erase(playernum);
     } else {
@@ -306,5 +327,12 @@ public:
   }
 
 private:
+  static void validate_player_id(player_t playernum) {
+    if (playernum < 1) {
+      throw std::out_of_range(std::format(
+          "Player ID {} out of range (must be >= 1)", playernum.value));
+    }
+  }
+
   star_struct data_{};
 };

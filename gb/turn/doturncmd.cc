@@ -364,11 +364,12 @@ static void process_planet_updates(TurnState& state) {
         star_handle->mark_inhabited_by(player);
       }
       if (star_stats.popn) {
-        ap_t APs = star_handle->AP(player) +
-                   compute_star_action_points(
-                       static_cast<int>(star_stats.num_ships), star_stats.popn,
-                       race, state.entity_manager);
-        star_handle->AP(player) = std::min(APs, LIMIT_APs);
+        star_handle->add_AP_capped(
+            player,
+            compute_star_action_points(static_cast<int>(star_stats.num_ships),
+                                       star_stats.popn, race,
+                                       state.entity_manager),
+            LIMIT_APs);
       }
       // Compute victory points for the block
       if (!star_inhabited.empty()) {

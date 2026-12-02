@@ -371,7 +371,7 @@ bool bless_commodity(player_t who, CommodityAlias commod, int amount,
     });
   } else {
     g.entity_manager.mutate_star(g.snum(),
-                                 [&](Star& s) { s.AP(who) += amount; });
+                                 [&](Star& s) { s.add_AP(who, amount); });
   }
   emit_planet_blessing(g, who, commod.property, amount);
   return true;

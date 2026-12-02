@@ -270,10 +270,11 @@ void do_mirror(SpaceMirrorShip& ship, EntityManager& entity_manager,
          it's not too fair.. */
       if (ship.aimed_star() == ship.storbits() &&
           entity_manager.peek_star(ship.storbits())->nova_stage() == 0) {
-        entity_manager.mutate_star(ship.storbits(), [&](Star& star) {
-          star.stability() =
-              std::min(100, star.stability() + uniform_rand(0, 1));
-        });
+        if (const int delta = uniform_rand(0, 1); delta > 0) {
+          entity_manager.mutate_star(ship.storbits(), [delta](Star& star) {
+            star.destabilize(delta);
+          });
+        }
       }
       break;
     case ScopeLevel::LEVEL_UNIV:

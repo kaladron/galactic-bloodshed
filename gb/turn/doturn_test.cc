@@ -35,10 +35,10 @@ Race createTestRace(player_t playernum = player_t{1}) {
 
 Star createTestStar(starnum_t id = 1) {
   Star star{id, "TestStar"};
-  star.stability() = 50;
-  star.nova_stage() = 0;
-  star.temperature() = 100;
-  star.gravity() = 100.0;
+  star.set_stability(50);
+  star.set_nova_stage(0);
+  star.set_temperature(100);
+  star.set_gravity(100.0);
   star.set_planet_name(1, "TestPlanet");
   return star;
 }
@@ -67,12 +67,12 @@ void test_fix_stability() {
   EntityManager em(db);
 
   Star star = createTestStar();
-  star.stability() = 99;
+  star.set_stability(99);
 
   fix_stability(em, star);
   test::expect_true(star.nova_stage() == 1 || star.stability() <= 100);
 
-  star.nova_stage() = 15;
+  star.set_nova_stage(15);
   fix_stability(em, star);
   test::expect_eq(star.nova_stage(), 0);
   test::expect_eq(star.stability(), 20);
@@ -1553,12 +1553,12 @@ void test_doturn_mcdc_branches() {
 
   // 1. fix_stability mid-nova progression (1..14) and low-stability clamping
   ctx.em.mutate_star(1, [&](Star& s) {
-    s.nova_stage() = 5;
+    s.set_nova_stage(5);
     fix_stability(ctx.em, s);
     test::expect_eq(s.nova_stage(), 6);
 
-    s.nova_stage() = 0;
-    s.stability() = 0;
+    s.set_nova_stage(0);
+    s.set_stability(0);
     fix_stability(ctx.em, s);
     test::expect_ge(s.stability(), 0);
   });

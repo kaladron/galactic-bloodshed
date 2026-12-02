@@ -34,6 +34,13 @@ export struct star_struct {
                           */
 };
 
+/// \brief Transition outcome reported by `Star::update_stability()`.
+export enum class NovaEvent {
+  None,
+  Started,
+  Ended
+};
+
 export class Star {
 public:
   Star(const star_struct& in) : data_(in) {
@@ -48,6 +55,7 @@ public:
       throw std::invalid_argument(
           std::format("Star ID must be >= 1 (got {})", id));
     }
+    validate_coordinates(coords);
     data_.star_id = id;
     data_.name = name;
     data_.coordinates = coords;
@@ -161,9 +169,6 @@ public:
     return data_.pnames;
   }
 
-  std::flat_set<player_t>& explored() noexcept {
-    return data_.explored;
-  }
   [[nodiscard]] const std::flat_set<player_t>& explored() const noexcept {
     return data_.explored;
   }
@@ -183,9 +188,6 @@ public:
   /// Clears exploration status across all players from this star system.
   void clear_all_explored() noexcept;
 
-  std::flat_set<player_t>& inhabited() noexcept {
-    return data_.inhabited;
-  }
   [[nodiscard]] const std::flat_set<player_t>& inhabited() const noexcept {
     return data_.inhabited;
   }
@@ -215,10 +217,8 @@ public:
   [[nodiscard]] constexpr UniverseCoordinates coordinates() const noexcept {
     return data_.coordinates;
   }
-  constexpr UniverseCoordinates& coordinates() noexcept {
-    return data_.coordinates;
-  }
-  constexpr void set_coordinates(UniverseCoordinates coords) noexcept {
+  void set_coordinates(UniverseCoordinates coords) {
+    validate_coordinates(coords);
     data_.coordinates = coords;
   }
 
@@ -273,36 +273,55 @@ public:
     }
   }
 
-  // how close to nova it is
-  int& stability() {
+  // how close to nova it is (0..100)
+  [[nodiscard]] int stability() const noexcept {
     return data_.stability;
   }
-  [[nodiscard]] int stability() const {
-    return data_.stability;
+  void set_stability(int stability) {
+    validate_stability(stability);
+    data_.stability = stability;
   }
 
-  // stage of nova
-  int& nova_stage() {
+  /// \brief Advances stellar stability and nova progression by one turn update.
+  [[nodiscard]] NovaEvent update_stability();
+
+  /// \brief Increases stellar instability by `delta` (clamped at 100) when not
+  /// already undergoing a nova.
+  void destabilize(int delta) {
+    if (delta < 0) {
+      throw std::invalid_argument(
+          std::format("Star destabilize delta must be >= 0 (got {})", delta));
+    }
+    if (data_.nova_stage == 0 && delta > 0) {
+      data_.stability = std::min(100, std::add_sat(data_.stability, delta));
+    }
+  }
+
+  // stage of nova (>= 0)
+  [[nodiscard]] int nova_stage() const noexcept {
     return data_.nova_stage;
   }
-  [[nodiscard]] int nova_stage() const {
-    return data_.nova_stage;
+  void set_nova_stage(int stage) {
+    validate_nova_stage(stage);
+    data_.nova_stage = stage;
   }
 
-  // factor which expresses how hot the star is
-  int& temperature() {
+  // factor which expresses how hot the star is (>= 0)
+  [[nodiscard]] int temperature() const noexcept {
     return data_.temperature;
   }
-  [[nodiscard]] int temperature() const {
-    return data_.temperature;
+  void set_temperature(int temp) {
+    validate_temperature(temp);
+    data_.temperature = temp;
   }
 
-  // attraction of star in "Standards".
-  double& gravity() {
+  // attraction of star in "Standards" (finite, >= 0.0).
+  [[nodiscard]] double gravity() const noexcept {
     return data_.gravity;
   }
-  [[nodiscard]] double gravity() const {
-    return data_.gravity;
+  void set_gravity(double grav) {
+    validate_gravity(grav);
+    data_.gravity = grav;
   }
 
   /// Checks whether a player and governor have administrative control of this
@@ -322,6 +341,35 @@ private:
     if (playernum < 1) {
       throw std::out_of_range(std::format(
           "Player ID {} out of range (must be >= 1)", playernum.value));
+    }
+  }
+  static void validate_coordinates(UniverseCoordinates coords) {
+    if (!std::isfinite(coords.x) || !std::isfinite(coords.y)) {
+      throw std::invalid_argument("Star coordinates must be finite");
+    }
+  }
+  static void validate_stability(int stability) {
+    if (stability < 0 || stability > 100) {
+      throw std::invalid_argument(std::format(
+          "Star stability must be in [0, 100] (got {})", stability));
+    }
+  }
+  static void validate_nova_stage(int stage) {
+    if (stage < 0) {
+      throw std::invalid_argument(
+          std::format("Star nova_stage must be >= 0 (got {})", stage));
+    }
+  }
+  static void validate_temperature(int temp) {
+    if (temp < 0) {
+      throw std::invalid_argument(
+          std::format("Star temperature must be >= 0 (got {})", temp));
+    }
+  }
+  static void validate_gravity(double grav) {
+    if (!std::isfinite(grav) || grav < 0.0) {
+      throw std::invalid_argument(
+          std::format("Star gravity must be finite and >= 0 (got {})", grav));
     }
   }
 

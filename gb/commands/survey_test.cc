@@ -429,7 +429,7 @@ void test_survey_star_stability_and_god_branches() {
       {100, "undergoing nova"},
   }};
   for (const auto& [stab, label] : kStages) {
-    ctx.em.mutate_star(2, [stab](Star& s) { s.stability() = stab; });
+    ctx.em.mutate_star(2, [stab](Star& s) { s.set_stability(stab); });
     g.out.str("");
     g.out.clear();
     ctx.assert_dispatch_success(g, {"survey"});

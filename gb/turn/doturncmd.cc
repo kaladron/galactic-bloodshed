@@ -597,35 +597,14 @@ void distribute_universe_action_points(EntityManager& entity_manager) {
 
 /* fix stability for stars */
 void fix_stability(EntityManager& em, Star& s) {
-  int a;
-
-  if (s.nova_stage() > 0) {
-    if (s.nova_stage() > TERMINAL_NOVA_STAGE) {
-      s.stability() = 20;
-      s.nova_stage() = 0;
-      const std::string telegram_msg =
-          GB::presentation::render_star_nova_bulletin(s.get_name(), false);
-      for (const Race& race : RaceList::readonly(em))
-        push_telegram_race(em, race.Playernum, telegram_msg);
-
-      /* telegram everyone when nova over? */
-    } else
-      s.nova_stage()++;
-  } else if (s.stability() > 20) {
-    a = uniform_rand(-1, 3);
-    /* nova just starting; notify everyone */
-    if ((s.stability() + a) > 100) {
-      s.stability() = 100;
-      s.nova_stage() = 1;
-      const std::string telegram_msg =
-          GB::presentation::render_star_nova_bulletin(s.get_name(), true);
-      for (const Race& race : RaceList::readonly(em))
-        push_telegram_race(em, race.Playernum, telegram_msg);
-    } else
-      s.stability() += a;
-  } else {
-    a = uniform_rand(-1, 1);
-    s.stability() = std::max(0, s.stability() + a);
+  const NovaEvent event = s.update_stability();
+  if (event == NovaEvent::None) {
+    return;
+  }
+  const std::string telegram_msg = GB::presentation::render_star_nova_bulletin(
+      s.get_name(), event == NovaEvent::Started);
+  for (const Race& race : RaceList::readonly(em)) {
+    push_telegram_race(em, race.Playernum, telegram_msg);
   }
 }
 

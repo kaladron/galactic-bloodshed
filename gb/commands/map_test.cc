@@ -51,7 +51,7 @@ void setup_test_world(TestContext& ctx) {
 
   // Create stable star
   Star star0{1, "TestStar", {100.0, 200.0}};
-  star0.stability() = 40;  // Stable star (< 50)
+  star0.set_stability(40);  // Stable star (< 50)
   star0.mark_explored_by(1);
   star0.set_planet_name(1, "TestPlanet");
   StarRepository stars_repo(store);
@@ -109,7 +109,7 @@ void setup_test_world(TestContext& ctx) {
 
   // Create unstable star
   Star star1{2, "UnstableStar", {300.0, 400.0}};
-  star1.stability() = 75;  // Unstable (> 50)
+  star1.set_stability(75);  // Unstable (> 50)
   star1.mark_explored_by(1);
   star1.set_planet_name(1, "UnstablePlanet");
   stars_repo.save(star1);

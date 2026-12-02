@@ -78,10 +78,10 @@ Planet createTestPlanet(unsigned char maxx = 10, unsigned char maxy = 10) {
 // Helper function to create a test star
 Star createTestStar() {
   Star star{1, "TestStar", {0.0, 0.0}};
-  star.stability() = 50;
-  star.nova_stage() = 0;
-  star.temperature() = 100;
-  star.gravity() = 1.0;
+  star.set_stability(50);
+  star.set_nova_stage(0);
+  star.set_temperature(100);
+  star.set_gravity(1.0);
   star.set_planet_name(1, "TestPlanet");
   return star;
 }
@@ -261,8 +261,8 @@ void test_star_creation() {
   test::expect_eq(star.coordinates().x, 100.5);
   test::expect_eq(star.coordinates().y, 200.7);
 
-  star.stability() = 75;
-  star.temperature() = 150;
+  star.set_stability(75);
+  star.set_temperature(150);
   test::expect_eq(star.stability(), 75);
   test::expect_eq(star.temperature(), 150);
 

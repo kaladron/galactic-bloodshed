@@ -572,7 +572,7 @@ void test_json_dirty_entity_auto_emission() {
       .name = "ascii_cmd",
       .scopes = GB::commands::AllowedScopes::any(),
       .handler = [](const command_t&, GameObj& game) -> bool {
-        game.entity_manager.mutate_star(1, [](Star& s) { s.gravity() = 2.0; });
+        game.entity_manager.mutate_star(1, [](Star& s) { s.set_gravity(2.0); });
         return true;
       },
   };
@@ -606,7 +606,7 @@ void test_json_dirty_entity_auto_emission() {
       .name = "fail_cmd",
       .scopes = GB::commands::AllowedScopes::any(),
       .handler = [](const command_t&, GameObj& game) -> bool {
-        game.entity_manager.mutate_star(1, [](Star& s) { s.gravity() = 3.0; });
+        game.entity_manager.mutate_star(1, [](Star& s) { s.set_gravity(3.0); });
         return false;
       },
   };
@@ -620,7 +620,7 @@ void test_json_dirty_entity_auto_emission() {
       .name = "throw_json",
       .scopes = GB::commands::AllowedScopes::any(),
       .handler = [](const command_t&, GameObj& game) -> bool {
-        game.entity_manager.mutate_star(1, [](Star& s) { s.gravity() = 4.0; });
+        game.entity_manager.mutate_star(1, [](Star& s) { s.set_gravity(4.0); });
         throw std::runtime_error("json boom");
       },
   };
@@ -650,8 +650,8 @@ void test_json_dirty_entity_auto_emission() {
       .scopes = GB::commands::AllowedScopes::any(),
       .handler = [](const command_t&, GameObj& game) -> bool {
         // Star 1 (explored) and Star 2 (unexplored)
-        game.entity_manager.mutate_star(1, [](Star& s) { s.gravity() = 1.1; });
-        game.entity_manager.mutate_star(2, [](Star& s) { s.gravity() = 1.2; });
+        game.entity_manager.mutate_star(1, [](Star& s) { s.set_gravity(1.1); });
+        game.entity_manager.mutate_star(2, [](Star& s) { s.set_gravity(1.2); });
         // Planet 1,1 (explored) and Planet 2,1 (unexplored)
         game.entity_manager.mutate_planet(1, 1,
                                           [](Planet& p) { p.toxic() = 25; });

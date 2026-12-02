@@ -78,6 +78,9 @@ int main() {
   std::println(std::cout, "Retrieve star by number...");
   auto retrieved = repo.find_by_number(1);
   test::expect_true(retrieved.has_value(), "Failed to retrieve star");
+  if (!retrieved) {
+    return 1;
+  }
   std::println(std::cout, "  ✓ Star retrieved successfully");
 
   // Verify data integrity using Star accessor methods
@@ -111,8 +114,8 @@ int main() {
 
   // Update star using Star methods
   std::println(std::cout, "Update star...");
-  retrieved->temperature() = 20;
-  retrieved->stability() = 8;
+  retrieved->set_temperature(20);
+  retrieved->set_stability(8);
   saved = repo.save(*retrieved);
   test::expect_true(saved, "Failed to update star");
   std::println(std::cout, "  ✓ Star updated successfully");

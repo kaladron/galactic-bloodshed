@@ -667,22 +667,22 @@ TestStarBuilder& TestStarBuilder::with_position(double x, double y) {
 }
 
 TestStarBuilder& TestStarBuilder::with_stability(int stability) {
-  star_.stability() = stability;
+  star_.set_stability(stability);
   return *this;
 }
 
 TestStarBuilder& TestStarBuilder::with_nova_stage(int stage) {
-  star_.nova_stage() = stage;
+  star_.set_nova_stage(stage);
   return *this;
 }
 
 TestStarBuilder& TestStarBuilder::with_temperature(int temp) {
-  star_.temperature() = temp;
+  star_.set_temperature(temp);
   return *this;
 }
 
 TestStarBuilder& TestStarBuilder::with_gravity(double grav) {
-  star_.gravity() = grav;
+  star_.set_gravity(grav);
   return *this;
 }
 

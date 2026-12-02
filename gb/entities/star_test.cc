@@ -248,8 +248,8 @@ int main() {
     test::expect_false(star.is_inhabited());
     test::expect_false(star.is_inhabited_by(player_t{2}));
 
-    // Verify std::flat_set<player_t> direct accessor
-    star.inhabited().insert(player_t{3});
+    // Verify read-only std::flat_set<player_t> accessor
+    star.mark_inhabited_by(player_t{3});
     test::expect_true(star.is_inhabited_by(player_t{3}));
     test::expect_true(star.inhabited().contains(player_t{3}));
     test::expect_eq(star.inhabited().size(), 1zu);
@@ -385,16 +385,121 @@ int main() {
     std::println(std::cout, "  ✓ get_random_planet_index verified (bounds)");
   }
 
-  // coordinates tests
-  std::println(std::cout, "Star coordinates tests...");
+  // coordinates, validated setters, and stability/nova mutators
+  std::println(
+      std::cout,
+      "Star coordinates, validated setters, and stability/nova mutators...");
   {
+    static_assert(std::is_aggregate_v<star_struct>);
+    static_assert(!std::is_aggregate_v<Star>);
     Star star{1, "", {450.0, -850.0}};
+    static_assert(
+        std::is_const_v<std::remove_reference_t<decltype(star.explored())>>);
+    static_assert(
+        std::is_const_v<std::remove_reference_t<decltype(star.inhabited())>>);
+    static_assert(!std::is_reference_v<decltype(star.coordinates())>);
+    static_assert(!std::is_reference_v<decltype(star.stability())>);
+    static_assert(!std::is_reference_v<decltype(star.nova_stage())>);
+    static_assert(!std::is_reference_v<decltype(star.temperature())>);
+    static_assert(!std::is_reference_v<decltype(star.gravity())>);
+
     test::expect_eq(star.coordinates(), UniverseCoordinates(450.0, -850.0));
     star.set_coordinates(UniverseCoordinates(-100.0, 200.0));
     test::expect_eq(star.coordinates().x, -100.0);
     test::expect_eq(star.coordinates().y, 200.0);
     test::expect_eq(star.coordinates(), UniverseCoordinates(-100.0, 200.0));
-    std::println(std::cout, "  ✓ coordinates() and set_coordinates() verified");
+
+    // Reject non-finite coordinates on direct constructor and setter
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    const double inf = std::numeric_limits<double>::infinity();
+    test::expect_throws<std::invalid_argument>(
+        [&]() { (void)Star{1, "BadX", {nan, 0.0}}; });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { star.set_coordinates({0.0, inf}); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { star.set_coordinates({-inf, 0.0}); });
+
+    // Validated scalar setters reject out-of-range / non-finite values
+    star.set_stability(0);
+    star.set_stability(100);
+    test::expect_eq(star.stability(), 100);
+    test::expect_throws<std::invalid_argument>(
+        [&]() { star.set_stability(-1); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { star.set_stability(101); });
+
+    star.set_nova_stage(0);
+    star.set_nova_stage(15);
+    test::expect_eq(star.nova_stage(), 15);
+    test::expect_throws<std::invalid_argument>(
+        [&]() { star.set_nova_stage(-1); });
+
+    star.set_temperature(0);
+    star.set_temperature(120);
+    test::expect_eq(star.temperature(), 120);
+    test::expect_throws<std::invalid_argument>(
+        [&]() { star.set_temperature(-1); });
+
+    star.set_gravity(0.0);
+    star.set_gravity(2.5);
+    test::expect_eq(star.gravity(), 2.5);
+    test::expect_throws<std::invalid_argument>(
+        [&]() { star.set_gravity(-0.1); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { star.set_gravity(nan); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { star.set_gravity(inf); });
+
+    // destabilize(): rejects negative delta, no-op on 0 or active nova, clamps
+    // at 100 with saturation
+    star.set_nova_stage(0);
+    star.set_stability(50);
+    test::expect_throws<std::invalid_argument>([&]() { star.destabilize(-1); });
+    star.destabilize(0);
+    test::expect_eq(star.stability(), 50);
+    star.destabilize(10);
+    test::expect_eq(star.stability(), 60);
+    star.destabilize(std::numeric_limits<int>::max());
+    test::expect_eq(star.stability(), 100);
+    star.set_nova_stage(2);
+    star.set_stability(50);
+    star.destabilize(10);
+    test::expect_eq(star.stability(), 50);
+
+    // update_stability(): nova end, mid-nova, low-stability floor, mid-range
+    // drift, and nova start transition
+    star.set_nova_stage(TERMINAL_NOVA_STAGE + 1);
+    test::expect_true(star.update_stability() == NovaEvent::Ended);
+    test::expect_eq(star.nova_stage(), 0);
+    test::expect_eq(star.stability(), 20);
+
+    star.set_nova_stage(3);
+    test::expect_true(star.update_stability() == NovaEvent::None);
+    test::expect_eq(star.nova_stage(), 4);
+
+    star.set_nova_stage(0);
+    star.set_stability(0);
+    test::expect_true(star.update_stability() == NovaEvent::None);
+    test::expect_ge(star.stability(), 0);
+
+    star.set_stability(50);
+    test::expect_true(star.update_stability() == NovaEvent::None);
+    test::expect_true(star.stability() >= 49 && star.stability() <= 53);
+
+    bool nova_started = false;
+    for (int i = 0; i < 64 && !nova_started; ++i) {
+      star.set_nova_stage(0);
+      star.set_stability(100);
+      if (star.update_stability() == NovaEvent::Started) {
+        nova_started = true;
+        test::expect_eq(star.nova_stage(), 1);
+        test::expect_eq(star.stability(), 100);
+      }
+    }
+    test::expect_true(nova_started);
+
+    std::println(std::cout, "  ✓ coordinates, setters, destabilize(), and "
+                            "update_stability() verified");
   }
 
   std::println(std::cout, "\n✓ All Star class tests passed!");

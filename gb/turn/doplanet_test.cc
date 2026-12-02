@@ -47,9 +47,9 @@ Planet createTestPlanet(Coordinates dimensions = Coordinates{10, 10}) {
 
 Star createTestStar() {
   Star star{1, "TestStar"};
-  star.stability() = 50;
-  star.nova_stage() = 0;
-  star.temperature() = 100;
+  star.set_stability(50);
+  star.set_nova_stage(0);
+  star.set_temperature(100);
   star.set_planet_name(1, "TestPlanet");
   return star;
 }
@@ -1696,14 +1696,14 @@ void test_process_supernova_sector_devastation() {
 
   // 1. Star NOT in supernova (nova_stage = 0) -> no devastation
   Star normal_star{1};
-  normal_star.nova_stage() = 0;
+  normal_star.set_nova_stage(0);
   test::expect_false(smap.process_supernova_devastation(normal_star));
   test::expect_eq(inhabited.get_popn(), 1000);
 
   // 2. Active radiation stage (nova_stage = 5) -> casualties, mineral deposits,
   // fertility loss
   Star active_star{1};
-  active_star.nova_stage() = 5;
+  active_star.set_nova_stage(5);
   test::expect_true(smap.process_supernova_devastation(active_star));
   test::expect_lt(inhabited.get_popn(), 1000);
   test::expect_gt(inhabited.get_resource(), 50);
@@ -1712,7 +1712,7 @@ void test_process_supernova_sector_devastation() {
   // 3. Terminal explosion (nova_stage = 14) -> total incineration and cleared
   // ownership
   Star terminal_star{1};
-  terminal_star.nova_stage() = 14;
+  terminal_star.set_nova_stage(14);
   test::expect_true(smap.process_supernova_devastation(terminal_star));
   test::expect_eq(inhabited.get_popn(), 0);
   test::expect_eq(inhabited.get_owner(), player_t{0});
@@ -2299,7 +2299,7 @@ void test_process_island_exploration() {
   // 0)
   planet.expltimer() = 0;
   Star nova_star = star;
-  nova_star.nova_stage() = 1;
+  nova_star.set_nova_stage(1);
   auto disc2 = process_island_exploration(em, nova_star, planet, smap, stats);
   test::expect_false(disc2.has_value());
   test::expect_false(stats.Claims);
@@ -2969,7 +2969,7 @@ void test_send_planet_turn_telegrams() {
   races.save(race);
 
   Star star = createTestStar();
-  star.nova_stage() = 2;
+  star.set_nova_stage(2);
   StarRepository stars(store);
   stars.save(star);
 
@@ -3017,7 +3017,7 @@ void test_send_planet_turn_telegrams_nova() {
   races.save(race2);
 
   Star star = createTestStar();
-  star.nova_stage() = 1;
+  star.set_nova_stage(1);
   StarRepository stars(store);
   stars.save(star);
 
@@ -3262,7 +3262,7 @@ void test_moveplanet_and_ground_mcdc() {
           .owned_by(1)
           .in_planet_orbit(1, 1, SystemCoordinates{100.0, 0.0})
           .build();
-  ctx.em.mutate_star(1, [](Star& st) { st.gravity() = 10.0; });
+  ctx.em.mutate_star(1, [](Star& st) { st.set_gravity(10.0); });
   ctx.em.mutate_planet(1, 1, [&](Planet& p) {
     p.set_system_coordinates({100.0, 0.0});
     moveplanet(ctx.em, *ctx.em.peek_star(1), p);
@@ -3273,7 +3273,7 @@ void test_moveplanet_and_ground_mcdc() {
                         .distance_to(expected_coords),
                     1e-9);
 
-    ctx.em.mutate_star(1, [](Star& st) { st.gravity() = 0.0; });
+    ctx.em.mutate_star(1, [](Star& st) { st.set_gravity(0.0); });
     test::expect_throws<std::domain_error>(
         [&]() { moveplanet(ctx.em, *ctx.em.peek_star(1), p); });
 

@@ -55,3 +55,28 @@ planetnum_t Star::get_random_planet_index() const {
   }
   return uniform_rand(1, numplanets());
 }
+
+NovaEvent Star::update_stability() {
+  if (data_.nova_stage > 0) {
+    if (data_.nova_stage > TERMINAL_NOVA_STAGE) {
+      data_.stability = 20;
+      data_.nova_stage = 0;
+      return NovaEvent::Ended;
+    }
+    ++data_.nova_stage;
+    return NovaEvent::None;
+  }
+  if (data_.stability > 20) {
+    const int delta = uniform_rand(-1, 3);
+    if (data_.stability + delta > 100) {
+      data_.stability = 100;
+      data_.nova_stage = 1;
+      return NovaEvent::Started;
+    }
+    data_.stability += delta;
+    return NovaEvent::None;
+  }
+  const int delta = uniform_rand(-1, 1);
+  data_.stability = std::max(0, data_.stability + delta);
+  return NovaEvent::None;
+}

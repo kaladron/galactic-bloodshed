@@ -1459,8 +1459,8 @@ void test_do_mirror() {
   // 3b. Space mirror clamps non-nova star stability at <= 100 and skips stars
   // already undergoing a nova
   ctx.em.mutate_star(1, [](Star& s) {
-    s.nova_stage() = 0;
-    s.stability() = 100;
+    s.set_nova_stage(0);
+    s.set_stability(100);
   });
   for (int i = 0; i < 8; ++i) {
     ctx.em.mutate_as<SpaceMirrorShip>(
@@ -1470,8 +1470,8 @@ void test_do_mirror() {
   test::expect_eq(ctx.em.peek_star(1)->stability(), 100);
 
   ctx.em.mutate_star(1, [](Star& s) {
-    s.nova_stage() = 3;
-    s.stability() = 50;
+    s.set_nova_stage(3);
+    s.set_stability(50);
   });
   for (int i = 0; i < 8; ++i) {
     ctx.em.mutate_as<SpaceMirrorShip>(
@@ -1710,7 +1710,7 @@ void test_process_ship_supernova() {
   RaceRepository(store).save(race);
 
   Star star{1, "NovaStar"};
-  star.nova_stage() = 2;
+  star.set_nova_stage(2);
   StarRepository(store).save(star);
   Planet planet{1, 1, PlanetType::EARTH, Coordinates{2, 2}};
   PlanetRepository(store).save(planet);
@@ -2077,7 +2077,7 @@ void test_evaluate_ship_hazards() {
   });
 
   // 3. Star with nova_stage > 0 damages ship; survives if damage < 100
-  ctx.em.mutate_star(1, [](Star& star) { star.nova_stage() = 4; });
+  ctx.em.mutate_star(1, [](Star& star) { star.set_nova_stage(4); });
   shipnum_t armored_ship = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
                                .owned_by(races.empire)
                                .in_star_orbit(1)
@@ -2090,7 +2090,7 @@ void test_evaluate_ship_hazards() {
   });
 
   // 4. Unarmored ship taking fatal damage (nova_stage high) is destroyed
-  ctx.em.mutate_star(1, [](Star& star) { star.nova_stage() = 25; });
+  ctx.em.mutate_star(1, [](Star& star) { star.set_nova_stage(25); });
   shipnum_t doomed_ship = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
                               .owned_by(races.empire)
                               .in_star_orbit(1)

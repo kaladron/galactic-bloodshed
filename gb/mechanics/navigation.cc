@@ -1662,9 +1662,7 @@ launch_from_planet(EntityManager& em, Ship& s, player_t player, bool god) {
       em.sync_carrier_descendants(s);
     }
     s.notified() = 0;
-    if (!p.explored()) {
-      p.explored() = 1;
-    }
+    p.set_explored(true);
 
     LaunchShipResult res{
         .mode = LaunchMode::LaunchedFromPlanet,

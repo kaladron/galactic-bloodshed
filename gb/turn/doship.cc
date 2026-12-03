@@ -315,15 +315,8 @@ void do_ap(Ship& ship, EntityManager& entity_manager) {
   const auto& race = *entity_manager.peek_race(ship.owner());
   entity_manager.mutate_planet(
       ship.storbits(), ship.pnumorbits(), [&](Planet& p) {
-        for (AtmosphereConditions cond : all_atmosphere_conditions) {
-          auto d =
-              round_rand(ap_planet_factor(p) * ship.crew_ratio() *
-                         static_cast<double>(race.conditions[cond].value() -
-                                             p.conditions(cond).value()));
-          if (d) {
-            p.conditions(cond) += d;
-          }
-        }
+        p.shift_atmosphere_toward(race.conditions,
+                                  ap_planet_factor(p) * ship.crew_ratio());
       });
 }
 

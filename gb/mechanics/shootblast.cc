@@ -259,9 +259,9 @@ shoot_ship_to_planet(EntityManager& em, const Ship& ship, Planet& pl,
   const auto num_sectors = pl.num_sectors();
 
   /* planet toxicity goes up a bit */
-  pl.toxic() +=
-      static_cast<int>((100 - pl.toxic()) * (static_cast<double>(numdest) /
-                                             static_cast<double>(num_sectors)));
+  pl.adjust_toxicity(static_cast<int>(
+      (100 - pl.toxic()) *
+      (static_cast<double>(numdest) / static_cast<double>(num_sectors))));
 
   return BombardResult{
       .ship_display = std::format("{}", ship),
@@ -773,7 +773,7 @@ void apply_toxic_waste_fallout(EntityManager& em, const Ship& ship) {
 
   em.mutate_planet(
       target_planet->first, target_planet->second,
-      [&](Planet& planet) { planet.toxic() += tox->toxic_level(); });
+      [&](Planet& planet) { planet.adjust_toxicity(tox->toxic_level()); });
 }
 
 void kill_ship(EntityManager& em, player_t destroyer, Ship& ship) {

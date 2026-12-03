@@ -737,10 +737,17 @@ public:
     return data_.system_coordinates;
   }
 
-  /// \brief Sets continuous in-system coordinates relative to the host star.
-  constexpr void set_system_coordinates(SystemCoordinates coords) noexcept {
+  /// \brief Sets continuous in-system coordinates relative to the host star
+  /// (must be finite).
+  void set_system_coordinates(SystemCoordinates coords) {
+    validate_system_coordinates(coords);
     data_.system_coordinates = coords;
   }
+
+  /// \brief Advances this planet one step along its counter-clockwise
+  /// circular Keplerian orbit around a host star of gravity `star_gravity`,
+  /// returning the orbital coordinate displacement for co-orbiting ships.
+  [[nodiscard]] SystemCoordinates advance_orbit(double star_gravity);
 
   /// \brief Computes absolute galactic position given host star universe
   /// coordinates.
@@ -796,6 +803,10 @@ public:
   population_t& maxpopn() {
     return data_.maxpopn;
   }
+  constexpr void set_maxpopn(population_t value) {
+    validate_non_negative(value, "maxpopn");
+    data_.maxpopn = value;
+  }
 
   [[nodiscard]] resource_t total_resources() const {
     return data_.total_resources;
@@ -816,6 +827,10 @@ public:
   }
   PlanetType& type() {
     return data_.type;
+  }
+  constexpr void set_type(PlanetType type) {
+    validate_planet_type(type);
+    data_.type = type;
   }
 
   /// \brief Returns the single-character map symbol for this planet's type.
@@ -914,12 +929,26 @@ public:
   std::uint32_t& expltimer() noexcept {
     return data_.expltimer;
   }
+  constexpr void set_expltimer(std::uint32_t turns) noexcept {
+    data_.expltimer = turns;
+  }
+  /// \brief Decrements the island exploration countdown timer by one turn
+  /// (saturating at `0`) and returns the remaining turns.
+  constexpr std::uint32_t decrement_expltimer() noexcept {
+    if (data_.expltimer > 0) {
+      --data_.expltimer;
+    }
+    return data_.expltimer;
+  }
 
   [[nodiscard]] bool explored() const noexcept {
     return data_.explored;
   }
   bool& explored() noexcept {
     return data_.explored;
+  }
+  constexpr void set_explored(bool value) noexcept {
+    data_.explored = value;
   }
 
   [[nodiscard]] starnum_t star_id() const {
@@ -1115,6 +1144,9 @@ public:
   constexpr temperature_t& rtemp() noexcept {
     return data_.rtemp;
   }
+  constexpr void set_rtemp(temperature_t value) noexcept {
+    data_.rtemp = value;
+  }
 
   [[nodiscard]] constexpr temperature_t temp() const noexcept {
     return data_.temp;
@@ -1122,12 +1154,40 @@ public:
   constexpr temperature_t& temp() noexcept {
     return data_.temp;
   }
+  constexpr void set_temp(temperature_t value) noexcept {
+    data_.temp = value;
+  }
+  /// \brief Adjusts the current surface temperature by a signed thermal delta,
+  /// saturating smoothly at absolute zero (`-273` C).
+  constexpr void adjust_temp(temp_delta_t delta) noexcept {
+    data_.temp.adjust(delta);
+  }
 
   [[nodiscard]] Percentage toxic() const noexcept {
     return data_.toxic;
   }
   Percentage& toxic() noexcept {
     return data_.toxic;
+  }
+  constexpr void set_toxic(Percentage value) noexcept {
+    data_.toxic = value;
+  }
+  /// \brief Adjusts planetary toxicity by a signed delta, clamping smoothly to
+  /// `[0, 100]%`.
+  constexpr void adjust_toxicity(int delta) noexcept {
+    data_.toxic.adjust(delta);
+  }
+  /// \brief Extracts up to `max_amount` (`>= 0`, defaults to `TOXMAX`)
+  /// percentage points of planetary toxicity for waste canister loading,
+  /// returning the amount removed.
+  [[nodiscard]] constexpr Percentage
+  extract_toxic_waste(int max_amount = TOXMAX) noexcept {
+    if (max_amount <= 0) {
+      return Percentage{0};
+    }
+    const int extracted = std::min(max_amount, data_.toxic.value());
+    data_.toxic -= extracted;
+    return Percentage{extracted};
   }
 
   [[nodiscard]] Percentage toxicity() const noexcept {
@@ -1140,6 +1200,9 @@ public:
   [[nodiscard]] ConditionValues& conditions() noexcept {
     return data_.conditions;
   }
+  constexpr void set_conditions(const ConditionValues& values) noexcept {
+    data_.conditions = values;
+  }
 
   [[nodiscard]] Percentage
   conditions(AtmosphereConditions cond) const noexcept {
@@ -1149,6 +1212,15 @@ public:
   [[nodiscard]] Percentage& conditions(AtmosphereConditions cond) noexcept {
     return data_.conditions[cond];
   }
+  constexpr void set_condition(AtmosphereConditions cond,
+                               Percentage value) noexcept {
+    data_.conditions[cond] = value;
+  }
+  /// \brief Shifts each atmospheric gas percentage toward `target` by
+  /// fractional step `factor` (clamped to `(0, 1]`), using randomized rounding
+  /// for fractional steps.
+  void shift_atmosphere_toward(const ConditionValues& target,
+                               double factor) noexcept;
 
   // Existing methods
   [[nodiscard]] double gravity() const;
@@ -1270,8 +1342,9 @@ public:
                                    1000);
   }
 
-  /// \brief Enslaves the planet to a master player.
-  void enslave_to(player_t master) noexcept {
+  /// \brief Enslaves the planet to a master player (`master >= 1`).
+  void enslave_to(player_t master) {
+    validate_player_id(master);
     data_.slaved_to = master;
   }
 
@@ -1390,6 +1463,27 @@ private:
     if (player < 1) {
       throw std::out_of_range(
           std::format("Player ID {} out of range (must be >= 1)", player));
+    }
+  }
+
+  static void validate_system_coordinates(SystemCoordinates coords) {
+    if (!std::isfinite(coords.x) || !std::isfinite(coords.y)) {
+      throw std::invalid_argument("Planet system coordinates must be finite");
+    }
+  }
+
+  static constexpr void validate_planet_type(PlanetType type) {
+    if (!std::ranges::contains(all_planet_types, type)) {
+      throw std::invalid_argument(
+          std::format("Invalid PlanetType ({})", std::to_underlying(type)));
+    }
+  }
+
+  static constexpr void validate_non_negative(std::int64_t value,
+                                              std::string_view field) {
+    if (value < 0) {
+      throw std::invalid_argument(
+          std::format("Planet {} must be >= 0 (got {})", field, value));
     }
   }
 

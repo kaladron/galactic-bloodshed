@@ -1939,6 +1939,103 @@ int main() {
     test::expect_eq(planet.colony(2).last_production().estimated_capacity, 0.0);
   }
 
+  // Test 31: Validated non-colony mutators (orbit, climate, toxicity,
+  // atmosphere, exploration, type, slavery, maxpopn)
+  {
+    Planet planet{1, 1, PlanetType::EARTH, Coordinates{10, 10}};
+    constexpr double nan = std::numeric_limits<double>::quiet_NaN();
+    constexpr double inf = std::numeric_limits<double>::infinity();
+
+    // System coordinates & Keplerian orbit
+    planet.set_system_coordinates({100.0, 0.0});
+    test::expect_eq(planet.system_coordinates(), SystemCoordinates{100.0, 0.0});
+    test::expect_throws<std::invalid_argument>(
+        [&] { planet.set_system_coordinates({nan, 0.0}); });
+    test::expect_throws<std::invalid_argument>(
+        [&] { planet.set_system_coordinates({0.0, inf}); });
+
+    const SystemCoordinates delta = planet.advance_orbit(1.0);
+    test::expect_eq(planet.system_coordinates(),
+                    SystemCoordinates{100.0, 0.0} + delta);
+    test::expect_true(
+        std::abs(planet.system_coordinates().distance_to({0.0, 0.0}) - 100.0) <
+        1e-9);
+    test::expect_throws<std::domain_error>(
+        [&] { (void)planet.advance_orbit(inf); });
+    test::expect_throws<std::domain_error>(
+        [&] { (void)planet.advance_orbit(0.0); });
+    planet.set_system_coordinates({0.0, 0.0});
+    test::expect_throws<std::domain_error>(
+        [&] { (void)planet.advance_orbit(1.0); });
+    planet.set_system_coordinates({1.5e308, 1.5e308});
+    test::expect_throws<std::domain_error>(
+        [&] { (void)planet.advance_orbit(1.0); });
+    planet.set_system_coordinates({1e-300, 0.0});
+    test::expect_throws<std::domain_error>(
+        [&] { (void)planet.advance_orbit(1e300); });
+
+    // Climate, toxicity, and waste extraction
+    planet.set_rtemp(-200);
+    planet.set_temp(-260);
+    planet.adjust_temp(-50);
+    test::expect_eq(planet.rtemp(), -200);
+    test::expect_eq(planet.temp(), Temperature::ABSOLUTE_ZERO_CELSIUS);
+
+    planet.set_toxic(35);
+    planet.adjust_toxicity(10);
+    test::expect_eq(planet.toxic(), 45);
+    test::expect_eq(planet.extract_toxic_waste(0), 0);
+    test::expect_eq(planet.extract_toxic_waste(-5), 0);
+    test::expect_eq(planet.extract_toxic_waste(), TOXMAX);
+    test::expect_eq(planet.toxic(), 45 - TOXMAX);
+    test::expect_eq(planet.extract_toxic_waste(100), 45 - TOXMAX);
+    test::expect_eq(planet.toxic(), 0);
+
+    // Atmosphere setters & clamped shift_atmosphere_toward
+    ConditionValues initial{};
+    initial.oxygen = 20;
+    initial.nitrogen = 50;
+    planet.set_conditions(initial);
+    planet.set_condition(AtmosphereConditions::CO2, 10);
+    test::expect_eq(planet.conditions(AtmosphereConditions::CO2), 10);
+
+    ConditionValues target{};
+    target.oxygen = 80;
+    target.nitrogen = 50;
+    target.co2 = 0;
+    planet.shift_atmosphere_toward(target, nan);
+    planet.shift_atmosphere_toward(target, 0.0);
+    planet.shift_atmosphere_toward(target, -0.5);
+    test::expect_eq(planet.conditions(AtmosphereConditions::OXYGEN), 20);
+    planet.shift_atmosphere_toward(target, 2.5);
+    test::expect_eq(planet.conditions(), target);
+
+    // Exploration timer, explored flag, planet type, slavery, maxpopn
+    planet.set_expltimer(2);
+    test::expect_eq(planet.decrement_expltimer(), 1U);
+    test::expect_eq(planet.decrement_expltimer(), 0U);
+    test::expect_eq(planet.decrement_expltimer(), 0U);
+    planet.set_explored(true);
+    test::expect_true(planet.explored());
+    planet.set_explored(false);
+    test::expect_false(planet.explored());
+
+    planet.set_type(PlanetType::MARS);
+    test::expect_eq(planet.type(), PlanetType::MARS);
+    test::expect_throws<std::invalid_argument>(
+        [&] { planet.set_type(static_cast<PlanetType>(99)); });
+
+    test::expect_throws<std::out_of_range>(
+        [&] { planet.enslave_to(player_t{0}); });
+    test::expect_false(planet.is_enslaved());
+    planet.enslave_to(player_t{2});
+    test::expect_eq(planet.slaved_to(), player_t{2});
+
+    planet.set_maxpopn(5000);
+    test::expect_eq(planet.maxpopn(), 5000);
+    test::expect_throws<std::invalid_argument>([&] { planet.set_maxpopn(-1); });
+  }
+
   std::println("Planet unit tests passed successfully!");
   return 0;
 }

@@ -311,10 +311,10 @@ EnrollmentService::enroll_player(const RaceEnrollmentSpec& spec) {
       sect.set_troops(0);
 
       planet.sync_demographics(smap);
-      planet.explored() = 0;
+      planet.set_explored(false);
       planet.mark_explored_by(playernum);
-      planet.maxpopn() =
-          maxsupport(race, sect, 100.0, 0) * planet.num_sectors() / 2;
+      planet.set_maxpopn(maxsupport(race, sect, 100.0, 0) *
+                         planet.num_sectors() / 2);
     });
   });
 

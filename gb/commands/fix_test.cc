@@ -249,6 +249,14 @@ void test_fix_command_dispatch() {
   test::expect_contains(g.out.str(), "toxic = 35");
   ctx.assert_dispatch_success(g, {"fix", "planet", "toxic"});
   test::expect_contains(g.out.str(), "toxic = 35");
+  ctx.assert_dispatch_success(g, {"fix", "planet", "toxic", "150"});
+  test::expect_contains(g.out.str(), "toxic = 100");
+  ctx.assert_dispatch_success(g, {"fix", "planet", "toxic", "-10"});
+  test::expect_contains(g.out.str(), "toxic = 0");
+  ctx.assert_dispatch_success(g, {"fix", "planet", "oxygen", "150"});
+  test::expect_contains(g.out.str(), "oxygen = 100");
+  ctx.assert_dispatch_success(g, {"fix", "planet", "oxygen", "-10"});
+  test::expect_contains(g.out.str(), "oxygen = 0");
 
   for (AtmosphereConditions cond : all_atmosphere_conditions) {
     const std::string opt{to_string(cond)};

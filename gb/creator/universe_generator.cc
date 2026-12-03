@@ -181,7 +181,7 @@ Star UniverseGenerator::make_star_system(Database& db, starnum_t snum,
     auto& smap = *smap_opt;
 
     planet.set_system_coordinates(sys_pos);
-    planet.total_resources() = 0;
+    planet.sync_demographics(smap);
 
     result.planets_by_type[type]++;
 
@@ -206,10 +206,7 @@ Star UniverseGenerator::make_star_system(Database& db, starnum_t snum,
       std::cout << '\n';
     }
 
-    for (const auto& sect : smap) {
-      planet.total_resources() += sect.get_resource();
-      result.total_resources += sect.get_resource();
-    }
+    result.total_resources += planet.total_resources();
 
     PlanetRepository(store).save(planet);
     SectorRepository(store).save_map(smap);

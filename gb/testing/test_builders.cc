@@ -605,7 +605,7 @@ TestWorldBuilder& TestWorldBuilder::add_planet(
         star_opt ? star_opt->numplanets() + 1 : 1)};
   }
   Planet p{snum, pnum, type, Coordinates{maxx, maxy}};
-  p.explored() = true;
+  p.set_explored(true);
   for (player_t pid : registered_races_) {
     auto& col = p.ensure_colony(pid);
     col.set_explored(true);
@@ -784,7 +784,7 @@ TestPlanetBuilder& TestPlanetBuilder::named(std::string_view name) {
 }
 
 TestPlanetBuilder& TestPlanetBuilder::with_type(PlanetType type) {
-  planet_.type() = type;
+  planet_.set_type(type);
   return *this;
 }
 
@@ -805,29 +805,29 @@ TestPlanetBuilder& TestPlanetBuilder::with_position(SystemCoordinates coords) {
 }
 
 TestPlanetBuilder& TestPlanetBuilder::with_toxicity(int toxic) {
-  planet_.toxic() = toxic;
+  planet_.set_toxic(toxic);
   return *this;
 }
 
 TestPlanetBuilder& TestPlanetBuilder::with_temperature(int temp) {
-  planet_.temp() = temp;
-  planet_.rtemp() = temp;
+  planet_.set_temp(temp);
+  planet_.set_rtemp(temp);
   return *this;
 }
 
 TestPlanetBuilder& TestPlanetBuilder::with_rtemp(int rtemp) {
-  planet_.rtemp() = rtemp;
+  planet_.set_rtemp(rtemp);
   return *this;
 }
 
 TestPlanetBuilder& TestPlanetBuilder::with_condition(AtmosphereConditions cond,
                                                      int pct) {
-  planet_.conditions(cond) = pct;
+  planet_.set_condition(cond, pct);
   return *this;
 }
 
 TestPlanetBuilder& TestPlanetBuilder::with_explored(bool explored) {
-  planet_.explored() = explored ? 1 : 0;
+  planet_.set_explored(explored);
   return *this;
 }
 
@@ -835,7 +835,7 @@ TestPlanetBuilder& TestPlanetBuilder::with_explored(player_t player,
                                                     bool explored) {
   if (explored) {
     planet_.mark_explored_by(player);
-    planet_.explored() = true;
+    planet_.set_explored(true);
   } else {
     planet_.clear_explored_by(player);
   }
@@ -952,7 +952,7 @@ planetnum_t TestPlanetBuilder::build() {
 
   // Synchronize sector-aggregate demographic invariants
   planet_.sync_demographics(smap_);
-  planet_.maxpopn() = std::max(planet_.popn(), population_t{10000});
+  planet_.set_maxpopn(std::max(planet_.popn(), population_t{10000}));
 
   try {
     em_.mutate_star(snum_, [&](Star& s) {

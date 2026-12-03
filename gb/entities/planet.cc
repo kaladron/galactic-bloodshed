@@ -73,6 +73,46 @@ void Planet::update_climate(int temp_variance) noexcept {
       uniform_rand(-PLANET_TEMP_RANDOM_VARIANCE, PLANET_TEMP_RANDOM_VARIANCE);
 }
 
+SystemCoordinates Planet::advance_orbit(double star_gravity) {
+  const auto sys_coords = data_.system_coordinates;
+  const double dist = sys_coords.distance_to({0.0, 0.0});
+  if (!std::isfinite(dist) || dist <= 0.0 || !std::isfinite(star_gravity) ||
+      star_gravity <= 0.0) {
+    throw std::domain_error(
+        "Invalid orbital radius or stellar gravity in advance_orbit");
+  }
+  const double phase = std::atan2(sys_coords.y, sys_coords.x);
+  const double period =
+      dist * std::sqrt(dist / (SYSTEMGRAVCONST * star_gravity));
+  if (period == 0.0) {
+    throw std::domain_error("Degenerate orbital period in advance_orbit");
+  }
+
+  const SystemCoordinates new_coords{
+      dist * std::cos((-1.0 / period) + phase),
+      dist * std::sin((-1.0 / period) + phase),
+  };
+  const SystemCoordinates delta = new_coords - sys_coords;
+  data_.system_coordinates = new_coords;
+  return delta;
+}
+
+void Planet::shift_atmosphere_toward(const ConditionValues& target,
+                                     double factor) noexcept {
+  if (!std::isfinite(factor) || factor <= 0.0) {
+    return;
+  }
+  const double clamped_factor = std::min(factor, 1.0);
+  for (AtmosphereConditions cond : all_atmosphere_conditions) {
+    const int delta = round_rand(
+        clamped_factor * static_cast<double>(target[cond].value() -
+                                             data_.conditions[cond].value()));
+    if (delta != 0) {
+      data_.conditions[cond].adjust(delta);
+    }
+  }
+}
+
 money_t Colony::collect_tax(Race::gov& gov, const Race& race) noexcept {
   if (!race.has_government_center()) {
     last_production_.money = 0;

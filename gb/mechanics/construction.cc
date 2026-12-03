@@ -266,9 +266,7 @@ CreatedShipSummary create_ship_by_planet(EntityManager& entity_manager,
   std::optional<Percentage> new_tox{std::nullopt};
   if (auto* waste_ship = newship.as<ToxicWasteShip>()) {
     prev_tox = planet.toxic();
-    const int toxic_amount = std::min(TOXMAX, static_cast<int>(planet.toxic()));
-    waste_ship->set_toxic_level(toxic_amount);
-    planet.toxic() -= toxic_amount;
+    waste_ship->set_toxic_level(planet.extract_toxic_waste());
     new_tox = planet.toxic();
   }
 

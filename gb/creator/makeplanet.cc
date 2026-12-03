@@ -130,28 +130,30 @@ constexpr PlanetValues<SectorType> cond = {
 namespace {
 void MakeEarthAtmosphere(Planet& planet, const int chance) {
   int atmos = 100;
+  ConditionValues conds{};
 
   if (uniform_rand(0, 99) >= chance) {
     /* oxygen-reducing atmosphere */
-    atmos -= (planet.conditions().oxygen = uniform_rand(10, 25));
-    atmos -= (planet.conditions().nitrogen = uniform_rand(20, atmos - 20));
-    atmos -= (planet.conditions().co2 = uniform_rand(10, atmos / 2));
-    atmos -= (planet.conditions().helium = uniform_rand(2, (atmos / 8) + 1));
-    atmos -= (planet.conditions().methane = uniform_rand(0, 1));
-    atmos -= (planet.conditions().sulfur = 0);
-    atmos -= (planet.conditions().hydrogen = 0);
-    planet.conditions().other = atmos;
+    atmos -= (conds.oxygen = uniform_rand(10, 25));
+    atmos -= (conds.nitrogen = uniform_rand(20, atmos - 20));
+    atmos -= (conds.co2 = uniform_rand(10, atmos / 2));
+    atmos -= (conds.helium = uniform_rand(2, (atmos / 8) + 1));
+    atmos -= (conds.methane = uniform_rand(0, 1));
+    atmos -= (conds.sulfur = 0);
+    atmos -= (conds.hydrogen = 0);
+    conds.other = atmos;
   } else {
     /* methane atmosphere */
-    atmos -= (planet.conditions().methane = uniform_rand(70, 80));
-    atmos -= (planet.conditions().hydrogen = uniform_rand(1, atmos / 2));
-    atmos -= (planet.conditions().helium = 1 + uniform_rand(0, 1));
-    atmos -= (planet.conditions().oxygen = 0);
-    atmos -= (planet.conditions().co2 = 1 + uniform_rand(0, 1));
-    atmos -= (planet.conditions().sulfur = uniform_rand(0, 1));
-    atmos -= (planet.conditions().nitrogen = uniform_rand(1, atmos / 2));
-    planet.conditions().other = atmos;
+    atmos -= (conds.methane = uniform_rand(70, 80));
+    atmos -= (conds.hydrogen = uniform_rand(1, atmos / 2));
+    atmos -= (conds.helium = 1 + uniform_rand(0, 1));
+    atmos -= (conds.oxygen = 0);
+    atmos -= (conds.co2 = 1 + uniform_rand(0, 1));
+    atmos -= (conds.sulfur = uniform_rand(0, 1));
+    atmos -= (conds.nitrogen = uniform_rand(1, atmos / 2));
+    conds.other = atmos;
   }
+  planet.set_conditions(conds);
 }
 
 //! Returns # of neighbors of a given designation that a sector has.
@@ -291,8 +293,10 @@ Planet makeplanet(double dist, short stemp, PlanetType type, starnum_t star_id,
     maxy = uniform_rand(1, 3); /* Asteroids have funny shapes. */
 
   Planet planet{star_id, planet_order, type, Coordinates{maxx, maxy}};
-  planet.expltimer() = 5;
-  planet.temp() = planet.rtemp() = calculate_temperature(dist, stemp);
+  planet.set_expltimer(5);
+  const temperature_t initial_temp = calculate_temperature(dist, stemp);
+  planet.set_rtemp(initial_temp);
+  planet.set_temp(initial_temp);
 
   auto t = cond[type];
 
@@ -306,52 +310,48 @@ Planet makeplanet(double dist, short stemp, PlanetType type, starnum_t star_id,
   const int total_sects = planet.num_sectors();
 
   switch (type) {
-    case PlanetType::GASGIANT: /* gas giant Planet */
+    case PlanetType::GASGIANT: { /* gas giant Planet */
+      ConditionValues conds{};
       /* either lots of meth or not too much */
       if (uniform_rand(0, 1)) { /* methane planet */
-        auto atmos = 100 - (planet.conditions().methane = uniform_rand(70, 80));
-        atmos -= (planet.conditions().hydrogen = uniform_rand(1, atmos / 2));
-        atmos -= (planet.conditions().helium = 1);
-        atmos -= (planet.conditions().oxygen = 0);
-        atmos -= (planet.conditions().co2 = 1);
-        atmos -= (planet.conditions().nitrogen = uniform_rand(1, atmos / 2));
-        atmos -= (planet.conditions().sulfur = 0);
-        planet.conditions().other = atmos;
+        auto atmos = 100 - (conds.methane = uniform_rand(70, 80));
+        atmos -= (conds.hydrogen = uniform_rand(1, atmos / 2));
+        atmos -= (conds.helium = 1);
+        atmos -= (conds.oxygen = 0);
+        atmos -= (conds.co2 = 1);
+        atmos -= (conds.nitrogen = uniform_rand(1, atmos / 2));
+        atmos -= (conds.sulfur = 0);
+        conds.other = atmos;
       } else {
-        auto atmos =
-            100 - (planet.conditions().hydrogen = uniform_rand(30, 75));
-        atmos -= (planet.conditions().helium =
-                      uniform_rand(std::min(20, atmos / 2), atmos / 2));
-        atmos -= (planet.conditions().methane = uniform_rand(0, 1));
-        atmos -= (planet.conditions().oxygen = 0);
-        atmos -= (planet.conditions().co2 = uniform_rand(0, 1));
-        atmos -= (planet.conditions().nitrogen = uniform_rand(1, atmos / 2));
-        atmos -= (planet.conditions().sulfur = 0);
-        planet.conditions().other = atmos;
+        auto atmos = 100 - (conds.hydrogen = uniform_rand(30, 75));
+        atmos -=
+            (conds.helium = uniform_rand(std::min(20, atmos / 2), atmos / 2));
+        atmos -= (conds.methane = uniform_rand(0, 1));
+        atmos -= (conds.oxygen = 0);
+        atmos -= (conds.co2 = uniform_rand(0, 1));
+        atmos -= (conds.nitrogen = uniform_rand(1, atmos / 2));
+        atmos -= (conds.sulfur = 0);
+        conds.other = atmos;
       }
+      planet.set_conditions(conds);
       break;
-    case PlanetType::MARS:
-      planet.conditions().hydrogen = 0;
-      planet.conditions().helium = 0;
-      planet.conditions().methane = 0;
-      planet.conditions().oxygen = 0;
+    }
+    case PlanetType::MARS: {
+      ConditionValues conds{};
       if (uniform_rand(0, 1)) { /* some have an atmosphere, some don't */
-        auto atmos = 100 - (planet.conditions().co2 = uniform_rand(30, 45));
-        atmos -= (planet.conditions().nitrogen = uniform_rand(10, atmos / 2));
-        atmos -= (planet.conditions().sulfur =
+        auto atmos = 100 - (conds.co2 = uniform_rand(30, 45));
+        atmos -= (conds.nitrogen = uniform_rand(10, atmos / 2));
+        atmos -= (conds.sulfur =
                       uniform_rand(0, 1)
                           ? 0
                           : uniform_rand(std::min(20, atmos / 2), atmos / 2));
-        planet.conditions().other = atmos;
-      } else {
-        planet.conditions().co2 = 0;
-        planet.conditions().nitrogen = 0;
-        planet.conditions().sulfur = 0;
-        planet.conditions().other = 0;
+        conds.other = atmos;
       }
+      planet.set_conditions(conds);
       seed(smap, SectorType::SEC_DESERT, uniform_rand(1, total_sects));
       seed(smap, SectorType::SEC_MOUNT, uniform_rand(1, total_sects));
       break;
+    }
     case PlanetType::ASTEROID: /* asteroid */
       /* no atmosphere */
       for (auto& s : smap) {
@@ -362,12 +362,8 @@ Planet makeplanet(double dist, short stemp, PlanetType type, starnum_t star_id,
       }
       seed(smap, SectorType::SEC_DESERT, uniform_rand(1, total_sects));
       break;
-    case PlanetType::ICEBALL: /* ball of ice */
-      /* Base atmospheric conditions */
-      planet.conditions().hydrogen = 0;
-      planet.conditions().helium = 0;
-      planet.conditions().methane = 0;
-      planet.conditions().oxygen = 0;
+    case PlanetType::ICEBALL: { /* ball of ice */
+      ConditionValues conds{};
 
       // Atmospheric retention algorithm:
       // Larger iceball bodies (sufficient surface area and gravity) can hold
@@ -375,22 +371,19 @@ Planet makeplanet(double dist, short stemp, PlanetType type, starnum_t star_id,
       // Bodies with > 20 sectors are guaranteed to retain an atmosphere, while
       // smaller bodies have a probability proportional to their sector count.
       if (planet.num_sectors() > uniform_rand(0, 20)) {
-        auto atmos = 100 - (planet.conditions().co2 = uniform_rand(30, 45));
-        atmos -= (planet.conditions().nitrogen = uniform_rand(10, atmos / 2));
-        atmos -= (planet.conditions().sulfur =
+        auto atmos = 100 - (conds.co2 = uniform_rand(30, 45));
+        atmos -= (conds.nitrogen = uniform_rand(10, atmos / 2));
+        atmos -= (conds.sulfur =
                       uniform_rand(0, 1)
                           ? 0
                           : uniform_rand(std::min(20, atmos / 2), atmos / 2));
-        planet.conditions().other = atmos;
-      } else {
-        planet.conditions().co2 = 0;
-        planet.conditions().nitrogen = 0;
-        planet.conditions().sulfur = 0;
-        planet.conditions().other = 0;
+        conds.other = atmos;
       }
+      planet.set_conditions(conds);
       seed(smap, SectorType::SEC_MOUNT,
            uniform_rand(1, std::max(1, total_sects / 2)));
       break;
+    }
     case PlanetType::EARTH:
       MakeEarthAtmosphere(planet, 33);
       seed(smap, SectorType::SEC_LAND,

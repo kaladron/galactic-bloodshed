@@ -57,32 +57,38 @@ bool fix_planet(const command_t& argv, GameObj& g) {
       };
     };
     if (argv[2] == "xpos") {
-      if (opt_val) p.system_coordinates().x = static_cast<double>(*opt_val);
+      if (opt_val) {
+        p.set_system_coordinates(
+            {static_cast<double>(*opt_val), p.system_coordinates().y});
+      }
       make_res("xpos", p.system_coordinates().x);
       return;
     }
     if (argv[2] == "ypos") {
-      if (opt_val) p.system_coordinates().y = static_cast<double>(*opt_val);
+      if (opt_val) {
+        p.set_system_coordinates(
+            {p.system_coordinates().x, static_cast<double>(*opt_val)});
+      }
       make_res("ypos", p.system_coordinates().y);
       return;
     }
     if (argv[2] == "rtemp") {
-      if (opt_val) p.rtemp() = *opt_val;
+      if (opt_val) p.set_rtemp(*opt_val);
       make_res("rtemp", p.rtemp());
       return;
     }
     if (argv[2] == "temperature") {
-      if (opt_val) p.temp() = *opt_val;
+      if (opt_val) p.set_temp(*opt_val);
       make_res("temperature", p.temp());
       return;
     }
     if (argv[2] == "toxic") {
-      if (opt_val) p.toxic() = *opt_val;
+      if (opt_val) p.set_toxic(Percentage::clamped(*opt_val));
       make_res("toxic", p.toxic());
       return;
     }
     if (const auto cond = parse_condition(argv[2])) {
-      if (opt_val) p.conditions(*cond) = *opt_val;
+      if (opt_val) p.set_condition(*cond, Percentage::clamped(*opt_val));
       make_res(to_string(*cond), p.conditions(*cond));
       return;
     }

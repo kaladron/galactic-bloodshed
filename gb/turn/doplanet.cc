@@ -78,7 +78,7 @@ namespace {
 
 void maybe_increase_planet_toxicity(Planet& planet) {
   if (planet.toxic() < 100 && success(50)) {
-    planet.toxic() += 1;
+    planet.adjust_toxicity(1);
   }
 }
 
@@ -261,7 +261,7 @@ strip_mine_quarry(Ship& ship, Planet& planet, SectorMap& smap,
   const int prod = round_rand(race.metabolism * ship.crew_ratio());
   stats.record_production(ship.owner(), {.resources = prod});
   const int tox = uniform_rand(0, uniform_rand(0, prod));
-  planet.toxic() += tox;
+  planet.adjust_toxicity(tox);
   s.adjust_fertility(-prod);
   return prod;
 }
@@ -542,8 +542,7 @@ build_automated_waste_can(EntityManager& entity_manager, const Star& star,
 
   std::ignore = planet.ensure_colony(race.Playernum)
                     .try_withdraw(CommodType::RESOURCE, build_cost);
-  const int t = std::min(TOXMAX, static_cast<int>(planet.toxic()));
-  planet.toxic() -= t;
+  const Percentage extracted_toxic = planet.extract_toxic_waste();
 
   const starnum_t starnum = star.star_id();
   const planetnum_t planetnum = planet.planet_order();
@@ -558,7 +557,7 @@ build_automated_waste_can(EntityManager& entity_manager, const Star& star,
   ship.set_coordinates(coords);
   ship.build_cost() = build_cost;
   if (auto* waste = ship.as<ToxicWasteShip>()) {
-    waste->set_toxic_level(t);
+    waste->set_toxic_level(extracted_toxic);
   }
   ship.land_on_planet(starnum, planetnum, smap.get_random().coords());
   ship.name() = std::format("Scum{:04d}", ship.number());
@@ -568,14 +567,11 @@ build_automated_waste_can(EntityManager& entity_manager, const Star& star,
 std::optional<IslandDiscovery>
 process_island_exploration(EntityManager& entity_manager, const Star& star,
                            Planet& planet, SectorMap& smap, TurnStats& stats) {
-  if (planet.expltimer() >= 1) {
-    planet.expltimer() -= 1;
-  }
-  if (star.nova_stage() || planet.expltimer() > 0) {
+  if (planet.decrement_expltimer() > 0 || star.nova_stage()) {
     return std::nullopt;
   }
 
-  planet.expltimer() = 5;
+  planet.set_expltimer(5);
   PlanetExplorationContext exploration{planet};
   bool allexp = false;
   int timer = 20;
@@ -610,9 +606,6 @@ process_island_exploration(EntityManager& entity_manager, const Star& star,
     }
   }
 
-  if (allexp) {
-    planet.expltimer() = 5;
-  }
   if (discovery.has_value()) {
     planet.sync_demographics(smap);
   }
@@ -715,7 +708,7 @@ void recalculate_census(EntityManager& entity_manager, const Star& star,
                         Planet& planet, const SectorMap& smap,
                         TurnStats& stats) {
   planet.sync_demographics(smap);
-  planet.maxpopn() = 0;
+  population_t total_maxpopn = 0;
 
   const auto toxic = planet.toxic();
   const auto star_id = star.star_id();
@@ -727,13 +720,15 @@ void recalculate_census(EntityManager& entity_manager, const Star& star,
 
     const player_t owner = s.get_owner();
     const auto& owner_race = *entity_manager.peek_race(owner);
-    planet.maxpopn() += maxsupport(owner_race, s, stats.compat(owner), toxic);
+    total_maxpopn = std::add_sat(
+        total_maxpopn, maxsupport(owner_race, s, stats.compat(owner), toxic));
 
     auto& power = stats.mutable_power_stats(owner);
     power.troops += s.get_troops();
     power.popn += s.get_popn();
     stats.add_star_popn(star_id, owner, s.get_popn());
   }
+  planet.set_maxpopn(total_maxpopn);
 }
 
 void process_planet_economy(EntityManager& entity_manager, const Star& star,
@@ -924,21 +919,7 @@ void doplanet(EntityManager& entity_manager, const Star& star, Planet& planet,
  */
 void moveplanet(EntityManager& entity_manager, const Star& star,
                 Planet& planet) {
-  const auto sys_coords = planet.system_coordinates();
-  const double dist = sys_coords.distance_to({0.0, 0.0});
-  if (dist <= 0.0 || star.gravity() <= 0.0) {
-    throw std::domain_error(
-        "Invalid orbital radius or stellar gravity in moveplanet");
-  }
-  const double phase = std::atan2(sys_coords.y, sys_coords.x);
-  const double period =
-      dist * std::sqrt((dist / (SYSTEMGRAVCONST * star.gravity())));
-
-  const SystemCoordinates new_coords{
-      dist * std::cos((-1. / period) + phase),
-      dist * std::sin((-1. / period) + phase),
-  };
-  const SystemCoordinates delta = new_coords - sys_coords;
+  const SystemCoordinates delta = planet.advance_orbit(star.gravity());
 
   /* adjust ships in orbit around the planet */
   for (auto ship_handle : ShipList::on_planet(entity_manager, planet.star_id(),
@@ -946,6 +927,4 @@ void moveplanet(EntityManager& entity_manager, const Star& star,
     ship_handle->set_coordinates(ship_handle->coordinates() + delta);
     entity_manager.sync_carrier_descendants(*ship_handle);
   }
-
-  planet.set_system_coordinates(new_coords);
 }

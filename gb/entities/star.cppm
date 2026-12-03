@@ -43,12 +43,7 @@ export enum class NovaEvent {
 
 export class Star {
 public:
-  Star(const star_struct& in) : data_(in) {
-    if (data_.star_id < 1) {
-      throw std::invalid_argument(
-          std::format("Star ID must be >= 1 (got {})", data_.star_id));
-    }
-  }
+  Star(const star_struct& in);
   explicit Star(starnum_t id, std::string_view name = "",
                 UniverseCoordinates coords = {}) {
     if (id < 1) {
@@ -65,12 +60,13 @@ public:
   /// system during the current turn.
   void record_ground_assault(player_t attacker, player_t defender,
                              std::uint32_t count = 1) {
-    if (attacker < 1 || defender < 1) {
-      throw std::out_of_range(
-          std::format("Ground assault player IDs must be >= 1 (got {}, {})",
-                      attacker.value, defender.value));
+    validate_player_id(attacker);
+    validate_player_id(defender);
+    if (count == 0) {
+      return;
     }
-    data_.ground_assaults[attacker][defender] += count;
+    auto& tally = data_.ground_assaults[attacker][defender];
+    tally = std::add_sat<std::uint32_t>(tally, count);
   }
 
   /// Records a ground assault by `attacker` against `defender` in this star
@@ -84,11 +80,8 @@ public:
   /// this star system during the current turn.
   [[nodiscard]] std::uint32_t ground_assault_count(player_t attacker,
                                                    player_t defender) const {
-    if (attacker < 1 || defender < 1) {
-      throw std::out_of_range(
-          std::format("Ground assault player IDs must be >= 1 (got {}, {})",
-                      attacker.value, defender.value));
-    }
+    validate_player_id(attacker);
+    validate_player_id(defender);
     const auto att_it = data_.ground_assaults.find(attacker);
     if (att_it == data_.ground_assaults.end()) return 0;
     const auto def_it = att_it->second.find(defender);
@@ -105,14 +98,14 @@ public:
   /// Clears ground assault tallies between `attacker` and `defender` in this
   /// star system.
   void clear_ground_assaults(player_t attacker, player_t defender) {
-    if (attacker < 1 || defender < 1) {
-      throw std::out_of_range(
-          std::format("Ground assault player IDs must be >= 1 (got {}, {})",
-                      attacker.value, defender.value));
-    }
+    validate_player_id(attacker);
+    validate_player_id(defender);
     if (const auto att_it = data_.ground_assaults.find(attacker);
         att_it != data_.ground_assaults.end()) {
       att_it->second.erase(defender);
+      if (att_it->second.empty()) {
+        data_.ground_assaults.erase(att_it);
+      }
     }
   }
 
@@ -177,7 +170,7 @@ public:
   [[nodiscard]] bool is_explored_by(player_t p) const noexcept;
 
   /// Marks the star system as explored by the given player.
-  void mark_explored_by(player_t p) noexcept;
+  void mark_explored_by(player_t p);
 
   /// Clears exploration status for the given player.
   void clear_explored_by(player_t p) noexcept;
@@ -196,7 +189,7 @@ public:
   [[nodiscard]] bool is_inhabited_by(player_t p) const noexcept;
 
   /// Marks the star system as inhabited by the given player.
-  void mark_inhabited_by(player_t p) noexcept;
+  void mark_inhabited_by(player_t p);
 
   /// Clears habitation status for the given player.
   void clear_inhabited_by(player_t p) noexcept;
@@ -266,6 +259,7 @@ public:
   }
   void set_governor(player_t playernum, governor_t gov) {
     validate_player_id(playernum);
+    validate_governor_id(gov);
     if (gov == Race::leader_id) {
       data_.governor.erase(playernum);
     } else {
@@ -341,6 +335,12 @@ private:
     if (playernum < 1) {
       throw std::out_of_range(std::format(
           "Player ID {} out of range (must be >= 1)", playernum.value));
+    }
+  }
+  static void validate_governor_id(governor_t gov) {
+    if (gov < 1) {
+      throw std::out_of_range(
+          std::format("Governor ID {} out of range (must be >= 1)", gov.value));
     }
   }
   static void validate_coordinates(UniverseCoordinates coords) {

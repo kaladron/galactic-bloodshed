@@ -328,12 +328,27 @@ int main() {
     test::expect_eq(cstar.governor(player_t{1}), Race::leader_id);
     test::expect_true(cstar.get_struct().governor.empty());
 
+    // Ground assaults: ignore count == 0, saturate UINT32_MAX, prune empty map
+    star.record_ground_assault(player_t{1}, player_t{2}, 0);
+    test::expect_true(cstar.get_struct().ground_assaults.empty());
     star.record_ground_assault(player_t{1}, player_t{2}, 2);
+    star.record_ground_assault(player_t{1}, player_t{3},
+                               std::numeric_limits<std::uint32_t>::max());
+    star.record_ground_assault(player_t{1}, player_t{3}, 5);
     test::expect_eq(cstar.ground_assault_count(player_t{1}, player_t{2}), 2u);
+    test::expect_eq(cstar.ground_assault_count(player_t{1}, player_t{3}),
+                    std::numeric_limits<std::uint32_t>::max());
     star.clear_ground_assaults(player_t{1}, player_t{2});
     test::expect_eq(cstar.ground_assault_count(player_t{1}, player_t{2}), 0u);
+    test::expect_eq(cstar.get_struct().ground_assaults.size(), 1zu);
+    star.clear_ground_assaults(player_t{1}, player_t{3});
+    test::expect_true(cstar.get_struct().ground_assaults.empty());
+    star.clear_ground_assaults(player_t{1}, player_t{2});
+    star.record_ground_assault(player_t{2}, player_t{1}, 1);
+    star.clear_all_ground_assaults();
+    test::expect_true(cstar.get_struct().ground_assaults.empty());
 
-    // Bounds checking throws std::out_of_range on player_t < 1
+    // Bounds checking throws std::out_of_range on player_t < 1 or gov < 1
     test::expect_throws<std::out_of_range>(
         [&]() { (void)star.AP(player_t{0}); });
     test::expect_throws<std::out_of_range>(
@@ -353,9 +368,23 @@ int main() {
     test::expect_throws<std::out_of_range>(
         [&]() { star.set_governor(player_t{0}, 2); });
     test::expect_throws<std::out_of_range>(
+        [&]() { star.set_governor(player_t{1}, governor_t{0}); });
+    test::expect_throws<std::out_of_range>(
+        [&]() { (void)cstar.control(player_t{0}, governor_t{1}); });
+    test::expect_throws<std::out_of_range>(
+        [&]() { (void)cstar.control(player_t{1}, governor_t{0}); });
+    test::expect_throws<std::out_of_range>(
+        [&]() { star.mark_explored_by(player_t{0}); });
+    test::expect_throws<std::out_of_range>(
+        [&]() { star.mark_inhabited_by(player_t{0}); });
+    test::expect_throws<std::out_of_range>(
         [&]() { star.record_ground_assault(player_t{0}, player_t{1}); });
     test::expect_throws<std::out_of_range>(
         [&]() { (void)cstar.ground_assault_count(player_t{1}, player_t{0}); });
+    test::expect_throws<std::out_of_range>(
+        [&]() { star.clear_ground_assaults(player_t{0}, player_t{1}); });
+    test::expect_throws<std::out_of_range>(
+        [&]() { star.clear_ground_assaults(player_t{1}, player_t{0}); });
     std::println(std::cout,
                  "  ✓ Star AP, governor, and ground_assaults verified");
   }
@@ -500,6 +529,56 @@ int main() {
 
     std::println(std::cout, "  ✓ coordinates, setters, destabilize(), and "
                             "update_stability() verified");
+  }
+
+  // Star(star_struct) hydration validation and sparse pruning
+  std::println(std::cout, "Star(star_struct) hydration validation...");
+  {
+    const auto expect_bad = [](auto mutator) {
+      star_struct bad{.name = "Bad", .star_id = 1};
+      mutator(bad);
+      test::expect_throws<std::invalid_argument>([&]() { (void)Star{bad}; });
+    };
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    expect_bad([&](star_struct& s) { s.coordinates = {nan, 0.0}; });
+    expect_bad([](star_struct& s) { s.stability = -1; });
+    expect_bad([](star_struct& s) { s.stability = 101; });
+    expect_bad([](star_struct& s) { s.nova_stage = -1; });
+    expect_bad([](star_struct& s) { s.temperature = -1; });
+    expect_bad([](star_struct& s) { s.gravity = -0.5; });
+    expect_bad([&](star_struct& s) { s.gravity = nan; });
+    expect_bad([](star_struct& s) { s.governor[player_t{0}] = governor_t{1}; });
+    expect_bad([](star_struct& s) { s.governor[player_t{1}] = governor_t{0}; });
+    expect_bad([](star_struct& s) { s.AP[player_t{0}] = 10; });
+    expect_bad([](star_struct& s) { s.AP[player_t{1}] = -5; });
+    expect_bad([](star_struct& s) { s.explored.insert(player_t{0}); });
+    expect_bad([](star_struct& s) { s.inhabited.insert(player_t{0}); });
+    expect_bad([](star_struct& s) {
+      s.ground_assaults[player_t{0}][player_t{1}] = 1;
+    });
+    expect_bad([](star_struct& s) {
+      s.ground_assaults[player_t{1}][player_t{0}] = 1;
+    });
+
+    // Sparse default entries are pruned on hydration
+    star_struct sparse{.name = "Sparse", .star_id = 1};
+    sparse.governor[player_t{1}] = Race::leader_id;
+    sparse.governor[player_t{2}] = governor_t{3};
+    sparse.AP[player_t{1}] = 0;
+    sparse.AP[player_t{2}] = 40;
+    sparse.ground_assaults[player_t{1}][player_t{2}] = 0;
+    sparse.ground_assaults[player_t{2}][player_t{1}] = 3;
+    Star hydrated{sparse};
+    const star_struct out = hydrated.get_struct();
+    test::expect_false(out.governor.contains(player_t{1}));
+    test::expect_eq(hydrated.governor(player_t{2}), governor_t{3});
+    test::expect_false(hydrated.has_AP(player_t{1}));
+    test::expect_eq(hydrated.AP(player_t{2}), 40);
+    test::expect_false(out.ground_assaults.contains(player_t{1}));
+    test::expect_eq(hydrated.ground_assault_count(player_t{2}, player_t{1}),
+                    3u);
+    std::println(std::cout,
+                 "  ✓ Star hydration validation and pruning verified");
   }
 
   std::println(std::cout, "\n✓ All Star class tests passed!");

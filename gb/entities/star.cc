@@ -5,7 +5,105 @@
 
 module gb.entities;
 
+namespace {
+
+void hydrate_governors(const std::flat_map<player_t, governor_t>& in,
+                       std::flat_map<player_t, governor_t>& out) {
+  for (const auto& [player, gov] : in) {
+    if (player < 1) {
+      throw std::invalid_argument("Star governor player ID must be >= 1");
+    }
+    if (gov < 1) {
+      throw std::invalid_argument("Star governor ID must be >= 1");
+    }
+    if (gov != Race::leader_id) {
+      out.emplace(player, gov);
+    }
+  }
+}
+
+void hydrate_ap(const std::flat_map<player_t, ap_t>& in,
+                std::flat_map<player_t, ap_t>& out) {
+  for (const auto& [player, ap] : in) {
+    if (player < 1) {
+      throw std::invalid_argument("Star AP player ID must be >= 1");
+    }
+    if (ap < 0) {
+      throw std::invalid_argument("Star AP must be non-negative");
+    }
+    if (ap > 0) {
+      out.emplace(player, ap);
+    }
+  }
+}
+
+void hydrate_player_set(const std::flat_set<player_t>& in,
+                        std::flat_set<player_t>& out, std::string_view field) {
+  for (const player_t player : in) {
+    if (player < 1) {
+      throw std::invalid_argument(
+          std::format("Star {} player ID must be >= 1", field));
+    }
+    out.insert(player);
+  }
+}
+
+void hydrate_ground_assaults(
+    const std::flat_map<player_t, std::flat_map<player_t, std::uint32_t>>& in,
+    std::flat_map<player_t, std::flat_map<player_t, std::uint32_t>>& out) {
+  for (const auto& [attacker, targets] : in) {
+    if (attacker < 1) {
+      throw std::invalid_argument(
+          "Star ground_assaults attacker ID must be >= 1");
+    }
+    std::flat_map<player_t, std::uint32_t> cleaned;
+    for (const auto& [defender, count] : targets) {
+      if (defender < 1) {
+        throw std::invalid_argument(
+            "Star ground_assaults defender ID must be >= 1");
+      }
+      if (count > 0) {
+        cleaned.emplace(defender, count);
+      }
+    }
+    if (!cleaned.empty()) {
+      out.emplace(attacker, std::move(cleaned));
+    }
+  }
+}
+
+}  // namespace
+
+Star::Star(const star_struct& in) {
+  if (in.star_id < 1) {
+    throw std::invalid_argument(
+        std::format("Star ID must be >= 1 (got {})", in.star_id));
+  }
+  validate_coordinates(in.coordinates);
+  validate_stability(in.stability);
+  validate_nova_stage(in.nova_stage);
+  validate_temperature(in.temperature);
+  validate_gravity(in.gravity);
+
+  data_.star_id = in.star_id;
+  data_.name = in.name;
+  data_.coordinates = in.coordinates;
+  data_.pnames = in.pnames;
+  data_.stability = in.stability;
+  data_.nova_stage = in.nova_stage;
+  data_.temperature = in.temperature;
+  data_.gravity = in.gravity;
+
+  hydrate_governors(in.governor, data_.governor);
+  hydrate_ap(in.AP, data_.AP);
+  hydrate_player_set(in.explored, data_.explored, "explored");
+  hydrate_player_set(in.inhabited, data_.inhabited, "inhabited");
+  hydrate_ground_assaults(in.ground_assaults, data_.ground_assaults);
+}
+
 bool Star::control(player_t Playernum, governor_t Governor) const {
+  validate_player_id(Playernum);
+  validate_governor_id(Governor);
   return Race::is_leader(Governor) || governor(Playernum) == Governor;
 }
 
@@ -13,7 +111,8 @@ bool Star::is_explored_by(player_t p) const noexcept {
   return data_.explored.contains(p);
 }
 
-void Star::mark_explored_by(player_t p) noexcept {
+void Star::mark_explored_by(player_t p) {
+  validate_player_id(p);
   data_.explored.insert(p);
 }
 
@@ -33,7 +132,8 @@ bool Star::is_inhabited_by(player_t p) const noexcept {
   return data_.inhabited.contains(p);
 }
 
-void Star::mark_inhabited_by(player_t p) noexcept {
+void Star::mark_inhabited_by(player_t p) {
+  validate_player_id(p);
   data_.inhabited.insert(p);
 }
 

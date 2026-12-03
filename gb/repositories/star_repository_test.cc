@@ -192,6 +192,19 @@ int main() {
   test::expect_eq(ids.size(), 2, "Should have 2 stars after deletion");
   std::println(std::cout, "  ✓ Star count correct: {}", ids.size());
 
+  // Corrupt JSON hydration fails fast with std::invalid_argument
+  std::println(std::cout, "Reject corrupt JSON on Star hydration...");
+  store.store("tbl_star", 99, R"({"star_id":99,"name":"Bad","gravity":-1.0})");
+  test::expect_throws<std::invalid_argument>(
+      [&]() { (void)repo.find_by_number(99); });
+  store.store("tbl_star", 99, R"({"star_id":99,"name":"Bad","stability":150})");
+  test::expect_throws<std::invalid_argument>(
+      [&]() { (void)repo.find_by_number(99); });
+  store.store("tbl_star", 99, R"({"star_id":99,"name":"Bad","explored":[0]})");
+  test::expect_throws<std::invalid_argument>(
+      [&]() { (void)repo.find_by_number(99); });
+  std::println(std::cout, "  ✓ Corrupt JSON rejected on Star hydration");
+
   std::println(std::cout, "\nAll StarRepository tests passed!");
   return 0;
 }

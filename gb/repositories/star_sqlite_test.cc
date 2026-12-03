@@ -74,14 +74,16 @@ int main() {
   test::expect_eq(retrieved.temperature, test_star.temperature);
   test::expect_eq(retrieved.gravity, test_star.gravity);
 
-  // Verify governor map
+  // Verify governor map (default leader_id entry pruned on hydration)
+  test::expect_false(retrieved.governor.contains(player_t{1}));
   for (player_t p : all_players()) {
-    test::expect_eq(retrieved.governor[p], test_star.governor[p]);
+    test::expect_eq(retrieved_star_ptr->governor(p), test_star.governor[p]);
   }
 
-  // Verify AP map
+  // Verify AP map (zero entry pruned on hydration)
+  test::expect_false(retrieved.AP.contains(player_t{1}));
   for (player_t p : all_players()) {
-    test::expect_eq(retrieved.AP[p], test_star.AP[p]);
+    test::expect_eq(retrieved_star_ptr->AP(p), test_star.AP[p]);
   }
 
   // Verify explored and inhabited sets

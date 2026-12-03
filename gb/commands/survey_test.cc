@@ -327,7 +327,7 @@ void test_survey_sector_presence_crystals_and_cloaking() {
     r.discoveries.crystal = false;
     r.Metamorph = true;
   });
-  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.slaved_to() = 2; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.enslave_to(2); });
 
   g.out.str("");
   g.out.clear();

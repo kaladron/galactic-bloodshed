@@ -86,11 +86,11 @@ void test_arm_command() {
   test::expect_contains(g.out.str(), "You don't own that sector.");
 
   // 4. Enslaved planet rejection
-  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.slaved_to() = p2; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.enslave_to(p2); });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"arm", "5,5", "10"});
   test::expect_contains(g.out.str(), "That planet has been enslaved!");
-  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.slaved_to() = std::nullopt; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.free_slaves(); });
 
   // 5. Invalid count argument (non-numeric and non-positive)
   g.out.str("");

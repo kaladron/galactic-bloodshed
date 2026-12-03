@@ -654,9 +654,9 @@ void test_json_dirty_entity_auto_emission() {
         game.entity_manager.mutate_star(2, [](Star& s) { s.set_gravity(1.2); });
         // Planet 1,1 (explored) and Planet 2,1 (unexplored)
         game.entity_manager.mutate_planet(1, 1,
-                                          [](Planet& p) { p.toxic() = 25; });
+                                          [](Planet& p) { p.set_toxic(25); });
         game.entity_manager.mutate_planet(2, 1,
-                                          [](Planet& p) { p.toxic() = 30; });
+                                          [](Planet& p) { p.set_toxic(30); });
         return true;
       },
   };

@@ -62,7 +62,7 @@ Planet createTestPlanet(unsigned char maxx = 10, unsigned char maxy = 10) {
   planet.free_slaves();
 
   // Initialize conditions
-  planet.toxic() = 0;
+  planet.set_toxic(0);
 
   // Initialize player info
   for (player_t p : all_players()) {

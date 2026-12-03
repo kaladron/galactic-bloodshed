@@ -261,10 +261,10 @@ int main() {
                        [](Ship& s) { s.land_on_planet(1, 1, {0, 0}); });
 
     // Enslaved planet
-    ctx.em.mutate_planet(1, 1, [](Planet& p) { p.slaved_to() = seller; });
+    ctx.em.mutate_planet(1, 1, [](Planet& p) { p.enslave_to(seller); });
     ctx.assert_dispatch_rejected(g, {"bid", "4", "500"});
     test::expect_contains(g.out.str(), "This planet is enslaved to player 3.");
-    ctx.em.mutate_planet(1, 1, [](Planet& p) { p.slaved_to() = std::nullopt; });
+    ctx.em.mutate_planet(1, 1, [](Planet& p) { p.free_slaves(); });
 
     // Unauthorized governor in star system
     ctx.em.mutate_race(buyer, [](Race& r) { r.appoint_governor(2); });

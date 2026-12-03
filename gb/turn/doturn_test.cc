@@ -47,9 +47,9 @@ Planet createTestPlanet(starnum_t star_id = 1, planetnum_t pnum = 1) {
   Planet planet(star_id, pnum, PlanetType::EARTH, Coordinates{5, 5});
   planet.set_system_coordinates({1000.0, 1000.0});
   planet.free_slaves();
-  planet.toxic() = 0;
-  planet.rtemp() = 50;
-  planet.temp() = 50;
+  planet.set_toxic(0);
+  planet.set_rtemp(50);
+  planet.set_temp(50);
   for (player_t p : all_players()) {
     auto& col = planet.ensure_colony(p);
     col.set_tax(10);
@@ -1614,7 +1614,7 @@ void test_doturn_mcdc_branches() {
   // 5. Asteroid majority ownership + uninhabited planet with orbiting ship +
   // missiles targeting star vs planet during do_turn(update=true)
   ctx.em.mutate_planet(1, 1, [&](Planet& p) {
-    p.type() = PlanetType::ASTEROID;
+    p.set_type(PlanetType::ASTEROID);
     p.admin_override_colony_demographics(races.empire, {.numsectsowned = 20});
   });
   TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)

@@ -227,7 +227,7 @@ void test_factory_all_classes_and_toxic_waste() {
     auto& col = p.ensure_colony(builder_player);
     col.drain_stockpile();
     col.deposit_stockpile({.resources = 500000, .fuel = 1000});
-    p.toxic() = 50;
+    p.set_toxic(50);
   });
 
   auto& registry = get_test_session_registry();

@@ -733,9 +733,6 @@ public:
   system_coordinates() const noexcept {
     return data_.system_coordinates;
   }
-  constexpr SystemCoordinates& system_coordinates() noexcept {
-    return data_.system_coordinates;
-  }
 
   /// \brief Sets continuous in-system coordinates relative to the host star
   /// (must be finite).
@@ -818,14 +815,8 @@ public:
   [[nodiscard]] std::optional<player_t> slaved_to() const noexcept {
     return data_.slaved_to;
   }
-  std::optional<player_t>& slaved_to() noexcept {
-    return data_.slaved_to;
-  }
 
   [[nodiscard]] PlanetType type() const {
-    return data_.type;
-  }
-  PlanetType& type() {
     return data_.type;
   }
   constexpr void set_type(PlanetType type) {
@@ -926,9 +917,6 @@ public:
   [[nodiscard]] std::uint32_t expltimer() const noexcept {
     return data_.expltimer;
   }
-  std::uint32_t& expltimer() noexcept {
-    return data_.expltimer;
-  }
   constexpr void set_expltimer(std::uint32_t turns) noexcept {
     data_.expltimer = turns;
   }
@@ -942,9 +930,6 @@ public:
   }
 
   [[nodiscard]] bool explored() const noexcept {
-    return data_.explored;
-  }
-  bool& explored() noexcept {
     return data_.explored;
   }
   constexpr void set_explored(bool value) noexcept {
@@ -1141,17 +1126,11 @@ public:
   [[nodiscard]] constexpr temperature_t rtemp() const noexcept {
     return data_.rtemp;
   }
-  constexpr temperature_t& rtemp() noexcept {
-    return data_.rtemp;
-  }
   constexpr void set_rtemp(temperature_t value) noexcept {
     data_.rtemp = value;
   }
 
   [[nodiscard]] constexpr temperature_t temp() const noexcept {
-    return data_.temp;
-  }
-  constexpr temperature_t& temp() noexcept {
     return data_.temp;
   }
   constexpr void set_temp(temperature_t value) noexcept {
@@ -1164,9 +1143,6 @@ public:
   }
 
   [[nodiscard]] Percentage toxic() const noexcept {
-    return data_.toxic;
-  }
-  Percentage& toxic() noexcept {
     return data_.toxic;
   }
   constexpr void set_toxic(Percentage value) noexcept {
@@ -1197,19 +1173,12 @@ public:
   [[nodiscard]] const ConditionValues& conditions() const noexcept {
     return data_.conditions;
   }
-  [[nodiscard]] ConditionValues& conditions() noexcept {
-    return data_.conditions;
-  }
   constexpr void set_conditions(const ConditionValues& values) noexcept {
     data_.conditions = values;
   }
 
   [[nodiscard]] Percentage
   conditions(AtmosphereConditions cond) const noexcept {
-    return data_.conditions[cond];
-  }
-
-  [[nodiscard]] Percentage& conditions(AtmosphereConditions cond) noexcept {
     return data_.conditions[cond];
   }
   constexpr void set_condition(AtmosphereConditions cond,

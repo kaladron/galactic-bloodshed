@@ -49,7 +49,7 @@ int main() {
 
   // Create a test planet with a 5x5 grid
   Planet planet{1, 1, PlanetType::EARTH, Coordinates{5, 5}};
-  planet.explored() = true;
+  planet.set_explored(true);
   planet.mark_explored_by(player_t{1});  // Player 1 has explored
   planet.mark_explored_by(player_t{2});  // Player 2 has explored
 

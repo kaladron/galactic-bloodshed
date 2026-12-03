@@ -24,23 +24,25 @@ int main() {
   test_planet.troops() = 5000;
   test_planet.maxpopn() = 150000;
   test_planet.total_resources() = 50000;
-  test_planet.slaved_to() = 3;
-  test_planet.type() = PlanetType::MARS;
-  test_planet.expltimer() = 5;
-  test_planet.explored() = true;
+  test_planet.enslave_to(3);
+  test_planet.set_type(PlanetType::MARS);
+  test_planet.set_expltimer(5);
+  test_planet.set_explored(true);
 
   // Initialize conditions
-  test_planet.rtemp() = 45;
-  test_planet.temp() = 50;
-  test_planet.conditions().oxygen = 20;
-  test_planet.conditions().co2 = 5;
-  test_planet.conditions().hydrogen = 10;
-  test_planet.conditions().nitrogen = 15;
-  test_planet.conditions().sulfur = 2;
-  test_planet.conditions().helium = 8;
-  test_planet.conditions().other = 3;
-  test_planet.conditions().methane = 1;
-  test_planet.toxic() = 25;
+  test_planet.set_rtemp(45);
+  test_planet.set_temp(50);
+  test_planet.set_conditions(ConditionValues{
+      .methane = 1,
+      .oxygen = 20,
+      .co2 = 5,
+      .hydrogen = 10,
+      .nitrogen = 15,
+      .sulfur = 2,
+      .helium = 8,
+      .other = 3,
+  });
+  test_planet.set_toxic(25);
 
   // Initialize Colony for player 1
   test_planet.ensure_colony(1).deposit_stockpile({

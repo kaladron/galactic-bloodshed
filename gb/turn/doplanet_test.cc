@@ -32,9 +32,9 @@ Race createTestRace(player_t playernum = player_t{1}) {
 Planet createTestPlanet(Coordinates dimensions = Coordinates{10, 10}) {
   Planet planet(1, 1, PlanetType::EARTH, dimensions);
   planet.free_slaves();
-  planet.toxic() = 0;
-  planet.rtemp() = 50;
-  planet.temp() = 50;
+  planet.set_toxic(0);
+  planet.set_rtemp(50);
+  planet.set_temp(50);
   for (player_t p : all_players()) {
     auto& col = planet.ensure_colony(p);
     col.set_tax(10);
@@ -386,7 +386,7 @@ void test_execute_terraforming() {
 
   // 3b. Successful terraforming at toxic<100 (until toxicity increments) and
   // at toxic=100 dropping fuel below FUEL_COST_TERRA
-  planet.toxic() = 0;
+  planet.set_toxic(0);
   for (int i = 0; i < 20 && planet.toxic() == 0; ++i) {
     ship.set_land_coords({2, 2});
     ship.as<TerraformerShip>()->set_index(0);
@@ -397,7 +397,7 @@ void test_execute_terraforming() {
   }
   test::expect_gt(planet.toxic().value(), 0);
 
-  planet.toxic() = 100;
+  planet.set_toxic(100);
   for (bool already_notified : {false, true}) {
     ship.set_land_coords({2, 2});
     ship.as<TerraformerShip>()->set_index(0);
@@ -1209,7 +1209,7 @@ void test_process_planetary_ships() {
   star_repo.save(star);
 
   Planet planet = createTestPlanet();
-  planet.type() = PlanetType::GASGIANT;
+  planet.set_type(PlanetType::GASGIANT);
   PlanetRepository planet_repo(store);
   planet_repo.save(planet);
 
@@ -1377,8 +1377,8 @@ void test_doplanet_revolt_and_orphaned_quarry_sync() {
     slave_sect.colonize(races.empire, 5000);
   });
   ctx.em.mutate_planet(1, 1, [&](Planet& p) {
-    p.toxic() = 0;
-    p.expltimer() = 5;
+    p.set_toxic(0);
+    p.set_expltimer(5);
     p.enslave_to(races.newcomer);
     p.sync_demographics(*ctx.em.peek_sectormap(1, 1));
     p.remove_colony(races.nomad);
@@ -1428,7 +1428,7 @@ void test_exploration_island_discovery() {
   stars.save(star);
 
   Planet planet = createTestPlanet();
-  planet.expltimer() = 0;  // Trigger exploration check this cycle
+  planet.set_expltimer(0);  // Trigger exploration check this cycle
   PlanetRepository planets(store);
   planets.save(planet);
 
@@ -1584,8 +1584,8 @@ void test_process_planet_climate() {
   // 1. Space mirror delta composes commutatively with atmospheric canister
   // delta without mirror clobbering (+150 mirror + +10 greenhouse = +160)
   ctx.em.mutate_planet(1, 1, [&](Planet& planet) {
-    planet.temp() = 20;
-    planet.rtemp() = 20;
+    planet.set_temp(20);
+    planet.set_rtemp(20);
     planet.add_atmospheric_effect(AtmosphericEffectKind::Greenhouse);
 
     TurnStats stats{};
@@ -1655,14 +1655,14 @@ void test_process_toxic_environmental_damage() {
   test::expect_eq(planet.total_resources(), 5000);
 
   // 1. Below or at toxic threshold (ENVIR_DAMAGE_TOX = 70) -> no damage
-  planet.toxic() = ENVIR_DAMAGE_TOX;
+  planet.set_toxic(ENVIR_DAMAGE_TOX);
   auto safe_res = planet.process_toxic_environmental_damage(smap);
   test::expect_false(safe_res.has_value());
   test::expect_eq(planet.popn(), 1000);
 
   // 2. Above toxic threshold -> sector devastated and planet demographics
   // synchronized immediately
-  planet.toxic() = ENVIR_DAMAGE_TOX + 1;
+  planet.set_toxic(ENVIR_DAMAGE_TOX + 1);
   auto damage_res = planet.process_toxic_environmental_damage(smap);
   test::expect_true(damage_res.has_value());
   if (damage_res.has_value()) {
@@ -1730,7 +1730,7 @@ void test_build_automated_waste_can() {
   stars.save(star);
 
   Planet planet = createTestPlanet();
-  planet.toxic() = 80;
+  planet.set_toxic(80);
   PlanetRepository planets(store);
   planets.save(planet);
 
@@ -1800,7 +1800,7 @@ void test_build_automated_waste_can() {
   test::expect_eq(ship->coordinates(), planet.absolute_coordinates(star));
 
   // 5. Partial extraction (toxicity < TOXMAX)
-  planet.toxic() = 15;
+  planet.set_toxic(15);
   col.set_tox_thresh(10);
   col.drain_stockpile();
   col.deposit(CommodType::RESOURCE, 1000);
@@ -1812,7 +1812,7 @@ void test_build_automated_waste_can() {
   test::expect_eq(ship5->as<ToxicWasteShip>()->toxic_level(), 15);
 
   // 6. Exact threshold boundary (toxicity == tox_thresh)
-  planet.toxic() = 25;
+  planet.set_toxic(25);
   col.set_tox_thresh(25);
   col.drain_stockpile();
   col.deposit(CommodType::RESOURCE, 1000);
@@ -2261,7 +2261,7 @@ void test_process_island_exploration() {
   stars.save(star);
 
   Planet planet = createTestPlanet();
-  planet.expltimer() = 3;
+  planet.set_expltimer(3);
   PlanetRepository planets(store);
   planets.save(planet);
 
@@ -2297,7 +2297,7 @@ void test_process_island_exploration() {
 
   // 2. Nova stage test (nova_stage = 1, skips exploration even if expltimer =
   // 0)
-  planet.expltimer() = 0;
+  planet.set_expltimer(0);
   Star nova_star = star;
   nova_star.set_nova_stage(1);
   auto disc2 = process_island_exploration(em, nova_star, planet, smap, stats);
@@ -2305,7 +2305,7 @@ void test_process_island_exploration() {
   test::expect_false(stats.Claims);
 
   // 3. Discovery test (expltimer = 0, normal star)
-  planet.expltimer() = 0;
+  planet.set_expltimer(0);
   auto disc3 = process_island_exploration(em, star, planet, smap, stats);
   test::expect_true(disc3.has_value());
   if (disc3.has_value()) {
@@ -2641,7 +2641,7 @@ void test_recalculate_census() {
 
   Planet planet = createTestPlanet();
   planet.dimensions() = Coordinates{2, 2};
-  planet.toxic() = 10;
+  planet.set_toxic(10);
   PlanetRepository planets(store);
   planets.save(planet);
 
@@ -2719,7 +2719,7 @@ void test_recalculate_census() {
 
 void test_update_planet_toxicity() {
   Planet planet = createTestPlanet();
-  planet.toxic() = 10;
+  planet.set_toxic(10);
   planet.popn() = 250;
   planet.maxpopn() = 100;
 
@@ -2728,14 +2728,14 @@ void test_update_planet_toxicity() {
   test::expect_eq(planet.toxic(), 12);
 
   // Severe overpopulation clamping to 100
-  planet.toxic() = 90;
+  planet.set_toxic(90);
   planet.popn() = 2000;
   planet.maxpopn() = 100;
   planet.update_toxicity();
   test::expect_eq(planet.toxic(), 100);
 
   // Zero maxpopn edge case - no division by zero
-  planet.toxic() = 15;
+  planet.set_toxic(15);
   planet.popn() = 50;
   planet.maxpopn() = 0;
   planet.update_toxicity();
@@ -2765,7 +2765,7 @@ void test_process_planet_economy() {
 
   Planet planet = createTestPlanet();
   planet.dimensions() = Coordinates{2, 2};
-  planet.toxic() = 5;
+  planet.set_toxic(5);
   planet.maxpopn() = 100;
   planet.remove_colony(2);
   planet.remove_colony(3);
@@ -2841,7 +2841,7 @@ void test_process_planet_economy_automated_waste_can() {
 
   Planet planet = createTestPlanet();
   planet.dimensions() = Coordinates{2, 2};
-  planet.toxic() = 50;
+  planet.set_toxic(50);
   planet.maxpopn() = 1000;
   auto& wc_col = planet.ensure_colony(1);
   wc_col.set_tox_thresh(40);
@@ -2974,8 +2974,8 @@ void test_send_planet_turn_telegrams() {
   stars.save(star);
 
   Planet planet = createTestPlanet();
-  planet.rtemp() = 200;
-  planet.temp() = 250;
+  planet.set_rtemp(200);
+  planet.set_temp(250);
   planet.enslave_to(2);
   planet.ensure_colony(player_t{1}).set_autorep(2);
 
@@ -3024,7 +3024,7 @@ void test_send_planet_turn_telegrams_nova() {
   // 1. Earth planet in Stage 1 nova -> "Seas and rivers are boiling!"
   {
     Planet planet = createTestPlanet();
-    planet.type() = PlanetType::EARTH;
+    planet.set_type(PlanetType::EARTH);
     planet.admin_override_colony_demographics(player_t{1},
                                               {.numsectsowned = 5});
     planet.admin_override_colony_demographics(player_t{2},
@@ -3051,7 +3051,7 @@ void test_send_planet_turn_telegrams_nova() {
   // boiling!"
   {
     Planet planet_water = createTestPlanet();
-    planet_water.type() = PlanetType::WATER;
+    planet_water.set_type(PlanetType::WATER);
     planet_water.admin_override_colony_demographics(player_t{1},
                                                     {.numsectsowned = 3});
 
@@ -3063,7 +3063,7 @@ void test_send_planet_turn_telegrams_nova() {
         tele.back().message.contains("Seas and rivers are boiling!"));
 
     Planet planet_forest = createTestPlanet();
-    planet_forest.type() = PlanetType::FOREST;
+    planet_forest.set_type(PlanetType::FOREST);
     planet_forest.admin_override_colony_demographics(player_t{1},
                                                      {.numsectsowned = 3});
 
@@ -3076,7 +3076,7 @@ void test_send_planet_turn_telegrams_nova() {
   // 3. Desert planet in Stage 1 nova -> no "Seas and rivers are boiling!"
   {
     Planet planet_desert = createTestPlanet();
-    planet_desert.type() = PlanetType::DESERT;
+    planet_desert.set_type(PlanetType::DESERT);
     planet_desert.admin_override_colony_demographics(player_t{1},
                                                      {.numsectsowned = 5});
 
@@ -3246,7 +3246,7 @@ void test_moveplanet_and_ground_mcdc() {
       test::expect_eq(p.colony(2).commodity(CommodType::RESOURCE), 5);
       test::expect_eq(p.colony(2).mob_points(), 0U);
 
-      p.expltimer() = 0;
+      p.set_expltimer(0);
       p.admin_override_colony_demographics(1, {.numsectsowned = 1});
       smap.get({0, 0}).set_owner(0);
       test::expect_false(process_island_exploration(

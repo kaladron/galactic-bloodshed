@@ -29,10 +29,10 @@ int main() {
   planet1.troops() = 5000;
   planet1.maxpopn() = 150000;
   planet1.total_resources() = 50000;
-  planet1.slaved_to() = 3;
-  planet1.type() = PlanetType::MARS;
-  planet1.expltimer() = 5;
-  planet1.explored() = 1;
+  planet1.enslave_to(3);
+  planet1.set_type(PlanetType::MARS);
+  planet1.set_expltimer(5);
+  planet1.set_explored(true);
 
   // Save to star 1, planet 2
   test::expect_true(repo.save(planet1));
@@ -59,17 +59,19 @@ int main() {
                "\nTest 2: Save planet with atmospheric conditions...");
   Planet planet2{2, 1, PlanetType::ICEBALL, Coordinates{15, 15}};
   planet2.set_system_coordinates({50.0, 75.0});
-  planet2.rtemp() = 45;
-  planet2.temp() = 50;
-  planet2.conditions().oxygen = 20;
-  planet2.conditions().co2 = 5;
-  planet2.conditions().hydrogen = 10;
-  planet2.conditions().nitrogen = 15;
-  planet2.conditions().sulfur = 2;
-  planet2.conditions().helium = 8;
-  planet2.conditions().other = 3;
-  planet2.conditions().methane = 1;
-  planet2.toxic() = 25;
+  planet2.set_rtemp(45);
+  planet2.set_temp(50);
+  planet2.set_conditions(ConditionValues{
+      .methane = 1,
+      .oxygen = 20,
+      .co2 = 5,
+      .hydrogen = 10,
+      .nitrogen = 15,
+      .sulfur = 2,
+      .helium = 8,
+      .other = 3,
+  });
+  planet2.set_toxic(25);
 
   test::expect_true(repo.save(planet2));
 

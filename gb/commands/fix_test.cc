@@ -95,7 +95,7 @@ void test_fix_ship_dead_persistence() {
 void test_fix_planet_temp_persistence() {
   TestContext ctx;
   ctx.with_galaxy();
-  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.temp() = 50; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.set_temp(50); });
 
   ctx.em.clear_cache();
   {
@@ -104,7 +104,7 @@ void test_fix_planet_temp_persistence() {
     test::expect_eq(p->temp(), 50);
   }
 
-  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.temp() = 100; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.set_temp(100); });
 
   ctx.em.clear_cache();
   const auto* final_planet = ctx.em.peek_planet(1, 1);
@@ -118,7 +118,7 @@ void test_fix_planet_temp_persistence() {
 void test_fix_planet_oxygen_persistence() {
   TestContext ctx;
   ctx.with_galaxy();
-  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.conditions().oxygen = 10; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.set_condition(OXYGEN, 10); });
 
   ctx.em.clear_cache();
   {
@@ -127,7 +127,7 @@ void test_fix_planet_oxygen_persistence() {
     test::expect_eq(p->conditions(OXYGEN), 10);
   }
 
-  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.conditions().oxygen = 50; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.set_condition(OXYGEN, 50); });
 
   ctx.em.clear_cache();
   const auto* final_planet = ctx.em.peek_planet(1, 1);
@@ -167,7 +167,7 @@ void test_fix_command_dispatch() {
   TestContext ctx;
   ctx.with_galaxy();
   TestWorldBuilder(ctx).add_race("Klingons", 100.0, false, player_t{2});
-  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.temp() = 50; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.set_temp(50); });
 
   // Create ship
   const auto ship1_id = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)

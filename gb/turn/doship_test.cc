@@ -1283,8 +1283,8 @@ void test_do_ap_and_god() {
   // 2. Test do_ap (modifies planetary atmosphere gases without altering temp)
   ctx.em.mutate_race(races.empire, [](Race& r) { r.conditions.methane = 80; });
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
-    p.temp() = -50;
-    p.conditions().methane = 10;
+    p.set_temp(-50);
+    p.set_condition(AtmosphereConditions::METHANE, 10);
   });
 
   shipnum_t ap_ship_id = TestShipBuilder(ctx.em, ShipType::OTYPE_AP)
@@ -1943,8 +1943,8 @@ void test_special_subsystems_extended() {
   StarRepository(store).save(star);
 
   Planet planet{1, 1, PlanetType::EARTH, Coordinates{2, 2}};
-  planet.rtemp() = 10;
-  planet.conditions().oxygen = 10;
+  planet.set_rtemp(10);
+  planet.set_condition(AtmosphereConditions::OXYGEN, 10);
   PlanetRepository(store).save(planet);
 
   // 1. Habitat with 0 max_crew does not divide by zero

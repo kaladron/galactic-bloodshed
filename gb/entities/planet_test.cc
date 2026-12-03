@@ -502,10 +502,10 @@ int main() {
   {
     Planet planet{1, 1, PlanetType::EARTH, Coordinates{0, 0}};
     for (AtmosphereConditions c : all_atmosphere_conditions) {
-      planet.conditions(c) = 50;
+      planet.set_condition(c, 50);
     }
-    planet.temp() = 100;
-    planet.toxic() = 0;
+    planet.set_temp(100);
+    planet.set_toxic(0);
 
     Race race{};
     for (AtmosphereConditions c : all_atmosphere_conditions) {
@@ -522,17 +522,17 @@ int main() {
     const std::array ergos_gases = {72, 0, 1, 12, 2, 1, 1, 11};
     for (std::size_t idx = 0; idx < all_atmosphere_conditions.size(); ++idx) {
       const auto cond = all_atmosphere_conditions[idx];
-      planet.conditions(cond) = ergos_gases[idx];
+      planet.set_condition(cond, ergos_gases[idx]);
       race.conditions[cond] = ergos_gases[idx];
     }
-    planet.temp() = -28;
+    planet.set_temp(-28);
     race.temp = -25;
-    planet.toxic() = 14;
+    planet.set_toxic(14);
     test::expect_eq(std::format("{:.2f}%", planet.compatibility(race)),
                     "85.74%");
 
     // Extreme thermal mismatch (|dT| >= 1000 C) floors compatibility at 0.0
-    planet.temp() = 1200;
+    planet.set_temp(1200);
     test::expect_eq(planet.compatibility(race), 0.0);
   }
 
@@ -727,8 +727,8 @@ int main() {
     test::expect_eq(planet.expltimer(), 0U);
     test::expect_false(planet.explored());
 
-    planet.expltimer() = 5U;
-    planet.explored() = true;
+    planet.set_expltimer(5U);
+    planet.set_explored(true);
 
     test::expect_eq(planet.expltimer(), 5U);
     test::expect_true(planet.explored());
@@ -776,7 +776,7 @@ int main() {
   // Test 11: Planet::update_climate and atmospheric effects lifecycle
   {
     Planet planet{1, 1, PlanetType::EARTH, Coordinates{0, 0}};
-    planet.rtemp() = 75;
+    planet.set_rtemp(75);
 
     planet.update_climate(10);
     test::expect_true(planet.temp() >= 80 && planet.temp() <= 90);
@@ -1588,23 +1588,23 @@ int main() {
     static_assert(Temperature{std::int8_t{-50}}.value() == -50);
 
     Planet planet{1, 1, PlanetType::ICEBALL, Coordinates{5, 5}};
-    planet.rtemp() = -200;
-    planet.temp() = -260;
+    planet.set_rtemp(-200);
+    planet.set_temp(-260);
     test::expect_eq(planet.rtemp().value(), -200);
     test::expect_eq(planet.temp().value(), -260);
 
     // Nuclear winter cooling saturates smoothly at absolute zero (-273 C)
-    planet.temp() -= 50;
+    planet.adjust_temp(-50);
     test::expect_eq(planet.temp().value(), Temperature::ABSOLUTE_ZERO_CELSIUS);
 
     // Direct assignment below absolute zero clamps at -273 C
-    planet.rtemp() = -500;
+    planet.set_rtemp(-500);
     test::expect_eq(planet.rtemp().value(), Temperature::ABSOLUTE_ZERO_CELSIUS);
 
     // Difference of two Temperature values yields temp_delta_t
     Race race{};
     race.temp = 20;
-    planet.temp() = -80;
+    planet.set_temp(-80);
     const temp_delta_t delta = planet.temp() - race.temp;
     test::expect_eq(delta, -100);
   }
@@ -1649,19 +1649,19 @@ int main() {
     test::expect_eq(planet.type_symbol(), '~');
     test::expect_eq(planet.type_name(), "Jovian");
 
-    planet.type() = PlanetType::FOREST;
+    planet.set_type(PlanetType::FOREST);
     test::expect_eq(planet.type_symbol(), ')');
     test::expect_eq(planet.type_name(), "Forest");
     test::expect_false(planet.is_common_sector(SectorType::SEC_SEA));
     test::expect_true(planet.is_common_sector(SectorType::SEC_FOREST));
     test::expect_false(planet.is_common_sector(SectorType::SEC_LAND));
 
-    planet.type() = PlanetType::ICEBALL;
+    planet.set_type(PlanetType::ICEBALL);
     test::expect_false(planet.is_common_sector(SectorType::SEC_LAND));
     test::expect_true(planet.is_common_sector(SectorType::SEC_MOUNT));
     test::expect_true(planet.is_common_sector(SectorType::SEC_ICE));
     test::expect_false(planet.is_common_sector(SectorType::SEC_SEA));
-    planet.type() = PlanetType::DESERT;
+    planet.set_type(PlanetType::DESERT);
     test::expect_true(planet.is_common_sector(SectorType::SEC_DESERT));
     test::expect_false(planet.is_common_sector(SectorType::SEC_LAND));
     test::expect_false(planet.is_common_sector(SectorType::SEC_SEA));
@@ -2034,6 +2034,20 @@ int main() {
     planet.set_maxpopn(5000);
     test::expect_eq(planet.maxpopn(), 5000);
     test::expect_throws<std::invalid_argument>([&] { planet.set_maxpopn(-1); });
+
+    // Compile-time check: read-only accessors return values or const references
+    static_assert(!std::is_reference_v<decltype(planet.system_coordinates())>);
+    static_assert(!std::is_reference_v<decltype(planet.slaved_to())>);
+    static_assert(!std::is_reference_v<decltype(planet.type())>);
+    static_assert(!std::is_reference_v<decltype(planet.expltimer())>);
+    static_assert(!std::is_reference_v<decltype(planet.explored())>);
+    static_assert(!std::is_reference_v<decltype(planet.rtemp())>);
+    static_assert(!std::is_reference_v<decltype(planet.temp())>);
+    static_assert(!std::is_reference_v<decltype(planet.toxic())>);
+    static_assert(std::is_const_v<
+                  std::remove_reference_t<decltype(planet.conditions())>>);
+    static_assert(!std::is_reference_v<decltype(planet.conditions(
+                      AtmosphereConditions::OXYGEN))>);
   }
 
   std::println("Planet unit tests passed successfully!");

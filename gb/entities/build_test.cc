@@ -403,7 +403,7 @@ int main() {
     const auto& r1 = *ctx.em.peek_race(mortal);
 
     ctx.em.mutate_planet(1, 1, [&](Planet& p) {
-      p.toxic() = 80;
+      p.set_toxic(80);
       auto& col = p.ensure_colony(mortal);
       col.drain_stockpile();
       col.deposit(CommodType::RESOURCE, 1000);

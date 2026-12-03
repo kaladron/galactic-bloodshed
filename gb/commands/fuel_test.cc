@@ -274,7 +274,7 @@ void test_fuel_matrix() {
   ctx.em.with_star(1, [&](const Star& star) {
     ctx.em.with_race(pilot_player, [&](const Race& race) {
       ctx.em.mutate_planet_and_sectors(1, 1, [&](Planet& pl, SectorMap& smap) {
-        pl.toxic() = 40;
+        pl.set_toxic(40);
         auto& col = pl.ensure_colony(pilot_player);
         col.set_tox_thresh(20);
         col.drain_stockpile();

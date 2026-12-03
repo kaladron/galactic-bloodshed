@@ -59,7 +59,7 @@ void setup_test_world(TestContext& ctx) {
 
   // Create planet on star 1
   Planet planet0{1, 1, PlanetType::EARTH, Coordinates{5, 5}};
-  planet0.explored() = true;
+  planet0.set_explored(true);
   planet0.mark_explored_by(1);
   planet0.admin_override_colony_demographics(1, {.popn = 5000,
                                                  .troops = 200,
@@ -73,7 +73,7 @@ void setup_test_world(TestContext& ctx) {
   planet0.ensure_colony(1).set_tax(10);
   planet0.ensure_colony(1).set_newtax(12);
   planet0.ensure_colony(1).add_estimated_capacity(150.5);
-  planet0.toxic() = 25;
+  planet0.set_toxic(25);
 
   PlanetRepository planets_repo(store);
   planets_repo.save(planet0);
@@ -116,7 +116,7 @@ void setup_test_world(TestContext& ctx) {
 
   // Create planet on star 2
   Planet planet1{2, 1, PlanetType::EARTH, Coordinates{3, 3}};
-  planet1.explored() = true;
+  planet1.set_explored(true);
   planet1.admin_override_colony_demographics(1, {.numsectsowned = 1});
   planets_repo.save(planet1);
 
@@ -324,7 +324,7 @@ void test_show_map_rendering_options() {
     r.declare_war_on(player_t{2});
   });
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
-    p.toxic() = 75;
+    p.set_toxic(75);
     p.enslave_to(player_t{2});
     p.admin_override_colony_demographics(2, {.numsectsowned = 1});
     p.admin_override_colony_demographics(3, {.numsectsowned = 1});
@@ -348,7 +348,7 @@ void test_show_map_rendering_options() {
     r.leader().toggle.highlight = 1;
     r.tech = 0.0;
   });
-  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.explored() = false; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.set_explored(false); });
 
   const auto vm2 = build_planet_map(ctx.em, 1, 1, *ctx.em.peek_planet(1, 1), 1,
                                     1, *ctx.em.peek_race(1));
@@ -374,7 +374,7 @@ void test_ship_visual_iq_and_wide_map() {
   // sectors
   ctx.em.mutate_star(1, [](Star& s) { s.set_planet_name(2, "WidePlanet"); });
   Planet wide{1, 2, PlanetType::EARTH, Coordinates{12, 2}};
-  wide.explored() = true;
+  wide.set_explored(true);
   wide.admin_override_colony_demographics(1, {.numsectsowned = 0});
   JsonStore store(ctx.db);
   PlanetRepository(store).save(wide);

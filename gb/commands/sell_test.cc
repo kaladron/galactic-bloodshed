@@ -166,10 +166,10 @@ void test_sell_domain_errors() {
                         "Permitted commodities are r, d, f, and x");
 
   // 4. Enslaved planet
-  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.slaved_to() = guest_rival; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.enslave_to(guest_rival); });
   ctx.assert_dispatch_rejected(g, {"sell", "r", "100"});
   test::expect_contains(g.out.str(), "This planet is enslaved to player 3.");
-  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.slaved_to() = std::nullopt; });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.free_slaves(); });
 
   // 5. Starport conditions (damaged, non-starport, alien-owned, dead)
   TestShipBuilder(ctx.em, ShipType::STYPE_POD)

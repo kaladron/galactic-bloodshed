@@ -2982,6 +2982,165 @@ void test_ship_constructor_lockdown_and_polymorphic_clone() {
       shipnum_t{42});
 }
 
+void test_ship_turn_mutators() {
+  // 1. repair_hull(): guards, free/docked paths, paid/partial/zero-yield paths
+  auto undamaged = TestShipBuilder(ShipType::STYPE_SHUTTLE)
+                       .with_resource(20)
+                       .with_damage(0)
+                       .build_in_memory();
+  test::expect_eq(undamaged->repair_hull(1, false), 0);
+  test::expect_eq(undamaged->repair_hull(0, false), 0);
+  undamaged->admin_override_damage(30);
+  test::expect_eq(undamaged->repair_hull(0, false), 0);
+  test::expect_eq(undamaged->damage(), 30);
+
+  auto probe = TestShipBuilder(ShipType::OTYPE_PROBE)
+                   .with_damage(40)
+                   .with_resource(50)
+                   .build_in_memory();
+  test::expect_eq(probe->repair_hull(1, false), 0);
+  test::expect_eq(probe->resource(), 50);
+
+  auto station = TestShipBuilder(ShipType::STYPE_STATION)
+                     .with_damage(40)
+                     .with_resource(0)
+                     .build_in_memory();
+  test::expect_eq(station->repair_hull(1, false), 25);
+  test::expect_eq(station->damage(), 15);
+  test::expect_eq(station->resource(), 0);
+
+  auto docked_shuttle = TestShipBuilder(ShipType::STYPE_SHUTTLE)
+                            .with_damage(40)
+                            .with_resource(0)
+                            .with_crew(0, 0)
+                            .build_in_memory();
+  test::expect_eq(docked_shuttle->repair_hull(1, true), 25);
+  test::expect_eq(docked_shuttle->damage(), 15);
+
+  auto cruiser = TestShipBuilder(ShipType::STYPE_CRUISER)
+                     .with_damage(50)
+                     .with_crew(20, 0)
+                     .with_max_crew(20)
+                     .with_resource(100)
+                     .build_in_memory();
+  const double cruiser_mass_before = cruiser->mass();
+  const int repaired = cruiser->repair_hull(1, false);
+  test::expect_gt(repaired, 0);
+  test::expect_lt(cruiser->resource(), 100);
+  expect_near(cruiser->mass(),
+              cruiser_mass_before -
+                  static_cast<double>(100 - cruiser->resource()) *
+                      MASS_RESOURCE);
+
+  auto low_res_cruiser = TestShipBuilder(ShipType::STYPE_CRUISER)
+                             .with_damage(50)
+                             .with_crew(20, 0)
+                             .with_max_crew(20)
+                             .with_resource(0)
+                             .build_in_memory();
+  test::expect_eq(low_res_cruiser->repair_hull(1, false), 0);
+  test::expect_eq(low_res_cruiser->damage(), 50);
+  low_res_cruiser->admin_override_resource(10);
+  test::expect_gt(low_res_cruiser->repair_hull(1, false), 0);
+  test::expect_eq(low_res_cruiser->resource(), 0);
+
+  // 2. produce_ordnance(): edge guards, saturation, stochastic zero, and cap
+  seed_rand(42);
+  auto wplant = TestShipBuilder(ShipType::OTYPE_WPLANT)
+                    .with_crew(100, 0)
+                    .with_max_crew(100)
+                    .with_fuel(50.0)
+                    .with_resource(50)
+                    .build_in_memory();
+  test::expect_eq(wplant->produce_ordnance(20.0, 0), 0);
+  wplant->admin_override_damage(100);
+  test::expect_eq(wplant->produce_ordnance(20.0, 10), 0);
+  wplant->admin_override_damage(0);
+  wplant->clear_crew();
+  test::expect_eq(wplant->produce_ordnance(20.0, 10), 0);
+  wplant->add_popn(100, 1.0);
+  test::expect_eq(wplant->produce_ordnance(0.0, 10), 0);
+  test::expect_eq(wplant->produce_ordnance(-5.0, 10), 0);
+
+  // Extreme tech saturates max_by_tech cleanly; max_output bounds production
+  const resource_t extreme_out = wplant->produce_ordnance(1e30, 3);
+  test::expect_gt(extreme_out, 0);
+  test::expect_le(extreme_out, 3);
+  test::expect_eq(wplant->resource(), 50 - extreme_out * RES_COST_WPLANT);
+  expect_near(wplant->fuel(),
+              50.0 - static_cast<double>(extreme_out) * FUEL_COST_WPLANT);
+  expect_near(wplant->mass(), wplant->local_mass());
+
+  // Fractional expected batches can roll 0 and must conserve inputs
+  auto weak_wplant = TestShipBuilder(ShipType::OTYPE_WPLANT)
+                         .with_crew(1, 0)
+                         .with_max_crew(100)
+                         .with_fuel(10.0)
+                         .with_resource(10)
+                         .with_damage(99)
+                         .build_in_memory();
+  bool saw_zero_roll = false;
+  for (int i = 0; i < 64; ++i) {
+    const resource_t res_before = weak_wplant->resource();
+    const double fuel_before = weak_wplant->fuel();
+    if (weak_wplant->produce_ordnance(20.0, 10) == 0) {
+      test::expect_eq(weak_wplant->resource(), res_before);
+      expect_near(weak_wplant->fuel(), fuel_before);
+      saw_zero_roll = true;
+      break;
+    }
+  }
+  test::expect_true(saw_zero_roll);
+
+  // 3. synthesize_habitat_resources(): offline, probe, 0-fuel, partial capacity
+  auto hab = TestShipBuilder(ShipType::STYPE_HABITAT)
+                 .with_on(false)
+                 .with_crew(1000, 0)
+                 .with_max_crew(1000)
+                 .with_fuel(100.0)
+                 .with_max_resource(500)
+                 .with_resource(498)
+                 .build_in_memory();
+  test::expect_eq(hab->synthesize_habitat_resources(), 0);
+  test::expect_eq(probe->synthesize_habitat_resources(), 0);
+  hab->on() = true;
+  hab->admin_override_fuel(0.0);
+  test::expect_eq(hab->synthesize_habitat_resources(), 0);
+  hab->admin_override_fuel(100.0);
+  const double hab_mass_before = hab->mass();
+  const resource_t synth = hab->synthesize_habitat_resources();
+  test::expect_eq(synth, 2);
+  test::expect_eq(hab->resource(), 500);
+  expect_near(hab->fuel(), 100.0 - (2.0 / HABITAT_PROD_RATE));
+  expect_near(hab->mass(), hab_mass_before + 2.0 * MASS_RESOURCE -
+                               (2.0 / HABITAT_PROD_RATE) * MASS_FUEL);
+
+  // 4. breed_crew(): guards, birthrate clamping, and mass conservation
+  test::expect_eq(probe->breed_crew(0.5, 2.5), 0);
+  hab->clear_crew();
+  test::expect_eq(hab->breed_crew(0.5, 2.5), 0);
+  hab->add_popn(950, 2.5);
+  test::expect_eq(hab->breed_crew(0.0, 2.5), 0);
+  test::expect_eq(hab->breed_crew(-0.5, 2.5), 0);
+  test::expect_eq(
+      hab->breed_crew(std::numeric_limits<double>::quiet_NaN(), 2.5), 0);
+  const population_t bred = hab->breed_crew(0.5, 2.5);
+  test::expect_gt(bred, 0);
+  test::expect_le(hab->popn(), hab->max_crew_capacity());
+  expect_near(hab->crew_mass(), static_cast<double>(hab->popn()) * 2.5);
+  expect_near(hab->mass(), hab->local_mass());
+
+  // 5. recharge_divine_supplies(): fills fuel, destruct, and resource to max
+  cruiser->admin_override_fuel(1.0);
+  cruiser->admin_override_destruct(0);
+  cruiser->admin_override_resource(0);
+  cruiser->recharge_divine_supplies();
+  expect_near(cruiser->fuel(), cruiser->max_fuel_capacity());
+  test::expect_eq(cruiser->destruct(), cruiser->max_destruct_capacity());
+  test::expect_eq(cruiser->resource(), cruiser->max_resource_capacity());
+  expect_near(cruiser->mass(), cruiser->local_mass());
+}
+
 }  // namespace
 
 int main() {
@@ -3015,6 +3174,7 @@ int main() {
   test_orbital_and_destination_transitions();
   test_subclass_special_data_clamping();
   test_ship_constructor_lockdown_and_polymorphic_clone();
+  test_ship_turn_mutators();
   std::println(std::cout, "All Ship domain tests passed!");
   return 0;
 }

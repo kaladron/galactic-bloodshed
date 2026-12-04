@@ -363,6 +363,23 @@ void test_do_weapon_plant_zero_rate_and_shortages() {
       expect_near(ship.fuel(), 100.0);
     });
   }
+
+  // Case 5: Non-positive max_output guard
+  {
+    shipnum_t id = TestShipBuilder(ctx.em, ShipType::OTYPE_WPLANT)
+                       .owned_by(races.empire)
+                       .in_star_orbit(1)
+                       .with_fuel(100.0)
+                       .with_crew(100, 1)
+                       .with_resource(500)
+                       .build();
+
+    ctx.em.mutate_ship(id, [&](Ship& ship) {
+      test::expect_eq(do_weapon_plant(ship, ctx.em, 0), 0);
+      test::expect_eq(ship.resource(), 500);
+      expect_near(ship.fuel(), 100.0);
+    });
+  }
 }
 
 void test_do_weapon_plant_tech_capping_and_consumption() {

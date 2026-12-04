@@ -15,50 +15,14 @@ void do_repair(Ship& ship, EntityManager& entity_manager) {
     return;
   }
   const auto& state = *entity_manager.peek_server_state();
-
-  double maxrep = REPAIR_RATE / static_cast<double>(state.segments);
-
-  /* stations repair for free, and ships docked with them */
-  int cost = [&ship, &maxrep, &entity_manager]() {
-    if (ship.can_repair()) {
-      return 0;
-    }
-    // Check if docked with a station
-    if (ship.is_docked()) {
-      if (entity_manager.peek_ship(*ship.destshipno())->type() ==
-          ShipType::STYPE_STATION) {
-        return 0;
-      }
-    }
-    auto max_crew = ship.max_crew_capacity();
-    if (max_crew == 0) {
-      maxrep = 0.0;
-      return 0;
-    }
-    maxrep *= ship.crew_ratio();
-    return static_cast<int>(0.005 * maxrep *
-                            static_cast<double>(ship.effective_cost()));
-  }();
-
+  const auto host_id = ship.docked_host_id();
+  const bool docked_at_station =
+      host_id &&
+      entity_manager.peek_ship(*host_id)->type() == ShipType::STYPE_STATION;
   const double old_mass = ship.mass();
-  if (cost <= ship.resource()) {
-    const int drep = static_cast<int>(maxrep);
-    if (drep <= 0) {
-      return;
-    }
-    ship.consume_resource(cost);
-    ship.repair_damage(drep);
-  } else {
-    /* use up all of the ships resources */
-    int drep = static_cast<int>(maxrep * (static_cast<double>(ship.resource()) /
-                                          static_cast<double>(cost)));
-    if (drep <= 0) {
-      return;
-    }
-    ship.consume_resource(ship.resource());
-    ship.repair_damage(drep);
+  if (ship.repair_hull(state.segments, docked_at_station) > 0) {
+    entity_manager.propagate_carried_mass_delta(ship, ship.mass() - old_mass);
   }
-  entity_manager.propagate_carried_mass_delta(ship, ship.mass() - old_mass);
 }
 
 void do_habitat(Ship& ship, EntityManager& entity_manager) {
@@ -66,15 +30,8 @@ void do_habitat(Ship& ship, EntityManager& entity_manager) {
   const double old_hab_mass = ship.mass();
 
   /* In v5.0+ Habitats make resources out of fuel */
+  ship.synthesize_habitat_resources();
   if (ship.on() && ship.max_crew_capacity() > 0) {
-    constexpr double fuel_per_resource = 1.0 / HABITAT_PROD_RATE;
-    double fuse = ship.fuel() * ship.crew_ratio() * ship.hull_efficiency();
-    auto add = std::min(static_cast<resource_t>(fuse / fuel_per_resource),
-                        ship.available_resource_capacity());
-    fuse = fuel_per_resource * static_cast<double>(add);
-    ship.add_resource(add);
-    ship.consume_fuel(fuse);
-
     for (auto nested_ship :
          ShipList::in_carrier(entity_manager, ship.number())) {
       const resource_t room = ship.available_destruct_capacity();
@@ -84,16 +41,13 @@ void do_habitat(Ship& ship, EntityManager& entity_manager) {
       if (nested_ship->type() == ShipType::OTYPE_WPLANT &&
           nested_ship->active()) {
         const double old_nested_mass = nested_ship->mass();
-        ship.add_destruct(do_weapon_plant(*nested_ship, entity_manager, room));
+        ship.add_destruct(nested_ship->produce_ordnance(race.tech, room));
         ship.adjust_carried_mass(nested_ship->mass() - old_nested_mass);
       }
     }
   }
 
-  if (ship.max_crew_capacity() > 0) {
-    auto add = round_rand(ship.popn(), race.birthrate);
-    ship.add_popn(add, race.mass);
-  }
+  ship.breed_crew(race.birthrate, race.mass);
   entity_manager.propagate_carried_mass_delta(ship, ship.mass() - old_hab_mass);
 }
 
@@ -285,9 +239,7 @@ void do_god(Ship& ship, EntityManager& entity_manager) {
   const auto& race = *entity_manager.peek_race(ship.owner());
   if (race.God) {
     const double old_mass = ship.mass();
-    ship.admin_override_fuel(ship.max_fuel_capacity());
-    ship.admin_override_destruct(ship.max_destruct_capacity());
-    ship.admin_override_resource(ship.max_resource_capacity());
+    ship.recharge_divine_supplies();
     entity_manager.propagate_carried_mass_delta(ship, ship.mass() - old_mass);
   }
 }
@@ -669,41 +621,6 @@ resource_t do_weapon_plant(Ship& ship, EntityManager& entity_manager,
   if (max_output <= 0) {
     return 0;
   }
-  const auto clamp_batches = [](double x) noexcept -> resource_t {
-    if (!(x > 0.0)) return 0;
-    constexpr auto max_d =
-        static_cast<double>(std::numeric_limits<resource_t>::max());
-    return (x >= max_d) ? std::numeric_limits<resource_t>::max()
-                        : static_cast<resource_t>(std::floor(x));
-  };
   const auto& race = *entity_manager.peek_race(ship.owner());
-  const resource_t maxrate = clamp_batches(race.tech / 2.0);
-
-  if (ship.crew_ratio() <= 0.0 || ship.hull_efficiency() <= 0.0) {
-    return 0;
-  }
-
-  double available_batches =
-      std::min(static_cast<double>(ship.resource()) /
-                   static_cast<double>(RES_COST_WPLANT),
-               (ship.fuel() + Ship::FUEL_EPSILON) / FUEL_COST_WPLANT);
-  auto rate = round_rand<resource_t>(
-      available_batches * ship.hull_efficiency() * ship.crew_ratio());
-  rate = std::min(
-      {rate, maxrate, max_output, ship.resource() / RES_COST_WPLANT,
-       clamp_batches((ship.fuel() + Ship::FUEL_EPSILON) / FUEL_COST_WPLANT)});
-  if (rate <= 0) {
-    return 0;
-  }
-
-  auto res_cost = rate * RES_COST_WPLANT;
-  auto fuel_cost = static_cast<double>(rate) * FUEL_COST_WPLANT;
-  if (!ship.try_consume_resource(res_cost)) {
-    return 0;
-  }
-  if (!ship.try_consume_fuel(fuel_cost)) {
-    ship.add_resource(res_cost);
-    return 0;
-  }
-  return rate;
+  return ship.produce_ordnance(race.tech, max_output);
 }

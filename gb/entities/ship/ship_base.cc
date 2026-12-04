@@ -394,3 +394,105 @@ bool Ship::prepare_for_flight(bool update, double race_mass) {
 
   return true;
 }
+
+int Ship::repair_hull(segments_t segments, bool docked_at_station) noexcept {
+  if (!damage() || segments <= 0) {
+    return 0;
+  }
+  double maxrep = REPAIR_RATE / static_cast<double>(segments);
+  const bool free_repair = can_repair() || docked_at_station;
+  resource_t cost = 0;
+  if (!free_repair) {
+    if (max_crew_capacity() == 0) {
+      return 0;
+    }
+    maxrep *= crew_ratio();
+    cost = static_cast<resource_t>(0.005 * maxrep *
+                                   static_cast<double>(effective_cost()));
+  }
+
+  resource_t used = cost;
+  int drep = static_cast<int>(maxrep);
+  if (cost > resource()) {
+    drep = static_cast<int>(
+        maxrep * (static_cast<double>(resource()) / static_cast<double>(cost)));
+    used = resource();
+  }
+  if (drep <= 0) {
+    return 0;
+  }
+  consume_resource(used);
+  const damage_t prev_damage = damage();
+  repair_damage(drep);
+  return prev_damage.value() - damage().value();
+}
+
+resource_t Ship::produce_ordnance(double owner_tech, resource_t max_output) {
+  if (max_output <= 0 || crew_ratio() <= 0.0 || hull_efficiency() <= 0.0) {
+    return 0;
+  }
+  const auto clamp_batches = [](double x) noexcept -> resource_t {
+    if (!(x > 0.0)) {
+      return 0;
+    }
+    constexpr auto max_d =
+        static_cast<double>(std::numeric_limits<resource_t>::max());
+    return (x >= max_d) ? std::numeric_limits<resource_t>::max()
+                        : static_cast<resource_t>(std::floor(x));
+  };
+  const resource_t max_by_tech = clamp_batches(owner_tech / 2.0);
+  const resource_t max_by_res = resource() / RES_COST_WPLANT;
+  const resource_t max_by_fuel =
+      clamp_batches((fuel() + FUEL_EPSILON) / FUEL_COST_WPLANT);
+  const resource_t cap =
+      std::min({max_output, max_by_tech, max_by_res, max_by_fuel});
+  if (cap <= 0) {
+    return 0;
+  }
+
+  const double available_batches = std::min(
+      static_cast<double>(resource()) / static_cast<double>(RES_COST_WPLANT),
+      (fuel() + FUEL_EPSILON) / FUEL_COST_WPLANT);
+  auto rate = round_rand<resource_t>(available_batches * hull_efficiency() *
+                                     crew_ratio());
+  rate = std::min(rate, cap);
+  if (rate <= 0) {
+    return 0;
+  }
+
+  consume_resource(rate * RES_COST_WPLANT);
+  consume_fuel(static_cast<double>(rate) * FUEL_COST_WPLANT);
+  return rate;
+}
+
+resource_t Ship::synthesize_habitat_resources() noexcept {
+  if (!on() || max_crew_capacity() == 0) {
+    return 0;
+  }
+  constexpr double fuel_per_resource = 1.0 / HABITAT_PROD_RATE;
+  const double max_fuel_usable = fuel() * crew_ratio() * hull_efficiency();
+  const auto added =
+      std::min(static_cast<resource_t>(max_fuel_usable / fuel_per_resource),
+               available_resource_capacity());
+  if (added <= 0) {
+    return 0;
+  }
+  consume_fuel(fuel_per_resource * static_cast<double>(added));
+  add_resource(added);
+  return added;
+}
+
+population_t Ship::breed_crew(double birthrate, double race_mass) {
+  if (max_crew_capacity() == 0 || popn() <= 0 || !(birthrate > 0.0)) {
+    return 0;
+  }
+  const population_t before = popn();
+  add_popn(round_rand(before, birthrate), race_mass);
+  return popn() - before;
+}
+
+void Ship::recharge_divine_supplies() noexcept {
+  data_.fuel = static_cast<double>(max_fuel_capacity());
+  data_.destruct = max_destruct_capacity();
+  data_.resource = max_resource_capacity();
+}

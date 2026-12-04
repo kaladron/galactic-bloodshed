@@ -783,6 +783,14 @@ public:
     return std::nullopt;
   }
 
+  /// Returns the host ship ID whenever DockState::Docked, or std::nullopt.
+  [[nodiscard]] std::optional<shipnum_t> docked_host_id() const noexcept {
+    if (is_docked()) {
+      return data_.destshipno;
+    }
+    return std::nullopt;
+  }
+
   /// Returns the other ship ID if currently moored to another spaceborne ship.
   [[nodiscard]] std::optional<shipnum_t> moored_ship_id() const noexcept {
     if (is_docked() && data_.whatorbits != ScopeLevel::LEVEL_SHIP) {
@@ -1906,6 +1914,28 @@ public:
   /// \brief Synchronizes offline factory technological capability with current
   /// empire technology.
   virtual void sync_factory_technology(const Race&) noexcept {}
+
+  /// \brief Repairs hull damage for a single segment/turn, charging resources
+  /// unless self-repairing or docked at a station. Returns damage repaired.
+  int repair_hull(segments_t segments, bool docked_at_station = false) noexcept;
+
+  /// \brief Manufactures destructive ordnance from aboard resources and fuel,
+  /// consuming inputs proportionally. Returns ordnance units produced.
+  resource_t produce_ordnance(
+      double owner_tech,
+      resource_t max_output = std::numeric_limits<resource_t>::max());
+
+  /// \brief Synthesizes resources from fuel when habitat systems are online.
+  /// Returns resource units synthesized.
+  resource_t synthesize_habitat_resources() noexcept;
+
+  /// \brief Breeds aboard civilian crew according to race birthrate while
+  /// maintaining biological crew_mass. Returns crew added.
+  population_t breed_crew(double birthrate, double race_mass);
+
+  /// \brief Recharges fuel, destruct, and resource stores to full hull
+  /// capacity for deity-owned ships.
+  void recharge_divine_supplies() noexcept;
 
 private:
   [[nodiscard]] static constexpr weapon_power_t

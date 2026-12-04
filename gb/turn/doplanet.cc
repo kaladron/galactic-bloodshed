@@ -21,52 +21,17 @@ advance_ground_vehicle(Ship& ship, const Planet& planet,
     return std::unexpected(GroundMovementError::NotTerraformVehicle);
   }
 
-  if (ship.shipclass().empty()) {
-    ship.on() = 0;
-    return std::unexpected(GroundMovementError::EmptyOrders);
+  const auto outcome = terraform->step_ground_order(planet);
+  if (!outcome) {
+    return std::unexpected(outcome.error());
   }
-  if (terraform->index() >= ship.shipclass().size()) {
-    ship.on() = 0;
-    return std::unexpected(GroundMovementError::InvalidIndex);
+  if (outcome->out_of_orders) {
+    push_telegram(entity_manager, ship.owner(), ship.governor(),
+                  std::format("{0} is out of orders at {1}.", ship,
+                              prin_ship_orbits(entity_manager, ship)));
   }
-  if (ship.shipclass()[terraform->index()] == 's') {
-    ship.on() = 0;
-    return std::unexpected(GroundMovementError::Stopped);
-  }
-  if (ship.shipclass()[terraform->index()] == 'c') {
-    terraform->set_index(0); /* reset the orders */
-    if (ship.shipclass().starts_with('c')) {
-      ship.on() = 0;
-      return std::unexpected(GroundMovementError::EmptyOrders);
-    }
-    if (ship.shipclass().starts_with('s')) {
-      ship.on() = 0;
-      return std::unexpected(GroundMovementError::Stopped);
-    }
-  }
-
-  const char order = ship.shipclass()[terraform->index()];
-  const auto [destination, bounced] =
-      calculate_ground_step(planet, order, ship.land_coords());
-
-  const std::size_t next_idx = terraform->index() + 1;
-  if (next_idx < ship.shipclass().size()) {
-    terraform->set_index(next_idx);
-    const bool is_exhausted = (next_idx + 1 >= ship.shipclass().size());
-    if (is_exhausted && !ship.notified()) {
-      ship.notified() = 1;
-      const std::string teleg_buf =
-          std::format("{0} is out of orders at {1}.", ship,
-                      prin_ship_orbits(entity_manager, ship));
-      push_telegram(entity_manager, ship.owner(), ship.governor(), teleg_buf);
-    }
-  } else if (bounced) {
-    ship.shipclass()[terraform->index()] =
-        reflect_polar_order(ship.shipclass()[terraform->index()]);
-  }
-  ship.set_land_coords(destination);
   entity_manager.sync_carrier_descendants(ship);
-  return destination;
+  return outcome->destination;
 }
 
 bool moveship_onplanet(Ship& ship, const Planet& planet,

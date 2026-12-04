@@ -36,25 +36,18 @@ bool capital(const command_t& argv, GameObj& g) {
   try {
     return g.entity_manager.with_ship(*shipno, [&](const Ship& s) {
       if (argv.size() == 2) {
-        starnum_t snum = s.storbits();
         if (!g.check_commandable(s)) {
           g.out << "You can't do that!\n";
           return false;
         }
-        bool valid_site = s.is_landed();
-        if (!valid_site && s.whatorbits() == ScopeLevel::LEVEL_SHIP) {
-          const auto& carrier = *g.entity_manager.peek_ship(*s.destshipno());
-          if (carrier.type() == ShipType::STYPE_HABITAT &&
-              (carrier.whatorbits() == ScopeLevel::LEVEL_PLAN ||
-               carrier.whatorbits() == ScopeLevel::LEVEL_STAR)) {
-            valid_site = true;
-            snum = carrier.storbits();
-          }
-        }
-        if (!valid_site) {
+        const auto host_id = s.carrier_id();
+        const Ship* carrier =
+            host_id ? g.entity_manager.peek_ship(*host_id) : nullptr;
+        if (!s.is_valid_capital_site(carrier)) {
           g.out << "Try landing this ship first!\n";
           return false;
         }
+        const starnum_t snum = carrier ? carrier->storbits() : s.storbits();
 
         if (s.type() != ShipType::OTYPE_GOV) {
           g.out << std::format("That ship is not a {}.\n",

@@ -95,11 +95,8 @@ void do_pod(SporePodShip& ship, EntityManager& entity_manager) {
   switch (ship.whatorbits()) {
     case ScopeLevel::LEVEL_STAR: {
       const auto& star = *entity_manager.peek_star(ship.storbits());
-
-      if (ship.temperature() < POD_THRESHOLD) {
-        const auto& state = *entity_manager.peek_server_state();
-        ship.set_temperature(ship.temperature() +
-                             round_rand(star.temperature(), state.segments));
+      const auto& state = *entity_manager.peek_server_state();
+      if (ship.warm(star.temperature(), state.segments)) {
         return;
       }
 
@@ -119,9 +116,8 @@ void do_pod(SporePodShip& ship, EntityManager& entity_manager) {
     }
 
     case ScopeLevel::LEVEL_PLAN: {
-      if (ship.decay() < POD_DECAY) {
-        const auto& state = *entity_manager.peek_server_state();
-        ship.set_decay(ship.decay() + round_rand(1, state.segments));
+      const auto& state = *entity_manager.peek_server_state();
+      if (ship.tick_decay(state.segments)) {
         return;
       }
 
@@ -169,13 +165,7 @@ void do_mirror(SpaceMirrorShip& ship, EntityManager& entity_manager,
             ship.storbits() != target.storbits()) {
           return;
         }
-        double range = ship.coordinates().distance_to(target.coordinates());
-        const auto body = std::max<ship_size_t>(1, target.shipbody());
-        auto max_dmg = round_rand((2.0 / static_cast<double>(body)) *
-                                  static_cast<double>(ship.intensity()) /
-                                  (range / PLORBITSIZE + 1.0));
-        auto i = uniform_rand(0, max_dmg);
-        const auto dmg_res = target.apply_damage(i);
+        const auto dmg_res = ship.strike_ship(target);
         const std::string telegram =
             GB::presentation::render_mirror_ship_strike(
                 {.mirror_display = std::format("{}", ship),
@@ -203,18 +193,8 @@ void do_mirror(SpaceMirrorShip& ship, EntityManager& entity_manager,
       const auto& star = *entity_manager.peek_star(ship.storbits());
       const auto& planet =
           *entity_manager.peek_planet(ship.storbits(), target_planet);
-
-      double range =
-          ship.coordinates().distance_to(planet.absolute_coordinates(star));
-
-      int temp_increase =
-          range > PLORBITSIZE
-              ? static_cast<int>(PLORBITSIZE * ship.intensity() / range)
-              : static_cast<int>(ship.intensity());
-
-      temp_increase = round_rand(ship.hull_efficiency() *
-                                 static_cast<double>(temp_increase));
-      stats.add_temp(ship.storbits(), target_planet, temp_increase);
+      stats.add_temp(ship.storbits(), target_planet,
+                     ship.heat_planet_delta(planet.absolute_coordinates(star)));
       break;
     }
     case ScopeLevel::LEVEL_STAR:
@@ -287,9 +267,8 @@ bool process_ship_supernova(Ship& ship, const Star& star,
   if (star.nova_stage() == 0) {
     return true;
   }
-  auto dmg =
-      5UL * star.nova_stage() / ((ship.effective_armor() + 1) * state.segments);
-  if (ship.apply_damage(dmg).destroyed) {
+  if (ship.apply_supernova_damage(star.nova_stage(), state.segments)
+          .destroyed) {
     kill_ship(em, ship.owner(), ship);
     return false;
   }
@@ -467,16 +446,12 @@ void execute_missile_planet_strike(Ship& missile,
       missile.storbits(), missile.pnumorbits(), [&](Planet& p) {
         entity_manager.mutate_sectormap(
             missile.storbits(), missile.pnumorbits(), [&](SectorMap& smap) {
-              Coordinates bomb_coords = [&]() -> Coordinates {
-                if (const auto* m = missile.as<MissileShip>()) {
-                  if (!m->is_scatter()) {
-                    auto coords = p.wrap(m->impact_coords());
-                    coords.y = std::clamp(coords.y, 0, p.dimensions().y - 1);
-                    return coords;
-                  }
-                }
-                return smap.get_random().coords();
-              }();
+              std::optional<Coordinates> targeted;
+              if (const auto* m = missile.as<MissileShip>()) {
+                targeted = m->resolve_impact_coords(p);
+              }
+              const Coordinates bomb_coords =
+                  targeted ? *targeted : smap.get_random().coords();
 
               if (auto result_opt = shoot_ship_to_planet(
                       entity_manager, missile, p, missile.destruct_power(),

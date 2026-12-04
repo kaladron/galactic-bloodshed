@@ -216,6 +216,12 @@ public:
   /// coordinates.
   [[nodiscard]] compass_octant_t
   aim_direction(UniverseCoordinates target_coords) const noexcept;
+
+  /// Applies mirror thermal/laser strike damage to an in-system target ship.
+  [[nodiscard]] DamageResult strike_ship(Ship& target) const;
+
+  /// Computes planetary surface heating delta at the given coordinates.
+  [[nodiscard]] int heat_planet_delta(UniverseCoordinates planet_coords) const;
 };
 
 export class SporePodShip : public Ship {
@@ -259,6 +265,14 @@ public:
   void set_temperature(int temp) noexcept {
     pod().temperature = std::max(0, temp);
   }
+
+  /// Warms pod toward detonation threshold. Returns true while still below
+  /// POD_THRESHOLD, false once ready to explode.
+  [[nodiscard]] bool warm(int star_temp, segments_t segments);
+
+  /// Advances pod decay. Returns true while below POD_DECAY, false once
+  /// expired.
+  [[nodiscard]] bool tick_decay(segments_t segments);
 };
 
 export class CanisterShip : public Ship {
@@ -328,6 +342,18 @@ public:
   preserves_planet_destination_on_arrival() const noexcept override {
     return data_.on != 0;
   }
+
+  /// Resolves wrapped planetary impact coordinates, or std::nullopt in scatter
+  /// mode.
+  [[nodiscard]] std::optional<Coordinates>
+  resolve_impact_coords(const Planet& planet) const noexcept {
+    if (is_scatter()) {
+      return std::nullopt;
+    }
+    auto coords = planet.wrap(impact_coords());
+    coords.y = std::clamp(coords.y, 0, planet.dimensions().y - 1);
+    return coords;
+  }
 };
 
 export class MineShip : public Ship {
@@ -373,6 +399,18 @@ public:
   }
 };
 
+export enum class GroundMovementError {
+  NotTerraformVehicle,
+  Stopped,
+  EmptyOrders,
+  InvalidIndex,
+};
+
+export struct GroundStepOutcome {
+  Coordinates destination;
+  bool out_of_orders{false};
+};
+
 export class TerraformerShip : public Ship {
   friend class ShipFactory;
 
@@ -407,6 +445,10 @@ public:
   void set_index(int idx) noexcept {
     terraform().index = std::max(0, idx);
   }
+
+  /// Executes one ground movement order step and advances or reflects orders.
+  [[nodiscard]] std::expected<GroundStepOutcome, GroundMovementError>
+  step_ground_order(const Planet& planet);
 };
 
 export class GroundPlowShip : public TerraformerShip {
@@ -737,13 +779,6 @@ export struct ShipPersistence {
   [[nodiscard]] static ship_struct to_struct(const Ship& ship) {
     return ship.to_struct();
   }
-};
-
-export enum class GroundMovementError {
-  NotTerraformVehicle,
-  Stopped,
-  EmptyOrders,
-  InvalidIndex,
 };
 
 export std::expected<char, GroundMovementError>

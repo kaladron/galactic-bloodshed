@@ -496,3 +496,20 @@ void Ship::recharge_divine_supplies() noexcept {
   data_.destruct = max_destruct_capacity();
   data_.resource = max_resource_capacity();
 }
+
+DamageResult Ship::apply_supernova_damage(int nova_stage,
+                                          segments_t segments) noexcept {
+  if (nova_stage <= 0 || segments <= 0) {
+    return {
+        .damage_applied = 0,
+        .new_damage = data_.damage,
+        .destroyed = (data_.damage >= 100),
+    };
+  }
+  const unsigned long denom =
+      static_cast<unsigned long>(effective_armor() + 1) *
+      static_cast<unsigned long>(segments);
+  const int dmg = static_cast<int>(std::min<unsigned long>(
+      100UL, (5UL * static_cast<unsigned long>(nova_stage)) / denom));
+  return apply_damage(dmg);
+}

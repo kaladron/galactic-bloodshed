@@ -603,10 +603,6 @@ public:
     ensure_valid_special_data();
     return data_.special;
   }
-  SpecialData& special() noexcept {
-    ensure_valid_special_data();
-    return data_.special;
-  }
 
   // Merchant and weapons
   /// Returns assigned merchant shipping route channel (1..MAX_ROUTES), or
@@ -1537,6 +1533,26 @@ public:
   // =========================================================================
   // ADMIN / DEITY OVERRIDES (Commands: fix, do_god)
   // =========================================================================
+
+  /// \brief Applies supernova radiation and blast damage scaled by armor
+  /// and segment count.
+  [[nodiscard]] DamageResult
+  apply_supernova_damage(int nova_stage, segments_t segments) noexcept;
+
+  /// \brief Whether this ship's location is valid for an empire capital
+  /// (landed on a planet, or berthed inside a planet-/star-orbiting Habitat).
+  [[nodiscard]] bool
+  is_valid_capital_site(const Ship* carrier = nullptr) const noexcept {
+    if (is_landed()) {
+      return true;
+    }
+    if (data_.whatorbits == ScopeLevel::LEVEL_SHIP && carrier != nullptr &&
+        carrier->type() == ShipType::STYPE_HABITAT) {
+      return carrier->whatorbits() == ScopeLevel::LEVEL_PLAN ||
+             carrier->whatorbits() == ScopeLevel::LEVEL_STAR;
+    }
+    return false;
+  }
 
   /// \brief Deity override: sets hull damage clamped to [0, 100]%.
   void admin_override_damage(int amt) noexcept {

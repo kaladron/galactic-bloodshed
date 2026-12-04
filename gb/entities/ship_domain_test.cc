@@ -3246,6 +3246,115 @@ void test_ship_order_hangar_and_aim_lockdown() {
   test::expect_eq(transport->popn(), 0u);
 }
 
+void test_ship_special_and_subclass_helpers() {
+  static_assert(
+      std::is_const_v<
+          std::remove_reference_t<decltype(std::declval<Ship&>().special())>>);
+
+  // 1. apply_supernova_damage(): guards, partial armor scaling, terminal kill
+  auto cruiser = TestShipBuilder(ShipType::STYPE_CRUISER)
+                     .with_armor(4)
+                     .with_damage(0)
+                     .build_in_memory();
+  const auto zero_stage = cruiser->apply_supernova_damage(0, 1);
+  test::expect_eq(zero_stage.damage_applied, 0);
+  test::expect_false(zero_stage.destroyed);
+  test::expect_eq(cruiser->apply_supernova_damage(2, 0).damage_applied, 0);
+  const auto partial_nova = cruiser->apply_supernova_damage(5, 1);
+  test::expect_eq(partial_nova.damage_applied, 5);
+  test::expect_false(partial_nova.destroyed);
+  const auto lethal_nova = cruiser->apply_supernova_damage(1000, 1);
+  test::expect_true(lethal_nova.destroyed);
+  test::expect_true(cruiser->apply_supernova_damage(0, 1).destroyed);
+
+  // 2. is_valid_capital_site(): landed, null carrier, habitat scopes, carrier
+  auto gov = ShipFactory::create_from_template(ShipType::OTYPE_GOV, 1);
+  auto star_hab = ShipFactory::create_from_template(ShipType::STYPE_HABITAT, 1);
+  star_hab->enter_star_orbit(1);
+  auto plan_hab = ShipFactory::create_from_template(ShipType::STYPE_HABITAT, 1);
+  plan_hab->enter_planet_orbit(1, 1);
+  auto deep_hab = ShipFactory::create_from_template(ShipType::STYPE_HABITAT, 1);
+  deep_hab->enter_deep_space();
+  auto carrier = ShipFactory::create_from_template(ShipType::STYPE_CARRIER, 1);
+  carrier->enter_planet_orbit(1, 1);
+
+  gov->land_on_planet(1, 1, {2, 2});
+  test::expect_true(gov->is_valid_capital_site(nullptr));
+  gov->enter_star_orbit(1);
+  test::expect_false(gov->is_valid_capital_site(nullptr));
+  gov->dock_into_carrier(10);
+  test::expect_false(gov->is_valid_capital_site(nullptr));
+  test::expect_false(gov->is_valid_capital_site(carrier.get()));
+  test::expect_false(gov->is_valid_capital_site(deep_hab.get()));
+  test::expect_true(gov->is_valid_capital_site(star_hab.get()));
+  test::expect_true(gov->is_valid_capital_site(plan_hab.get()));
+
+  // 3. SporePodShip::warm() and tick_decay()
+  seed_rand(42);
+  auto pod_ptr = ShipFactory::create_from_template(ShipType::STYPE_POD, 1);
+  auto& pod = *pod_ptr->as<SporePodShip>();
+  pod.set_temperature(0);
+  test::expect_true(pod.warm(100, 0));
+  test::expect_eq(pod.temperature(), 0);
+  test::expect_true(pod.warm(100, 1));
+  test::expect_gt(pod.temperature(), 0);
+  pod.set_temperature(POD_THRESHOLD);
+  test::expect_false(pod.warm(100, 1));
+
+  pod.set_decay(0);
+  test::expect_true(pod.tick_decay(0));
+  test::expect_eq(pod.decay(), 0);
+  test::expect_true(pod.tick_decay(1));
+  pod.set_decay(POD_DECAY);
+  test::expect_false(pod.tick_decay(1));
+
+  // 4. SpaceMirrorShip::strike_ship() and heat_planet_delta()
+  auto mirror_ptr =
+      ShipFactory::create_from_template(ShipType::STYPE_MIRROR, 1);
+  auto& mirror = *mirror_ptr->as<SpaceMirrorShip>();
+  mirror.set_intensity(100);
+  mirror.set_coordinates({0.0, 0.0});
+  auto target = TestShipBuilder(ShipType::STYPE_CRUISER)
+                    .with_damage(0)
+                    .with_size(1)
+                    .build_in_memory();
+  target->admin_override_max_hanger(1);
+  target->set_coordinates({0.0, 0.0});
+  test::expect_le(mirror.strike_ship(*target).damage_applied, 100);
+  test::expect_gt(mirror.heat_planet_delta({10.0, 0.0}), 0);
+  test::expect_ge(mirror.heat_planet_delta({PLORBITSIZE * 2.0, 0.0}), 0);
+
+  // 5. MissileShip::resolve_impact_coords() and
+  // TerraformerShip::step_ground_order()
+  Planet planet{1, 1};
+  planet.set_dimensions(Coordinates{10, 6});
+  auto missile_ptr =
+      ShipFactory::create_from_template(ShipType::STYPE_MISSILE, 1);
+  auto& missile = *missile_ptr->as<MissileShip>();
+  missile.set_impact_coords(Coordinates{12, 99});
+  test::expect_eq(missile.resolve_impact_coords(planet),
+                  (std::optional<Coordinates>{Coordinates{2, 5}}));
+  missile.set_scatter();
+  test::expect_eq(missile.resolve_impact_coords(planet), std::nullopt);
+
+  auto terra_ptr = ShipFactory::create_from_template(ShipType::OTYPE_TERRA, 1);
+  auto& terra = *terra_ptr->as<TerraformerShip>();
+  terra.land_on_planet(1, 1, {2, 0});
+  terra.shipclass() = "";
+  test::expect_eq(terra.step_ground_order(planet).error(),
+                  GroundMovementError::EmptyOrders);
+  terra.shipclass() = "8";
+  terra.set_index(5);
+  test::expect_eq(terra.step_ground_order(planet).error(),
+                  GroundMovementError::InvalidIndex);
+  terra.set_index(0);
+  terra.shipclass() = "8c";
+  const auto step1 = terra.step_ground_order(planet);
+  test::expect_true(step1.has_value());
+  test::expect_true(step1->out_of_orders);
+  test::expect_eq(terra.step_ground_order(planet)->destination.x, 2);
+}
+
 }  // namespace
 
 int main() {
@@ -3281,6 +3390,7 @@ int main() {
   test_ship_constructor_lockdown_and_polymorphic_clone();
   test_ship_turn_mutators();
   test_ship_order_hangar_and_aim_lockdown();
+  test_ship_special_and_subclass_helpers();
   std::println(std::cout, "All Ship domain tests passed!");
   return 0;
 }

@@ -44,6 +44,91 @@ bool Ship::can_aim() const noexcept {
   return ShipTypeTraits<SpaceMirrorShip>::matches(type());
 }
 
+DamageResult SpaceMirrorShip::strike_ship(Ship& target) const {
+  const double range = coordinates().distance_to(target.coordinates());
+  const auto body = std::max<ship_size_t>(1, target.shipbody());
+  const auto max_dmg = round_rand((2.0 / static_cast<double>(body)) *
+                                  static_cast<double>(intensity()) /
+                                  (range / PLORBITSIZE + 1.0));
+  return target.apply_damage(uniform_rand(0, max_dmg));
+}
+
+int SpaceMirrorShip::heat_planet_delta(
+    UniverseCoordinates planet_coords) const {
+  const double range = coordinates().distance_to(planet_coords);
+  const int temp_increase =
+      range > PLORBITSIZE ? static_cast<int>(PLORBITSIZE * intensity() / range)
+                          : static_cast<int>(intensity());
+  return round_rand(hull_efficiency() * static_cast<double>(temp_increase));
+}
+
+bool SporePodShip::warm(int star_temp, segments_t segments) {
+  if (temperature() < POD_THRESHOLD) {
+    if (segments > 0) {
+      set_temperature(temperature() + round_rand(star_temp, segments));
+    }
+    return true;
+  }
+  return false;
+}
+
+bool SporePodShip::tick_decay(segments_t segments) {
+  if (decay() < POD_DECAY) {
+    if (segments > 0) {
+      set_decay(decay() + round_rand(1, segments));
+    }
+    return true;
+  }
+  return false;
+}
+
+std::expected<GroundStepOutcome, GroundMovementError>
+TerraformerShip::step_ground_order(const Planet& planet) {
+  auto& orders = shipclass();
+  if (orders.empty()) {
+    on() = 0;
+    return std::unexpected(GroundMovementError::EmptyOrders);
+  }
+  if (index() >= orders.size()) {
+    on() = 0;
+    return std::unexpected(GroundMovementError::InvalidIndex);
+  }
+  if (orders[index()] == 's') {
+    on() = 0;
+    return std::unexpected(GroundMovementError::Stopped);
+  }
+  if (orders[index()] == 'c') {
+    set_index(0);
+    if (orders.starts_with('c')) {
+      on() = 0;
+      return std::unexpected(GroundMovementError::EmptyOrders);
+    }
+    if (orders.starts_with('s')) {
+      on() = 0;
+      return std::unexpected(GroundMovementError::Stopped);
+    }
+  }
+
+  const char order = orders[index()];
+  const auto [destination, bounced] =
+      calculate_ground_step(planet, order, land_coords());
+
+  bool out_of_orders = false;
+  const std::size_t next_idx = index() + 1;
+  if (next_idx < orders.size()) {
+    set_index(next_idx);
+    if (next_idx + 1 >= orders.size() && !notified()) {
+      notified() = 1;
+      out_of_orders = true;
+    }
+  } else if (bounced) {
+    orders[index()] = reflect_polar_order(orders[index()]);
+  }
+  set_land_coords(destination);
+  return GroundStepOutcome{.destination = destination,
+                           .out_of_orders = out_of_orders};
+}
+
 SimulatedShip::SimulatedShip(const Ship& base)
     : Ship(ShipPersistence::to_struct(base)),
       source_ship_number_(base.number()) {

@@ -408,7 +408,7 @@ void test_zero_body_ship_combat() {
   ship.on() = true;
   ship.tech() = 10.0;
   ship.size() = 0;
-  ship.max_hanger() = 0;
+  ship.admin_override_max_hanger(0);
   ship.armor() = 0;
 
   test::expect_eq(ship.shipbody(), 0u);
@@ -619,7 +619,7 @@ void test_shoot_ship_to_ship_and_cew_caliber() {
   target.active() = true;
   target.navigate().on = 1;
   target.protect().evade = 1;
-  target.speed() = 3;
+  target.set_speed(speed_t{3});
   mine_attacker.on() = true;
   mine_attacker.mode() = 1;
   auto rad_res = shoot_ship_to_ship(ctx.em, mine_attacker, target, 10, 0, true);

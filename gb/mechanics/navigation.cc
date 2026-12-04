@@ -216,15 +216,12 @@ void merchant_launch_to_next_stop(EntityManager& em, Ship& s, const Planet& p,
         for merchant ships. The ship is within landing distance of
         the target Planet */
 bool do_merchant(EntityManager& em, Ship& s, Planet& p, std::string& telegram) {
-  const int channel = s.merchant();
-  if (channel < 1 || channel > MAX_ROUTES) {
-    return false;
-  }
-  if (!s.can_land()) {
+  const auto channel = s.merchant();
+  if (!channel) {
     return false;
   }
   const player_t owner = s.owner();
-  const auto route_opt = p.colony(owner).find_route(channel);
+  const auto route_opt = p.colony(owner).find_route(*channel);
   if (!route_opt || !route_opt->active()) {
     return false;
   }

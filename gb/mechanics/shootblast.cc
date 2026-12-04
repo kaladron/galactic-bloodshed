@@ -526,7 +526,7 @@ static CriticalHitResult do_critical_hits(hit_count_t penetrate, Ship& ship,
     ship.hyper_drive().has = 0;
   }
   if (ship.max_speed() && success(critdam)) {
-    ship.speed() = 0;
+    ship.set_speed(speed_t{0});
     ship.max_speed() = uniform_rand(0, ship.max_speed().get() - 1);
     systems.reduced_max_speed = ship.max_speed();
   }

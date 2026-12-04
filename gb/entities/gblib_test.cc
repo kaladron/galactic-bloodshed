@@ -25,8 +25,8 @@ int main() {
     ship.armor() = 10;
     ship.admin_override_damage(20);
     ship.size() = 100;
-    ship.max_hanger() = 20;
-    ship.hanger() = 5;
+    ship.admin_override_max_hanger(20);
+    ship.admin_override_hanger(5);
     ship.guns() = PRIMARY;
     ship.set_primary_battery(40, guntype_t::MEDIUM);
     ship.set_secondary_battery(20, guntype_t::LIGHT);
@@ -40,7 +40,7 @@ int main() {
     ship.max_destruct() = 50;
     ship.destruct() = 20;
     ship.max_speed() = 6;
-    ship.speed() = 4;
+    ship.set_speed(speed_t{4});
     ship.laser() = true;
     ship.fire_laser() = 10;
     ship.hyper_drive() = {.charge = 10, .on = false, .has = true};

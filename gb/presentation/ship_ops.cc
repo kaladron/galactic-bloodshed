@@ -712,7 +712,7 @@ std::optional<ShipView> project_ship_view(EntityManager& em,
         .dest_path = format_ship_dest(em, ship),
         .navigate = ship.navigate(),
         .protect = ship.protect(),
-        .merchant_route = ship.merchant(),
+        .merchant_route = ship.merchant().value_or(0),
     };
 
     const bool laser_on = (ship.fire_laser() > 0);

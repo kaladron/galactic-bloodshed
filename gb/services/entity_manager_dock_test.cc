@@ -114,11 +114,11 @@ void test_dock_carrier_errors_and_nested_hierarchy() {
   test::expect_eq(self_res.error(), DockError::SelfDocking);
 
   // 2. Carrier full rejected
-  em.mutate_ship(subcarrier_id, [](Ship& c) { c.hanger() = 8; });
+  em.mutate_ship(subcarrier_id, [](Ship& c) { c.admin_override_hanger(8); });
   auto full_res = em.dock_carrier(fighter1_id, subcarrier_id);
   test::expect_false(full_res.has_value());
   test::expect_eq(full_res.error(), DockError::CarrierFull);
-  em.mutate_ship(subcarrier_id, [](Ship& c) { c.hanger() = 0; });
+  em.mutate_ship(subcarrier_id, [](Ship& c) { c.admin_override_hanger(0); });
 
   // 3. Multi-tier carrier nesting:
   // Dock Fighter 1 into Subcarrier (hanger: 0 -> 5)

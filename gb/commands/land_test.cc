@@ -308,13 +308,15 @@ void test_land_spaceborne_on_carrier_and_edge_cases() {
 
   // Restore fuel, test insufficient hangar space
   ctx.em.mutate_ship(1, [](Ship& s) { s.add_fuel(20.0); });
-  ctx.em.mutate_ship(carrier_id, [](Ship& c) { c.max_hanger() = 0; });
+  ctx.em.mutate_ship(carrier_id,
+                     [](Ship& c) { c.admin_override_max_hanger(0); });
   ctx.assert_dispatch_rejected(
       g, {"land", "#1", std::format("#{}", carrier_id.value)});
   test::expect_contains(g.out.str(), "hanger space");
 
   // Restore hangar space, arm hyperdrive, and succeed
-  ctx.em.mutate_ship(carrier_id, [](Ship& c) { c.max_hanger() = 100; });
+  ctx.em.mutate_ship(carrier_id,
+                     [](Ship& c) { c.admin_override_max_hanger(100); });
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.hyper_drive().has = true;
     s.hyper_drive().on = true;
@@ -390,7 +392,8 @@ void test_land_mothership_loading_edge_cases() {
 
   // 6. Insufficient hangar space
   ctx.em.mutate_ship(1, [](Ship& s) { s.on() = false; });
-  ctx.em.mutate_ship(carrier_id, [](Ship& c) { c.max_hanger() = 0; });
+  ctx.em.mutate_ship(carrier_id,
+                     [](Ship& c) { c.admin_override_max_hanger(0); });
   ctx.assert_dispatch_rejected(
       g, {"land", "#1", std::format("#{}", carrier_id.value)});
   test::expect_contains(g.out.str(), "hanger space");

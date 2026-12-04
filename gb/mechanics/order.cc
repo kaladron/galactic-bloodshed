@@ -432,16 +432,15 @@ std::expected<OrderUpdate, OrderError> order_merchant(const command_t& argv,
     return OrderUpdate{.modified = false};
   }
   if (argv[3] == "off") {
-    ship.merchant() = 0;
+    (void)ship.set_merchant_route(std::nullopt);
     return OrderUpdate{};
   }
   auto res = parse_int<int>(argv[3]);
-  if (!res || *res < 1 || *res > MAX_ROUTES) {
+  if (!res || !ship.set_merchant_route(*res)) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::BadRouteNumber,
     });
   }
-  ship.merchant() = *res;
   return OrderUpdate{};
 }
 
@@ -834,10 +833,10 @@ activate_factory_on_habitat(EntityManager& em, FactoryShip& factory) {
     const double old_hab_mass = habitat.mass();
     const double old_fact_mass = factory.mass();
     habitat.consume_resource(oncost);
-    habitat.hanger() -= factory.size();
+    habitat.adjust_hanger(-factory.size());
     factory.size() = new_size;
     factory.sync_base_mass();
-    habitat.hanger() += factory.size();
+    habitat.adjust_hanger(factory.size());
     habitat.adjust_carried_mass(factory.mass() - old_fact_mass);
     result = oncost;
     em.propagate_carried_mass_delta(habitat, habitat.mass() - old_hab_mass);
@@ -1040,7 +1039,9 @@ std::string format_navigation_and_switch_options(const Ship& ship) {
     out += std::format("/nav {} ({})", ship.navigate().bearing,
                        ship.navigate().turns);
   }
-  if (ship.merchant()) out += std::format("/merchant {}", ship.merchant());
+  if (const auto route = ship.merchant()) {
+    out += std::format("/merchant {}", *route);
+  }
   if (ship.has_switch()) {
     out += ship.on() ? "/on" : "/off";
   }

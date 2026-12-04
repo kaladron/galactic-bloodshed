@@ -469,7 +469,7 @@ void test_dynamic_base_mass() {
   expect_near(ship.base_mass(), 22.0);
 
   // Underflow protection: max_hanger > size clamps to 0
-  ship.max_hanger() = 100;
+  ship.admin_override_max_hanger(100);
   test::expect_eq(ship.shipbody(), 0u);
 
   // FactoryShip stores manufactured blueprint in SpecialData without altering
@@ -721,10 +721,10 @@ void test_active_gun_battery_and_formatting() {
   // 3. Combat retaliation integration with active battery
   ship.popn() = 100;
   ship.destruct() = 50;
-  ship.retaliate() = 10;
+  ship.set_retaliate(10);
   test::expect_eq(ship.retal_strength(), 8u);  // limited by 8 primary guns
 
-  ship.retaliate() = 5;
+  ship.set_retaliate(5);
   test::expect_eq(ship.retal_strength(), 5u);  // limited by salvo order
 
   ship.guns() = ActiveBattery::NONE;
@@ -735,7 +735,7 @@ void test_active_gun_battery_and_formatting() {
   ship.guns() = PRIMARY;
   ship.popn() = 4'294'967'296LL;
   ship.destruct() = 4'294'967'296LL;
-  ship.retaliate() = 8;
+  ship.set_retaliate(8);
   test::expect_eq(ship.destruct_power(),
                   std::numeric_limits<weapon_power_t>::max());
   test::expect_eq(ship.retal_strength(), 8u);
@@ -1928,9 +1928,9 @@ void test_moveship_and_followable() {
   ctx.em.mutate_ship(s1_id, [&](Ship& s1) {
     // can_ship_move_sublight guards: speed==0, docked, dead, no orders
     s1.enter_planet_orbit(1, 1);
-    s1.speed() = 0;
+    s1.set_speed(speed_t{0});
     moveship(ctx.em, s1, true, true, false);
-    s1.speed() = 9;
+    s1.set_speed(speed_t{9});
     s1.land_on_planet();
     moveship(ctx.em, s1, true, true, false);
     s1.launch_to_orbit();
@@ -2005,8 +2005,8 @@ void test_moveship_and_followable() {
         {.resources = 1000, .destruct = 1000, .fuel = 1000, .crystals = 500});
   });
 
-  // Orbital-only hull (!can_land()) with merchant channel set aborts safely in
-  // orbit without landing
+  // Orbital-only hull (!can_land()) rejects merchant assignment and hydrated
+  // legacy merchant values abort safely in orbit without landing
   const auto orb_carrier_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
                                   .owned_by(mortal, 1)
                                   .in_star_orbit(1)
@@ -2018,7 +2018,8 @@ void test_moveship_and_followable() {
     carrier.set_coordinates(p0_coords +
                             SystemCoordinates{DIST_TO_LAND * 0.5, 0.0});
     carrier.set_planet_destination(1, 1);
-    carrier.merchant() = 1;
+    test::expect_false(carrier.set_merchant_route(1));
+    test::expect_eq(carrier.merchant(), std::nullopt);
     moveship(ctx.em, carrier, true, true, false);
     test::expect_false(carrier.is_landed());
     test::expect_eq(carrier.whatdest(), ScopeLevel::LEVEL_UNIV);
@@ -2029,7 +2030,7 @@ void test_moveship_and_followable() {
     s1.enter_star_orbit(1);
     s1.set_coordinates(p0_coords + SystemCoordinates{PLORBITSIZE * 2.0, 0.0});
     s1.set_planet_destination(1, 1);
-    s1.merchant() = 0;
+    test::expect_true(s1.set_merchant_route(std::nullopt));
     s1.admin_override_fuel(500.0);
     moveship(ctx.em, s1, true, true, false);
 
@@ -2051,24 +2052,23 @@ void test_moveship_and_followable() {
     s1.set_planet_destination(1, 1);
     moveship(ctx.em, s1, true, true, false);
 
-    // Invalid (> MAX_ROUTES), unconfigured, and inactive channels abort safely
-    for (const int bad_chan : {MAX_ROUTES + 1, 2}) {
-      s1.enter_star_orbit(1);
-      s1.set_coordinates(p0_coords +
-                         SystemCoordinates{DIST_TO_LAND * 0.5, 0.0});
-      s1.set_planet_destination(1, 1);
-      s1.merchant() = bad_chan;
-      moveship(ctx.em, s1, true, true, false);
-      test::expect_false(s1.is_landed());
-      test::expect_eq(s1.whatdest(), ScopeLevel::LEVEL_UNIV);
-    }
+    // Out-of-range channel rejects assignment; unconfigured channel aborts
+    test::expect_false(s1.set_merchant_route(MAX_ROUTES + 1));
+    test::expect_false(s1.set_merchant_route(0));
+    s1.enter_star_orbit(1);
+    s1.set_coordinates(p0_coords + SystemCoordinates{DIST_TO_LAND * 0.5, 0.0});
+    s1.set_planet_destination(1, 1);
+    test::expect_true(s1.set_merchant_route(2));
+    moveship(ctx.em, s1, true, true, false);
+    test::expect_false(s1.is_landed());
+    test::expect_eq(s1.whatdest(), ScopeLevel::LEVEL_UNIV);
 
     ctx.em.mutate_planet(1, 1,
                          [&](Planet& p) { p.deactivate_route(mortal, 1); });
     s1.enter_star_orbit(1);
     s1.set_coordinates(p0_coords + SystemCoordinates{DIST_TO_LAND * 0.5, 0.0});
     s1.set_planet_destination(1, 1);
-    s1.merchant() = 1;
+    test::expect_true(s1.set_merchant_route(1));
     moveship(ctx.em, s1, true, true, false);
     test::expect_false(s1.is_landed());
     ctx.em.mutate_planet(1, 1, [&](Planet& p) { p.activate_route(mortal, 1); });
@@ -2079,7 +2079,7 @@ void test_moveship_and_followable() {
     const auto old_segments = ctx.em.peek_server_state()->segments;
     ctx.em.mutate_server_state([](ServerState& s) { s.segments = 4; });
     const auto old_speed = s1.speed();
-    s1.speed() = 1;
+    s1.set_speed(speed_t{1});
     s1.enter_star_orbit(1);
     s1.set_coordinates(p0_coords + SystemCoordinates{DIST_TO_LAND * 0.5, 0.0});
     s1.set_planet_destination(1, 1);
@@ -2093,7 +2093,7 @@ void test_moveship_and_followable() {
     test::expect_true(s1.alive());
     test::expect_false(s1.is_landed());
     test::expect_eq(s1.whatdest(), ScopeLevel::LEVEL_UNIV);
-    s1.speed() = old_speed;
+    s1.set_speed(old_speed);
     ctx.em.mutate_server_state(
         [&](ServerState& s) { s.segments = old_segments; });
 
@@ -2103,7 +2103,7 @@ void test_moveship_and_followable() {
     s1.enter_star_orbit(1);
     s1.set_coordinates(p0_coords + SystemCoordinates{DIST_TO_LAND * 0.5, 0.0});
     s1.set_planet_destination(1, 1);
-    s1.merchant() = 1;
+    test::expect_true(s1.set_merchant_route(1));
     s1.admin_override_fuel(500.0);
     moveship(ctx.em, s1, true, true, false);
     // Merchant landed, loaded/unloaded, launched to orbit, and set jump orders
@@ -2182,7 +2182,7 @@ void test_moveship_and_followable() {
     moveship(ctx.em, s1, true, true, false);
     test::expect_false(s1.is_landed());
     test::expect_false(s1.hyper_drive().on);
-    s1.merchant() = 0;
+    test::expect_true(s1.set_merchant_route(std::nullopt));
   });
 
   // 5. Sublight LEVEL_SHIP following (including same-system LEVEL_PLAN ->
@@ -2520,13 +2520,14 @@ void test_orbital_and_destination_transitions() {
   test::expect_eq(s.scope_move_distance(), 600.0);
   s.enter_planet_orbit(7, 1);
   test::expect_eq(s.scope_move_distance(), 50.0);
-  s.speed() = 0;
+  s.set_max_speed(speed_t{9});
+  s.set_speed(speed_t{0});
   test::expect_eq(s.speed_multiplier(), 0.0);
-  s.speed() = 2;
+  s.set_speed(speed_t{2});
   test::expect_eq(s.speed_multiplier(), 1.26);
-  s.speed() = 9;
+  s.set_speed(speed_t{9});
   test::expect_eq(s.speed_multiplier(), 1.97);
-  s.speed() = 99;
+  s.set_speed(speed_t{99});
   test::expect_eq(s.speed(), speed_t{9});
   test::expect_eq(s.speed_multiplier(), 1.97);
   test::expect_true(s.sublight_move_factor(1) > 0.0);
@@ -3141,6 +3142,70 @@ void test_ship_turn_mutators() {
   expect_near(cruiser->mass(), cruiser->local_mass());
 }
 
+void test_ship_order_hangar_and_aim_lockdown() {
+  static_assert(
+      !std::is_reference_v<decltype(std::declval<Ship&>().retaliate())>);
+  static_assert(!std::is_reference_v<decltype(std::declval<Ship&>().speed())>);
+  static_assert(
+      !std::is_reference_v<decltype(std::declval<Ship&>().merchant())>);
+  static_assert(!std::is_reference_v<decltype(std::declval<Ship&>().hanger())>);
+  static_assert(
+      !std::is_reference_v<decltype(std::declval<Ship&>().max_hanger())>);
+
+  // 1. merchant() std::optional validation & can_land() enforcement
+  auto shuttle = ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, 1);
+  test::expect_eq(shuttle->merchant(), std::nullopt);
+  test::expect_false(shuttle->set_merchant_route(0));
+  test::expect_false(shuttle->set_merchant_route(MAX_ROUTES + 1));
+  test::expect_true(shuttle->set_merchant_route(2));
+  test::expect_eq(shuttle->merchant(), std::optional<int>{2});
+  test::expect_true(shuttle->set_merchant_route(std::nullopt));
+  test::expect_eq(shuttle->merchant(), std::nullopt);
+
+  auto carrier = ShipFactory::create_from_template(ShipType::STYPE_CARRIER, 1);
+  test::expect_false(carrier->set_merchant_route(1));
+  test::expect_eq(carrier->merchant(), std::nullopt);
+
+  // Corrupt stored merchant fields filter safely in merchant()
+  auto corrupt_over =
+      ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, 1);
+  auto over_raw = ShipPersistence::to_struct(*corrupt_over);
+  over_raw.merchant = MAX_ROUTES + 1;
+  auto over_ship = ShipPersistence::from_struct(over_raw);
+  test::expect_eq(over_ship->merchant(), std::nullopt);
+
+  auto orb_raw = ShipPersistence::to_struct(*carrier);
+  orb_raw.merchant = 1;
+  auto orb_ship = ShipPersistence::from_struct(orb_raw);
+  test::expect_eq(orb_ship->merchant(), std::nullopt);
+
+  // 2. Hangar capacity & override clamping
+  carrier->admin_override_max_hanger(20);
+  carrier->admin_override_hanger(50);
+  test::expect_eq(carrier->hanger(), hangar_t{20});
+  carrier->adjust_hanger(-30);
+  test::expect_eq(carrier->hanger(), hangar_t{0});
+  carrier->adjust_hanger(12);
+  test::expect_eq(carrier->hanger(), hangar_t{12});
+  carrier->adjust_hanger(50);
+  test::expect_eq(carrier->hanger(), hangar_t{20});
+  carrier->admin_override_max_hanger(8);
+  test::expect_eq(carrier->max_hanger(), hangar_t{8});
+  test::expect_eq(carrier->hanger(), hangar_t{8});
+  carrier->adjust_hanger(-3);
+  test::expect_eq(carrier->hanger(), hangar_t{5});
+
+  // 3. can_aim() delegates cleanly to
+  // ShipTypeTraits<SpaceMirrorShip>::matches()
+  for (ShipType aim_type : {ShipType::STYPE_MIRROR, ShipType::OTYPE_STELE,
+                            ShipType::OTYPE_GTELE, ShipType::OTYPE_TRACT}) {
+    test::expect_true(
+        ShipFactory::create_from_template(aim_type, 1)->can_aim());
+  }
+  test::expect_false(
+      ShipFactory::create_from_template(ShipType::STYPE_CARRIER, 1)->can_aim());
+}
+
 }  // namespace
 
 int main() {
@@ -3175,6 +3240,7 @@ int main() {
   test_subclass_special_data_clamping();
   test_ship_constructor_lockdown_and_polymorphic_clone();
   test_ship_turn_mutators();
+  test_ship_order_hangar_and_aim_lockdown();
   std::println(std::cout, "All Ship domain tests passed!");
   return 0;
 }

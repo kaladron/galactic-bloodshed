@@ -137,7 +137,7 @@ void select_vn_destination(EntityManager& em, AutonomousShip& ship) {
     ship.set_star_destination(dest_star_id);
   }
   ship.set_busy(true);
-  ship.speed() = ship_template(ShipType::OTYPE_VN).base_speed;
+  ship.set_speed(ship_template(ShipType::OTYPE_VN).base_speed);
 }
 
 void order_berserker(EntityManager& em, Ship& ship, TurnStats& stats) {

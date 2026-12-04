@@ -40,6 +40,10 @@ compass_octant_t SpaceMirrorShip::aim_direction(
   return compass_octant_t{sector};
 }
 
+bool Ship::can_aim() const noexcept {
+  return ShipTypeTraits<SpaceMirrorShip>::matches(type());
+}
+
 SimulatedShip::SimulatedShip(const Ship& base)
     : Ship(ShipPersistence::to_struct(base)),
       source_ship_number_(base.number()) {

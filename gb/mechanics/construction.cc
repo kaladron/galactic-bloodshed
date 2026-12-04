@@ -1039,10 +1039,14 @@ upgrade_simple_attribute(Ship& ship, const Ship& dirship, const Race& race,
       return upgrade_field<resource_t>(ship.max_resource(),
                                        dirship.max_resource(), value,
                                        MAX_FACTORY_CAPACITY);
-    case ShipAttr::Hangar:
+    case ShipAttr::Hangar: {
       if (!btmpl.max_hangar) break;
-      return upgrade_field<hangar_t>(ship.max_hanger(), dirship.max_hanger(),
-                                     value, MAX_FACTORY_CAPACITY);
+      const auto target = checked_upgrade_value<hangar_t>(
+          dirship.max_hanger(), value, MAX_FACTORY_CAPACITY);
+      if (!target) return std::unexpected(target.error());
+      ship.admin_override_max_hanger(*target);
+      return {};
+    }
     case ShipAttr::Fuel:
       if (!btmpl.max_fuel) break;
       return upgrade_field<fuel_t>(ship.max_fuel(), dirship.max_fuel(), value,
@@ -1136,7 +1140,7 @@ void commit_ship_upgrade(EntityManager& entity_manager, Ship& dirship,
   dirship.armor() = candidate.armor();
   dirship.max_crew() = candidate.max_crew();
   dirship.max_resource() = candidate.max_resource();
-  dirship.max_hanger() = candidate.max_hanger();
+  dirship.admin_override_max_hanger(candidate.max_hanger());
   dirship.max_fuel() = candidate.max_fuel();
   dirship.mount() = candidate.mount();
   dirship.max_destruct() = candidate.max_destruct();
@@ -1150,7 +1154,7 @@ void commit_ship_upgrade(EntityManager& entity_manager, Ship& dirship,
     } else if (dirship.secondary_battery().has_guns()) {
       dirship.active_battery() = ActiveBattery::SECONDARY;
     }
-    dirship.retaliate() = dirship.active_guns();
+    dirship.set_retaliate(dirship.active_guns());
     dirship.protect().retaliate = dirship.active_guns() > 0;
   }
   dirship.cew() = candidate.cew();

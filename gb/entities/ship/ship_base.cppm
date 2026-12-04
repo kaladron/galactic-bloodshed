@@ -457,10 +457,7 @@ public:
     return data_.rad;
   }
 
-  [[nodiscard]] weapon_power_t retaliate() const {
-    return data_.retaliate;
-  }
-  weapon_power_t& retaliate() {
+  [[nodiscard]] weapon_power_t retaliate() const noexcept {
     return data_.retaliate;
   }
 
@@ -539,10 +536,7 @@ public:
     return has_sight();
   }
 
-  [[nodiscard]] speed_t speed() const {
-    return data_.speed;
-  }
-  speed_t& speed() {
+  [[nodiscard]] speed_t speed() const noexcept {
     return data_.speed;
   }
   void set_speed(speed_t spd) noexcept {
@@ -627,11 +621,28 @@ public:
   }
 
   // Merchant and weapons
-  [[nodiscard]] int merchant() const {
+  /// Returns assigned merchant shipping route channel (1..MAX_ROUTES), or
+  /// std::nullopt if unconfigured, invalid, or hull cannot land.
+  [[nodiscard]] std::optional<int> merchant() const noexcept {
+    if (!can_land() || data_.merchant < 1 || data_.merchant > MAX_ROUTES) {
+      return std::nullopt;
+    }
     return data_.merchant;
   }
-  int& merchant() {
-    return data_.merchant;
+
+  /// \brief Assigns or clears the automated merchant shipping route channel.
+  /// \return False if setting a channel on a hull that cannot land or outside
+  /// [1, MAX_ROUTES]; true on success.
+  [[nodiscard]] bool set_merchant_route(std::optional<int> route) noexcept {
+    if (!route) {
+      data_.merchant = 0;
+      return true;
+    }
+    if (!can_land() || *route < 1 || *route > MAX_ROUTES) {
+      return false;
+    }
+    data_.merchant = *route;
+    return true;
   }
 
   [[nodiscard]] ActiveBattery guns() const {
@@ -742,18 +753,22 @@ public:
   }
 
   // Hanger
-  [[nodiscard]] hangar_t hanger() const {
-    return data_.hanger;
-  }
-  hangar_t& hanger() {
+  [[nodiscard]] hangar_t hanger() const noexcept {
     return data_.hanger;
   }
 
-  [[nodiscard]] hangar_t max_hanger() const {
+  [[nodiscard]] hangar_t max_hanger() const noexcept {
     return data_.max_hanger;
   }
-  hangar_t& max_hanger() {
-    return data_.max_hanger;
+
+  /// \brief Adjusts used hangar bay space clamped to [0, max_hanger()].
+  void adjust_hanger(hangar_t delta) noexcept {
+    if (delta < 0) {
+      const hangar_t release = -delta;
+      data_.hanger = (release >= data_.hanger) ? 0 : (data_.hanger - release);
+    } else {
+      data_.hanger += std::min(delta, hanger_space());
+    }
   }
 
   // =========================================================================
@@ -1337,10 +1352,7 @@ public:
   }
 
   /// Whether ship can be aimed at specific orbital targets (mirrors/tractors).
-  [[nodiscard]] bool can_aim() const noexcept {
-    return data_.type >= ShipType::STYPE_MIRROR &&
-           data_.type <= ShipType::OTYPE_TRACT;
-  }
+  [[nodiscard]] bool can_aim() const noexcept;
 
   /// Whether ship has sensor visibility / crew sight range.
   [[nodiscard]] constexpr bool has_sight() const noexcept {
@@ -1575,6 +1587,19 @@ public:
     if (data_.fuel > static_cast<double>(max_fuel_capacity())) {
       admin_override_fuel(static_cast<double>(max_fuel_capacity()));
     }
+  }
+
+  /// \brief Deity override: sets used hangar capacity clamped to [0,
+  /// max_hanger()].
+  void admin_override_hanger(hangar_t amt) noexcept {
+    data_.hanger = std::clamp<hangar_t>(amt, 0, data_.max_hanger);
+  }
+
+  /// \brief Deity override: sets maximum hangar bay capacity and clamps used
+  /// hangar space to the new capacity.
+  void admin_override_max_hanger(hangar_t amt) noexcept {
+    data_.max_hanger = std::max<hangar_t>(0, amt);
+    data_.hanger = std::min(data_.hanger, data_.max_hanger);
   }
 
   /// \brief Deity override: marks a ship as destroyed.

@@ -406,11 +406,12 @@ void test_upgrade_preconditions_and_carrier_hangar() {
 
   const auto initial_cruiser_size = ctx.em.peek_ship(cruiser_id)->size();
   const auto initial_cruiser_mass = ctx.em.peek_ship(cruiser_id)->mass();
-  ctx.em.mutate_ship(carrier_id, [initial_cruiser_size,
-                                  initial_cruiser_mass](Ship& c) {
-    c.max_hanger() = initial_cruiser_size + 1;  // Only 1 unit of free hangar
-    c.load_docked_craft(initial_cruiser_size, initial_cruiser_mass);
-  });
+  ctx.em.mutate_ship(
+      carrier_id, [initial_cruiser_size, initial_cruiser_mass](Ship& c) {
+        c.admin_override_max_hanger(initial_cruiser_size +
+                                    1);  // Only 1 unit of free hangar
+        c.load_docked_craft(initial_cruiser_size, initial_cruiser_mass);
+      });
 
   // Ship 3: Factory (cannot upgrade)
   const auto factory_id = TestShipBuilder(ctx.em, ShipType::OTYPE_FACTORY)
@@ -458,7 +459,8 @@ void test_upgrade_preconditions_and_carrier_hangar() {
   test::expect_contains(g.out.str(), "Not enough free hanger space on");
 
   // Expand carrier max_hanger and verify docked cruiser upgrade updates carrier
-  ctx.em.mutate_ship(carrier_id, [](Ship& c) { c.max_hanger() = 500; });
+  ctx.em.mutate_ship(carrier_id,
+                     [](Ship& c) { c.admin_override_max_hanger(500); });
   ctx.assert_dispatch_success(g, {"upgrade", "hangar", "80"}, 1);
   const auto new_cruiser_size = ctx.em.peek_ship(cruiser_id)->size();
   test::expect_gt(new_cruiser_size, initial_cruiser_size);

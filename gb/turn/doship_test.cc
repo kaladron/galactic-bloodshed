@@ -2411,9 +2411,9 @@ void test_doship_mcdc_branches() {
     abm.alive() = true;
     doabm(abm, ctx.em);  // !on
     abm.on() = true;
-    abm.retaliate() = 0;
+    abm.set_retaliate(0);
     doabm(abm, ctx.em);  // !retaliate
-    abm.retaliate() = 5;
+    abm.set_retaliate(5);
     abm.consume_destruct(10);
     doabm(abm, ctx.em);  // !destruct
     abm.add_destruct(10);

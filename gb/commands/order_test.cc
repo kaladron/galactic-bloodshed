@@ -173,7 +173,7 @@ void test_order_combat_and_movement_options() {
   test::expect_eq(s1->retaliate(), 2U);
   test::expect_eq(s1->fire_laser(), 5U);
   test::expect_eq(s1->focus(), 1);
-  test::expect_eq(s1->merchant(), 2);
+  test::expect_eq(s1->merchant(), std::optional<int>{2});
 
   // Secondary battery without explicit gun count
   ctx.assert_dispatch_success(g, {"order", "#1", "secondary"});
@@ -687,7 +687,7 @@ void test_order_factory_activation_and_errors() {
   ctx.assert_dispatch_success(
       g, {"order", std::format("#{}", carrier_id), "merchant", "1"});
   test::expect_contains(g.out.str(), "This ship is not equipped to land.");
-  test::expect_eq(ctx.em.peek_ship(carrier_id)->merchant(), 0);
+  test::expect_eq(ctx.em.peek_ship(carrier_id)->merchant(), std::nullopt);
   ctx.assert_dispatch_success(g, {"order", f1_arg, "speed", "5"});
   ctx.assert_dispatch_success(g, {"order", "#1", "speed", "abc"});
   ctx.assert_dispatch_success(g, {"order", f1_arg, "salvo", "1"});
@@ -1242,7 +1242,7 @@ void test_special_ship_order_mcdc_and_notices() {
 
   // Activating FactoryShip inside Habitat updates physical Factory & Habitat
   // mass, while blueprint drive/laser/guns never leak onto FactoryShip orders
-  ctx.em.mutate_ship(hab_id, [](Ship& s) { s.max_hanger() = 200; });
+  ctx.em.mutate_ship(hab_id, [](Ship& s) { s.admin_override_max_hanger(200); });
   const double fac_mass_before = ctx.em.peek_ship(f_err_id)->mass();
   ctx.assert_dispatch_success(g, {"order", f_err_arg, "on"});
   test::expect_gt(ctx.em.peek_ship(f_err_id)->mass(), fac_mass_before);

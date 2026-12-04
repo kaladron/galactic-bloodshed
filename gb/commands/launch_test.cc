@@ -584,7 +584,8 @@ void test_launch_mcdc_undock_observers_and_json() {
                      [&](Ship& s) { s.dock_into_carrier(landed_mothership); });
   ctx.em.mutate_ship(afv_id,
                      [&](Ship& s) { s.dock_into_carrier(landed_mothership); });
-  ctx.em.mutate_ship(landed_mothership, [](Ship& m) { m.hanger() = 15; });
+  ctx.em.mutate_ship(landed_mothership,
+                     [](Ship& m) { m.admin_override_hanger(15); });
   g.set_scope_ship(landed_mothership);
   ctx.assert_dispatch_rejected(
       g, {"launch", std::format("#{}", station_id.value)});
@@ -605,7 +606,7 @@ void test_launch_mcdc_undock_observers_and_json() {
                      [&](Ship& s) { s.dock_into_carrier(landed_mothership); });
   ctx.em.mutate_ship(landed_mothership, [](Ship& m) {
     m.enter_planet_orbit(1, 1);
-    m.hanger() = 25;
+    m.admin_override_hanger(25);
   });
   ctx.em.sync_carrier_descendants(*ctx.em.peek_ship(landed_mothership));
   const hangar_t orb_hanger_before =

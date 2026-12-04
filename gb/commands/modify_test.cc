@@ -183,19 +183,19 @@ void test_modify_attributes_and_batteries() {
   test::expect_contains(g.out.str(), "That's a ridiculous setting.");
 
   ctx.assert_dispatch_success(g, {"modify", "primary", "strength", "12"});
-  test::expect_eq(bp_of().primary_battery.count, 12);
+  test::expect_eq(bp_of().primary_battery.count(), 12);
 
   ctx.assert_dispatch_rejected(g, {"modify", "primary", "caliber", "super"});
   test::expect_contains(g.out.str(), "No such caliber.");
 
   ctx.assert_dispatch_success(g, {"modify", "primary", "caliber", "medium"});
-  test::expect_eq(bp_of().primary_battery.caliber, guntype_t::MEDIUM);
+  test::expect_eq(bp_of().primary_battery.caliber(), guntype_t::MEDIUM);
 
   ctx.assert_dispatch_success(g, {"modify", "secondary", "strength", "8"});
-  test::expect_eq(bp_of().secondary_battery.count, 8);
+  test::expect_eq(bp_of().secondary_battery.count(), 8);
 
   ctx.assert_dispatch_success(g, {"modify", "secondary", "caliber", "light"});
-  test::expect_eq(bp_of().secondary_battery.caliber, guntype_t::LIGHT);
+  test::expect_eq(bp_of().secondary_battery.caliber(), guntype_t::LIGHT);
 
   ctx.assert_dispatch_rejected(g, {"modify", "primary", "unknown", "5"});
   test::expect_contains(g.out.str(), "No such gun characteristic.");

@@ -205,7 +205,7 @@ void merchant_launch_to_next_stop(EntityManager& em, Ship& s, const Planet& p,
   std::format_to(std::back_inserter(telegram), "\t\tDestination set to {}\n",
                  format_ship_dest(em, s));
   if (s.hyper_drive().has && s.storbits() != s.deststar()) {
-    s.navigate().on = false;
+    s.clear_navigation();
     s.hyper_drive().on = true;
     s.hyper_drive().charge = s.mounted() ? HYPER_DRIVE_READY_CHARGE : 0;
     telegram += "\t\tJump orders set\n";
@@ -438,10 +438,7 @@ void execute_navigation_step(EntityManager& em, Ship& s, double fuse,
   const double cs = std::cos(heading);
   s.set_coordinates(s.coordinates() +
                     SystemCoordinates{sn * mfactor, -cs * mfactor});
-  s.navigate().turns--;
-  if (!s.navigate().turns) {
-    s.navigate().on = false;
-  }
+  s.advance_navigation();
   check_and_break_orbit(em, s);
 }
 

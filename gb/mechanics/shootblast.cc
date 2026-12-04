@@ -180,7 +180,7 @@ shoot_ship_to_planet(EntityManager& em, const Ship& ship, Planet& pl,
       caliber = guntype_t::LIGHT;
     } else {
       const auto* battery = ship.active_gun_battery();
-      caliber = battery ? battery->caliber : guntype_t::LIGHT;
+      caliber = battery ? battery->caliber() : guntype_t::LIGHT;
     }
   }
 
@@ -548,10 +548,10 @@ CollateralDamage do_collateral(Ship& ship, damage_t damage, double race_mass) {
   const population_t casualties1 = binomial_rand(ship.troops(), p);
   auto applied = ship.apply_casualties(casualties, casualties1, race_mass);
   const gun_count_t primgundamage =
-      binomial_rand(ship.primary_battery().count, p);
+      binomial_rand(ship.primary_battery().count(), p);
   const auto prim_lost = ship.damage_primary_guns(primgundamage);
   const gun_count_t secgundamage =
-      binomial_rand(ship.secondary_battery().count, p);
+      binomial_rand(ship.secondary_battery().count(), p);
   const auto sec_lost = ship.damage_secondary_guns(secgundamage);
   return {
       .civilian_casualties = applied.crew,

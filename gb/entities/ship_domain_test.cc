@@ -570,8 +570,8 @@ void test_gun_battery_invariants_and_operations() {
 
   // Default value object
   GunBattery empty;
-  test::expect_eq(empty.count, 0u);
-  test::expect_eq(empty.caliber, guntype_t::NONE);
+  test::expect_eq(empty.count(), 0u);
+  test::expect_eq(empty.caliber(), guntype_t::NONE);
   test::expect_true(empty.is_empty());
   test::expect_false(empty.has_guns());
   test::expect_eq(empty.caliber_multiplier(), 0u);
@@ -579,52 +579,52 @@ void test_gun_battery_invariants_and_operations() {
 
   // Normalization via factory
   auto valid = GunBattery::create(10, guntype_t::HEAVY);
-  test::expect_eq(valid.count, 10u);
-  test::expect_eq(valid.caliber, guntype_t::HEAVY);
+  test::expect_eq(valid.count(), 10u);
+  test::expect_eq(valid.caliber(), guntype_t::HEAVY);
   test::expect_true(valid.has_guns());
   test::expect_false(valid.is_empty());
   test::expect_eq(valid.caliber_multiplier(), 3u);
   expect_near(valid.mass_contribution(), 30.0);
 
   auto zero_count = GunBattery::create(0, guntype_t::HEAVY);
-  test::expect_eq(zero_count.count, 0u);
-  test::expect_eq(zero_count.caliber, guntype_t::NONE);
+  test::expect_eq(zero_count.count(), 0u);
+  test::expect_eq(zero_count.caliber(), guntype_t::NONE);
   test::expect_true(zero_count.is_empty());
 
   auto none_caliber = GunBattery::create(10, guntype_t::NONE);
-  test::expect_eq(none_caliber.count, 0u);
-  test::expect_eq(none_caliber.caliber, guntype_t::NONE);
+  test::expect_eq(none_caliber.count(), 0u);
+  test::expect_eq(none_caliber.caliber(), guntype_t::NONE);
   test::expect_true(none_caliber.is_empty());
 
   // Damage operations returning actual guns destroyed
   test::expect_eq(valid.damage(3), 3u);
-  test::expect_eq(valid.count, 7u);
-  test::expect_eq(valid.caliber, guntype_t::HEAVY);
+  test::expect_eq(valid.count(), 7u);
+  test::expect_eq(valid.caliber(), guntype_t::HEAVY);
 
   // Partial damage destroying remainder
   test::expect_eq(valid.damage(7), 7u);
-  test::expect_eq(valid.count, 0u);
-  test::expect_eq(valid.caliber, guntype_t::NONE);
+  test::expect_eq(valid.count(), 0u);
+  test::expect_eq(valid.caliber(), guntype_t::NONE);
   test::expect_true(valid.is_empty());
 
   // Overkill damage: reports actual clamped destroyed count
   auto overkill = GunBattery::create(5, guntype_t::MEDIUM);
   test::expect_eq(overkill.damage(10), 5u);
-  test::expect_eq(overkill.count, 0u);
-  test::expect_eq(overkill.caliber, guntype_t::NONE);
+  test::expect_eq(overkill.count(), 0u);
+  test::expect_eq(overkill.caliber(), guntype_t::NONE);
   test::expect_eq(overkill.damage(3), 0u);
 
   // Ship battery encapsulation and atomic setters
   auto ship_ptr = ShipFactory::create_from_template(ShipType::STYPE_CRUISER, 1);
   Ship& ship = *ship_ptr;
   ship.set_primary_battery(6, guntype_t::MEDIUM);
-  test::expect_eq(ship.primary_battery().count, 6u);
-  test::expect_eq(ship.primary_battery().caliber, guntype_t::MEDIUM);
+  test::expect_eq(ship.primary_battery().count(), 6u);
+  test::expect_eq(ship.primary_battery().caliber(), guntype_t::MEDIUM);
   test::expect_true(ship.primary_battery().has_guns());
 
   ship.set_secondary_battery(4, guntype_t::LIGHT);
-  test::expect_eq(ship.secondary_battery().count, 4u);
-  test::expect_eq(ship.secondary_battery().caliber, guntype_t::LIGHT);
+  test::expect_eq(ship.secondary_battery().count(), 4u);
+  test::expect_eq(ship.secondary_battery().caliber(), guntype_t::LIGHT);
   test::expect_true(ship.secondary_battery().has_guns());
   ship.recalculate_hull_stats();
   const ship_size_t armed_size = ship.size();
@@ -633,13 +633,13 @@ void test_gun_battery_invariants_and_operations() {
   test::expect_eq(ship.damage_primary_guns(0), 0u);
   test::expect_eq(ship.size(), armed_size);
   test::expect_eq(ship.damage_primary_guns(2), 2u);
-  test::expect_eq(ship.primary_battery().count, 4u);
-  test::expect_eq(ship.primary_battery().caliber, guntype_t::MEDIUM);
+  test::expect_eq(ship.primary_battery().count(), 4u);
+  test::expect_eq(ship.primary_battery().caliber(), guntype_t::MEDIUM);
   test::expect_eq(ship.size(), ship.calculate_size());
 
   test::expect_eq(ship.damage_primary_guns(10), 4u);  // clamped to 4 remaining
-  test::expect_eq(ship.primary_battery().count, 0u);
-  test::expect_eq(ship.primary_battery().caliber, guntype_t::NONE);
+  test::expect_eq(ship.primary_battery().count(), 0u);
+  test::expect_eq(ship.primary_battery().caliber(), guntype_t::NONE);
   test::expect_false(ship.primary_battery().has_guns());
   test::expect_eq(ship.size(), ship.calculate_size());
 
@@ -647,8 +647,8 @@ void test_gun_battery_invariants_and_operations() {
   test::expect_eq(ship.damage_secondary_guns(0), 0u);
   test::expect_eq(ship.size(), before_sec_loss);
   test::expect_eq(ship.damage_secondary_guns(4), 4u);
-  test::expect_eq(ship.secondary_battery().count, 0u);
-  test::expect_eq(ship.secondary_battery().caliber, guntype_t::NONE);
+  test::expect_eq(ship.secondary_battery().count(), 0u);
+  test::expect_eq(ship.secondary_battery().caliber(), guntype_t::NONE);
   test::expect_false(ship.secondary_battery().has_guns());
   test::expect_eq(ship.size(), ship.calculate_size());
   test::expect_lt(ship.size(), armed_size);
@@ -691,8 +691,8 @@ void test_active_gun_battery_and_formatting() {
   // Mount primary guns
   ship.set_primary_battery(8, guntype_t::MEDIUM);
   test::expect_ne(ship.active_gun_battery(), nullptr);
-  test::expect_eq(ship.active_gun_battery()->count, 8u);
-  test::expect_eq(ship.active_gun_battery()->caliber, guntype_t::MEDIUM);
+  test::expect_eq(ship.active_gun_battery()->count(), 8u);
+  test::expect_eq(ship.active_gun_battery()->caliber(), guntype_t::MEDIUM);
   test::expect_eq(ship.active_gun_caliber(), guntype_t::MEDIUM);
   test::expect_eq(ship.active_guns(), 8u);
   test::expect_eq(ship.battery_summary(), "8M/0 ");
@@ -706,8 +706,8 @@ void test_active_gun_battery_and_formatting() {
   // Mount secondary guns
   ship.set_secondary_battery(4, guntype_t::LIGHT);
   test::expect_ne(ship.active_gun_battery(), nullptr);
-  test::expect_eq(ship.active_gun_battery()->count, 4u);
-  test::expect_eq(ship.active_gun_battery()->caliber, guntype_t::LIGHT);
+  test::expect_eq(ship.active_gun_battery()->count(), 4u);
+  test::expect_eq(ship.active_gun_battery()->caliber(), guntype_t::LIGHT);
   test::expect_eq(ship.active_gun_caliber(), guntype_t::LIGHT);
   test::expect_eq(ship.active_guns(), 4u);
   test::expect_eq(ship.battery_summary(), "8M/4L");
@@ -1668,7 +1668,7 @@ void test_blueprint_complexity_defense_and_capture() {
     expect_near(tmpl_ship->complexity(), tmpl.base_tech);
     test::expect_true(tmpl_data.base_mass > 0.0);
     if (tmpl.has_secondary()) {
-      test::expect_eq(tmpl_ship->secondary_battery().count, tmpl.max_guns);
+      test::expect_eq(tmpl_ship->secondary_battery().count(), tmpl.max_guns);
     }
   }
 
@@ -1703,11 +1703,12 @@ void test_blueprint_complexity_defense_and_capture() {
   test::expect_true(fac_typed->blueprint().has_hyperdrive);
   test::expect_true(fac_typed->blueprint().laser);
 
-  // GunBattery count > 0 with NONE caliber normalizes to empty
-  GunBattery raw_none{.count = 2, .caliber = guntype_t::NONE};
+  // GunBattery count > 0 with NONE caliber normalizes on construction
+  GunBattery raw_none{2, guntype_t::NONE};
   test::expect_false(raw_none.has_guns());
+  test::expect_eq(raw_none.count(), 0);
   raw_none.set(2, guntype_t::NONE);
-  test::expect_eq(raw_none.count, 0);
+  test::expect_eq(raw_none.count(), 0);
 
   // admin_override_fuel/resource/destruct preserve carried hangar craft mass
   auto carrier_tmpl =
@@ -1947,18 +1948,18 @@ void test_moveship_and_followable() {
     moveship(ctx.em, s1, true, true, false);
     s1.alive() = true;
     s1.clear_destination();
-    s1.navigate().on = false;
+    s1.clear_navigation();
     moveship(ctx.em, s1, true, true, false);
 
     // Multi-turn navigate (turns > 1 stays on)
     s1.set_coordinates(p0_coords);
-    s1.navigate() = {.on = true, .turns = 2, .bearing = bearing_t{90}};
+    s1.set_navigation_course(bearing_t{90}, 2);
     moveship(ctx.em, s1, true, true, false);
     test::expect_true(s1.navigate().on);
     test::expect_eq(s1.navigate().turns, 1);
 
     s1.set_coordinates(p0_coords + SystemCoordinates{PLORBITSIZE + 5.0, 0.0});
-    s1.navigate() = {.on = true, .turns = 1, .bearing = bearing_t{90}};
+    s1.set_navigation_course(bearing_t{90}, 1);
     moveship(ctx.em, s1, true, true, false);
     test::expect_false(s1.navigate().on);
     test::expect_eq(s1.whatorbits(), ScopeLevel::LEVEL_STAR);
@@ -1973,7 +1974,7 @@ void test_moveship_and_followable() {
     // Break star orbit into LEVEL_UNIV
     s1.set_coordinates(star0_coords +
                        SystemCoordinates{SYSTEMSIZE + 50.0, 0.0});
-    s1.navigate() = {.on = true, .turns = 1, .bearing = bearing_t{90}};
+    s1.set_navigation_course(bearing_t{90}, 1);
     moveship(ctx.em, s1, true, true, false);
     test::expect_eq(s1.whatorbits(), ScopeLevel::LEVEL_UNIV);
 
@@ -2645,15 +2646,15 @@ void test_subclass_special_data_clamping() {
 
   // 6. GunBattery negative count and damage hits guarded
   auto neg_battery = GunBattery::create(-5, guntype_t::LIGHT);
-  test::expect_eq(neg_battery.count, 0);
-  test::expect_true(neg_battery.caliber == guntype_t::NONE);
+  test::expect_eq(neg_battery.count(), 0);
+  test::expect_true(neg_battery.caliber() == guntype_t::NONE);
 
   auto battery = GunBattery::create(4, guntype_t::MEDIUM);
   test::expect_eq(battery.damage(-3), 0);
-  test::expect_eq(battery.count, 4);
+  test::expect_eq(battery.count(), 4);
   battery.set(-2, guntype_t::HEAVY);
-  test::expect_eq(battery.count, 0);
-  test::expect_true(battery.caliber == guntype_t::NONE);
+  test::expect_eq(battery.count(), 0);
+  test::expect_true(battery.caliber() == guntype_t::NONE);
 
   // 7. Ship::can_fit_in_hangar and domain predicates
   auto carrier_ptr = TestShipBuilder(ShipType::STYPE_CARRIER)
@@ -3355,6 +3356,44 @@ void test_ship_special_and_subclass_helpers() {
   test::expect_eq(terra.step_ground_order(planet)->destination.x, 2);
 }
 
+void test_gun_battery_and_navigation_lockdown() {
+  static_assert(
+      std::is_const_v<
+          std::remove_reference_t<decltype(std::declval<Ship&>().navigate())>>);
+
+  // GunBattery constructor normalizes all invalid combinations
+  GunBattery zero_cal{0, guntype_t::HEAVY};
+  test::expect_eq(zero_cal.count(), 0);
+  test::expect_eq(zero_cal.caliber(), guntype_t::NONE);
+  GunBattery valid{3, guntype_t::MEDIUM};
+  test::expect_eq(valid.count(), 3);
+  test::expect_eq(valid.caliber(), guntype_t::MEDIUM);
+
+  // Ship navigation encapsulation: 0 turns clears, >0 turns disengages
+  // hyperdrive, advance_navigation steps down cleanly to clear state.
+  auto cruiser = ShipFactory::create_from_template(ShipType::STYPE_CRUISER, 1);
+  cruiser->hyper_drive().has = true;
+  cruiser->hyper_drive().on = true;
+  cruiser->set_navigation_course(bearing_t{90}, 2);
+  test::expect_true(cruiser->navigate().on);
+  test::expect_eq(cruiser->navigate().bearing, bearing_t{90});
+  test::expect_eq(cruiser->navigate().turns, 2u);
+  test::expect_false(cruiser->hyper_drive().on);
+
+  cruiser->advance_navigation();
+  test::expect_true(cruiser->navigate().on);
+  test::expect_eq(cruiser->navigate().turns, 1u);
+
+  cruiser->advance_navigation();
+  test::expect_false(cruiser->navigate().on);
+  test::expect_eq(cruiser->navigate().turns, 0u);
+
+  cruiser->set_navigation_course(bearing_t{180}, 3);
+  cruiser->set_navigation_course(bearing_t{180}, 0);
+  test::expect_false(cruiser->navigate().on);
+  test::expect_eq(cruiser->navigate().turns, 0u);
+}
+
 }  // namespace
 
 int main() {
@@ -3391,6 +3430,7 @@ int main() {
   test_ship_turn_mutators();
   test_ship_order_hangar_and_aim_lockdown();
   test_ship_special_and_subclass_helpers();
+  test_gun_battery_and_navigation_lockdown();
   std::println(std::cout, "All Ship domain tests passed!");
   return 0;
 }

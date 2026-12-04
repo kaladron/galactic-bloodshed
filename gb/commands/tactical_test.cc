@@ -68,7 +68,7 @@ TestUniverseShips setup_test_universe(TestContext& ctx) {
     s2->laser() = 1;
     s2->fire_laser() = 5;
     s2->focus() = 1;
-    s2->navigate().on = 1;
+    s2->set_navigation_course(bearing_t{0}, 1);
     s2->protect().evade = true;
     ships.destroyer = s2->number();
   }
@@ -82,7 +82,7 @@ TestUniverseShips setup_test_universe(TestContext& ctx) {
                   .in_planet_orbit(1, 1)
                   .with_speed(4)
                   .build_handle();
-    s3->navigate().on = 1;
+    s3->set_navigation_course(bearing_t{0}, 1);
     s3->protect().evade = true;
     ships.enemy_cruiser = s3->number();
   }
@@ -359,7 +359,7 @@ void test_tactical_combat_params_and_target_filtering() {
                   .with_crew(10, 0)
                   .with_speed(4)
                   .build_handle();
-    s2->navigate().on = 1;
+    s2->set_navigation_course(bearing_t{0}, 1);
     s2->protect().evade = true;
   }
 
@@ -376,7 +376,7 @@ void test_tactical_combat_params_and_target_filtering() {
                   .with_active(false)
                   .with_radiation(40)
                   .build_handle();
-    s3->navigate().on = 1;
+    s3->set_navigation_course(bearing_t{0}, 1);
     s3->protect().evade = true;
   }
 
@@ -418,7 +418,7 @@ void test_tactical_combat_params_and_target_filtering() {
                   .landed_on(1, 1, Coordinates{2, 2})
                   .with_speed(5)
                   .build_handle();
-    s7->navigate().on = 1;
+    s7->set_navigation_course(bearing_t{0}, 1);
     s7->protect().evade = true;
   }
 
@@ -432,7 +432,7 @@ void test_tactical_combat_params_and_target_filtering() {
                   .with_speed(5)
                   .with_active(false)
                   .build_handle();
-    s8->navigate().on = 1;
+    s8->set_navigation_course(bearing_t{0}, 1);
     s8->protect().evade = true;
   }
 

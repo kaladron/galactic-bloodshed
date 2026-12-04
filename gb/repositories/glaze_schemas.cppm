@@ -260,11 +260,38 @@ struct meta<HyperDriveData> {
       object("charge", &T::charge, "on", &T::on, "has", &T::has);
 };
 
+struct RawGunBattery {
+  gun_count_t count{0};
+  guntype_t caliber{guntype_t::NONE};
+};
+
 template <>
-struct meta<GunBattery> {
-  using T = GunBattery;
+struct meta<RawGunBattery> {
+  using T = RawGunBattery;
   static constexpr auto value =
       object("count", &T::count, "caliber", &T::caliber);
+};
+
+template <>
+struct from<JSON, GunBattery> {
+  template <auto Opts>
+  static void op(GunBattery& b, is_context auto&& ctx, auto&& it, auto&& end) {
+    RawGunBattery raw{};
+    parse<JSON>::op<Opts>(raw, ctx, it, end);
+    if (!bool(ctx.error)) {
+      b = GunBattery::create(raw.count, raw.caliber);
+    }
+  }
+};
+
+template <>
+struct to<JSON, GunBattery> {
+  template <auto Opts>
+  static void op(const GunBattery& b, is_context auto&& ctx, auto&& buf,
+                 auto&& ix) noexcept {
+    RawGunBattery raw{.count = b.count(), .caliber = b.caliber()};
+    serialize<JSON>::op<Opts>(raw, ctx, buf, ix);
+  }
 };
 
 template <>

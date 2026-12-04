@@ -118,23 +118,34 @@ char_to_ship_cargo(char c) noexcept {
 /// - A battery with 0 guns has caliber guntype_t::NONE.
 /// - A battery with guntype_t::NONE caliber has 0 guns.
 /// - count > 0 if and only if caliber != guntype_t::NONE.
-export struct GunBattery {
-  gun_count_t count{0};
-  guntype_t caliber{guntype_t::NONE};
+export class GunBattery {
+  gun_count_t count_{0};
+  guntype_t caliber_{guntype_t::NONE};
+
+public:
+  constexpr GunBattery() noexcept = default;
+  constexpr GunBattery(gun_count_t count, guntype_t caliber) noexcept {
+    set(count, caliber);
+  }
 
   /// \brief Factory method that normalizes empty states to count 0 and caliber
   /// NONE.
   [[nodiscard]] static constexpr GunBattery create(gun_count_t count,
                                                    guntype_t caliber) noexcept {
-    if (count <= 0 || caliber == guntype_t::NONE) {
-      return {.count = 0, .caliber = guntype_t::NONE};
-    }
-    return {.count = count, .caliber = caliber};
+    return GunBattery{count, caliber};
   }
 
-  /// \brief Returns true if the battery has guns mounted and a valid caliber.
+  [[nodiscard]] constexpr gun_count_t count() const noexcept {
+    return count_;
+  }
+
+  [[nodiscard]] constexpr guntype_t caliber() const noexcept {
+    return caliber_;
+  }
+
+  /// \brief Returns true if the battery has guns mounted.
   [[nodiscard]] constexpr bool has_guns() const noexcept {
-    return count > 0 && caliber != guntype_t::NONE;
+    return count_ > 0;
   }
 
   /// \brief Returns true if the battery is empty (0 guns or caliber NONE).
@@ -145,24 +156,24 @@ export struct GunBattery {
   /// \brief Returns the integer caliber multiplier for mass and combat
   /// calculations (0 for empty/NONE, 1 for LIGHT, 2 for MEDIUM, 3 for HEAVY).
   [[nodiscard]] constexpr gun_caliber_t caliber_multiplier() const noexcept {
-    return has_guns() ? gun_caliber(caliber) : 0;
+    return has_guns() ? gun_caliber(caliber_) : 0;
   }
 
   /// \brief Returns the mass contribution of this battery (count * caliber
   /// multiplier).
   [[nodiscard]] constexpr double mass_contribution() const noexcept {
-    return static_cast<double>(count) *
+    return static_cast<double>(count_) *
            static_cast<double>(caliber_multiplier());
   }
 
   /// \brief Atomically sets count and caliber, maintaining domain invariants.
   constexpr void set(gun_count_t new_count, guntype_t new_caliber) noexcept {
     if (new_count <= 0 || new_caliber == guntype_t::NONE) {
-      count = 0;
-      caliber = guntype_t::NONE;
+      count_ = 0;
+      caliber_ = guntype_t::NONE;
     } else {
-      count = new_count;
-      caliber = new_caliber;
+      count_ = new_count;
+      caliber_ = new_caliber;
     }
   }
 
@@ -174,11 +185,11 @@ export struct GunBattery {
     if (hits <= 0) {
       return 0;
     }
-    const gun_count_t lost = std::min(hits, count);
-    count -= lost;
-    if (count <= 0) {
-      count = 0;
-      caliber = guntype_t::NONE;
+    const gun_count_t lost = std::min(hits, count_);
+    count_ -= lost;
+    if (count_ <= 0) {
+      count_ = 0;
+      caliber_ = guntype_t::NONE;
     }
     return lost;
   }
@@ -186,7 +197,7 @@ export struct GunBattery {
   /// \brief Formats the battery as "<count><caliber_char>", e.g. "10L", or "0 "
   /// if empty.
   [[nodiscard]] std::string to_string() const {
-    return std::format("{}{}", count, caliber_char(caliber));
+    return std::format("{}{}", count_, caliber_char(caliber_));
   }
 
   constexpr auto operator<=>(const GunBattery&) const noexcept = default;

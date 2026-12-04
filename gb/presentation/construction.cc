@@ -19,12 +19,12 @@ namespace {
 std::string format_factory_guns(const FactorySpecsViewModel& vm) {
   std::string guns = "Guns:";
   if (vm.has_primary && vm.primary_battery.has_guns()) {
-    guns += std::format("{:3}{:c}", vm.primary_battery.count,
-                        caliber_char(vm.primary_battery.caliber));
+    guns += std::format("{:3}{:c}", vm.primary_battery.count(),
+                        caliber_char(vm.primary_battery.caliber()));
   }
   if (vm.has_secondary && vm.secondary_battery.has_guns()) {
-    guns += std::format("/{:}{:c}", vm.secondary_battery.count,
-                        caliber_char(vm.secondary_battery.caliber));
+    guns += std::format("/{:}{:c}", vm.secondary_battery.count(),
+                        caliber_char(vm.secondary_battery.caliber()));
   }
   return guns;
 }

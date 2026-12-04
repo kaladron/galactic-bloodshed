@@ -261,8 +261,8 @@ void test_upgrade_weapons_and_systems() {
 
   ctx.em.mutate_ship(ship_id, [](Ship& s) {
     s.max_resource() = 20000;
-    s.set_primary_battery({.count = 2, .caliber = guntype_t::LIGHT});
-    s.set_secondary_battery({.count = 1, .caliber = guntype_t::LIGHT});
+    s.set_primary_battery(2, guntype_t::LIGHT);
+    s.set_secondary_battery(1, guntype_t::LIGHT);
     s.build_cost() = static_cast<resource_t>(cost(s));
     s.size() = s.calculate_size();
     s.sync_base_mass();
@@ -297,24 +297,24 @@ void test_upgrade_weapons_and_systems() {
   // Upgrade primary caliber from light -> medium -> heavy, and strength -> 4
   ctx.assert_dispatch_success(g, {"upgrade", "primary", "caliber", "medium"},
                               1);
-  test::expect_eq(ctx.em.peek_ship(ship_id)->primary_battery().caliber,
+  test::expect_eq(ctx.em.peek_ship(ship_id)->primary_battery().caliber(),
                   guntype_t::MEDIUM);
 
   ctx.assert_dispatch_success(g, {"upgrade", "primary", "caliber", "heavy"}, 1);
-  test::expect_eq(ctx.em.peek_ship(ship_id)->primary_battery().caliber,
+  test::expect_eq(ctx.em.peek_ship(ship_id)->primary_battery().caliber(),
                   guntype_t::HEAVY);
 
   ctx.assert_dispatch_success(g, {"upgrade", "primary", "strength", "4"}, 1);
-  test::expect_eq(ctx.em.peek_ship(ship_id)->primary_battery().count, 4U);
+  test::expect_eq(ctx.em.peek_ship(ship_id)->primary_battery().count(), 4U);
 
   // Secondary battery upgrades
   ctx.assert_dispatch_success(g, {"upgrade", "secondary", "caliber", "medium"},
                               1);
-  test::expect_eq(ctx.em.peek_ship(ship_id)->secondary_battery().caliber,
+  test::expect_eq(ctx.em.peek_ship(ship_id)->secondary_battery().caliber(),
                   guntype_t::MEDIUM);
 
   ctx.assert_dispatch_success(g, {"upgrade", "secondary", "strength", "3"}, 1);
-  test::expect_eq(ctx.em.peek_ship(ship_id)->secondary_battery().count, 3U);
+  test::expect_eq(ctx.em.peek_ship(ship_id)->secondary_battery().count(), 3U);
 
   // Boolean systems & CEW before tech discoveries
   g.out.str("");
@@ -512,8 +512,8 @@ void test_upgrade_json_god_mode_and_edge_cases() {
 
   ctx.em.mutate_ship(ship1_id, [](Ship& s) {
     s.max_resource() = 5000;
-    s.set_primary_battery({.count = 0, .caliber = guntype_t::NONE});
-    s.set_secondary_battery({.count = 0, .caliber = guntype_t::NONE});
+    s.set_primary_battery(0, guntype_t::NONE);
+    s.set_secondary_battery(0, guntype_t::NONE);
     s.active_battery() = ActiveBattery::NONE;
     s.recalculate_hull_stats();
   });
@@ -577,7 +577,7 @@ void test_upgrade_json_god_mode_and_edge_cases() {
   // 4. Upgrading secondary battery when active_battery is NONE activates
   // SECONDARY
   ctx.em.mutate_ship(ship1_id, [](Ship& s) {
-    s.set_secondary_battery({.count = 1, .caliber = guntype_t::LIGHT});
+    s.set_secondary_battery(1, guntype_t::LIGHT);
     s.active_battery() = ActiveBattery::NONE;
     s.build_cost() = static_cast<resource_t>(cost(s));
   });
@@ -590,8 +590,8 @@ void test_upgrade_json_god_mode_and_edge_cases() {
   // Reset to primary-only with active_battery NONE and verify PRIMARY
   // activation
   ctx.em.mutate_ship(ship1_id, [](Ship& s) {
-    s.set_primary_battery({.count = 1, .caliber = guntype_t::LIGHT});
-    s.set_secondary_battery({.count = 0, .caliber = guntype_t::NONE});
+    s.set_primary_battery(1, guntype_t::LIGHT);
+    s.set_secondary_battery(0, guntype_t::NONE);
     s.active_battery() = ActiveBattery::NONE;
     s.recalculate_hull_stats();
   });

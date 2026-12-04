@@ -218,7 +218,7 @@ ship_size_t FactoryShip::recalculate_blueprint_stats(bool free_build) {
 ship_size_t FactoryShip::blueprint_size() const noexcept {
   const auto& bp = blueprint();
   return calculate_hull_size(
-      bp.primary_battery.count, bp.secondary_battery.count, bp.max_crew,
+      bp.primary_battery.count(), bp.secondary_battery.count(), bp.max_crew,
       bp.max_resource, bp.max_fuel, bp.max_destruct, bp.max_hanger);
 }
 
@@ -287,7 +287,7 @@ std::unique_ptr<Ship> ShipFactory::create_from_template(ShipType type,
       .build_type = type,
       .build_cost = tmpl.build_cost,
       .special = default_special_data(type, owner),
-      .retaliate = primary.has_guns() ? primary.count : secondary.count,
+      .retaliate = primary.has_guns() ? primary.count() : secondary.count(),
       .type = type,
       .speed = tmpl.base_speed,
       .active = true,

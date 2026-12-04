@@ -327,11 +327,37 @@ public:
   }
 
   // Navigation
-  [[nodiscard]] const NavigateData& navigate() const {
+  [[nodiscard]] const NavigateData& navigate() const noexcept {
     return data_.navigate;
   }
-  NavigateData& navigate() {
-    return data_.navigate;
+
+  /// \brief Programs an automated sublight navigation course, clearing any
+  /// pending hyperspace jump order.
+  void set_navigation_course(bearing_t bearing, std::uint32_t turns) noexcept {
+    if (turns == 0) {
+      clear_navigation();
+      return;
+    }
+    data_.navigate.on = true;
+    data_.navigate.bearing = bearing;
+    data_.navigate.turns = turns;
+    data_.hyper_drive.on = false;
+  }
+
+  /// \brief Clears automated navigation mode and remaining course turns.
+  void clear_navigation() noexcept {
+    data_.navigate.on = false;
+    data_.navigate.turns = 0;
+  }
+
+  /// \brief Consumes one turn of automated navigation and disengages when no
+  /// turns remain.
+  void advance_navigation() noexcept {
+    if (data_.navigate.turns > 1) {
+      --data_.navigate.turns;
+      return;
+    }
+    clear_navigation();
   }
 
   // Protection
@@ -668,7 +694,7 @@ public:
   /// offline/empty.
   [[nodiscard]] guntype_t active_gun_caliber() const noexcept {
     const auto* battery = active_gun_battery();
-    return battery ? battery->caliber : guntype_t::NONE;
+    return battery ? battery->caliber() : guntype_t::NONE;
   }
 
   /// \brief Formats a summary of both batteries, e.g. "10H/5L" or "0 /0 ".
@@ -684,7 +710,7 @@ public:
 
   /// \brief Atomically sets the primary battery from a GunBattery value object.
   void set_primary_battery(GunBattery battery) noexcept {
-    data_.primary_battery.set(battery.count, battery.caliber);
+    data_.primary_battery.set(battery.count(), battery.caliber());
   }
 
   /// \brief Atomically sets the secondary battery count and caliber.
@@ -695,7 +721,7 @@ public:
   /// \brief Atomically sets the secondary battery from a GunBattery value
   /// object.
   void set_secondary_battery(GunBattery battery) noexcept {
-    data_.secondary_battery.set(battery.count, battery.caliber);
+    data_.secondary_battery.set(battery.count(), battery.caliber());
   }
 
   /// \brief Applies collateral damage to the primary gun battery mounts and
@@ -705,7 +731,7 @@ public:
     const auto destroyed = data_.primary_battery.damage(hits);
     if (data_.guns == ActiveBattery::PRIMARY) {
       data_.retaliate = std::min<weapon_power_t>(data_.retaliate,
-                                                 data_.primary_battery.count);
+                                                 data_.primary_battery.count());
     }
     if (destroyed > 0) {
       data_.size = calculate_size();
@@ -719,8 +745,8 @@ public:
   gun_count_t damage_secondary_guns(gun_count_t hits) noexcept {
     const auto destroyed = data_.secondary_battery.damage(hits);
     if (data_.guns == ActiveBattery::SECONDARY) {
-      data_.retaliate = std::min<weapon_power_t>(data_.retaliate,
-                                                 data_.secondary_battery.count);
+      data_.retaliate = std::min<weapon_power_t>(
+          data_.retaliate, data_.secondary_battery.count());
     }
     if (destroyed > 0) {
       data_.size = calculate_size();
@@ -733,7 +759,7 @@ public:
   void set_retaliate(weapon_power_t salvo) noexcept {
     const auto* battery = active_gun_battery();
     data_.retaliate =
-        battery ? std::clamp<weapon_power_t>(salvo, 0, battery->count) : 0;
+        battery ? std::clamp<weapon_power_t>(salvo, 0, battery->count()) : 0;
   }
 
   // Hanger
@@ -1264,10 +1290,10 @@ public:
     weapon_power_t avail =
         (type() == ShipType::STYPE_FIGHTER || type() == ShipType::OTYPE_AFV ||
          type() == ShipType::OTYPE_BERS)
-            ? battery->count
+            ? battery->count()
             : std::min(std::saturate_cast<weapon_power_t>(
                            std::max<population_t>(0, popn())),
-                       battery->count);
+                       battery->count());
 
     avail = std::min(retaliate(), avail);
     return std::max<weapon_power_t>(0, std::min(destruct_power(), avail));
@@ -1351,7 +1377,7 @@ public:
   /// Active weapon battery strength based on selected gun mode.
   [[nodiscard]] gun_count_t active_guns() const noexcept {
     const auto* battery = active_gun_battery();
-    return battery ? battery->count : 0;
+    return battery ? battery->count() : 0;
   }
 
   /// Structural body size excluding maximum hangar bay space.

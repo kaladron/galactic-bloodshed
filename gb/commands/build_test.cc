@@ -287,7 +287,7 @@ void test_factory_all_classes_and_toxic_waste() {
       test::expect_eq(built->guns(), ActiveBattery::SECONDARY);
       test::expect_eq(built->retaliate(), tmpl.max_guns);
     } else if (tmpl.has_secondary()) {
-      test::expect_eq(built->secondary_battery().count, tmpl.max_guns);
+      test::expect_eq(built->secondary_battery().count(), tmpl.max_guns);
     }
   }
 }

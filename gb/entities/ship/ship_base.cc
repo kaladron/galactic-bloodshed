@@ -59,9 +59,9 @@ ship_size_t Ship::calculate_hull_size(gun_count_t primary_guns,
 }
 
 ship_size_t Ship::calculate_size() const noexcept {
-  return calculate_hull_size(primary_battery().count, secondary_battery().count,
-                             max_crew(), max_resource(), max_fuel(),
-                             max_destruct(), max_hanger());
+  return calculate_hull_size(
+      primary_battery().count(), secondary_battery().count(), max_crew(),
+      max_resource(), max_fuel(), max_destruct(), max_hanger());
 }
 
 void Ship::recalculate_hull_stats(bool free_build) noexcept {
@@ -75,8 +75,8 @@ resource_t cost(const Ship& s) {
   /* compute how much it costs to build this ship */
   double factor = 0.0;
   factor += static_cast<double>(ship_template(s.build_type()).build_cost);
-  factor += GUN_COST * static_cast<double>(s.primary_battery().count);
-  factor += GUN_COST * static_cast<double>(s.secondary_battery().count);
+  factor += GUN_COST * static_cast<double>(s.primary_battery().count());
+  factor += GUN_COST * static_cast<double>(s.secondary_battery().count());
   factor += CREW_COST * static_cast<double>(s.max_crew());
   factor += CARGO_COST * static_cast<double>(s.max_resource());
   factor += FUEL_COST * static_cast<double>(s.max_fuel());
@@ -207,8 +207,8 @@ double complexity(const Ship& s) {
   const auto& tmpl = ship_template(s.build_type());
   SystemCost cost;
 
-  cost.add(s.primary_battery().count, tmpl.has_primary() ? tmpl.max_guns : 0);
-  cost.add(s.secondary_battery().count,
+  cost.add(s.primary_battery().count(), tmpl.has_primary() ? tmpl.max_guns : 0);
+  cost.add(s.secondary_battery().count(),
            tmpl.has_secondary() ? tmpl.max_guns : 0);
   cost.add(s.max_crew(), tmpl.max_crew);
   cost.add(s.max_resource(), tmpl.max_resource);

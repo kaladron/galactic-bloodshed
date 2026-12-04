@@ -74,10 +74,8 @@ int main() {
   test_data.hanger = 10;
   test_data.max_hanger = 20;
   test_data.guns = ActiveBattery::PRIMARY;
-  test_data.primary_battery =
-      GunBattery{.count = 6, .caliber = guntype_t::HEAVY};
-  test_data.secondary_battery =
-      GunBattery{.count = 2, .caliber = guntype_t::LIGHT};
+  test_data.primary_battery = GunBattery{6, guntype_t::HEAVY};
+  test_data.secondary_battery = GunBattery{2, guntype_t::LIGHT};
 
   test_data.navigate.on = true;
   test_data.navigate.speed = 4;
@@ -139,10 +137,10 @@ int main() {
   test::expect_false(retrieved->docked());
   test::expect_eq(retrieved->dock_state(), DockState::Spaceborne);
   test::expect_eq(retrieved->retaliate(), 5U);
-  test::expect_eq(retrieved->primary_battery().count, 6U);
-  test::expect_eq(retrieved->primary_battery().caliber, guntype_t::HEAVY);
-  test::expect_eq(retrieved->secondary_battery().count, 2U);
-  test::expect_eq(retrieved->secondary_battery().caliber, guntype_t::LIGHT);
+  test::expect_eq(retrieved->primary_battery().count(), 6U);
+  test::expect_eq(retrieved->primary_battery().caliber(), guntype_t::HEAVY);
+  test::expect_eq(retrieved->secondary_battery().count(), 2U);
+  test::expect_eq(retrieved->secondary_battery().caliber(), guntype_t::LIGHT);
 
   // Verify NavigateData and radiation_t integrity
   test::expect_true(retrieved->navigate().on);
@@ -643,9 +641,9 @@ int main() {
     test::expect_eq(battle->max_crew(), 30);
     test::expect_eq(battle->max_resource(), 235);
     test::expect_eq(battle->guns(), ActiveBattery::PRIMARY);
-    test::expect_eq(battle->primary_battery().count, 30);
-    test::expect_eq(battle->secondary_battery().count, 30);
-    test::expect_eq(battle->secondary_battery().caliber, guntype_t::MEDIUM);
+    test::expect_eq(battle->primary_battery().count(), 30);
+    test::expect_eq(battle->secondary_battery().count(), 30);
+    test::expect_eq(battle->secondary_battery().caliber(), guntype_t::MEDIUM);
     test::expect_eq(battle->retaliate(), 30);
     test::expect_true(ShipPersistence::to_struct(*battle).base_mass > 0.0);
     test::expect_eq(battle->complexity(),
@@ -736,6 +734,39 @@ int main() {
       };
       corrupt_mass(R"("crew_mass":0)", R"("crew_mass":-1.5)");
       corrupt_mass(R"("carried_mass":0)", R"("carried_mass":-2.5)");
+      test::expect_true(store.store("tbl_ship", 51, *valid_json));
+
+      // Non-canonical GunBattery JSON normalizes to empty on load
+      std::string non_canon_json = *valid_json;
+      const auto pbat = non_canon_json.find(R"("primary_battery":)");
+      test::expect_ne(pbat, std::string::npos);
+      const auto pbat_obj = non_canon_json.find('{', pbat);
+      const auto pbat_end = non_canon_json.find('}', pbat_obj);
+      non_canon_json.replace(pbat_obj, pbat_end - pbat_obj + 1,
+                             R"({"count":4,"caliber":0})");
+      const auto sbat = non_canon_json.find(R"("secondary_battery":)");
+      test::expect_ne(sbat, std::string::npos);
+      const auto sbat_obj = non_canon_json.find('{', sbat);
+      const auto sbat_end = non_canon_json.find('}', sbat_obj);
+      non_canon_json.replace(sbat_obj, sbat_end - sbat_obj + 1,
+                             R"({"count":0,"caliber":3})");
+      test::expect_true(store.store("tbl_ship", 51, non_canon_json));
+      auto norm_ship = repo.find_ship(51);
+      test::expect_ne(norm_ship, nullptr);
+      test::expect_eq(norm_ship->primary_battery().count(), 0);
+      test::expect_eq(norm_ship->primary_battery().caliber(), guntype_t::NONE);
+      test::expect_eq(norm_ship->secondary_battery().count(), 0);
+      test::expect_eq(norm_ship->secondary_battery().caliber(),
+                      guntype_t::NONE);
+
+      // Malformed GunBattery JSON type propagates parse failure cleanly
+      std::string malformed_bat = *valid_json;
+      const auto mbat = malformed_bat.find(R"("primary_battery":)");
+      const auto mbat_obj = malformed_bat.find('{', mbat);
+      const auto mbat_end = malformed_bat.find('}', mbat_obj);
+      malformed_bat.replace(mbat_obj, mbat_end - mbat_obj + 1, "123");
+      test::expect_true(store.store("tbl_ship", 51, malformed_bat));
+      test::expect_eq(repo.find_ship(51), nullptr);
       test::expect_true(store.store("tbl_ship", 51, *valid_json));
     }
   }

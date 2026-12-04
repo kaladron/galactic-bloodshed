@@ -549,7 +549,7 @@ modify_battery(FactoryBlueprint& bp, const command_t& argv, bool is_primary) {
     if (!strength) {
       return std::unexpected(FactoryModifyError::RidiculousSetting);
     }
-    bat.set(*strength, bat.caliber);
+    bat.set(*strength, bat.caliber());
     return {};
   }
   if (argv[2] == "caliber") {
@@ -559,7 +559,7 @@ modify_battery(FactoryBlueprint& bp, const command_t& argv, bool is_primary) {
     }
     const auto max_cal = is_primary ? shipdata_primary(bp.build_type)
                                     : shipdata_secondary(bp.build_type);
-    bat.set(bat.count, std::min(max_cal, *new_caliber));
+    bat.set(bat.count(), std::min(max_cal, *new_caliber));
     return {};
   }
   return std::unexpected(FactoryModifyError::InvalidGunCharacteristic);
@@ -899,7 +899,7 @@ std::expected<void, UpgradeError> upgrade_battery(Ship& ship,
       is_primary ? dirship.primary_battery() : dirship.secondary_battery();
 
   if (argv[2] == "strength") {
-    if (current_battery.caliber == guntype_t::NONE) {
+    if (current_battery.caliber() == guntype_t::NONE) {
       return std::unexpected(
           UpgradeError{.reason = UpgradeErrorReason::NoCaliberDefined});
     }
@@ -909,15 +909,15 @@ std::expected<void, UpgradeError> upgrade_battery(Ship& ship,
           UpgradeError{.reason = UpgradeErrorReason::RidiculousSetting});
     }
     const auto count = checked_upgrade_value<gun_count_t>(
-        current_battery.count, static_cast<gun_count_t>(*parsed),
+        current_battery.count(), static_cast<gun_count_t>(*parsed),
         std::numeric_limits<gun_count_t>::max());
     if (!count) {
       return std::unexpected(count.error());
     }
     if (is_primary) {
-      ship.set_primary_battery(*count, current_battery.caliber);
+      ship.set_primary_battery(*count, current_battery.caliber());
     } else {
-      ship.set_secondary_battery(*count, current_battery.caliber);
+      ship.set_secondary_battery(*count, current_battery.caliber());
     }
     return {};
   }
@@ -932,14 +932,14 @@ std::expected<void, UpgradeError> upgrade_battery(Ship& ship,
                                  ? shipdata_primary(dirship.build_type())
                                  : shipdata_secondary(dirship.build_type());
     const auto new_caliber = checked_upgrade_value<guntype_t>(
-        current_battery.caliber, *requested, max_caliber);
+        current_battery.caliber(), *requested, max_caliber);
     if (!new_caliber) {
       return std::unexpected(new_caliber.error());
     }
     if (is_primary) {
-      ship.set_primary_battery(current_battery.count, *new_caliber);
+      ship.set_primary_battery(current_battery.count(), *new_caliber);
     } else {
-      ship.set_secondary_battery(current_battery.count, *new_caliber);
+      ship.set_secondary_battery(current_battery.count(), *new_caliber);
     }
     return {};
   }

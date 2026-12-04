@@ -157,7 +157,7 @@ std::expected<OrderUpdate, OrderError> order_jump(const command_t& argv,
     });
   }
   ship.hyper_drive().on = true;
-  ship.navigate().on = false;
+  ship.clear_navigation();
   if (ship.mounted()) {
     ship.hyper_drive().charge = HYPER_DRIVE_READY_CHARGE;
   }
@@ -219,16 +219,11 @@ std::expected<OrderUpdate, OrderError> order_navigate(const command_t& argv,
     auto bearing = parse_int<bearing_t::value_type>(argv[3]);
     auto turns = parse_int<unsigned>(argv[4]);
     if (bearing && turns && *turns > 0) {
-      ship.navigate().on = true;
-      ship.navigate().bearing = bearing_t{*bearing};
-      ship.navigate().turns = *turns;
-    } else {
-      ship.navigate().on = false;
-      ship.navigate().turns = 0;
+      ship.set_navigation_course(bearing_t{*bearing}, *turns);
+      return OrderUpdate{};
     }
-  } else {
-    ship.navigate().on = false;
   }
+  ship.clear_navigation();
   if (ship.hyper_drive().on) {
     ship.hyper_drive().on = false;
   }
@@ -994,7 +989,7 @@ std::string format_active_battery_option(const Ship& ship) {
     return "/none";
   }
   std::string_view cal_prefix;
-  switch (battery->caliber) {
+  switch (battery->caliber()) {
     case guntype_t::LIGHT:
       cal_prefix = "/lgt ";
       break;
@@ -1010,7 +1005,8 @@ std::string format_active_battery_option(const Ship& ship) {
   std::string_view bat_name =
       (ship.guns() == PRIMARY)
           ? "primary"
-          : ((battery->caliber == guntype_t::LIGHT) ? "secondary" : "secndry");
+          : ((battery->caliber() == guntype_t::LIGHT) ? "secondary"
+                                                      : "secndry");
   return std::format("{}{}", cal_prefix, bat_name);
 }
 

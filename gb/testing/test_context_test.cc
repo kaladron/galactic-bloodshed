@@ -363,19 +363,8 @@ void test_test_ship_builder() {
                          .with_fuel(200.0)
                          .build_in_memory();
   test::expect_eq(mem_order_a->number(), shipnum_t{77});
-  test::expect_eq(mem_order_a->mass(), mem_order_a->local_mass(1.0));
+  test::expect_eq(mem_order_a->mass(), mem_order_a->local_mass());
   test::expect_eq(mem_order_a->mass(), mem_order_b->mass());
-
-  auto explicit_mass_a = TestShipBuilder(ShipType::STYPE_CRUISER)
-                             .with_mass(500.0)
-                             .with_crew(10, 0)
-                             .build_in_memory();
-  auto explicit_mass_b = TestShipBuilder(ShipType::STYPE_CRUISER)
-                             .with_crew(10, 0)
-                             .with_mass(500.0)
-                             .build_in_memory();
-  test::expect_eq(explicit_mass_a->mass(), 500.0);
-  test::expect_eq(explicit_mass_b->mass(), 500.0);
 
   std::println(std::cout, "  ✓ TestShipBuilder verified successfully");
 }

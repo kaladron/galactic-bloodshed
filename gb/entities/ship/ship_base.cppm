@@ -50,6 +50,7 @@ protected:
     ensure_valid_special_data();
   }
   explicit Ship(ship_struct in) : data_(std::move(in)) {
+    validate_mass_components();
     ensure_valid_special_data();
   }
 
@@ -132,11 +133,45 @@ public:
     return data_.fuel;
   }
 
-  [[nodiscard]] double mass() const noexcept {
-    return data_.mass;
+  /// \brief Returns physical mass of embarked crew and troops.
+  [[nodiscard]] double crew_mass() const noexcept {
+    return data_.crew_mass;
   }
-  void set_mass(double mass) noexcept {
-    data_.mass = mass;
+
+  /// \brief Returns physical mass of carried hangar craft.
+  [[nodiscard]] double carried_mass() const noexcept {
+    return data_.carried_mass;
+  }
+
+  /// \brief Computes physical mass of fuel, resource, and destruct cargo.
+  [[nodiscard]] double cargo_mass() const noexcept {
+    return data_.fuel * MASS_FUEL +
+           static_cast<double>(data_.resource) * MASS_RESOURCE +
+           static_cast<double>(data_.destruct) * MASS_DESTRUCT;
+  }
+
+  /// \brief Computes total physical ship mass (hull + cargo + crew + carried).
+  [[nodiscard]] double mass() const noexcept {
+    return local_mass() + data_.carried_mass;
+  }
+
+  /// \brief Recomputes crew biological mass from current popn and troops.
+  void sync_crew_mass(double race_mass = 1.0) noexcept {
+    data_.crew_mass = static_cast<double>(data_.popn + data_.troops) *
+                      sanitize_non_negative_double(race_mass);
+  }
+
+  /// \brief Updates occupied hangar slots and carried craft mass (clamped >=
+  /// 0).
+  void sync_carried_hangar(hangar_t occupied, double carried_mass) noexcept {
+    data_.hanger = std::max<hangar_t>(0, occupied);
+    data_.carried_mass = sanitize_non_negative_double(carried_mass);
+  }
+
+  /// \brief Adjusts carried hangar craft mass by delta (clamped >= 0.0).
+  void adjust_carried_mass(double delta_mass) noexcept {
+    if (!std::isfinite(delta_mass)) return;
+    data_.carried_mass = std::max(0.0, data_.carried_mass + delta_mass);
   }
 
   [[nodiscard]] Coordinates land_coords() const noexcept {
@@ -1165,27 +1200,25 @@ public:
   }
 
   /// \brief Embeds a child craft into this carrier's hangar, updating occupied
-  /// hangar space and aggregate mass.
+  /// hangar space and carried craft mass.
   void load_docked_craft(ship_size_t craft_size, double craft_mass) noexcept {
     data_.hanger += std::max<ship_size_t>(0, craft_size);
-    data_.mass += craft_mass;
+    data_.carried_mass += sanitize_non_negative_double(craft_mass);
   }
 
   /// \brief Embeds a child craft into this carrier's hangar, updating occupied
-  /// hangar space and aggregate mass.
+  /// hangar space and carried craft mass.
   void load_docked_craft(const Ship& craft) noexcept {
     load_docked_craft(craft.size(), craft.mass());
   }
 
   /// \brief Removes a child craft from this carrier's hangar, updating occupied
-  /// hangar space (clamped to 0) and aggregate mass.
+  /// hangar space and carried craft mass (both clamped to 0).
   void unload_docked_craft(ship_size_t craft_size, double craft_mass) noexcept {
     data_.hanger = std::max<hangar_t>(
         0, data_.hanger - std::max<ship_size_t>(0, craft_size));
-    data_.mass -= craft_mass;
-    if (data_.mass < base_mass()) {
-      data_.mass = base_mass();
-    }
+    data_.carried_mass = std::max(
+        0.0, data_.carried_mass - sanitize_non_negative_double(craft_mass));
   }
 
   /// \brief Removes a child craft from this carrier's hangar, updating occupied
@@ -1507,36 +1540,19 @@ public:
     data_.rad = radiation_t::clamped(amt);
   }
 
-  /// \brief Deity override: sets fuel clamped to capacity and synchronizes
-  /// mass while preserving carried hangar craft mass.
-  void admin_override_fuel(fuel_t amt, double race_mass = 1.0) noexcept {
-    const double carried =
-        (data_.hanger > 0) ? std::max(0.0, data_.mass - local_mass(race_mass))
-                           : 0.0;
+  /// \brief Deity override: sets fuel clamped to capacity.
+  void admin_override_fuel(fuel_t amt) noexcept {
     data_.fuel = std::clamp(amt, 0.0, static_cast<double>(max_fuel_capacity()));
-    data_.mass = local_mass(race_mass) + carried;
   }
 
-  /// \brief Deity override: sets cargo resources clamped to capacity and
-  /// synchronizes mass while preserving carried hangar craft mass.
-  void admin_override_resource(resource_t amt,
-                               double race_mass = 1.0) noexcept {
-    const double carried =
-        (data_.hanger > 0) ? std::max(0.0, data_.mass - local_mass(race_mass))
-                           : 0.0;
+  /// \brief Deity override: sets cargo resources clamped to capacity.
+  void admin_override_resource(resource_t amt) noexcept {
     data_.resource = std::clamp<resource_t>(amt, 0, max_resource_capacity());
-    data_.mass = local_mass(race_mass) + carried;
   }
 
-  /// \brief Deity override: sets destruct charges clamped to capacity and
-  /// synchronizes mass while preserving carried hangar craft mass.
-  void admin_override_destruct(resource_t amt,
-                               double race_mass = 1.0) noexcept {
-    const double carried =
-        (data_.hanger > 0) ? std::max(0.0, data_.mass - local_mass(race_mass))
-                           : 0.0;
+  /// \brief Deity override: sets destruct charges clamped to capacity.
+  void admin_override_destruct(resource_t amt) noexcept {
     data_.destruct = std::clamp<resource_t>(amt, 0, max_destruct_capacity());
-    data_.mass = local_mass(race_mass) + carried;
   }
 
   /// \brief Deity override: sets warp crystal charges clamped to capacity.
@@ -1545,11 +1561,11 @@ public:
   }
 
   /// \brief Deity override: sets maximum fuel tank capacity and clamps loaded
-  /// fuel and ship mass to the new capacity.
-  void admin_override_max_fuel(fuel_t amt, double race_mass = 1.0) noexcept {
+  /// fuel to the new capacity.
+  void admin_override_max_fuel(fuel_t amt) noexcept {
     data_.max_fuel = std::max(0.0, amt);
     if (data_.fuel > static_cast<double>(max_fuel_capacity())) {
-      admin_override_fuel(static_cast<double>(max_fuel_capacity()), race_mass);
+      admin_override_fuel(static_cast<double>(max_fuel_capacity()));
     }
   }
 
@@ -1560,14 +1576,12 @@ public:
     data_.damage = 100;
   }
 
-  /// \brief Atomically eliminates all crew and troops (surrender/boarding) and
-  /// decrements biological mass.
-  void clear_crew(double race_mass = 1.0) noexcept {
-    const auto lost_crew = data_.popn + data_.troops;
+  /// \brief Atomically eliminates all crew and troops and zeroes biological
+  /// crew mass.
+  void clear_crew() noexcept {
     data_.popn = 0;
     data_.troops = 0;
-    data_.mass -= static_cast<double>(lost_crew) * race_mass;
-    if (data_.mass < base_mass()) data_.mass = base_mass();
+    data_.crew_mass = 0.0;
   }
 
   /// \brief Consumes crystals clamped to available stock; returns actual
@@ -1592,7 +1606,7 @@ public:
   }
 
   /// \brief Authoritative single-ship intrinsic physical mass calculation.
-  [[nodiscard]] double local_mass(double race_mass = 1.0) const noexcept;
+  [[nodiscard]] double local_mass() const noexcept;
 
   /// \brief Attempts to consume an exact amount of fuel; returns true on
   /// success, false if insufficient fuel.
@@ -1602,7 +1616,6 @@ public:
     const auto actual = std::min(data_.fuel, cost);
     data_.fuel -= actual;
     if (data_.fuel < 0.0) data_.fuel = 0.0;
-    data_.mass -= actual * MASS_FUEL;
     return true;
   }
 
@@ -1613,7 +1626,6 @@ public:
     const auto actual = std::min(data_.fuel, max_amount);
     data_.fuel -= actual;
     if (data_.fuel < 0.0) data_.fuel = 0.0;
-    data_.mass -= actual * MASS_FUEL;
     return actual;
   }
 
@@ -1623,7 +1635,6 @@ public:
     if (cost <= 0) return true;
     if (data_.resource < cost) return false;
     data_.resource -= cost;
-    data_.mass -= static_cast<double>(cost) * MASS_RESOURCE;
     return true;
   }
 
@@ -1634,7 +1645,6 @@ public:
     if (max_amount <= 0) return 0;
     const auto actual = std::min(data_.resource, max_amount);
     data_.resource -= actual;
-    data_.mass -= static_cast<double>(actual) * MASS_RESOURCE;
     return actual;
   }
 
@@ -1644,7 +1654,6 @@ public:
     if (cost <= 0) return true;
     if (data_.destruct < cost) return false;
     data_.destruct -= cost;
-    data_.mass -= static_cast<double>(cost) * MASS_DESTRUCT;
     return true;
   }
 
@@ -1655,7 +1664,6 @@ public:
     if (max_amount <= 0) return 0;
     const auto actual = std::min(data_.destruct, max_amount);
     data_.destruct -= actual;
-    data_.mass -= static_cast<double>(actual) * MASS_DESTRUCT;
     return actual;
   }
 
@@ -1722,17 +1730,16 @@ public:
     data_.rad -= amt;
   }
 
-  /// \brief Consumes fuel and decrements ship mass accordingly, clamped to 0.
+  /// \brief Consumes fuel, clamped to 0.
   void consume_fuel(fuel_t amt) noexcept {
     if (amt <= 0.0) return;
     const auto actual = std::min(data_.fuel, amt);
     data_.fuel -= actual;
     if (data_.fuel < 0.0) data_.fuel = 0.0;
-    data_.mass -= actual * MASS_FUEL;
   }
 
-  /// \brief Adds fuel and increments ship mass accordingly, clamped to max fuel
-  /// capacity. If amt is negative, delegates to consume_fuel(-amt).
+  /// \brief Adds fuel clamped to max fuel capacity. If amt is negative,
+  /// delegates to consume_fuel(-amt).
   void add_fuel(fuel_t amt) noexcept {
     if (amt < 0.0) {
       consume_fuel(-amt);
@@ -1742,16 +1749,13 @@ public:
     if (data_.fuel >= max_cap) return;
     const auto actual = std::min(amt, max_cap - data_.fuel);
     data_.fuel += actual;
-    data_.mass += actual * MASS_FUEL;
   }
 
-  /// \brief Consumes resources and decrements ship mass accordingly, clamped
-  /// to 0.
+  /// \brief Consumes resources clamped to 0.
   void consume_resource(resource_t amt) noexcept {
     if (amt <= 0) return;
     const auto actual = std::min(data_.resource, amt);
     data_.resource -= actual;
-    data_.mass -= static_cast<double>(actual) * MASS_RESOURCE;
   }
 
   /// Whether this vessel can strap mineral resources to its external hull
@@ -1773,9 +1777,9 @@ public:
     return diff > 0.0 ? static_cast<resource_t>(diff) : 0;
   }
 
-  /// \brief Adds resources and increments ship mass accordingly, clamped to
-  /// max resource capacity unless the ship can strap cargo to its external
-  /// hull. If amt is negative, delegates to consume_resource(-amt).
+  /// \brief Adds resources clamped to max resource capacity unless the ship can
+  /// strap cargo to its external hull. If amt is negative, delegates to
+  /// consume_resource(-amt).
   void add_resource(resource_t amt) noexcept {
     if (amt < 0) {
       consume_resource(-amt);
@@ -1787,21 +1791,17 @@ public:
                             ? amt
                             : std::min(amt, max_cap - data_.resource);
     data_.resource += actual;
-    data_.mass += static_cast<double>(actual) * MASS_RESOURCE;
   }
 
-  /// \brief Consumes destruct ordnance and decrements ship mass accordingly,
-  /// clamped to 0.
+  /// \brief Consumes destruct ordnance clamped to 0.
   void consume_destruct(resource_t amt) noexcept {
     if (amt <= 0) return;
     const auto actual = std::min(data_.destruct, amt);
     data_.destruct -= actual;
-    data_.mass -= static_cast<double>(actual) * MASS_DESTRUCT;
   }
 
-  /// \brief Adds destruct ordnance and increments ship mass accordingly,
-  /// clamped to max destruct capacity. If amt is negative, delegates to
-  /// consume_destruct(-amt).
+  /// \brief Adds destruct ordnance clamped to max destruct capacity. If amt is
+  /// negative, delegates to consume_destruct(-amt).
   void add_destruct(resource_t amt) noexcept {
     if (amt < 0) {
       consume_destruct(-amt);
@@ -1811,11 +1811,10 @@ public:
     if (data_.destruct >= max_cap) return;
     const auto actual = std::min(amt, max_cap - data_.destruct);
     data_.destruct += actual;
-    data_.mass += static_cast<double>(actual) * MASS_DESTRUCT;
   }
 
-  /// \brief Adds population and increments ship mass based on race mass,
-  /// clamped to available joint crew capacity (popn + troops <=
+  /// \brief Adds population and increments biological crew mass based on race
+  /// mass, clamped to available joint crew capacity (popn + troops <=
   /// max_crew_capacity()). If amt is negative, delegates to remove_popn(-amt,
   /// race_mass).
   void add_popn(population_t amt, double race_mass) noexcept {
@@ -1827,19 +1826,19 @@ public:
     if (avail == 0) return;
     const auto actual = std::min(amt, avail);
     data_.popn += actual;
-    data_.mass += static_cast<double>(actual) * race_mass;
+    adjust_crew_mass(actual, race_mass);
   }
 
-  /// \brief Removes population and decrements ship mass based on race mass,
-  /// clamped to 0.
+  /// \brief Removes population and decrements biological crew mass based on
+  /// race mass, clamped to 0.
   void remove_popn(population_t amt, double race_mass) noexcept {
     if (amt <= 0) return;
     const auto actual = std::min(data_.popn, amt);
     data_.popn -= actual;
-    data_.mass -= static_cast<double>(actual) * race_mass;
+    adjust_crew_mass(-actual, race_mass);
   }
 
-  /// \brief Adds troops and increments ship mass based on race mass,
+  /// \brief Adds troops and increments biological crew mass based on race mass,
   /// clamped to available joint crew capacity (popn + troops <=
   /// max_crew_capacity()). If amt is negative, delegates to remove_troops(-amt,
   /// race_mass).
@@ -1852,16 +1851,16 @@ public:
     if (avail == 0) return;
     const auto actual = std::min(amt, avail);
     data_.troops += actual;
-    data_.mass += static_cast<double>(actual) * race_mass;
+    adjust_crew_mass(actual, race_mass);
   }
 
-  /// \brief Removes troops and decrements ship mass based on race mass,
-  /// clamped to 0.
+  /// \brief Removes troops and decrements biological crew mass based on race
+  /// mass, clamped to 0.
   void remove_troops(population_t amt, double race_mass) noexcept {
     if (amt <= 0) return;
     const auto actual = std::min(data_.troops, amt);
     data_.troops -= actual;
-    data_.mass -= static_cast<double>(actual) * race_mass;
+    adjust_crew_mass(-actual, race_mass);
   }
 
   /// \brief Casualties inflicted on ship personnel.
@@ -1922,6 +1921,14 @@ private:
   scaled_laser_threshold(double divisor) const noexcept {
     return clamp_weapon_power(hull_efficiency() * data_.tech / divisor);
   }
+
+  [[nodiscard]] static double
+  sanitize_non_negative_double(double value) noexcept {
+    return (std::isfinite(value) && value > 0.0) ? value : 0.0;
+  }
+
+  void validate_mass_components() const;
+  void adjust_crew_mass(population_t signed_delta, double race_mass) noexcept;
 };
 
 // Type traits for zero-cost static downcasting (specialized in ship_subclasses)

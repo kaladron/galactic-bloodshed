@@ -17,11 +17,31 @@ double Ship::base_mass() const noexcept {
          MASS_GUNS * secondary_battery().mass_contribution();
 }
 
-double Ship::local_mass(double race_mass) const noexcept {
-  return base_mass() + fuel() * MASS_FUEL +
-         static_cast<double>(resource()) * MASS_RESOURCE +
-         static_cast<double>(destruct()) * MASS_DESTRUCT +
-         static_cast<double>(popn() + troops()) * race_mass;
+double Ship::local_mass() const noexcept {
+  return base_mass() + cargo_mass() + data_.crew_mass;
+}
+
+void Ship::validate_mass_components() const {
+  if (!std::isfinite(data_.crew_mass) || data_.crew_mass < 0.0) {
+    throw std::invalid_argument(std::format(
+        "Ship crew_mass must be finite and >= 0.0 (got {})", data_.crew_mass));
+  }
+  if (!std::isfinite(data_.carried_mass) || data_.carried_mass < 0.0) {
+    throw std::invalid_argument(
+        std::format("Ship carried_mass must be finite and >= 0.0 (got {})",
+                    data_.carried_mass));
+  }
+}
+
+void Ship::adjust_crew_mass(population_t signed_delta,
+                            double race_mass) noexcept {
+  if (data_.popn == 0 && data_.troops == 0) {
+    data_.crew_mass = 0.0;
+    return;
+  }
+  const double unit = sanitize_non_negative_double(race_mass);
+  data_.crew_mass =
+      std::max(0.0, data_.crew_mass + static_cast<double>(signed_delta) * unit);
 }
 
 ship_size_t Ship::calculate_hull_size(gun_count_t primary_guns,
@@ -45,12 +65,8 @@ ship_size_t Ship::calculate_size() const noexcept {
 }
 
 void Ship::recalculate_hull_stats(bool free_build) noexcept {
-  const double prev_base_mass = data_.base_mass;
   data_.size = calculate_size();
   data_.base_mass = base_mass();
-  const double cargo_mass =
-      prev_base_mass > 0.0 ? std::max(0.0, data_.mass - prev_base_mass) : 0.0;
-  set_mass(data_.base_mass + cargo_mass);
   data_.build_cost = free_build ? 0 : ::cost(*this);
   data_.complexity = ::complexity(*this);
 }
@@ -229,7 +245,7 @@ void Ship::initialize_constructed_state(const Race& race, governor_t gov,
   data_.speed = max_speed_capacity();
   data_.owner = race.Playernum;
   data_.governor = gov;
-  admin_override_fuel(race.God ? max_fuel_capacity() : load_fuel, race.mass);
+  admin_override_fuel(race.God ? max_fuel_capacity() : load_fuel);
   data_.popn = race.God ? max_crew_capacity() : load_crew;
   if (race.God) {
     data_.resource = max_resource_capacity();
@@ -241,7 +257,8 @@ void Ship::initialize_constructed_state(const Race& race, governor_t gov,
   data_.protect.retaliate = active_guns() > 0;
   admin_override_damage(race.God ? damage_t{0} : get_template().base_damage);
   data_.retaliate = active_guns();
-  set_mass(local_mass(race.mass));
+  sync_crew_mass(race.mass);
+  data_.carried_mass = 0.0;
   if (data_.type != ShipType::OTYPE_TOXWC) {
     data_.special = default_special_data(data_.type, race.Playernum);
   }

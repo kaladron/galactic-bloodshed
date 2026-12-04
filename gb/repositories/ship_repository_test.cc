@@ -42,7 +42,8 @@ int main() {
   test_data.shipclass = "Cruiser";
   test_data.coordinates = UniverseCoordinates{100.5, 200.7};
   test_data.fuel = 5000.0;
-  test_data.mass = 1500.0;
+  test_data.crew_mass = 350.0;
+  test_data.carried_mass = 50.0;
   test_data.armor = 250;
   test_data.size = 1000;
   test_data.max_crew = 500;
@@ -119,6 +120,8 @@ int main() {
   test::expect_eq(retrieved->shipclass(), test_ship->shipclass());
   test::expect_eq(retrieved->coordinates(), test_ship->coordinates());
   test::expect_eq(retrieved->fuel(), test_ship->fuel());
+  test::expect_eq(retrieved->crew_mass(), test_ship->crew_mass());
+  test::expect_eq(retrieved->carried_mass(), test_ship->carried_mass());
   test::expect_eq(retrieved->mass(), test_ship->mass());
   test::expect_eq(retrieved->armor(), test_ship->armor());
   test::expect_eq(retrieved->size(), test_ship->size());
@@ -719,6 +722,22 @@ int main() {
     test::expect_eq(loaded_star->destination_planet(), std::nullopt);
     std::println(std::cout,
                  "  ✓ Optional star/planet FKs JSON omission passed");
+
+    // Corrupt crew_mass and carried_mass JSON rejection
+    if (const auto valid_json = store.retrieve("tbl_ship", 51)) {
+      auto corrupt_mass = [&](std::string_view from, std::string_view to) {
+        std::string bad_json = *valid_json;
+        const auto pos = bad_json.find(from);
+        test::expect_ne(pos, std::string::npos);
+        bad_json.replace(pos, from.size(), to);
+        test::expect_true(store.store("tbl_ship", 51, bad_json));
+        test::expect_throws<std::invalid_argument>(
+            [&]() { (void)repo.find_ship(51); });
+      };
+      corrupt_mass(R"("crew_mass":0)", R"("crew_mass":-1.5)");
+      corrupt_mass(R"("carried_mass":0)", R"("carried_mass":-2.5)");
+      test::expect_true(store.store("tbl_ship", 51, *valid_json));
+    }
   }
 
   std::println(std::cout, "\nAll ShipRepository tests passed!");

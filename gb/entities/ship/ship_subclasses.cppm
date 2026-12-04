@@ -109,12 +109,11 @@ public:
     };
   }
 
-  /// \brief Accumulates mined or raided mineral feedstock for self-replication,
-  /// updating hull mass without clamping to the manual cargo bay limit.
+  /// \brief Accumulates mined or raided mineral feedstock for self-replication
+  /// without clamping to the manual cargo bay limit.
   void accumulate_replication_resources(resource_t amt) noexcept {
     if (amt <= 0) return;
     data_.resource += amt;
-    data_.mass += static_cast<double>(amt) * MASS_RESOURCE;
   }
 
   /// \brief Mines resources from a sector, transferring extracted yield to
@@ -600,15 +599,10 @@ public:
     return source_ship_number_;
   }
 
-  /// \brief Sets simulated fuel and updates mass accordingly while preserving
-  /// carried hangar craft mass, clamped to max capacity.
-  void set_simulated_fuel(fuel_t fuel, double race_mass = 1.0) noexcept {
-    const double carried =
-        (data_.hanger > 0) ? std::max(0.0, data_.mass - local_mass(race_mass))
-                           : 0.0;
+  /// \brief Sets simulated fuel clamped to max capacity.
+  void set_simulated_fuel(fuel_t fuel) noexcept {
     const auto max_cap = static_cast<double>(max_fuel_capacity());
     data_.fuel = std::clamp(fuel, 0.0, max_cap);
-    data_.mass = local_mass(race_mass) + carried;
   }
 };
 

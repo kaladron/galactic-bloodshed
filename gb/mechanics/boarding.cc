@@ -96,7 +96,7 @@ void apply_boarding_casualties(EntityManager& em, Ship& s, Ship& s2,
     return;
   }
 
-  s2.clear_crew(alien.mass);
+  s2.clear_crew();
   if (report.boobytrap_triggered) {
     report.booby_damage =
         Percentage::clamped(uniform_rand(0, 10 * s2.destruct()));

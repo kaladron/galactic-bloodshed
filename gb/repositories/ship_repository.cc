@@ -25,9 +25,10 @@ struct meta<ship_struct> {
   static constexpr auto value = object(
       "number", &T::number, "owner", &T::owner, "governor", &T::governor,
       "name", &T::name, "shipclass", &T::shipclass, "coordinates",
-      &T::coordinates, "fuel", &T::fuel, "mass", &T::mass, "land_coords",
-      &T::land_coords, "destshipno", &T::destshipno, "armor", &T::armor, "size",
-      &T::size, "max_crew", &T::max_crew, "max_resource", &T::max_resource,
+      &T::coordinates, "fuel", &T::fuel, "crew_mass", &T::crew_mass,
+      "carried_mass", &T::carried_mass, "land_coords", &T::land_coords,
+      "destshipno", &T::destshipno, "armor", &T::armor, "size", &T::size,
+      "max_crew", &T::max_crew, "max_resource", &T::max_resource,
       "max_destruct", &T::max_destruct, "max_fuel", &T::max_fuel, "max_speed",
       &T::max_speed, "build_type", &T::build_type, "build_cost", &T::build_cost,
       "base_mass", &T::base_mass, "tech", &T::tech, "complexity",

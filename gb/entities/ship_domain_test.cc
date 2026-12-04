@@ -190,35 +190,35 @@ void test_admin_overrides() {
 
   // admin_override_fuel (with mass synchronization)
   const double base_mass = ship.base_mass();
-  ship.admin_override_fuel(75.0, 1.0);
+  ship.admin_override_fuel(75.0);
   expect_near(ship.fuel(), 75.0);
   expect_near(ship.mass(), base_mass + 75.0 * MASS_FUEL);
-  ship.admin_override_fuel(250.0, 1.0);
+  ship.admin_override_fuel(250.0);
   expect_near(ship.fuel(), 150.0);
   expect_near(ship.mass(), base_mass + 150.0 * MASS_FUEL);
-  ship.admin_override_fuel(-10.0, 1.0);
+  ship.admin_override_fuel(-10.0);
   expect_near(ship.fuel(), 0.0);
   expect_near(ship.mass(), base_mass);
 
   // admin_override_resource (with mass synchronization)
-  ship.admin_override_resource(120, 1.0);
+  ship.admin_override_resource(120);
   test::expect_eq(ship.resource(), 120);
   expect_near(ship.mass(), base_mass + 120 * MASS_RESOURCE);
-  ship.admin_override_resource(350, 1.0);
+  ship.admin_override_resource(350);
   test::expect_eq(ship.resource(), 200);
   expect_near(ship.mass(), base_mass + 200 * MASS_RESOURCE);
-  ship.admin_override_resource(-20, 1.0);
+  ship.admin_override_resource(-20);
   test::expect_eq(ship.resource(), 0);
   expect_near(ship.mass(), base_mass);
 
   // admin_override_destruct (with mass synchronization)
-  ship.admin_override_destruct(60, 1.0);
+  ship.admin_override_destruct(60);
   test::expect_eq(ship.destruct(), 60);
   expect_near(ship.mass(), base_mass + 60 * MASS_DESTRUCT);
-  ship.admin_override_destruct(180, 1.0);
+  ship.admin_override_destruct(180);
   test::expect_eq(ship.destruct(), 100);
   expect_near(ship.mass(), base_mass + 100 * MASS_DESTRUCT);
-  ship.admin_override_destruct(-10, 1.0);
+  ship.admin_override_destruct(-10);
   test::expect_eq(ship.destruct(), 0);
   expect_near(ship.mass(), base_mass);
 
@@ -236,16 +236,18 @@ void test_admin_overrides() {
   ship.admin_override_max_fuel(-50.0);
   expect_near(ship.max_fuel_capacity(), 0.0);
 
-  // clear_crew (surrender / capture)
+  // clear_crew (surrender / capture across heterogeneous crew races)
   ship.add_popn(30, 2.0);
-  ship.add_troops(20, 2.0);
+  ship.add_troops(20, 0.5);
   test::expect_eq(ship.popn(), 30);
   test::expect_eq(ship.troops(), 20);
+  expect_near(ship.crew_mass(), 70.0);
   const double crew_mass = ship.mass();
-  ship.clear_crew(2.0);
+  ship.clear_crew();
   test::expect_eq(ship.popn(), 0);
   test::expect_eq(ship.troops(), 0);
-  expect_near(ship.mass(), crew_mass - 50 * 2.0);
+  expect_near(ship.crew_mass(), 0.0);
+  expect_near(ship.mass(), crew_mass - 70.0);
 
   // admin_destroy
   ship.admin_destroy();
@@ -259,20 +261,20 @@ void test_fuel_consumption() {
   auto ship_ptr = TestShipBuilder(ShipType::STYPE_SHUTTLE)
                       .with_max_fuel(100.0)
                       .with_fuel(50.0)
-                      .with_mass(200.0)
                       .build_in_memory();
   Ship& ship = *ship_ptr;
+  const double initial_mass = ship.mass();
 
   // try_consume_fuel with non-positive cost
   test::expect_true(ship.try_consume_fuel(0.0));
   test::expect_true(ship.try_consume_fuel(-5.0));
   expect_near(ship.fuel(), 50.0);
-  expect_near(ship.mass(), 200.0);
+  expect_near(ship.mass(), initial_mass);
 
   // try_consume_fuel success
   test::expect_true(ship.try_consume_fuel(20.0));
   expect_near(ship.fuel(), 30.0);
-  expect_near(ship.mass(), 200.0 - 20.0 * MASS_FUEL);
+  expect_near(ship.mass(), initial_mass - 20.0 * MASS_FUEL);
 
   // try_consume_fuel failure (insufficient fuel)
   test::expect_false(ship.try_consume_fuel(40.0));
@@ -301,9 +303,9 @@ void test_resource_consumption() {
   auto ship_ptr = TestShipBuilder(ShipType::STYPE_CARGO)
                       .with_max_resource(300)
                       .with_resource(150)
-                      .with_mass(500.0)
                       .build_in_memory();
   Ship& ship = *ship_ptr;
+  const double initial_mass = ship.mass();
 
   // try_consume_resource
   test::expect_true(ship.try_consume_resource(0));
@@ -312,7 +314,7 @@ void test_resource_consumption() {
 
   test::expect_true(ship.try_consume_resource(50));
   test::expect_eq(ship.resource(), 100);
-  expect_near(ship.mass(), 500.0 - 50.0 * MASS_RESOURCE);
+  expect_near(ship.mass(), initial_mass - 50.0 * MASS_RESOURCE);
 
   test::expect_false(ship.try_consume_resource(120));
   test::expect_eq(ship.resource(), 100);
@@ -330,15 +332,15 @@ void test_destruct_consumption() {
   auto ship_ptr = TestShipBuilder(ShipType::STYPE_DREADNT)
                       .with_max_destruct(100000)
                       .with_destruct(70000)
-                      .with_mass(1000.0)
                       .build_in_memory();
   Ship& ship = *ship_ptr;
+  const double initial_mass = ship.mass();
 
   // try_consume_destruct with value > 65535 to verify no 16-bit truncation
   test::expect_true(ship.try_consume_destruct(0));
   test::expect_true(ship.try_consume_destruct(66000));
   test::expect_eq(ship.destruct(), 4000);
-  expect_near(ship.mass(), 1000.0 - 66000.0 * MASS_DESTRUCT);
+  expect_near(ship.mass(), initial_mass - 66000.0 * MASS_DESTRUCT);
 
   test::expect_false(ship.try_consume_destruct(5000));
   test::expect_eq(ship.destruct(), 4000);
@@ -360,9 +362,9 @@ void test_clamped_add_and_consume() {
                       .with_max_fuel(100.0)
                       .with_fuel(20.0)
                       .with_damage(90)
-                      .with_mass(500.0)
                       .build_in_memory();
   Ship& ship = *ship_ptr;
+  ship.sync_crew_mass(2.0);
 
   // apply_damage overflow safety and clamping
   const auto d_res1 = ship.apply_damage(20);
@@ -794,7 +796,7 @@ void test_crystals_domain() {
   test::expect_eq(ship.crystals(), 100);
 }
 
-void test_local_mass_and_set_mass() {
+void test_decomposed_ship_mass() {
   auto ship_ptr = TestShipBuilder(ShipType::STYPE_CRUISER)
                       .with_max_fuel(500.0)
                       .with_fuel(200.0)
@@ -805,18 +807,56 @@ void test_local_mass_and_set_mass() {
                       .with_crew(20, 10)
                       .build_in_memory();
   Ship& ship = *ship_ptr;
+  ship.sync_crew_mass(1.5);
+  ship.adjust_carried_mass(25.0);
 
-  // set_mass updates data_.mass directly
-  ship.set_mass(350.0);
-  expect_near(ship.mass(), 350.0);
+  // local_mass = base_mass() + cargo_mass() + crew_mass()
+  const double expected_cargo =
+      200.0 * MASS_FUEL + 50.0 * MASS_RESOURCE + 5.0 * MASS_DESTRUCT;
+  expect_near(ship.cargo_mass(), expected_cargo);
+  expect_near(ship.crew_mass(), 30.0 * 1.5);
+  expect_near(ship.carried_mass(), 25.0);
+  const double expected_local = ship.base_mass() + expected_cargo + 30.0 * 1.5;
+  expect_near(ship.local_mass(), expected_local);
+  expect_near(ship.mass(), expected_local + 25.0);
 
-  // local_mass computes intrinsic mass:
-  // base_mass() + fuel * MASS_FUEL + res * MASS_RESOURCE + des * MASS_DESTRUCT
-  // + (popn + troops) * race_mass
-  const double expected_local = ship.base_mass() + 200.0 * MASS_FUEL +
-                                50.0 * MASS_RESOURCE + 5.0 * MASS_DESTRUCT +
-                                (20.0 + 10.0) * 1.5;
-  expect_near(ship.local_mass(1.5), expected_local);
+  // Armor upgrades dynamically reflect in mass() without a cached total
+  const double prev_mass = ship.mass();
+  ship.armor() = 20;
+  expect_near(ship.mass(), prev_mass + 10 * MASS_ARMOR);
+
+  // Hydration rejects negative or non-finite crew_mass / carried_mass
+  test::expect_throws<std::invalid_argument>([]() {
+    (void)ShipPersistence::from_struct(
+        ship_struct{.crew_mass = -1.0, .type = ShipType::STYPE_SHUTTLE});
+  });
+  test::expect_throws<std::invalid_argument>([]() {
+    (void)ShipPersistence::from_struct(
+        ship_struct{.carried_mass = -1.0, .type = ShipType::STYPE_SHUTTLE});
+  });
+  test::expect_throws<std::invalid_argument>([]() {
+    (void)ShipPersistence::from_struct(ship_struct{
+        .crew_mass = std::numeric_limits<double>::quiet_NaN(),
+        .type = ShipType::STYPE_SHUTTLE,
+    });
+  });
+  test::expect_throws<std::invalid_argument>([]() {
+    (void)ShipPersistence::from_struct(ship_struct{
+        .carried_mass = std::numeric_limits<double>::infinity(),
+        .type = ShipType::STYPE_SHUTTLE,
+    });
+  });
+
+  ship.sync_crew_mass(-1.0);
+  expect_near(ship.crew_mass(), 0.0);
+  ship.sync_crew_mass(std::numeric_limits<double>::quiet_NaN());
+  expect_near(ship.crew_mass(), 0.0);
+  ship.sync_carried_hangar(2, 12.0);
+  expect_near(ship.carried_mass(), 12.0);
+  ship.sync_carried_hangar(0, -5.0);
+  expect_near(ship.carried_mass(), 0.0);
+  ship.adjust_carried_mass(std::numeric_limits<double>::quiet_NaN());
+  expect_near(ship.carried_mass(), 0.0);
 }
 
 void test_simulated_ship() {
@@ -825,7 +865,6 @@ void test_simulated_ship() {
                            .numbered(42)
                            .with_max_fuel(200.0)
                            .with_fuel(50.0)
-                           .with_mass(120.0)
                            .build_in_memory();
   Ship& base_ship = *base_ship_ptr;
   test::expect_false(base_ship.is_simulation());
@@ -835,13 +874,13 @@ void test_simulated_ship() {
   test::expect_true(sim.is_simulation());
   test::expect_eq(sim.number(), 0);  // Identity neutralized
 
-  // Test set_simulated_fuel and mass update
-  sim.set_simulated_fuel(120.0, 1.0);
+  // Test set_simulated_fuel and dynamic mass update
+  sim.set_simulated_fuel(120.0);
   expect_near(sim.fuel(), 120.0);
-  expect_near(sim.mass(), sim.local_mass(1.0));
+  expect_near(sim.mass(), sim.local_mass());
 
   // Clamping to max capacity
-  sim.set_simulated_fuel(500.0, 1.0);
+  sim.set_simulated_fuel(500.0);
   expect_near(sim.fuel(), 200.0);
 }
 
@@ -850,9 +889,9 @@ void test_ship_joint_crew_capacity() {
                "Testing Ship joint crew capacity and casualty operations...");
   auto ship_ptr = TestShipBuilder(ShipType::STYPE_CRUISER)
                       .with_max_crew(60)
-                      .with_mass(0.0)
                       .build_in_memory();
   Ship& ship = *ship_ptr;
+  const double base = ship.mass();
 
   test::expect_eq(ship.available_crew_capacity(), 60);
 
@@ -861,14 +900,14 @@ void test_ship_joint_crew_capacity() {
   test::expect_eq(ship.popn(), 40);
   test::expect_eq(ship.troops(), 0);
   test::expect_eq(ship.available_crew_capacity(), 20);
-  expect_near(ship.mass(), 40 * 1.5);
+  expect_near(ship.mass(), base + 40 * 1.5);
 
   // Add 30 troops - only 20 berths remaining
   ship.add_troops(30, 1.5);
   test::expect_eq(ship.popn(), 40);
   test::expect_eq(ship.troops(), 20);
   test::expect_eq(ship.available_crew_capacity(), 0);
-  expect_near(ship.mass(), 60 * 1.5);
+  expect_near(ship.mass(), base + 60 * 1.5);
 
   // Further additions fail gracefully when full
   ship.add_popn(10, 1.5);
@@ -880,7 +919,7 @@ void test_ship_joint_crew_capacity() {
   ship.add_popn(-10, 1.5);
   test::expect_eq(ship.popn(), 30);
   test::expect_eq(ship.available_crew_capacity(), 10);
-  expect_near(ship.mass(), 50 * 1.5);
+  expect_near(ship.mass(), base + 50 * 1.5);
 
   // Apply casualties
   auto cas = ship.apply_casualties(15, 10, 1.5);
@@ -889,7 +928,7 @@ void test_ship_joint_crew_capacity() {
   test::expect_eq(ship.popn(), 15);
   test::expect_eq(ship.troops(), 10);
   test::expect_eq(ship.available_crew_capacity(), 35);
-  expect_near(ship.mass(), 25 * 1.5);
+  expect_near(ship.mass(), base + 25 * 1.5);
 
   // Over-casualties clamped to current counts
   cas = ship.apply_casualties(50, 50, 1.5);
@@ -898,7 +937,7 @@ void test_ship_joint_crew_capacity() {
   test::expect_eq(ship.popn(), 0);
   test::expect_eq(ship.troops(), 0);
   test::expect_eq(ship.available_crew_capacity(), 60);
-  expect_near(ship.mass(), 0.0);
+  expect_near(ship.mass(), base);
 }
 
 void test_damage_and_radiation_subsystem() {
@@ -1141,42 +1180,40 @@ void test_carrier_craft_loading_and_unloading() {
   auto carrier_ptr = TestShipBuilder(ShipType::STYPE_CARRIER)
                          .with_hanger(0)
                          .with_max_hanger(100)
-                         .with_mass(500.0)
                          .build_in_memory();
   Ship& carrier = *carrier_ptr;
+  const double carrier_base = carrier.mass();
 
-  auto child_ptr = TestShipBuilder(ShipType::STYPE_FIGHTER)
-                       .with_size(10)
-                       .with_mass(50.0)
-                       .build_in_memory();
+  auto child_ptr =
+      TestShipBuilder(ShipType::STYPE_FIGHTER).with_size(10).build_in_memory();
   Ship& child = *child_ptr;
+  const double child_mass = child.mass();
 
   // Load craft into carrier
   carrier.load_docked_craft(child);
   test::expect_eq(carrier.hanger(), 10);
-  expect_near(carrier.mass(), 550.0);
+  expect_near(carrier.mass(), carrier_base + child_mass);
 
   // Load second craft using size & mass directly
   carrier.load_docked_craft(15, 75.0);
   test::expect_eq(carrier.hanger(), 25);
-  expect_near(carrier.mass(), 625.0);
+  expect_near(carrier.mass(), carrier_base + child_mass + 75.0);
 
   // Unload second craft
   carrier.unload_docked_craft(15, 75.0);
   test::expect_eq(carrier.hanger(), 10);
-  expect_near(carrier.mass(), 550.0);
+  expect_near(carrier.mass(), carrier_base + child_mass);
 
   // Unload child craft
   carrier.unload_docked_craft(child);
   test::expect_eq(carrier.hanger(), 0);
-  expect_near(carrier.mass(), 500.0);
+  expect_near(carrier.mass(), carrier_base);
 
   // Underflow safety: unloading more mass than carried clamps cleanly to
-  // base_mass()
-  const double base = carrier.base_mass();
+  // local_mass()
   carrier.unload_docked_craft(20, carrier.mass() + 100.0);
   test::expect_eq(carrier.hanger(), 0);
-  expect_near(carrier.mass(), base);
+  expect_near(carrier.mass(), carrier_base);
 }
 
 void test_ship_cargo_transfer() {
@@ -1211,7 +1248,6 @@ void test_ship_cargo_transfer() {
                      .with_max_fuel(300.0)
                      .with_fuel(150.0)
                      .with_crystals(30)
-                     .with_mass(1000.0)
                      .build_in_memory();
   Ship& src = *src_ptr;
 
@@ -1225,7 +1261,6 @@ void test_ship_cargo_transfer() {
                      .with_max_fuel(300.0)
                      .with_fuel(50.0)
                      .with_crystals(10)
-                     .with_mass(800.0)
                      .build_in_memory();
   Ship& dst = *dst_ptr;
 
@@ -1672,11 +1707,11 @@ void test_blueprint_complexity_defense_and_capture() {
       ShipFactory::create_from_template(ShipType::STYPE_FIGHTER, 1);
   carrier_tmpl->load_docked_craft(*child_tmpl);
   const double expected_carried = child_tmpl->mass();
-  carrier_tmpl->admin_override_fuel(50.0, 1.0);
-  carrier_tmpl->admin_override_resource(10, 1.0);
-  carrier_tmpl->admin_override_destruct(5, 1.0);
+  carrier_tmpl->admin_override_fuel(50.0);
+  carrier_tmpl->admin_override_resource(10);
+  carrier_tmpl->admin_override_destruct(5);
   expect_near(carrier_tmpl->mass(),
-              carrier_tmpl->local_mass(1.0) + expected_carried);
+              carrier_tmpl->local_mass() + expected_carried);
   const auto cruiser_tmpl =
       ShipFactory::create_from_template(ShipType::STYPE_CRUISER, 1);
   test::expect_true(std::holds_alternative<std::monostate>(
@@ -2795,11 +2830,13 @@ void test_subclass_special_data_clamping() {
       ShipFactory::create_from_template(ShipType::STYPE_CRUISER, 1);
   rad_cruiser->add_popn(40, 2.5);
   rad_cruiser->add_troops(10, 2.5);
-  rad_cruiser->set_mass(rad_cruiser->local_mass(2.5));
   rad_cruiser->apply_radiation(50);
   test::expect_true(rad_cruiser->prepare_for_flight(true, 2.5) ||
                     !rad_cruiser->active());
-  expect_near(rad_cruiser->mass(), rad_cruiser->local_mass(2.5));
+  expect_near(rad_cruiser->crew_mass(),
+              static_cast<double>(rad_cruiser->popn() + rad_cruiser->troops()) *
+                  2.5);
+  expect_near(rad_cruiser->mass(), rad_cruiser->local_mass());
 
   // Clamped speed, retaliate, battery collateral damage, and max_fuel override
   auto clamped_ptr = TestShipBuilder(ShipType::STYPE_CRUISER)
@@ -2836,6 +2873,8 @@ void test_subclass_special_data_clamping() {
 }
 
 void test_ship_constructor_lockdown_and_polymorphic_clone() {
+  static_assert(std::is_aggregate_v<ship_struct>);
+  static_assert(!std::is_reference_v<decltype(std::declval<Ship&>().mass())>);
   static_assert(!std::is_default_constructible_v<Ship>);
   static_assert(!std::is_constructible_v<Ship, ship_struct>);
   static_assert(!std::is_copy_constructible_v<Ship>);
@@ -2963,7 +3002,7 @@ int main() {
   test_active_gun_battery_and_formatting();
   test_ship_continuous_coordinates();
   test_crystals_domain();
-  test_local_mass_and_set_mass();
+  test_decomposed_ship_mass();
   test_simulated_ship();
   test_damage_and_radiation_subsystem();
   test_dock_state_transitions();

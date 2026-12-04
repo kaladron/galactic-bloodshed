@@ -342,8 +342,7 @@ void test_launch_from_carrier_all_scopes() {
   ctx.em.mutate_ship(carrier_id, [](Ship& c) {
     c.enter_planet_orbit(2, 1);
     c.set_coordinates({210.0, 310.0});
-    c.hanger() += 10;
-    c.set_mass(c.mass() + 10.0);
+    c.load_docked_craft(10, 10.0);
   });
   ctx.assert_dispatch_success(g, {"launch", "#1"}, 0);
   test::expect_contains(g.out.str(), "Orbiting Vega/Vega Prime.");
@@ -362,10 +361,8 @@ void test_launch_from_carrier_all_scopes() {
   ctx.em.mutate_ship(
       carrier_id, [](Ship& c) { c.launch_to_orbit(ScopeLevel::LEVEL_STAR); });
   ctx.em.mutate_ship(1, [&](Ship& s) { s.dock_into_carrier(carrier_id); });
-  ctx.em.mutate_ship(carrier_id, [](Ship& c) {
-    c.hanger() += 10;
-    c.set_mass(c.mass() + 10.0);
-  });
+  ctx.em.mutate_ship(carrier_id,
+                     [](Ship& c) { c.load_docked_craft(10, 10.0); });
   ctx.assert_dispatch_success(g, {"launch", "#1"}, 0);
   test::expect_contains(g.out.str(), "Orbiting Sol.");
   test::expect_eq(ctx.em.peek_ship(1)->whatorbits(), ScopeLevel::LEVEL_STAR);
@@ -374,10 +371,8 @@ void test_launch_from_carrier_all_scopes() {
   ctx.em.mutate_ship(
       carrier_id, [](Ship& c) { c.launch_to_orbit(ScopeLevel::LEVEL_UNIV); });
   ctx.em.mutate_ship(1, [&](Ship& s) { s.dock_into_carrier(carrier_id); });
-  ctx.em.mutate_ship(carrier_id, [](Ship& c) {
-    c.hanger() += 10;
-    c.set_mass(c.mass() + 10.0);
-  });
+  ctx.em.mutate_ship(carrier_id,
+                     [](Ship& c) { c.load_docked_craft(10, 10.0); });
   ctx.assert_dispatch_success(g, {"launch", "#1"}, 0);
   test::expect_contains(g.out.str(), "Universe level.");
   test::expect_eq(ctx.em.peek_ship(1)->whatorbits(), ScopeLevel::LEVEL_UNIV);

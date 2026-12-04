@@ -833,13 +833,12 @@ activate_factory_on_habitat(EntityManager& em, FactoryShip& factory) {
     }
     const double old_hab_mass = habitat.mass();
     const double old_fact_mass = factory.mass();
-    const double race_mass = em.peek_race(factory.owner())->mass;
     habitat.consume_resource(oncost);
     habitat.hanger() -= factory.size();
     factory.size() = new_size;
-    factory.set_mass(factory.local_mass(race_mass));
+    factory.sync_base_mass();
     habitat.hanger() += factory.size();
-    habitat.set_mass(habitat.mass() + (factory.mass() - old_fact_mass));
+    habitat.adjust_carried_mass(factory.mass() - old_fact_mass);
     result = oncost;
     em.propagate_carried_mass_delta(habitat, habitat.mass() - old_hab_mass);
   });

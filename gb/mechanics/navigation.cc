@@ -61,14 +61,8 @@ CarriedHangarTotals compute_carried_hangar_readonly(EntityManager& em,
   if (carrier_id == 0) return {};
   CarriedHangarTotals totals{};
   for (const Ship& nested : ShipList::readonly_in_carrier(em, carrier_id)) {
-    double rmass = 1.0;
-    if (nested.owner() != 0) {
-      if (const auto* race = em.peek_race(nested.owner())) {
-        rmass = race->mass;
-      }
-    }
     const auto sub = compute_carried_hangar_readonly(em, nested.number());
-    totals.mass += nested.local_mass(rmass) + sub.mass;
+    totals.mass += nested.local_mass() + sub.mass;
     totals.hanger += nested.size();
   }
   return totals;
@@ -77,21 +71,11 @@ CarriedHangarTotals compute_carried_hangar_readonly(EntityManager& em,
 }  // namespace
 
 void domass(Ship& ship, EntityManager& entity_manager) {
-  // Get race mass from EntityManager
-  double rmass = 1.0;
-  if (ship.owner() != 0) {
-    const auto* race = entity_manager.peek_race(ship.owner());
-    if (race) {
-      rmass = race->mass;
-    }
-  }
-
   if (ship.is_simulation()) {
     const auto* sim = static_cast<const SimulatedShip*>(&ship);
     const auto totals = compute_carried_hangar_readonly(
         entity_manager, sim->source_ship_number());
-    ship.hanger() = totals.hanger;
-    ship.set_mass(ship.local_mass(rmass) + totals.mass);
+    ship.sync_carried_hangar(totals.hanger, totals.mass);
     return;
   }
 
@@ -102,8 +86,7 @@ void domass(Ship& ship, EntityManager& entity_manager) {
     carried_mass += nested_ship->mass();
     carried_hanger += nested_ship->size();
   }
-  ship.hanger() = carried_hanger;
-  ship.set_mass(ship.local_mass(rmass) + carried_mass);
+  ship.sync_carried_hangar(carried_hanger, carried_mass);
 }
 
 void doown(Ship& ship, EntityManager& entity_manager) {

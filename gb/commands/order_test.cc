@@ -867,7 +867,6 @@ void test_navigation_and_combat_order_mcdc_and_json() {
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.mounted() = false;
     s.hyper_drive().charge = 0;
-    s.set_mass(500.0);
     s.max_fuel() = 0.0;
     s.set_star_destination(2);
   });

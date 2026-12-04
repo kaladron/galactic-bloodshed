@@ -180,8 +180,7 @@ void test_upgrade_numeric_attributes_and_validations() {
   ctx.em.mutate_ship(ship_id, [](Ship& s) {
     s.build_cost() = static_cast<resource_t>(cost(s));
     s.size() = s.calculate_size();
-    s.set_mass(s.base_mass() + s.resource() * MASS_RESOURCE +
-               s.fuel() * MASS_FUEL);
+    s.sync_base_mass();
   });
 
   auto& registry = get_test_session_registry();
@@ -266,8 +265,7 @@ void test_upgrade_weapons_and_systems() {
     s.set_secondary_battery({.count = 1, .caliber = guntype_t::LIGHT});
     s.build_cost() = static_cast<resource_t>(cost(s));
     s.size() = s.calculate_size();
-    s.set_mass(s.base_mass() + s.resource() * MASS_RESOURCE +
-               s.fuel() * MASS_FUEL);
+    s.sync_base_mass();
   });
 
   auto& registry = get_test_session_registry();
@@ -403,7 +401,7 @@ void test_upgrade_preconditions_and_carrier_hangar() {
     s.max_resource() = 5000;
     s.build_cost() = static_cast<resource_t>(cost(s));
     s.size() = s.calculate_size();
-    s.set_mass(s.base_mass() + s.resource() * MASS_RESOURCE);
+    s.sync_base_mass();
   });
 
   const auto initial_cruiser_size = ctx.em.peek_ship(cruiser_id)->size();
@@ -411,8 +409,7 @@ void test_upgrade_preconditions_and_carrier_hangar() {
   ctx.em.mutate_ship(carrier_id, [initial_cruiser_size,
                                   initial_cruiser_mass](Ship& c) {
     c.max_hanger() = initial_cruiser_size + 1;  // Only 1 unit of free hangar
-    c.hanger() = initial_cruiser_size;
-    c.set_mass(c.base_mass() + initial_cruiser_mass);
+    c.load_docked_craft(initial_cruiser_size, initial_cruiser_mass);
   });
 
   // Ship 3: Factory (cannot upgrade)

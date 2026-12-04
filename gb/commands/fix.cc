@@ -120,7 +120,6 @@ bool fix_ship(const command_t& argv, GameObj& g) {
   double mass_delta = 0.0;
   g.entity_manager.mutate_ship(g.shipno(), [&](Ship& s) {
     const double old_mass = s.mass();
-    const auto& race = *g.entity_manager.peek_race(s.owner());
     auto make_res = [&](std::string_view prop, std::string_view display_prop,
                         double val) {
       result = GB::presentation::FixResult{
@@ -131,16 +130,16 @@ bool fix_ship(const command_t& argv, GameObj& g) {
       };
     };
     if (argv[2] == "fuel") {
-      if (opt_val) s.admin_override_fuel(*opt_val, race.mass);
+      if (opt_val) s.admin_override_fuel(*opt_val);
       make_res("fuel", "fuel", s.fuel());
     } else if (argv[2] == "max_fuel") {
-      if (opt_val) s.admin_override_max_fuel(*opt_val, race.mass);
+      if (opt_val) s.admin_override_max_fuel(*opt_val);
       make_res("max_fuel", "fuel", s.max_fuel());
     } else if (argv[2] == "destruct") {
-      if (opt_val) s.admin_override_destruct(*opt_val, race.mass);
+      if (opt_val) s.admin_override_destruct(*opt_val);
       make_res("destruct", "destruct", s.destruct());
     } else if (argv[2] == "resource") {
-      if (opt_val) s.admin_override_resource(*opt_val, race.mass);
+      if (opt_val) s.admin_override_resource(*opt_val);
       make_res("resource", "resource", s.resource());
     } else if (argv[2] == "damage") {
       if (opt_val) s.admin_override_damage(*opt_val);

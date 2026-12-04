@@ -85,9 +85,7 @@ void do_habitat(Ship& ship, EntityManager& entity_manager) {
           nested_ship->active()) {
         const double old_nested_mass = nested_ship->mass();
         ship.add_destruct(do_weapon_plant(*nested_ship, entity_manager, room));
-        ship.set_mass(
-            std::max(ship.base_mass(),
-                     ship.mass() + (nested_ship->mass() - old_nested_mass)));
+        ship.adjust_carried_mass(nested_ship->mass() - old_nested_mass);
       }
     }
   }
@@ -287,9 +285,9 @@ void do_god(Ship& ship, EntityManager& entity_manager) {
   const auto& race = *entity_manager.peek_race(ship.owner());
   if (race.God) {
     const double old_mass = ship.mass();
-    ship.admin_override_fuel(ship.max_fuel_capacity(), race.mass);
-    ship.admin_override_destruct(ship.max_destruct_capacity(), race.mass);
-    ship.admin_override_resource(ship.max_resource_capacity(), race.mass);
+    ship.admin_override_fuel(ship.max_fuel_capacity());
+    ship.admin_override_destruct(ship.max_destruct_capacity());
+    ship.admin_override_resource(ship.max_resource_capacity());
     entity_manager.propagate_carried_mass_delta(ship, ship.mass() - old_mass);
   }
 }

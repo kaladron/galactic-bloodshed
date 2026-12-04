@@ -262,7 +262,7 @@ int main() {
     const auto& r1 = *ctx.em.peek_race(races.empire);
     auto builder = getship(ShipType::STYPE_CARRIER, r1);
     builder->popn() = 50;
-    builder->admin_override_fuel(200.0, r1.mass);
+    builder->admin_override_fuel(200.0);
 
     auto target = getship(ShipType::STYPE_FIGHTER, r1);
     auto [crew, fuel] = autoload_at_ship(*target, *builder, r1.mass);

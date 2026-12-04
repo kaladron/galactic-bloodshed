@@ -1506,7 +1506,6 @@ void test_ship_domain_operations() {
                       .with_crew(50, 20)
                       .with_damage(10)
                       .with_radiation(30)
-                      .with_mass(100.0)
                       .build_in_memory();
   Ship& ship = *ship_ptr;
 

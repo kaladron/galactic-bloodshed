@@ -59,7 +59,6 @@ void test_shoot_planet_to_ship_valid_attack() {
   ship.tech() = 10.0;
   ship.size() = 10;
   ship.max_crew() = 10;
-  ship.set_mass(10.0);
   ship.armor() = 5;
 
   const auto* race1 = ctx.em.peek_race(races.empire);
@@ -411,7 +410,6 @@ void test_zero_body_ship_combat() {
   ship.size() = 0;
   ship.max_hanger() = 0;
   ship.armor() = 0;
-  ship.set_mass(1.0);
 
   test::expect_eq(ship.shipbody(), 0u);
   test::expect_eq(ship.effective_armor(), 0u);
@@ -477,10 +475,9 @@ void test_do_collateral_casualties() {
   auto ship_ptr = ShipFactory::create_from_template(ShipType::STYPE_HABITAT, 1);
   Ship& ship = *ship_ptr;
   ship.max_crew() = 100;
-  ship.popn() = 50;
-  ship.troops() = 30;
-  const double initial_mass = ship.local_mass(2.0);
-  ship.set_mass(initial_mass);
+  ship.add_popn(50, 2.0);
+  ship.add_troops(30, 2.0);
+  const double initial_mass = ship.mass();
 
   // Damage = 0: no collateral damage or casualties
   CollateralDamage res0 = do_collateral(ship, 0, 2.0);
@@ -492,22 +489,26 @@ void test_do_collateral_casualties() {
   test::expect_eq(ship.troops(), 30);
   test::expect_eq(ship.mass(), initial_mass);
 
-  // Damage = 100: guaranteed collateral casualties
+  // Damage = 100: guaranteed collateral casualties (and gun loss lowers
+  // base_mass dynamically)
+  const double base_before = ship.base_mass();
   CollateralDamage res100 = do_collateral(ship, 100, 2.0);
   test::expect_eq(res100.civilian_casualties, 50);
   test::expect_eq(res100.military_casualties, 30);
   test::expect_eq(ship.popn(), 0);
   test::expect_eq(ship.troops(), 0);
-  test::expect_eq(ship.mass(), initial_mass - 80.0 * 2.0);
+  test::expect_eq(ship.crew_mass(), 0.0);
+  test::expect_le(ship.base_mass(), base_before);
+  test::expect_eq(ship.mass(), ship.base_mass());
 
   // O(1) binomial collateral damage on 10,000,000-colonist habitat ship
   auto mega_hab_ptr =
       ShipFactory::create_from_template(ShipType::STYPE_HABITAT, 1);
   Ship& mega_hab = *mega_hab_ptr;
   mega_hab.max_crew() = 10'000'000;
-  mega_hab.popn() = 10'000'000;
+  mega_hab.add_popn(10'000'000, 1.0);
   mega_hab.troops() = 1'000'000;
-  mega_hab.set_mass(mega_hab.local_mass(1.0));
+  mega_hab.sync_crew_mass(1.0);
   seed_rand(42);
   const CollateralDamage mega_res = do_collateral(mega_hab, 50, 1.0);
   test::expect_gt(mega_res.civilian_casualties, 4'950'000);
@@ -549,7 +550,6 @@ void test_shoot_ship_to_ship_and_cew_caliber() {
                       .with_on(true)
                       .build_handle();
   Ship& target = *target_h;
-  target.set_mass(100.0);
 
   // 0. Non-positive strength, dead attacker/target, invalid orbits, switch off
   test::expect_false(
@@ -694,7 +694,6 @@ void test_critical_hit_systems_and_mine_guards() {
                       .with_on(true)
                       .build_handle();
   Ship& target = *target_h;
-  target.set_mass(10.0);
 
   auto crippled_attacker_h =
       TestShipBuilder(ctx.em, ShipType::STYPE_DESTROYER)

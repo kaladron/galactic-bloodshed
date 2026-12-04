@@ -411,13 +411,6 @@ TestShipBuilder<HasEntityManager>::with_armor(armor_t armor) {
 
 template <bool HasEntityManager>
 TestShipBuilder<HasEntityManager>&
-TestShipBuilder<HasEntityManager>::with_mass(double mass) {
-  explicit_mass_ = mass;
-  return *this;
-}
-
-template <bool HasEntityManager>
-TestShipBuilder<HasEntityManager>&
 TestShipBuilder<HasEntityManager>::with_size(ship_size_t size) {
   ship_.size = size;
   return *this;
@@ -504,21 +497,17 @@ TestShipBuilder<HasEntityManager>::with_pod(unsigned char temp,
 template <bool HasEntityManager>
 std::unique_ptr<Ship> TestShipBuilder<HasEntityManager>::finalize_ship() {
   auto ship_obj = ShipPersistence::from_struct(std::move(ship_));
-  if (explicit_mass_.has_value()) {
-    ship_obj->set_mass(*explicit_mass_);
-  } else {
-    double race_mass = 1.0;
-    if (em_ != nullptr) {
-      try {
-        if (const auto* r = em_->peek_race(ship_obj->owner())) {
-          race_mass = r->mass;
-        }
-      } catch (const EntityNotFoundError&) {
-        // Owner race not present in isolated unit tests
+  double race_mass = 1.0;
+  if (em_ != nullptr) {
+    try {
+      if (const auto* r = em_->peek_race(ship_obj->owner())) {
+        race_mass = r->mass;
       }
+    } catch (const EntityNotFoundError&) {
+      // Owner race not present in isolated unit tests
     }
-    ship_obj->set_mass(ship_obj->local_mass(race_mass));
   }
+  ship_obj->sync_crew_mass(race_mass);
   return ship_obj;
 }
 

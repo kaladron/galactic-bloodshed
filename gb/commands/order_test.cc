@@ -1235,7 +1235,7 @@ void test_special_ship_order_mcdc_and_notices() {
   ctx.assert_dispatch_success(g, {"order", f_err_arg, "on"});
   test::expect_contains(g.out.str(), "You don't have");
 
-  ctx.em.mutate_ship(hab_id, [](Ship& s) { s.resource() = 1000; });
+  ctx.em.mutate_ship(hab_id, [](Ship& s) { s.admin_override_resource(1000); });
   g.out.str("");
   ctx.assert_dispatch_success(g, {"order", f_err_arg, "on"});
   test::expect_contains(g.out.str(), "Not enough hanger space free on Habitat");

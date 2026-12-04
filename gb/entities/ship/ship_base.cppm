@@ -306,31 +306,19 @@ public:
   }
 
   // Cargo
-  [[nodiscard]] resource_t destruct() const {
-    return data_.destruct;
-  }
-  resource_t& destruct() {
+  [[nodiscard]] resource_t destruct() const noexcept {
     return data_.destruct;
   }
 
-  [[nodiscard]] resource_t resource() const {
-    return data_.resource;
-  }
-  resource_t& resource() {
+  [[nodiscard]] resource_t resource() const noexcept {
     return data_.resource;
   }
 
   [[nodiscard]] constexpr population_t popn() const noexcept {
     return data_.popn;
   }
-  population_t& popn() {
-    return data_.popn;
-  }
 
   [[nodiscard]] constexpr population_t troops() const noexcept {
-    return data_.troops;
-  }
-  population_t& troops() {
     return data_.troops;
   }
 
@@ -1382,12 +1370,12 @@ public:
 
   /// Available civilian crew capacity accounting for military troops on board.
   [[nodiscard]] population_t available_crew() const noexcept {
-    return data_.max_crew - data_.troops;
+    return std::max<population_t>(0, data_.max_crew - data_.troops);
   }
 
   /// Available military troop capacity accounting for civilian crew on board.
   [[nodiscard]] population_t available_mil() const noexcept {
-    return data_.max_crew - data_.popn;
+    return std::max<population_t>(0, data_.max_crew - data_.popn);
   }
 
   /// \brief Available berth capacity for crew and troops combined
@@ -1573,6 +1561,32 @@ public:
   /// \brief Deity override: sets destruct charges clamped to capacity.
   void admin_override_destruct(resource_t amt) noexcept {
     data_.destruct = std::clamp<resource_t>(amt, 0, max_destruct_capacity());
+  }
+
+  /// \brief Deity override: sets civilian crew count clamped to available
+  /// berth capacity (popn + troops <= max_crew_capacity()) and updates
+  /// crew_mass.
+  void admin_override_popn(population_t amt, double race_mass = 1.0) noexcept {
+    data_.popn = std::clamp<population_t>(amt, 0, available_crew());
+    sync_crew_mass(race_mass);
+  }
+
+  /// \brief Deity override: sets military troops count clamped to available
+  /// berth capacity (popn + troops <= max_crew_capacity()) and updates
+  /// crew_mass.
+  void admin_override_troops(population_t amt,
+                             double race_mass = 1.0) noexcept {
+    data_.troops = std::clamp<population_t>(amt, 0, available_mil());
+    sync_crew_mass(race_mass);
+  }
+
+  /// \brief Deity override: atomically replaces civilian crew and military
+  /// troops clamped to joint crew capacity and updates crew_mass.
+  void admin_override_crew(population_t popn_amt, population_t troops_amt,
+                           double race_mass = 1.0) noexcept {
+    clear_crew();
+    add_popn(popn_amt, race_mass);
+    add_troops(troops_amt, race_mass);
   }
 
   /// \brief Deity override: sets warp crystal charges clamped to capacity.

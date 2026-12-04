@@ -472,13 +472,11 @@ void test_load_ship_to_ship() {
   // D. Joint crew+troops berth capacity in ship-to-ship transfer + UiMode::JSON
   ctx.em.mutate_ship(s1_id, [&](Ship& s1) {
     s1.dock_with_ship(s2_id);
-    s1.popn() = 10;
-    s1.troops() = 5;
+    s1.admin_override_crew(10, 5);
   });
   ctx.em.mutate_ship(s2_id, [&](Ship& s2) {
     s2.dock_with_ship(s1_id);
-    s2.popn() = 20;
-    s2.troops() = 0;
+    s2.admin_override_crew(20, 0);
   });
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
@@ -771,10 +769,9 @@ void test_transporter_edge_cases() {
   ctx.em.mutate_ship(send_id, [&](Ship& s) {
     static_cast<TransporterShip&>(s).set_target_ship(recv_id);
     s.add_fuel(30.0);
-    s.destruct() = 15;
+    s.admin_override_destruct(15);
     s.add_crystals(5);
-    s.popn() = 4;
-    s.troops() = 2;
+    s.admin_override_crew(4, 2);
   });
   g.out.str("");
   ctx.assert_dispatch_success(

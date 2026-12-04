@@ -420,7 +420,7 @@ void test_launch_planet_fuel_precheck_preserves_ap_and_coords() {
   // Also test overloaded and 0-speed landed ship rejections
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.add_fuel(1000.0);
-    s.resource() = s.max_resource_capacity() + 50;
+    s.add_resource(s.max_resource_capacity() + 50);
   });
   ctx.assert_dispatch_rejected(g, {"launch", "#1"});
   test::expect_contains(g.out.str(), "too overloaded to launch");

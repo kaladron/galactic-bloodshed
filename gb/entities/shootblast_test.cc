@@ -505,10 +505,9 @@ void test_do_collateral_casualties() {
   auto mega_hab_ptr =
       ShipFactory::create_from_template(ShipType::STYPE_HABITAT, 1);
   Ship& mega_hab = *mega_hab_ptr;
-  mega_hab.max_crew() = 10'000'000;
+  mega_hab.max_crew() = 11'000'000;
   mega_hab.add_popn(10'000'000, 1.0);
-  mega_hab.troops() = 1'000'000;
-  mega_hab.sync_crew_mass(1.0);
+  mega_hab.add_troops(1'000'000, 1.0);
   seed_rand(42);
   const CollateralDamage mega_res = do_collateral(mega_hab, 50, 1.0);
   test::expect_gt(mega_res.civilian_casualties, 4'950'000);

@@ -556,7 +556,7 @@ void test_execute_plowing() {
   ship.as<TerraformerShip>()->set_index(0);
   ship.set_land_coords({1, 1});
   ship.admin_override_damage(50);  // 50% hull efficiency
-  ship.popn() = 50;                // 50% crew ratio
+  ship.admin_override_popn(50);    // 50% crew ratio
   smap.get(Coordinates{1, 2}).set_condition(SectorType::SEC_LAND);
   smap.get(Coordinates{1, 2}).set_fert(40);
   auto res_scale = execute_plowing(ship, planet, smap, em);
@@ -626,7 +626,7 @@ void test_process_plow_turn() {
 
   // 4. Uncrewed plow returns NoCrew without burning fuel or moving
   ship.on() = 1;
-  ship.popn() = 0;
+  ship.admin_override_popn(0);
   const double fuel_before = ship.fuel();
   process_plow_turn(em, ship, planet, smap);
   test::expect_eq(ship.fuel(), fuel_before);
@@ -683,7 +683,7 @@ void test_upgrade_sector_dome() {
   test::expect_eq(ship.resource(), 50 - RES_COST_DOME);
 
   // 3. Insufficient resources
-  ship.resource() = 0;
+  ship.admin_override_resource(0);
   auto res_res = upgrade_sector_dome(em, ship, smap);
   test::expect_false(res_res.has_value());
   test::expect_eq(res_res.error(), GroundActionError::InsufficientResources);
@@ -696,7 +696,7 @@ void test_upgrade_sector_dome() {
 
   // 5. Not landed
   ship.on() = 1;
-  ship.resource() = 50;
+  ship.admin_override_resource(50);
   ship.launch_to_orbit();
   auto res_not_landed = upgrade_sector_dome(em, ship, smap);
   test::expect_false(res_not_landed.has_value());
@@ -711,7 +711,7 @@ void test_upgrade_sector_dome() {
 
   // 7. Damage and crew scaling
   ship.admin_override_damage(50);  // 50% hull efficiency
-  ship.popn() = 50;                // 50% crew ratio
+  ship.admin_override_popn(50);    // 50% crew ratio
   smap.get(Coordinates{2, 2}).set_efficiency_bounded(20);
   auto res_scale = upgrade_sector_dome(em, ship, smap);
   test::expect_true(res_scale.has_value());
@@ -758,7 +758,7 @@ void test_process_dome_turn() {
   test::expect_eq(ship.resource(), 50 - RES_COST_DOME);
 
   // 2. Insufficient resources telegram
-  ship.resource() = 0;
+  ship.admin_override_resource(0);
   process_dome_turn(em, ship, smap);
   auto tele_res = em.get_telegrams(player_t{1}, governor_t{1});
   test::expect_false(tele_res.empty());
@@ -766,7 +766,7 @@ void test_process_dome_turn() {
       tele_res.back().message.contains("does not have enough resources"));
 
   // 3. Not landed telegram
-  ship.resource() = 50;
+  ship.admin_override_resource(50);
   ship.launch_to_orbit();
   process_dome_turn(em, ship, smap);
   auto tele_landed = em.get_telegrams(player_t{1}, governor_t{1});
@@ -783,8 +783,8 @@ void test_process_dome_turn() {
 
   // 5. Uncrewed dome returns NoCrew without burning resources
   ship.on() = 1;
-  ship.popn() = 0;
-  ship.resource() = 50;
+  ship.admin_override_popn(0);
+  ship.admin_override_resource(50);
   process_dome_turn(em, ship, smap);
   test::expect_eq(ship.resource(), 50);
   test::expect_true(em.get_telegrams(player_t{1}, governor_t{1})
@@ -874,13 +874,13 @@ void test_strip_mine_quarry() {
 
   // 5. No crew aboard
   ship.land_on_planet();
-  ship.popn() = 0;
+  ship.admin_override_popn(0);
   auto res_no_crew = strip_mine_quarry(ship, planet, smap, em, stats);
   test::expect_false(res_no_crew.has_value());
   test::expect_eq(res_no_crew.error(), GroundActionError::NoCrew);
 
   // 6. Fertility depletion clamping to 0
-  ship.popn() = 100;
+  ship.admin_override_popn(100);
   smap.get(Coordinates{3, 3}).set_fert(1);
   auto res_deplete = strip_mine_quarry(ship, planet, smap, em, stats);
   test::expect_true(res_deplete.has_value());
@@ -948,7 +948,7 @@ void test_process_quarry_turn() {
 
   // 4. No crew telegram
   ship.land_on_planet();
-  ship.popn() = 0;
+  ship.admin_override_popn(0);
   process_quarry_turn(em, ship, planet, smap, stats);
   auto tele_crew = em.get_telegrams(player_t{1}, governor_t{1});
   test::expect_false(tele_crew.empty());
@@ -1005,7 +1005,7 @@ void test_process_weapon_plant_turn() {
 
   // 3. Insufficient resources telegram
   ship.land_on_planet();
-  ship.resource() = 0;
+  ship.admin_override_resource(0);
   process_weapon_plant_turn(em, ship, stats);
   auto tele_res = em.get_telegrams(player_t{1}, governor_t{1});
   test::expect_false(tele_res.empty());
@@ -1013,7 +1013,7 @@ void test_process_weapon_plant_turn() {
       tele_res.back().message.contains("does not have enough resources"));
 
   // 4. Insufficient fuel telegram
-  ship.resource() = 50;
+  ship.admin_override_resource(50);
   ship.consume_fuel(ship.fuel());
   process_weapon_plant_turn(em, ship, stats);
   auto tele_fuel = em.get_telegrams(player_t{1}, governor_t{1});
@@ -3189,11 +3189,11 @@ void test_moveplanet_and_ground_mcdc() {
                         GroundActionError::NotLanded);
 
         s.land_on_planet(1, 1, {2, 2});
-        s.popn() = 0;
+        s.admin_override_popn(0);
         test::expect_eq(execute_terraforming(s, p, smap, ctx.em).error(),
                         GroundActionError::NoCrew);
 
-        s.popn() = 10;
+        s.admin_override_popn(10);
         s.shipclass() = "s";
         s.as<TerraformerShip>()->set_index(0);
         test::expect_eq(execute_terraforming(s, p, smap, ctx.em).error(),

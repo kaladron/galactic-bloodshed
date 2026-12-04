@@ -261,7 +261,8 @@ int main() {
     const auto races = ctx.with_races();
     const auto& r1 = *ctx.em.peek_race(races.empire);
     auto builder = getship(ShipType::STYPE_CARRIER, r1);
-    builder->popn() = 50;
+    builder->max_crew() = 50;
+    builder->admin_override_popn(50);
     builder->admin_override_fuel(200.0);
 
     auto target = getship(ShipType::STYPE_FIGHTER, r1);
@@ -557,14 +558,14 @@ int main() {
     shuttle->governor() = 1;
     shuttle->alive() = true;
     shuttle->active() = true;
-    shuttle->popn() = 0;
+    shuttle->admin_override_popn(0);
     auto no_crew_res = build_at_ship(mortal, 1, false, *shuttle);
     test::expect_false(no_crew_res.has_value());
     test::expect_contains(
         GB::presentation::format_ship_build_error(no_crew_res.error()),
         "no crew");
 
-    shuttle->popn() = 10;
+    shuttle->admin_override_popn(10);
     shuttle->dock_with_ship(99);
     auto docked_res = build_at_ship(mortal, 1, false, *shuttle);
     test::expect_false(docked_res.has_value());
@@ -591,7 +592,7 @@ int main() {
     factory->governor() = 1;
     factory->alive() = true;
     factory->active() = true;
-    factory->popn() = 10;
+    factory->admin_override_popn(10);
     factory->admin_override_damage(0);
     factory->on() = false;
     auto offline_res = build_at_ship(mortal, 1, false, *factory);
@@ -623,7 +624,8 @@ int main() {
     test::expect_eq(armed_product->guns(), ActiveBattery::PRIMARY);
 
     shuttle->number() = 10;
-    shuttle->resource() = 1000;
+    shuttle->max_resource() = 1000;
+    shuttle->admin_override_resource(1000);
     auto built_station = getship(ShipType::STYPE_STATION, r1);
     create_ship_by_ship(ctx.em, mortal, 1, r1, true, *built_station, *shuttle);
     test::expect_true(built_station->is_spaceborne());
@@ -638,7 +640,8 @@ int main() {
     auto carrier = getship(ShipType::STYPE_CARRIER, r1);
     carrier->number() = 11;
     carrier->owner() = mortal;
-    carrier->resource() = 1000;
+    carrier->max_resource() = 1000;
+    carrier->admin_override_resource(1000);
     {
       JsonStore store(ctx.db);
       ShipRepository(store).save(*carrier);

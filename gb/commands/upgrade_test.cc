@@ -477,8 +477,8 @@ void test_upgrade_preconditions_and_carrier_hangar() {
 
   // Insufficient onboard and carrier resources rejection
   ctx.em.mutate_race(races.empire, [](Race& r) { r.tech = 25000.0; });
-  ctx.em.mutate_ship(cruiser_id, [](Ship& s) { s.resource() = 0; });
-  ctx.em.mutate_ship(carrier_id, [](Ship& c) { c.resource() = 0; });
+  ctx.em.mutate_ship(cruiser_id, [](Ship& s) { s.admin_override_resource(0); });
+  ctx.em.mutate_ship(carrier_id, [](Ship& c) { c.admin_override_resource(0); });
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_ship(cruiser_id);
   g.out.str("");

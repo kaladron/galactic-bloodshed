@@ -43,8 +43,8 @@ void test_mech_attack_people() {
   ship.number() = 1;
   ship.tech() = 10.0;
   ship.armor() = 10;
-  ship.popn() = 10;
-  ship.destruct() = 100;
+  ship.admin_override_popn(10);
+  ship.admin_override_destruct(100);
   ship.guns() = PRIMARY;
   ship.set_primary_battery(10, guntype_t::HEAVY);
   ship.set_retaliate(100);
@@ -119,8 +119,8 @@ void test_people_attack_mech() {
   ship.number() = 0;
   ship.tech() = 10.0;
   ship.armor() = 5;
-  ship.popn() = 10;
-  ship.destruct() = 100;
+  ship.admin_override_popn(10);
+  ship.admin_override_destruct(100);
   ship.guns() = PRIMARY;
   ship.set_primary_battery(5, guntype_t::HEAVY);
   ship.set_retaliate(100);

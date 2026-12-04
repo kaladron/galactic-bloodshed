@@ -318,7 +318,7 @@ void test_capture_civilian_victory() {
       ctx.em.mutate_star(1, [](Star& s) { s.set_AP(attacker, 10); });
       ctx.em.mutate_ship(manned_id, [](Ship& s) {
         s.admin_override_damage(0);
-        s.popn() = 1;
+        s.admin_override_popn(1);
       });
       ctx.assert_dispatch_success(
           g,

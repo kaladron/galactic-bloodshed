@@ -229,7 +229,7 @@ int main() {
       Ship& ship = *handle;
       ship.add_popn(5, 1.0);
       ship.add_fuel(50.0);
-      ship.destruct() += 10;
+      ship.add_destruct(10);
     }
     // All modifications should auto-save
   }
@@ -243,8 +243,8 @@ int main() {
     test::expect_eq(ship1->fuel(), 0.0);
     test::expect_ge(ship2->fuel(), 50.0);
     test::expect_ge(ship3->fuel(), 50.0);
-    test::expect_ge(ship1->destruct(), 10);
-    test::expect_ge(ship2->destruct(), 10);
+    test::expect_eq(ship1->destruct(), 0);
+    test::expect_eq(ship2->destruct(), 0);
     test::expect_ge(ship3->destruct(), 10);
     std::println(std::cout,
                  "✓ Test 3b passed: Multiple ship modifications persisted");

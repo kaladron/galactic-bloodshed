@@ -42,6 +42,7 @@ void setup_test_world(TestContext& ctx) {
       .owned_by(attacker, 1)
       .named("Docker")
       .in_star_orbit(1, 100.0, 200.0)
+      .with_max_crew(30)
       .with_crew(0, 10)
       .with_fuel(100.0)
       .build();
@@ -91,13 +92,12 @@ void test_assault_happy_path_and_json_presentation() {
   // 2. JSON presentation mode for assault
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.undock_from_ship();
-    s.troops() = 10;
+    s.admin_override_troops(10);
   });
   ctx.em.mutate_ship(3, [](Ship& s) {
     s.undock_from_ship();
     s.owner() = defender;
-    s.troops() = 0;
-    s.popn() = 0;
+    s.clear_crew();
   });
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
@@ -187,13 +187,13 @@ void test_assault_validation_and_ap_invariants() {
   test::expect_eq(ctx.em.peek_star(1)->AP(attacker), 5);
 
   // 4. No troops on ship when assaulting with "mil"
-  ctx.em.mutate_ship(1, [](Ship& s) { s.troops() = 0; });
+  ctx.em.mutate_ship(1, [](Ship& s) { s.admin_override_troops(0); });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"assault", "#1", "#3", "5", "mil"});
   test::expect_contains(g.out.str(),
                         "You have no troops on this ship to assault with.");
   test::expect_eq(ctx.em.peek_star(1)->AP(attacker), 5);
-  ctx.em.mutate_ship(1, [](Ship& s) { s.troops() = 10; });
+  ctx.em.mutate_ship(1, [](Ship& s) { s.admin_override_troops(10); });
 
   // 5. Cannot assault Von Neumann machines
   shipnum_t vn_id = TestShipBuilder(ctx.em, ShipType::OTYPE_VN)
@@ -292,8 +292,7 @@ void test_assault_combat_boobytrap_and_unmooring() {
   ctx.em.mutate_race(defender, [](Race& r) { r.fighters = 10; });
   ctx.em.mutate_ship(3, [](Ship& s) {
     s.max_crew() = 100;
-    s.troops() = 3;
-    s.popn() = 0;
+    s.admin_override_crew(0, 3);
   });
   g.out.str("");
   ctx.assert_dispatch_success(g, {"assault", "#1", "#3", "1", "military"}, 1);
@@ -301,10 +300,7 @@ void test_assault_combat_boobytrap_and_unmooring() {
   test::expect_eq(ctx.em.peek_ship(3)->owner(), defender);
 
   // 1b. Overwhelming defense destroys attacking ship during boarding
-  ctx.em.mutate_ship(3, [](Ship& s) {
-    s.troops() = 80;
-    s.popn() = 20;
-  });
+  ctx.em.mutate_ship(3, [](Ship& s) { s.admin_override_crew(20, 80); });
   shipnum_t doomed_id = TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
                             .owned_by(attacker, 1)
                             .named("DoomedFighter")
@@ -326,13 +322,12 @@ void test_assault_combat_boobytrap_and_unmooring() {
                              .in_star_orbit(1, 100.0, 200.0)
                              .build();
   ctx.em.mutate_ship(3, [&](Ship& s) {
-    s.troops() = 0;
-    s.popn() = 0;
+    s.clear_crew();
     s.dock_with_ship(partner_id);
   });
   ctx.em.mutate_ship(partner_id, [&](Ship& s) { s.dock_with_ship(3); });
   ctx.em.mutate_ship(1, [](Ship& s) {
-    s.troops() = 20;
+    s.admin_override_troops(20);
     s.hyper_drive().on = 1;
   });
 
@@ -347,7 +342,7 @@ void test_assault_combat_boobytrap_and_unmooring() {
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.undock_from_ship();
     s.admin_override_damage(0);
-    s.troops() = 20;
+    s.admin_override_troops(20);
   });
   shipnum_t mine_id = TestShipBuilder(ctx.em, ShipType::STYPE_MINE)
                           .owned_by(defender, 1)
@@ -366,7 +361,7 @@ void test_assault_combat_boobytrap_and_unmooring() {
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.undock_from_ship();
     s.admin_override_damage(0);
-    s.troops() = 20;
+    s.admin_override_troops(20);
   });
   shipnum_t safe_mine_id = TestShipBuilder(ctx.em, ShipType::STYPE_MINE)
                                .owned_by(defender, 1)
@@ -385,7 +380,7 @@ void test_assault_combat_boobytrap_and_unmooring() {
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.undock_from_ship();
     s.enter_deep_space();
-    s.troops() = 20;
+    s.admin_override_troops(20);
   });
   shipnum_t univ_target = TestShipBuilder(ctx.em, ShipType::STYPE_CARGO)
                               .owned_by(defender, 1)
@@ -411,8 +406,8 @@ void test_assault_combat_boobytrap_and_unmooring() {
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.undock_from_ship();
     s.enter_star_orbit(1);
-    s.popn() = 30;
-    s.troops() = 0;
+    s.max_crew() = 30;
+    s.admin_override_crew(30, 0);
   });
   shipnum_t civ_target = TestShipBuilder(ctx.em, ShipType::STYPE_CARGO)
                              .owned_by(defender, 1)
@@ -432,7 +427,7 @@ void test_assault_combat_boobytrap_and_unmooring() {
   // 6. Illegal boarder count (0 or negative boarders requested)
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.undock_from_ship();
-    s.troops() = 20;
+    s.admin_override_crew(0, 20);
   });
   shipnum_t zero_target = TestShipBuilder(ctx.em, ShipType::STYPE_CARGO)
                               .owned_by(defender, 1)
@@ -454,8 +449,7 @@ void test_assault_combat_boobytrap_and_unmooring() {
   // and do NOT return to attacking ship #1.
   ctx.em.mutate_ship(zero_target, [](Ship& s) {
     s.admin_override_damage(99);
-    s.popn() = 1;
-    s.troops() = 0;
+    s.admin_override_crew(1, 0);
   });
   g.out.str("");
   ctx.assert_dispatch_success(
@@ -469,7 +463,7 @@ void test_assault_combat_boobytrap_and_unmooring() {
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.undock_from_ship();
     s.enter_planet_orbit(1, 1);
-    s.troops() = 20;
+    s.admin_override_troops(20);
   });
   shipnum_t landed_target = TestShipBuilder(ctx.em, ShipType::STYPE_CARGO)
                                 .owned_by(defender, 1)
@@ -557,6 +551,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
                                  .with_armor(0)
                                  .with_max_resource(500000)
                                  .with_max_hanger(0)
+                                 .with_max_crew(220)
                                  .with_crew(200, 20)
                                  .with_fuel(500.0)
                                  .build();
@@ -582,7 +577,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
   ctx.em.mutate_ship(heavy_attacker, [](Ship& s) {
     s.admin_override_damage(0);
     s.protect().retaliate = false;
-    s.troops() = 20;
+    s.admin_override_troops(20);
   });
 
   shipnum_t escort_ship = TestShipBuilder(ctx.em, ShipType::STYPE_BATTLE)
@@ -630,7 +625,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
   ctx.em.mutate_ship(heavy_attacker, [](Ship& s) {
     s.undock_from_ship();
     s.enter_planet_orbit(1, 1);
-    s.troops() = 20;
+    s.admin_override_troops(20);
     s.laser() = 1;
     s.mounted() = 1;
     s.fire_laser() = 5;
@@ -702,7 +697,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
   // overload)
   ctx.em.mutate_ship(heavy_attacker, [](Ship& s) {
     s.undock_from_ship();
-    s.troops() = 20;
+    s.admin_override_troops(20);
     s.admin_override_damage(0);
   });
   shipnum_t overload_defender =
@@ -775,17 +770,15 @@ void test_assault_defensive_fire_and_escort_retaliation() {
     ctx.em.mutate_ship(moderate_defender, [](Ship& s) {
       s.owner() = defender;
       s.admin_override_damage(0);
-      s.popn() = 1;
-      s.troops() = 0;
-      s.destruct() = 500;
+      s.admin_override_crew(1, 0);
+      s.admin_override_destruct(500);
     });
     ctx.em.mutate_ship(heavy_attacker, [](Ship& s) {
       s.admin_override_damage(0);
       s.max_resource() = 50000;
       s.armor() = 0;
       s.tech() = 1.0;
-      s.popn() = 1;
-      s.troops() = 0;
+      s.admin_override_crew(1, 0);
       s.laser() = 0;
       s.protect().retaliate = false;
       s.recalculate_hull_stats();
@@ -800,7 +793,8 @@ void test_assault_defensive_fire_and_escort_retaliation() {
     });
   }
   test::expect_true(civ_lost);
-  ctx.em.mutate_ship(heavy_attacker, [](Ship& s) { s.popn() = 10; });
+  ctx.em.mutate_ship(heavy_attacker,
+                     [](Ship& s) { s.admin_override_popn(10); });
 
   ctx.verify_universe_invariants();
 }

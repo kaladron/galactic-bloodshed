@@ -95,7 +95,7 @@ int main() {
     ship.enter_planet_orbit(1, 1);
     ship.set_planet_destination(1, 1);
     ship.notified() = 0;
-    ship.destruct() = 0;
+    ship.admin_override_destruct(0);
     // Disable PDN defense
     ctx.em.mutate_ship(2, [&](Ship& s) { ctx.em.destroy_ship(s); });
 
@@ -207,22 +207,22 @@ int main() {
     test::expect_eq(test_ship->bombardment_strength(), 40U);
 
     // Bounded by available destruct crystals: 40 guns, 15 destruct -> 15
-    test_ship->destruct() = 15;
+    test_ship->admin_override_destruct(15);
     test::expect_eq(test_ship->bombardment_strength(), 15U);
 
     // Hull efficiency degradation: 50% damage -> 20 effective guns, 100
     // destruct
     // -> 20
-    test_ship->destruct() = 100;
+    test_ship->admin_override_destruct(100);
     test_ship->admin_override_damage(50);
     test::expect_eq(test_ship->bombardment_strength(), 20U);
 
     // Zero destruct crystals -> 0
-    test_ship->destruct() = 0;
+    test_ship->admin_override_destruct(0);
     test::expect_eq(test_ship->bombardment_strength(), 0U);
 
     // 100% hull damage -> 0
-    test_ship->destruct() = 100;
+    test_ship->admin_override_destruct(100);
     test_ship->admin_override_damage(100);
     test::expect_eq(test_ship->bombardment_strength(), 0U);
 

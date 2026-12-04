@@ -1324,7 +1324,7 @@ void test_do_ap_and_god() {
   // 2b. Uncrewed AP does not burn fuel or modify planetary atmosphere
   const auto methane_before_uncrewed = p_after->conditions(METHANE);
   ctx.em.mutate_ship(ap_ship_id, [&](Ship& ap_ship) {
-    ap_ship.popn() = 0;
+    ap_ship.admin_override_popn(0);
     ap_ship.admin_override_fuel(10.0);
     do_ap(ap_ship, ctx.em);
     expect_near(ap_ship.fuel(), 10.0);
@@ -1336,7 +1336,7 @@ void test_do_ap_and_god() {
   // 2c. Crewed AP within FUEL_EPSILON of ATMOSPHERE_PROCESSOR_FUEL_USE runs
   // and drains cleanly to 0; subsequent already-notified OOF still turns off
   ctx.em.mutate_ship(ap_ship_id, [&](Ship& ap_ship) {
-    ap_ship.popn() = 100;
+    ap_ship.admin_override_popn(100);
     ap_ship.admin_override_fuel(ATMOSPHERE_PROCESSOR_FUEL_USE -
                                 Ship::FUEL_EPSILON * 0.5);
     ap_ship.notified() = false;

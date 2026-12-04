@@ -351,7 +351,7 @@ void test_scrap_domain_errors() {
   test::expect_contains(g.out.str(), "Syntax: scrap <ship>");
 
   // 2. Uncrewed ship rejection
-  ctx.em.mutate_ship(2, [](Ship& s) { s.popn() = 0; });
+  ctx.em.mutate_ship(2, [](Ship& s) { s.admin_override_popn(0); });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"scrap", "#2"});
   test::expect_contains(g.out.str(), "no crew");
@@ -359,7 +359,7 @@ void test_scrap_domain_errors() {
   // Restore crew, break reciprocal docking on carrier #1 -> OtherShipNotDocked
   // (and verify AP is NOT deducted!)
   const ap_t ap_before = ctx.em.peek_star(1)->AP(scrap_player);
-  ctx.em.mutate_ship(2, [](Ship& s) { s.popn() = 5; });
+  ctx.em.mutate_ship(2, [](Ship& s) { s.admin_override_popn(5); });
   ctx.em.mutate_ship(1, [](Ship& s) { s.dock_with_ship(shipnum_t{1}); });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"scrap", "#2"});
@@ -506,8 +506,8 @@ void test_scrap_query_and_scope_reconciliation() {
                               .with_speed(4)
                               .build();
   test::expect_eq(carrier_id, shipnum_t{5});
-  ctx.em.mutate_ship(2, [](Ship& s) { s.popn() = 5; });
-  ctx.em.mutate_ship(3, [](Ship& s) { s.popn() = 5; });
+  ctx.em.mutate_ship(2, [](Ship& s) { s.admin_override_popn(5); });
+  ctx.em.mutate_ship(3, [](Ship& s) { s.admin_override_popn(5); });
 
   // Issue #58 workflow: scrap #3 (Terraformer), then query 'ship 3' & 'ship #3'
   ctx.assert_dispatch_success(g, {"scrap", "#3"});

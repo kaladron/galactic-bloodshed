@@ -101,7 +101,10 @@ void test_enslave_repulsed_and_json() {
   test::expect_eq(ctx.em.peek_planet(1, 1)->slaved_to(), std::nullopt);
 
   // Now boost attacker destruct and test JSON mode
-  ctx.em.mutate_ship(1, [](Ship& s) { s.destruct() = 1000; });
+  ctx.em.mutate_ship(1, [](Ship& s) {
+    s.max_destruct() = 1000;
+    s.admin_override_destruct(1000);
+  });
   g.set_ui_mode(GB::presentation::UiMode::JSON);
   g.out.str("");
   ctx.assert_dispatch_success(g, {"enslave", "1"});

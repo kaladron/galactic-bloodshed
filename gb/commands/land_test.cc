@@ -400,7 +400,7 @@ void test_land_mothership_loading_edge_cases() {
 
   // 7. Overloaded, Quarry, and Ship-to-Ship Docked rejections in land()
   ctx.em.mutate_ship(
-      1, [](Ship& s) { s.resource() = s.max_resource_capacity() + 100; });
+      1, [](Ship& s) { s.add_resource(s.max_resource_capacity() + 100); });
   ctx.assert_dispatch_rejected(
       g, {"land", "#1", std::format("#{}", carrier_id.value)});
   test::expect_contains(g.out.str(), "too overloaded to land");

@@ -272,8 +272,8 @@ void test_orbit_visibility_and_filtering() {
   // 1. Star scope with sight (ship #1 has crew): sees friendly mine and
   // enemy fighter, hides enemy mine and out-of-bounds ships. Unexplored
   // planet 2 renders '?' symbol.
-  ctx.em.mutate_ship(1, [](Ship& s) { s.popn() = 1; });
-  ctx.em.mutate_ship(3, [](Ship& s) { s.popn() = 1; });
+  ctx.em.mutate_ship(1, [](Ship& s) { s.admin_override_popn(1); });
+  ctx.em.mutate_ship(3, [](Ship& s) { s.admin_override_popn(1); });
   ctx.em.mutate_race(1, [](Race& r) { r.governor(1).toggle.compat = true; });
   g.set_scope_star(1);
   g.out.str("");
@@ -289,7 +289,7 @@ void test_orbit_visibility_and_filtering() {
   // 2. Star scope without sight (player 2 has no crewed ship if fighter is
   // uncrewed): player 1 with ship #1 uncrewed cannot see enemy fighter unless
   // god.
-  ctx.em.mutate_ship(1, [](Ship& s) { s.popn() = 0; });
+  ctx.em.mutate_ship(1, [](Ship& s) { s.admin_override_popn(0); });
   g.out.str("");
   ctx.assert_dispatch_success(g, {"orbit"});
   test::expect_false(g.out.str().contains(std::format("f #{}", fighter_id)));
@@ -337,7 +337,7 @@ void test_orbit_visibility_and_filtering() {
   ctx.assert_dispatch_success(g, {"orbit", "-s"});
   test::expect_false(g.out.str().contains("s #3"));
 
-  ctx.em.mutate_ship(3, [](Ship& s) { s.popn() = 0; });
+  ctx.em.mutate_ship(3, [](Ship& s) { s.admin_override_popn(0); });
   g.out.str("");
   ctx.assert_dispatch_success(g, {"orbit"});
   test::expect_false(g.out.str().contains(std::format("f #{}", plan_id)));

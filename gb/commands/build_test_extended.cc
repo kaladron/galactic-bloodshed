@@ -669,12 +669,15 @@ void test_non_factory_ship_mcdc_and_hangar_accounting() {
   test::expect_contains(g.out.str(), "Give a positive number of builds.\n");
 
   // 3. Insufficient ship resources, insufficient star AP, insufficient univ AP
-  fixture.em.mutate_ship(hab_id, [](Ship& s) { s.resource() = 0; });
+  fixture.em.mutate_ship(hab_id, [](Ship& s) { s.admin_override_resource(0); });
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, hab_id);
   g.out.str("");
   test::expect_false(GB::commands::build({"build", ":", "1"}, g));
   test::expect_contains(g.out.str(), "to construct the ship.\n");
-  fixture.em.mutate_ship(hab_id, [](Ship& s) { s.resource() = 50000; });
+  fixture.em.mutate_ship(hab_id, [](Ship& s) {
+    s.max_resource() = 50000;
+    s.admin_override_resource(50000);
+  });
 
   fixture.em.mutate_star(fixture.star_id,
                          [&](Star& s) { s.set_AP(fixture.builder_id, 0); });

@@ -635,7 +635,7 @@ int main() {
 
     // Test Berserker replication when total_mad > 100
     const auto bers_cost = ship_template(ShipType::OTYPE_BERS).build_cost;
-    parent->resource() = bers_cost;
+    parent->accumulate_replication_resources(bers_cost);
     TurnStats enraged_stats{};
     enraged_stats.VN_brain.total_mad = 200;  // High anger triggers Berserkers
     enraged_stats.VN_brain.most_mad = player_t{4};

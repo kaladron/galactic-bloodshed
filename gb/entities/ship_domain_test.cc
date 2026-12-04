@@ -165,9 +165,16 @@ void test_available_resource_capacity() {
   ship.add_resource(300);
   test::expect_eq(ship.available_resource_capacity(), 0);
 
-  // If resource exceeds capacity, returns 0 rather than negative
-  ship.resource() = 600;
-  test::expect_eq(ship.available_resource_capacity(), 0);
+  // If resource exceeds capacity (via external cargo strapping), returns 0
+  // rather than negative
+  auto shuttle_ptr = TestShipBuilder(ShipType::STYPE_SHUTTLE)
+                         .in_star_orbit(1)
+                         .with_max_resource(500)
+                         .with_resource(0)
+                         .build_in_memory();
+  shuttle_ptr->add_resource(600);
+  test::expect_eq(shuttle_ptr->resource(), 600);
+  test::expect_eq(shuttle_ptr->available_resource_capacity(), 0);
 }
 
 void test_admin_overrides() {
@@ -719,8 +726,8 @@ void test_active_gun_battery_and_formatting() {
   test::expect_eq(ship.active_gun_caliber(), guntype_t::MEDIUM);
 
   // 3. Combat retaliation integration with active battery
-  ship.popn() = 100;
-  ship.destruct() = 50;
+  ship.admin_override_popn(100);
+  ship.admin_override_destruct(50);
   ship.set_retaliate(10);
   test::expect_eq(ship.retal_strength(), 8u);  // limited by 8 primary guns
 
@@ -733,8 +740,10 @@ void test_active_gun_battery_and_formatting() {
   // 4. 64-bit crew and destruct counts (2^32) saturate weapon_power_t instead
   // of wrapping to 0
   ship.guns() = PRIMARY;
-  ship.popn() = 4'294'967'296LL;
-  ship.destruct() = 4'294'967'296LL;
+  ship.max_crew() = 4'294'967'296LL;
+  ship.admin_override_popn(4'294'967'296LL);
+  ship.max_destruct() = 4'294'967'296LL;
+  ship.admin_override_destruct(4'294'967'296LL);
   ship.set_retaliate(8);
   test::expect_eq(ship.destruct_power(),
                   std::numeric_limits<weapon_power_t>::max());
@@ -3151,6 +3160,12 @@ void test_ship_order_hangar_and_aim_lockdown() {
   static_assert(!std::is_reference_v<decltype(std::declval<Ship&>().hanger())>);
   static_assert(
       !std::is_reference_v<decltype(std::declval<Ship&>().max_hanger())>);
+  static_assert(
+      !std::is_reference_v<decltype(std::declval<Ship&>().resource())>);
+  static_assert(
+      !std::is_reference_v<decltype(std::declval<Ship&>().destruct())>);
+  static_assert(!std::is_reference_v<decltype(std::declval<Ship&>().popn())>);
+  static_assert(!std::is_reference_v<decltype(std::declval<Ship&>().troops())>);
 
   // 1. merchant() std::optional validation & can_land() enforcement
   auto shuttle = ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, 1);
@@ -3204,6 +3219,31 @@ void test_ship_order_hangar_and_aim_lockdown() {
   }
   test::expect_false(
       ShipFactory::create_from_template(ShipType::STYPE_CARRIER, 1)->can_aim());
+
+  // 4. Crew overrides respect joint crew capacity & maintain crew_mass
+  auto transport = TestShipBuilder(ShipType::STYPE_CRUISER)
+                       .with_max_crew(100)
+                       .build_in_memory();
+  transport->admin_override_crew(60, 40, 2.0);
+  test::expect_eq(transport->popn(), 60u);
+  test::expect_eq(transport->troops(), 40u);
+  expect_near(transport->crew_mass(), 200.0);
+
+  transport->admin_override_popn(90, 2.0);
+  test::expect_eq(transport->popn(), 60u);
+  transport->admin_override_troops(10, 2.0);
+  test::expect_eq(transport->troops(), 10u);
+  expect_near(transport->crew_mass(), 140.0);
+  transport->admin_override_popn(-5, 2.0);
+  test::expect_eq(transport->popn(), 0u);
+  expect_near(transport->crew_mass(), 20.0);
+  expect_near(transport->mass(), transport->local_mass());
+
+  transport->max_crew() = 5;
+  test::expect_eq(transport->available_crew(), 0);
+  test::expect_eq(transport->available_mil(), 5);
+  transport->admin_override_popn(10, 2.0);
+  test::expect_eq(transport->popn(), 0u);
 }
 
 }  // namespace

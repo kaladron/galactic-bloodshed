@@ -355,8 +355,8 @@ void test_walk_afv_and_sector_combat() {
     ctx.em.mutate_ship(garrison_afv, [](Ship& s) {
       s.alive() = 1;
       s.repair_damage(100);
-      s.popn() = 1;
-      s.destruct() = 2;
+      s.admin_override_popn(1);
+      s.admin_override_destruct(2);
       s.set_primary_battery(1, guntype_t::LIGHT);
       s.set_land_coords(Coordinates{4, 0});
     });

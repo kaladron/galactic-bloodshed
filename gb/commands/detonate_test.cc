@@ -160,7 +160,8 @@ void test_detonate_domain_errors() {
   // 5. Mine in planetary orbit detonating against planet surface
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.enter_planet_orbit(1, 1);
-    s.destruct() = 30;
+    s.max_destruct() = 30;
+    s.admin_override_destruct(30);
   });
   ctx.assert_dispatch_success(g, {"detonate", "#1"});
   test::expect_contains(g.out.str(), "detonated at");

@@ -320,7 +320,7 @@ void test_fire_domain_errors_and_surface_geometry() {
   ctx.em.mutate_ship(2, [](Ship& s) {
     s.launch_to_orbit(ScopeLevel::LEVEL_STAR);
     s.set_primary_battery(5, guntype_t::LIGHT);
-    s.destruct() = 50;
+    s.admin_override_destruct(50);
     s.protect().retaliate = true;
   });
   g.out.str("");

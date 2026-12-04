@@ -192,7 +192,7 @@ void test_shoot_ship_to_planet_cylindrical_seam_symmetry() {
   const auto races = ctx.with_races();
 
   Planet planet(ctx.em.peek_planet(1, 1)->get_struct());
-  planet.dimensions() = Coordinates{10, 10};
+  planet.set_dimensions(Coordinates{10, 10});
 
   // Case A: Target at x = 0, sector at seam boundary x = 9 (dx = 1, dy = 0)
   SectorMap smap_a(planet);
@@ -254,7 +254,7 @@ void test_shoot_ship_to_planet_sub10_and_plated_casualties() {
   const auto races = ctx.with_races();
 
   Planet planet(ctx.em.peek_planet(1, 1)->get_struct());
-  planet.dimensions() = Coordinates{5, 5};
+  planet.set_dimensions(Coordinates{5, 5});
 
   auto ship_ptr =
       ShipFactory::create_from_template(ShipType::OTYPE_CANIST, races.empire);

@@ -99,13 +99,13 @@ void test_commandname_persistence() {
 
   // Mutate via production path (auto-saves on lambda exit)
   ctx.em.mutate_planet(1, 1, [](Planet& planet) {
-    planet.popn() += 500;
+    planet.set_toxic(25);
   });
 
   // Verify persistence via cache clear
   ctx.em.clear_cache();
   const auto* planet = ctx.em.peek_planet(1, 1);
-  test::expect_eq(planet->popn(), 1500);
+  test::expect_eq(planet->toxic(), 25);
 }
 
 }  // namespace

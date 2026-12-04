@@ -789,7 +789,7 @@ TestPlanetBuilder& TestPlanetBuilder::with_type(PlanetType type) {
 }
 
 TestPlanetBuilder& TestPlanetBuilder::with_dimensions(Coordinates dims) {
-  planet_.dimensions() = dims;
+  planet_.set_dimensions(dims);
   smap_ = SectorMap(planet_);
   for (int y = 0; y < dims.y; ++y) {
     for (int x = 0; x < dims.x; ++x) {

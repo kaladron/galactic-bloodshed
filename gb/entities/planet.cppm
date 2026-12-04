@@ -664,6 +664,16 @@ export struct ColonyDemographicOverride {
   std::optional<gun_count_t> guns;
 };
 
+/// \brief Administrative or test-fixture overrides for planet-level
+/// sector-aggregate demographic summary fields without rebuilding a full
+/// `SectorMap`.
+export struct PlanetDemographicOverride {
+  std::optional<population_t> popn;
+  std::optional<population_t> troops;
+  std::optional<population_t> maxpopn;
+  std::optional<resource_t> total_resources;
+};
+
 // Internal struct holding raw planet data for serialization
 export struct planet_struct {
   SystemCoordinates system_coordinates{0.0, 0.0};
@@ -698,6 +708,18 @@ public:
       throw std::invalid_argument(std::format(
           "Planet (star_id, planet_order) must be >= (1, 1) (got ({}, {}))",
           data_.star_id, data_.planet_order));
+    }
+    validate_system_coordinates(data_.system_coordinates);
+    validate_dimensions(data_.dimensions);
+    validate_planet_type(data_.type);
+    validate_non_negative(data_.popn, "popn");
+    validate_non_negative(data_.troops, "troops");
+    validate_non_negative(data_.maxpopn, "maxpopn");
+    validate_non_negative(data_.total_resources, "total_resources");
+    if (data_.slaved_to && *data_.slaved_to < 1) {
+      throw std::invalid_argument(
+          std::format("Planet slaved_to player ID must be >= 1 (got {})",
+                      *data_.slaved_to));
     }
     for (const auto& effect : data_.atmospheric_effects) {
       validate_atmospheric_effect(effect);
@@ -736,7 +758,7 @@ public:
 
   /// \brief Sets continuous in-system coordinates relative to the host star
   /// (must be finite).
-  void set_system_coordinates(SystemCoordinates coords) {
+  constexpr void set_system_coordinates(SystemCoordinates coords) {
     validate_system_coordinates(coords);
     data_.system_coordinates = coords;
   }
@@ -760,8 +782,23 @@ public:
   [[nodiscard]] constexpr Coordinates dimensions() const noexcept {
     return data_.dimensions;
   }
-  constexpr Coordinates& dimensions() noexcept {
-    return data_.dimensions;
+  /// \brief Resizes the planet grid (`x >= 0`, `y >= 0`, `x * y <= INT_MAX`),
+  /// rejecting dimensions that would leave existing colony shipping route
+  /// landing coordinates out of bounds.
+  constexpr void set_dimensions(Coordinates dims) {
+    validate_dimensions(dims);
+    for (const auto& [_, col] : colonies_) {
+      for (const auto& [_, rt] : col.routes()) {
+        const Coordinates c = rt.landing_coords();
+        if (c.x >= dims.x || c.y >= dims.y) {
+          throw std::out_of_range(std::format(
+              "Cannot resize planet to ({}, {}): route landing coordinates "
+              "({}, {}) would fall out of bounds",
+              dims.x, dims.y, c.x, c.y));
+        }
+      }
+    }
+    data_.dimensions = dims;
   }
 
   [[nodiscard]] constexpr bool is_valid(const Coordinates c) const noexcept {
@@ -780,24 +817,15 @@ public:
     return data_.dimensions.x * data_.dimensions.y;
   }
 
-  [[nodiscard]] population_t popn() const {
-    return data_.popn;
-  }
-  population_t& popn() {
+  [[nodiscard]] population_t popn() const noexcept {
     return data_.popn;
   }
 
-  [[nodiscard]] population_t troops() const {
-    return data_.troops;
-  }
-  population_t& troops() {
+  [[nodiscard]] population_t troops() const noexcept {
     return data_.troops;
   }
 
-  [[nodiscard]] population_t maxpopn() const {
-    return data_.maxpopn;
-  }
-  population_t& maxpopn() {
+  [[nodiscard]] population_t maxpopn() const noexcept {
     return data_.maxpopn;
   }
   constexpr void set_maxpopn(population_t value) {
@@ -805,10 +833,7 @@ public:
     data_.maxpopn = value;
   }
 
-  [[nodiscard]] resource_t total_resources() const {
-    return data_.total_resources;
-  }
-  resource_t& total_resources() {
+  [[nodiscard]] resource_t total_resources() const noexcept {
     return data_.total_resources;
   }
 
@@ -1223,8 +1248,9 @@ public:
   /// \brief Records a newly dispersed atmospheric canister effect on this
   /// planet (`age = 0`), lasting for `DISSIPATE` full turn updates.
   constexpr void add_atmospheric_effect(AtmosphericEffectKind kind) {
-    data_.atmospheric_effects.push_back(
-        atmospheric_effect_struct{.kind = kind, .age = 0});
+    const atmospheric_effect_struct effect{.kind = kind, .age = 0};
+    validate_atmospheric_effect(effect);
+    data_.atmospheric_effects.push_back(effect);
   }
 
   /// \brief Returns a read-only view of active atmospheric canister effects on
@@ -1307,8 +1333,7 @@ public:
   /// \brief Calculates the number of random sector draws during a slave
   /// revolt (1 sector draw per 1,000 planet population).
   [[nodiscard]] int calculate_revolt_devastation_count() const noexcept {
-    return std::saturate_cast<int>(std::max<population_t>(0, data_.popn) /
-                                   1000);
+    return std::saturate_cast<int>(data_.popn / 1000);
   }
 
   /// \brief Enslaves the planet to a master player (`master >= 1`).
@@ -1370,6 +1395,24 @@ public:
   /// \brief Resets planet and per-colony turn demographic accumulators at the
   /// start of a planetary turn update.
   void reset_turn_state() noexcept;
+
+  /// \brief Administrative/test-fixture override of planet-level demographic
+  /// summary fields (`popn`, `troops`, `maxpopn`, `total_resources` must be
+  /// `>= 0`).
+  constexpr void
+  admin_override_demographics(const PlanetDemographicOverride& overrides) {
+    validate_non_negative(overrides.popn.value_or(0), "popn");
+    validate_non_negative(overrides.troops.value_or(0), "troops");
+    validate_non_negative(overrides.maxpopn.value_or(0), "maxpopn");
+    validate_non_negative(overrides.total_resources.value_or(0),
+                          "total_resources");
+    if (overrides.popn) data_.popn = *overrides.popn;
+    if (overrides.troops) data_.troops = *overrides.troops;
+    if (overrides.maxpopn) data_.maxpopn = *overrides.maxpopn;
+    if (overrides.total_resources) {
+      data_.total_resources = *overrides.total_resources;
+    }
+  }
 
   /// \brief Administrative/test-fixture override of per-colony demographic
   /// summary fields (`popn`, `troops`, `numsectsowned`, `guns` must be `>= 0`).
@@ -1435,9 +1478,17 @@ private:
     }
   }
 
-  static void validate_system_coordinates(SystemCoordinates coords) {
+  static constexpr void validate_system_coordinates(SystemCoordinates coords) {
     if (!std::isfinite(coords.x) || !std::isfinite(coords.y)) {
       throw std::invalid_argument("Planet system coordinates must be finite");
+    }
+  }
+
+  static constexpr void validate_dimensions(Coordinates dims) {
+    if (dims.x < 0 || dims.y < 0 ||
+        std::int64_t{dims.x} * dims.y > std::numeric_limits<int>::max()) {
+      throw std::invalid_argument(
+          std::format("Invalid planet dimensions ({}, {})", dims.x, dims.y));
     }
   }
 
@@ -1458,6 +1509,12 @@ private:
 
   static constexpr void
   validate_atmospheric_effect(const atmospheric_effect_struct& effect) {
+    if (effect.kind != AtmosphericEffectKind::Dust &&
+        effect.kind != AtmosphericEffectKind::Greenhouse) {
+      throw std::invalid_argument(
+          std::format("Invalid AtmosphericEffectKind ({})",
+                      std::to_underlying(effect.kind)));
+    }
     if (effect.age < 0 || effect.age >= DISSIPATE) {
       throw std::invalid_argument(
           std::format("Atmospheric effect age {} out of range [0, {})",

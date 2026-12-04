@@ -373,10 +373,24 @@ calculate_plunder_distribution(Stockpile total_loot,
   };
 }
 
+namespace {
+
+Coordinates validated_exploration_dimensions(Coordinates dims) {
+  if (dims.x < 0 || dims.y < 0 ||
+      std::int64_t{dims.x} * dims.y > std::numeric_limits<int>::max()) {
+    throw std::invalid_argument(
+        std::format("Invalid PlanetExplorationContext dimensions ({}, {})",
+                    dims.x, dims.y));
+  }
+  return dims;
+}
+
+}  // namespace
+
 PlanetExplorationContext::PlanetExplorationContext(Coordinates dimensions)
-    : dimensions_(dimensions),
-      explored_(static_cast<std::size_t>(dimensions.x) *
-                static_cast<std::size_t>(dimensions.y)) {}
+    : dimensions_(validated_exploration_dimensions(dimensions)),
+      explored_(static_cast<std::size_t>(dimensions_.x) *
+                static_cast<std::size_t>(dimensions_.y)) {}
 
 PlanetExplorationContext::PlanetExplorationContext(const Planet& planet)
     : PlanetExplorationContext(planet.dimensions()) {}

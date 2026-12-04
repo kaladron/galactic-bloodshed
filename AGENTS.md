@@ -245,7 +245,7 @@ bool commandname(const command_t& argv, GameObj& g) {
     
     // 3. Mutate entities via scoped monadic mutation (auto-saves on lambda exit)
     g.entity_manager.mutate_planet(g.snum(), g.pnum(), [](Planet& planet) {
-        planet.popn() += 1000;
+        planet.adjust_toxicity(5);
     });
     
     // 4. Player output through ViewModels (g.present) or formatted text (g.print)
@@ -274,7 +274,7 @@ All entity mutations MUST go through `EntityManager::mutate_*()` methods. Callin
 ```cpp
 // ✅ CORRECT - Scoped mutation with automatic persistence
 g.entity_manager.mutate_planet(g.snum(), g.pnum(), [](Planet& planet) {
-    planet.popn() += 1000;  // Modifications happen here
+    planet.adjust_toxicity(5);  // Modifications happen here
 }); // Auto-save occurs when lambda exits
 ```
 

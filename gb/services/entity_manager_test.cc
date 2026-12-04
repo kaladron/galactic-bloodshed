@@ -79,7 +79,7 @@ void test_entity_manager_composite_keys() {
   std::println(std::cout, "Test: EntityManager composite keys (Planet)");
 
   Planet planet{1, 2};
-  planet.popn() = 10000;
+  planet.admin_override_demographics({.popn = 10000});
   JsonStore store(db);
   StarRepository(store).save(Star{1, "Sol"});
   PlanetRepository planets(store);
@@ -91,7 +91,8 @@ void test_entity_manager_composite_keys() {
   std::println(std::cout,
                "  ✓ Multiple peeks to same planet return identical instance");
 
-  em.mutate_planet(1, 2, [](Planet& p) { p.popn() = 20000; });
+  em.mutate_planet(
+      1, 2, [](Planet& p) { p.admin_override_demographics({.popn = 20000}); });
 
   const auto* peek = em.peek_planet(1, 2);
   test::expect_ne(peek, nullptr);
@@ -797,7 +798,7 @@ void test_entity_manager_with_scoped_peeks() {
 
   // 3. with_planet
   Planet p{1, 1, PlanetType::EARTH, Coordinates{5, 5}};
-  p.popn() = 5000;
+  p.admin_override_demographics({.popn = 5000});
   PlanetRepository planets(store);
   planets.save(p);
 
@@ -874,7 +875,7 @@ void test_entity_manager_mutate_planet_and_sectors() {
   std::println(std::cout, "Test: EntityManager mutate_planet_and_sectors");
 
   ctx.em.mutate_planet_and_sectors(1, 1, [](Planet& pl, SectorMap& map) {
-    pl.popn() = 2500;
+    pl.admin_override_demographics({.popn = 2500});
     map.get(Coordinates{1, 1}).set_owner(player_t{2});
   });
 
@@ -1151,7 +1152,8 @@ void test_entity_manager_mutation_tracking() {
   // Star
   em.mutate_star(1, [](Star& s) { s.set_name("Sol Prime"); });
   // Planet
-  em.mutate_planet(1, 1, [](Planet& p) { p.popn() = 12345; });
+  em.mutate_planet(
+      1, 1, [](Planet& p) { p.admin_override_demographics({.popn = 12345}); });
   // SectorMap with dirty changes
   em.mutate_sectormap(1, 1, [](SectorMap& sm) {
     sm.get(Coordinates{0, 0}).set_popn_exact(999);
@@ -1280,7 +1282,9 @@ void test_entity_manager_mutation_tracking() {
   {
     auto scope = em.create_deferred_write_scope();
     em.mutate_star(1, [](Star& s) { s.set_name("Sol Deferred"); });
-    em.mutate_planet(1, 1, [](Planet& p) { p.popn() = 55555; });
+    em.mutate_planet(1, 1, [](Planet& p) {
+      p.admin_override_demographics({.popn = 55555});
+    });
     scope.commit();
   }
   // While deferred write scope was active, save_fn was not called, so dirty

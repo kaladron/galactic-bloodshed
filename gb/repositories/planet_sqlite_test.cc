@@ -20,10 +20,12 @@ int main() {
 
   // Initialize scalar fields
   test_planet.set_system_coordinates({100.5, 200.7});
-  test_planet.popn() = 100000;
-  test_planet.troops() = 5000;
-  test_planet.maxpopn() = 150000;
-  test_planet.total_resources() = 50000;
+  test_planet.admin_override_demographics({
+      .popn = 100000,
+      .troops = 5000,
+      .maxpopn = 150000,
+      .total_resources = 50000,
+  });
   test_planet.enslave_to(3);
   test_planet.set_type(PlanetType::MARS);
   test_planet.set_expltimer(5);

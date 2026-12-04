@@ -25,10 +25,12 @@ int main() {
   std::println(std::cout, "Save and retrieve basic planet...");
   Planet planet1{1, 2, PlanetType::EARTH, Coordinates{20, 20}};
   planet1.set_system_coordinates({100.5, 200.7});
-  planet1.popn() = 100000;
-  planet1.troops() = 5000;
-  planet1.maxpopn() = 150000;
-  planet1.total_resources() = 50000;
+  planet1.admin_override_demographics({
+      .popn = 100000,
+      .troops = 5000,
+      .maxpopn = 150000,
+      .total_resources = 50000,
+  });
   planet1.enslave_to(3);
   planet1.set_type(PlanetType::MARS);
   planet1.set_expltimer(5);
@@ -225,15 +227,41 @@ int main() {
 
   // Update existing planet
   std::println(std::cout, "\nTest 5: Update existing planet...");
-  retrieved1->popn() = 200000;
-  retrieved1->troops() = 10000;
+  if (!retrieved1) {
+    return 1;
+  }
+  retrieved1->admin_override_demographics({.popn = 200000, .troops = 10000});
   test::expect_true(repo.save(*retrieved1));
 
   auto updated = repo.find_by_location(1, 2);
   test::expect_true(updated.has_value());
+  if (!updated) {
+    return 1;
+  }
   test::expect_eq(updated->planet_order(), 2);
   test::expect_eq(updated->popn(), 200000);
   test::expect_eq(updated->troops(), 10000);
+
+  // Corrupt non-colony JSON fields are rejected during hydration
+  if (const auto valid_json = store.retrieve_multi(
+          "tbl_planet", {{"star_id", 1}, {"planet_order", 2}})) {
+    const auto expect_corrupt_rejected = [&](std::string_view from,
+                                             std::string_view to) {
+      std::string bad_json = *valid_json;
+      const auto pos = bad_json.find(from);
+      test::expect_ne(pos, std::string::npos);
+      bad_json.replace(pos, from.size(), to);
+      test::expect_true(store.store_multi(
+          "tbl_planet", {{"star_id", 1}, {"planet_order", 2}}, bad_json));
+      test::expect_throws<std::invalid_argument>(
+          [&] { (void)repo.find_by_location(1, 2); });
+    };
+    expect_corrupt_rejected(R"("popn":200000)", R"("popn":-1)");
+    expect_corrupt_rejected(R"("type":2)", R"("type":99)");
+    expect_corrupt_rejected(R"("dimensions":{"x":20,"y":20})",
+                            R"("dimensions":{"x":-1,"y":20})");
+    test::expect_true(repo.save(*retrieved1));
+  }
   std::println(std::cout, "✓ Planet update works correctly");
 
   // Multiple planets in same star system

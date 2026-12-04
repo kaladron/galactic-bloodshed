@@ -32,20 +32,19 @@ int main() {
     test::expect_eq(planet.planet_order(), planetnum_t{1});
     test::expect_eq(planet.dimensions(), Coordinates(0, 0));
 
-    planet.dimensions() = Coordinates(20, 10);
+    planet.set_dimensions(Coordinates(20, 10));
     test::expect_eq(planet.dimensions().x, 20);
     test::expect_eq(planet.dimensions().y, 10);
     test::expect_eq(planet.dimensions(), Coordinates(20, 10));
 
-    planet.dimensions().x = 12;
-    planet.dimensions().y = 6;
+    planet.set_dimensions(Coordinates(12, 6));
     test::expect_eq(planet.dimensions(), Coordinates(12, 6));
   }
 
   // Test 2: Bounds checking with is_valid
   {
     Planet planet{1, 1, PlanetType::EARTH, Coordinates{0, 0}};
-    planet.dimensions() = Coordinates(10, 8);
+    planet.set_dimensions(Coordinates(10, 8));
 
     test::expect_true(planet.is_valid({0, 0}));
     test::expect_true(planet.is_valid({9, 7}));
@@ -61,7 +60,7 @@ int main() {
   // Test 3: Toroidal coordinate wrapping
   {
     Planet planet{1, 1, PlanetType::EARTH, Coordinates{0, 0}};
-    planet.dimensions() = Coordinates(10, 8);
+    planet.set_dimensions(Coordinates(10, 8));
 
     // Within bounds: unchanged
     test::expect_eq(planet.wrap({0, 3}), Coordinates(0, 3));
@@ -84,7 +83,7 @@ int main() {
   // Test 4: Planet gravity calculation
   {
     Planet planet{1, 1, PlanetType::EARTH, Coordinates{0, 0}};
-    planet.dimensions() = Coordinates(20, 10);
+    planet.set_dimensions(Coordinates(20, 10));
     const double expected_gravity = 20.0 * 10.0 * GRAV_FACTOR;
     test::expect_true(std::abs(planet.gravity() - expected_gravity) < 1e-6);
   }
@@ -92,7 +91,7 @@ int main() {
   // Test 5: Coordinate adjacency on planet surface
   {
     Planet planet{1, 1, PlanetType::EARTH, Coordinates{0, 0}};
-    planet.dimensions() = Coordinates(10, 8);
+    planet.set_dimensions(Coordinates(10, 8));
 
     // Direct and diagonal neighbors
     test::expect_true(planet.is_adjacent({5, 5}, {5, 5}));
@@ -857,7 +856,7 @@ int main() {
     test::expect_true(planet.is_enslaved());
     test::expect_eq(planet.slaved_to(), player_t{2});
 
-    planet.popn() = 100'000;
+    planet.admin_override_demographics({.popn = 100'000});
     // Revolt threshold is planet.popn() / 1000 = 100
     planet.admin_override_colony_demographics(player_t{2}, {.popn = 101});
     test::expect_false(planet.is_slave_revolt_triggered());
@@ -869,9 +868,9 @@ int main() {
     test::expect_true(planet.is_slave_revolt_triggered());
     test::expect_eq(planet.calculate_revolt_devastation_count(), 100);
 
-    planet.popn() = 999;
+    planet.admin_override_demographics({.popn = 999});
     test::expect_eq(planet.calculate_revolt_devastation_count(), 0);
-    planet.popn() = -500;
+    planet.admin_override_demographics({.popn = 0});
     test::expect_eq(planet.calculate_revolt_devastation_count(), 0);
 
     planet.free_slaves();
@@ -1443,8 +1442,7 @@ int main() {
     s3.set_mobilization(40);
 
     // Corrupt planet totals
-    planet.popn() = 9999;
-    planet.troops() = 8888;
+    planet.admin_override_demographics({.popn = 9999, .troops = 8888});
     planet.admin_override_colony_demographics(player_t{1},
                                               {.popn = 0, .numsectsowned = 0});
 
@@ -1666,8 +1664,7 @@ int main() {
     test::expect_false(planet.is_common_sector(SectorType::SEC_LAND));
     test::expect_false(planet.is_common_sector(SectorType::SEC_SEA));
 
-    planet.maxpopn() = 100;
-    planet.popn() = 200;
+    planet.admin_override_demographics({.popn = 200, .maxpopn = 100});
     planet.update_toxicity();
     test::expect_eq(planet.toxic(), 2);
 
@@ -1924,8 +1921,7 @@ int main() {
         [] { (void)Colony{colony_struct{.guns = -1}}; });
 
     // reset_turn_state clears planet & colony turn demographic accumulators
-    planet.maxpopn() = 500;
-    planet.total_resources() = 99;
+    planet.admin_override_demographics({.maxpopn = 500, .total_resources = 99});
     planet.ensure_colony(2).add_estimated_capacity(42.0);
     planet.reset_turn_state();
     test::expect_eq(planet.maxpopn(), 0);
@@ -2037,6 +2033,11 @@ int main() {
 
     // Compile-time check: read-only accessors return values or const references
     static_assert(!std::is_reference_v<decltype(planet.system_coordinates())>);
+    static_assert(!std::is_reference_v<decltype(planet.dimensions())>);
+    static_assert(!std::is_reference_v<decltype(planet.popn())>);
+    static_assert(!std::is_reference_v<decltype(planet.troops())>);
+    static_assert(!std::is_reference_v<decltype(planet.maxpopn())>);
+    static_assert(!std::is_reference_v<decltype(planet.total_resources())>);
     static_assert(!std::is_reference_v<decltype(planet.slaved_to())>);
     static_assert(!std::is_reference_v<decltype(planet.type())>);
     static_assert(!std::is_reference_v<decltype(planet.expltimer())>);
@@ -2048,6 +2049,116 @@ int main() {
                   std::remove_reference_t<decltype(planet.conditions())>>);
     static_assert(!std::is_reference_v<decltype(planet.conditions(
                       AtmosphereConditions::OXYGEN))>);
+  }
+
+  // Test 32: Dimension, demographic override, hydration, & exploration context
+  // invariant enforcement
+  {
+    constexpr double nan = std::numeric_limits<double>::quiet_NaN();
+    constexpr double inf = std::numeric_limits<double>::infinity();
+
+    // set_dimensions bounds, overflow, and existing route preservation
+    Planet planet{1, 1, PlanetType::EARTH, Coordinates{10, 10}};
+    planet.configure_route(player_t{1}, 1,
+                           {.active = true,
+                            .destination = PlanetTarget{2, 1},
+                            .landing_coords = Coordinates{4, 3}});
+    test::expect_throws<std::invalid_argument>(
+        [&] { planet.set_dimensions({-1, 10}); });
+    test::expect_throws<std::invalid_argument>(
+        [&] { planet.set_dimensions({10, -1}); });
+    test::expect_throws<std::invalid_argument>(
+        [&] { planet.set_dimensions({50'000, 50'000}); });
+    test::expect_throws<std::out_of_range>(
+        [&] { planet.set_dimensions({4, 10}); });
+    test::expect_throws<std::out_of_range>(
+        [&] { planet.set_dimensions({10, 3}); });
+    test::expect_eq(planet.dimensions(), Coordinates{10, 10});
+    planet.set_dimensions({5, 4});
+    test::expect_eq(planet.dimensions(), Coordinates{5, 4});
+
+    // admin_override_demographics strong exception safety
+    planet.admin_override_demographics(
+        {.popn = 100, .troops = 20, .maxpopn = 500, .total_resources = 300});
+    test::expect_throws<std::invalid_argument>([&] {
+      planet.admin_override_demographics({.popn = -1, .troops = 99});
+    });
+    test::expect_throws<std::invalid_argument>([&] {
+      planet.admin_override_demographics({.popn = 99, .troops = -1});
+    });
+    test::expect_throws<std::invalid_argument>([&] {
+      planet.admin_override_demographics({.popn = 99, .maxpopn = -1});
+    });
+    test::expect_throws<std::invalid_argument>([&] {
+      planet.admin_override_demographics({.popn = 99, .total_resources = -1});
+    });
+    test::expect_eq(planet.popn(), 100);
+    test::expect_eq(planet.troops(), 20);
+    test::expect_eq(planet.maxpopn(), 500);
+    test::expect_eq(planet.total_resources(), 300);
+
+    // Invalid atmospheric effect kind rejected on mutator & hydration
+    test::expect_throws<std::invalid_argument>([&] {
+      planet.add_atmospheric_effect(static_cast<AtmosphericEffectKind>(99));
+    });
+
+    // Planet(planet_struct) hydration validation
+    const auto make_valid = [] {
+      return planet_struct{
+          .system_coordinates = {10.0, 20.0},
+          .dimensions = {5, 5},
+          .slaved_to = player_t{2},
+          .star_id = 1,
+          .planet_order = 1,
+      };
+    };
+    test::expect_eq(Planet{make_valid()}.slaved_to(), player_t{2});
+
+    auto bad = make_valid();
+    bad.system_coordinates = {nan, 0.0};
+    test::expect_throws<std::invalid_argument>([&] { (void)Planet{bad}; });
+    bad = make_valid();
+    bad.system_coordinates = {0.0, inf};
+    test::expect_throws<std::invalid_argument>([&] { (void)Planet{bad}; });
+    bad = make_valid();
+    bad.dimensions = {-1, 5};
+    test::expect_throws<std::invalid_argument>([&] { (void)Planet{bad}; });
+    bad = make_valid();
+    bad.dimensions = {5, -1};
+    test::expect_throws<std::invalid_argument>([&] { (void)Planet{bad}; });
+    bad = make_valid();
+    bad.dimensions = {50'000, 50'000};
+    test::expect_throws<std::invalid_argument>([&] { (void)Planet{bad}; });
+    bad = make_valid();
+    bad.type = static_cast<PlanetType>(99);
+    test::expect_throws<std::invalid_argument>([&] { (void)Planet{bad}; });
+    bad = make_valid();
+    bad.popn = -1;
+    test::expect_throws<std::invalid_argument>([&] { (void)Planet{bad}; });
+    bad = make_valid();
+    bad.troops = -1;
+    test::expect_throws<std::invalid_argument>([&] { (void)Planet{bad}; });
+    bad = make_valid();
+    bad.maxpopn = -1;
+    test::expect_throws<std::invalid_argument>([&] { (void)Planet{bad}; });
+    bad = make_valid();
+    bad.total_resources = -1;
+    test::expect_throws<std::invalid_argument>([&] { (void)Planet{bad}; });
+    bad = make_valid();
+    bad.slaved_to = player_t{0};
+    test::expect_throws<std::invalid_argument>([&] { (void)Planet{bad}; });
+    bad = make_valid();
+    bad.atmospheric_effects = {
+        {.kind = static_cast<AtmosphericEffectKind>(99), .age = 0}};
+    test::expect_throws<std::invalid_argument>([&] { (void)Planet{bad}; });
+
+    // PlanetExplorationContext rejects negative or overflowing dimensions
+    test::expect_throws<std::invalid_argument>(
+        [] { (void)PlanetExplorationContext{Coordinates{-1, 5}}; });
+    test::expect_throws<std::invalid_argument>(
+        [] { (void)PlanetExplorationContext{Coordinates{5, -1}}; });
+    test::expect_throws<std::invalid_argument>(
+        [] { (void)PlanetExplorationContext{Coordinates{50'000, 50'000}}; });
   }
 
   std::println("Planet unit tests passed successfully!");

@@ -167,8 +167,9 @@ void test_deferred_write_multi_entity_simulation(TestContext& ctx) {
     ctx.em.mutate_star(starnum_t{2}, [](Star& s) { s.add_AP(player_t{4}, 5); });
 
     // 4. Planet population grows
-    ctx.em.mutate_planet(starnum_t{2}, planetnum_t{1},
-                         [](Planet& p) { p.popn() += 200; });
+    ctx.em.mutate_planet(starnum_t{2}, planetnum_t{1}, [](Planet& p) {
+      p.admin_override_demographics({.popn = p.popn() + 200});
+    });
   }
 
   // Clear cache and verify all 4 entities committed together

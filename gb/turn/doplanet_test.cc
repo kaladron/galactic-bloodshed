@@ -2366,7 +2366,7 @@ void test_process_enslavement_and_revolts() {
   // Planet is enslaved to Player 1. Master has ample population (10,000) so no
   // revolt triggers.
   planet.enslave_to(1);
-  planet.popn() = 10000;
+  planet.admin_override_demographics({.popn = 10000});
   planet.admin_override_colony_demographics(player_t{1}, {.popn = 10000});
   planet.admin_override_colony_demographics(player_t{2}, {.numsectsowned = 5});
   planet.ensure_colony(1).deposit_stockpile(
@@ -2640,7 +2640,7 @@ void test_recalculate_census() {
   stars.save(star);
 
   Planet planet = createTestPlanet();
-  planet.dimensions() = Coordinates{2, 2};
+  planet.set_dimensions(Coordinates{2, 2});
   planet.set_toxic(10);
   PlanetRepository planets(store);
   planets.save(planet);
@@ -2720,8 +2720,7 @@ void test_recalculate_census() {
 void test_update_planet_toxicity() {
   Planet planet = createTestPlanet();
   planet.set_toxic(10);
-  planet.popn() = 250;
-  planet.maxpopn() = 100;
+  planet.admin_override_demographics({.popn = 250, .maxpopn = 100});
 
   planet.update_toxicity();
   // 10 + (250 / 100) = 12
@@ -2729,15 +2728,13 @@ void test_update_planet_toxicity() {
 
   // Severe overpopulation clamping to 100
   planet.set_toxic(90);
-  planet.popn() = 2000;
-  planet.maxpopn() = 100;
+  planet.admin_override_demographics({.popn = 2000, .maxpopn = 100});
   planet.update_toxicity();
   test::expect_eq(planet.toxic(), 100);
 
   // Zero maxpopn edge case - no division by zero
   planet.set_toxic(15);
-  planet.popn() = 50;
-  planet.maxpopn() = 0;
+  planet.admin_override_demographics({.popn = 50, .maxpopn = 0});
   planet.update_toxicity();
   test::expect_eq(planet.toxic(), 15);
 }
@@ -2764,9 +2761,9 @@ void test_process_planet_economy() {
   stars.save(star);
 
   Planet planet = createTestPlanet();
-  planet.dimensions() = Coordinates{2, 2};
+  planet.set_dimensions(Coordinates{2, 2});
   planet.set_toxic(5);
-  planet.maxpopn() = 100;
+  planet.set_maxpopn(100);
   planet.remove_colony(2);
   planet.remove_colony(3);
   auto& econ_col = planet.ensure_colony(1);
@@ -2840,9 +2837,9 @@ void test_process_planet_economy_automated_waste_can() {
   stars.save(star);
 
   Planet planet = createTestPlanet();
-  planet.dimensions() = Coordinates{2, 2};
+  planet.set_dimensions(Coordinates{2, 2});
   planet.set_toxic(50);
-  planet.maxpopn() = 1000;
+  planet.set_maxpopn(1000);
   auto& wc_col = planet.ensure_colony(1);
   wc_col.set_tox_thresh(40);
   wc_col.deposit(CommodType::RESOURCE, 500);
@@ -2887,10 +2884,12 @@ void test_reset_planet_turn_state() {
   races.save(race2);
 
   Planet planet = createTestPlanet();
-  planet.maxpopn() = 500;
-  planet.popn() = 250;
-  planet.troops() = 50;
-  planet.total_resources() = 100;
+  planet.admin_override_demographics({
+      .popn = 250,
+      .troops = 50,
+      .maxpopn = 500,
+      .total_resources = 100,
+  });
   planet.admin_override_colony_demographics(
       player_t{1}, {.popn = 200, .troops = 30, .numsectsowned = 5});
   planet.ensure_colony(player_t{1}).add_estimated_capacity(50.0);
@@ -2937,7 +2936,7 @@ void test_process_planet_production() {
   stars.save(star);
 
   Planet planet = createTestPlanet();
-  planet.dimensions() = Coordinates{2, 2};
+  planet.set_dimensions(Coordinates{2, 2});
   PlanetRepository planets(store);
   planets.save(planet);
 

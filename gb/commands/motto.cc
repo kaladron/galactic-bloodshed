@@ -20,7 +20,7 @@ bool motto(const command_t& argv, GameObj& g) {
                  std::ranges::to<std::string>();
 
   g.entity_manager.mutate_block(g.player(),
-                                [&](Block& b) { b.motto() = message; });
+                                [&](Block& b) { b.set_motto(message); });
   g.present(GB::presentation::make_output_message("Done.\n"));
   return true;
 }

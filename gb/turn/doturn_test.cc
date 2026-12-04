@@ -101,8 +101,8 @@ void test_do_turn_segment_vs_update() {
   em.mutate_block(1, [](Block& b) {
     b.invite(1);
     b.pledge(1);
-    b.systems_owned() =
-        99;  // Should be reset to 0 and recounted to 1 on update
+    b.set_systems_owned(
+        99);  // Should be reset to 0 and recounted to 1 on update
   });
 
   Star star = createTestStar(1);

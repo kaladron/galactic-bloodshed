@@ -63,7 +63,7 @@ void test_block_dispatch() {
       .motto = "We have no VPs yet",
       .invited = {player_t{1}, player_t{2}, player_t{3}},
       .pledged = {player_t{1}, player_t{2}, player_t{3}},
-      .members = 1,
+      .members = 3,
       .popn = 10000,
       .ships_owned = 5,
       .VPs = 0,
@@ -81,7 +81,7 @@ void test_block_dispatch() {
       .popn = 50000,
       .ships_owned = 20,
       .systems_owned = 5,
-      .VPs = 100,
+      .VPs = 50,
       .money = 5000,
   }};
 
@@ -93,7 +93,7 @@ void test_block_dispatch() {
       .pledged = {player_t{1}},
       .members = 0,
       .systems_owned = 1,
-      .VPs = 50,
+      .VPs = 10,
       .money = 500,
   }};
 

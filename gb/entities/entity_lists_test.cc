@@ -536,6 +536,7 @@ void test_block_list(EntityManager& em, JsonStore& store) {
     Block b1{{
         .Playernum = player_t{1},
         .name = "Federation",
+        .systems_owned = 10,
         .VPs = 100,
     }};
     repo.save(b1);
@@ -543,6 +544,7 @@ void test_block_list(EntityManager& em, JsonStore& store) {
     Block b3{{
         .Playernum = player_t{3},
         .name = "Empire",
+        .systems_owned = 25,
         .VPs = 250,
     }};
     repo.save(b3);
@@ -560,7 +562,7 @@ void test_block_list(EntityManager& em, JsonStore& store) {
 
   // Mutable iteration with auto-save
   for (auto block_handle : BlockList(em)) {
-    block_handle->VPs() += 50;
+    block_handle->increment_systems_owned(5);
   }
 
   em.clear_cache();
@@ -606,7 +608,7 @@ void test_power_list(EntityManager& em, JsonStore& store) {
 
   // Mutable iteration with auto-save
   for (auto power_handle : PowerList(em)) {
-    power_handle->troops() += 500;
+    power_handle->set_troops(power_handle->troops() + 500);
   }
 
   em.clear_cache();

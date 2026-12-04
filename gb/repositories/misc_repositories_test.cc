@@ -102,8 +102,9 @@ void test_block_repository() {
       .motto = "United we stand",
       .invited = {player_t{1}},
       .pledged = {player_t{1}},
+      .members = 1,
       .systems_owned = 10,
-      .VPs = 1000,
+      .VPs = 100,
       .money = 5000,
   }};
 
@@ -114,21 +115,23 @@ void test_block_repository() {
   test::expect_eq(retrieved->Playernum(), 1);
   test::expect_eq(retrieved->name(), "Alliance Alpha");
   test::expect_eq(retrieved->systems_owned(), 10);
-  test::expect_eq(retrieved->VPs(), 1000);
+  test::expect_eq(retrieved->VPs(), 100);
 
   // Update
-  b1.VPs() = 2000;
-  b1.money() = 10000;
+  b1.set_systems_owned(200);
+  b1.set_motto("Updated motto");
   test::expect_true(repo.save(b1));
   retrieved = repo.find_by_id(1);
   test::expect_true(retrieved.has_value());
+  test::expect_eq(retrieved->systems_owned(), 200);
   test::expect_eq(retrieved->VPs(), 2000);
-  test::expect_eq(retrieved->money(), 10000);
+  test::expect_eq(retrieved->motto(), "Updated motto");
 
   // Multiple blocks
   Block b2{{
       .Playernum = 3,
       .name = "Beta Coalition",
+      .systems_owned = 50,
       .VPs = 500,
   }};
   test::expect_true(repo.save(b2));
@@ -138,6 +141,23 @@ void test_block_repository() {
   // Remove
   test::expect_true(repo.remove(3));
   test::expect_false(repo.find_by_id(3).has_value());
+
+  // Corrupt JSON hydration checks
+  if (const auto valid_json = store.retrieve("tbl_block", 1)) {
+    auto corrupt_field = [&](std::string_view from, std::string_view to) {
+      std::string bad_json = *valid_json;
+      const auto pos = bad_json.find(from);
+      test::expect_ne(pos, std::string::npos);
+      bad_json.replace(pos, from.size(), to);
+      test::expect_true(store.store("tbl_block", 1, bad_json));
+      test::expect_throws<std::invalid_argument>(
+          [&]() { (void)repo.find_by_id(1); });
+    };
+    corrupt_field(R"("VPs":2000)", R"("VPs":999)");
+    corrupt_field(R"("members":1)", R"("members":5)");
+    corrupt_field(R"("invited":[1])", R"("invited":[0])");
+    test::expect_true(store.store("tbl_block", 1, *valid_json));
+  }
 
   std::println(std::cout, "✓ All BlockRepository tests passed");
 }
@@ -178,8 +198,8 @@ void test_power_repository() {
   test::expect_eq(retrieved->money(), 10000);
 
   // Update
-  p1.troops() = 2000;
-  p1.ships_owned() = 30;
+  p1.set_troops(2000);
+  p1.set_ships_owned(30);
   test::expect_true(repo.save(p1));
   retrieved = repo.find_by_id(1);
   test::expect_true(retrieved.has_value());
@@ -202,6 +222,18 @@ void test_power_repository() {
   test::expect_true(repo.save(p1));
   int next_id = repo.next_available_id();
   test::expect_eq(next_id, 6);  // Should return max + 1 (6)
+
+  // Corrupt JSON hydration checks
+  if (const auto valid_json = store.retrieve("tbl_power", 2)) {
+    std::string bad_json = *valid_json;
+    const auto pos = bad_json.find(R"("troops":500)");
+    test::expect_ne(pos, std::string::npos);
+    bad_json.replace(pos, 12, R"("troops":-5)");
+    test::expect_true(store.store("tbl_power", 2, bad_json));
+    test::expect_throws<std::invalid_argument>(
+        [&]() { (void)repo.find_by_id(2); });
+    test::expect_true(store.store("tbl_power", 2, *valid_json));
+  }
 
   std::println(std::cout, "✓ All PowerRepository tests passed");
 }

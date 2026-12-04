@@ -32,7 +32,7 @@ void setup_test_world(TestContext& ctx) {
 
   // Setup alliance block for p1
   ctx.em.mutate_block(p1, [](Block& b) {
-    b.name() = "AlphaAlliance";
+    b.set_name("AlphaAlliance");
     b.invite(p1);
     b.invite(p2);
     b.pledge(p1);

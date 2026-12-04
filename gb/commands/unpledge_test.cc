@@ -31,6 +31,7 @@ void test_unpledge_dispatch() {
         .name = "LeaderBlock",
         .invited = {p1, p2},
         .pledged = {p1, p2},
+        .members = 2,
     }};
   });
 

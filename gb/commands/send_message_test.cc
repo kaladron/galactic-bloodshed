@@ -49,6 +49,7 @@ void setup_test_world(TestContext& ctx) {
       .motto = "Peace",
       .invited = {p1, p2},
       .pledged = {p1, p2},
+      .members = 2,
   }};
   JsonStore store(ctx.db);
   BlockRepository blocks(store);

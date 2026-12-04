@@ -617,7 +617,7 @@ void test_test_command_matrix() {
       .handler =
           [](const command_t&, GameObj& game) {
             game.entity_manager.mutate_block(
-                game.player(), [](Block& b) { b.motto() = "Mutated"; });
+                game.player(), [](Block& b) { b.set_motto("Mutated"); });
             game.present(GB::presentation::make_output_message("Mutated\n"));
             return true;
           },

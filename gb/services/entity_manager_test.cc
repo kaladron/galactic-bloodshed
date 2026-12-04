@@ -622,6 +622,7 @@ void test_entity_manager_blocks() {
   Block b{{
       .Playernum = 1,
       .name = "Test Alliance",
+      .systems_owned = 50,
       .VPs = 500,
   }};
   repo.save(b);
@@ -636,7 +637,7 @@ void test_entity_manager_blocks() {
   test::expect_eq(vps_read, 500);
   std::println(std::cout, "  ✓ with_block works");
 
-  em.mutate_block(1, [](Block& blk) { blk.VPs() = 1000; });
+  em.mutate_block(1, [](Block& blk) { blk.set_systems_owned(100); });
 
   auto updated = repo.find_by_id(1);
   test::expect_true(updated.has_value());
@@ -680,7 +681,7 @@ void test_entity_manager_powers() {
   test::expect_eq(troops_read, 1000);
   std::println(std::cout, "  ✓ with_power works");
 
-  em.mutate_power(1, [](Power& pwr) { pwr.troops() = 2500; });
+  em.mutate_power(1, [](Power& pwr) { pwr.set_troops(2500); });
 
   auto updated = repo.find_by_id(1);
   test::expect_true(updated.has_value());
@@ -1166,7 +1167,7 @@ void test_entity_manager_mutation_tracking() {
   // Race
   em.mutate_race(1, [](Race& r) { r.morale += 10; });
   // Block
-  em.mutate_block(1, [](Block& b) { b.name() = "Modified Block"; });
+  em.mutate_block(1, [](Block& b) { b.set_name("Modified Block"); });
   // Universe
   em.mutate_universe([](Universe& u) { u.set_AP(1, 75); });
   // ServerState

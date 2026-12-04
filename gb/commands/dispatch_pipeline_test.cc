@@ -760,7 +760,7 @@ void test_json_dirty_entity_auto_emission() {
       .scopes = GB::commands::AllowedScopes::any(),
       .handler = [](const command_t&, GameObj& game) -> bool {
         game.entity_manager.mutate_block(
-            4, [](Block& b) { b.name() = "AlliedForces"; });
+            4, [](Block& b) { b.set_name("AlliedForces"); });
         return true;
       },
   };

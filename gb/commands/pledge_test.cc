@@ -30,6 +30,7 @@ void test_pledge_dispatch() {
         .name = "GalacticCoalition",
         .invited = {p1, p2},
         .pledged = {p2},
+        .members = 1,
     }};
   });
 

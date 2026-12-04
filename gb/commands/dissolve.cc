@@ -83,11 +83,9 @@ void scrub_empire_market_and_blocks(EntityManager& em, player_t playernum) {
   for (auto block_handle : BlockList(em)) {
     auto& block = *block_handle;
     if (block.Playernum() == playernum) {
-      block.invited().clear();
-      block.pledged().clear();
+      block.clear_membership();
       block.clear_power_stats();
-      block.systems_owned() = 0;
-      block.VPs() = 0;
+      block.set_systems_owned(0);
     } else {
       block.uninvite(playernum);
       block.unpledge(playernum);

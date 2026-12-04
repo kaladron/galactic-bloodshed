@@ -98,7 +98,7 @@ void test_dissolve_happy_path() {
   }
   ctx.em.mutate_block(p1, [](Block& b) {
     b.add_member(p2);
-    b.VPs() = 50;
+    b.set_systems_owned(5);
   });
   ctx.em.mutate_block(p2, [](Block& b) { b.add_member(p1); });
   ctx.em.mutate_power(p1, [](Power& p) {

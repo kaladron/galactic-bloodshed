@@ -8,6 +8,49 @@ import gb.entities;
 import test;
 import std;
 
+// Compile-time invariants for pure-aggregate structs & encapsulated wrappers
+static_assert(std::is_aggregate_v<power_struct>);
+static_assert(std::is_aggregate_v<block_struct>);
+
+static_assert(!std::is_reference_v<decltype(std::declval<Power&>().troops())>);
+static_assert(!std::is_reference_v<decltype(std::declval<Power&>().popn())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<Power&>().resource())>);
+static_assert(!std::is_reference_v<decltype(std::declval<Power&>().fuel())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<Power&>().destruct())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<Power&>().ships_owned())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<Power&>().planets_owned())>);
+static_assert(!std::is_reference_v<decltype(std::declval<Power&>().money())>);
+
+static_assert(
+    std::is_const_v<
+        std::remove_reference_t<decltype(std::declval<Block&>().name())>>);
+static_assert(
+    std::is_const_v<
+        std::remove_reference_t<decltype(std::declval<Block&>().motto())>>);
+static_assert(
+    std::is_const_v<
+        std::remove_reference_t<decltype(std::declval<Block&>().invited())>>);
+static_assert(
+    std::is_const_v<
+        std::remove_reference_t<decltype(std::declval<Block&>().pledged())>>);
+static_assert(!std::is_reference_v<decltype(std::declval<Block&>().members())>);
+static_assert(!std::is_reference_v<decltype(std::declval<Block&>().popn())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<Block&>().resource())>);
+static_assert(!std::is_reference_v<decltype(std::declval<Block&>().fuel())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<Block&>().destruct())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<Block&>().ships_owned())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<Block&>().systems_owned())>);
+static_assert(!std::is_reference_v<decltype(std::declval<Block&>().VPs())>);
+static_assert(!std::is_reference_v<decltype(std::declval<Block&>().money())>);
+
 int main() {
   std::println(std::cout, "Running Race entity unit tests...\n");
 
@@ -287,6 +330,128 @@ int main() {
     test::expect_throws<std::out_of_range>(
         [&]() { (void)const_race.governor(governor_t{99}); });
     std::println(std::cout, "  ✓ Race governor encapsulation methods verified");
+  }
+
+  // Power and Block encapsulation, synchronization, and hydration checks
+  std::println(std::cout, "Power and Block invariants and hydration...");
+  {
+    Power p{{.id = 1, .troops = 10, .popn = 200, .money = 500}};
+    p.set_troops(42);
+    p.set_ships_owned(7);
+    p.set_id(2);
+    test::expect_eq(p.id(), player_t{2});
+    test::expect_eq(p.troops(), 42);
+    test::expect_eq(p.ships_owned(), 7U);
+
+    test::expect_throws<std::invalid_argument>([&]() { p.set_id(0); });
+    test::expect_throws<std::invalid_argument>([&]() { p.set_troops(-1); });
+    test::expect_throws<std::invalid_argument>(
+        []() { (void)Power{power_struct{.id = 0}}; });
+    test::expect_throws<std::invalid_argument>(
+        []() { (void)Power{power_struct{.id = 1, .troops = -1}}; });
+    test::expect_throws<std::invalid_argument>(
+        []() { (void)Power{power_struct{.id = 1, .popn = -1}}; });
+    test::expect_throws<std::invalid_argument>(
+        []() { (void)Power{power_struct{.id = 1, .resource = -1}}; });
+    test::expect_throws<std::invalid_argument>(
+        []() { (void)Power{power_struct{.id = 1, .fuel = -1}}; });
+    test::expect_throws<std::invalid_argument>(
+        []() { (void)Power{power_struct{.id = 1, .destruct = -1}}; });
+    test::expect_throws<std::invalid_argument>(
+        []() { (void)Power{power_struct{.id = 1, .planets_owned = -1}}; });
+    test::expect_throws<std::invalid_argument>(
+        []() { (void)Power{power_struct{.id = 1, .money = -1}}; });
+
+    Block b{{.Playernum = 1, .name = "Coalition"}};
+    test::expect_eq(b.members(), 0U);
+    test::expect_throws<std::invalid_argument>([&]() { b.invite(0); });
+    test::expect_throws<std::invalid_argument>([&]() { b.pledge(0); });
+    test::expect_throws<std::invalid_argument>([&]() { b.add_member(0); });
+    test::expect_throws<std::invalid_argument>([&]() { b.set_Playernum(0); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { b.set_systems_owned(-1); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { b.increment_systems_owned(-1); });
+
+    b.invite(2);
+    test::expect_eq(b.members(), 0U);
+    b.pledge(2);
+    test::expect_eq(b.members(), 1U);
+    b.add_member(3);
+    test::expect_eq(b.members(), 2U);
+    b.uninvite(2);
+    test::expect_eq(b.members(), 1U);
+    b.unpledge(3);
+    test::expect_eq(b.members(), 0U);
+    b.add_member(2);
+    test::expect_eq(b.members(), 1U);
+    b.clear_power_stats();
+    test::expect_eq(b.members(), 1U);
+    b.accumulate_member_power(Power{{
+        .id = 2,
+        .popn = std::numeric_limits<population_t>::max(),
+        .resource = 10,
+        .fuel = 20,
+        .destruct = 30,
+        .ships_owned = 4,
+        .money = 50,
+    }});
+    b.accumulate_member_power(Power{{.id = 3, .popn = 1}});
+    test::expect_eq(b.popn(), std::numeric_limits<population_t>::max());
+    test::expect_eq(b.resource(), 10);
+    b.clear_membership();
+    test::expect_eq(b.members(), 0U);
+    test::expect_true(b.invited().empty());
+    test::expect_true(b.pledged().empty());
+
+    b.set_Playernum(2);
+    b.set_name("Renamed");
+    b.set_motto("New motto");
+    b.set_systems_owned(4);
+    test::expect_eq(b.VPs(), 40);
+    b.increment_systems_owned();
+    test::expect_eq(b.systems_owned(), 5);
+    test::expect_eq(b.VPs(), 50);
+
+    test::expect_throws<std::invalid_argument>(
+        []() { (void)Block{block_struct{.Playernum = 0}}; });
+    test::expect_throws<std::invalid_argument>([]() {
+      (void)Block{block_struct{.Playernum = 1, .invited = {player_t{0}}}};
+    });
+    test::expect_throws<std::invalid_argument>([]() {
+      (void)Block{block_struct{.Playernum = 1, .pledged = {player_t{0}}}};
+    });
+    test::expect_throws<std::invalid_argument>(
+        []() { (void)Block{block_struct{.Playernum = 1, .popn = -1}}; });
+    test::expect_throws<std::invalid_argument>(
+        []() { (void)Block{block_struct{.Playernum = 1, .resource = -1}}; });
+    test::expect_throws<std::invalid_argument>(
+        []() { (void)Block{block_struct{.Playernum = 1, .fuel = -1}}; });
+    test::expect_throws<std::invalid_argument>(
+        []() { (void)Block{block_struct{.Playernum = 1, .destruct = -1}}; });
+    test::expect_throws<std::invalid_argument>([]() {
+      (void)Block{block_struct{.Playernum = 1, .systems_owned = -1}};
+    });
+    test::expect_throws<std::invalid_argument>(
+        []() { (void)Block{block_struct{.Playernum = 1, .VPs = -1}}; });
+    test::expect_throws<std::invalid_argument>(
+        []() { (void)Block{block_struct{.Playernum = 1, .money = -1}}; });
+    test::expect_throws<std::invalid_argument>([]() {
+      (void)Block{block_struct{
+          .Playernum = 1,
+          .invited = {player_t{1}},
+          .pledged = {player_t{1}},
+          .members = 0,
+      }};
+    });
+    test::expect_throws<std::invalid_argument>([]() {
+      (void)Block{block_struct{
+          .Playernum = 1,
+          .systems_owned = 3,
+          .VPs = 25,
+      }};
+    });
+    std::println(std::cout, "  ✓ Power and Block invariants verified");
   }
 
   std::println(std::cout, "\n✓ All Race entity tests passed!");

@@ -595,67 +595,43 @@ public:
     return data_.id;
   }
 
-  void set_id(player_t id) {
-    if (id < 1) {
-      throw std::invalid_argument(
-          std::format("Power player ID must be >= 1 (got {})", id));
-    }
-    data_.id = id;
-  }
+  void set_id(player_t id);
 
   [[nodiscard]] population_t troops() const noexcept {
     return data_.troops;
   }
-  [[nodiscard]] population_t& troops() noexcept {
-    return data_.troops;
-  }
+
+  void set_troops(population_t troops);
 
   [[nodiscard]] population_t popn() const noexcept {
-    return data_.popn;
-  }
-  [[nodiscard]] population_t& popn() noexcept {
     return data_.popn;
   }
 
   [[nodiscard]] resource_t resource() const noexcept {
     return data_.resource;
   }
-  [[nodiscard]] resource_t& resource() noexcept {
-    return data_.resource;
-  }
 
   [[nodiscard]] resource_t fuel() const noexcept {
-    return data_.fuel;
-  }
-  [[nodiscard]] resource_t& fuel() noexcept {
     return data_.fuel;
   }
 
   [[nodiscard]] resource_t destruct() const noexcept {
     return data_.destruct;
   }
-  [[nodiscard]] resource_t& destruct() noexcept {
-    return data_.destruct;
-  }
 
   [[nodiscard]] std::uint32_t ships_owned() const noexcept {
     return data_.ships_owned;
   }
-  [[nodiscard]] std::uint32_t& ships_owned() noexcept {
-    return data_.ships_owned;
+
+  void set_ships_owned(std::uint32_t ships_owned) noexcept {
+    data_.ships_owned = ships_owned;
   }
 
   [[nodiscard]] planet_count_t planets_owned() const noexcept {
     return data_.planets_owned;
   }
-  [[nodiscard]] planet_count_t& planets_owned() noexcept {
-    return data_.planets_owned;
-  }
 
   [[nodiscard]] money_t money() const noexcept {
-    return data_.money;
-  }
-  [[nodiscard]] money_t& money() noexcept {
     return data_.money;
   }
 
@@ -667,12 +643,7 @@ public:
   operator==(const Power&) const noexcept = default;
 
 private:
-  static void validate(const power_struct& data) {
-    if (data.id < 1) {
-      throw std::invalid_argument(
-          std::format("Power player ID must be >= 1 (got {})", data.id));
-    }
-  }
+  static void validate(const power_struct& data);
 
   power_struct data_{};
 };
@@ -709,108 +680,82 @@ public:
     return data_.Playernum;
   }
 
-  void set_Playernum(player_t p) {
-    if (p < 1) {
-      throw std::invalid_argument(
-          std::format("Block player ID must be >= 1 (got {})", p));
-    }
-    data_.Playernum = p;
-  }
+  void set_Playernum(player_t p);
 
   [[nodiscard]] const std::string& name() const noexcept {
     return data_.name;
   }
-  [[nodiscard]] std::string& name() noexcept {
-    return data_.name;
+
+  void set_name(std::string_view name) {
+    data_.name = std::string(name);
   }
 
   [[nodiscard]] const std::string& motto() const noexcept {
     return data_.motto;
   }
-  [[nodiscard]] std::string& motto() noexcept {
-    return data_.motto;
+
+  void set_motto(std::string_view motto) {
+    data_.motto = std::string(motto);
   }
 
   [[nodiscard]] const std::flat_set<player_t>& invited() const noexcept {
-    return data_.invited;
-  }
-  [[nodiscard]] std::flat_set<player_t>& invited() noexcept {
     return data_.invited;
   }
 
   [[nodiscard]] const std::flat_set<player_t>& pledged() const noexcept {
     return data_.pledged;
   }
-  [[nodiscard]] std::flat_set<player_t>& pledged() noexcept {
-    return data_.pledged;
-  }
 
   [[nodiscard]] std::uint32_t members() const noexcept {
-    return data_.members;
-  }
-  [[nodiscard]] std::uint32_t& members() noexcept {
     return data_.members;
   }
 
   [[nodiscard]] population_t popn() const noexcept {
     return data_.popn;
   }
-  [[nodiscard]] population_t& popn() noexcept {
-    return data_.popn;
-  }
 
   [[nodiscard]] resource_t resource() const noexcept {
-    return data_.resource;
-  }
-  [[nodiscard]] resource_t& resource() noexcept {
     return data_.resource;
   }
 
   [[nodiscard]] resource_t fuel() const noexcept {
     return data_.fuel;
   }
-  [[nodiscard]] resource_t& fuel() noexcept {
-    return data_.fuel;
-  }
 
   [[nodiscard]] resource_t destruct() const noexcept {
-    return data_.destruct;
-  }
-  [[nodiscard]] resource_t& destruct() noexcept {
     return data_.destruct;
   }
 
   [[nodiscard]] std::uint32_t ships_owned() const noexcept {
     return data_.ships_owned;
   }
-  [[nodiscard]] std::uint32_t& ships_owned() noexcept {
-    return data_.ships_owned;
-  }
 
   [[nodiscard]] planet_count_t systems_owned() const noexcept {
     return data_.systems_owned;
   }
-  [[nodiscard]] planet_count_t& systems_owned() noexcept {
-    return data_.systems_owned;
-  }
+
+  void set_systems_owned(planet_count_t systems);
+
+  void increment_systems_owned(planet_count_t delta = 1);
 
   [[nodiscard]] victory_score_t VPs() const noexcept {
-    return data_.VPs;
-  }
-  [[nodiscard]] victory_score_t& VPs() noexcept {
     return data_.VPs;
   }
 
   [[nodiscard]] money_t money() const noexcept {
     return data_.money;
   }
-  [[nodiscard]] money_t& money() noexcept {
-    return data_.money;
+
+  /// Clears all invitations and pledges and resets active member count.
+  void clear_membership() noexcept {
+    data_.invited.clear();
+    data_.pledged.clear();
+    data_.members = 0;
   }
 
   /// Resets aggregated member power statistics prior to recomputation.
   void clear_power_stats() noexcept {
-    data_.members = 0;
+    sync_members();
     data_.popn = 0;
     data_.resource = 0;
     data_.fuel = 0;
@@ -821,17 +766,16 @@ public:
 
   /// Accumulates a member race's power report into this bloc's totals.
   void accumulate_member_power(const Power& p) noexcept {
-    data_.members += 1;
-    data_.popn += p.popn();
-    data_.resource += p.resource();
-    data_.fuel += p.fuel();
-    data_.destruct += p.destruct();
-    data_.ships_owned += p.ships_owned();
-    data_.money += p.money();
+    data_.popn = std::add_sat(data_.popn, p.popn());
+    data_.resource = std::add_sat(data_.resource, p.resource());
+    data_.fuel = std::add_sat(data_.fuel, p.fuel());
+    data_.destruct = std::add_sat(data_.destruct, p.destruct());
+    data_.ships_owned = std::add_sat(data_.ships_owned, p.ships_owned());
+    data_.money = std::add_sat(data_.money, p.money());
   }
 
   /// Adds a player as a full member (both invited and pledged).
-  void add_member(player_t p) noexcept {
+  void add_member(player_t p) {
     invite(p);
     pledge(p);
   }
@@ -853,7 +797,7 @@ public:
   [[nodiscard]] bool is_invited(player_t p) const noexcept;
 
   /// Invites the given player to this bloc.
-  void invite(player_t p) noexcept;
+  void invite(player_t p);
 
   /// Uninvites the given player from this bloc.
   void uninvite(player_t p) noexcept;
@@ -862,7 +806,7 @@ public:
   [[nodiscard]] bool is_pledged(player_t p) const noexcept;
 
   /// Pledges the given player to this bloc.
-  void pledge(player_t p) noexcept;
+  void pledge(player_t p);
 
   /// Unpledges the given player from this bloc.
   void unpledge(player_t p) noexcept;
@@ -875,12 +819,11 @@ public:
   operator==(const Block&) const noexcept = default;
 
 private:
-  static void validate(const block_struct& data) {
-    if (data.Playernum < 1) {
-      throw std::invalid_argument(
-          std::format("Block player ID must be >= 1 (got {})", data.Playernum));
-    }
+  void sync_members() noexcept {
+    data_.members = static_cast<std::uint32_t>(active_members().size());
   }
+
+  static void validate(const block_struct& data);
 
   block_struct data_{};
 };

@@ -251,19 +251,19 @@ EntityHandle<Race> EntityManager::create_race(const Race& race_data) {
   if (auto cached_it = block_cache.find(player);
       cached_it != block_cache.end()) {
     if (cached_it->second->motto().empty()) {
-      cached_it->second->name() = new_race.name;
+      cached_it->second->set_name(new_race.name);
     }
     cached_it->second->add_member(player);
     block_to_save = *cached_it->second;
   } else if (auto existing_block = storage_->blocks.find_by_id(player);
              existing_block) {
     if (existing_block->motto().empty()) {
-      existing_block->name() = new_race.name;
+      existing_block->set_name(new_race.name);
     }
     existing_block->add_member(player);
     block_to_save = *existing_block;
   } else {
-    Block seeded{{.Playernum = player, .name = new_race.name, .members = 1}};
+    Block seeded{{.Playernum = player, .name = new_race.name}};
     seeded.add_member(player);
     block_to_save = std::move(seeded);
   }

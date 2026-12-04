@@ -5,6 +5,94 @@
 
 module gb.entities;
 
+namespace {
+
+void validate_player_id(std::string_view context, player_t id) {
+  if (id < 1) {
+    throw std::invalid_argument(
+        std::format("{} must be >= 1 (got {})", context, id));
+  }
+}
+
+void validate_non_negative(std::string_view context, std::int64_t value) {
+  if (value < 0) {
+    throw std::invalid_argument(
+        std::format("{} must be >= 0 (got {})", context, value));
+  }
+}
+
+}  // namespace
+
+void Power::set_id(player_t id) {
+  validate_player_id("Power player ID", id);
+  data_.id = id;
+}
+
+void Power::set_troops(population_t troops) {
+  validate_non_negative("Power troops", troops);
+  data_.troops = troops;
+}
+
+void Power::validate(const power_struct& data) {
+  validate_player_id("Power player ID", data.id);
+  validate_non_negative("Power troops", data.troops);
+  validate_non_negative("Power popn", data.popn);
+  validate_non_negative("Power resource", data.resource);
+  validate_non_negative("Power fuel", data.fuel);
+  validate_non_negative("Power destruct", data.destruct);
+  validate_non_negative("Power planets_owned", data.planets_owned);
+  validate_non_negative("Power money", data.money);
+}
+
+void Block::set_Playernum(player_t p) {
+  validate_player_id("Block player ID", p);
+  data_.Playernum = p;
+}
+
+void Block::set_systems_owned(planet_count_t systems) {
+  validate_non_negative("Block systems_owned", systems);
+  data_.systems_owned = systems;
+  data_.VPs = victory_score_t{10} * data_.systems_owned;
+}
+
+void Block::increment_systems_owned(planet_count_t delta) {
+  validate_non_negative("Block systems_owned delta", delta);
+  data_.systems_owned = std::add_sat(data_.systems_owned, delta);
+  data_.VPs = victory_score_t{10} * data_.systems_owned;
+}
+
+void Block::validate(const block_struct& data) {
+  validate_player_id("Block player ID", data.Playernum);
+  for (player_t p : data.invited) {
+    validate_player_id("Block invited player ID", p);
+  }
+  for (player_t p : data.pledged) {
+    validate_player_id("Block pledged player ID", p);
+  }
+  validate_non_negative("Block popn", data.popn);
+  validate_non_negative("Block resource", data.resource);
+  validate_non_negative("Block fuel", data.fuel);
+  validate_non_negative("Block destruct", data.destruct);
+  validate_non_negative("Block systems_owned", data.systems_owned);
+  validate_non_negative("Block VPs", data.VPs);
+  validate_non_negative("Block money", data.money);
+
+  const auto expected_members =
+      static_cast<std::uint32_t>(std::ranges::count_if(
+          data.invited, [&](player_t p) { return data.pledged.contains(p); }));
+  if (data.members != expected_members) {
+    throw std::invalid_argument(
+        std::format("Block members {} does not match active member count {}",
+                    data.members, expected_members));
+  }
+  const victory_score_t expected_vps = victory_score_t{10} * data.systems_owned;
+  if (data.VPs != expected_vps) {
+    throw std::invalid_argument(
+        std::format("Block VPs {} does not match 10 * systems_owned ({})",
+                    data.VPs, expected_vps));
+  }
+}
+
 bool Race::is_allied_with(player_t p) const noexcept {
   return allied.contains(p);
 }
@@ -37,22 +125,28 @@ bool Block::is_invited(player_t p) const noexcept {
   return data_.invited.contains(p);
 }
 
-void Block::invite(player_t p) noexcept {
+void Block::invite(player_t p) {
+  validate_player_id("Block invited player ID", p);
   data_.invited.insert(p);
+  sync_members();
 }
 
 void Block::uninvite(player_t p) noexcept {
   data_.invited.erase(p);
+  sync_members();
 }
 
 bool Block::is_pledged(player_t p) const noexcept {
   return data_.pledged.contains(p);
 }
 
-void Block::pledge(player_t p) noexcept {
+void Block::pledge(player_t p) {
+  validate_player_id("Block pledged player ID", p);
   data_.pledged.insert(p);
+  sync_members();
 }
 
 void Block::unpledge(player_t p) noexcept {
   data_.pledged.erase(p);
+  sync_members();
 }

@@ -1394,12 +1394,13 @@ void test_canonical_race_block_market_combat_views() {
         .motto = "Peace and exploration",
         .invited = {foreign_id, self_id},
         .pledged = {self_id},
+        .members = 1,
         .popn = 80000,
         .resource = 9000,
         .fuel = 4000,
         .destruct = 200,
         .ships_owned = 25,
-        .systems_owned = 5,
+        .systems_owned = 12,
         .VPs = 120,
         .money = 35000,
     }};
@@ -1411,13 +1412,14 @@ void test_canonical_race_block_market_combat_views() {
         .motto = "Honor in combat",
         .invited = {foreign_id},
         .pledged = {foreign_id},
+        .members = 1,
         .popn = 60000,
         .resource = 7000,
         .fuel = 3000,
         .destruct = 500,
         .ships_owned = 30,
         .systems_owned = 4,
-        .VPs = 95,
+        .VPs = 40,
         .money = 15000,
     }};
   });
@@ -1583,7 +1585,7 @@ void test_canonical_race_block_market_combat_views() {
   test::expect_eq(block1_view.standings->money, 35000);
   test::expect_eq(block1_view.standings->popn, 80000);
   test::expect_eq(block1_view.standings->ships, 25);
-  test::expect_eq(block1_view.standings->planets, 5);
+  test::expect_eq(block1_view.standings->planets, 12);
   test::expect_eq(block1_view.standings->resource, 9000);
   test::expect_eq(block1_view.standings->fuel, 4000);
   test::expect_eq(block1_view.standings->destruct, 200);

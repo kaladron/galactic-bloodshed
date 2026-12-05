@@ -180,7 +180,10 @@ void test_dock_domain_errors() {
   g.set_governor(1);
 
   // 11. Hyper-drive deactivation on dock
-  ctx.em.mutate_ship(1, [](Ship& s) { s.hyper_drive().on = 1; });
+  ctx.em.mutate_ship(1, [](Ship& s) {
+    s.install_hyperdrive();
+    test::expect_true(s.engage_hyperdrive());
+  });
   g.out.str("");
   ctx.assert_dispatch_success(g, {"dock", "#1", "#2"}, 0);
   test::expect_contains(g.out.str(), "Hyper-drive deactivated.");

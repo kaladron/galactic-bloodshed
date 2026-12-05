@@ -1863,8 +1863,10 @@ void test_moveship_and_followable() {
   // 2. Hyperdrive charging (unmounted vs mounted), is_update=false, jump
   // insufficient fuel, jump arrival (mounted short vs long distance)
   ctx.em.mutate_ship(s1_id, [&](Ship& s1) {
-    s1.hyper_drive() = {.charge = 0, .on = true, .has = true};
+    s1.install_hyperdrive();
+    s1.discharge_hyperdrive();
     s1.mounted() = false;
+    test::expect_true(s1.engage_hyperdrive());
     s1.set_star_destination(2);
     // Non-update segment does not charge or jump
     moveship(ctx.em, s1, false, false, false);
@@ -1873,7 +1875,7 @@ void test_moveship_and_followable() {
     moveship(ctx.em, s1, true, true, false);
     test::expect_eq(s1.hyper_drive().charge, 1);
 
-    s1.hyper_drive().charge = 0;
+    test::expect_true(s1.discharge_hyperdrive());
     s1.mounted() = true;
     moveship(ctx.em, s1, true, true, false);
     test::expect_eq(s1.hyper_drive().charge, HYPER_DRIVE_READY_CHARGE);
@@ -1882,14 +1884,13 @@ void test_moveship_and_followable() {
     s1.admin_override_fuel(0.0);
     moveship(ctx.em, s1, true, false, false);
     test::expect_false(s1.hyper_drive().on);
-    s1.hyper_drive().on = true;
+    test::expect_true(s1.engage_hyperdrive());
     moveship(ctx.em, s1, true, true, false);
     test::expect_false(s1.hyper_drive().on);
 
     // Sufficient fuel executes hyperdrive jump to star 2 (mounted short dist)
     s1.admin_override_fuel(500.0);
-    s1.hyper_drive().on = true;
-    s1.hyper_drive().charge = HYPER_DRIVE_READY_CHARGE;
+    test::expect_true(s1.engage_hyperdrive());
     moveship(ctx.em, s1, true, true, false);
     test::expect_eq(s1.whatorbits(), ScopeLevel::LEVEL_STAR);
     test::expect_eq(s1.storbits(), starnum_t{2});
@@ -1900,16 +1901,15 @@ void test_moveship_and_followable() {
     s1.set_coordinates({50000.0, 0.0});
     s1.admin_override_fuel(500.0);
     s1.set_star_destination(1);
-    s1.hyper_drive().on = true;
-    s1.hyper_drive().charge = HYPER_DRIVE_READY_CHARGE;
+    test::expect_true(s1.engage_hyperdrive());
     moveship(ctx.em, s1, true, false, false);
     test::expect_eq(s1.storbits(), starnum_t{1});
 
     s1.mounted() = false;
     s1.admin_override_fuel(500.0);
     s1.set_star_destination(2);
-    s1.hyper_drive().on = true;
-    s1.hyper_drive().charge = HYPER_DRIVE_READY_CHARGE;
+    s1.charge_hyperdrive();
+    test::expect_true(s1.engage_hyperdrive());
     moveship(ctx.em, s1, true, true, false);
     test::expect_eq(s1.storbits(), starnum_t{2});
 
@@ -1919,15 +1919,15 @@ void test_moveship_and_followable() {
     s1.admin_override_fuel(s1.max_fuel_capacity());
     const double initial_fuel = s1.fuel();
     s1.clear_destination();
-    s1.hyper_drive().on = true;
-    s1.hyper_drive().charge = HYPER_DRIVE_READY_CHARGE;
+    s1.charge_hyperdrive();
+    test::expect_true(s1.engage_hyperdrive());
     moveship(ctx.em, s1, true, true, false);
     test::expect_false(s1.hyper_drive().on);
     test::expect_eq(s1.fuel(), initial_fuel);
 
     s1.land_on_planet(1, 1);
-    s1.hyper_drive().on = true;
-    s1.hyper_drive().charge = HYPER_DRIVE_READY_CHARGE;
+    s1.charge_hyperdrive();
+    test::expect_true(s1.engage_hyperdrive());
     moveship(ctx.em, s1, true, true, false);
     test::expect_true(s1.is_landed());
     test::expect_false(s1.hyper_drive().on);
@@ -2121,7 +2121,7 @@ void test_moveship_and_followable() {
     test::expect_eq(s1.deststar(), starnum_t{2});
     test::expect_true(s1.hyper_drive().on);
     test::expect_eq(s1.hyper_drive().charge, HYPER_DRIVE_READY_CHARGE);
-    s1.hyper_drive().on = false;
+    s1.disengage_hyperdrive();
 
     s1.mounted() = false;
     s1.enter_star_orbit(1);
@@ -2131,7 +2131,7 @@ void test_moveship_and_followable() {
     moveship(ctx.em, s1, true, true, false);
     test::expect_true(s1.hyper_drive().on);
     test::expect_eq(s1.hyper_drive().charge, 0);
-    s1.hyper_drive().on = false;
+    s1.disengage_hyperdrive();
     s1.mounted() = true;
 
     // Merchant edge cases: unowned sector without hyperdrive, foreign sector,
@@ -2139,14 +2139,14 @@ void test_moveship_and_followable() {
     // launch), and same-system route
     ctx.em.mutate_sectormap(
         1, 1, [](SectorMap& smap) { smap.get({0, 0}).set_owner(0); });
-    s1.hyper_drive().has = false;
+    s1.destroy_hyperdrive();
     s1.enter_star_orbit(1);
     s1.set_coordinates(p0_coords + SystemCoordinates{DIST_TO_LAND * 0.5, 0.0});
     s1.set_planet_destination(1, 1);
     s1.admin_override_fuel(500.0);
     moveship(ctx.em, s1, true, true, false);
     test::expect_false(s1.hyper_drive().on);
-    s1.hyper_drive().has = true;
+    s1.install_hyperdrive();
 
     ctx.em.mutate_sectormap(
         1, 1, [&](SectorMap& smap) { smap.get({0, 0}).set_owner(foreign); });
@@ -2202,7 +2202,7 @@ void test_moveship_and_followable() {
     s2.set_coordinates(p0_coords + SystemCoordinates{0.0, 30.0});
   });
   ctx.em.mutate_ship(s1_id, [&](Ship& s1) {
-    s1.hyper_drive().on = false;
+    s1.disengage_hyperdrive();
     s1.enter_planet_orbit(1, 1);
     s1.set_coordinates(p0_coords);
     s1.set_ship_destination(s2_id);
@@ -2393,7 +2393,8 @@ void test_orbital_and_destination_transitions() {
 
   // Turning on hyperdrive jump, then clearing destination or setting ship
   // destination must automatically disable hyperdrive jump
-  s.hyper_drive().on = true;
+  s.install_hyperdrive();
+  test::expect_true(s.engage_hyperdrive());
   s.clear_destination();
   test::expect_false(s.has_destination());
   test::expect_false(s.has_celestial_destination());
@@ -2404,7 +2405,7 @@ void test_orbital_and_destination_transitions() {
   test::expect_eq(s.destshipno(), std::nullopt);
 
   s.set_star_destination(5);
-  s.hyper_drive().on = true;
+  test::expect_true(s.engage_hyperdrive());
   s.set_ship_destination(42);
   test::expect_false(s.hyper_drive().on);
   test::expect_eq(s.whatdest(), ScopeLevel::LEVEL_SHIP);
@@ -2422,7 +2423,7 @@ void test_orbital_and_destination_transitions() {
   test::expect_eq(s.destination_star(), std::optional<starnum_t>{4});
   test::expect_eq(s.destination_planet(), std::optional<planetnum_t>{2});
 
-  s.hyper_drive().on = true;
+  test::expect_true(s.engage_hyperdrive());
   s.set_destination(ScopeLevel::LEVEL_SHIP, 4, 2, shipnum_t{77});
   test::expect_false(s.hyper_drive().on);
   test::expect_eq(s.whatdest(), ScopeLevel::LEVEL_SHIP);
@@ -2445,7 +2446,7 @@ void test_orbital_and_destination_transitions() {
   // Landing on a planet while chasing a ship or with hyperdrive engaged
   // synchronizes deststar/destpnum, clears destshipno, and disables hyperdrive
   s.set_ship_destination(42);
-  s.hyper_drive().on = true;
+  test::expect_true(s.engage_hyperdrive());
   s.land_on_planet();
   test::expect_true(s.is_landed());
   test::expect_false(s.hyper_drive().on);
@@ -2454,7 +2455,7 @@ void test_orbital_and_destination_transitions() {
   test::expect_eq(s.destpnum(), planetnum_t{3});
   test::expect_eq(s.destshipno(), std::nullopt);
 
-  s.hyper_drive().on = true;
+  test::expect_true(s.engage_hyperdrive());
   s.launch_to_orbit(ScopeLevel::LEVEL_PLAN);
   test::expect_false(s.hyper_drive().on);
   test::expect_eq(s.whatdest(), ScopeLevel::LEVEL_UNIV);
@@ -2488,7 +2489,7 @@ void test_orbital_and_destination_transitions() {
           .build_in_memory();
   Ship& carrier = *carrier_ptr;
 
-  s.hyper_drive().on = true;
+  test::expect_true(s.engage_hyperdrive());
   s.dock_into_carrier(carrier);
   test::expect_false(s.hyper_drive().on);
   test::expect_eq(s.whatorbits(), ScopeLevel::LEVEL_SHIP);
@@ -2511,10 +2512,10 @@ void test_orbital_and_destination_transitions() {
   test::expect_eq(s.coordinates().y, 800.0);
 
   // Spaceborne ship-to-ship mooring and undocking also disables hyperdrive
-  s.hyper_drive().on = true;
+  test::expect_true(s.engage_hyperdrive());
   s.dock_with_ship(carrier);
   test::expect_false(s.hyper_drive().on);
-  s.hyper_drive().on = true;
+  test::expect_true(s.engage_hyperdrive());
   s.undock_from_ship();
   test::expect_false(s.hyper_drive().on);
 
@@ -3372,8 +3373,8 @@ void test_gun_battery_and_navigation_lockdown() {
   // Ship navigation encapsulation: 0 turns clears, >0 turns disengages
   // hyperdrive, advance_navigation steps down cleanly to clear state.
   auto cruiser = ShipFactory::create_from_template(ShipType::STYPE_CRUISER, 1);
-  cruiser->hyper_drive().has = true;
-  cruiser->hyper_drive().on = true;
+  cruiser->install_hyperdrive();
+  test::expect_true(cruiser->engage_hyperdrive());
   cruiser->set_navigation_course(bearing_t{90}, 2);
   test::expect_true(cruiser->navigate().on);
   test::expect_eq(cruiser->navigate().bearing, bearing_t{90});
@@ -3392,6 +3393,42 @@ void test_gun_battery_and_navigation_lockdown() {
   cruiser->set_navigation_course(bearing_t{180}, 0);
   test::expect_false(cruiser->navigate().on);
   test::expect_eq(cruiser->navigate().turns, 0u);
+}
+
+void test_ship_hyperdrive_lockdown() {
+  static_assert(std::is_const_v<std::remove_reference_t<
+                    decltype(std::declval<Ship&>().hyper_drive())>>);
+
+  auto cruiser = ShipFactory::create_from_template(ShipType::STYPE_CRUISER, 1);
+  // Cannot engage or charge without an installed hyperdrive
+  test::expect_false(cruiser->engage_hyperdrive());
+  cruiser->charge_hyperdrive();
+  test::expect_false(cruiser->hyper_drive().has);
+  test::expect_false(cruiser->hyper_drive().on);
+  test::expect_eq(cruiser->hyper_drive().charge, 0);
+  test::expect_false(cruiser->discharge_hyperdrive());
+
+  // Install, incremental unmounted charge, cap clamping, mutual exclusion with
+  // navigate
+  cruiser->install_hyperdrive();
+  cruiser->mounted() = false;
+  cruiser->charge_hyperdrive();
+  test::expect_eq(cruiser->hyper_drive().charge, HYPER_DRIVE_READY_CHARGE);
+  cruiser->charge_hyperdrive();  // already at READY -> stays clamped
+  test::expect_eq(cruiser->hyper_drive().charge, HYPER_DRIVE_READY_CHARGE);
+
+  cruiser->set_navigation_course(bearing_t{45}, 3);
+  test::expect_true(cruiser->navigate().on);
+  test::expect_true(cruiser->engage_hyperdrive());
+  test::expect_false(cruiser->navigate().on);
+  test::expect_eq(cruiser->navigate().turns, 0u);
+  test::expect_true(cruiser->hyper_drive().on);
+
+  // Destroy clears has, on, and charge simultaneously
+  cruiser->destroy_hyperdrive();
+  test::expect_false(cruiser->hyper_drive().has);
+  test::expect_false(cruiser->hyper_drive().on);
+  test::expect_eq(cruiser->hyper_drive().charge, 0);
 }
 
 }  // namespace
@@ -3431,6 +3468,7 @@ int main() {
   test_ship_order_hangar_and_aim_lockdown();
   test_ship_special_and_subclass_helpers();
   test_gun_battery_and_navigation_lockdown();
+  test_ship_hyperdrive_lockdown();
   std::println(std::cout, "All Ship domain tests passed!");
   return 0;
 }

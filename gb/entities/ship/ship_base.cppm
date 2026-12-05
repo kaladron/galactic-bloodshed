@@ -376,11 +376,67 @@ public:
     return data_.mount;
   }
 
-  [[nodiscard]] const HyperDriveData& hyper_drive() const {
+  [[nodiscard]] const HyperDriveData& hyper_drive() const noexcept {
     return data_.hyper_drive;
   }
-  HyperDriveData& hyper_drive() {
-    return data_.hyper_drive;
+
+  /// \brief Equips this ship with a functional hyperdrive.
+  void install_hyperdrive() noexcept {
+    data_.hyper_drive.has = true;
+  }
+
+  /// \brief Destroys the hyperdrive subsystem, clearing jump order and charge.
+  void destroy_hyperdrive() noexcept {
+    data_.hyper_drive.has = false;
+    data_.hyper_drive.on = false;
+    data_.hyper_drive.charge = 0;
+  }
+
+  /// \brief Engages the hyperdrive jump order and clears automated navigation.
+  /// If a crystal is mounted, capacitors charge immediately to jump-ready.
+  /// \return False if the ship has no functional hyperdrive; true otherwise.
+  bool engage_hyperdrive() noexcept {
+    if (!data_.hyper_drive.has) {
+      return false;
+    }
+    clear_navigation();
+    data_.hyper_drive.on = true;
+    if (data_.mounted) {
+      data_.hyper_drive.charge = HYPER_DRIVE_READY_CHARGE;
+    }
+    return true;
+  }
+
+  /// \brief Disengages any active hyperdrive jump order without discharging.
+  void disengage_hyperdrive() noexcept {
+    data_.hyper_drive.on = false;
+  }
+
+  /// \brief Accumulates hyperdrive capacitor charge toward jump readiness.
+  void charge_hyperdrive() noexcept {
+    if (!data_.hyper_drive.has) {
+      return;
+    }
+    if (data_.mounted) {
+      data_.hyper_drive.charge = HYPER_DRIVE_READY_CHARGE;
+    } else if (data_.hyper_drive.charge < HYPER_DRIVE_READY_CHARGE) {
+      data_.hyper_drive.charge += 1;
+    }
+  }
+
+  /// \brief Resets hyperdrive charge to zero (e.g., on crystal dismount).
+  /// \return True if the drive held non-zero charge before discharging.
+  bool discharge_hyperdrive() noexcept {
+    const bool discharged = data_.hyper_drive.charge > 0;
+    data_.hyper_drive.charge = 0;
+    return discharged;
+  }
+
+  /// \brief Completes a hyperspace jump by disengaging and discharging the
+  /// drive.
+  void complete_hyperjump() noexcept {
+    data_.hyper_drive.on = false;
+    data_.hyper_drive.charge = 0;
   }
 
   [[nodiscard]] weapon_power_t cew() const {

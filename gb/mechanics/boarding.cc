@@ -51,7 +51,7 @@ bool maneuver_ship_to_target(Ship& s, const Ship& s2, double fuel) {
       SystemCoordinates{static_cast<double>(uniform_rand(-1, 1)),
                         static_cast<double>(uniform_rand(-1, 1))});
   if (s.hyper_drive().on) {
-    s.hyper_drive().on = 0;
+    s.disengage_hyperdrive();
     return true;
   }
   return false;

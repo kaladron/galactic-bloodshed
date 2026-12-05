@@ -397,9 +397,10 @@ int main() {
     ctx.em.mutate_ship(chaser_id, [&](Ship& s) {
       s.set_coordinates({0.0, 0.0});
       s.set_star_destination(2);
-      s.hyper_drive() = {
-          .charge = HYPER_DRIVE_READY_CHARGE, .on = true, .has = true};
+      s.install_hyperdrive();
       s.mounted() = false;
+      s.charge_hyperdrive();
+      test::expect_true(s.engage_hyperdrive());
       const auto quad_order = query_ship_order(ctx.em, s);
       test::expect_true(std::abs(quad_order.jump_fuel_cost -
                                  compute_hyperjump_fuel(s, 50000.0)) < 1e-12);
@@ -422,8 +423,8 @@ int main() {
       // 4. Zero-distance hyperjump guard (dist == 0.0 avoids NaN)
       s.set_coordinates({0.0, 0.0});
       s.set_star_destination(1);
-      s.hyper_drive() = {
-          .charge = HYPER_DRIVE_READY_CHARGE, .on = true, .has = true};
+      s.install_hyperdrive();
+      test::expect_true(s.engage_hyperdrive());
       moveship(ctx.em, s, true, false, false);
       test::expect_true(std::isfinite(s.coordinates().x) &&
                         std::isfinite(s.coordinates().y));

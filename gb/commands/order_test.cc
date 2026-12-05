@@ -53,7 +53,7 @@ void setup_test_world(TestContext& ctx) {
                 .with_mount(1)
                 .with_crystals(1)
                 .build_handle();
-  s1->hyper_drive().has = 1;
+  s1->install_hyperdrive();
   s1->laser() = 1;
   s1->mounted() = true;
   s1->set_secondary_battery(2, guntype_t::LIGHT);
@@ -866,7 +866,7 @@ void test_navigation_and_combat_order_mcdc_and_json() {
 
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.mounted() = false;
-    s.hyper_drive().charge = 0;
+    s.discharge_hyperdrive();
     s.max_fuel() = 0.0;
     s.set_star_destination(2);
   });
@@ -878,7 +878,7 @@ void test_navigation_and_combat_order_mcdc_and_json() {
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.mounted() = true;
     s.max_fuel() = 500.0;
-    s.hyper_drive().on = false;
+    s.disengage_hyperdrive();
   });
 
   // 4. Laser without crystal mounted, laser on without power arg, secondary

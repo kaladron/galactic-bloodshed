@@ -205,9 +205,8 @@ void merchant_launch_to_next_stop(EntityManager& em, Ship& s, const Planet& p,
   std::format_to(std::back_inserter(telegram), "\t\tDestination set to {}\n",
                  format_ship_dest(em, s));
   if (s.hyper_drive().has && s.storbits() != s.deststar()) {
-    s.clear_navigation();
-    s.hyper_drive().on = true;
-    s.hyper_drive().charge = s.mounted() ? HYPER_DRIVE_READY_CHARGE : 0;
+    s.discharge_hyperdrive();
+    s.engage_hyperdrive();
     telegram += "\t\tJump orders set\n";
   }
 }
@@ -339,25 +338,17 @@ namespace {
 
 constexpr double DEGREES_TO_RADIANS = std::numbers::pi / 180.0;
 
-void charge_hyperdrive_capacitor(Ship& s) noexcept {
-  if (s.mounted()) {
-    s.hyper_drive().charge = HYPER_DRIVE_READY_CHARGE;
-  } else if (s.hyper_drive().charge < HYPER_DRIVE_READY_CHARGE) {
-    s.hyper_drive().charge += 1;
-  }
-}
-
 void execute_hyperdrive_jump(EntityManager& em, Ship& s, bool is_update,
                              bool send_messages) {
   if (!is_update) return; /* we're not ready to jump until the update */
 
   if (s.docked() || !s.has_celestial_destination()) {
-    s.hyper_drive().on = false;
+    s.disengage_hyperdrive();
     return;
   }
 
   if (!s.hyper_drive().is_ready()) {
-    charge_hyperdrive_capacitor(s);
+    s.charge_hyperdrive();
     return;
   }
 
@@ -373,7 +364,7 @@ void execute_hyperdrive_jump(EntityManager& em, Ship& s, bool is_update,
                                 "hyperspace jump.",
                                 s, prin_ship_orbits(em, s), fuse));
     }
-    s.hyper_drive().on = false;
+    s.disengage_hyperdrive();
     return;
   }
 
@@ -385,8 +376,7 @@ void execute_hyperdrive_jump(EntityManager& em, Ship& s, bool is_update,
   s.set_coordinates(dest_star->coordinates() - standoff);
   s.enter_star_orbit(s.deststar());
   s.protect().planet = false;
-  s.hyper_drive().on = false;
-  s.hyper_drive().charge = 0;
+  s.complete_hyperjump();
   if (send_messages) {
     push_telegram(em, s.owner(), s.governor(),
                   std::format("{} arrived at {}.", s, prin_ship_orbits(em, s)));
@@ -925,10 +915,7 @@ dismount_ship_crystal(Ship& ship) {
   }
   ship.mounted() = 0;
   ship.add_crystals(1);
-  const bool discharged = ship.hyper_drive().charge > 0;
-  if (discharged) {
-    ship.hyper_drive().charge = 0;
-  }
+  const bool discharged = ship.discharge_hyperdrive();
   const bool deactivated = ship.laser() && ship.fire_laser();
   if (deactivated) {
     ship.fire_laser() = 0;

@@ -320,7 +320,9 @@ std::unique_ptr<Ship> getship(ShipType i, const Race& r) {
   auto ship = ShipFactory::create_from_template(i, r.Playernum);
   const auto& tmpl = ship_template(i);
   ship->mount() = r.God && tmpl.can_mount;
-  ship->hyper_drive() = {.has = r.God && tmpl.can_hyperjump};
+  if (r.God && tmpl.can_hyperjump) {
+    ship->install_hyperdrive();
+  }
   ship->laser() = r.God && tmpl.can_mount_laser;
   ship->recalculate_hull_stats(r.God);
   return ship;
@@ -1000,7 +1002,7 @@ upgrade_simple_attribute(Ship& ship, const Ship& dirship, const Race& race,
       if (!btmpl.can_hyperjump) return invalid();
       if (dirship.hyper_drive().has) return invalid();
       if (!race.discoveries.hyperdrive) return invalid();
-      ship.hyper_drive().has = true;
+      ship.install_hyperdrive();
       return {};
     case ShipAttr::Laser:
       if (!btmpl.can_mount_laser) return invalid();
@@ -1145,7 +1147,9 @@ void commit_ship_upgrade(EntityManager& entity_manager, Ship& dirship,
   dirship.mount() = candidate.mount();
   dirship.max_destruct() = candidate.max_destruct();
   dirship.max_speed() = candidate.max_speed();
-  dirship.hyper_drive() = candidate.hyper_drive();
+  if (candidate.hyper_drive().has) {
+    dirship.install_hyperdrive();
+  }
   dirship.set_primary_battery(candidate.primary_battery());
   dirship.set_secondary_battery(candidate.secondary_battery());
   if (dirship.active_battery() == ActiveBattery::NONE) {

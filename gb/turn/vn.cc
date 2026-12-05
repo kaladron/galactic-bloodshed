@@ -97,9 +97,7 @@ void select_berserker_destination(EntityManager& em, AutonomousShip& ship,
     ship.set_star_destination(dest_star_id);
   }
 
-  if (ship.hyper_drive().has && ship.mounted()) {
-    ship.hyper_drive().on = true;
-    ship.hyper_drive().charge = HYPER_DRIVE_READY_CHARGE;
+  if (ship.mounted() && ship.engage_hyperdrive()) {
     ship.set_busy(true);
   }
 }
@@ -308,10 +306,10 @@ shipnum_t construct_replicated_berserker(EntityManager& em,
   s2.tech() = parent.tech() + BERSERKER_REPLICATION_TECH_BONUS;
   s2.on() = true;
   s2.protect() = ProtectData{.planet = true, .retaliate = true};
-  s2.hyper_drive() = HyperDriveData{
-      .charge = HYPER_DRIVE_READY_CHARGE, .on = false, .has = true};
   s2.mount() = true;
   s2.mounted() = true;
+  s2.install_hyperdrive();
+  s2.charge_hyperdrive();
   s2.bombard() = true;
   s2.recalculate_hull_stats();
   s2.add_fuel(BERSERKER_REPLICATION_FUEL_MULTIPLIER * parent.fuel());

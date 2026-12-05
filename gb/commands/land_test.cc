@@ -56,8 +56,8 @@ void test_land_on_planet() {
 
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.set_ship_destination(1);
-    s.hyper_drive().has = true;
-    s.hyper_drive().on = true;
+    s.install_hyperdrive();
+    test::expect_true(s.engage_hyperdrive());
   });
 
   // Land on planet coordinates (1 AP deducted via dynamic AP)
@@ -318,8 +318,8 @@ void test_land_spaceborne_on_carrier_and_edge_cases() {
   ctx.em.mutate_ship(carrier_id,
                      [](Ship& c) { c.admin_override_max_hanger(100); });
   ctx.em.mutate_ship(1, [](Ship& s) {
-    s.hyper_drive().has = true;
-    s.hyper_drive().on = true;
+    s.install_hyperdrive();
+    test::expect_true(s.engage_hyperdrive());
   });
   ctx.assert_dispatch_success(
       g, {"land", "#1", std::format("#{}", carrier_id.value)}, 0);

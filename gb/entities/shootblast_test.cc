@@ -711,7 +711,7 @@ void test_critical_hit_systems_and_mine_guards() {
   target.cew() = 10;
   target.laser() = 1;
   target.cloak() = 1;
-  target.hyper_drive().has = 1;
+  target.install_hyperdrive();
   auto no_crit =
       shoot_ship_to_ship(ctx.em, crippled_attacker, target, 1, 0, false);
   test::expect_true(no_crit.has_value());

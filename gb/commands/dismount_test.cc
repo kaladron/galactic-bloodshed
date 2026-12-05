@@ -23,7 +23,8 @@ void test_dismount_with_hyperdrive_and_laser() {
                                 .build();
   ctx.em.mutate_ship(ship_id, [](Ship& s) {
     s.mounted() = 1;
-    s.hyper_drive().charge = 50;
+    s.install_hyperdrive();
+    s.charge_hyperdrive();
     s.laser() = 1;
     s.fire_laser() = 5;
   });
@@ -61,7 +62,7 @@ void test_dismount_without_charge_or_active_laser() {
                                  .build();
   ctx.em.mutate_ship(ship1_id, [](Ship& s) {
     s.mounted() = 1;
-    s.hyper_drive().charge = 0;
+    s.discharge_hyperdrive();
     s.laser() = 1;
     s.fire_laser() = 0;
   });
@@ -75,7 +76,7 @@ void test_dismount_without_charge_or_active_laser() {
                                  .build();
   ctx.em.mutate_ship(ship2_id, [](Ship& s) {
     s.mounted() = 1;
-    s.hyper_drive().charge = 0;
+    s.discharge_hyperdrive();
     s.laser() = 0;
   });
 
@@ -172,7 +173,8 @@ void test_dismount_json_mode() {
                                 .build();
   ctx.em.mutate_ship(ship_id, [](Ship& s) {
     s.mounted() = 1;
-    s.hyper_drive().charge = 50;
+    s.install_hyperdrive();
+    s.charge_hyperdrive();
     s.laser() = 1;
     s.fire_laser() = 5;
   });

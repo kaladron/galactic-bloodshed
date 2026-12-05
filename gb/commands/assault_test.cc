@@ -328,7 +328,8 @@ void test_assault_combat_boobytrap_and_unmooring() {
   ctx.em.mutate_ship(partner_id, [&](Ship& s) { s.dock_with_ship(3); });
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.admin_override_troops(20);
-    s.hyper_drive().on = 1;
+    s.install_hyperdrive();
+    test::expect_true(s.engage_hyperdrive());
   });
 
   g.out.str("");

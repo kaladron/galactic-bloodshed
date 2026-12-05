@@ -163,7 +163,7 @@ int main() {
                          .numbered(200)
                          .owned_by(1)
                          .build_in_memory();
-    bers_ship->hyper_drive().has = true;
+    bers_ship->install_hyperdrive();
     bers_ship->mounted() = true;
     auto* bers = bers_ship->as<BerserkerShip>();
     test::expect_true(bers != nullptr);
@@ -809,7 +809,7 @@ int main() {
                         .busy = true,
                     })
                     .build_in_memory();
-    bers->hyper_drive().has = true;
+    bers->install_hyperdrive();
     bers->mounted() = true;
 
     order_berserker(em, *bers, stats);
@@ -871,7 +871,7 @@ int main() {
                              .in_star_orbit(1)
                              .with_special(MindData{.busy = false})
                              .build_in_memory();
-    unlanded_bers->hyper_drive().has = true;
+    unlanded_bers->install_hyperdrive();
     unlanded_bers->mounted() = true;
     do_VN(em, *unlanded_bers->as<AutonomousShip>(), stats);
     test::expect_eq(unlanded_bers->deststar(), starnum_t{2});
@@ -1020,14 +1020,15 @@ int main() {
                            .numbered(901)
                            .owned_by(1)
                            .build_in_memory();
-      bers_ship->hyper_drive().has = true;
+      bers_ship->install_hyperdrive();
       bers_ship->mounted() = false;
       auto* bers = bers_ship->as<BerserkerShip>();
       select_berserker_destination(em, *bers, no_mad_stats);
       test::expect_eq(bers->target(), std::nullopt);
       test::expect_false(bers->hyper_drive().on);
 
-      bers->hyper_drive().has = false;
+      bers->destroy_hyperdrive();
+      bers->mounted() = true;
       select_berserker_destination(em, *bers, no_mad_stats);
       test::expect_false(bers->hyper_drive().on);
     }

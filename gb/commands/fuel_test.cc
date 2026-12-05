@@ -466,8 +466,10 @@ void test_fuel_output_and_do_trip_branches() {
       s.set_coordinates(UniverseCoordinates{5000.0, 0.0});
     });
     SimulatedShip sim_hyper{*ctx.em.peek_ship(runner_id)};
-    sim_hyper.hyper_drive() = {.charge = 1, .on = true, .has = true};
+    sim_hyper.install_hyperdrive();
+    sim_hyper.charge_hyperdrive();
     sim_hyper.mounted() = true;
+    test::expect_true(sim_hyper.engage_hyperdrive());
     Place star_dest{ScopeLevel::LEVEL_STAR, 2, 0, 0};
     const auto star2_coords = ctx.em.peek_star(2)->coordinates();
     const auto [ok_hyper, segs_hyper] =

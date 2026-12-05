@@ -148,7 +148,7 @@ std::expected<OrderUpdate, OrderError> order_jump(const command_t& argv,
     });
   }
   if (argv.size() > 3 && argv[3] == "off") {
-    ship.hyper_drive().on = 0;
+    ship.disengage_hyperdrive();
     return OrderUpdate{};
   }
   if (!ship.has_celestial_destination()) {
@@ -156,11 +156,7 @@ std::expected<OrderUpdate, OrderError> order_jump(const command_t& argv,
         .reason = OrderErrorReason::DestinationMustBeStarOrPlanet,
     });
   }
-  ship.hyper_drive().on = true;
-  ship.clear_navigation();
-  if (ship.mounted()) {
-    ship.hyper_drive().charge = HYPER_DRIVE_READY_CHARGE;
-  }
+  ship.engage_hyperdrive();
   return OrderUpdate{};
 }
 
@@ -224,9 +220,7 @@ std::expected<OrderUpdate, OrderError> order_navigate(const command_t& argv,
     }
   }
   ship.clear_navigation();
-  if (ship.hyper_drive().on) {
-    ship.hyper_drive().on = false;
-  }
+  ship.disengage_hyperdrive();
   return OrderUpdate{};
 }
 

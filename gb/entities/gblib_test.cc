@@ -42,7 +42,8 @@ int main() {
     ship.set_speed(speed_t{4});
     ship.laser() = true;
     ship.fire_laser() = 10;
-    ship.hyper_drive() = {.charge = 10, .on = false, .has = true};
+    ship.install_hyperdrive();
+    ship.charge_hyperdrive();
     ship.dock_into_carrier(shipnum_t{2});
 
     // Docked / Landed predicates

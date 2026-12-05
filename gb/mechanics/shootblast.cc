@@ -523,7 +523,7 @@ static CriticalHitResult do_critical_hits(hit_count_t penetrate, Ship& ship,
   }
   if (ship.hyper_drive().has && success(critdam)) {
     systems.hyper_drive_destroyed = true;
-    ship.hyper_drive().has = 0;
+    ship.destroy_hyperdrive();
   }
   if (ship.max_speed() && success(critdam)) {
     ship.set_speed(speed_t{0});

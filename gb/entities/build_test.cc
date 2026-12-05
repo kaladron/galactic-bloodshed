@@ -139,19 +139,19 @@ int main() {
   {
     // Create first ship - a probe at different location
     auto probe1 = ShipFactory::create_from_template(ShipType::OTYPE_PROBE, 1);
-    probe1->number() = 100;
+    probe1->set_number(100);
     probe1->enter_planet_orbit(planet.star_id(), planet.planet_order());
     probe1->set_land_coords({1, 1});
 
     // Create second ship - another probe at different location
     auto probe2 = ShipFactory::create_from_template(ShipType::OTYPE_PROBE, 1);
-    probe2->number() = 101;
+    probe2->set_number(101);
     probe2->enter_planet_orbit(planet.star_id(), planet.planet_order());
     probe2->set_land_coords({2, 2});
 
     // Create third ship - a quarry at coordinates (3, 3)
     auto quarry = ShipFactory::create_from_template(ShipType::OTYPE_QUARRY, 1);
-    quarry->number() = 102;
+    quarry->set_number(102);
     quarry->enter_planet_orbit(planet.star_id(), planet.planet_order());
     quarry->set_land_coords({3, 3});
 
@@ -189,7 +189,7 @@ int main() {
     // Create and then destroy a quarry at (7, 7)
     auto dead_quarry =
         ShipFactory::create_from_template(ShipType::OTYPE_QUARRY, 1);
-    dead_quarry->number() = 2;
+    dead_quarry->set_number(2);
     dead_quarry->enter_planet_orbit(planet.star_id(), planet.planet_order());
     dead_quarry->set_land_coords({7, 7});
 
@@ -623,7 +623,7 @@ int main() {
     auto armed_product = getfactship(*fac_ptr);
     test::expect_eq(armed_product->guns(), ActiveBattery::PRIMARY);
 
-    shuttle->number() = 10;
+    shuttle->set_number(10);
     shuttle->max_resource() = 1000;
     shuttle->admin_override_resource(1000);
     auto built_station = getship(ShipType::STYPE_STATION, r1);
@@ -638,7 +638,7 @@ int main() {
     test::expect_eq(built_plow->shipclass(), "5");
 
     auto carrier = getship(ShipType::STYPE_CARRIER, r1);
-    carrier->number() = 11;
+    carrier->set_number(11);
     carrier->owner() = mortal;
     carrier->max_resource() = 1000;
     carrier->admin_override_resource(1000);

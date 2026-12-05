@@ -80,7 +80,7 @@ void test_moveship_onplanet() {
                          .with_active(true)
                          .build_handle();
   Ship& ship = *ship_handle;
-  ship.shipclass() = "2222";
+  ship.set_shipclass("2222");
 
   // Test get_ground_order
   auto order0 = get_ground_order(ship, 0);
@@ -126,7 +126,7 @@ void test_moveship_onplanet() {
                             .with_active(true)
                             .build_handle();
   Ship& stopped_ship = *stopped_handle;
-  stopped_ship.shipclass() = "s";
+  stopped_ship.set_shipclass("s");
   stopped_ship.power_on();
   auto stopped_order = get_ground_order(stopped_ship, 0);
   test::expect_false(stopped_order.has_value());
@@ -145,8 +145,8 @@ void test_moveship_onplanet() {
                            .with_active(true)
                            .build_handle();
   Ship& bounce_ship = *bounce_handle;
-  bounce_ship.shipclass() = "2";  // Single move south from y=9 on 10-high
-                                  // planet -> y=10 >= 10 -> bounce to 8
+  bounce_ship.set_shipclass("2");  // Single move south from y=9 on 10-high
+                                   // planet -> y=10 >= 10 -> bounce to 8
   auto bounce_move = advance_ground_vehicle(bounce_ship, planet, em);
   test::expect_true(bounce_move.has_value());
   test::expect_eq(bounce_move->y, 8);
@@ -161,7 +161,7 @@ void test_moveship_onplanet() {
                         .with_active(true)
                         .build_handle();
   Ship& ooo_ship = *ooo_handle;
-  ooo_ship.shipclass() = "88";
+  ooo_ship.set_shipclass("88");
   test::expect_eq(ooo_ship.notified(), 0);
   auto ooo_move = advance_ground_vehicle(ooo_ship, planet, em);
   test::expect_true(ooo_move.has_value());
@@ -175,7 +175,7 @@ void test_moveship_onplanet() {
                        .with_active(true)
                        .build_handle();
   Ship& nb_ship = *nb_handle;
-  nb_ship.shipclass() = "8";
+  nb_ship.set_shipclass("8");
   auto nb_move = advance_ground_vehicle(nb_ship, planet, em);
   test::expect_true(nb_move.has_value());
   test::expect_eq(nb_move->y, 1);
@@ -190,7 +190,7 @@ void test_moveship_onplanet() {
                           .with_active(true)
                           .build_handle();
   Ship& cycle_ship = *cycle_handle;
-  cycle_ship.shipclass() = "2c";
+  cycle_ship.set_shipclass("2c");
   auto cycle_move = advance_ground_vehicle(cycle_ship, planet, em);
   test::expect_true(cycle_move.has_value());
   test::expect_eq(cycle_move->y, 6);
@@ -206,7 +206,7 @@ void test_moveship_onplanet() {
                                 .with_active(true)
                                 .build_handle();
   Ship& ec_ship = *empty_cycle_handle;
-  ec_ship.shipclass() = "c";
+  ec_ship.set_shipclass("c");
   ec_ship.power_on();
   auto ec_move = advance_ground_vehicle(ec_ship, planet, em);
   test::expect_false(ec_move.has_value());
@@ -354,7 +354,7 @@ void test_execute_terraforming() {
                          .with_on(true)
                          .build_handle();
   Ship& ship = *ship_handle;
-  ship.shipclass() = "2222";  // Moves south: (2, 2) -> (2, 3)
+  ship.set_shipclass("2222");  // Moves south: (2, 2) -> (2, 3)
 
   // 1. Target sector already optimal (likesbest)
   ship.set_land_coords({2, 2});
@@ -480,7 +480,7 @@ void test_execute_plowing() {
                          .with_on(true)
                          .build_handle();
   Ship& ship = *ship_handle;
-  ship.shipclass() = "2222";  // Moves south: (1, 1) -> (1, 2)
+  ship.set_shipclass("2222");  // Moves south: (1, 1) -> (1, 2)
 
   // 1. Target sector condition not liked
   ship.set_land_coords({1, 1});
@@ -544,7 +544,7 @@ void test_execute_plowing() {
 
   // 7. Movement failed (e.g. vehicle stopped)
   ship.land_on_planet();
-  ship.shipclass() = "s";
+  ship.set_shipclass("s");
   ship.as<TerraformerShip>()->set_index(0);
   auto res_move_fail = execute_plowing(ship, planet, smap, em);
   test::expect_false(res_move_fail.has_value());
@@ -552,7 +552,7 @@ void test_execute_plowing() {
 
   // 8. Damage and crew scaling
   ship.power_on();
-  ship.shipclass() = "2222";
+  ship.set_shipclass("2222");
   ship.as<TerraformerShip>()->set_index(0);
   ship.set_land_coords({1, 1});
   ship.admin_override_damage(50);  // 50% hull efficiency
@@ -601,7 +601,7 @@ void test_process_plow_turn() {
                          .with_on(true)
                          .build_handle();
   Ship& ship = *ship_handle;
-  ship.shipclass() = "2222";
+  ship.set_shipclass("2222");
 
   // 1. Successful plow turn
   process_plow_turn(em, ship, planet, smap);
@@ -1244,7 +1244,7 @@ void test_process_planetary_ships() {
                          .with_active(true)
                          .with_on(true)
                          .build_handle();
-  plow_handle->shipclass() = "2222";
+  plow_handle->set_shipclass("2222");
 
   // 3. Orbiting Tanker (should receive gas giant fuel)
   auto tanker_handle = TestShipBuilder(em, ShipType::STYPE_TANKER)
@@ -3117,20 +3117,20 @@ void test_moveplanet_and_ground_mcdc() {
   const auto& planet = *ctx.em.peek_planet(1, 1);
 
   ctx.em.mutate_ship(terra_id, [&](Ship& s) {
-    s.shipclass() = "";
+    s.set_shipclass("");
     auto res_empty = advance_ground_vehicle(s, planet, ctx.em);
     test::expect_false(res_empty.has_value());
     test::expect_eq(res_empty.error(), GroundMovementError::EmptyOrders);
 
     s.power_on();
-    s.shipclass() = "2";
+    s.set_shipclass("2");
     s.as<TerraformerShip>()->set_index(5);
     auto res_idx = advance_ground_vehicle(s, planet, ctx.em);
     test::expect_false(res_idx.has_value());
     test::expect_eq(res_idx.error(), GroundMovementError::InvalidIndex);
 
     s.power_on();
-    s.shipclass() = "sc";
+    s.set_shipclass("sc");
     s.as<TerraformerShip>()->set_index(1);
     auto res_stop_cycle = advance_ground_vehicle(s, planet, ctx.em);
     test::expect_false(res_stop_cycle.has_value());
@@ -3139,7 +3139,7 @@ void test_moveplanet_and_ground_mcdc() {
     // Exhausted orders when not yet notified emits clean telegram without '%'
     s.power_on();
     s.set_notified(false);
-    s.shipclass() = "24";
+    s.set_shipclass("24");
     s.as<TerraformerShip>()->set_index(0);
     test::expect_true(advance_ground_vehicle(s, planet, ctx.em).has_value());
     const auto teles = ctx.em.get_telegrams(s.owner(), s.governor());
@@ -3150,7 +3150,7 @@ void test_moveplanet_and_ground_mcdc() {
     // Exhausted orders when already notified
     s.power_on();
     s.set_notified(true);
-    s.shipclass() = "24";
+    s.set_shipclass("24");
     s.as<TerraformerShip>()->set_index(0);
     test::expect_true(advance_ground_vehicle(s, planet, ctx.em).has_value());
   });
@@ -3160,7 +3160,7 @@ void test_moveplanet_and_ground_mcdc() {
     s.admin_override_max_hanger(10);
     s.land_on_planet(1, 1, {2, 2});
     s.power_on();
-    s.shipclass() = "66";
+    s.set_shipclass("66");
     s.as<TerraformerShip>()->set_index(0);
   });
   const shipnum_t passenger_id = TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)
@@ -3194,7 +3194,7 @@ void test_moveplanet_and_ground_mcdc() {
                         GroundActionError::NoCrew);
 
         s.admin_override_popn(10);
-        s.shipclass() = "s";
+        s.set_shipclass("s");
         s.as<TerraformerShip>()->set_index(0);
         test::expect_eq(execute_terraforming(s, p, smap, ctx.em).error(),
                         GroundActionError::MovementFailed);

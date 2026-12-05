@@ -69,17 +69,17 @@ int main() {
 
     // Create test ships
     auto pod_ptr = ShipFactory::create_from_template(ShipType::STYPE_POD, 1);
-    pod_ptr->number() = 1;
+    pod_ptr->set_number(1);
     const Ship& pod = *pod_ptr;
 
     auto destroyer_ptr =
         ShipFactory::create_from_template(ShipType::STYPE_DESTROYER, 1);
-    destroyer_ptr->number() = 2;
+    destroyer_ptr->set_number(2);
     const Ship& destroyer = *destroyer_ptr;
 
     auto fighter_ptr =
         ShipFactory::create_from_template(ShipType::STYPE_FIGHTER, 1);
-    fighter_ptr->number() = 3;
+    fighter_ptr->set_number(3);
     const Ship& fighter = *fighter_ptr;
 
     // Test single ship type filter

@@ -249,16 +249,16 @@ CreatedShipSummary create_ship_by_planet(EntityManager& entity_manager,
   const auto& star = *entity_manager.peek_star(snum);
   newship.set_coordinates(planet.absolute_coordinates(star));
   if (newship.shipclass().empty()) {
-    newship.shipclass() = (((newship.type() == ShipType::OTYPE_TERRA) ||
-                            (newship.type() == ShipType::OTYPE_PLOW))
-                               ? "5"
-                               : "Standard");
+    newship.set_shipclass(((newship.type() == ShipType::OTYPE_TERRA) ||
+                           (newship.type() == ShipType::OTYPE_PLOW))
+                              ? "5"
+                              : "Standard");
   }
   newship.land_on_planet(snum, pnum, land_coords);
   std::ignore = planet.ensure_colony(Playernum).try_withdraw(
       CommodType::RESOURCE, newship.build_cost());
 
-  newship.number() = entity_manager.next_available_ship_number();
+  newship.set_number(entity_manager.next_available_ship_number());
   newship.owner() = Playernum;
   newship.governor() = Governor;
 
@@ -284,7 +284,7 @@ CreatedShipSummary create_ship_by_ship(EntityManager& entity_manager,
                                        player_t Playernum, governor_t Governor,
                                        const Race& race, bool outside,
                                        Ship& newship, Ship& builder) {
-  newship.number() = entity_manager.next_available_ship_number();
+  newship.set_number(entity_manager.next_available_ship_number());
   newship.owner() = Playernum;
   newship.governor() = Governor;
   if (outside) {
@@ -299,10 +299,10 @@ CreatedShipSummary create_ship_by_ship(EntityManager& entity_manager,
   newship.set_coordinates(builder.coordinates());
   newship.set_land_coords(builder.land_coords());
   if (newship.shipclass().empty()) {
-    newship.shipclass() = (((newship.type() == ShipType::OTYPE_TERRA) ||
-                            (newship.type() == ShipType::OTYPE_PLOW))
-                               ? "5"
-                               : "Standard");
+    newship.set_shipclass(((newship.type() == ShipType::OTYPE_TERRA) ||
+                           (newship.type() == ShipType::OTYPE_PLOW))
+                              ? "5"
+                              : "Standard");
   }
   builder.consume_resource(newship.build_cost());
 

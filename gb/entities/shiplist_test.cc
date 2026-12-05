@@ -582,12 +582,12 @@ int main() {
 
     // Create only ship 1 and ship 5 (gaps at 2, 3, 4)
     auto s1 = ShipFactory::create_from_template(ShipType::OTYPE_PROBE, 1);
-    s1->number() = 1;
+    s1->set_number(1);
     s1->enter_star_orbit(1);
     sparse_repo.save(*s1);
 
     auto s5 = ShipFactory::create_from_template(ShipType::OTYPE_FACTORY, 1);
-    s5->number() = 5;
+    s5->set_number(5);
     s5->enter_star_orbit(1);
     sparse_repo.save(*s5);
 

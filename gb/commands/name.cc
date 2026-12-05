@@ -60,7 +60,7 @@ bool name(const command_t& argv, GameObj& g) {
         return false;
       }
       g.entity_manager.mutate_ship(
-          g.shipno(), [&](Ship& ship) { ship.name() = formatted_name; });
+          g.shipno(), [&](Ship& ship) { ship.set_name(formatted_name); });
       g.present(GB::presentation::NameResult{
           .target = GB::presentation::NameTarget::Ship,
           .name = formatted_name,

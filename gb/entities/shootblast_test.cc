@@ -22,7 +22,7 @@ void test_shoot_planet_to_ship_invalid_cases() {
   auto ship_ptr =
       ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, player_t{2});
   Ship& ship = *ship_ptr;
-  ship.number() = 1;
+  ship.set_number(1);
   ship.enter_planet_orbit(1, 1);
 
   // Test 1: Zero strength -> returns std::nullopt
@@ -53,7 +53,7 @@ void test_shoot_planet_to_ship_valid_attack() {
   auto ship_ptr =
       ShipFactory::create_from_template(ShipType::OTYPE_CANIST, races.newcomer);
   Ship& ship = *ship_ptr;
-  ship.number() = 1;
+  ship.set_number(1);
   ship.enter_planet_orbit(1, 1);
   ship.power_on();
   ship.tech() = 10.0;
@@ -89,7 +89,7 @@ void test_shoot_ship_to_planet_invalid_cases() {
   auto ship_ptr =
       ShipFactory::create_from_template(ShipType::STYPE_DESTROYER, player_t{1});
   Ship& ship = *ship_ptr;
-  ship.number() = 1;
+  ship.set_number(1);
   ship.enter_planet_orbit(1, 1);
   ship.power_on();
 
@@ -123,7 +123,7 @@ void test_shoot_ship_to_planet_invalid_cases() {
   // Test 5: Ship with switch turned off -> returns std::nullopt
   auto offline_mine =
       ShipFactory::create_from_template(ShipType::STYPE_MINE, player_t{1});
-  offline_mine->number() = 2;
+  offline_mine->set_number(2);
   offline_mine->enter_planet_orbit(1, 1);
   offline_mine->power_off();
   auto res5 =
@@ -160,7 +160,7 @@ void test_shoot_ship_to_planet_valid_attack() {
   auto ship_ptr =
       ShipFactory::create_from_template(ShipType::OTYPE_CANIST, races.empire);
   Ship& ship = *ship_ptr;
-  ship.number() = 1;
+  ship.set_number(1);
   ship.enter_planet_orbit(1, 1);
   ship.power_on();
   ship.tech() = 10.0;
@@ -215,7 +215,7 @@ void test_shoot_ship_to_planet_cylindrical_seam_symmetry() {
   auto ship_ptr =
       ShipFactory::create_from_template(ShipType::OTYPE_CANIST, races.empire);
   Ship& ship = *ship_ptr;
-  ship.number() = 1;
+  ship.set_number(1);
   ship.enter_planet_orbit(1, 1);
   ship.power_on();
   ship.tech() = 10.0;
@@ -258,7 +258,7 @@ void test_shoot_ship_to_planet_sub10_and_plated_casualties() {
   auto ship_ptr =
       ShipFactory::create_from_template(ShipType::OTYPE_CANIST, races.empire);
   Ship& ship = *ship_ptr;
-  ship.number() = 1;
+  ship.set_number(1);
   ship.enter_planet_orbit(1, 1);
   ship.power_on();
 
@@ -403,7 +403,7 @@ void test_zero_body_ship_combat() {
   auto ship_ptr =
       ShipFactory::create_from_template(ShipType::OTYPE_CANIST, races.newcomer);
   Ship& ship = *ship_ptr;
-  ship.number() = 1;
+  ship.set_number(1);
   ship.enter_planet_orbit(1, 1);
   ship.power_on();
   ship.tech() = 10.0;

@@ -1179,7 +1179,7 @@ void test_entity_manager_mutation_tracking() {
     auto sh = em.create_ship(ShipType::STYPE_SHUTTLE, 1);
     ship_id = sh->number();
   }
-  em.mutate_ship(ship_id, [](Ship& s) { s.name() = "MutatedShip1"; });
+  em.mutate_ship(ship_id, [](Ship& s) { s.set_name("MutatedShip1"); });
 
   // Create & mutate commod
   commodnum_t commod_id{0};
@@ -1224,7 +1224,7 @@ void test_entity_manager_mutation_tracking() {
   test::expect_false(empty_set.server_state_dirty);
 
   // 3. Test ship and commod deletion superseding mutation
-  em.mutate_ship(ship_id, [](Ship& s) { s.name() = "MutatedShip2"; });
+  em.mutate_ship(ship_id, [](Ship& s) { s.set_name("MutatedShip2"); });
   em.mutate_commod(commod_id, [](Commod& c) {
     c.place_bid(MarketBid{1, 1, 300, PlanetTarget{1, 1}});
   });
@@ -1234,7 +1234,7 @@ void test_entity_manager_mutation_tracking() {
   test::expect_true(pre_del.commods.contains(commod_id));
 
   // Now delete them under DeletionBarrier
-  em.mutate_ship(ship_id, [](Ship& s) { s.name() = "MutatedShip3"; });
+  em.mutate_ship(ship_id, [](Ship& s) { s.set_name("MutatedShip3"); });
   em.mutate_commod(commod_id, [](Commod& c) {
     c.place_bid(MarketBid{1, 1, 400, PlanetTarget{1, 1}});
   });
@@ -1259,7 +1259,7 @@ void test_entity_manager_mutation_tracking() {
     ship2_id = sh2->number();
   }
   // Mutate ship2
-  em.mutate_ship(ship2_id, [](Ship& s) { s.name() = "Ship2"; });
+  em.mutate_ship(ship2_id, [](Ship& s) { s.set_name("Ship2"); });
   // destroy_ship without DeletionBarrier triggers immediate deletion via
   // release_ship
   em.mutate_ship(ship2_id, [&](Ship& s) { em.destroy_ship(s); });

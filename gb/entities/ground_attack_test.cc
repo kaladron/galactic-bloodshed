@@ -40,7 +40,7 @@ void test_mech_attack_people() {
   auto ship_ptr =
       ShipFactory::create_from_template(ShipType::OTYPE_AFV, player_t{1});
   Ship& ship = *ship_ptr;
-  ship.number() = 1;
+  ship.set_number(1);
   ship.tech() = 10.0;
   ship.armor() = 10;
   ship.admin_override_popn(10);
@@ -116,7 +116,6 @@ void test_people_attack_mech() {
   auto ship_ptr =
       ShipFactory::create_from_template(ShipType::OTYPE_AFV, defender_id);
   Ship& ship = *ship_ptr;
-  ship.number() = 0;
   ship.tech() = 10.0;
   ship.armor() = 5;
   ship.admin_override_popn(10);

@@ -84,7 +84,7 @@ bool SporePodShip::tick_decay(segments_t segments) {
 
 std::expected<GroundStepOutcome, GroundMovementError>
 TerraformerShip::step_ground_order(const Planet& planet) {
-  auto& orders = shipclass();
+  std::string& orders = data_.shipclass;
   if (orders.empty()) {
     power_off();
     return std::unexpected(GroundMovementError::EmptyOrders);

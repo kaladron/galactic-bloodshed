@@ -3348,15 +3348,15 @@ void test_ship_special_and_subclass_helpers() {
   auto terra_ptr = ShipFactory::create_from_template(ShipType::OTYPE_TERRA, 1);
   auto& terra = *terra_ptr->as<TerraformerShip>();
   terra.land_on_planet(1, 1, {2, 0});
-  terra.shipclass() = "";
+  terra.set_shipclass("");
   test::expect_eq(terra.step_ground_order(planet).error(),
                   GroundMovementError::EmptyOrders);
-  terra.shipclass() = "8";
+  terra.set_shipclass("8");
   terra.set_index(5);
   test::expect_eq(terra.step_ground_order(planet).error(),
                   GroundMovementError::InvalidIndex);
   terra.set_index(0);
-  terra.shipclass() = "8c";
+  terra.set_shipclass("8c");
   const auto step1 = terra.step_ground_order(planet);
   test::expect_true(step1.has_value());
   test::expect_true(step1->out_of_orders);
@@ -3676,6 +3676,33 @@ void test_ship_alive_lockdown() {
   test::expect_true(cruiser->alive());
 }
 
+void test_ship_identity_and_designation_lockdown() {
+  static_assert(
+      std::is_const_v<
+          std::remove_reference_t<decltype(std::declval<Ship&>().name())>>);
+  static_assert(std::is_const_v<std::remove_reference_t<
+                    decltype(std::declval<Ship&>().shipclass())>>);
+  static_assert(!std::is_lvalue_reference_v<
+                decltype(std::declval<Ship&>().build_type())>);
+  static_assert(
+      !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().number())>);
+
+  auto cruiser = ShipFactory::create_from_template(ShipType::STYPE_CRUISER, 1);
+  test::expect_eq(cruiser->build_type(), ShipType::STYPE_CRUISER);
+  test::expect_eq(cruiser->number(), shipnum_t{0});
+  test::expect_false(cruiser->set_number(shipnum_t{0}));
+  test::expect_eq(cruiser->number(), shipnum_t{0});
+  test::expect_true(cruiser->set_number(shipnum_t{42}));
+  test::expect_eq(cruiser->number(), shipnum_t{42});
+  test::expect_false(cruiser->set_number(shipnum_t{0}));
+  test::expect_eq(cruiser->number(), shipnum_t{42});
+
+  cruiser->set_name("Enterprise");
+  test::expect_eq(cruiser->name(), "Enterprise");
+  cruiser->set_shipclass("Explorer");
+  test::expect_eq(cruiser->shipclass(), "Explorer");
+}
+
 }  // namespace
 
 int main() {
@@ -3721,6 +3748,7 @@ int main() {
   test_ship_power_switch_lockdown();
   test_ship_active_and_notified_lockdown();
   test_ship_alive_lockdown();
+  test_ship_identity_and_designation_lockdown();
   std::println(std::cout, "All Ship domain tests passed!");
   return 0;
 }

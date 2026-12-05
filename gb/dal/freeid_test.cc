@@ -26,8 +26,8 @@ int main() {
   // Create ships at 1, 2, 3, verify next is 4
   for (shipnum_t num : {shipnum_t{1}, shipnum_t{2}, shipnum_t{3}}) {
     auto ship = ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, 1);
-    ship->number() = num;
-    ship->name() = std::format("Ship{}", num.value);
+    ship->set_number(num);
+    ship->set_name(std::format("Ship{}", num.value));
     ship_repo.save(*ship);
   }
 

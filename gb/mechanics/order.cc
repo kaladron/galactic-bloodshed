@@ -637,7 +637,7 @@ std::expected<OrderUpdate, OrderError> order_move(const command_t& argv,
   if (!res) {
     return res;
   }
-  terraform->shipclass() = moveseq;
+  terraform->set_shipclass(moveseq);
   terraform->set_index(0);
   return res;
 }

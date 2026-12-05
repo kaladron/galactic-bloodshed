@@ -264,7 +264,7 @@ shipnum_t construct_replicated_vn(EntityManager& em, AutonomousShip& parent,
 
   auto ship_handle = em.create_ship(ShipType::OTYPE_VN, 1);
   Ship& s2 = *ship_handle;
-  s2.name() = AutonomousShip::generate_binary_name();
+  s2.set_name(AutonomousShip::generate_binary_name());
   s2.set_coordinates(parent.coordinates());
   s2.armor() = parent.armor() + VN_REPLICATION_ARMOR_BONUS;
   s2.tech() = parent.tech() + VN_REPLICATION_TECH_BONUS;
@@ -300,7 +300,7 @@ shipnum_t construct_replicated_berserker(EntityManager& em,
   Ship& s2 = *ship_handle;
   const int target_id =
       stats.VN_brain.most_mad ? stats.VN_brain.most_mad->value : 0;
-  s2.name() = std::format("{:x}", target_id);
+  s2.set_name(std::format("{:x}", target_id));
   s2.set_coordinates(parent.coordinates());
   s2.armor() = parent.armor() + BERSERKER_REPLICATION_ARMOR_BONUS;
   s2.tech() = parent.tech() + BERSERKER_REPLICATION_TECH_BONUS;

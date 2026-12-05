@@ -518,14 +518,14 @@ build_automated_waste_can(EntityManager& entity_manager, const Star& star,
   Ship& ship = *ship_handle;
   ship.governor() = star.governor(player);
   ship.tech() = race.tech;
-  ship.shipclass() = "Standard";
+  ship.set_shipclass("Standard");
   ship.set_coordinates(coords);
   ship.build_cost() = build_cost;
   if (auto* waste = ship.as<ToxicWasteShip>()) {
     waste->set_toxic_level(extracted_toxic);
   }
   ship.land_on_planet(starnum, planetnum, smap.get_random().coords());
-  ship.name() = std::format("Scum{:04d}", ship.number());
+  ship.set_name(std::format("Scum{:04d}", ship.number()));
   return ship.number();
 }
 

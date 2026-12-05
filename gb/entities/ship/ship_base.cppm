@@ -82,11 +82,14 @@ public:
   // =========================================================================
 
   // Ship identity
-  [[nodiscard]] shipnum_t number() const {
+  [[nodiscard]] shipnum_t number() const noexcept {
     return data_.number;
   }
-  shipnum_t& number() {
-    return data_.number;
+  /// \brief Assigns a positive ship catalog number (`>= 1`).
+  bool set_number(shipnum_t num) noexcept {
+    if (num == 0) return false;
+    data_.number = num;
+    return true;
   }
 
   [[nodiscard]] player_t owner() const {
@@ -103,18 +106,20 @@ public:
     return data_.governor;
   }
 
-  [[nodiscard]] const std::string& name() const {
+  [[nodiscard]] const std::string& name() const noexcept {
     return data_.name;
   }
-  std::string& name() {
-    return data_.name;
+  /// \brief Updates the ship's display name.
+  void set_name(std::string_view name) {
+    data_.name = std::string(name);
   }
 
-  [[nodiscard]] const std::string& shipclass() const {
+  [[nodiscard]] const std::string& shipclass() const noexcept {
     return data_.shipclass;
   }
-  std::string& shipclass() {
-    return data_.shipclass;
+  /// \brief Updates the ship class label or ground movement order string.
+  void set_shipclass(std::string_view shipclass) {
+    data_.shipclass = std::string(shipclass);
   }
 
   // Position
@@ -237,10 +242,7 @@ public:
   }
 
   // Build info
-  [[nodiscard]] ShipType build_type() const {
-    return data_.build_type;
-  }
-  ShipType& build_type() {
+  [[nodiscard]] ShipType build_type() const noexcept {
     return data_.build_type;
   }
 

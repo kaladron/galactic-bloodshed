@@ -357,7 +357,7 @@ EntityHandle<Ship> EntityManager::create_ship(std::unique_ptr<Ship> ship) {
   // Get next available ship number if not explicitly specified
   shipnum_t num =
       ship->number() != 0 ? ship->number() : storage_->ships.next_ship_number();
-  ship->number() = num;
+  ship->set_number(num);
 
   // Save immediately to database before mutating in-memory caches
   storage_->ships.save(*ship);

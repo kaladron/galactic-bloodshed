@@ -71,7 +71,7 @@ StarTargetResult find_closest_stars(EntityManager& em, starnum_t current_star,
 /// \param stats Turn statistics containing aggression tracking (most_mad).
 void select_berserker_destination(EntityManager& em, AutonomousShip& ship,
                                   const TurnStats& stats) {
-  ship.bombard() = true;
+  ship.set_bombard(true);
 
   ship.set_target(stats.VN_brain.most_mad);
   const auto target = ship.target();
@@ -311,7 +311,7 @@ shipnum_t construct_replicated_berserker(EntityManager& em,
   s2.mount_crystal();
   s2.install_hyperdrive();
   s2.charge_hyperdrive();
-  s2.bombard() = true;
+  s2.set_bombard(true);
   s2.recalculate_hull_stats();
   s2.add_fuel(BERSERKER_REPLICATION_FUEL_MULTIPLIER * parent.fuel());
   parent.consume_fuel(parent.fuel() * VN_REPLICATION_FUEL_SHARE);

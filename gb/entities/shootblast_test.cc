@@ -534,7 +534,7 @@ void test_shoot_ship_to_ship_and_cew_caliber() {
                         .with_on(true)
                         .build_handle();
   Ship& attacker = *attacker_h;
-  attacker.guns() = ActiveBattery::NONE;
+  attacker.set_active_battery(ActiveBattery::NONE);
   attacker.set_cew_strength(20);
   attacker.set_cew_range(50);
 
@@ -620,7 +620,7 @@ void test_shoot_ship_to_ship_and_cew_caliber() {
   target.set_evade(true);
   target.set_speed(speed_t{3});
   mine_attacker.on() = true;
-  mine_attacker.mode() = 1;
+  mine_attacker.set_radiative_mode(true);
   auto rad_res = shoot_ship_to_ship(ctx.em, mine_attacker, target, 10, 0, true);
   test::expect_true(rad_res.has_value());
   test::expect_eq(rad_res->weapon, ShipShotWeaponKind::Radiation);
@@ -629,7 +629,7 @@ void test_shoot_ship_to_ship_and_cew_caliber() {
   // 4b. High-strength radiative CEW hit must not overflow 32-bit 40*penetrate
   // or emit Percentage invariant warnings (60M > INT32_MAX / 40).
   {
-    attacker.mode() = 1;
+    attacker.set_radiative_mode(true);
     attacker.set_cew_range(50);
     attacker.set_coordinates(UniverseCoordinates{0.0, 0.0});
     target.set_coordinates(UniverseCoordinates{50.0, 0.0});
@@ -654,7 +654,7 @@ void test_shoot_ship_to_ship_and_cew_caliber() {
   }
 
   // 5. Focused laser mode (is_laser_on() && focus())
-  attacker.mode() = 0;
+  attacker.set_radiative_mode(false);
   attacker.install_laser();
   attacker.set_fire_laser(5);
   attacker.set_focus(true);

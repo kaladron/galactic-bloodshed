@@ -27,9 +27,9 @@ int main() {
     ship.size() = 100;
     ship.admin_override_max_hanger(20);
     ship.admin_override_hanger(5);
-    ship.guns() = PRIMARY;
     ship.set_primary_battery(40, guntype_t::MEDIUM);
     ship.set_secondary_battery(20, guntype_t::LIGHT);
+    ship.set_active_battery(PRIMARY);
     ship.max_crew() = 100;
     ship.admin_override_crew(40, 30);
     ship.max_resource() = 500;

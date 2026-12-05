@@ -1169,9 +1169,9 @@ void commit_ship_upgrade(EntityManager& entity_manager, Ship& dirship,
   dirship.set_secondary_battery(candidate.secondary_battery());
   if (dirship.active_battery() == ActiveBattery::NONE) {
     if (dirship.primary_battery().has_guns()) {
-      dirship.active_battery() = ActiveBattery::PRIMARY;
+      dirship.set_active_battery(ActiveBattery::PRIMARY);
     } else if (dirship.secondary_battery().has_guns()) {
-      dirship.active_battery() = ActiveBattery::SECONDARY;
+      dirship.set_active_battery(ActiveBattery::SECONDARY);
     }
     dirship.set_retaliate(dirship.active_guns());
     dirship.set_auto_retaliate(dirship.active_guns() > 0);

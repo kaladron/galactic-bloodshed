@@ -2338,10 +2338,10 @@ void test_doship_mcdc_branches() {
   // 5. dispatch_ship_subsystems bombard & repair_capacity MC/DC vectors
   ctx.em.mutate_ship(carrier_id, [&](Ship& s) {
     s.enter_planet_orbit(1, 1);
-    s.bombard() = 0;
+    s.set_bombard(false);
     dispatch_ship_subsystems(s, false, ctx.em, stats);
 
-    s.bombard() = 1;
+    s.set_bombard(true);
     s.set_star_destination(1);  // whatdest != LEVEL_PLAN
     dispatch_ship_subsystems(s, false, ctx.em, stats);
 

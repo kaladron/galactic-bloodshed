@@ -1080,7 +1080,7 @@ void test_execute_berserker_bombardment() {
           .with_guns(guntype_t::HEAVY, 10, ActiveBattery::PRIMARY)
           .build_handle();
   Ship& ship = *ship_handle;
-  ship.bombard() = true;
+  ship.set_bombard(true);
 
   // 1. Landed ship fails preconditions
   ship.land_on_planet();
@@ -3217,14 +3217,14 @@ void test_moveplanet_and_ground_mcdc() {
       // destruct > 0, bombard == false -> planet_doVN
       ctx.em.mutate_ship(bers_id, [](Ship& b) {
         b.add_destruct(10);
-        b.bombard() = false;
+        b.set_bombard(false);
       });
       process_planetary_ships(ctx.em, p, smap, stats);
 
       // destruct > 0, bombard == true, not targeting orbited planet ->
       // execute_berserker_bombardment returns false
       ctx.em.mutate_ship(bers_id, [](Ship& b) {
-        b.bombard() = true;
+        b.set_bombard(true);
         b.set_star_destination(2);
       });
       process_planetary_ships(ctx.em, p, smap, stats);

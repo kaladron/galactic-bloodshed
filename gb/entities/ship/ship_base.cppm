@@ -710,18 +710,22 @@ public:
     return data_.alive;
   }
 
-  [[nodiscard]] bool mode() const {
-    return data_.mode;
-  }
-  bool& mode() {
+  [[nodiscard]] bool mode() const noexcept {
     return data_.mode;
   }
 
-  [[nodiscard]] bool bombard() const {
+  /// \brief Sets radiative vs explosive warhead detonation mode.
+  void set_radiative_mode(bool enabled) noexcept {
+    data_.mode = enabled;
+  }
+
+  [[nodiscard]] bool bombard() const noexcept {
     return data_.bombard;
   }
-  bool& bombard() {
-    return data_.bombard;
+
+  /// \brief Enables or disables automated planetary bombardment orders.
+  void set_bombard(bool enabled) noexcept {
+    data_.bombard = enabled;
   }
 
   [[nodiscard]] bool mounted() const noexcept {
@@ -772,11 +776,13 @@ public:
     return data_.notified;
   }
 
-  [[nodiscard]] bool examined() const {
+  [[nodiscard]] bool examined() const noexcept {
     return data_.examined;
   }
-  bool& examined() {
-    return data_.examined;
+
+  /// \brief Marks this ship as having been examined by a player.
+  void mark_examined() noexcept {
+    data_.examined = true;
   }
 
   [[nodiscard]] bool on() const {
@@ -816,17 +822,26 @@ public:
     return true;
   }
 
-  [[nodiscard]] ActiveBattery guns() const {
+  [[nodiscard]] ActiveBattery guns() const noexcept {
     return data_.guns;
   }
-  ActiveBattery& guns() {
+  [[nodiscard]] ActiveBattery active_battery() const noexcept {
     return data_.guns;
   }
-  [[nodiscard]] ActiveBattery active_battery() const {
-    return data_.guns;
-  }
-  ActiveBattery& active_battery() {
-    return data_.guns;
+
+  /// \brief Selects the active gun battery (`PRIMARY`/`SECONDARY` require
+  /// mounted guns; `NONE` is always permitted).
+  bool set_active_battery(ActiveBattery battery) noexcept {
+    if (battery == ActiveBattery::PRIMARY &&
+        !data_.primary_battery.has_guns()) {
+      return false;
+    }
+    if (battery == ActiveBattery::SECONDARY &&
+        !data_.secondary_battery.has_guns()) {
+      return false;
+    }
+    data_.guns = battery;
+    return true;
   }
 
   // Gun Batteries

@@ -514,7 +514,7 @@ void test_upgrade_json_god_mode_and_edge_cases() {
     s.max_resource() = 5000;
     s.set_primary_battery(0, guntype_t::NONE);
     s.set_secondary_battery(0, guntype_t::NONE);
-    s.active_battery() = ActiveBattery::NONE;
+    s.set_active_battery(ActiveBattery::NONE);
     s.recalculate_hull_stats();
   });
 
@@ -578,7 +578,7 @@ void test_upgrade_json_god_mode_and_edge_cases() {
   // SECONDARY
   ctx.em.mutate_ship(ship1_id, [](Ship& s) {
     s.set_secondary_battery(1, guntype_t::LIGHT);
-    s.active_battery() = ActiveBattery::NONE;
+    s.set_active_battery(ActiveBattery::NONE);
     s.build_cost() = static_cast<resource_t>(cost(s));
   });
   ctx.assert_dispatch_success(g, {"upgrade", "secondary", "caliber", "medium"},
@@ -592,7 +592,7 @@ void test_upgrade_json_god_mode_and_edge_cases() {
   ctx.em.mutate_ship(ship1_id, [](Ship& s) {
     s.set_primary_battery(1, guntype_t::LIGHT);
     s.set_secondary_battery(0, guntype_t::NONE);
-    s.active_battery() = ActiveBattery::NONE;
+    s.set_active_battery(ActiveBattery::NONE);
     s.recalculate_hull_stats();
   });
   const double base_mass_before = ctx.em.peek_ship(ship1_id)->base_mass();

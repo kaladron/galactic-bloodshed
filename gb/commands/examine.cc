@@ -63,7 +63,7 @@ bool examine(const command_t& argv, GameObj& g) {
   });
 
   if (!ship->examined() && !g.entity_manager.is_read_only()) {
-    g.entity_manager.mutate_ship(*shipno, [](Ship& s) { s.examined() = 1; });
+    g.entity_manager.mutate_ship(*shipno, [](Ship& s) { s.mark_examined(); });
   }
 
   g.present(vm);

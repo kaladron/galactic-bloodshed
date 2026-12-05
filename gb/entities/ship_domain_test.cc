@@ -682,14 +682,15 @@ void test_active_gun_battery_and_formatting() {
   test::expect_eq(ship.active_guns(), 0u);
   test::expect_eq(ship.battery_summary(), "0 /0 ");
 
-  // Mode set to PRIMARY, but battery has no guns
-  ship.guns() = PRIMARY;
-  test::expect_eq(ship.active_gun_battery(), nullptr);
-  test::expect_eq(ship.active_gun_caliber(), guntype_t::NONE);
-  test::expect_eq(ship.active_guns(), 0u);
+  // Cannot select PRIMARY/SECONDARY without mounted guns
+  test::expect_false(ship.set_active_battery(PRIMARY));
+  test::expect_eq(ship.active_battery(), ActiveBattery::NONE);
+  test::expect_false(ship.set_active_battery(SECONDARY));
+  test::expect_eq(ship.active_battery(), ActiveBattery::NONE);
 
-  // Mount primary guns
+  // Mount primary guns and activate PRIMARY battery
   ship.set_primary_battery(8, guntype_t::MEDIUM);
+  test::expect_true(ship.set_active_battery(PRIMARY));
   test::expect_ne(ship.active_gun_battery(), nullptr);
   test::expect_eq(ship.active_gun_battery()->count(), 8u);
   test::expect_eq(ship.active_gun_battery()->caliber(), guntype_t::MEDIUM);
@@ -697,14 +698,17 @@ void test_active_gun_battery_and_formatting() {
   test::expect_eq(ship.active_guns(), 8u);
   test::expect_eq(ship.battery_summary(), "8M/0 ");
 
-  // Switch to SECONDARY while empty
-  ship.guns() = SECONDARY;
+  // Destroy primary guns while PRIMARY is selected; active_gun_battery returns
+  // nullptr cleanly, then remount
+  test::expect_eq(ship.damage_primary_guns(8), 8u);
   test::expect_eq(ship.active_gun_battery(), nullptr);
   test::expect_eq(ship.active_gun_caliber(), guntype_t::NONE);
   test::expect_eq(ship.active_guns(), 0u);
+  ship.set_primary_battery(8, guntype_t::MEDIUM);
 
-  // Mount secondary guns
+  // Mount secondary guns and activate SECONDARY battery
   ship.set_secondary_battery(4, guntype_t::LIGHT);
+  test::expect_true(ship.set_active_battery(SECONDARY));
   test::expect_ne(ship.active_gun_battery(), nullptr);
   test::expect_eq(ship.active_gun_battery()->count(), 4u);
   test::expect_eq(ship.active_gun_battery()->caliber(), guntype_t::LIGHT);
@@ -720,7 +724,7 @@ void test_active_gun_battery_and_formatting() {
   test::expect_eq(ship.battery_summary(), "8M/0 ");
 
   // Switch back to PRIMARY with surviving guns
-  ship.guns() = PRIMARY;
+  test::expect_true(ship.set_active_battery(PRIMARY));
   test::expect_ne(ship.active_gun_battery(), nullptr);
   test::expect_eq(ship.active_guns(), 8u);
   test::expect_eq(ship.active_gun_caliber(), guntype_t::MEDIUM);
@@ -734,12 +738,12 @@ void test_active_gun_battery_and_formatting() {
   ship.set_retaliate(5);
   test::expect_eq(ship.retal_strength(), 5u);  // limited by salvo order
 
-  ship.guns() = ActiveBattery::NONE;
+  test::expect_true(ship.set_active_battery(ActiveBattery::NONE));
   test::expect_eq(ship.retal_strength(), 0u);  // offline weapons
 
   // 4. 64-bit crew and destruct counts (2^32) saturate weapon_power_t instead
   // of wrapping to 0
-  ship.guns() = PRIMARY;
+  test::expect_true(ship.set_active_battery(PRIMARY));
   ship.max_crew() = 4'294'967'296LL;
   ship.admin_override_popn(4'294'967'296LL);
   ship.max_destruct() = 4'294'967'296LL;
@@ -2864,18 +2868,18 @@ void test_subclass_special_data_clamping() {
   clamped.set_max_speed(speed_t{2});
   test::expect_eq(clamped.speed(), speed_t{2});
 
-  clamped.guns() = ActiveBattery::PRIMARY;
   clamped.set_primary_battery(4, guntype_t::MEDIUM);
   clamped.set_secondary_battery(3, guntype_t::LIGHT);
+  clamped.set_active_battery(ActiveBattery::PRIMARY);
   clamped.set_retaliate(10);
   test::expect_eq(clamped.retaliate(), 4);
   test::expect_eq(clamped.damage_primary_guns(2), 2);
   test::expect_eq(clamped.retaliate(), 2);
-  clamped.guns() = ActiveBattery::SECONDARY;
+  clamped.set_active_battery(ActiveBattery::SECONDARY);
   clamped.set_retaliate(3);
   test::expect_eq(clamped.damage_secondary_guns(2), 2);
   test::expect_eq(clamped.retaliate(), 1);
-  clamped.guns() = ActiveBattery::NONE;
+  clamped.set_active_battery(ActiveBattery::NONE);
   clamped.set_retaliate(5);
   test::expect_eq(clamped.retaliate(), 0);
 
@@ -3576,6 +3580,52 @@ void test_ship_directed_energy_and_cloak_lockdown() {
   test::expect_false(cruiser->cloak());
 }
 
+void test_ship_battery_mode_and_flags_lockdown() {
+  static_assert(
+      !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().mode())>);
+  static_assert(
+      !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().bombard())>);
+  static_assert(
+      !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().examined())>);
+  static_assert(
+      !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().guns())>);
+  static_assert(!std::is_lvalue_reference_v<
+                decltype(std::declval<Ship&>().active_battery())>);
+
+  auto cruiser = ShipFactory::create_from_template(ShipType::STYPE_CRUISER, 1);
+
+  test::expect_false(cruiser->mode());
+  cruiser->set_radiative_mode(true);
+  test::expect_true(cruiser->mode());
+  cruiser->set_radiative_mode(false);
+  test::expect_false(cruiser->mode());
+
+  test::expect_false(cruiser->bombard());
+  cruiser->set_bombard(true);
+  test::expect_true(cruiser->bombard());
+  cruiser->set_bombard(false);
+  test::expect_false(cruiser->bombard());
+
+  test::expect_false(cruiser->examined());
+  cruiser->mark_examined();
+  test::expect_true(cruiser->examined());
+
+  // Validate active battery guards against empty PRIMARY/SECONDARY batteries
+  cruiser->set_primary_battery(0, guntype_t::NONE);
+  cruiser->set_secondary_battery(0, guntype_t::NONE);
+  test::expect_false(cruiser->set_active_battery(ActiveBattery::PRIMARY));
+  test::expect_false(cruiser->set_active_battery(ActiveBattery::SECONDARY));
+  test::expect_true(cruiser->set_active_battery(ActiveBattery::NONE));
+  cruiser->set_primary_battery(2, guntype_t::LIGHT);
+  test::expect_true(cruiser->set_active_battery(ActiveBattery::PRIMARY));
+  test::expect_eq(cruiser->guns(), ActiveBattery::PRIMARY);
+  test::expect_eq(cruiser->active_battery(), ActiveBattery::PRIMARY);
+  cruiser->set_secondary_battery(1, guntype_t::MEDIUM);
+  test::expect_true(cruiser->set_active_battery(ActiveBattery::SECONDARY));
+  test::expect_eq(cruiser->guns(), ActiveBattery::SECONDARY);
+  test::expect_eq(cruiser->active_battery(), ActiveBattery::SECONDARY);
+}
+
 }  // namespace
 
 int main() {
@@ -3617,6 +3667,7 @@ int main() {
   test_ship_protect_lockdown();
   test_ship_crystal_mount_lockdown();
   test_ship_directed_energy_and_cloak_lockdown();
+  test_ship_battery_mode_and_flags_lockdown();
   std::println(std::cout, "All Ship domain tests passed!");
   return 0;
 }

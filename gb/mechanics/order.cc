@@ -339,9 +339,9 @@ std::expected<OrderUpdate, OrderError> order_bombard(const command_t& argv,
     return OrderUpdate{.modified = false};
   }
   if (argv[3] == "off") {
-    ship.bombard() = 0;
+    ship.set_bombard(false);
   } else if (argv[3] == "on") {
-    ship.bombard() = 1;
+    ship.set_bombard(true);
   }
   return OrderUpdate{};
 }
@@ -549,7 +549,7 @@ order_battery(const command_t& argv, Ship& ship, ActiveBattery mode) {
     });
   }
   if (argv.size() < 4) {
-    ship.guns() = mode;
+    ship.set_active_battery(mode);
     return apply_salvo_order(ship, ship.retaliate());
   }
   const auto parsed = parse_gun_count_order(argv[3]);
@@ -558,7 +558,7 @@ order_battery(const command_t& argv, Ship& ship, ActiveBattery mode) {
         .reason = OrderErrorReason::InvalidBatteryGunCount,
     });
   }
-  ship.guns() = mode;
+  ship.set_active_battery(mode);
   return apply_salvo_order(ship, *parsed);
 }
 
@@ -576,7 +576,7 @@ std::expected<OrderUpdate, OrderError> order_explosive(Ship& ship) {
   if (auto* mine = ship.as<MineShip>()) {
     mine->set_radiative(false);
   } else if (ship.type() == ShipType::OTYPE_GR) {
-    ship.mode() = 0;
+    ship.set_radiative_mode(false);
   }
   return OrderUpdate{};
 }
@@ -585,7 +585,7 @@ std::expected<OrderUpdate, OrderError> order_radiative(Ship& ship) {
   if (auto* mine = ship.as<MineShip>()) {
     mine->set_radiative(true);
   } else if (ship.type() == ShipType::OTYPE_GR) {
-    ship.mode() = 1;
+    ship.set_radiative_mode(true);
   }
   return OrderUpdate{};
 }

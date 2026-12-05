@@ -319,7 +319,9 @@ CreatedShipSummary create_ship_by_ship(EntityManager& entity_manager,
 std::unique_ptr<Ship> getship(ShipType i, const Race& r) {
   auto ship = ShipFactory::create_from_template(i, r.Playernum);
   const auto& tmpl = ship_template(i);
-  ship->mount() = r.God && tmpl.can_mount;
+  if (r.God && tmpl.can_mount) {
+    ship->install_crystal_mount();
+  }
   if (r.God && tmpl.can_hyperjump) {
     ship->install_hyperdrive();
   }
@@ -996,7 +998,7 @@ upgrade_simple_attribute(Ship& ship, const Ship& dirship, const Race& race,
         return std::unexpected(
             UpgradeError{.reason = UpgradeErrorReason::NoCrystalDiscovery});
       }
-      ship.mount() = true;
+      ship.install_crystal_mount();
       return {};
     case ShipAttr::Hyperdrive:
       if (!btmpl.can_hyperjump) return invalid();
@@ -1144,7 +1146,9 @@ void commit_ship_upgrade(EntityManager& entity_manager, Ship& dirship,
   dirship.max_resource() = candidate.max_resource();
   dirship.admin_override_max_hanger(candidate.max_hanger());
   dirship.max_fuel() = candidate.max_fuel();
-  dirship.mount() = candidate.mount();
+  if (candidate.mount()) {
+    dirship.install_crystal_mount();
+  }
   dirship.max_destruct() = candidate.max_destruct();
   dirship.max_speed() = candidate.max_speed();
   if (candidate.hyper_drive().has) {

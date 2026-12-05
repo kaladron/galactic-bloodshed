@@ -897,7 +897,7 @@ mount_ship_crystal(Ship& ship) {
   if (!ship.crystals()) {
     return std::unexpected(MountCrystalError::NoCrystalsOnBoard);
   }
-  ship.mounted() = 1;
+  ship.mount_crystal();
   ship.consume_crystals(1);
   return MountCrystalResult{};
 }
@@ -913,16 +913,11 @@ dismount_ship_crystal(Ship& ship) {
   if (ship.crystals() >= ship.max_crystals_capacity()) {
     return std::unexpected(DismountCrystalError::MaxCrystalsOnBoard);
   }
-  ship.mounted() = 0;
+  const auto dismount_effect = ship.dismount_crystal();
   ship.add_crystals(1);
-  const bool discharged = ship.discharge_hyperdrive();
-  const bool deactivated = ship.laser() && ship.fire_laser();
-  if (deactivated) {
-    ship.fire_laser() = 0;
-  }
   return DismountCrystalResult{
-      .hyperdrive_discharged = discharged,
-      .laser_deactivated = deactivated,
+      .hyperdrive_discharged = dismount_effect.hyperdrive_discharged,
+      .laser_deactivated = dismount_effect.laser_deactivated,
   };
 }
 

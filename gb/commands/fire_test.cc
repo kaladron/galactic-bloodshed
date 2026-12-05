@@ -315,7 +315,8 @@ void test_fire_domain_errors_and_surface_geometry() {
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.laser() = true;
     s.fire_laser() = 10;
-    s.mounted() = true;
+    s.install_crystal_mount();
+    s.mount_crystal();
   });
   ctx.em.mutate_ship(2, [](Ship& s) {
     s.launch_to_orbit(ScopeLevel::LEVEL_STAR);
@@ -432,7 +433,8 @@ void test_fire_crystal_overload_burnout_and_explosion() {
     s.tech() = 2.0;
     s.laser() = true;
     s.fire_laser() = 1;
-    s.mounted() = true;
+    s.install_crystal_mount();
+    s.mount_crystal();
   });
 
   bool burned_out = false;
@@ -465,7 +467,8 @@ void test_fire_crystal_overload_burnout_and_explosion() {
     s.tech() = 0.0;
     s.laser() = true;
     s.fire_laser() = 10000;
-    s.mounted() = true;
+    s.install_crystal_mount();
+    s.mount_crystal();
   });
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(attacker, 5); });
   g.out.str("");

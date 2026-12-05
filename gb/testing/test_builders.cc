@@ -298,6 +298,7 @@ TestShipBuilder<HasEntityManager>::with_cew(weapon_power_t cew_power,
                                             weapon_range_t range) {
   ship_.cew = cew_power;
   ship_.cew_range = range;
+  ship_.mount = true;
   ship_.mounted = true;
   return *this;
 }

@@ -80,8 +80,7 @@ check_overload(EntityManager& entity_manager, Ship& ship, int cew,
     return {0, event};
   }
   if (uniform_rand(0, strength) > ship.max_safe_laser_strength()) {
-    ship.fire_laser() = 0;
-    ship.mounted() = 0;
+    ship.shatter_crystal();
     return {
         0,
         ReactorOverloadEvent{

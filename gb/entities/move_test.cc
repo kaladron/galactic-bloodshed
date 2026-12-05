@@ -398,14 +398,15 @@ int main() {
       s.set_coordinates({0.0, 0.0});
       s.set_star_destination(2);
       s.install_hyperdrive();
-      s.mounted() = false;
+      s.dismount_crystal();
       s.charge_hyperdrive();
       test::expect_true(s.engage_hyperdrive());
       const auto quad_order = query_ship_order(ctx.em, s);
       test::expect_true(std::abs(quad_order.jump_fuel_cost -
                                  compute_hyperjump_fuel(s, 50000.0)) < 1e-12);
 
-      s.mounted() = true;
+      s.install_crystal_mount();
+      s.mount_crystal();
       const auto lin_order = query_ship_order(ctx.em, s);
       test::expect_true(lin_order.jump_fuel_cost < quad_order.jump_fuel_cost);
       test::expect_true(std::abs(lin_order.jump_fuel_cost -

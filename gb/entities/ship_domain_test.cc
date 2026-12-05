@@ -1865,7 +1865,7 @@ void test_moveship_and_followable() {
   ctx.em.mutate_ship(s1_id, [&](Ship& s1) {
     s1.install_hyperdrive();
     s1.discharge_hyperdrive();
-    s1.mounted() = false;
+    s1.dismount_crystal();
     test::expect_true(s1.engage_hyperdrive());
     s1.set_star_destination(2);
     // Non-update segment does not charge or jump
@@ -1876,7 +1876,8 @@ void test_moveship_and_followable() {
     test::expect_eq(s1.hyper_drive().charge, 1);
 
     test::expect_true(s1.discharge_hyperdrive());
-    s1.mounted() = true;
+    s1.install_crystal_mount();
+    s1.mount_crystal();
     moveship(ctx.em, s1, true, true, false);
     test::expect_eq(s1.hyper_drive().charge, HYPER_DRIVE_READY_CHARGE);
 
@@ -1905,7 +1906,7 @@ void test_moveship_and_followable() {
     moveship(ctx.em, s1, true, false, false);
     test::expect_eq(s1.storbits(), starnum_t{1});
 
-    s1.mounted() = false;
+    s1.dismount_crystal();
     s1.admin_override_fuel(500.0);
     s1.set_star_destination(2);
     s1.charge_hyperdrive();
@@ -2109,7 +2110,8 @@ void test_moveship_and_followable() {
 
     // Merchant route execution when arriving from star orbit (mounted vs
     // unmounted hyperdrive)
-    s1.mounted() = true;
+    s1.install_crystal_mount();
+    s1.mount_crystal();
     s1.enter_star_orbit(1);
     s1.set_coordinates(p0_coords + SystemCoordinates{DIST_TO_LAND * 0.5, 0.0});
     s1.set_planet_destination(1, 1);
@@ -2123,7 +2125,7 @@ void test_moveship_and_followable() {
     test::expect_eq(s1.hyper_drive().charge, HYPER_DRIVE_READY_CHARGE);
     s1.disengage_hyperdrive();
 
-    s1.mounted() = false;
+    s1.dismount_crystal();
     s1.enter_star_orbit(1);
     s1.set_coordinates(p0_coords + SystemCoordinates{DIST_TO_LAND * 0.5, 0.0});
     s1.set_planet_destination(1, 1);
@@ -2132,7 +2134,7 @@ void test_moveship_and_followable() {
     test::expect_true(s1.hyper_drive().on);
     test::expect_eq(s1.hyper_drive().charge, 0);
     s1.disengage_hyperdrive();
-    s1.mounted() = true;
+    s1.mount_crystal();
 
     // Merchant edge cases: unowned sector without hyperdrive, foreign sector,
     // active route without destination, unload fuel (not enough fuel to
@@ -3411,7 +3413,7 @@ void test_ship_hyperdrive_lockdown() {
   // Install, incremental unmounted charge, cap clamping, mutual exclusion with
   // navigate
   cruiser->install_hyperdrive();
-  cruiser->mounted() = false;
+  cruiser->dismount_crystal();
   cruiser->charge_hyperdrive();
   test::expect_eq(cruiser->hyper_drive().charge, HYPER_DRIVE_READY_CHARGE);
   cruiser->charge_hyperdrive();  // already at READY -> stays clamped
@@ -3466,6 +3468,57 @@ void test_ship_protect_lockdown() {
   test::expect_eq(escort->protect().ship, std::nullopt);
 }
 
+void test_ship_crystal_mount_lockdown() {
+  static_assert(
+      !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().mount())>);
+  static_assert(
+      !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().mounted())>);
+
+  auto cruiser = ShipFactory::create_from_template(ShipType::STYPE_CRUISER, 1);
+  // Cannot mount crystal without an installed mount slot (mounted => mount)
+  test::expect_false(cruiser->mount());
+  test::expect_false(cruiser->mounted());
+  test::expect_false(cruiser->mount_crystal());
+  test::expect_false(cruiser->mounted());
+
+  // Install crystal mount, mount crystal, and charge hyperdrive + laser
+  cruiser->install_crystal_mount();
+  test::expect_true(cruiser->mount());
+  test::expect_true(cruiser->mount_crystal());
+  test::expect_true(cruiser->mounted());
+  cruiser->install_hyperdrive();
+  cruiser->charge_hyperdrive();
+  cruiser->laser() = true;
+  cruiser->fire_laser() = 5;
+
+  // Dismount clears mounted, discharges hyperdrive, and deactivates laser
+  const auto dismount_effect = cruiser->dismount_crystal();
+  test::expect_false(cruiser->mounted());
+  test::expect_true(cruiser->mount());
+  test::expect_true(dismount_effect.hyperdrive_discharged);
+  test::expect_true(dismount_effect.laser_deactivated);
+  test::expect_eq(cruiser->hyper_drive().charge, 0);
+  test::expect_eq(cruiser->fire_laser(), 0u);
+
+  // Shatter on overload clears mounted and fire_laser without discharging hd
+  test::expect_true(cruiser->mount_crystal());
+  cruiser->charge_hyperdrive();
+  cruiser->fire_laser() = 4;
+  cruiser->shatter_crystal();
+  test::expect_false(cruiser->mounted());
+  test::expect_eq(cruiser->fire_laser(), 0u);
+  test::expect_eq(cruiser->hyper_drive().charge, HYPER_DRIVE_READY_CHARGE);
+
+  // Check remaining MC/DC branches of dismount_crystal (no laser / off laser)
+  const auto no_laser_effect = cruiser->dismount_crystal();
+  test::expect_true(no_laser_effect.hyperdrive_discharged);
+  test::expect_false(no_laser_effect.laser_deactivated);
+  cruiser->laser() = false;
+  const auto unequipped_effect = cruiser->dismount_crystal();
+  test::expect_false(unequipped_effect.hyperdrive_discharged);
+  test::expect_false(unequipped_effect.laser_deactivated);
+}
+
 }  // namespace
 
 int main() {
@@ -3505,6 +3558,7 @@ int main() {
   test_gun_battery_and_navigation_lockdown();
   test_ship_hyperdrive_lockdown();
   test_ship_protect_lockdown();
+  test_ship_crystal_mount_lockdown();
   std::println(std::cout, "All Ship domain tests passed!");
   return 0;
 }

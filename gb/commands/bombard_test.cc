@@ -244,7 +244,8 @@ void test_bombard_preconditions_afv_and_retaliation() {
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.laser() = true;
     s.fire_laser() = 5;
-    s.mounted() = true;
+    s.install_crystal_mount();
+    s.mount_crystal();
     s.set_planet_defense(true);
   });
   ctx.em.mutate_sectormap(1, 1, [](SectorMap& smap) {
@@ -337,7 +338,8 @@ void test_bombard_crystal_overload_burnout_and_explosion() {
     s.tech() = 2.0;
     s.laser() = true;
     s.fire_laser() = 1;
-    s.mounted() = true;
+    s.install_crystal_mount();
+    s.mount_crystal();
   });
 
   bool burned_out = false;
@@ -371,7 +373,8 @@ void test_bombard_crystal_overload_burnout_and_explosion() {
     s.tech() = 0.0;
     s.laser() = true;
     s.fire_laser() = 10000;
-    s.mounted() = true;
+    s.install_crystal_mount();
+    s.mount_crystal();
   });
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(attacker, 5); });
   g.out.str("");

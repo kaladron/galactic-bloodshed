@@ -155,7 +155,8 @@ void test_defend_retaliation_and_escort() {
     s.tech() = 2.0;
     s.laser() = true;
     s.fire_laser() = 1;
-    s.mounted() = true;
+    s.install_crystal_mount();
+    s.mount_crystal();
     s.add_fuel(100.0);
   });
   bool escort_burned_out = false;

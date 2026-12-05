@@ -86,7 +86,7 @@ void test_mount_errors() {
 
   // 4. Already mounted
   ctx.em.mutate_ship(ship1_id, [](Ship& s) {
-    s.mounted() = 1;
+    s.mount_crystal();
     s.add_crystals(1);
   });
   ctx.assert_dispatch_rejected(g, {"mount", std::format("#{}", ship1_id)});

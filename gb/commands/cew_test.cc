@@ -173,12 +173,12 @@ void test_cew_equipment_and_state_validation() {
   test::expect_contains(g.out.str(), "That ship is not equipped to fire CEWs.");
 
   // 3. No crystal mounted
-  ctx.em.mutate_ship(1, [](Ship& s1) { s1.mounted() = false; });
+  ctx.em.mutate_ship(1, [](Ship& s1) { s1.dismount_crystal(); });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"cew", "#1", "#2"});
   test::expect_contains(g.out.str(),
                         "You need to have a crystal mounted to fire CEWs.");
-  ctx.em.mutate_ship(1, [](Ship& s1) { s1.mounted() = true; });
+  ctx.em.mutate_ship(1, [](Ship& s1) { s1.mount_crystal(); });
 
   // 4. Insufficient fuel
   ctx.em.mutate_ship(1, [](Ship& s1) { s1.admin_override_fuel(5.0); });

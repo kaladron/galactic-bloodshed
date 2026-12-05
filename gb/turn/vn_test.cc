@@ -164,7 +164,8 @@ int main() {
                          .owned_by(1)
                          .build_in_memory();
     bers_ship->install_hyperdrive();
-    bers_ship->mounted() = true;
+    bers_ship->install_crystal_mount();
+    bers_ship->mount_crystal();
     auto* bers = bers_ship->as<BerserkerShip>();
     test::expect_true(bers != nullptr);
 
@@ -810,7 +811,8 @@ int main() {
                     })
                     .build_in_memory();
     bers->install_hyperdrive();
-    bers->mounted() = true;
+    bers->install_crystal_mount();
+    bers->mount_crystal();
 
     order_berserker(em, *bers, stats);
     test::expect_eq(bers->deststar(), starnum_t{2});
@@ -872,7 +874,8 @@ int main() {
                              .with_special(MindData{.busy = false})
                              .build_in_memory();
     unlanded_bers->install_hyperdrive();
-    unlanded_bers->mounted() = true;
+    unlanded_bers->install_crystal_mount();
+    unlanded_bers->mount_crystal();
     do_VN(em, *unlanded_bers->as<AutonomousShip>(), stats);
     test::expect_eq(unlanded_bers->deststar(), starnum_t{2});
     test::expect_eq(unlanded_bers->whatdest(), ScopeLevel::LEVEL_PLAN);
@@ -1021,14 +1024,15 @@ int main() {
                            .owned_by(1)
                            .build_in_memory();
       bers_ship->install_hyperdrive();
-      bers_ship->mounted() = false;
+      bers_ship->dismount_crystal();
       auto* bers = bers_ship->as<BerserkerShip>();
       select_berserker_destination(em, *bers, no_mad_stats);
       test::expect_eq(bers->target(), std::nullopt);
       test::expect_false(bers->hyper_drive().on);
 
       bers->destroy_hyperdrive();
-      bers->mounted() = true;
+      bers->install_crystal_mount();
+      bers->mount_crystal();
       select_berserker_destination(em, *bers, no_mad_stats);
       test::expect_false(bers->hyper_drive().on);
     }

@@ -307,8 +307,8 @@ shipnum_t construct_replicated_berserker(EntityManager& em,
   s2.on() = true;
   s2.set_planet_defense(true);
   s2.set_auto_retaliate(true);
-  s2.mount() = true;
-  s2.mounted() = true;
+  s2.install_crystal_mount();
+  s2.mount_crystal();
   s2.install_hyperdrive();
   s2.charge_hyperdrive();
   s2.bombard() = true;

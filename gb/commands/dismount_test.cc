@@ -22,7 +22,7 @@ void test_dismount_with_hyperdrive_and_laser() {
                                 .with_crystals(1)
                                 .build();
   ctx.em.mutate_ship(ship_id, [](Ship& s) {
-    s.mounted() = 1;
+    s.mount_crystal();
     s.install_hyperdrive();
     s.charge_hyperdrive();
     s.laser() = 1;
@@ -61,7 +61,7 @@ void test_dismount_without_charge_or_active_laser() {
                                  .with_crystals(0)
                                  .build();
   ctx.em.mutate_ship(ship1_id, [](Ship& s) {
-    s.mounted() = 1;
+    s.mount_crystal();
     s.discharge_hyperdrive();
     s.laser() = 1;
     s.fire_laser() = 0;
@@ -75,7 +75,7 @@ void test_dismount_without_charge_or_active_laser() {
                                  .with_crystals(0)
                                  .build();
   ctx.em.mutate_ship(ship2_id, [](Ship& s) {
-    s.mounted() = 1;
+    s.mount_crystal();
     s.discharge_hyperdrive();
     s.laser() = 0;
   });
@@ -105,7 +105,7 @@ void test_dismount_errors() {
                                  .with_mount(1)
                                  .with_crystals(127)
                                  .build();
-  ctx.em.mutate_ship(ship1_id, [](Ship& s) { s.mounted() = 1; });
+  ctx.em.mutate_ship(ship1_id, [](Ship& s) { s.mount_crystal(); });
 
   // Ship 2: has mount, not mounted
   const shipnum_t ship2_id = TestShipBuilder(ctx.em, ShipType::STYPE_HABITAT)
@@ -172,7 +172,7 @@ void test_dismount_json_mode() {
                                 .with_crystals(1)
                                 .build();
   ctx.em.mutate_ship(ship_id, [](Ship& s) {
-    s.mounted() = 1;
+    s.mount_crystal();
     s.install_hyperdrive();
     s.charge_hyperdrive();
     s.laser() = 1;

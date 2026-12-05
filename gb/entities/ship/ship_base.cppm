@@ -397,12 +397,20 @@ public:
     data_.protect.retaliate = enabled;
   }
 
+  /// \brief Outcome flags reported when a mounted warp crystal is dismounted.
+  struct CrystalDismountEffect {
+    bool hyperdrive_discharged{false};
+    bool laser_deactivated{false};
+  };
+
   // Special systems
-  [[nodiscard]] bool mount() const {
+  [[nodiscard]] bool mount() const noexcept {
     return data_.mount;
   }
-  bool& mount() {
-    return data_.mount;
+
+  /// \brief Equips this ship with a warp crystal mount slot.
+  void install_crystal_mount() noexcept {
+    data_.mount = true;
   }
 
   [[nodiscard]] const HyperDriveData& hyper_drive() const noexcept {
@@ -675,11 +683,38 @@ public:
     return data_.bombard;
   }
 
-  [[nodiscard]] bool mounted() const {
+  [[nodiscard]] bool mounted() const noexcept {
     return data_.mounted;
   }
-  bool& mounted() {
-    return data_.mounted;
+
+  /// \brief Installs a warp crystal into the mount slot if equipped.
+  /// \return False if the ship lacks a crystal mount (`mount()` is false).
+  bool mount_crystal() noexcept {
+    if (!data_.mount) {
+      return false;
+    }
+    data_.mounted = true;
+    return true;
+  }
+
+  /// \brief Dismounts any active crystal, discharging hyperdrive and cutting
+  /// laser fire power.
+  CrystalDismountEffect dismount_crystal() noexcept {
+    data_.mounted = false;
+    const bool discharged = discharge_hyperdrive();
+    const bool deactivated = data_.laser && data_.fire_laser > 0;
+    data_.fire_laser = 0;
+    return {
+        .hyperdrive_discharged = discharged,
+        .laser_deactivated = deactivated,
+    };
+  }
+
+  /// \brief Shatters the mounted crystal during overload, cutting laser fire
+  /// power without touching hyperdrive charge.
+  void shatter_crystal() noexcept {
+    data_.mounted = false;
+    data_.fire_laser = 0;
   }
 
   [[nodiscard]] DockState dock_state() const noexcept {

@@ -55,7 +55,7 @@ void setup_test_world(TestContext& ctx) {
                 .build_handle();
   s1->install_hyperdrive();
   s1->laser() = 1;
-  s1->mounted() = true;
+  s1->mount_crystal();
   s1->set_secondary_battery(2, guntype_t::LIGHT);
 }
 
@@ -865,7 +865,7 @@ void test_navigation_and_combat_order_mcdc_and_json() {
   ctx.assert_dispatch_success(g, {"order", "#1", "jump"});
 
   ctx.em.mutate_ship(1, [](Ship& s) {
-    s.mounted() = false;
+    s.dismount_crystal();
     s.discharge_hyperdrive();
     s.max_fuel() = 0.0;
     s.set_star_destination(2);
@@ -876,18 +876,18 @@ void test_navigation_and_combat_order_mcdc_and_json() {
   test::expect_contains(g.out.str(),
                         "Your ship cannot carry enough fuel to do this jump.");
   ctx.em.mutate_ship(1, [](Ship& s) {
-    s.mounted() = true;
+    s.mount_crystal();
     s.max_fuel() = 500.0;
     s.disengage_hyperdrive();
   });
 
   // 4. Laser without crystal mounted, laser on without power arg, secondary
   // guns missing, speed/salvo missing arg, and OMCL bombard/retaliate no-op
-  ctx.em.mutate_ship(1, [](Ship& s) { s.mounted() = false; });
+  ctx.em.mutate_ship(1, [](Ship& s) { s.dismount_crystal(); });
   g.out.str("");
   ctx.assert_dispatch_success(g, {"order", "#1", "laser", "on", "5"});
   test::expect_contains(g.out.str(), "You do not have a crystal mounted.");
-  ctx.em.mutate_ship(1, [](Ship& s) { s.mounted() = true; });
+  ctx.em.mutate_ship(1, [](Ship& s) { s.mount_crystal(); });
   ctx.assert_dispatch_success(g, {"order", "#1", "laser", "on"});
   ctx.assert_dispatch_success(g, {"order", "#1", "laser", "on", "bad"});
   ctx.assert_dispatch_success(g, {"order", "#1", "laser"});

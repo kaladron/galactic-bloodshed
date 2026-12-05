@@ -138,7 +138,8 @@ void test_scrap_docked_capacity_clamping() {
   ctx.em.mutate_ship(scrap_id, [&](Ship& s) {
     s.dock_with_ship(host_id);
     s.build_cost() = 100;
-    s.mounted() = 1;
+    s.install_crystal_mount();
+    s.mount_crystal();
   });
 
   auto& registry = get_test_session_registry();

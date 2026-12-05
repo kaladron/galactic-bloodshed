@@ -382,7 +382,7 @@ void test_order_specialty_ships() {
                                   .build();
   {
     auto scope = ctx.em.create_deferred_write_scope();
-    ctx.em.mutate_ship(dead_id, [](Ship& s) { s.alive() = 0; });
+    ctx.em.mutate_ship(dead_id, [](Ship& s) { s.mark_destroyed(); });
     g.out.str("");
     ctx.assert_dispatch_success(
         g, {"order", "#1", "protect", std::format("#{}", dead_id.value)});

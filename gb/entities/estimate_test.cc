@@ -78,7 +78,7 @@ void test_ship_visibility_helpers() {
                                 .build();
   auto dead_ship =
       ShipFactory::create_from_template(ShipType::STYPE_CRUISER, foreign);
-  dead_ship->alive() = false;
+  dead_ship->mark_destroyed();
 
   test::expect_false(
       is_ship_visible_to(*ctx.em.peek_ship(p2_mine), viewer, false, true));

@@ -156,12 +156,12 @@ int main() {
                        .with_alive(true)
                        .landed_on(1, 3, {0, 0})
                        .build_handle();
-    rad_pdn->alive() = false;
+    rad_pdn->mark_destroyed();
     test::expect_false(
         is_hostile_planet_defense(ctx.em, *rad_pdn, player_t{1}));
     test::expect_false(
         check_orbital_pdn_defense(ctx.em, orbit_planet, player_t{1}));
-    rad_pdn->alive() = true;
+    rad_pdn->admin_override_alive(true);
     rad_pdn->set_active(false);
     test::expect_false(
         check_orbital_pdn_defense(ctx.em, orbit_planet, player_t{1}));
@@ -352,10 +352,10 @@ int main() {
     test::expect_eq(off_bers->destruct(), 500);
 
     off_bers->power_on();
-    off_bers->alive() = false;
+    off_bers->mark_destroyed();
     test::expect_eq(berserker_bombard(ctx.em, *off_bers, target_planet, race1),
                     0);
-    off_bers->alive() = true;
+    off_bers->admin_override_alive(true);
     off_bers->enter_star_orbit(1);
     test::expect_eq(berserker_bombard(ctx.em, *off_bers, target_planet, race1),
                     0);

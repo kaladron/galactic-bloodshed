@@ -885,7 +885,7 @@ void test_check_mine_proximity_trigger() {
   // 6. Dead mine (alive = false) does not trigger
   SimulatedShip dead_mine{*ctx.em.peek_ship(mine_id)};
   dead_mine.power_on();
-  dead_mine.alive() = false;
+  dead_mine.mark_destroyed();
   test::expect_false(check_mine_proximity_trigger(dead_mine, ctx.em));
 
   // 7. Planet-orbit mine triggers only on ships orbiting the same planet
@@ -2377,9 +2377,9 @@ void test_doship_mcdc_branches() {
                              .with_on(false)
                              .build();
   ctx.em.mutate_ship(m_guard_id, [&](Ship& m) {
-    m.alive() = false;
+    m.mark_destroyed();
     domissile(m, ctx.em);
-    m.alive() = true;
+    m.admin_override_alive(true);
     domissile(m, ctx.em);  // !on
     m.power_on();
     m.land_on_planet(2, 2, {0, 0});
@@ -2406,9 +2406,9 @@ void test_doship_mcdc_branches() {
                          .with_on(false)
                          .build();
   ctx.em.mutate_ship(abm_id, [&](Ship& abm) {
-    abm.alive() = false;
+    abm.mark_destroyed();
     doabm(abm, ctx.em);
-    abm.alive() = true;
+    abm.admin_override_alive(true);
     doabm(abm, ctx.em);  // !on
     abm.power_on();
     abm.set_retaliate(0);

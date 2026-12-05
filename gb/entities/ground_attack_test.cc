@@ -143,7 +143,7 @@ void test_people_attack_mech() {
                                                alien, sect, Coordinates{1, 1});
   test::expect_eq(zero_def_res.defense_strength, 0.0);
 
-  ship.alive() = true;
+  ship.admin_override_alive(true);
   ship.repair_damage(100);
   const auto zero_both_res = people_attack_mech(ctx.em, ship, 0, 0, race, alien,
                                                 sect, Coordinates{1, 1});

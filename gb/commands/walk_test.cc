@@ -353,7 +353,7 @@ void test_walk_afv_and_sector_combat() {
   for (int attempt = 0;
        attempt < 40 && (!saw_crew_killed || !saw_crew_survived); ++attempt) {
     ctx.em.mutate_ship(garrison_afv, [](Ship& s) {
-      s.alive() = 1;
+      s.admin_override_alive(true);
       s.repair_damage(100);
       s.admin_override_popn(1);
       s.admin_override_destruct(2);

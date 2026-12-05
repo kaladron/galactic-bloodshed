@@ -378,7 +378,7 @@ bool Ship::prepare_for_flight(bool update, double race_mass) {
   set_active(true);
 
   if (owner() == 0) {
-    alive() = false;
+    mark_destroyed();
   }
 
   if (!alive()) {

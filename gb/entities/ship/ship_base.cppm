@@ -706,11 +706,18 @@ public:
     data_.active = enabled;
   }
 
-  [[nodiscard]] bool alive() const {
+  [[nodiscard]] bool alive() const noexcept {
     return data_.alive;
   }
-  bool& alive() {
-    return data_.alive;
+
+  /// \brief Marks the ship as destroyed (`alive = false`).
+  void mark_destroyed() noexcept {
+    data_.alive = false;
+  }
+
+  /// \brief Test/admin helper to forcibly set alive status.
+  void admin_override_alive(bool alive) noexcept {
+    data_.alive = alive;
   }
 
   [[nodiscard]] bool mode() const noexcept {

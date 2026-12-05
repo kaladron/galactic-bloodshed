@@ -1861,7 +1861,7 @@ void test_moveship_and_followable() {
       followable(ctx.em, *ctx.em.peek_ship(s1_id), carrier_docked_s2));
 
   SimulatedShip dead_s2{*ctx.em.peek_ship(s2_id)};
-  dead_s2.alive() = false;
+  dead_s2.mark_destroyed();
   test::expect_false(followable(ctx.em, *ctx.em.peek_ship(s1_id), dead_s2));
 
   // 2. Hyperdrive charging (unmounted vs mounted), is_update=false, jump
@@ -1949,9 +1949,9 @@ void test_moveship_and_followable() {
     s1.land_on_planet();
     moveship(ctx.em, s1, true, true, false);
     s1.launch_to_orbit();
-    s1.alive() = false;
+    s1.mark_destroyed();
     moveship(ctx.em, s1, true, true, false);
-    s1.alive() = true;
+    s1.admin_override_alive(true);
     s1.clear_destination();
     s1.clear_navigation();
     moveship(ctx.em, s1, true, true, false);
@@ -2691,10 +2691,10 @@ void test_subclass_special_data_clamping() {
 
   carrier.owner() = 1;
   carrier.governor() = 0;
-  carrier.alive() = false;
+  carrier.mark_destroyed();
   carrier.set_active(true);
   test::expect_false(carrier.is_commandable_by(1, 0));
-  carrier.alive() = true;
+  carrier.admin_override_alive(true);
   carrier.set_active(false);
   test::expect_false(carrier.is_commandable_by(1, 0));
 
@@ -2720,7 +2720,7 @@ void test_subclass_special_data_clamping() {
                      .with_active(false)
                      .build_in_memory();
   Ship& ftr = *ftr_ptr;
-  fac.alive() = true;
+  fac.admin_override_alive(true);
   test::expect_eq(fac.retal_strength(), 0);
 
   test::expect_false(ftr.is_laser_on());
@@ -2736,9 +2736,9 @@ void test_subclass_special_data_clamping() {
   test::expect_eq(ftr.retal_strength(), 2);
   test::expect_eq(ftr.check_retal_strength(), 0);
   ftr.set_active(true);
-  ftr.alive() = false;
+  ftr.mark_destroyed();
   test::expect_eq(ftr.check_retal_strength(), 0);
-  ftr.alive() = true;
+  ftr.admin_override_alive(true);
   ftr.install_laser();
   ftr.set_fire_laser(4);
   ftr.max_fuel() = 100;
@@ -3664,6 +3664,18 @@ void test_ship_active_and_notified_lockdown() {
   test::expect_false(cruiser->notified());
 }
 
+void test_ship_alive_lockdown() {
+  static_assert(
+      !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().alive())>);
+
+  auto cruiser = ShipFactory::create_from_template(ShipType::STYPE_CRUISER, 1);
+  test::expect_true(cruiser->alive());
+  cruiser->mark_destroyed();
+  test::expect_false(cruiser->alive());
+  cruiser->admin_override_alive(true);
+  test::expect_true(cruiser->alive());
+}
+
 }  // namespace
 
 int main() {
@@ -3708,6 +3720,7 @@ int main() {
   test_ship_battery_mode_and_flags_lockdown();
   test_ship_power_switch_lockdown();
   test_ship_active_and_notified_lockdown();
+  test_ship_alive_lockdown();
   std::println(std::cout, "All Ship domain tests passed!");
   return 0;
 }

@@ -702,7 +702,7 @@ int main() {
         .build();
 
     auto dws = dead_ctx.em.create_deferred_write_scope();
-    dead_ctx.em.mutate_ship(2, [](Ship& s) { s.alive() = false; });
+    dead_ctx.em.mutate_ship(2, [](Ship& s) { s.mark_destroyed(); });
 
     ScopeContext ship_scope{
         .player = 1,
@@ -802,7 +802,7 @@ int main() {
         .build();
 
     auto dws = cmd_ctx.em.create_deferred_write_scope();
-    cmd_ctx.em.mutate_ship(4, [](Ship& s) { s.alive() = false; });
+    cmd_ctx.em.mutate_ship(4, [](Ship& s) { s.mark_destroyed(); });
 
     ScopeContext p1_leader_star{
         .player = 1,

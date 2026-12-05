@@ -30,12 +30,12 @@ void test_shoot_planet_to_ship_invalid_cases() {
   test::expect_false(dam1.has_value());
 
   // Test 2: Dead ship -> returns std::nullopt
-  ship.alive() = false;
+  ship.mark_destroyed();
   auto dam2 = shoot_planet_to_ship(ctx.em, race, ship, 10);
   test::expect_false(dam2.has_value());
 
   // Test 3: Wrong orbit level -> returns std::nullopt
-  ship.alive() = true;
+  ship.admin_override_alive(true);
   ship.enter_star_orbit(1);
   auto dam3 = shoot_planet_to_ship(ctx.em, race, ship, 10);
   test::expect_false(dam3.has_value());
@@ -100,7 +100,7 @@ void test_shoot_ship_to_planet_invalid_cases() {
 
   // Test 2: Dead ship with ignore=false -> returns std::nullopt; with
   // ignore=true -> succeeds
-  ship.alive() = false;
+  ship.mark_destroyed();
   auto res2 = shoot_ship_to_planet(ctx.em, ship, planet, 10, Coordinates{0, 0},
                                    smap, false, guntype_t::NONE);
   test::expect_false(res2.has_value());
@@ -109,7 +109,7 @@ void test_shoot_ship_to_planet_invalid_cases() {
   test::expect_true(res2_ignore.has_value());
 
   // Test 3: Invalid planet coords -> returns std::nullopt
-  ship.alive() = true;
+  ship.admin_override_alive(true);
   auto res3 = shoot_ship_to_planet(
       ctx.em, ship, planet, 10, Coordinates{10, 10}, smap, 0, guntype_t::NONE);
   test::expect_false(res3.has_value());
@@ -554,17 +554,17 @@ void test_shoot_ship_to_ship_and_cew_caliber() {
   test::expect_false(
       shoot_ship_to_ship(ctx.em, attacker, target, 0, 0, false).has_value());
 
-  attacker.alive() = false;
+  attacker.mark_destroyed();
   test::expect_false(
       shoot_ship_to_ship(ctx.em, attacker, target, 10, 2, false).has_value());
   test::expect_true(
       shoot_ship_to_ship(ctx.em, attacker, target, 10, 2, true).has_value());
-  attacker.alive() = true;
+  attacker.admin_override_alive(true);
 
-  target.alive() = false;
+  target.mark_destroyed();
   test::expect_false(
       shoot_ship_to_ship(ctx.em, attacker, target, 10, 2, false).has_value());
-  target.alive() = true;
+  target.admin_override_alive(true);
 
   attacker.dock_into_carrier(target.number());
   test::expect_false(
@@ -614,7 +614,7 @@ void test_shoot_ship_to_ship_and_cew_caliber() {
 
   // 4. Radiative weapon mode (mode == 1) and manual navigation evasion
   target.set_coordinates(orig_coords);
-  target.alive() = true;
+  target.admin_override_alive(true);
   target.set_active(true);
   target.set_navigation_course(bearing_t{0}, 1);
   target.set_evade(true);
@@ -658,7 +658,7 @@ void test_shoot_ship_to_ship_and_cew_caliber() {
   attacker.install_laser();
   attacker.set_fire_laser(5);
   attacker.set_focus(true);
-  target.alive() = true;
+  target.admin_override_alive(true);
   auto laser_res = shoot_ship_to_ship(ctx.em, attacker, target, 5, 0, false);
   test::expect_true(laser_res.has_value());
   test::expect_eq(laser_res->weapon, ShipShotWeaponKind::FocusedLaser);
@@ -753,9 +753,9 @@ void test_critical_hit_systems_and_mine_guards() {
 
   // Non-mine or dead mine fails domine
   test::expect_false(domine(attacker, true, ctx.em).has_value());
-  mine.alive() = false;
+  mine.mark_destroyed();
   test::expect_false(domine(mine, true, ctx.em).has_value());
-  mine.alive() = true;
+  mine.admin_override_alive(true);
 
   // Unlaunched greenhouse canister within mine range is a normal target
   const shipnum_t gh_id = TestShipBuilder(ctx.em, ShipType::OTYPE_GREEN)

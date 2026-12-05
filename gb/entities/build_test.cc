@@ -518,13 +518,13 @@ int main() {
     // build_at_ship error paths
     probe->owner() = mortal;
     probe->governor() = 1;
-    probe->alive() = false;
+    probe->mark_destroyed();
     auto dead_res = build_at_ship(mortal, 1, false, *probe);
     test::expect_false(dead_res.has_value());
     test::expect_contains(
         GB::presentation::format_ship_build_error(dead_res.error()),
         "Has been destroyed.");
-    probe->alive() = true;
+    probe->admin_override_alive(true);
 
     probe->owner() = foreign;
     auto unowned_res = build_at_ship(mortal, 1, false, *probe);
@@ -556,7 +556,7 @@ int main() {
 
     shuttle->owner() = mortal;
     shuttle->governor() = 1;
-    shuttle->alive() = true;
+    shuttle->admin_override_alive(true);
     shuttle->set_active(true);
     shuttle->admin_override_popn(0);
     auto no_crew_res = build_at_ship(mortal, 1, false, *shuttle);
@@ -590,7 +590,7 @@ int main() {
     auto factory = getship(ShipType::OTYPE_FACTORY, r1);
     factory->owner() = mortal;
     factory->governor() = 1;
-    factory->alive() = true;
+    factory->admin_override_alive(true);
     factory->set_active(true);
     factory->admin_override_popn(10);
     factory->admin_override_damage(0);

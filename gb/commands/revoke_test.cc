@@ -98,11 +98,11 @@ void test_revoke_validation_and_transfers() {
   }
   {
     auto ship1 = ctx.em.create_ship(ShipType::OTYPE_FACTORY, 1);
-    ship1->alive() = 1;
+    ship1->admin_override_alive(true);
     ship1.save();
     auto ship2 = ctx.em.create_ship(ShipType::OTYPE_FACTORY, 1);
     ship2->governor() = 2;
-    ship2->alive() = 1;
+    ship2->admin_override_alive(true);
     ship2.save();
   }
   {

@@ -257,7 +257,7 @@ void test_assault_validation_and_ap_invariants() {
     auto dws = ctx.em.create_deferred_write_scope();
     ctx.em.mutate_ship(3, [](Ship& s) {
       s.enter_star_orbit(1);
-      s.alive() = false;
+      s.mark_destroyed();
     });
     ctx.assert_dispatch_rejected(g, {"assault", "#1", "#3"});
     test::expect_contains(g.out.str(), "The ship wasn't found.");
@@ -729,10 +729,10 @@ void test_assault_defensive_fire_and_escort_retaliation() {
   // attacking ship survives.
   ctx.em.mutate_ship(heavy_attacker, [&](Ship& att) {
     SimulatedShip dead_def{att};
-    dead_def.alive() = false;
+    dead_def.mark_destroyed();
     test::expect_false(
         execute_defensive_fire(ctx.em, att, dead_def).has_value());
-    dead_def.alive() = true;
+    dead_def.admin_override_alive(true);
     dead_def.set_active(false);
     test::expect_false(
         execute_defensive_fire(ctx.em, att, dead_def).has_value());

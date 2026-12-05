@@ -1012,7 +1012,7 @@ void EntityManager::destroy_ship(Ship& ship) {
   if (is_read_only()) {
     throw ReadOnlyError("ReadOnlyScope blocked EntityManager::destroy_ship");
   }
-  ship.alive() = 0;
+  ship.mark_destroyed();
   ship.set_notified(false); /* prepare the ship for recycling */
   if (ship.number() != 0 &&
       !std::ranges::contains(pending_ship_deletions_, ship.number())) {

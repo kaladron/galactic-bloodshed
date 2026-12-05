@@ -306,7 +306,7 @@ int main() {
 
     // 3. Direct mech_attack_people with ignore=false (consumes full salvo)
     ctx.em.mutate_ship(afv_id, [](Ship& s) {
-      s.alive() = true;
+      s.admin_override_alive(true);
       s.repair_damage(100);
       s.admin_override_popn(1);
       s.set_primary_battery(2, guntype_t::MEDIUM);

@@ -1784,12 +1784,12 @@ void test_blueprint_complexity_defense_and_capture() {
 
   // Also verify 2-level nested doown()
   ctx.em.mutate_ship(shuttle_id, [&](Ship& s) {
-    s.owner() = foreign;
-    s.governor() = 2;
+    s.set_owner(foreign);
+    s.set_governor(2);
   });
   ctx.em.mutate_ship(f1_id, [&](Ship& f) {
-    f.owner() = foreign;
-    f.governor() = 2;
+    f.set_owner(foreign);
+    f.set_governor(2);
   });
   ctx.em.mutate_ship(carrier_id, [&](Ship& c) { doown(c, ctx.em); });
   test::expect_eq(ctx.em.peek_ship(shuttle_id)->owner(), mortal);
@@ -1844,7 +1844,7 @@ void test_moveship_and_followable() {
                      [&](Race& r2) { r2.rescind_alliance_with(mortal); });
 
   SimulatedShip same_owner_s2{*ctx.em.peek_ship(s2_id)};
-  same_owner_s2.owner() = mortal;
+  same_owner_s2.set_owner(mortal);
   test::expect_true(
       followable(ctx.em, *ctx.em.peek_ship(s1_id), same_owner_s2));
 
@@ -2224,7 +2224,7 @@ void test_moveship_and_followable() {
   // Follow ship in planet orbit from star orbit (resolves to LEVEL_PLAN arrival
   // while whatdest() == LEVEL_SHIP), then follow within same planet orbit
   ctx.em.mutate_ship(s2_id, [&](Ship& s2) {
-    s2.owner() = mortal;
+    s2.set_owner(mortal);
     s2.enter_planet_orbit(1, 1);
     s2.set_coordinates(p0_coords);
   });
@@ -2244,7 +2244,7 @@ void test_moveship_and_followable() {
   // Cross-system pursuit where target is in LEVEL_STAR or LEVEL_PLAN of star 2
   const auto star2_coords = ctx.em.peek_star(2)->coordinates();
   ctx.em.mutate_ship(s2_id, [&](Ship& s2) {
-    s2.owner() = mortal;
+    s2.set_owner(mortal);
     s2.enter_star_orbit(2);
     s2.set_coordinates(star2_coords + SystemCoordinates{0.0, 200.0});
   });
@@ -2269,7 +2269,7 @@ void test_moveship_and_followable() {
     test::expect_eq(s1.whatorbits(), ScopeLevel::LEVEL_STAR);
     test::expect_eq(s1.storbits(), starnum_t{2});
   });
-  ctx.em.mutate_ship(s2_id, [&](Ship& s2) { s2.owner() = foreign; });
+  ctx.em.mutate_ship(s2_id, [&](Ship& s2) { s2.set_owner(foreign); });
 
   // Move target ship out of range so follower loses sight
   ctx.em.mutate_ship(
@@ -2689,14 +2689,14 @@ void test_subclass_special_data_clamping() {
   carrier.dock_into_carrier(99);
   test::expect_false(carrier.moored_ship_id().has_value());
 
-  carrier.owner() = 1;
-  carrier.governor() = 0;
+  carrier.set_owner(1);
+  carrier.set_governor(1);
   carrier.mark_destroyed();
   carrier.set_active(true);
-  test::expect_false(carrier.is_commandable_by(1, 0));
+  test::expect_false(carrier.is_commandable_by(1, 1));
   carrier.admin_override_alive(true);
   carrier.set_active(false);
-  test::expect_false(carrier.is_commandable_by(1, 0));
+  test::expect_false(carrier.is_commandable_by(1, 1));
 
   auto bs = ShipFactory::create_from_template(ShipType::STYPE_DREADNT, 1);
   test::expect_eq(bs->retal_strength(), 0);
@@ -3703,6 +3703,29 @@ void test_ship_identity_and_designation_lockdown() {
   test::expect_eq(cruiser->shipclass(), "Explorer");
 }
 
+void test_ship_ownership_and_governorate_lockdown() {
+  static_assert(
+      !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().owner())>);
+  static_assert(
+      !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().governor())>);
+
+  auto cruiser = ShipFactory::create_from_template(ShipType::STYPE_CRUISER, 1);
+  test::expect_eq(cruiser->owner(), player_t{1});
+  test::expect_eq(cruiser->governor(), governor_t{1});
+
+  test::expect_false(cruiser->set_owner(player_t{0}));
+  test::expect_false(cruiser->set_owner(player_t{-2}));
+  test::expect_eq(cruiser->owner(), player_t{1});
+  test::expect_true(cruiser->set_owner(player_t{3}));
+  test::expect_eq(cruiser->owner(), player_t{3});
+
+  test::expect_false(cruiser->set_governor(governor_t{0}));
+  test::expect_false(cruiser->set_governor(governor_t{-1}));
+  test::expect_eq(cruiser->governor(), governor_t{1});
+  test::expect_true(cruiser->set_governor(governor_t{4}));
+  test::expect_eq(cruiser->governor(), governor_t{4});
+}
+
 }  // namespace
 
 int main() {
@@ -3749,6 +3772,7 @@ int main() {
   test_ship_active_and_notified_lockdown();
   test_ship_alive_lockdown();
   test_ship_identity_and_designation_lockdown();
+  test_ship_ownership_and_governorate_lockdown();
   std::println(std::cout, "All Ship domain tests passed!");
   return 0;
 }

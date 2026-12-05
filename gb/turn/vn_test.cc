@@ -1085,7 +1085,7 @@ int main() {
 
       // Mortal seed VN (owner = 2) stealing from Player 2 sends a single
       // telegram (f == ship.owner())
-      vn_ship->owner() = player_t{2};
+      vn_ship->set_owner(player_t{2});
       em.mutate_planet(1, 1, [](Planet& p) {
         p.ensure_colony(1).drain_stockpile();
         p.ensure_colony(2).drain_stockpile();

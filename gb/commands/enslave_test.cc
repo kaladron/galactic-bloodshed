@@ -210,7 +210,7 @@ void test_enslave_domain_errors() {
   test::expect_contains(g.out.str(), "not an Ob Asst Pltfrm");
 
   // 7. Ship owned by another player
-  ctx.em.mutate_ship(1, [](Ship& s) { s.owner() = victim; });
+  ctx.em.mutate_ship(1, [](Ship& s) { s.set_owner(victim); });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"enslave", "1"});
 

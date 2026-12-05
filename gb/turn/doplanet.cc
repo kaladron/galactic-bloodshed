@@ -516,7 +516,7 @@ build_automated_waste_can(EntityManager& entity_manager, const Star& star,
   const auto coords = planet.absolute_coordinates(star);
   auto ship_handle = entity_manager.create_ship(ShipType::OTYPE_TOXWC, player);
   Ship& ship = *ship_handle;
-  ship.governor() = star.governor(player);
+  ship.set_governor(star.governor(player));
   ship.tech() = race.tech;
   ship.set_shipclass("Standard");
   ship.set_coordinates(coords);

@@ -207,7 +207,7 @@ int main() {
         ShipFactory::create_from_template(ShipType::OTYPE_FACTORY, 1);
     Ship& ship = *ship_ptr;
     ship.set_number(4);
-    ship.governor() = 1;
+    ship.set_governor(1);
     ship.set_name("Factory1");
     ship.power_on();
     ship.admin_override_damage(60);

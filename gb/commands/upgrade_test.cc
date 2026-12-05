@@ -726,7 +726,7 @@ void test_upgrade_json_god_mode_and_edge_cases() {
 
   // Berthed inside a foreign-owned carrier cannot draw from the alien carrier's
   // stockpile
-  ctx.em.mutate_ship(carrier, [&](Ship& c) { c.owner() = races.nomad; });
+  ctx.em.mutate_ship(carrier, [&](Ship& c) { c.set_owner(races.nomad); });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"upgrade", "armor", "6"});
   test::expect_contains(g.out.str(), "resources on board");

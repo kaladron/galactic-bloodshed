@@ -96,7 +96,7 @@ void test_assault_happy_path_and_json_presentation() {
   });
   ctx.em.mutate_ship(3, [](Ship& s) {
     s.undock_from_ship();
-    s.owner() = defender;
+    s.set_owner(defender);
     s.clear_crew();
   });
   g.set_ui_mode(UiMode::JSON);
@@ -770,7 +770,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
     (void)ctx.em.unmoor_ships(heavy_attacker);
     ctx.em.mutate_star(1, [](Star& s) { s.set_AP(attacker, 10); });
     ctx.em.mutate_ship(moderate_defender, [](Ship& s) {
-      s.owner() = defender;
+      s.set_owner(defender);
       s.admin_override_damage(0);
       s.admin_override_crew(1, 0);
       s.admin_override_destruct(500);

@@ -925,7 +925,7 @@ GrantShipResult grant_ship_governor(EntityManager& em, Ship& ship,
                                     governor_t new_gov,
                                     std::string_view donor_gov_name,
                                     std::string_view recipient_gov_name) {
-  ship.governor() = new_gov;
+  ship.set_governor(new_gov);
   return GrantShipResult{
       .ship_display = std::format("{}", ship),
       .orbits_display = prin_ship_orbits(em, ship),

@@ -92,18 +92,24 @@ public:
     return true;
   }
 
-  [[nodiscard]] player_t owner() const {
+  [[nodiscard]] player_t owner() const noexcept {
     return data_.owner;
   }
-  player_t& owner() {
-    return data_.owner;
+  /// \brief Assigns the ship's owning player (`>= 1`).
+  bool set_owner(player_t owner) noexcept {
+    if (owner < 1) return false;
+    data_.owner = owner;
+    return true;
   }
 
-  [[nodiscard]] governor_t governor() const {
+  [[nodiscard]] governor_t governor() const noexcept {
     return data_.governor;
   }
-  governor_t& governor() {
-    return data_.governor;
+  /// \brief Assigns the ship's controlling governor (`>= 1`).
+  bool set_governor(governor_t gov) noexcept {
+    if (gov < 1) return false;
+    data_.governor = gov;
+    return true;
   }
 
   [[nodiscard]] const std::string& name() const noexcept {

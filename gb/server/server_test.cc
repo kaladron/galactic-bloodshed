@@ -848,7 +848,7 @@ void test_server_fail_fast_boundaries() {
     server.process_commands();
     io.poll();
     (void)drain_socket(mortal_leader);
-    ctx.em.mutate_ship(m_ship, [](Ship& s) { s.owner() = 1; });
+    ctx.em.mutate_ship(m_ship, [](Ship& s) { s.set_owner(1); });
     const std::string seg_cmd = "@@segment\n";
     deity1.write_some(asio::buffer(seg_cmd));
     io.poll();

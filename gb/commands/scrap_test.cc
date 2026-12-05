@@ -583,7 +583,7 @@ void test_scrap_query_and_scope_reconciliation() {
                                .with_crew(2, 0)
                                .build();
   ctx.assert_dispatch_success(g, {"cs", std::format("#{}", captured_id)});
-  ctx.em.mutate_ship(captured_id, [](Ship& s) { s.owner() = rival_player; });
+  ctx.em.mutate_ship(captured_id, [](Ship& s) { s.set_owner(rival_player); });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"report"});
   test::expect_contains(

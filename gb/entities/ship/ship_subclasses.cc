@@ -118,7 +118,7 @@ TerraformerShip::step_ground_order(const Planet& planet) {
   if (next_idx < orders.size()) {
     set_index(next_idx);
     if (next_idx + 1 >= orders.size() && !notified()) {
-      notified() = 1;
+      set_notified(true);
       out_of_orders = true;
     }
   } else if (bounced) {

@@ -143,7 +143,7 @@ int berserker_bombard(EntityManager& entity_manager, Ship& ship, Planet& planet,
   if (!target.has_value()) {
     /* there were no sectors worth bombing. */
     if (!ship.notified()) {
-      ship.notified() = true;
+      ship.set_notified(true);
       push_telegram(
           entity_manager, ship.owner(), ship.governor(),
           GB::presentation::render_berserker_saturation_report(
@@ -160,7 +160,7 @@ int berserker_bombard(EntityManager& entity_manager, Ship& ship, Planet& planet,
   if (str == 0) {
     /* no weapons! */
     if (!ship.notified()) {
-      ship.notified() = true;
+      ship.set_notified(true);
       push_telegram(entity_manager, ship.owner(), ship.governor(),
                     GB::presentation::render_berserker_no_weapons(
                         {.ship_number = ship.number(),

@@ -540,14 +540,14 @@ int main() {
         GB::presentation::format_ship_build_error(gov_res.error()),
         "You are not authorized to do this.");
 
-    probe->active() = false;
+    probe->set_active(false);
     auto irrad_res = build_at_ship(mortal, 1, false, *probe);
     test::expect_false(irrad_res.has_value());
     test::expect_contains(
         GB::presentation::format_ship_build_error(irrad_res.error()),
         "irradiated");
 
-    probe->active() = true;
+    probe->set_active(true);
     auto cannot_build_res = build_at_ship(mortal, 1, false, *probe);
     test::expect_false(cannot_build_res.has_value());
     test::expect_contains(
@@ -557,7 +557,7 @@ int main() {
     shuttle->owner() = mortal;
     shuttle->governor() = 1;
     shuttle->alive() = true;
-    shuttle->active() = true;
+    shuttle->set_active(true);
     shuttle->admin_override_popn(0);
     auto no_crew_res = build_at_ship(mortal, 1, false, *shuttle);
     test::expect_false(no_crew_res.has_value());
@@ -591,7 +591,7 @@ int main() {
     factory->owner() = mortal;
     factory->governor() = 1;
     factory->alive() = true;
-    factory->active() = true;
+    factory->set_active(true);
     factory->admin_override_popn(10);
     factory->admin_override_damage(0);
     factory->power_off();

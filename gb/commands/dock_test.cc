@@ -162,14 +162,14 @@ void test_dock_domain_errors() {
 
   // 9. Irradiated/inactive ship cannot dock
   ctx.em.mutate_ship(1, [](Ship& s) {
-    s.active() = false;
+    s.set_active(false);
     s.admin_override_radiation(100);
   });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"dock", "#1", "#2"});
   test::expect_contains(g.out.str(), "is irradiated 100% and inactive.");
   ctx.em.mutate_ship(1, [](Ship& s) {
-    s.active() = true;
+    s.set_active(true);
     s.admin_override_radiation(0);
   });
 

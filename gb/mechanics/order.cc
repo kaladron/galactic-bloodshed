@@ -1160,7 +1160,7 @@ give_orders(EntityManager& em, const ScopeContext& scope_ctx,
     }
   }
   if (result) {
-    ship.notified() = 0;
+    ship.set_notified(false);
   }
   return result;
 }

@@ -1620,7 +1620,7 @@ launch_from_planet(EntityManager& em, Ship& s, player_t player, bool god) {
     } else {
       em.sync_carrier_descendants(s);
     }
-    s.notified() = 0;
+    s.set_notified(false);
     p.set_explored(true);
 
     LaunchShipResult res{

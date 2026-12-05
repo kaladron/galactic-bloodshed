@@ -1339,12 +1339,12 @@ void test_do_ap_and_god() {
     ap_ship.admin_override_popn(100);
     ap_ship.admin_override_fuel(ATMOSPHERE_PROCESSOR_FUEL_USE -
                                 Ship::FUEL_EPSILON * 0.5);
-    ap_ship.notified() = false;
+    ap_ship.set_notified(false);
     do_ap(ap_ship, ctx.em);
     expect_near(ap_ship.fuel(), 0.0);
     test::expect_true(ap_ship.on());
 
-    ap_ship.notified() = true;
+    ap_ship.set_notified(true);
     const auto telegrams_before = ctx.em.get_telegrams(races.empire, 0).size();
     do_ap(ap_ship, ctx.em);
     test::expect_false(ap_ship.on());

@@ -235,11 +235,11 @@ void test_fire_domain_errors_and_surface_geometry() {
 
   // 4. Inactive ship (tested via star-scope wildcard so fire_single_ship's
   // ShipIrradiated branch is exercised directly)
-  ctx.em.mutate_ship(1, [](Ship& s) { s.active() = false; });
+  ctx.em.mutate_ship(1, [](Ship& s) { s.set_active(false); });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"fire", "*", "#2", "10"});
   test::expect_contains(g.out.str(), "is irradiated and inactive.");
-  ctx.em.mutate_ship(1, [](Ship& s) { s.active() = true; });
+  ctx.em.mutate_ship(1, [](Ship& s) { s.set_active(true); });
 
   // 5. AFV and surface combat geometry checks
   g.set_scope_planet(1, 1);
@@ -363,7 +363,7 @@ void test_protecting_ship_retaliation() {
           .in_star_orbit(1, SystemCoordinates{110.0, 210.0})
           .build();
   ctx.em.mutate_ship(inactive_escort, [](Ship& s) {
-    s.active() = false;
+    s.set_active(false);
     test::expect_true(s.set_protect_ship(shipnum_t{2}));
   });
 

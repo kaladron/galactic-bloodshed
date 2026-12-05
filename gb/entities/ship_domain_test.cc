@@ -1416,7 +1416,7 @@ void test_ship_moor_together_and_commandability() {
 
   // Irradiated inactive ship fails check_commandable
   ctx.em.mutate_ship(s1_id, [](Ship& s1) {
-    s1.active() = false;
+    s1.set_active(false);
     s1.apply_radiation(100);
   });
   ctx.setup_game_obj(g, owner, 1);
@@ -1852,7 +1852,7 @@ void test_moveship_and_followable() {
   ctx.em.mutate_ship(s2_id,
                      [&](Ship& s2) { s2.set_coordinates(star0_coords); });
   SimulatedShip inactive_s1{*ctx.em.peek_ship(s1_id)};
-  inactive_s1.active() = false;
+  inactive_s1.set_active(false);
   test::expect_false(followable(ctx.em, inactive_s1, *ctx.em.peek_ship(s2_id)));
 
   SimulatedShip carrier_docked_s2{*ctx.em.peek_ship(s2_id)};
@@ -2692,10 +2692,10 @@ void test_subclass_special_data_clamping() {
   carrier.owner() = 1;
   carrier.governor() = 0;
   carrier.alive() = false;
-  carrier.active() = true;
+  carrier.set_active(true);
   test::expect_false(carrier.is_commandable_by(1, 0));
   carrier.alive() = true;
-  carrier.active() = false;
+  carrier.set_active(false);
   test::expect_false(carrier.is_commandable_by(1, 0));
 
   auto bs = ShipFactory::create_from_template(ShipType::STYPE_DREADNT, 1);
@@ -2735,7 +2735,7 @@ void test_subclass_special_data_clamping() {
   test::expect_eq(afv.retal_strength(), 2);
   test::expect_eq(ftr.retal_strength(), 2);
   test::expect_eq(ftr.check_retal_strength(), 0);
-  ftr.active() = true;
+  ftr.set_active(true);
   ftr.alive() = false;
   test::expect_eq(ftr.check_retal_strength(), 0);
   ftr.alive() = true;
@@ -3644,6 +3644,26 @@ void test_ship_power_switch_lockdown() {
   test::expect_false(cruiser->on());
 }
 
+void test_ship_active_and_notified_lockdown() {
+  static_assert(
+      !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().active())>);
+  static_assert(
+      !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().notified())>);
+
+  auto cruiser = ShipFactory::create_from_template(ShipType::STYPE_CRUISER, 1);
+  test::expect_true(cruiser->active());
+  cruiser->set_active(false);
+  test::expect_false(cruiser->active());
+  cruiser->set_active(true);
+  test::expect_true(cruiser->active());
+
+  test::expect_false(cruiser->notified());
+  cruiser->set_notified(true);
+  test::expect_true(cruiser->notified());
+  cruiser->set_notified(false);
+  test::expect_false(cruiser->notified());
+}
+
 }  // namespace
 
 int main() {
@@ -3687,6 +3707,7 @@ int main() {
   test_ship_directed_energy_and_cloak_lockdown();
   test_ship_battery_mode_and_flags_lockdown();
   test_ship_power_switch_lockdown();
+  test_ship_active_and_notified_lockdown();
   std::println(std::cout, "All Ship domain tests passed!");
   return 0;
 }

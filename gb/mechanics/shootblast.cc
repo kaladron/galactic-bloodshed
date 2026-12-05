@@ -289,7 +289,7 @@ static std::pair<radiation_t, radiation_t> do_radiation(Ship& ship, double tech,
       radiation_t::clamped(round_rand(40LL * penetrate, body));
 
   ship.apply_radiation(dosage);
-  if (success(ship.rad())) ship.active() = false;
+  if (success(ship.rad())) ship.set_active(false);
 
   // Radiation does not kill crew immediately upon impact; instead, irradiated
   // ships suffer 20% crew/troop attrition per turn update in

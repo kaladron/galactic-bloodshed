@@ -634,7 +634,7 @@ void test_launch_mcdc_undock_observers_and_json() {
   ctx.assert_dispatch_rejected(g,
                                {"land", std::format("#{}", orb_ftr.value),
                                 std::format("#{}", landed_mothership.value)});
-  ctx.em.mutate_ship(orb_ftr, [](Ship& s) { s.active() = false; });
+  ctx.em.mutate_ship(orb_ftr, [](Ship& s) { s.set_active(false); });
   g.out.str("");
   ctx.assert_dispatch_rejected(
       g, {"land", std::format("#{}", orb_ftr.value), "5,5"});

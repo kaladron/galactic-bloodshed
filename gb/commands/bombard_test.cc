@@ -154,7 +154,7 @@ void test_bombard_domain_errors() {
                         "Syntax: bombard <ship> [<x,y> [<strength>]]");
 
   // 2. Inactive ship
-  ctx.em.mutate_ship(1, [](Ship& s) { s.active() = false; });
+  ctx.em.mutate_ship(1, [](Ship& s) { s.set_active(false); });
   ctx.assert_dispatch_rejected(g, {"bombard", "#1", "5,5", "10"});
   test::expect_contains(g.out.str(), "inactive");
 
@@ -290,7 +290,7 @@ void test_bombard_preconditions_afv_and_retaliation() {
           .build();
   ctx.em.mutate_ship(inactive_protector_id, [](Ship& s) {
     s.set_planet_defense(true);
-    s.active() = false;
+    s.set_active(false);
   });
 
   // Bombard with excessive strength (clamped to maxstrength) on (5,5)

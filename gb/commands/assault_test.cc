@@ -222,14 +222,14 @@ void test_assault_validation_and_ap_invariants() {
   // 7. Irradiated ship, self-assault, non-existent target, invalid ship number,
   // different scope, too far away, insufficient fuel
   ctx.em.mutate_ship(1, [](Ship& s) {
-    s.active() = false;
+    s.set_active(false);
     s.admin_override_radiation(85);
   });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"assault", "#1", "#3"});
   test::expect_contains(g.out.str(), "is irradiated 85% and inactive.");
   ctx.em.mutate_ship(1, [](Ship& s) {
-    s.active() = true;
+    s.set_active(true);
     s.admin_override_radiation(0);
   });
 
@@ -651,7 +651,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
           .with_crew(10, 10)
           .build();
   ctx.em.mutate_ship(inactive_escort, [&](Ship& s) {
-    s.active() = false;
+    s.set_active(false);
     test::expect_true(s.set_protect_ship(heavy_attacker));
   });
 
@@ -733,7 +733,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
     test::expect_false(
         execute_defensive_fire(ctx.em, att, dead_def).has_value());
     dead_def.alive() = true;
-    dead_def.active() = false;
+    dead_def.set_active(false);
     test::expect_false(
         execute_defensive_fire(ctx.em, att, dead_def).has_value());
   });

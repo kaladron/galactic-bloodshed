@@ -195,13 +195,13 @@ void test_jettison_domain_errors() {
   // 4. Jettison when irradiated (!active())
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.enter_star_orbit(1);
-    s.active() = false;
+    s.set_active(false);
   });
   ctx.assert_dispatch_rejected(g, {"jettison", "#1", "r", "10"});
   test::expect_contains(g.out.str(), "is irradiated and inactive.");
 
   // Restore active
-  ctx.em.mutate_ship(1, [](Ship& s) { s.active() = true; });
+  ctx.em.mutate_ship(1, [](Ship& s) { s.set_active(true); });
 
   // 5. Negative amount ("Nice try.") and exceeding available ("You can jettison
   // at most")

@@ -375,7 +375,7 @@ bool Ship::process_radiation(bool update, double race_mass) {
 
 bool Ship::prepare_for_flight(bool update, double race_mass) {
   /* ship is active */
-  active() = true;
+  set_active(true);
 
   if (owner() == 0) {
     alive() = false;
@@ -386,7 +386,7 @@ bool Ship::prepare_for_flight(bool update, double race_mass) {
   }
 
   /* repair radiation & check mobility */
-  active() = process_radiation(update, race_mass);
+  set_active(process_radiation(update, race_mass));
 
   if (!popn() && max_crew_capacity() && !docked()) {
     clear_destination();

@@ -696,11 +696,14 @@ public:
   }
 
   // Status flags
-  [[nodiscard]] bool active() const {
+  [[nodiscard]] bool active() const noexcept {
     return data_.active;
   }
-  bool& active() {
-    return data_.active;
+
+  /// \brief Sets whether the ship is active (non-irradiated) or disabled by
+  /// crew radiation.
+  void set_active(bool enabled) noexcept {
+    data_.active = enabled;
   }
 
   [[nodiscard]] bool alive() const {
@@ -769,11 +772,14 @@ public:
     return data_.dock_state != DockState::Spaceborne;
   }
 
-  [[nodiscard]] bool notified() const {
+  [[nodiscard]] bool notified() const noexcept {
     return data_.notified;
   }
-  bool& notified() {
-    return data_.notified;
+
+  /// \brief Records whether the owner has already been sent an alert telegram
+  /// for the current stalled/out-of-fuel state.
+  void set_notified(bool notified) noexcept {
+    data_.notified = notified;
   }
 
   [[nodiscard]] bool examined() const noexcept {

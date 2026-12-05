@@ -1049,7 +1049,7 @@ void test_special_ship_order_mcdc_and_notices() {
       g, {"order", std::format("#{}", tract_id), "aim", "#1"});
 
   // 2. Failed orders preserve ship.notified(), valid orders clear notified()=0
-  ctx.em.mutate_ship(1, [](Ship& s) { s.notified() = 1; });
+  ctx.em.mutate_ship(1, [](Ship& s) { s.set_notified(true); });
   ctx.assert_dispatch_success(g, {"order", "#1", "scatter"});
   ctx.em.clear_cache();
   test::expect_eq(ctx.em.peek_ship(1)->notified(), 1);
@@ -1345,7 +1345,7 @@ void test_order_speed_validation_clamping_and_max() {
 
   // 2. Out-of-range (> 9, < 0), uppercase, and non-keyword args hard-reject
   // without mutating speed or clearing notified().
-  ctx.em.mutate_ship(shuttle_id, [](Ship& s) { s.notified() = 1; });
+  ctx.em.mutate_ship(shuttle_id, [](Ship& s) { s.set_notified(true); });
   for (const char* bad_arg :
        {"-1", "10", "11", "abc", "3abc", "MAX", "Max", "ma", "maximum"}) {
     g.out.str("");
@@ -1508,7 +1508,7 @@ void test_order_salvo_battery_and_intensity_validation() {
   test::expect_eq(ctx.em.peek_ship(1)->guns(), PRIMARY);
   test::expect_eq(ctx.em.peek_ship(1)->retaliate(), 4);
 
-  ctx.em.mutate_ship(1, [](Ship& s) { s.notified() = 1; });
+  ctx.em.mutate_ship(1, [](Ship& s) { s.set_notified(true); });
   for (const char* bad : {"bad", "Max"}) {
     g.out.str("");
     ctx.assert_dispatch_success(g, {"order", "#1", "secondary", bad});
@@ -1540,7 +1540,7 @@ void test_order_salvo_battery_and_intensity_validation() {
   test::expect_eq(
       ctx.em.peek_ship(mirror_id)->as<SpaceMirrorShip>()->intensity(), 100);
 
-  ctx.em.mutate_ship(mirror_id, [](Ship& s) { s.notified() = 1; });
+  ctx.em.mutate_ship(mirror_id, [](Ship& s) { s.set_notified(true); });
   for (const char* bad : {"-1", "101", "abc", "50x", "max"}) {
     g.out.str("");
     ctx.assert_dispatch_success(g, {"order", mirror_arg, "intensity", bad});
@@ -1552,7 +1552,7 @@ void test_order_salvo_battery_and_intensity_validation() {
     test::expect_eq(ctx.em.peek_ship(mirror_id)->notified(), 1);
   }
 
-  ctx.em.mutate_ship(tele_id, [](Ship& s) { s.notified() = 1; });
+  ctx.em.mutate_ship(tele_id, [](Ship& s) { s.set_notified(true); });
   g.out.str("");
   ctx.assert_dispatch_success(
       g, {"order", std::format("#{}", tele_id), "intensity", "50"});

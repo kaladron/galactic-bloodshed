@@ -615,7 +615,7 @@ void test_shoot_ship_to_ship_and_cew_caliber() {
   // 4. Radiative weapon mode (mode == 1) and manual navigation evasion
   target.set_coordinates(orig_coords);
   target.alive() = true;
-  target.active() = true;
+  target.set_active(true);
   target.set_navigation_course(bearing_t{0}, 1);
   target.set_evade(true);
   target.set_speed(speed_t{3});

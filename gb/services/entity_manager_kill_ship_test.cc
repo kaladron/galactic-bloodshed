@@ -62,7 +62,7 @@ int main() {
                            .with_alive(true)
                            .build_handle();
     auto& ship = *ship_handle;
-    ship.notified() = 1;
+    ship.set_notified(true);
     ship.build_cost() = 100;
 
     kill_ship(em, 1, ship);

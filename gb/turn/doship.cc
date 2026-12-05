@@ -236,7 +236,7 @@ void do_ap(Ship& ship, EntityManager& entity_manager) {
   }
   if (!ship.try_consume_fuel(ATMOSPHERE_PROCESSOR_FUEL_USE)) {
     if (!ship.notified()) {
-      ship.notified() = true;
+      ship.set_notified(true);
       msg_OOF(entity_manager, ship);
     }
     ship.power_off();

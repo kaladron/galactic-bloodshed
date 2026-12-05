@@ -57,7 +57,7 @@ execute_terraforming(Ship& ship, Planet& planet, SectorMap& smap,
   if (!ship.popn()) return std::unexpected(GroundActionError::NoCrew);
   if (!ship.has_fuel(FUEL_COST_TERRA)) {
     if (!ship.notified()) {
-      ship.notified() = 1;
+      ship.set_notified(true);
       msg_OOF(entity_manager, ship);
     }
     return std::unexpected(GroundActionError::InsufficientFuel);
@@ -91,7 +91,7 @@ execute_terraforming(Ship& ship, Planet& planet, SectorMap& smap,
     ship.consume_fuel(FUEL_COST_TERRA);
     maybe_increase_planet_toxicity(planet);
     if (!ship.has_fuel(FUEL_COST_TERRA) && !ship.notified()) {
-      ship.notified() = 1;
+      ship.set_notified(true);
       msg_OOF(entity_manager, ship);
     }
     return true;
@@ -107,7 +107,7 @@ execute_plowing(Ship& ship, Planet& planet, SectorMap& smap,
   if (!ship.popn()) return std::unexpected(GroundActionError::NoCrew);
   if (!ship.has_fuel(FUEL_COST_PLOW)) {
     if (!ship.notified()) {
-      ship.notified() = 1;
+      ship.set_notified(true);
       msg_OOF(entity_manager, ship);
     }
     return std::unexpected(GroundActionError::InsufficientFuel);
@@ -212,7 +212,7 @@ strip_mine_quarry(Ship& ship, Planet& planet, SectorMap& smap,
   if (!ship.try_consume_fuel(FUEL_COST_QUARRY)) {
     if (!ship.notified()) {
       msg_OOF(entity_manager, ship);
-      ship.notified() = 1;
+      ship.set_notified(true);
     }
     ship.power_off();
     return std::unexpected(GroundActionError::InsufficientFuel);

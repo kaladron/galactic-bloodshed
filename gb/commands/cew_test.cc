@@ -149,11 +149,11 @@ void test_cew_equipment_and_state_validation() {
 
   // 1. Inactive attacker (exercised via star-scope wildcard so
   // cew_single_ship's ShipIrradiated branch is reached directly)
-  ctx.em.mutate_ship(1, [](Ship& s1) { s1.active() = false; });
+  ctx.em.mutate_ship(1, [](Ship& s1) { s1.set_active(false); });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"cew", "*", "#2"});
   test::expect_contains(g.out.str(), "is irradiated and inactive.");
-  ctx.em.mutate_ship(1, [](Ship& s1) { s1.active() = true; });
+  ctx.em.mutate_ship(1, [](Ship& s1) { s1.set_active(true); });
 
   // 2. Ship not equipped for CEWs (including Factory with blueprint CEW)
   ctx.em.mutate_ship(1, [](Ship& s1) { s1.set_cew_strength(0); });

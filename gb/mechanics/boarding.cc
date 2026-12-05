@@ -398,7 +398,8 @@ dock_single_ship(EntityManager& em, Ship& s, shipnum_t target_id,
   em.mutate_ship(target_id, [&](Ship& target) {
     result.hyperdrive_deactivated = maneuver_ship_to_target(s, target, fuel);
     s.moor_together(target);
-    s.notified() = target.notified() = 0;
+    s.set_notified(false);
+    target.set_notified(false);
   });
 
   return result;
@@ -460,7 +461,8 @@ assault_single_ship(EntityManager& em, Ship& s, shipnum_t target_id,
       return;
     }
     result.boarding = *boarding_res;
-    s.notified() = s2.notified() = 0;
+    s.set_notified(false);
+    s2.set_notified(false);
   });
 
   if (boarding_err) {

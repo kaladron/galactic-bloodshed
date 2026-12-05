@@ -404,7 +404,7 @@ void test_execute_terraforming() {
     smap.get(Coordinates{2, 3}).set_condition(SectorType::SEC_DESERT);
     ship.consume_fuel(ship.fuel());
     ship.add_fuel(static_cast<double>(FUEL_COST_TERRA));
-    ship.notified() = already_notified;
+    ship.set_notified(already_notified);
     auto res_exact = execute_terraforming(ship, planet, smap, em);
     test::expect_true(res_exact.has_value() && *res_exact);
     test::expect_true(ship.notified());
@@ -431,7 +431,7 @@ void test_execute_terraforming() {
 
   // 4. Insufficient fuel
   ship.consume_fuel(ship.fuel());
-  ship.notified() = 0;
+  ship.set_notified(false);
   auto res_fuel = execute_terraforming(ship, planet, smap, em);
   test::expect_false(res_fuel.has_value());
   test::expect_eq(res_fuel.error(), GroundActionError::InsufficientFuel);
@@ -522,7 +522,7 @@ void test_execute_plowing() {
 
   // 4. Insufficient fuel
   ship.consume_fuel(ship.fuel());
-  ship.notified() = 0;
+  ship.set_notified(false);
   auto res_fuel = execute_plowing(ship, planet, smap, em);
   test::expect_false(res_fuel.has_value());
   test::expect_eq(res_fuel.error(), GroundActionError::InsufficientFuel);
@@ -851,7 +851,7 @@ void test_strip_mine_quarry() {
 
   // 2. Insufficient fuel
   ship.consume_fuel(ship.fuel());
-  ship.notified() = 0;
+  ship.set_notified(false);
   auto res_fuel = strip_mine_quarry(ship, planet, smap, em, stats);
   test::expect_false(res_fuel.has_value());
   test::expect_eq(res_fuel.error(), GroundActionError::InsufficientFuel);
@@ -3138,7 +3138,7 @@ void test_moveplanet_and_ground_mcdc() {
 
     // Exhausted orders when not yet notified emits clean telegram without '%'
     s.power_on();
-    s.notified() = false;
+    s.set_notified(false);
     s.shipclass() = "24";
     s.as<TerraformerShip>()->set_index(0);
     test::expect_true(advance_ground_vehicle(s, planet, ctx.em).has_value());
@@ -3149,7 +3149,7 @@ void test_moveplanet_and_ground_mcdc() {
 
     // Exhausted orders when already notified
     s.power_on();
-    s.notified() = true;
+    s.set_notified(true);
     s.shipclass() = "24";
     s.as<TerraformerShip>()->set_index(0);
     test::expect_true(advance_ground_vehicle(s, planet, ctx.em).has_value());

@@ -785,10 +785,23 @@ public:
     data_.examined = true;
   }
 
-  [[nodiscard]] bool on() const {
+  [[nodiscard]] bool on() const noexcept {
     return data_.on;
   }
-  bool& on() {
+
+  /// \brief Turns ship main power/systems on.
+  void power_on() noexcept {
+    data_.on = true;
+  }
+
+  /// \brief Turns ship main power/systems off.
+  void power_off() noexcept {
+    data_.on = false;
+  }
+
+  /// \brief Toggles ship power state and returns the resulting state.
+  bool toggle_power() noexcept {
+    data_.on = !data_.on;
     return data_.on;
   }
 

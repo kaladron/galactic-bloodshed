@@ -877,14 +877,14 @@ void test_check_mine_proximity_trigger() {
   ctx.em.mutate_ship(enemy_id, [&](Ship& s) {
     s.set_coordinates(UniverseCoordinates{star_origin.x + 5.0, star_origin.y});
   });
-  ctx.em.mutate_ship(mine_id, [](Ship& m) { m.on() = false; });
+  ctx.em.mutate_ship(mine_id, [](Ship& m) { m.power_off(); });
   ctx.em.with_ship(mine_id, [&](const Ship& mine) {
     test::expect_false(check_mine_proximity_trigger(mine, ctx.em));
   });
 
   // 6. Dead mine (alive = false) does not trigger
   SimulatedShip dead_mine{*ctx.em.peek_ship(mine_id)};
-  dead_mine.on() = true;
+  dead_mine.power_on();
   dead_mine.alive() = false;
   test::expect_false(check_mine_proximity_trigger(dead_mine, ctx.em));
 
@@ -1160,7 +1160,7 @@ void test_doabm_intercept() {
                         .with_alive(true)
                         .build_handle();
   Ship& abm = *abm_handle;
-  abm.on() = 1;
+  abm.power_on();
   abm.land_on_planet();
 
   doabm(abm, em);
@@ -1231,7 +1231,7 @@ void test_do_oap() {
       test::expect_true(s.has_switch());
       do_oap(s, stats);
       test::expect_false(stats.is_intimidated(1, 1));
-      s.on() = true;
+      s.power_on();
       do_oap(s, stats);
       test::expect_true(stats.is_intimidated(1, 1));
     });
@@ -1761,7 +1761,7 @@ void test_sync_factory_technology() {
   auto offline_factory =
       ShipFactory::create_from_template(ShipType::OTYPE_FACTORY, 1);
   offline_factory->tech() = 50.0;
-  offline_factory->on() = false;
+  offline_factory->power_off();
   offline_factory->sync_factory_technology(race);
   test::expect_eq(offline_factory->tech(), 150.0);
 
@@ -1769,7 +1769,7 @@ void test_sync_factory_technology() {
   auto online_factory =
       ShipFactory::create_from_template(ShipType::OTYPE_FACTORY, 1);
   online_factory->tech() = 50.0;
-  online_factory->on() = true;
+  online_factory->power_on();
   online_factory->sync_factory_technology(race);
   test::expect_eq(online_factory->tech(), 50.0);
 }
@@ -2254,7 +2254,7 @@ void test_doship_mcdc_branches() {
           .targeting_planet(2, 2)
           .build();
   test::expect_false(has_planet_defense(ctx.em, 2, 2, p1));
-  ctx.em.mutate_ship(pdn_check_id, [](Ship& s) { s.on() = true; });
+  ctx.em.mutate_ship(pdn_check_id, [](Ship& s) { s.power_on(); });
   test::expect_true(has_planet_defense(ctx.em, 2, 2, p1));
   ctx.em.mutate_ship(friendly_missile, [&](Ship& m) {
     test::expect_false(intercept_missile_by_pdn(m, ctx.em));
@@ -2381,7 +2381,7 @@ void test_doship_mcdc_branches() {
     domissile(m, ctx.em);
     m.alive() = true;
     domissile(m, ctx.em);  // !on
-    m.on() = true;
+    m.power_on();
     m.land_on_planet(2, 2, {0, 0});
     domissile(m, ctx.em);  // docked()
     m.enter_planet_orbit(2, 2);
@@ -2410,7 +2410,7 @@ void test_doship_mcdc_branches() {
     doabm(abm, ctx.em);
     abm.alive() = true;
     doabm(abm, ctx.em);  // !on
-    abm.on() = true;
+    abm.power_on();
     abm.set_retaliate(0);
     doabm(abm, ctx.em);  // !retaliate
     abm.set_retaliate(5);

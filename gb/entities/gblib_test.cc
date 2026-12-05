@@ -96,7 +96,7 @@ int main() {
   {
     auto fact = ShipFactory::create_from_template(ShipType::OTYPE_FACTORY, 1);
     fact->as<FactoryShip>()->configure_blueprint(ShipType::STYPE_CRUISER);
-    fact->on() = true;
+    fact->power_on();
 
     test::expect_true(fact->has_switch());
     test::expect_eq(fact->repair_capacity(), 1L);

@@ -290,7 +290,7 @@ EnrollmentService::enroll_player(const RaceEnrollmentSpec& spec) {
       });
     });
     ss.land_on_planet(star, pnum, capital_coords);
-    ss.on() = 1;
+    ss.power_on();
 
     shipno = ss.number();
   }

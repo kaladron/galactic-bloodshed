@@ -351,7 +351,7 @@ int main() {
                     0);
     test::expect_eq(off_bers->destruct(), 500);
 
-    off_bers->on() = true;
+    off_bers->power_on();
     off_bers->alive() = false;
     test::expect_eq(berserker_bombard(ctx.em, *off_bers, target_planet, race1),
                     0);

@@ -55,7 +55,7 @@ void test_shoot_planet_to_ship_valid_attack() {
   Ship& ship = *ship_ptr;
   ship.number() = 1;
   ship.enter_planet_orbit(1, 1);
-  ship.on() = true;
+  ship.power_on();
   ship.tech() = 10.0;
   ship.size() = 10;
   ship.max_crew() = 10;
@@ -91,7 +91,7 @@ void test_shoot_ship_to_planet_invalid_cases() {
   Ship& ship = *ship_ptr;
   ship.number() = 1;
   ship.enter_planet_orbit(1, 1);
-  ship.on() = true;
+  ship.power_on();
 
   // Test 1: Zero strength -> returns std::nullopt
   auto res1 = shoot_ship_to_planet(ctx.em, ship, planet, 0, Coordinates{0, 0},
@@ -125,7 +125,7 @@ void test_shoot_ship_to_planet_invalid_cases() {
       ShipFactory::create_from_template(ShipType::STYPE_MINE, player_t{1});
   offline_mine->number() = 2;
   offline_mine->enter_planet_orbit(1, 1);
-  offline_mine->on() = false;
+  offline_mine->power_off();
   auto res5 =
       shoot_ship_to_planet(ctx.em, *offline_mine, planet, 10, Coordinates{0, 0},
                            smap, 0, guntype_t::HEAVY);
@@ -162,7 +162,7 @@ void test_shoot_ship_to_planet_valid_attack() {
   Ship& ship = *ship_ptr;
   ship.number() = 1;
   ship.enter_planet_orbit(1, 1);
-  ship.on() = true;
+  ship.power_on();
   ship.tech() = 10.0;
   ship.size() = 10;
 
@@ -217,7 +217,7 @@ void test_shoot_ship_to_planet_cylindrical_seam_symmetry() {
   Ship& ship = *ship_ptr;
   ship.number() = 1;
   ship.enter_planet_orbit(1, 1);
-  ship.on() = true;
+  ship.power_on();
   ship.tech() = 10.0;
   ship.size() = 10;
 
@@ -260,7 +260,7 @@ void test_shoot_ship_to_planet_sub10_and_plated_casualties() {
   Ship& ship = *ship_ptr;
   ship.number() = 1;
   ship.enter_planet_orbit(1, 1);
-  ship.on() = true;
+  ship.power_on();
 
   // 1. Sub-10 fac (strength=9, HEAVY => fac = 0.3 * 9 * 3 = 8.1 > 5.0 * 1):
   // when sector survives wasteland roll, both civilians and troops suffer
@@ -405,7 +405,7 @@ void test_zero_body_ship_combat() {
   Ship& ship = *ship_ptr;
   ship.number() = 1;
   ship.enter_planet_orbit(1, 1);
-  ship.on() = true;
+  ship.power_on();
   ship.tech() = 10.0;
   ship.size() = 0;
   ship.admin_override_max_hanger(0);
@@ -619,7 +619,7 @@ void test_shoot_ship_to_ship_and_cew_caliber() {
   target.set_navigation_course(bearing_t{0}, 1);
   target.set_evade(true);
   target.set_speed(speed_t{3});
-  mine_attacker.on() = true;
+  mine_attacker.power_on();
   mine_attacker.set_radiative_mode(true);
   auto rad_res = shoot_ship_to_ship(ctx.em, mine_attacker, target, 10, 0, true);
   test::expect_true(rad_res.has_value());
@@ -772,7 +772,7 @@ void test_critical_hit_systems_and_mine_guards() {
 
   // Inactive mine fails natural domine (detonate = false) but succeeds when
   // forced (detonate = true)
-  mine.on() = false;
+  mine.power_off();
   test::expect_false(domine(mine, false, ctx.em).has_value());
   test::expect_true(domine(mine, true, ctx.em).has_value());
 

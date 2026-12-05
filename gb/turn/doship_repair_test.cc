@@ -209,7 +209,7 @@ int main() {
     ship.number() = 4;
     ship.governor() = 1;
     ship.name() = "Factory1";
-    ship.on() = true;
+    ship.power_on();
     ship.admin_override_damage(60);
     ship.max_resource() = 5000;
     ship.admin_override_resource(5000);

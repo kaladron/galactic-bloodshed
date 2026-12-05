@@ -127,7 +127,7 @@ void test_moveship_onplanet() {
                             .build_handle();
   Ship& stopped_ship = *stopped_handle;
   stopped_ship.shipclass() = "s";
-  stopped_ship.on() = 1;
+  stopped_ship.power_on();
   auto stopped_order = get_ground_order(stopped_ship, 0);
   test::expect_false(stopped_order.has_value());
   test::expect_eq(stopped_order.error(), GroundMovementError::Stopped);
@@ -207,7 +207,7 @@ void test_moveship_onplanet() {
                                 .build_handle();
   Ship& ec_ship = *empty_cycle_handle;
   ec_ship.shipclass() = "c";
-  ec_ship.on() = 1;
+  ec_ship.power_on();
   auto ec_move = advance_ground_vehicle(ec_ship, planet, em);
   test::expect_false(ec_move.has_value());
   test::expect_eq(ec_move.error(), GroundMovementError::EmptyOrders);
@@ -438,7 +438,7 @@ void test_execute_terraforming() {
   test::expect_eq(ship.notified(), 1);
 
   // 5. Not switched on
-  ship.on() = 0;
+  ship.power_off();
   auto res_off = execute_terraforming(ship, planet, smap, em);
   test::expect_false(res_off.has_value());
   test::expect_eq(res_off.error(), GroundActionError::NotSwitchedOn);
@@ -529,13 +529,13 @@ void test_execute_plowing() {
   test::expect_eq(ship.notified(), 1);
 
   // 5. Not switched on
-  ship.on() = 0;
+  ship.power_off();
   auto res_off = execute_plowing(ship, planet, smap, em);
   test::expect_false(res_off.has_value());
   test::expect_eq(res_off.error(), GroundActionError::NotSwitchedOn);
 
   // 6. Not landed
-  ship.on() = 1;
+  ship.power_on();
   ship.add_fuel(50.0);
   ship.launch_to_orbit();
   auto res_not_landed = execute_plowing(ship, planet, smap, em);
@@ -551,7 +551,7 @@ void test_execute_plowing() {
   test::expect_eq(res_move_fail.error(), GroundActionError::MovementFailed);
 
   // 8. Damage and crew scaling
-  ship.on() = 1;
+  ship.power_on();
   ship.shipclass() = "2222";
   ship.as<TerraformerShip>()->set_index(0);
   ship.set_land_coords({1, 1});
@@ -618,14 +618,14 @@ void test_process_plow_turn() {
 
   // 3. Not switched on telegram
   ship.land_on_planet();
-  ship.on() = 0;
+  ship.power_off();
   process_plow_turn(em, ship, planet, smap);
   auto tele_on = em.get_telegrams(player_t{1}, governor_t{1});
   test::expect_false(tele_on.empty());
   test::expect_true(tele_on.back().message.contains("is not switched on"));
 
   // 4. Uncrewed plow returns NoCrew without burning fuel or moving
-  ship.on() = 1;
+  ship.power_on();
   ship.admin_override_popn(0);
   const double fuel_before = ship.fuel();
   process_plow_turn(em, ship, planet, smap);
@@ -689,13 +689,13 @@ void test_upgrade_sector_dome() {
   test::expect_eq(res_res.error(), GroundActionError::InsufficientResources);
 
   // 4. Not switched on
-  ship.on() = 0;
+  ship.power_off();
   auto res_off = upgrade_sector_dome(em, ship, smap);
   test::expect_false(res_off.has_value());
   test::expect_eq(res_off.error(), GroundActionError::NotSwitchedOn);
 
   // 5. Not landed
-  ship.on() = 1;
+  ship.power_on();
   ship.admin_override_resource(50);
   ship.launch_to_orbit();
   auto res_not_landed = upgrade_sector_dome(em, ship, smap);
@@ -775,14 +775,14 @@ void test_process_dome_turn() {
 
   // 4. Not switched on telegram
   ship.land_on_planet();
-  ship.on() = 0;
+  ship.power_off();
   process_dome_turn(em, ship, smap);
   auto tele_on = em.get_telegrams(player_t{1}, governor_t{1});
   test::expect_false(tele_on.empty());
   test::expect_true(tele_on.back().message.contains("is not switched on"));
 
   // 5. Uncrewed dome returns NoCrew without burning resources
-  ship.on() = 1;
+  ship.power_on();
   ship.admin_override_popn(0);
   ship.admin_override_resource(50);
   process_dome_turn(em, ship, smap);
@@ -859,13 +859,13 @@ void test_strip_mine_quarry() {
   test::expect_eq(ship.on(), 0);
 
   // 3. Not switched on
-  ship.on() = 0;
+  ship.power_off();
   auto res_off = strip_mine_quarry(ship, planet, smap, em, stats);
   test::expect_false(res_off.has_value());
   test::expect_eq(res_off.error(), GroundActionError::NotSwitchedOn);
 
   // 4. Not landed
-  ship.on() = 1;
+  ship.power_on();
   ship.add_fuel(50.0);
   ship.launch_to_orbit();
   auto res_not_landed = strip_mine_quarry(ship, planet, smap, em, stats);
@@ -932,14 +932,14 @@ void test_process_quarry_turn() {
   test::expect_eq(ship.fuel(), 50.0 - FUEL_COST_QUARRY);
 
   // 2. Not switched on telegram
-  ship.on() = 0;
+  ship.power_off();
   process_quarry_turn(em, ship, planet, smap, stats);
   auto tele_on = em.get_telegrams(player_t{1}, governor_t{1});
   test::expect_false(tele_on.empty());
   test::expect_true(tele_on.back().message.contains("is not switched on"));
 
   // 3. Not landed telegram
-  ship.on() = 1;
+  ship.power_on();
   ship.launch_to_orbit();
   process_quarry_turn(em, ship, planet, smap, stats);
   auto tele_landed = em.get_telegrams(player_t{1}, governor_t{1});
@@ -3122,14 +3122,14 @@ void test_moveplanet_and_ground_mcdc() {
     test::expect_false(res_empty.has_value());
     test::expect_eq(res_empty.error(), GroundMovementError::EmptyOrders);
 
-    s.on() = 1;
+    s.power_on();
     s.shipclass() = "2";
     s.as<TerraformerShip>()->set_index(5);
     auto res_idx = advance_ground_vehicle(s, planet, ctx.em);
     test::expect_false(res_idx.has_value());
     test::expect_eq(res_idx.error(), GroundMovementError::InvalidIndex);
 
-    s.on() = 1;
+    s.power_on();
     s.shipclass() = "sc";
     s.as<TerraformerShip>()->set_index(1);
     auto res_stop_cycle = advance_ground_vehicle(s, planet, ctx.em);
@@ -3137,7 +3137,7 @@ void test_moveplanet_and_ground_mcdc() {
     test::expect_eq(res_stop_cycle.error(), GroundMovementError::Stopped);
 
     // Exhausted orders when not yet notified emits clean telegram without '%'
-    s.on() = 1;
+    s.power_on();
     s.notified() = false;
     s.shipclass() = "24";
     s.as<TerraformerShip>()->set_index(0);
@@ -3148,7 +3148,7 @@ void test_moveplanet_and_ground_mcdc() {
     test::expect_false(teles.back().message.contains('%'));
 
     // Exhausted orders when already notified
-    s.on() = 1;
+    s.power_on();
     s.notified() = true;
     s.shipclass() = "24";
     s.as<TerraformerShip>()->set_index(0);
@@ -3159,7 +3159,7 @@ void test_moveplanet_and_ground_mcdc() {
   ctx.em.mutate_ship(terra_id, [](Ship& s) {
     s.admin_override_max_hanger(10);
     s.land_on_planet(1, 1, {2, 2});
-    s.on() = 1;
+    s.power_on();
     s.shipclass() = "66";
     s.as<TerraformerShip>()->set_index(0);
   });
@@ -3182,7 +3182,7 @@ void test_moveplanet_and_ground_mcdc() {
   ctx.em.mutate_planet(1, 1, [&](Planet& p) {
     ctx.em.mutate_sectormap(1, 1, [&](SectorMap& smap) {
       ctx.em.mutate_ship(terra_id, [&](Ship& s) {
-        s.on() = 1;
+        s.power_on();
         s.add_fuel(50.0);
         s.launch_to_orbit();
         test::expect_eq(execute_terraforming(s, p, smap, ctx.em).error(),

@@ -696,7 +696,7 @@ void test_transporter_edge_cases() {
   // 2. Target device not receiving (off and non-transporter type)
   ctx.em.mutate_ship(recv_id, [](Ship& s) {
     s.admin_override_damage(0);
-    s.on() = false;
+    s.power_off();
   });
   g.out.str("");
   ctx.assert_dispatch_success(
@@ -716,7 +716,7 @@ void test_transporter_edge_cases() {
   test::expect_contains(g.out.str(), "The target device is not receiving");
 
   // 3. Origin device damaged, wrong planet scope, and not landed
-  ctx.em.mutate_ship(recv_id, [](Ship& s) { s.on() = true; });
+  ctx.em.mutate_ship(recv_id, [](Ship& s) { s.power_on(); });
   ctx.em.mutate_as<TransporterShip>(
       send_id, [&](TransporterShip& t) { t.set_target_ship(recv_id); });
   ctx.em.mutate_ship(send_id, [&](Ship& s) {

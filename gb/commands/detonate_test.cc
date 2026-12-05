@@ -127,14 +127,14 @@ void test_detonate_domain_errors() {
                                {"detonate", std::format("#{}", non_mine_id)});
 
   // 3. Mine is not activated (on = false)
-  ctx.em.mutate_ship(1, [](Ship& s) { s.on() = false; });
+  ctx.em.mutate_ship(1, [](Ship& s) { s.power_off(); });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"detonate", "#1"});
   test::expect_contains(g.out.str(), "not activated");
 
   // 4. Mine is docked (docked() == true)
   ctx.em.mutate_ship(1, [](Ship& s) {
-    s.on() = true;
+    s.power_on();
     s.dock_with_ship(2);
   });
   ctx.assert_dispatch_rejected(g, {"detonate", "#1"});

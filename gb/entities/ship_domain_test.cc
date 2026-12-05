@@ -2947,9 +2947,9 @@ void test_ship_constructor_lockdown_and_polymorphic_clone() {
   fac->land_on_planet(1, 1, {0, 0});
   test::expect_eq(fac->calculate_size(), base_fac_size);
   fac->dock_into_carrier(shipnum_t{99});
-  fac->on() = 0;
+  fac->power_off();
   test::expect_eq(fac->calculate_size(), base_fac_size);
-  fac->on() = 1;
+  fac->power_on();
   test::expect_eq(fac->calculate_size(), fac_ship->online_habitat_size());
   test::expect_gt(fac_ship->online_habitat_size(), base_fac_size);
 
@@ -3121,7 +3121,7 @@ void test_ship_turn_mutators() {
                  .build_in_memory();
   test::expect_eq(hab->synthesize_habitat_resources(), 0);
   test::expect_eq(probe->synthesize_habitat_resources(), 0);
-  hab->on() = true;
+  hab->power_on();
   hab->admin_override_fuel(0.0);
   test::expect_eq(hab->synthesize_habitat_resources(), 0);
   hab->admin_override_fuel(100.0);
@@ -3626,6 +3626,24 @@ void test_ship_battery_mode_and_flags_lockdown() {
   test::expect_eq(cruiser->active_battery(), ActiveBattery::SECONDARY);
 }
 
+void test_ship_power_switch_lockdown() {
+  static_assert(
+      !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().on())>);
+
+  auto cruiser = ShipFactory::create_from_template(ShipType::STYPE_CRUISER, 1);
+  test::expect_false(cruiser->on());
+
+  cruiser->power_on();
+  test::expect_true(cruiser->on());
+  test::expect_false(cruiser->toggle_power());
+  test::expect_false(cruiser->on());
+  test::expect_true(cruiser->toggle_power());
+  test::expect_true(cruiser->on());
+
+  cruiser->power_off();
+  test::expect_false(cruiser->on());
+}
+
 }  // namespace
 
 int main() {
@@ -3668,6 +3686,7 @@ int main() {
   test_ship_crystal_mount_lockdown();
   test_ship_directed_energy_and_cloak_lockdown();
   test_ship_battery_mode_and_flags_lockdown();
+  test_ship_power_switch_lockdown();
   std::println(std::cout, "All Ship domain tests passed!");
   return 0;
 }

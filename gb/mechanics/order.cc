@@ -243,14 +243,14 @@ std::expected<OrderUpdate, OrderError> order_switch(Ship& ship) {
         .reason = OrderErrorReason::DamagedShipsCannotBeActivated,
     });
   }
-  ship.on() = !ship.on();
+  const bool powered_on = ship.toggle_power();
   OrderUpdateNotice notice = OrderUpdateNotice::None;
   if (ship.type() == ShipType::STYPE_MINE) {
-    notice = ship.on() ? OrderUpdateNotice::MineArmed
-                       : OrderUpdateNotice::MineDisarmed;
+    notice = powered_on ? OrderUpdateNotice::MineArmed
+                        : OrderUpdateNotice::MineDisarmed;
   } else if (ship.type() == ShipType::OTYPE_TRANSDEV) {
-    notice = ship.on() ? OrderUpdateNotice::TransporterReady
-                       : OrderUpdateNotice::TransporterStopped;
+    notice = powered_on ? OrderUpdateNotice::TransporterReady
+                        : OrderUpdateNotice::TransporterStopped;
   }
   return OrderUpdate{
       .notice = notice,
@@ -902,13 +902,13 @@ std::expected<OrderUpdate, OrderError> order_on(EntityManager& em,
     if (!oncost) {
       return std::unexpected(oncost.error());
     }
-    factory->on() = 1;
+    factory->power_on();
     return OrderUpdate{
         .notice = OrderUpdateNotice::FactoryActivated,
         .factory_activation_cost = *oncost,
     };
   }
-  ship.on() = 1;
+  ship.power_on();
   return OrderUpdate{};
 }
 
@@ -918,7 +918,7 @@ std::expected<OrderUpdate, OrderError> order_off(Ship& ship) {
         .reason = OrderErrorReason::CannotDeactivateFactory,
     });
   }
-  ship.on() = 0;
+  ship.power_off();
   return OrderUpdate{};
 }
 

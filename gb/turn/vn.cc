@@ -304,7 +304,7 @@ shipnum_t construct_replicated_berserker(EntityManager& em,
   s2.set_coordinates(parent.coordinates());
   s2.armor() = parent.armor() + BERSERKER_REPLICATION_ARMOR_BONUS;
   s2.tech() = parent.tech() + BERSERKER_REPLICATION_TECH_BONUS;
-  s2.on() = true;
+  s2.power_on();
   s2.set_planet_defense(true);
   s2.set_auto_retaliate(true);
   s2.install_crystal_mount();

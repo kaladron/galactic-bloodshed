@@ -251,7 +251,7 @@ void test_name_factory_class() {
                           .owned_by(races.empire, 1)
                           .build();
   ctx.em.mutate_ship(fac_id, [](Ship& f) {
-    f.on() = false;
+    f.power_off();
     f.as<FactoryShip>()->blueprint_mut().shipclass = "Basic";
   });
 
@@ -279,7 +279,7 @@ void test_name_factory_class() {
 
   // TEST: Name class when factory is on-line -> error
   {
-    ctx.em.mutate_ship(fac_id, [](Ship& f) { f.on() = true; });
+    ctx.em.mutate_ship(fac_id, [](Ship& f) { f.power_on(); });
     g.set_scope_ship(fac_id);
     g.out.str("");
     ctx.assert_dispatch_rejected(g, {"name", "class", "Cruiser"});

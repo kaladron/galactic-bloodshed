@@ -583,7 +583,7 @@ int main() {
     shuttle->admin_override_damage(0);
 
     // Non-factory ship with on() = false and in orbit succeeds
-    shuttle->on() = false;
+    shuttle->power_off();
     shuttle->launch_to_orbit(ScopeLevel::LEVEL_PLAN);
     test::expect_true(build_at_ship(mortal, 1, false, *shuttle).has_value());
 
@@ -594,13 +594,13 @@ int main() {
     factory->active() = true;
     factory->admin_override_popn(10);
     factory->admin_override_damage(0);
-    factory->on() = false;
+    factory->power_off();
     auto offline_res = build_at_ship(mortal, 1, false, *factory);
     test::expect_false(offline_res.has_value());
     test::expect_contains(
         GB::presentation::format_ship_build_error(offline_res.error()),
         "online");
-    factory->on() = true;
+    factory->power_on();
     factory->launch_to_orbit(ScopeLevel::LEVEL_PLAN);
     auto not_landed_res = build_at_ship(mortal, 1, false, *factory);
     test::expect_false(not_landed_res.has_value());

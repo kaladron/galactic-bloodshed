@@ -94,10 +94,10 @@ void test_modify_attributes_and_batteries() {
   ctx.assert_dispatch_success(g, {"make", "D"});
 
   // Online factory rejected
-  ctx.em.mutate_ship(factory_id, [](Ship& s) { s.on() = true; });
+  ctx.em.mutate_ship(factory_id, [](Ship& s) { s.power_on(); });
   ctx.assert_dispatch_rejected(g, {"modify", "armor", "20"});
   test::expect_contains(g.out.str(), "This factory is already online.");
-  ctx.em.mutate_ship(factory_id, [](Ship& s) { s.on() = false; });
+  ctx.em.mutate_ship(factory_id, [](Ship& s) { s.power_off(); });
 
   // 2. Modify with no characteristic
   ctx.assert_dispatch_rejected(g, {"modify"});

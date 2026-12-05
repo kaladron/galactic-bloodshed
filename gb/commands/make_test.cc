@@ -204,7 +204,7 @@ void test_make_designations_and_errors() {
   ctx.em.mutate_ship(factory_id, [](Ship& f) { f.enter_star_orbit(1); });
 
   // 12. Factory already online allows 0-arg inspection but rejects make <type>
-  ctx.em.mutate_ship(factory_id, [](Ship& s) { s.on() = true; });
+  ctx.em.mutate_ship(factory_id, [](Ship& s) { s.power_on(); });
   ctx.assert_dispatch_success(g, {"make"});
   test::expect_contains(g.out.str(), "Online");
   ctx.assert_dispatch_rejected(g, {"make", "f"});

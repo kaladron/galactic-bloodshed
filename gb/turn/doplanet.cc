@@ -17,7 +17,7 @@ advance_ground_vehicle(Ship& ship, const Planet& planet,
                        EntityManager& entity_manager) {
   auto* terraform = ship.as<TerraformerShip>();
   if (!terraform) {
-    ship.on() = 0;
+    ship.power_off();
     return std::unexpected(GroundMovementError::NotTerraformVehicle);
   }
 
@@ -214,7 +214,7 @@ strip_mine_quarry(Ship& ship, Planet& planet, SectorMap& smap,
       msg_OOF(entity_manager, ship);
       ship.notified() = 1;
     }
-    ship.on() = 0;
+    ship.power_off();
     return std::unexpected(GroundActionError::InsufficientFuel);
   }
 

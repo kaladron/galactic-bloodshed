@@ -86,25 +86,25 @@ std::expected<GroundStepOutcome, GroundMovementError>
 TerraformerShip::step_ground_order(const Planet& planet) {
   auto& orders = shipclass();
   if (orders.empty()) {
-    on() = 0;
+    power_off();
     return std::unexpected(GroundMovementError::EmptyOrders);
   }
   if (index() >= orders.size()) {
-    on() = 0;
+    power_off();
     return std::unexpected(GroundMovementError::InvalidIndex);
   }
   if (orders[index()] == 's') {
-    on() = 0;
+    power_off();
     return std::unexpected(GroundMovementError::Stopped);
   }
   if (orders[index()] == 'c') {
     set_index(0);
     if (orders.starts_with('c')) {
-      on() = 0;
+      power_off();
       return std::unexpected(GroundMovementError::EmptyOrders);
     }
     if (orders.starts_with('s')) {
-      on() = 0;
+      power_off();
       return std::unexpected(GroundMovementError::Stopped);
     }
   }

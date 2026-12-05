@@ -239,7 +239,7 @@ void do_ap(Ship& ship, EntityManager& entity_manager) {
       ship.notified() = true;
       msg_OOF(entity_manager, ship);
     }
-    ship.on() = false;
+    ship.power_off();
     return;
   }
   const auto& race = *entity_manager.peek_race(ship.owner());

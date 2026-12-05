@@ -1247,7 +1247,7 @@ void test_special_ship_order_mcdc_and_notices() {
   ctx.assert_dispatch_success(g, {"order", f_err_arg, "on"});
   test::expect_gt(ctx.em.peek_ship(f_err_id)->mass(), fac_mass_before);
   ctx.em.mutate_ship(f_err_id, [](Ship& s) {
-    s.on() = false;
+    s.power_off();
     s.as<FactoryShip>()->configure_blueprint(ShipType::STYPE_BATTLE);
     s.as<FactoryShip>()->blueprint_mut().build_cost = 50;
   });

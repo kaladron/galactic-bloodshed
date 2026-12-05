@@ -385,13 +385,13 @@ void test_land_mothership_loading_edge_cases() {
 
   // 5. Powered-on ship rejected
   ctx.em.mutate_ship(carrier_id, [](Ship& c) { c.set_land_coords({5, 5}); });
-  ctx.em.mutate_ship(1, [](Ship& s) { s.on() = true; });
+  ctx.em.mutate_ship(1, [](Ship& s) { s.power_on(); });
   ctx.assert_dispatch_rejected(
       g, {"land", "#1", std::format("#{}", carrier_id.value)});
   test::expect_contains(g.out.str(), "must be turned off before loading");
 
   // 6. Insufficient hangar space
-  ctx.em.mutate_ship(1, [](Ship& s) { s.on() = false; });
+  ctx.em.mutate_ship(1, [](Ship& s) { s.power_off(); });
   ctx.em.mutate_ship(carrier_id,
                      [](Ship& c) { c.admin_override_max_hanger(0); });
   ctx.assert_dispatch_rejected(
@@ -640,7 +640,7 @@ void test_land_json_and_remaining_conditions() {
   // Self-landing rejected when landed
   ctx.em.mutate_ship(carrier_id, [](Ship& c) {
     c.land_on_planet(1, 1, {3, 3});
-    c.on() = false;
+    c.power_off();
   });
   ctx.assert_dispatch_rejected(g, {"land", std::format("#{}", carrier_id.value),
                                    std::format("#{}", carrier_id.value)});

@@ -24,7 +24,7 @@ int main() {
     Ship& ship = *ship_ptr;
     ship.set_armor(10);
     ship.admin_override_damage(20);
-    ship.size() = 100;
+    ship.set_size(100);
     ship.admin_override_max_hanger(20);
     ship.admin_override_hanger(5);
     ship.set_primary_battery(40, guntype_t::MEDIUM);

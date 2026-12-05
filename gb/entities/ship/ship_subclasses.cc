@@ -260,7 +260,7 @@ std::unique_ptr<Ship> FactoryShip::instantiate_blueprint() const {
   };
   auto proto = ShipFactory::create(std::move(proto_data));
   proto->recalculate_hull_stats();
-  proto->build_cost() = bp.build_cost;
+  proto->set_build_cost(bp.build_cost);
   return proto;
 }
 

@@ -2472,7 +2472,7 @@ void test_doship_mcdc_branches() {
   fac_ptr->configure_blueprint(ShipType::STYPE_BATTLE, nullptr, "Dreadnought");
   hab_fac->dock_into_carrier(fac_hab_id);
   const ship_size_t expected_hab_size = fac_ptr->online_habitat_size();
-  hab_fac->size() = expected_hab_size;
+  hab_fac->set_size(expected_hab_size);
   const shipnum_t hab_fac_id = hab_fac->number();
   hab_fac.save();
 

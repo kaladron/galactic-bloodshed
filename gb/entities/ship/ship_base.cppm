@@ -206,11 +206,14 @@ public:
     data_.armor = std::max<armor_t>(0, armor);
   }
 
-  [[nodiscard]] ship_size_t size() const {
+  [[nodiscard]] ship_size_t size() const noexcept {
     return data_.size;
   }
-  ship_size_t& size() {
-    return data_.size;
+  /// \brief Sets physical hull size (clamped `>= 0`) and synchronizes
+  /// `base_mass`.
+  void set_size(ship_size_t hull_size) noexcept {
+    data_.size = std::max<ship_size_t>(0, hull_size);
+    sync_base_mass();
   }
 
   [[nodiscard]] population_t max_crew() const {
@@ -253,11 +256,12 @@ public:
     return data_.build_type;
   }
 
-  [[nodiscard]] resource_t build_cost() const {
+  [[nodiscard]] resource_t build_cost() const noexcept {
     return data_.build_cost;
   }
-  resource_t& build_cost() {
-    return data_.build_cost;
+  /// \brief Sets ship build cost (clamped `>= 0`).
+  void set_build_cost(resource_t build_cost) noexcept {
+    data_.build_cost = std::max<resource_t>(0, build_cost);
   }
 
   /// \brief Calculates empty hull baseline mass based on armor, size, hangar,

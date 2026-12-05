@@ -341,7 +341,7 @@ do_damage(EntityManager& em, ShipShotAttackerKind attacker_kind, player_t who,
 
   const damage_t total_damage = ship.damage();
   if (damage_result.destroyed) kill_ship(em, who, ship);
-  ship.build_cost() = cost(ship);
+  ship.set_build_cost(cost(ship));
 
   return ShipShotResult{
       .attacker_kind = attacker_kind,

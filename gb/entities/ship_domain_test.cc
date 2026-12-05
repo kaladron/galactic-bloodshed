@@ -2290,7 +2290,7 @@ void test_moveship_and_followable() {
   // 6. Out-of-fuel handling (in star orbit vs deep space) + probe/VN/Berserker
   // exploration & message suppression
   ctx.em.mutate_ship(s1_id, [&](Ship& s1) {
-    s1.build_cost() = 500;
+    s1.set_build_cost(500);
     s1.admin_override_fuel(0.0);
     s1.enter_star_orbit(1);
     s1.set_star_destination(2);
@@ -2334,7 +2334,7 @@ void test_moveship_and_followable() {
                          .build();
   ctx.em.mutate_ship(vn_id, [&](Ship& vn) {
     // Crewless VN neither explores nor sends arrival messages at star or planet
-    vn.build_cost() = 100;
+    vn.set_build_cost(100);
     vn.enter_deep_space();
     vn.set_coordinates(star0_coords + SystemCoordinates{SYSTEMSIZE * 0.5, 0.0});
     vn.set_star_destination(1);
@@ -2361,7 +2361,7 @@ void test_moveship_and_followable() {
                            .with_speed(9)
                            .build();
   ctx.em.mutate_ship(bers_id, [&](Ship& bers) {
-    bers.build_cost() = 100;
+    bers.set_build_cost(100);
     bers.enter_deep_space();
     bers.set_star_destination(1);
     moveship(ctx.em, bers, true, true, false);
@@ -3762,6 +3762,26 @@ void test_ship_tech_complexity_and_armor_lockdown() {
   test::expect_eq(cruiser->armor(), 15);
 }
 
+void test_ship_size_and_build_cost_lockdown() {
+  static_assert(
+      !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().size())>);
+  static_assert(!std::is_lvalue_reference_v<
+                decltype(std::declval<Ship&>().build_cost())>);
+
+  auto cruiser = ShipFactory::create_from_template(ShipType::STYPE_CRUISER, 1);
+  cruiser->set_size(-12);
+  test::expect_eq(cruiser->size(), 0);
+  cruiser->set_size(120);
+  test::expect_eq(cruiser->size(), 120);
+  expect_near(cruiser->base_mass(),
+              ShipPersistence::to_struct(*cruiser).base_mass);
+
+  cruiser->set_build_cost(-50);
+  test::expect_eq(cruiser->build_cost(), 0);
+  cruiser->set_build_cost(750);
+  test::expect_eq(cruiser->build_cost(), 750);
+}
+
 }  // namespace
 
 int main() {
@@ -3810,6 +3830,7 @@ int main() {
   test_ship_identity_and_designation_lockdown();
   test_ship_ownership_and_governorate_lockdown();
   test_ship_tech_complexity_and_armor_lockdown();
+  test_ship_size_and_build_cost_lockdown();
   std::println(std::cout, "All Ship domain tests passed!");
   return 0;
 }

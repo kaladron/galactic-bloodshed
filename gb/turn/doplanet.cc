@@ -520,7 +520,7 @@ build_automated_waste_can(EntityManager& entity_manager, const Star& star,
   ship.set_tech(race.tech);
   ship.set_shipclass("Standard");
   ship.set_coordinates(coords);
-  ship.build_cost() = build_cost;
+  ship.set_build_cost(build_cost);
   if (auto* waste = ship.as<ToxicWasteShip>()) {
     waste->set_toxic_level(extracted_toxic);
   }

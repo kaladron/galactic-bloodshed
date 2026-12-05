@@ -821,8 +821,7 @@ activate_factory_on_habitat(EntityManager& em, FactoryShip& factory) {
     const double old_fact_mass = factory.mass();
     habitat.consume_resource(oncost);
     habitat.adjust_hanger(-factory.size());
-    factory.size() = new_size;
-    factory.sync_base_mass();
+    factory.set_size(new_size);
     habitat.adjust_hanger(factory.size());
     habitat.adjust_carried_mass(factory.mass() - old_fact_mass);
     result = oncost;

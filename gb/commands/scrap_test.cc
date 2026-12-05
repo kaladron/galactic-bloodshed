@@ -64,7 +64,7 @@ void setup_test_world(TestContext& ctx) {
                      [&](Ship& s) { s.dock_with_ship(fighter_id); });
   ctx.em.mutate_ship(fighter_id, [&](Ship& s) {
     s.dock_with_ship(carrier_id);
-    s.build_cost() = 100;
+    s.set_build_cost(100);
   });
 }
 
@@ -137,7 +137,7 @@ void test_scrap_docked_capacity_clamping() {
   ctx.em.mutate_ship(host_id, [&](Ship& s) { s.dock_with_ship(scrap_id); });
   ctx.em.mutate_ship(scrap_id, [&](Ship& s) {
     s.dock_with_ship(host_id);
-    s.build_cost() = 100;
+    s.set_build_cost(100);
     s.install_crystal_mount();
     s.mount_crystal();
   });
@@ -189,7 +189,7 @@ void test_scrap_docked_capacity_clamping() {
   ctx.em.mutate_ship(shuttle_id, [&](Ship& s) { s.dock_with_ship(pod_id); });
   ctx.em.mutate_ship(pod_id, [&](Ship& s) {
     s.dock_with_ship(shuttle_id);
-    s.build_cost() = 50;
+    s.set_build_cost(50);
   });
 
   g.out.str("");
@@ -211,7 +211,7 @@ void test_scrap_docked_capacity_clamping() {
                             .build();
   ctx.em.mutate_ship(hangar_fighter, [&](Ship& s) {
     s.dock_into_carrier(*ctx.em.peek_ship(carrier_id));
-    s.build_cost() = 40;
+    s.set_build_cost(40);
   });
   ctx.em.flush_all();
   g.out.str("");
@@ -243,7 +243,7 @@ void test_scrap_landed_sectors_and_spaceborne() {
                         .with_destruct(5)
                         .with_crystals(2)
                         .build();
-  ctx.em.mutate_ship(owned_ship, [](Ship& s) { s.build_cost() = 40; });
+  ctx.em.mutate_ship(owned_ship, [](Ship& s) { s.set_build_cost(40); });
 
   ctx.assert_dispatch_success(
       g, {"scrap", std::format("#{}", owned_ship.value)}, 1);

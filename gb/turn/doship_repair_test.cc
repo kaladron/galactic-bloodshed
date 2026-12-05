@@ -213,7 +213,7 @@ int main() {
     ship.admin_override_damage(60);
     ship.max_resource() = 5000;
     ship.admin_override_resource(5000);
-    ship.build_cost() = 1000;
+    ship.set_build_cost(1000);
     ship.launch_to_orbit(ScopeLevel::LEVEL_UNIV);
 
     {

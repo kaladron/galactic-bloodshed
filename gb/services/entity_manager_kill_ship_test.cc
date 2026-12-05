@@ -63,7 +63,7 @@ int main() {
                            .build_handle();
     auto& ship = *ship_handle;
     ship.set_notified(true);
-    ship.build_cost() = 100;
+    ship.set_build_cost(100);
 
     kill_ship(em, 1, ship);
 
@@ -101,7 +101,7 @@ int main() {
                            .with_alive(true)
                            .build_handle();
     auto& ship = *ship_handle;
-    ship.build_cost() = 500;
+    ship.set_build_cost(500);
     shipnum_t ship_num = ship.number();
 
     // Set this ship as victim's government ship
@@ -129,7 +129,7 @@ int main() {
                            .with_alive(true)
                            .build_handle();
     auto& ship = *ship_handle;
-    ship.build_cost() = 1000;
+    ship.set_build_cost(1000);
 
     kill_ship(em, 1, ship);
 
@@ -153,7 +153,7 @@ int main() {
                               .owned_by(2)
                               .with_max_crew(10)
                               .build_handle();
-    scuttle_handle->build_cost() = 25;
+    scuttle_handle->set_build_cost(25);
     apply_ship_kill_morale(em, 2, *scuttle_handle);
     test::expect_eq(em.peek_race(2)->morale, m2_before - 50);
     em.destroy_ship(*scuttle_handle);

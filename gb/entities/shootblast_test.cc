@@ -57,7 +57,7 @@ void test_shoot_planet_to_ship_valid_attack() {
   ship.enter_planet_orbit(1, 1);
   ship.power_on();
   ship.set_tech(10.0);
-  ship.size() = 10;
+  ship.set_size(10);
   ship.max_crew() = 10;
   ship.set_armor(5);
 
@@ -164,7 +164,7 @@ void test_shoot_ship_to_planet_valid_attack() {
   ship.enter_planet_orbit(1, 1);
   ship.power_on();
   ship.set_tech(10.0);
-  ship.size() = 10;
+  ship.set_size(10);
 
   auto res = shoot_ship_to_planet(ctx.em, ship, planet, 15, Coordinates{1, 1},
                                   smap, 0, guntype_t::HEAVY);
@@ -219,7 +219,7 @@ void test_shoot_ship_to_planet_cylindrical_seam_symmetry() {
   ship.enter_planet_orbit(1, 1);
   ship.power_on();
   ship.set_tech(10.0);
-  ship.size() = 10;
+  ship.set_size(10);
 
   // Strength 50 with HEAVY guns gives fac = 22.5 at d = 1 across the seam,
   // deterministically exceeding defense_bonus * uniform_rand(0, 10) (max 10).
@@ -407,7 +407,7 @@ void test_zero_body_ship_combat() {
   ship.enter_planet_orbit(1, 1);
   ship.power_on();
   ship.set_tech(10.0);
-  ship.size() = 0;
+  ship.set_size(0);
   ship.admin_override_max_hanger(0);
   ship.set_armor(0);
 

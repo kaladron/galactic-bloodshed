@@ -325,7 +325,9 @@ std::unique_ptr<Ship> getship(ShipType i, const Race& r) {
   if (r.God && tmpl.can_hyperjump) {
     ship->install_hyperdrive();
   }
-  ship->laser() = r.God && tmpl.can_mount_laser;
+  if (r.God && tmpl.can_mount_laser) {
+    ship->install_laser();
+  }
   ship->recalculate_hull_stats(r.God);
   return ship;
 }
@@ -969,14 +971,23 @@ std::expected<void, UpgradeError> upgrade_cew(Ship& ship, const Ship& dirship,
         UpgradeError{.reason = UpgradeErrorReason::RidiculousSetting});
   }
   if (argv[2] == "strength") {
-    return upgrade_field<weapon_power_t>(
-        ship.cew(), dirship.cew(), *parsed,
-        std::numeric_limits<weapon_power_t>::max());
+    const auto target = checked_upgrade_value<weapon_power_t>(
+        dirship.cew(), *parsed, std::numeric_limits<weapon_power_t>::max());
+    if (!target) {
+      return std::unexpected(target.error());
+    }
+    ship.set_cew_strength(*target);
+    return {};
   }
   if (argv[2] == "range") {
-    return upgrade_field<weapon_range_t>(
-        ship.cew_range(), dirship.cew_range(), *parsed,
+    const auto target = checked_upgrade_value<weapon_range_t>(
+        dirship.cew_range(), *parsed,
         std::numeric_limits<weapon_range_t>::max());
+    if (!target) {
+      return std::unexpected(target.error());
+    }
+    ship.set_cew_range(*target);
+    return {};
   }
   return std::unexpected(
       UpgradeError{.reason = UpgradeErrorReason::InvalidCewOption});
@@ -1013,7 +1024,7 @@ upgrade_simple_attribute(Ship& ship, const Ship& dirship, const Race& race,
         return std::unexpected(
             UpgradeError{.reason = UpgradeErrorReason::NoLaserDiscovery});
       }
-      ship.laser() = true;
+      ship.install_laser();
       return {};
     default:
       break;
@@ -1165,9 +1176,11 @@ void commit_ship_upgrade(EntityManager& entity_manager, Ship& dirship,
     dirship.set_retaliate(dirship.active_guns());
     dirship.set_auto_retaliate(dirship.active_guns() > 0);
   }
-  dirship.cew() = candidate.cew();
-  dirship.cew_range() = candidate.cew_range();
-  dirship.laser() = candidate.laser();
+  dirship.set_cew_strength(candidate.cew());
+  dirship.set_cew_range(candidate.cew_range());
+  if (candidate.laser()) {
+    dirship.install_laser();
+  }
 
   dirship.recalculate_hull_stats(race.God);
   const resource_t from_ship = std::min(netcost, dirship.resource());

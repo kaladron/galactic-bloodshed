@@ -153,8 +153,8 @@ void test_defend_retaliation_and_escort() {
   // shoot_ship_to_planet returns std::nullopt when strength drops to 0.
   ctx.em.mutate_ship(escort_id, [](Ship& s) {
     s.tech() = 2.0;
-    s.laser() = true;
-    s.fire_laser() = 1;
+    s.install_laser();
+    s.set_fire_laser(1);
     s.install_crystal_mount();
     s.mount_crystal();
     s.add_fuel(100.0);

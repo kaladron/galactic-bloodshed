@@ -25,8 +25,8 @@ void test_dismount_with_hyperdrive_and_laser() {
     s.mount_crystal();
     s.install_hyperdrive();
     s.charge_hyperdrive();
-    s.laser() = 1;
-    s.fire_laser() = 5;
+    s.install_laser();
+    s.set_fire_laser(5);
   });
 
   auto& registry = get_test_session_registry();
@@ -63,8 +63,8 @@ void test_dismount_without_charge_or_active_laser() {
   ctx.em.mutate_ship(ship1_id, [](Ship& s) {
     s.mount_crystal();
     s.discharge_hyperdrive();
-    s.laser() = 1;
-    s.fire_laser() = 0;
+    s.install_laser();
+    s.set_fire_laser(0);
   });
 
   // Case B: laser == 0, charge == 0
@@ -77,7 +77,7 @@ void test_dismount_without_charge_or_active_laser() {
   ctx.em.mutate_ship(ship2_id, [](Ship& s) {
     s.mount_crystal();
     s.discharge_hyperdrive();
-    s.laser() = 0;
+    s.destroy_laser();
   });
 
   auto& registry = get_test_session_registry();
@@ -175,8 +175,8 @@ void test_dismount_json_mode() {
     s.mount_crystal();
     s.install_hyperdrive();
     s.charge_hyperdrive();
-    s.laser() = 1;
-    s.fire_laser() = 5;
+    s.install_laser();
+    s.set_fire_laser(5);
   });
 
   auto& registry = get_test_session_registry();

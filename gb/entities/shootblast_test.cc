@@ -535,8 +535,8 @@ void test_shoot_ship_to_ship_and_cew_caliber() {
                         .build_handle();
   Ship& attacker = *attacker_h;
   attacker.guns() = ActiveBattery::NONE;
-  attacker.cew() = 20;
-  attacker.cew_range() = 50;
+  attacker.set_cew_strength(20);
+  attacker.set_cew_range(50);
 
   auto target_h = TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
                       .owned_by(2, 1)
@@ -630,7 +630,7 @@ void test_shoot_ship_to_ship_and_cew_caliber() {
   // or emit Percentage invariant warnings (60M > INT32_MAX / 40).
   {
     attacker.mode() = 1;
-    attacker.cew_range() = 50;
+    attacker.set_cew_range(50);
     attacker.set_coordinates(UniverseCoordinates{0.0, 0.0});
     target.set_coordinates(UniverseCoordinates{50.0, 0.0});
     target.armor() = 0;
@@ -655,9 +655,9 @@ void test_shoot_ship_to_ship_and_cew_caliber() {
 
   // 5. Focused laser mode (is_laser_on() && focus())
   attacker.mode() = 0;
-  attacker.laser() = 1;
-  attacker.fire_laser() = 5;
-  attacker.focus() = 1;
+  attacker.install_laser();
+  attacker.set_fire_laser(5);
+  attacker.set_focus(true);
   target.alive() = true;
   auto laser_res = shoot_ship_to_ship(ctx.em, attacker, target, 5, 0, false);
   test::expect_true(laser_res.has_value());
@@ -708,9 +708,9 @@ void test_critical_hit_systems_and_mine_guards() {
 
   // 1. Crippled attacker (damage = 100) -> hit factor = 0, hits = 0,
   // penetrate = 0, critdam = 0 -> subsystems survive even when present
-  target.cew() = 10;
-  target.laser() = 1;
-  target.cloak() = 1;
+  target.set_cew_strength(10);
+  target.install_laser();
+  target.install_cloak();
   target.install_hyperdrive();
   auto no_crit =
       shoot_ship_to_ship(ctx.em, crippled_attacker, target, 1, 0, false);

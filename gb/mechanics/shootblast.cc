@@ -336,7 +336,7 @@ do_damage(EntityManager& em, ShipShotAttackerKind attacker_kind, player_t who,
   /* set laser strength for ships to maximum safe limit */
   if (ship.fire_laser()) {
     const weapon_power_t safe = ship.max_safe_laser_strength();
-    if (ship.fire_laser() > safe) ship.fire_laser() = safe;
+    if (ship.fire_laser() > safe) ship.set_fire_laser(safe);
   }
 
   const damage_t total_damage = ship.damage();
@@ -511,15 +511,15 @@ static CriticalHitResult do_critical_hits(hit_count_t penetrate, Ship& ship,
   CriticalHitSystemsDamage systems{};
   if (ship.cew() && success(critdam)) {
     systems.cew_destroyed = true;
-    ship.cew() = 0;
+    ship.destroy_cew();
   }
   if (ship.laser() && success(critdam)) {
     systems.laser_destroyed = true;
-    ship.laser() = 0;
+    ship.destroy_laser();
   }
   if (ship.cloak() && success(critdam)) {
     systems.cloak_destroyed = true;
-    ship.cloak() = 0;
+    ship.destroy_cloak();
   }
   if (ship.hyper_drive().has && success(critdam)) {
     systems.hyper_drive_destroyed = true;

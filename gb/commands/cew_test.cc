@@ -156,11 +156,11 @@ void test_cew_equipment_and_state_validation() {
   ctx.em.mutate_ship(1, [](Ship& s1) { s1.active() = true; });
 
   // 2. Ship not equipped for CEWs (including Factory with blueprint CEW)
-  ctx.em.mutate_ship(1, [](Ship& s1) { s1.cew() = 0; });
+  ctx.em.mutate_ship(1, [](Ship& s1) { s1.set_cew_strength(0); });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"cew", "#1", "#2"});
   test::expect_contains(g.out.str(), "That ship is not equipped to fire CEWs.");
-  ctx.em.mutate_ship(1, [](Ship& s1) { s1.cew() = 10; });
+  ctx.em.mutate_ship(1, [](Ship& s1) { s1.set_cew_strength(10); });
 
   const auto fac_id = TestShipBuilder(ctx.em, ShipType::OTYPE_FACTORY)
                           .owned_by(attacker, 1)
@@ -214,11 +214,11 @@ void test_cew_equipment_and_state_validation() {
   });
 
   // 7. CEW power 1 produces initial_strength = 1 / 2 == 0 -> "No attack."
-  ctx.em.mutate_ship(1, [](Ship& s1) { s1.cew() = 1; });
+  ctx.em.mutate_ship(1, [](Ship& s1) { s1.set_cew_strength(1); });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"cew", "#1", "#2"});
   test::expect_contains(g.out.str(), "No attack.");
-  ctx.em.mutate_ship(1, [](Ship& s1) { s1.cew() = 10; });
+  ctx.em.mutate_ship(1, [](Ship& s1) { s1.set_cew_strength(10); });
 
   // 8. Target out of gun range -> "Illegal attack."
   ctx.em.mutate_ship(2, [&](Ship& s2) {
@@ -251,7 +251,7 @@ void test_cew_overload_explosion() {
   // explodes the crystal and kills the ship.
   ctx.em.mutate_ship(1, [](Ship& s1) {
     s1.tech() = 0.0;
-    s1.cew() = 10000;
+    s1.set_cew_strength(10000);
     s1.admin_override_max_fuel(30000.0);
     s1.admin_override_fuel(30000.0);
   });

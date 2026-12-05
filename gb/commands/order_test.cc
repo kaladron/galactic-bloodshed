@@ -54,7 +54,7 @@ void setup_test_world(TestContext& ctx) {
                 .with_crystals(1)
                 .build_handle();
   s1->install_hyperdrive();
-  s1->laser() = 1;
+  s1->install_laser();
   s1->mount_crystal();
   s1->set_secondary_battery(2, guntype_t::LIGHT);
 }

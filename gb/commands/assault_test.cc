@@ -626,18 +626,18 @@ void test_assault_defensive_fire_and_escort_retaliation() {
     s.undock_from_ship();
     s.enter_planet_orbit(1, 1);
     s.admin_override_troops(20);
-    s.laser() = 1;
+    s.install_laser();
     s.install_crystal_mount();
     s.mount_crystal();
-    s.fire_laser() = 5;
+    s.set_fire_laser(5);
     s.set_auto_retaliate(true);
   });
   ctx.em.mutate_ship(escort_ship, [&](Ship& s) {
     s.enter_planet_orbit(1, 1);
-    s.laser() = 1;
+    s.install_laser();
     s.install_crystal_mount();
     s.mount_crystal();
-    s.fire_laser() = 5;
+    s.set_fire_laser(5);
     test::expect_true(s.set_protect_ship(heavy_attacker));
   });
 
@@ -677,10 +677,10 @@ void test_assault_defensive_fire_and_escort_retaliation() {
           .with_fuel(500.0)
           .build();
   ctx.em.mutate_ship(laser_defender, [](Ship& s) {
-    s.laser() = 1;
+    s.install_laser();
     s.install_crystal_mount();
     s.mount_crystal();
-    s.fire_laser() = 5;
+    s.set_fire_laser(5);
     s.tech() = 100000.0;
   });
 
@@ -709,10 +709,10 @@ void test_assault_defensive_fire_and_escort_retaliation() {
           .with_fuel(5000.0)
           .build();
   ctx.em.mutate_ship(overload_defender, [](Ship& s) {
-    s.laser() = 1;
+    s.install_laser();
     s.install_crystal_mount();
     s.mount_crystal();
-    s.fire_laser() = 500;
+    s.set_fire_laser(500);
     s.tech() = 1.0;
   });
 
@@ -759,10 +759,10 @@ void test_assault_defensive_fire_and_escort_retaliation() {
           .build();
   ctx.em.mutate_ship(moderate_defender, [](Ship& s) {
     s.tech() = 1000.0;
-    s.laser() = 1;
+    s.install_laser();
     s.install_crystal_mount();
     s.mount_crystal();
-    s.fire_laser() = 60;
+    s.set_fire_laser(60);
   });
 
   bool civ_lost = false;
@@ -781,7 +781,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
       s.armor() = 0;
       s.tech() = 1.0;
       s.admin_override_crew(1, 0);
-      s.laser() = 0;
+      s.destroy_laser();
       s.set_auto_retaliate(false);
       s.recalculate_hull_stats();
     });

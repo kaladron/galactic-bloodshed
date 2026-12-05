@@ -476,46 +476,87 @@ public:
     data_.hyper_drive.charge = 0;
   }
 
-  [[nodiscard]] weapon_power_t cew() const {
-    return data_.cew;
-  }
-  weapon_power_t& cew() {
+  [[nodiscard]] weapon_power_t cew() const noexcept {
     return data_.cew;
   }
 
-  [[nodiscard]] weapon_range_t cew_range() const {
+  /// \brief Configures Confined Energy Weapon firing strength (clamped >= 0).
+  void set_cew_strength(weapon_power_t strength) noexcept {
+    data_.cew = std::max<weapon_power_t>(0, strength);
+  }
+
+  [[nodiscard]] weapon_range_t cew_range() const noexcept {
     return data_.cew_range;
   }
-  weapon_range_t& cew_range() {
-    return data_.cew_range;
+
+  /// \brief Configures Confined Energy Weapon effective range (clamped >= 0).
+  void set_cew_range(weapon_range_t range) noexcept {
+    data_.cew_range = std::max<weapon_range_t>(0, range);
   }
 
-  [[nodiscard]] bool cloak() const {
+  /// \brief Destroys the Confined Energy Weapon emitter on critical hit.
+  void destroy_cew() noexcept {
+    data_.cew = 0;
+    data_.cew_range = 0;
+  }
+
+  [[nodiscard]] bool cloak() const noexcept {
     return data_.cloak;
   }
-  bool& cloak() {
-    return data_.cloak;
+
+  /// \brief Equips this ship with an optical cloaking device.
+  void install_cloak() noexcept {
+    data_.cloak = true;
   }
 
-  [[nodiscard]] bool laser() const {
+  /// \brief Destroys the cloaking device on critical hit.
+  void destroy_cloak() noexcept {
+    data_.cloak = false;
+  }
+
+  [[nodiscard]] bool laser() const noexcept {
     return data_.laser;
   }
-  bool& laser() {
-    return data_.laser;
+
+  /// \brief Equips this ship with a combat laser mount.
+  void install_laser() noexcept {
+    data_.laser = true;
   }
 
-  [[nodiscard]] bool focus() const {
-    return data_.focus;
+  /// \brief Destroys the combat laser assembly and clears fire/focus state.
+  void destroy_laser() noexcept {
+    data_.laser = false;
+    data_.fire_laser = 0;
+    data_.focus = false;
   }
-  bool& focus() {
+
+  [[nodiscard]] bool focus() const noexcept {
     return data_.focus;
   }
 
-  [[nodiscard]] weapon_power_t fire_laser() const {
+  /// \brief Sets combat laser focus mode; fails if no laser is installed.
+  bool set_focus(bool enabled) noexcept {
+    if (!data_.laser) {
+      data_.focus = false;
+      return false;
+    }
+    data_.focus = enabled;
+    return true;
+  }
+
+  [[nodiscard]] weapon_power_t fire_laser() const noexcept {
     return data_.fire_laser;
   }
-  weapon_power_t& fire_laser() {
-    return data_.fire_laser;
+
+  /// \brief Sets combat laser firing power (clamped >= 0); fails if no laser
+  /// is installed.
+  bool set_fire_laser(weapon_power_t power) noexcept {
+    if (!data_.laser) {
+      data_.fire_laser = 0;
+      return false;
+    }
+    data_.fire_laser = std::max<weapon_power_t>(0, power);
+    return true;
   }
 
   // Location

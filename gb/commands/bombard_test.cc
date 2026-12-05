@@ -242,8 +242,8 @@ void test_bombard_preconditions_afv_and_retaliation() {
   // 6. Laser bombardment + planetary defense gun retaliation + orbital
   // protector ship retaliation + random sector selection
   ctx.em.mutate_ship(1, [](Ship& s) {
-    s.laser() = true;
-    s.fire_laser() = 5;
+    s.install_laser();
+    s.set_fire_laser(5);
     s.install_crystal_mount();
     s.mount_crystal();
     s.set_planet_defense(true);
@@ -336,8 +336,8 @@ void test_bombard_crystal_overload_burnout_and_explosion() {
                                  .build();
   ctx.em.mutate_ship(burnout_bomber, [](Ship& s) {
     s.tech() = 2.0;
-    s.laser() = true;
-    s.fire_laser() = 1;
+    s.install_laser();
+    s.set_fire_laser(1);
     s.install_crystal_mount();
     s.mount_crystal();
   });
@@ -371,8 +371,8 @@ void test_bombard_crystal_overload_burnout_and_explosion() {
                                  .build();
   ctx.em.mutate_ship(explode_bomber, [](Ship& s) {
     s.tech() = 0.0;
-    s.laser() = true;
-    s.fire_laser() = 10000;
+    s.install_laser();
+    s.set_fire_laser(10000);
     s.install_crystal_mount();
     s.mount_crystal();
   });

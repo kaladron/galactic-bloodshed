@@ -65,9 +65,9 @@ TestUniverseShips setup_test_universe(TestContext& ctx) {
                   .with_crew(20, 0)
                   .with_speed(6)
                   .build_handle();
-    s2->laser() = 1;
-    s2->fire_laser() = 5;
-    s2->focus() = 1;
+    s2->install_laser();
+    s2->set_fire_laser(5);
+    s2->set_focus(true);
     s2->set_navigation_course(bearing_t{0}, 1);
     s2->set_evade(true);
     ships.destroyer = s2->number();
@@ -342,9 +342,9 @@ void test_tactical_combat_params_and_target_filtering() {
                   .with_speed(6)
                   .targeting_planet(1, 1)
                   .build_handle();
-    s1->laser() = 1;
-    s1->fire_laser() = 5;
-    s1->focus() = 0;
+    s1->install_laser();
+    s1->set_fire_laser(5);
+    s1->set_focus(false);
     s1->set_evade(true);
   }
 

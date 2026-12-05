@@ -313,8 +313,8 @@ void test_fire_domain_errors_and_surface_geometry() {
   // 6. Target self-retaliation (protect().retaliate) and laser fire clamping
   g.set_scope_star(1);
   ctx.em.mutate_ship(1, [](Ship& s) {
-    s.laser() = true;
-    s.fire_laser() = 10;
+    s.install_laser();
+    s.set_fire_laser(10);
     s.install_crystal_mount();
     s.mount_crystal();
   });
@@ -407,14 +407,13 @@ void test_fire_crystal_overload_burnout_and_explosion() {
 
   // 1. Direct check_overload early-return MC/DC branches:
   ctx.em.mutate_ship(1, [&](Ship& s) {
-    s.laser() = false;
-    s.fire_laser() = 0;
+    s.destroy_laser();
     auto [str1, ev1] = check_overload(ctx.em, s, 0, 10);
     test::expect_false(ev1.has_value());
     test::expect_eq(str1, 10u);
 
-    s.laser() = true;
-    s.fire_laser() = 0;
+    s.install_laser();
+    s.set_fire_laser(0);
     auto [str2, ev2] = check_overload(ctx.em, s, 0, 10);
     test::expect_false(ev2.has_value());
     test::expect_eq(str2, 10u);
@@ -431,8 +430,8 @@ void test_fire_crystal_overload_burnout_and_explosion() {
           .build();
   ctx.em.mutate_ship(burnout_ship, [](Ship& s) {
     s.tech() = 2.0;
-    s.laser() = true;
-    s.fire_laser() = 1;
+    s.install_laser();
+    s.set_fire_laser(1);
     s.install_crystal_mount();
     s.mount_crystal();
   });
@@ -465,8 +464,8 @@ void test_fire_crystal_overload_burnout_and_explosion() {
           .build();
   ctx.em.mutate_ship(star_explode_ship, [](Ship& s) {
     s.tech() = 0.0;
-    s.laser() = true;
-    s.fire_laser() = 10000;
+    s.install_laser();
+    s.set_fire_laser(10000);
     s.install_crystal_mount();
     s.mount_crystal();
   });

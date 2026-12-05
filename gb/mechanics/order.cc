@@ -374,7 +374,7 @@ std::expected<OrderUpdate, OrderError> order_focus(const command_t& argv,
         .reason = OrderErrorReason::NoLaser,
     });
   }
-  ship.focus() = (argv.size() > 3 && argv[3] == "on") ? 1 : 0;
+  ship.set_focus(argv.size() > 3 && argv[3] == "on");
   return OrderUpdate{};
 }
 
@@ -398,12 +398,12 @@ std::expected<OrderUpdate, OrderError> order_laser(const command_t& argv,
   if (argv.size() > 3 && argv[3] == "on") {
     if (argv.size() > 4) {
       auto res = parse_int<weapon_power_t>(argv[4]);
-      ship.fire_laser() = (res && *res > 0) ? *res : 0;
+      ship.set_fire_laser((res && *res > 0) ? *res : 0);
     } else {
-      ship.fire_laser() = 0;
+      ship.set_fire_laser(0);
     }
   } else {
-    ship.fire_laser() = 0;
+    ship.set_fire_laser(0);
   }
   return OrderUpdate{};
 }

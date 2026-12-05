@@ -2679,8 +2679,8 @@ void test_subclass_special_data_clamping() {
   fac.blueprint_mut().build_type = ShipType::STYPE_FIGHTER;
   test::expect_true(fac.has_design());
 
-  carrier.laser() = true;
-  carrier.fire_laser() = 0;
+  carrier.install_laser();
+  carrier.set_fire_laser(0);
   test::expect_true(carrier.current_caliber() == guntype_t::NONE);
   carrier.dock_into_carrier(99);
   test::expect_false(carrier.moored_ship_id().has_value());
@@ -2735,13 +2735,13 @@ void test_subclass_special_data_clamping() {
   ftr.alive() = false;
   test::expect_eq(ftr.check_retal_strength(), 0);
   ftr.alive() = true;
-  ftr.laser() = true;
-  ftr.fire_laser() = 4;
+  ftr.install_laser();
+  ftr.set_fire_laser(4);
   ftr.max_fuel() = 100;
   ftr.admin_override_fuel(50.0);
   test::expect_eq(ftr.check_retal_strength(), 4);
   ftr.consume_weapon_resources(2, false);
-  ftr.fire_laser() = 0;
+  ftr.set_fire_laser(0);
   ftr.consume_weapon_resources(2, true);
   ftr.consume_weapon_resources(1, false);
 
@@ -3488,8 +3488,8 @@ void test_ship_crystal_mount_lockdown() {
   test::expect_true(cruiser->mounted());
   cruiser->install_hyperdrive();
   cruiser->charge_hyperdrive();
-  cruiser->laser() = true;
-  cruiser->fire_laser() = 5;
+  cruiser->install_laser();
+  cruiser->set_fire_laser(5);
 
   // Dismount clears mounted, discharges hyperdrive, and deactivates laser
   const auto dismount_effect = cruiser->dismount_crystal();
@@ -3503,7 +3503,7 @@ void test_ship_crystal_mount_lockdown() {
   // Shatter on overload clears mounted and fire_laser without discharging hd
   test::expect_true(cruiser->mount_crystal());
   cruiser->charge_hyperdrive();
-  cruiser->fire_laser() = 4;
+  cruiser->set_fire_laser(4);
   cruiser->shatter_crystal();
   test::expect_false(cruiser->mounted());
   test::expect_eq(cruiser->fire_laser(), 0u);
@@ -3513,10 +3513,67 @@ void test_ship_crystal_mount_lockdown() {
   const auto no_laser_effect = cruiser->dismount_crystal();
   test::expect_true(no_laser_effect.hyperdrive_discharged);
   test::expect_false(no_laser_effect.laser_deactivated);
-  cruiser->laser() = false;
+  cruiser->destroy_laser();
   const auto unequipped_effect = cruiser->dismount_crystal();
   test::expect_false(unequipped_effect.hyperdrive_discharged);
   test::expect_false(unequipped_effect.laser_deactivated);
+}
+
+void test_ship_directed_energy_and_cloak_lockdown() {
+  static_assert(
+      !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().cew())>);
+  static_assert(
+      !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().cew_range())>);
+  static_assert(
+      !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().cloak())>);
+  static_assert(
+      !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().laser())>);
+  static_assert(
+      !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().focus())>);
+  static_assert(!std::is_lvalue_reference_v<
+                decltype(std::declval<Ship&>().fire_laser())>);
+
+  auto cruiser = ShipFactory::create_from_template(ShipType::STYPE_CRUISER, 1);
+
+  // Cannot arm laser or enable focus without an installed combat laser
+  test::expect_false(cruiser->laser());
+  test::expect_false(cruiser->set_fire_laser(10));
+  test::expect_eq(cruiser->fire_laser(), 0);
+  test::expect_false(cruiser->set_focus(true));
+  test::expect_false(cruiser->focus());
+
+  // Install laser, focus, arm (clamping negative power to 0), then destroy
+  cruiser->install_laser();
+  test::expect_true(cruiser->laser());
+  test::expect_true(cruiser->set_focus(true));
+  test::expect_true(cruiser->focus());
+  test::expect_true(cruiser->set_fire_laser(-5));
+  test::expect_eq(cruiser->fire_laser(), 0);
+  test::expect_true(cruiser->set_fire_laser(12));
+  test::expect_eq(cruiser->fire_laser(), 12);
+
+  cruiser->destroy_laser();
+  test::expect_false(cruiser->laser());
+  test::expect_eq(cruiser->fire_laser(), 0);
+  test::expect_false(cruiser->focus());
+
+  // CEW clamping (>= 0) and critical-hit destruction, plus cloak lifecycle
+  cruiser->set_cew_strength(-3);
+  cruiser->set_cew_range(-10);
+  test::expect_eq(cruiser->cew(), 0);
+  test::expect_eq(cruiser->cew_range(), 0);
+  cruiser->set_cew_strength(15);
+  cruiser->set_cew_range(200);
+  test::expect_eq(cruiser->cew(), 15);
+  test::expect_eq(cruiser->cew_range(), 200);
+  cruiser->destroy_cew();
+  test::expect_eq(cruiser->cew(), 0);
+  test::expect_eq(cruiser->cew_range(), 0);
+
+  cruiser->install_cloak();
+  test::expect_true(cruiser->cloak());
+  cruiser->destroy_cloak();
+  test::expect_false(cruiser->cloak());
 }
 
 }  // namespace
@@ -3559,6 +3616,7 @@ int main() {
   test_ship_hyperdrive_lockdown();
   test_ship_protect_lockdown();
   test_ship_crystal_mount_lockdown();
+  test_ship_directed_energy_and_cloak_lockdown();
   std::println(std::cout, "All Ship domain tests passed!");
   return 0;
 }

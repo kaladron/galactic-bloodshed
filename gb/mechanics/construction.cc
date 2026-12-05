@@ -245,7 +245,7 @@ CreatedShipSummary create_ship_by_planet(EntityManager& entity_manager,
                                          Ship& newship, Planet& planet,
                                          starnum_t snum, planetnum_t pnum,
                                          Coordinates land_coords) {
-  newship.tech() = race.tech;
+  newship.set_tech(race.tech);
   const auto& star = *entity_manager.peek_star(snum);
   newship.set_coordinates(planet.absolute_coordinates(star));
   if (newship.shipclass().empty()) {
@@ -295,7 +295,7 @@ CreatedShipSummary create_ship_by_ship(EntityManager& entity_manager,
     newship.sync_carrier_orbit(orbit.level, orbit.snum, orbit.pnum,
                                builder.coordinates(), builder.land_coords());
   }
-  newship.tech() = race.tech;
+  newship.set_tech(race.tech);
   newship.set_coordinates(builder.coordinates());
   newship.set_land_coords(builder.land_coords());
   if (newship.shipclass().empty()) {
@@ -1042,9 +1042,13 @@ upgrade_simple_attribute(Ship& ship, const Ship& dirship, const Race& race,
   const int value = *parsed;
 
   switch (attr) {
-    case ShipAttr::Armor:
-      return upgrade_field<armor_t>(ship.armor(), dirship.armor(), value,
-                                    MAX_FACTORY_ARMOR);
+    case ShipAttr::Armor: {
+      const auto target = checked_upgrade_value<armor_t>(dirship.armor(), value,
+                                                         MAX_FACTORY_ARMOR);
+      if (!target) return std::unexpected(target.error());
+      ship.set_armor(*target);
+      return {};
+    }
     case ShipAttr::Crew:
       if (!btmpl.max_crew) break;
       return upgrade_field<population_t>(ship.max_crew(), dirship.max_crew(),
@@ -1152,7 +1156,7 @@ void commit_ship_upgrade(EntityManager& entity_manager, Ship& dirship,
   const double old_mass = dirship.mass();
   dirship.sync_base_mass();
 
-  dirship.armor() = candidate.armor();
+  dirship.set_armor(candidate.armor());
   dirship.max_crew() = candidate.max_crew();
   dirship.max_resource() = candidate.max_resource();
   dirship.admin_override_max_hanger(candidate.max_hanger());

@@ -266,8 +266,8 @@ shipnum_t construct_replicated_vn(EntityManager& em, AutonomousShip& parent,
   Ship& s2 = *ship_handle;
   s2.set_name(AutonomousShip::generate_binary_name());
   s2.set_coordinates(parent.coordinates());
-  s2.armor() = parent.armor() + VN_REPLICATION_ARMOR_BONUS;
-  s2.tech() = parent.tech() + VN_REPLICATION_TECH_BONUS;
+  s2.set_armor(parent.armor() + VN_REPLICATION_ARMOR_BONUS);
+  s2.set_tech(parent.tech() + VN_REPLICATION_TECH_BONUS);
   s2.recalculate_hull_stats();
   s2.add_fuel(VN_REPLICATION_FUEL_SHARE * parent.fuel());
   if (auto* auto_ship = s2.as<AutonomousShip>()) {
@@ -302,8 +302,8 @@ shipnum_t construct_replicated_berserker(EntityManager& em,
       stats.VN_brain.most_mad ? stats.VN_brain.most_mad->value : 0;
   s2.set_name(std::format("{:x}", target_id));
   s2.set_coordinates(parent.coordinates());
-  s2.armor() = parent.armor() + BERSERKER_REPLICATION_ARMOR_BONUS;
-  s2.tech() = parent.tech() + BERSERKER_REPLICATION_TECH_BONUS;
+  s2.set_armor(parent.armor() + BERSERKER_REPLICATION_ARMOR_BONUS);
+  s2.set_tech(parent.tech() + BERSERKER_REPLICATION_TECH_BONUS);
   s2.power_on();
   s2.set_planet_defense(true);
   s2.set_auto_retaliate(true);

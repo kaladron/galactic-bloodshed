@@ -501,7 +501,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
                                .with_crew(20, 20)
                                .with_fuel(500.0)
                                .build();
-  ctx.em.mutate_ship(gun_defender, [](Ship& s) { s.tech() = 1000.0; });
+  ctx.em.mutate_ship(gun_defender, [](Ship& s) { s.set_tech(1000.0); });
 
   shipnum_t fragile_attacker = TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
                                    .owned_by(attacker, 1)
@@ -541,7 +541,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
                                  .with_crew(5, 5)
                                  .with_fuel(500.0)
                                  .build();
-  ctx.em.mutate_ship(glass_defender, [](Ship& s) { s.tech() = 100000.0; });
+  ctx.em.mutate_ship(glass_defender, [](Ship& s) { s.set_tech(100000.0); });
 
   shipnum_t heavy_attacker = TestShipBuilder(ctx.em, ShipType::STYPE_BATTLE)
                                  .owned_by(attacker, 1)
@@ -557,7 +557,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
                                  .with_fuel(500.0)
                                  .build();
   ctx.em.mutate_ship(heavy_attacker, [](Ship& s) {
-    s.tech() = 1000.0;
+    s.set_tech(1000.0);
     s.set_auto_retaliate(true);
     s.recalculate_hull_stats();
   });
@@ -591,7 +591,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
                               .with_fuel(500.0)
                               .build();
   ctx.em.mutate_ship(escort_ship, [&](Ship& s) {
-    s.tech() = 100000.0;
+    s.set_tech(100000.0);
     test::expect_true(s.set_protect_ship(heavy_attacker));
   });
 
@@ -608,7 +608,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
                                 .with_crew(5, 5)
                                 .with_fuel(500.0)
                                 .build();
-  ctx.em.mutate_ship(escort_target, [](Ship& s) { s.tech() = 100000.0; });
+  ctx.em.mutate_ship(escort_target, [](Ship& s) { s.set_tech(100000.0); });
 
   g.out.str("");
   ctx.assert_dispatch_success(g,
@@ -681,7 +681,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
     s.install_crystal_mount();
     s.mount_crystal();
     s.set_fire_laser(5);
-    s.tech() = 100000.0;
+    s.set_tech(100000.0);
   });
 
   g.set_scope_planet(1, 1);
@@ -713,7 +713,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
     s.install_crystal_mount();
     s.mount_crystal();
     s.set_fire_laser(500);
-    s.tech() = 1.0;
+    s.set_tech(1.0);
   });
 
   g.out.str("");
@@ -758,7 +758,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
           .with_fuel(5000.0)
           .build();
   ctx.em.mutate_ship(moderate_defender, [](Ship& s) {
-    s.tech() = 1000.0;
+    s.set_tech(1000.0);
     s.install_laser();
     s.install_crystal_mount();
     s.mount_crystal();
@@ -778,8 +778,8 @@ void test_assault_defensive_fire_and_escort_retaliation() {
     ctx.em.mutate_ship(heavy_attacker, [](Ship& s) {
       s.admin_override_damage(0);
       s.max_resource() = 50000;
-      s.armor() = 0;
-      s.tech() = 1.0;
+      s.set_armor(0);
+      s.set_tech(1.0);
       s.admin_override_crew(1, 0);
       s.destroy_laser();
       s.set_auto_retaliate(false);

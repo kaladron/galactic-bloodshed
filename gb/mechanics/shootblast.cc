@@ -306,7 +306,7 @@ do_damage(EntityManager& em, ShipShotAttackerKind attacker_kind, player_t who,
   std::optional<armor_t> armor_reduced_to = std::nullopt;
   /* ship may lose some armor */
   if (ship.armor() && success(hits * gun_caliber(caliber))) {
-    ship.armor()--;
+    ship.set_armor(ship.armor() - 1);
     armor_reduced_to = ship.armor();
   }
 
@@ -531,7 +531,7 @@ static CriticalHitResult do_critical_hits(hit_count_t penetrate, Ship& ship,
     systems.reduced_max_speed = ship.max_speed();
   }
   if (ship.armor() && success(critdam)) {
-    ship.armor() = uniform_rand(0, ship.armor() - 1);
+    ship.set_armor(uniform_rand(0, ship.armor() - 1));
     systems.reduced_armor = ship.armor();
   }
   return {

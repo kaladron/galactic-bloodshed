@@ -152,7 +152,7 @@ void test_defend_retaliation_and_escort() {
   // and verify that the burnout is persisted to SQLite even though
   // shoot_ship_to_planet returns std::nullopt when strength drops to 0.
   ctx.em.mutate_ship(escort_id, [](Ship& s) {
-    s.tech() = 2.0;
+    s.set_tech(2.0);
     s.install_laser();
     s.set_fire_laser(1);
     s.install_crystal_mount();

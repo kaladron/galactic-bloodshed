@@ -201,8 +201,9 @@ public:
   [[nodiscard]] constexpr armor_t armor() const noexcept {
     return data_.armor;
   }
-  armor_t& armor() {
-    return data_.armor;
+  /// \brief Sets ship hull armor rating (clamped `>= 0`).
+  void set_armor(armor_t armor) noexcept {
+    data_.armor = std::max<armor_t>(0, armor);
   }
 
   [[nodiscard]] ship_size_t size() const {
@@ -279,8 +280,11 @@ public:
   [[nodiscard]] constexpr double tech() const noexcept {
     return data_.tech;
   }
-  double& tech() {
-    return data_.tech;
+  /// \brief Sets ship technology level (must be finite and `>= 0.0`).
+  bool set_tech(double tech) noexcept {
+    if (!std::isfinite(tech) || tech < 0.0) return false;
+    data_.tech = tech;
+    return true;
   }
 
   /// \brief Returns the maximum effective range of this ship's gun weaponry.
@@ -306,10 +310,7 @@ public:
   [[nodiscard]] std::tuple<bool, int>
   roll_landing_crash(double required_fuel) const noexcept;
 
-  [[nodiscard]] double complexity() const {
-    return data_.complexity;
-  }
-  double& complexity() {
+  [[nodiscard]] double complexity() const noexcept {
     return data_.complexity;
   }
 

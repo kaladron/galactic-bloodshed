@@ -56,10 +56,10 @@ void test_shoot_planet_to_ship_valid_attack() {
   ship.set_number(1);
   ship.enter_planet_orbit(1, 1);
   ship.power_on();
-  ship.tech() = 10.0;
+  ship.set_tech(10.0);
   ship.size() = 10;
   ship.max_crew() = 10;
-  ship.armor() = 5;
+  ship.set_armor(5);
 
   const auto* race1 = ctx.em.peek_race(races.empire);
   auto res = shoot_planet_to_ship(ctx.em, *race1, ship, 20);
@@ -163,7 +163,7 @@ void test_shoot_ship_to_planet_valid_attack() {
   ship.set_number(1);
   ship.enter_planet_orbit(1, 1);
   ship.power_on();
-  ship.tech() = 10.0;
+  ship.set_tech(10.0);
   ship.size() = 10;
 
   auto res = shoot_ship_to_planet(ctx.em, ship, planet, 15, Coordinates{1, 1},
@@ -218,7 +218,7 @@ void test_shoot_ship_to_planet_cylindrical_seam_symmetry() {
   ship.set_number(1);
   ship.enter_planet_orbit(1, 1);
   ship.power_on();
-  ship.tech() = 10.0;
+  ship.set_tech(10.0);
   ship.size() = 10;
 
   // Strength 50 with HEAVY guns gives fac = 22.5 at d = 1 across the seam,
@@ -406,10 +406,10 @@ void test_zero_body_ship_combat() {
   ship.set_number(1);
   ship.enter_planet_orbit(1, 1);
   ship.power_on();
-  ship.tech() = 10.0;
+  ship.set_tech(10.0);
   ship.size() = 0;
   ship.admin_override_max_hanger(0);
-  ship.armor() = 0;
+  ship.set_armor(0);
 
   test::expect_eq(ship.shipbody(), 0u);
   test::expect_eq(ship.effective_armor(), 0u);
@@ -633,7 +633,7 @@ void test_shoot_ship_to_ship_and_cew_caliber() {
     attacker.set_cew_range(50);
     attacker.set_coordinates(UniverseCoordinates{0.0, 0.0});
     target.set_coordinates(UniverseCoordinates{50.0, 0.0});
-    target.armor() = 0;
+    target.set_armor(0);
     target.admin_override_radiation(0);
     std::ostringstream rad_logs;
     {
@@ -722,7 +722,7 @@ void test_critical_hit_systems_and_mine_guards() {
 
   // 2. Unarmored tiny target (size = 1, armor = 0) hit by massive heavy salvo
   // -> eff_size = 1, critdam clamps to 100 -> all equipped subsystems destroyed
-  target.armor() = 0;
+  target.set_armor(0);
   auto full_crit = shoot_ship_to_ship(ctx.em, attacker, target, 50, 0, false);
   test::expect_true(full_crit.has_value());
   test::expect_true(full_crit->critical.systems.cew_destroyed);

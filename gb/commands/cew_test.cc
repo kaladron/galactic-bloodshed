@@ -250,7 +250,7 @@ void test_cew_overload_explosion() {
   // Give Ship #1 0 tech and high CEW power so check_overload deterministically
   // explodes the crystal and kills the ship.
   ctx.em.mutate_ship(1, [](Ship& s1) {
-    s1.tech() = 0.0;
+    s1.set_tech(0.0);
     s1.set_cew_strength(10000);
     s1.admin_override_max_fuel(30000.0);
     s1.admin_override_fuel(30000.0);

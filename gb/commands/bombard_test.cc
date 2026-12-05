@@ -335,7 +335,7 @@ void test_bombard_crystal_overload_burnout_and_explosion() {
                                  .with_fuel(1000.0)
                                  .build();
   ctx.em.mutate_ship(burnout_bomber, [](Ship& s) {
-    s.tech() = 2.0;
+    s.set_tech(2.0);
     s.install_laser();
     s.set_fire_laser(1);
     s.install_crystal_mount();
@@ -370,7 +370,7 @@ void test_bombard_crystal_overload_burnout_and_explosion() {
                                  .with_fuel(30000.0)
                                  .build();
   ctx.em.mutate_ship(explode_bomber, [](Ship& s) {
-    s.tech() = 0.0;
+    s.set_tech(0.0);
     s.install_laser();
     s.set_fire_laser(10000);
     s.install_crystal_mount();

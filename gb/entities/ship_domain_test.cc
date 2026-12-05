@@ -47,7 +47,7 @@ void test_laser_overload_thresholds() {
                           "laser_explosion_threshold()...");
   auto ship_ptr = ShipFactory::create_from_template(ShipType::STYPE_CRUISER, 1);
   Ship& ship = *ship_ptr;
-  ship.tech() = 100.0;
+  ship.set_tech(100.0);
 
   ship.admin_override_damage(0);
   test::expect_eq(ship.max_safe_laser_strength(), 25);
@@ -62,16 +62,24 @@ void test_laser_overload_thresholds() {
   test::expect_eq(ship.laser_explosion_threshold(), 0);
 
   // Non-positive, NaN, and extreme technology levels clamp without overflow UB
+  auto neg_tech_ship = ShipPersistence::from_struct(ship_struct{
+      .tech = -40.0,
+      .type = ShipType::STYPE_CRUISER,
+      .alive = true,
+  });
+  test::expect_eq(neg_tech_ship->max_safe_laser_strength(), 0);
+  test::expect_eq(neg_tech_ship->laser_explosion_threshold(), 0);
+
+  auto nan_tech_ship = ShipPersistence::from_struct(ship_struct{
+      .tech = std::numeric_limits<double>::quiet_NaN(),
+      .type = ShipType::STYPE_CRUISER,
+      .alive = true,
+  });
+  test::expect_eq(nan_tech_ship->max_safe_laser_strength(), 0);
+  test::expect_eq(nan_tech_ship->laser_explosion_threshold(), 0);
+
   ship.admin_override_damage(0);
-  ship.tech() = -40.0;
-  test::expect_eq(ship.max_safe_laser_strength(), 0);
-  test::expect_eq(ship.laser_explosion_threshold(), 0);
-
-  ship.tech() = std::numeric_limits<double>::quiet_NaN();
-  test::expect_eq(ship.max_safe_laser_strength(), 0);
-  test::expect_eq(ship.laser_explosion_threshold(), 0);
-
-  ship.tech() = 1e20;
+  ship.set_tech(1e20);
   test::expect_eq(ship.max_safe_laser_strength(),
                   std::numeric_limits<weapon_power_t>::max());
   test::expect_eq(ship.laser_explosion_threshold(),
@@ -472,7 +480,7 @@ void test_dynamic_base_mass() {
 
   // Dynamically reacts to structural changes without manual base_mass
   // assignment
-  ship.armor() = 10;  // +5.0 mass
+  ship.set_armor(10);  // +5.0 mass
   expect_near(ship.base_mass(), 22.0);
 
   // Underflow protection: max_hanger > size clamps to 0
@@ -835,7 +843,7 @@ void test_decomposed_ship_mass() {
 
   // Armor upgrades dynamically reflect in mass() without a cached total
   const double prev_mass = ship.mass();
-  ship.armor() = 20;
+  ship.set_armor(20);
   expect_near(ship.mass(), prev_mass + 10 * MASS_ARMOR);
 
   // Hydration rejects negative or non-finite crew_mass / carried_mass
@@ -1611,7 +1619,7 @@ void test_blueprint_complexity_defense_and_capture() {
   expect_near(complexity(*cruiser_ship), complexity(ShipType::STYPE_CRUISER));
 
   // Upgraded and downgraded stats in complexity()
-  cruiser_ship->armor() += 10;
+  cruiser_ship->set_armor(cruiser_ship->armor() + 10);
   cruiser_ship->max_speed() = 1;
   test::expect_true(complexity(*cruiser_ship) > 0.0);
 
@@ -3726,6 +3734,34 @@ void test_ship_ownership_and_governorate_lockdown() {
   test::expect_eq(cruiser->governor(), governor_t{4});
 }
 
+void test_ship_tech_complexity_and_armor_lockdown() {
+  static_assert(
+      !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().tech())>);
+  static_assert(!std::is_lvalue_reference_v<
+                decltype(std::declval<Ship&>().complexity())>);
+  static_assert(
+      !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().armor())>);
+
+  auto cruiser = ShipFactory::create_from_template(ShipType::STYPE_CRUISER, 1);
+  test::expect_true(cruiser->set_tech(42.5));
+  expect_near(cruiser->tech(), 42.5);
+  test::expect_false(cruiser->set_tech(-5.0));
+  expect_near(cruiser->tech(), 42.5);
+  test::expect_false(
+      cruiser->set_tech(std::numeric_limits<double>::quiet_NaN()));
+  expect_near(cruiser->tech(), 42.5);
+  test::expect_false(
+      cruiser->set_tech(std::numeric_limits<double>::infinity()));
+  expect_near(cruiser->tech(), 42.5);
+  test::expect_true(cruiser->set_tech(0.0));
+  expect_near(cruiser->tech(), 0.0);
+
+  cruiser->set_armor(-5);
+  test::expect_eq(cruiser->armor(), 0);
+  cruiser->set_armor(15);
+  test::expect_eq(cruiser->armor(), 15);
+}
+
 }  // namespace
 
 int main() {
@@ -3773,6 +3809,7 @@ int main() {
   test_ship_alive_lockdown();
   test_ship_identity_and_designation_lockdown();
   test_ship_ownership_and_governorate_lockdown();
+  test_ship_tech_complexity_and_armor_lockdown();
   std::println(std::cout, "All Ship domain tests passed!");
   return 0;
 }

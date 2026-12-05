@@ -282,7 +282,7 @@ EnrollmentService::enroll_player(const RaceEnrollmentSpec& spec) {
     ss.initialize_constructed_state(race, Race::leader_id, 0.0,
                                     ss.max_crew_capacity());
     ss.admin_override_damage(0);
-    ss.tech() = 100.0;
+    ss.set_tech(100.0);
     ss.set_shipclass("Standard");
     entity_manager_.with_star(star, [&](const Star& s) {
       entity_manager_.with_planet(star, pnum, [&](const Planet& p) {

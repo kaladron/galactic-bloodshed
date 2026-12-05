@@ -22,7 +22,7 @@ int main() {
     auto ship_ptr =
         ShipFactory::create_from_template(ShipType::STYPE_BATTLE, 1);
     Ship& ship = *ship_ptr;
-    ship.armor() = 10;
+    ship.set_armor(10);
     ship.admin_override_damage(20);
     ship.size() = 100;
     ship.admin_override_max_hanger(20);

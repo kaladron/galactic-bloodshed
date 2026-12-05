@@ -517,7 +517,7 @@ build_automated_waste_can(EntityManager& entity_manager, const Star& star,
   auto ship_handle = entity_manager.create_ship(ShipType::OTYPE_TOXWC, player);
   Ship& ship = *ship_handle;
   ship.set_governor(star.governor(player));
-  ship.tech() = race.tech;
+  ship.set_tech(race.tech);
   ship.set_shipclass("Standard");
   ship.set_coordinates(coords);
   ship.build_cost() = build_cost;

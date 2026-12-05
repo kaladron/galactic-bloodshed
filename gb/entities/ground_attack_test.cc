@@ -41,8 +41,8 @@ void test_mech_attack_people() {
       ShipFactory::create_from_template(ShipType::OTYPE_AFV, player_t{1});
   Ship& ship = *ship_ptr;
   ship.set_number(1);
-  ship.tech() = 10.0;
-  ship.armor() = 10;
+  ship.set_tech(10.0);
+  ship.set_armor(10);
   ship.admin_override_popn(10);
   ship.admin_override_destruct(100);
   ship.set_primary_battery(10, guntype_t::HEAVY);
@@ -74,7 +74,7 @@ void test_mech_attack_people() {
       GB::presentation::render_mech_attack_people_short(zero_def_res),
       "slaughtered");
 
-  ship.tech() = 0.0;
+  ship.set_tech(0.0);
   const auto zero_both_res = mech_attack_people(em, ship, &zero_civ, &zero_mil,
                                                 race, alien, sect, true);
   test::expect_eq(zero_both_res.attack_strength, 0.0);
@@ -116,8 +116,8 @@ void test_people_attack_mech() {
   auto ship_ptr =
       ShipFactory::create_from_template(ShipType::OTYPE_AFV, defender_id);
   Ship& ship = *ship_ptr;
-  ship.tech() = 10.0;
-  ship.armor() = 5;
+  ship.set_tech(10.0);
+  ship.set_armor(5);
   ship.admin_override_popn(10);
   ship.admin_override_destruct(100);
   ship.set_primary_battery(5, guntype_t::HEAVY);
@@ -136,7 +136,7 @@ void test_people_attack_mech() {
   test::expect_eq(res.attacker_mil, 50u);
 
   // Zero-defense and zero-attack edge cases (including mech destruction)
-  ship.tech() = 0.0;
+  ship.set_tech(0.0);
   std::ignore = ship.apply_damage(99);
   const auto zero_def_res = people_attack_mech(ctx.em, ship, 100, 50, race,
                                                alien, sect, Coordinates{1, 1});

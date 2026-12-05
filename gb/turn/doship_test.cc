@@ -1760,7 +1760,7 @@ void test_sync_factory_technology() {
   // 1. Offline factory updates tech
   auto offline_factory =
       ShipFactory::create_from_template(ShipType::OTYPE_FACTORY, 1);
-  offline_factory->tech() = 50.0;
+  offline_factory->set_tech(50.0);
   offline_factory->power_off();
   offline_factory->sync_factory_technology(race);
   test::expect_eq(offline_factory->tech(), 150.0);
@@ -1768,7 +1768,7 @@ void test_sync_factory_technology() {
   // 2. Online factory preserves tech
   auto online_factory =
       ShipFactory::create_from_template(ShipType::OTYPE_FACTORY, 1);
-  online_factory->tech() = 50.0;
+  online_factory->set_tech(50.0);
   online_factory->power_on();
   online_factory->sync_factory_technology(race);
   test::expect_eq(online_factory->tech(), 50.0);

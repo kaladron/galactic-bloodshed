@@ -362,8 +362,7 @@ int main() {
                                .with_alive(true)
                                .in_star_orbit(1)
                                .build_handle();
-      escort_handle->protect().on = true;
-      escort_handle->protect().ship = target_id;
+      test::expect_true(escort_handle->set_protect_ship(target_id));
       escort_id = escort_handle->number();
 
       auto chaser_handle = TestShipBuilder(em, ShipType::STYPE_FIGHTER)

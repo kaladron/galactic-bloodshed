@@ -321,7 +321,7 @@ void test_fire_domain_errors_and_surface_geometry() {
     s.launch_to_orbit(ScopeLevel::LEVEL_STAR);
     s.set_primary_battery(5, guntype_t::LIGHT);
     s.admin_override_destruct(50);
-    s.protect().retaliate = true;
+    s.set_auto_retaliate(true);
   });
   g.out.str("");
   ctx.assert_dispatch_success(g, {"fire", "#1", "#2", "999"}, 1);
@@ -347,16 +347,13 @@ void test_protecting_ship_retaliation() {
       .build();
 
   ctx.em.mutate_ship(1, [](Ship& shooter) {
-    shooter.protect().on = true;
-    shooter.protect().ship = 2;
+    test::expect_true(shooter.set_protect_ship(shipnum_t{2}));
   });
   ctx.em.mutate_ship(2, [](Ship& target) {
-    target.protect().on = true;
-    target.protect().ship = 2;
+    test::expect_false(target.set_protect_ship(shipnum_t{2}));
   });
   ctx.em.mutate_ship(3, [](Ship& escort) {
-    escort.protect().on = true;
-    escort.protect().ship = 2;
+    test::expect_true(escort.set_protect_ship(shipnum_t{2}));
   });
 
   const auto inactive_escort =
@@ -366,8 +363,7 @@ void test_protecting_ship_retaliation() {
           .build();
   ctx.em.mutate_ship(inactive_escort, [](Ship& s) {
     s.active() = false;
-    s.protect().on = true;
-    s.protect().ship = 2;
+    test::expect_true(s.set_protect_ship(shipnum_t{2}));
   });
 
   auto& registry = get_test_session_registry();

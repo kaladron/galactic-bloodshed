@@ -108,7 +108,7 @@ bool is_eligible_escort(const Ship& escort, shipnum_t protected_id,
   if (escort.protect().ship != protected_id) {
     return false;
   }
-  return escort.number() != protected_id && escort.number() != shooter_id;
+  return escort.number() != shooter_id;
 }
 
 void resolve_target_self_retaliation(EntityManager& em, Ship& target_ship,

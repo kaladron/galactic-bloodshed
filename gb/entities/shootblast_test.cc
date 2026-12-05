@@ -617,7 +617,7 @@ void test_shoot_ship_to_ship_and_cew_caliber() {
   target.alive() = true;
   target.active() = true;
   target.set_navigation_course(bearing_t{0}, 1);
-  target.protect().evade = 1;
+  target.set_evade(true);
   target.set_speed(speed_t{3});
   mine_attacker.on() = true;
   mine_attacker.mode() = 1;

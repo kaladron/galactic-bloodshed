@@ -102,7 +102,7 @@ std::expected<OrderUpdate, OrderError> order_defense(const command_t& argv,
         .reason = OrderErrorReason::CannotBeAssignedOrders,
     });
   }
-  ship.protect().planet = (argv.size() <= 3 || argv[3] != "off");
+  ship.set_planet_defense(argv.size() <= 3 || argv[3] != "off");
   return OrderUpdate{};
 }
 
@@ -185,8 +185,7 @@ order_protect(EntityManager& em, const command_t& argv, Ship& ship) {
     });
   }
   if (!target_ship) {
-    ship.protect().on = false;
-    ship.protect().ship = std::nullopt;
+    ship.clear_protect_ship();
     return OrderUpdate{};
   }
   if (!is_live_ship(em, *target_ship)) {
@@ -194,8 +193,7 @@ order_protect(EntityManager& em, const command_t& argv, Ship& ship) {
         .reason = OrderErrorReason::TargetShipNotFound,
     });
   }
-  ship.protect().on = true;
-  ship.protect().ship = target_ship;
+  (void)ship.set_protect_ship(*target_ship);
   return OrderUpdate{};
 }
 
@@ -320,9 +318,9 @@ std::expected<OrderUpdate, OrderError> order_evade(const command_t& argv,
     return OrderUpdate{.modified = false};
   }
   if (argv[3] == "on") {
-    ship.protect().evade = true;
+    ship.set_evade(true);
   } else if (argv[3] == "off") {
-    ship.protect().evade = false;
+    ship.set_evade(false);
   }
   return OrderUpdate{};
 }
@@ -362,9 +360,9 @@ std::expected<OrderUpdate, OrderError> order_retaliate(const command_t& argv,
     return OrderUpdate{.modified = false};
   }
   if (argv[3] == "off") {
-    ship.protect().retaliate = false;
+    ship.set_auto_retaliate(false);
   } else if (argv[3] == "on") {
-    ship.protect().retaliate = true;
+    ship.set_auto_retaliate(true);
   }
   return OrderUpdate{};
 }

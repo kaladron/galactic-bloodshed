@@ -305,7 +305,8 @@ shipnum_t construct_replicated_berserker(EntityManager& em,
   s2.armor() = parent.armor() + BERSERKER_REPLICATION_ARMOR_BONUS;
   s2.tech() = parent.tech() + BERSERKER_REPLICATION_TECH_BONUS;
   s2.on() = true;
-  s2.protect() = ProtectData{.planet = true, .retaliate = true};
+  s2.set_planet_defense(true);
+  s2.set_auto_retaliate(true);
   s2.mount() = true;
   s2.mounted() = true;
   s2.install_hyperdrive();

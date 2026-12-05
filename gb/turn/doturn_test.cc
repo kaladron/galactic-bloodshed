@@ -1471,7 +1471,9 @@ void test_end_to_end_multi_turn_game_lifecycle() {
                             .named("UNS Escort")
                             .in_star_orbit(enrolled[0].star)
                             .build();
-  em.mutate_ship(escort_id, [&](Ship& s) { s.protect().ship = carrier_id; });
+  em.mutate_ship(escort_id, [&](Ship& s) {
+    test::expect_true(s.set_protect_ship(carrier_id));
+  });
 
   TestShipBuilder(em, ShipType::STYPE_DREADNT)
       .owned_by(3, 1)

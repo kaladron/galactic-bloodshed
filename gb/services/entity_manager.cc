@@ -976,10 +976,7 @@ void scrub_ship_foreign_keys(EntityManager& em, shipnum_t target_id) {
       }
     }
     if (other->protect().ship == target_id) {
-      em.mutate_ship(other_id, [](Ship& s) {
-        s.protect().ship = std::nullopt;
-        s.protect().on = false;
-      });
+      em.mutate_ship(other_id, [](Ship& s) { s.clear_protect_ship(); });
     }
     if (other->destshipno() == target_id) {
       em.mutate_ship(other_id, [](Ship& s) {

@@ -69,7 +69,7 @@ TestUniverseShips setup_test_universe(TestContext& ctx) {
     s2->fire_laser() = 5;
     s2->focus() = 1;
     s2->set_navigation_course(bearing_t{0}, 1);
-    s2->protect().evade = true;
+    s2->set_evade(true);
     ships.destroyer = s2->number();
   }
 
@@ -83,7 +83,7 @@ TestUniverseShips setup_test_universe(TestContext& ctx) {
                   .with_speed(4)
                   .build_handle();
     s3->set_navigation_course(bearing_t{0}, 1);
-    s3->protect().evade = true;
+    s3->set_evade(true);
     ships.enemy_cruiser = s3->number();
   }
 
@@ -345,7 +345,7 @@ void test_tactical_combat_params_and_target_filtering() {
     s1->laser() = 1;
     s1->fire_laser() = 5;
     s1->focus() = 0;
-    s1->protect().evade = true;
+    s1->set_evade(true);
   }
 
   // Ship 2: Gov 2 active landed firer (docked() == true, speed/evade
@@ -360,7 +360,7 @@ void test_tactical_combat_params_and_target_filtering() {
                   .with_speed(4)
                   .build_handle();
     s2->set_navigation_course(bearing_t{0}, 1);
-    s2->protect().evade = true;
+    s2->set_evade(true);
   }
 
   // Ship 3: Gov 2 spaceborne inactive firer (!docked() && !active(), shows
@@ -377,7 +377,7 @@ void test_tactical_combat_params_and_target_filtering() {
                   .with_radiation(40)
                   .build_handle();
     s3->set_navigation_course(bearing_t{0}, 1);
-    s3->protect().evade = true;
+    s3->set_evade(true);
   }
 
   // Ship 4: Gov 2 uncrewed ship (has_sight() == false, skipped as firer)
@@ -407,7 +407,7 @@ void test_tactical_combat_params_and_target_filtering() {
                   .with_speed(5)
                   .targeting_planet(1, 1)
                   .build_handle();
-    s6->protect().evade = true;
+    s6->set_evade(true);
   }
 
   // Ship 7: Allied landed target (+, docked() == true, speed/evade suppressed)
@@ -419,7 +419,7 @@ void test_tactical_combat_params_and_target_filtering() {
                   .with_speed(5)
                   .build_handle();
     s7->set_navigation_course(bearing_t{0}, 1);
-    s7->protect().evade = true;
+    s7->set_evade(true);
   }
 
   // Ship 8: Neutral spaceborne target (' ') that is inactive (!docked() &&
@@ -433,7 +433,7 @@ void test_tactical_combat_params_and_target_filtering() {
                   .with_active(false)
                   .build_handle();
     s8->set_navigation_course(bearing_t{0}, 1);
-    s8->protect().evade = true;
+    s8->set_evade(true);
   }
 
   // Ship 9: Orbiting enemy mine (hidden via is_ship_visible_to)

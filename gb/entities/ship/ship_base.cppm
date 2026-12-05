@@ -361,11 +361,40 @@ public:
   }
 
   // Protection
-  [[nodiscard]] const ProtectData& protect() const {
+  [[nodiscard]] const ProtectData& protect() const noexcept {
     return data_.protect;
   }
-  ProtectData& protect() {
-    return data_.protect;
+
+  /// \brief Assigns an escort target ship and enables escort mode.
+  /// \return False if target is invalid (<= 0) or equals this ship's own ID.
+  bool set_protect_ship(shipnum_t target) noexcept {
+    if (target <= 0 || target == data_.number) {
+      return false;
+    }
+    data_.protect.on = true;
+    data_.protect.ship = target;
+    return true;
+  }
+
+  /// \brief Disables ship escort mode and clears the escorted ship reference.
+  void clear_protect_ship() noexcept {
+    data_.protect.on = false;
+    data_.protect.ship = std::nullopt;
+  }
+
+  /// \brief Enables or disables automated planetary defense interception.
+  void set_planet_defense(bool enabled) noexcept {
+    data_.protect.planet = enabled;
+  }
+
+  /// \brief Enables or disables evasive maneuvering in combat.
+  void set_evade(bool enabled) noexcept {
+    data_.protect.evade = enabled;
+  }
+
+  /// \brief Sets whether this ship automatically retaliates when attacked.
+  void set_auto_retaliate(bool enabled) noexcept {
+    data_.protect.retaliate = enabled;
   }
 
   // Special systems

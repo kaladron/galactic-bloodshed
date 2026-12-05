@@ -1159,7 +1159,7 @@ void commit_ship_upgrade(EntityManager& entity_manager, Ship& dirship,
       dirship.active_battery() = ActiveBattery::SECONDARY;
     }
     dirship.set_retaliate(dirship.active_guns());
-    dirship.protect().retaliate = dirship.active_guns() > 0;
+    dirship.set_auto_retaliate(dirship.active_guns() > 0);
   }
   dirship.cew() = candidate.cew();
   dirship.cew_range() = candidate.cew_range();

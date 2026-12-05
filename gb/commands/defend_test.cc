@@ -113,7 +113,7 @@ void test_defend_retaliation_and_escort() {
                                   .with_armor(50)
                                   .build();
 
-  ctx.em.mutate_ship(target_id, [](Ship& s) { s.protect().retaliate = true; });
+  ctx.em.mutate_ship(target_id, [](Ship& s) { s.set_auto_retaliate(true); });
 
   // Escort ship on planet protecting target_id
   const shipnum_t escort_id = TestShipBuilder(ctx.em, ShipType::STYPE_DESTROYER)
@@ -125,8 +125,7 @@ void test_defend_retaliation_and_escort() {
                                   .build();
 
   ctx.em.mutate_ship(escort_id, [&](Ship& s) {
-    s.protect().on = true;
-    s.protect().ship = target_id;
+    test::expect_true(s.set_protect_ship(target_id));
   });
 
   auto& registry = get_test_session_registry();
@@ -252,14 +251,13 @@ void test_defend_target_scope_validations() {
                                      .with_fuel(500.0)
                                      .build();
   ctx.em.mutate_ship(armed_target,
-                     [](Ship& s) { s.protect().retaliate = false; });
+                     [](Ship& s) { s.set_auto_retaliate(false); });
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(defender, 10); });
   ctx.assert_dispatch_success(
       g, {"defend", std::format("#{}", armed_target.value), "5,5", "10"}, 1);
   test::expect_eq(ctx.em.peek_ship(armed_target)->destruct(), 50);
 
-  ctx.em.mutate_ship(armed_target,
-                     [](Ship& s) { s.protect().retaliate = true; });
+  ctx.em.mutate_ship(armed_target, [](Ship& s) { s.set_auto_retaliate(true); });
   ctx.assert_dispatch_success(
       g, {"defend", std::format("#{}", armed_target.value), "5,5", "10"}, 1);
   test::expect_lt(ctx.em.peek_ship(armed_target)->destruct(), 50);

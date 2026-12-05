@@ -375,7 +375,7 @@ void execute_hyperdrive_jump(EntityManager& em, Ship& s, bool is_update,
                    : SystemCoordinates{0.0, 0.9 * SYSTEMSIZE};
   s.set_coordinates(dest_star->coordinates() - standoff);
   s.enter_star_orbit(s.deststar());
-  s.protect().planet = false;
+  s.set_planet_defense(false);
   s.complete_hyperjump();
   if (send_messages) {
     push_telegram(em, s.owner(), s.governor(),
@@ -408,14 +408,14 @@ void check_and_break_orbit(EntityManager& em, Ship& s) {
     if (s.coordinates().distance_to(opl.absolute_coordinates(ost)) >
         PLORBITSIZE) {
       s.enter_star_orbit();
-      s.protect().planet = false;
+      s.set_planet_defense(false);
     }
   } else if (s.whatorbits() == ScopeLevel::LEVEL_STAR) {
     const auto& ost = *em.peek_star(s.storbits());
     if (s.coordinates().distance_to(ost.coordinates()) > SYSTEMSIZE) {
       s.enter_deep_space();
-      s.protect().evade = false;
-      s.protect().planet = false;
+      s.set_evade(false);
+      s.set_planet_defense(false);
     }
   }
 }
@@ -446,7 +446,7 @@ void resolve_ship_destination_target(EntityManager& em, Ship& s,
   res.target_ship = s.destshipno() ? em.peek_ship(*s.destshipno()) : nullptr;
   if (!res.target_ship) {
     s.clear_destination();
-    s.protect().evade = false;
+    s.set_evade(false);
     res.valid = false;
     return;
   }
@@ -522,7 +522,7 @@ void handle_star_arrival(EntityManager& em, Ship& s, starnum_t deststar,
   }
 
   s.enter_star_orbit(deststar);
-  s.protect().planet = false;
+  s.set_planet_defense(false);
   if (can_ship_explore(s, checking_fuel)) {
     explore_arrived_star(em, s, deststar);
   }
@@ -597,7 +597,7 @@ void handle_ship_arrival(Ship& s, const Ship& dsh) {
     s.enter_planet_orbit(dsh.storbits(), dsh.pnumorbits());
   } else if (dsh.whatorbits() == ScopeLevel::LEVEL_STAR) {
     s.enter_star_orbit(dsh.storbits());
-    s.protect().planet = false;
+    s.set_planet_defense(false);
   }
 }
 
@@ -653,7 +653,7 @@ void execute_destination_step(EntityManager& em, Ship& s, double fuse,
       !followable(em, s, *dest.target_ship)) {
     const auto lost_dest = s.destshipno().value_or(0);
     s.clear_destination();
-    s.protect().evade = false;
+    s.set_evade(false);
     if (send_messages) {
       push_telegram(em, s.owner(), s.governor(),
                     std::format("{} at {} lost sight of destination ship #{}.",

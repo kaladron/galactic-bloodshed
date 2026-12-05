@@ -3431,6 +3431,41 @@ void test_ship_hyperdrive_lockdown() {
   test::expect_eq(cruiser->hyper_drive().charge, 0);
 }
 
+void test_ship_protect_lockdown() {
+  static_assert(
+      std::is_const_v<
+          std::remove_reference_t<decltype(std::declval<Ship&>().protect())>>);
+
+  auto escort = TestShipBuilder(ShipType::STYPE_CRUISER)
+                    .numbered(5)
+                    .owned_by(1)
+                    .build_in_memory();
+  test::expect_false(escort->protect().on);
+  test::expect_eq(escort->protect().ship, std::nullopt);
+
+  // Reject invalid (<= 0) and self-protect targets
+  test::expect_false(escort->set_protect_ship(shipnum_t{0}));
+  test::expect_false(escort->set_protect_ship(shipnum_t{5}));
+  test::expect_false(escort->protect().on);
+  test::expect_eq(escort->protect().ship, std::nullopt);
+
+  // Assign escort target, toggle combat flags, and clear symmetrically
+  test::expect_true(escort->set_protect_ship(shipnum_t{9}));
+  test::expect_true(escort->protect().on);
+  test::expect_eq(escort->protect().ship, shipnum_t{9});
+
+  escort->set_planet_defense(true);
+  escort->set_evade(true);
+  escort->set_auto_retaliate(true);
+  test::expect_true(escort->protect().planet);
+  test::expect_true(escort->protect().evade);
+  test::expect_true(escort->protect().retaliate);
+
+  escort->clear_protect_ship();
+  test::expect_false(escort->protect().on);
+  test::expect_eq(escort->protect().ship, std::nullopt);
+}
+
 }  // namespace
 
 int main() {
@@ -3469,6 +3504,7 @@ int main() {
   test_ship_special_and_subclass_helpers();
   test_gun_battery_and_navigation_lockdown();
   test_ship_hyperdrive_lockdown();
+  test_ship_protect_lockdown();
   std::println(std::cout, "All Ship domain tests passed!");
   return 0;
 }

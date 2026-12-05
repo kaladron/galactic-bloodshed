@@ -228,7 +228,9 @@ void test_deferred_write_deletion_rollback_and_commit(TestContext& ctx) {
                                   .owned_by(5, 1)
                                   .in_star_orbit(2)
                                   .build();
-  ctx.em.mutate_ship(ship22_id, [&](Ship& s) { s.protect().ship = ship20_id; });
+  ctx.em.mutate_ship(ship22_id, [&](Ship& s) {
+    test::expect_true(s.set_protect_ship(ship20_id));
+  });
   ctx.em.mutate_race(5, [&](Race& race) { race.Gov_ship = ship20_id; });
 
   Commod c{10, 5, 1, CommodType::RESOURCE, 250, PlanetTarget{2, 1}};

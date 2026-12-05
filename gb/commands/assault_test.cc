@@ -558,7 +558,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
                                  .build();
   ctx.em.mutate_ship(heavy_attacker, [](Ship& s) {
     s.tech() = 1000.0;
-    s.protect().retaliate = true;
+    s.set_auto_retaliate(true);
     s.recalculate_hull_stats();
   });
 
@@ -577,7 +577,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
   // and an escort ship protecting the attacker retaliates.
   ctx.em.mutate_ship(heavy_attacker, [](Ship& s) {
     s.admin_override_damage(0);
-    s.protect().retaliate = false;
+    s.set_auto_retaliate(false);
     s.admin_override_troops(20);
   });
 
@@ -592,8 +592,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
                               .build();
   ctx.em.mutate_ship(escort_ship, [&](Ship& s) {
     s.tech() = 100000.0;
-    s.protect().on = true;
-    s.protect().ship = heavy_attacker;
+    test::expect_true(s.set_protect_ship(heavy_attacker));
   });
 
   shipnum_t escort_target = TestShipBuilder(ctx.em, ShipType::STYPE_BATTLE)
@@ -630,15 +629,14 @@ void test_assault_defensive_fire_and_escort_retaliation() {
     s.laser() = 1;
     s.mounted() = 1;
     s.fire_laser() = 5;
-    s.protect().retaliate = true;
+    s.set_auto_retaliate(true);
   });
   ctx.em.mutate_ship(escort_ship, [&](Ship& s) {
     s.enter_planet_orbit(1, 1);
     s.laser() = 1;
     s.mounted() = 1;
     s.fire_laser() = 5;
-    s.protect().on = true;
-    s.protect().ship = heavy_attacker;
+    test::expect_true(s.set_protect_ship(heavy_attacker));
   });
 
   // Also add an inactive escort and an escort protecting a different ship in
@@ -652,8 +650,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
           .build();
   ctx.em.mutate_ship(inactive_escort, [&](Ship& s) {
     s.active() = false;
-    s.protect().on = true;
-    s.protect().ship = heavy_attacker;
+    test::expect_true(s.set_protect_ship(heavy_attacker));
   });
 
   shipnum_t other_escort =
@@ -664,8 +661,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
           .with_crew(10, 10)
           .build();
   ctx.em.mutate_ship(other_escort, [&](Ship& s) {
-    s.protect().on = true;
-    s.protect().ship = shipnum_t{1};
+    test::expect_true(s.set_protect_ship(shipnum_t{1}));
   });
 
   shipnum_t laser_defender =
@@ -738,7 +734,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
         execute_defensive_fire(ctx.em, att, dead_def).has_value());
   });
 
-  ctx.em.mutate_ship(escort_ship, [](Ship& s) { s.protect().on = false; });
+  ctx.em.mutate_ship(escort_ship, [](Ship& s) { s.clear_protect_ship(); });
 
   ctx.em.mutate_race(attacker, [](Race& r) {
     r.tech = 100.0;
@@ -781,7 +777,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
       s.tech() = 1.0;
       s.admin_override_crew(1, 0);
       s.laser() = 0;
-      s.protect().retaliate = false;
+      s.set_auto_retaliate(false);
       s.recalculate_hull_stats();
     });
     ctx.em.mutate_ship(heavy_attacker, [&](Ship& s) {

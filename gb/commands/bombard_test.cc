@@ -245,7 +245,7 @@ void test_bombard_preconditions_afv_and_retaliation() {
     s.laser() = true;
     s.fire_laser() = 5;
     s.mounted() = true;
-    s.protect().planet = true;
+    s.set_planet_defense(true);
   });
   ctx.em.mutate_sectormap(1, 1, [](SectorMap& smap) {
     for (int y = 0; y < 2; ++y) {
@@ -277,7 +277,7 @@ void test_bombard_preconditions_afv_and_retaliation() {
                                 .with_crew(10, 10)
                                 .with_fuel(500.0)
                                 .build();
-  ctx.em.mutate_ship(protector_id, [](Ship& s) { s.protect().planet = true; });
+  ctx.em.mutate_ship(protector_id, [](Ship& s) { s.set_planet_defense(true); });
 
   const auto inactive_protector_id =
       TestShipBuilder(ctx.em, ShipType::STYPE_BATTLE)
@@ -288,7 +288,7 @@ void test_bombard_preconditions_afv_and_retaliation() {
           .with_crew(10, 10)
           .build();
   ctx.em.mutate_ship(inactive_protector_id, [](Ship& s) {
-    s.protect().planet = true;
+    s.set_planet_defense(true);
     s.active() = false;
   });
 

@@ -867,7 +867,7 @@ void test_navigation_and_combat_order_mcdc_and_json() {
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.dismount_crystal();
     s.discharge_hyperdrive();
-    s.max_fuel() = 0.0;
+    s.set_max_fuel(0.0);
     s.set_star_destination(2);
   });
   g.out.str("");
@@ -877,7 +877,7 @@ void test_navigation_and_combat_order_mcdc_and_json() {
                         "Your ship cannot carry enough fuel to do this jump.");
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.mount_crystal();
-    s.max_fuel() = 500.0;
+    s.set_max_fuel(500.0);
     s.disengage_hyperdrive();
   });
 

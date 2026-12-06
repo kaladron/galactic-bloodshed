@@ -112,10 +112,10 @@ void test_scrap_docked_capacity_clamping() {
                      .with_crystals(126)
                      .build();
   ctx.em.mutate_ship(host_id, [](Ship& s) {
-    s.max_resource() = 140;
-    s.max_fuel() = 120.0;
-    s.max_destruct() = 25;
-    s.max_crew() = 20;
+    s.set_max_resource(140);
+    s.set_max_fuel(120.0);
+    s.set_max_destruct(25);
+    s.set_max_crew(20);
   });
 
   // Ship to scrap has:
@@ -273,7 +273,7 @@ void test_scrap_landed_sectors_and_spaceborne() {
                          .with_crew(0, 0)
                          .with_resource(15)
                          .build();
-  ctx.em.mutate_ship(canister_id, [](Ship& s) { s.max_crew() = 0; });
+  ctx.em.mutate_ship(canister_id, [](Ship& s) { s.set_max_crew(0); });
   g.out.str("");
   ctx.assert_dispatch_success(
       g, {"scrap", std::format("#{}", canister_id.value)}, 1);

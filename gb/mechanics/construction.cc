@@ -882,14 +882,14 @@ std::expected<T, UpgradeError> checked_upgrade_value(T current, T requested,
   return target;
 }
 
-template <typename T>
-std::expected<void, UpgradeError> upgrade_field(T& dst, T current, T requested,
-                                                T max_allowed) {
+template <typename T, typename ApplyFn>
+std::expected<void, UpgradeError>
+apply_checked_upgrade(T current, T requested, T max_allowed, ApplyFn&& apply) {
   const auto target = checked_upgrade_value(current, requested, max_allowed);
   if (!target) {
     return std::unexpected(target.error());
   }
-  dst = *target;
+  std::forward<ApplyFn>(apply)(*target);
   return {};
 }
 
@@ -1042,47 +1042,40 @@ upgrade_simple_attribute(Ship& ship, const Ship& dirship, const Race& race,
   const int value = *parsed;
 
   switch (attr) {
-    case ShipAttr::Armor: {
-      const auto target = checked_upgrade_value<armor_t>(dirship.armor(), value,
-                                                         MAX_FACTORY_ARMOR);
-      if (!target) return std::unexpected(target.error());
-      ship.set_armor(*target);
-      return {};
-    }
+    case ShipAttr::Armor:
+      return apply_checked_upgrade<armor_t>(
+          dirship.armor(), value, MAX_FACTORY_ARMOR,
+          [&](armor_t target) { ship.set_armor(target); });
     case ShipAttr::Crew:
       if (!btmpl.max_crew) break;
-      return upgrade_field<population_t>(ship.max_crew(), dirship.max_crew(),
-                                         value, MAX_FACTORY_CAPACITY);
+      return apply_checked_upgrade<population_t>(
+          dirship.max_crew(), value, MAX_FACTORY_CAPACITY,
+          [&](population_t target) { ship.set_max_crew(target); });
     case ShipAttr::Cargo:
       if (!btmpl.max_resource) break;
-      return upgrade_field<resource_t>(ship.max_resource(),
-                                       dirship.max_resource(), value,
-                                       MAX_FACTORY_CAPACITY);
-    case ShipAttr::Hangar: {
+      return apply_checked_upgrade<resource_t>(
+          dirship.max_resource(), value, MAX_FACTORY_CAPACITY,
+          [&](resource_t target) { ship.set_max_resource(target); });
+    case ShipAttr::Hangar:
       if (!btmpl.max_hangar) break;
-      const auto target = checked_upgrade_value<hangar_t>(
-          dirship.max_hanger(), value, MAX_FACTORY_CAPACITY);
-      if (!target) return std::unexpected(target.error());
-      ship.admin_override_max_hanger(*target);
-      return {};
-    }
+      return apply_checked_upgrade<hangar_t>(
+          dirship.max_hanger(), value, MAX_FACTORY_CAPACITY,
+          [&](hangar_t target) { ship.admin_override_max_hanger(target); });
     case ShipAttr::Fuel:
       if (!btmpl.max_fuel) break;
-      return upgrade_field<fuel_t>(ship.max_fuel(), dirship.max_fuel(), value,
-                                   MAX_FACTORY_CAPACITY);
+      return apply_checked_upgrade<fuel_t>(
+          dirship.max_fuel(), value, MAX_FACTORY_CAPACITY,
+          [&](fuel_t target) { ship.set_max_fuel(target); });
     case ShipAttr::Destruct:
       if (!btmpl.max_destruct) break;
-      return upgrade_field<resource_t>(ship.max_destruct(),
-                                       dirship.max_destruct(), value,
-                                       MAX_FACTORY_CAPACITY);
-    case ShipAttr::Speed: {
+      return apply_checked_upgrade<resource_t>(
+          dirship.max_destruct(), value, MAX_FACTORY_CAPACITY,
+          [&](resource_t target) { ship.set_max_destruct(target); });
+    case ShipAttr::Speed:
       if (!btmpl.base_speed) break;
-      const auto target = checked_upgrade_value<int>(dirship.max_speed().get(),
-                                                     value, MAX_FACTORY_SPEED);
-      if (!target) return std::unexpected(target.error());
-      ship.max_speed() = speed_t{*target};
-      return {};
-    }
+      return apply_checked_upgrade<int>(
+          dirship.max_speed().get(), value, MAX_FACTORY_SPEED,
+          [&](int target) { ship.set_max_speed(speed_t{target}); });
     default:
       break;
   }
@@ -1157,15 +1150,15 @@ void commit_ship_upgrade(EntityManager& entity_manager, Ship& dirship,
   dirship.sync_base_mass();
 
   dirship.set_armor(candidate.armor());
-  dirship.max_crew() = candidate.max_crew();
-  dirship.max_resource() = candidate.max_resource();
+  dirship.set_max_crew(candidate.max_crew());
+  dirship.set_max_resource(candidate.max_resource());
   dirship.admin_override_max_hanger(candidate.max_hanger());
-  dirship.max_fuel() = candidate.max_fuel();
+  dirship.set_max_fuel(candidate.max_fuel());
   if (candidate.mount()) {
     dirship.install_crystal_mount();
   }
-  dirship.max_destruct() = candidate.max_destruct();
-  dirship.max_speed() = candidate.max_speed();
+  dirship.set_max_destruct(candidate.max_destruct());
+  dirship.set_max_speed(candidate.max_speed());
   if (candidate.hyper_drive().has) {
     dirship.install_hyperdrive();
   }

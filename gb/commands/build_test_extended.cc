@@ -675,7 +675,7 @@ void test_non_factory_ship_mcdc_and_hangar_accounting() {
   test::expect_false(GB::commands::build({"build", ":", "1"}, g));
   test::expect_contains(g.out.str(), "to construct the ship.\n");
   fixture.em.mutate_ship(hab_id, [](Ship& s) {
-    s.max_resource() = 50000;
+    s.set_max_resource(50000);
     s.admin_override_resource(50000);
   });
 

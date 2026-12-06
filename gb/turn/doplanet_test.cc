@@ -424,10 +424,10 @@ void test_execute_terraforming() {
   ship.as<TerraformerShip>()->set_index(0);
   smap.get(Coordinates{2, 3}).set_condition(SectorType::SEC_DESERT);
   ship.admin_override_fuel(FUEL_COST_TERRA);
-  ship.max_crew() = 0;
+  ship.set_max_crew(0);
   auto res_zero_max_crew = execute_terraforming(ship, planet, smap, em);
   test::expect_true(res_zero_max_crew.has_value() && !*res_zero_max_crew);
-  ship.max_crew() = 100;
+  ship.set_max_crew(100);
 
   // 4. Insufficient fuel
   ship.consume_fuel(ship.fuel());

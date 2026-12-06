@@ -216,38 +216,40 @@ public:
     sync_base_mass();
   }
 
-  [[nodiscard]] population_t max_crew() const {
+  [[nodiscard]] population_t max_crew() const noexcept {
     return data_.max_crew;
   }
-  population_t& max_crew() {
-    return data_.max_crew;
+  /// \brief Sets maximum civilian/military crew berth capacity (clamped `>=
+  /// 0`).
+  void set_max_crew(population_t cap) noexcept {
+    data_.max_crew = std::max<population_t>(0, cap);
   }
 
-  [[nodiscard]] resource_t max_resource() const {
+  [[nodiscard]] resource_t max_resource() const noexcept {
     return data_.max_resource;
   }
-  resource_t& max_resource() {
-    return data_.max_resource;
+  /// \brief Sets maximum cargo resource hold capacity (clamped `>= 0`).
+  void set_max_resource(resource_t cap) noexcept {
+    data_.max_resource = std::max<resource_t>(0, cap);
   }
 
-  [[nodiscard]] resource_t max_destruct() const {
+  [[nodiscard]] resource_t max_destruct() const noexcept {
     return data_.max_destruct;
   }
-  resource_t& max_destruct() {
-    return data_.max_destruct;
+  /// \brief Sets maximum destruct munitions capacity (clamped `>= 0`).
+  void set_max_destruct(resource_t cap) noexcept {
+    data_.max_destruct = std::max<resource_t>(0, cap);
   }
 
-  [[nodiscard]] fuel_t max_fuel() const {
+  [[nodiscard]] fuel_t max_fuel() const noexcept {
     return data_.max_fuel;
   }
-  fuel_t& max_fuel() {
-    return data_.max_fuel;
+  /// \brief Sets maximum fuel tank capacity (finite, clamped `>= 0.0`).
+  void set_max_fuel(fuel_t cap) noexcept {
+    data_.max_fuel = sanitize_non_negative_double(cap);
   }
 
-  [[nodiscard]] speed_t max_speed() const {
-    return data_.max_speed;
-  }
-  speed_t& max_speed() {
+  [[nodiscard]] speed_t max_speed() const noexcept {
     return data_.max_speed;
   }
 

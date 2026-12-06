@@ -58,7 +58,7 @@ void test_shoot_planet_to_ship_valid_attack() {
   ship.power_on();
   ship.set_tech(10.0);
   ship.set_size(10);
-  ship.max_crew() = 10;
+  ship.set_max_crew(10);
   ship.set_armor(5);
 
   const auto* race1 = ctx.em.peek_race(races.empire);
@@ -474,7 +474,7 @@ void test_do_collateral_casualties() {
 
   auto ship_ptr = ShipFactory::create_from_template(ShipType::STYPE_HABITAT, 1);
   Ship& ship = *ship_ptr;
-  ship.max_crew() = 100;
+  ship.set_max_crew(100);
   ship.add_popn(50, 2.0);
   ship.add_troops(30, 2.0);
   const double initial_mass = ship.mass();
@@ -505,7 +505,7 @@ void test_do_collateral_casualties() {
   auto mega_hab_ptr =
       ShipFactory::create_from_template(ShipType::STYPE_HABITAT, 1);
   Ship& mega_hab = *mega_hab_ptr;
-  mega_hab.max_crew() = 11'000'000;
+  mega_hab.set_max_crew(11'000'000);
   mega_hab.add_popn(10'000'000, 1.0);
   mega_hab.add_troops(1'000'000, 1.0);
   seed_rand(42);

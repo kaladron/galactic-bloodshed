@@ -260,7 +260,7 @@ void test_upgrade_weapons_and_systems() {
                            .build();
 
   ctx.em.mutate_ship(ship_id, [](Ship& s) {
-    s.max_resource() = 20000;
+    s.set_max_resource(20000);
     s.set_primary_battery(2, guntype_t::LIGHT);
     s.set_secondary_battery(1, guntype_t::LIGHT);
     s.set_build_cost(static_cast<resource_t>(cost(s)));
@@ -397,7 +397,7 @@ void test_upgrade_preconditions_and_carrier_hangar() {
 
   ctx.em.mutate_ship(cruiser_id, [carrier_id](Ship& s) {
     s.dock_into_carrier(carrier_id);
-    s.max_resource() = 5000;
+    s.set_max_resource(5000);
     s.set_build_cost(static_cast<resource_t>(cost(s)));
     s.set_size(s.calculate_size());
   });
@@ -509,7 +509,7 @@ void test_upgrade_json_god_mode_and_edge_cases() {
                             .build();
 
   ctx.em.mutate_ship(ship1_id, [](Ship& s) {
-    s.max_resource() = 5000;
+    s.set_max_resource(5000);
     s.set_primary_battery(0, guntype_t::NONE);
     s.set_secondary_battery(0, guntype_t::NONE);
     s.set_active_battery(ActiveBattery::NONE);

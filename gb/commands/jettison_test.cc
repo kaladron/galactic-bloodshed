@@ -142,7 +142,7 @@ void test_jettison_happy_path() {
   std::println(std::cout, "Jettison 64-bit cargo (> INT_MAX) and fuel bounds");
   {
     ctx.em.mutate_ship(1, [](Ship& s) {
-      s.max_resource() = 5'000'000'000LL;
+      s.set_max_resource(5'000'000'000LL);
       s.admin_override_resource(4'000'000'000LL);
     });
     g.out.str("");
@@ -223,7 +223,7 @@ void test_jettison_domain_errors() {
                             .with_destruct(10)
                             .with_crew(0, 0)
                             .build();
-  ctx.em.mutate_ship(ship2_id, [](Ship& s) { s.max_crew() = 0; });
+  ctx.em.mutate_ship(ship2_id, [](Ship& s) { s.set_max_crew(0); });
 
   ctx.assert_dispatch_success(
       g, {"jettison", std::format("#{}", ship2_id), "d", "4"});

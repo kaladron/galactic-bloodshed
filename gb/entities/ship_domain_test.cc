@@ -752,9 +752,9 @@ void test_active_gun_battery_and_formatting() {
   // 4. 64-bit crew and destruct counts (2^32) saturate weapon_power_t instead
   // of wrapping to 0
   test::expect_true(ship.set_active_battery(PRIMARY));
-  ship.max_crew() = 4'294'967'296LL;
+  ship.set_max_crew(4'294'967'296LL);
   ship.admin_override_popn(4'294'967'296LL);
-  ship.max_destruct() = 4'294'967'296LL;
+  ship.set_max_destruct(4'294'967'296LL);
   ship.admin_override_destruct(4'294'967'296LL);
   ship.set_retaliate(8);
   test::expect_eq(ship.destruct_power(),
@@ -1620,7 +1620,7 @@ void test_blueprint_complexity_defense_and_capture() {
 
   // Upgraded and downgraded stats in complexity()
   cruiser_ship->set_armor(cruiser_ship->armor() + 10);
-  cruiser_ship->max_speed() = 1;
+  cruiser_ship->set_max_speed(1);
   test::expect_true(complexity(*cruiser_ship) > 0.0);
 
   for (const auto stype :
@@ -2749,7 +2749,7 @@ void test_subclass_special_data_clamping() {
   ftr.admin_override_alive(true);
   ftr.install_laser();
   ftr.set_fire_laser(4);
-  ftr.max_fuel() = 100;
+  ftr.set_max_fuel(100);
   ftr.admin_override_fuel(50.0);
   test::expect_eq(ftr.check_retal_strength(), 4);
   ftr.consume_weapon_resources(2, false);
@@ -2770,19 +2770,19 @@ void test_subclass_special_data_clamping() {
   Ship& ov = *ov_ptr;
   test::expect_false(ov.is_overloaded());
   ov.admin_override_resource(20);
-  ov.max_resource() = 10;
+  ov.set_max_resource(10);
   test::expect_true(ov.is_overloaded());
   ov.admin_override_resource(0);
   ov.admin_override_fuel(20.0);
-  ov.max_fuel() = 10;
+  ov.set_max_fuel(10);
   test::expect_true(ov.is_overloaded());
   ov.admin_override_fuel(0.0);
   ov.add_popn(15, 1.0);
-  ov.max_crew() = 10;
+  ov.set_max_crew(10);
   test::expect_true(ov.is_overloaded());
   ov.add_popn(-15, 1.0);
   ov.admin_override_destruct(15);
-  ov.max_destruct() = 10;
+  ov.set_max_destruct(10);
   test::expect_true(ov.is_overloaded());
 
   test::expect_true(ftr.can_navigate());
@@ -2795,7 +2795,7 @@ void test_subclass_special_data_clamping() {
   test::expect_false(bers_nav_ptr->can_navigate());
   auto crippled_ftr =
       ShipFactory::create_from_template(ShipType::STYPE_FIGHTER);
-  crippled_ftr->max_speed() = 0;
+  crippled_ftr->set_max_speed(0);
   test::expect_false(crippled_ftr->can_navigate());
   test::expect_false(ftr.can_aim());
   test::expect_true(mirror.can_aim());
@@ -3255,7 +3255,7 @@ void test_ship_order_hangar_and_aim_lockdown() {
   expect_near(transport->crew_mass(), 20.0);
   expect_near(transport->mass(), transport->local_mass());
 
-  transport->max_crew() = 5;
+  transport->set_max_crew(5);
   test::expect_eq(transport->available_crew(), 0);
   test::expect_eq(transport->available_mil(), 5);
   transport->admin_override_popn(10, 2.0);
@@ -3782,6 +3782,52 @@ void test_ship_size_and_build_cost_lockdown() {
   test::expect_eq(cruiser->build_cost(), 750);
 }
 
+void test_ship_capacity_and_speed_lockdown() {
+  static_assert(
+      !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().max_crew())>);
+  static_assert(!std::is_lvalue_reference_v<
+                decltype(std::declval<Ship&>().max_resource())>);
+  static_assert(!std::is_lvalue_reference_v<
+                decltype(std::declval<Ship&>().max_destruct())>);
+  static_assert(
+      !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().max_fuel())>);
+  static_assert(
+      !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().max_speed())>);
+
+  auto cruiser = ShipFactory::create_from_template(ShipType::STYPE_CRUISER, 1);
+  cruiser->set_max_crew(-5);
+  test::expect_eq(cruiser->max_crew(), 0);
+  cruiser->set_max_crew(80);
+  test::expect_eq(cruiser->max_crew(), 80);
+
+  cruiser->set_max_resource(-10);
+  test::expect_eq(cruiser->max_resource(), 0);
+  cruiser->set_max_resource(500);
+  test::expect_eq(cruiser->max_resource(), 500);
+
+  cruiser->set_max_destruct(-10);
+  test::expect_eq(cruiser->max_destruct(), 0);
+  cruiser->set_max_destruct(200);
+  test::expect_eq(cruiser->max_destruct(), 200);
+
+  cruiser->set_max_fuel(-12.0);
+  expect_near(cruiser->max_fuel(), 0.0);
+  cruiser->set_max_fuel(std::numeric_limits<double>::quiet_NaN());
+  expect_near(cruiser->max_fuel(), 0.0);
+  cruiser->set_max_fuel(std::numeric_limits<double>::infinity());
+  expect_near(cruiser->max_fuel(), 0.0);
+  cruiser->set_max_fuel(0.0);
+  expect_near(cruiser->max_fuel(), 0.0);
+  cruiser->set_max_fuel(250.0);
+  expect_near(cruiser->max_fuel(), 250.0);
+
+  cruiser->set_max_speed(speed_t{6});
+  cruiser->set_speed(speed_t{6});
+  cruiser->set_max_speed(speed_t{3});
+  test::expect_eq(cruiser->max_speed(), speed_t{3});
+  test::expect_eq(cruiser->speed(), speed_t{3});
+}
+
 }  // namespace
 
 int main() {
@@ -3831,6 +3877,7 @@ int main() {
   test_ship_ownership_and_governorate_lockdown();
   test_ship_tech_complexity_and_armor_lockdown();
   test_ship_size_and_build_cost_lockdown();
+  test_ship_capacity_and_speed_lockdown();
   std::println(std::cout, "All Ship domain tests passed!");
   return 0;
 }

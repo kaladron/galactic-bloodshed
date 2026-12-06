@@ -525,7 +525,7 @@ void test_land_planet_preconditions_and_crashes() {
                                 .build();
   ctx.em.mutate_ship(crash_dmg_id, [&](Ship& s) {
     s.set_coordinates(planet_coords);
-    s.max_destruct() = 30;
+    s.set_max_destruct(30);
   });
   ctx.assert_dispatch_success(
       g, {"land", std::format("#{}", crash_dmg_id.value), "5,5"}, 1);
@@ -606,10 +606,10 @@ void test_land_json_and_remaining_conditions() {
   test::expect_contains(g.out.str(), "You have to cs to the planet it orbits.");
 
   g.set_scope_planet(1, 1);
-  ctx.em.mutate_ship(1, [](Ship& s) { s.max_speed() = 0; });
+  ctx.em.mutate_ship(1, [](Ship& s) { s.set_max_speed(0); });
   ctx.assert_dispatch_rejected(g, {"land", "#1", "5,5"});
   test::expect_contains(g.out.str(), "This ship is not rated for maneuvering.");
-  ctx.em.mutate_ship(1, [](Ship& s) { s.max_speed() = 4; });
+  ctx.em.mutate_ship(1, [](Ship& s) { s.set_max_speed(4); });
 
   // 3. One-way alliance on alien sector & landing on own sector & JSON mode
   const auto* star = ctx.em.peek_star(1);

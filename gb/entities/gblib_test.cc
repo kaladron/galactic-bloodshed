@@ -30,15 +30,15 @@ int main() {
     ship.set_primary_battery(40, guntype_t::MEDIUM);
     ship.set_secondary_battery(20, guntype_t::LIGHT);
     ship.set_active_battery(PRIMARY);
-    ship.max_crew() = 100;
+    ship.set_max_crew(100);
     ship.admin_override_crew(40, 30);
-    ship.max_resource() = 500;
+    ship.set_max_resource(500);
     ship.admin_override_resource(200);
-    ship.max_fuel() = 1000;
+    ship.set_max_fuel(1000);
     ship.add_fuel(500.0);
-    ship.max_destruct() = 50;
+    ship.set_max_destruct(50);
     ship.admin_override_destruct(20);
-    ship.max_speed() = 6;
+    ship.set_max_speed(6);
     ship.set_speed(speed_t{4});
     ship.install_laser();
     ship.set_fire_laser(10);
@@ -88,7 +88,7 @@ int main() {
     test::expect_eq(ship.available_crystals_capacity(), MAX_CRYSTALS);
     test::expect_false(ship.is_overloaded());
 
-    ship.max_resource() = 100;
+    ship.set_max_resource(100);
     test::expect_true(ship.is_overloaded());
   }
 

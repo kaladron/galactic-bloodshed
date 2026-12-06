@@ -229,8 +229,8 @@ int main() {
     });
 
     auto ship = getship(ShipType::STYPE_SHUTTLE, *ctx.em.peek_race(mortal));
-    ship->max_crew() = 100;
-    ship->max_fuel() = 50;
+    ship->set_max_crew(100);
+    ship->set_max_fuel(50);
     std::pair<population_t, fuel_t> loaded{};
 
     ctx.em.mutate_planet(1, 1, [&](Planet& p) {
@@ -261,7 +261,7 @@ int main() {
     const auto races = ctx.with_races();
     const auto& r1 = *ctx.em.peek_race(races.empire);
     auto builder = getship(ShipType::STYPE_CARRIER, r1);
-    builder->max_crew() = 50;
+    builder->set_max_crew(50);
     builder->admin_override_popn(50);
     builder->admin_override_fuel(200.0);
 
@@ -624,7 +624,7 @@ int main() {
     test::expect_eq(armed_product->guns(), ActiveBattery::PRIMARY);
 
     shuttle->set_number(10);
-    shuttle->max_resource() = 1000;
+    shuttle->set_max_resource(1000);
     shuttle->admin_override_resource(1000);
     auto built_station = getship(ShipType::STYPE_STATION, r1);
     create_ship_by_ship(ctx.em, mortal, 1, r1, true, *built_station, *shuttle);
@@ -640,7 +640,7 @@ int main() {
     auto carrier = getship(ShipType::STYPE_CARRIER, r1);
     carrier->set_number(11);
     carrier->set_owner(mortal);
-    carrier->max_resource() = 1000;
+    carrier->set_max_resource(1000);
     carrier->admin_override_resource(1000);
     {
       JsonStore store(ctx.db);

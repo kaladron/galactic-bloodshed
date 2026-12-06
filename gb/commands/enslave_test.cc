@@ -102,7 +102,7 @@ void test_enslave_repulsed_and_json() {
 
   // Now boost attacker destruct and test JSON mode
   ctx.em.mutate_ship(1, [](Ship& s) {
-    s.max_destruct() = 1000;
+    s.set_max_destruct(1000);
     s.admin_override_destruct(1000);
   });
   g.set_ui_mode(GB::presentation::UiMode::JSON);

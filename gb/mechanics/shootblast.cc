@@ -527,7 +527,7 @@ static CriticalHitResult do_critical_hits(hit_count_t penetrate, Ship& ship,
   }
   if (ship.max_speed() && success(critdam)) {
     ship.set_speed(speed_t{0});
-    ship.max_speed() = uniform_rand(0, ship.max_speed().get() - 1);
+    ship.set_max_speed(uniform_rand(0, ship.max_speed().get() - 1));
     systems.reduced_max_speed = ship.max_speed();
   }
   if (ship.armor() && success(critdam)) {

@@ -291,7 +291,7 @@ void test_assault_combat_boobytrap_and_unmooring() {
   ctx.em.mutate_race(attacker, [](Race& r) { r.fighters = 10; });
   ctx.em.mutate_race(defender, [](Race& r) { r.fighters = 10; });
   ctx.em.mutate_ship(3, [](Ship& s) {
-    s.max_crew() = 100;
+    s.set_max_crew(100);
     s.admin_override_crew(0, 3);
   });
   g.out.str("");
@@ -407,7 +407,7 @@ void test_assault_combat_boobytrap_and_unmooring() {
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.undock_from_ship();
     s.enter_star_orbit(1);
-    s.max_crew() = 30;
+    s.set_max_crew(30);
     s.admin_override_crew(30, 0);
   });
   shipnum_t civ_target = TestShipBuilder(ctx.em, ShipType::STYPE_CARGO)
@@ -777,7 +777,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
     });
     ctx.em.mutate_ship(heavy_attacker, [](Ship& s) {
       s.admin_override_damage(0);
-      s.max_resource() = 50000;
+      s.set_max_resource(50000);
       s.set_armor(0);
       s.set_tech(1.0);
       s.admin_override_crew(1, 0);

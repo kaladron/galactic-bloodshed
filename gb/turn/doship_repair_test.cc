@@ -211,7 +211,7 @@ int main() {
     ship.set_name("Factory1");
     ship.power_on();
     ship.admin_override_damage(60);
-    ship.max_resource() = 5000;
+    ship.set_max_resource(5000);
     ship.admin_override_resource(5000);
     ship.set_build_cost(1000);
     ship.launch_to_orbit(ScopeLevel::LEVEL_UNIV);

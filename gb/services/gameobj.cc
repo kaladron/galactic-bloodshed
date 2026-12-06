@@ -238,15 +238,15 @@ void GameObj::set_scope(const Place& where) {
 }
 
 void GameObj::set_default_scope(const Race::gov& gov) {
-  switch (gov.deflevel) {
+  switch (gov.default_level()) {
     case ScopeLevel::LEVEL_UNIV:
       set_scope_univ();
       break;
     case ScopeLevel::LEVEL_STAR:
-      set_scope_star(gov.defsystem);
+      set_scope_star(gov.default_star());
       break;
     case ScopeLevel::LEVEL_PLAN:
-      set_scope_planet(gov.defsystem, gov.defplanetnum);
+      set_scope_planet(gov.default_star(), gov.default_planet());
       break;
     case ScopeLevel::LEVEL_SHIP:
       throw std::invalid_argument(

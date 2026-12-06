@@ -728,9 +728,9 @@ void test_galaxy_and_archetype_races_fixture() {
 
     const auto* deity = ctx.em.peek_race(1);
     test::expect_true(deity->God);
-    test::expect_eq(deity->leader().deflevel, ScopeLevel::LEVEL_UNIV);
-    test::expect_eq(deity->leader().defsystem, starnum_t{0});
-    test::expect_eq(deity->leader().defplanetnum, planetnum_t{0});
+    test::expect_eq(deity->leader().default_level(), ScopeLevel::LEVEL_UNIV);
+    test::expect_eq(deity->leader().default_star(), starnum_t{0});
+    test::expect_eq(deity->leader().default_planet(), planetnum_t{0});
     test::expect_ne(ctx.em.peek_block(1), nullptr);
     test::expect_ne(ctx.em.peek_power(1), nullptr);
     ctx.verify_universe_invariants();
@@ -773,8 +773,8 @@ void test_galaxy_and_archetype_races_fixture() {
     // deep space
     const auto* nomad = ctx.em.peek_race(races.nomad);
     test::expect_false(nomad->Gov_ship.has_value());
-    test::expect_eq(nomad->leader().deflevel, ScopeLevel::LEVEL_STAR);
-    test::expect_eq(nomad->leader().defsystem, starnum_t{1});
+    test::expect_eq(nomad->leader().default_level(), ScopeLevel::LEVEL_STAR);
+    test::expect_eq(nomad->leader().default_star(), starnum_t{1});
     test::expect_eq(ctx.em.peek_ship(races.nomad_cruiser)->whatorbits(),
                     ScopeLevel::LEVEL_STAR);
     test::expect_eq(ctx.em.peek_ship(races.nomad_shuttle)->whatorbits(),

@@ -29,9 +29,28 @@ struct meta<TechDiscoveries> {
              &T::wormhole, "crystal", &T::crystal);
 };
 
+struct RawGov {
+  std::string name;
+  std::string password;
+  ScopeLevel deflevel{ScopeLevel::LEVEL_UNIV};
+  starnum_t defsystem{0};
+  planetnum_t defplanetnum{0};
+  starnum_t homesystem{0};
+  planetnum_t homeplanetnum{0};
+  NewsValues<news_id_t> newspos{};
+  toggletype toggle{};
+  money_t money{0};
+  money_t income{0};
+  money_t maintain{0};
+  money_t cost_tech{0};
+  money_t cost_market{0};
+  money_t profit_market{0};
+  std::time_t login{0};
+};
+
 template <>
-struct meta<Race::gov> {
-  using T = Race::gov;
+struct meta<RawGov> {
+  using T = RawGov;
   static constexpr auto value =
       object("name", &T::name, "password", &T::password, "deflevel",
              &T::deflevel, "defsystem", &T::defsystem, "defplanetnum",
@@ -40,6 +59,68 @@ struct meta<Race::gov> {
              "money", &T::money, "income", &T::income, "maintain", &T::maintain,
              "cost_tech", &T::cost_tech, "cost_market", &T::cost_market,
              "profit_market", &T::profit_market, "login", &T::login);
+};
+
+template <>
+struct from<JSON, Race::gov> {
+  template <auto Opts>
+  static void op(Race::gov& gov, is_context auto&& ctx, auto&& it, auto&& end) {
+    RawGov raw{};
+    parse<JSON>::op<Opts>(raw, ctx, it, end);
+    if (!bool(ctx.error)) {
+      gov.name = std::move(raw.name);
+      gov.password = std::move(raw.password);
+      gov.homesystem = raw.homesystem;
+      gov.homeplanetnum = raw.homeplanetnum;
+      gov.newspos = raw.newspos;
+      gov.toggle = raw.toggle;
+      gov.money = raw.money;
+      gov.income = raw.income;
+      gov.maintain = raw.maintain;
+      gov.cost_tech = raw.cost_tech;
+      gov.cost_market = raw.cost_market;
+      gov.profit_market = raw.profit_market;
+      gov.login = raw.login;
+      RacePersistence::restore_gov_scope(gov, raw.deflevel, raw.defsystem,
+                                         raw.defplanetnum);
+    }
+  }
+};
+
+template <>
+struct to<JSON, Race::gov> {
+  template <auto Opts>
+  static void op(const Race::gov& gov, is_context auto&& ctx, auto&& buf,
+                 auto&& ix) noexcept {
+    RawGov raw{
+        .name = gov.name,
+        .password = gov.password,
+        .deflevel = gov.default_level(),
+        .defsystem = gov.default_star(),
+        .defplanetnum = gov.default_planet(),
+        .homesystem = gov.homesystem,
+        .homeplanetnum = gov.homeplanetnum,
+        .newspos = gov.newspos,
+        .toggle = gov.toggle,
+        .money = gov.money,
+        .income = gov.income,
+        .maintain = gov.maintain,
+        .cost_tech = gov.cost_tech,
+        .cost_market = gov.cost_market,
+        .profit_market = gov.profit_market,
+        .login = gov.login,
+    };
+    serialize<JSON>::op<Opts>(raw, ctx, buf, ix);
+  }
+};
+
+inline constexpr auto read_governors =
+    [](Race& race, std::flat_map<governor_t, Race::gov> govs) {
+      RacePersistence::restore_governors(race, std::move(govs));
+    };
+
+inline constexpr auto write_governors = [](const Race& race) -> decltype(auto) {
+  return RacePersistence::governors(race);
 };
 
 template <>
@@ -60,7 +141,8 @@ struct meta<Race> {
       &T::morale, "controlled_planets", &T::controlled_planets, "victory_turns",
       &T::victory_turns, "turn", &T::turn, "tech", &T::tech, "discoveries",
       &T::discoveries, "victory_score", &T::victory_score, "votes", &T::votes,
-      "planet_points", &T::planet_points, "governor", &T::governors_);
+      "planet_points", &T::planet_points, "governor",
+      custom<read_governors, write_governors>);
 };
 
 }  // namespace glz

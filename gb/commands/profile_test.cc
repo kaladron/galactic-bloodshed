@@ -32,7 +32,7 @@ void test_profile_dispatch() {
                           .build();
   ctx.em.mutate_race(p1, [&](Race& r) {
     r.Gov_ship = gov_id;
-    r.governor(Race::leader_id).deflevel = ScopeLevel::LEVEL_PLAN;
+    r.governor(Race::leader_id).set_default_scope_planet(1, 1);
     r.governor(Race::leader_id).homesystem = 1;
     r.governor(Race::leader_id).homeplanetnum = 1;
   });

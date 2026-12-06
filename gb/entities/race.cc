@@ -150,3 +150,25 @@ void Block::unpledge(player_t p) noexcept {
   data_.pledged.erase(p);
   sync_members();
 }
+
+void RacePersistence::restore_governors(
+    Race& race, std::flat_map<governor_t, Race::gov> govs) {
+  for (const auto& [id, _] : govs) {
+    if (id.value < 1) {
+      throw std::out_of_range(
+          std::format("Persisted Governor ID {} out of range", id.value));
+    }
+  }
+  race.governors_ = std::move(govs);
+  if (!race.governors_.contains(Race::leader_id)) {
+    race.init_leader();
+  }
+}
+
+void RacePersistence::restore_gov_scope(Race::gov& gov, ScopeLevel level,
+                                        starnum_t star,
+                                        planetnum_t planet) noexcept {
+  gov.deflevel_ = level;
+  gov.defsystem_ = star;
+  gov.defplanetnum_ = planet;
+}

@@ -65,7 +65,7 @@ void test_seed_deity_and_mortal_enrollment() {
     test::expect_true(deity->God);
     test::expect_false(deity->Guest);
     test::expect_false(deity->Gov_ship.has_value());
-    test::expect_eq(deity->leader().deflevel, ScopeLevel::LEVEL_UNIV);
+    test::expect_eq(deity->leader().default_level(), ScopeLevel::LEVEL_UNIV);
     test::expect_eq(deity->leader().homesystem, starnum_t{0});
     test::expect_eq(deity->leader().homeplanetnum, planetnum_t{0});
   }

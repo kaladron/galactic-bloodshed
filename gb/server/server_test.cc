@@ -58,9 +58,7 @@ void setup_test_universe(TestContext& ctx) {
   race.God = true;
   race.leader().name = "Gov1";
   race.leader().password = "govword";
-  race.leader().deflevel = ScopeLevel::LEVEL_UNIV;
-  race.leader().defsystem = 1;
-  race.leader().defplanetnum = 1;
+  race.leader().set_default_scope_univ();
   race.appoint_governor({.name = "Gov2", .password = "govword2"});
 
   JsonStore store(ctx.db);
@@ -74,9 +72,7 @@ void setup_test_universe(TestContext& ctx) {
   mortal.God = false;
   mortal.leader().name = "MortalGov";
   mortal.leader().password = "mortalword";
-  mortal.leader().deflevel = ScopeLevel::LEVEL_STAR;
-  mortal.leader().defsystem = 1;
-  mortal.leader().defplanetnum = 1;
+  mortal.leader().set_default_scope_star(1);
   races.save(mortal);
 
   PowerRepository powers(store);

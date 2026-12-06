@@ -46,7 +46,11 @@ export struct TechDiscoveries {
   operator==(const TechDiscoveries&) const noexcept = default;
 };
 
+export struct RacePersistence;
+
 export class Race {
+  friend struct RacePersistence;
+
 public:
   player_t Playernum{0};
   std::string name; /* Racial name. */
@@ -187,11 +191,11 @@ public:
   ap_t planet_points{0}; /* For the determination of global APs */
 
   struct gov {
+    friend class Race;
+    friend struct RacePersistence;
+
     std::string name;
     std::string password;
-    ScopeLevel deflevel{ScopeLevel::LEVEL_UNIV};
-    starnum_t defsystem{0};
-    planetnum_t defplanetnum{0}; /* current default */
     starnum_t homesystem{0};
     planetnum_t homeplanetnum{0}; /* home place */
     NewsValues<news_id_t>
@@ -205,12 +209,22 @@ public:
     money_t profit_market{0};
     std::time_t login{0}; /* last login for this governor */
 
+    [[nodiscard]] constexpr ScopeLevel default_level() const noexcept {
+      return deflevel_;
+    }
+    [[nodiscard]] constexpr starnum_t default_star() const noexcept {
+      return defsystem_;
+    }
+    [[nodiscard]] constexpr planetnum_t default_planet() const noexcept {
+      return defplanetnum_;
+    }
+
     /// Sets this governor's default scope to universe (`/`), zeroing child
     /// star and planet coordinates.
     void set_default_scope_univ() noexcept {
-      deflevel = ScopeLevel::LEVEL_UNIV;
-      defsystem = 0;
-      defplanetnum = 0;
+      deflevel_ = ScopeLevel::LEVEL_UNIV;
+      defsystem_ = 0;
+      defplanetnum_ = 0;
     }
 
     /// Sets this governor's default scope to `star`, zeroing child planet
@@ -220,9 +234,9 @@ public:
         throw std::invalid_argument(
             "set_default_scope_star requires positive star ID");
       }
-      deflevel = ScopeLevel::LEVEL_STAR;
-      defsystem = star;
-      defplanetnum = 0;
+      deflevel_ = ScopeLevel::LEVEL_STAR;
+      defsystem_ = star;
+      defplanetnum_ = 0;
     }
 
     /// Sets this governor's default scope to `(star, planet)`. Throws
@@ -232,10 +246,15 @@ public:
         throw std::invalid_argument(
             "set_default_scope_planet requires positive star and planet IDs");
       }
-      deflevel = ScopeLevel::LEVEL_PLAN;
-      defsystem = star;
-      defplanetnum = planet;
+      deflevel_ = ScopeLevel::LEVEL_PLAN;
+      defsystem_ = star;
+      defplanetnum_ = planet;
     }
+
+  private:
+    ScopeLevel deflevel_{ScopeLevel::LEVEL_UNIV};
+    starnum_t defsystem_{0};
+    planetnum_t defplanetnum_{0}; /* current default */
   };
   /// Canonical governor ID of the race leader.
   static constexpr governor_t leader_id{1};
@@ -299,8 +318,6 @@ public:
     std::optional<toggletype> toggle{std::nullopt};
   };
 
-  std::flat_map<governor_t, gov> governors_{};
-
   /// \brief Appoints a new governor at the next available ID (>= 2) with
   /// default settings, returning the assigned governor ID.
   governor_t appoint_governor() {
@@ -311,9 +328,8 @@ public:
   /// inheriting default home scope from the race leader, and returns the
   /// assigned governor ID.
   governor_t appoint_governor(GovernorSpec spec) {
-    const int max_id =
-        governors_.empty() ? leader_id.value : governors_.rbegin()->first.value;
-    const governor_t next_id{std::max(leader_id.value + 1, max_id + 1)};
+    const governor_t next_id{
+        std::max(leader_id.value + 1, governors_.rbegin()->first.value + 1)};
     appoint_governor(next_id, std::move(spec));
     return next_id;
   }
@@ -344,9 +360,9 @@ public:
     target.name = std::move(spec.name);
     target.password = std::move(spec.password);
     target.money = spec.money;
-    target.deflevel = ldr.deflevel;
-    target.defsystem = ldr.defsystem;
-    target.defplanetnum = ldr.defplanetnum;
+    target.deflevel_ = ldr.deflevel_;
+    target.defsystem_ = ldr.defsystem_;
+    target.defplanetnum_ = ldr.defplanetnum_;
     target.homesystem = ldr.homesystem;
     target.homeplanetnum = ldr.homeplanetnum;
     if (spec.toggle) {
@@ -562,6 +578,21 @@ private:
 
     return std::format("{:.1f}M", static_cast<double>(est) / 1000000.);
   }
+
+  std::flat_map<governor_t, gov> governors_;
+};
+
+/// \brief Controlled persistence hydration boundary for reconstructing `Race`
+/// and `Race::gov` state from serialized repository storage.
+export struct RacePersistence {
+  static void restore_governors(Race& race,
+                                std::flat_map<governor_t, Race::gov> govs);
+  [[nodiscard]] static const std::flat_map<governor_t, Race::gov>&
+  governors(const Race& race) noexcept {
+    return race.governors_;
+  }
+  static void restore_gov_scope(Race::gov& gov, ScopeLevel level,
+                                starnum_t star, planetnum_t planet) noexcept;
 };
 
 /// \brief Serialization and designated-initializer data structure for a

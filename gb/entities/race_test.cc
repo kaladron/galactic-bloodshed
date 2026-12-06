@@ -51,6 +51,13 @@ static_assert(
 static_assert(!std::is_reference_v<decltype(std::declval<Block&>().VPs())>);
 static_assert(!std::is_reference_v<decltype(std::declval<Block&>().money())>);
 
+static_assert(
+    !std::is_reference_v<decltype(std::declval<Race::gov&>().default_level())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<Race::gov&>().default_star())>);
+static_assert(!std::is_reference_v<
+              decltype(std::declval<Race::gov&>().default_planet())>);
+
 int main() {
   std::println(std::cout, "Running Race entity unit tests...\n");
 
@@ -235,16 +242,18 @@ int main() {
     Race deity_race{};
     deity_race.Playernum = 9;
     deity_race.init_deity_leader("dpass");
-    test::expect_eq(deity_race.leader().deflevel, ScopeLevel::LEVEL_UNIV);
-    test::expect_eq(deity_race.leader().defsystem, starnum_t{0});
-    test::expect_eq(deity_race.leader().defplanetnum, planetnum_t{0});
+    test::expect_eq(deity_race.leader().default_level(),
+                    ScopeLevel::LEVEL_UNIV);
+    test::expect_eq(deity_race.leader().default_star(), starnum_t{0});
+    test::expect_eq(deity_race.leader().default_planet(), planetnum_t{0});
     test::expect_eq(deity_race.leader().homesystem, starnum_t{0});
     test::expect_eq(deity_race.leader().homeplanetnum, planetnum_t{0});
     deity_race.leader().set_default_scope_planet(2, 4);
     deity_race.leader().set_default_scope_star(5);
-    test::expect_eq(deity_race.leader().deflevel, ScopeLevel::LEVEL_STAR);
-    test::expect_eq(deity_race.leader().defsystem, starnum_t{5});
-    test::expect_eq(deity_race.leader().defplanetnum, planetnum_t{0});
+    test::expect_eq(deity_race.leader().default_level(),
+                    ScopeLevel::LEVEL_STAR);
+    test::expect_eq(deity_race.leader().default_star(), starnum_t{5});
+    test::expect_eq(deity_race.leader().default_planet(), planetnum_t{0});
     test::expect_throws<std::invalid_argument>(
         [&]() { deity_race.leader().set_default_scope_star(0); });
     test::expect_throws<std::invalid_argument>(
@@ -277,11 +286,11 @@ int main() {
     test::expect_eq(gov2.name, "Viceroy");
     test::expect_eq(gov2.password, "vpass");
     test::expect_eq(gov2.money, 2000);
-    test::expect_eq(gov2.deflevel, ScopeLevel::LEVEL_PLAN);
+    test::expect_eq(gov2.default_level(), ScopeLevel::LEVEL_PLAN);
     test::expect_eq(gov2.homesystem, starnum_t{3});
-    test::expect_eq(gov2.defsystem, starnum_t{3});
+    test::expect_eq(gov2.default_star(), starnum_t{3});
     test::expect_eq(gov2.homeplanetnum, planetnum_t{2});
-    test::expect_eq(gov2.defplanetnum, planetnum_t{2});
+    test::expect_eq(gov2.default_planet(), planetnum_t{2});
     test::expect_eq(gov2.toggle.highlight, player_t{1});
     test::expect_true(gov2.toggle.inverse);
 
@@ -329,6 +338,16 @@ int main() {
         [&]() { (void)race.governor(governor_t{99}); });
     test::expect_throws<std::out_of_range>(
         [&]() { (void)const_race.governor(governor_t{99}); });
+
+    // RacePersistence::restore_governors guarantees leader_id and rejects ID<1
+    Race restored{};
+    RacePersistence::restore_governors(restored, {});
+    test::expect_true(restored.has_governor(Race::leader_id));
+    std::flat_map<governor_t, Race::gov> bad_govs;
+    bad_govs[governor_t{0}] = Race::gov{};
+    test::expect_throws<std::out_of_range>([&]() {
+      RacePersistence::restore_governors(restored, std::move(bad_govs));
+    });
     std::println(std::cout, "  ✓ Race governor encapsulation methods verified");
   }
 

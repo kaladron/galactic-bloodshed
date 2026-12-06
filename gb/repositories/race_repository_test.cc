@@ -75,6 +75,7 @@ int main() {
   test_race.leader().password = "gov1pass";
   test_race.leader().money = 10000;
   test_race.leader().income = 5000;
+  test_race.leader().set_default_scope_planet(3, 2);
   test_race.leader().newspos = {
       .announce = 10, .combat = 20, .declaration = 30, .transfer = 40};
 
@@ -116,6 +117,7 @@ int main() {
   std::println(std::cout, "Retrieve race by player number...");
   auto retrieved = repo.find_by_player(1);
   test::expect_true(retrieved.has_value(), "Failed to retrieve race");
+  if (!retrieved) return 1;
   std::println(std::cout, "  ✓ Race retrieved successfully");
 
   // Verify data integrity
@@ -143,6 +145,9 @@ int main() {
                   test_race.translate[player_t{2}]);
   test::expect_eq(retrieved->leader().name, test_race.leader().name);
   test::expect_eq(retrieved->leader().money, test_race.leader().money);
+  test::expect_eq(retrieved->leader().default_level(), ScopeLevel::LEVEL_PLAN);
+  test::expect_eq(retrieved->leader().default_star(), starnum_t{3});
+  test::expect_eq(retrieved->leader().default_planet(), planetnum_t{2});
   test::expect_true(retrieved->leader().newspos == test_race.leader().newspos);
   std::println(std::cout, "  ✓ All fields match original");
 

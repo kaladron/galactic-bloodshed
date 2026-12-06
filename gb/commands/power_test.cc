@@ -36,7 +36,7 @@ void test_power_dispatch() {
   });
 
   ctx.em.mutate_race(p1, [](Race& r) {
-    r.victory_score = 100.0;
+    r.set_victory_score(100);
     r.set_translation(p2, 50);
     r.set_translation(p3, 5);
     r.set_translation(p4, 50);
@@ -44,7 +44,7 @@ void test_power_dispatch() {
     r.declare_war_on(p3);
   });
   ctx.em.mutate_race(p2, [](Race& r) {
-    r.victory_score = 150.0;
+    r.set_victory_score(150);
     r.set_translation(p1, 50);
     r.declare_alliance_with(p1);
   });

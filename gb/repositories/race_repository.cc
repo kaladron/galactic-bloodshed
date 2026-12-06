@@ -147,28 +147,72 @@ inline constexpr auto write_allied = [](const Race& race) -> decltype(auto) {
   return RacePersistence::allied(race);
 };
 
+inline constexpr auto read_controlled_planets = [](Race& race,
+                                                   planet_count_t count) {
+  race.set_controlled_planets(count);
+};
+inline constexpr auto write_controlled_planets = [](const Race& race) {
+  return race.controlled_planets();
+};
+
+inline constexpr auto read_victory_turns = [](Race& race, turn_t turns) {
+  race.set_victory_turns(turns);
+};
+inline constexpr auto write_victory_turns = [](const Race& race) {
+  return race.victory_turns();
+};
+
+inline constexpr auto read_turn = [](Race& race, turn_t turn) {
+  race.set_turn(turn);
+};
+inline constexpr auto write_turn = [](const Race& race) { return race.turn(); };
+
+inline constexpr auto read_victory_score =
+    [](Race& race, victory_score_t score) { race.set_victory_score(score); };
+inline constexpr auto write_victory_score = [](const Race& race) {
+  return race.victory_score();
+};
+
+inline constexpr auto read_votes = [](Race& race, bool vote_go) {
+  race.set_vote(vote_go);
+};
+inline constexpr auto write_votes = [](const Race& race) {
+  return race.votes();
+};
+
+inline constexpr auto read_planet_points = [](Race& race, ap_t points) {
+  race.set_planet_points(points);
+};
+inline constexpr auto write_planet_points = [](const Race& race) {
+  return race.planet_points();
+};
+
 template <>
 struct meta<Race> {
   using T = Race;
-  static constexpr auto value = object(
-      "Playernum", &T::Playernum, "name", &T::name, "password", &T::password,
-      "info", &T::info, "motto", &T::motto, "absorb", &T::absorb,
-      "collective_iq", &T::collective_iq, "pods", &T::pods, "fighters",
-      &T::fighters, "IQ", &T::IQ, "IQ_limit", &T::IQ_limit, "number_sexes",
-      &T::number_sexes, "fertilize", &T::fertilize, "adventurism",
-      &T::adventurism, "birthrate", &T::birthrate, "mass", &T::mass,
-      "metabolism", &T::metabolism, "temp", &T::temp, "conditions",
-      &T::conditions, "likes", &T::likes, "likesbest", &T::likesbest,
-      "dissolved", &T::dissolved, "God", &T::God, "Guest", &T::Guest,
-      "Metamorph", &T::Metamorph, "translate",
-      custom<read_translate, write_translate>, "atwar",
-      custom<read_atwar, write_atwar>, "allied",
-      custom<read_allied, write_allied>, "Gov_ship", &T::Gov_ship, "morale",
-      &T::morale, "controlled_planets", &T::controlled_planets, "victory_turns",
-      &T::victory_turns, "turn", &T::turn, "tech", &T::tech, "discoveries",
-      &T::discoveries, "victory_score", &T::victory_score, "votes", &T::votes,
-      "planet_points", &T::planet_points, "governor",
-      custom<read_governors, write_governors>);
+  static constexpr auto value =
+      object("Playernum", &T::Playernum, "name", &T::name, "password",
+             &T::password, "info", &T::info, "motto", &T::motto, "absorb",
+             &T::absorb, "collective_iq", &T::collective_iq, "pods", &T::pods,
+             "fighters", &T::fighters, "IQ", &T::IQ, "IQ_limit", &T::IQ_limit,
+             "number_sexes", &T::number_sexes, "fertilize", &T::fertilize,
+             "adventurism", &T::adventurism, "birthrate", &T::birthrate, "mass",
+             &T::mass, "metabolism", &T::metabolism, "temp", &T::temp,
+             "conditions", &T::conditions, "likes", &T::likes, "likesbest",
+             &T::likesbest, "dissolved", &T::dissolved, "God", &T::God, "Guest",
+             &T::Guest, "Metamorph", &T::Metamorph, "translate",
+             custom<read_translate, write_translate>, "atwar",
+             custom<read_atwar, write_atwar>, "allied",
+             custom<read_allied, write_allied>, "Gov_ship", &T::Gov_ship,
+             "morale", &T::morale, "controlled_planets",
+             custom<read_controlled_planets, write_controlled_planets>,
+             "victory_turns", custom<read_victory_turns, write_victory_turns>,
+             "turn", custom<read_turn, write_turn>, "tech", &T::tech,
+             "discoveries", &T::discoveries, "victory_score",
+             custom<read_victory_score, write_victory_score>, "votes",
+             custom<read_votes, write_votes>, "planet_points",
+             custom<read_planet_points, write_planet_points>, "governor",
+             custom<read_governors, write_governors>);
 };
 
 }  // namespace glz

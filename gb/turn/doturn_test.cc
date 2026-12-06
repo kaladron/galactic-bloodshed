@@ -96,7 +96,7 @@ void test_do_turn_segment_vs_update() {
 
   Race race = createTestRace(player_t{1});
   race.tech = 10.0;
-  race.turn = 1;
+  race.set_turn(1);
   em.create_race(race);
   em.mutate_block(1, [](Block& b) {
     b.invite(1);
@@ -138,14 +138,14 @@ void test_do_turn_segment_vs_update() {
 
   const auto* race_after_segment = em.peek_race(player_t{1});
   test::expect_ne(race_after_segment, nullptr);
-  test::expect_eq(race_after_segment->turn, 1);
+  test::expect_eq(race_after_segment->turn(), 1);
 
   // 2. Run a full update turn (update = true)
   do_turn(em, session_registry, true);
 
   const auto* race_after_update = em.peek_race(player_t{1});
   test::expect_ne(race_after_update, nullptr);
-  test::expect_eq(race_after_update->turn, 2);
+  test::expect_eq(race_after_update->turn(), 2);
 
   // Verify block systems_owned was zeroed before star counting, recounted to 1,
   // converted to 10 VPs, and aggregated current-turn power stats
@@ -270,7 +270,7 @@ void test_do_turn_victory_scores_and_discoveries() {
   // Discovered Hyperdrive
   test::expect_true(race_after->discoveries.hyperdrive);
   // Victory score calculated
-  test::expect_gt(race_after->victory_score, 0);
+  test::expect_gt(race_after->victory_score(), 0);
 }
 
 void test_do_turn_victory_scores_with_derelict_and_multiple_players() {
@@ -336,8 +336,8 @@ void test_do_turn_victory_scores_with_derelict_and_multiple_players() {
   const auto* r2_after = em.peek_race(player_t{2});
   test::expect_ne(r1_after, nullptr);
   test::expect_ne(r2_after, nullptr);
-  test::expect_gt(r1_after->victory_score, 0);
-  test::expect_gt(r2_after->victory_score, 0);
+  test::expect_gt(r1_after->victory_score(), 0);
+  test::expect_gt(r2_after->victory_score(), 0);
 }
 
 void test_planet_deposit_commodity() {
@@ -516,7 +516,7 @@ void test_action_points_computation_and_distribution() {
   JsonStore store(db);
 
   Race race = createTestRace(player_t{1});
-  race.planet_points = 50;
+  race.set_planet_points(50);
   RaceRepository race_repo(store);
   race_repo.save(race);
 
@@ -590,8 +590,8 @@ void test_output_ground_attacks() {
 
 void test_race_turn_accounting_and_maintenance() {
   Race race = createTestRace(player_t{1});
-  race.controlled_planets = 5;
-  race.planet_points = 20;
+  race.set_controlled_planets(5);
+  race.set_planet_points(20);
   race.leader().record_maintenance(100);
   race.leader().record_tax_income(50);
   race.leader().record_market_cost(30);
@@ -602,8 +602,8 @@ void test_race_turn_accounting_and_maintenance() {
 
   // 1. Reset turn accounting
   race.reset_turn_accounting();
-  test::expect_eq(race.controlled_planets, 0);
-  test::expect_eq(race.planet_points, 0);
+  test::expect_eq(race.controlled_planets(), 0);
+  test::expect_eq(race.planet_points(), 0);
   test::expect_eq(race.leader().maintain(), 0);
   test::expect_eq(race.leader().income(), 0);
   test::expect_eq(race.leader().cost_market(), 0);
@@ -737,7 +737,7 @@ void test_calculate_victory_scores_isolated() {
 
   const auto* race_after = em.peek_race(player_t{1});
   test::expect_ne(race_after, nullptr);
-  test::expect_gt(race_after->victory_score, 0UL);
+  test::expect_gt(race_after->victory_score(), 0UL);
 }
 
 void test_do_update_voting_reset_and_scheduling() {
@@ -747,9 +747,9 @@ void test_do_update_voting_reset_and_scheduling() {
   JsonStore store(db);
 
   Race race1 = createTestRace(player_t{1});
-  race1.votes = true;  // Voted 'go'
+  race1.set_vote(true);  // Voted 'go'
   Race race2 = createTestRace(player_t{2});
-  race2.votes = true;  // Voted 'go'
+  race2.set_vote(true);  // Voted 'go'
   em.create_race(race1);
   em.create_race(race2);
 
@@ -773,8 +773,8 @@ void test_do_update_voting_reset_and_scheduling() {
   const auto* r2 = em.peek_race(player_t{2});
   test::expect_ne(r1, nullptr);
   test::expect_ne(r2, nullptr);
-  test::expect_false(r1->votes);
-  test::expect_false(r2->votes);
+  test::expect_false(r1->votes());
+  test::expect_false(r2->votes());
 
   // Verify ServerState schedule lines updated
   const auto* updated_state = em.peek_server_state();
@@ -788,7 +788,7 @@ void test_handle_victory_disabled() {
   const auto races = ctx.with_races();
 
   ctx.em.mutate_race(races.empire, [](Race& race) {
-    race.victory_turns = VICTORY_UPDATES + 1;
+    race.set_victory_turns(VICTORY_UPDATES + 1);
   });
 
   // Victory disabled (false) -> no game over, empty result, no telegrams
@@ -805,11 +805,11 @@ void test_handle_victory_single_winner() {
 
   ctx.em.mutate_race(races.newcomer, [](Race& race) {
     race.name = "GloriousEmpire";
-    race.victory_turns = VICTORY_UPDATES;
+    race.set_victory_turns(VICTORY_UPDATES);
   });
   ctx.em.mutate_race(races.empire, [](Race& race) {
     race.name = "OtherEmpire";
-    race.victory_turns = 0;
+    race.set_victory_turns(0);
   });
 
   auto result = handle_victory(ctx.em, true);
@@ -841,19 +841,19 @@ void test_handle_victory_multiple_winners_and_lesser_winners() {
   // VICTORY_UPDATES)
   ctx.em.mutate_race(races.newcomer, [](Race& race) {
     race.name = "EmpireAlpha";
-    race.victory_turns = VICTORY_UPDATES;
+    race.set_victory_turns(VICTORY_UPDATES);
   });
   ctx.em.mutate_race(races.empire, [](Race& race) {
     race.name = "EmpireBeta";
-    race.victory_turns = VICTORY_UPDATES;
+    race.set_victory_turns(VICTORY_UPDATES);
   });
 
   // Nomads (player 3) is lesser winner (controlled_planets >= 1, but
   // victory_turns < VICTORY_UPDATES)
   ctx.em.mutate_race(races.nomad, [](Race& race) {
     race.name = "EmpireGamma";
-    race.controlled_planets = 1;
-    race.victory_turns = 1;
+    race.set_controlled_planets(1);
+    race.set_victory_turns(1);
   });
 
   auto result = handle_victory(ctx.em, true);
@@ -906,10 +906,10 @@ void test_calculate_victory_scores_large_accumulation() {
   test::expect_ne(race_after, nullptr);
   // (VICT_RES * (3B + 0.5B) + VICT_MONEY * 3B + ...) / VICT_DIVISOR
   // > 0 and no negative integer overflow
-  test::expect_gt(race_after->victory_score, 0LL);
+  test::expect_gt(race_after->victory_score(), 0LL);
   // Specifically: 3.5B res + 3B money = 6.5B raw, divided by 10000 = ~650,000
   // victory score
-  test::expect_ge(race_after->victory_score, 600'000LL);
+  test::expect_ge(race_after->victory_score(), 600'000LL);
 }
 
 void test_schedule_calculation_pure() {
@@ -1082,8 +1082,8 @@ void test_do_segment_execution() {
 
   // Baseline full update populates controlled_planets and planet_points once.
   do_turn(ctx.em, reg, /*update=*/true);
-  test::expect_eq(ctx.em.peek_race(races.empire)->controlled_planets, 1);
-  const ap_t baseline_points = ctx.em.peek_race(races.empire)->planet_points;
+  test::expect_eq(ctx.em.peek_race(races.empire)->controlled_planets(), 1);
+  const ap_t baseline_points = ctx.em.peek_race(races.empire)->planet_points();
   test::expect_gt(baseline_points, 0);
 
   // Execute normal segment (next_update_time unchanged -> omits Next Update)
@@ -1102,8 +1102,8 @@ void test_do_segment_execution() {
 
   // Movement segments must not re-accumulate controlled_planets or
   // planet_points.
-  test::expect_eq(ctx.em.peek_race(races.empire)->controlled_planets, 1);
-  test::expect_eq(ctx.em.peek_race(races.empire)->planet_points,
+  test::expect_eq(ctx.em.peek_race(races.empire)->controlled_planets(), 1);
+  test::expect_eq(ctx.em.peek_race(races.empire)->planet_points(),
                   baseline_points);
 
   // Forced segment with target reschedules next_update_time and logs it
@@ -1117,8 +1117,8 @@ void test_do_segment_execution() {
 
   // Still unchanged after a second movement segment.
   ctx.em.clear_cache();
-  test::expect_eq(ctx.em.peek_race(races.empire)->controlled_planets, 1);
-  test::expect_eq(ctx.em.peek_race(races.empire)->planet_points,
+  test::expect_eq(ctx.em.peek_race(races.empire)->controlled_planets(), 1);
+  test::expect_eq(ctx.em.peek_race(races.empire)->planet_points(),
                   baseline_points);
 
   // Notifications broadcast
@@ -1208,7 +1208,7 @@ void test_advance_race_technology() {
     r.IQ = 100;
     r.tech = 49.5;
     r.morale = 10;
-    r.turn = 5;
+    r.set_turn(5);
     r.leader().record_maintenance(100);
     r.leader().set_money(1000);
   });
@@ -1221,7 +1221,7 @@ void test_advance_race_technology() {
   test::expect_gt(test_race.IQ, 0);
   test::expect_gt(test_race.tech, 49.0);
   test::expect_eq(test_race.morale, 12);
-  test::expect_eq(test_race.turn, 6);
+  test::expect_eq(test_race.turn(), 6);
   test::expect_true(test_race.discoveries.hyperdrive);
   test::expect_eq(test_race.leader().money(), 900);
 }
@@ -1229,32 +1229,32 @@ void test_advance_race_technology() {
 void test_update_victory_progress() {
   Race r{};
   r.Playernum = 1;
-  r.victory_turns = 2;
+  r.set_victory_turns(2);
 
   // 1. Zero controlled planets -> victory_turns reset to 0
-  r.controlled_planets = 0;
+  r.set_controlled_planets(0);
   update_victory_progress(r, /*planet_count=*/10);
-  test::expect_eq(r.victory_turns, 0);
+  test::expect_eq(r.victory_turns(), 0);
 
   // 2. Below threshold (10 planets * 10% = 1 planet threshold, race has 0)
-  r.victory_turns = 1;
-  r.controlled_planets = 0;
+  r.set_victory_turns(1);
+  r.set_controlled_planets(0);
   update_victory_progress(r, /*planet_count=*/10);
-  test::expect_eq(r.victory_turns, 0);
+  test::expect_eq(r.victory_turns(), 0);
 
   // 3. At or above threshold (10 planets * 10% = 1 planet, race controls 1)
-  r.controlled_planets = 1;
+  r.set_controlled_planets(1);
   update_victory_progress(r, /*planet_count=*/10);
-  test::expect_eq(r.victory_turns, 1);
+  test::expect_eq(r.victory_turns(), 1);
 
   // Increments on consecutive turns
   update_victory_progress(r, /*planet_count=*/10);
-  test::expect_eq(r.victory_turns, 2);
+  test::expect_eq(r.victory_turns(), 2);
 
   // 4. Threshold scaling with 100 planets -> 10 planets required
-  r.controlled_planets = 5;
+  r.set_controlled_planets(5);
   update_victory_progress(r, /*planet_count=*/100);
-  test::expect_eq(r.victory_turns, 0);
+  test::expect_eq(r.victory_turns(), 0);
 }
 
 void test_check_language_translation_unlock() {
@@ -1339,7 +1339,7 @@ void test_finalize_turn_update_integration() {
 
   ctx.em.mutate_race(races.empire, [](Race& r) {
     r.IQ = 100;
-    r.controlled_planets = 1;
+    r.set_controlled_planets(1);
     r.tech = 49.5;
   });
 
@@ -1348,7 +1348,7 @@ void test_finalize_turn_update_integration() {
   const auto* r_emp = ctx.em.peek_race(races.empire);
   test::expect_gt(r_emp->tech, 49.5);
   test::expect_true(r_emp->discoveries.hyperdrive);
-  test::expect_ge(r_emp->victory_turns, 1);
+  test::expect_ge(r_emp->victory_turns(), 1);
 
   // Other race translation unlocked at 50% threshold
   const auto* r_other = ctx.em.peek_race(races.newcomer);
@@ -1508,13 +1508,13 @@ void test_end_to_end_multi_turn_game_lifecycle() {
   for (player_t pid = 2; pid <= 6; ++pid) {
     const auto* r = em.peek_race(pid);
     test::expect_ne(r, nullptr);
-    test::expect_eq(r->turn, 1);
+    test::expect_eq(r->turn(), 1);
     test::expect_gt(em.peek_power(pid)->popn(), 0U);
   }
   // Verify Player 1 (Deity) also advanced to Turn 1
   const auto* deity_race = em.peek_race(player_t{1});
   test::expect_ne(deity_race, nullptr);
-  test::expect_eq(deity_race->turn, 1);
+  test::expect_eq(deity_race->turn(), 1);
 
   const auto* blk2 = em.peek_block(2);
   test::expect_eq(blk2->members(), 2U);
@@ -1545,7 +1545,7 @@ void test_end_to_end_multi_turn_game_lifecycle() {
   test::expect_throws<EntityNotFoundError>([&]() { (void)em.peek_commod(1); });
 
   for (player_t pid = 1; pid <= 6; ++pid) {
-    test::expect_eq(em.peek_race(pid)->turn, 2);
+    test::expect_eq(em.peek_race(pid)->turn(), 2);
   }
 }
 

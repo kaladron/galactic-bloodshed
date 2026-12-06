@@ -1708,7 +1708,7 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
       .rank = rank,
   };
   if (viewer.can_see(is_self)) {
-    standings.victory_score = target_race.victory_score;
+    standings.victory_score = target_race.victory_score();
     standings.troops = power.troops();
     standings.popn = power.popn();
     standings.money = power.money();
@@ -1719,7 +1719,7 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
     standings.destruct = power.destruct();
   } else {
     standings.victory_score =
-        viewer_race.estimate_value(target_race.victory_score, target_player);
+        viewer_race.estimate_value(target_race.victory_score(), target_player);
     standings.troops =
         viewer_race.estimate_value(power.troops(), target_player);
     standings.popn = viewer_race.estimate_value(power.popn(), target_player);
@@ -1742,10 +1742,10 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
         .gov_ship = (target_race.Gov_ship.value_or(shipnum_t{0}) == 0)
                         ? std::nullopt
                         : target_race.Gov_ship,
-        .updates_active = target_race.turn,
+        .updates_active = target_race.turn(),
         .sector_compat = target_race.likes,
         .discoveries = target_race.discoveries,
-        .vote_update_go = target_race.votes,
+        .vote_update_go = target_race.votes(),
     };
     for (auto [gov_id, gov] : target_race.active_governors()) {
       self.governors.push_back(GovernorSummaryView{

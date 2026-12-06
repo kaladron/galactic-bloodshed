@@ -71,7 +71,7 @@ void EnrollmentService::seed_deity(std::string_view password,
   deity.Guest = false;
   deity.name = "Deity";
   deity.password = std::string(password);
-  deity.turn = 0;
+  deity.set_turn(0);
   deity.init_deity_leader(std::string(gov_password));
   deity.mass = 1.0;
   deity.birthrate = 0.5;
@@ -148,7 +148,7 @@ Race EnrollmentService::build_race(player_t playernum,
 
   // Self-translation always returns 100%; foreign translation entries are
   // populated sparsely upon contact or language discovery.
-  race.turn = 0;
+  race.set_turn(0);
   race.init_leader(home_star, home_planet, spec.governor_password);
 
   // Racial characteristics

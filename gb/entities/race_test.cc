@@ -81,6 +81,18 @@ static_assert(std::is_const_v<std::remove_reference_t<
                   decltype(std::declval<const Race&>().allied_players())>>);
 static_assert(std::is_const_v<std::remove_reference_t<
                   decltype(std::declval<const Race&>().at_war_players())>>);
+static_assert(!std::is_reference_v<
+              decltype(std::declval<const Race&>().controlled_planets())>);
+static_assert(!std::is_reference_v<
+              decltype(std::declval<const Race&>().victory_turns())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<const Race&>().turn())>);
+static_assert(!std::is_reference_v<
+              decltype(std::declval<const Race&>().victory_score())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<const Race&>().votes())>);
+static_assert(!std::is_reference_v<
+              decltype(std::declval<const Race&>().planet_points())>);
 
 int main() {
   std::println(std::cout, "Running Race entity unit tests...\n");
@@ -253,6 +265,79 @@ int main() {
     test::expect_eq(winner.morale, 125);
     test::expect_eq(loser.morale, 25);
     std::println(std::cout, "  ✓ Race::adjust_morale works as expected");
+  }
+
+  // Race turn, victory, vote, and planet tally invariants
+  std::println(std::cout, "Race turn and victory invariants...");
+  {
+    Race race{};
+    race.Playernum = 1;
+
+    race.record_controlled_planet();
+    test::expect_eq(race.controlled_planets(), 1);
+    race.set_controlled_planets(3);
+    test::expect_eq(race.controlled_planets(), 3);
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.set_controlled_planets(-1); });
+
+    race.add_planet_points(15);
+    test::expect_eq(race.planet_points(), 15);
+    race.set_planet_points(40);
+    test::expect_eq(race.planet_points(), 40);
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.add_planet_points(-1); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.set_planet_points(-1); });
+
+    race.increment_turn();
+    test::expect_eq(race.turn(), 1);
+    race.set_turn(5);
+    test::expect_eq(race.turn(), 5);
+    test::expect_throws<std::invalid_argument>([&]() { race.set_turn(-1); });
+
+    race.set_victory_score(250);
+    test::expect_eq(race.victory_score(), 250);
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.set_victory_score(-1); });
+
+    race.set_victory_turns(1);
+    race.update_victory_progress(3);
+    test::expect_eq(race.victory_turns(), 2);
+    race.update_victory_progress(4);
+    test::expect_eq(race.victory_turns(), 0);
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.set_victory_turns(-1); });
+
+    race.set_vote(true);
+    test::expect_true(race.votes());
+    race.reset_turn_accounting();
+    test::expect_eq(race.controlled_planets(), 0);
+    test::expect_eq(race.planet_points(), 0);
+    test::expect_false(race.votes());
+
+    test::expect_throws<std::invalid_argument>([&]() {
+      RacePersistence::restore_turn_state(race, -1, 0, 0, 0, false, 0);
+    });
+    test::expect_throws<std::invalid_argument>([&]() {
+      RacePersistence::restore_turn_state(race, 0, -1, 0, 0, false, 0);
+    });
+    test::expect_throws<std::invalid_argument>([&]() {
+      RacePersistence::restore_turn_state(race, 0, 0, -1, 0, false, 0);
+    });
+    test::expect_throws<std::invalid_argument>([&]() {
+      RacePersistence::restore_turn_state(race, 0, 0, 0, -1, false, 0);
+    });
+    test::expect_throws<std::invalid_argument>([&]() {
+      RacePersistence::restore_turn_state(race, 0, 0, 0, 0, false, -1);
+    });
+    RacePersistence::restore_turn_state(race, 2, 1, 7, 900, true, 30);
+    test::expect_eq(race.controlled_planets(), 2);
+    test::expect_eq(race.victory_turns(), 1);
+    test::expect_eq(race.turn(), 7);
+    test::expect_eq(race.victory_score(), 900);
+    test::expect_true(race.votes());
+    test::expect_eq(race.planet_points(), 30);
+    std::println(std::cout, "  ✓ Race turn and victory invariants verified");
   }
 
   // Race sector compatibility, toleration, and combat factor domain methods

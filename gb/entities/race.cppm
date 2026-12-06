@@ -194,9 +194,41 @@ public:
     morale = std::add_sat(morale, delta);
     loser.morale = std::sub_sat(loser.morale, delta);
   }
-  planet_count_t controlled_planets{0}; /* Number of planets under control. */
-  turn_t victory_turns{0};
-  turn_t turn{0};
+  /// Returns the number of non-asteroid majority-controlled planets.
+  [[nodiscard]] constexpr planet_count_t controlled_planets() const noexcept {
+    return controlled_planets_;
+  }
+  /// Sets controlled planets tally. Throws `std::invalid_argument` if `< 0`.
+  void set_controlled_planets(planet_count_t count);
+  /// Increments controlled planet tally by 1 (saturating).
+  void record_controlled_planet() noexcept {
+    controlled_planets_ = std::add_sat<planet_count_t>(controlled_planets_, 1);
+  }
+
+  /// Returns consecutive updates meeting the planetary victory threshold.
+  [[nodiscard]] constexpr turn_t victory_turns() const noexcept {
+    return victory_turns_;
+  }
+  /// Sets consecutive victory turns. Throws `std::invalid_argument` if `< 0`.
+  void set_victory_turns(turn_t turns);
+  /// Updates consecutive victory turn counter against `threshold` (>= 1).
+  void update_victory_progress(planet_count_t threshold) noexcept {
+    const planet_count_t required = std::max<planet_count_t>(1, threshold);
+    victory_turns_ = (controlled_planets_ >= required)
+                         ? std::add_sat<turn_t>(victory_turns_, 1)
+                         : 0;
+  }
+
+  /// Returns the number of update turns this race has participated in.
+  [[nodiscard]] constexpr turn_t turn() const noexcept {
+    return turn_;
+  }
+  /// Sets the turn counter. Throws `std::invalid_argument` if `< 0`.
+  void set_turn(turn_t t);
+  /// Increments the race turn counter by 1 (saturating).
+  void increment_turn() noexcept {
+    turn_ = std::add_sat<turn_t>(turn_, 1);
+  }
 
   double tech{0.0};
   TechDiscoveries discoveries{}; /* Tech discoveries. */
@@ -207,9 +239,31 @@ public:
     return ::gun_range(tech);
   }
 
-  victory_score_t victory_score{0}; /* Number of victory points. */
-  bool votes{false};
-  ap_t planet_points{0}; /* For the determination of global APs */
+  /// Returns this race's victory score tally.
+  [[nodiscard]] constexpr victory_score_t victory_score() const noexcept {
+    return victory_score_;
+  }
+  /// Sets victory score. Throws `std::invalid_argument` if `< 0`.
+  void set_victory_score(victory_score_t score);
+
+  /// Returns whether this race has voted 'go' on the next turn update.
+  [[nodiscard]] constexpr bool votes() const noexcept {
+    return votes_;
+  }
+  /// Sets this race's turn update readiness vote.
+  void set_vote(bool vote_go) noexcept {
+    votes_ = vote_go;
+  }
+
+  /// Returns global AP points accrued from owned planets this turn.
+  [[nodiscard]] constexpr ap_t planet_points() const noexcept {
+    return planet_points_;
+  }
+  /// Sets global planet AP points. Throws `std::invalid_argument` if `< 0`.
+  void set_planet_points(ap_t points);
+  /// Adds non-negative planet AP points (saturating). Throws
+  /// `std::invalid_argument` if `points < 0`.
+  void add_planet_points(ap_t points);
 
   struct gov {
     friend class Race;
@@ -514,9 +568,9 @@ public:
   /// \brief Resets turn-level economic accounting ledgers, controlled planet
   /// tallies, and player update votes at the start of a turn update.
   void reset_turn_accounting() noexcept {
-    controlled_planets = 0;
-    planet_points = 0;
-    votes = false;
+    controlled_planets_ = 0;
+    planet_points_ = 0;
+    votes_ = false;
     for (auto [_, gov] : governors_) {
       gov.reset_turn_ledgers();
     }
@@ -671,6 +725,12 @@ private:
     return std::format("{:.1f}M", static_cast<double>(est) / 1000000.);
   }
 
+  planet_count_t controlled_planets_{0};
+  turn_t victory_turns_{0};
+  turn_t turn_{0};
+  victory_score_t victory_score_{0};
+  bool votes_{false};
+  ap_t planet_points_{0};
   std::flat_map<player_t, Percentage> translate_;
   std::flat_set<player_t> atwar_;
   std::flat_set<player_t> allied_;
@@ -722,6 +782,10 @@ export struct RacePersistence {
     race.translate_ = std::move(translate);
   }
   static void validate_diplomacy_and_translations(const Race& race);
+  static void restore_turn_state(Race& race, planet_count_t controlled_planets,
+                                 turn_t victory_turns, turn_t turn,
+                                 victory_score_t victory_score, bool votes,
+                                 ap_t planet_points);
 };
 
 /// \brief Serialization and designated-initializer data structure for a

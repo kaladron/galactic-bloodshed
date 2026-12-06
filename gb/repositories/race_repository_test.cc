@@ -44,13 +44,13 @@ int main() {
   test_race.Metamorph = false;
   test_race.Gov_ship = 100;
   test_race.morale = 1000;
-  test_race.controlled_planets = 5;
-  test_race.victory_turns = 0;
-  test_race.turn = 42;
+  test_race.set_controlled_planets(5);
+  test_race.set_victory_turns(0);
+  test_race.set_turn(42);
   test_race.tech = 25.5;
-  test_race.victory_score = 5000;
-  test_race.votes = true;
-  test_race.planet_points = 100;
+  test_race.set_victory_score(5000);
+  test_race.set_vote(true);
+  test_race.set_planet_points(100);
   test_race.set_translation(player_t{2}, 75);
   test_race.declare_alliance_with(player_t{2});
   test_race.declare_alliance_with(player_t{4});
@@ -132,6 +132,13 @@ int main() {
   test::expect_eq(retrieved->fighters, test_race.fighters);
   test::expect_eq(retrieved->IQ, test_race.IQ);
   test::expect_eq(retrieved->tech, test_race.tech);
+  test::expect_eq(retrieved->controlled_planets(),
+                  test_race.controlled_planets());
+  test::expect_eq(retrieved->victory_turns(), test_race.victory_turns());
+  test::expect_eq(retrieved->turn(), test_race.turn());
+  test::expect_eq(retrieved->victory_score(), test_race.victory_score());
+  test::expect_eq(retrieved->votes(), test_race.votes());
+  test::expect_eq(retrieved->planet_points(), test_race.planet_points());
   test::expect_eq(retrieved->temp, test_race.temp);
   test::expect_eq(retrieved->discoveries, test_race.discoveries);
   test::expect_true(retrieved->conditions == test_race.conditions);

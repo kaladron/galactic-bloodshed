@@ -333,10 +333,10 @@ static void process_planet_updates(TurnState& state) {
 
           if (planet_handle->type() != PlanetType::ASTEROID &&
               (owned_sectors > planet_handle->num_sectors() / 2)) {
-            race_handle->controlled_planets++;
+            race_handle->record_controlled_planet();
           }
 
-          race_handle->planet_points += planet_handle->get_points();
+          race_handle->add_planet_points(planet_handle->get_points());
         }
       }
       doplanet(state.entity_manager, *star_handle, *planet_handle, state.stats);
@@ -446,8 +446,8 @@ void calculate_victory_scores(EntityManager& entity_manager) {
         (VICT_RES * (v.res + v.des)) + (VICT_FUEL * v.fuel) +
         (VICT_MONEY * v.money);
     const victory_score_t scaled_score = raw_score / VICT_DIVISOR;
-    race_handle->victory_score = std::lround(morale_factor(v.morale) *
-                                             static_cast<double>(scaled_score));
+    race_handle->set_victory_score(std::lround(
+        morale_factor(v.morale) * static_cast<double>(scaled_score)));
   }
 }
 
@@ -458,7 +458,7 @@ void advance_race_technology(Race& race, const TurnStats& stats,
   race.update_collective_intelligence(stats.power_stats(player).popn);
   race.tech += static_cast<double>(race.IQ) / 100.0;
   race.morale += stats.power_stats(player).planets_owned;
-  race.turn += 1;
+  race.increment_turn();
   check_technological_discoveries(entity_manager, race);
   if constexpr (MARKET) {
     race.deduct_all_maintenance();
@@ -467,11 +467,7 @@ void advance_race_technology(Race& race, const TurnStats& stats,
 
 void update_victory_progress(Race& race, int planet_count) {
   const int threshold = std::max(1, planet_count * VICTORY_PERCENT / 100);
-  if (race.controlled_planets >= threshold) {
-    race.victory_turns++;
-  } else {
-    race.victory_turns = 0;
-  }
+  race.update_victory_progress(threshold);
 }
 
 bool check_language_translation_unlock(player_t player, int controlled_planets,
@@ -522,7 +518,7 @@ void finalize_turn_update(EntityManager& entity_manager, TurnStats& stats) {
     const player_t player = race_handle->Playernum;
     advance_race_technology(*race_handle, stats, entity_manager);
     update_victory_progress(*race_handle, planet_count);
-    check_language_translation_unlock(player, race_handle->controlled_planets,
+    check_language_translation_unlock(player, race_handle->controlled_planets(),
                                       planet_count, entity_manager);
     update_alliance_block_vps(player, entity_manager);
   }
@@ -582,7 +578,7 @@ void distribute_universe_action_points(EntityManager& entity_manager) {
     for (const Race& race : RaceList::readonly(entity_manager)) {
       const player_t player = race.Playernum;
       if (compute_governed_status(race, entity_manager)) {
-        sdata.add_AP_capped(player, race.planet_points, LIMIT_APs);
+        sdata.add_AP_capped(player, race.planet_points(), LIMIT_APs);
       }
     }
   });
@@ -633,11 +629,11 @@ VictoryResult handle_victory(EntityManager& em, bool victory_enabled) {
   for (const Race& race : RaceList::readonly(em)) {
     const player_t player = race.Playernum;
     const int threshold = std::max(1, planet_count * VICTORY_PERCENT / 100);
-    if (race.victory_turns >= VICTORY_UPDATES) {
+    if (race.victory_turns() >= VICTORY_UPDATES) {
       result.game_over = true;
       big_winners.insert(player);
       announcement.big_winners.push_back({.player = player, .name = race.name});
-    } else if (race.controlled_planets >= threshold) {
+    } else if (race.controlled_planets() >= threshold) {
       lesser_winners.insert(player);
       announcement.lesser_winners.push_back(
           {.player = player, .name = race.name});

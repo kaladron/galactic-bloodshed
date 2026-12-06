@@ -18,7 +18,7 @@ GB::presentation::VoteViewModel
 tally_votes(GameObj& g, GB::presentation::VoteViewerRole role) {
   GB::presentation::VoteViewModel vm{
       .viewer_role = role,
-      .own_vote_go = g.race->votes,
+      .own_vote_go = g.race->votes(),
   };
 
   vm.races.push_back(GB::presentation::project_race_view(
@@ -27,7 +27,7 @@ tally_votes(GameObj& g, GB::presentation::VoteViewerRole role) {
   for (const Race& race : RaceList::readonly(g.entity_manager)) {
     if (!race.is_active_mortal()) continue;
     vm.total_votes++;
-    if (race.votes) {
+    if (race.votes()) {
       vm.yays++;
     } else {
       vm.nays++;
@@ -35,7 +35,7 @@ tally_votes(GameObj& g, GB::presentation::VoteViewerRole role) {
     if (g.god()) {
       vm.details.push_back(GB::presentation::RaceVoteEntry{
           .race_name = race.name,
-          .vote_go = race.votes,
+          .vote_go = race.votes(),
       });
       if (race.Playernum != g.player()) {
         vm.races.push_back(GB::presentation::project_race_view(
@@ -84,7 +84,7 @@ bool vote(const command_t& argv, GameObj& g) {
   }
 
   g.entity_manager.mutate_race(Playernum,
-                               [&](Race& race) { race.votes = new_vote; });
+                               [&](Race& race) { race.set_vote(new_vote); });
 
   if (new_vote) {
     const auto tally = tally_votes(g, GB::presentation::VoteViewerRole::Mortal);

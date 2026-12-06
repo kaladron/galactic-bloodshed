@@ -22,7 +22,7 @@ void test_victory_dispatch() {
       .add_race("Martians", 80.0, false, player_t{3});
 
   ctx.em.mutate_race(2, [](Race& race1) {
-    race1.victory_score = 100;
+    race1.set_victory_score(100);
     race1.IQ = 120;
     race1.password = "secret1";
     race1.leader().password = "govsec1";
@@ -30,7 +30,7 @@ void test_victory_dispatch() {
 
   ctx.em.mutate_race(3, [](Race& race2) {
     race2.Metamorph = true;
-    race2.victory_score = 250;
+    race2.set_victory_score(250);
     race2.IQ = 140;
     race2.password = "secret2";
     race2.leader().password = "govsec2";
@@ -119,8 +119,8 @@ void test_victory_sparse_player_ids() {
       .add_race("Terrans", 100.0, false, 1)
       .add_race("Vulcans", 120.0, false, 4);
 
-  ctx.em.mutate_race(1, [](Race& r) { r.victory_score = 100; });
-  ctx.em.mutate_race(4, [](Race& r) { r.victory_score = 250; });
+  ctx.em.mutate_race(1, [](Race& r) { r.set_victory_score(100); });
+  ctx.em.mutate_race(4, [](Race& r) { r.set_victory_score(250); });
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);

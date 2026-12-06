@@ -345,3 +345,51 @@ void RacePersistence::validate_diplomacy_and_translations(const Race& race) {
   check_diplomacy_and_translations(race.Playernum, race.atwar_, race.allied_,
                                    race.translate_);
 }
+
+void Race::set_controlled_planets(planet_count_t count) {
+  validate_non_negative("Race controlled_planets", count);
+  controlled_planets_ = count;
+}
+
+void Race::set_victory_turns(turn_t turns) {
+  validate_non_negative("Race victory_turns", turns);
+  victory_turns_ = turns;
+}
+
+void Race::set_turn(turn_t t) {
+  validate_non_negative("Race turn", t);
+  turn_ = t;
+}
+
+void Race::set_victory_score(victory_score_t score) {
+  validate_non_negative("Race victory_score", score);
+  victory_score_ = score;
+}
+
+void Race::set_planet_points(ap_t points) {
+  validate_non_negative("Race planet_points", points);
+  planet_points_ = points;
+}
+
+void Race::add_planet_points(ap_t points) {
+  validate_non_negative("Race planet_points addition", points);
+  planet_points_ = std::add_sat(planet_points_, points);
+}
+
+void RacePersistence::restore_turn_state(Race& race,
+                                         planet_count_t controlled_planets,
+                                         turn_t victory_turns, turn_t turn,
+                                         victory_score_t victory_score,
+                                         bool votes, ap_t planet_points) {
+  validate_non_negative("Race controlled_planets", controlled_planets);
+  validate_non_negative("Race victory_turns", victory_turns);
+  validate_non_negative("Race turn", turn);
+  validate_non_negative("Race victory_score", victory_score);
+  validate_non_negative("Race planet_points", planet_points);
+  race.controlled_planets_ = controlled_planets;
+  race.victory_turns_ = victory_turns;
+  race.turn_ = turn;
+  race.victory_score_ = victory_score;
+  race.votes_ = votes;
+  race.planet_points_ = planet_points;
+}

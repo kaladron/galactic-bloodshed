@@ -15,7 +15,7 @@ namespace {
 void setup_test_world(TestContext& ctx) {
   TestWorldBuilder(ctx).add_race("Democracy", 100.0, false, player_t{1});
 
-  ctx.em.mutate_race(1, [](Race& r) { r.votes = false; });
+  ctx.em.mutate_race(1, [](Race& r) { r.set_vote(false); });
 }
 
 void test_vote_dispatch() {
@@ -35,13 +35,13 @@ void test_vote_dispatch() {
   ctx.assert_dispatch_success(g, {"vote", "update", "go"});
   const auto* updated_race = ctx.em.peek_race(1);
   test::expect_true(updated_race != nullptr);
-  test::expect_eq(updated_race->votes, true);
+  test::expect_eq(updated_race->votes(), true);
 
   // 3. Cast vote 'wait'
   ctx.assert_dispatch_success(g, {"vote", "update", "wait"});
   updated_race = ctx.em.peek_race(1);
   test::expect_true(updated_race != nullptr);
-  test::expect_eq(updated_race->votes, false);
+  test::expect_eq(updated_race->votes(), false);
 
   // 4. Reject invalid vote topic
   ctx.assert_dispatch_rejected(g, {"vote", "invalid", "go"});
@@ -59,7 +59,7 @@ void test_vote_dispatch() {
                         "Your vote doesn't count, however, here is the count.");
   test::expect_contains(g.out.str(), "Democracy voted wait.");
 
-  ctx.em.mutate_race(1, [](Race& r) { r.votes = true; });
+  ctx.em.mutate_race(1, [](Race& r) { r.set_vote(true); });
   g.out.str("");
   ctx.assert_dispatch_success(g, {"vote"});
   test::expect_contains(g.out.str(), "Democracy voted go.");
@@ -128,14 +128,14 @@ void test_unanimous_vote_lifecycle() {
 
   // 2. Player 1 votes 'go' (partial - no update triggered yet)
   ctx.assert_dispatch_success(g1, {"vote", "update", "go"});
-  test::expect_true(ctx.em.peek_race(1)->votes);
-  test::expect_false(ctx.em.peek_race(2)->votes);
+  test::expect_true(ctx.em.peek_race(1)->votes());
+  test::expect_false(ctx.em.peek_race(2)->votes());
   test::expect_false(registry.has_pending_turn());
 
   // 3. Player 2 votes 'go' (now unanimous across mortal races: 2/2)
   // This sets the pending turn request flag on the session registry.
   ctx.assert_dispatch_success(g2, {"vote", "update", "go"});
-  test::expect_true(ctx.em.peek_race(2)->votes);
+  test::expect_true(ctx.em.peek_race(2)->votes());
   test::expect_true(registry.has_pending_turn());
 
   // 4. Server tick processes the pending turn request cleanly
@@ -146,8 +146,8 @@ void test_unanimous_vote_lifecycle() {
   test::expect_false(registry.has_pending_turn());
 
   // After full update execution, votes are automatically reset to false
-  test::expect_false(ctx.em.peek_race(1)->votes);
-  test::expect_false(ctx.em.peek_race(2)->votes);
+  test::expect_false(ctx.em.peek_race(1)->votes());
+  test::expect_false(ctx.em.peek_race(2)->votes());
 }
 
 }  // namespace

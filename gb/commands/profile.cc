@@ -38,7 +38,7 @@ bool profile(const command_t& argv, GameObj& g) {
         .home_planet_name = std::move(home_planet_name),
         .gov_ship = race.Gov_ship,
         .morale = race.morale,
-        .updates_active = race.turn,
+        .updates_active = race.turn(),
         .gun_range = race.gun_range(),
         .space_tele_range = tele_range(ShipType::OTYPE_STELE, race.tech),
         .ground_tele_range = tele_range(ShipType::OTYPE_GTELE, race.tech),

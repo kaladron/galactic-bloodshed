@@ -313,12 +313,12 @@ int main() {
     test::expect_contains(trans_res.error(), "AVPM technology");
 
     Race avpm_race = low_tech;
-    avpm_race.discoveries.avpm = true;
+    avpm_race.set_discovery(&TechDiscoveries::avpm);
     avpm_race.tech = 500.0;
     test::expect_true(
         can_build_this(ShipType::OTYPE_TRANSDEV, avpm_race).has_value());
 
-    low_tech.discoveries.vn = true;
+    low_tech.set_discovery(&TechDiscoveries::vn);
     auto vn_tech_res = can_build_this(ShipType::OTYPE_VN, low_tech);
     test::expect_false(vn_tech_res.has_value());
     test::expect_contains(vn_tech_res.error(), "not advanced enough");

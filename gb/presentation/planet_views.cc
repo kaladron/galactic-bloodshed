@@ -1182,7 +1182,7 @@ PlanetView project_planet_view(EntityManager& em, const ScopeContext& viewer,
     }
 
     std::optional<sector_count_t> crystal_sectors = std::nullopt;
-    if (viewer.can_see(race.discoveries.crystal)) {
+    if (viewer.can_see(race.discoveries().crystal)) {
       crystal_sectors = static_cast<sector_count_t>(crystal_count);
     }
 
@@ -1324,7 +1324,7 @@ project_sector_grid_view(EntityManager& em, const ScopeContext& viewer,
 
     bool can_crystals = false;
     if (s.get_crystals() > 0) {
-      can_crystals = viewer.can_see(race.discoveries.crystal);
+      can_crystals = viewer.can_see(race.discoveries().crystal);
     }
     const population_t maxpopn = maxsupport(race, s, compat, planet.toxic());
 

@@ -64,16 +64,18 @@ void test_profile_dispatch() {
     r.Gov_ship = std::nullopt;
     r.morale = 100;
     r.Metamorph = true;
-    r.discoveries.crystal = true;
-    r.discoveries.hyperdrive = true;
-    r.discoveries.laser = true;
-    r.discoveries.cew = true;
-    r.discoveries.vn = true;
-    r.discoveries.tractor_beam = true;
-    r.discoveries.transporter = true;
-    r.discoveries.avpm = true;
-    r.discoveries.cloak = true;
-    r.discoveries.wormhole = true;
+    r.set_discoveries({
+        .hyperdrive = true,
+        .laser = true,
+        .cew = true,
+        .vn = true,
+        .tractor_beam = true,
+        .transporter = true,
+        .avpm = true,
+        .cloak = true,
+        .wormhole = true,
+        .crystal = true,
+    });
   });
   g.set_god(true);
 

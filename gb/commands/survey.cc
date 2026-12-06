@@ -126,7 +126,7 @@ bool survey_planet_sectors(GameObj& g, const Place& where,
                             ? std::optional<Percentage>{s.get_mobilization()}
                             : std::nullopt,
         .crystals =
-            s.get_crystals() > 0 && viewer.can_see(race.discoveries.crystal),
+            s.get_crystals() > 0 && viewer.can_see(race.discoveries().crystal),
         .resource = s.get_resource(),
         .popn = s.get_popn(),
         .troops = s.get_troops(),
@@ -165,7 +165,7 @@ bool survey_planet_overview(GameObj& g, const Place& where) {
   for (const auto& s : *smap) {
     total_fert += s.get_fert();
     total_resource += s.get_resource();
-    if (viewer.can_see(race.discoveries.crystal) && s.get_crystals() > 0) {
+    if (viewer.can_see(race.discoveries().crystal) && s.get_crystals() > 0) {
       ++crystal_count;
     }
   }

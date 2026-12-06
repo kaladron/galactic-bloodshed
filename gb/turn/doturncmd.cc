@@ -654,39 +654,8 @@ VictoryResult handle_victory(EntityManager& em, bool victory_enabled) {
 }
 
 void check_technological_discoveries(EntityManager& em, Race& r) {
-  struct TechDiscoverySpec {
-    bool TechDiscoveries::* flag;
-    double threshold;
-    std::string_view message;
-  };
-
-  constexpr std::array<TechDiscoverySpec, 10> TECH_DISCOVERY_SPECS = {{
-      {&TechDiscoveries::hyperdrive, TECH_HYPER_DRIVE,
-       "You have discovered HYPERDRIVE technology.\n"},
-      {&TechDiscoveries::laser, TECH_LASER,
-       "You have discovered LASER technology.\n"},
-      {&TechDiscoveries::cew, TECH_CEW,
-       "You have discovered CEW technology.\n"},
-      {&TechDiscoveries::vn, TECH_VN, "You have discovered VN technology.\n"},
-      {&TechDiscoveries::tractor_beam, TECH_TRACTOR_BEAM,
-       "You have discovered TRACTOR BEAM technology.\n"},
-      {&TechDiscoveries::transporter, TECH_TRANSPORTER,
-       "You have discovered TRANSPORTER technology.\n"},
-      {&TechDiscoveries::avpm, TECH_AVPM,
-       "You have discovered AVPM technology.\n"},
-      {&TechDiscoveries::cloak, TECH_CLOAK,
-       "You have discovered CLOAK technology.\n"},
-      {&TechDiscoveries::wormhole, TECH_WORMHOLE,
-       "You have discovered WORMHOLE technology.\n"},
-      {&TechDiscoveries::crystal, TECH_CRYSTAL,
-       "You have discovered CRYSTAL technology.\n"},
-  }};
-
-  for (const auto& spec : TECH_DISCOVERY_SPECS) {
-    if (!(r.discoveries.*(spec.flag)) && r.tech >= spec.threshold) {
-      push_telegram_race(em, r.Playernum, spec.message);
-      r.discoveries.*(spec.flag) = true;
-    }
+  for (const auto msg : r.unlock_eligible_discoveries()) {
+    push_telegram_race(em, r.Playernum, msg);
   }
 }
 

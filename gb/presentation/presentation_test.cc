@@ -857,7 +857,7 @@ void test_canonical_star_planet_sector_projectors() {
   // Explored & colonized planet (Earth = star 1, planet 1)
   // Without crystal discovery:
   ctx.em.mutate_race(viewer_id, [](Race& r) {
-    r.discoveries.crystal = false;
+    r.set_discovery(&TechDiscoveries::crystal, false);
     r.tech = TECH_EXPLORE;
   });
   ctx.em.mutate_sectormap(1, 1, [](SectorMap& smap) {
@@ -871,7 +871,7 @@ void test_canonical_star_planet_sector_projectors() {
 
   // With crystal discovery, routes, and alien presence:
   ctx.em.mutate_race(viewer_id, [&](Race& r) {
-    r.discoveries.crystal = true;
+    r.set_discovery(&TechDiscoveries::crystal, true);
     r.declare_war_on(alien_id);
   });
   // Add active route, inactive configured route, active route without

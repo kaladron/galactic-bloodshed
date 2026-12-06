@@ -483,7 +483,7 @@ void test_produce_sector_lifecycle() {
   JsonStore store(db);
 
   Race race = createTestRace(player_t{1});
-  race.discoveries.crystal = true;
+  race.set_discovery(&TechDiscoveries::crystal);
   RaceRepository races(store);
   races.save(race);
 

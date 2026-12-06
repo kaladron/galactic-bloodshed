@@ -268,7 +268,7 @@ void test_do_turn_victory_scores_and_discoveries() {
   // Tech increased
   test::expect_ge(race_after->tech, 20.0);
   // Discovered Hyperdrive
-  test::expect_true(race_after->discoveries.hyperdrive);
+  test::expect_true(race_after->discoveries().hyperdrive);
   // Victory score calculated
   test::expect_gt(race_after->victory_score(), 0);
 }
@@ -696,13 +696,14 @@ void test_check_technological_discoveries() {
 
   check_technological_discoveries(em, race);
 
-  test::expect_true(race.discoveries.hyperdrive);
-  test::expect_true(race.discoveries.laser);
-  test::expect_true(race.discoveries.cew);
-  test::expect_true(race.discoveries.vn);
-  test::expect_true(race.discoveries.crystal);
-  test::expect_false(race.discoveries.avpm);          // TECH_AVPM = 250
-  test::expect_false(race.discoveries.tractor_beam);  // TECH_TRACTOR_BEAM = 999
+  test::expect_true(race.discoveries().hyperdrive);
+  test::expect_true(race.discoveries().laser);
+  test::expect_true(race.discoveries().cew);
+  test::expect_true(race.discoveries().vn);
+  test::expect_true(race.discoveries().crystal);
+  test::expect_false(race.discoveries().avpm);  // TECH_AVPM = 250
+  test::expect_false(
+      race.discoveries().tractor_beam);  // TECH_TRACTOR_BEAM = 999
 }
 
 void test_calculate_victory_scores_isolated() {
@@ -1222,7 +1223,7 @@ void test_advance_race_technology() {
   test::expect_gt(test_race.tech, 49.0);
   test::expect_eq(test_race.morale, 12);
   test::expect_eq(test_race.turn(), 6);
-  test::expect_true(test_race.discoveries.hyperdrive);
+  test::expect_true(test_race.discoveries().hyperdrive);
   test::expect_eq(test_race.leader().money(), 900);
 }
 
@@ -1347,7 +1348,7 @@ void test_finalize_turn_update_integration() {
 
   const auto* r_emp = ctx.em.peek_race(races.empire);
   test::expect_gt(r_emp->tech, 49.5);
-  test::expect_true(r_emp->discoveries.hyperdrive);
+  test::expect_true(r_emp->discoveries().hyperdrive);
   test::expect_ge(r_emp->victory_turns(), 1);
 
   // Other race translation unlocked at 50% threshold

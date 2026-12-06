@@ -1744,7 +1744,7 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
                         : target_race.Gov_ship,
         .updates_active = target_race.turn(),
         .sector_compat = target_race.likes,
-        .discoveries = target_race.discoveries,
+        .discoveries = target_race.discoveries(),
         .vote_update_go = target_race.votes(),
     };
     for (auto [gov_id, gov] : target_race.active_governors()) {

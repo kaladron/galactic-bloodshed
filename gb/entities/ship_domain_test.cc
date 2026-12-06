@@ -533,7 +533,7 @@ void test_dynamic_base_mass() {
   test::expect_gt(fac->blueprint().build_cost, 0);
 
   Race disc{};
-  disc.discoveries = {.hyperdrive = true, .laser = true, .crystal = true};
+  disc.set_discoveries({.hyperdrive = true, .laser = true, .crystal = true});
   fac->configure_blueprint(ShipType::STYPE_CRUISER, &disc, "mod 7");
   test::expect_true(fac->blueprint().mount);
   test::expect_true(fac->blueprint().has_hyperdrive);
@@ -1705,9 +1705,7 @@ void test_blueprint_complexity_defense_and_capture() {
   test::expect_false(fac_typed->blueprint().has_hyperdrive);
   test::expect_false(fac_typed->blueprint().laser);
   Race disc{};
-  disc.discoveries.hyperdrive = true;
-  disc.discoveries.crystal = true;
-  disc.discoveries.laser = true;
+  disc.set_discoveries({.hyperdrive = true, .laser = true, .crystal = true});
   fac_typed->configure_blueprint(ShipType::STYPE_CRUISER, &disc);
   test::expect_true(fac_typed->blueprint().mount);
   test::expect_true(fac_typed->blueprint().has_hyperdrive);

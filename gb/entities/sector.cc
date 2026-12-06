@@ -300,7 +300,7 @@ Stockpile Sector::produce_resources(const Race& race) noexcept {
 }
 
 bool Sector::mine_crystals(const Race& race) noexcept {
-  if (!is_owned() || data_.crystals == 0 || !race.discoveries.crystal ||
+  if (!is_owned() || data_.crystals == 0 || !race.discoveries().crystal ||
       !success(static_cast<int>(data_.eff))) {
     return false;
   }

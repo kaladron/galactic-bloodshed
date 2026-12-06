@@ -247,7 +247,7 @@ void test_factory_all_classes_and_toxic_waste() {
   //    shipclass, cloak, secondary batteries, and secondary-only
   //    active_battery/retaliate.
   ctx.em.mutate_race(builder_player,
-                     [](Race& r) { r.discoveries.cloak = true; });
+                     [](Race& r) { r.set_discovery(&TechDiscoveries::cloak); });
   g.race = ctx.em.peek_race(builder_player);
 
   const auto& fac_tmpl = ship_template(ShipType::OTYPE_FACTORY);

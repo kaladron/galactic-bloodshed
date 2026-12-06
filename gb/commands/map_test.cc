@@ -34,7 +34,7 @@ void setup_test_world(TestContext& ctx) {
   race.leader().toggle.inverse = false;
   race.leader().toggle.double_digits = false;
   race.leader().toggle.highlight = 1;
-  race.discoveries.crystal = true;
+  race.set_discovery(&TechDiscoveries::crystal);
 
   RaceRepository races(store);
   races.save(race);
@@ -297,10 +297,10 @@ void test_sector_char_and_desshow_branches() {
   // Inverse highlight on owner 12 falls through to crystal / terrain char
   s.set_owner(12);
   s.set_crystals(true);
-  r.discoveries.crystal = true;
+  r.set_discovery(&TechDiscoveries::crystal, true);
   r.God = false;
   test::expect_eq(desshow(1, 1, r, s), CHAR_CRYSTAL);
-  r.discoveries.crystal = false;
+  r.set_discovery(&TechDiscoveries::crystal, false);
   r.God = true;
   test::expect_eq(desshow(1, 1, r, s), CHAR_CRYSTAL);
   r.God = false;

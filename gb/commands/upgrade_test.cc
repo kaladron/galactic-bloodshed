@@ -338,10 +338,12 @@ void test_upgrade_weapons_and_systems() {
 
   // Grant discoveries and verify upgrades succeed
   ctx.em.mutate_race(races.empire, [](Race& r) {
-    r.discoveries.crystal = true;
-    r.discoveries.hyperdrive = true;
-    r.discoveries.laser = true;
-    r.discoveries.cew = true;
+    r.set_discoveries({
+        .hyperdrive = true,
+        .laser = true,
+        .cew = true,
+        .crystal = true,
+    });
   });
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_ship(ship_id);
@@ -495,7 +497,7 @@ void test_upgrade_json_god_mode_and_edge_cases() {
   const auto races = ctx.with_races();
   ctx.em.mutate_race(races.empire, [](Race& r) {
     r.tech = 25000.0;
-    r.discoveries.cew = true;
+    r.set_discovery(&TechDiscoveries::cew);
   });
 
   // Ship 1: Unarmed Cruiser owned by Imperium
@@ -673,7 +675,7 @@ void test_upgrade_json_god_mode_and_edge_cases() {
   // and Gamma Ray Laser rejects CEW upgrades
   ctx.em.mutate_race(races.empire, [](Race& r) {
     r.tech = 500.0;
-    r.discoveries.cew = true;
+    r.set_discovery(&TechDiscoveries::cew);
   });
   ctx.em.mutate_star(1, [&](Star& s) { s.set_AP(races.empire, 50); });
   ctx.em.mutate_planet(1, 1, [&](Planet& p) {

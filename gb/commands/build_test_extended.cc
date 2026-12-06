@@ -466,7 +466,7 @@ void test_planet_and_factory_mcdc_branches() {
 
   // Mortal with AVPM building OTYPE_TRANSDEV ('[') skips autoloading
   fixture.em.mutate_race(fixture.builder_id, [](Race& r) {
-    r.discoveries.avpm = true;
+    r.set_discovery(&TechDiscoveries::avpm);
     r.governor(1).toggle.autoload = true;
   });
   fixture.init_game_obj(g);

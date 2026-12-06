@@ -292,9 +292,9 @@ void FactoryShip::validate_subclass_invariants() const {
 void FactoryShip::configure_blueprint(ShipType build_type, const Race* race,
                                       std::string_view shipclass) {
   const auto& itmpl = ship_template(build_type);
-  const bool can_crystal = !race || race->discoveries.crystal;
-  const bool can_hyper = !race || race->discoveries.hyperdrive;
-  const bool can_laser = !race || race->discoveries.laser;
+  const bool can_crystal = !race || race->discoveries().crystal;
+  const bool can_hyper = !race || race->discoveries().hyperdrive;
+  const bool can_laser = !race || race->discoveries().laser;
   blueprint_mut() = FactoryBlueprint{
       .build_type = build_type,
       .shipclass = std::string(shipclass),

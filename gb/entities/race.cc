@@ -376,6 +376,45 @@ void Race::add_planet_points(ap_t points) {
   planet_points_ = std::add_sat(planet_points_, points);
 }
 
+std::vector<std::string_view> Race::unlock_eligible_discoveries() {
+  struct TechDiscoverySpec {
+    bool TechDiscoveries::* flag;
+    double threshold;
+    std::string_view message;
+  };
+
+  static constexpr std::array<TechDiscoverySpec, 10> specs{{
+      {&TechDiscoveries::hyperdrive, TECH_HYPER_DRIVE,
+       "You have discovered HYPERDRIVE technology.\n"},
+      {&TechDiscoveries::laser, TECH_LASER,
+       "You have discovered LASER technology.\n"},
+      {&TechDiscoveries::cew, TECH_CEW,
+       "You have discovered CEW technology.\n"},
+      {&TechDiscoveries::vn, TECH_VN, "You have discovered VN technology.\n"},
+      {&TechDiscoveries::tractor_beam, TECH_TRACTOR_BEAM,
+       "You have discovered TRACTOR BEAM technology.\n"},
+      {&TechDiscoveries::transporter, TECH_TRANSPORTER,
+       "You have discovered TRANSPORTER technology.\n"},
+      {&TechDiscoveries::avpm, TECH_AVPM,
+       "You have discovered AVPM technology.\n"},
+      {&TechDiscoveries::cloak, TECH_CLOAK,
+       "You have discovered CLOAK technology.\n"},
+      {&TechDiscoveries::wormhole, TECH_WORMHOLE,
+       "You have discovered WORMHOLE technology.\n"},
+      {&TechDiscoveries::crystal, TECH_CRYSTAL,
+       "You have discovered CRYSTAL technology.\n"},
+  }};
+
+  std::vector<std::string_view> unlocked;
+  for (const auto& spec : specs) {
+    if (!(discoveries_.*(spec.flag)) && tech >= spec.threshold) {
+      discoveries_.*(spec.flag) = true;
+      unlocked.push_back(spec.message);
+    }
+  }
+  return unlocked;
+}
+
 void RacePersistence::restore_turn_state(Race& race,
                                          planet_count_t controlled_planets,
                                          turn_t victory_turns, turn_t turn,

@@ -116,10 +116,10 @@ std::expected<void, std::string> can_build_this(const ShipType what,
   if (tmpl.is_god_only && !race.God) {
     return std::unexpected("Only Gods can build this type of ship.\n");
   }
-  if (what == ShipType::OTYPE_VN && !race.discoveries.vn) {
+  if (what == ShipType::OTYPE_VN && !race.discoveries().vn) {
     return std::unexpected("You have not discovered VN technology.\n");
   }
-  if (what == ShipType::OTYPE_TRANSDEV && !race.discoveries.avpm) {
+  if (what == ShipType::OTYPE_TRANSDEV && !race.discoveries().avpm) {
     return std::unexpected("You have not discovered AVPM technology.\n");
   }
   if (tmpl.base_tech > race.tech && !race.God) {
@@ -573,7 +573,7 @@ modify_battery(FactoryBlueprint& bp, const command_t& argv, bool is_primary) {
 
 std::expected<void, FactoryModifyError>
 modify_cew(FactoryBlueprint& bp, const Race& race, const command_t& argv) {
-  if (!race.discoveries.cew) {
+  if (!race.discoveries().cew) {
     return std::unexpected(FactoryModifyError::NoCewDiscovery);
   }
   if (argv.size() < 4) {
@@ -640,17 +640,17 @@ modify_simple_attribute(FactoryBlueprint& bp, const Race& race,
   switch (attr) {
     case ShipAttr::Mount:
       if (!btmpl.can_mount) break;
-      if (!race.discoveries.crystal) break;
+      if (!race.discoveries().crystal) break;
       bp.mount = !bp.mount;
       return {};
     case ShipAttr::Hyperdrive:
       if (!btmpl.can_hyperjump) break;
-      if (!race.discoveries.hyperdrive) break;
+      if (!race.discoveries().hyperdrive) break;
       bp.has_hyperdrive = !bp.has_hyperdrive;
       return {};
     case ShipAttr::Laser:
       if (!btmpl.can_mount_laser) break;
-      if (!race.discoveries.laser) {
+      if (!race.discoveries().laser) {
         return std::unexpected(FactoryModifyError::NoLaserDiscovery);
       }
       bp.laser = !bp.laser;
@@ -716,7 +716,7 @@ apply_factory_modification(FactoryBlueprint& bp, bool has_design,
 
   const auto& btmpl = ship_template(bp.build_type);
   if (!btmpl.can_modify) {
-    if (race.discoveries.hyperdrive) {
+    if (race.discoveries().hyperdrive) {
       if (argv[1] == "hyperdrive") {
         bp.has_hyperdrive = !bp.has_hyperdrive;
         return {};
@@ -959,7 +959,7 @@ std::expected<void, UpgradeError> upgrade_battery(Ship& ship,
 std::expected<void, UpgradeError> upgrade_cew(Ship& ship, const Ship& dirship,
                                               const Race& race,
                                               const command_t& argv) {
-  if (!race.discoveries.cew) {
+  if (!race.discoveries().cew) {
     return std::unexpected(
         UpgradeError{.reason = UpgradeErrorReason::NoCewDiscovery});
   }
@@ -1007,7 +1007,7 @@ upgrade_simple_attribute(Ship& ship, const Ship& dirship, const Race& race,
     case ShipAttr::Mount:
       if (!btmpl.can_mount) return invalid();
       if (dirship.mount()) return invalid();
-      if (!race.discoveries.crystal) {
+      if (!race.discoveries().crystal) {
         return std::unexpected(
             UpgradeError{.reason = UpgradeErrorReason::NoCrystalDiscovery});
       }
@@ -1016,13 +1016,13 @@ upgrade_simple_attribute(Ship& ship, const Ship& dirship, const Race& race,
     case ShipAttr::Hyperdrive:
       if (!btmpl.can_hyperjump) return invalid();
       if (dirship.hyper_drive().has) return invalid();
-      if (!race.discoveries.hyperdrive) return invalid();
+      if (!race.discoveries().hyperdrive) return invalid();
       ship.install_hyperdrive();
       return {};
     case ShipAttr::Laser:
       if (!btmpl.can_mount_laser) return invalid();
       if (dirship.laser()) return invalid();
-      if (!race.discoveries.laser) {
+      if (!race.discoveries().laser) {
         return std::unexpected(
             UpgradeError{.reason = UpgradeErrorReason::NoLaserDiscovery});
       }

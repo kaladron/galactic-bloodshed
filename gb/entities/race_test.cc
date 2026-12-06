@@ -93,6 +93,8 @@ static_assert(
     !std::is_reference_v<decltype(std::declval<const Race&>().votes())>);
 static_assert(!std::is_reference_v<
               decltype(std::declval<const Race&>().planet_points())>);
+static_assert(std::is_const_v<std::remove_reference_t<
+                  decltype(std::declval<const Race&>().discoveries())>>);
 
 int main() {
   std::println(std::cout, "Running Race entity unit tests...\n");
@@ -338,6 +340,33 @@ int main() {
     test::expect_true(race.votes());
     test::expect_eq(race.planet_points(), 30);
     std::println(std::cout, "  ✓ Race turn and victory invariants verified");
+  }
+
+  // Race discovery encapsulation and unlock_eligible_discoveries
+  std::println(std::cout, "Race discovery invariants...");
+  {
+    Race race{};
+    race.Playernum = 1;
+    race.tech = 0.0;
+    test::expect_true(race.unlock_eligible_discoveries().empty());
+    test::expect_false(race.discoveries().hyperdrive);
+
+    race.tech = TECH_HYPER_DRIVE;
+    const auto first_unlocks = race.unlock_eligible_discoveries();
+    test::expect_true(race.discoveries().hyperdrive);
+    test::expect_gt(first_unlocks.size(), 0zu);
+    // Re-running without further tech gain is idempotent
+    test::expect_true(race.unlock_eligible_discoveries().empty());
+
+    race.set_discovery(&TechDiscoveries::cloak);
+    test::expect_true(race.discoveries().cloak);
+    race.set_discovery(&TechDiscoveries::cloak, false);
+    test::expect_false(race.discoveries().cloak);
+    race.set_discoveries({.laser = true, .crystal = true});
+    test::expect_true(race.discoveries().laser);
+    test::expect_true(race.discoveries().crystal);
+    test::expect_false(race.discoveries().hyperdrive);
+    std::println(std::cout, "  ✓ Race discovery invariants verified");
   }
 
   // Race sector compatibility, toleration, and combat factor domain methods

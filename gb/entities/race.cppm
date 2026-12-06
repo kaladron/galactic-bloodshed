@@ -231,7 +231,23 @@ public:
   }
 
   double tech{0.0};
-  TechDiscoveries discoveries{}; /* Tech discoveries. */
+
+  /// Returns this race's unlocked technology discoveries.
+  [[nodiscard]] constexpr const TechDiscoveries& discoveries() const noexcept {
+    return discoveries_;
+  }
+  /// Replaces this race's technology discovery flags.
+  constexpr void set_discoveries(const TechDiscoveries& d) noexcept {
+    discoveries_ = d;
+  }
+  /// Sets or clears an individual discovery flag in `TechDiscoveries`.
+  constexpr void set_discovery(bool TechDiscoveries::* flag,
+                               bool unlocked = true) noexcept {
+    discoveries_.*flag = unlocked;
+  }
+  /// Unlocks all eligible discoveries for current `tech` that were not already
+  /// unlocked, returning telegram notification messages for newly gained techs.
+  [[nodiscard]] std::vector<std::string_view> unlock_eligible_discoveries();
 
   /// \brief Returns the maximum effective range of this race's planetary
   /// defense guns.
@@ -731,6 +747,7 @@ private:
   victory_score_t victory_score_{0};
   bool votes_{false};
   ap_t planet_points_{0};
+  TechDiscoveries discoveries_{};
   std::flat_map<player_t, Percentage> translate_;
   std::flat_set<player_t> atwar_;
   std::flat_set<player_t> allied_;

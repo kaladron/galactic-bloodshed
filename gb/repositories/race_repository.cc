@@ -187,6 +187,13 @@ inline constexpr auto write_planet_points = [](const Race& race) {
   return race.planet_points();
 };
 
+inline constexpr auto read_discoveries =
+    [](Race& race, const TechDiscoveries& d) { race.set_discoveries(d); };
+inline constexpr auto write_discoveries =
+    [](const Race& race) -> const TechDiscoveries& {
+  return race.discoveries();
+};
+
 template <>
 struct meta<Race> {
   using T = Race;
@@ -208,9 +215,9 @@ struct meta<Race> {
              custom<read_controlled_planets, write_controlled_planets>,
              "victory_turns", custom<read_victory_turns, write_victory_turns>,
              "turn", custom<read_turn, write_turn>, "tech", &T::tech,
-             "discoveries", &T::discoveries, "victory_score",
-             custom<read_victory_score, write_victory_score>, "votes",
-             custom<read_votes, write_votes>, "planet_points",
+             "discoveries", custom<read_discoveries, write_discoveries>,
+             "victory_score", custom<read_victory_score, write_victory_score>,
+             "votes", custom<read_votes, write_votes>, "planet_points",
              custom<read_planet_points, write_planet_points>, "governor",
              custom<read_governors, write_governors>);
 };

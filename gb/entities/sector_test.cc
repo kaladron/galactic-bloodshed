@@ -767,7 +767,7 @@ void test_sector_produce_resources() {
 void test_sector_mine_crystals() {
   Race race{};
   race.Playernum = player_t{1};
-  race.discoveries.crystal = true;
+  race.set_discovery(&TechDiscoveries::crystal);
 
   // 1. Unowned sector cannot be mined
   Sector unowned(sector_struct{
@@ -788,7 +788,7 @@ void test_sector_mine_crystals() {
   // 3. Race without crystal discovery cannot mine
   Race undiscovered{};
   undiscovered.Playernum = player_t{1};
-  undiscovered.discoveries.crystal = false;
+  undiscovered.set_discovery(&TechDiscoveries::crystal, false);
   Sector with_crystals(sector_struct{
       .eff = 100,
       .crystals = 5,

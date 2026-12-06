@@ -50,11 +50,13 @@ void test_make_designations_and_errors() {
   ctx.em.mutate_race(races.empire, [](Race& r) {
     r.tech = 100.0;
     r.pods = false;
-    r.discoveries.crystal = true;
-    r.discoveries.hyperdrive = true;
-    r.discoveries.laser = true;
-    r.discoveries.cew = true;
-    r.discoveries.cloak = true;
+    r.set_discoveries({
+        .hyperdrive = true,
+        .laser = true,
+        .cew = true,
+        .cloak = true,
+        .crystal = true,
+    });
   });
 
   shipnum_t factory_id = TestShipBuilder(ctx.em, ShipType::OTYPE_FACTORY)

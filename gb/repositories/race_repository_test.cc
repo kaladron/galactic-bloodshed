@@ -55,9 +55,11 @@ int main() {
   test_race.declare_alliance_with(player_t{2});
   test_race.declare_alliance_with(player_t{4});
   test_race.declare_war_on(player_t{3});
-  test_race.discoveries.hyperdrive = true;
-  test_race.discoveries.laser = true;
-  test_race.discoveries.crystal = true;
+  test_race.set_discoveries({
+      .hyperdrive = true,
+      .laser = true,
+      .crystal = true,
+  });
 
   // Initialize conditions and sector compatibilities
   test_race.temp = 22;
@@ -140,7 +142,7 @@ int main() {
   test::expect_eq(retrieved->votes(), test_race.votes());
   test::expect_eq(retrieved->planet_points(), test_race.planet_points());
   test::expect_eq(retrieved->temp, test_race.temp);
-  test::expect_eq(retrieved->discoveries, test_race.discoveries);
+  test::expect_eq(retrieved->discoveries(), test_race.discoveries());
   test::expect_true(retrieved->conditions == test_race.conditions);
   test::expect_true(retrieved->likes == test_race.likes);
   test::expect_true(retrieved->at_war_players() == test_race.at_war_players());

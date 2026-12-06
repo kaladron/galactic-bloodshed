@@ -324,7 +324,7 @@ void test_survey_sector_presence_crystals_and_cloaking() {
   g.set_ui_mode(GB::presentation::UiMode::ASCII);
   g.set_scope_planet(1, 1);
   ctx.em.mutate_race(races.empire, [](Race& r) {
-    r.discoveries.crystal = false;
+    r.set_discovery(&TechDiscoveries::crystal, false);
     r.Metamorph = true;
   });
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.enslave_to(2); });
@@ -342,8 +342,9 @@ void test_survey_sector_presence_crystals_and_cloaking() {
   test::expect_false(g.out.str().contains("yes"));
 
   // Enable crystal discovery -> crystals shown in overview and sector table
-  ctx.em.mutate_race(races.empire,
-                     [](Race& r) { r.discoveries.crystal = true; });
+  ctx.em.mutate_race(races.empire, [](Race& r) {
+    r.set_discovery(&TechDiscoveries::crystal, true);
+  });
   g.out.str("");
   g.out.clear();
   ctx.assert_dispatch_success(g, {"survey"});
@@ -356,8 +357,9 @@ void test_survey_sector_presence_crystals_and_cloaking() {
 
   // God without crystal discovery also sees crystals, and all 11 ships on (2,
   // 2) are included in SectorGridView
-  ctx.em.mutate_race(races.empire,
-                     [](Race& r) { r.discoveries.crystal = false; });
+  ctx.em.mutate_race(races.empire, [](Race& r) {
+    r.set_discovery(&TechDiscoveries::crystal, false);
+  });
   g.set_god(true);
   g.out.str("");
   g.out.clear();

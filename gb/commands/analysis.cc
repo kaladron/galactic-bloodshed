@@ -134,7 +134,7 @@ struct SectorStats {
 SectorStats accumulate_statistics(GameObj& g, const SectorMap& smap) {
   SectorStats stats;
   const auto viewer = g.scope_context();
-  const bool can_see_crystals = viewer.can_see(g.race->discoveries.crystal ||
+  const bool can_see_crystals = viewer.can_see(g.race->discoveries().crystal ||
                                                g.race->tech >= TECH_CRYSTAL);
 
   for (const auto& sect : smap) {

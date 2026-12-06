@@ -178,7 +178,7 @@ char desshow(const player_t Playernum, const governor_t Governor, const Race& r,
   if (const auto digit = format_owned_sector_digit(gov, s)) {
     return *digit;
   }
-  if (s.get_crystals() && (r.discoveries.crystal || r.God)) {
+  if (s.get_crystals() && (r.discoveries().crystal || r.God)) {
     return CHAR_CRYSTAL;
   }
   return s.condition_symbol();

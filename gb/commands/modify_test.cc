@@ -53,10 +53,7 @@ void test_modify_attributes_and_batteries() {
   const auto races = ctx.with_races();
   ctx.em.mutate_race(races.empire, [](Race& r) {
     r.tech = 200.0;
-    r.discoveries.crystal = true;
-    r.discoveries.hyperdrive = true;
-    r.discoveries.laser = false;
-    r.discoveries.cew = false;
+    r.set_discoveries({.hyperdrive = true, .crystal = true});
   });
 
   shipnum_t factory_id = TestShipBuilder(ctx.em, ShipType::OTYPE_FACTORY)
@@ -135,15 +132,17 @@ void test_modify_attributes_and_batteries() {
   ctx.assert_dispatch_success(g, {"modify", "mount"});
   test::expect_eq(bp_of().mount, !initial_mount);
 
-  ctx.em.mutate_race(races.empire,
-                     [](Race& r) { r.discoveries.crystal = false; });
+  ctx.em.mutate_race(races.empire, [](Race& r) {
+    r.set_discovery(&TechDiscoveries::crystal, false);
+  });
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_ship(factory_id);
   ctx.assert_dispatch_rejected(g, {"modify", "mount"});
   test::expect_contains(g.out.str(),
                         "That characteristic either doesn't exist or can't be");
-  ctx.em.mutate_race(races.empire,
-                     [](Race& r) { r.discoveries.crystal = true; });
+  ctx.em.mutate_race(races.empire, [](Race& r) {
+    r.set_discovery(&TechDiscoveries::crystal, true);
+  });
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_ship(factory_id);
 
@@ -151,15 +150,17 @@ void test_modify_attributes_and_batteries() {
   ctx.assert_dispatch_success(g, {"modify", "hyperdrive"});
   test::expect_eq(bp_of().has_hyperdrive, !initial_hyper);
 
-  ctx.em.mutate_race(races.empire,
-                     [](Race& r) { r.discoveries.hyperdrive = false; });
+  ctx.em.mutate_race(races.empire, [](Race& r) {
+    r.set_discovery(&TechDiscoveries::hyperdrive, false);
+  });
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_ship(factory_id);
   ctx.assert_dispatch_rejected(g, {"modify", "hyperdrive"});
   test::expect_contains(g.out.str(),
                         "That characteristic either doesn't exist or can't be");
-  ctx.em.mutate_race(races.empire,
-                     [](Race& r) { r.discoveries.hyperdrive = true; });
+  ctx.em.mutate_race(races.empire, [](Race& r) {
+    r.set_discovery(&TechDiscoveries::hyperdrive, true);
+  });
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_ship(factory_id);
 
@@ -169,7 +170,8 @@ void test_modify_attributes_and_batteries() {
                         "Your race does not understand lasers yet.");
 
   // Enable laser discovery and toggle
-  ctx.em.mutate_race(races.empire, [](Race& r) { r.discoveries.laser = true; });
+  ctx.em.mutate_race(races.empire,
+                     [](Race& r) { r.set_discovery(&TechDiscoveries::laser); });
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_ship(factory_id);
   ctx.assert_dispatch_success(g, {"modify", "laser"});
@@ -205,7 +207,8 @@ void test_modify_attributes_and_batteries() {
   test::expect_contains(
       g.out.str(), "Your race does not understand confined energy weapons.");
 
-  ctx.em.mutate_race(races.empire, [](Race& r) { r.discoveries.cew = true; });
+  ctx.em.mutate_race(races.empire,
+                     [](Race& r) { r.set_discovery(&TechDiscoveries::cew); });
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_ship(factory_id);
 
@@ -256,8 +259,9 @@ void test_modify_attributes_and_batteries() {
       "You may only modify hyperdrive installation on this kind of ship.");
   ctx.assert_dispatch_success(g, {"modify", "hyperdrive"});
 
-  ctx.em.mutate_race(races.empire,
-                     [](Race& r) { r.discoveries.hyperdrive = false; });
+  ctx.em.mutate_race(races.empire, [](Race& r) {
+    r.set_discovery(&TechDiscoveries::hyperdrive, false);
+  });
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_ship(factory_id);
   ctx.assert_dispatch_rejected(g, {"modify", "armor", "10"});
@@ -272,10 +276,12 @@ void test_modify_template_capability_restrictions() {
   const auto races = ctx.with_races();
   ctx.em.mutate_race(races.empire, [](Race& r) {
     r.tech = 200.0;
-    r.discoveries.crystal = true;
-    r.discoveries.hyperdrive = true;
-    r.discoveries.laser = true;
-    r.discoveries.cew = true;
+    r.set_discoveries({
+        .hyperdrive = true,
+        .laser = true,
+        .cew = true,
+        .crystal = true,
+    });
   });
 
   shipnum_t factory_id = TestShipBuilder(ctx.em, ShipType::OTYPE_FACTORY)

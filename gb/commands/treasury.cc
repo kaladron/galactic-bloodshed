@@ -16,14 +16,13 @@ namespace GB::commands {
 bool treasury(const command_t&, GameObj& g) {
   const auto& gov = g.current_governor();
   g.present(GB::presentation::TreasuryViewModel{
-      .total_income = std::add_sat(gov.income, gov.profit_market),
-      .total_costs = std::add_sat(std::add_sat(gov.maintain, gov.cost_tech),
-                                  gov.cost_market),
-      .profit_market = gov.profit_market,
-      .cost_market = gov.cost_market,
-      .income_taxes = gov.income,
-      .cost_tech = gov.cost_tech,
-      .maintain = gov.maintain,
+      .total_income = gov.total_income(),
+      .total_costs = gov.total_costs(),
+      .profit_market = gov.profit_market(),
+      .cost_market = gov.cost_market(),
+      .income_taxes = gov.income(),
+      .cost_tech = gov.cost_tech(),
+      .maintain = gov.maintain(),
       .money = gov.money,
       .race = GB::presentation::project_race_view(
           g.entity_manager, g.scope_context(), g.player()),

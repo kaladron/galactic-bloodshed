@@ -75,14 +75,12 @@ struct from<JSON, Race::gov> {
       gov.newspos = raw.newspos;
       gov.toggle = raw.toggle;
       gov.money = raw.money;
-      gov.income = raw.income;
-      gov.maintain = raw.maintain;
-      gov.cost_tech = raw.cost_tech;
-      gov.cost_market = raw.cost_market;
-      gov.profit_market = raw.profit_market;
       gov.login = raw.login;
       RacePersistence::restore_gov_scope(gov, raw.deflevel, raw.defsystem,
                                          raw.defplanetnum);
+      RacePersistence::restore_gov_ledgers(gov, raw.income, raw.maintain,
+                                           raw.cost_tech, raw.cost_market,
+                                           raw.profit_market);
     }
   }
 };
@@ -103,11 +101,11 @@ struct to<JSON, Race::gov> {
         .newspos = gov.newspos,
         .toggle = gov.toggle,
         .money = gov.money,
-        .income = gov.income,
-        .maintain = gov.maintain,
-        .cost_tech = gov.cost_tech,
-        .cost_market = gov.cost_market,
-        .profit_market = gov.profit_market,
+        .income = gov.income(),
+        .maintain = gov.maintain(),
+        .cost_tech = gov.cost_tech(),
+        .cost_market = gov.cost_market(),
+        .profit_market = gov.profit_market(),
         .login = gov.login,
     };
     serialize<JSON>::op<Opts>(raw, ctx, buf, ix);

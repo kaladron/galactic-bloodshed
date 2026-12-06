@@ -21,6 +21,11 @@ void validate_non_negative(std::string_view context, std::int64_t value) {
   }
 }
 
+void add_ledger(money_t& field, std::string_view context, money_t amount) {
+  validate_non_negative(context, amount);
+  field = std::add_sat(field, amount);
+}
+
 }  // namespace
 
 void Power::set_id(player_t id) {
@@ -171,4 +176,48 @@ void RacePersistence::restore_gov_scope(Race::gov& gov, ScopeLevel level,
   gov.deflevel_ = level;
   gov.defsystem_ = star;
   gov.defplanetnum_ = planet;
+}
+
+void Race::gov::record_tax_income(money_t amount) {
+  add_ledger(income_, "Governor tax income", amount);
+}
+
+void Race::gov::record_maintenance(money_t amount) {
+  add_ledger(maintain_, "Governor maintenance cost", amount);
+}
+
+void Race::gov::record_tech_cost(money_t amount) {
+  add_ledger(cost_tech_, "Governor tech cost", amount);
+}
+
+void Race::gov::record_market_cost(money_t amount) {
+  add_ledger(cost_market_, "Governor market cost", amount);
+}
+
+void Race::gov::record_market_profit(money_t amount) {
+  add_ledger(profit_market_, "Governor market profit", amount);
+}
+
+void Race::gov::reset_turn_ledgers() noexcept {
+  income_ = 0;
+  maintain_ = 0;
+  cost_tech_ = 0;
+  cost_market_ = 0;
+  profit_market_ = 0;
+}
+
+void RacePersistence::restore_gov_ledgers(Race::gov& gov, money_t income,
+                                          money_t maintain, money_t cost_tech,
+                                          money_t cost_market,
+                                          money_t profit_market) {
+  validate_non_negative("Governor tax income", income);
+  validate_non_negative("Governor maintenance cost", maintain);
+  validate_non_negative("Governor tech cost", cost_tech);
+  validate_non_negative("Governor market cost", cost_market);
+  validate_non_negative("Governor market profit", profit_market);
+  gov.income_ = income;
+  gov.maintain_ = maintain;
+  gov.cost_tech_ = cost_tech;
+  gov.cost_market_ = cost_market;
+  gov.profit_market_ = profit_market;
 }

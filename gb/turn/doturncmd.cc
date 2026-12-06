@@ -202,15 +202,13 @@ void process_market_transactions(EntityManager& entity_manager) {
         entity_manager.mutate_race(bidder, [&](Race& b_race) {
           auto& b_gov = b_race.governor(bidder_gov);
           b_gov.money -= bid->amount();
-          b_gov.cost_market = std::add_sat(b_gov.cost_market,
-                                           std::add_sat(bid->amount(), cost));
+          b_gov.record_market_cost(std::add_sat(bid->amount(), cost));
           b_race.deduct_maintenance(bidder_gov, cost);
         });
         entity_manager.mutate_race(c_ro.owner(), [&](Race& o_race) {
           auto& o_gov = o_race.governor(c_ro.governor());
           o_gov.money = std::add_sat(o_gov.money, bid->amount());
-          o_gov.profit_market =
-              std::add_sat(o_gov.profit_market, bid->amount());
+          o_gov.record_market_profit(bid->amount());
         });
 
         entity_manager.mutate_planet(
@@ -276,11 +274,11 @@ static void process_ship_turns(TurnState& state, bool update) {
         if (s.requires_maintenance()) {
           state.entity_manager.mutate_race(s.owner(), [&](Race& r) {
             if (s.popn()) {
-              r.governor(s.governor()).maintain += s.build_cost();
+              r.governor(s.governor()).record_maintenance(s.build_cost());
             }
             if (s.troops()) {
-              r.governor(s.governor()).maintain +=
-                  UPDATE_TROOP_COST * s.troops();
+              r.governor(s.governor())
+                  .record_maintenance(UPDATE_TROOP_COST * s.troops());
             }
           });
         }

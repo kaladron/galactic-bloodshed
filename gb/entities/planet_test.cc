@@ -905,13 +905,13 @@ int main() {
     Race race{};
     race.Gov_ship = 100;
     race.leader().money = 0;
-    race.leader().income = 0;
+    race.leader().reset_turn_ledgers();
 
     const money_t revenue = info.collect_tax(race.leader(), race);
     test::expect_gt(revenue, 0);
     test::expect_eq(info.last_production().money, revenue);
     test::expect_eq(race.leader().money, revenue);
-    test::expect_eq(race.leader().income, revenue);
+    test::expect_eq(race.leader().income(), revenue);
     test::expect_eq(info.tax(), 15U);  // 10 + 5 max increase
 
     // Case B: Tax rate decrease applies immediately
@@ -934,14 +934,14 @@ int main() {
     Race race{};
     race.Gov_ship = 100;
     race.leader().money = 500;
-    race.leader().cost_tech = 0;
+    race.leader().reset_turn_ledgers();
     race.tech = 10.0;
 
     // Case A: Sufficient treasury with active government center
     const double tech_gain = info.invest_tech(race.leader(), race);
     test::expect_gt(tech_gain, 0.0);
     test::expect_eq(race.leader().money, 400);
-    test::expect_eq(race.leader().cost_tech, 100);
+    test::expect_eq(race.leader().cost_tech(), 100);
     test::expect_gt(race.tech, 10.0);
     test::expect_eq(info.last_production().tech, tech_gain);
 

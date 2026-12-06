@@ -202,11 +202,6 @@ public:
         newspos{}; /* last-read news database IDs per NewsType */
     toggletype toggle{};
     money_t money{0};
-    money_t income{0};
-    money_t maintain{0};
-    money_t cost_tech{0};
-    money_t cost_market{0};
-    money_t profit_market{0};
     std::time_t login{0}; /* last login for this governor */
 
     [[nodiscard]] constexpr ScopeLevel default_level() const noexcept {
@@ -217,6 +212,28 @@ public:
     }
     [[nodiscard]] constexpr planetnum_t default_planet() const noexcept {
       return defplanetnum_;
+    }
+
+    [[nodiscard]] constexpr money_t income() const noexcept {
+      return income_;
+    }
+    [[nodiscard]] constexpr money_t maintain() const noexcept {
+      return maintain_;
+    }
+    [[nodiscard]] constexpr money_t cost_tech() const noexcept {
+      return cost_tech_;
+    }
+    [[nodiscard]] constexpr money_t cost_market() const noexcept {
+      return cost_market_;
+    }
+    [[nodiscard]] constexpr money_t profit_market() const noexcept {
+      return profit_market_;
+    }
+    [[nodiscard]] constexpr money_t total_income() const noexcept {
+      return std::add_sat(income_, profit_market_);
+    }
+    [[nodiscard]] constexpr money_t total_costs() const noexcept {
+      return std::add_sat(std::add_sat(maintain_, cost_tech_), cost_market_);
     }
 
     /// Sets this governor's default scope to universe (`/`), zeroing child
@@ -251,10 +268,31 @@ public:
       defplanetnum_ = planet;
     }
 
+    /// Records non-negative planetary tax revenue for the current turn.
+    void record_tax_income(money_t amount);
+    /// Records non-negative ship or troop maintenance cost for the current
+    /// turn.
+    void record_maintenance(money_t amount);
+    /// Records non-negative planetary technology investment for the current
+    /// turn.
+    void record_tech_cost(money_t amount);
+    /// Records non-negative commodity market purchase cost (including shipping)
+    /// for the current turn.
+    void record_market_cost(money_t amount);
+    /// Records non-negative commodity market sale revenue for the current turn.
+    void record_market_profit(money_t amount);
+    /// Resets all per-turn income and expense ledgers to zero.
+    void reset_turn_ledgers() noexcept;
+
   private:
     ScopeLevel deflevel_{ScopeLevel::LEVEL_UNIV};
     starnum_t defsystem_{0};
     planetnum_t defplanetnum_{0}; /* current default */
+    money_t income_{0};
+    money_t maintain_{0};
+    money_t cost_tech_{0};
+    money_t cost_market_{0};
+    money_t profit_market_{0};
   };
   /// Canonical governor ID of the race leader.
   static constexpr governor_t leader_id{1};
@@ -434,11 +472,7 @@ public:
     planet_points = 0;
     votes = false;
     for (auto [_, gov] : governors_) {
-      gov.maintain = 0;
-      gov.cost_market = 0;
-      gov.profit_market = 0;
-      gov.cost_tech = 0;
-      gov.income = 0;
+      gov.reset_turn_ledgers();
     }
   }
 
@@ -467,7 +501,7 @@ public:
   /// \brief Deducts accumulated maintenance costs for all active governors.
   void deduct_all_maintenance() noexcept {
     for (auto [_, gov] : governors_) {
-      deduct_maintenance(gov, gov.maintain);
+      deduct_maintenance(gov, gov.maintain());
     }
   }
 
@@ -593,6 +627,9 @@ export struct RacePersistence {
   }
   static void restore_gov_scope(Race::gov& gov, ScopeLevel level,
                                 starnum_t star, planetnum_t planet) noexcept;
+  static void restore_gov_ledgers(Race::gov& gov, money_t income,
+                                  money_t maintain, money_t cost_tech,
+                                  money_t cost_market, money_t profit_market);
 };
 
 /// \brief Serialization and designated-initializer data structure for a

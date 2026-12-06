@@ -16,11 +16,11 @@ void setup_test_world(TestContext& ctx) {
 
   ctx.em.mutate_race(1, [](Race& r) {
     r.leader().money = 50000;
-    r.leader().income = 1000;
-    r.leader().profit_market = 250;
-    r.leader().maintain = 300;
-    r.leader().cost_tech = 150;
-    r.leader().cost_market = 50;
+    r.leader().record_tax_income(1000);
+    r.leader().record_market_profit(250);
+    r.leader().record_maintenance(300);
+    r.leader().record_tech_cost(150);
+    r.leader().record_market_cost(50);
   });
 }
 
@@ -51,11 +51,12 @@ void test_treasury_dispatch() {
   // Verify 64-bit saturating totals do not overflow near INT64_MAX
   constexpr money_t max_money = std::numeric_limits<money_t>::max();
   ctx.em.mutate_race(1, [](Race& r) {
-    r.leader().income = max_money - 5;
-    r.leader().profit_market = 100;
-    r.leader().maintain = max_money - 5;
-    r.leader().cost_tech = 50;
-    r.leader().cost_market = 50;
+    r.leader().reset_turn_ledgers();
+    r.leader().record_tax_income(max_money - 5);
+    r.leader().record_market_profit(100);
+    r.leader().record_maintenance(max_money - 5);
+    r.leader().record_tech_cost(50);
+    r.leader().record_market_cost(50);
   });
   g.out.str("");
   ctx.assert_dispatch_success(g, {"treasury"});

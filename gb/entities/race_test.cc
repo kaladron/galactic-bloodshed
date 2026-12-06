@@ -57,6 +57,20 @@ static_assert(
     !std::is_reference_v<decltype(std::declval<Race::gov&>().default_star())>);
 static_assert(!std::is_reference_v<
               decltype(std::declval<Race::gov&>().default_planet())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<Race::gov&>().income())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<Race::gov&>().maintain())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<Race::gov&>().cost_tech())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<Race::gov&>().cost_market())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<Race::gov&>().profit_market())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<Race::gov&>().total_income())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<Race::gov&>().total_costs())>);
 
 int main() {
   std::println(std::cout, "Running Race entity unit tests...\n");
@@ -273,15 +287,36 @@ int main() {
     // leader() and governor(leader_id) reference the same record
     race.leader().name = "Supreme Leader";
     race.leader().money = 5000;
-    race.leader().maintain = 500;
+    race.leader().record_maintenance(500);
     test::expect_eq(race.governor(Race::leader_id).name, "Supreme Leader");
     test::expect_eq(race.governor(Race::leader_id).money, 5000);
+
+    // Ledger accumulators reject < 0, saturate on overflow, and reset cleanly
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.leader().record_tax_income(-1); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.leader().record_maintenance(-1); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.leader().record_tech_cost(-1); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.leader().record_market_cost(-1); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.leader().record_market_profit(-1); });
+    race.leader().record_tax_income(120);
+    race.leader().record_market_profit(30);
+    race.leader().record_tech_cost(40);
+    race.leader().record_market_cost(10);
+    test::expect_eq(race.leader().total_income(), 150);
+    test::expect_eq(race.leader().total_costs(), 550);
+    test::expect_throws<std::invalid_argument>([&]() {
+      RacePersistence::restore_gov_ledgers(race.leader(), -1, 0, 0, 0, 0);
+    });
 
     // appoint_governor() activates slot and inherits leader's home/default
     // scope while applying designated initializer overrides
     auto& gov2 = race.appoint_governor(
         2, {.name = "Viceroy", .password = "vpass", .money = 2000});
-    gov2.maintain = 300;
+    gov2.record_maintenance(300);
     test::expect_true(race.has_governor(governor_t{2}));
     test::expect_eq(gov2.name, "Viceroy");
     test::expect_eq(gov2.password, "vpass");

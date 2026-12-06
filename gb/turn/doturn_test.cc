@@ -443,11 +443,11 @@ void test_process_market_transactions_isolated() {
   constexpr money_t max_money = std::numeric_limits<money_t>::max();
   em.mutate_race(player_t{1}, [](Race& r) {
     r.leader().money = max_money - 10;
-    r.leader().profit_market = max_money - 10;
+    r.leader().record_market_profit(max_money - 10);
   });
   em.mutate_race(player_t{2}, [](Race& r) {
     r.leader().money = max_money;
-    r.leader().cost_market = max_money - 10;
+    r.leader().record_market_cost(max_money - 10);
   });
   em.mutate_commod(2, [](Commod& c) {
     c.place_bid(
@@ -455,8 +455,9 @@ void test_process_market_transactions_isolated() {
   });
   process_market_transactions(em);
   test::expect_eq(em.peek_race(player_t{1})->leader().money, max_money);
-  test::expect_eq(em.peek_race(player_t{1})->leader().profit_market, max_money);
-  test::expect_eq(em.peek_race(player_t{2})->leader().cost_market, max_money);
+  test::expect_eq(em.peek_race(player_t{1})->leader().profit_market(),
+                  max_money);
+  test::expect_eq(em.peek_race(player_t{2})->leader().cost_market(), max_money);
 }
 
 void test_compute_governed_status() {
@@ -591,11 +592,11 @@ void test_race_turn_accounting_and_maintenance() {
   Race race = createTestRace(player_t{1});
   race.controlled_planets = 5;
   race.planet_points = 20;
-  race.leader().maintain = 100;
-  race.leader().income = 50;
-  race.leader().cost_market = 30;
-  race.leader().profit_market = 40;
-  race.leader().cost_tech = 10;
+  race.leader().record_maintenance(100);
+  race.leader().record_tax_income(50);
+  race.leader().record_market_cost(30);
+  race.leader().record_market_profit(40);
+  race.leader().record_tech_cost(10);
   race.leader().money = 500;
   race.morale = 80;
 
@@ -603,11 +604,11 @@ void test_race_turn_accounting_and_maintenance() {
   race.reset_turn_accounting();
   test::expect_eq(race.controlled_planets, 0);
   test::expect_eq(race.planet_points, 0);
-  test::expect_eq(race.leader().maintain, 0);
-  test::expect_eq(race.leader().income, 0);
-  test::expect_eq(race.leader().cost_market, 0);
-  test::expect_eq(race.leader().profit_market, 0);
-  test::expect_eq(race.leader().cost_tech, 0);
+  test::expect_eq(race.leader().maintain(), 0);
+  test::expect_eq(race.leader().income(), 0);
+  test::expect_eq(race.leader().cost_market(), 0);
+  test::expect_eq(race.leader().profit_market(), 0);
+  test::expect_eq(race.leader().cost_tech(), 0);
 
   // 2. Deduct maintenance with sufficient funds
   race.leader().money = 500;
@@ -1208,7 +1209,7 @@ void test_advance_race_technology() {
     r.tech = 49.5;
     r.morale = 10;
     r.turn = 5;
-    r.leader().maintain = 100;
+    r.leader().record_maintenance(100);
     r.leader().money = 1000;
   });
 

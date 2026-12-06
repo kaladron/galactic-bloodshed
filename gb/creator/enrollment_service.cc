@@ -75,11 +75,11 @@ void EnrollmentService::seed_deity(std::string_view password,
   deity.mass = 1.0;
   deity.birthrate = 0.5;
   deity.fighters = 1;
-  deity.IQ = 200;
-  deity.number_sexes = 1;
+  deity.set_iq(200);
+  deity.set_number_sexes(1);
   deity.metabolism = 1.0;
   deity.likes = default_compat;
-  deity.likesbest = default_pref;
+  deity.set_likesbest(default_pref);
   deity.clear_gov_ship();
 
   entity_manager_.create_race(deity);
@@ -155,26 +155,26 @@ Race EnrollmentService::build_race(player_t playernum,
   race.fighters = spec.fighters;
   const iq_t configured_iq = std::max(spec.iq, spec.iq_limit);
   if (spec.collective_iq) {
-    race.IQ = 0;
-    race.IQ_limit = configured_iq;
+    race.set_iq(0);
+    race.set_iq_limit(configured_iq);
   } else {
-    race.IQ = configured_iq;
-    race.IQ_limit = 0;
+    race.set_iq(configured_iq);
+    race.set_iq_limit(0);
   }
   race.set_metamorph(spec.metamorph);
   race.set_absorb(spec.absorb);
   race.set_collective_iq(spec.collective_iq);
   race.set_pods(spec.pods);
   race.adventurism = spec.adventurism;
-  race.number_sexes = spec.number_sexes;
+  race.set_number_sexes(spec.number_sexes);
   race.metabolism = spec.metabolism;
-  race.fertilize = spec.fertilize;
+  race.set_fertilize(spec.fertilize);
 
   // Sector preferences
   race.likes = (spec.sector_compatibilities == SectorCompatibilities{})
                    ? default_compat
                    : spec.sector_compatibilities;
-  race.likesbest = pref;
+  race.set_likesbest(pref);
 
   race.set_discoveries({});
   race.set_tech(0.0);
@@ -297,9 +297,9 @@ EnrollmentService::enroll_player(const RaceEnrollmentSpec& spec) {
     entity_manager_.mutate_planet(star, pnum, [&](Planet& planet) {
       auto& sect = smap.get(capital_coords);
       if (!spec.capital_coords.has_value()) {
-        sect.set_condition(race.likesbest);
+        sect.set_condition(race.likesbest());
       }
-      sect.colonize(playernum, race.number_sexes);
+      sect.colonize(playernum, race.number_sexes());
       sect.set_fert(100);
       sect.set_efficiency_bounded(10);
       sect.set_troops(0);

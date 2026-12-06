@@ -1484,7 +1484,7 @@ void test_canonical_race_block_market_combat_views() {
   // Target foreign_id has Metamorph set
   ctx.em.mutate_race(foreign_id, [](Race& r) {
     r.set_metamorph(true);
-    r.likesbest = SectorType::SEC_LAND;
+    r.set_likesbest(SectorType::SEC_LAND);
   });
 
   // A. know <= 10

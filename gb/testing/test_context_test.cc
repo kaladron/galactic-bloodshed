@@ -790,7 +790,7 @@ void test_galaxy_and_archetype_races_fixture() {
     // Antares unexplored, capital + orbital cruiser
     const auto* empire = ctx.em.peek_race(races.empire);
     test::expect_eq(empire->tech(), 100.0);
-    test::expect_eq(empire->IQ, 150);
+    test::expect_eq(empire->iq(), 150);
     test::expect_eq(empire->fighters, 4);
     test::expect_eq(empire->metabolism, 1.0);
     test::expect_eq(empire->mass, 1.0);

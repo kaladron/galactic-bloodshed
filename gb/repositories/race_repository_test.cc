@@ -39,10 +39,11 @@ int main() {
       .adventurism = 0.5,
       .number_sexes = 2,
       .fertilize = 10,
+      .iq = 150,
+      .iq_limit = 200,
+      .likesbest = SectorType::SEC_SEA,
   });
   test_race.fighters = 75;
-  test_race.IQ = 150;
-  test_race.IQ_limit = 200;
   test_race.set_gov_ship(100);
   test_race.set_controlled_planets(5);
   test_race.set_victory_turns(0);
@@ -69,7 +70,6 @@ int main() {
   for (SectorType st : all_sector_types) {
     test_race.likes[st] = 0.5 + (static_cast<int>(st) * 0.1);
   }
-  test_race.likesbest = SectorType::SEC_SEA;
 
   // Initialize governor data
   test_race.leader().name = "Governor One";
@@ -132,7 +132,11 @@ int main() {
   test::expect_eq(retrieved->collective_iq(), test_race.collective_iq());
   test::expect_eq(retrieved->pods(), test_race.pods());
   test::expect_eq(retrieved->fighters, test_race.fighters);
-  test::expect_eq(retrieved->IQ, test_race.IQ);
+  test::expect_eq(retrieved->iq(), test_race.iq());
+  test::expect_eq(retrieved->iq_limit(), test_race.iq_limit());
+  test::expect_eq(retrieved->number_sexes(), test_race.number_sexes());
+  test::expect_eq(retrieved->fertilize(), test_race.fertilize());
+  test::expect_eq(retrieved->likesbest(), test_race.likesbest());
   test::expect_eq(retrieved->role(), test_race.role());
   test::expect_eq(retrieved->dissolved(), test_race.dissolved());
   test::expect_eq(retrieved->metamorph(), test_race.metamorph());

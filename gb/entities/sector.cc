@@ -248,8 +248,8 @@ void Sector::apply_supernova(int stage) noexcept {
 }
 
 void Sector::recover_fertility(const Race& race) noexcept {
-  if (!is_wasted() && race.fertilize > 0 && data_.fert < 100 &&
-      success(race.fertilize.value())) {
+  if (!is_wasted() && race.fertilize() > 0 && data_.fert < 100 &&
+      success(race.fertilize().value())) {
     ++data_.fert;
   }
 
@@ -332,7 +332,7 @@ population_t calculate_population_change(const Race& race, const Sector& s,
   const population_t diff = popn - maxsup;
 
   if (diff < 0) {
-    if (popn >= race.number_sexes) {
+    if (popn >= race.number_sexes()) {
       return round_rand(-diff, race.birthrate);
     }
     return 0;

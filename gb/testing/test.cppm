@@ -906,6 +906,9 @@ export struct TestRaceSpec {
   adventurism_t adventurism{0.0};
   sexes_t number_sexes{1};
   fertilize_t fertilize{0};
+  iq_t iq{0};
+  iq_t iq_limit{0};
+  SectorType likesbest{SectorType::SEC_LAND};
 };
 
 /// \brief Constructs a Race from `spec`, automatically setting a valid default

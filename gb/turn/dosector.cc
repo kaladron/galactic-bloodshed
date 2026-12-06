@@ -140,11 +140,11 @@ void spread(EntityManager& entity_manager, const Planet& pl, Sector& s,
                                  static_cast<double>(s.get_popn()) *
                                  s.get_fert().complement().as_fraction();
     const auto raw_migrants = round_rand<population_t>(base_migrants);
-    if (raw_migrants <= race.number_sexes) {
+    if (raw_migrants <= race.number_sexes()) {
       return;
     }
     population_t people =
-        raw_migrants - race.number_sexes; /* one family stays behind */
+        raw_migrants - race.number_sexes(); /* one family stays behind */
 
     const auto neighbors = pl.adjacent_coordinates(s.coords());
     if (neighbors.empty()) {

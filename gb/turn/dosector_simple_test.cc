@@ -192,8 +192,8 @@ void test_race_creation() {
   test::expect_eq(race.Playernum, 3);
   test::expect_eq(race.metabolism, 1.0);
   test::expect_eq(race.birthrate, 0.1);
-  test::expect_eq(race.number_sexes, 2);
-  test::expect_eq(race.fertilize, 10);
+  test::expect_eq(race.number_sexes(), 2);
+  test::expect_eq(race.fertilize(), 10);
   test::expect_eq(race.adventurism, 0.5);
 
   // Test sector compatibility
@@ -784,7 +784,7 @@ void test_spread_polar_boundary() {
 void test_calculate_population_change() {
   Race race = createTestRace(player_t{1});
   race.birthrate = 0.1;
-  race.number_sexes = 2;
+  race.set_number_sexes(2);
 
   // 1. Under-capacity breeding growth: popn = 500, maxsup = 1000 -> diff =
   // -500. Growth = 50.
@@ -801,13 +801,13 @@ void test_calculate_population_change() {
   // 3. Asexual reproduction: number_sexes = 1 allows single colonist (popn = 1)
   // to breed
   Race asexual_race = race;
-  asexual_race.number_sexes = 1;
+  asexual_race.set_number_sexes(1);
   change = calculate_population_change(asexual_race, sector_sterile, 1000);
   test::expect_true(change > 0);
 
   // 4. Tri-sexual reproduction: number_sexes = 3 requires popn >= 3
   Race trisexual_race = race;
-  trisexual_race.number_sexes = 3;
+  trisexual_race.set_number_sexes(3);
   Sector sector_pair = createTestSector(0, 0, 50, 50, 0, 0, 100, 2, 0, 1);
   Sector sector_trio = createTestSector(0, 0, 50, 50, 0, 0, 100, 3, 0, 1);
   test::expect_eq(
@@ -866,7 +866,7 @@ void test_spread_edge_cases() {
 
   Race race = createTestRace(player_t{1});
   race.adventurism = 1.0;
-  race.number_sexes = 2;
+  race.set_number_sexes(2);
   RaceRepository races(store);
   races.save(race);
 

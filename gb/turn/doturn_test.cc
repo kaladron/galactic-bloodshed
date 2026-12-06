@@ -25,8 +25,8 @@ Race createTestRace(player_t playernum = player_t{1}) {
       .adventurism = 0.5,
       .number_sexes = 2,
       .fertilize = 10,
+      .likesbest = SectorType::SEC_LAND,
   });
-  race.likesbest = SectorType::SEC_LAND;
   for (SectorType st : all_sector_types) {
     race.likes[st] = 0.8;
   }
@@ -239,7 +239,7 @@ void test_do_turn_victory_scores_and_discoveries() {
 
   Race race = createTestRace(player_t{1});
   race.set_tech(49.5);  // Just below TECH_HYPER_DRIVE (50.0)
-  race.IQ = 100;        // Will gain +1.0 tech during turn
+  race.set_iq(100);     // Will gain +1.0 tech during turn
   race.leader().set_money(500000);
   em.create_race(race);
 
@@ -646,10 +646,10 @@ void test_race_turn_accounting_and_maintenance() {
 
   // 4. Collective Intelligence IQ scaling
   race.set_collective_iq(true);
-  race.IQ_limit = 200;
+  race.set_iq_limit(200);
   race.update_collective_intelligence(50000);
-  test::expect_gt(race.IQ, 0);
-  test::expect_le(race.IQ, race.IQ_limit);
+  test::expect_gt(race.iq(), 0);
+  test::expect_le(race.iq(), race.iq_limit());
 }
 
 void test_update_von_neumann_target() {
@@ -1208,7 +1208,7 @@ void test_advance_race_technology() {
   stats.mutable_power_stats(races.empire).planets_owned = 2;
 
   ctx.em.mutate_race(races.empire, [](Race& r) {
-    r.IQ = 100;
+    r.set_iq(100);
     r.set_tech(49.5);
     r.set_morale(10);
     r.set_turn(5);
@@ -1221,7 +1221,7 @@ void test_advance_race_technology() {
 
   advance_race_technology(test_race, stats, ctx.em);
 
-  test::expect_gt(test_race.IQ, 0);
+  test::expect_gt(test_race.iq(), 0);
   test::expect_gt(test_race.tech(), 49.0);
   test::expect_eq(test_race.morale(), 12);
   test::expect_eq(test_race.turn(), 6);
@@ -1341,7 +1341,7 @@ void test_finalize_turn_update_integration() {
   stats.mutable_power_stats(races.empire).planets_owned = 1;
 
   ctx.em.mutate_race(races.empire, [](Race& r) {
-    r.IQ = 100;
+    r.set_iq(100);
     r.set_controlled_planets(1);
     r.set_tech(49.5);
   });

@@ -120,6 +120,15 @@ static_assert(!std::is_reference_v<
               decltype(std::declval<const Race&>().collective_iq())>);
 static_assert(
     !std::is_reference_v<decltype(std::declval<const Race&>().pods())>);
+static_assert(!std::is_reference_v<decltype(std::declval<const Race&>().iq())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<const Race&>().iq_limit())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<const Race&>().number_sexes())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<const Race&>().fertilize())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<const Race&>().likesbest())>);
 
 int main() {
   std::println(std::cout, "Running Race entity unit tests...\n");
@@ -440,7 +449,7 @@ int main() {
     // maintenance deduction
     Race turn_race{};
     turn_race.Playernum = 1;
-    turn_race.IQ = 0;
+    turn_race.set_iq(0);
     turn_race.set_tech(10.0);
     turn_race.set_morale(5);
     const auto idle_msgs = turn_race.advance_turn(1000, 2);
@@ -449,7 +458,7 @@ int main() {
     test::expect_eq(turn_race.morale(), 7);
     test::expect_eq(turn_race.turn(), 1);
 
-    turn_race.IQ = 100;
+    turn_race.set_iq(100);
     turn_race.set_discovery(&TechDiscoveries::crystal);
     turn_race.set_tech(TECH_HYPER_DRIVE - 0.5);
     turn_race.leader().set_money(100);
@@ -610,6 +619,46 @@ int main() {
     test::expect_eq(race.sector_combat_factor(sea_sect), 1.0);
     test::expect_throws<std::out_of_range>(
         [&]() { (void)race.sector_combat_factor(invalid_sect); });
+    // Biological and cognitive trait mutators enforce domain bounds
+    Race trait_race{};
+    test::expect_eq(trait_race.iq(), 0);
+    test::expect_eq(trait_race.iq_limit(), 0);
+    test::expect_eq(trait_race.number_sexes(), 1);
+    test::expect_eq(trait_race.fertilize(), fertilize_t{0});
+    test::expect_eq(trait_race.likesbest(), SectorType::SEC_LAND);
+
+    trait_race.set_iq(140);
+    trait_race.set_iq_limit(200);
+    trait_race.set_number_sexes(3);
+    trait_race.set_fertilize(fertilize_t{42});
+    trait_race.set_likesbest(SectorType::SEC_FOREST);
+    test::expect_eq(trait_race.iq(), 140);
+    test::expect_eq(trait_race.iq_limit(), 200);
+    test::expect_eq(trait_race.number_sexes(), 3);
+    test::expect_eq(trait_race.fertilize(), fertilize_t{42});
+    test::expect_eq(trait_race.likesbest(), SectorType::SEC_FOREST);
+
+    // Collective IQ updates iq() only when collective_iq() is enabled
+    trait_race.update_collective_intelligence(50000);
+    test::expect_eq(trait_race.iq(), 140);
+    trait_race.set_collective_iq(true);
+    trait_race.update_collective_intelligence(50000);
+    test::expect_gt(trait_race.iq(), 0);
+    test::expect_le(trait_race.iq(), trait_race.iq_limit());
+
+    test::expect_throws<std::invalid_argument>(
+        [&]() { trait_race.set_iq(-1); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { trait_race.set_iq_limit(-1); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { trait_race.set_number_sexes(0); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { trait_race.set_number_sexes(-2); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { trait_race.set_likesbest(SectorType::SEC_WASTED); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { trait_race.set_likesbest(static_cast<SectorType>(99)); });
+
     std::println(std::cout,
                  "  ✓ Race sector compatibility and combat methods verified");
   }

@@ -23,7 +23,7 @@ void test_victory_dispatch() {
 
   ctx.em.mutate_race(2, [](Race& race1) {
     race1.set_victory_score(100);
-    race1.IQ = 120;
+    race1.set_iq(120);
     race1.set_password("secret1");
     race1.leader().password = "govsec1";
   });
@@ -31,7 +31,7 @@ void test_victory_dispatch() {
   ctx.em.mutate_race(3, [](Race& race2) {
     race2.set_metamorph(true);
     race2.set_victory_score(250);
-    race2.IQ = 140;
+    race2.set_iq(140);
     race2.set_password("secret2");
     race2.leader().password = "govsec2";
   });

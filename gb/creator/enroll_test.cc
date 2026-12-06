@@ -349,7 +349,7 @@ void test_enroll_valid_race_success() {
   test::expect_true(enrolled_race != nullptr);
   if (enrolled_race) {
     test::expect_eq(enrolled_race->name, std::string("Jovians"));
-    test::expect_eq(enrolled_race->likesbest, SectorType::SEC_GAS);
+    test::expect_eq(enrolled_race->likesbest(), SectorType::SEC_GAS);
     test::expect_eq(enrolled_race->likes[SectorType::SEC_GAS], 1.0);
     test::expect_eq(enrolled_race->likes[SectorType::SEC_WASTED], 0.0);
     test::expect_false(enrolled_race->god());

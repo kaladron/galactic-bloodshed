@@ -1635,15 +1635,15 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
   RaceStatsView stats_view{};
   if (viewer.can_see(is_self)) {
     stats_view.is_metamorph = target_race.metamorph();
-    stats_view.fertilize = target_race.fertilize.value();
+    stats_view.fertilize = target_race.fertilize().value();
     stats_view.temp = target_race.temp.value();
     stats_view.birthrate = target_race.birthrate;
     stats_view.mass = target_race.mass;
     stats_view.fighters = target_race.fighters;
     stats_view.metabolism = target_race.metabolism;
-    stats_view.number_sexes = target_race.number_sexes;
+    stats_view.number_sexes = target_race.number_sexes();
     stats_view.adventurism = target_race.adventurism;
-    stats_view.iq = target_race.IQ;
+    stats_view.iq = target_race.iq();
     stats_view.tech = target_race.tech();
     stats_view.morale = target_race.morale();
     stats_view.gun_range = static_cast<std::int64_t>(target_race.gun_range());
@@ -1652,23 +1652,23 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
     stats_view.ground_tele_range = static_cast<std::int64_t>(
         tele_range(ShipType::OTYPE_GTELE, target_race.tech()));
     stats_view.conditions = target_race.conditions;
-    stats_view.best_sector = target_race.likesbest;
+    stats_view.best_sector = target_race.likesbest();
   } else {
     if (viewer.can_see(know > 50)) {
       stats_view.is_metamorph = target_race.metamorph();
     }
     if (viewer.can_see(know > 80)) {
-      stats_view.best_sector = target_race.likesbest;
+      stats_view.best_sector = target_race.likesbest();
     }
     stats_view.fertilize =
-        viewer_race.estimate_value(target_race.fertilize, target_player);
+        viewer_race.estimate_value(target_race.fertilize(), target_player);
     stats_view.temp =
         viewer_race.estimate_value(target_race.temp, target_player);
     stats_view.fighters =
         viewer_race.estimate_value(target_race.fighters, target_player);
     stats_view.number_sexes =
-        viewer_race.estimate_value(target_race.number_sexes, target_player);
-    stats_view.iq = viewer_race.estimate_value(target_race.IQ, target_player);
+        viewer_race.estimate_value(target_race.number_sexes(), target_player);
+    stats_view.iq = viewer_race.estimate_value(target_race.iq(), target_player);
     stats_view.morale =
         viewer_race.estimate_value(target_race.morale(), target_player);
     stats_view.gun_range = viewer_race.estimate_value(

@@ -70,7 +70,7 @@ execute_terraforming(Ship& ship, Planet& planet, SectorMap& smap,
   auto& s = smap.get(ship.land_coords());
   const auto& race = *entity_manager.peek_race(ship.owner());
 
-  if (s.get_condition() == race.likesbest) {
+  if (s.get_condition() == race.likesbest()) {
     push_telegram(entity_manager, ship.owner(), ship.governor(),
                   std::format(" T{} is full of zealots!!!", ship.number()));
     return std::unexpected(GroundActionError::SectorAlreadyOptimal);
@@ -87,7 +87,7 @@ execute_terraforming(Ship& ship, Planet& planet, SectorMap& smap,
       std::lround(100.0 * ship.hull_efficiency() * ship.crew_ratio()));
   if (success(chance)) {
     /* only condition can be terraformed, type doesn't change */
-    s.terraform(race.likesbest);
+    s.terraform(race.likesbest());
     ship.consume_fuel(FUEL_COST_TERRA);
     maybe_increase_planet_toxicity(planet);
     if (!ship.has_fuel(FUEL_COST_TERRA) && !ship.notified()) {
@@ -560,7 +560,7 @@ process_island_exploration(EntityManager& entity_manager, const Star& star,
         if (exploration.is_explored(s.coords(), p) && bool_rand() &&
             s.is_colonizable_by(race)) {
           stats.Claims = true;
-          s.colonize(p, race.number_sexes);
+          s.colonize(p, race.number_sexes());
           stats.tot_captured = 1;
           discovery = IslandDiscovery{.coords = s.coords(), .player = p};
           break;

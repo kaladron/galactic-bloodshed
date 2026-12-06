@@ -411,11 +411,11 @@ void test_do_meta_infect() {
   JsonStore store(db);
 
   Race race1 = createTestRace(player_t{1});
-  race1.number_sexes = 2;
-  race1.likesbest = SectorType::SEC_LAND;
+  race1.set_number_sexes(2);
+  race1.set_likesbest(SectorType::SEC_LAND);
 
   Race race2 = createTestRace(player_t{2});
-  race2.number_sexes = 2;
+  race2.set_number_sexes(2);
   race2.fighters = 0.0;
 
   RaceRepository races(store);

@@ -16,7 +16,7 @@ std::vector<Victory> create_victory_list(EntityManager& entity_manager) {
                 .name = race.name,
                 .tech = race.tech(),
                 .thing = race.metamorph(),
-                .iq = race.IQ,
+                .iq = race.iq(),
                 .rawscore = race.victory_score()};
     vic.no_count = !race.is_active_mortal();
     victories.emplace_back(vic);

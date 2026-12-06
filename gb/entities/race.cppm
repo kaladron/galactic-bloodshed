@@ -114,11 +114,42 @@ public:
     pods_ = pods;
   }
   fighters_t fighters{0}; /* Fight rating of this race. */
-  iq_t IQ{0};
-  iq_t IQ_limit{0}; /* Asymtotic IQ for collective IQ races. */
-  sexes_t number_sexes{1};
-  fertilize_t fertilize{0}; /* Chance that this race will increase the
-                             fertility of its sectors by 1 each update */
+
+  /// Returns the race's current intelligence rating.
+  [[nodiscard]] constexpr iq_t iq() const noexcept {
+    return IQ_;
+  }
+  /// Sets the race's intelligence rating. Throws `std::invalid_argument` if
+  /// `iq < 0`.
+  void set_iq(iq_t iq);
+
+  /// Returns the asymptotic IQ cap for collective-IQ races.
+  [[nodiscard]] constexpr iq_t iq_limit() const noexcept {
+    return IQ_limit_;
+  }
+  /// Sets the asymptotic IQ cap for collective-IQ races. Throws
+  /// `std::invalid_argument` if `iq_limit < 0`.
+  void set_iq_limit(iq_t iq_limit);
+
+  /// Returns the number of reproductive sexes required for breeding (>= 1).
+  [[nodiscard]] constexpr sexes_t number_sexes() const noexcept {
+    return number_sexes_;
+  }
+  /// Sets the number of reproductive sexes. Throws `std::invalid_argument` if
+  /// `sexes < 1`.
+  void set_number_sexes(sexes_t sexes);
+
+  /// Returns the chance (%) that this race increases sector fertility by 1 each
+  /// update.
+  [[nodiscard]] constexpr fertilize_t fertilize() const noexcept {
+    return fertilize_;
+  }
+  /// Sets the chance (%) that this race increases sector fertility by 1 each
+  /// update.
+  constexpr void set_fertilize(fertilize_t fertilize) noexcept {
+    fertilize_ = fertilize;
+  }
+
   adventurism_t adventurism{0.0};
   birthrate_t birthrate{0.0};
   mass_t mass{0.0};
@@ -127,8 +158,14 @@ public:
   ConditionValues
       conditions{}; /* Atmospheric gas percentages this race likes. */
   SectorCompatibilities likes{}; /* Sector condition compats. */
-  SectorType likesbest{
-      SectorType::SEC_LAND}; /* 100% compat sector condition for this race. */
+
+  /// Returns the 100% compatible preferred sector terrain for this race.
+  [[nodiscard]] constexpr SectorType likesbest() const noexcept {
+    return likesbest_;
+  }
+  /// Sets the preferred sector terrain for this race. Throws
+  /// `std::invalid_argument` if `preferred` is wasted or invalid.
+  void set_likesbest(SectorType preferred);
 
   /// Returns this race's compatibility [0.0, 1.0] with the given sector
   /// condition. Throws `std::out_of_range` if `condition` is out of bounds.
@@ -767,7 +804,7 @@ public:
       const double x =
           (2.0 * std::numbers::inv_pi) *
           std::atan(static_cast<double>(total_popn) / MESO_POP_SCALE);
-      IQ = static_cast<iq_t>(static_cast<double>(IQ_limit) * x * x);
+      IQ_ = static_cast<iq_t>(static_cast<double>(IQ_limit_) * x * x);
     }
   }
 
@@ -874,6 +911,11 @@ private:
   bool absorb_{false};
   bool collective_iq_{false};
   bool pods_{false};
+  iq_t IQ_{0};
+  iq_t IQ_limit_{0};
+  sexes_t number_sexes_{1};
+  fertilize_t fertilize_{0};
+  SectorType likesbest_{SectorType::SEC_LAND};
   RaceRole role_{RaceRole::Mortal};
   bool dissolved_{false};
   bool metamorph_{false};

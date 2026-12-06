@@ -304,7 +304,7 @@ public:
     return data_.crystals > 0;
   }
   [[nodiscard]] bool is_colonizable_by(const Race& race) const noexcept {
-    return !is_owned() && !is_wasted() && data_.condition == race.likesbest;
+    return !is_owned() && !is_wasted() && data_.condition == race.likesbest();
   }
   [[nodiscard]] constexpr bool
   is_colonizable_by(SectorType likesbest) const noexcept {

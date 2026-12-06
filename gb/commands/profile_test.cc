@@ -106,7 +106,7 @@ void test_profile_dispatch() {
   g.set_god(false);
   ctx.em.mutate_race(p2, [](Race& r) {
     r.set_info("Warrior empire");
-    r.likesbest = SectorType::SEC_MOUNT;
+    r.set_likesbest(SectorType::SEC_MOUNT);
     r.birthrate = 0.55;
     r.mass = 0.75;
   });

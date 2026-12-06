@@ -490,7 +490,7 @@ void test_sector_resource_and_crystal_predicates() {
 
 void test_sector_colonizable_predicates() {
   Race race{};
-  race.likesbest = SectorType::SEC_FOREST;
+  race.set_likesbest(SectorType::SEC_FOREST);
 
   // 1. Unowned, non-wasted, matching climate -> colonizable
   Sector candidate(sector_struct{
@@ -553,7 +553,7 @@ void test_sector_bombardable_and_ownership_predicates() {
 
 void test_sector_recover_fertility() {
   Race race{};
-  race.fertilize = 100;
+  race.set_fertilize(100);
 
   // 1. Natural fertilization at 100% succeeds on every roll up to 100
   seed_rand(42);

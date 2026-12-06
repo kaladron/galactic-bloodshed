@@ -468,11 +468,38 @@ std::vector<std::string_view> Race::unlock_eligible_discoveries() {
   return unlocked;
 }
 
+void Race::set_iq(iq_t iq) {
+  validate_non_negative("Race IQ", iq);
+  IQ_ = iq;
+}
+
+void Race::set_iq_limit(iq_t iq_limit) {
+  validate_non_negative("Race IQ_limit", iq_limit);
+  IQ_limit_ = iq_limit;
+}
+
+void Race::set_number_sexes(sexes_t sexes) {
+  if (sexes < 1) {
+    throw std::invalid_argument(
+        std::format("Race number_sexes must be >= 1 (got {})", sexes));
+  }
+  number_sexes_ = sexes;
+}
+
+void Race::set_likesbest(SectorType preferred) {
+  if (!std::ranges::contains(settleable_sector_types, preferred)) {
+    throw std::invalid_argument(
+        std::format("Race likesbest must be a settleable SectorType (got {})",
+                    std::to_underlying(preferred)));
+  }
+  likesbest_ = preferred;
+}
+
 std::vector<std::string_view> Race::advance_turn(population_t population,
                                                  planet_count_t planets_owned) {
   update_collective_intelligence(population);
-  if (IQ > 0) {
-    add_tech(static_cast<double>(IQ) / 100.0);
+  if (IQ_ > 0) {
+    add_tech(static_cast<double>(IQ_) / 100.0);
   }
   adjust_morale(planets_owned);
   increment_turn();

@@ -77,20 +77,20 @@ void test_bless_race_characteristics() {
 
   ctx.em.mutate_race(races.empire, [](Race& r) {
     r.set_morale(0);
-    r.fertilize = 0;
-    r.IQ = 0;
+    r.set_fertilize(0);
+    r.set_iq(0);
     r.fighters = 0;
-    r.IQ_limit = 0;
+    r.set_iq_limit(0);
   });
   ctx.assert_dispatch_success(g, {"bless", "4", "morale", "15"});
   test::expect_eq(ctx.em.peek_race(races.empire)->morale(), 15);
 
   ctx.assert_dispatch_success(g, {"bless", "4", "fertility", "75"});
-  test::expect_eq(ctx.em.peek_race(races.empire)->fertilize, 75);
+  test::expect_eq(ctx.em.peek_race(races.empire)->fertilize(), 75);
   ctx.assert_dispatch_success(g, {"bless", "4", "fertility", "150"});
-  test::expect_eq(ctx.em.peek_race(races.empire)->fertilize, 100);
+  test::expect_eq(ctx.em.peek_race(races.empire)->fertilize(), 100);
   ctx.assert_dispatch_success(g, {"bless", "4", "fertility", "-10"});
-  test::expect_eq(ctx.em.peek_race(races.empire)->fertilize, 0);
+  test::expect_eq(ctx.em.peek_race(races.empire)->fertilize(), 0);
   {
     const auto telegrams = ctx.em.get_telegrams(races.empire, Race::leader_id);
     test::expect_ge(telegrams.size(), std::size_t{2});
@@ -99,7 +99,9 @@ void test_bless_race_characteristics() {
   }
 
   ctx.assert_dispatch_success(g, {"bless", "4", "IQ", "120"});
-  test::expect_eq(ctx.em.peek_race(races.empire)->IQ, 120);
+  test::expect_eq(ctx.em.peek_race(races.empire)->iq(), 120);
+  ctx.assert_dispatch_success(g, {"bless", "4", "IQ", "-15"});
+  test::expect_eq(ctx.em.peek_race(races.empire)->iq(), 0);
 
   ctx.assert_dispatch_success(g, {"bless", "4", "fight", "80"});
   test::expect_eq(ctx.em.peek_race(races.empire)->fighters, 80);
@@ -110,7 +112,9 @@ void test_bless_race_characteristics() {
   test::expect_eq(ctx.em.peek_race(races.empire)->tech(), 0.0);
 
   ctx.assert_dispatch_success(g, {"bless", "4", "maxiq", "200"});
-  test::expect_eq(ctx.em.peek_race(races.empire)->IQ_limit, 200);
+  test::expect_eq(ctx.em.peek_race(races.empire)->iq_limit(), 200);
+  ctx.assert_dispatch_success(g, {"bless", "4", "maxiq", "-25"});
+  test::expect_eq(ctx.em.peek_race(races.empire)->iq_limit(), 0);
 
   // Float attributes
   ctx.assert_dispatch_success(g, {"bless", "4", "mass", "2.5"});

@@ -21,8 +21,8 @@ Race createTestRace(player_t playernum = player_t{1}) {
       .adventurism = 0.5,
       .number_sexes = 2,
       .fertilize = 10,
+      .likesbest = SectorType::SEC_LAND,
   });
-  race.likesbest = SectorType::SEC_LAND;
   for (SectorType st : all_sector_types) {
     race.likes[st] = 0.8;
   }
@@ -328,7 +328,7 @@ void test_execute_terraforming() {
   JsonStore store(db);
 
   Race race = createTestRace(player_t{1});
-  race.likesbest = SectorType::SEC_LAND;
+  race.set_likesbest(SectorType::SEC_LAND);
   RaceRepository races(store);
   races.save(race);
 
@@ -1419,7 +1419,7 @@ void test_exploration_island_discovery() {
   JsonStore store(db);
 
   Race race = createTestRace(player_t{1});
-  race.likesbest = SectorType::SEC_LAND;
+  race.set_likesbest(SectorType::SEC_LAND);
   RaceRepository races(store);
   races.save(race);
 
@@ -2251,8 +2251,8 @@ void test_process_island_exploration() {
 
   Race race1 = createTestRace(1);
   race1.name = "Human";
-  race1.likesbest = SectorType::SEC_LAND;
-  race1.number_sexes = 2;
+  race1.set_likesbest(SectorType::SEC_LAND);
+  race1.set_number_sexes(2);
   RaceRepository races(store);
   races.save(race1);
 
@@ -2926,7 +2926,7 @@ void test_process_planet_production() {
 
   Race race = createTestRace(1);
   race.name = "ProdRace";
-  race.likesbest = SectorType::SEC_LAND;
+  race.set_likesbest(SectorType::SEC_LAND);
   race.likes[SectorType::SEC_LAND] = 1.0;
   RaceRepository races(store);
   races.save(race);

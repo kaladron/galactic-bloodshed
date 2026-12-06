@@ -468,7 +468,7 @@ void test_enroll_with_service_success() {
                     "output must report enrollment success");
   test::expect_true(out.str().contains("Player ID    : 2"),
                     "output must report player ID 2");
-  test::expect_eq(em.peek_race(2)->likesbest, SectorType::SEC_LAND);
+  test::expect_eq(em.peek_race(2)->likesbest(), SectorType::SEC_LAND);
   test::expect_gt(em.peek_planet(1, 1)->maxpopn(), 0);
 }
 

@@ -245,6 +245,37 @@ inline constexpr auto read_pods = [](Race& race, bool pods) {
 };
 inline constexpr auto write_pods = [](const Race& race) { return race.pods(); };
 
+inline constexpr auto read_iq = [](Race& race, iq_t iq) { race.set_iq(iq); };
+inline constexpr auto write_iq = [](const Race& race) { return race.iq(); };
+
+inline constexpr auto read_iq_limit = [](Race& race, iq_t iq_limit) {
+  race.set_iq_limit(iq_limit);
+};
+inline constexpr auto write_iq_limit = [](const Race& race) {
+  return race.iq_limit();
+};
+
+inline constexpr auto read_number_sexes = [](Race& race, sexes_t sexes) {
+  race.set_number_sexes(sexes);
+};
+inline constexpr auto write_number_sexes = [](const Race& race) {
+  return race.number_sexes();
+};
+
+inline constexpr auto read_fertilize = [](Race& race, fertilize_t fertilize) {
+  race.set_fertilize(fertilize);
+};
+inline constexpr auto write_fertilize = [](const Race& race) {
+  return race.fertilize();
+};
+
+inline constexpr auto read_likesbest = [](Race& race, SectorType likesbest) {
+  race.set_likesbest(likesbest);
+};
+inline constexpr auto write_likesbest = [](const Race& race) {
+  return race.likesbest();
+};
+
 inline constexpr auto read_god = [](Race& race, bool is_god) {
   if (is_god) {
     if (race.guest()) {
@@ -298,15 +329,17 @@ struct meta<Race> {
       custom<read_info, write_info>, "motto", custom<read_motto, write_motto>,
       "absorb", custom<read_absorb, write_absorb>, "collective_iq",
       custom<read_collective_iq, write_collective_iq>, "pods",
-      custom<read_pods, write_pods>, "fighters", &T::fighters, "IQ", &T::IQ,
-      "IQ_limit", &T::IQ_limit, "number_sexes", &T::number_sexes, "fertilize",
-      &T::fertilize, "adventurism", &T::adventurism, "birthrate", &T::birthrate,
-      "mass", &T::mass, "metabolism", &T::metabolism, "temp", &T::temp,
-      "conditions", &T::conditions, "likes", &T::likes, "likesbest",
-      &T::likesbest, "dissolved", custom<read_dissolved, write_dissolved>,
-      "God", custom<read_god, write_god>, "Guest",
-      custom<read_guest, write_guest>, "Metamorph",
-      custom<read_metamorph, write_metamorph>, "translate",
+      custom<read_pods, write_pods>, "fighters", &T::fighters, "IQ",
+      custom<read_iq, write_iq>, "IQ_limit",
+      custom<read_iq_limit, write_iq_limit>, "number_sexes",
+      custom<read_number_sexes, write_number_sexes>, "fertilize",
+      custom<read_fertilize, write_fertilize>, "adventurism", &T::adventurism,
+      "birthrate", &T::birthrate, "mass", &T::mass, "metabolism",
+      &T::metabolism, "temp", &T::temp, "conditions", &T::conditions, "likes",
+      &T::likes, "likesbest", custom<read_likesbest, write_likesbest>,
+      "dissolved", custom<read_dissolved, write_dissolved>, "God",
+      custom<read_god, write_god>, "Guest", custom<read_guest, write_guest>,
+      "Metamorph", custom<read_metamorph, write_metamorph>, "translate",
       custom<read_translate, write_translate>, "atwar",
       custom<read_atwar, write_atwar>, "allied",
       custom<read_allied, write_allied>, "Gov_ship",

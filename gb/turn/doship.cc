@@ -75,8 +75,8 @@ void do_meta_infect(player_t who, starnum_t star, planetnum_t pnum, Planet& p,
     entity_manager.mutate_star(star, [&](Star& st) {
       record_player_presence(st, &p, who, st.governor(who));
     });
-    p.infect_sector(s, who, who_race.number_sexes,
-                    pod_terraform ? who_race.likesbest : s.get_type());
+    p.infect_sector(s, who, who_race.number_sexes(),
+                    pod_terraform ? who_race.likesbest() : s.get_type());
   });
 }
 

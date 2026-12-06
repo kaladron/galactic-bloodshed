@@ -99,7 +99,7 @@ void test_seed_deity_and_first_mortal_enrollment() {
     const auto* home = em.peek_planet(result.star, result.pnum);
     test::expect_eq(home->colony(player_t{2}).sectors_owned(), 1U);
     test::expect_eq(home->colony(player_t{2}).popn(),
-                    enrolled_race->number_sexes);
+                    enrolled_race->number_sexes());
   }
 
   std::println(std::cout,
@@ -204,10 +204,10 @@ void test_enroll_first_race_mortal_success() {
     test::expect_false(race->god());
     test::expect_eq(race->Playernum, player_t{2});
     test::expect_eq(race->gov_ship(), result.gov_ship);
-    test::expect_eq(race->number_sexes, 2u);
+    test::expect_eq(race->number_sexes(), 2u);
     test::expect_eq(race->temp, 20);
     test::expect_eq(race->conditions[OXYGEN], 21);
-    test::expect_eq(race->likesbest, SectorType::SEC_LAND);
+    test::expect_eq(race->likesbest(), SectorType::SEC_LAND);
     test::expect_eq(race->likes[SectorType::SEC_LAND], 1.0);
     test::expect_eq(race->leader().homesystem, starnum_t{1});
     test::expect_eq(race->leader().homeplanetnum, planetnum_t{1});
@@ -385,7 +385,7 @@ void test_enroll_gas_giant_cold_success() {
   if (race) {
     test::expect_eq(race->temp, -80);
     test::expect_eq(race->conditions[METHANE], 90);
-    test::expect_eq(race->likesbest, SectorType::SEC_GAS);
+    test::expect_eq(race->likesbest(), SectorType::SEC_GAS);
   }
 
   std::println(std::cout, "  ✓ Enroll gas giant cold success passed");
@@ -595,7 +595,7 @@ void test_enroll_validation_and_budget_rejection() {
   };
   auto res_sea = service.enroll_player(sea_terran);
   test::expect_true(res_sea.success);
-  test::expect_eq(em.peek_race(res_sea.player_num)->likesbest,
+  test::expect_eq(em.peek_race(res_sea.player_num)->likesbest(),
                   SectorType::SEC_SEA);
   em.with_sectormap(res_sea.star, res_sea.pnum, [&](const SectorMap& smap) {
     test::expect_eq(smap.get(res_sea.capital_coords).get_condition(),
@@ -643,7 +643,7 @@ void test_quickstart_archetype_json_roundtrip_and_enroll() {
     if (race) {
       test::expect_eq(race->name, std::string("Xenomorphs"));
       test::expect_true(race->metamorph());
-      test::expect_eq(race->IQ_limit, archetype.base_iq_limit);
+      test::expect_eq(race->iq_limit(), archetype.base_iq_limit);
       test::expect_eq(race->likes[SectorType::SEC_PLATED], 1.0);
     }
   }
@@ -707,7 +707,7 @@ void test_preferred_sector_tiebreak_and_uncommon_preference() {
   };
   auto res1 = service.enroll_player(default_tie);
   test::expect_true(res1.success, res1.message);
-  test::expect_eq(em.peek_race(res1.player_num)->likesbest,
+  test::expect_eq(em.peek_race(res1.player_num)->likesbest(),
                   SectorType::SEC_SEA);
   em.with_sectormap(res1.star, res1.pnum, [&](const SectorMap& smap) {
     test::expect_eq(smap.get(res1.capital_coords).get_condition(),
@@ -727,7 +727,7 @@ void test_preferred_sector_tiebreak_and_uncommon_preference() {
   };
   auto res2 = service.enroll_player(explicit_land);
   test::expect_true(res2.success, res2.message);
-  test::expect_eq(em.peek_race(res2.player_num)->likesbest,
+  test::expect_eq(em.peek_race(res2.player_num)->likesbest(),
                   SectorType::SEC_LAND);
   em.with_sectormap(res2.star, res2.pnum, [&](const SectorMap& smap) {
     test::expect_eq(smap.get(res2.capital_coords).get_condition(),
@@ -748,7 +748,7 @@ void test_preferred_sector_tiebreak_and_uncommon_preference() {
   };
   auto res3 = service.enroll_player(forest_pref);
   test::expect_true(res3.success, res3.message);
-  test::expect_eq(em.peek_race(res3.player_num)->likesbest,
+  test::expect_eq(em.peek_race(res3.player_num)->likesbest(),
                   SectorType::SEC_FOREST);
   em.with_sectormap(res3.star, res3.pnum, [&](const SectorMap& smap) {
     test::expect_eq(smap.get(res3.capital_coords).get_condition(),
@@ -767,7 +767,7 @@ void test_preferred_sector_tiebreak_and_uncommon_preference() {
   };
   auto res4 = service.enroll_player(mars_default);
   test::expect_true(res4.success, res4.message);
-  test::expect_eq(em.peek_race(res4.player_num)->likesbest,
+  test::expect_eq(em.peek_race(res4.player_num)->likesbest(),
                   SectorType::SEC_LAND);
 
   std::println(

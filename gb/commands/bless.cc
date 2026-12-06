@@ -64,15 +64,16 @@ constexpr std::array<RaceIntProp, 7> race_int_props{{
      .property = BlessProperty::Fertility,
      .apply =
          [](Race& r, int amt) {
-           r.fertilize = fertilize_t::clamped(amt);
-           return r.fertilize.value();
+           r.set_fertilize(fertilize_t::clamped(amt));
+           return r.fertilize().value();
          }},
     {.name = "IQ",
      .property = BlessProperty::Iq,
      .apply =
          [](Race& r, int amt) {
-           r.IQ = amt;
-           return amt;
+           const iq_t clamped = std::max(iq_t{0}, amt);
+           r.set_iq(clamped);
+           return clamped;
          }},
     {.name = "fight",
      .property = BlessProperty::Fight,
@@ -92,8 +93,9 @@ constexpr std::array<RaceIntProp, 7> race_int_props{{
      .property = BlessProperty::MaxIq,
      .apply =
          [](Race& r, int amt) {
-           r.IQ_limit = amt;
-           return amt;
+           const iq_t clamped = std::max(iq_t{0}, amt);
+           r.set_iq_limit(clamped);
+           return clamped;
          }},
 }};
 

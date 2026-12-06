@@ -43,14 +43,14 @@ bool profile(const command_t& argv, GameObj& g) {
         .space_tele_range = tele_range(ShipType::OTYPE_STELE, race.tech()),
         .ground_tele_range = tele_range(ShipType::OTYPE_GTELE, race.tech()),
         .is_metamorph = race.metamorph(),
-        .fertilize = race.fertilize,
+        .fertilize = race.fertilize(),
         .birthrate = race.birthrate,
         .mass = race.mass,
         .fighters = race.fighters,
         .metabolism = race.metabolism,
-        .number_sexes = race.number_sexes,
+        .number_sexes = race.number_sexes(),
         .adventurism = race.adventurism,
-        .iq = race.IQ,
+        .iq = race.iq(),
         .tech = race.tech(),
         .temp = race.temp,
         .conditions = race.conditions,
@@ -80,7 +80,7 @@ bool profile(const command_t& argv, GameObj& g) {
           .know = know,
           .is_metamorph =
               (know > 50) ? std::optional<bool>{r.metamorph()} : std::nullopt,
-          .fertilize = race.estimate(r.fertilize, p),
+          .fertilize = race.estimate(r.fertilize(), p),
           .temp = race.estimate(r.temp, p),
           .birthrate =
               (know > 50)
@@ -98,17 +98,18 @@ bool profile(const command_t& argv, GameObj& g) {
           .nitrogen = race.estimate(r.conditions[NITROGEN], p),
           .ground_tele_range =
               race.estimate(tele_range(ShipType::OTYPE_GTELE, r.tech()), p),
-          .number_sexes = race.estimate(r.number_sexes, p),
+          .number_sexes = race.estimate(r.number_sexes(), p),
           .co2 = race.estimate(r.conditions[CO2], p),
           .adventurism = race.estimate(r.adventurism * 100.0, p),
           .hydrogen = race.estimate(r.conditions[HYDROGEN], p),
-          .iq = race.estimate(r.IQ, p),
+          .iq = race.estimate(r.iq(), p),
           .sulfur = race.estimate(r.conditions[SULFUR], p),
           .tech = race.estimate(r.tech(), p),
           .other = race.estimate(r.conditions[OTHER], p),
           .morale = race.estimate(r.morale(), p),
-          .best_sector =
-              (know > 80) ? std::string{sector_type_name(r.likesbest)} : " ? ",
+          .best_sector = (know > 80)
+                             ? std::string{sector_type_name(r.likesbest())}
+                             : " ? ",
           .race = GB::presentation::project_race_view(g.entity_manager,
                                                       g.scope_context(), p),
       };

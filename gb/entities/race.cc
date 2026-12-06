@@ -138,12 +138,12 @@ void Block::validate(const block_struct& data) {
 }
 
 void Race::set_translation(player_t other, Percentage pct) {
-  validate_foreign_player_id("Race translation target", other, Playernum);
+  validate_foreign_player_id("Race translation target", other, Playernum_);
   translate_[other] = pct;
 }
 
 void Race::increase_translation(player_t other, int amount) {
-  validate_foreign_player_id("Race translation target", other, Playernum);
+  validate_foreign_player_id("Race translation target", other, Playernum_);
   translate_[other].adjust(amount);
 }
 
@@ -156,7 +156,7 @@ bool Race::is_allied_with(player_t p) const noexcept {
 }
 
 void Race::declare_alliance_with(player_t p) {
-  validate_foreign_player_id("Race alliance target", p, Playernum);
+  validate_foreign_player_id("Race alliance target", p, Playernum_);
   atwar_.erase(p);
   allied_.insert(p);
 }
@@ -170,7 +170,7 @@ bool Race::is_at_war_with(player_t p) const noexcept {
 }
 
 void Race::declare_war_on(player_t p) {
-  validate_foreign_player_id("Race war target", p, Playernum);
+  validate_foreign_player_id("Race war target", p, Playernum_);
   allied_.erase(p);
   atwar_.insert(p);
 }
@@ -358,7 +358,7 @@ void check_diplomacy_and_translations(
 void RacePersistence::restore_diplomacy(Race& race,
                                         std::flat_set<player_t> atwar,
                                         std::flat_set<player_t> allied) {
-  check_diplomacy_and_translations(race.Playernum, atwar, allied,
+  check_diplomacy_and_translations(race.Playernum_, atwar, allied,
                                    race.translate_);
   race.atwar_ = std::move(atwar);
   race.allied_ = std::move(allied);
@@ -366,14 +366,20 @@ void RacePersistence::restore_diplomacy(Race& race,
 
 void RacePersistence::restore_translations(
     Race& race, std::flat_map<player_t, Percentage> translate) {
-  check_diplomacy_and_translations(race.Playernum, race.atwar_, race.allied_,
+  check_diplomacy_and_translations(race.Playernum_, race.atwar_, race.allied_,
                                    translate);
   race.translate_ = std::move(translate);
 }
 
 void RacePersistence::validate_diplomacy_and_translations(const Race& race) {
-  check_diplomacy_and_translations(race.Playernum, race.atwar_, race.allied_,
+  check_diplomacy_and_translations(race.Playernum_, race.atwar_, race.allied_,
                                    race.translate_);
+}
+
+void Race::set_player_id(player_t id) {
+  validate_player_id("Race player ID", id);
+  check_diplomacy_and_translations(id, atwar_, allied_, translate_);
+  Playernum_ = id;
 }
 
 void Race::set_password(std::string_view password) {

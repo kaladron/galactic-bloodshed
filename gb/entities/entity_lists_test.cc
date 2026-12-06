@@ -66,10 +66,10 @@ void test_race_list_readonly(EntityManager& em) {
                   "RaceList::readonly() should yield const Race&");
 
     count++;
-    seen_players.push_back(race.Playernum);
-    test::expect_eq(race.Playernum.value, count);
+    seen_players.push_back(race.player_id());
+    test::expect_eq(race.player_id().value, count);
     test::expect_eq(race.leader().money(),
-                    static_cast<money_t>(race.Playernum.value) * 1000L);
+                    static_cast<money_t>(race.player_id().value) * 1000L);
   }
 
   test::expect_eq(count, 3);
@@ -308,7 +308,7 @@ void test_playernum_indexing(EntityManager& em) {
   std::array<int, 3> power_values{};
 
   for (const Race& race : RaceList::readonly(em)) {
-    power_values[race.Playernum.value - 1] = race.leader().money();
+    power_values[race.player_id().value - 1] = race.leader().money();
   }
 
   test::expect_eq(power_values[0], 1000);
@@ -424,7 +424,7 @@ void test_sparse_entity_lists() {
 
     std::vector<player_t> visited_races;
     for (const Race& r : RaceList::readonly(em)) {
-      visited_races.push_back(r.Playernum);
+      visited_races.push_back(r.player_id());
     }
     test::expect_eq(visited_races.size(), 2);
     test::expect_eq(visited_races[0], player_t{1});

@@ -88,7 +88,7 @@ bool sell(const command_t& argv, GameObj& g) {
       commodno, amount, item, g.race->name, Playernum);
   post(g.entity_manager, buf, NewsType::TRANSFER);
   for (const Race& race : RaceList::readonly(g.entity_manager)) {
-    g.session_registry.notify_race(race.Playernum, buf);
+    g.session_registry.notify_race(race.player_id(), buf);
   }
   return true;
 }

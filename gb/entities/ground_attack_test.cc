@@ -21,14 +21,14 @@ void test_mech_attack_people() {
   EntityManager em(db);
 
   Race race{};
-  race.Playernum = player_t{1};
+  race.set_player_id(player_t{1});
   race.name = "AttackerRace";
   race.set_tech(10.0);
   race.set_morale(10);
   race.set_like(SectorType::SEC_LAND, 1.0);
 
   Race alien{};
-  alien.Playernum = player_t{2};
+  alien.set_player_id(player_t{2});
   alien.name = "DefenderRace";
   alien.set_tech(10.0);
   alien.set_morale(10);
@@ -173,7 +173,7 @@ void test_mech_defend_mcdc() {
     r.set_like(SectorType::SEC_LAND, 1.0);
   });
 
-  // 1. Friendly AFV at target (ship.owner() == attacker_race.Playernum) ->
+  // 1. Friendly AFV at target (ship.owner() == attacker_race.player_id()) ->
   // skipped
   TestShipBuilder(ctx.em, ShipType::OTYPE_AFV)
       .owned_by(attacker_id, 1)
@@ -334,11 +334,11 @@ void test_ground_assault_matrix() {
 
   // Zero-defender and zero-attacker ground_attack guard (no 0 * Inf NaN UB)
   Race r1{};
-  r1.Playernum = 1;
+  r1.set_player_id(1);
   r1.set_fighters(5);
   r1.set_morale(10);
   Race r2{};
-  r2.Playernum = 2;
+  r2.set_player_id(2);
   r2.set_fighters(5);
   r2.set_morale(10);
   const auto zero_def = ground_attack({

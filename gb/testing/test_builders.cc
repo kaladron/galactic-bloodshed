@@ -538,7 +538,9 @@ template class TestShipBuilder<false>;
 
 Race make_test_race(const TestRaceSpec& spec) {
   Race race{};
-  race.Playernum = spec.player;
+  if (spec.player != 0) {
+    race.set_player_id(spec.player);
+  }
   race.name = spec.name;
   race.set_password(spec.password);
   if (!spec.gov_name.empty()) {

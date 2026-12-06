@@ -983,7 +983,7 @@ public:
   }
   [[nodiscard]] constexpr const Colony& colony(const Race& race) const noexcept
       [[clang::lifetimebound]] {
-    return colony(race.Playernum);
+    return colony(race.player_id());
   }
   [[nodiscard]] constexpr std::optional<const Colony&>
   find_colony(player_t player) const noexcept [[clang::lifetimebound]] {
@@ -1002,7 +1002,7 @@ public:
     return colonies_[player];
   }
   constexpr Colony& ensure_colony(const Race& race) [[clang::lifetimebound]] {
-    return ensure_colony(race.Playernum);
+    return ensure_colony(race.player_id());
   }
   constexpr bool remove_colony(player_t player) noexcept {
     return colonies_.erase(player) > 0;
@@ -1145,7 +1145,7 @@ public:
   /// planet without inserting into the colony map.
   [[nodiscard]] constexpr sector_count_t
   sectors_owned_by(const Race& race) const noexcept {
-    return sectors_owned_by(race.Playernum);
+    return sectors_owned_by(race.player_id());
   }
 
   [[nodiscard]] constexpr temperature_t rtemp() const noexcept {

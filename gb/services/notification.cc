@@ -19,7 +19,7 @@ void d_broadcast(SessionRegistry& registry, EntityManager& em, player_t sender,
                  governor_t sender_gov, const std::string& message) {
   // Send to all connected players except sender, respecting gag settings
   for (const Race& race : RaceList::readonly(em)) {
-    const player_t p = race.Playernum;
+    const player_t p = race.player_id();
     for (auto [g, gov] : race.active_governors()) {
       if (p == sender && g == sender_gov) continue;
       if (gov.toggle.gag) continue;
@@ -36,7 +36,7 @@ void d_announce(SessionRegistry& registry, EntityManager& em, player_t sender,
 
   // Send to players who inhabit this star system, respecting gag
   for (const Race& race : RaceList::readonly(em)) {
-    const player_t p = race.Playernum;
+    const player_t p = race.player_id();
     // Must inhabit the star (or be God)
     if (!star_ref.is_inhabited_by(p) && !race.god()) continue;
 
@@ -66,7 +66,7 @@ void d_shout(SessionRegistry& registry, EntityManager& em, player_t sender,
              governor_t sender_gov, const std::string& message) {
   // Send to all connected players except sender (ignores gag)
   for (const Race& race : RaceList::readonly(em)) {
-    const player_t p = race.Playernum;
+    const player_t p = race.player_id();
     for (auto [g, gov] : race.active_governors()) {
       if (p == sender && g == sender_gov) continue;
 
@@ -111,7 +111,7 @@ void notify_star(SessionRegistry& registry, EntityManager& em, player_t sender,
 
   const bool in_update = registry.update_in_progress();
   for (const Race& race : RaceList::readonly(em)) {
-    const player_t p = race.Playernum;
+    const player_t p = race.player_id();
     if (!star_ref.is_inhabited_by(p)) continue;
 
     for (auto [g, gov] : race.active_governors()) {
@@ -130,7 +130,7 @@ void warn_star(SessionRegistry& registry, EntityManager& em, player_t sender,
 
   // Send to all players who inhabit the star system (except sender)
   for (const Race& race : RaceList::readonly(em)) {
-    const player_t p = race.Playernum;
+    const player_t p = race.player_id();
     if (p == sender) continue;
     if (!star_ref.is_inhabited_by(p)) continue;
 

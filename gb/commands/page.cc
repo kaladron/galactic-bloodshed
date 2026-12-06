@@ -64,7 +64,7 @@ bool page_alliance_block(GameObj& g) {
   const auto& block_player = *g.entity_manager.peek_block(playernum);
 
   for (const Race& race : RaceList::readonly(g.entity_manager)) {
-    const auto i = race.Playernum;
+    const auto i = race.player_id();
     if (block_player.is_member(i) && i != playernum) {
       g.session_registry.notify_race(i, msg);
     }

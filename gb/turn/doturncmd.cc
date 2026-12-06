@@ -159,7 +159,7 @@ static void process_races(TurnState& state, bool update) {
     for (auto race_handle : RaceList(state.entity_manager)) {
       race_handle->reset_turn_accounting();
       state.entity_manager.mutate_block(
-          race_handle->Playernum, [](Block& b) { b.set_systems_owned(0); });
+          race_handle->player_id(), [](Block& b) { b.set_systems_owned(0); });
     }
   }
 }
@@ -325,7 +325,7 @@ static void process_planet_updates(TurnState& state) {
     for (auto planet_handle :
          PlanetList(state.entity_manager, star, *star_handle)) {
       for (auto race_handle : RaceList(state.entity_manager)) {
-        const player_t player = race_handle->Playernum;
+        const player_t player = race_handle->player_id();
         const auto owned_sectors = planet_handle->sectors_owned_by(player);
 
         if (owned_sectors) {
@@ -352,7 +352,7 @@ static void process_planet_updates(TurnState& state) {
     star_handle->clear_all_inhabitants();
     const auto ship_it = ship_inhabited.find(star);
     for (const Race& race : RaceList::readonly(state.entity_manager)) {
-      const player_t player = race.Playernum;
+      const player_t player = race.player_id();
 
       const auto& star_stats = state.stats.star_player_stats(star, player);
       const bool has_ship_presence =
@@ -401,7 +401,7 @@ void calculate_victory_scores(EntityManager& entity_manager) {
   std::flat_map<player_t, victstruct> victory{};
 
   for (const Race& race : RaceList::readonly(entity_manager)) {
-    const player_t player = race.Playernum;
+    const player_t player = race.player_id();
     victory[player].morale = race.morale();
     victory[player].money = race.total_treasury();
   }
@@ -411,7 +411,7 @@ void calculate_victory_scores(EntityManager& entity_manager) {
     for (const Planet& planet :
          PlanetList::readonly(entity_manager, star.star_id(), star)) {
       for (const Race& race : RaceList::readonly(entity_manager)) {
-        const player_t player = race.Playernum;
+        const player_t player = race.player_id();
         const auto& col = planet.colony(player);
         if (!col.explored()) {
           continue;
@@ -437,7 +437,7 @@ void calculate_victory_scores(EntityManager& entity_manager) {
   /* now that we have the info.. calculate the raw score */
 
   for (auto race_handle : RaceList(entity_manager)) {
-    const player_t player = race_handle->Playernum;
+    const player_t player = race_handle->player_id();
     const auto& v = victory[player];
     const victory_score_t raw_score =
         (static_cast<victory_score_t>(VICT_SECT) * v.numsects) +
@@ -453,7 +453,7 @@ void calculate_victory_scores(EntityManager& entity_manager) {
 
 void advance_race_technology(Race& race, const TurnStats& stats,
                              EntityManager& entity_manager) {
-  const player_t player = race.Playernum;
+  const player_t player = race.player_id();
   const auto& pstats = stats.power_stats(player);
   for (const auto msg : race.advance_turn(pstats.popn, pstats.planets_owned)) {
     push_telegram_race(entity_manager, player, msg);
@@ -474,7 +474,7 @@ bool check_language_translation_unlock(player_t player, int controlled_planets,
   const int threshold = std::max(1, planet_count * VICTORY_PERCENT / 200);
   if (controlled_planets >= threshold) {
     for (auto other_race : RaceList(entity_manager)) {
-      if (other_race->Playernum != player) {
+      if (other_race->player_id() != player) {
         other_race->set_translation(player, 100);
       }
     }
@@ -490,13 +490,13 @@ void update_alliance_block_vps(player_t player, EntityManager& entity_manager) {
 
 void sync_power_ratings(EntityManager& entity_manager, TurnStats& stats) {
   for (auto race_handle : RaceList(entity_manager)) {
-    const player_t player = race_handle->Playernum;
+    const player_t player = race_handle->player_id();
     auto& pwr = stats.mutable_power_stats(player);
     pwr.money = race_handle->total_treasury();
   }
   // Save power data via EntityManager before aggregating alliance blocks
   for (const Race& race : RaceList::readonly(entity_manager)) {
-    const player_t i = race.Playernum;
+    const player_t i = race.player_id();
     entity_manager.mutate_power(i, [&](Power& p) {
       auto ps = stats.power_stats(i);
       ps.id = i;
@@ -510,7 +510,7 @@ void finalize_turn_update(EntityManager& entity_manager, TurnStats& stats) {
   const int planet_count = entity_manager.count_non_asteroid_planets();
 
   for (auto race_handle : RaceList(entity_manager)) {
-    const player_t player = race_handle->Playernum;
+    const player_t player = race_handle->player_id();
     advance_race_technology(*race_handle, stats, entity_manager);
     update_victory_progress(*race_handle, planet_count);
     check_language_translation_unlock(player, race_handle->controlled_planets(),
@@ -572,7 +572,7 @@ ap_t compute_star_action_points(int num_ships, population_t popn,
 void distribute_universe_action_points(EntityManager& entity_manager) {
   entity_manager.mutate_universe([&](Universe& sdata) {
     for (const Race& race : RaceList::readonly(entity_manager)) {
-      const player_t player = race.Playernum;
+      const player_t player = race.player_id();
       if (compute_governed_status(race, entity_manager)) {
         sdata.add_AP_capped(player, race.planet_points(), LIMIT_APs);
       }
@@ -589,7 +589,7 @@ void fix_stability(EntityManager& em, Star& s) {
   const std::string telegram_msg = GB::presentation::render_star_nova_bulletin(
       s.get_name(), event == NovaEvent::Started);
   for (const Race& race : RaceList::readonly(em)) {
-    push_telegram_race(em, race.Playernum, telegram_msg);
+    push_telegram_race(em, race.player_id(), telegram_msg);
   }
 }
 
@@ -601,7 +601,7 @@ void update_von_neumann_target(EntityManager& em, TurnStats& stats) {
   std::uint32_t max_hits = 0;
 
   for (const Race& race : RaceList::readonly(em)) {
-    const player_t player = race.Playernum;
+    const player_t player = race.player_id();
     const std::uint32_t hits = sdata.vn_hits(player);
     stats.VN_brain.total_mad += hits;
     if (hits > 0 && hits >= max_hits) {
@@ -623,7 +623,7 @@ VictoryResult handle_victory(EntityManager& em, bool victory_enabled) {
   GB::presentation::VictoryAnnouncementViewModel announcement{};
 
   for (const Race& race : RaceList::readonly(em)) {
-    const player_t player = race.Playernum;
+    const player_t player = race.player_id();
     const int threshold = std::max(1, planet_count * VICTORY_PERCENT / 100);
     if (race.victory_turns() >= VICTORY_UPDATES) {
       result.game_over = true;
@@ -642,7 +642,7 @@ VictoryResult handle_victory(EntityManager& em, bool victory_enabled) {
     const std::string msg =
         GB::presentation::render_victory_announcement(announcement);
     for (const Race& race : RaceList::readonly(em)) {
-      push_telegram_race(em, race.Playernum, msg);
+      push_telegram_race(em, race.player_id(), msg);
     }
   }
 
@@ -651,7 +651,7 @@ VictoryResult handle_victory(EntityManager& em, bool victory_enabled) {
 
 void check_technological_discoveries(EntityManager& em, Race& r) {
   for (const auto msg : r.unlock_eligible_discoveries()) {
-    push_telegram_race(em, r.Playernum, msg);
+    push_telegram_race(em, r.player_id(), msg);
   }
 }
 
@@ -670,9 +670,9 @@ void output_ground_attacks(EntityManager& em) {
                GB::presentation::render_star_ground_assault_news(
                    {.star_name = star_handle->get_name(),
                     .attacker_name = race_i.name,
-                    .attacker = race_i.Playernum,
+                    .attacker = race_i.player_id(),
                     .defender_name = race_j.name,
-                    .defender = race_j.Playernum,
+                    .defender = race_j.player_id(),
                     .assaults = assaults}),
                NewsType::COMBAT);
           star_handle->clear_ground_assaults(race_i, race_j);
@@ -773,7 +773,7 @@ void do_update(EntityManager& entity_manager, SessionRegistry& session_registry,
       std::format("{}\nDOING UPDATE...\n", format_timestamp(clk));
   if (!fakeit) {
     for (const Race& race : RaceList::readonly(entity_manager))
-      session_registry.notify_race(race.Playernum, update_msg);
+      session_registry.notify_race(race.player_id(), update_msg);
     // Flush immediately so players see the message before long-running
     // do_turn()
     session_registry.flush_all();
@@ -813,7 +813,7 @@ void do_update(EntityManager& entity_manager, SessionRegistry& session_registry,
   handle_victory(entity_manager);
   if (!fakeit) {
     for (const Race& race : RaceList::readonly(entity_manager))
-      session_registry.notify_race(race.Playernum, finish_msg);
+      session_registry.notify_race(race.player_id(), finish_msg);
   }
 }
 
@@ -832,7 +832,7 @@ void do_segment(EntityManager& entity_manager,
       std::format("{}\nDOING MOVEMENT...\n", format_timestamp(clk));
   if (!fakeit) {
     for (const Race& race : RaceList::readonly(entity_manager))
-      session_registry.notify_race(race.Playernum, movement_msg);
+      session_registry.notify_race(race.player_id(), movement_msg);
     // Flush immediately so players see the message before long-running
     // do_turn()
     session_registry.flush_all();
@@ -875,7 +875,7 @@ void do_segment(EntityManager& entity_manager,
       std::format("{}\nSegment finished\n", format_timestamp(clk));
   if (!fakeit) {
     for (const Race& race : RaceList::readonly(entity_manager))
-      session_registry.notify_race(race.Playernum, segment_msg);
+      session_registry.notify_race(race.player_id(), segment_msg);
   }
 }
 

@@ -202,7 +202,7 @@ void test_enroll_first_race_mortal_success() {
   if (race) {
     test::expect_eq(race->name, std::string("Terrans"));
     test::expect_false(race->god());
-    test::expect_eq(race->Playernum, player_t{2});
+    test::expect_eq(race->player_id(), player_t{2});
     test::expect_eq(race->gov_ship(), result.gov_ship);
     test::expect_eq(race->number_sexes(), 2u);
     test::expect_eq(race->temp(), 20);

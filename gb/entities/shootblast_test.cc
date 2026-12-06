@@ -16,7 +16,7 @@ void test_shoot_planet_to_ship_invalid_cases() {
   TestContext ctx;
 
   Race race{};
-  race.Playernum = player_t{1};
+  race.set_player_id(player_t{1});
   race.set_tech(100.0);
 
   auto ship_ptr =

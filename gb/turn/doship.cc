@@ -468,10 +468,10 @@ void execute_missile_planet_strike(Ship& missile,
                 const auto& star =
                     *entity_manager.peek_star(missile.storbits());
                 for (const Race& race : RaceList::readonly(entity_manager)) {
-                  if (p.sectors_owned_by(race.Playernum) &&
-                      race.Playernum != missile.owner()) {
-                    push_telegram(entity_manager, race.Playernum,
-                                  star.governor(race.Playernum),
+                  if (p.sectors_owned_by(race.player_id()) &&
+                      race.player_id() != missile.owner()) {
+                    push_telegram(entity_manager, race.player_id(),
+                                  star.governor(race.player_id()),
                                   sectors_destroyed_msg);
                   }
                 }

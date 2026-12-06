@@ -13,12 +13,12 @@ namespace {
 
 bool is_mutually_allied(EntityManager& em, const Race& race,
                         player_t other_owner) {
-  if (other_owner == 0 || other_owner == race.Playernum) {
+  if (other_owner == 0 || other_owner == race.player_id()) {
     return true;
   }
   const auto& alien = *em.peek_race(other_owner);
   return race.is_allied_with(other_owner) &&
-         alien.is_allied_with(race.Playernum);
+         alien.is_allied_with(race.player_id());
 }
 
 bool is_hostile_defending_afv(EntityManager& em, const Race& attacker_race,
@@ -44,7 +44,7 @@ void resolve_afv_sector_engagement(
                                          alien_race, sect, target_coords);
     }
     rounds.push_back(MechDefendEngagementRound{
-        .defender_player = alien_race.Playernum,
+        .defender_player = alien_race.player_id(),
         .defender_governor = alien_gov,
         .mech_attack = std::move(mech_attack),
         .people_counterattack = std::move(counterattack),
@@ -71,7 +71,7 @@ MechDefendResult mech_defend(EntityManager& em, const Race& attacker_race,
     }
     const auto& alien_race = *em.peek_race(ship.owner());
     const auto& star = *em.peek_star(ship.storbits());
-    const governor_t oldgov = star.governor(alien_race.Playernum);
+    const governor_t oldgov = star.governor(alien_race.player_id());
     resolve_afv_sector_engagement(em, attacker_race, ship, alien_race, oldgov,
                                   s2, target_coords, civ, mil, rounds);
   }
@@ -160,7 +160,7 @@ MechAttackPeopleResult mech_attack_people(EntityManager& em, Ship& ship,
       .location_display = dispshiploc(em, ship),
       .ship_display = std::format("{}", ship),
       .defender_race_name = alien.name,
-      .defender_player = alien.Playernum,
+      .defender_player = alien.player_id(),
       .sector_coords = sect.coords(),
       .sector_condition = std::string(sect.condition_name()),
       .guns_fired = strength,
@@ -197,13 +197,13 @@ PeopleAttackMechResult people_attack_mech(EntityManager& em, Ship& ship,
   const damage_t damage =
       Percentage::clamped(uniform_rand(0, round_rand(damage_ceiling)));
   if (ship.apply_damage(damage).destroyed) {
-    kill_ship(em, race.Playernum, ship);
+    kill_ship(em, race.player_id(), ship);
   }
   const auto collateral = do_collateral(ship, damage, alien.mass());
   return PeopleAttackMechResult{
       .location_display = dispshiploc(em, ship),
       .attacker_race_name = race.name,
-      .attacker_player = race.Playernum,
+      .attacker_player = race.player_id(),
       .mech_alive = ship.alive(),
       .ship_display = std::format("{}", ship),
       .ship_type_name = std::string(ship.type_name()),
@@ -779,7 +779,7 @@ void engage_sector_defenders(EntityManager& em, const Race& attacker_race,
         people_attack_mech(em, ship, sect.get_popn(), sect.get_troops(), alien,
                            attacker_race, sect, new_coords);
     res.garrison_rounds.push_back({
-        .defender_player = alien.Playernum,
+        .defender_player = alien.player_id(),
         .defender_governor = oldgov,
         .mech_attack = std::move(mech_res),
         .people_counterattack = std::move(people_res),
@@ -799,7 +799,7 @@ void advance_afv_to_sector(EntityManager& em, const Race& attacker_race,
   ship.set_land_coords(new_coords);
   ship.consume_fuel(AFV_FUEL_COST);
   for (const auto& [i, info] : planet.colonies()) {
-    if (i != attacker_race.Playernum && info.has_sectors()) {
+    if (i != attacker_race.player_id() && info.has_sectors()) {
       res.move_observers.push_back({
           .player = i,
           .governor = star.governor(i),

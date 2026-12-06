@@ -82,13 +82,13 @@ bool block(const command_t& argv, GameObj& g) {
         .motto = block_p->motto(),
     };
     for (const Race& r : RaceList::readonly(g.entity_manager)) {
-      if (!block_p->is_member(r.Playernum) || r.dissolved()) continue;
+      if (!block_p->is_member(r.player_id()) || r.dissolved()) continue;
       vm.member_views.push_back(GB::presentation::project_race_view(
-          g.entity_manager, g.scope_context(), r.Playernum));
+          g.entity_manager, g.scope_context(), r.player_id()));
       try {
-        g.entity_manager.with_power(r.Playernum, [&](const Power& p_info) {
+        g.entity_manager.with_power(r.player_id(), [&](const Power& p_info) {
           report.members.push_back(BlockMemberRow{
-              .player = r.Playernum,
+              .player = r.player_id(),
               .name = r.name,
               .troops = race->estimate(p_info.troops(), r),
               .pop = race->estimate(p_info.popn(), r),

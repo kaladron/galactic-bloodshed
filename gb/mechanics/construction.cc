@@ -35,7 +35,7 @@ validate_sector_build_site(EntityManager& entity_manager, const ShipType what,
   if (sector.is_wasted()) {
     return std::unexpected("You can't build on wasted sectors.\n");
   }
-  if (sector.get_owner() != race.Playernum && !race.god()) {
+  if (sector.get_owner() != race.player_id() && !race.god()) {
     return std::unexpected("You don't own that sector.\n");
   }
   if (what == ShipType::OTYPE_QUARRY) {
@@ -317,7 +317,7 @@ CreatedShipSummary create_ship_by_ship(EntityManager& entity_manager,
 }
 
 std::unique_ptr<Ship> getship(ShipType i, const Race& r) {
-  auto ship = ShipFactory::create_from_template(i, r.Playernum);
+  auto ship = ShipFactory::create_from_template(i, r.player_id());
   const auto& tmpl = ship_template(i);
   if (r.god() && tmpl.can_mount) {
     ship->install_crystal_mount();
@@ -386,7 +386,7 @@ scrap_single_ship(EntityManager& em, Ship& s, const Race& race) {
   }
 
   const auto orbit = em.effective_ship_orbit(s);
-  if (const auto ap_ok = try_deduct_ap(em, race.Playernum, race.god(),
+  if (const auto ap_ok = try_deduct_ap(em, race.player_id(), race.god(),
                                        orbit.enclosing_star(), 1);
       !ap_ok) {
     return std::unexpected(ap_ok.error().pool == APPool::Universe
@@ -413,8 +413,8 @@ scrap_single_ship(EntityManager& em, Ship& s, const Race& race) {
                      ->get(s.land_coords())
                      .get_owner();
   }
-  const bool foreign_sector =
-      (is_landed_on_planet && sect_owner != 0 && sect_owner != race.Playernum);
+  const bool foreign_sector = (is_landed_on_planet && sect_owner != 0 &&
+                               sect_owner != race.player_id());
 
   resource_t scrapval =
       s.effective_cost() / SCRAP_RECOVERY_DIVISOR + s.resource();
@@ -502,19 +502,19 @@ scrap_single_ship(EntityManager& em, Ship& s, const Race& race) {
     em.propagate_carried_mass_delta(*em.peek_ship(dest_ship), s2_gain);
   }
 
-  kill_ship(em, race.Playernum, s);
+  kill_ship(em, race.player_id(), s);
 
   if (is_landed_on_planet) {
     em.mutate_sectormap(s.storbits(), s.pnumorbits(), [&](SectorMap& smap) {
       em.mutate_planet(s.storbits(), s.pnumorbits(), [&](Planet& planet) {
         auto& sector = smap.get(s.land_coords());
         const bool was_unowned = !sector.is_owned();
-        planet.adjust_sector_population(sector, race.Playernum, crewval,
+        planet.adjust_sector_population(sector, race.player_id(), crewval,
                                         troopval);
         if (was_unowned && sector.is_owned()) {
           result.colonized_sector = s.land_coords();
         }
-        planet.ensure_colony(race.Playernum)
+        planet.ensure_colony(race.player_id())
             .deposit_stockpile({
                 .resources = scrapval,
                 .destruct = destval,
@@ -1189,7 +1189,7 @@ void commit_ship_upgrade(EntityManager& entity_manager, Ship& dirship,
   if (remaining > 0 && dirship.is_landed()) {
     entity_manager.mutate_planet(
         dirship.storbits(), dirship.pnumorbits(), [&](Planet& planet) {
-          std::ignore = planet.ensure_colony(race.Playernum)
+          std::ignore = planet.ensure_colony(race.player_id())
                             .try_withdraw(CommodType::RESOURCE, remaining);
         });
   }
@@ -1269,10 +1269,11 @@ upgrade_single_ship(EntityManager& entity_manager, Ship& dirship,
   if (dirship.is_landed()) {
     const auto& planet =
         *entity_manager.peek_planet(dirship.storbits(), dirship.pnumorbits());
-    available += planet.colony(race.Playernum).commodity(CommodType::RESOURCE);
+    available +=
+        planet.colony(race.player_id()).commodity(CommodType::RESOURCE);
   } else if (dirship.whatorbits() == ScopeLevel::LEVEL_SHIP) {
     const auto& carrier = *entity_manager.peek_ship(*dirship.destshipno());
-    if (carrier.owner() == race.Playernum) {
+    if (carrier.owner() == race.player_id()) {
       available += carrier.resource();
     }
   }

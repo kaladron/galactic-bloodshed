@@ -1231,7 +1231,7 @@ void test_advance_race_technology() {
 
 void test_update_victory_progress() {
   Race r{};
-  r.Playernum = 1;
+  r.set_player_id(1);
   r.set_victory_turns(2);
 
   // 1. Zero controlled planets -> victory_turns reset to 0

@@ -320,12 +320,12 @@ recover_conquered_stockpiles(EntityManager& entity_manager, const Star& star,
   Stockpile total_stolen;
 
   for (const Race& race : RaceList::readonly(entity_manager)) {
-    const auto cinfo = planet.find_colony(race.Playernum);
+    const auto cinfo = planet.find_colony(race.player_id());
     if (!cinfo) continue;
     if (cinfo->has_sectors()) {
-      owners.push_back(race.Playernum);
+      owners.push_back(race.player_id());
     } else if (!race.god()) { /* Can't steal from God */
-      defeated.push_back(race.Playernum);
+      defeated.push_back(race.player_id());
       total_stolen += cinfo->stockpile();
     }
   }
@@ -467,9 +467,9 @@ void notify_atmosphere_dissipated(EntityManager& entity_manager,
           planet_path, kind == AtmosphericEffectKind::Greenhouse);
   for (int i = 0; i < count; ++i) {
     for (const Race& race : RaceList::readonly(entity_manager)) {
-      if (planet.colony(race.Playernum).has_sectors()) {
-        push_telegram(entity_manager, race.Playernum,
-                      star.governor(race.Playernum), telegram);
+      if (planet.colony(race.player_id()).has_sectors()) {
+        push_telegram(entity_manager, race.player_id(),
+                      star.governor(race.player_id()), telegram);
       }
     }
   }
@@ -497,7 +497,7 @@ void process_planet_climate(EntityManager& entity_manager, Planet& planet,
 std::optional<shipnum_t>
 build_automated_waste_can(EntityManager& entity_manager, const Star& star,
                           Planet& planet, SectorMap& smap, const Race& race) {
-  const auto& col_peek = planet.colony(race.Playernum);
+  const auto& col_peek = planet.colony(race.player_id());
   const resource_t build_cost = Shipcost(ShipType::OTYPE_TOXWC, race);
   const auto thresh = col_peek.tox_thresh();
   if (!thresh.has_value() || planet.toxic() < *thresh ||
@@ -505,13 +505,13 @@ build_automated_waste_can(EntityManager& entity_manager, const Star& star,
     return std::nullopt;
   }
 
-  std::ignore = planet.ensure_colony(race.Playernum)
+  std::ignore = planet.ensure_colony(race.player_id())
                     .try_withdraw(CommodType::RESOURCE, build_cost);
   const Percentage extracted_toxic = planet.extract_toxic_waste();
 
   const starnum_t starnum = star.star_id();
   const planetnum_t planetnum = planet.planet_order();
-  const player_t player = race.Playernum;
+  const player_t player = race.player_id();
 
   const auto coords = planet.absolute_coordinates(star);
   auto ship_handle = entity_manager.create_ship(ShipType::OTYPE_TOXWC, player);
@@ -543,7 +543,7 @@ process_island_exploration(EntityManager& entity_manager, const Star& star,
   std::optional<IslandDiscovery> discovery;
 
   for (const Race& race : RaceList::readonly(entity_manager)) {
-    const player_t p = race.Playernum;
+    const player_t p = race.player_id();
     if (stats.Claims || allexp) {
       break;
     }
@@ -582,7 +582,7 @@ void divert_slave_tribute(EntityManager& entity_manager, Planet& planet,
                           TurnStats& stats, player_t master) {
   Stockpile tribute{};
   for (const Race& race : RaceList::readonly(entity_manager)) {
-    const player_t p = race.Playernum;
+    const player_t p = race.player_id();
     if (planet.sectors_owned_by(p) > 0) {
       tribute += stats.extract_slave_tribute(p);
     }
@@ -602,7 +602,7 @@ void notify_slave_revolt(EntityManager& entity_manager, const Star& star,
       });
 
   for (const Race& race : RaceList::readonly(entity_manager)) {
-    const player_t r_id = race.Playernum;
+    const player_t r_id = race.player_id();
     if (planet.colony(r_id).has_sectors()) {
       push_telegram(entity_manager, r_id, star.governor(r_id), message);
     }
@@ -702,7 +702,7 @@ void process_planet_economy(EntityManager& entity_manager, const Star& star,
 
   for (auto race_handle : RaceList(entity_manager)) {
     auto& race = *race_handle;
-    const player_t player = race.Playernum;
+    const player_t player = race.player_id();
     const bool has_sectors = planet.sectors_owned_by(race) > 0;
     const Stockpile& prod = stats.production(player);
     if (!has_sectors && prod.empty()) {
@@ -747,7 +747,7 @@ void reset_planet_turn_state(EntityManager& entity_manager, Planet& planet,
   planet.reset_turn_state();
 
   for (const Race& race : RaceList::readonly(entity_manager)) {
-    const player_t p = race.Playernum;
+    const player_t p = race.player_id();
     stats.set_compat(p, planet.compatibility(race));
   }
 }
@@ -789,7 +789,7 @@ void send_planet_turn_telegrams(EntityManager& entity_manager, const Star& star,
   const starnum_t starnum = star.star_id();
 
   for (const Race& race : RaceList::readonly(entity_manager)) {
-    const player_t p = race.Playernum;
+    const player_t p = race.player_id();
     const auto& prod = stats.production(p);
     if (!planet.has_colony(p) && prod.empty()) {
       continue;
@@ -824,7 +824,7 @@ void send_planet_turn_telegrams(EntityManager& entity_manager, const Star& star,
             .seas_boiling = has_surface_water(planet.type()),
         });
     for (const Race& race : RaceList::readonly(entity_manager)) {
-      const player_t p = race.Playernum;
+      const player_t p = race.player_id();
       if (planet.sectors_owned_by(p)) {
         push_telegram(entity_manager, p, star.governor(p), bulletin);
       }

@@ -1055,13 +1055,13 @@ void test_entity_manager_create_race() {
   player_t p5{0};
   {
     auto race_handle = ctx.em.create_race(race);
-    p5 = race_handle->Playernum;
+    p5 = race_handle->player_id();
     test::expect_eq(p5, 5);
 
     const auto* created_race = ctx.em.peek_race(p5);
     test::expect_ne(created_race, nullptr);
     test::expect_eq(created_race->name, "Martians");
-    test::expect_eq(created_race->Playernum, p5);
+    test::expect_eq(created_race->player_id(), p5);
 
     // Auto-seeded block and power checks in cache
     const auto* created_block = ctx.em.peek_block(p5);
@@ -1168,7 +1168,7 @@ void test_entity_manager_mutation_tracking() {
   {
     Race new_r = make_test_race({.player = 0, .name = "MutTrackers"});
     auto rh = em.create_race(new_r);
-    new_player = rh->Playernum;
+    new_player = rh->player_id();
   }
 
   // Inspect dirty entity set

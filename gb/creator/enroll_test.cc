@@ -60,7 +60,7 @@ void test_seed_deity_and_mortal_enrollment() {
   const auto* deity = em.peek_race(player_t{1});
   test::expect_true(deity != nullptr);
   if (deity) {
-    test::expect_eq(deity->Playernum, player_t{1});
+    test::expect_eq(deity->player_id(), player_t{1});
     test::expect_eq(deity->name, std::string("Deity"));
     test::expect_true(deity->god());
     test::expect_false(deity->guest());

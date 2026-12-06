@@ -206,6 +206,13 @@ inline constexpr auto write_discoveries =
   return race.discoveries();
 };
 
+inline constexpr auto read_playernum = [](Race& race, player_t id) {
+  race.set_player_id(id);
+};
+inline constexpr auto write_playernum = [](const Race& race) {
+  return race.player_id();
+};
+
 inline constexpr auto read_password = [](Race& race, std::string_view pw) {
   race.set_password(pw);
 };
@@ -380,8 +387,8 @@ template <>
 struct meta<Race> {
   using T = Race;
   static constexpr auto value = object(
-      "Playernum", &T::Playernum, "name", &T::name, "password",
-      custom<read_password, write_password>, "info",
+      "Playernum", custom<read_playernum, write_playernum>, "name", &T::name,
+      "password", custom<read_password, write_password>, "info",
       custom<read_info, write_info>, "motto", custom<read_motto, write_motto>,
       "absorb", custom<read_absorb, write_absorb>, "collective_iq",
       custom<read_collective_iq, write_collective_iq>, "pods",
@@ -456,5 +463,5 @@ bool RaceRepository::save(const Race& race) {
     throw std::invalid_argument(
         "Race password must be non-empty and contain no whitespace");
   }
-  return Repository<Race>::save(race.Playernum.value, race);
+  return Repository<Race>::save(race.player_id().value, race);
 }

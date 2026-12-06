@@ -601,7 +601,7 @@ void test_sector_recover_fertility() {
 
 void test_sector_update_efficiency() {
   Race race{};
-  race.Playernum = player_t{1};
+  race.set_player_id(player_t{1});
   race.set_metabolism(10.0);
   race.set_like(SectorType::SEC_LAND, 1.0);
   race.set_like(SectorType::SEC_GAS, 1.0);
@@ -661,7 +661,7 @@ void test_sector_update_efficiency() {
 
 void test_sector_produce_resources() {
   Race race{};
-  race.Playernum = player_t{1};
+  race.set_player_id(player_t{1});
   race.set_metabolism(1.0);
 
   // 1. Unowned sector does not produce or throw
@@ -722,7 +722,7 @@ void test_sector_produce_resources() {
 
   // 5. Continuous fractional metabolism scaling
   Race low_metabolism{};
-  low_metabolism.Playernum = player_t{1};
+  low_metabolism.set_player_id(player_t{1});
   low_metabolism.set_metabolism(0.5);
   Sector frac_sector(sector_struct{
       .eff = 100,
@@ -739,7 +739,7 @@ void test_sector_produce_resources() {
 
   // 6. Sector depletion cannot exceed available resource
   Race productive_race{};
-  productive_race.Playernum = player_t{1};
+  productive_race.set_player_id(player_t{1});
   productive_race.set_metabolism(10.0);
   Sector scarce_sector(sector_struct{
       .eff = 100,
@@ -766,7 +766,7 @@ void test_sector_produce_resources() {
 
 void test_sector_mine_crystals() {
   Race race{};
-  race.Playernum = player_t{1};
+  race.set_player_id(player_t{1});
   race.set_discovery(&TechDiscoveries::crystal);
 
   // 1. Unowned sector cannot be mined
@@ -787,7 +787,7 @@ void test_sector_mine_crystals() {
 
   // 3. Race without crystal discovery cannot mine
   Race undiscovered{};
-  undiscovered.Playernum = player_t{1};
+  undiscovered.set_player_id(player_t{1});
   undiscovered.set_discovery(&TechDiscoveries::crystal, false);
   Sector with_crystals(sector_struct{
       .eff = 100,

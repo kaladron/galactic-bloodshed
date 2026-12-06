@@ -68,7 +68,7 @@ void telegram_star(EntityManager& em, starnum_t star, player_t sender,
   const auto& star_ref = *em.peek_star(star);
 
   for (const Race& race : RaceList::readonly(em)) {
-    const player_t p = race.Playernum;
+    const player_t p = race.player_id();
     if (!star_ref.is_inhabited_by(p)) continue;
 
     for (auto [i, gov] : race.active_governors()) {

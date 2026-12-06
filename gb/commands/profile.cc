@@ -31,7 +31,7 @@ bool profile(const command_t& argv, GameObj& g) {
     }
     const GB::presentation::ProfileSelfViewModel vm{
         .race_name = race.name,
-        .player = race.Playernum,
+        .player = race.player_id(),
         .is_god = race.god(),
         .personal_info = race.info(),
         .home_star_name = std::move(home_star_name),
@@ -57,7 +57,7 @@ bool profile(const command_t& argv, GameObj& g) {
         .sector_compat = race.likes(),
         .discoveries = race.discoveries(),
         .race = GB::presentation::project_race_view(
-            g.entity_manager, g.scope_context(), race.Playernum),
+            g.entity_manager, g.scope_context(), race.player_id()),
     };
     g.present(vm);
     return true;

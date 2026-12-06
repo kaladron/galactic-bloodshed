@@ -18,14 +18,14 @@ void verify_universe_invariants(EntityManager& em, std::source_location loc) {
   // 1. Star APs >= 0 and governor >= 1 for all currently registered races
   for (const Star& star : StarList::readonly(em)) {
     for (const Race& race : RaceList::readonly(em)) {
-      expect_ge(star.AP(race.Playernum), 0,
+      expect_ge(star.AP(race.player_id()), 0,
                 std::format("Star '{}' has negative AP for race '{}'",
                             star.get_name(), race.name),
                 loc);
-      expect_ge(star.governor(race.Playernum).value, 1,
+      expect_ge(star.governor(race.player_id()).value, 1,
                 std::format("Star '{}' has invalid governor {} for race '{}'",
                             star.get_name(),
-                            star.governor(race.Playernum).value, race.name),
+                            star.governor(race.player_id()).value, race.name),
                 loc);
     }
   }
@@ -43,9 +43,9 @@ void verify_universe_invariants(EntityManager& em, std::source_location loc) {
                             gov_id.value),
                 loc);
     }
-    expect_ne(em.peek_block(race.Playernum), nullptr,
+    expect_ne(em.peek_block(race.player_id()), nullptr,
               std::format("Race '{}' is missing block record", race.name), loc);
-    expect_ne(em.peek_power(race.Playernum), nullptr,
+    expect_ne(em.peek_power(race.player_id()), nullptr,
               std::format("Race '{}' is missing power record", race.name), loc);
     if (const auto gov_ship_id = race.gov_ship()) {
       const auto* gov_ship = em.peek_ship(*gov_ship_id);
@@ -58,7 +58,7 @@ void verify_universe_invariants(EntityManager& em, std::source_location loc) {
                     std::format("Race '{}' references dead Gov_ship #{}",
                                 race.name, *gov_ship_id),
                     loc);
-        expect_eq(gov_ship->owner(), race.Playernum,
+        expect_eq(gov_ship->owner(), race.player_id(),
                   std::format("Race '{}' references foreign Gov_ship #{} "
                               "(owned by player {})",
                               race.name, *gov_ship_id, gov_ship->owner().value),

@@ -151,15 +151,44 @@ static_assert(std::is_const_v<std::remove_reference_t<
 static_assert(!std::is_reference_v<
               decltype(std::declval<const Race&>().sector_compatibility(
                   SectorType::SEC_LAND))>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<const Race&>().player_id())>);
 
 int main() {
   std::println(std::cout, "Running Race entity unit tests...\n");
+
+  // Race player_id validation and conflict checks
+  std::println(std::cout, "Race player_id invariants...");
+  {
+    Race race{};
+    test::expect_eq(race.player_id(), player_t{0});
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.set_player_id(player_t{0}); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.set_player_id(player_t{-1}); });
+    test::expect_eq(race.player_id(), player_t{0});
+
+    race.set_player_id(player_t{1});
+    test::expect_eq(race.player_id(), player_t{1});
+
+    race.declare_alliance_with(player_t{2});
+    race.declare_war_on(player_t{3});
+    race.set_translation(player_t{4}, 50);
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.set_player_id(player_t{2}); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.set_player_id(player_t{3}); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.set_player_id(player_t{4}); });
+    test::expect_eq(race.player_id(), player_t{1});
+    std::println(std::cout, "  ✓ Race player_id invariants verified");
+  }
 
   // Race alliance methods
   std::println(std::cout, "Race diplomatic alliance methods...");
   {
     Race race{};
-    race.Playernum = 1;
+    race.set_player_id(1);
 
     test::expect_false(race.is_allied_with(player_t{2}));
     test::expect_false(race.is_allied_with(player_t{3}));
@@ -182,7 +211,7 @@ int main() {
   std::println(std::cout, "Race diplomatic war methods...");
   {
     Race race{};
-    race.Playernum = 1;
+    race.set_player_id(1);
 
     test::expect_false(race.is_at_war_with(player_t{2}));
     test::expect_false(race.is_at_war_with(player_t{4}));
@@ -269,7 +298,7 @@ int main() {
   std::println(std::cout, "Race translate sparse map accessors...");
   {
     Race race{};
-    race.Playernum = 1;
+    race.set_player_id(1);
     test::expect_eq(race.translation_for(player_t{3}), 0);
     test::expect_true(race.translations().empty());
 
@@ -281,7 +310,7 @@ int main() {
 
     // Lookup directly by Race object
     Race race2{};
-    race2.Playernum = 2;
+    race2.set_player_id(2);
     test::expect_eq(race.translation_for(race2), 75);
 
     // increase_translation increments and clamps to [0, 100]
@@ -315,11 +344,11 @@ int main() {
         !std::is_reference_v<decltype(std::declval<const Race&>().morale())>);
 
     Race winner{};
-    winner.Playernum = 1;
+    winner.set_player_id(1);
     winner.set_morale(100);
 
     Race loser{};
-    loser.Playernum = 2;
+    loser.set_player_id(2);
     loser.set_morale(50);
 
     winner.adjust_morale(loser, 25);
@@ -351,7 +380,7 @@ int main() {
   std::println(std::cout, "Race turn and victory invariants...");
   {
     Race race{};
-    race.Playernum = 1;
+    race.set_player_id(1);
 
     race.record_controlled_planet();
     test::expect_eq(race.controlled_planets(), 1);
@@ -427,7 +456,7 @@ int main() {
         !std::is_reference_v<decltype(std::declval<const Race&>().tech())>);
 
     Race race{};
-    race.Playernum = 1;
+    race.set_player_id(1);
     race.set_tech(0.0);
     test::expect_eq(race.tech(), 0.0);
     test::expect_true(race.unlock_eligible_discoveries().empty());
@@ -470,7 +499,7 @@ int main() {
     // advance_turn covers IQ == 0 and IQ > 0 branches, discovery unlock, and
     // maintenance deduction
     Race turn_race{};
-    turn_race.Playernum = 1;
+    turn_race.set_player_id(1);
     turn_race.set_iq(0);
     turn_race.set_tech(10.0);
     turn_race.set_morale(5);
@@ -792,12 +821,12 @@ int main() {
                "revoke_governor(), deduct_all_maintenance()...");
   {
     Race race{};
-    race.Playernum = 1;
+    race.set_player_id(1);
     race.init_leader(starnum_t{3}, planetnum_t{2}, "leadpass");
 
     // Default scope mutators reject <= 0 and zero child coordinates
     Race deity_race{};
-    deity_race.Playernum = 9;
+    deity_race.set_player_id(9);
     deity_race.init_deity_leader("dpass");
     test::expect_eq(deity_race.leader().default_level(),
                     ScopeLevel::LEVEL_UNIV);

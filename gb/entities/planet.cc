@@ -312,7 +312,7 @@ void Planet::reset_turn_state() noexcept {
 
 int Planet::revolt(SectorMap& smap, const Race& victim_race,
                    const player_t agent) {
-  const player_t victim = victim_race.Playernum;
+  const player_t victim = victim_race.player_id();
   int revolted_sectors = 0;
   for (Sector& s : smap.filter([victim](const Sector& s) noexcept {
          return s.is_owned_by(victim) && s.get_popn() > 0;

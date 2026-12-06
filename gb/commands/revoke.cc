@@ -15,16 +15,16 @@ module commands;
 namespace {
 money_t do_revoke(Race& race, const governor_t src_gov,
                   const governor_t tgt_gov, EntityManager& entity_manager) {
-  push_telegram(entity_manager, race.Playernum, Race::leader_id,
+  push_telegram(entity_manager, race.player_id(), Race::leader_id,
                 GB::presentation::render_revoke_header_telegram(
-                    race.Playernum, src_gov, tgt_gov));
+                    race.player_id(), src_gov, tgt_gov));
 
   for (auto star_handle : StarList(entity_manager)) {
     auto& star = *star_handle;
-    if (star.governor(race.Playernum) == src_gov) {
-      star.set_governor(race.Playernum, tgt_gov);
+    if (star.governor(race.player_id()) == src_gov) {
+      star.set_governor(race.player_id(), tgt_gov);
       push_telegram(
-          entity_manager, race.Playernum, Race::leader_id,
+          entity_manager, race.player_id(), Race::leader_id,
           GB::presentation::render_revoke_star_telegram(star.get_name()));
     }
   }
@@ -32,27 +32,27 @@ money_t do_revoke(Race& race, const governor_t src_gov,
   for (auto ship_handle :
        ShipList(entity_manager, ShipList::IterationType::AllAlive)) {
     const auto& ship_ro = ship_handle.peek();
-    if (ship_ro.owner() == race.Playernum && ship_ro.governor() == src_gov) {
+    if (ship_ro.owner() == race.player_id() && ship_ro.governor() == src_gov) {
       auto& ship = *ship_handle;
       ship.set_governor(tgt_gov);
-      push_telegram(entity_manager, race.Playernum, Race::leader_id,
+      push_telegram(entity_manager, race.player_id(), Race::leader_id,
                     GB::presentation::render_revoke_ship_telegram(
                         ship.type_letter(), ship.number()));
     }
   }
 
   for (auto commod_handle : CommodList(entity_manager)) {
-    if (commod_handle.read().involves_governor(race.Playernum, src_gov)) {
-      commod_handle->transfer_governor(race.Playernum, src_gov, tgt_gov);
+    if (commod_handle.read().involves_governor(race.player_id(), src_gov)) {
+      commod_handle->transfer_governor(race.player_id(), src_gov, tgt_gov);
     }
   }
 
   const money_t transferred = race.revoke_governor(src_gov, tgt_gov);
-  push_telegram(entity_manager, race.Playernum, Race::leader_id,
+  push_telegram(entity_manager, race.player_id(), Race::leader_id,
                 GB::presentation::render_revoke_money_telegram(transferred));
-  push_telegram(
-      entity_manager, race.Playernum, Race::leader_id,
-      GB::presentation::render_revoke_footer_telegram(race.Playernum, src_gov));
+  push_telegram(entity_manager, race.player_id(), Race::leader_id,
+                GB::presentation::render_revoke_footer_telegram(
+                    race.player_id(), src_gov));
   return transferred;
 }
 }  // namespace

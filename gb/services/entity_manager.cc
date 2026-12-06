@@ -207,7 +207,7 @@ EntityHandle<Race> EntityManager::get_race(player_t player) {
       [this](Race& r) {
         storage_->races.save(r);
         if (tracking_mutations_) {
-          dirty_entities_.races.insert(r.Playernum);
+          dirty_entities_.races.insert(r.player_id());
         }
       },
       [this](player_t p) { release_race(p); });
@@ -233,11 +233,11 @@ void EntityManager::release_race(player_t player) {
 }
 
 EntityHandle<Race> EntityManager::create_race(const Race& race_data) {
-  player_t player = race_data.Playernum != 0
-                        ? race_data.Playernum
+  player_t player = race_data.player_id() != 0
+                        ? race_data.player_id()
                         : player_t{max_race_player().value + 1};
   Race new_race = race_data;
-  new_race.Playernum = player;
+  new_race.set_player_id(player);
 
   // Save through repository (DAL)
   storage_->races.save(new_race);
@@ -951,8 +951,8 @@ EntityManager::find_player_by_name(const std::string& name) {
   if (name.empty()) return std::nullopt;
 
   for (const Race& race : RaceList::readonly(*this)) {
-    if (name == race.name || name == std::format("{}", race.Playernum)) {
-      return race.Playernum;
+    if (name == race.name || name == std::format("{}", race.player_id())) {
+      return race.player_id();
     }
   }
   return std::nullopt;

@@ -1792,7 +1792,7 @@ BlockView project_block_view(EntityManager& em, const ScopeContext& viewer,
   std::vector<player_t> pledged;
 
   for (const Race& r : RaceList::readonly(em)) {
-    const player_t p = r.Playernum;
+    const player_t p = r.player_id();
     if (blk.is_member(p)) {
       members.push_back(p);
     }

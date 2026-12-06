@@ -272,7 +272,7 @@ int main() {
   // Test 13: can_build_this technology and discovery checks
   {
     Race low_tech{};
-    low_tech.Playernum = 1;
+    low_tech.set_player_id(1);
     low_tech.set_tech(0.0);
     low_tech.set_pods(false);
 

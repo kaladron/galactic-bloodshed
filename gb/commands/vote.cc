@@ -37,9 +37,9 @@ tally_votes(GameObj& g, GB::presentation::VoteViewerRole role) {
           .race_name = race.name,
           .vote_go = race.votes(),
       });
-      if (race.Playernum != g.player()) {
+      if (race.player_id() != g.player()) {
         vm.races.push_back(GB::presentation::project_race_view(
-            g.entity_manager, g.scope_context(), race.Playernum));
+            g.entity_manager, g.scope_context(), race.player_id()));
       }
     }
   }

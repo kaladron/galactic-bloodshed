@@ -1635,7 +1635,7 @@ launch_from_planet(EntityManager& em, Ship& s, player_t player, bool god) {
     };
 
     for (const Race& race : RaceList::readonly(em)) {
-      const player_t i = race.Playernum;
+      const player_t i = race.player_id();
       if (p.colony(i).has_sectors() && i != player) {
         res.observers.push_back(LaunchObserverTarget{
             .player = i,
@@ -1850,7 +1850,7 @@ void resolve_planetary_defense_fire(
     std::vector<PlanetaryDefenseSalvo>& salvos) {
   for (const Race& alien_race : RaceList::readonly(em)) {
     if (!s.alive()) break;
-    const player_t i = alien_race.Playernum;
+    const player_t i = alien_race.player_id();
     if (i == player) continue;
     auto defender = p.find_colony_mut(i);
     if (!defender) continue;
@@ -1984,7 +1984,7 @@ land_on_planet_sector(EntityManager& em, Ship& s, std::string_view target_arg,
       });
 
       for (const Race& race : RaceList::readonly(em)) {
-        const player_t i = race.Playernum;
+        const player_t i = race.player_id();
         if (p.sectors_owned_by(i) || i == player) {
           res.observers.push_back(LandObserverTarget{
               .player = i,
@@ -2030,7 +2030,7 @@ land_on_planet_sector(EntityManager& em, Ship& s, std::string_view target_arg,
     });
 
     for (const Race& race : RaceList::readonly(em)) {
-      const player_t i = race.Playernum;
+      const player_t i = race.player_id();
       if (p.sectors_owned_by(i) && i != player) {
         res.observers.push_back(LandObserverTarget{
             .player = i,

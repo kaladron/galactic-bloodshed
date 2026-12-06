@@ -22,9 +22,9 @@ void add_power_row(PowerViewModel& vm, EntityManager& em,
   std::string alliance_them = race.is_allied_with(i)   ? "+"
                               : race.is_at_war_with(i) ? "-"
                                                        : " ";
-  std::string alliance_us = r.is_allied_with(race.Playernum)   ? "+"
-                            : r.is_at_war_with(race.Playernum) ? "-"
-                                                               : " ";
+  std::string alliance_us = r.is_allied_with(race.player_id())   ? "+"
+                            : r.is_at_war_with(race.player_id()) ? "-"
+                                                                 : " ";
 
   const Power* power_ptr = nullptr;
   try {

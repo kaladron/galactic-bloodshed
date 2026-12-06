@@ -33,22 +33,22 @@ bool relation(const command_t& argv, GameObj& g) {
   try {
     g.entity_manager.with_race(q, [&](const Race& race) {
       GB::presentation::RelationViewModel vm{
-          .subject_player = race.Playernum,
+          .subject_player = race.player_id(),
           .subject_race_name = race.name,
       };
       for (const Race& r : RaceList::readonly(g.entity_manager)) {
-        if (r.Playernum == race.Playernum) continue;
+        if (r.player_id() == race.player_id()) continue;
         const Percentage know = race.translation_for(r);
         vm.rows.push_back(GB::presentation::RelationRow{
-            .player = r.Playernum,
+            .player = r.player_id(),
             .is_known_morph = (know > 30 && r.metamorph() && Playernum == q),
             .know = know,
             .race_name = r.name,
-            .yours = allied(race, r.Playernum),
+            .yours = allied(race, r.player_id()),
             .theirs = allied(r, q),
         });
         vm.races.push_back(GB::presentation::project_race_view(
-            g.entity_manager, g.scope_context(), r.Playernum));
+            g.entity_manager, g.scope_context(), r.player_id()));
       }
       g.present(vm);
     });

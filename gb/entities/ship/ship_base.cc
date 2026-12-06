@@ -402,7 +402,7 @@ void Ship::initialize_constructed_state(const Race& race, governor_t gov,
                                         double load_fuel,
                                         population_t load_crew) {
   data_.speed = max_speed_capacity();
-  data_.owner = race.Playernum;
+  data_.owner = race.player_id();
   data_.governor = gov;
   admin_override_fuel(race.god() ? max_fuel_capacity() : load_fuel);
   data_.popn = race.god() ? max_crew_capacity() : load_crew;
@@ -419,7 +419,7 @@ void Ship::initialize_constructed_state(const Race& race, governor_t gov,
   sync_crew_mass(race.mass());
   data_.carried_mass = 0.0;
   if (data_.type != ShipType::OTYPE_TOXWC) {
-    data_.special = default_special_data(data_.type, race.Playernum);
+    data_.special = default_special_data(data_.type, race.player_id());
   }
 }
 

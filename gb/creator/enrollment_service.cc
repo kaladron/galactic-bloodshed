@@ -66,7 +66,7 @@ void EnrollmentService::seed_deity(std::string_view password,
       default_sector_compatibilities_for_planet(PlanetType::EARTH);
 
   Race deity{};
-  deity.Playernum = 1;
+  deity.set_player_id(1);
   deity.set_role(RaceRole::God);
   deity.name = "Deity";
   deity.set_password(password);
@@ -138,7 +138,7 @@ Race EnrollmentService::build_race(player_t playernum,
   const SectorType pref = resolve_preferred_sector(spec);
 
   Race race{};
-  race.Playernum = playernum;
+  race.set_player_id(playernum);
   race.set_role(spec.is_guest ? RaceRole::Guest : RaceRole::Mortal);
   race.name = spec.name;
   race.set_password(spec.password);

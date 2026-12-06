@@ -182,7 +182,7 @@ void initialize_schedule_state(ServerState& state, const ServerConfig& config,
 
 void initialize_block_data(EntityManager& entity_manager) {
   for (const Race& race : RaceList::readonly(entity_manager)) {
-    const player_t i = race.Playernum;
+    const player_t i = race.player_id();
     try {
       entity_manager.mutate_block(i, [&](Block& b) { b.add_member(i); });
     } catch (const EntityNotFoundError&) {

@@ -236,7 +236,7 @@ void test_sector_char_and_desshow_branches() {
 
   // 2. desshow() troop symbols (own, allied, war, neutral) and geography toggle
   Race r{};
-  r.Playernum = 1;
+  r.set_player_id(1);
   r.declare_alliance_with(player_t{2});
   r.declare_war_on(player_t{3});
 

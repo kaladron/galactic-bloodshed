@@ -1748,7 +1748,7 @@ void test_build_automated_waste_can() {
   races.save(race);
 
   // 1. No threshold set -> returns nullopt, toxicity unmodified
-  auto& col = planet.ensure_colony(race.Playernum);
+  auto& col = planet.ensure_colony(race.player_id());
   col.set_tox_thresh(std::nullopt);
   col.drain_stockpile();
   col.deposit(CommodType::RESOURCE, 1000);

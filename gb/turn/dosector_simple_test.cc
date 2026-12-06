@@ -189,7 +189,7 @@ void test_race_creation() {
   auto race = createTestRace(3);
 
   // Test basic properties
-  test::expect_eq(race.Playernum, 3);
+  test::expect_eq(race.player_id(), 3);
   test::expect_eq(race.metabolism(), 1.0);
   test::expect_eq(race.birthrate(), 0.1);
   test::expect_eq(race.number_sexes(), 2);
@@ -356,7 +356,7 @@ void test_edge_cases() {
   extreme_race.set_birthrate(1.0);
   extreme_race.set_adventurism(2.0);
 
-  test::expect_eq(extreme_race.Playernum, 100);
+  test::expect_eq(extreme_race.player_id(), 100);
   test::expect_eq(extreme_race.metabolism(), 10.0);
   test::expect_eq(extreme_race.birthrate(), 1.0);
   test::expect_eq(extreme_race.adventurism(), 2.0);

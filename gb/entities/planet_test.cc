@@ -738,7 +738,7 @@ int main() {
     Planet planet{1, 1, PlanetType::EARTH, Coordinates{0, 0}};
     const Planet& cplanet = planet;
     Race r1{};
-    r1.Playernum = player_t{1};
+    r1.set_player_id(player_t{1});
     test::expect_true(cplanet.get_struct().colonies.empty());
     test::expect_eq(cplanet.colony(player_t{42}).popn(), 0);
     test::expect_eq(planet.sectors_owned_by(player_t{1}), 0u);
@@ -1682,7 +1682,7 @@ int main() {
     smap.get({0, 0}).claim(1);
     smap.get({0, 0}).set_popn_exact(0);
     Race r{};
-    r.Playernum = 1;
+    r.set_player_id(1);
     test::expect_eq(planet.revolt(smap, r, 2), 0);
 
     PlanetExplorationContext exp{Coordinates{4, 4}};
@@ -1742,7 +1742,7 @@ int main() {
     Planet planet{1, 1, PlanetType::EARTH, Coordinates{5, 5}};
     const Planet& cplanet = planet;
     Race r{};
-    r.Playernum = 2;
+    r.set_player_id(2);
 
     // Non-inserting queries on uncolonized planet and player 0
     test::expect_false(cplanet.has_colony(2));

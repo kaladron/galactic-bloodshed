@@ -58,7 +58,13 @@ export class Race {
   friend struct RacePersistence;
 
 public:
-  player_t Playernum{0};
+  /// Returns this race's unique 1-based player ID (`0` before assignment).
+  [[nodiscard]] constexpr player_t player_id() const noexcept {
+    return Playernum_;
+  }
+  /// Sets this race's 1-based player ID. Throws `std::invalid_argument` if
+  /// `id < 1` or conflicts with existing diplomacy or translation targets.
+  void set_player_id(player_t id);
   std::string name; /* Racial name. */
 
   /// Returns the race login password.
@@ -312,7 +318,7 @@ public:
 
   /// Returns this race's translation knowledge [0, 100] toward `other`.
   [[nodiscard]] Percentage translation_for(player_t other) const noexcept {
-    if (god() || other == Playernum) {
+    if (god() || other == Playernum_) {
       return Percentage{100};
     }
     const auto it = translate_.find(other);
@@ -321,16 +327,16 @@ public:
 
   /// Returns this race's translation knowledge [0, 100] toward `other`.
   [[nodiscard]] Percentage translation_for(const Race& other) const noexcept {
-    return translation_for(other.Playernum);
+    return translation_for(other.Playernum_);
   }
 
   /// Sets this race's translation knowledge of `other` to `pct`.
-  /// Throws `std::invalid_argument` if `other < 1` or `other == Playernum`.
+  /// Throws `std::invalid_argument` if `other < 1` or `other == player_id()`.
   void set_translation(player_t other, Percentage pct);
 
   /// Increases this race's translation knowledge of `other` by `amount`,
   /// clamped to [0, 100]. Throws `std::invalid_argument` if `other < 1` or
-  /// `other == Playernum`.
+  /// `other == player_id()`.
   void increase_translation(player_t other, int amount = 5);
 
   /// Clears stored translation progress toward `other` if present.
@@ -350,7 +356,7 @@ public:
   [[nodiscard]] bool is_allied_with(player_t p) const noexcept;
 
   /// Declares a diplomatic alliance with `p`, clearing any prior war state
-  /// with `p`. Throws `std::invalid_argument` if `p < 1` or `p == Playernum`.
+  /// with `p`. Throws `std::invalid_argument` if `p < 1` or `p == player_id()`.
   void declare_alliance_with(player_t p);
 
   /// Rescinds a diplomatic alliance with the given player.
@@ -360,7 +366,7 @@ public:
   [[nodiscard]] bool is_at_war_with(player_t p) const noexcept;
 
   /// Declares war on `p`, clearing any prior alliance with `p`.
-  /// Throws `std::invalid_argument` if `p < 1` or `p == Playernum`.
+  /// Throws `std::invalid_argument` if `p < 1` or `p == player_id()`.
   void declare_war_on(player_t p);
 
   /// Makes peace with the given player, clearing the at-war state.
@@ -748,7 +754,7 @@ public:
     if (spec.toggle) {
       target.toggle = *spec.toggle;
     } else {
-      target.toggle.highlight = Playernum;
+      target.toggle.highlight = Playernum_;
       target.toggle.inverse = true;
     }
     return target;
@@ -785,7 +791,7 @@ public:
     ldr.homesystem = 0;
     ldr.homeplanetnum = 0;
     ldr.set_default_scope_univ();
-    ldr.toggle.highlight = Playernum;
+    ldr.toggle.highlight = Playernum_;
     ldr.toggle.inverse = true;
   }
 
@@ -799,7 +805,7 @@ public:
     ldr.homesystem = home_star;
     ldr.homeplanetnum = home_planet;
     ldr.set_default_scope_planet(home_star, home_planet);
-    ldr.toggle.highlight = Playernum;
+    ldr.toggle.highlight = Playernum_;
     ldr.toggle.inverse = true;
   }
 
@@ -905,7 +911,7 @@ public:
     requires(std::is_arithmetic_v<T> || std::convertible_to<T, int>)
   [[nodiscard]] auto estimate_value(const T data,
                                     const Race& target) const noexcept {
-    return estimate_value(data, target.Playernum);
+    return estimate_value(data, target.Playernum_);
   }
 
   /**
@@ -924,7 +930,7 @@ public:
   template <typename T>
     requires(std::is_arithmetic_v<T> || std::convertible_to<T, int>)
   [[nodiscard]] std::string estimate(const T data, const Race& target) const {
-    return estimate(data, target.Playernum);
+    return estimate(data, target.Playernum_);
   }
 
 private:
@@ -973,6 +979,7 @@ private:
     return std::format("{:.1f}M", static_cast<double>(est) / 1000000.);
   }
 
+  player_t Playernum_{0};
   std::string password_;
   std::string info_;
   std::string motto_;

@@ -146,7 +146,7 @@ void test_check_connect_success_and_clamping() {
   ctx.em.mutate_race(races.empire, [&](Race& race) {
     race.name = "TestRace";
     race.password = "raceword";
-    race.morale = 100;
+    race.set_morale(100);
     race.leader().name = "Gov1";
     race.leader().password = "govword";
     race.leader().set_default_scope_planet(1, 1);
@@ -223,7 +223,7 @@ void test_check_connect_json_mode() {
   ctx.em.mutate_race(races.empire, [](Race& race) {
     race.name = "JsonRace";
     race.password = "raceword";
-    race.morale = 85;
+    race.set_morale(85);
     race.leader().name = "JsonGov";
     race.leader().password = "govword";
     race.leader().login = 1000000;

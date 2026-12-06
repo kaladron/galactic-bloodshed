@@ -99,7 +99,7 @@ constexpr double calculate_mech_combat_strength(
   return MECH_ATTACK * ship.tech() * static_cast<double>(retal_strength) *
          armor_factor * ship.hull_efficiency() *
          mech_owner.sector_combat_factor(sect) *
-         morale_factor(mech_owner.morale - opponent.morale);
+         morale_factor(std::sub_sat(mech_owner.morale(), opponent.morale()));
 }
 
 /// \brief Computes the combat strength of a sector's civilian and military
@@ -120,7 +120,7 @@ constexpr double calculate_garrison_combat_strength(const population_t civ,
          (COMBAT_TECH_SCALE * garrison_race.tech) *
          garrison_race.sector_combat_factor(sect) *
          sect.combat_defense_factor() *
-         morale_factor(garrison_race.morale - opponent.morale);
+         morale_factor(std::sub_sat(garrison_race.morale(), opponent.morale()));
 }
 
 }  // namespace
@@ -232,13 +232,13 @@ GroundAttackResult ground_attack(const GroundAttackParams& p) {
       static_cast<double>(attacker_effective_scale) *
       (p.attacker_compatibility + 1.0) *
       (static_cast<double>(p.attacker_defense_bonus) + 1.0) *
-      morale_factor(p.attacker.morale - p.defender.morale);
+      morale_factor(std::sub_sat(p.attacker.morale(), p.defender.morale()));
 
   const double dstrength =
       static_cast<double>(defender_effective_scale) *
       (p.defender_compatibility + 1.0) *
       (static_cast<double>(p.defender_defense_bonus) + 1.0) *
-      morale_factor(p.defender.morale - p.attacker.morale);
+      morale_factor(std::sub_sat(p.defender.morale(), p.attacker.morale()));
 
   const population_t casualty_scale =
       std::min(attacker_effective_scale, defender_effective_scale);

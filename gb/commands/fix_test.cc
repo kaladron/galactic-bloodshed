@@ -333,8 +333,8 @@ void test_fix_command_dispatch() {
   // Verify ASCII "destroyed" output and administrative purity (no morale or
   // planet toxicity side effects when removing a mortal's ToxicWasteShip)
   g.set_ui_mode(UiMode::ASCII);
-  const auto p1_morale = ctx.em.peek_race(1)->morale;
-  const auto p2_morale = ctx.em.peek_race(2)->morale;
+  const auto p1_morale = ctx.em.peek_race(1)->morale();
+  const auto p2_morale = ctx.em.peek_race(2)->morale();
   const auto planet_toxic = ctx.em.peek_planet(1, 1)->toxic();
   const auto ship2_id = TestShipBuilder(ctx.em, ShipType::OTYPE_TOXWC)
                             .owned_by(2, 1)
@@ -346,8 +346,8 @@ void test_fix_command_dispatch() {
   g.out.str("");
   ctx.assert_dispatch_success(g, {"fix", "ship", "dead"});
   test::expect_contains(g.out.str(), "destroyed");
-  test::expect_eq(ctx.em.peek_race(1)->morale, p1_morale);
-  test::expect_eq(ctx.em.peek_race(2)->morale, p2_morale);
+  test::expect_eq(ctx.em.peek_race(1)->morale(), p1_morale);
+  test::expect_eq(ctx.em.peek_race(2)->morale(), p2_morale);
   test::expect_eq(ctx.em.peek_planet(1, 1)->toxic(), planet_toxic);
 }
 

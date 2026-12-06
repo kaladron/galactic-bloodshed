@@ -34,7 +34,7 @@ void setup_test_world(TestContext& ctx) {
   ctx.em.mutate_race(attacker, [](Race& r) {
     r.fighters = 10.0;
     r.mass = 1.0;
-    r.morale = 100;
+    r.set_morale(100);
     r.likes[SectorType::SEC_LAND] = 50;
     r.appoint_governor(2);
   });
@@ -42,7 +42,7 @@ void setup_test_world(TestContext& ctx) {
   ctx.em.mutate_race(defender, [](Race& r) {
     r.fighters = 1.0;
     r.mass = 1.0;
-    r.morale = 50;
+    r.set_morale(50);
   });
 
   // Create sectormap with troops for attacker
@@ -304,7 +304,7 @@ void test_capture_civilian_victory() {
                      [](Race& r) { r.likes[SectorType::SEC_LAND] = 0.0; });
   ctx.em.mutate_race(defender, [](Race& r) {
     r.tech = 100.0;
-    r.morale = 100;
+    r.set_morale(100);
   });
   for (ShipType stype : {ShipType::STYPE_CARGO, ShipType::OTYPE_FACTORY}) {
     shipnum_t manned_id = TestShipBuilder(ctx.em, stype)
@@ -459,7 +459,7 @@ void test_capture_boarders_wiped_and_ship_destroyed() {
   ctx.em.mutate_race(defender, [](Race& r) {
     r.fighters = 100.0;
     r.tech = 200.0;
-    r.morale = 200;
+    r.set_morale(200);
   });
 
   auto& registry = get_test_session_registry();

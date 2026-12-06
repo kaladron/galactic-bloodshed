@@ -742,11 +742,11 @@ void test_assault_defensive_fire_and_escort_retaliation() {
 
   ctx.em.mutate_race(attacker, [](Race& r) {
     r.tech = 100.0;
-    r.morale = 100;
+    r.set_morale(100);
   });
   ctx.em.mutate_race(defender, [](Race& r) {
     r.tech = 100.0;
-    r.morale = 100;
+    r.set_morale(100);
   });
 
   shipnum_t moderate_defender =

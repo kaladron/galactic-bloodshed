@@ -43,7 +43,7 @@ int main() {
   test_race.Guest = false;
   test_race.Metamorph = false;
   test_race.Gov_ship = 100;
-  test_race.morale = 1000;
+  test_race.set_morale(1000);
   test_race.set_controlled_planets(5);
   test_race.set_victory_turns(0);
   test_race.set_turn(42);
@@ -134,6 +134,7 @@ int main() {
   test::expect_eq(retrieved->fighters, test_race.fighters);
   test::expect_eq(retrieved->IQ, test_race.IQ);
   test::expect_eq(retrieved->tech, test_race.tech);
+  test::expect_eq(retrieved->morale(), test_race.morale());
   test::expect_eq(retrieved->controlled_planets(),
                   test_race.controlled_planets());
   test::expect_eq(retrieved->victory_turns(), test_race.victory_turns());
@@ -164,7 +165,7 @@ int main() {
   // Update race
   std::println(std::cout, "Update race...");
   retrieved->tech = 50.0;
-  retrieved->morale = 2000;
+  retrieved->set_morale(2000);
   saved = repo.save(*retrieved);
   test::expect_true(saved, "Failed to update race");
   std::println(std::cout, "  ✓ Race updated successfully");
@@ -173,8 +174,9 @@ int main() {
   std::println(std::cout, "Retrieve updated race...");
   auto updated = repo.find_by_player(1);
   test::expect_true(updated.has_value(), "Failed to retrieve updated race");
+  if (!updated) return 1;
   test::expect_eq(updated->tech, 50.0);
-  test::expect_eq(updated->morale, 2000);
+  test::expect_eq(updated->morale(), 2000);
   std::println(std::cout, "  ✓ Updated values verified");
 
   // Multiple races and list_ids

@@ -1645,7 +1645,7 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
     stats_view.adventurism = target_race.adventurism;
     stats_view.iq = target_race.IQ;
     stats_view.tech = target_race.tech;
-    stats_view.morale = target_race.morale;
+    stats_view.morale = target_race.morale();
     stats_view.gun_range = static_cast<std::int64_t>(target_race.gun_range());
     stats_view.space_tele_range = static_cast<std::int64_t>(
         tele_range(ShipType::OTYPE_STELE, target_race.tech));
@@ -1670,7 +1670,7 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
         viewer_race.estimate_value(target_race.number_sexes, target_player);
     stats_view.iq = viewer_race.estimate_value(target_race.IQ, target_player);
     stats_view.morale =
-        viewer_race.estimate_value(target_race.morale, target_player);
+        viewer_race.estimate_value(target_race.morale(), target_player);
     stats_view.gun_range = viewer_race.estimate_value(
         static_cast<std::int64_t>(target_race.gun_range()), target_player);
     stats_view.space_tele_range = viewer_race.estimate_value(

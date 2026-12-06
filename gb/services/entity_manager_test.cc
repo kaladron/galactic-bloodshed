@@ -391,7 +391,7 @@ void test_entity_manager_destroy_ship() {
   Race owner{};
   owner.Playernum = 1;
   owner.name = "Owner";
-  owner.morale = 1000;
+  owner.set_morale(1000);
 
   JsonStore store(db);
   RaceRepository(store).save(owner);
@@ -410,7 +410,7 @@ void test_entity_manager_destroy_ship() {
   test::expect_eq(fighter->alive(), 0);
   test::expect_eq(fighter->notified(), 0);
   test::expect_true(dirty.races.empty());
-  test::expect_eq(em.peek_race(1)->morale, 1000);
+  test::expect_eq(em.peek_race(1)->morale(), 1000);
 
   // Gov_ship FK cleared across habitat, pod, and factory government ships
   for (auto [ship_id, ship_type] :
@@ -780,14 +780,14 @@ void test_entity_manager_with_scoped_peeks() {
   Race race{};
   race.Playernum = 1;
   race.name = "MonadicEmpire";
-  race.morale = 42;
+  race.set_morale(42);
   RaceRepository races(store);
   races.save(race);
 
   auto race_name = em.with_race(1, [](const Race& r) { return r.name; });
   test::expect_eq(race_name, "MonadicEmpire");
 
-  int morale = em.with_race(1, [](const Race& r) { return r.morale; });
+  int morale = em.with_race(1, [](const Race& r) { return r.morale(); });
   test::expect_eq(morale, 42);
 
   // 2. with_star
@@ -1165,7 +1165,7 @@ void test_entity_manager_mutation_tracking() {
     // No modifications
   });
   // Race
-  em.mutate_race(1, [](Race& r) { r.morale += 10; });
+  em.mutate_race(1, [](Race& r) { r.adjust_morale(10); });
   // Block
   em.mutate_block(1, [](Block& b) { b.set_name("Modified Block"); });
   // Universe

@@ -76,14 +76,14 @@ void test_bless_race_characteristics() {
   test::expect_true(ctx.em.has_telegrams(races.empire, Race::leader_id));
 
   ctx.em.mutate_race(races.empire, [](Race& r) {
-    r.morale = 0;
+    r.set_morale(0);
     r.fertilize = 0;
     r.IQ = 0;
     r.fighters = 0;
     r.IQ_limit = 0;
   });
   ctx.assert_dispatch_success(g, {"bless", "4", "morale", "15"});
-  test::expect_eq(ctx.em.peek_race(races.empire)->morale, 15);
+  test::expect_eq(ctx.em.peek_race(races.empire)->morale(), 15);
 
   ctx.assert_dispatch_success(g, {"bless", "4", "fertility", "75"});
   test::expect_eq(ctx.em.peek_race(races.empire)->fertilize, 75);

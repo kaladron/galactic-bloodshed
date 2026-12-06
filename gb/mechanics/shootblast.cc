@@ -757,9 +757,9 @@ void apply_ship_kill_morale(EntityManager& em, player_t destroyer,
   }
   if (!ship.docked() && ship.max_crew_capacity()) {
     em.mutate_race(ship.owner(), [&](Race& victim) {
-      const auto loss = std::mul_sat<decltype(victim.morale)>(
-          2, std::saturate_cast<decltype(victim.morale)>(ship.build_cost()));
-      victim.morale = std::sub_sat(victim.morale, loss);
+      const auto loss =
+          std::mul_sat<long>(2, std::saturate_cast<long>(ship.build_cost()));
+      victim.adjust_morale(-loss);
     });
   }
 }

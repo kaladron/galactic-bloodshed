@@ -402,7 +402,7 @@ void calculate_victory_scores(EntityManager& entity_manager) {
 
   for (const Race& race : RaceList::readonly(entity_manager)) {
     const player_t player = race.Playernum;
-    victory[player].morale = race.morale;
+    victory[player].morale = race.morale();
     victory[player].money = race.total_treasury();
   }
 
@@ -457,7 +457,7 @@ void advance_race_technology(Race& race, const TurnStats& stats,
 
   race.update_collective_intelligence(stats.power_stats(player).popn);
   race.tech += static_cast<double>(race.IQ) / 100.0;
-  race.morale += stats.power_stats(player).planets_owned;
+  race.adjust_morale(stats.power_stats(player).planets_owned);
   race.increment_turn();
   check_technological_discoveries(entity_manager, race);
   if constexpr (MARKET) {

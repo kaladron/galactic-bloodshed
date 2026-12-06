@@ -116,7 +116,7 @@ void check_connect(Session& session, std::string_view message) {
           .invisible = gov.toggle.invisible,
           .last_login = format_timestamp(gov.login),
           .gov_ship = race.Gov_ship,
-          .morale = race.morale,
+          .morale = race.morale(),
       };
     });
   } catch (const EntityNotFoundError&) {

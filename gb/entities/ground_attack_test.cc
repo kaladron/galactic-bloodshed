@@ -24,14 +24,14 @@ void test_mech_attack_people() {
   race.Playernum = player_t{1};
   race.name = "AttackerRace";
   race.tech = 10.0;
-  race.morale = 10;
+  race.set_morale(10);
   race.likes[SectorType::SEC_LAND] = 1.0;
 
   Race alien{};
   alien.Playernum = player_t{2};
   alien.name = "DefenderRace";
   alien.tech = 10.0;
-  alien.morale = 10;
+  alien.set_morale(10);
   alien.likes[SectorType::SEC_LAND] = 1.0;
 
   Sector sect{};
@@ -97,13 +97,13 @@ void test_people_attack_mech() {
     race.name = "AttackerPeople";
     race.tech = 10.0;
     race.fighters = 5;
-    race.morale = 10;
+    race.set_morale(10);
     race.likes[SectorType::SEC_LAND] = 1.0;
   });
   ctx.em.mutate_race(defender_id, [](Race& alien) {
     alien.name = "MechOwner";
     alien.tech = 10.0;
-    alien.morale = 10;
+    alien.set_morale(10);
     alien.likes[SectorType::SEC_LAND] = 1.0;
   });
 
@@ -163,13 +163,13 @@ void test_mech_defend_mcdc() {
   ctx.em.mutate_race(attacker_id, [](Race& r) {
     r.tech = 10.0;
     r.fighters = 1;
-    r.morale = 100;
+    r.set_morale(100);
     r.likes[SectorType::SEC_LAND] = 1.0;
   });
   ctx.em.mutate_race(defender_id, [](Race& r) {
     r.tech = 500.0;
     r.fighters = 10;
-    r.morale = 5000;
+    r.set_morale(5000);
     r.likes[SectorType::SEC_LAND] = 1.0;
   });
 
@@ -336,11 +336,11 @@ void test_ground_assault_matrix() {
   Race r1{};
   r1.Playernum = 1;
   r1.fighters = 5;
-  r1.morale = 10;
+  r1.set_morale(10);
   Race r2{};
   r2.Playernum = 2;
   r2.fighters = 5;
-  r2.morale = 10;
+  r2.set_morale(10);
   const auto zero_def = ground_attack({
       .attacker = r1,
       .defender = r2,

@@ -37,7 +37,7 @@ bool profile(const command_t& argv, GameObj& g) {
         .home_star_name = std::move(home_star_name),
         .home_planet_name = std::move(home_planet_name),
         .gov_ship = race.Gov_ship,
-        .morale = race.morale,
+        .morale = race.morale(),
         .updates_active = race.turn(),
         .gun_range = race.gun_range(),
         .space_tele_range = tele_range(ShipType::OTYPE_STELE, race.tech),
@@ -106,7 +106,7 @@ bool profile(const command_t& argv, GameObj& g) {
           .sulfur = race.estimate(r.conditions[SULFUR], p),
           .tech = race.estimate(r.tech, p),
           .other = race.estimate(r.conditions[OTHER], p),
-          .morale = race.estimate(r.morale, p),
+          .morale = race.estimate(r.morale(), p),
           .best_sector =
               (know > 80) ? std::string{sector_type_name(r.likesbest)} : " ? ",
           .race = GB::presentation::project_race_view(g.entity_manager,

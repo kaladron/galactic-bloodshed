@@ -23,7 +23,7 @@ int main() {
   attacker_race.name = "Attacker";
   attacker_race.Guest = false;
   attacker_race.God = false;
-  attacker_race.morale = 100;
+  attacker_race.set_morale(100);
   attacker_race.Gov_ship = std::nullopt;
 
   Race victim_race{};
@@ -31,7 +31,7 @@ int main() {
   victim_race.name = "Victim";
   victim_race.Guest = false;
   victim_race.God = false;
-  victim_race.morale = 100;
+  victim_race.set_morale(100);
   victim_race.Gov_ship = std::nullopt;
 
   JsonStore store(db);
@@ -121,8 +121,8 @@ int main() {
 
   // Morale adjustment for combat kills, scuttle penalties, and exemptions
   {
-    em.mutate_race(1, [](Race& r) { r.morale = 1000; });
-    em.mutate_race(2, [](Race& r) { r.morale = 1000; });
+    em.mutate_race(1, [](Race& r) { r.set_morale(1000); });
+    em.mutate_race(2, [](Race& r) { r.set_morale(1000); });
 
     auto ship_handle = TestShipBuilder(em, ShipType::STYPE_DREADNT)
                            .owned_by(2)
@@ -133,15 +133,15 @@ int main() {
 
     kill_ship(em, 1, ship);
 
-    test::expect_gt(em.peek_race(1)->morale, 1000);
-    test::expect_lt(em.peek_race(2)->morale, 1000);
+    test::expect_gt(em.peek_race(1)->morale(), 1000);
+    test::expect_lt(em.peek_race(2)->morale(), 1000);
 
     // Pod death, docked scuttle, and unowned/natural kills do not alter morale
-    const auto m2_before = em.peek_race(2)->morale;
+    const auto m2_before = em.peek_race(2)->morale();
     auto pod_handle =
         TestShipBuilder(em, ShipType::STYPE_POD).owned_by(2).build_handle();
     kill_ship(em, 1, *pod_handle);
-    test::expect_eq(em.peek_race(2)->morale, m2_before);
+    test::expect_eq(em.peek_race(2)->morale(), m2_before);
 
     auto unowned = TestShipBuilder(ShipType::STYPE_SHUTTLE)
                        .owned_by(0)
@@ -155,7 +155,7 @@ int main() {
                               .build_handle();
     scuttle_handle->set_build_cost(25);
     apply_ship_kill_morale(em, 2, *scuttle_handle);
-    test::expect_eq(em.peek_race(2)->morale, m2_before - 50);
+    test::expect_eq(em.peek_race(2)->morale(), m2_before - 50);
     em.destroy_ship(*scuttle_handle);
     std::println(std::cout, "✓ Morale adjustment occurs on kill");
   }

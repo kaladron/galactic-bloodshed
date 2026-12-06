@@ -29,12 +29,12 @@ void setup_test_world(TestContext& ctx) {
 
   ctx.em.mutate_race(instigator, [](Race& r) {
     r.leader().set_money(1000000);
-    r.morale = 100;
+    r.set_morale(100);
     r.fighters = 10;
   });
 
   ctx.em.mutate_race(target, [](Race& r) {
-    r.morale = 50;
+    r.set_morale(50);
     r.fighters = 0;
   });
 
@@ -100,11 +100,11 @@ void test_insurgency_failed_revolt() {
 
   // Invert morale and troop balance so success chance drops to 0
   ctx.em.mutate_race(instigator, [](Race& r) {
-    r.morale = 0;
+    r.set_morale(0);
     r.fighters = 0;
   });
   ctx.em.mutate_race(target, [](Race& r) {
-    r.morale = 100;
+    r.set_morale(100);
     r.fighters = 20;
   });
   ctx.em.mutate_planet(1, 1, [](Planet& p) {

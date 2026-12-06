@@ -255,17 +255,39 @@ int main() {
   // Race adjust_morale domain method tests
   std::println(std::cout, "Race adjust_morale domain method...");
   {
+    static_assert(
+        !std::is_reference_v<decltype(std::declval<const Race&>().morale())>);
+
     Race winner{};
     winner.Playernum = 1;
-    winner.morale = 100;
+    winner.set_morale(100);
 
     Race loser{};
     loser.Playernum = 2;
-    loser.morale = 50;
+    loser.set_morale(50);
 
     winner.adjust_morale(loser, 25);
-    test::expect_eq(winner.morale, 125);
-    test::expect_eq(loser.morale, 25);
+    test::expect_eq(winner.morale(), 125);
+    test::expect_eq(loser.morale(), 25);
+
+    // Self-victory must be a no-op so morale is not corrupted
+    winner.adjust_morale(winner, 25);
+    test::expect_eq(winner.morale(), 125);
+
+    // Single-race saturating adjust_morale handles positive, negative, and
+    // limit-saturating deltas cleanly
+    winner.adjust_morale(-200);
+    test::expect_eq(winner.morale(), -75);
+
+    constexpr long kMax = std::numeric_limits<long>::max();
+    constexpr long kMin = std::numeric_limits<long>::min();
+    winner.set_morale(kMax - 5);
+    winner.adjust_morale(20);
+    test::expect_eq(winner.morale(), kMax);
+
+    winner.set_morale(kMin + 5);
+    winner.adjust_morale(-20);
+    test::expect_eq(winner.morale(), kMin);
     std::println(std::cout, "  ✓ Race::adjust_morale works as expected");
   }
 

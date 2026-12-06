@@ -97,7 +97,7 @@ bool insurgency(const command_t& argv, GameObj& g) {
     double x = INSURG_FACTOR * static_cast<double>(amount) *
                static_cast<double>(target_tax_rate) /
                static_cast<double>(target_planet_pop);
-    x *= morale_factor(g.race->morale - alien->morale);
+    x *= morale_factor(std::sub_sat(g.race->morale(), alien->morale()));
     x *= morale_factor(static_cast<double>(eligible - them) /
                        POPULATION_DIFF_SCALE);
     x *= morale_factor(TROOP_STRENGTH_SCALE *
@@ -126,8 +126,8 @@ bool insurgency(const command_t& argv, GameObj& g) {
         .target_name = alien->name,
         .instigator_system_pop = eligible,
         .target_system_pop = them,
-        .instigator_morale = g.race->morale,
-        .target_morale = alien->morale,
+        .instigator_morale = g.race->morale(),
+        .target_morale = alien->morale(),
         .money = amount,
         .target_planet_pop = target_planet_pop,
         .target_tax_rate = target_tax_rate,

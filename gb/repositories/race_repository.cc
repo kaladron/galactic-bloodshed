@@ -147,6 +147,13 @@ inline constexpr auto write_allied = [](const Race& race) -> decltype(auto) {
   return RacePersistence::allied(race);
 };
 
+inline constexpr auto read_morale = [](Race& race, long morale) {
+  race.set_morale(morale);
+};
+inline constexpr auto write_morale = [](const Race& race) {
+  return race.morale();
+};
+
 inline constexpr auto read_controlled_planets = [](Race& race,
                                                    planet_count_t count) {
   race.set_controlled_planets(count);
@@ -211,7 +218,7 @@ struct meta<Race> {
              custom<read_translate, write_translate>, "atwar",
              custom<read_atwar, write_atwar>, "allied",
              custom<read_allied, write_allied>, "Gov_ship", &T::Gov_ship,
-             "morale", &T::morale, "controlled_planets",
+             "morale", custom<read_morale, write_morale>, "controlled_planets",
              custom<read_controlled_planets, write_controlled_planets>,
              "victory_turns", custom<read_victory_turns, write_victory_turns>,
              "turn", custom<read_turn, write_turn>, "tech", &T::tech,

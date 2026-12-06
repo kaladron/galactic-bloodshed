@@ -285,13 +285,13 @@ void test_do_turn_victory_scores_with_derelict_and_multiple_players() {
   univ_repo.save(u);
 
   Race race1 = createTestRace(player_t{1});
-  race1.morale = 100;
+  race1.set_morale(100);
   race1.leader().set_money(1000);
   race1.appoint_governor(2, {.money = 500});
   em.create_race(race1);
 
   Race race2 = createTestRace(player_t{2});
-  race2.morale = 100;
+  race2.set_morale(100);
   race2.leader().set_money(2000);
   em.create_race(race2);
 
@@ -598,7 +598,7 @@ void test_race_turn_accounting_and_maintenance() {
   race.leader().record_market_profit(40);
   race.leader().record_tech_cost(10);
   race.leader().set_money(500);
-  race.morale = 80;
+  race.set_morale(80);
 
   // 1. Reset turn accounting
   race.reset_turn_accounting();
@@ -614,34 +614,34 @@ void test_race_turn_accounting_and_maintenance() {
   race.leader().set_money(500);
   race.deduct_maintenance(Race::leader_id, 200);
   test::expect_eq(race.leader().money(), 300);
-  test::expect_eq(race.morale, 80);
+  test::expect_eq(race.morale(), 80);
 
   // 3. Deduct maintenance with deficit: deducts remaining money and subtracts
   // 1 morale per 10 deficit across unbounded signed morale
   race.deduct_maintenance(Race::leader_id,
                           500);  // Deficit of 200 -> penalty of 20
   test::expect_eq(race.leader().money(), 0);
-  test::expect_eq(race.morale, 60);
+  test::expect_eq(race.morale(), 60);
 
   // Large deficit lowers morale below 0 without artificial [0, 100] clamping
   race.deduct_maintenance(Race::leader_id,
                           10000);  // Deficit of 10000 -> penalty of 1000
-  test::expect_eq(race.morale, -940);
+  test::expect_eq(race.morale(), -940);
 
   // High morale (> 100), negative morale, > 10 * INT_MAX deficits, and extreme
   // 64-bit deficits behave monotonically and saturate at LONG_MIN
-  race.morale = 5000;
+  race.set_morale(5000);
   race.deduct_maintenance(Race::leader_id, 20);
-  test::expect_eq(race.morale, 4998);
-  race.morale = -200;
+  test::expect_eq(race.morale(), 4998);
+  race.set_morale(-200);
   race.deduct_maintenance(Race::leader_id, 20);
-  test::expect_eq(race.morale, -202);
+  test::expect_eq(race.morale(), -202);
   race.deduct_maintenance(Race::leader_id, 30'000'000'000LL);
-  test::expect_eq(race.morale, -3'000'000'202L);
-  race.morale = std::numeric_limits<decltype(race.morale)>::min() + 50;
+  test::expect_eq(race.morale(), -3'000'000'202L);
+  race.set_morale(std::numeric_limits<decltype(race.morale())>::min() + 50);
   race.deduct_maintenance(Race::leader_id, std::numeric_limits<money_t>::max());
-  test::expect_eq(race.morale,
-                  std::numeric_limits<decltype(race.morale)>::min());
+  test::expect_eq(race.morale(),
+                  std::numeric_limits<decltype(race.morale())>::min());
 
   // 4. Collective Intelligence IQ scaling
   race.collective_iq = true;
@@ -713,7 +713,7 @@ void test_calculate_victory_scores_isolated() {
   JsonStore store(db);
 
   Race race1 = createTestRace(player_t{1});
-  race1.morale = 100;
+  race1.set_morale(100);
   race1.leader().set_money(1000);
   RaceRepository race_repo(store);
   race_repo.save(race1);
@@ -882,7 +882,7 @@ void test_calculate_victory_scores_large_accumulation() {
   // Accumulate huge money and resources that exceed 32-bit INT_MAX
   // (2,147,483,647)
   ctx.em.mutate_race(races.empire, [](Race& race) {
-    race.morale = 100;
+    race.set_morale(100);
     // 3 billion in treasury across governors
     race.leader().set_money(3'000'000'000LL);
   });
@@ -1208,7 +1208,7 @@ void test_advance_race_technology() {
   ctx.em.mutate_race(races.empire, [](Race& r) {
     r.IQ = 100;
     r.tech = 49.5;
-    r.morale = 10;
+    r.set_morale(10);
     r.set_turn(5);
     r.leader().record_maintenance(100);
     r.leader().set_money(1000);
@@ -1221,7 +1221,7 @@ void test_advance_race_technology() {
 
   test::expect_gt(test_race.IQ, 0);
   test::expect_gt(test_race.tech, 49.0);
-  test::expect_eq(test_race.morale, 12);
+  test::expect_eq(test_race.morale(), 12);
   test::expect_eq(test_race.turn(), 6);
   test::expect_true(test_race.discoveries().hyperdrive);
   test::expect_eq(test_race.leader().money(), 900);

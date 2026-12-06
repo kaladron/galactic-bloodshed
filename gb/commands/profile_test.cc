@@ -62,7 +62,7 @@ void test_profile_dispatch() {
   ctx.em.mutate_race(p1, [](Race& r) {
     r.God = true;
     r.Gov_ship = std::nullopt;
-    r.morale = 100;
+    r.set_morale(100);
     r.Metamorph = true;
     r.set_discoveries({
         .hyperdrive = true,

@@ -58,7 +58,7 @@ void add_power_row(PowerViewModel& vm, EntityManager& em,
       .resource = race.estimate(power_ptr->resource(), i),
       .fuel = race.estimate(power_ptr->fuel(), i),
       .destruct = race.estimate(power_ptr->destruct(), i),
-      .morale = race.estimate(r.morale, i),
+      .morale = race.estimate(r.morale(), i),
       .know_or_vns = std::move(know_col),
   });
 }

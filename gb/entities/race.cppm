@@ -186,13 +186,29 @@ public:
   [[nodiscard]] constexpr bool has_government_center() const noexcept {
     return Gov_ship.has_value();
   }
-  long morale{0}; /* race's morale level */
+  /// Returns the race's unbounded signed morale score.
+  [[nodiscard]] constexpr long morale() const noexcept {
+    return morale_;
+  }
+
+  /// Sets the race's morale score.
+  constexpr void set_morale(long value) noexcept {
+    morale_ = value;
+  }
+
+  /// Applies a signed morale delta with saturating arithmetic.
+  constexpr void adjust_morale(long delta) noexcept {
+    morale_ = std::add_sat(morale_, delta);
+  }
 
   /// Adjusts morale following a combat victory over loser.
-  void adjust_morale(Race& loser, int amount) noexcept {
-    const auto delta = std::saturate_cast<decltype(morale)>(amount);
-    morale = std::add_sat(morale, delta);
-    loser.morale = std::sub_sat(loser.morale, delta);
+  constexpr void adjust_morale(Race& loser, int amount) noexcept {
+    if (this == &loser) {
+      return;
+    }
+    const auto delta = std::saturate_cast<decltype(morale_)>(amount);
+    morale_ = std::add_sat(morale_, delta);
+    loser.morale_ = std::sub_sat(loser.morale_, delta);
   }
   /// Returns the number of non-asteroid majority-controlled planets.
   [[nodiscard]] constexpr planet_count_t controlled_planets() const noexcept {
@@ -611,8 +627,8 @@ public:
     } else {
       const money_t deficit = std::sub_sat(amount, gov_ref.money_);
       const auto morale_penalty =
-          std::saturate_cast<decltype(morale)>(deficit / 10);
-      morale = std::sub_sat(morale, morale_penalty);
+          std::saturate_cast<decltype(morale_)>(deficit / 10);
+      morale_ = std::sub_sat(morale_, morale_penalty);
       gov_ref.money_ = 0;
     }
   }
@@ -741,6 +757,7 @@ private:
     return std::format("{:.1f}M", static_cast<double>(est) / 1000000.);
   }
 
+  long morale_{0};
   planet_count_t controlled_planets_{0};
   turn_t victory_turns_{0};
   turn_t turn_{0};

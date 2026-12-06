@@ -328,13 +328,13 @@ void test_walk_afv_and_sector_combat() {
   // Attacking AFV fights strong garrison: hull survives (damage_ceiling < 100)
   // while ammo or crew is exhausted
   ctx.em.mutate_race(p1, [](Race& r) {
-    r.morale = 100;
+    r.set_morale(100);
     r.likes[SectorType::SEC_MOUNT] = 1.0;
   });
   ctx.em.mutate_race(p2, [](Race& r) {
     r.tech = 25.0;
     r.fighters = 1;
-    r.morale = 100;
+    r.set_morale(100);
     r.likes[SectorType::SEC_MOUNT] = 1.0;
   });
   const shipnum_t garrison_afv = TestShipBuilder(ctx.em, ShipType::OTYPE_AFV)

@@ -57,7 +57,7 @@ constexpr std::array<RaceIntProp, 7> race_int_props{{
      .property = BlessProperty::Morale,
      .apply =
          [](Race& r, int amt) {
-           r.morale += amt;
+           r.adjust_morale(amt);
            return amt;
          }},
     {.name = "fertility",

@@ -15,17 +15,17 @@ void test_adjust_morale() {
   Race winner{};
   winner.Playernum = 1;
   winner.name = "Victors";
-  winner.morale = 100.0;
+  winner.set_morale(100);
 
   Race loser{};
   loser.Playernum = 2;
   loser.name = "Defeated";
-  loser.morale = 100.0;
+  loser.set_morale(100);
 
   winner.adjust_morale(loser, 25);
-  test::expect_true(winner.morale > 100.0,
+  test::expect_true(winner.morale() > 100,
                     "Winner morale should increase after victory");
-  test::expect_true(loser.morale < 100.0,
+  test::expect_true(loser.morale() < 100,
                     "Loser morale should decrease after defeat");
 }
 

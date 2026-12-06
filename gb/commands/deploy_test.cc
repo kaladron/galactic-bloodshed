@@ -84,7 +84,7 @@ void test_deploy_military_assault() {
   ctx.em.mutate_race(p1, [](Race& r) {
     r.fighters = 50.0;
     r.tech = 100.0;
-    r.morale = 150;
+    r.set_morale(150);
     r.absorb = true;
     r.likes[SectorType::SEC_LAND] = 50;
   });
@@ -92,7 +92,7 @@ void test_deploy_military_assault() {
   ctx.em.mutate_race(p2, [](Race& r) {
     r.fighters = 1.0;
     r.tech = 10.0;
-    r.morale = 20;
+    r.set_morale(20);
     r.absorb = false;
     r.likes[SectorType::SEC_LAND] = 10;
   });
@@ -130,7 +130,7 @@ void test_deploy_military_assault() {
   ctx.em.mutate_race(p2, [](Race& r) {
     r.fighters = 100.0;
     r.tech = 200.0;
-    r.morale = 200;
+    r.set_morale(200);
     r.absorb = false;
     r.likes[SectorType::SEC_LAND] = 100;
   });

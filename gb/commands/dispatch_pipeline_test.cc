@@ -741,8 +741,8 @@ void test_json_dirty_entity_auto_emission() {
       .name = "race_cmd",
       .scopes = GB::commands::AllowedScopes::any(),
       .handler = [](const command_t&, GameObj& game) -> bool {
-        game.entity_manager.mutate_race(4, [](Race& r) { r.morale = 50; });
-        game.entity_manager.mutate_race(3, [](Race& r) { r.morale = 60; });
+        game.entity_manager.mutate_race(4, [](Race& r) { r.set_morale(50); });
+        game.entity_manager.mutate_race(3, [](Race& r) { r.set_morale(60); });
         return true;
       },
   };

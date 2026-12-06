@@ -320,7 +320,7 @@ void test_show_map_rendering_options() {
   (void)probe_id;
 
   ctx.em.mutate_race(1, [](Race& r) {
-    r.Metamorph = true;
+    r.set_metamorph(true);
     r.declare_war_on(player_t{2});
   });
   ctx.em.mutate_planet(1, 1, [](Planet& p) {

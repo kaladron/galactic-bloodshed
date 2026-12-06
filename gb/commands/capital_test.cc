@@ -87,7 +87,7 @@ void test_capital_matrix() {
       .with_expected_star_ap(50)
       .run_matrix(g);
 
-  test::expect_eq(ctx.em.peek_race(p1)->Gov_ship, landed_gov);
+  test::expect_eq(ctx.em.peek_race(p1)->gov_ship(), landed_gov);
   test::expect_eq(ctx.em.peek_star(1)->AP(p1), 50);
 
   // 2. Query mode: Free inquiry (0 AP) in ASCII and JSON
@@ -129,7 +129,7 @@ void test_capital_matrix() {
                                 .build();
   ctx.assert_dispatch_success(g, {"capital", std::format("#{}", hab_gov.value)},
                               /*expected_star_ap_deducted=*/50);
-  test::expect_eq(ctx.em.peek_race(p1)->Gov_ship, hab_gov);
+  test::expect_eq(ctx.em.peek_race(p1)->gov_ship(), hab_gov);
 
   const shipnum_t deep_hab = TestShipBuilder(ctx.em, ShipType::STYPE_HABITAT)
                                  .owned_by(p1, 1)
@@ -181,7 +181,7 @@ void test_capital_matrix() {
                                  .build();
   ctx.assert_dispatch_success(
       g, {"capital", std::format("#{}", plan_gov.value)}, 50);
-  test::expect_eq(ctx.em.peek_race(p1)->Gov_ship, plan_gov);
+  test::expect_eq(ctx.em.peek_race(p1)->gov_ship(), plan_gov);
 
   ctx.verify_universe_invariants();
 }

@@ -64,7 +64,7 @@ void test_seed_deity_and_mortal_enrollment() {
     test::expect_eq(deity->name, std::string("Deity"));
     test::expect_true(deity->God);
     test::expect_false(deity->Guest);
-    test::expect_false(deity->Gov_ship.has_value());
+    test::expect_false(deity->gov_ship().has_value());
     test::expect_eq(deity->leader().default_level(), ScopeLevel::LEVEL_UNIV);
     test::expect_eq(deity->leader().homesystem, starnum_t{0});
     test::expect_eq(deity->leader().homeplanetnum, planetnum_t{0});
@@ -370,12 +370,15 @@ void test_enroll_valid_race_success() {
   if (planet) {
     test::expect_gt(planet->popn(), 0);
   }
-  test::expect_true(enrolled_race->Gov_ship.has_value());
-  const auto* gov_ship = em.peek_ship(*enrolled_race->Gov_ship);
-  test::expect_true(gov_ship != nullptr);
-  if (gov_ship) {
-    test::expect_eq(gov_ship->storbits(), starnum_t{1});
-    test::expect_eq(gov_ship->pnumorbits(), planetnum_t{2});
+  const auto gov_ship_id = enrolled_race->gov_ship();
+  test::expect_true(gov_ship_id.has_value());
+  if (gov_ship_id) {
+    const auto* gov_ship = em.peek_ship(*gov_ship_id);
+    test::expect_true(gov_ship != nullptr);
+    if (gov_ship) {
+      test::expect_eq(gov_ship->storbits(), starnum_t{1});
+      test::expect_eq(gov_ship->pnumorbits(), planetnum_t{2});
+    }
   }
 
   std::println(std::cout, "  ✓ enroll_valid_race completed successfully");

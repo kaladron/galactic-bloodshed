@@ -36,7 +36,7 @@ bool emulate(const command_t& argv, GameObj& g) {
     g.out << std::format("Player {} does not exist.\n", new_player);
     return false;
   }
-  if (race->dissolved) {
+  if (race->dissolved()) {
     g.out << std::format("Player {} has dissolved.\n", new_player);
     return false;
   }

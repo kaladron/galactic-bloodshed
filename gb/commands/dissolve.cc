@@ -140,7 +140,7 @@ bool dissolve(const command_t& argv, GameObj& g, bool dissolve_enabled) {
   dissolve_empire_colonies(g, playernum, waste);
 
   g.entity_manager.mutate_race(playernum, [&](Race& race) {
-    race.dissolved = true;
+    race.set_dissolved(true);
     result.race_name = race.name;
     post(g.entity_manager,
          GB::presentation::render_dissolve_declaration_news(result),

@@ -19,7 +19,7 @@ bool capital(const command_t& argv, GameObj& g) {
 
   std::optional<shipnum_t> shipno;
   if (argv.size() != 2) {
-    shipno = g.race->Gov_ship;
+    shipno = g.race->gov_ship();
   } else {
     shipno = string_to_shipnum(argv[1]);
     if (!shipno) {
@@ -62,7 +62,7 @@ bool capital(const command_t& argv, GameObj& g) {
         }
 
         g.entity_manager.mutate_race(
-            g.player(), [&](Race& race) { race.Gov_ship = shipno; });
+            g.player(), [&](Race& race) { race.set_gov_ship(shipno); });
       }
 
       const double efficiency = s.crew_ratio() * s.damage().complement();

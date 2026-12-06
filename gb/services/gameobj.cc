@@ -140,14 +140,14 @@ SessionStatus GameObj::reconcile_session() {
     return SessionStatus::Active;
   }
   const Race* current = entity_manager.peek_race(player_);
-  if (!current->dissolved && current->has_governor(governor_)) {
+  if (!current->dissolved() && current->has_governor(governor_)) {
     race = current;
     return SessionStatus::Active;
   }
   if (emulated_deity_.has_value()) {
     const auto origin = *std::exchange(emulated_deity_, std::nullopt);
     const Race* deity_race = entity_manager.peek_race(origin.player);
-    if (!deity_race->dissolved && deity_race->has_governor(origin.governor)) {
+    if (!deity_race->dissolved() && deity_race->has_governor(origin.governor)) {
       player_ = origin.player;
       governor_ = origin.governor;
       god_ = deity_race->God;
@@ -172,7 +172,7 @@ GameObj::resolve_active_player(const std::string& token) {
     out << "No such player.\n";
     return std::nullopt;
   }
-  if (entity_manager.peek_race(target)->dissolved) {
+  if (entity_manager.peek_race(target)->dissolved()) {
     out << "That player has dissolved.\n";
     return std::nullopt;
   }

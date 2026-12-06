@@ -31,7 +31,7 @@ void test_profile_dispatch() {
                           .with_crew(100, 0)
                           .build();
   ctx.em.mutate_race(p1, [&](Race& r) {
-    r.Gov_ship = gov_id;
+    r.set_gov_ship(gov_id);
     r.governor(Race::leader_id).set_default_scope_planet(1, 1);
     r.governor(Race::leader_id).homesystem = 1;
     r.governor(Race::leader_id).homeplanetnum = 1;
@@ -61,9 +61,9 @@ void test_profile_dispatch() {
   // discoveries
   ctx.em.mutate_race(p1, [](Race& r) {
     r.God = true;
-    r.Gov_ship = std::nullopt;
+    r.clear_gov_ship();
     r.set_morale(100);
-    r.Metamorph = true;
+    r.set_metamorph(true);
     r.set_discoveries({
         .hyperdrive = true,
         .laser = true,
@@ -141,7 +141,7 @@ void test_profile_dispatch() {
   g.set_god(true);
   ctx.em.mutate_race(p2, [](Race& r) {
     r.God = false;
-    r.Metamorph = true;
+    r.set_metamorph(true);
   });
 
   ctx.assert_dispatch_success(g, {"profile", "3"});

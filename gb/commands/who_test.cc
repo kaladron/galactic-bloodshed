@@ -153,13 +153,13 @@ void test_who_matrix() {
                                                .connected = true,
                                                .god = false,
                                                .last_time = now});
-  ctx.em.mutate_race(player_t{2}, [](Race& r) { r.dissolved = true; });
+  ctx.em.mutate_race(player_t{2}, [](Race& r) { r.set_dissolved(true); });
   g.out.str("");
   test::expect_true(
       GB::commands::dispatch_command(g, GB::commands::who_cmd, {"who"}));
   test::expect_not_contains(g.out.str(), "[1,6]");
   test::expect_not_contains(g.out.str(), "Klingons");
-  ctx.em.mutate_race(player_t{2}, [](Race& r) { r.dissolved = false; });
+  ctx.em.mutate_race(player_t{2}, [](Race& r) { r.set_dissolved(false); });
   mock_registry.sessions.pop_back();
 
   // --- Case 4: JSON mode rendering ---

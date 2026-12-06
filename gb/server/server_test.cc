@@ -878,7 +878,7 @@ void test_server_fail_fast_boundaries() {
     server.sync_race_god(2, false);
 
     // Outbox-staged disconnect_race evicts all sessions of race 2 cleanly
-    ctx.em.mutate_race(2, [](Race& r) { r.dissolved = true; });
+    ctx.em.mutate_race(2, [](Race& r) { r.set_dissolved(true); });
     server.begin_outbox();
     server.disconnect_race(2, "Your empire has been dissolved.\n");
     (void)server.commit_outbox();
@@ -889,7 +889,7 @@ void test_server_fail_fast_boundaries() {
                           "Your empire has been dissolved.");
 
     // Dissolved Deity disconnect reaping skips departure broadcast safely
-    ctx.em.mutate_race(1, [](Race& r) { r.dissolved = true; });
+    ctx.em.mutate_race(1, [](Race& r) { r.set_dissolved(true); });
     deity1.close();
     io.poll();
     server.process_commands();

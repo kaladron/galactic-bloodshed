@@ -250,7 +250,7 @@ void test_process_command_fail_fast_logging_and_rollback() {
 
     // Verify ReleaseGuard released race_refcount so Transaction::rollback()
     // evicted the dirty in-memory Race AND rolled back Star(1) AP in SQLite.
-    test::expect_false(ctx.em.peek_race(races.nomad)->Gov_ship.has_value());
+    test::expect_false(ctx.em.peek_race(races.nomad)->gov_ship().has_value());
     ctx.em.clear_cache();
     test::expect_eq(ctx.em.peek_star(1)->AP(races.nomad), 60);
   }
@@ -370,8 +370,8 @@ void test_process_command_fail_fast_logging_and_rollback() {
         .name = "time",
         .scopes = GB::commands::AllowedScopes::any(),
         .handler = [](const command_t&, GameObj& game) -> bool {
-          game.entity_manager.mutate_race(game.player(),
-                                          [](Race& r) { r.dissolved = true; });
+          game.entity_manager.mutate_race(
+              game.player(), [](Race& r) { r.set_dissolved(true); });
           return true;
         },
     };
@@ -388,7 +388,7 @@ void test_process_command_fail_fast_logging_and_rollback() {
     test::expect_true(g.god());
     test::expect_contains(g.out.str(), "Emulated session ended; restored");
 
-    ctx.em.mutate_race(2, [](Race& r) { r.dissolved = false; });
+    ctx.em.mutate_race(2, [](Race& r) { r.set_dissolved(false); });
     ctx.setup_game_obj(g, 2, 1);
     g.set_god(false);
     test::expect_true(

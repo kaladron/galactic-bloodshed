@@ -1474,7 +1474,7 @@ void test_canonical_race_block_market_combat_views() {
                                .in_star_orbit(1)
                                .build();
   ctx.em.mutate_race(self_id,
-                     [gov_ship_id](Race& r) { r.Gov_ship = gov_ship_id; });
+                     [gov_ship_id](Race& r) { r.set_gov_ship(gov_ship_id); });
   race1_view = GB::presentation::project_race_view(ctx.em, viewer1, self_id,
                                                    std::optional<int>{1});
   test::expect_true(race1_view.self->gov_ship.has_value());
@@ -1483,7 +1483,7 @@ void test_canonical_race_block_market_combat_views() {
   // 2. project_race_view for foreign mortal at different translation thresholds
   // Target foreign_id has Metamorph set
   ctx.em.mutate_race(foreign_id, [](Race& r) {
-    r.Metamorph = true;
+    r.set_metamorph(true);
     r.likesbest = SectorType::SEC_LAND;
   });
 

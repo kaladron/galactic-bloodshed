@@ -528,11 +528,12 @@ static void finalize_turn(TurnState& state, bool update) {
 }
 
 bool compute_governed_status(const Race& race, EntityManager& entity_manager) {
-  if (!race.Gov_ship) {
+  const auto gov_ship_id = race.gov_ship();
+  if (!gov_ship_id) {
     return false;
   }
 
-  const auto& gov_ship = *entity_manager.peek_ship(*race.Gov_ship);
+  const auto& gov_ship = *entity_manager.peek_ship(*gov_ship_id);
   if (!gov_ship.docked()) {
     return false;
   }

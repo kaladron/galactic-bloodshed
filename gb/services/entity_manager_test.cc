@@ -423,10 +423,10 @@ void test_entity_manager_destroy_ship() {
                         .owned_by(1)
                         .build_in_memory();
     ships.save(*gov_ship);
-    em.mutate_race(1, [&](Race& r) { r.Gov_ship = ship_id; });
+    em.mutate_race(1, [&](Race& r) { r.set_gov_ship(ship_id); });
     em.destroy_ship(*gov_ship);
     em.clear_cache();
-    test::expect_eq(em.peek_race(1)->Gov_ship, std::nullopt);
+    test::expect_eq(em.peek_race(1)->gov_ship(), std::nullopt);
   }
   std::println(std::cout,
                "  ✓ destroy_ship retires ships and clears Gov_ship across all "

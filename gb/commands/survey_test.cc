@@ -325,7 +325,7 @@ void test_survey_sector_presence_crystals_and_cloaking() {
   g.set_scope_planet(1, 1);
   ctx.em.mutate_race(races.empire, [](Race& r) {
     r.set_discovery(&TechDiscoveries::crystal, false);
-    r.Metamorph = true;
+    r.set_metamorph(true);
   });
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.enslave_to(2); });
 

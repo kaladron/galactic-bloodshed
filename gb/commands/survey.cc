@@ -189,7 +189,7 @@ bool survey_planet_overview(GameObj& g, const Place& where) {
       .avg_resource = total_resource / num_sects,
       .crystal_sectors = crystal_count,
       .total_resources = p.total_resources(),
-      .is_metamorph = race.Metamorph,
+      .is_metamorph = race.metamorph(),
       .fuel_stock = stock.fuel,
       .resource_stock = stock.resources,
       .destruct_stock = stock.destruct,

@@ -1003,8 +1003,8 @@ void EntityManager::transfer_ship_ownership(Ship& ship, player_t new_owner,
   if (old_owner == new_owner || old_owner == 0 || ship.number() == 0) {
     return;
   }
-  if (peek_race(old_owner)->Gov_ship == ship.number()) {
-    mutate_race(old_owner, [](Race& r) { r.Gov_ship = std::nullopt; });
+  if (peek_race(old_owner)->gov_ship() == ship.number()) {
+    mutate_race(old_owner, [](Race& r) { r.clear_gov_ship(); });
   }
 }
 
@@ -1020,8 +1020,8 @@ void EntityManager::destroy_ship(Ship& ship) {
   }
 
   if (ship.owner() != 0 && ship.number() != 0 &&
-      peek_race(ship.owner())->Gov_ship == ship.number()) {
-    mutate_race(ship.owner(), [](Race& r) { r.Gov_ship = std::nullopt; });
+      peek_race(ship.owner())->gov_ship() == ship.number()) {
+    mutate_race(ship.owner(), [](Race& r) { r.clear_gov_ship(); });
   }
 
   /* undock the stuff docked with it */

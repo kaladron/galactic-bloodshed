@@ -115,7 +115,7 @@ void check_connect(Session& session, std::string_view message) {
           .gov_name = gov.name,
           .invisible = gov.toggle.invisible,
           .last_login = format_timestamp(gov.login),
-          .gov_ship = race.Gov_ship,
+          .gov_ship = race.gov_ship(),
           .morale = race.morale(),
       };
     });

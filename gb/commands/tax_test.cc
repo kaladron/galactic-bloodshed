@@ -63,7 +63,7 @@ void test_tax_role_and_scope_rejections() {
                                 .build();
   ctx.em.mutate_race(races.nomad, [guest_gov_id](Race& r) {
     r.Guest = true;
-    r.Gov_ship = guest_gov_id;
+    r.set_gov_ship(guest_gov_id);
   });
 
   auto& registry = get_test_session_registry();
@@ -105,7 +105,7 @@ void test_tax_domain_errors() {
   });
 
   // Ensure Gov_ship is std::nullopt (no government center active)
-  ctx.em.mutate_race(races.empire, [](Race& r) { r.Gov_ship = std::nullopt; });
+  ctx.em.mutate_race(races.empire, [](Race& r) { r.clear_gov_ship(); });
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);
@@ -118,7 +118,7 @@ void test_tax_domain_errors() {
 
   // 2. Domain error: Illegal value (>100 or <0)
   ctx.em.mutate_race(races.empire,
-                     [&](Race& r) { r.Gov_ship = races.empire_gov_ship; });
+                     [&](Race& r) { r.set_gov_ship(races.empire_gov_ship); });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"tax", "150"});
   test::expect_contains(g.out.str(), "Illegal value.");

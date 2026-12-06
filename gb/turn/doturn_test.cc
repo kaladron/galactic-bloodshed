@@ -480,7 +480,7 @@ void test_compute_governed_status() {
   planet_repo.save(planet);
 
   // Case 1: No Gov_ship
-  race.Gov_ship = std::nullopt;
+  race.clear_gov_ship();
   test::expect_false(compute_governed_status(race, em));
 
   // Case 2: Ship exists and is alive but undocked
@@ -490,7 +490,7 @@ void test_compute_governed_status() {
                       .owned_by(1)
                       .in_planet_orbit(1, 1)
                       .build_in_memory());
-  race.Gov_ship = 1;
+  race.set_gov_ship(1);
   test::expect_false(compute_governed_status(race, em));
 
   // Case 4: Ship alive and docked at planet
@@ -539,7 +539,7 @@ void test_action_points_computation_and_distribution() {
                       .owned_by(1)
                       .landed_on(1, 1, Coordinates{0, 0})
                       .build_in_memory());
-  race.Gov_ship = 1;
+  race.set_gov_ship(1);
 
   ap_t governed_ap = compute_star_action_points(10, 10000, race, em);
   test::expect_gt(governed_ap, ungoverned_ap);
@@ -1536,7 +1536,7 @@ void test_end_to_end_multi_turn_game_lifecycle() {
   test::expect_throws<EntityNotFoundError>(
       [&]() { (void)em.peek_ship(enrolled[2].gov_ship); });
   test::expect_eq(em.peek_ship(escort_id)->protect().ship, std::nullopt);
-  test::expect_eq(em.peek_race(4)->Gov_ship, std::nullopt);
+  test::expect_eq(em.peek_race(4)->gov_ship(), std::nullopt);
   test::verify_universe_invariants(em);
 
   do_update(em, reg, TurnTrigger::Forced);
@@ -1596,7 +1596,7 @@ void test_doturn_mcdc_branches() {
                          .docked_to(deep_hab_id, 1)
                          .build();
   ctx.em.mutate_race(races.nomad, [&](Race& r) {
-    r.Gov_ship = gov_id;
+    r.set_gov_ship(gov_id);
     test::expect_false(compute_governed_status(r, ctx.em));
   });
   ctx.em.mutate_ship(deep_hab_id, [](Ship& s) { s.enter_star_orbit(1); });

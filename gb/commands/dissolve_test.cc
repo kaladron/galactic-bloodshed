@@ -39,7 +39,7 @@ std::pair<shipnum_t, shipnum_t> setup_test_world(TestContext& ctx) {
     race.password = "testpass";
     race.leader().password = "govpass";
     race.appoint_governor(2, {.password = "subpass"});
-    race.dissolved = false;
+    race.set_dissolved(false);
   });
 
   ctx.em.mutate_race(p2, [](Race& race2) {
@@ -134,7 +134,7 @@ void test_dissolve_happy_path() {
     // Verify race was dissolved
     const auto* saved_race = ctx.em.peek_race(p1);
     test::expect_ne(saved_race, nullptr);
-    test::expect_true(saved_race->dissolved);
+    test::expect_true(saved_race->dissolved());
 
     // Verify foreign enslavement, market lots/bids, Block, and Power scrubbed
     test::expect_eq(ctx.em.peek_planet(2, 1)->slaved_to(), std::nullopt);
@@ -245,7 +245,7 @@ void test_dissolve_domain_errors() {
   test::expect_false(GB::commands::dissolve({"dissolve", "testpass", "govpass"},
                                             g, /*dissolve_enabled=*/false));
   test::expect_contains(g.out.str(), "Dissolve has been disabled.");
-  test::expect_false(ctx.em.peek_race(p1)->dissolved);
+  test::expect_false(ctx.em.peek_race(p1)->dissolved());
   g.out.str("");
 
   // 1. Min args (< 3 args via dispatcher and direct handler)
@@ -268,14 +268,14 @@ void test_dissolve_domain_errors() {
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"dissolve", "otherpass", "othergov"});
   test::expect_contains(g.out.str(), "Password mismatch");
-  test::expect_false(ctx.em.peek_race(p1)->dissolved);
+  test::expect_false(ctx.em.peek_race(p1)->dissolved());
 
   // 4. Subordinate governor password rejection (p1 supplying their own
   // Governor 2 password instead of Governor 1 leader password)
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"dissolve", "testpass", "subpass"});
   test::expect_contains(g.out.str(), "Password mismatch");
-  test::expect_false(ctx.em.peek_race(p1)->dissolved);
+  test::expect_false(ctx.em.peek_race(p1)->dissolved());
 }
 
 void test_dissolve_without_waste_and_json() {
@@ -293,7 +293,7 @@ void test_dissolve_without_waste_and_json() {
         ctx.em.peek_sectormap(1, 1)->get({0, 0}).get_condition();
     ctx.assert_dispatch_success(g, {"dissolve", "testpass", "govpass"});
     ctx.em.clear_cache();
-    test::expect_true(ctx.em.peek_race(p1)->dissolved);
+    test::expect_true(ctx.em.peek_race(p1)->dissolved());
     test::expect_eq(ctx.em.peek_sectormap(1, 1)->get({0, 0}).get_condition(),
                     orig_cond);
     test::expect_eq(ctx.em.peek_sectormap(1, 1)->get({0, 0}).get_eff(), 0);

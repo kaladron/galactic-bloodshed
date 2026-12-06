@@ -50,11 +50,12 @@ void test_relation_dispatch() {
   });
 
   ctx.em.mutate_race(player_t{3}, [](Race& race3) {
-    race3.Metamorph = true;
+    race3.set_metamorph(true);
     race3.declare_war_on(player_t{1});
   });
 
-  ctx.em.mutate_race(player_t{4}, [](Race& race4) { race4.Metamorph = true; });
+  ctx.em.mutate_race(player_t{4},
+                     [](Race& race4) { race4.set_metamorph(true); });
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);

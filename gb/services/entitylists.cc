@@ -477,7 +477,7 @@ std::tuple<player_t, governor_t> getracenum(EntityManager& entity_manager,
                                             const std::string& racepass,
                                             const std::string& govpass) {
   for (const Race& race : RaceList::readonly(entity_manager)) {
-    if (race.dissolved || racepass != race.password) continue;
+    if (race.dissolved() || racepass != race.password) continue;
     for (auto [j, gov] : race.active_governors()) {
       if (!gov.password.empty() && govpass == gov.password) {
         return {race.Playernum, j};

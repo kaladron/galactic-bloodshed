@@ -98,7 +98,7 @@ void test_unanimous_vote_lifecycle() {
 
   ctx.em.mutate_race(3, [](Race& r) { r.God = true; });
   ctx.em.mutate_race(4, [](Race& r) { r.Guest = true; });
-  ctx.em.mutate_race(5, [](Race& r) { r.dissolved = true; });
+  ctx.em.mutate_race(5, [](Race& r) { r.set_dissolved(true); });
 
   {
     JsonStore store(ctx.db);

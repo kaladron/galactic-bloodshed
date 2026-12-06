@@ -136,10 +136,10 @@ void test_emulate_matrix() {
   test::expect_false(g.disconnect_requested());
 
   // Cannot emulate a dissolved empire
-  ctx.em.mutate_race(2, [](Race& r) { r.dissolved = true; });
+  ctx.em.mutate_race(2, [](Race& r) { r.set_dissolved(true); });
   ctx.assert_dispatch_rejected(g, {"emulate", "2", "1"});
   test::expect_contains(g.out.str(), "Player 2 has dissolved.");
-  ctx.em.mutate_race(2, [](Race& r) { r.dissolved = false; });
+  ctx.em.mutate_race(2, [](Race& r) { r.set_dissolved(false); });
 
   // If the Deity's own governor or race is also gone when emulation ends,
   // reconcile_session requests disconnect
@@ -147,7 +147,7 @@ void test_emulate_matrix() {
   ctx.setup_game_obj(g, 1, 2);
   g.set_god(true);
   ctx.assert_dispatch_success(g, {"emulate", "2", "1"});
-  ctx.em.mutate_race(2, [](Race& r) { r.dissolved = true; });
+  ctx.em.mutate_race(2, [](Race& r) { r.set_dissolved(true); });
   ctx.em.mutate_race(1, [](Race& r) { (void)r.revoke_governor(2, 1); });
   ctx.assert_dispatch_rejected(g, {"treasury"});
   test::expect_true(g.disconnect_requested());
@@ -156,10 +156,10 @@ void test_emulate_matrix() {
   g.set_disconnect_requested(false);
   ctx.setup_game_obj(g, 1, 1);
   g.set_god(true);
-  ctx.em.mutate_race(2, [](Race& r) { r.dissolved = false; });
+  ctx.em.mutate_race(2, [](Race& r) { r.set_dissolved(false); });
   ctx.assert_dispatch_success(g, {"emulate", "2", "1"});
-  ctx.em.mutate_race(2, [](Race& r) { r.dissolved = true; });
-  ctx.em.mutate_race(1, [](Race& r) { r.dissolved = true; });
+  ctx.em.mutate_race(2, [](Race& r) { r.set_dissolved(true); });
+  ctx.em.mutate_race(1, [](Race& r) { r.set_dissolved(true); });
   ctx.assert_dispatch_rejected(g, {"treasury"});
   test::expect_true(g.disconnect_requested());
 }

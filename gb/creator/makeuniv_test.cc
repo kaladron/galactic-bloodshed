@@ -88,7 +88,7 @@ void test_universe_generator_in_memory() {
   if (race) {
     test::expect_true(race->God);
     test::expect_false(race->Guest);
-    test::expect_false(race->Gov_ship.has_value());
+    test::expect_false(race->gov_ship().has_value());
     test::expect_eq(race->leader().default_level(), ScopeLevel::LEVEL_UNIV);
     test::expect_eq(race->leader().homesystem, starnum_t{0});
     test::expect_eq(race->leader().homeplanetnum, planetnum_t{0});

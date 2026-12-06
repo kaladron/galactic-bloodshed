@@ -81,7 +81,7 @@ void EnrollmentService::seed_deity(std::string_view password,
   deity.metabolism = 1.0;
   deity.likes = default_compat;
   deity.likesbest = default_pref;
-  deity.Gov_ship = std::nullopt;
+  deity.clear_gov_ship();
 
   entity_manager_.create_race(deity);
 }
@@ -163,7 +163,7 @@ Race EnrollmentService::build_race(player_t playernum,
     race.IQ = configured_iq;
     race.IQ_limit = 0;
   }
-  race.Metamorph = spec.metamorph;
+  race.set_metamorph(spec.metamorph);
   race.absorb = spec.absorb;
   race.collective_iq = spec.collective_iq;
   race.pods = spec.pods;
@@ -182,7 +182,7 @@ Race EnrollmentService::build_race(player_t playernum,
   race.set_tech(0.0);
   race.set_morale(0);
   race.clear_diplomacy();
-  race.Gov_ship = std::nullopt;
+  race.clear_gov_ship();
   return race;
 }
 
@@ -290,8 +290,9 @@ EnrollmentService::enroll_player(const RaceEnrollmentSpec& spec) {
     shipno = ss.number();
   }
 
-  race.Gov_ship = shipno;
-  entity_manager_.mutate_race(playernum, [&](Race& r) { r.Gov_ship = shipno; });
+  race.set_gov_ship(shipno);
+  entity_manager_.mutate_race(playernum,
+                              [&](Race& r) { r.set_gov_ship(shipno); });
 
   // 8. Mutate Sector and Planet
   entity_manager_.mutate_sectormap(star, pnum, [&](SectorMap& smap) {

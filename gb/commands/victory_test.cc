@@ -29,7 +29,7 @@ void test_victory_dispatch() {
   });
 
   ctx.em.mutate_race(3, [](Race& race2) {
-    race2.Metamorph = true;
+    race2.set_metamorph(true);
     race2.set_victory_score(250);
     race2.IQ = 140;
     race2.password = "secret2";
@@ -98,7 +98,7 @@ void test_victory_dispatch() {
       .add_race("Visitor", 100.0, false, player_t{4})
       .add_race("Fallen", 100.0, false, player_t{5});
   ctx.em.mutate_race(4, [](Race& r) { r.Guest = true; });
-  ctx.em.mutate_race(5, [](Race& r) { r.dissolved = true; });
+  ctx.em.mutate_race(5, [](Race& r) { r.set_dissolved(true); });
   const auto vics = create_victory_list(ctx.em);
   test::expect_eq(vics.size(), 5U);
 

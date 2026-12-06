@@ -321,7 +321,7 @@ TestRaces TestContext::with_races() {
                             .with_on(true)
                             .build();
   em.mutate_race(out.empire,
-                 [&](Race& r) { r.Gov_ship = out.empire_gov_ship; });
+                 [&](Race& r) { r.set_gov_ship(out.empire_gov_ship); });
   out.empire_cruiser = TestShipBuilder(em, ShipType::STYPE_CRUISER)
                            .owned_by(out.empire, 1)
                            .named("Vanguard")

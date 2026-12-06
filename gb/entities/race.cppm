@@ -105,15 +105,31 @@ public:
   [[nodiscard]] constexpr double
   sector_combat_factor(const class Sector& sect) const;
 
-  bool dissolved{false}; /* Player has quit. */
-  bool God{false};       /* Player is a God race. */
-  bool Guest{false};     /* Player is a guest race. */
-  bool Metamorph{false}; /* Player is a morph; (for printing). */
+  bool God{false};   /* Player is a God race. */
+  bool Guest{false}; /* Player is a guest race. */
+
+  /// Returns whether this race has dissolved (quit).
+  [[nodiscard]] constexpr bool dissolved() const noexcept {
+    return dissolved_;
+  }
+  /// Sets whether this race has dissolved.
+  constexpr void set_dissolved(bool dissolved) noexcept {
+    dissolved_ = dissolved;
+  }
+
+  /// Returns whether this race is a Metamorph species.
+  [[nodiscard]] constexpr bool metamorph() const noexcept {
+    return metamorph_;
+  }
+  /// Sets whether this race is a Metamorph species.
+  constexpr void set_metamorph(bool metamorph) noexcept {
+    metamorph_ = metamorph;
+  }
 
   /// Returns whether this race is an active mortal empire (neither a Deity,
   /// Guest observer, nor dissolved).
   [[nodiscard]] constexpr bool is_active_mortal() const noexcept {
-    return !God && !Guest && !dissolved;
+    return !God && !Guest && !dissolved_;
   }
 
   /// Returns a read-only view of this race's foreign translation levels.
@@ -181,10 +197,19 @@ public:
   /// Clears all alliance and war entries.
   void clear_diplomacy() noexcept;
 
-  std::optional<shipnum_t> Gov_ship{
-      std::nullopt}; /* Shipnumber of government ship. */
+  /// Returns the government center ship ID if one is designated.
+  [[nodiscard]] constexpr std::optional<shipnum_t> gov_ship() const noexcept {
+    return gov_ship_;
+  }
   [[nodiscard]] constexpr bool has_government_center() const noexcept {
-    return Gov_ship.has_value();
+    return gov_ship_.has_value();
+  }
+  /// Sets the government center ship ID (or clears it with `std::nullopt`).
+  /// Throws `std::invalid_argument` if a value `< 1` is provided.
+  void set_gov_ship(std::optional<shipnum_t> ship_id);
+  /// Clears the designated government center ship.
+  constexpr void clear_gov_ship() noexcept {
+    gov_ship_ = std::nullopt;
   }
   /// Returns the race's unbounded signed morale score.
   [[nodiscard]] constexpr long morale() const noexcept {
@@ -776,6 +801,9 @@ private:
     return std::format("{:.1f}M", static_cast<double>(est) / 1000000.);
   }
 
+  bool dissolved_{false};
+  bool metamorph_{false};
+  std::optional<shipnum_t> gov_ship_{std::nullopt};
   long morale_{0};
   planet_count_t controlled_planets_{0};
   turn_t victory_turns_{0};

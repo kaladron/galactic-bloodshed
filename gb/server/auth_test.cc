@@ -101,7 +101,7 @@ void test_check_connect_failure() {
   ctx.em.mutate_race(1, [](Race& r) {
     r.password = "deadpass";
     r.leader().password = "deadgov";
-    r.dissolved = true;
+    r.set_dissolved(true);
   });
   asio::ip::tcp::socket socket3(io);
   auto session3 = Session::create(std::move(socket3), ctx.em, registry);

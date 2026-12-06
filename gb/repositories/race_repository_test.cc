@@ -38,11 +38,11 @@ int main() {
   test_race.birthrate = 0.15;
   test_race.mass = 1.0;
   test_race.metabolism = 1.0;
-  test_race.dissolved = false;
+  test_race.set_dissolved(true);
   test_race.God = false;
   test_race.Guest = false;
-  test_race.Metamorph = false;
-  test_race.Gov_ship = 100;
+  test_race.set_metamorph(true);
+  test_race.set_gov_ship(100);
   test_race.set_morale(1000);
   test_race.set_controlled_planets(5);
   test_race.set_victory_turns(0);
@@ -82,7 +82,7 @@ int main() {
 
   // Save race and seed Gov_ship #100
   std::println(std::cout, "Save race...");
-  test_race.Gov_ship = std::nullopt;
+  test_race.clear_gov_ship();
   bool saved = repo.save(test_race);
   test::expect_true(saved, "Failed to save race");
   auto gov_ship = TestShipBuilder(ShipType::OTYPE_GOV)
@@ -90,7 +90,7 @@ int main() {
                       .owned_by(1)
                       .build_in_memory();
   ShipRepository(store).save(*gov_ship);
-  test_race.Gov_ship = 100;
+  test_race.set_gov_ship(100);
   saved = repo.save(test_race);
   test::expect_true(saved, "Failed to save race with Gov_ship");
   auto race_json = store.retrieve("tbl_race", 1);
@@ -133,6 +133,9 @@ int main() {
   test::expect_eq(retrieved->pods, test_race.pods);
   test::expect_eq(retrieved->fighters, test_race.fighters);
   test::expect_eq(retrieved->IQ, test_race.IQ);
+  test::expect_eq(retrieved->dissolved(), test_race.dissolved());
+  test::expect_eq(retrieved->metamorph(), test_race.metamorph());
+  test::expect_eq(retrieved->gov_ship(), test_race.gov_ship());
   test::expect_eq(retrieved->tech(), test_race.tech());
   test::expect_eq(retrieved->morale(), test_race.morale());
   test::expect_eq(retrieved->controlled_planets(),

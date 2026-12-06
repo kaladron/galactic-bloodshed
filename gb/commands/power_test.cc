@@ -49,7 +49,7 @@ void test_power_dispatch() {
     r.declare_alliance_with(p1);
   });
   ctx.em.mutate_race(p3, [](Race& r) { r.declare_war_on(p1); });
-  ctx.em.mutate_race(p4, [](Race& r) { r.dissolved = true; });
+  ctx.em.mutate_race(p4, [](Race& r) { r.set_dissolved(true); });
 
   PowerRepository powers(store);
   powers.save(Power{{

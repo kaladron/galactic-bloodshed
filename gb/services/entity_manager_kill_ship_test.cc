@@ -24,7 +24,7 @@ int main() {
   attacker_race.Guest = false;
   attacker_race.God = false;
   attacker_race.set_morale(100);
-  attacker_race.Gov_ship = std::nullopt;
+  attacker_race.clear_gov_ship();
 
   Race victim_race{};
   victim_race.Playernum = 2;
@@ -32,7 +32,7 @@ int main() {
   victim_race.Guest = false;
   victim_race.God = false;
   victim_race.set_morale(100);
-  victim_race.Gov_ship = std::nullopt;
+  victim_race.clear_gov_ship();
 
   JsonStore store(db);
   RaceRepository races(store);
@@ -105,7 +105,7 @@ int main() {
     shipnum_t ship_num = ship.number();
 
     // Set this ship as victim's government ship
-    victim_race.Gov_ship = ship_num;
+    victim_race.set_gov_ship(ship_num);
     races.save(victim_race);
     em.clear_cache();  // Force reload
 
@@ -115,7 +115,7 @@ int main() {
     em.clear_cache();
     const auto* victim = em.peek_race(2);
     test::expect_ne(victim, nullptr);
-    test::expect_eq(victim->Gov_ship, std::nullopt);
+    test::expect_eq(victim->gov_ship(), std::nullopt);
     std::println(std::cout, "✓ Gov_ship cleared when government ship killed");
   }
 

@@ -47,22 +47,21 @@ void verify_universe_invariants(EntityManager& em, std::source_location loc) {
               std::format("Race '{}' is missing block record", race.name), loc);
     expect_ne(em.peek_power(race.Playernum), nullptr,
               std::format("Race '{}' is missing power record", race.name), loc);
-    if (race.Gov_ship.has_value()) {
-      const auto* gov_ship = em.peek_ship(*race.Gov_ship);
+    if (const auto gov_ship_id = race.gov_ship()) {
+      const auto* gov_ship = em.peek_ship(*gov_ship_id);
       expect_ne(gov_ship, nullptr,
                 std::format("Race '{}' references non-existent Gov_ship #{}",
-                            race.name, *race.Gov_ship),
+                            race.name, *gov_ship_id),
                 loc);
       if (gov_ship != nullptr) {
         expect_true(gov_ship->alive(),
                     std::format("Race '{}' references dead Gov_ship #{}",
-                                race.name, *race.Gov_ship),
+                                race.name, *gov_ship_id),
                     loc);
         expect_eq(gov_ship->owner(), race.Playernum,
                   std::format("Race '{}' references foreign Gov_ship #{} "
                               "(owned by player {})",
-                              race.name, *race.Gov_ship,
-                              gov_ship->owner().value),
+                              race.name, *gov_ship_id, gov_ship->owner().value),
                   loc);
       }
     }

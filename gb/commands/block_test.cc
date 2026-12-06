@@ -30,7 +30,7 @@ void test_block_dispatch() {
   Race race3{};
   race3.Playernum = 3;
   race3.name = "TestRace3";
-  race3.dissolved = true;
+  race3.set_dissolved(true);
 
   Race race4{};
   race4.Playernum = 4;

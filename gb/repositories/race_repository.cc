@@ -206,6 +206,28 @@ inline constexpr auto write_discoveries =
   return race.discoveries();
 };
 
+inline constexpr auto read_dissolved = [](Race& race, bool dissolved) {
+  race.set_dissolved(dissolved);
+};
+inline constexpr auto write_dissolved = [](const Race& race) {
+  return race.dissolved();
+};
+
+inline constexpr auto read_metamorph = [](Race& race, bool metamorph) {
+  race.set_metamorph(metamorph);
+};
+inline constexpr auto write_metamorph = [](const Race& race) {
+  return race.metamorph();
+};
+
+inline constexpr auto read_gov_ship = [](Race& race,
+                                         std::optional<shipnum_t> gov_ship) {
+  race.set_gov_ship(gov_ship);
+};
+inline constexpr auto write_gov_ship = [](const Race& race) {
+  return race.gov_ship();
+};
+
 template <>
 struct meta<Race> {
   using T = Race;
@@ -218,11 +240,12 @@ struct meta<Race> {
       &T::adventurism, "birthrate", &T::birthrate, "mass", &T::mass,
       "metabolism", &T::metabolism, "temp", &T::temp, "conditions",
       &T::conditions, "likes", &T::likes, "likesbest", &T::likesbest,
-      "dissolved", &T::dissolved, "God", &T::God, "Guest", &T::Guest,
-      "Metamorph", &T::Metamorph, "translate",
-      custom<read_translate, write_translate>, "atwar",
+      "dissolved", custom<read_dissolved, write_dissolved>, "God", &T::God,
+      "Guest", &T::Guest, "Metamorph", custom<read_metamorph, write_metamorph>,
+      "translate", custom<read_translate, write_translate>, "atwar",
       custom<read_atwar, write_atwar>, "allied",
-      custom<read_allied, write_allied>, "Gov_ship", &T::Gov_ship, "morale",
+      custom<read_allied, write_allied>, "Gov_ship",
+      custom<read_gov_ship, write_gov_ship>, "morale",
       custom<read_morale, write_morale>, "controlled_planets",
       custom<read_controlled_planets, write_controlled_planets>,
       "victory_turns", custom<read_victory_turns, write_victory_turns>, "turn",

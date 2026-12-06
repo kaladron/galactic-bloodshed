@@ -1634,7 +1634,7 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
 
   RaceStatsView stats_view{};
   if (viewer.can_see(is_self)) {
-    stats_view.is_metamorph = target_race.Metamorph;
+    stats_view.is_metamorph = target_race.metamorph();
     stats_view.fertilize = target_race.fertilize.value();
     stats_view.temp = target_race.temp.value();
     stats_view.birthrate = target_race.birthrate;
@@ -1655,7 +1655,7 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
     stats_view.best_sector = target_race.likesbest;
   } else {
     if (viewer.can_see(know > 50)) {
-      stats_view.is_metamorph = target_race.Metamorph;
+      stats_view.is_metamorph = target_race.metamorph();
     }
     if (viewer.can_see(know > 80)) {
       stats_view.best_sector = target_race.likesbest;
@@ -1739,9 +1739,7 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
   std::optional<RaceSelfDetailsView> self_view = std::nullopt;
   if (viewer.can_see(is_self)) {
     RaceSelfDetailsView self{
-        .gov_ship = (target_race.Gov_ship.value_or(shipnum_t{0}) == 0)
-                        ? std::nullopt
-                        : target_race.Gov_ship,
+        .gov_ship = target_race.gov_ship(),
         .updates_active = target_race.turn(),
         .sector_compat = target_race.likes,
         .discoveries = target_race.discoveries(),
@@ -1771,7 +1769,7 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
   return RaceView{
       .player = target_player,
       .name = target_race.name,
-      .dissolved = target_race.dissolved,
+      .dissolved = target_race.dissolved(),
       .is_god = is_god,
       .is_guest = target_race.Guest,
       .personal_info = target_race.info,

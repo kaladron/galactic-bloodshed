@@ -75,7 +75,7 @@ void test_seed_deity_and_first_mortal_enrollment() {
   if (deity) {
     test::expect_true(deity->God);
     test::expect_false(deity->Guest);
-    test::expect_false(deity->Gov_ship.has_value());
+    test::expect_false(deity->gov_ship().has_value());
     test::expect_eq(deity->leader().default_level(), ScopeLevel::LEVEL_UNIV);
   }
 
@@ -205,7 +205,7 @@ void test_enroll_first_race_mortal_success() {
     test::expect_eq(race->name, std::string("Terrans"));
     test::expect_false(race->God);
     test::expect_eq(race->Playernum, player_t{2});
-    test::expect_eq(race->Gov_ship, result.gov_ship);
+    test::expect_eq(race->gov_ship(), result.gov_ship);
     test::expect_eq(race->number_sexes, 2u);
     test::expect_eq(race->temp, 20);
     test::expect_eq(race->conditions[OXYGEN], 21);
@@ -644,7 +644,7 @@ void test_quickstart_archetype_json_roundtrip_and_enroll() {
     test::expect_true(race != nullptr);
     if (race) {
       test::expect_eq(race->name, std::string("Xenomorphs"));
-      test::expect_true(race->Metamorph);
+      test::expect_true(race->metamorph());
       test::expect_eq(race->IQ_limit, archetype.base_iq_limit);
       test::expect_eq(race->likes[SectorType::SEC_PLATED], 1.0);
     }

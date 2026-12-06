@@ -86,7 +86,7 @@ bool power(const command_t& argv, GameObj& g) {
       rank++;
       player_t p = vic.racenum;
       const auto* r = g.entity_manager.peek_race(p);
-      if (!r->dissolved && race->translation_for(p) >= 10) {
+      if (!r->dissolved() && race->translation_for(p) >= 10) {
         add_power_row(vm, g.entity_manager, g.scope_context(), *race, *r, p,
                       rank);
       }

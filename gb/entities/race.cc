@@ -23,6 +23,13 @@ void validate_foreign_player_id(std::string_view context, player_t target,
   }
 }
 
+void validate_ship_id(std::string_view context, std::optional<shipnum_t> id) {
+  if (id.has_value() && *id == 0) {
+    throw std::invalid_argument(
+        std::format("{} must be >= 1 (got {})", context, *id));
+  }
+}
+
 void validate_non_negative(std::string_view context, std::int64_t value) {
   if (value < 0) {
     throw std::invalid_argument(
@@ -359,6 +366,11 @@ void RacePersistence::restore_translations(
 void RacePersistence::validate_diplomacy_and_translations(const Race& race) {
   check_diplomacy_and_translations(race.Playernum, race.atwar_, race.allied_,
                                    race.translate_);
+}
+
+void Race::set_gov_ship(std::optional<shipnum_t> ship_id) {
+  validate_ship_id("Race gov_ship", ship_id);
+  gov_ship_ = ship_id;
 }
 
 void Race::set_controlled_planets(planet_count_t count) {

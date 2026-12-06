@@ -95,6 +95,12 @@ static_assert(!std::is_reference_v<
               decltype(std::declval<const Race&>().planet_points())>);
 static_assert(std::is_const_v<std::remove_reference_t<
                   decltype(std::declval<const Race&>().discoveries())>>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<const Race&>().dissolved())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<const Race&>().metamorph())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<const Race&>().gov_ship())>);
 
 int main() {
   std::println(std::cout, "Running Race entity unit tests...\n");
@@ -445,6 +451,50 @@ int main() {
     test::expect_true(race.discoveries().crystal);
     test::expect_false(race.discoveries().hyperdrive);
     std::println(std::cout, "  ✓ Race tech and discovery invariants verified");
+  }
+
+  // Race status flags and government center invariants
+  std::println(std::cout, "Race dissolved, metamorph, and gov_ship...");
+  {
+    Race race{};
+    test::expect_false(race.dissolved());
+    test::expect_false(race.metamorph());
+    test::expect_true(race.is_active_mortal());
+    test::expect_eq(race.gov_ship(), std::nullopt);
+    test::expect_false(race.has_government_center());
+
+    race.set_dissolved(true);
+    test::expect_true(race.dissolved());
+    test::expect_false(race.is_active_mortal());
+    race.set_dissolved(false);
+    test::expect_true(race.is_active_mortal());
+
+    race.set_metamorph(true);
+    test::expect_true(race.metamorph());
+    race.set_metamorph(false);
+    test::expect_false(race.metamorph());
+
+    race.set_gov_ship(shipnum_t{42});
+    test::expect_eq(race.gov_ship(), std::optional<shipnum_t>{shipnum_t{42}});
+    test::expect_true(race.has_government_center());
+    race.set_gov_ship(std::nullopt);
+    test::expect_eq(race.gov_ship(), std::nullopt);
+    test::expect_false(race.has_government_center());
+    race.set_gov_ship(shipnum_t{1});
+    test::expect_eq(race.gov_ship(), std::optional<shipnum_t>{shipnum_t{1}});
+    race.clear_gov_ship();
+    test::expect_eq(race.gov_ship(), std::nullopt);
+
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.set_gov_ship(shipnum_t{0}); });
+    test::expect_eq(race.gov_ship(), std::nullopt);
+    race.set_gov_ship(shipnum_t{7});
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.set_gov_ship(shipnum_t{0}); });
+    test::expect_eq(race.gov_ship(), std::optional<shipnum_t>{shipnum_t{7}});
+    std::println(
+        std::cout,
+        "  ✓ Race dissolved, metamorph, and gov_ship invariants verified");
   }
 
   // Race sector compatibility, toleration, and combat factor domain methods

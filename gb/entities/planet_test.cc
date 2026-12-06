@@ -903,7 +903,7 @@ int main() {
     Colony info{colony_struct{.popn = 10'000, .tax = 10, .newtax = 25}};
 
     Race race{};
-    race.Gov_ship = 100;
+    race.set_gov_ship(100);
     race.leader().set_money(0);
     race.leader().reset_turn_ledgers();
 
@@ -921,7 +921,7 @@ int main() {
 
     // Case C: No government center disables tax collection
     Race anarchic_race{};
-    anarchic_race.Gov_ship = std::nullopt;
+    anarchic_race.clear_gov_ship();
     info.collect_tax(anarchic_race.leader(), anarchic_race);
     test::expect_eq(info.last_production().money, 0);
     test::expect_eq(anarchic_race.leader().money(), 0);
@@ -932,7 +932,7 @@ int main() {
     Colony info{colony_struct{.popn = 5'000, .tech_invest = 100}};
 
     Race race{};
-    race.Gov_ship = 100;
+    race.set_gov_ship(100);
     race.leader().set_money(500);
     race.leader().reset_turn_ledgers();
     race.set_tech(10.0);
@@ -954,7 +954,7 @@ int main() {
 
     // Case C: No government center
     Race anarchic_race{};
-    anarchic_race.Gov_ship = std::nullopt;
+    anarchic_race.clear_gov_ship();
     anarchic_race.leader().set_money(500);
     const double no_gov_gain =
         info.invest_tech(anarchic_race.leader(), anarchic_race);

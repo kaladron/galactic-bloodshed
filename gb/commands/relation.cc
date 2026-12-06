@@ -41,7 +41,7 @@ bool relation(const command_t& argv, GameObj& g) {
         const Percentage know = race.translation_for(r);
         vm.rows.push_back(GB::presentation::RelationRow{
             .player = r.Playernum,
-            .is_known_morph = (know > 30 && r.Metamorph && Playernum == q),
+            .is_known_morph = (know > 30 && r.metamorph() && Playernum == q),
             .know = know,
             .race_name = r.name,
             .yours = allied(race, r.Playernum),

@@ -17,7 +17,7 @@ namespace {
 
 void dispatch_transporter(const Race& race, GameObj& g, TransporterShip& s) {
   const auto res = execute_transporter_transfer(
-      g.entity_manager, s, g.snum(), g.pnum(), race.mass, race.Metamorph);
+      g.entity_manager, s, g.snum(), g.pnum(), race.mass, race.metamorph());
   if (!res) {
     g.out << GB::presentation::format_transporter_error(res.error());
     return;
@@ -33,7 +33,7 @@ void dispatch_ship_to_ship_transfer(Ship& s, ShipCargoType cargo,
                                     std::int64_t amt, const Race& race,
                                     GameObj& g) {
   const auto result = execute_ship_to_ship_cargo_transfer(
-      g.entity_manager, s, cargo, amt, race.mass, race.Metamorph);
+      g.entity_manager, s, cargo, amt, race.mass, race.metamorph());
   if (auto tele =
           GB::presentation::render_ship_cargo_transfer_telegram(result)) {
     warn_player(g.session_registry, g.entity_manager, result.target_owner,

@@ -231,7 +231,7 @@ void test_deferred_write_deletion_rollback_and_commit(TestContext& ctx) {
   ctx.em.mutate_ship(ship22_id, [&](Ship& s) {
     test::expect_true(s.set_protect_ship(ship20_id));
   });
-  ctx.em.mutate_race(5, [&](Race& race) { race.Gov_ship = ship20_id; });
+  ctx.em.mutate_race(5, [&](Race& race) { race.set_gov_ship(ship20_id); });
 
   Commod c{10, 5, 1, CommodType::RESOURCE, 250, PlanetTarget{2, 1}};
   {
@@ -260,7 +260,7 @@ void test_deferred_write_deletion_rollback_and_commit(TestContext& ctx) {
         [&]() { (void)ctx.em.peek_ship(ship21_id); });
     test::expect_throws<EntityNotFoundError>(
         [&]() { (void)ctx.em.peek_commod(10); });
-    test::expect_eq(ctx.em.peek_race(5)->Gov_ship, std::nullopt);
+    test::expect_eq(ctx.em.peek_race(5)->gov_ship(), std::nullopt);
     test::expect_eq(ctx.em.peek_ship(ship22_id)->protect().ship, std::nullopt);
 
     scope.rollback();
@@ -273,7 +273,7 @@ void test_deferred_write_deletion_rollback_and_commit(TestContext& ctx) {
   const auto* restored_fighter = ctx.em.peek_ship(ship21_id);
   test::expect_ne(restored_fighter, nullptr);
   test::expect_eq(restored_fighter->destshipno(), ship20_id);
-  test::expect_eq(ctx.em.peek_race(5)->Gov_ship, ship20_id);
+  test::expect_eq(ctx.em.peek_race(5)->gov_ship(), ship20_id);
   test::expect_eq(ctx.em.peek_ship(ship22_id)->protect().ship, ship20_id);
   const auto* restored_commod = ctx.em.peek_commod(10);
   test::expect_ne(restored_commod, nullptr);
@@ -296,7 +296,7 @@ void test_deferred_write_deletion_rollback_and_commit(TestContext& ctx) {
       [&]() { (void)ctx.em.peek_ship(ship21_id); });
   test::expect_throws<EntityNotFoundError>(
       [&]() { (void)ctx.em.peek_commod(10); });
-  test::expect_eq(ctx.em.peek_race(5)->Gov_ship, std::nullopt);
+  test::expect_eq(ctx.em.peek_race(5)->gov_ship(), std::nullopt);
   test::expect_eq(ctx.em.peek_ship(ship22_id)->protect().ship, std::nullopt);
 
   std::println(std::cout,
@@ -312,7 +312,7 @@ void test_deferred_write_spatial_and_ownership_cache_overlay() {
   ctx.em.mutate_ship(races.newcomer_gov_ship, [&](Ship& s) {
     ctx.em.transfer_ship_ownership(s, races.newcomer, Race::leader_id);
   });
-  test::expect_eq(ctx.em.peek_race(races.newcomer)->Gov_ship,
+  test::expect_eq(ctx.em.peek_race(races.newcomer)->gov_ship(),
                   races.newcomer_gov_ship);
   auto local_unnumbered =
       ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, 0);
@@ -358,7 +358,7 @@ void test_deferred_write_spatial_and_ownership_cache_overlay() {
     ctx.em.mutate_ship(races.empire_gov_ship, [&](Ship& s) {
       ctx.em.transfer_ship_ownership(s, races.nomad, Race::leader_id);
     });
-    test::expect_eq(ctx.em.peek_race(races.empire)->Gov_ship, std::nullopt);
+    test::expect_eq(ctx.em.peek_race(races.empire)->gov_ship(), std::nullopt);
     test::expect_false(std::ranges::contains(
         ctx.em.ships_by_owner(races.empire), races.empire_gov_ship));
     test::expect_true(std::ranges::contains(ctx.em.ships_by_owner(races.nomad),

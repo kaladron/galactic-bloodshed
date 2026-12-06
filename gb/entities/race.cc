@@ -14,6 +14,15 @@ void validate_player_id(std::string_view context, player_t id) {
   }
 }
 
+void validate_foreign_player_id(std::string_view context, player_t target,
+                                player_t self) {
+  validate_player_id(context, target);
+  if (target == self) {
+    throw std::invalid_argument(
+        std::format("{} cannot target self (player {})", context, self));
+  }
+}
+
 void validate_non_negative(std::string_view context, std::int64_t value) {
   if (value < 0) {
     throw std::invalid_argument(
@@ -98,28 +107,51 @@ void Block::validate(const block_struct& data) {
   }
 }
 
-bool Race::is_allied_with(player_t p) const noexcept {
-  return allied.contains(p);
+void Race::set_translation(player_t other, Percentage pct) {
+  validate_foreign_player_id("Race translation target", other, Playernum);
+  translate_[other] = pct;
 }
 
-void Race::declare_alliance_with(player_t p) noexcept {
-  allied.insert(p);
+void Race::increase_translation(player_t other, int amount) {
+  validate_foreign_player_id("Race translation target", other, Playernum);
+  translate_[other].adjust(amount);
+}
+
+void Race::clear_translation(player_t other) noexcept {
+  translate_.erase(other);
+}
+
+bool Race::is_allied_with(player_t p) const noexcept {
+  return allied_.contains(p);
+}
+
+void Race::declare_alliance_with(player_t p) {
+  validate_foreign_player_id("Race alliance target", p, Playernum);
+  atwar_.erase(p);
+  allied_.insert(p);
 }
 
 void Race::rescind_alliance_with(player_t p) noexcept {
-  allied.erase(p);
+  allied_.erase(p);
 }
 
 bool Race::is_at_war_with(player_t p) const noexcept {
-  return atwar.contains(p);
+  return atwar_.contains(p);
 }
 
-void Race::declare_war_on(player_t p) noexcept {
-  atwar.insert(p);
+void Race::declare_war_on(player_t p) {
+  validate_foreign_player_id("Race war target", p, Playernum);
+  allied_.erase(p);
+  atwar_.insert(p);
 }
 
 void Race::make_peace_with(player_t p) noexcept {
-  atwar.erase(p);
+  atwar_.erase(p);
+}
+
+void Race::clear_diplomacy() noexcept {
+  allied_.clear();
+  atwar_.clear();
 }
 
 bool Block::is_member(player_t p) const noexcept {
@@ -268,4 +300,48 @@ money_t Race::gov::transfer_money_to(gov& recipient,
 
 void RacePersistence::restore_gov_money(Race::gov& gov, money_t money) {
   gov.set_money(money);
+}
+
+namespace {
+
+void check_diplomacy_and_translations(
+    player_t self, const std::flat_set<player_t>& atwar,
+    const std::flat_set<player_t>& allied,
+    const std::flat_map<player_t, Percentage>& translate) {
+  for (player_t p : atwar) {
+    validate_foreign_player_id("Race war target", p, self);
+    if (allied.contains(p)) {
+      throw std::invalid_argument(std::format(
+          "Race {} cannot be both allied and at war with player {}", self, p));
+    }
+  }
+  for (player_t p : allied) {
+    validate_foreign_player_id("Race alliance target", p, self);
+  }
+  for (const auto& [other, _] : translate) {
+    validate_foreign_player_id("Race translation target", other, self);
+  }
+}
+
+}  // namespace
+
+void RacePersistence::restore_diplomacy(Race& race,
+                                        std::flat_set<player_t> atwar,
+                                        std::flat_set<player_t> allied) {
+  check_diplomacy_and_translations(race.Playernum, atwar, allied,
+                                   race.translate_);
+  race.atwar_ = std::move(atwar);
+  race.allied_ = std::move(allied);
+}
+
+void RacePersistence::restore_translations(
+    Race& race, std::flat_map<player_t, Percentage> translate) {
+  check_diplomacy_and_translations(race.Playernum, race.atwar_, race.allied_,
+                                   translate);
+  race.translate_ = std::move(translate);
+}
+
+void RacePersistence::validate_diplomacy_and_translations(const Race& race) {
+  check_diplomacy_and_translations(race.Playernum, race.atwar_, race.allied_,
+                                   race.translate_);
 }

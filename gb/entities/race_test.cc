@@ -75,6 +75,12 @@ static_assert(
     !std::is_reference_v<decltype(std::declval<Race::gov&>().money())>);
 static_assert(!std::is_reference_v<
               decltype(std::declval<const Race&>().total_treasury())>);
+static_assert(std::is_const_v<std::remove_reference_t<
+                  decltype(std::declval<const Race&>().translations())>>);
+static_assert(std::is_const_v<std::remove_reference_t<
+                  decltype(std::declval<const Race&>().allied_players())>>);
+static_assert(std::is_const_v<std::remove_reference_t<
+                  decltype(std::declval<const Race&>().at_war_players())>>);
 
 int main() {
   std::println(std::cout, "Running Race entity unit tests...\n");
@@ -122,6 +128,35 @@ int main() {
     race.make_peace_with(player_t{2});
     test::expect_false(race.is_at_war_with(player_t{2}));
     test::expect_true(race.is_at_war_with(player_t{4}));
+
+    // Mutual exclusivity, self/zero validation, and persistence checks
+    race.declare_alliance_with(player_t{4});
+    test::expect_true(race.is_allied_with(player_t{4}));
+    test::expect_false(race.is_at_war_with(player_t{4}));
+    race.declare_war_on(player_t{4});
+    test::expect_true(race.is_at_war_with(player_t{4}));
+    test::expect_false(race.is_allied_with(player_t{4}));
+
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.declare_alliance_with(player_t{0}); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.declare_alliance_with(player_t{1}); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.declare_war_on(player_t{0}); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.declare_war_on(player_t{1}); });
+    test::expect_throws<std::invalid_argument>([&]() {
+      RacePersistence::restore_diplomacy(race, {player_t{2}}, {player_t{2}});
+    });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { RacePersistence::restore_diplomacy(race, {}, {player_t{1}}); });
+
+    RacePersistence::restore_diplomacy(race, {player_t{3}}, {player_t{2}});
+    test::expect_true(race.is_at_war_with(player_t{3}));
+    test::expect_true(race.is_allied_with(player_t{2}));
+    race.clear_diplomacy();
+    test::expect_true(race.at_war_players().empty());
+    test::expect_true(race.allied_players().empty());
     std::println(std::cout, "  ✓ Race war methods work as expected");
   }
 
@@ -166,13 +201,13 @@ int main() {
     Race race{};
     race.Playernum = 1;
     test::expect_eq(race.translation_for(player_t{3}), 0);
-    test::expect_true(race.translate.empty());
+    test::expect_true(race.translations().empty());
 
-    race.translate[player_t{1}] = 100;
-    race.translate[player_t{2}] = 75;
+    race.set_translation(player_t{2}, 75);
 
     test::expect_eq(race.translation_for(player_t{1}), 100);
     test::expect_eq(race.translation_for(player_t{2}), 75);
+    test::expect_false(race.translations().contains(player_t{1}));
 
     // Lookup directly by Race object
     Race race2{};
@@ -186,6 +221,20 @@ int main() {
     test::expect_eq(race.translation_for(player_t{2}), 100);
     race.increase_translation(player_t{3}, 5);
     test::expect_eq(race.translation_for(player_t{3}), 5);
+    race.clear_translation(player_t{3});
+    test::expect_eq(race.translation_for(player_t{3}), 0);
+
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.set_translation(player_t{0}, 50); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.set_translation(player_t{1}, 100); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.increase_translation(player_t{1}, 5); });
+    test::expect_throws<std::invalid_argument>([&]() {
+      RacePersistence::restore_translations(race, {{player_t{1}, 100}});
+    });
+    RacePersistence::restore_translations(race, {{player_t{4}, 40}});
+    test::expect_eq(race.translation_for(player_t{4}), 40);
     std::println(std::cout, "  ✓ Race translate accessors verified");
   }
 

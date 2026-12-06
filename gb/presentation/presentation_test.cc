@@ -1488,8 +1488,8 @@ void test_canonical_race_block_market_combat_views() {
   });
 
   // A. know <= 10
-  ctx.em.mutate_race(self_id,
-                     [&](Race& r) { r.translate[foreign_id] = Percentage{5}; });
+  ctx.em.mutate_race(
+      self_id, [&](Race& r) { r.set_translation(foreign_id, Percentage{5}); });
   const auto race2_know5 =
       GB::presentation::project_race_view(ctx.em, viewer1, foreign_id);
   test::expect_false(race2_know5.self.has_value());
@@ -1506,7 +1506,7 @@ void test_canonical_race_block_market_combat_views() {
 
   // B. 10 < know <= 50
   ctx.em.mutate_race(
-      self_id, [&](Race& r) { r.translate[foreign_id] = Percentage{30}; });
+      self_id, [&](Race& r) { r.set_translation(foreign_id, Percentage{30}); });
   const auto race2_know30 =
       GB::presentation::project_race_view(ctx.em, viewer1, foreign_id);
   test::expect_false(race2_know30.self.has_value());
@@ -1522,7 +1522,7 @@ void test_canonical_race_block_market_combat_views() {
 
   // C. 50 < know <= 80
   ctx.em.mutate_race(
-      self_id, [&](Race& r) { r.translate[foreign_id] = Percentage{60}; });
+      self_id, [&](Race& r) { r.set_translation(foreign_id, Percentage{60}); });
   const auto race2_know60 =
       GB::presentation::project_race_view(ctx.em, viewer1, foreign_id);
   test::expect_true(race2_know60.stats.is_metamorph.has_value());
@@ -1531,7 +1531,7 @@ void test_canonical_race_block_market_combat_views() {
 
   // D. know > 80
   ctx.em.mutate_race(
-      self_id, [&](Race& r) { r.translate[foreign_id] = Percentage{90}; });
+      self_id, [&](Race& r) { r.set_translation(foreign_id, Percentage{90}); });
   const auto race2_know90 =
       GB::presentation::project_race_view(ctx.em, viewer1, foreign_id);
   test::expect_true(race2_know90.stats.is_metamorph.has_value());
@@ -1602,8 +1602,8 @@ void test_canonical_race_block_market_combat_views() {
   test::expect_false(block2_view.standings->troops.has_value());
 
   // Foreign block at know <= 10
-  ctx.em.mutate_race(self_id,
-                     [&](Race& r) { r.translate[foreign_id] = Percentage{5}; });
+  ctx.em.mutate_race(
+      self_id, [&](Race& r) { r.set_translation(foreign_id, Percentage{5}); });
   const auto block2_low =
       GB::presentation::project_block_view(ctx.em, viewer1, foreign_id);
   test::expect_false(block2_low.standings->victory_score.has_value());

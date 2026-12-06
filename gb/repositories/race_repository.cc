@@ -121,6 +121,32 @@ inline constexpr auto write_governors = [](const Race& race) -> decltype(auto) {
   return RacePersistence::governors(race);
 };
 
+inline constexpr auto read_translate =
+    [](Race& race, std::flat_map<player_t, Percentage> trans) {
+      RacePersistence::assign_raw_translations(race, std::move(trans));
+    };
+
+inline constexpr auto write_translate = [](const Race& race) -> decltype(auto) {
+  return RacePersistence::translations(race);
+};
+
+inline constexpr auto read_atwar = [](Race& race, std::flat_set<player_t> war) {
+  RacePersistence::assign_raw_atwar(race, std::move(war));
+};
+
+inline constexpr auto write_atwar = [](const Race& race) -> decltype(auto) {
+  return RacePersistence::atwar(race);
+};
+
+inline constexpr auto read_allied = [](Race& race,
+                                       std::flat_set<player_t> allies) {
+  RacePersistence::assign_raw_allied(race, std::move(allies));
+};
+
+inline constexpr auto write_allied = [](const Race& race) -> decltype(auto) {
+  return RacePersistence::allied(race);
+};
+
 template <>
 struct meta<Race> {
   using T = Race;
@@ -134,8 +160,10 @@ struct meta<Race> {
       "metabolism", &T::metabolism, "temp", &T::temp, "conditions",
       &T::conditions, "likes", &T::likes, "likesbest", &T::likesbest,
       "dissolved", &T::dissolved, "God", &T::God, "Guest", &T::Guest,
-      "Metamorph", &T::Metamorph, "translate", &T::translate, "atwar",
-      &T::atwar, "allied", &T::allied, "Gov_ship", &T::Gov_ship, "morale",
+      "Metamorph", &T::Metamorph, "translate",
+      custom<read_translate, write_translate>, "atwar",
+      custom<read_atwar, write_atwar>, "allied",
+      custom<read_allied, write_allied>, "Gov_ship", &T::Gov_ship, "morale",
       &T::morale, "controlled_planets", &T::controlled_planets, "victory_turns",
       &T::victory_turns, "turn", &T::turn, "tech", &T::tech, "discoveries",
       &T::discoveries, "victory_score", &T::victory_score, "votes", &T::votes,
@@ -161,6 +189,7 @@ RaceRepository::deserialize(const std::string& json_str) const {
   Race race{};
   auto result = glz::read_json(race, json_str);
   if (!result) {
+    RacePersistence::validate_diplomacy_and_translations(race);
     if (!race.has_governor(Race::leader_id)) {
       race.init_leader();
     }

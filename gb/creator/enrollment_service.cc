@@ -73,7 +73,6 @@ void EnrollmentService::seed_deity(std::string_view password,
   deity.password = std::string(password);
   deity.turn = 0;
   deity.init_deity_leader(std::string(gov_password));
-  deity.translate[player_t{1}] = 100;
   deity.mass = 1.0;
   deity.birthrate = 0.5;
   deity.fighters = 1;
@@ -147,13 +146,10 @@ Race EnrollmentService::build_race(player_t playernum,
   race.password = spec.password;
   race.info = spec.address;
 
-  // Governor 1 (Race::leader_id) is designated as the race Leader.
+  // Self-translation always returns 100%; foreign translation entries are
+  // populated sparsely upon contact or language discovery.
   race.turn = 0;
   race.init_leader(home_star, home_planet, spec.governor_password);
-
-  // Self-translation starts at 100%; foreign translation entries are populated
-  // sparsely upon contact or language discovery.
-  race.translate[playernum] = 100;
 
   // Racial characteristics
   race.mass = spec.mass;
@@ -185,8 +181,7 @@ Race EnrollmentService::build_race(player_t playernum,
   race.discoveries = {};
   race.tech = 0.0;
   race.morale = 0;
-  race.allied.clear();
-  race.atwar.clear();
+  race.clear_diplomacy();
   race.Gov_ship = std::nullopt;
   return race;
 }

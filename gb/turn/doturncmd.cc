@@ -484,7 +484,7 @@ bool check_language_translation_unlock(player_t player, int controlled_planets,
   if (controlled_planets >= threshold) {
     for (auto other_race : RaceList(entity_manager)) {
       if (other_race->Playernum != player) {
-        other_race->translate[player] = 100;
+        other_race->set_translation(player, 100);
       }
     }
     return true;

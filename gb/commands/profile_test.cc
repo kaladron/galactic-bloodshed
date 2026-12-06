@@ -99,7 +99,7 @@ void test_profile_dispatch() {
   // 3. Profile for other player by name with high translation (> 80)
   ctx.em.mutate_race(p1, [](Race& r) {
     r.God = false;
-    r.translate[p2] = Percentage{90};
+    r.set_translation(p2, Percentage{90});
   });
   g.set_god(false);
   ctx.em.mutate_race(p2, [](Race& r) {
@@ -122,7 +122,8 @@ void test_profile_dispatch() {
                "    ✓ Other player profile (translate > 80) verified");
 
   // 4. Profile for other player with low translation (<= 50)
-  ctx.em.mutate_race(p1, [](Race& r) { r.translate[p2] = Percentage{30}; });
+  ctx.em.mutate_race(p1,
+                     [](Race& r) { r.set_translation(p2, Percentage{30}); });
 
   ctx.assert_dispatch_success(g, {"profile", "3"});
   out = g.out.str();

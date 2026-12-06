@@ -26,13 +26,12 @@ void setup_test_world(TestContext& ctx) {
   ctx.em.mutate_race(p1, [](Race& r) {
     r.God = false;
     r.leader().name = "TestGovernor";
-    r.translate[p1] = 50;
   });
 
   ctx.em.mutate_race(p2, [](Race& r) {
     r.God = false;
     r.leader().name = "TargetGovernor";
-    r.translate[p1] = 50;
+    r.set_translation(p1, 50);
   });
 
   ctx.em.mutate_star(1, [](Star& s) {
@@ -76,7 +75,7 @@ void test_send_message_and_translation_cap() {
   test::expect_eq(updated_receiver->translation_for(p1), 52);
 
   // Verify translation modifier caps at 100
-  ctx.em.mutate_race(p2, [](Race& r) { r.translate[p1] = 99; });
+  ctx.em.mutate_race(p2, [](Race& r) { r.set_translation(p1, 99); });
   ctx.assert_dispatch_success(g, {"send", "3", "Cap", "Check"}, 1);
   test::expect_eq(ctx.em.peek_race(p2)->translation_for(p1), 100);
 
@@ -97,10 +96,12 @@ void test_send_to_governor_self_deity_and_json() {
   ctx.assert_dispatch_success(g, {"send", "3", "1", "Direct", "Order"}, 1);
   test::expect_contains(g.out.str(), "Message sent.");
 
-  // Sending to oneself costs 0 AP (including empty first message token)
+  // Sending to oneself costs 0 AP (including empty first message token) and
+  // does not store a bogus self-translation entry
   g.out.str("");
   ctx.assert_dispatch_success(g, {"send", "2", "", "Note"}, 0);
   test::expect_contains(g.out.str(), "Message sent.");
+  test::expect_false(ctx.em.peek_race(p1)->translations().contains(p1));
 
   // Sending to a deity race costs 0 AP
   ctx.em.mutate_race(p2, [](Race& r) { r.God = true; });

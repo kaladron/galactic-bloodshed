@@ -209,7 +209,9 @@ bool send_to_player(const command_t& argv, GameObj& g) {
   const auto notice = std::format(
       "{} has sent you a telegram. Use `read' to read it.\n", sender_tag);
 
-  increment_translation_skill(g.entity_manager, who, playernum);
+  if (who != playernum) {
+    increment_translation_skill(g.entity_manager, who, playernum);
+  }
   if (route->target_gov) {
     g.session_registry.notify_player(who, *route->target_gov, notice);
   } else {

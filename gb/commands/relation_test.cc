@@ -38,15 +38,15 @@ void test_relation_dispatch() {
   ctx.em.mutate_race(player_t{1}, [](Race& race1) {
     race1.declare_alliance_with(player_t{2});
     race1.declare_war_on(player_t{3});
-    race1.translate[player_t{2}] = Percentage{50};
-    race1.translate[player_t{3}] = Percentage{50};
-    race1.translate[player_t{4}] = Percentage{20};
+    race1.set_translation(player_t{2}, Percentage{50});
+    race1.set_translation(player_t{3}, Percentage{50});
+    race1.set_translation(player_t{4}, Percentage{20});
   });
 
   ctx.em.mutate_race(player_t{2}, [](Race& race2) {
     race2.declare_alliance_with(player_t{1});
-    race2.translate[player_t{1}] = Percentage{50};
-    race2.translate[player_t{3}] = Percentage{50};
+    race2.set_translation(player_t{1}, Percentage{50});
+    race2.set_translation(player_t{3}, Percentage{50});
   });
 
   ctx.em.mutate_race(player_t{3}, [](Race& race3) {

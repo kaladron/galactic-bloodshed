@@ -37,20 +37,18 @@ void test_power_dispatch() {
 
   ctx.em.mutate_race(p1, [](Race& r) {
     r.victory_score = 100.0;
-    r.translate[p1] = 100;
-    r.translate[p2] = 50;
-    r.translate[p3] = 5;
-    r.translate[p4] = 50;
-    r.allied.insert(p2);
-    r.atwar.insert(p3);
+    r.set_translation(p2, 50);
+    r.set_translation(p3, 5);
+    r.set_translation(p4, 50);
+    r.declare_alliance_with(p2);
+    r.declare_war_on(p3);
   });
   ctx.em.mutate_race(p2, [](Race& r) {
     r.victory_score = 150.0;
-    r.translate[p1] = 50;
-    r.translate[p2] = 100;
-    r.allied.insert(p1);
+    r.set_translation(p1, 50);
+    r.declare_alliance_with(p1);
   });
-  ctx.em.mutate_race(p3, [](Race& r) { r.atwar.insert(p1); });
+  ctx.em.mutate_race(p3, [](Race& r) { r.declare_war_on(p1); });
   ctx.em.mutate_race(p4, [](Race& r) { r.dissolved = true; });
 
   PowerRepository powers(store);

@@ -20,9 +20,8 @@ void test_block_dispatch() {
   Race race1{};
   race1.Playernum = 1;
   race1.name = "TestRace1";
-  race1.translate[player_t{1}] = 100;
-  race1.translate[player_t{2}] = 50;
-  race1.translate[player_t{3}] = 75;
+  race1.set_translation(player_t{2}, 50);
+  race1.set_translation(player_t{3}, 75);
 
   Race race2{};
   race2.Playernum = 2;

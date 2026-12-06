@@ -51,8 +51,7 @@ int main() {
   test_race.victory_score = 5000;
   test_race.votes = true;
   test_race.planet_points = 100;
-  test_race.translate[player_t{1}] = 100;
-  test_race.translate[player_t{2}] = 75;
+  test_race.set_translation(player_t{2}, 75);
   test_race.declare_alliance_with(player_t{2});
   test_race.declare_alliance_with(player_t{4});
   test_race.declare_war_on(player_t{3});
@@ -137,12 +136,13 @@ int main() {
   test::expect_eq(retrieved->discoveries, test_race.discoveries);
   test::expect_true(retrieved->conditions == test_race.conditions);
   test::expect_true(retrieved->likes == test_race.likes);
-  test::expect_true(retrieved->atwar == test_race.atwar);
-  test::expect_true(retrieved->allied == test_race.allied);
-  test::expect_eq(retrieved->translate[player_t{1}],
-                  test_race.translate[player_t{1}]);
-  test::expect_eq(retrieved->translate[player_t{2}],
-                  test_race.translate[player_t{2}]);
+  test::expect_true(retrieved->at_war_players() == test_race.at_war_players());
+  test::expect_true(retrieved->allied_players() == test_race.allied_players());
+  test::expect_eq(retrieved->translation_for(player_t{1}),
+                  test_race.translation_for(player_t{1}));
+  test::expect_eq(retrieved->translation_for(player_t{2}),
+                  test_race.translation_for(player_t{2}));
+  test::expect_true(retrieved->translations() == test_race.translations());
   test::expect_eq(retrieved->leader().name, test_race.leader().name);
   test::expect_eq(retrieved->leader().money(), test_race.leader().money());
   test::expect_eq(retrieved->leader().income(), test_race.leader().income());

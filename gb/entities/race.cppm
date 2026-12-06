@@ -116,16 +116,19 @@ public:
     return !God && !Guest && !dissolved;
   }
 
-  std::flat_map<player_t, Percentage>
-      translate{}; /* translation mod for each player */
+  /// Returns a read-only view of this race's foreign translation levels.
+  [[nodiscard]] const std::flat_map<player_t, Percentage>&
+  translations() const noexcept {
+    return translate_;
+  }
 
   /// Returns this race's translation knowledge [0, 100] toward `other`.
   [[nodiscard]] Percentage translation_for(player_t other) const noexcept {
     if (God || other == Playernum) {
       return Percentage{100};
     }
-    const auto it = translate.find(other);
-    return (it != translate.end()) ? it->second : Percentage{0};
+    const auto it = translate_.find(other);
+    return (it != translate_.end()) ? it->second : Percentage{0};
   }
 
   /// Returns this race's translation knowledge [0, 100] toward `other`.
@@ -133,20 +136,34 @@ public:
     return translation_for(other.Playernum);
   }
 
+  /// Sets this race's translation knowledge of `other` to `pct`.
+  /// Throws `std::invalid_argument` if `other < 1` or `other == Playernum`.
+  void set_translation(player_t other, Percentage pct);
+
   /// Increases this race's translation knowledge of `other` by `amount`,
-  /// clamped to [0, 100].
-  void increase_translation(player_t other, int amount = 5) noexcept {
-    translate[other].adjust(amount);
+  /// clamped to [0, 100]. Throws `std::invalid_argument` if `other < 1` or
+  /// `other == Playernum`.
+  void increase_translation(player_t other, int amount = 5);
+
+  /// Clears stored translation progress toward `other` if present.
+  void clear_translation(player_t other) noexcept;
+
+  /// Returns a read-only view of players this race is at war with.
+  [[nodiscard]] const std::flat_set<player_t>& at_war_players() const noexcept {
+    return atwar_;
   }
 
-  std::flat_set<player_t> atwar{};
-  std::flat_set<player_t> allied{};
+  /// Returns a read-only view of players this race is allied with.
+  [[nodiscard]] const std::flat_set<player_t>& allied_players() const noexcept {
+    return allied_;
+  }
 
   /// Returns whether this race is allied with the given player.
   [[nodiscard]] bool is_allied_with(player_t p) const noexcept;
 
-  /// Declares a diplomatic alliance with the given player.
-  void declare_alliance_with(player_t p) noexcept;
+  /// Declares a diplomatic alliance with `p`, clearing any prior war state
+  /// with `p`. Throws `std::invalid_argument` if `p < 1` or `p == Playernum`.
+  void declare_alliance_with(player_t p);
 
   /// Rescinds a diplomatic alliance with the given player.
   void rescind_alliance_with(player_t p) noexcept;
@@ -154,11 +171,15 @@ public:
   /// Returns whether this race is at war with the given player.
   [[nodiscard]] bool is_at_war_with(player_t p) const noexcept;
 
-  /// Declares war on the given player.
-  void declare_war_on(player_t p) noexcept;
+  /// Declares war on `p`, clearing any prior alliance with `p`.
+  /// Throws `std::invalid_argument` if `p < 1` or `p == Playernum`.
+  void declare_war_on(player_t p);
 
   /// Makes peace with the given player, clearing the at-war state.
   void make_peace_with(player_t p) noexcept;
+
+  /// Clears all alliance and war entries.
+  void clear_diplomacy() noexcept;
 
   std::optional<shipnum_t> Gov_ship{
       std::nullopt}; /* Shipnumber of government ship. */
@@ -650,6 +671,9 @@ private:
     return std::format("{:.1f}M", static_cast<double>(est) / 1000000.);
   }
 
+  std::flat_map<player_t, Percentage> translate_;
+  std::flat_set<player_t> atwar_;
+  std::flat_set<player_t> allied_;
   std::flat_map<governor_t, gov> governors_;
 };
 
@@ -668,6 +692,36 @@ export struct RacePersistence {
                                   money_t maintain, money_t cost_tech,
                                   money_t cost_market, money_t profit_market);
   static void restore_gov_money(Race::gov& gov, money_t money);
+  static void restore_diplomacy(Race& race, std::flat_set<player_t> atwar,
+                                std::flat_set<player_t> allied);
+  [[nodiscard]] static const std::flat_set<player_t>&
+  atwar(const Race& race) noexcept {
+    return race.atwar_;
+  }
+  [[nodiscard]] static const std::flat_set<player_t>&
+  allied(const Race& race) noexcept {
+    return race.allied_;
+  }
+  static void
+  restore_translations(Race& race,
+                       std::flat_map<player_t, Percentage> translate);
+  [[nodiscard]] static const std::flat_map<player_t, Percentage>&
+  translations(const Race& race) noexcept {
+    return race.translate_;
+  }
+  static void assign_raw_atwar(Race& race,
+                               std::flat_set<player_t> atwar) noexcept {
+    race.atwar_ = std::move(atwar);
+  }
+  static void assign_raw_allied(Race& race,
+                                std::flat_set<player_t> allied) noexcept {
+    race.allied_ = std::move(allied);
+  }
+  static void assign_raw_translations(
+      Race& race, std::flat_map<player_t, Percentage> translate) noexcept {
+    race.translate_ = std::move(translate);
+  }
+  static void validate_diplomacy_and_translations(const Race& race);
 };
 
 /// \brief Serialization and designated-initializer data structure for a

@@ -255,7 +255,7 @@ void test_canister_relaunch_no_ghost_ships() {
   TestContext ctx;
   const auto races = ctx.with_races();
 
-  ctx.em.mutate_race(races.empire, [](Race& r) { r.tech = 50.0; });
+  ctx.em.mutate_race(races.empire, [](Race& r) { r.set_tech(50.0); });
   ctx.em.mutate_planet(1, 1, [&](Planet& p) {
     p.ensure_colony(races.empire).deposit(CommodType::RESOURCE, 100);
     p.ensure_colony(races.empire).deposit(CommodType::FUEL, 50);

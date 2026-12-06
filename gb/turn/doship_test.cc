@@ -25,7 +25,7 @@ Race createTestRace(player_t playernum = player_t{1}) {
   race.Playernum = playernum;
   race.mass = 1.0;
   race.birthrate = 0.1;
-  race.tech = 50.0;
+  race.set_tech(50.0);
   return race;
 }
 
@@ -230,7 +230,7 @@ void test_do_habitat_nested_weapon_plant() {
   seed_rand(42);
   TestContext ctx;
   const auto races = ctx.with_races();
-  ctx.em.mutate_race(races.empire, [](Race& r) { r.tech = 50.0; });
+  ctx.em.mutate_race(races.empire, [](Race& r) { r.set_tech(50.0); });
 
   shipnum_t hab_id = TestShipBuilder(ctx.em, ShipType::STYPE_HABITAT)
                          .owned_by(races.empire)
@@ -385,7 +385,7 @@ void test_do_weapon_plant_zero_rate_and_shortages() {
 void test_do_weapon_plant_tech_capping_and_consumption() {
   TestContext ctx;
   const auto races = ctx.with_races();
-  ctx.em.mutate_race(races.empire, [](Race& r) { r.tech = 4.0; });
+  ctx.em.mutate_race(races.empire, [](Race& r) { r.set_tech(4.0); });
 
   shipnum_t id = TestShipBuilder(ctx.em, ShipType::OTYPE_WPLANT)
                      .owned_by(races.empire)
@@ -1755,7 +1755,7 @@ void test_process_ship_supernova() {
 
 void test_sync_factory_technology() {
   Race race = createTestRace(player_t{1});
-  race.tech = 150.0;
+  race.set_tech(150.0);
 
   // 1. Offline factory updates tech
   auto offline_factory =

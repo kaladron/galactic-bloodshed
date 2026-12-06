@@ -20,21 +20,21 @@ void test_entity_manager_basic() {
   Race race{};
   race.Playernum = 1;
   race.name = "Test Race";
-  race.tech = 50.0;
+  race.set_tech(50.0);
   JsonStore store(db);
   RaceRepository races(store);
   races.save(race);
 
   em.mutate_race(1, [](Race& r) {
     test::expect_eq(r.name, "Test Race");
-    test::expect_eq(r.tech, 50.0);
-    r.tech = 75.0;
+    test::expect_eq(r.tech(), 50.0);
+    r.set_tech(75.0);
     r.name = "Updated Race";
   });
 
   const auto* updated_race = em.peek_race(1);
   test::expect_ne(updated_race, nullptr);
-  test::expect_eq(updated_race->tech, 75.0);
+  test::expect_eq(updated_race->tech(), 75.0);
   test::expect_eq(updated_race->name, "Updated Race");
 
   std::println(std::cout, "  ✓ Basic mutate/auto-save works");
@@ -208,13 +208,14 @@ void test_entity_manager_flush_all() {
   RaceRepository races(store);
   races.save(race);
 
-  em.mutate_race(1, [](Race& r) { r.tech = 100.0; });
+  em.mutate_race(1, [](Race& r) { r.set_tech(100.0); });
 
   em.flush_all();
 
   auto direct_read = races.find_by_player(1);
   test::expect_true(direct_read.has_value());
-  test::expect_eq(direct_read->tech, 100.0);
+  if (!direct_read) return;
+  test::expect_eq(direct_read->tech(), 100.0);
   std::println(std::cout,
                "  ✓ flush_all() saves all cached entities immediately");
 }
@@ -233,13 +234,13 @@ void test_entity_manager_clear_cache() {
   RaceRepository races(store);
   races.save(race);
 
-  em.mutate_race(1, [](Race& r) { r.tech = 100.0; });
+  em.mutate_race(1, [](Race& r) { r.set_tech(100.0); });
 
   em.clear_cache();
 
   const auto* peek = em.peek_race(1);
   test::expect_ne(peek, nullptr);
-  test::expect_eq(peek->tech, 100.0);
+  test::expect_eq(peek->tech(), 100.0);
   std::println(std::cout, "  ✓ peek_* reloads from database after cache clear");
 
   em.mutate_race(1, [](Race& r) { r.name = "Updated After Clear"; });
@@ -502,7 +503,7 @@ void test_peek_caching_and_clear_cache() {
     Race race{};
     race.Playernum = 1;
     race.name = "TestRace";
-    race.tech = 50.0;
+    race.set_tech(50.0);
     RaceRepository races(store);
     races.save(race);
 

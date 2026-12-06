@@ -332,7 +332,7 @@ void test_walk_afv_and_sector_combat() {
     r.likes[SectorType::SEC_MOUNT] = 1.0;
   });
   ctx.em.mutate_race(p2, [](Race& r) {
-    r.tech = 25.0;
+    r.set_tech(25.0);
     r.fighters = 1;
     r.set_morale(100);
     r.likes[SectorType::SEC_MOUNT] = 1.0;

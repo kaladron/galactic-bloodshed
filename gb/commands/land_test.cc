@@ -669,7 +669,7 @@ void test_land_json_and_remaining_conditions() {
                      [&](Ship& s) { s.set_coordinates(planet_coords); });
   ctx.em.mutate_race(rival_player, [](Race& r) {
     r.declare_war_on(pilot_player);
-    r.tech = 500.0;
+    r.set_tech(500.0);
   });
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     p.admin_override_colony_demographics(rival_player,

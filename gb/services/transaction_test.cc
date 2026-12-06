@@ -19,7 +19,7 @@ void test_transaction_commit(TestContext& ctx) {
   Race r{};
   r.Playernum = 1;
   r.name = "CommitRace";
-  r.tech = 100.0;
+  r.set_tech(100.0);
   {
     JsonStore store(ctx.db);
     RaceRepository repo(store);
@@ -31,7 +31,7 @@ void test_transaction_commit(TestContext& ctx) {
     auto txn = ctx.em.begin_transaction();
     test::expect_true(txn.is_active());
 
-    ctx.em.mutate_race(player_t{1}, [](Race& r) { r.tech = 250.0; });
+    ctx.em.mutate_race(player_t{1}, [](Race& r) { r.set_tech(250.0); });
 
     txn.commit();
     test::expect_false(txn.is_active());
@@ -41,7 +41,7 @@ void test_transaction_commit(TestContext& ctx) {
   ctx.em.clear_cache();
   const auto* race = ctx.em.peek_race(player_t{1});
   test::expect_true(race != nullptr);
-  test::expect_eq(race->tech, 250.0);
+  test::expect_eq(race->tech(), 250.0);
 
   std::println(std::cout, "✓ test_transaction_commit passed");
 }
@@ -51,7 +51,7 @@ void test_transaction_explicit_rollback(TestContext& ctx) {
   Race r{};
   r.Playernum = 2;
   r.name = "RollbackRace";
-  r.tech = 100.0;
+  r.set_tech(100.0);
   {
     JsonStore store(ctx.db);
     RaceRepository repo(store);
@@ -63,7 +63,7 @@ void test_transaction_explicit_rollback(TestContext& ctx) {
     auto txn = ctx.em.begin_transaction();
     test::expect_true(txn.is_active());
 
-    ctx.em.mutate_race(player_t{2}, [](Race& r_mut) { r_mut.tech = 999.0; });
+    ctx.em.mutate_race(player_t{2}, [](Race& r_mut) { r_mut.set_tech(999.0); });
 
     txn.rollback();
     test::expect_false(txn.is_active());
@@ -73,7 +73,7 @@ void test_transaction_explicit_rollback(TestContext& ctx) {
   // back)
   const auto* race = ctx.em.peek_race(player_t{2});
   test::expect_true(race != nullptr);
-  test::expect_eq(race->tech, 100.0);
+  test::expect_eq(race->tech(), 100.0);
 
   std::println(std::cout, "✓ test_transaction_explicit_rollback passed");
 }
@@ -118,7 +118,7 @@ void test_dispatch_command_transaction_success(TestContext& ctx) {
   Race r{};
   r.Playernum = 3;
   r.name = "DispatchRace";
-  r.tech = 50.0;
+  r.set_tech(50.0);
   {
     JsonStore store(ctx.db);
     RaceRepository repo(store);
@@ -141,7 +141,7 @@ void test_dispatch_command_transaction_success(TestContext& ctx) {
       .description = "Mock success command",
       .handler = [](const command_t&, GameObj& game) -> bool {
         game.entity_manager.mutate_race(player_t{3},
-                                        [](Race& r) { r.tech = 75.0; });
+                                        [](Race& r) { r.set_tech(75.0); });
         return true;
       },
   };
@@ -154,7 +154,7 @@ void test_dispatch_command_transaction_success(TestContext& ctx) {
   ctx.em.clear_cache();
   const auto* race = ctx.em.peek_race(player_t{3});
   test::expect_true(race != nullptr);
-  test::expect_eq(race->tech, 75.0);
+  test::expect_eq(race->tech(), 75.0);
 
   const auto* star_peek = ctx.em.peek_star(starnum_t{1});
   test::expect_true(star_peek != nullptr);
@@ -173,7 +173,7 @@ void test_dispatch_command_transaction_failure(TestContext& ctx) {
   Race r{};
   r.Playernum = 4;
   r.name = "FailRace";
-  r.tech = 50.0;
+  r.set_tech(50.0);
   {
     JsonStore store(ctx.db);
     RaceRepository repo(store);
@@ -197,7 +197,7 @@ void test_dispatch_command_transaction_failure(TestContext& ctx) {
       .description = "Mock fail command",
       .handler = [](const command_t&, GameObj& game) -> bool {
         game.entity_manager.mutate_race(player_t{4},
-                                        [](Race& r) { r.tech = 999.0; });
+                                        [](Race& r) { r.set_tech(999.0); });
         return false;  // Fails!
       },
   };
@@ -208,7 +208,7 @@ void test_dispatch_command_transaction_failure(TestContext& ctx) {
   // Verify tech was rolled back to 50.0 and 0 AP was deducted
   const auto* race = ctx.em.peek_race(player_t{4});
   test::expect_true(race != nullptr);
-  test::expect_eq(race->tech, 50.0);
+  test::expect_eq(race->tech(), 50.0);
 
   const auto* star_peek = ctx.em.peek_star(starnum_t{2});
   test::expect_true(star_peek != nullptr);
@@ -298,7 +298,7 @@ void test_dispatch_rebinds_g_race_in_json_mode(TestContext& ctx) {
         .scopes = GB::commands::AllowedScopes::any(),
         .handler = [](const command_t&, GameObj& game) -> bool {
           game.entity_manager.mutate_race(player_t{5},
-                                          [](Race& r) { r.tech = 123.0; });
+                                          [](Race& r) { r.set_tech(123.0); });
           return false;
         },
     };
@@ -321,7 +321,7 @@ void test_dispatch_rebinds_g_race_in_json_mode(TestContext& ctx) {
         .scopes = GB::commands::AllowedScopes::any(),
         .handler = [](const command_t&, GameObj& game) -> bool {
           game.entity_manager.mutate_race(player_t{6},
-                                          [](Race& r) { r.tech = 50.0; });
+                                          [](Race& r) { r.set_tech(50.0); });
           return true;
         },
     };

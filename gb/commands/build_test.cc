@@ -21,7 +21,7 @@ void setup_test_world(TestContext& ctx) {
   world.add_race("Builders", 500.0, false, builder_player);
   world.add_race("Rivals", 100.0, false, rival_player);
   ctx.with_populated_planet(1, 1, builder_player, 100, Coordinates{5, 5});
-  ctx.em.mutate_race(builder_player, [](Race& r) { r.tech = 500.0; });
+  ctx.em.mutate_race(builder_player, [](Race& r) { r.set_tech(500.0); });
   ctx.em.mutate_universe([](Universe& u) { u.set_AP(builder_player, 50); });
   ctx.em.mutate_star(1, [](Star& s) {
     s.mark_explored_by(builder_player);

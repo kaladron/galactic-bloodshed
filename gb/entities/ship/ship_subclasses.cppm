@@ -661,7 +661,7 @@ public:
 
   void sync_factory_technology(const Race& race) noexcept override {
     if (!data_.on) {
-      data_.tech = race.tech;
+      data_.tech = race.tech();
     }
   }
 };

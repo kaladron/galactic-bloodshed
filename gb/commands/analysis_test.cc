@@ -26,7 +26,7 @@ int main() {
   race.Playernum = 1;
   race.name = "TestRace";
   race.Guest = false;
-  race.tech = 100.0;  // High tech to see crystals
+  race.set_tech(100.0);  // High tech to see crystals
 
   RaceRepository races(store);
   races.save(race);

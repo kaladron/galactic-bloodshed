@@ -194,6 +194,11 @@ inline constexpr auto write_planet_points = [](const Race& race) {
   return race.planet_points();
 };
 
+inline constexpr auto read_tech = [](Race& race, double tech) {
+  race.set_tech(tech);
+};
+inline constexpr auto write_tech = [](const Race& race) { return race.tech(); };
+
 inline constexpr auto read_discoveries =
     [](Race& race, const TechDiscoveries& d) { race.set_discoveries(d); };
 inline constexpr auto write_discoveries =
@@ -204,29 +209,29 @@ inline constexpr auto write_discoveries =
 template <>
 struct meta<Race> {
   using T = Race;
-  static constexpr auto value =
-      object("Playernum", &T::Playernum, "name", &T::name, "password",
-             &T::password, "info", &T::info, "motto", &T::motto, "absorb",
-             &T::absorb, "collective_iq", &T::collective_iq, "pods", &T::pods,
-             "fighters", &T::fighters, "IQ", &T::IQ, "IQ_limit", &T::IQ_limit,
-             "number_sexes", &T::number_sexes, "fertilize", &T::fertilize,
-             "adventurism", &T::adventurism, "birthrate", &T::birthrate, "mass",
-             &T::mass, "metabolism", &T::metabolism, "temp", &T::temp,
-             "conditions", &T::conditions, "likes", &T::likes, "likesbest",
-             &T::likesbest, "dissolved", &T::dissolved, "God", &T::God, "Guest",
-             &T::Guest, "Metamorph", &T::Metamorph, "translate",
-             custom<read_translate, write_translate>, "atwar",
-             custom<read_atwar, write_atwar>, "allied",
-             custom<read_allied, write_allied>, "Gov_ship", &T::Gov_ship,
-             "morale", custom<read_morale, write_morale>, "controlled_planets",
-             custom<read_controlled_planets, write_controlled_planets>,
-             "victory_turns", custom<read_victory_turns, write_victory_turns>,
-             "turn", custom<read_turn, write_turn>, "tech", &T::tech,
-             "discoveries", custom<read_discoveries, write_discoveries>,
-             "victory_score", custom<read_victory_score, write_victory_score>,
-             "votes", custom<read_votes, write_votes>, "planet_points",
-             custom<read_planet_points, write_planet_points>, "governor",
-             custom<read_governors, write_governors>);
+  static constexpr auto value = object(
+      "Playernum", &T::Playernum, "name", &T::name, "password", &T::password,
+      "info", &T::info, "motto", &T::motto, "absorb", &T::absorb,
+      "collective_iq", &T::collective_iq, "pods", &T::pods, "fighters",
+      &T::fighters, "IQ", &T::IQ, "IQ_limit", &T::IQ_limit, "number_sexes",
+      &T::number_sexes, "fertilize", &T::fertilize, "adventurism",
+      &T::adventurism, "birthrate", &T::birthrate, "mass", &T::mass,
+      "metabolism", &T::metabolism, "temp", &T::temp, "conditions",
+      &T::conditions, "likes", &T::likes, "likesbest", &T::likesbest,
+      "dissolved", &T::dissolved, "God", &T::God, "Guest", &T::Guest,
+      "Metamorph", &T::Metamorph, "translate",
+      custom<read_translate, write_translate>, "atwar",
+      custom<read_atwar, write_atwar>, "allied",
+      custom<read_allied, write_allied>, "Gov_ship", &T::Gov_ship, "morale",
+      custom<read_morale, write_morale>, "controlled_planets",
+      custom<read_controlled_planets, write_controlled_planets>,
+      "victory_turns", custom<read_victory_turns, write_victory_turns>, "turn",
+      custom<read_turn, write_turn>, "tech", custom<read_tech, write_tech>,
+      "discoveries", custom<read_discoveries, write_discoveries>,
+      "victory_score", custom<read_victory_score, write_victory_score>, "votes",
+      custom<read_votes, write_votes>, "planet_points",
+      custom<read_planet_points, write_planet_points>, "governor",
+      custom<read_governors, write_governors>);
 };
 
 }  // namespace glz

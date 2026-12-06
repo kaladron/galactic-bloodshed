@@ -1082,7 +1082,7 @@ bool mortal_can_see_planet(EntityManager& em, player_t player, starnum_t snum,
 
 bool mortal_can_see_aliens(const Planet& planet, const Race& race) noexcept {
   if (planet.explored()) return true;
-  return race.tech >= TECH_EXPLORE;
+  return race.tech() >= TECH_EXPLORE;
 }
 
 bool mortal_can_see_colony(const Colony& pinfo) noexcept {
@@ -1101,7 +1101,7 @@ StarView project_star_view(EntityManager& em, const ScopeContext& viewer,
   std::optional<StarExploredView> details = std::nullopt;
   if (explored) {
     std::optional<int> stability = std::nullopt;
-    if (viewer.can_see(race.tech >= TECH_SEE_STABILITY)) {
+    if (viewer.can_see(race.tech() >= TECH_SEE_STABILITY)) {
       stability = star.stability();
     }
 

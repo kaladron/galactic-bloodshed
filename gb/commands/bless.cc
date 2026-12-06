@@ -85,7 +85,7 @@ constexpr std::array<RaceIntProp, 7> race_int_props{{
      .property = BlessProperty::Technology,
      .apply =
          [](Race& r, int amt) {
-           r.tech += static_cast<double>(amt);
+           r.adjust_tech(static_cast<double>(amt));
            return amt;
          }},
     {.name = "maxiq",

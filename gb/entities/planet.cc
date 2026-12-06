@@ -133,7 +133,7 @@ double Colony::invest_tech(Race::gov& gov, Race& race) noexcept {
   }
   last_production_.tech = tech_prod(tech_invest_, popn_);
   gov.record_tech_cost(tech_invest_);
-  race.tech += last_production_.tech;
+  race.add_tech(last_production_.tech);
   return last_production_.tech;
 }
 

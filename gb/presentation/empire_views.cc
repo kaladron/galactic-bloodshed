@@ -1644,13 +1644,13 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
     stats_view.number_sexes = target_race.number_sexes;
     stats_view.adventurism = target_race.adventurism;
     stats_view.iq = target_race.IQ;
-    stats_view.tech = target_race.tech;
+    stats_view.tech = target_race.tech();
     stats_view.morale = target_race.morale();
     stats_view.gun_range = static_cast<std::int64_t>(target_race.gun_range());
     stats_view.space_tele_range = static_cast<std::int64_t>(
-        tele_range(ShipType::OTYPE_STELE, target_race.tech));
+        tele_range(ShipType::OTYPE_STELE, target_race.tech()));
     stats_view.ground_tele_range = static_cast<std::int64_t>(
-        tele_range(ShipType::OTYPE_GTELE, target_race.tech));
+        tele_range(ShipType::OTYPE_GTELE, target_race.tech()));
     stats_view.conditions = target_race.conditions;
     stats_view.best_sector = target_race.likesbest;
   } else {
@@ -1675,11 +1675,11 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
         static_cast<std::int64_t>(target_race.gun_range()), target_player);
     stats_view.space_tele_range = viewer_race.estimate_value(
         static_cast<std::int64_t>(
-            tele_range(ShipType::OTYPE_STELE, target_race.tech)),
+            tele_range(ShipType::OTYPE_STELE, target_race.tech())),
         target_player);
     stats_view.ground_tele_range = viewer_race.estimate_value(
         static_cast<std::int64_t>(
-            tele_range(ShipType::OTYPE_GTELE, target_race.tech)),
+            tele_range(ShipType::OTYPE_GTELE, target_race.tech())),
         target_player);
     stats_view.birthrate =
         viewer_race.estimate_value(target_race.birthrate, target_player);
@@ -1690,7 +1690,7 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
     stats_view.metabolism =
         viewer_race.estimate_value(target_race.metabolism, target_player);
     stats_view.tech =
-        viewer_race.estimate_value(target_race.tech, target_player);
+        viewer_race.estimate_value(target_race.tech(), target_player);
     if (viewer.can_see(know > 10)) {
       ConditionValues cond_values{};
       for (AtmosphereConditions cond : all_atmosphere_conditions) {

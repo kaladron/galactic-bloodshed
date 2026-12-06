@@ -95,7 +95,7 @@ void test_do_turn_segment_vs_update() {
   univ_repo.save(u);
 
   Race race = createTestRace(player_t{1});
-  race.tech = 10.0;
+  race.set_tech(10.0);
   race.set_turn(1);
   em.create_race(race);
   em.mutate_block(1, [](Block& b) {
@@ -237,8 +237,8 @@ void test_do_turn_victory_scores_and_discoveries() {
   univ_repo.save(u);
 
   Race race = createTestRace(player_t{1});
-  race.tech = 49.5;  // Just below TECH_HYPER_DRIVE (50.0)
-  race.IQ = 100;     // Will gain +1.0 tech during turn
+  race.set_tech(49.5);  // Just below TECH_HYPER_DRIVE (50.0)
+  race.IQ = 100;        // Will gain +1.0 tech during turn
   race.leader().set_money(500000);
   em.create_race(race);
 
@@ -266,7 +266,7 @@ void test_do_turn_victory_scores_and_discoveries() {
   const auto* race_after = em.peek_race(player_t{1});
   test::expect_ne(race_after, nullptr);
   // Tech increased
-  test::expect_ge(race_after->tech, 20.0);
+  test::expect_ge(race_after->tech(), 20.0);
   // Discovered Hyperdrive
   test::expect_true(race_after->discoveries().hyperdrive);
   // Victory score calculated
@@ -690,7 +690,8 @@ void test_check_technological_discoveries() {
   JsonStore store(db);
 
   Race race = createTestRace(player_t{1});
-  race.tech = 160.0;  // Qualifies for HYPERDRIVE (50), LASER (100), CEW (150)
+  race.set_tech(
+      160.0);  // Qualifies for HYPERDRIVE (50), LASER (100), CEW (150)
   RaceRepository race_repo(store);
   race_repo.save(race);
 
@@ -1207,7 +1208,7 @@ void test_advance_race_technology() {
 
   ctx.em.mutate_race(races.empire, [](Race& r) {
     r.IQ = 100;
-    r.tech = 49.5;
+    r.set_tech(49.5);
     r.set_morale(10);
     r.set_turn(5);
     r.leader().record_maintenance(100);
@@ -1220,7 +1221,7 @@ void test_advance_race_technology() {
   advance_race_technology(test_race, stats, ctx.em);
 
   test::expect_gt(test_race.IQ, 0);
-  test::expect_gt(test_race.tech, 49.0);
+  test::expect_gt(test_race.tech(), 49.0);
   test::expect_eq(test_race.morale(), 12);
   test::expect_eq(test_race.turn(), 6);
   test::expect_true(test_race.discoveries().hyperdrive);
@@ -1341,13 +1342,13 @@ void test_finalize_turn_update_integration() {
   ctx.em.mutate_race(races.empire, [](Race& r) {
     r.IQ = 100;
     r.set_controlled_planets(1);
-    r.tech = 49.5;
+    r.set_tech(49.5);
   });
 
   finalize_turn_update(ctx.em, stats);
 
   const auto* r_emp = ctx.em.peek_race(races.empire);
-  test::expect_gt(r_emp->tech, 49.5);
+  test::expect_gt(r_emp->tech(), 49.5);
   test::expect_true(r_emp->discoveries().hyperdrive);
   test::expect_ge(r_emp->victory_turns(), 1);
 
@@ -1426,7 +1427,7 @@ void test_end_to_end_multi_turn_game_lifecycle() {
 
     player_t pid = enrolled[i].player_num;
     em.mutate_race(pid, [](Race& r) {
-      r.tech = 120.0;
+      r.set_tech(120.0);
       r.leader().set_money(5000);
     });
 

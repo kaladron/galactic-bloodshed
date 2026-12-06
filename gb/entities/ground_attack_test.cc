@@ -23,14 +23,14 @@ void test_mech_attack_people() {
   Race race{};
   race.Playernum = player_t{1};
   race.name = "AttackerRace";
-  race.tech = 10.0;
+  race.set_tech(10.0);
   race.set_morale(10);
   race.likes[SectorType::SEC_LAND] = 1.0;
 
   Race alien{};
   alien.Playernum = player_t{2};
   alien.name = "DefenderRace";
-  alien.tech = 10.0;
+  alien.set_tech(10.0);
   alien.set_morale(10);
   alien.likes[SectorType::SEC_LAND] = 1.0;
 
@@ -95,14 +95,14 @@ void test_people_attack_mech() {
   const player_t defender_id = races.nomad;
   ctx.em.mutate_race(attacker_id, [](Race& race) {
     race.name = "AttackerPeople";
-    race.tech = 10.0;
+    race.set_tech(10.0);
     race.fighters = 5;
     race.set_morale(10);
     race.likes[SectorType::SEC_LAND] = 1.0;
   });
   ctx.em.mutate_race(defender_id, [](Race& alien) {
     alien.name = "MechOwner";
-    alien.tech = 10.0;
+    alien.set_tech(10.0);
     alien.set_morale(10);
     alien.likes[SectorType::SEC_LAND] = 1.0;
   });
@@ -161,13 +161,13 @@ void test_mech_defend_mcdc() {
   const player_t attacker_id = races.newcomer;
   const player_t defender_id = races.nomad;
   ctx.em.mutate_race(attacker_id, [](Race& r) {
-    r.tech = 10.0;
+    r.set_tech(10.0);
     r.fighters = 1;
     r.set_morale(100);
     r.likes[SectorType::SEC_LAND] = 1.0;
   });
   ctx.em.mutate_race(defender_id, [](Race& r) {
-    r.tech = 500.0;
+    r.set_tech(500.0);
     r.fighters = 10;
     r.set_morale(5000);
     r.likes[SectorType::SEC_LAND] = 1.0;
@@ -284,7 +284,7 @@ void test_mech_defend_mcdc() {
   // && ship.retal_strength() == 0`)
   ctx.em.mutate_race(defender_id, [&](Race& r) {
     r.rescind_alliance_with(attacker_id);
-    r.tech = 1.0;
+    r.set_tech(1.0);
   });
   TestShipBuilder(ctx.em, ShipType::OTYPE_AFV)
       .owned_by(defender_id, 1)

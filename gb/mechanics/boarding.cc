@@ -171,12 +171,12 @@ resolve_boarding_combat(EntityManager& em, Ship& s, Ship& s2,
                               (what == PopulationType::MIL
                                    ? MILITARY_COMBAT_MULTIPLIER * race.fighters
                                    : 1)) *
-          (COMBAT_TECH_SCALE * race.tech) *
+          (COMBAT_TECH_SCALE * race.tech()) *
           morale_factor(std::sub_sat(race.morale(), alien.morale()));
       report.defense_strength =
           static_cast<double>(s2.popn() + MILITARY_COMBAT_MULTIPLIER *
                                               s2.troops() * alien.fighters) *
-          (COMBAT_TECH_SCALE * alien.tech) *
+          (COMBAT_TECH_SCALE * alien.tech()) *
           morale_factor(std::sub_sat(alien.morale(), race.morale()));
 
       report.hyperdrive_deactivated = maneuver_ship_to_target(s, s2, fuel);
@@ -484,7 +484,7 @@ constexpr double calculate_boarding_attack_strength(population_t boarders,
           ? attacker.fighters * MILITARY_COMBAT_MULTIPLIER
           : 1;
   return static_cast<double>(boarders * force_weight) *
-         (COMBAT_TECH_SCALE * attacker.tech) *
+         (COMBAT_TECH_SCALE * attacker.tech()) *
          (attacker.sector_compatibility(sect) + COMBAT_FLOOR_EPSILON) *
          sect.combat_defense_factor() *
          morale_factor(std::sub_sat(attacker.morale(), defender.morale()));
@@ -497,7 +497,7 @@ constexpr double calculate_boarding_defense_strength(const Ship& ship,
       ship.popn() +
       ship.troops() * MILITARY_COMBAT_MULTIPLIER * defender.fighters;
   return static_cast<double>(crew_weight) *
-         (COMBAT_TECH_SCALE * defender.tech) *
+         (COMBAT_TECH_SCALE * defender.tech()) *
          (static_cast<double>(ship.effective_armor()) + COMBAT_FLOOR_EPSILON) *
          ship.hull_efficiency() *
          morale_factor(std::sub_sat(defender.morale(), attacker.morale()));

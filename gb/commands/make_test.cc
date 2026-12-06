@@ -48,7 +48,7 @@ void test_make_designations_and_errors() {
   TestContext ctx;
   const auto races = ctx.with_races();
   ctx.em.mutate_race(races.empire, [](Race& r) {
-    r.tech = 100.0;
+    r.set_tech(100.0);
     r.pods = false;
     r.set_discoveries({
         .hyperdrive = true,
@@ -147,7 +147,7 @@ void test_make_designations_and_errors() {
   test::expect_contains(g.out.str(), "Cruiser");
 
   // 8. Low tech warning on display and designate
-  ctx.em.mutate_race(races.empire, [](Race& r) { r.tech = 1.0; });
+  ctx.em.mutate_race(races.empire, [](Race& r) { r.set_tech(1.0); });
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_ship(factory_id);
   ctx.assert_dispatch_success(g, {"make", "C"});
@@ -157,7 +157,7 @@ void test_make_designations_and_errors() {
                         "Your engineering capability is not advanced enough");
 
   // Restore tech
-  ctx.em.mutate_race(races.empire, [](Race& r) { r.tech = 100.0; });
+  ctx.em.mutate_race(races.empire, [](Race& r) { r.set_tech(100.0); });
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_ship(factory_id);
 

@@ -105,7 +105,9 @@ void test_bless_race_characteristics() {
   test::expect_eq(ctx.em.peek_race(races.empire)->fighters, 80);
 
   ctx.assert_dispatch_success(g, {"bless", "4", "technology", "25"});
-  test::expect_eq(ctx.em.peek_race(races.empire)->tech, 125.0);
+  test::expect_eq(ctx.em.peek_race(races.empire)->tech(), 125.0);
+  ctx.assert_dispatch_success(g, {"bless", "4", "technology", "-500"});
+  test::expect_eq(ctx.em.peek_race(races.empire)->tech(), 0.0);
 
   ctx.assert_dispatch_success(g, {"bless", "4", "maxiq", "200"});
   test::expect_eq(ctx.em.peek_race(races.empire)->IQ_limit, 200);

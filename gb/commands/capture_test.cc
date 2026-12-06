@@ -303,7 +303,7 @@ void test_capture_civilian_victory() {
   ctx.em.mutate_race(attacker,
                      [](Race& r) { r.likes[SectorType::SEC_LAND] = 0.0; });
   ctx.em.mutate_race(defender, [](Race& r) {
-    r.tech = 100.0;
+    r.set_tech(100.0);
     r.set_morale(100);
   });
   for (ShipType stype : {ShipType::STYPE_CARGO, ShipType::OTYPE_FACTORY}) {
@@ -458,7 +458,7 @@ void test_capture_boarders_wiped_and_ship_destroyed() {
 
   ctx.em.mutate_race(defender, [](Race& r) {
     r.fighters = 100.0;
-    r.tech = 200.0;
+    r.set_tech(200.0);
     r.set_morale(200);
   });
 

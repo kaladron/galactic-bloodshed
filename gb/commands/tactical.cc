@@ -395,7 +395,7 @@ PlanetTacticalItem::build_target_entry(GameObj& g, TacticalContext&,
 
 TacticalParams PlanetTacticalItem::get_tactical_params(const Race& race) const {
   return TacticalParams{
-      .tech = race.tech,
+      .tech = race.tech(),
       .weapon_range = race.gun_range(),
   };
 }

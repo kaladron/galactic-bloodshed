@@ -416,7 +416,7 @@ void test_survey_star_stability_and_god_branches() {
   g.set_scope_star(2);
 
   // Low tech and non-God cannot determine stability
-  ctx.em.mutate_race(races.empire, [](Race& r) { r.tech = 0.0; });
+  ctx.em.mutate_race(races.empire, [](Race& r) { r.set_tech(0.0); });
   ctx.assert_dispatch_success(g, {"survey"});
   test::expect_contains(g.out.str(), "(cannot determine)");
 

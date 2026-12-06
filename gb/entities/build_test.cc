@@ -26,7 +26,7 @@ int main() {
   race.name = "TestRace";
   race.Guest = false;
   race.God = false;
-  race.tech = 50.0;
+  race.set_tech(50.0);
 
   // Create a test planet with sectors
   Planet planet{planet_struct{
@@ -278,7 +278,7 @@ int main() {
   {
     Race low_tech{};
     low_tech.Playernum = 1;
-    low_tech.tech = 0.0;
+    low_tech.set_tech(0.0);
     low_tech.pods = false;
 
     auto pod_res = can_build_this(ShipType::STYPE_POD, low_tech);
@@ -287,7 +287,7 @@ int main() {
 
     Race pod_race = low_tech;
     pod_race.pods = true;
-    pod_race.tech = 500.0;
+    pod_race.set_tech(500.0);
     test::expect_true(
         can_build_this(ShipType::STYPE_POD, pod_race).has_value());
 
@@ -314,7 +314,7 @@ int main() {
 
     Race avpm_race = low_tech;
     avpm_race.set_discovery(&TechDiscoveries::avpm);
-    avpm_race.tech = 500.0;
+    avpm_race.set_tech(500.0);
     test::expect_true(
         can_build_this(ShipType::OTYPE_TRANSDEV, avpm_race).has_value());
 

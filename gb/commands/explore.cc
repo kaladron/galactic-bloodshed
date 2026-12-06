@@ -48,7 +48,7 @@ bool explore(const command_t& argv, GameObj& g) {
 
     GB::presentation::ExploreStarEntry star_entry{
         .star_name = star_ref.get_name(),
-        .stability = viewer.can_see(g.race->tech >= TECH_SEE_STABILITY)
+        .stability = viewer.can_see(g.race->tech() >= TECH_SEE_STABILITY)
                          ? std::optional<int>{star_ref.stability()}
                          : std::nullopt,
         .ap = star_ref.AP(Playernum),

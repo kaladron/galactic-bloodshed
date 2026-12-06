@@ -89,7 +89,7 @@ std::vector<PlanetAlienPresence>
 collect_planet_aliens(const Planet& p, const ScopeContext& viewer,
                       const Race& race) {
   std::vector<PlanetAlienPresence> aliens;
-  if (!viewer.can_see(p.explored() || race.tech >= TECH_EXPLORE)) {
+  if (!viewer.can_see(p.explored() || race.tech() >= TECH_EXPLORE)) {
     return aliens;
   }
   for (const auto& [i, info] : p.colonies()) {
@@ -131,7 +131,7 @@ PlanetMapViewModel build_planet_map(EntityManager& em, const starnum_t snum,
   const auto& pinfo = p.colony(playernum);
   const Stockpile stock = pinfo.stockpile();
   const bool aliens_unknown =
-      !viewer.can_see(p.explored() || race.tech >= TECH_EXPLORE);
+      !viewer.can_see(p.explored() || race.tech() >= TECH_EXPLORE);
   const population_t effective_maxpopn = static_cast<population_t>(
       std::lround(0.01 * (100.0 - p.toxic()) * p.maxpopn()));
 
@@ -164,7 +164,7 @@ PlanetMapViewModel build_planet_map(EntityManager& em, const starnum_t snum,
       .newtax = pinfo.newtax(),
       .estimated_capacity = pinfo.last_production().estimated_capacity,
       .slaved_to = p.slaved_to(),
-      .primary_unstable = viewer.can_see(race.tech >= TECH_SEE_STABILITY) &&
+      .primary_unstable = viewer.can_see(race.tech() >= TECH_SEE_STABILITY) &&
                           star.stability() > 50,
   };
 }

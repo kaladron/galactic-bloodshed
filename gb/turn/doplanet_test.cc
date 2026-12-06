@@ -962,7 +962,7 @@ void test_process_weapon_plant_turn() {
   JsonStore store(db);
 
   Race race = createTestRace(player_t{1});
-  race.tech = 50.0;
+  race.set_tech(50.0);
   RaceRepository races(store);
   races.save(race);
 
@@ -1789,7 +1789,7 @@ void test_build_automated_waste_can() {
   test::expect_eq(ship->governor(), star.governor(player_t{1}));
   test::expect_eq(ship->speed(),
                   ship_template(ShipType::OTYPE_TOXWC).base_speed);
-  test::expect_eq(ship->tech(), race.tech);
+  test::expect_eq(ship->tech(), race.tech());
   test::expect_eq(ship->shipclass(), "Standard");
   test::expect_eq(ship->build_cost(), toxwc_cost);
   test::expect_true(ship->docked());

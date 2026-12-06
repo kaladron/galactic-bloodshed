@@ -148,11 +148,11 @@ std::optional<ShipShotResult> shoot_planet_to_ship(EntityManager& em,
   auto [evade, speed, body] = ship_disposition(ship);
 
   const auto [hits, hit_probability] =
-      roll_salvo_hits(0.0, false, strength, race.tech, 0, evade, false, speed,
+      roll_salvo_hits(0.0, false, strength, race.tech(), 0, evade, false, speed,
                       0, body, guntype_t::MEDIUM, 1);
 
   return do_damage(em, ShipShotAttackerKind::Planet, race.Playernum, {}, ship,
-                   race.tech, strength, hits, 0, guntype_t::MEDIUM, 0.0,
+                   race.tech(), strength, hits, 0, guntype_t::MEDIUM, 0.0,
                    ShipShotWeaponKind::MediumGuns, hit_probability);
 }
 

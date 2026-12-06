@@ -52,7 +52,7 @@ void test_modify_attributes_and_batteries() {
   TestContext ctx;
   const auto races = ctx.with_races();
   ctx.em.mutate_race(races.empire, [](Race& r) {
-    r.tech = 200.0;
+    r.set_tech(200.0);
     r.set_discoveries({.hyperdrive = true, .crystal = true});
   });
 
@@ -275,7 +275,7 @@ void test_modify_template_capability_restrictions() {
   TestContext ctx;
   const auto races = ctx.with_races();
   ctx.em.mutate_race(races.empire, [](Race& r) {
-    r.tech = 200.0;
+    r.set_tech(200.0);
     r.set_discoveries({
         .hyperdrive = true,
         .laser = true,

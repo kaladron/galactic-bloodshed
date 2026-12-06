@@ -214,7 +214,7 @@ bool survey_star(GameObj& g, const Place& where) {
   }
 
   std::optional<int> stability = std::nullopt;
-  if (viewer.can_see(race.tech >= TECH_SEE_STABILITY)) {
+  if (viewer.can_see(race.tech() >= TECH_SEE_STABILITY)) {
     stability = star.stability();
   }
 

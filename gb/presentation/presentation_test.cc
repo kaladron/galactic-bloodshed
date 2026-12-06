@@ -772,7 +772,7 @@ void test_canonical_star_planet_sector_projectors() {
 
   // Explored star for mortal with low tech (Sol = 1, tech = 5 <
   // TECH_SEE_STABILITY)
-  ctx.em.mutate_race(viewer_id, [](Race& r) { r.tech = 5.0; });
+  ctx.em.mutate_race(viewer_id, [](Race& r) { r.set_tech(5.0); });
   const auto sv_low_tech =
       GB::presentation::project_star_view(ctx.em, viewer1, 1);
   test::expect_true(sv_low_tech.explored);
@@ -782,7 +782,7 @@ void test_canonical_star_planet_sector_projectors() {
 
   // Explored star for mortal with high tech (Sol = 1, tech = 20 >=
   // TECH_SEE_STABILITY)
-  ctx.em.mutate_race(viewer_id, [](Race& r) { r.tech = 20.0; });
+  ctx.em.mutate_race(viewer_id, [](Race& r) { r.set_tech(20.0); });
   const auto sv_high_tech =
       GB::presentation::project_star_view(ctx.em, viewer1, 1);
   test::expect_true(sv_high_tech.details->stability.has_value());
@@ -810,7 +810,7 @@ void test_canonical_star_planet_sector_projectors() {
   // Orbiting ship sight on unexplored planet (place ship in orbit of Vega
   // Prime)
   ctx.em.mutate_race(viewer_id,
-                     [](Race& r) { r.tech = 5.0; });  // < TECH_EXPLORE
+                     [](Race& r) { r.set_tech(5.0); });  // < TECH_EXPLORE
   TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
       .owned_by(viewer_id)
       .in_planet_orbit(2, 1)
@@ -836,7 +836,7 @@ void test_canonical_star_planet_sector_projectors() {
 
   // Orbiting ship sight on unexplored planet with high tech (reveals aliens)
   ctx.em.mutate_race(viewer_id,
-                     [](Race& r) { r.tech = 15.0; });  // >= TECH_EXPLORE
+                     [](Race& r) { r.set_tech(15.0); });  // >= TECH_EXPLORE
   const auto pv_orbit_high_tech =
       GB::presentation::project_planet_view(ctx.em, viewer1, 2, 1);
   test::expect_false(pv_orbit_high_tech.environment->aliens_unknown);
@@ -858,7 +858,7 @@ void test_canonical_star_planet_sector_projectors() {
   // Without crystal discovery:
   ctx.em.mutate_race(viewer_id, [](Race& r) {
     r.set_discovery(&TechDiscoveries::crystal, false);
-    r.tech = TECH_EXPLORE;
+    r.set_tech(TECH_EXPLORE);
   });
   ctx.em.mutate_sectormap(1, 1, [](SectorMap& smap) {
     smap.get(Coordinates{0, 0}).set_crystals(5);

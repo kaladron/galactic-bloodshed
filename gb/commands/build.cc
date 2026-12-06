@@ -211,11 +211,11 @@ validate_factory_ship_build(const command_t& argv, GameObj& g,
   }
   const auto& bp = builder.blueprint();
   double tech = bp.complexity;
-  if (tech > race.tech && !race.God) {
+  if (tech > race.tech() && !race.God) {
     g.out << std::format(
         "You are not advanced enough to build this ship.\n"
         "{:.1f} engineering technology needed. You have {:.1f}.\n",
-        tech, race.tech);
+        tech, race.tech());
     return std::nullopt;
   }
   Coordinates bcoords = builder.land_coords();

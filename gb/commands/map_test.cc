@@ -29,7 +29,7 @@ void setup_test_world(TestContext& ctx) {
   race.name = "TestRace";
   race.Guest = false;
   race.God = false;
-  race.tech = 50.0;
+  race.set_tech(50.0);
   race.leader().toggle.geography = false;
   race.leader().toggle.inverse = false;
   race.leader().toggle.double_digits = false;
@@ -177,7 +177,7 @@ void test_map_dispatch() {
   ctx.assert_dispatch_success(g, {"map"});
   test::expect_contains(g.out.str(),
                         "WARNING! This planet's primary is unstable.");
-  ctx.em.mutate_race(1, [](Race& r) { r.tech = 0.0; });
+  ctx.em.mutate_race(1, [](Race& r) { r.set_tech(0.0); });
   g.out.str("");
   ctx.assert_dispatch_success(g, {"map"});
   test::expect_false(
@@ -188,7 +188,7 @@ void test_map_dispatch() {
   test::expect_contains(g.out.str(),
                         "WARNING! This planet's primary is unstable.");
   g.set_god(false);
-  ctx.em.mutate_race(1, [](Race& r) { r.tech = 50.0; });
+  ctx.em.mutate_race(1, [](Race& r) { r.set_tech(50.0); });
   std::println(std::cout, "    ✓ Map displayed unstable star warning");
 
   // 3. Happy path: Map at universe level falls back to orbit
@@ -346,7 +346,7 @@ void test_show_map_rendering_options() {
   ctx.em.mutate_race(1, [](Race& r) {
     r.leader().toggle.inverse = true;
     r.leader().toggle.highlight = 1;
-    r.tech = 0.0;
+    r.set_tech(0.0);
   });
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.set_explored(false); });
 
@@ -359,7 +359,7 @@ void test_show_map_rendering_options() {
   test::expect_contains(out2, "03 ***\x1b[7mx\x1b[27m*\n");
 
   // Unexplored planet with high tech (>= TECH_EXPLORE) still reveals aliens
-  ctx.em.mutate_race(1, [](Race& r) { r.tech = TECH_EXPLORE; });
+  ctx.em.mutate_race(1, [](Race& r) { r.set_tech(TECH_EXPLORE); });
   const auto vm3 = build_planet_map(ctx.em, 1, 1, *ctx.em.peek_planet(1, 1), 1,
                                     1, *ctx.em.peek_race(1));
   test::expect_false(vm3.aliens_unknown);

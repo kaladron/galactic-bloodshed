@@ -454,14 +454,9 @@ void calculate_victory_scores(EntityManager& entity_manager) {
 void advance_race_technology(Race& race, const TurnStats& stats,
                              EntityManager& entity_manager) {
   const player_t player = race.Playernum;
-
-  race.update_collective_intelligence(stats.power_stats(player).popn);
-  race.tech += static_cast<double>(race.IQ) / 100.0;
-  race.adjust_morale(stats.power_stats(player).planets_owned);
-  race.increment_turn();
-  check_technological_discoveries(entity_manager, race);
-  if constexpr (MARKET) {
-    race.deduct_all_maintenance();
+  const auto& pstats = stats.power_stats(player);
+  for (const auto msg : race.advance_turn(pstats.popn, pstats.planets_owned)) {
+    push_telegram_race(entity_manager, player, msg);
   }
 }
 

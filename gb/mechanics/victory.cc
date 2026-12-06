@@ -14,7 +14,7 @@ std::vector<Victory> create_victory_list(EntityManager& entity_manager) {
   for (const Race& race : RaceList::readonly(entity_manager)) {
     Victory vic{.racenum = race.Playernum,
                 .name = race.name,
-                .tech = race.tech,
+                .tech = race.tech(),
                 .thing = race.Metamorph,
                 .iq = race.IQ,
                 .rawscore = race.victory_score()};

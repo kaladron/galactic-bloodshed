@@ -474,7 +474,7 @@ void test_scrap_query_and_scope_reconciliation() {
   TestContext ctx;
   setup_scrap_galaxy(ctx);
   ctx.with_populated_planet(1, 1, scrap_player, 1000, Coordinates{5, 5});
-  ctx.em.mutate_race(scrap_player, [](Race& r) { r.tech = 200.0; });
+  ctx.em.mutate_race(scrap_player, [](Race& r) { r.set_tech(200.0); });
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     auto& col = p.ensure_colony(scrap_player);
     col.drain_stockpile();

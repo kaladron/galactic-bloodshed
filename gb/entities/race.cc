@@ -30,6 +30,21 @@ void validate_non_negative(std::string_view context, std::int64_t value) {
   }
 }
 
+void validate_finite_double(std::string_view context, double value) {
+  if (!std::isfinite(value)) {
+    throw std::invalid_argument(
+        std::format("{} must be finite (got {})", context, value));
+  }
+}
+
+void validate_non_negative_double(std::string_view context, double value) {
+  validate_finite_double(context, value);
+  if (value < 0.0) {
+    throw std::invalid_argument(
+        std::format("{} must be >= 0.0 (got {})", context, value));
+  }
+}
+
 void add_ledger(money_t& field, std::string_view context, money_t amount) {
   validate_non_negative(context, amount);
   field = std::add_sat(field, amount);
@@ -376,6 +391,24 @@ void Race::add_planet_points(ap_t points) {
   planet_points_ = std::add_sat(planet_points_, points);
 }
 
+void Race::set_tech(double value) {
+  validate_non_negative_double("Race tech", value);
+  tech_ = value;
+}
+
+void Race::add_tech(double delta) {
+  validate_non_negative_double("Race tech increment", delta);
+  const double next = tech_ + delta;
+  tech_ = std::isfinite(next) ? next : std::numeric_limits<double>::max();
+}
+
+void Race::adjust_tech(double delta) {
+  validate_finite_double("Race tech adjustment", delta);
+  const double next = tech_ + delta;
+  tech_ = std::isfinite(next) ? std::max(0.0, next)
+                              : std::numeric_limits<double>::max();
+}
+
 std::vector<std::string_view> Race::unlock_eligible_discoveries() {
   struct TechDiscoverySpec {
     bool TechDiscoveries::* flag;
@@ -407,10 +440,25 @@ std::vector<std::string_view> Race::unlock_eligible_discoveries() {
 
   std::vector<std::string_view> unlocked;
   for (const auto& spec : specs) {
-    if (!(discoveries_.*(spec.flag)) && tech >= spec.threshold) {
+    if (!(discoveries_.*(spec.flag)) && tech_ >= spec.threshold) {
       discoveries_.*(spec.flag) = true;
       unlocked.push_back(spec.message);
     }
+  }
+  return unlocked;
+}
+
+std::vector<std::string_view> Race::advance_turn(population_t population,
+                                                 planet_count_t planets_owned) {
+  update_collective_intelligence(population);
+  if (IQ > 0) {
+    add_tech(static_cast<double>(IQ) / 100.0);
+  }
+  adjust_morale(planets_owned);
+  increment_turn();
+  auto unlocked = unlock_eligible_discoveries();
+  if constexpr (MARKET) {
+    deduct_all_maintenance();
   }
   return unlocked;
 }

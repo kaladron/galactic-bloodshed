@@ -28,7 +28,7 @@ struct BuildTestFixture {
     world.add_race("Rivals", 100.0, false, rival_id);
     ctx.with_populated_planet(star_id, planet_id, builder_id, 100,
                               Coordinates{5, 5});
-    ctx.em.mutate_race(builder_id, [](Race& r) { r.tech = 500.0; });
+    ctx.em.mutate_race(builder_id, [](Race& r) { r.set_tech(500.0); });
     ctx.em.mutate_universe([this](Universe& u) { u.set_AP(builder_id, 50); });
     ctx.em.mutate_star(star_id, [this](Star& s) {
       s.mark_explored_by(builder_id);
@@ -354,7 +354,7 @@ void test_ship_build_error_paths() {
   test::expect_contains(g.out.str(), "Loaded with");
 
   // Insufficient tech error when race tech is lowered
-  fixture.em.mutate_race(fixture.builder_id, [](Race& r) { r.tech = 1.0; });
+  fixture.em.mutate_race(fixture.builder_id, [](Race& r) { r.set_tech(1.0); });
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, hab_id);
   g.out.str("");
   GB::commands::build({"build", ":", "1"}, g);
@@ -527,7 +527,7 @@ void test_planet_and_factory_mcdc_branches() {
                          .with_build_type(ShipType::STYPE_SHUTTLE)
                          .build();
 
-  fixture.em.mutate_race(fixture.builder_id, [](Race& r) { r.tech = 1.0; });
+  fixture.em.mutate_race(fixture.builder_id, [](Race& r) { r.set_tech(1.0); });
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, fac_id);
   g.out.str("");
   test::expect_false(GB::commands::build({"build", "1"}, g));
@@ -543,7 +543,7 @@ void test_planet_and_factory_mcdc_branches() {
           .with_on(true)
           .with_build_type(ShipType::STYPE_SHUTTLE)
           .build();
-  fixture.em.mutate_race(fixture.deity_id, [](Race& r) { r.tech = 0.0; });
+  fixture.em.mutate_race(fixture.deity_id, [](Race& r) { r.set_tech(0.0); });
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, god_fac_id,
                         fixture.deity_id);
   g.out.str("");
@@ -551,7 +551,7 @@ void test_planet_and_factory_mcdc_branches() {
 
   // Restore mortal with high tech
   fixture.em.mutate_race(fixture.builder_id, [](Race& r) {
-    r.tech = 500.0;
+    r.set_tech(500.0);
     r.governor(1).toggle.autoload = true;
   });
 
@@ -917,7 +917,7 @@ void test_multi_build_loop_revalidation() {
   test::expect_eq(fixture.get_ship(hab_id)->resource(), hab_res_before);
   test::expect_eq(fixture.count_ships(), ships_before_afv);
 
-  fixture.em.mutate_race(fixture.deity_id, [](Race& r) { r.tech = 0.0; });
+  fixture.em.mutate_race(fixture.deity_id, [](Race& r) { r.set_tech(0.0); });
   const shipnum_t god_hab_id =
       TestShipBuilder(fixture.em, ShipType::STYPE_HABITAT)
           .owned_by(fixture.deity_id, 1)

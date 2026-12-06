@@ -41,7 +41,7 @@ void do_habitat(Ship& ship, EntityManager& entity_manager) {
       if (nested_ship->type() == ShipType::OTYPE_WPLANT &&
           nested_ship->active()) {
         const double old_nested_mass = nested_ship->mass();
-        ship.add_destruct(nested_ship->produce_ordnance(race.tech, room));
+        ship.add_destruct(nested_ship->produce_ordnance(race.tech(), room));
         ship.adjust_carried_mass(nested_ship->mass() - old_nested_mass);
       }
     }
@@ -597,5 +597,5 @@ resource_t do_weapon_plant(Ship& ship, EntityManager& entity_manager,
     return 0;
   }
   const auto& race = *entity_manager.peek_race(ship.owner());
-  return ship.produce_ordnance(race.tech, max_output);
+  return ship.produce_ordnance(race.tech(), max_output);
 }

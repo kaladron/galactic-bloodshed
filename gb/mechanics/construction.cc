@@ -122,11 +122,11 @@ std::expected<void, std::string> can_build_this(const ShipType what,
   if (what == ShipType::OTYPE_TRANSDEV && !race.discoveries().avpm) {
     return std::unexpected("You have not discovered AVPM technology.\n");
   }
-  if (tmpl.base_tech > race.tech && !race.God) {
+  if (tmpl.base_tech > race.tech() && !race.God) {
     std::string error = std::format(
         "You are not advanced enough to build this ship.\n{:.1f} engineering "
         "technology needed. You have {:.1f}.\n",
-        tmpl.base_tech, race.tech);
+        tmpl.base_tech, race.tech());
     return std::unexpected(error);
   }
   return {};
@@ -245,7 +245,7 @@ CreatedShipSummary create_ship_by_planet(EntityManager& entity_manager,
                                          Ship& newship, Planet& planet,
                                          starnum_t snum, planetnum_t pnum,
                                          Coordinates land_coords) {
-  newship.set_tech(race.tech);
+  newship.set_tech(race.tech());
   const auto& star = *entity_manager.peek_star(snum);
   newship.set_coordinates(planet.absolute_coordinates(star));
   if (newship.shipclass().empty()) {
@@ -295,7 +295,7 @@ CreatedShipSummary create_ship_by_ship(EntityManager& entity_manager,
     newship.sync_carrier_orbit(orbit.level, orbit.snum, orbit.pnum,
                                builder.coordinates(), builder.land_coords());
   }
-  newship.set_tech(race.tech);
+  newship.set_tech(race.tech());
   newship.set_coordinates(builder.coordinates());
   newship.set_land_coords(builder.land_coords());
   if (newship.shipclass().empty()) {
@@ -767,7 +767,7 @@ finalize_factory_design_stats(FactoryShip& dirship, const Race& race,
       .base_mass = bp.base_mass,
       .design_size = design_size,
       .complexity = bp.complexity,
-      .race_tech = race.tech,
+      .race_tech = race.tech(),
   };
 }
 
@@ -789,7 +789,7 @@ inspect_factory_specs(const FactoryShip& dirship, const Race& race) {
       .base_mass = bp.base_mass,
       .design_size = dirship.blueprint_size(),
       .complexity = bp.complexity,
-      .race_tech = race.tech,
+      .race_tech = race.tech(),
       .armor = bp.armor,
       .max_crew = bp.max_crew,
       .max_fuel = bp.max_fuel,
@@ -1237,7 +1237,7 @@ upgrade_single_ship(EntityManager& entity_manager, Ship& dirship,
   }
 
   const double complex = complexity(candidate);
-  if (complex > race.tech && !race.God) {
+  if (complex > race.tech() && !race.God) {
     return std::unexpected(UpgradeError{
         .reason = UpgradeErrorReason::InsufficientTech,
         .required_tech = complex,

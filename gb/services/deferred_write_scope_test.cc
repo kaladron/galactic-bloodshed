@@ -17,7 +17,7 @@ void test_deferred_write_batch_persistence(TestContext& ctx) {
   Race r{};
   r.Playernum = 1;
   r.name = "BatchRace";
-  r.tech = 100.0;
+  r.set_tech(100.0);
   {
     JsonStore store(ctx.db);
     RaceRepository repo(store);
@@ -33,13 +33,13 @@ void test_deferred_write_batch_persistence(TestContext& ctx) {
     test::expect_false(scope.is_committed());
 
     // Pass 1: mutate race tech
-    ctx.em.mutate_race(player_t{1}, [](Race& r) { r.tech = 150.0; });
+    ctx.em.mutate_race(player_t{1}, [](Race& r) { r.set_tech(150.0); });
 
     // Pass 2: mutate star name
     ctx.em.mutate_star(starnum_t{1}, [](Star& s) { s.set_name("Alpha Sol"); });
 
     // Pass 3: further mutate race tech
-    ctx.em.mutate_race(player_t{1}, [](Race& r) { r.tech = 200.0; });
+    ctx.em.mutate_race(player_t{1}, [](Race& r) { r.set_tech(200.0); });
 
     // Still uncommitted before scope exit
     test::expect_false(scope.is_committed());
@@ -52,7 +52,7 @@ void test_deferred_write_batch_persistence(TestContext& ctx) {
   ctx.em.clear_cache();
   const auto* race = ctx.em.peek_race(player_t{1});
   test::expect_true(race != nullptr);
-  test::expect_eq(race->tech, 200.0);
+  test::expect_eq(race->tech(), 200.0);
 
   const auto* star = ctx.em.peek_star(starnum_t{1});
   test::expect_true(star != nullptr);
@@ -66,7 +66,7 @@ void test_deferred_write_explicit_rollback(TestContext& ctx) {
   Race r{};
   r.Playernum = 2;
   r.name = "RollbackRace";
-  r.tech = 50.0;
+  r.set_tech(50.0);
   {
     JsonStore store(ctx.db);
     RaceRepository repo(store);
@@ -76,7 +76,7 @@ void test_deferred_write_explicit_rollback(TestContext& ctx) {
   // Mutate in DeferredWriteScope then explicitly rollback
   {
     auto scope = ctx.em.create_deferred_write_scope();
-    ctx.em.mutate_race(player_t{2}, [](Race& r) { r.tech = 999.0; });
+    ctx.em.mutate_race(player_t{2}, [](Race& r) { r.set_tech(999.0); });
 
     scope.rollback();
     test::expect_true(scope.is_committed());
@@ -87,7 +87,7 @@ void test_deferred_write_explicit_rollback(TestContext& ctx) {
   ctx.em.clear_cache();
   const auto* race = ctx.em.peek_race(player_t{2});
   test::expect_true(race != nullptr);
-  test::expect_eq(race->tech, 50.0);
+  test::expect_eq(race->tech(), 50.0);
 
   std::println(std::cout, "✓ test_deferred_write_explicit_rollback passed");
 }
@@ -97,7 +97,7 @@ void test_deferred_write_raii_rollback_on_exception(TestContext& ctx) {
   Race r{};
   r.Playernum = 3;
   r.name = "ExceptionRace";
-  r.tech = 75.0;
+  r.set_tech(75.0);
   {
     JsonStore store(ctx.db);
     RaceRepository repo(store);
@@ -107,7 +107,7 @@ void test_deferred_write_raii_rollback_on_exception(TestContext& ctx) {
   // Mutate in scope and throw exception
   try {
     auto scope = ctx.em.create_deferred_write_scope();
-    ctx.em.mutate_race(player_t{3}, [](Race& r) { r.tech = 888.0; });
+    ctx.em.mutate_race(player_t{3}, [](Race& r) { r.set_tech(888.0); });
 
     throw std::runtime_error("Simulated turn processing failure");
   } catch (const std::runtime_error&) {
@@ -118,7 +118,7 @@ void test_deferred_write_raii_rollback_on_exception(TestContext& ctx) {
   ctx.em.clear_cache();
   const auto* race = ctx.em.peek_race(player_t{3});
   test::expect_true(race != nullptr);
-  test::expect_eq(race->tech, 75.0);
+  test::expect_eq(race->tech(), 75.0);
 
   std::println(std::cout,
                "✓ test_deferred_write_raii_rollback_on_exception passed");
@@ -129,7 +129,7 @@ void test_deferred_write_multi_entity_simulation(TestContext& ctx) {
   Race r{};
   r.Playernum = 4;
   r.name = "MultiRace";
-  r.tech = 10.0;
+  r.set_tech(10.0);
   {
     JsonStore store(ctx.db);
     RaceRepository repo(store);
@@ -158,7 +158,7 @@ void test_deferred_write_multi_entity_simulation(TestContext& ctx) {
     auto scope = ctx.em.create_deferred_write_scope();
 
     // 1. Race advances tech
-    ctx.em.mutate_race(player_t{4}, [](Race& r) { r.tech += 5.0; });
+    ctx.em.mutate_race(player_t{4}, [](Race& r) { r.add_tech(5.0); });
 
     // 2. Ship consumes fuel
     ctx.em.mutate_ship(shipnum_t{10}, [](Ship& s) { s.consume_fuel(50.0); });
@@ -177,7 +177,7 @@ void test_deferred_write_multi_entity_simulation(TestContext& ctx) {
 
   const auto* race = ctx.em.peek_race(player_t{4});
   test::expect_true(race != nullptr);
-  test::expect_eq(race->tech, 15.0);
+  test::expect_eq(race->tech(), 15.0);
 
   const auto* ship = ctx.em.peek_ship(shipnum_t{10});
   test::expect_true(ship != nullptr);

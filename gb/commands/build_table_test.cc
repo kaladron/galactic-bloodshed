@@ -21,8 +21,8 @@ int main() {
   race.name = "TestRace";
   race.Guest = false;
   race.God = false;
-  race.tech = 500.0;  // High tech to build any ship
-  race.pods = true;   // Can build pods
+  race.set_tech(500.0);  // High tech to build any ship
+  race.pods = true;      // Can build pods
 
   JsonStore store(ctx.db);
   RaceRepository races(store);

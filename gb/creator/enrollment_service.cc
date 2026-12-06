@@ -179,7 +179,7 @@ Race EnrollmentService::build_race(player_t playernum,
   race.likesbest = pref;
 
   race.set_discoveries({});
-  race.tech = 0.0;
+  race.set_tech(0.0);
   race.set_morale(0);
   race.clear_diplomacy();
   race.Gov_ship = std::nullopt;

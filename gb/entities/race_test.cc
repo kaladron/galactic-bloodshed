@@ -364,21 +364,77 @@ int main() {
     std::println(std::cout, "  ✓ Race turn and victory invariants verified");
   }
 
-  // Race discovery encapsulation and unlock_eligible_discoveries
-  std::println(std::cout, "Race discovery invariants...");
+  // Race discovery and tech invariants + advance_turn
+  std::println(std::cout, "Race tech and discovery invariants...");
   {
+    static_assert(
+        !std::is_reference_v<decltype(std::declval<const Race&>().tech())>);
+
     Race race{};
     race.Playernum = 1;
-    race.tech = 0.0;
+    race.set_tech(0.0);
+    test::expect_eq(race.tech(), 0.0);
     test::expect_true(race.unlock_eligible_discoveries().empty());
     test::expect_false(race.discoveries().hyperdrive);
 
-    race.tech = TECH_HYPER_DRIVE;
+    race.set_tech(TECH_HYPER_DRIVE);
+    test::expect_eq(race.tech(), TECH_HYPER_DRIVE);
     const auto first_unlocks = race.unlock_eligible_discoveries();
     test::expect_true(race.discoveries().hyperdrive);
     test::expect_gt(first_unlocks.size(), 0zu);
     // Re-running without further tech gain is idempotent
     test::expect_true(race.unlock_eligible_discoveries().empty());
+
+    race.add_tech(10.0);
+    test::expect_eq(race.tech(), TECH_HYPER_DRIVE + 10.0);
+    race.adjust_tech(-25.0);
+    test::expect_eq(race.tech(), TECH_HYPER_DRIVE - 15.0);
+    race.adjust_tech(-1000.0);
+    test::expect_eq(race.tech(), 0.0);
+
+    constexpr double kMax = std::numeric_limits<double>::max();
+    constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
+    constexpr double kInf = std::numeric_limits<double>::infinity();
+    race.set_tech(kMax);
+    race.add_tech(kMax);
+    test::expect_eq(race.tech(), kMax);
+    race.adjust_tech(kMax);
+    test::expect_eq(race.tech(), kMax);
+
+    test::expect_throws<std::invalid_argument>([&]() { race.set_tech(-0.1); });
+    test::expect_throws<std::invalid_argument>([&]() { race.set_tech(kNaN); });
+    test::expect_throws<std::invalid_argument>([&]() { race.set_tech(kInf); });
+    test::expect_throws<std::invalid_argument>([&]() { race.add_tech(-0.1); });
+    test::expect_throws<std::invalid_argument>([&]() { race.add_tech(kNaN); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.adjust_tech(kNaN); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.adjust_tech(-kInf); });
+
+    // advance_turn covers IQ == 0 and IQ > 0 branches, discovery unlock, and
+    // maintenance deduction
+    Race turn_race{};
+    turn_race.Playernum = 1;
+    turn_race.IQ = 0;
+    turn_race.set_tech(10.0);
+    turn_race.set_morale(5);
+    const auto idle_msgs = turn_race.advance_turn(1000, 2);
+    test::expect_true(idle_msgs.empty());
+    test::expect_eq(turn_race.tech(), 10.0);
+    test::expect_eq(turn_race.morale(), 7);
+    test::expect_eq(turn_race.turn(), 1);
+
+    turn_race.IQ = 100;
+    turn_race.set_discovery(&TechDiscoveries::crystal);
+    turn_race.set_tech(TECH_HYPER_DRIVE - 0.5);
+    turn_race.leader().set_money(100);
+    turn_race.leader().record_maintenance(40);
+    const auto unlock_msgs = turn_race.advance_turn(5000, 1);
+    test::expect_eq(turn_race.tech(), TECH_HYPER_DRIVE + 0.5);
+    test::expect_true(turn_race.discoveries().hyperdrive);
+    test::expect_eq(unlock_msgs.size(), 1zu);
+    test::expect_eq(turn_race.turn(), 2);
+    test::expect_eq(turn_race.leader().money(), 60);
 
     race.set_discovery(&TechDiscoveries::cloak);
     test::expect_true(race.discoveries().cloak);
@@ -388,7 +444,7 @@ int main() {
     test::expect_true(race.discoveries().laser);
     test::expect_true(race.discoveries().crystal);
     test::expect_false(race.discoveries().hyperdrive);
-    std::println(std::cout, "  ✓ Race discovery invariants verified");
+    std::println(std::cout, "  ✓ Race tech and discovery invariants verified");
   }
 
   // Race sector compatibility, toleration, and combat factor domain methods

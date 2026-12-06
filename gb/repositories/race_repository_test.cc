@@ -47,7 +47,7 @@ int main() {
   test_race.set_controlled_planets(5);
   test_race.set_victory_turns(0);
   test_race.set_turn(42);
-  test_race.tech = 25.5;
+  test_race.set_tech(25.5);
   test_race.set_victory_score(5000);
   test_race.set_vote(true);
   test_race.set_planet_points(100);
@@ -133,7 +133,7 @@ int main() {
   test::expect_eq(retrieved->pods, test_race.pods);
   test::expect_eq(retrieved->fighters, test_race.fighters);
   test::expect_eq(retrieved->IQ, test_race.IQ);
-  test::expect_eq(retrieved->tech, test_race.tech);
+  test::expect_eq(retrieved->tech(), test_race.tech());
   test::expect_eq(retrieved->morale(), test_race.morale());
   test::expect_eq(retrieved->controlled_planets(),
                   test_race.controlled_planets());
@@ -164,7 +164,7 @@ int main() {
 
   // Update race
   std::println(std::cout, "Update race...");
-  retrieved->tech = 50.0;
+  retrieved->set_tech(50.0);
   retrieved->set_morale(2000);
   saved = repo.save(*retrieved);
   test::expect_true(saved, "Failed to update race");
@@ -175,7 +175,7 @@ int main() {
   auto updated = repo.find_by_player(1);
   test::expect_true(updated.has_value(), "Failed to retrieve updated race");
   if (!updated) return 1;
-  test::expect_eq(updated->tech, 50.0);
+  test::expect_eq(updated->tech(), 50.0);
   test::expect_eq(updated->morale(), 2000);
   std::println(std::cout, "  ✓ Updated values verified");
 
@@ -184,13 +184,13 @@ int main() {
   Race race2{};
   race2.Playernum = 2;
   race2.name = "Vulcans";
-  race2.tech = 100.0;
+  race2.set_tech(100.0);
   test::expect_true(repo.save(race2));
 
   Race race3{};
   race3.Playernum = 5;  // Sparse ID
   race3.name = "Andorians";
-  race3.tech = 40.0;
+  race3.set_tech(40.0);
   test::expect_true(repo.save(race3));
 
   auto player_ids = repo.list_ids();

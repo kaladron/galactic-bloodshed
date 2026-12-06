@@ -89,7 +89,7 @@ void test_explore_dispatch() {
 
   // 2. Low tech: stability hidden as (/?/?) for mortals, visible with
   // unexplored stars for Deity
-  ctx.em.mutate_race(player_t{1}, [](Race& race) { race.tech = 10.0; });
+  ctx.em.mutate_race(player_t{1}, [](Race& race) { race.set_tech(10.0); });
   ctx.setup_game_obj(g, 1, 1);
   g.set_scope_univ();
   ctx.assert_dispatch_success(g, {"explore", "/Sol"});

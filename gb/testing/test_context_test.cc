@@ -181,7 +181,7 @@ void test_test_world_builder() {
   test::expect_true(r1 != nullptr, "Race 1 must exist");
   test::expect_eq(r1->name, "Federation");
   test::expect_eq(r1->Playernum, player_t{1});
-  test::expect_eq(r1->tech, 100.0);
+  test::expect_eq(r1->tech(), 100.0);
   test::expect_false(r1->Guest);
 
   const auto* r2 = ctx.em.peek_race(2);
@@ -760,7 +760,7 @@ void test_galaxy_and_archetype_races_fixture() {
     // 1 sector, landed Gov_ship, fog-of-war intact (Sol/Vega unexplored)
     const auto* newcomer = ctx.em.peek_race(races.newcomer);
     test::expect_true(newcomer->is_active_mortal());
-    test::expect_eq(newcomer->tech, 0.0);
+    test::expect_eq(newcomer->tech(), 0.0);
     test::expect_eq(newcomer->Gov_ship,
                     std::optional<shipnum_t>{races.newcomer_gov_ship});
     test::expect_false(ctx.em.peek_star(1)->is_explored_by(races.newcomer));
@@ -789,7 +789,7 @@ void test_galaxy_and_archetype_races_fixture() {
     // Empire (Player 4): colonies + stockpiles in Sol/Earth and Vega/Prime,
     // Antares unexplored, capital + orbital cruiser
     const auto* empire = ctx.em.peek_race(races.empire);
-    test::expect_eq(empire->tech, 100.0);
+    test::expect_eq(empire->tech(), 100.0);
     test::expect_eq(empire->IQ, 150);
     test::expect_eq(empire->fighters, 4);
     test::expect_eq(empire->metabolism, 1.0);

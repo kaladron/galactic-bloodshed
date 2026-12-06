@@ -14,7 +14,7 @@ namespace {
 void test_upgrade_command() {
   TestContext ctx;
   const auto races = ctx.with_races();
-  ctx.em.mutate_race(races.empire, [](Race& r) { r.tech = 500.0; });
+  ctx.em.mutate_race(races.empire, [](Race& r) { r.set_tech(500.0); });
   ctx.em.mutate_star(1, [&](Star& s) { s.set_AP(races.empire, 10); });
 
   const auto type = ShipType::STYPE_FIGHTER;
@@ -162,7 +162,7 @@ void test_upgrade_numeric_attributes_and_validations() {
   std::println(std::cout, "\nTest upgrade numeric attributes and validations");
   TestContext ctx;
   const auto races = ctx.with_races();
-  ctx.em.mutate_race(races.empire, [](Race& r) { r.tech = 500.0; });
+  ctx.em.mutate_race(races.empire, [](Race& r) { r.set_tech(500.0); });
 
   // Cruiser supports crew, cargo, hanger, fuel, destruct, primary, secondary,
   // cew, laser, jump, mount.
@@ -246,7 +246,7 @@ void test_upgrade_weapons_and_systems() {
   std::println(std::cout, "\nTest upgrade weapons and boolean systems");
   TestContext ctx;
   const auto races = ctx.with_races();
-  ctx.em.mutate_race(races.empire, [](Race& r) { r.tech = 25000.0; });
+  ctx.em.mutate_race(races.empire, [](Race& r) { r.set_tech(25000.0); });
 
   const auto type = ShipType::STYPE_CRUISER;
   const auto ship_id = TestShipBuilder(ctx.em, type)
@@ -378,7 +378,7 @@ void test_upgrade_preconditions_and_carrier_hangar() {
                "\nTest upgrade preconditions and carrier hangar capacity");
   TestContext ctx;
   const auto races = ctx.with_races();
-  ctx.em.mutate_race(races.empire, [](Race& r) { r.tech = 25000.0; });
+  ctx.em.mutate_race(races.empire, [](Race& r) { r.set_tech(25000.0); });
 
   // Ship 1: Carrier in star orbit
   const auto carrier_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
@@ -467,7 +467,7 @@ void test_upgrade_preconditions_and_carrier_hangar() {
   test::expect_eq(ctx.em.peek_ship(carrier_id)->hanger(), new_cruiser_size);
 
   // Insufficient tech rejection
-  ctx.em.mutate_race(races.empire, [](Race& r) { r.tech = 0.1; });
+  ctx.em.mutate_race(races.empire, [](Race& r) { r.set_tech(0.1); });
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_ship(cruiser_id);
   g.out.str("");
@@ -476,7 +476,7 @@ void test_upgrade_preconditions_and_carrier_hangar() {
                         "This upgrade requires an engineering technology of");
 
   // Insufficient onboard and carrier resources rejection
-  ctx.em.mutate_race(races.empire, [](Race& r) { r.tech = 25000.0; });
+  ctx.em.mutate_race(races.empire, [](Race& r) { r.set_tech(25000.0); });
   ctx.em.mutate_ship(cruiser_id, [](Ship& s) { s.admin_override_resource(0); });
   ctx.em.mutate_ship(carrier_id, [](Ship& c) { c.admin_override_resource(0); });
   ctx.setup_game_obj(g, races.empire, 1);
@@ -496,7 +496,7 @@ void test_upgrade_json_god_mode_and_edge_cases() {
   TestContext ctx;
   const auto races = ctx.with_races();
   ctx.em.mutate_race(races.empire, [](Race& r) {
-    r.tech = 25000.0;
+    r.set_tech(25000.0);
     r.set_discovery(&TechDiscoveries::cew);
   });
 
@@ -650,7 +650,7 @@ void test_upgrade_json_god_mode_and_edge_cases() {
 
   // 6. God mode + UiMode::JSON: Deity upgrades for free even with 0 tech (and
   // FixedStar AP bypassed for Deity)
-  ctx.em.mutate_race(races.deity, [](Race& r) { r.tech = 0.0; });
+  ctx.em.mutate_race(races.deity, [](Race& r) { r.set_tech(0.0); });
   const auto deity_ship_id = TestShipBuilder(ctx.em, ctype)
                                  .owned_by(races.deity, 1)
                                  .named("DeityCruiser")
@@ -674,7 +674,7 @@ void test_upgrade_json_god_mode_and_edge_cases() {
   // 7. Mortal zero-cargo Fighter upgrades using planetary and carrier stores,
   // and Gamma Ray Laser rejects CEW upgrades
   ctx.em.mutate_race(races.empire, [](Race& r) {
-    r.tech = 500.0;
+    r.set_tech(500.0);
     r.set_discovery(&TechDiscoveries::cew);
   });
   ctx.em.mutate_star(1, [&](Star& s) { s.set_AP(races.empire, 50); });

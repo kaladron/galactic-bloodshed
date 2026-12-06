@@ -117,7 +117,7 @@ constexpr double calculate_garrison_combat_strength(const population_t civ,
   const population_t weighted_personnel =
       MILITARY_COMBAT_MULTIPLIER * mil * garrison_race.fighters + civ;
   return (GARRISON_FORCE_SCALE * static_cast<double>(weighted_personnel)) *
-         (COMBAT_TECH_SCALE * garrison_race.tech) *
+         (COMBAT_TECH_SCALE * garrison_race.tech()) *
          garrison_race.sector_combat_factor(sect) *
          sect.combat_defense_factor() *
          morale_factor(std::sub_sat(garrison_race.morale(), opponent.morale()));

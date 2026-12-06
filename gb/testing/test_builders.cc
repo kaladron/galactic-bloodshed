@@ -547,7 +547,7 @@ TestWorldBuilder::add_race(std::string_view name, double tech, bool guest,
   Race race{};
   race.Playernum = id;
   race.name = name;
-  race.tech = tech;
+  race.set_tech(tech);
   race.Guest = guest;
   race.leader().set_money(10'000);
   race.mass = 1.0;

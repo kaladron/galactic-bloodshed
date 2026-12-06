@@ -17,7 +17,7 @@ void test_shoot_planet_to_ship_invalid_cases() {
 
   Race race{};
   race.Playernum = player_t{1};
-  race.tech = 100.0;
+  race.set_tech(100.0);
 
   auto ship_ptr =
       ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, player_t{2});

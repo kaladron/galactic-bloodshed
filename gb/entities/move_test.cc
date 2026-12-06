@@ -243,13 +243,13 @@ int main() {
     const player_t attacker_id = races.empire;
     const player_t defender_id = races.newcomer;
     ctx.em.mutate_race(attacker_id, [](Race& r) {
-      r.tech = 50.0;
+      r.set_tech(50.0);
       r.fighters = 5;
       r.set_morale(1000);
       r.likes[SectorType::SEC_LAND] = 1.0;
     });
     ctx.em.mutate_race(defender_id, [](Race& r) {
-      r.tech = 20.0;
+      r.set_tech(20.0);
       r.fighters = 2;
       r.set_morale(500);
       r.likes[SectorType::SEC_LAND] = 1.0;

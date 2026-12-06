@@ -935,14 +935,14 @@ int main() {
     race.Gov_ship = 100;
     race.leader().set_money(500);
     race.leader().reset_turn_ledgers();
-    race.tech = 10.0;
+    race.set_tech(10.0);
 
     // Case A: Sufficient treasury with active government center
     const double tech_gain = info.invest_tech(race.leader(), race);
     test::expect_gt(tech_gain, 0.0);
     test::expect_eq(race.leader().money(), 400);
     test::expect_eq(race.leader().cost_tech(), 100);
-    test::expect_gt(race.tech, 10.0);
+    test::expect_gt(race.tech(), 10.0);
     test::expect_eq(info.last_production().tech, tech_gain);
 
     // Case B: Insufficient funds in treasury
@@ -975,7 +975,7 @@ int main() {
     race.leader().set_money(5'000'000'000LL);
     const double large_gain = info.invest_tech(race.leader(), race);
     test::expect_true(std::isfinite(large_gain) && large_gain > 0.14);
-    test::expect_true(std::isfinite(race.tech));
+    test::expect_true(std::isfinite(race.tech()));
     test::expect_eq(race.leader().money(), 2'000'000'000LL);
   }
 

@@ -246,7 +246,20 @@ public:
     turn_ = std::add_sat<turn_t>(turn_, 1);
   }
 
-  double tech{0.0};
+  /// Returns this race's non-negative engineering technology level.
+  [[nodiscard]] constexpr double tech() const noexcept {
+    return tech_;
+  }
+  /// Sets this race's technology level. Throws `std::invalid_argument` if
+  /// non-finite or negative.
+  void set_tech(double value);
+  /// Adds a non-negative finite technology increment. Throws
+  /// `std::invalid_argument` if `delta` is non-finite or negative.
+  void add_tech(double delta);
+  /// Applies a signed finite technology adjustment (e.g. deity blessing),
+  /// clamping downward at zero. Throws `std::invalid_argument` if `delta` is
+  /// non-finite.
+  void adjust_tech(double delta);
 
   /// Returns this race's unlocked technology discoveries.
   [[nodiscard]] constexpr const TechDiscoveries& discoveries() const noexcept {
@@ -268,7 +281,7 @@ public:
   /// \brief Returns the maximum effective range of this race's planetary
   /// defense guns.
   [[nodiscard]] constexpr double gun_range() const noexcept {
-    return ::gun_range(tech);
+    return ::gun_range(tech_);
   }
 
   /// Returns this race's victory score tally.
@@ -640,6 +653,12 @@ public:
     }
   }
 
+  /// \brief Advances per-turn race state: collective IQ, IQ tech gain, morale,
+  /// turn count, eligible discoveries (returning notification messages), and
+  /// market maintenance deductions.
+  [[nodiscard]] std::vector<std::string_view>
+  advance_turn(population_t population, planet_count_t planets_owned);
+
   /// \brief Returns the sum of all active governors' treasury balances
   /// (saturating at `std::numeric_limits<money_t>::max()`).
   [[nodiscard]] money_t total_treasury() const noexcept {
@@ -764,6 +783,7 @@ private:
   victory_score_t victory_score_{0};
   bool votes_{false};
   ap_t planet_points_{0};
+  double tech_{0.0};
   TechDiscoveries discoveries_{};
   std::flat_map<player_t, Percentage> translate_;
   std::flat_set<player_t> atwar_;

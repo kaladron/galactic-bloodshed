@@ -60,6 +60,7 @@ protected:
     }
   }
 
+public:
   /// \brief Validates all intrinsic invariants on this ship entity, throwing
   /// `std::invalid_argument` if any ownership, numeric, equipment, spatial, or
   /// subclass payload invariant is violated.
@@ -1242,8 +1243,11 @@ public:
   }
 
   /// Clears any active navigation destination, returning whatdest to LEVEL_UNIV
-  /// and clearing destshipno and any active hyperdrive jump order.
+  /// and clearing destshipno and any active hyperdrive jump order. If
+  /// spaceborne and moored to another ship, clears moored state cleanly; no-op
+  /// on carrier berth (`whatorbits == LEVEL_SHIP`).
   void clear_destination() noexcept {
+    if (!release_destination_dock()) return;
     data_.whatdest = ScopeLevel::LEVEL_UNIV;
     data_.deststar = std::nullopt;
     data_.destpnum = std::nullopt;
@@ -1252,8 +1256,10 @@ public:
   }
 
   /// Sets navigation destination to a star system, clearing any planet or ship
-  /// destination.
+  /// destination. Unmoors if spaceborne-moored; preserves enclosing carrier
+  /// berth if docked inside a hangar.
   void set_star_destination(starnum_t star) noexcept {
+    if (!release_destination_dock()) return;
     data_.whatdest = ScopeLevel::LEVEL_STAR;
     data_.deststar = star;
     data_.destpnum = std::nullopt;
@@ -1261,7 +1267,10 @@ public:
   }
 
   /// Sets navigation destination to a planet, clearing any ship destination.
+  /// Unmoors if spaceborne-moored; preserves enclosing carrier berth if docked
+  /// inside a hangar.
   void set_planet_destination(starnum_t star, planetnum_t planet) noexcept {
+    if (!release_destination_dock()) return;
     data_.whatdest = ScopeLevel::LEVEL_PLAN;
     data_.deststar = star;
     data_.destpnum = planet;
@@ -1269,8 +1278,10 @@ public:
   }
 
   /// Sets navigation destination to follow or intercept another ship, disabling
-  /// any active hyperdrive jump order.
+  /// any active hyperdrive jump order. Unmoors if spaceborne-moored; preserves
+  /// enclosing carrier berth if docked inside a hangar.
   void set_ship_destination(shipnum_t target_ship) noexcept {
+    if (!release_destination_dock()) return;
     data_.whatdest = ScopeLevel::LEVEL_SHIP;
     data_.deststar = std::nullopt;
     data_.destpnum = std::nullopt;
@@ -2271,7 +2282,19 @@ private:
     return clamp_weapon_power(hull_efficiency() * data_.tech / divisor);
   }
 
+  [[nodiscard]] bool release_destination_dock() noexcept {
+    if (data_.dock_state == DockState::Docked) {
+      if (data_.whatorbits == ScopeLevel::LEVEL_SHIP) {
+        return false;
+      }
+      data_.dock_state = DockState::Spaceborne;
+    }
+    return true;
+  }
+
   void validate_numeric_invariants() const;
+  void validate_equipment_invariants() const;
+  void validate_spatial_invariants() const;
   void adjust_crew_mass(population_t signed_delta, double race_mass) noexcept;
 };
 
@@ -2320,6 +2343,18 @@ const Derived* Ship::as() const noexcept {
 export resource_t cost(const Ship&);
 export double complexity(const Ship&);
 export double tele_range(ShipType tech_level, double base_range);
+
+namespace ship_detail {
+
+void require_finite_non_negative(double value, std::string_view field);
+void require_non_negative(std::int64_t value, std::string_view field);
+void validate_gun_battery(const GunBattery& battery, std::string_view field);
+void validate_scope_target(ScopeLevel level, std::optional<starnum_t> star,
+                           std::optional<planetnum_t> planet,
+                           std::optional<shipnum_t> ship,
+                           std::string_view context);
+
+}  // namespace ship_detail
 
 export template <std::derived_from<Ship> T>
 struct std::formatter<T> {

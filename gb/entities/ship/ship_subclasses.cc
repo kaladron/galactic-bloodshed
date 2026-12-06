@@ -208,14 +208,29 @@ std::unique_ptr<Ship> ShipFactory::create(ship_struct data) {
 
 void AutonomousShip::validate_subclass_invariants() const {
   require_special<MindData>(data_.special, "AutonomousShip");
+  const auto& m = std::get<MindData>(data_.special);
+  if (m.progenitor < 1) {
+    throw std::invalid_argument("AutonomousShip progenitor must be >= 1");
+  }
+  if ((m.target_player && *m.target_player < 1) ||
+      (m.who_killed && *m.who_killed < 1)) {
+    throw std::invalid_argument(
+        "AutonomousShip player references must be >= 1");
+  }
 }
 
 void SpaceMirrorShip::validate_subclass_invariants() const {
   require_special<AimedAtData>(data_.special, "SpaceMirrorShip");
+  const auto& a = std::get<AimedAtData>(data_.special);
+  ship_detail::validate_scope_target(a.level, a.snum, a.pnum, a.shipno,
+                                     "SpaceMirrorShip aim");
 }
 
 void SporePodShip::validate_subclass_invariants() const {
   require_special<PodData>(data_.special, "SporePodShip");
+  const auto& p = std::get<PodData>(data_.special);
+  ship_detail::require_non_negative(p.decay, "pod decay");
+  ship_detail::require_non_negative(p.temperature, "pod temperature");
 }
 
 void MissileShip::validate_subclass_invariants() const {
@@ -224,14 +239,22 @@ void MissileShip::validate_subclass_invariants() const {
 
 void MineShip::validate_subclass_invariants() const {
   require_special<TriggerData>(data_.special, "MineShip");
+  ship_detail::require_non_negative(std::get<TriggerData>(data_.special).radius,
+                                    "mine radius");
 }
 
 void TerraformerShip::validate_subclass_invariants() const {
   require_special<TerraformData>(data_.special, "TerraformerShip");
+  ship_detail::require_non_negative(
+      std::get<TerraformData>(data_.special).index, "terraform index");
 }
 
 void TransporterShip::validate_subclass_invariants() const {
   require_special<TransportData>(data_.special, "TransporterShip");
+  if (const auto target = std::get<TransportData>(data_.special).target_ship;
+      target && *target == 0) {
+    throw std::invalid_argument("TransporterShip target_ship must be >= 1");
+  }
 }
 
 void ToxicWasteShip::validate_subclass_invariants() const {
@@ -240,6 +263,30 @@ void ToxicWasteShip::validate_subclass_invariants() const {
 
 void FactoryShip::validate_subclass_invariants() const {
   require_special<FactoryBlueprint>(data_.special, "FactoryShip");
+  const auto& bp = std::get<FactoryBlueprint>(data_.special);
+  for (const auto& [value, name] :
+       std::array<std::pair<double, std::string_view>, 3>{
+           {{bp.max_fuel, "blueprint.max_fuel"},
+            {bp.base_mass, "blueprint.base_mass"},
+            {bp.complexity, "blueprint.complexity"}}}) {
+    ship_detail::require_finite_non_negative(value, name);
+  }
+  for (const auto& [value, name] :
+       std::array<std::pair<std::int64_t, std::string_view>, 8>{
+           {{bp.armor, "blueprint.armor"},
+            {bp.max_crew, "blueprint.max_crew"},
+            {bp.max_resource, "blueprint.max_resource"},
+            {bp.max_destruct, "blueprint.max_destruct"},
+            {bp.max_hanger, "blueprint.max_hanger"},
+            {bp.cew, "blueprint.cew"},
+            {bp.cew_range, "blueprint.cew_range"},
+            {bp.build_cost, "blueprint.build_cost"}}}) {
+    ship_detail::require_non_negative(value, name);
+  }
+  ship_detail::validate_gun_battery(bp.primary_battery,
+                                    "blueprint.primary_battery");
+  ship_detail::validate_gun_battery(bp.secondary_battery,
+                                    "blueprint.secondary_battery");
 }
 
 void FactoryShip::configure_blueprint(ShipType build_type, const Race* race,

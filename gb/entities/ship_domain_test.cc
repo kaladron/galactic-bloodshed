@@ -3968,6 +3968,117 @@ void test_shuttle_and_nvi_invariants() {
           ship_struct{.special = wrong_special, .type = stype});
     });
   }
+
+  // Equipment, spatial/destination, & subclass payload invariant rejections
+  ship_struct bad_gun{.type = ShipType::STYPE_CRUISER};
+  bad_gun.primary_battery = GunBattery{2, static_cast<guntype_t>(99)};
+  constexpr auto bad_scope = static_cast<ScopeLevel>(99);
+  for (const auto& bad : std::array<ship_struct, 39>{{
+           bad_gun,
+           {.type = ShipType::STYPE_CRUISER, .mounted = true},
+           {.protect = {.on = true}, .type = ShipType::STYPE_CRUISER},
+           {.protect = {.ship = shipnum_t{2}, .on = false},
+            .type = ShipType::STYPE_CRUISER},
+           {.protect = {.ship = shipnum_t{0}, .on = true},
+            .type = ShipType::STYPE_CRUISER},
+           {.storbits = starnum_t{1},
+            .whatorbits = ScopeLevel::LEVEL_UNIV,
+            .type = ShipType::STYPE_CRUISER},
+           {.pnumorbits = planetnum_t{1},
+            .whatorbits = ScopeLevel::LEVEL_UNIV,
+            .type = ShipType::STYPE_CRUISER},
+           {.whatorbits = ScopeLevel::LEVEL_UNIV,
+            .type = ShipType::STYPE_CRUISER,
+            .dock_state = DockState::Landed},
+           {.whatorbits = ScopeLevel::LEVEL_STAR,
+            .type = ShipType::STYPE_CRUISER},
+           {.storbits = starnum_t{0},
+            .whatorbits = ScopeLevel::LEVEL_STAR,
+            .type = ShipType::STYPE_CRUISER},
+           {.storbits = starnum_t{1},
+            .pnumorbits = planetnum_t{1},
+            .whatorbits = ScopeLevel::LEVEL_STAR,
+            .type = ShipType::STYPE_CRUISER},
+           {.storbits = starnum_t{1},
+            .whatorbits = ScopeLevel::LEVEL_STAR,
+            .type = ShipType::STYPE_CRUISER,
+            .dock_state = DockState::Landed},
+           {.pnumorbits = planetnum_t{1},
+            .whatorbits = ScopeLevel::LEVEL_PLAN,
+            .type = ShipType::STYPE_CRUISER},
+           {.storbits = starnum_t{0},
+            .pnumorbits = planetnum_t{1},
+            .whatorbits = ScopeLevel::LEVEL_PLAN,
+            .type = ShipType::STYPE_CRUISER},
+           {.storbits = starnum_t{1},
+            .whatorbits = ScopeLevel::LEVEL_PLAN,
+            .type = ShipType::STYPE_CRUISER},
+           {.storbits = starnum_t{1},
+            .pnumorbits = planetnum_t{0},
+            .whatorbits = ScopeLevel::LEVEL_PLAN,
+            .type = ShipType::STYPE_CRUISER},
+           {.whatorbits = ScopeLevel::LEVEL_SHIP,
+            .type = ShipType::STYPE_CRUISER},
+           {.whatorbits = bad_scope, .type = ShipType::STYPE_CRUISER},
+           {.type = ShipType::STYPE_CRUISER, .dock_state = DockState::Docked},
+           {.destshipno = shipnum_t{0},
+            .type = ShipType::STYPE_CRUISER,
+            .dock_state = DockState::Docked},
+           {.whatdest = ScopeLevel::LEVEL_STAR,
+            .type = ShipType::STYPE_CRUISER},
+           {.deststar = starnum_t{0},
+            .whatdest = ScopeLevel::LEVEL_STAR,
+            .type = ShipType::STYPE_CRUISER},
+           {.deststar = starnum_t{1},
+            .whatdest = ScopeLevel::LEVEL_PLAN,
+            .type = ShipType::STYPE_CRUISER},
+           {.deststar = starnum_t{1},
+            .destpnum = planetnum_t{0},
+            .whatdest = ScopeLevel::LEVEL_PLAN,
+            .type = ShipType::STYPE_CRUISER},
+           {.destpnum = planetnum_t{1},
+            .whatdest = ScopeLevel::LEVEL_PLAN,
+            .type = ShipType::STYPE_CRUISER},
+           {.deststar = starnum_t{0},
+            .destpnum = planetnum_t{1},
+            .whatdest = ScopeLevel::LEVEL_PLAN,
+            .type = ShipType::STYPE_CRUISER},
+           {.whatdest = ScopeLevel::LEVEL_SHIP,
+            .type = ShipType::STYPE_CRUISER},
+           {.destshipno = shipnum_t{0},
+            .whatdest = ScopeLevel::LEVEL_SHIP,
+            .type = ShipType::STYPE_CRUISER},
+           {.whatdest = bad_scope, .type = ShipType::STYPE_CRUISER},
+           {.special = MindData{.progenitor = 0}, .type = ShipType::OTYPE_VN},
+           {.special = MindData{.target_player = 0},
+            .type = ShipType::OTYPE_BERS},
+           {.special = MindData{.who_killed = 0}, .type = ShipType::OTYPE_VN},
+           {.special = AimedAtData::at_star(0), .type = ShipType::STYPE_MIRROR},
+           {.special = PodData{.decay = -1}, .type = ShipType::STYPE_POD},
+           {.special = TriggerData{.radius = -1}, .type = ShipType::STYPE_MINE},
+           {.special = TerraformData{.index = -1},
+            .type = ShipType::OTYPE_TERRA},
+           {.special = TransportData{.target_ship = shipnum_t{0}},
+            .type = ShipType::OTYPE_TRANSDEV},
+           {.special = FactoryBlueprint{.armor = -1},
+            .type = ShipType::OTYPE_FACTORY},
+           {.special = FactoryBlueprint{.max_fuel = -1.0},
+            .type = ShipType::OTYPE_FACTORY},
+       }}) {
+    test::expect_throws<std::invalid_argument>(
+        [&]() { (void)ShipPersistence::from_struct(bad); });
+  }
+
+  // Destination setters preserve carrier berth and unmoor space-moored ships
+  shuttle->enter_star_orbit(1);
+  shuttle->dock_with_ship(shipnum_t{77});
+  shuttle->set_star_destination(2);
+  test::expect_eq(shuttle->dock_state(), DockState::Spaceborne);
+  test::expect_eq(shuttle->whatdest(), ScopeLevel::LEVEL_STAR);
+  shuttle->dock_into_carrier(shipnum_t{99});
+  shuttle->set_planet_destination(2, 1);
+  test::expect_eq(shuttle->whatorbits(), ScopeLevel::LEVEL_SHIP);
+  test::expect_eq(shuttle->destshipno(), shipnum_t{99});
 }
 
 }  // namespace

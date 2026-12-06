@@ -1050,7 +1050,7 @@ void test_docking_and_validation_edge_cases() {
   g.out.str("");
   ctx.assert_dispatch_rejected(
       g, {"load", std::format("#{}", carrier_id.value), "r", "10"});
-  test::expect_contains(g.out.str(), "is not docked");
+  test::expect_contains(g.out.str(), "is not landed or docked");
 
   ctx.em.mutate_ship(shuttle_id, [&](Ship& s) {
     s.enter_star_orbit(1);

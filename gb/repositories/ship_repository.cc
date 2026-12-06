@@ -89,6 +89,10 @@ bool ShipRepository::save(const Ship& ship) {
     throw std::logic_error(
         "Attempted to persist a SimulatedShip to the database!");
   }
+  if (ship.number() == 0) {
+    throw std::logic_error("Attempted to persist an unnumbered Ship (number == "
+                           "0) to the database!");
+  }
   if (auto json = serialize(ship)) {
     return store.store(table_name, ship.number(), *json);
   }

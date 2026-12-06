@@ -21,7 +21,7 @@ double Ship::local_mass() const noexcept {
   return base_mass() + cargo_mass() + data_.crew_mass;
 }
 
-namespace {
+namespace ship_detail {
 
 void require_finite_non_negative(double value, std::string_view field) {
   if (!std::isfinite(value) || value < 0.0) {
@@ -37,7 +37,46 @@ void require_non_negative(std::int64_t value, std::string_view field) {
   }
 }
 
-}  // namespace
+void validate_gun_battery(const GunBattery& battery, std::string_view field) {
+  const auto cal = battery.caliber();
+  if (cal != guntype_t::NONE && cal != guntype_t::LIGHT &&
+      cal != guntype_t::MEDIUM && cal != guntype_t::HEAVY) {
+    throw std::invalid_argument(
+        std::format("Ship {} has invalid GunBattery caliber", field));
+  }
+}
+
+void validate_scope_target(ScopeLevel level, std::optional<starnum_t> star,
+                           std::optional<planetnum_t> planet,
+                           std::optional<shipnum_t> ship,
+                           std::string_view context) {
+  switch (level) {
+    case ScopeLevel::LEVEL_UNIV:
+      return;
+    case ScopeLevel::LEVEL_STAR:
+      if (!star || *star == 0) {
+        throw std::invalid_argument(
+            std::format("{} LEVEL_STAR requires star >= 1", context));
+      }
+      return;
+    case ScopeLevel::LEVEL_PLAN:
+      if (!star || *star == 0 || !planet || *planet == 0) {
+        throw std::invalid_argument(std::format(
+            "{} LEVEL_PLAN requires star >= 1 and planet >= 1", context));
+      }
+      return;
+    case ScopeLevel::LEVEL_SHIP:
+      if (!ship || *ship == 0) {
+        throw std::invalid_argument(
+            std::format("{} LEVEL_SHIP requires ship >= 1", context));
+      }
+      return;
+  }
+  throw std::invalid_argument(
+      std::format("{} has invalid ScopeLevel", context));
+}
+
+}  // namespace ship_detail
 
 void Ship::validate_numeric_invariants() const {
   if (data_.owner < 0) {
@@ -57,7 +96,7 @@ void Ship::validate_numeric_invariants() const {
             {data_.base_mass, "base_mass"},
             {data_.tech, "tech"},
             {data_.complexity, "complexity"}}}) {
-    require_finite_non_negative(value, name);
+    ship_detail::require_finite_non_negative(value, name);
   }
   for (const auto& [value, name] :
        std::array<std::pair<std::int64_t, std::string_view>, 17>{
@@ -78,8 +117,66 @@ void Ship::validate_numeric_invariants() const {
             {data_.cew_range, "cew_range"},
             {data_.fire_laser, "fire_laser"},
             {data_.retaliate, "retaliate"}}}) {
-    require_non_negative(value, name);
+    ship_detail::require_non_negative(value, name);
   }
+}
+
+void Ship::validate_equipment_invariants() const {
+  ship_detail::validate_gun_battery(data_.primary_battery, "primary_battery");
+  ship_detail::validate_gun_battery(data_.secondary_battery,
+                                    "secondary_battery");
+  if (data_.mounted && !data_.mount) {
+    throw std::invalid_argument(
+        "Ship cannot have warp crystal mounted without a crystal mount");
+  }
+  if (data_.protect.on != data_.protect.ship.has_value()) {
+    throw std::invalid_argument(
+        "Ship protect.on must match protect.ship presence");
+  }
+  if (data_.protect.ship && *data_.protect.ship == 0) {
+    throw std::invalid_argument("Ship protect.ship must be >= 1");
+  }
+}
+
+void Ship::validate_spatial_invariants() const {
+  switch (data_.whatorbits) {
+    case ScopeLevel::LEVEL_UNIV:
+      if (data_.storbits || data_.pnumorbits ||
+          data_.dock_state == DockState::Landed) {
+        throw std::invalid_argument(
+            "Ship LEVEL_UNIV orbit state is incoherent");
+      }
+      break;
+    case ScopeLevel::LEVEL_STAR:
+      if (!data_.storbits || *data_.storbits == 0 || data_.pnumorbits ||
+          data_.dock_state == DockState::Landed) {
+        throw std::invalid_argument(
+            "Ship LEVEL_STAR orbit state is incoherent");
+      }
+      break;
+    case ScopeLevel::LEVEL_PLAN:
+      if (!data_.storbits || *data_.storbits == 0 || !data_.pnumorbits ||
+          *data_.pnumorbits == 0) {
+        throw std::invalid_argument(
+            "Ship LEVEL_PLAN orbit state is incoherent");
+      }
+      break;
+    case ScopeLevel::LEVEL_SHIP:
+      if (data_.dock_state != DockState::Docked) {
+        throw std::invalid_argument(
+            "Ship LEVEL_SHIP requires DockState::Docked");
+      }
+      break;
+    default:
+      throw std::invalid_argument("Ship has invalid whatorbits scope");
+  }
+  if (data_.dock_state == DockState::Docked &&
+      (!data_.destshipno || *data_.destshipno == 0)) {
+    throw std::invalid_argument("Docked ship requires destshipno >= 1");
+  }
+  ship_detail::validate_scope_target(data_.whatdest, data_.deststar,
+                                     data_.destpnum, data_.destshipno,
+                                     "Ship whatdest");
 }
 
 void Ship::validate_subclass_invariants() const {
@@ -90,6 +187,8 @@ void Ship::validate_subclass_invariants() const {
 
 void Ship::validate_invariants() const {
   validate_numeric_invariants();
+  validate_equipment_invariants();
+  validate_spatial_invariants();
   validate_subclass_invariants();
 }
 

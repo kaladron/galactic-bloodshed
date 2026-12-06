@@ -736,6 +736,11 @@ int main() {
       corrupt_mass(R"("carried_mass":0)", R"("carried_mass":-2.5)");
       test::expect_true(store.store("tbl_ship", 51, *valid_json));
 
+      auto unnumbered =
+          ShipFactory::create_from_template(ShipType::STYPE_POD, 1);
+      test::expect_throws<std::logic_error>(
+          [&]() { (void)repo.save(*unnumbered); });
+
       // Non-canonical GunBattery JSON normalizes to empty on load
       std::string non_canon_json = *valid_json;
       const auto pbat = non_canon_json.find(R"("primary_battery":)");

@@ -79,7 +79,7 @@ void test_bless_race_characteristics() {
     r.set_morale(0);
     r.set_fertilize(0);
     r.set_iq(0);
-    r.fighters = 0;
+    r.set_fighters(0);
     r.set_iq_limit(0);
   });
   ctx.assert_dispatch_success(g, {"bless", "4", "morale", "15"});
@@ -104,7 +104,9 @@ void test_bless_race_characteristics() {
   test::expect_eq(ctx.em.peek_race(races.empire)->iq(), 0);
 
   ctx.assert_dispatch_success(g, {"bless", "4", "fight", "80"});
-  test::expect_eq(ctx.em.peek_race(races.empire)->fighters, 80);
+  test::expect_eq(ctx.em.peek_race(races.empire)->fighters(), 80);
+  ctx.assert_dispatch_success(g, {"bless", "4", "fight", "-15"});
+  test::expect_eq(ctx.em.peek_race(races.empire)->fighters(), 0);
 
   ctx.assert_dispatch_success(g, {"bless", "4", "technology", "25"});
   test::expect_eq(ctx.em.peek_race(races.empire)->tech(), 125.0);

@@ -41,9 +41,9 @@ int main() {
       .fertilize = 10,
       .iq = 150,
       .iq_limit = 200,
+      .fighters = 75,
       .likesbest = SectorType::SEC_SEA,
   });
-  test_race.fighters = 75;
   test_race.set_gov_ship(100);
   test_race.set_controlled_planets(5);
   test_race.set_victory_turns(0);
@@ -131,7 +131,7 @@ int main() {
   test::expect_eq(retrieved->absorb(), test_race.absorb());
   test::expect_eq(retrieved->collective_iq(), test_race.collective_iq());
   test::expect_eq(retrieved->pods(), test_race.pods());
-  test::expect_eq(retrieved->fighters, test_race.fighters);
+  test::expect_eq(retrieved->fighters(), test_race.fighters());
   test::expect_eq(retrieved->iq(), test_race.iq());
   test::expect_eq(retrieved->iq_limit(), test_race.iq_limit());
   test::expect_eq(retrieved->number_sexes(), test_race.number_sexes());

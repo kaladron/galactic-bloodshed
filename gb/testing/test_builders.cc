@@ -570,6 +570,7 @@ Race make_test_race(const TestRaceSpec& spec) {
   race.set_fertilize(spec.fertilize);
   race.set_iq(spec.iq);
   race.set_iq_limit(spec.iq_limit);
+  race.set_fighters(spec.fighters);
   race.set_likesbest(spec.likesbest);
   return race;
 }

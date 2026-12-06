@@ -21,7 +21,7 @@ void setup_test_world(TestContext& ctx) {
   world.add_race("Klingons", 100.0, false, p2);
 
   // Set race fighters
-  ctx.em.mutate_race(p1, [](Race& r) { r.fighters = 10; });
+  ctx.em.mutate_race(p1, [](Race& r) { r.set_fighters(10); });
 
   ctx.em.mutate_star(1, [](Star& s) {
     s.mark_explored_by(p1);
@@ -341,7 +341,7 @@ void test_move_popn_assault_metamorph_and_wiped() {
 
   // Configure attacker as Metamorph with absorb enabled
   ctx.em.mutate_race(p1, [](Race& r) {
-    r.fighters = 50.0;
+    r.set_fighters(50);
     r.set_tech(100.0);
     r.set_morale(150);
     r.set_absorb(true);
@@ -350,7 +350,7 @@ void test_move_popn_assault_metamorph_and_wiped() {
 
   // Configure defender with minimal defense
   ctx.em.mutate_race(p2, [](Race& r) {
-    r.fighters = 1.0;
+    r.set_fighters(1);
     r.set_tech(10.0);
     r.set_morale(20);
     r.set_absorb(false);
@@ -390,7 +390,7 @@ void test_move_popn_assault_metamorph_and_wiped() {
   // Now test defeat where attacker is killed to the last man
   // Setup strong defender at (5,7) with absorb
   ctx.em.mutate_race(p2, [](Race& r) {
-    r.fighters = 100.0;
+    r.set_fighters(100);
     r.set_tech(200.0);
     r.set_morale(200);
     r.set_absorb(true);

@@ -46,7 +46,7 @@ bool profile(const command_t& argv, GameObj& g) {
         .fertilize = race.fertilize(),
         .birthrate = race.birthrate(),
         .mass = race.mass(),
-        .fighters = race.fighters,
+        .fighters = race.fighters(),
         .metabolism = race.metabolism(),
         .number_sexes = race.number_sexes(),
         .adventurism = race.adventurism(),
@@ -90,7 +90,7 @@ bool profile(const command_t& argv, GameObj& g) {
           .mass = race.estimate(r.mass(), p),
           .oxygen = race.estimate(r.conditions[OXYGEN], p),
           .gun_range = race.estimate(r.gun_range(), p),
-          .fighters = race.estimate(r.fighters, p),
+          .fighters = race.estimate(r.fighters(), p),
           .helium = race.estimate(r.conditions[HELIUM], p),
           .space_tele_range =
               race.estimate(tele_range(ShipType::OTYPE_STELE, r.tech()), p),

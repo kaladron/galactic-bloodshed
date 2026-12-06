@@ -24,7 +24,7 @@ void test_arm_command() {
   world.add_race("Klingons", 100.0, false, p2);
 
   ctx.em.mutate_race(p1, [](Race& r) {
-    r.fighters = 100;
+    r.set_fighters(100);
     r.leader().set_money(20000);
   });
 

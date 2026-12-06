@@ -288,8 +288,8 @@ void test_assault_combat_boobytrap_and_unmooring() {
   g.set_scope_star(1);
 
   // 1a. Repulsed boarding assault where attacker survives: moderate defense
-  ctx.em.mutate_race(attacker, [](Race& r) { r.fighters = 10; });
-  ctx.em.mutate_race(defender, [](Race& r) { r.fighters = 10; });
+  ctx.em.mutate_race(attacker, [](Race& r) { r.set_fighters(10); });
+  ctx.em.mutate_race(defender, [](Race& r) { r.set_fighters(10); });
   ctx.em.mutate_ship(3, [](Ship& s) {
     s.set_max_crew(100);
     s.admin_override_crew(0, 3);

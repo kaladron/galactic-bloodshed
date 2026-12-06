@@ -96,7 +96,7 @@ void test_people_attack_mech() {
   ctx.em.mutate_race(attacker_id, [](Race& race) {
     race.name = "AttackerPeople";
     race.set_tech(10.0);
-    race.fighters = 5;
+    race.set_fighters(5);
     race.set_morale(10);
     race.likes[SectorType::SEC_LAND] = 1.0;
   });
@@ -162,13 +162,13 @@ void test_mech_defend_mcdc() {
   const player_t defender_id = races.nomad;
   ctx.em.mutate_race(attacker_id, [](Race& r) {
     r.set_tech(10.0);
-    r.fighters = 1;
+    r.set_fighters(1);
     r.set_morale(100);
     r.likes[SectorType::SEC_LAND] = 1.0;
   });
   ctx.em.mutate_race(defender_id, [](Race& r) {
     r.set_tech(500.0);
-    r.fighters = 10;
+    r.set_fighters(10);
     r.set_morale(5000);
     r.likes[SectorType::SEC_LAND] = 1.0;
   });
@@ -335,11 +335,11 @@ void test_ground_assault_matrix() {
   // Zero-defender and zero-attacker ground_attack guard (no 0 * Inf NaN UB)
   Race r1{};
   r1.Playernum = 1;
-  r1.fighters = 5;
+  r1.set_fighters(5);
   r1.set_morale(10);
   Race r2{};
   r2.Playernum = 2;
-  r2.fighters = 5;
+  r2.set_fighters(5);
   r2.set_morale(10);
   const auto zero_def = ground_attack({
       .attacker = r1,

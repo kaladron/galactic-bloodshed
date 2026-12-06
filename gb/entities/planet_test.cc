@@ -1499,7 +1499,7 @@ int main() {
     });
 
     // High troop garrison suppresses revolt
-    ctx.em.mutate_race(races.empire, [](Race& r) { r.fighters = 10; });
+    ctx.em.mutate_race(races.empire, [](Race& r) { r.set_fighters(10); });
     ctx.em.mutate_sectormap(
         1, 2, [](SectorMap& smap) { smap.get({0, 0}).set_troops_exact(500); });
     ctx.em.mutate_planet_and_sectors(1, 2, [&](Planet& p, SectorMap& smap) {

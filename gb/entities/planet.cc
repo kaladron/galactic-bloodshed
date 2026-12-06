@@ -321,7 +321,7 @@ int Planet::revolt(SectorMap& smap, const Race& victim_race,
     if (!success(colony(victim).tax())) continue;
 
     const auto defense_cap = std::mul_sat<population_t>(
-        std::mul_sat<population_t>(10, victim_race.fighters), s.get_troops());
+        std::mul_sat<population_t>(10, victim_race.fighters()), s.get_troops());
     if (uniform_rand(1, s.get_popn()) <= defense_cap) {
       continue;
     }

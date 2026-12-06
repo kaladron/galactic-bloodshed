@@ -334,11 +334,11 @@ void test_unload_onto_alien_sector() {
   setup_unload_world(ctx);
 
   ctx.em.mutate_race(trader_player, [](Race& r) {
-    r.fighters = 10;
+    r.set_fighters(10);
     r.set_absorb(true);
   });
   ctx.em.mutate_race(alien_player, [](Race& r) {
-    r.fighters = 1;
+    r.set_fighters(1);
     r.set_absorb(false);
   });
 
@@ -391,11 +391,11 @@ void test_unload_onto_alien_sector() {
 
   // 2. Defeat assault with military and civilians
   ctx.em.mutate_race(trader_player, [](Race& r) {
-    r.fighters = 1;
+    r.set_fighters(1);
     r.set_absorb(false);
   });
   ctx.em.mutate_race(alien_player, [](Race& r) {
-    r.fighters = 15;
+    r.set_fighters(15);
     r.set_absorb(true);
   });
   ctx.em.mutate_planet_and_sectors(1, 1, [](Planet& p, SectorMap& map) {
@@ -424,11 +424,11 @@ void test_unload_onto_alien_sector() {
 
   // 3. Victory assault with civilians
   ctx.em.mutate_race(trader_player, [](Race& r) {
-    r.fighters = 15;
+    r.set_fighters(15);
     r.set_absorb(true);
   });
   ctx.em.mutate_race(alien_player, [](Race& r) {
-    r.fighters = 1;
+    r.set_fighters(1);
     r.set_absorb(false);
   });
   ctx.em.mutate_planet_and_sectors(1, 1, [](Planet& p, SectorMap& map) {

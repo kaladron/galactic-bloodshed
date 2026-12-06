@@ -1639,7 +1639,7 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
     stats_view.temp = target_race.temp.value();
     stats_view.birthrate = target_race.birthrate();
     stats_view.mass = target_race.mass();
-    stats_view.fighters = target_race.fighters;
+    stats_view.fighters = target_race.fighters();
     stats_view.metabolism = target_race.metabolism();
     stats_view.number_sexes = target_race.number_sexes();
     stats_view.adventurism = target_race.adventurism();
@@ -1665,7 +1665,7 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
     stats_view.temp =
         viewer_race.estimate_value(target_race.temp, target_player);
     stats_view.fighters =
-        viewer_race.estimate_value(target_race.fighters, target_player);
+        viewer_race.estimate_value(target_race.fighters(), target_player);
     stats_view.number_sexes =
         viewer_race.estimate_value(target_race.number_sexes(), target_player);
     stats_view.iq = viewer_race.estimate_value(target_race.iq(), target_player);

@@ -79,8 +79,9 @@ constexpr std::array<RaceIntProp, 7> race_int_props{{
      .property = BlessProperty::Fight,
      .apply =
          [](Race& r, int amt) {
-           r.fighters = amt;
-           return amt;
+           const fighters_t clamped = std::max(fighters_t{0}, amt);
+           r.set_fighters(clamped);
+           return clamped;
          }},
     {.name = "technology",
      .property = BlessProperty::Technology,

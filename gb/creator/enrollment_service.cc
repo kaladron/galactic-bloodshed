@@ -74,7 +74,7 @@ void EnrollmentService::seed_deity(std::string_view password,
   deity.init_deity_leader(std::string(gov_password));
   deity.set_mass(1.0);
   deity.set_birthrate(0.5);
-  deity.fighters = 1;
+  deity.set_fighters(1);
   deity.set_iq(200);
   deity.set_number_sexes(1);
   deity.set_metabolism(1.0);
@@ -152,7 +152,7 @@ Race EnrollmentService::build_race(player_t playernum,
   // Racial characteristics
   race.set_mass(spec.mass);
   race.set_birthrate(spec.birthrate);
-  race.fighters = spec.fighters;
+  race.set_fighters(spec.fighters);
   const iq_t configured_iq = std::max(spec.iq, spec.iq_limit);
   if (spec.collective_iq) {
     race.set_iq(0);

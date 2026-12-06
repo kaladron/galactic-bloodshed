@@ -416,7 +416,7 @@ void test_do_meta_infect() {
 
   Race race2 = createTestRace(player_t{2});
   race2.set_number_sexes(2);
-  race2.fighters = 0.0;
+  race2.set_fighters(0);
 
   RaceRepository races(store);
   races.save(race1);

@@ -128,7 +128,7 @@ void finalize_boarding_ownership_and_morale(EntityManager& em, Ship& s,
     if (s.alive()) {
       add_ship_boarders(s, what, report.surviving_boarders, race.mass());
     }
-    alien.adjust_morale(race, race.fighters);
+    alien.adjust_morale(race, race.fighters());
   }
 
   alien.increase_translation(attacker_player);
@@ -167,15 +167,16 @@ resolve_boarding_combat(EntityManager& em, Ship& s, Ship& s2,
       remove_ship_boarders(s, what, report.surviving_boarders, race.mass());
 
       report.attack_strength =
-          static_cast<double>(report.surviving_boarders *
-                              (what == PopulationType::MIL
-                                   ? MILITARY_COMBAT_MULTIPLIER * race.fighters
-                                   : 1)) *
+          static_cast<double>(
+              report.surviving_boarders *
+              (what == PopulationType::MIL
+                   ? MILITARY_COMBAT_MULTIPLIER * race.fighters()
+                   : 1)) *
           (COMBAT_TECH_SCALE * race.tech()) *
           morale_factor(std::sub_sat(race.morale(), alien.morale()));
       report.defense_strength =
           static_cast<double>(s2.popn() + MILITARY_COMBAT_MULTIPLIER *
-                                              s2.troops() * alien.fighters) *
+                                              s2.troops() * alien.fighters()) *
           (COMBAT_TECH_SCALE * alien.tech()) *
           morale_factor(std::sub_sat(alien.morale(), race.morale()));
 
@@ -481,7 +482,7 @@ constexpr double calculate_boarding_attack_strength(population_t boarders,
                                                     const Sector& sect) {
   const population_t force_weight =
       what == PopulationType::MIL
-          ? attacker.fighters * MILITARY_COMBAT_MULTIPLIER
+          ? attacker.fighters() * MILITARY_COMBAT_MULTIPLIER
           : 1;
   return static_cast<double>(boarders * force_weight) *
          (COMBAT_TECH_SCALE * attacker.tech()) *
@@ -495,7 +496,7 @@ constexpr double calculate_boarding_defense_strength(const Ship& ship,
                                                      const Race& attacker) {
   const population_t crew_weight =
       ship.popn() +
-      ship.troops() * MILITARY_COMBAT_MULTIPLIER * defender.fighters;
+      ship.troops() * MILITARY_COMBAT_MULTIPLIER * defender.fighters();
   return static_cast<double>(crew_weight) *
          (COMBAT_TECH_SCALE * defender.tech()) *
          (static_cast<double>(ship.effective_armor()) + COMBAT_FLOOR_EPSILON) *

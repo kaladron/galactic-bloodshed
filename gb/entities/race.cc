@@ -468,6 +468,11 @@ std::vector<std::string_view> Race::unlock_eligible_discoveries() {
   return unlocked;
 }
 
+void Race::set_fighters(fighters_t fighters) {
+  validate_non_negative("Race fighters", fighters);
+  fighters_ = fighters;
+}
+
 void Race::set_iq(iq_t iq) {
   validate_non_negative("Race IQ", iq);
   IQ_ = iq;

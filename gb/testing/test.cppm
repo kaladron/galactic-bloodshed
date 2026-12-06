@@ -908,6 +908,7 @@ export struct TestRaceSpec {
   fertilize_t fertilize{0};
   iq_t iq{0};
   iq_t iq_limit{0};
+  fighters_t fighters{0};
   SectorType likesbest{SectorType::SEC_LAND};
 };
 

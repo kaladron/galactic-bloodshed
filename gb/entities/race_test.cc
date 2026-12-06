@@ -120,6 +120,8 @@ static_assert(!std::is_reference_v<
               decltype(std::declval<const Race&>().collective_iq())>);
 static_assert(
     !std::is_reference_v<decltype(std::declval<const Race&>().pods())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<const Race&>().fighters())>);
 static_assert(!std::is_reference_v<decltype(std::declval<const Race&>().iq())>);
 static_assert(
     !std::is_reference_v<decltype(std::declval<const Race&>().iq_limit())>);
@@ -630,6 +632,11 @@ int main() {
     // Biological and cognitive trait mutators enforce domain bounds
     Race trait_race{};
     test::expect_eq(trait_race.iq(), 0);
+    test::expect_eq(trait_race.fighters(), 0);
+    trait_race.set_fighters(12);
+    test::expect_eq(trait_race.fighters(), 12);
+    test::expect_throws<std::invalid_argument>(
+        [&]() { trait_race.set_fighters(-1); });
     test::expect_eq(trait_race.iq_limit(), 0);
     test::expect_eq(trait_race.number_sexes(), 1);
     test::expect_eq(trait_race.fertilize(), fertilize_t{0});

@@ -245,6 +245,13 @@ inline constexpr auto read_pods = [](Race& race, bool pods) {
 };
 inline constexpr auto write_pods = [](const Race& race) { return race.pods(); };
 
+inline constexpr auto read_fighters = [](Race& race, fighters_t fighters) {
+  race.set_fighters(fighters);
+};
+inline constexpr auto write_fighters = [](const Race& race) {
+  return race.fighters();
+};
+
 inline constexpr auto read_iq = [](Race& race, iq_t iq) { race.set_iq(iq); };
 inline constexpr auto write_iq = [](const Race& race) { return race.iq(); };
 
@@ -357,9 +364,9 @@ struct meta<Race> {
       custom<read_info, write_info>, "motto", custom<read_motto, write_motto>,
       "absorb", custom<read_absorb, write_absorb>, "collective_iq",
       custom<read_collective_iq, write_collective_iq>, "pods",
-      custom<read_pods, write_pods>, "fighters", &T::fighters, "IQ",
-      custom<read_iq, write_iq>, "IQ_limit",
-      custom<read_iq_limit, write_iq_limit>, "number_sexes",
+      custom<read_pods, write_pods>, "fighters",
+      custom<read_fighters, write_fighters>, "IQ", custom<read_iq, write_iq>,
+      "IQ_limit", custom<read_iq_limit, write_iq_limit>, "number_sexes",
       custom<read_number_sexes, write_number_sexes>, "fertilize",
       custom<read_fertilize, write_fertilize>, "adventurism",
       custom<read_adventurism, write_adventurism>, "birthrate",

@@ -102,8 +102,8 @@ bool insurgency(const command_t& argv, GameObj& g) {
                        POPULATION_DIFF_SCALE);
     x *= morale_factor(TROOP_STRENGTH_SCALE *
                        static_cast<double>(
-                           g.race->fighters * p.colony(Playernum).troops() -
-                           alien->fighters * p.colony(who).troops())) /
+                           g.race->fighters() * p.colony(Playernum).troops() -
+                           alien->fighters() * p.colony(who).troops())) /
          INSURGENCY_ODDS_DIVISOR;
     const int chance = round_rand(ATAN_TO_PERCENT_SCALE * std::atan(x));
     const bool succeeded = success(chance);

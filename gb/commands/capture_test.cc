@@ -32,7 +32,7 @@ void setup_test_world(TestContext& ctx) {
 
   // Set attacker race likes and governor
   ctx.em.mutate_race(attacker, [](Race& r) {
-    r.fighters = 10.0;
+    r.set_fighters(10);
     r.set_mass(1.0);
     r.set_morale(100);
     r.likes[SectorType::SEC_LAND] = 50;
@@ -40,7 +40,7 @@ void setup_test_world(TestContext& ctx) {
   });
 
   ctx.em.mutate_race(defender, [](Race& r) {
-    r.fighters = 1.0;
+    r.set_fighters(1);
     r.set_mass(1.0);
     r.set_morale(50);
   });
@@ -457,7 +457,7 @@ void test_capture_boarders_wiped_and_ship_destroyed() {
                               .build();
 
   ctx.em.mutate_race(defender, [](Race& r) {
-    r.fighters = 100.0;
+    r.set_fighters(100);
     r.set_tech(200.0);
     r.set_morale(200);
   });

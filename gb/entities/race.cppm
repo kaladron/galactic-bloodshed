@@ -113,7 +113,13 @@ public:
   constexpr void set_pods(bool pods) noexcept {
     pods_ = pods;
   }
-  fighters_t fighters{0}; /* Fight rating of this race. */
+  /// Returns the military combat capability rating of this race.
+  [[nodiscard]] constexpr fighters_t fighters() const noexcept {
+    return fighters_;
+  }
+  /// Sets the fight rating of this race. Throws `std::invalid_argument` if
+  /// `fighters < 0`.
+  void set_fighters(fighters_t fighters);
 
   /// Returns the race's current intelligence rating.
   [[nodiscard]] constexpr iq_t iq() const noexcept {
@@ -938,6 +944,7 @@ private:
   bool absorb_{false};
   bool collective_iq_{false};
   bool pods_{false};
+  fighters_t fighters_{0};
   iq_t IQ_{0};
   iq_t IQ_limit_{0};
   sexes_t number_sexes_{1};

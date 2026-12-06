@@ -213,10 +213,10 @@ void TestCommandMatrix::run_guest_check(GameObj& g,
   const auto saved = SavedGameObjState::capture(g);
   if (!saved.had_race || saved.player == 0) return;
 
-  bool orig_guest = false;
+  RaceRole orig_role = RaceRole::Mortal;
   ctx_.em.mutate_race(saved.player, [&](Race& r) {
-    orig_guest = r.Guest;
-    r.Guest = true;
+    orig_role = r.role();
+    r.set_role(RaceRole::Guest);
   });
   g.race = ctx_.em.peek_race(saved.player);
   g.set_god(false);
@@ -230,7 +230,7 @@ void TestCommandMatrix::run_guest_check(GameObj& g,
   test::expect_eq(ctx_.db.total_changes(), guest_before,
                   "Guest execution must never modify SQLite");
 
-  ctx_.em.mutate_race(saved.player, [&](Race& r) { r.Guest = orig_guest; });
+  ctx_.em.mutate_race(saved.player, [&](Race& r) { r.set_role(orig_role); });
   saved.restore(ctx_.em, g);
 }
 

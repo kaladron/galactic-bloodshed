@@ -88,7 +88,7 @@ bool page_player(const command_t& argv, GameObj& g) {
     return false;
   }
 
-  const ap_t ap_cost = (g.god() || alien.God) ? 0 : 1;
+  const ap_t ap_cost = (g.god() || alien.god()) ? 0 : 1;
   if (!deduct_page_ap(g, ap_cost)) {
     return false;
   }

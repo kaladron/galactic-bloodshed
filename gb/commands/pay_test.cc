@@ -22,14 +22,14 @@ void test_pay_dispatch() {
   Race payer{};
   payer.Playernum = 1;
   payer.name = "Payer";
-  payer.Guest = false;
+  payer.set_role(RaceRole::Mortal);
   payer.leader().set_money(10000);
 
   // Create payee race via repository
   Race payee{};
   payee.Playernum = 2;
   payee.name = "Payee";
-  payee.Guest = false;
+  payee.set_role(RaceRole::Mortal);
   payee.leader().set_money(1000);
 
   RaceRepository races(store);

@@ -62,8 +62,8 @@ void test_seed_deity_and_mortal_enrollment() {
   if (deity) {
     test::expect_eq(deity->Playernum, player_t{1});
     test::expect_eq(deity->name, std::string("Deity"));
-    test::expect_true(deity->God);
-    test::expect_false(deity->Guest);
+    test::expect_true(deity->god());
+    test::expect_false(deity->guest());
     test::expect_false(deity->gov_ship().has_value());
     test::expect_eq(deity->leader().default_level(), ScopeLevel::LEVEL_UNIV);
     test::expect_eq(deity->leader().homesystem, starnum_t{0});
@@ -102,7 +102,7 @@ void test_seed_deity_and_mortal_enrollment() {
   test::expect_true(mortal != nullptr);
   if (mortal) {
     test::expect_eq(mortal->name, std::string("Terrans"));
-    test::expect_false(mortal->God);
+    test::expect_false(mortal->god());
   }
 
   std::println(std::cout, "  ✓ seed_deity and mortal enrollment verified");
@@ -355,7 +355,7 @@ void test_enroll_valid_race_success() {
     test::expect_eq(enrolled_race->likesbest, SectorType::SEC_GAS);
     test::expect_eq(enrolled_race->likes[SectorType::SEC_GAS], 1.0);
     test::expect_eq(enrolled_race->likes[SectorType::SEC_WASTED], 0.0);
-    test::expect_false(enrolled_race->God);
+    test::expect_false(enrolled_race->god());
   }
 
   const auto* star = em.peek_star(1);

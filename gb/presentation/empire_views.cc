@@ -1630,7 +1630,7 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
   const Percentage know =
       is_self ? Percentage{100} : viewer_race.translation_for(target_player);
 
-  const bool is_god = viewer.can_see(is_self) ? target_race.God : false;
+  const bool is_god = viewer.can_see(is_self) ? target_race.god() : false;
 
   RaceStatsView stats_view{};
   if (viewer.can_see(is_self)) {
@@ -1771,7 +1771,7 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
       .name = target_race.name,
       .dissolved = target_race.dissolved(),
       .is_god = is_god,
-      .is_guest = target_race.Guest,
+      .is_guest = target_race.guest(),
       .personal_info = target_race.info,
       .know_pct = know,
       .you_to_them = resolve_diplomatic_relation(viewer_race, target_player),

@@ -67,8 +67,7 @@ void EnrollmentService::seed_deity(std::string_view password,
 
   Race deity{};
   deity.Playernum = 1;
-  deity.God = true;
-  deity.Guest = false;
+  deity.set_role(RaceRole::God);
   deity.name = "Deity";
   deity.password = std::string(password);
   deity.set_turn(0);
@@ -140,8 +139,7 @@ Race EnrollmentService::build_race(player_t playernum,
 
   Race race{};
   race.Playernum = playernum;
-  race.God = false;
-  race.Guest = spec.is_guest;
+  race.set_role(spec.is_guest ? RaceRole::Guest : RaceRole::Mortal);
   race.name = spec.name;
   race.password = spec.password;
   race.info = spec.address;

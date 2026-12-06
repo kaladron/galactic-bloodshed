@@ -123,7 +123,7 @@ void test_password_change_validation_and_modes() {
   test::expect_contains(g.out.str(), R"("type":"race")");
   g.set_ui_mode(UiMode::ASCII);
 
-  ctx.em.mutate_race(1, [](Race& r) { r.Guest = true; });
+  ctx.em.mutate_race(1, [](Race& r) { r.set_role(RaceRole::Guest); });
   g.out.str("");
   const auto before_guest = ctx.db.total_changes();
   ctx.assert_dispatch_rejected(g, {"governors", "2", "password", "evennewer"});

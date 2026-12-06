@@ -195,7 +195,7 @@ void test_read_news() {
   post(ctx.em, "Second clash reported at Sol\n", NewsType::COMBAT);
 
   // Guest race reading news or telegrams does not mutate DB or consume items
-  ctx.em.mutate_race(races.nomad, [](Race& r) { r.Guest = true; });
+  ctx.em.mutate_race(races.nomad, [](Race& r) { r.set_role(RaceRole::Guest); });
   push_telegram(ctx.em, races.nomad, 1, "Guest welcome notice\n");
   GameObj guest_g(ctx.em, registry);
   ctx.setup_game_obj(guest_g, races.nomad, 1);

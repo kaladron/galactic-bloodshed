@@ -746,7 +746,7 @@ void apply_ship_kill_morale(EntityManager& em, player_t destroyer,
   }
   if (destroyer != ship.owner()) {
     if (destroyer == 0 || ship.type() == ShipType::OTYPE_VN) return;
-    if (em.peek_race(ship.owner())->God) return;
+    if (em.peek_race(ship.owner())->god()) return;
     em.mutate_race(ship.owner(), [&](Race& victim) {
       em.mutate_race(destroyer, [&](Race& killer) {
         killer.adjust_morale(victim,

@@ -50,7 +50,8 @@ void test_upgrade_command() {
   std::println(std::cout, "    ✓ Scope rejection at star level verified");
 
   // 3. Guest rejection
-  ctx.em.mutate_race(races.empire, [](Race& r) { r.Guest = true; });
+  ctx.em.mutate_race(races.empire,
+                     [](Race& r) { r.set_role(RaceRole::Guest); });
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_ship(ship_id);
   g.out.str("");
@@ -59,7 +60,8 @@ void test_upgrade_command() {
   std::println(std::cout, "    ✓ Guest rejection verified");
 
   // Restore non-guest race
-  ctx.em.mutate_race(races.empire, [](Race& r) { r.Guest = false; });
+  ctx.em.mutate_race(races.empire,
+                     [](Race& r) { r.set_role(RaceRole::Mortal); });
   ctx.setup_game_obj(g, races.empire, 1);
 
   // 4. Upgrade ship armor (at SHIP scope)

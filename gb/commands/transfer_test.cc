@@ -18,12 +18,12 @@ int main() {
   Race race1{};
   race1.Playernum = 1;
   race1.name = "Giver";
-  race1.Guest = false;
+  race1.set_role(RaceRole::Mortal);
 
   Race race2{};
   race2.Playernum = 2;
   race2.name = "Receiver";
-  race2.Guest = false;
+  race2.set_role(RaceRole::Mortal);
 
   RaceRepository races(store);
   races.save(race1);
@@ -75,7 +75,7 @@ int main() {
   std::println(std::cout, "    ✓ Scope rejection at star level verified");
 
   // 3. Guest rejection
-  ctx.em.mutate_race(1, [](Race& r) { r.Guest = true; });
+  ctx.em.mutate_race(1, [](Race& r) { r.set_role(RaceRole::Guest); });
   ctx.setup_game_obj(g);
   g.set_scope_planet(1, 1);
   g.out.str("");
@@ -84,7 +84,7 @@ int main() {
   std::println(std::cout, "    ✓ Guest rejection verified");
 
   // Restore non-guest race
-  ctx.em.mutate_race(1, [](Race& r) { r.Guest = false; });
+  ctx.em.mutate_race(1, [](Race& r) { r.set_role(RaceRole::Mortal); });
   ctx.setup_game_obj(g);
   g.set_scope_planet(1, 1);
 

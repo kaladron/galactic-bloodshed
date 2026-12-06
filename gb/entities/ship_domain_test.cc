@@ -548,7 +548,7 @@ void test_dynamic_base_mass() {
   auto proto_sec = fac->instantiate_blueprint();
   test::expect_eq(proto_sec->guns(), ActiveBattery::SECONDARY);
   Race deity{};
-  deity.God = true;
+  deity.set_role(RaceRole::God);
   fac->configure_blueprint(ShipType::OTYPE_TERRA, &deity, "mod 7");
   test::expect_eq(fac->blueprint().build_cost, 0);
   test::expect_eq(fac->instantiate_blueprint()->guns(), ActiveBattery::NONE);

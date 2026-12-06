@@ -1959,7 +1959,7 @@ void test_recover_conquered_stockpiles() {
   JsonStore store(db);
 
   Race r1 = createTestRace(player_t{1});
-  r1.God = true;
+  r1.set_role(RaceRole::God);
   Race r2 = createTestRace(player_t{2});
   Race r3 = createTestRace(player_t{3});
 

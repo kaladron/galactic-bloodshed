@@ -62,7 +62,7 @@ void test_tax_role_and_scope_rejections() {
                                 .with_crew(100, 0)
                                 .build();
   ctx.em.mutate_race(races.nomad, [guest_gov_id](Race& r) {
-    r.Guest = true;
+    r.set_role(RaceRole::Guest);
     r.set_gov_ship(guest_gov_id);
   });
 

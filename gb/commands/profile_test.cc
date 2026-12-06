@@ -60,7 +60,7 @@ void test_profile_dispatch() {
   // 2. Profile for self without capital, with metamorphosis, deity, and
   // discoveries
   ctx.em.mutate_race(p1, [](Race& r) {
-    r.God = true;
+    r.set_role(RaceRole::God);
     r.clear_gov_ship();
     r.set_morale(100);
     r.set_metamorph(true);
@@ -100,7 +100,7 @@ void test_profile_dispatch() {
 
   // 3. Profile for other player by name with high translation (> 80)
   ctx.em.mutate_race(p1, [](Race& r) {
-    r.God = false;
+    r.set_role(RaceRole::Mortal);
     r.set_translation(p2, Percentage{90});
   });
   g.set_god(false);
@@ -137,10 +137,10 @@ void test_profile_dispatch() {
 
   // 5. Profile for other player when viewer is God and target is mortal
   // Metamorph (race.God && !r.God)
-  ctx.em.mutate_race(p1, [](Race& r) { r.God = true; });
+  ctx.em.mutate_race(p1, [](Race& r) { r.set_role(RaceRole::God); });
   g.set_god(true);
   ctx.em.mutate_race(p2, [](Race& r) {
-    r.God = false;
+    r.set_role(RaceRole::Mortal);
     r.set_metamorph(true);
   });
 
@@ -151,8 +151,9 @@ void test_profile_dispatch() {
   std::println(std::cout,
                "    ✓ God viewing mortal Metamorph race profile verified");
 
-  // 6. Profile for other player with mutual deity status (race.God && r.God)
-  ctx.em.mutate_race(p2, [](Race& r) { r.God = true; });
+  // 6. Profile for other player with mutual deity status (race.god() &&
+  // r.god())
+  ctx.em.mutate_race(p2, [](Race& r) { r.set_role(RaceRole::God); });
 
   ctx.assert_dispatch_success(g, {"profile", "3"});
   out = g.out.str();

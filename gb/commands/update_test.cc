@@ -20,12 +20,12 @@ void test_update_matrix() {
   Race deity_race{};
   deity_race.Playernum = 1;
   deity_race.name = "DeityRace";
-  deity_race.God = true;
+  deity_race.set_role(RaceRole::God);
 
   Race mortal_race{};
   mortal_race.Playernum = 2;
   mortal_race.name = "MortalRace";
-  mortal_race.God = false;
+  mortal_race.set_role(RaceRole::Mortal);
 
   {
     ctx.em.create_race(deity_race);
@@ -89,7 +89,7 @@ void test_update_population_growth_persistence() {
 
   // Ensure Player 1 is a deity with viable reproduction traits
   ctx.em.mutate_race(player_t{1}, [](Race& r) {
-    r.God = true;
+    r.set_role(RaceRole::God);
     r.likes[SectorType::SEC_LAND] = 1.0;
     r.likes[SectorType::SEC_PLATED] = 1.0;
     r.birthrate = 0.5;

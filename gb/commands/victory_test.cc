@@ -97,7 +97,7 @@ void test_victory_dispatch() {
   TestWorldBuilder(ctx)
       .add_race("Visitor", 100.0, false, player_t{4})
       .add_race("Fallen", 100.0, false, player_t{5});
-  ctx.em.mutate_race(4, [](Race& r) { r.Guest = true; });
+  ctx.em.mutate_race(4, [](Race& r) { r.set_role(RaceRole::Guest); });
   ctx.em.mutate_race(5, [](Race& r) { r.set_dissolved(true); });
   const auto vics = create_victory_list(ctx.em);
   test::expect_eq(vics.size(), 5U);

@@ -94,7 +94,7 @@ void test_appoint_validation_and_modes() {
   test::expect_contains(g.out.str(), R"("type":"race")");
   g.set_ui_mode(UiMode::ASCII);
 
-  ctx.em.mutate_race(1, [](Race& r) { r.Guest = true; });
+  ctx.em.mutate_race(1, [](Race& r) { r.set_role(RaceRole::Guest); });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"appoint", "5", "guestpass"});
   test::expect_contains(g.out.str(), "Guest races cannot use this command");

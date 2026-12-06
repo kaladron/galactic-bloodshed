@@ -30,7 +30,7 @@ bool governors(const command_t& argv, GameObj& g) {
       return false;
     }
     const auto& current_race = *g.entity_manager.peek_race(Playernum);
-    if (current_race.Guest) {
+    if (current_race.guest()) {
       g.out << "Guest races cannot change passwords.\n";
       return false;
     }

@@ -35,7 +35,7 @@ bool dispatch_command(GameObj& g, const CommandDescriptor& desc,
     g.out << "Only deity can use this command.\n";
     return false;
   }
-  if (desc.roles.no_guests && g.race && g.race->Guest) {
+  if (desc.roles.no_guests && g.race && g.race->guest()) {
     g.out << "Guest races cannot use this command.\n";
     return false;
   }
@@ -164,7 +164,8 @@ bool dispatch_command(GameObj& g, const CommandDescriptor& desc,
     }
   };
 
-  const bool guest_read_only = (g.race != nullptr && g.race->Guest && !g.god());
+  const bool guest_read_only =
+      (g.race != nullptr && g.race->guest() && !g.god());
   const std::size_t out_checkpoint = g.out.view().size();
 
   bool success = false;

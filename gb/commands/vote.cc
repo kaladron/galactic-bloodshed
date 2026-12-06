@@ -58,7 +58,7 @@ bool vote(const command_t& argv, GameObj& g) {
     return true;
   }
 
-  if (g.race->Guest) {
+  if (g.race->guest()) {
     g.present(tally_votes(g, GB::presentation::VoteViewerRole::Guest));
     return true;
   }

@@ -25,7 +25,7 @@ int main() {
   Race race{};
   race.Playernum = 1;
   race.name = "TestRace";
-  race.Guest = false;
+  race.set_role(RaceRole::Mortal);
   race.set_tech(100.0);  // High tech to see crystals
 
   RaceRepository races(store);
@@ -35,7 +35,7 @@ int main() {
   Race race2{};
   race2.Playernum = 2;
   race2.name = "EnemyRace";
-  race2.Guest = false;
+  race2.set_role(RaceRole::Mortal);
   races.save(race2);
 
   // Create test star

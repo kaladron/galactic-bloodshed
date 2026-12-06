@@ -144,7 +144,7 @@ void test_revoke_validation_and_transfers() {
   test::expect_false(ctx.em.peek_race(1)->has_governor(3));
   test::expect_eq(ctx.em.peek_race(1)->leader().money(), money_t{550});
 
-  ctx.em.mutate_race(1, [](Race& r) { r.Guest = true; });
+  ctx.em.mutate_race(1, [](Race& r) { r.set_role(RaceRole::Guest); });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"revoke", "2", "secret123"});
   test::expect_contains(g.out.str(), "Guest races cannot use this command");

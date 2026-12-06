@@ -139,25 +139,13 @@ constexpr std::array<RaceFlagProp, 7> race_flag_props{{
      .apply = [](Race& r) { r.collective_iq = false; }},
     {.name = "guest",
      .property = BlessProperty::Guest,
-     .apply =
-         [](Race& r) {
-           r.God = false;
-           r.Guest = true;
-         }},
+     .apply = [](Race& r) { r.set_role(RaceRole::Guest); }},
     {.name = "god",
      .property = BlessProperty::God,
-     .apply =
-         [](Race& r) {
-           r.God = true;
-           r.Guest = false;
-         }},
+     .apply = [](Race& r) { r.set_role(RaceRole::God); }},
     {.name = "mortal",
      .property = BlessProperty::Mortal,
-     .apply =
-         [](Race& r) {
-           r.God = false;
-           r.Guest = false;
-         }},
+     .apply = [](Race& r) { r.set_role(RaceRole::Mortal); }},
 }};
 
 std::optional<bool> bless_race_flags(player_t who, std::string_view prop,
@@ -167,7 +155,7 @@ std::optional<bool> bless_race_flags(player_t who, std::string_view prop,
       bool new_god = false;
       g.entity_manager.mutate_race(who, [&](Race& race) {
         entry.apply(race);
-        new_god = race.God;
+        new_god = race.god();
       });
       if (who == g.player()) {
         g.sync_god_from_race(new_god);

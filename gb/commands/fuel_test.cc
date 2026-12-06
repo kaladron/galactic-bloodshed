@@ -516,7 +516,8 @@ void test_fuel_output_and_do_trip_branches() {
     // Guest read-only session running 'fuel' on a loaded carrier succeeds
     auto& registry = get_test_session_registry();
     GameObj guest_g(ctx.em, registry);
-    ctx.em.mutate_race(pilot_player, [](Race& r) { r.Guest = true; });
+    ctx.em.mutate_race(pilot_player,
+                       [](Race& r) { r.set_role(RaceRole::Guest); });
     ctx.setup_game_obj(guest_g, pilot_player, 1);
     guest_g.set_scope_ship(loaded_carrier_id);
     ctx.assert_dispatch_success(guest_g,
@@ -524,7 +525,8 @@ void test_fuel_output_and_do_trip_branches() {
                                  std::format("#{}", loaded_carrier_id.value),
                                  std::format("#{}", target_id.value)},
                                 0);
-    ctx.em.mutate_race(pilot_player, [](Race& r) { r.Guest = false; });
+    ctx.em.mutate_race(pilot_player,
+                       [](Race& r) { r.set_role(RaceRole::Mortal); });
   }
 }
 

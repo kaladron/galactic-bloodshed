@@ -274,7 +274,7 @@ void test_dispatch_rebinds_g_race_in_json_mode(TestContext& ctx) {
   Race guest{};
   guest.Playernum = 6;
   guest.name = "JsonGuestRace";
-  guest.Guest = true;
+  guest.set_role(RaceRole::Guest);
   guest.governor(governor_t{1}).name = "GuestLeader";
 
   {

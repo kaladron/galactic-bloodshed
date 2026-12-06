@@ -316,7 +316,7 @@ void FactoryShip::configure_blueprint(ShipType build_type, const Race* race,
       .secondary_battery =
           GunBattery::create(itmpl.max_guns, shipdata_secondary(build_type)),
   };
-  const bool free_build = race ? race->God : false;
+  const bool free_build = race ? race->god() : false;
   recalculate_blueprint_stats(free_build);
 }
 

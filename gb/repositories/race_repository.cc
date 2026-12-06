@@ -206,6 +206,28 @@ inline constexpr auto write_discoveries =
   return race.discoveries();
 };
 
+inline constexpr auto read_god = [](Race& race, bool is_god) {
+  if (is_god) {
+    if (race.guest()) {
+      throw std::invalid_argument("Race cannot be both God and Guest");
+    }
+    race.set_role(RaceRole::God);
+  }
+};
+inline constexpr auto write_god = [](const Race& race) { return race.god(); };
+
+inline constexpr auto read_guest = [](Race& race, bool is_guest) {
+  if (is_guest) {
+    if (race.god()) {
+      throw std::invalid_argument("Race cannot be both God and Guest");
+    }
+    race.set_role(RaceRole::Guest);
+  }
+};
+inline constexpr auto write_guest = [](const Race& race) {
+  return race.guest();
+};
+
 inline constexpr auto read_dissolved = [](Race& race, bool dissolved) {
   race.set_dissolved(dissolved);
 };
@@ -240,9 +262,10 @@ struct meta<Race> {
       &T::adventurism, "birthrate", &T::birthrate, "mass", &T::mass,
       "metabolism", &T::metabolism, "temp", &T::temp, "conditions",
       &T::conditions, "likes", &T::likes, "likesbest", &T::likesbest,
-      "dissolved", custom<read_dissolved, write_dissolved>, "God", &T::God,
-      "Guest", &T::Guest, "Metamorph", custom<read_metamorph, write_metamorph>,
-      "translate", custom<read_translate, write_translate>, "atwar",
+      "dissolved", custom<read_dissolved, write_dissolved>, "God",
+      custom<read_god, write_god>, "Guest", custom<read_guest, write_guest>,
+      "Metamorph", custom<read_metamorph, write_metamorph>, "translate",
+      custom<read_translate, write_translate>, "atwar",
       custom<read_atwar, write_atwar>, "allied",
       custom<read_allied, write_allied>, "Gov_ship",
       custom<read_gov_ship, write_gov_ship>, "morale",

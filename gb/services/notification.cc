@@ -38,7 +38,7 @@ void d_announce(SessionRegistry& registry, EntityManager& em, player_t sender,
   for (const Race& race : RaceList::readonly(em)) {
     const player_t p = race.Playernum;
     // Must inhabit the star (or be God)
-    if (!star_ref.is_inhabited_by(p) && !race.God) continue;
+    if (!star_ref.is_inhabited_by(p) && !race.god()) continue;
 
     for (auto [g, gov] : race.active_governors()) {
       if (p == sender && g == sender_gov) continue;

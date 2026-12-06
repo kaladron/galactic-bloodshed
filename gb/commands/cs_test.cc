@@ -87,7 +87,7 @@ void test_cs_domain_errors() {
     TestContext empty_ctx;
     Race r{};
     r.Playernum = 1;
-    r.God = true;
+    r.set_role(RaceRole::God);
     r.name = "Deity";
     r.init_deity_leader("dpass");
     empty_ctx.em.create_race(r);

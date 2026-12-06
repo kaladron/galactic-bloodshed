@@ -21,16 +21,14 @@ int main() {
   Race attacker_race{};
   attacker_race.Playernum = 1;
   attacker_race.name = "Attacker";
-  attacker_race.Guest = false;
-  attacker_race.God = false;
+  attacker_race.set_role(RaceRole::Mortal);
   attacker_race.set_morale(100);
   attacker_race.clear_gov_ship();
 
   Race victim_race{};
   victim_race.Playernum = 2;
   victim_race.name = "Victim";
-  victim_race.Guest = false;
-  victim_race.God = false;
+  victim_race.set_role(RaceRole::Mortal);
   victim_race.set_morale(100);
   victim_race.clear_gov_ship();
 

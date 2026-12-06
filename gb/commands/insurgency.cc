@@ -56,7 +56,7 @@ bool insurgency(const command_t& argv, GameObj& g) {
     return false;
   }
   const auto* alien = g.entity_manager.peek_race(who);
-  if (alien->Guest) {
+  if (alien->guest()) {
     g.out << "Don't be such a dickweed.\n";
     return false;
   }

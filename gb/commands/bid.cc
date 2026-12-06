@@ -132,7 +132,7 @@ bool place_bid(const command_t& argv, GameObj& g) {
     g.out << std::format("You must bid at least {}.\n", *minbid);
     return false;
   }
-  if (g.race->Guest) {
+  if (g.race->guest()) {
     g.out << "Guest races cannot bid.\n";
     return false;
   }

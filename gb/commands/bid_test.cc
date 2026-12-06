@@ -288,7 +288,7 @@ int main() {
     test::expect_contains(g.out.str(), "5000000000");
 
     // Guest race cannot bid
-    ctx.em.mutate_race(buyer, [](Race& r) { r.Guest = true; });
+    ctx.em.mutate_race(buyer, [](Race& r) { r.set_role(RaceRole::Guest); });
     GameObj g2(ctx.em, registry);
     ctx.setup_game_obj(g2, buyer, 1);
     g2.set_scope_planet(1, 1);

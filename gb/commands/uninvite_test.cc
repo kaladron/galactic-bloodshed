@@ -47,14 +47,14 @@ int main() {
   ctx.setup_game_obj(g, p1, 1);
 
   // 1. Guest rejection
-  ctx.em.mutate_race(p1, [](Race& r) { r.Guest = true; });
+  ctx.em.mutate_race(p1, [](Race& r) { r.set_role(RaceRole::Guest); });
   ctx.setup_game_obj(g, p1, 1);
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"uninvite", "Klingons"});
   test::expect_contains(g.out.str(), "Guest races cannot use this command.");
   std::println(std::cout, "    ✓ Guest rejection verified");
 
-  ctx.em.mutate_race(p1, [](Race& r) { r.Guest = false; });
+  ctx.em.mutate_race(p1, [](Race& r) { r.set_role(RaceRole::Mortal); });
   ctx.setup_game_obj(g, p1, 1);
 
   // 2. Non-leader (governor != 1) rejection

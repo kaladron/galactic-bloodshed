@@ -65,7 +65,7 @@ void test_role_no_guests() {
 
   Race guest_race{};
   guest_race.Playernum = 1;
-  guest_race.Guest = true;
+  guest_race.set_role(RaceRole::Guest);
   races.save(guest_race);
 
   auto& registry = get_test_session_registry();
@@ -86,7 +86,7 @@ void test_role_no_guests() {
   test::expect_contains(g.out.str(), "Guest races cannot use this command");
 
   // Non-guest race is allowed
-  ctx.em.mutate_race(g.player(), [](Race& r) { r.Guest = false; });
+  ctx.em.mutate_race(g.player(), [](Race& r) { r.set_role(RaceRole::Mortal); });
   g.race = ctx.em.peek_race(g.player());
 
   g.out.str("");
@@ -1004,7 +1004,7 @@ void test_guest_read_only_scope_enforcement() {
 
   // 4. Non-Guest internal ReadOnlyError rethrows fail-fast instead of masking
   g.set_god(false);
-  ctx.em.mutate_race(2, [](Race& r) { r.Guest = false; });
+  ctx.em.mutate_race(2, [](Race& r) { r.set_role(RaceRole::Mortal); });
   GB::commands::CommandDescriptor buggy_ro_cmd{
       .name = "buggy_ro",
       .scopes = GB::commands::AllowedScopes::any(),

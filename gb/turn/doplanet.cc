@@ -324,7 +324,7 @@ recover_conquered_stockpiles(EntityManager& entity_manager, const Star& star,
     if (!cinfo) continue;
     if (cinfo->has_sectors()) {
       owners.push_back(race.Playernum);
-    } else if (!race.God) { /* Can't steal from God */
+    } else if (!race.god()) { /* Can't steal from God */
       defeated.push_back(race.Playernum);
       total_stolen += cinfo->stockpile();
     }

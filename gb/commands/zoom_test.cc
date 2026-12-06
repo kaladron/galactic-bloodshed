@@ -18,7 +18,7 @@ void setup_test_world(TestContext& ctx) {
   Race race{};
   race.Playernum = 1;
   race.name = "Zoomers";
-  race.Guest = false;
+  race.set_role(RaceRole::Mortal);
 
   RaceRepository races(store);
   races.save(race);

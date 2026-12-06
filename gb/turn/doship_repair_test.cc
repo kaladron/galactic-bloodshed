@@ -34,8 +34,7 @@ int main() {
     Race race{};
     race.Playernum = 1;
     race.name = "TestRace";
-    race.Guest = false;
-    race.God = false;
+    race.set_role(RaceRole::Mortal);
 
     JsonStore store(db);
     RaceRepository races(store);

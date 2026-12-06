@@ -19,7 +19,7 @@ void populate_base_entities(EntityManager& em, JsonStore& store) {
     Race race{};
     race.Playernum = i;
     race.name = std::format("TestRace{}", i.value);
-    race.Guest = false;
+    race.set_role(RaceRole::Mortal);
     race.leader().set_money(static_cast<money_t>(i.value) * 1000L);
     races.save(race);
   }

@@ -88,10 +88,10 @@ void test_page_dispatch() {
   test::expect_eq(g.out.str(), "No such player.\n");
 
   // 5. Paging a deity race costs 0 AP
-  ctx.em.mutate_race(p2, [](Race& r) { r.God = true; });
+  ctx.em.mutate_race(p2, [](Race& r) { r.set_role(RaceRole::God); });
   g.out.str("");
   ctx.assert_dispatch_success(g, {"page", "3"}, 0);
-  ctx.em.mutate_race(p2, [](Race& r) { r.God = false; });
+  ctx.em.mutate_race(p2, [](Race& r) { r.set_role(RaceRole::Mortal); });
 
   // 6. Insufficient AP rejected cleanly without spurious "Paging alliance..."
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(p1, 0); });
@@ -150,7 +150,7 @@ void test_page_universe_scope_deity_messaging() {
   ctx.assert_dispatch_rejected(g, {"page", "3"});
   test::expect_eq(g.out.str(), "Invalid scope for this command.\n");
 
-  ctx.em.mutate_race(p2, [](Race& r) { r.God = true; });
+  ctx.em.mutate_race(p2, [](Race& r) { r.set_role(RaceRole::God); });
   registry.clear_notifications();
   g.out.str("");
   ctx.assert_dispatch_success(g, {"page", "3"}, 0);
@@ -169,7 +169,7 @@ void test_page_universe_scope_deity_messaging() {
   // 3. Deity paging from LEVEL_UNIV (g.god() == true, snum == 0):
   // succeeds with 0 AP and formats origin as "universe"
   g.set_god(true);
-  ctx.em.mutate_race(p2, [](Race& r) { r.God = false; });
+  ctx.em.mutate_race(p2, [](Race& r) { r.set_role(RaceRole::Mortal); });
 
   // Deity pages mortal
   registry.clear_notifications();

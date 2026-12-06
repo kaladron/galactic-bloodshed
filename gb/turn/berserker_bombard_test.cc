@@ -17,18 +17,18 @@ int main() {
   // Create Race 1 (Attacker)
   Race race1{};
   race1.Playernum = 1;
-  race1.Guest = false;
+  race1.set_role(RaceRole::Mortal);
   race1.declare_war_on(player_t{2});  // At war with Race 2
 
   // Create Race 2 (Target 1 - At War)
   Race race2{};
   race2.Playernum = 2;
-  race2.Guest = false;
+  race2.set_role(RaceRole::Mortal);
 
   // Create Race 3 (Target 2 - Not At War)
   Race race3{};
   race3.Playernum = 3;
-  race3.Guest = false;
+  race3.set_role(RaceRole::Mortal);
 
   JsonStore store(ctx.db);
   RaceRepository races(store);
@@ -275,7 +275,7 @@ int main() {
     // 3. If no war target exists, falls back to foreign colony
     Race race4{};
     race4.Playernum = 4;
-    race4.Guest = false;
+    race4.set_role(RaceRole::Mortal);
     races.save(race4);
 
     auto neutral_ship = TestShipBuilder(ctx.em, ShipType::OTYPE_BERS)

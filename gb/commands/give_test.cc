@@ -125,12 +125,12 @@ void test_give_dispatch() {
   test::expect_contains(g.out.str(), "No such player.");
 
   // 7. Recipient is a guest
-  ctx.em.mutate_race(recipient, [](Race& r) { r.Guest = true; });
+  ctx.em.mutate_race(recipient, [](Race& r) { r.set_role(RaceRole::Guest); });
   g.out.str("");
   ctx.assert_dispatch_rejected(
       g, {"give", "Klingons", std::format("#{}", ship_no_ap.value)});
   test::expect_contains(g.out.str(), "You can't give this player anything.");
-  ctx.em.mutate_race(recipient, [](Race& r) { r.Guest = false; });
+  ctx.em.mutate_race(recipient, [](Race& r) { r.set_role(RaceRole::Mortal); });
 
   // 8. Not mutually allied (both directions)
   ctx.em.mutate_race(recipient,
@@ -217,10 +217,10 @@ void test_give_dispatch() {
   // 15. Deity bypasses guest, alliance, crew, and loaded carrier restrictions
   // (and emits UiMode::JSON output)
   ctx.em.mutate_race(donor, [](Race& r) {
-    r.God = true;
+    r.set_role(RaceRole::God);
     r.rescind_alliance_with(recipient);
   });
-  ctx.em.mutate_race(recipient, [](Race& r) { r.Guest = true; });
+  ctx.em.mutate_race(recipient, [](Race& r) { r.set_role(RaceRole::Guest); });
   g.set_god(true);
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
@@ -238,10 +238,10 @@ void test_give_dispatch() {
   test::expect_contains(g.out.str(), "Owner changed.");
 
   ctx.em.mutate_race(donor, [](Race& r) {
-    r.God = false;
+    r.set_role(RaceRole::Mortal);
     r.declare_alliance_with(recipient);
   });
-  ctx.em.mutate_race(recipient, [](Race& r) { r.Guest = false; });
+  ctx.em.mutate_race(recipient, [](Race& r) { r.set_role(RaceRole::Mortal); });
   g.set_god(false);
   g.set_ui_mode(UiMode::ASCII);
 

@@ -105,7 +105,7 @@ int main() {
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(1, 40); });
 
   // 7. Guest race rejection
-  ctx.em.mutate_race(1, [](Race& r) { r.Guest = true; });
+  ctx.em.mutate_race(1, [](Race& r) { r.set_role(RaceRole::Guest); });
   ctx.setup_game_obj(g, player_t{1}, governor_t{1});
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"allocate", "5"});

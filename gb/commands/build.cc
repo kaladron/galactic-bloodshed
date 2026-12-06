@@ -74,11 +74,11 @@ std::optional<PlanetBuildPlan> validate_planet_build(const command_t& argv,
     return std::nullopt;
   }
   auto buildresult = can_build_this(*what, race);
-  if (!buildresult && !race.God) {
+  if (!buildresult && !race.god()) {
     g.out << buildresult.error();
     return std::nullopt;
   }
-  if (!ship_template(*what).can_build_on_planet() && !race.God) {
+  if (!ship_template(*what).can_build_on_planet() && !race.god()) {
     g.out << "This ship cannot be built by a planet.\n";
     return std::nullopt;
   }
@@ -88,7 +88,7 @@ std::optional<PlanetBuildPlan> validate_planet_build(const command_t& argv,
   }
   const auto& planet = *g.entity_manager.peek_planet(snum, pnum);
   const auto& star = *g.entity_manager.peek_star(snum);
-  if (!race.God) {
+  if (!race.god()) {
     if (const auto res =
             can_build_at_planet(g.player(), g.governor(), star, planet);
         !res) {
@@ -111,7 +111,7 @@ std::optional<PlanetBuildPlan> validate_planet_build(const command_t& argv,
   const auto& sector = sectormap.get(build_coords);
   auto result = can_build_on_sector(g.entity_manager, *what, race, planet,
                                     sector, build_coords);
-  if (!result && !race.God) {
+  if (!result && !race.god()) {
     g.out << result.error();
     return std::nullopt;
   }
@@ -132,7 +132,7 @@ bool execute_single_planet_build(GameObj& g, const PlanetBuildPlan& plan,
   bool built = false;
 
   g.entity_manager.mutate_planet(snum, pnum, [&](Planet& planet) {
-    if (!race.God) {
+    if (!race.god()) {
       const auto& sectormap = *g.entity_manager.peek_sectormap(snum, pnum);
       if (const auto site_ok = validate_sector_build_site(
               g.entity_manager, plan.what, race, planet,
@@ -155,7 +155,7 @@ bool execute_single_planet_build(GameObj& g, const PlanetBuildPlan& plan,
                                     *newship, planet, snum, pnum, plan.coords));
     std::pair<population_t, fuel_t> loaded{0, 0.0};
     if (g.current_governor().toggle.autoload &&
-        plan.what != ShipType::OTYPE_TRANSDEV && !race.God) {
+        plan.what != ShipType::OTYPE_TRANSDEV && !race.god()) {
       g.entity_manager.mutate_sectormap(snum, pnum, [&](SectorMap& sectormap) {
         auto& sector = sectormap.get(plan.coords);
         loaded = autoload_at_planet(Playernum, *newship, planet, sector);
@@ -211,7 +211,7 @@ validate_factory_ship_build(const command_t& argv, GameObj& g,
   }
   const auto& bp = builder.blueprint();
   double tech = bp.complexity;
-  if (tech > race.tech() && !race.God) {
+  if (tech > race.tech() && !race.god()) {
     g.out << std::format(
         "You are not advanced enough to build this ship.\n"
         "{:.1f} engineering technology needed. You have {:.1f}.\n",
@@ -245,7 +245,7 @@ validate_factory_ship_build(const command_t& argv, GameObj& g,
   const auto& sector = sectormap.get(bcoords);
   auto result = validate_sector_build_site(g.entity_manager, what, race, planet,
                                            sector, bcoords);
-  if (!result && !race.God) {
+  if (!result && !race.god()) {
     g.out << result.error();
     return std::nullopt;
   }
@@ -323,7 +323,7 @@ bool execute_single_habitat_factory_build(GameObj& g,
     g.present(create_ship_by_ship(g.entity_manager, Playernum, Governor, race,
                                   false, *newship, habitat));
     const auto [load_crew, load_fuel] =
-        (g.current_governor().toggle.autoload && !race.God)
+        (g.current_governor().toggle.autoload && !race.god())
             ? autoload_at_ship(*newship, habitat, race.mass)
             : std::pair<population_t, fuel_t>{0, 0.0};
 
@@ -353,7 +353,7 @@ bool execute_single_factory_build(GameObj& g, const FactoryShip& builder,
   bool success = false;
 
   g.entity_manager.mutate_planet(snum, pnum, [&](Planet& planet) {
-    if (!race.God) {
+    if (!race.god()) {
       const auto& sectormap = *g.entity_manager.peek_sectormap(snum, pnum);
       if (const auto site_ok = validate_sector_build_site(
               g.entity_manager, plan.what, race, planet,
@@ -376,7 +376,7 @@ bool execute_single_factory_build(GameObj& g, const FactoryShip& builder,
                                     *newship, planet, snum, pnum,
                                     plan.land_coords));
     if (g.current_governor().toggle.autoload &&
-        plan.what != ShipType::OTYPE_TRANSDEV && !race.God) {
+        plan.what != ShipType::OTYPE_TRANSDEV && !race.god()) {
       g.entity_manager.mutate_sectormap(snum, pnum, [&](SectorMap& sectormap) {
         auto& sector = sectormap.get(plan.land_coords);
         loaded = autoload_at_planet(Playernum, *newship, planet, sector);
@@ -430,7 +430,7 @@ bool execute_single_non_factory_ship_build(GameObj& g, shipnum_t builder_id,
     g.present(create_ship_by_ship(g.entity_manager, Playernum, Governor, race,
                                   plan.outside, *newship, builder));
     const auto [load_crew, load_fuel] =
-        (g.current_governor().toggle.autoload && !race.God)
+        (g.current_governor().toggle.autoload && !race.god())
             ? autoload_at_ship(*newship, builder, race.mass)
             : std::pair<population_t, fuel_t>{0, 0.0};
 

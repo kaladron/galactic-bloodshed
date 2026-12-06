@@ -55,7 +55,7 @@ void setup_test_universe(TestContext& ctx) {
   race.Playernum = 1;
   race.name = "ServerTestRace";
   race.password = "raceword";
-  race.God = true;
+  race.set_role(RaceRole::God);
   race.leader().name = "Gov1";
   race.leader().password = "govword";
   race.leader().set_default_scope_univ();
@@ -69,7 +69,7 @@ void setup_test_universe(TestContext& ctx) {
   mortal.Playernum = 2;
   mortal.name = "MortalRace";
   mortal.password = "mortalpass";
-  mortal.God = false;
+  mortal.set_role(RaceRole::Mortal);
   mortal.leader().name = "MortalGov";
   mortal.leader().password = "mortalword";
   mortal.leader().set_default_scope_star(1);

@@ -81,7 +81,7 @@ void telegram_star(EntityManager& em, starnum_t star, player_t sender,
 std::vector<TelegramItem> teleg_read(EntityManager& em, player_t player,
                                      governor_t governor) {
   auto telegrams = em.get_telegrams(player, governor);
-  if (!telegrams.empty() && !em.peek_race(player)->Guest) {
+  if (!telegrams.empty() && !em.peek_race(player)->guest()) {
     em.delete_telegrams(player, governor);
   }
   return telegrams;
@@ -91,9 +91,9 @@ std::vector<NewsItem> news_read(EntityManager& em, player_t player,
                                 governor_t governor, NewsType type) {
   const auto& race = *em.peek_race(player);
   const auto last_read_id =
-      race.Guest ? 0 : race.governor(governor).newspos[type];
+      race.guest() ? 0 : race.governor(governor).newspos[type];
   auto news_items = em.get_news_since(type, last_read_id);
-  if (news_items.empty() || race.Guest) {
+  if (news_items.empty() || race.guest()) {
     return news_items;
   }
 

@@ -189,11 +189,11 @@ void test_insurgency_domain_errors() {
   test::expect_contains(g.out.str(), "No such player.");
 
   // 3. Guest recipient rejection
-  ctx.em.mutate_race(target, [](Race& r) { r.Guest = true; });
+  ctx.em.mutate_race(target, [](Race& r) { r.set_role(RaceRole::Guest); });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"insurgency", "3", "5000"});
   test::expect_contains(g.out.str(), "Don't be such a dickweed.");
-  ctx.em.mutate_race(target, [](Race& r) { r.Guest = false; });
+  ctx.em.mutate_race(target, [](Race& r) { r.set_role(RaceRole::Mortal); });
 
   // 4. Revolt against self
   g.out.str("");

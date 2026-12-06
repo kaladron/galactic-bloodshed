@@ -113,7 +113,7 @@ PlanetMapViewModel build_planet_map(EntityManager& em, const starnum_t snum,
   const ScopeContext viewer{
       .player = playernum,
       .governor = governor,
-      .god = god || race.God,
+      .god = god || race.god(),
   };
   const auto& smap = *em.peek_sectormap(snum, pnum);
   const LandedShipGrid grid =
@@ -178,7 +178,7 @@ char desshow(const player_t Playernum, const governor_t Governor, const Race& r,
   if (const auto digit = format_owned_sector_digit(gov, s)) {
     return *digit;
   }
-  if (s.get_crystals() && (r.discoveries().crystal || r.God)) {
+  if (s.get_crystals() && (r.discoveries().crystal || r.god())) {
     return CHAR_CRYSTAL;
   }
   return s.condition_symbol();

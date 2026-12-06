@@ -18,7 +18,7 @@ void test_purge_as_god() {
   Race god_race{};
   god_race.Playernum = 1;
   god_race.name = "DeityRace";
-  god_race.God = true;
+  god_race.set_role(RaceRole::God);
   {
     JsonStore store(ctx.db);
     RaceRepository races(store);
@@ -50,7 +50,7 @@ void test_purge_as_mortal() {
   Race mortal_race{};
   mortal_race.Playernum = 2;
   mortal_race.name = "MortalRace";
-  mortal_race.God = false;
+  mortal_race.set_role(RaceRole::Mortal);
   {
     JsonStore store(ctx.db);
     RaceRepository races(store);

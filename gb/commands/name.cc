@@ -117,7 +117,7 @@ bool name(const command_t& argv, GameObj& g) {
   }
   if (argv[1] == "star") {
     if (g.level() == ScopeLevel::LEVEL_STAR) {
-      if (!g.race->God) {
+      if (!g.race->god()) {
         g.out << "Only dieties may name a star.\n";
         return false;
       }
@@ -134,7 +134,7 @@ bool name(const command_t& argv, GameObj& g) {
   }
   if (argv[1] == "planet") {
     if (g.level() == ScopeLevel::LEVEL_PLAN) {
-      if (!g.race->God) {
+      if (!g.race->god()) {
         g.out << "Only deity can rename planets.\n";
         return false;
       }

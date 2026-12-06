@@ -34,7 +34,7 @@ void test_who_matrix() {
   });
 
   ctx.em.mutate_race(player_t{3}, [](Race& god_race) {
-    god_race.God = true;
+    god_race.set_role(RaceRole::God);
     god_race.leader().name = "Admin";
   });
 

@@ -101,7 +101,7 @@ void test_dump_role_rejections() {
 
   // 1. Guest race rejection
   {
-    ctx.em.mutate_race(recipient, [](Race& r) { r.Guest = true; });
+    ctx.em.mutate_race(recipient, [](Race& r) { r.set_role(RaceRole::Guest); });
 
     auto& registry = get_test_session_registry();
     GameObj g(ctx.em, registry);

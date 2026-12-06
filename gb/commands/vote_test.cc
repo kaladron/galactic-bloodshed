@@ -78,7 +78,7 @@ void test_vote_dispatch() {
   g.set_ui_mode(UiMode::ASCII);
 
   // 8. Guest vote message (and total_votes == 0 when only Guest race exists)
-  ctx.em.mutate_race(1, [](Race& r) { r.Guest = true; });
+  ctx.em.mutate_race(1, [](Race& r) { r.set_role(RaceRole::Guest); });
   g.out.str("");
   ctx.assert_dispatch_success(g, {"vote"});
   test::expect_contains(g.out.str(),
@@ -96,8 +96,8 @@ void test_unanimous_vote_lifecycle() {
       .add_race("GuestRace", 100.0, false, player_t{4})
       .add_race("DissolvedRace", 100.0, false, player_t{5});
 
-  ctx.em.mutate_race(3, [](Race& r) { r.God = true; });
-  ctx.em.mutate_race(4, [](Race& r) { r.Guest = true; });
+  ctx.em.mutate_race(3, [](Race& r) { r.set_role(RaceRole::God); });
+  ctx.em.mutate_race(4, [](Race& r) { r.set_role(RaceRole::Guest); });
   ctx.em.mutate_race(5, [](Race& r) { r.set_dissolved(true); });
 
   {

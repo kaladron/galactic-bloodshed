@@ -217,7 +217,7 @@ void do_mirror(SpaceMirrorShip& ship, EntityManager& entity_manager,
 void do_god(Ship& ship, EntityManager& entity_manager) {
   /* gods have infinite power.... heh heh heh */
   const auto& race = *entity_manager.peek_race(ship.owner());
-  if (race.God) {
+  if (race.god()) {
     const double old_mass = ship.mass();
     ship.recharge_divine_supplies();
     entity_manager.propagate_carried_mass_delta(ship, ship.mass() - old_mass);

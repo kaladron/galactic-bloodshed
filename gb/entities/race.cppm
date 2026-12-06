@@ -46,6 +46,12 @@ export struct TechDiscoveries {
   operator==(const TechDiscoveries&) const noexcept = default;
 };
 
+export enum class RaceRole : std::uint8_t {
+  Mortal = 0,
+  God = 1,
+  Guest = 2,
+};
+
 export struct RacePersistence;
 
 export class Race {
@@ -105,8 +111,22 @@ public:
   [[nodiscard]] constexpr double
   sector_combat_factor(const class Sector& sect) const;
 
-  bool God{false};   /* Player is a God race. */
-  bool Guest{false}; /* Player is a guest race. */
+  /// Returns the privilege role of this race (Mortal, God, or Guest).
+  [[nodiscard]] constexpr RaceRole role() const noexcept {
+    return role_;
+  }
+  /// Sets the privilege role of this race.
+  constexpr void set_role(RaceRole role) noexcept {
+    role_ = role;
+  }
+  /// Returns whether this race is a Deity (God) race.
+  [[nodiscard]] constexpr bool god() const noexcept {
+    return role_ == RaceRole::God;
+  }
+  /// Returns whether this race is a Guest observer race.
+  [[nodiscard]] constexpr bool guest() const noexcept {
+    return role_ == RaceRole::Guest;
+  }
 
   /// Returns whether this race has dissolved (quit).
   [[nodiscard]] constexpr bool dissolved() const noexcept {
@@ -129,7 +149,7 @@ public:
   /// Returns whether this race is an active mortal empire (neither a Deity,
   /// Guest observer, nor dissolved).
   [[nodiscard]] constexpr bool is_active_mortal() const noexcept {
-    return !God && !Guest && !dissolved_;
+    return role_ == RaceRole::Mortal && !dissolved_;
   }
 
   /// Returns a read-only view of this race's foreign translation levels.
@@ -140,7 +160,7 @@ public:
 
   /// Returns this race's translation knowledge [0, 100] toward `other`.
   [[nodiscard]] Percentage translation_for(player_t other) const noexcept {
-    if (God || other == Playernum) {
+    if (god() || other == Playernum) {
       return Percentage{100};
     }
     const auto it = translate_.find(other);
@@ -801,6 +821,7 @@ private:
     return std::format("{:.1f}M", static_cast<double>(est) / 1000000.);
   }
 
+  RaceRole role_{RaceRole::Mortal};
   bool dissolved_{false};
   bool metamorph_{false};
   std::optional<shipnum_t> gov_ship_{std::nullopt};

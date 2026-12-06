@@ -39,8 +39,7 @@ int main() {
   test_race.mass = 1.0;
   test_race.metabolism = 1.0;
   test_race.set_dissolved(true);
-  test_race.God = false;
-  test_race.Guest = false;
+  test_race.set_role(RaceRole::Mortal);
   test_race.set_metamorph(true);
   test_race.set_gov_ship(100);
   test_race.set_morale(1000);
@@ -133,6 +132,7 @@ int main() {
   test::expect_eq(retrieved->pods, test_race.pods);
   test::expect_eq(retrieved->fighters, test_race.fighters);
   test::expect_eq(retrieved->IQ, test_race.IQ);
+  test::expect_eq(retrieved->role(), test_race.role());
   test::expect_eq(retrieved->dissolved(), test_race.dissolved());
   test::expect_eq(retrieved->metamorph(), test_race.metamorph());
   test::expect_eq(retrieved->gov_ship(), test_race.gov_ship());
@@ -187,14 +187,37 @@ int main() {
   Race race2{};
   race2.Playernum = 2;
   race2.name = "Vulcans";
+  race2.set_role(RaceRole::God);
   race2.set_tech(100.0);
   test::expect_true(repo.save(race2));
+  auto loaded_god = repo.find_by_player(2);
+  test::expect_true(loaded_god.has_value());
+  if (loaded_god) {
+    test::expect_true(loaded_god->god());
+    test::expect_false(loaded_god->guest());
+  }
 
   Race race3{};
   race3.Playernum = 5;  // Sparse ID
   race3.name = "Andorians";
+  race3.set_role(RaceRole::Guest);
   race3.set_tech(40.0);
   test::expect_true(repo.save(race3));
+  auto loaded_guest = repo.find_by_player(5);
+  test::expect_true(loaded_guest.has_value());
+  if (loaded_guest) {
+    test::expect_false(loaded_guest->god());
+    test::expect_true(loaded_guest->guest());
+  }
+
+  // Reject contradictory serialized God + Guest JSON in either key order
+  store.store("tbl_race", 9, R"({"Playernum":9,"God":true,"Guest":true})");
+  test::expect_throws<std::invalid_argument>(
+      [&]() { (void)repo.find_by_player(9); });
+  store.store("tbl_race", 9, R"({"Playernum":9,"Guest":true,"God":true})");
+  test::expect_throws<std::invalid_argument>(
+      [&]() { (void)repo.find_by_player(9); });
+  store.remove("tbl_race", 9);
 
   auto player_ids = repo.list_ids();
   test::expect_eq(player_ids.size(), 3);

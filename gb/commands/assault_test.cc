@@ -124,7 +124,7 @@ void test_assault_insufficient_ap_and_guest_rejection() {
   test::expect_contains(g.out.str(), "action points");
 
   // Guest race rejection
-  ctx.em.mutate_race(defender, [](Race& r) { r.Guest = true; });
+  ctx.em.mutate_race(defender, [](Race& r) { r.set_role(RaceRole::Guest); });
   GameObj g2(ctx.em, registry);
   ctx.setup_game_obj(g2, defender, 1);
   g2.set_scope_star(1);

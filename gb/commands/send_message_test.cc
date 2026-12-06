@@ -24,12 +24,12 @@ void setup_test_world(TestContext& ctx) {
   world.add_race("Klingons", 100.0, false, p2);
 
   ctx.em.mutate_race(p1, [](Race& r) {
-    r.God = false;
+    r.set_role(RaceRole::Mortal);
     r.leader().name = "TestGovernor";
   });
 
   ctx.em.mutate_race(p2, [](Race& r) {
-    r.God = false;
+    r.set_role(RaceRole::Mortal);
     r.leader().name = "TargetGovernor";
     r.set_translation(p1, 50);
   });
@@ -104,10 +104,10 @@ void test_send_to_governor_self_deity_and_json() {
   test::expect_false(ctx.em.peek_race(p1)->translations().contains(p1));
 
   // Sending to a deity race costs 0 AP
-  ctx.em.mutate_race(p2, [](Race& r) { r.God = true; });
+  ctx.em.mutate_race(p2, [](Race& r) { r.set_role(RaceRole::God); });
   g.out.str("");
   ctx.assert_dispatch_success(g, {"send", "3", "Petition"}, 0);
-  ctx.em.mutate_race(p2, [](Race& r) { r.God = false; });
+  ctx.em.mutate_race(p2, [](Race& r) { r.set_role(RaceRole::Mortal); });
 
   // Sending as deity costs 0 AP and renders JSON in UiMode::JSON
   g.set_god(true);
@@ -263,16 +263,16 @@ void test_send_universe_scope_deity_messaging() {
   test::expect_eq(g.out.str(), "Invalid scope for this command.\n");
   g.set_scope_univ();
 
-  // 2. Mortal sending to Deity (alien.God == true, ap_cost == 0): succeeds from
-  // LEVEL_UNIV
-  ctx.em.mutate_race(p2, [](Race& r) { r.God = true; });
+  // 2. Mortal sending to Deity (alien.god() == true, ap_cost == 0): succeeds
+  // from LEVEL_UNIV
+  ctx.em.mutate_race(p2, [](Race& r) { r.set_role(RaceRole::God); });
   g.out.str("");
   ctx.assert_dispatch_success(g, {"send", "3", "Prayer", "to", "Deity"}, 0);
   test::expect_contains(g.out.str(), "Message sent.");
 
   // 3. Deity sending from LEVEL_UNIV with snum == 0: succeeds with 0 AP
   g.set_god(true);
-  ctx.em.mutate_race(p2, [](Race& r) { r.God = false; });
+  ctx.em.mutate_race(p2, [](Race& r) { r.set_role(RaceRole::Mortal); });
 
   // Deity to mortal
   g.out.str("");

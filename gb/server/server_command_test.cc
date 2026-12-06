@@ -48,7 +48,7 @@ void test_god_privilege_propagation() {
   Race god_race{};
   god_race.Playernum = 1;
   god_race.name = "DeityRace";
-  god_race.God = true;
+  god_race.set_role(RaceRole::God);
   {
     JsonStore store(ctx.db);
     RaceRepository race_repo(store);
@@ -77,12 +77,12 @@ void test_emulation_privilege_drop_and_guest_restrictions() {
   Race guest_race{};
   guest_race.Playernum = 2;
   guest_race.name = "GuestRace";
-  guest_race.Guest = true;
+  guest_race.set_role(RaceRole::Guest);
 
   Race normal_race{};
   normal_race.Playernum = 3;
   normal_race.name = "NormalRace";
-  normal_race.Guest = false;
+  normal_race.set_role(RaceRole::Mortal);
 
   {
     JsonStore store(ctx.db);

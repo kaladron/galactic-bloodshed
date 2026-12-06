@@ -201,7 +201,7 @@ void test_dissolve_role_rejections() {
   guest_race.Playernum = guest_player;
   guest_race.name = "GuestRace";
   guest_race.password = "guestpass";
-  guest_race.Guest = true;
+  guest_race.set_role(RaceRole::Guest);
   guest_race.leader().password = "guestgov";
   {
     JsonStore store(ctx.db);

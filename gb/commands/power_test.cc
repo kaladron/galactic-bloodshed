@@ -99,7 +99,7 @@ void test_power_dispatch() {
   test::expect_contains(g.out.str(), "That player has dissolved.");
   std::println(std::cout, "    ✓ power rejected non-existent player");
 
-  ctx.em.mutate_race(p1, [](Race& r) { r.God = true; });
+  ctx.em.mutate_race(p1, [](Race& r) { r.set_role(RaceRole::God); });
   ctx.setup_game_obj(g, p1, 1);
   ctx.assert_dispatch_success(g, {"power"});
   test::expect_contains(g.out.str(), "VNs");

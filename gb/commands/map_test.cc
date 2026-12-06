@@ -27,8 +27,7 @@ void setup_test_world(TestContext& ctx) {
   Race race{};
   race.Playernum = 1;
   race.name = "TestRace";
-  race.Guest = false;
-  race.God = false;
+  race.set_role(RaceRole::Mortal);
   race.set_tech(50.0);
   race.leader().toggle.geography = false;
   race.leader().toggle.inverse = false;
@@ -298,12 +297,12 @@ void test_sector_char_and_desshow_branches() {
   s.set_owner(12);
   s.set_crystals(true);
   r.set_discovery(&TechDiscoveries::crystal, true);
-  r.God = false;
+  r.set_role(RaceRole::Mortal);
   test::expect_eq(desshow(1, 1, r, s), CHAR_CRYSTAL);
   r.set_discovery(&TechDiscoveries::crystal, false);
-  r.God = true;
+  r.set_role(RaceRole::God);
   test::expect_eq(desshow(1, 1, r, s), CHAR_CRYSTAL);
-  r.God = false;
+  r.set_role(RaceRole::Mortal);
   test::expect_eq(desshow(1, 1, r, s), CHAR_LAND);
 }
 

@@ -62,14 +62,14 @@ void test_arm_command() {
   test::expect_contains(g.out.str(), "Invalid scope for this command.");
 
   // 2. Guest rejection
-  ctx.em.mutate_race(p1, [](Race& r) { r.Guest = true; });
+  ctx.em.mutate_race(p1, [](Race& r) { r.set_role(RaceRole::Guest); });
   ctx.setup_game_obj(g, p1, 1);
   g.set_scope_planet(1, 1);
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"arm", "5,5", "100"});
   test::expect_contains(g.out.str(), "Guest races cannot use this command.");
 
-  ctx.em.mutate_race(p1, [](Race& r) { r.Guest = false; });
+  ctx.em.mutate_race(p1, [](Race& r) { r.set_role(RaceRole::Mortal); });
   ctx.setup_game_obj(g, p1, 1);
 
   // 3. Bad sector format, out-of-bounds coordinates, unowned sector

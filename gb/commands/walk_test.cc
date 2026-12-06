@@ -66,14 +66,14 @@ void test_walk_role_and_domain_errors() {
   GameObj g(ctx.em, registry);
 
   // 1. Guest rejection
-  ctx.em.mutate_race(p1, [](Race& r) { r.Guest = true; });
+  ctx.em.mutate_race(p1, [](Race& r) { r.set_role(RaceRole::Guest); });
   ctx.setup_game_obj(g, p1, 1);
   g.set_scope_univ();
   ctx.assert_dispatch_rejected(g, {"walk", "1", "k"});
   test::expect_contains(g.out.str(), "Guest races cannot use this command.");
 
   // Restore non-guest race
-  ctx.em.mutate_race(p1, [](Race& r) { r.Guest = false; });
+  ctx.em.mutate_race(p1, [](Race& r) { r.set_role(RaceRole::Mortal); });
   ctx.setup_game_obj(g, p1, 1);
   g.set_scope_univ();
 

@@ -101,6 +101,12 @@ static_assert(
     !std::is_reference_v<decltype(std::declval<const Race&>().metamorph())>);
 static_assert(
     !std::is_reference_v<decltype(std::declval<const Race&>().gov_ship())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<const Race&>().role())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<const Race&>().god())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<const Race&>().guest())>);
 
 int main() {
   std::println(std::cout, "Running Race entity unit tests...\n");
@@ -467,6 +473,25 @@ int main() {
     test::expect_true(race.dissolved());
     test::expect_false(race.is_active_mortal());
     race.set_dissolved(false);
+    test::expect_true(race.is_active_mortal());
+
+    test::expect_eq(race.role(), RaceRole::Mortal);
+    test::expect_false(race.god());
+    test::expect_false(race.guest());
+    race.set_role(RaceRole::God);
+    test::expect_eq(race.role(), RaceRole::God);
+    test::expect_true(race.god());
+    test::expect_false(race.guest());
+    test::expect_false(race.is_active_mortal());
+    test::expect_eq(race.translation_for(player_t{2}), Percentage{100});
+    race.set_role(RaceRole::Guest);
+    test::expect_eq(race.role(), RaceRole::Guest);
+    test::expect_false(race.god());
+    test::expect_true(race.guest());
+    test::expect_false(race.is_active_mortal());
+    test::expect_eq(race.translation_for(player_t{2}), Percentage{0});
+    race.set_role(RaceRole::Mortal);
+    test::expect_eq(race.role(), RaceRole::Mortal);
     test::expect_true(race.is_active_mortal());
 
     race.set_metamorph(true);

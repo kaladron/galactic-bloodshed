@@ -21,12 +21,12 @@ void test_segment_matrix() {
   Race deity_race{};
   deity_race.Playernum = 1;
   deity_race.name = "DeityRace";
-  deity_race.God = true;
+  deity_race.set_role(RaceRole::God);
 
   Race mortal_race{};
   mortal_race.Playernum = 2;
   mortal_race.name = "MortalRace";
-  mortal_race.God = false;
+  mortal_race.set_role(RaceRole::Mortal);
 
   {
     JsonStore store(ctx.db);

@@ -24,8 +24,7 @@ int main() {
   Race race{};
   race.Playernum = 1;
   race.name = "TestRace";
-  race.Guest = false;
-  race.God = false;
+  race.set_role(RaceRole::Mortal);
   race.set_tech(50.0);
 
   // Create a test planet with sectors
@@ -98,7 +97,7 @@ int main() {
   // Success - God can build on alien sector
   {
     Race god_race = race;
-    god_race.God = true;
+    god_race.set_role(RaceRole::God);
     Sector alien_sector{};
     alien_sector.set_owner(2);
     alien_sector.set_popn_exact(100);
@@ -117,7 +116,7 @@ int main() {
     test::expect_contains(result.error(), "cannot be built on a planet");
 
     Race god_race = race;
-    god_race.God = true;
+    god_race.set_role(RaceRole::God);
     auto god_result = can_build_on_sector(em, ShipType::STYPE_HABITAT, god_race,
                                           planet, good_sector, {0, 0});
     test::expect_true(god_result.has_value());
@@ -300,7 +299,7 @@ int main() {
     test::expect_contains(god_res.error(), "Only Gods");
 
     Race god_race = low_tech;
-    god_race.God = true;
+    god_race.set_role(RaceRole::God);
     test::expect_true(
         can_build_this(ShipType::STYPE_GOD, god_race).has_value());
 

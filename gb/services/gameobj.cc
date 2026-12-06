@@ -150,7 +150,7 @@ SessionStatus GameObj::reconcile_session() {
     if (!deity_race->dissolved() && deity_race->has_governor(origin.governor)) {
       player_ = origin.player;
       governor_ = origin.governor;
-      god_ = deity_race->God;
+      god_ = deity_race->god();
       race = deity_race;
       return SessionStatus::EmulationRestored;
     }

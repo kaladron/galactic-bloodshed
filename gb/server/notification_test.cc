@@ -121,8 +121,7 @@ private:
 Race create_race(player_t player, bool god = false) {
   Race race{};
   race.Playernum = player;
-  race.Guest = false;
-  race.God = god;
+  race.set_role(god ? RaceRole::God : RaceRole::Mortal);
   for (governor_t i{2}; i <= 5; ++i) {
     race.appoint_governor(i);
   }
@@ -341,7 +340,7 @@ void test_warn_race_all_governors() {
 
   Race race1{};
   race1.Playernum = 1;
-  race1.Guest = false;
+  race1.set_role(RaceRole::Mortal);
   race1.appoint_governor(2);
 
   JsonStore store(db);

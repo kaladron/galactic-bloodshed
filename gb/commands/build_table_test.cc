@@ -19,8 +19,7 @@ int main() {
   Race race{};
   race.Playernum = 1;
   race.name = "TestRace";
-  race.Guest = false;
-  race.God = false;
+  race.set_role(RaceRole::Mortal);
   race.set_tech(500.0);  // High tech to build any ship
   race.pods = true;      // Can build pods
 

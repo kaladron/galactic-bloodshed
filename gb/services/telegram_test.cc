@@ -112,7 +112,7 @@ int main() {
   Race race4;
   race4.Playernum = 4;
   race4.name = "Test Race";
-  race4.Guest = false;
+  race4.set_role(RaceRole::Mortal);
   race4.appoint_governor(2);
   race4.appoint_governor(3);
   race_repo.save(race4);

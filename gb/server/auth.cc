@@ -101,7 +101,7 @@ void check_connect(Session& session, std::string_view message) {
       GB::log::info("CONNECTED {} \"{}\" [{},{}]", race.name, gov.name,
                     Playernum, Governor);
       session.set_connected(true);
-      session.set_god(race.God);
+      session.set_god(race.god());
       session.set_player(Playernum);
       session.set_governor(Governor);
 

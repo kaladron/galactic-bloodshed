@@ -142,20 +142,20 @@ void test_bless_race_characteristics() {
   test::expect_false(ctx.em.peek_race(races.empire)->collective_iq);
 
   ctx.assert_dispatch_success(g, {"bless", "4", "guest", "0"});
-  test::expect_true(ctx.em.peek_race(races.empire)->Guest);
-  test::expect_false(ctx.em.peek_race(races.empire)->God);
+  test::expect_true(ctx.em.peek_race(races.empire)->guest());
+  test::expect_false(ctx.em.peek_race(races.empire)->god());
 
   ctx.assert_dispatch_success(g, {"bless", "4", "god", "0"});
-  test::expect_true(ctx.em.peek_race(races.empire)->God);
-  test::expect_false(ctx.em.peek_race(races.empire)->Guest);
+  test::expect_true(ctx.em.peek_race(races.empire)->god());
+  test::expect_false(ctx.em.peek_race(races.empire)->guest());
 
   ctx.assert_dispatch_success(g, {"bless", "4", "guest", "0"});
-  test::expect_false(ctx.em.peek_race(races.empire)->God);
-  test::expect_true(ctx.em.peek_race(races.empire)->Guest);
+  test::expect_false(ctx.em.peek_race(races.empire)->god());
+  test::expect_true(ctx.em.peek_race(races.empire)->guest());
 
   ctx.assert_dispatch_success(g, {"bless", "4", "mortal", "0"});
-  test::expect_false(ctx.em.peek_race(races.empire)->God);
-  test::expect_false(ctx.em.peek_race(races.empire)->Guest);
+  test::expect_false(ctx.em.peek_race(races.empire)->god());
+  test::expect_false(ctx.em.peek_race(races.empire)->guest());
 
   // Self-blessing mortal drops g.god() immediately and reconciles unexplored
   // planet scope
@@ -167,7 +167,7 @@ void test_bless_race_characteristics() {
   test::expect_eq(g.level(), ScopeLevel::LEVEL_STAR);
   ctx.em.mutate_planet(1, 1,
                        [&](Planet& p) { p.mark_explored_by(races.deity); });
-  ctx.em.mutate_race(races.deity, [](Race& r) { r.God = true; });
+  ctx.em.mutate_race(races.deity, [](Race& r) { r.set_role(RaceRole::God); });
   g.set_god(true);
   g.set_scope_planet(1, 1);
 

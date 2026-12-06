@@ -367,7 +367,7 @@ void Server::reap_disconnected_sessions() {
     bool active_gov = false;
     entity_manager_.with_race(player, [&](const Race& race) {
       if (!race.dissolved() && race.has_governor(governor)) {
-        race_name = race.name;
+        race_name = race.name();
         gov_name = race.governor(governor).name;
         active_gov = true;
       }

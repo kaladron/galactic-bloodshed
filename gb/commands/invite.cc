@@ -28,9 +28,9 @@ bool invite(const command_t& argv, GameObj& g) {
   const auto& alien = *g.entity_manager.peek_race(n);
   GB::presentation::InviteResult result{
       .host_id = Playernum,
-      .host_name = g.race->name,
+      .host_name = g.race->name(),
       .target_id = n,
-      .target_name = alien.name,
+      .target_name = alien.name(),
   };
 
   g.entity_manager.mutate_block(Playernum, [&](Block& b) {

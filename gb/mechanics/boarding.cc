@@ -610,7 +610,7 @@ execute_landed_ship_boarding(EntityManager& em, shipnum_t target_shipno,
   LandedBoardingResult res{
       .what = what,
       .attacker_player = attacker_player,
-      .attacker_race_name = race.name,
+      .attacker_race_name = race.name(),
       .surviving_boarders = boarders,
   };
 
@@ -621,7 +621,7 @@ execute_landed_ship_boarding(EntityManager& em, shipnum_t target_shipno,
 
     res.old_defender_owner = old_owner;
     res.old_defender_gov = ship.governor();
-    res.defender_race_name = alien.name;
+    res.defender_race_name = alien.name();
     res.star_id = ship.storbits();
     res.star_name = star.get_name();
     res.planet_name = star.get_planet_name(ship.pnumorbits());

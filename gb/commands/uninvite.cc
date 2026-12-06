@@ -29,7 +29,7 @@ bool uninvite(const command_t& argv, GameObj& g) {
   GB::presentation::UninviteResult result{
       .host_id = Playernum,
       .target_id = n,
-      .target_name = alien.name,
+      .target_name = alien.name(),
   };
 
   g.entity_manager.mutate_block(Playernum, [&](Block& b) {

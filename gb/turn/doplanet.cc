@@ -373,7 +373,7 @@ std::string format_recovery_report(const RecoveryReport& report,
     const auto& race = *entity_manager.peek_race(item.player);
     shares.push_back(GB::presentation::RecoveryShareRow{
         .player = item.player,
-        .race_name = race.name,
+        .race_name = race.name(),
         .share = item.share,
     });
   }

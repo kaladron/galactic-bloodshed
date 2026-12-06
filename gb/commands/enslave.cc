@@ -91,7 +91,7 @@ bool enslave(const command_t& argv, GameObj& g) {
   GB::presentation::EnslaveResult result{
       .enslaved = enslaved,
       .orbit_path = prin_ship_orbits(g.entity_manager, s),
-      .enslaver_race_name = g.race->name,
+      .enslaver_race_name = g.race->name(),
       .attack_strength = attack_strength,
       .defense_strength = defense_strength,
       .required_garrison = p_ref.popn() * 0.001,

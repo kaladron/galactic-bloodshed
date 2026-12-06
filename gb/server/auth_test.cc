@@ -114,7 +114,7 @@ void test_check_connect_duplicate_session_rejection() {
   TestContext ctx;
   const auto races = ctx.with_races();
   ctx.em.mutate_race(races.empire, [](Race& race) {
-    race.name = "TestRace";
+    race.set_name("TestRace");
     race.set_password("raceword");
     race.leader().name = "Gov1";
     race.leader().password = "govword";
@@ -144,7 +144,7 @@ void test_check_connect_success_and_clamping() {
   const auto gov_id = races.empire_gov_ship;
 
   ctx.em.mutate_race(races.empire, [&](Race& race) {
-    race.name = "TestRace";
+    race.set_name("TestRace");
     race.set_password("raceword");
     race.set_morale(100);
     race.leader().name = "Gov1";
@@ -221,7 +221,7 @@ void test_check_connect_json_mode() {
   const auto races = ctx.with_races();
 
   ctx.em.mutate_race(races.empire, [](Race& race) {
-    race.name = "JsonRace";
+    race.set_name("JsonRace");
     race.set_password("raceword");
     race.set_morale(85);
     race.leader().name = "JsonGov";
@@ -272,14 +272,14 @@ void test_check_connect_deity_arrival_broadcast() {
   ctx.with_races();
 
   ctx.em.mutate_race(1, [](Race& race) {
-    race.name = "GodRace";
+    race.set_name("GodRace");
     race.set_password("godword");
     race.leader().name = "Almighty";
     race.leader().password = "govword";
   });
 
   ctx.em.mutate_race(2, [](Race& race) {
-    race.name = "MortalRace";
+    race.set_name("MortalRace");
     race.set_password("mortalword");
     race.leader().name = "Peasant";
     race.leader().password = "govword";

@@ -26,7 +26,7 @@ bool unpledge(const command_t& argv, GameObj& g) {
 
   GB::presentation::UnpledgeResult result{
       .pledger_id = Playernum,
-      .pledger_name = g.race->name,
+      .pledger_name = g.race->name(),
       .block_id = n,
       .taunt = (uniform_rand(1, 20) == 1),
   };

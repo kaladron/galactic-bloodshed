@@ -127,7 +127,7 @@ int main() {
   // Verify data integrity
   std::println(std::cout, "Verify data integrity...");
   test::expect_eq(retrieved->player_id(), test_race.player_id());
-  test::expect_eq(retrieved->name, test_race.name);
+  test::expect_eq(retrieved->name(), test_race.name());
   test::expect_eq(retrieved->password(), test_race.password());
   test::expect_eq(retrieved->info(), test_race.info());
   test::expect_eq(retrieved->motto(), test_race.motto());
@@ -252,7 +252,7 @@ int main() {
 
   Race invalid_race{};
   invalid_race.set_player_id(10);
-  invalid_race.name = "NoPassword";
+  invalid_race.set_name("NoPassword");
   test::expect_throws<std::invalid_argument>(
       [&]() { (void)repo.save(invalid_race); });
 

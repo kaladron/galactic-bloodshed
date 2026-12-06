@@ -213,6 +213,13 @@ inline constexpr auto write_playernum = [](const Race& race) {
   return race.player_id();
 };
 
+inline constexpr auto read_name = [](Race& race, std::string_view name) {
+  race.set_name(name);
+};
+inline constexpr auto write_name = [](const Race& race) -> const std::string& {
+  return race.name();
+};
+
 inline constexpr auto read_password = [](Race& race, std::string_view pw) {
   race.set_password(pw);
 };
@@ -387,8 +394,9 @@ template <>
 struct meta<Race> {
   using T = Race;
   static constexpr auto value = object(
-      "Playernum", custom<read_playernum, write_playernum>, "name", &T::name,
-      "password", custom<read_password, write_password>, "info",
+      "Playernum", custom<read_playernum, write_playernum>, "name",
+      custom<read_name, write_name>, "password",
+      custom<read_password, write_password>, "info",
       custom<read_info, write_info>, "motto", custom<read_motto, write_motto>,
       "absorb", custom<read_absorb, write_absorb>, "collective_iq",
       custom<read_collective_iq, write_collective_iq>, "pods",

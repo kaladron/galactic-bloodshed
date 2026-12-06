@@ -17,7 +17,7 @@ void test_emulate_matrix() {
   ctx.with_galaxy();
   TestWorldBuilder(ctx).add_race("Klingons", 100.0, false, player_t{2});
   ctx.em.mutate_race(1, [](Race& r) {
-    r.name = "DeityRace";
+    r.set_name("DeityRace");
     r.leader().name = "Supreme";
   });
   ctx.em.mutate_race(2, [](Race& r) {

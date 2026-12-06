@@ -60,7 +60,7 @@ bool page_alliance_block(GameObj& g) {
 
   const auto playernum = g.player();
   const auto msg = GB::presentation::render_page_notification(
-      g.race->name, g.current_governor().name, page_origin_name(g));
+      g.race->name(), g.current_governor().name, page_origin_name(g));
   const auto& block_player = *g.entity_manager.peek_block(playernum);
 
   for (const Race& race : RaceList::readonly(g.entity_manager)) {
@@ -94,7 +94,7 @@ bool page_player(const command_t& argv, GameObj& g) {
   }
 
   const auto msg = GB::presentation::render_page_notification(
-      g.race->name, g.current_governor().name, page_origin_name(g));
+      g.race->name(), g.current_governor().name, page_origin_name(g));
   if (*target_gov) {
     g.session_registry.notify_player(who, **target_gov, msg);
   } else {

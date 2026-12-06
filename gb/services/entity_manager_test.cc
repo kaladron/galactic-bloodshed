@@ -23,16 +23,16 @@ void test_entity_manager_basic() {
   races.save(race);
 
   em.mutate_race(1, [](Race& r) {
-    test::expect_eq(r.name, "Test Race");
+    test::expect_eq(r.name(), "Test Race");
     test::expect_eq(r.tech(), 50.0);
     r.set_tech(75.0);
-    r.name = "Updated Race";
+    r.set_name("Updated Race");
   });
 
   const auto* updated_race = em.peek_race(1);
   test::expect_ne(updated_race, nullptr);
   test::expect_eq(updated_race->tech(), 75.0);
-  test::expect_eq(updated_race->name, "Updated Race");
+  test::expect_eq(updated_race->name(), "Updated Race");
 
   std::println(std::cout, "  ✓ Basic mutate/auto-save works");
 }
@@ -55,14 +55,14 @@ void test_entity_manager_caching() {
   std::println(std::cout,
                "  ✓ Multiple peek calls return same cached instance");
 
-  em.mutate_race(1, [](Race& r) { r.name = "Modified in Mutate"; });
-  test::expect_eq(first_ptr->name, "Modified in Mutate");
+  em.mutate_race(1, [](Race& r) { r.set_name("Modified in Mutate"); });
+  test::expect_eq(first_ptr->name(), "Modified in Mutate");
   std::println(std::cout,
                "  ✓ Modifications visible across all peeks (same instance)");
 
   em.clear_cache();
   const auto* third_ptr = em.peek_race(1);
-  test::expect_eq(third_ptr->name, "Modified in Mutate");
+  test::expect_eq(third_ptr->name(), "Modified in Mutate");
   std::println(std::cout, "  ✓ Entity persists after cache clear");
 }
 
@@ -150,7 +150,7 @@ void test_entity_manager_read_only_access() {
 
   const auto* peek_race = em.peek_race(1);
   test::expect_ne(peek_race, nullptr);
-  test::expect_eq(peek_race->name, "ReadOnly Race");
+  test::expect_eq(peek_race->name(), "ReadOnly Race");
   std::println(std::cout,
                "  ✓ peek_race() provides read-only access to cached entity");
 
@@ -232,11 +232,11 @@ void test_entity_manager_clear_cache() {
   test::expect_eq(peek->tech(), 100.0);
   std::println(std::cout, "  ✓ peek_* reloads from database after cache clear");
 
-  em.mutate_race(1, [](Race& r) { r.name = "Updated After Clear"; });
+  em.mutate_race(1, [](Race& r) { r.set_name("Updated After Clear"); });
 
   const auto* peek_after = em.peek_race(1);
   test::expect_ne(peek_after, nullptr);
-  test::expect_eq(peek_after->name, "Updated After Clear");
+  test::expect_eq(peek_after->name(), "Updated After Clear");
   std::println(std::cout, "  ✓ Entities can be reloaded after cache clear");
 }
 
@@ -486,15 +486,15 @@ void test_peek_caching_and_clear_cache() {
 
     const auto* peek_race = em.peek_race(1);
     test::expect_ne(peek_race, nullptr);
-    test::expect_eq(peek_race->name, "TestRace");
+    test::expect_eq(peek_race->name(), "TestRace");
 
     // Modify in DB directly while peeked
-    race.name = "ModifiedInDB";
+    race.set_name("ModifiedInDB");
     races.save(race);
 
     // Still returns cached value before clear_cache
     const auto* peek_cached = em.peek_race(1);
-    test::expect_eq(peek_cached->name, "TestRace");
+    test::expect_eq(peek_cached->name(), "TestRace");
 
     // clear_cache must evict peeked entities (no refcount leak)
     em.clear_cache();
@@ -502,7 +502,7 @@ void test_peek_caching_and_clear_cache() {
     // After clear_cache, peek_race reloads fresh data from DB
     const auto* peek_reloaded = em.peek_race(1);
     test::expect_ne(peek_reloaded, nullptr);
-    test::expect_eq(peek_reloaded->name, "ModifiedInDB");
+    test::expect_eq(peek_reloaded->name(), "ModifiedInDB");
     std::println(
         std::cout,
         "  ✓ peek does not leak refcount; clear_cache evicts peeked entities");
@@ -760,7 +760,7 @@ void test_entity_manager_with_scoped_peeks() {
   RaceRepository races(store);
   races.save(race);
 
-  auto race_name = em.with_race(1, [](const Race& r) { return r.name; });
+  auto race_name = em.with_race(1, [](const Race& r) { return r.name(); });
   test::expect_eq(race_name, "MonadicEmpire");
 
   int morale = em.with_race(1, [](const Race& r) { return r.morale(); });
@@ -1043,7 +1043,7 @@ void test_entity_manager_create_race() {
     const auto* b = ctx.em.peek_block(pid);
     test::expect_ne(b, nullptr);
     test::expect_eq(b->Playernum(), pid);
-    test::expect_eq(b->name(), r->name);
+    test::expect_eq(b->name(), r->name());
     const auto* p = ctx.em.peek_power(pid);
     test::expect_ne(p, nullptr);
     test::expect_eq(p->id(), pid);
@@ -1060,7 +1060,7 @@ void test_entity_manager_create_race() {
 
     const auto* created_race = ctx.em.peek_race(p5);
     test::expect_ne(created_race, nullptr);
-    test::expect_eq(created_race->name, "Martians");
+    test::expect_eq(created_race->name(), "Martians");
     test::expect_eq(created_race->player_id(), p5);
 
     // Auto-seeded block and power checks in cache
@@ -1077,7 +1077,7 @@ void test_entity_manager_create_race() {
     // EntityHandle<Race> pointer stability without heap-use-after-free
     Race r5_cached = make_test_race({.player = p5, .name = "MartiansCached"});
     (void)ctx.em.create_race(r5_cached);
-    test::expect_eq(race_handle->name, "MartiansCached");
+    test::expect_eq(race_handle->name(), "MartiansCached");
     test::expect_eq(ctx.em.peek_block(p5)->name(), "MartiansCached");
   }
 
@@ -1086,7 +1086,7 @@ void test_entity_manager_create_race() {
 
   const auto* persisted_race = ctx.em.peek_race(p5);
   test::expect_ne(persisted_race, nullptr);
-  test::expect_eq(persisted_race->name, "MartiansCached");
+  test::expect_eq(persisted_race->name(), "MartiansCached");
 
   const auto* persisted_block = ctx.em.peek_block(p5);
   test::expect_ne(persisted_block, nullptr);

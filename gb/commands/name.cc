@@ -156,7 +156,7 @@ bool name(const command_t& argv, GameObj& g) {
       return false;
     }
     g.entity_manager.mutate_race(
-        Playernum, [&](Race& race) { race.name = formatted_name; });
+        Playernum, [&](Race& race) { race.set_name(formatted_name); });
     g.present(GB::presentation::NameResult{
         .target = GB::presentation::NameTarget::Race,
         .name = formatted_name,

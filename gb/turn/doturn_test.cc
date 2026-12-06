@@ -807,11 +807,11 @@ void test_handle_victory_single_winner() {
   const auto races = ctx.with_races();
 
   ctx.em.mutate_race(races.newcomer, [](Race& race) {
-    race.name = "GloriousEmpire";
+    race.set_name("GloriousEmpire");
     race.set_victory_turns(VICTORY_UPDATES);
   });
   ctx.em.mutate_race(races.empire, [](Race& race) {
-    race.name = "OtherEmpire";
+    race.set_name("OtherEmpire");
     race.set_victory_turns(0);
   });
 
@@ -843,18 +843,18 @@ void test_handle_victory_multiple_winners_and_lesser_winners() {
   // for lesser winner. Newcomers & Imperium are big winners (victory_turns >=
   // VICTORY_UPDATES)
   ctx.em.mutate_race(races.newcomer, [](Race& race) {
-    race.name = "EmpireAlpha";
+    race.set_name("EmpireAlpha");
     race.set_victory_turns(VICTORY_UPDATES);
   });
   ctx.em.mutate_race(races.empire, [](Race& race) {
-    race.name = "EmpireBeta";
+    race.set_name("EmpireBeta");
     race.set_victory_turns(VICTORY_UPDATES);
   });
 
   // Nomads (player 3) is lesser winner (controlled_planets >= 1, but
   // victory_turns < VICTORY_UPDATES)
   ctx.em.mutate_race(races.nomad, [](Race& race) {
-    race.name = "EmpireGamma";
+    race.set_name("EmpireGamma");
     race.set_controlled_planets(1);
     race.set_victory_turns(1);
   });

@@ -145,7 +145,7 @@ bool place_bid(const command_t& argv, GameObj& g) {
   g.entity_manager.mutate_commod(lot, [&](Commod& c) {
     if (const auto prev = c.active_bid()) {
       std::string bid_message = GB::presentation::render_outbid_telegram(
-          lot, c.amount(), c.type(), bid_amount, g.race->name, g.player());
+          lot, c.amount(), c.type(), bid_amount, g.race->name(), g.player());
       warn_player(g.session_registry, g.entity_manager, prev->bidder(),
                   prev->governor(), bid_message);
     }

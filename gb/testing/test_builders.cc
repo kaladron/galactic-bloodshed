@@ -541,7 +541,7 @@ Race make_test_race(const TestRaceSpec& spec) {
   if (spec.player != 0) {
     race.set_player_id(spec.player);
   }
-  race.name = spec.name;
+  race.set_name(spec.name);
   race.set_password(spec.password);
   if (!spec.gov_name.empty()) {
     race.leader().name = spec.gov_name;

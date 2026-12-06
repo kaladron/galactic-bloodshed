@@ -13,7 +13,7 @@ std::vector<Victory> create_victory_list(EntityManager& entity_manager) {
   std::vector<Victory> victories;
   for (const Race& race : RaceList::readonly(entity_manager)) {
     Victory vic{.racenum = race.player_id(),
-                .name = race.name,
+                .name = race.name(),
                 .tech = race.tech(),
                 .thing = race.metamorph(),
                 .iq = race.iq(),

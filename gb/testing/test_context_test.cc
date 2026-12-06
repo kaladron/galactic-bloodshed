@@ -179,14 +179,14 @@ void test_test_world_builder() {
   // 1. Verify auto-assigned Player 1 & 2 races
   const auto* r1 = ctx.em.peek_race(1);
   test::expect_true(r1 != nullptr, "Race 1 must exist");
-  test::expect_eq(r1->name, "Federation");
+  test::expect_eq(r1->name(), "Federation");
   test::expect_eq(r1->player_id(), player_t{1});
   test::expect_eq(r1->tech(), 100.0);
   test::expect_false(r1->guest());
 
   const auto* r2 = ctx.em.peek_race(2);
   test::expect_true(r2 != nullptr, "Race 2 must exist");
-  test::expect_eq(r2->name, "Klingons");
+  test::expect_eq(r2->name(), "Klingons");
   test::expect_eq(r2->player_id(), player_t{2});
 
   // 2. Verify Star 1 auto-exploration and AP
@@ -687,7 +687,7 @@ void test_procedural_universe_fixture() {
   test::expect_true(deity->god());
   const auto* r2 = ctx.em.peek_race(2);
   test::expect_true(r2 != nullptr);
-  test::expect_eq(r2->name, "Federation");
+  test::expect_eq(r2->name(), "Federation");
   test::expect_false(r2->god());
 
   test::expect_no_throw([&]() { ctx.verify_universe_invariants(); },

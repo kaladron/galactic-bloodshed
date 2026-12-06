@@ -34,7 +34,7 @@ bool relation(const command_t& argv, GameObj& g) {
     g.entity_manager.with_race(q, [&](const Race& race) {
       GB::presentation::RelationViewModel vm{
           .subject_player = race.player_id(),
-          .subject_race_name = race.name,
+          .subject_race_name = race.name(),
       };
       for (const Race& r : RaceList::readonly(g.entity_manager)) {
         if (r.player_id() == race.player_id()) continue;
@@ -43,7 +43,7 @@ bool relation(const command_t& argv, GameObj& g) {
             .player = r.player_id(),
             .is_known_morph = (know > 30 && r.metamorph() && Playernum == q),
             .know = know,
-            .race_name = r.name,
+            .race_name = r.name(),
             .yours = allied(race, r.player_id()),
             .theirs = allied(r, q),
         });

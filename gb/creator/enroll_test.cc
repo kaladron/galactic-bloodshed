@@ -61,7 +61,7 @@ void test_seed_deity_and_mortal_enrollment() {
   test::expect_true(deity != nullptr);
   if (deity) {
     test::expect_eq(deity->player_id(), player_t{1});
-    test::expect_eq(deity->name, std::string("Deity"));
+    test::expect_eq(deity->name(), std::string("Deity"));
     test::expect_true(deity->god());
     test::expect_false(deity->guest());
     test::expect_false(deity->gov_ship().has_value());
@@ -101,7 +101,7 @@ void test_seed_deity_and_mortal_enrollment() {
   const auto* mortal = em.peek_race(player_t{2});
   test::expect_true(mortal != nullptr);
   if (mortal) {
-    test::expect_eq(mortal->name, std::string("Terrans"));
+    test::expect_eq(mortal->name(), std::string("Terrans"));
     test::expect_false(mortal->god());
   }
 
@@ -348,7 +348,7 @@ void test_enroll_valid_race_success() {
   const auto* enrolled_race = em.peek_race(player_t{2});
   test::expect_true(enrolled_race != nullptr);
   if (enrolled_race) {
-    test::expect_eq(enrolled_race->name, std::string("Jovians"));
+    test::expect_eq(enrolled_race->name(), std::string("Jovians"));
     test::expect_eq(enrolled_race->likesbest(), SectorType::SEC_GAS);
     test::expect_eq(enrolled_race->sector_compatibility(SectorType::SEC_GAS),
                     1.0);

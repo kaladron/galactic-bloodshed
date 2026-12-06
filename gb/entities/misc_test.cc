@@ -14,12 +14,12 @@ namespace {
 void test_adjust_morale() {
   Race winner{};
   winner.set_player_id(1);
-  winner.name = "Victors";
+  winner.set_name("Victors");
   winner.set_morale(100);
 
   Race loser{};
   loser.set_player_id(2);
-  loser.name = "Defeated";
+  loser.set_name("Defeated");
   loser.set_morale(100);
 
   winner.adjust_morale(loser, 25);

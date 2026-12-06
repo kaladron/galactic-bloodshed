@@ -65,7 +65,15 @@ public:
   /// Sets this race's 1-based player ID. Throws `std::invalid_argument` if
   /// `id < 1` or conflicts with existing diplomacy or translation targets.
   void set_player_id(player_t id);
-  std::string name; /* Racial name. */
+
+  /// Returns the race's display name.
+  [[nodiscard]] const std::string& name() const noexcept {
+    return name_;
+  }
+  /// Sets the race's display name.
+  void set_name(std::string_view name) {
+    name_ = std::string(name);
+  }
 
   /// Returns the race login password.
   [[nodiscard]] const std::string& password() const noexcept {
@@ -980,6 +988,7 @@ private:
   }
 
   player_t Playernum_{0};
+  std::string name_;
   std::string password_;
   std::string info_;
   std::string motto_;

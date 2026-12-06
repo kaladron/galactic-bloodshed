@@ -22,14 +22,14 @@ void test_mech_attack_people() {
 
   Race race{};
   race.set_player_id(player_t{1});
-  race.name = "AttackerRace";
+  race.set_name("AttackerRace");
   race.set_tech(10.0);
   race.set_morale(10);
   race.set_like(SectorType::SEC_LAND, 1.0);
 
   Race alien{};
   alien.set_player_id(player_t{2});
-  alien.name = "DefenderRace";
+  alien.set_name("DefenderRace");
   alien.set_tech(10.0);
   alien.set_morale(10);
   alien.set_like(SectorType::SEC_LAND, 1.0);
@@ -94,14 +94,14 @@ void test_people_attack_mech() {
   const player_t attacker_id = races.newcomer;
   const player_t defender_id = races.nomad;
   ctx.em.mutate_race(attacker_id, [](Race& race) {
-    race.name = "AttackerPeople";
+    race.set_name("AttackerPeople");
     race.set_tech(10.0);
     race.set_fighters(5);
     race.set_morale(10);
     race.set_like(SectorType::SEC_LAND, 1.0);
   });
   ctx.em.mutate_race(defender_id, [](Race& alien) {
-    alien.name = "MechOwner";
+    alien.set_name("MechOwner");
     alien.set_tech(10.0);
     alien.set_morale(10);
     alien.set_like(SectorType::SEC_LAND, 1.0);

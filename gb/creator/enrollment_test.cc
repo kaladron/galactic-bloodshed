@@ -200,7 +200,7 @@ void test_enroll_first_race_mortal_success() {
   const auto* race = em.peek_race(player_t{2});
   test::expect_true(race != nullptr);
   if (race) {
-    test::expect_eq(race->name, std::string("Terrans"));
+    test::expect_eq(race->name(), std::string("Terrans"));
     test::expect_false(race->god());
     test::expect_eq(race->player_id(), player_t{2});
     test::expect_eq(race->gov_ship(), result.gov_ship);
@@ -317,7 +317,7 @@ void test_enroll_second_race_mortal_success() {
   const auto* mortal_race = em.peek_race(player_t{3});
   test::expect_true(mortal_race != nullptr);
   if (mortal_race) {
-    test::expect_eq(mortal_race->name, std::string("DesertFolk"));
+    test::expect_eq(mortal_race->name(), std::string("DesertFolk"));
     test::expect_false(mortal_race->god());
     test::expect_eq(mortal_race->temp(), 140);
   }
@@ -348,7 +348,7 @@ void test_enroll_guest_race_success() {
   const auto* guest_race = em.peek_race(player_t{2});
   test::expect_true(guest_race != nullptr);
   if (guest_race) {
-    test::expect_eq(guest_race->name, std::string("GuestTraveler"));
+    test::expect_eq(guest_race->name(), std::string("GuestTraveler"));
     test::expect_true(guest_race->guest());
     test::expect_false(guest_race->god());
   }
@@ -641,7 +641,7 @@ void test_quickstart_archetype_json_roundtrip_and_enroll() {
     const auto* race = em.peek_race(player_t{2});
     test::expect_true(race != nullptr);
     if (race) {
-      test::expect_eq(race->name, std::string("Xenomorphs"));
+      test::expect_eq(race->name(), std::string("Xenomorphs"));
       test::expect_true(race->metamorph());
       test::expect_eq(race->iq_limit(), archetype.base_iq_limit);
       test::expect_eq(race->sector_compatibility(SectorType::SEC_PLATED), 1.0);

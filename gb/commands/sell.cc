@@ -85,7 +85,7 @@ bool sell(const command_t& argv, GameObj& g) {
       .type = item,
   });
   std::string buf = GB::presentation::render_sell_market_news(
-      commodno, amount, item, g.race->name, Playernum);
+      commodno, amount, item, g.race->name(), Playernum);
   post(g.entity_manager, buf, NewsType::TRANSFER);
   for (const Race& race : RaceList::readonly(g.entity_manager)) {
     g.session_registry.notify_race(race.player_id(), buf);

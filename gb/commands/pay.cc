@@ -39,7 +39,7 @@ bool pay(const command_t& argv, GameObj& g) {
   std::string alien_name;
   g.entity_manager.mutate_race(who, [&](Race& alien) {
     alien.leader().credit_money(amount);
-    alien_name = alien.name;
+    alien_name = alien.name();
   });
 
   g.entity_manager.mutate_race(Playernum, [&](Race& race) {
@@ -47,7 +47,7 @@ bool pay(const command_t& argv, GameObj& g) {
   });
 
   warn_player(g.session_registry, g.entity_manager, who, Race::leader_id,
-              presentation::render_pay_recipient_telegram(g.race->name,
+              presentation::render_pay_recipient_telegram(g.race->name(),
                                                           Playernum, amount));
   g.present(presentation::PayResult{
       .amount = amount,
@@ -55,9 +55,10 @@ bool pay(const command_t& argv, GameObj& g) {
       .recipient_name = alien_name,
   });
 
-  post(g.entity_manager,
-       presentation::render_pay_news(g.race->name, Playernum, alien_name, who),
-       NewsType::TRANSFER);
+  post(
+      g.entity_manager,
+      presentation::render_pay_news(g.race->name(), Playernum, alien_name, who),
+      NewsType::TRANSFER);
   return true;
 }
 

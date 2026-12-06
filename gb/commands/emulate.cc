@@ -53,7 +53,7 @@ bool emulate(const command_t& argv, GameObj& g) {
   g.emulate(new_player, new_gov);
 
   g.present(GB::presentation::make_output_message(
-      std::format("Emulating {} \"{}\" [{},{}]\n", race->name,
+      std::format("Emulating {} \"{}\" [{},{}]\n", race->name(),
                   race->governor(new_gov).name, new_player, new_gov)));
   return true;
 }

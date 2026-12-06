@@ -30,7 +30,7 @@ bool profile(const command_t& argv, GameObj& g) {
       }
     }
     const GB::presentation::ProfileSelfViewModel vm{
-        .race_name = race.name,
+        .race_name = race.name(),
         .player = race.player_id(),
         .is_god = race.god(),
         .personal_info = race.info(),
@@ -73,7 +73,7 @@ bool profile(const command_t& argv, GameObj& g) {
     g.entity_manager.with_race(p, [&](const Race& r) {
       const Percentage know = race.translation_for(p);
       const GB::presentation::ProfileOtherViewModel vm{
-          .race_name = r.name,
+          .race_name = r.name(),
           .player = p,
           .show_deity_status = (race.god() && r.god()),
           .personal_info = r.info(),

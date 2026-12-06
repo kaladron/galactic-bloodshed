@@ -20,12 +20,12 @@ void verify_universe_invariants(EntityManager& em, std::source_location loc) {
     for (const Race& race : RaceList::readonly(em)) {
       expect_ge(star.AP(race.player_id()), 0,
                 std::format("Star '{}' has negative AP for race '{}'",
-                            star.get_name(), race.name),
+                            star.get_name(), race.name()),
                 loc);
       expect_ge(star.governor(race.player_id()).value, 1,
                 std::format("Star '{}' has invalid governor {} for race '{}'",
                             star.get_name(),
-                            star.governor(race.player_id()).value, race.name),
+                            star.governor(race.player_id()).value, race.name()),
                 loc);
     }
   }
@@ -35,33 +35,36 @@ void verify_universe_invariants(EntityManager& em, std::source_location loc) {
   for (const Race& race : RaceList::readonly(em)) {
     expect_true(
         race.has_governor(Race::leader_id),
-        std::format("Race '{}' is missing leader (governor 1)", race.name),
+        std::format("Race '{}' is missing leader (governor 1)", race.name()),
         loc);
     for (auto [gov_id, _] : race.active_governors()) {
       expect_ge(gov_id.value, 1,
-                std::format("Race '{}' has invalid governor {}", race.name,
+                std::format("Race '{}' has invalid governor {}", race.name(),
                             gov_id.value),
                 loc);
     }
     expect_ne(em.peek_block(race.player_id()), nullptr,
-              std::format("Race '{}' is missing block record", race.name), loc);
+              std::format("Race '{}' is missing block record", race.name()),
+              loc);
     expect_ne(em.peek_power(race.player_id()), nullptr,
-              std::format("Race '{}' is missing power record", race.name), loc);
+              std::format("Race '{}' is missing power record", race.name()),
+              loc);
     if (const auto gov_ship_id = race.gov_ship()) {
       const auto* gov_ship = em.peek_ship(*gov_ship_id);
       expect_ne(gov_ship, nullptr,
                 std::format("Race '{}' references non-existent Gov_ship #{}",
-                            race.name, *gov_ship_id),
+                            race.name(), *gov_ship_id),
                 loc);
       if (gov_ship != nullptr) {
         expect_true(gov_ship->alive(),
                     std::format("Race '{}' references dead Gov_ship #{}",
-                                race.name, *gov_ship_id),
+                                race.name(), *gov_ship_id),
                     loc);
         expect_eq(gov_ship->owner(), race.player_id(),
                   std::format("Race '{}' references foreign Gov_ship #{} "
                               "(owned by player {})",
-                              race.name, *gov_ship_id, gov_ship->owner().value),
+                              race.name(), *gov_ship_id,
+                              gov_ship->owner().value),
                   loc);
       }
     }

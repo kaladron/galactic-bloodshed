@@ -45,7 +45,7 @@ SessionView build_session_view(const GameObj& g) {
   };
 
   if (g.race != nullptr) {
-    view.race_name = g.race->name;
+    view.race_name = g.race->name();
     const auto& gov = g.race->governor(governor);
     view.governor_name = gov.name;
     view.toggles = gov.toggle;

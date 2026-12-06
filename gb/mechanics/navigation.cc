@@ -1044,8 +1044,8 @@ unload_onto_alien_sector(EntityManager& em, Planet& planet, SectorMap& smap,
       const auto& star = *em.peek_star(snum);
       const governor_t defender_gov = star.governor(defender_owner);
       res.defender_governor = defender_gov;
-      res.attacker_race_name = race.name;
-      res.defender_race_name = alien.name;
+      res.attacker_race_name = race.name();
+      res.defender_race_name = alien.name();
       res.star_name = star.get_name();
       res.planet_name = star.get_planet_name(pnum);
 
@@ -2019,7 +2019,7 @@ land_on_planet_sector(EntityManager& em, Ship& s, std::string_view target_arg,
       if (sector.get_owner() != 0 && sector.get_owner() != player) {
         const auto* alien = em.peek_race(sector.get_owner());
         const auto* caller_race = em.peek_race(player);
-        res.sector_owner_name = alien->name;
+        res.sector_owner_name = alien->name();
         if (caller_race->is_allied_with(sector.get_owner()) &&
             alien->is_allied_with(player)) {
           res.sector_status = LandSectorStatus::AlliedSector;

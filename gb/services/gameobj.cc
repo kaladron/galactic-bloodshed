@@ -162,7 +162,7 @@ SessionStatus GameObj::reconcile_session() {
 
 std::string GameObj::format_emulation_restored_message() const {
   return std::format("Emulated session ended; restored {} \"{}\" [{},{}].\n",
-                     race->name, current_governor().name, player_, governor_);
+                     race->name(), current_governor().name, player_, governor_);
 }
 
 std::optional<player_t>

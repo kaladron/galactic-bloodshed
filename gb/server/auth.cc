@@ -98,7 +98,7 @@ void check_connect(Session& session, std::string_view message) {
       authenticated = true;
 
       const auto& gov = race.governor(Governor);
-      GB::log::info("CONNECTED {} \"{}\" [{},{}]", race.name, gov.name,
+      GB::log::info("CONNECTED {} \"{}\" [{},{}]", race.name(), gov.name,
                     Playernum, Governor);
       session.set_connected(true);
       session.set_god(race.god());
@@ -111,7 +111,7 @@ void check_connect(Session& session, std::string_view message) {
       login_vm = GB::presentation::LoginViewModel{
           .race_id = Playernum,
           .gov_id = Governor,
-          .race_name = race.name,
+          .race_name = race.name(),
           .gov_name = gov.name,
           .invisible = gov.toggle.invisible,
           .last_login = format_timestamp(gov.login),

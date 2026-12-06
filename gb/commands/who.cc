@@ -45,7 +45,7 @@ bool who(const command_t&, GameObj& g, bool show_cowards) {
                                                                 info.last_time)
                    .count());
         vm.rows.push_back(GB::presentation::WhoRow{
-            .race_name = r.name,
+            .race_name = r.name(),
             .governor_name = gov.name,
             .player = info.player,
             .governor = info.governor,

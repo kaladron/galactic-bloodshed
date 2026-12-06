@@ -20,13 +20,13 @@ GB::presentation::WhoisEntry build_whois_entry(GameObj& g, player_t target) {
         return GB::presentation::WhoisEntry{
             .player = target,
             .governor = g.governor(),
-            .race_name = race.name,
+            .race_name = race.name(),
             .governor_name = race.governor(g.governor()).name,
         };
       }
       return GB::presentation::WhoisEntry{
           .player = target,
-          .race_name = race.name,
+          .race_name = race.name(),
       };
     });
   } catch (const EntityNotFoundError&) {

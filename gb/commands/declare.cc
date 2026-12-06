@@ -28,9 +28,9 @@ bool declare(const command_t& argv, GameObj& g) {
 
   GB::presentation::DeclareResult result{
       .declarer_id = Playernum,
-      .declarer_name = g.race->name,
+      .declarer_name = g.race->name(),
       .target_id = n,
-      .target_name = alien.name,
+      .target_name = alien.name(),
   };
 
   switch (first_char(argv[2])) {

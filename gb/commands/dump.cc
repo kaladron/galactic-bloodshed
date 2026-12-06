@@ -63,7 +63,7 @@ bool dump(const command_t& argv, GameObj& g) {
 
   warn_race(g.session_registry, g.entity_manager, recipient_id,
             std::format("{} [{}] has given you exploration data.\n",
-                        g.race->name, donor_id));
+                        g.race->name(), donor_id));
   g.present(vm);
   return true;
 }

@@ -34,7 +34,7 @@ tally_votes(GameObj& g, GB::presentation::VoteViewerRole role) {
     }
     if (g.god()) {
       vm.details.push_back(GB::presentation::RaceVoteEntry{
-          .race_name = race.name,
+          .race_name = race.name(),
           .vote_go = race.votes(),
       });
       if (race.player_id() != g.player()) {

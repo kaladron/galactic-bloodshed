@@ -324,7 +324,7 @@ void test_bless_commodities() {
   test::expect_eq(ctx.em.peek_star(1)->AP(races.empire), 150);
 
   g.set_ui_mode(UiMode::JSON);
-  const std::string empire_name = ctx.em.peek_race(races.empire)->name;
+  const std::string empire_name = ctx.em.peek_race(races.empire)->name();
   ctx.assert_dispatch_success(g, {"bless", empire_name, "action", "15"});
   test::expect_eq(ctx.em.peek_star(1)->AP(races.empire), 165);
   test::expect_contains(g.out.str(), R"("type":"star")");

@@ -61,8 +61,8 @@ void test_name_race_persistence() {
     ctx.em.clear_cache();
     const auto* saved = ctx.em.peek_race(races.empire);
     test::expect_ne(saved, nullptr);
-    test::expect_eq(saved->name, "Klingons");
-    std::println(std::cout, "    ✓ Database: race name = '{}'", saved->name);
+    test::expect_eq(saved->name(), "Klingons");
+    std::println(std::cout, "    ✓ Database: race name = '{}'", saved->name());
   }
 
   std::println(std::cout, "  ✅ Race naming test passed!");

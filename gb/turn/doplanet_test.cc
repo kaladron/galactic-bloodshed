@@ -2037,9 +2037,9 @@ void test_format_recovery_report() {
   JsonStore store(db);
 
   Race r1 = createTestRace(player_t{1});
-  r1.name = "Humanoid";
+  r1.set_name("Humanoid");
   Race r2 = createTestRace(player_t{2});
-  r2.name = "Klingon";
+  r2.set_name("Klingon");
 
   RaceRepository races(store);
   races.save(r1);
@@ -2250,7 +2250,7 @@ void test_process_island_exploration() {
   JsonStore store(db);
 
   Race race1 = createTestRace(1);
-  race1.name = "Human";
+  race1.set_name("Human");
   race1.set_likesbest(SectorType::SEC_LAND);
   race1.set_number_sexes(2);
   RaceRepository races(store);
@@ -2331,9 +2331,9 @@ void test_process_enslavement_and_revolts() {
   JsonStore store(db);
 
   Race master_race = createTestRace(1);
-  master_race.name = "MasterRace";
+  master_race.set_name("MasterRace");
   Race slave_race = createTestRace(2);
-  slave_race.name = "SlaveRace";
+  slave_race.set_name("SlaveRace");
   RaceRepository races(store);
   races.save(master_race);
   races.save(slave_race);
@@ -2465,9 +2465,9 @@ void test_divert_slave_tribute() {
   JsonStore store(db);
 
   Race master_race = createTestRace(1);
-  master_race.name = "MasterRace";
+  master_race.set_name("MasterRace");
   Race slave_race = createTestRace(2);
-  slave_race.name = "SlaveRace";
+  slave_race.set_name("SlaveRace");
   RaceRepository races(store);
   races.save(master_race);
   races.save(slave_race);
@@ -2504,9 +2504,9 @@ void test_notify_slave_revolt() {
   JsonStore store(db);
 
   Race master_race = createTestRace(1);
-  master_race.name = "MasterRace";
+  master_race.set_name("MasterRace");
   Race slave_race = createTestRace(2);
-  slave_race.name = "SlaveRace";
+  slave_race.set_name("SlaveRace");
   RaceRepository races(store);
   races.save(master_race);
   races.save(slave_race);
@@ -2530,9 +2530,9 @@ void test_execute_slave_revolt() {
   JsonStore store(db);
 
   Race master_race = createTestRace(1);
-  master_race.name = "MasterRace";
+  master_race.set_name("MasterRace");
   Race slave_race = createTestRace(2);
-  slave_race.name = "SlaveRace";
+  slave_race.set_name("SlaveRace");
   RaceRepository races(store);
   races.save(master_race);
   races.save(slave_race);
@@ -2628,9 +2628,9 @@ void test_recalculate_census() {
   JsonStore store(db);
 
   Race race1 = createTestRace(1);
-  race1.name = "Player1Race";
+  race1.set_name("Player1Race");
   Race race2 = createTestRace(2);
-  race2.name = "Player2Race";
+  race2.set_name("Player2Race");
   RaceRepository races(store);
   races.save(race1);
   races.save(race2);
@@ -2746,11 +2746,11 @@ void test_process_planet_economy() {
   JsonStore store(db);
 
   Race race1 = createTestRace(1);
-  race1.name = "Player1Race";
+  race1.set_name("Player1Race");
   Race race2 = createTestRace(2);
-  race2.name = "Player2Race";
+  race2.set_name("Player2Race");
   Race race3 = createTestRace(3);
-  race3.name = "Player3Race";
+  race3.set_name("Player3Race");
   RaceRepository races(store);
   races.save(race1);
   races.save(race2);
@@ -2828,7 +2828,7 @@ void test_process_planet_economy_automated_waste_can() {
   JsonStore store(db);
 
   Race race = createTestRace(1);
-  race.name = "WorkerRace";
+  race.set_name("WorkerRace");
   RaceRepository races(store);
   races.save(race);
 
@@ -2876,9 +2876,9 @@ void test_reset_planet_turn_state() {
   JsonStore store(db);
 
   Race race1 = createTestRace(1);
-  race1.name = "Player1Race";
+  race1.set_name("Player1Race");
   Race race2 = createTestRace(2);
-  race2.name = "Player2Race";
+  race2.set_name("Player2Race");
   RaceRepository races(store);
   races.save(race1);
   races.save(race2);
@@ -2925,7 +2925,7 @@ void test_process_planet_production() {
   JsonStore store(db);
 
   Race race = createTestRace(1);
-  race.name = "ProdRace";
+  race.set_name("ProdRace");
   race.set_likesbest(SectorType::SEC_LAND);
   race.set_like(SectorType::SEC_LAND, 1.0);
   RaceRepository races(store);
@@ -2963,7 +2963,7 @@ void test_send_planet_turn_telegrams() {
   JsonStore store(db);
 
   Race race = createTestRace(1);
-  race.name = "TelegRace";
+  race.set_name("TelegRace");
   RaceRepository races(store);
   races.save(race);
 
@@ -3008,9 +3008,9 @@ void test_send_planet_turn_telegrams_nova() {
   JsonStore store(db);
 
   Race race1 = createTestRace(1);
-  race1.name = "Colonist1";
+  race1.set_name("Colonist1");
   Race race2 = createTestRace(2);
-  race2.name = "Uninhabited2";
+  race2.set_name("Uninhabited2");
   RaceRepository races(store);
   races.save(race1);
   races.save(race2);

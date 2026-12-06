@@ -153,6 +153,9 @@ static_assert(!std::is_reference_v<
                   SectorType::SEC_LAND))>);
 static_assert(
     !std::is_reference_v<decltype(std::declval<const Race&>().player_id())>);
+static_assert(
+    std::is_const_v<
+        std::remove_reference_t<decltype(std::declval<const Race&>().name())>>);
 
 int main() {
   std::println(std::cout, "Running Race entity unit tests...\n");
@@ -182,6 +185,20 @@ int main() {
         [&]() { race.set_player_id(player_t{4}); });
     test::expect_eq(race.player_id(), player_t{1});
     std::println(std::cout, "  ✓ Race player_id invariants verified");
+  }
+
+  // Race name accessor and mutator
+  std::println(std::cout, "Race name() and set_name()...");
+  {
+    Race race{};
+    test::expect_true(race.name().empty());
+    race.set_name("Terrans");
+    test::expect_eq(race.name(), "Terrans");
+    race.set_name("United Terrans");
+    test::expect_eq(race.name(), "United Terrans");
+    race.set_name("");
+    test::expect_true(race.name().empty());
+    std::println(std::cout, "  ✓ Race name accessors verified");
   }
 
   // Race alliance methods

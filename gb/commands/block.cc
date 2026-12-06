@@ -40,7 +40,7 @@ bool block(const command_t& argv, GameObj& g) {
 
     BlockPlayerReport report{
         .player = p,
-        .race_name = r->name,
+        .race_name = r->name(),
     };
     for (const Block& block_i : BlockList::readonly(g.entity_manager)) {
       if (block_i.is_member(p)) {
@@ -89,7 +89,7 @@ bool block(const command_t& argv, GameObj& g) {
         g.entity_manager.with_power(r.player_id(), [&](const Power& p_info) {
           report.members.push_back(BlockMemberRow{
               .player = r.player_id(),
-              .name = r.name,
+              .name = r.name(),
               .troops = race->estimate(p_info.troops(), r),
               .pop = race->estimate(p_info.popn(), r),
               .money = race->estimate(p_info.money(), r),

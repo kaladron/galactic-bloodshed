@@ -97,17 +97,18 @@ bool give(const command_t& argv, GameObj& g) {
           }
 
           const auto result = presentation::make_give_result(
-              ship, who, alien.name, prin_ship_orbits(g.entity_manager, ship));
+              ship, who, alien.name(),
+              prin_ship_orbits(g.entity_manager, ship));
           g.present(result);
           warn_player(
               g.session_registry, g.entity_manager, who, Race::leader_id,
               presentation::render_give_recipient_telegram(
-                  race.name, Playernum, result.ship_desc, result.orbit_path));
+                  race.name(), Playernum, result.ship_desc, result.orbit_path));
 
           if (!race.god()) {
             post(g.entity_manager,
-                 presentation::render_give_news(race.name, Playernum,
-                                                alien.name, who),
+                 presentation::render_give_news(race.name(), Playernum,
+                                                alien.name(), who),
                  NewsType::TRANSFER);
           }
           ok = true;

@@ -1129,7 +1129,7 @@ std::string render_for_mode(UiMode mode, const NameResult& vm) {
 
 std::string format_sender_tag(const Race& race, player_t player,
                               governor_t governor) {
-  return std::format("{} \"{}\" [{},{}]", race.name,
+  return std::format("{} \"{}\" [{},{}]", race.name(),
                      race.governor(governor).name, player, governor);
 }
 
@@ -1768,7 +1768,7 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
 
   return RaceView{
       .player = target_player,
-      .name = target_race.name,
+      .name = target_race.name(),
       .dissolved = target_race.dissolved(),
       .is_god = is_god,
       .is_guest = target_race.guest(),

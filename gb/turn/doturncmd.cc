@@ -223,9 +223,9 @@ void process_market_transactions(EntityManager& entity_manager) {
             .amount = c_ro.amount(),
             .bid = bid->amount(),
             .seller = c_ro.owner(),
-            .seller_name = owner_race.name,
+            .seller_name = owner_race.name(),
             .buyer = bidder,
-            .buyer_name = bidder_race.name,
+            .buyer_name = bidder_race.name(),
             .star_name = star.get_name(),
             .planet_name = star.get_planet_name(dest.planet()),
         };
@@ -628,11 +628,12 @@ VictoryResult handle_victory(EntityManager& em, bool victory_enabled) {
     if (race.victory_turns() >= VICTORY_UPDATES) {
       result.game_over = true;
       big_winners.insert(player);
-      announcement.big_winners.push_back({.player = player, .name = race.name});
+      announcement.big_winners.push_back(
+          {.player = player, .name = race.name()});
     } else if (race.controlled_planets() >= threshold) {
       lesser_winners.insert(player);
       announcement.lesser_winners.push_back(
-          {.player = player, .name = race.name});
+          {.player = player, .name = race.name()});
     }
   }
 
@@ -669,9 +670,9 @@ void output_ground_attacks(EntityManager& em) {
           post(em,
                GB::presentation::render_star_ground_assault_news(
                    {.star_name = star_handle->get_name(),
-                    .attacker_name = race_i.name,
+                    .attacker_name = race_i.name(),
                     .attacker = race_i.player_id(),
-                    .defender_name = race_j.name,
+                    .defender_name = race_j.name(),
                     .defender = race_j.player_id(),
                     .assaults = assaults}),
                NewsType::COMBAT);

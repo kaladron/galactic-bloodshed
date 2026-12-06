@@ -141,7 +141,7 @@ bool dissolve(const command_t& argv, GameObj& g, bool dissolve_enabled) {
 
   g.entity_manager.mutate_race(playernum, [&](Race& race) {
     race.set_dissolved(true);
-    result.race_name = race.name;
+    result.race_name = race.name();
     post(g.entity_manager,
          GB::presentation::render_dissolve_declaration_news(result),
          NewsType::DECLARATION);

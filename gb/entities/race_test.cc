@@ -156,6 +156,8 @@ static_assert(
 static_assert(
     std::is_const_v<
         std::remove_reference_t<decltype(std::declval<const Race&>().name())>>);
+static_assert(std::is_aggregate_v<race_gov_struct>);
+static_assert(std::is_aggregate_v<race_struct>);
 
 int main() {
   std::println(std::cout, "Running Race entity unit tests...\n");
@@ -997,6 +999,113 @@ int main() {
       RacePersistence::restore_governors(restored, std::move(bad_govs));
     });
     std::println(std::cout, "  ✓ Race governor encapsulation methods verified");
+  }
+
+  // RacePersistence::to_struct and from_struct round-trips & validation
+  std::println(std::cout, "RacePersistence to_struct/from_struct...");
+  {
+    Race source{};
+    source.set_player_id(player_t{2});
+    source.set_name("Vulcans");
+    source.set_password("logic");
+    source.set_info("Vulcan High Command");
+    source.set_motto("IDIC");
+    source.set_absorb(true);
+    source.set_collective_iq(true);
+    source.set_pods(true);
+    source.set_fighters(12);
+    source.set_iq(180);
+    source.set_iq_limit(240);
+    source.set_number_sexes(2);
+    source.set_fertilize(45);
+    source.set_adventurism(0.25);
+    source.set_birthrate(0.12);
+    source.set_mass(1.3);
+    source.set_metabolism(1.1);
+    source.set_temp(28);
+    source.set_condition(AtmosphereConditions::OXYGEN, 30);
+    source.set_like(SectorType::SEC_LAND, 0.9);
+    source.set_likesbest(SectorType::SEC_MOUNT);
+    source.set_role(RaceRole::God);
+    source.set_dissolved(true);
+    source.set_metamorph(true);
+    source.set_gov_ship(shipnum_t{77});
+    source.set_morale(450);
+    source.set_tech(88.5);
+    source.set_discoveries({.hyperdrive = true, .crystal = true});
+    source.set_controlled_planets(3);
+    source.set_victory_turns(1);
+    source.set_turn(14);
+    source.set_victory_score(999);
+    source.set_vote(true);
+    source.set_planet_points(55);
+    source.declare_alliance_with(player_t{4});
+    source.declare_war_on(player_t{5});
+    source.set_translation(player_t{4}, 80);
+    source.leader().name = "T'Pau";
+    source.leader().password = "tpaupw";
+    source.leader().homesystem = starnum_t{3};
+    source.leader().homeplanetnum = planetnum_t{2};
+    source.leader().set_default_scope_planet(starnum_t{3}, planetnum_t{2});
+    source.leader().set_money(1234);
+    source.leader().record_tax_income(200);
+    source.leader().record_maintenance(50);
+    source.leader().record_tech_cost(30);
+    source.leader().record_market_cost(20);
+    source.leader().record_market_profit(40);
+    (void)source.appoint_governor(
+        governor_t{2}, {.name = "Sarek", .password = "sarekpw", .money = 500});
+
+    const race_struct raw = RacePersistence::to_struct(source);
+    test::expect_eq(raw.Playernum, player_t{2});
+    test::expect_eq(raw.name, "Vulcans");
+    test::expect_true(raw.God);
+    test::expect_false(raw.Guest);
+    test::expect_eq(raw.governor.size(), std::size_t{2});
+
+    const Race restored = RacePersistence::from_struct(raw);
+    test::expect_eq(RacePersistence::to_struct(restored), raw);
+
+    // Guest role and empty governor leader fallback
+    race_struct guest_raw{
+        .Playernum = player_t{3},
+        .name = "Visitors",
+        .password = "guestpw",
+        .Guest = true,
+    };
+    const Race guest = RacePersistence::from_struct(guest_raw);
+    test::expect_true(guest.guest());
+    test::expect_false(guest.god());
+    test::expect_true(guest.has_governor(Race::leader_id));
+
+    // Mortal role (both God and Guest false)
+    race_struct mortal_raw{
+        .Playernum = player_t{4},
+        .name = "Terrans",
+        .password = "mortalpw",
+    };
+    const Race mortal = RacePersistence::from_struct(mortal_raw);
+    test::expect_eq(mortal.role(), RaceRole::Mortal);
+
+    // Reject conflicting God + Guest, missing password, and Playernum < 1
+    race_struct conflict_raw = mortal_raw;
+    conflict_raw.God = true;
+    conflict_raw.Guest = true;
+    test::expect_throws<std::invalid_argument>(
+        [&]() { (void)RacePersistence::from_struct(conflict_raw); });
+
+    race_struct bad_pw_raw = mortal_raw;
+    bad_pw_raw.password.clear();
+    test::expect_throws<std::invalid_argument>(
+        [&]() { (void)RacePersistence::from_struct(bad_pw_raw); });
+
+    race_struct bad_id_raw = mortal_raw;
+    bad_id_raw.Playernum = player_t{0};
+    test::expect_throws<std::invalid_argument>(
+        [&]() { (void)RacePersistence::from_struct(bad_id_raw); });
+    std::println(
+        std::cout,
+        "  ✓ RacePersistence to_struct/from_struct invariants verified");
   }
 
   // Power and Block encapsulation, synchronization, and hydration checks

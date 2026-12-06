@@ -52,6 +52,77 @@ export enum class RaceRole : std::uint8_t {
   Guest = 2,
 };
 
+/// \brief Pure aggregate storage record for a Race governor entry (used for
+/// Glaze JSON serialization via `RacePersistence`).
+export struct race_gov_struct {
+  std::string name;
+  std::string password;
+  ScopeLevel deflevel{ScopeLevel::LEVEL_UNIV};
+  starnum_t defsystem{0};
+  planetnum_t defplanetnum{0};
+  starnum_t homesystem{0};
+  planetnum_t homeplanetnum{0};
+  NewsValues<news_id_t> newspos{};
+  toggletype toggle{};
+  money_t money{0};
+  money_t income{0};
+  money_t maintain{0};
+  money_t cost_tech{0};
+  money_t cost_market{0};
+  money_t profit_market{0};
+  std::time_t login{0};
+
+  [[nodiscard]] constexpr bool
+  operator==(const race_gov_struct&) const noexcept = default;
+};
+
+/// \brief Pure aggregate storage record for a Race entity (used for Glaze JSON
+/// serialization via `RacePersistence`).
+export struct race_struct {
+  player_t Playernum{0};
+  std::string name;
+  std::string password;
+  std::string info;
+  std::string motto;
+  bool absorb{false};
+  bool collective_iq{false};
+  bool pods{false};
+  fighters_t fighters{0};
+  iq_t IQ{0};
+  iq_t IQ_limit{0};
+  sexes_t number_sexes{1};
+  fertilize_t fertilize{0};
+  adventurism_t adventurism{0.0};
+  birthrate_t birthrate{0.0};
+  mass_t mass{0.0};
+  metabolism_t metabolism{0.0};
+  temperature_t temp{0};
+  ConditionValues conditions{};
+  SectorCompatibilities likes{};
+  SectorType likesbest{SectorType::SEC_LAND};
+  bool dissolved{false};
+  bool God{false};
+  bool Guest{false};
+  bool Metamorph{false};
+  std::flat_map<player_t, Percentage> translate;
+  std::flat_set<player_t> atwar;
+  std::flat_set<player_t> allied;
+  std::optional<shipnum_t> Gov_ship{std::nullopt};
+  long morale{0};
+  planet_count_t controlled_planets{0};
+  turn_t victory_turns{0};
+  turn_t turn{0};
+  double tech{0.0};
+  TechDiscoveries discoveries{};
+  victory_score_t victory_score{0};
+  bool votes{false};
+  ap_t planet_points{0};
+  std::flat_map<governor_t, race_gov_struct> governor;
+
+  [[nodiscard]] constexpr bool
+  operator==(const race_struct&) const noexcept = default;
+};
+
 export struct RacePersistence;
 
 export class Race {
@@ -1027,15 +1098,14 @@ private:
   std::flat_map<governor_t, gov> governors_;
 };
 
-/// \brief Controlled persistence hydration boundary for reconstructing `Race`
-/// and `Race::gov` state from serialized repository storage.
+/// \brief Controlled persistence hydration boundary between aggregate
+/// `race_struct` storage records (used by Glaze JSON reflection) and `Race` /
+/// `Race::gov` domain entities.
 export struct RacePersistence {
+  [[nodiscard]] static race_struct to_struct(const Race& race);
+  [[nodiscard]] static Race from_struct(race_struct data);
   static void restore_governors(Race& race,
                                 std::flat_map<governor_t, Race::gov> govs);
-  [[nodiscard]] static const std::flat_map<governor_t, Race::gov>&
-  governors(const Race& race) noexcept {
-    return race.governors_;
-  }
   static void restore_gov_scope(Race::gov& gov, ScopeLevel level,
                                 starnum_t star, planetnum_t planet) noexcept;
   static void restore_gov_ledgers(Race::gov& gov, money_t income,
@@ -1044,34 +1114,9 @@ export struct RacePersistence {
   static void restore_gov_money(Race::gov& gov, money_t money);
   static void restore_diplomacy(Race& race, std::flat_set<player_t> atwar,
                                 std::flat_set<player_t> allied);
-  [[nodiscard]] static const std::flat_set<player_t>&
-  atwar(const Race& race) noexcept {
-    return race.atwar_;
-  }
-  [[nodiscard]] static const std::flat_set<player_t>&
-  allied(const Race& race) noexcept {
-    return race.allied_;
-  }
   static void
   restore_translations(Race& race,
                        std::flat_map<player_t, Percentage> translate);
-  [[nodiscard]] static const std::flat_map<player_t, Percentage>&
-  translations(const Race& race) noexcept {
-    return race.translate_;
-  }
-  static void assign_raw_atwar(Race& race,
-                               std::flat_set<player_t> atwar) noexcept {
-    race.atwar_ = std::move(atwar);
-  }
-  static void assign_raw_allied(Race& race,
-                                std::flat_set<player_t> allied) noexcept {
-    race.allied_ = std::move(allied);
-  }
-  static void assign_raw_translations(
-      Race& race, std::flat_map<player_t, Percentage> translate) noexcept {
-    race.translate_ = std::move(translate);
-  }
-  static void validate_diplomacy_and_translations(const Race& race);
   static void restore_turn_state(Race& race, planet_count_t controlled_planets,
                                  turn_t victory_turns, turn_t turn,
                                  victory_score_t victory_score, bool votes,

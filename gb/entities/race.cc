@@ -371,9 +371,127 @@ void RacePersistence::restore_translations(
   race.translate_ = std::move(translate);
 }
 
-void RacePersistence::validate_diplomacy_and_translations(const Race& race) {
-  check_diplomacy_and_translations(race.Playernum_, race.atwar_, race.allied_,
-                                   race.translate_);
+race_struct RacePersistence::to_struct(const Race& race) {
+  race_struct out{
+      .Playernum = race.Playernum_,
+      .name = race.name_,
+      .password = race.password_,
+      .info = race.info_,
+      .motto = race.motto_,
+      .absorb = race.absorb_,
+      .collective_iq = race.collective_iq_,
+      .pods = race.pods_,
+      .fighters = race.fighters_,
+      .IQ = race.IQ_,
+      .IQ_limit = race.IQ_limit_,
+      .number_sexes = race.number_sexes_,
+      .fertilize = race.fertilize_,
+      .adventurism = race.adventurism_,
+      .birthrate = race.birthrate_,
+      .mass = race.mass_,
+      .metabolism = race.metabolism_,
+      .temp = race.temp_,
+      .conditions = race.conditions_,
+      .likes = race.likes_,
+      .likesbest = race.likesbest_,
+      .dissolved = race.dissolved_,
+      .God = race.god(),
+      .Guest = race.guest(),
+      .Metamorph = race.metamorph_,
+      .translate = race.translate_,
+      .atwar = race.atwar_,
+      .allied = race.allied_,
+      .Gov_ship = race.gov_ship_,
+      .morale = race.morale_,
+      .controlled_planets = race.controlled_planets_,
+      .victory_turns = race.victory_turns_,
+      .turn = race.turn_,
+      .tech = race.tech_,
+      .discoveries = race.discoveries_,
+      .victory_score = race.victory_score_,
+      .votes = race.votes_,
+      .planet_points = race.planet_points_,
+  };
+  for (const auto& [id, gov] : race.governors_) {
+    out.governor.emplace(id, race_gov_struct{
+                                 .name = gov.name,
+                                 .password = gov.password,
+                                 .deflevel = gov.default_level(),
+                                 .defsystem = gov.default_star(),
+                                 .defplanetnum = gov.default_planet(),
+                                 .homesystem = gov.homesystem,
+                                 .homeplanetnum = gov.homeplanetnum,
+                                 .newspos = gov.newspos,
+                                 .toggle = gov.toggle,
+                                 .money = gov.money(),
+                                 .income = gov.income(),
+                                 .maintain = gov.maintain(),
+                                 .cost_tech = gov.cost_tech(),
+                                 .cost_market = gov.cost_market(),
+                                 .profit_market = gov.profit_market(),
+                                 .login = gov.login,
+                             });
+  }
+  return out;
+}
+
+Race RacePersistence::from_struct(race_struct data) {
+  Race race{};
+  race.set_player_id(data.Playernum);
+  race.set_name(data.name);
+  race.set_password(data.password);
+  race.set_info(data.info);
+  race.set_motto(data.motto);
+  race.set_absorb(data.absorb);
+  race.set_collective_iq(data.collective_iq);
+  race.set_pods(data.pods);
+  race.set_fighters(data.fighters);
+  race.set_iq(data.IQ);
+  race.set_iq_limit(data.IQ_limit);
+  race.set_number_sexes(data.number_sexes);
+  race.set_fertilize(data.fertilize);
+  race.set_adventurism(data.adventurism);
+  race.set_birthrate(data.birthrate);
+  race.set_mass(data.mass);
+  race.set_metabolism(data.metabolism);
+  race.set_temp(data.temp);
+  race.set_conditions(data.conditions);
+  race.set_likes(data.likes);
+  race.set_likesbest(data.likesbest);
+  race.set_dissolved(data.dissolved);
+  if (data.God && data.Guest) {
+    throw std::invalid_argument("Race cannot be both God and Guest");
+  }
+  race.set_role(data.God ? RaceRole::God
+                         : (data.Guest ? RaceRole::Guest : RaceRole::Mortal));
+  race.set_metamorph(data.Metamorph);
+  race.set_gov_ship(data.Gov_ship);
+  race.set_morale(data.morale);
+  race.set_tech(data.tech);
+  race.set_discoveries(data.discoveries);
+  restore_turn_state(race, data.controlled_planets, data.victory_turns,
+                     data.turn, data.victory_score, data.votes,
+                     data.planet_points);
+  restore_diplomacy(race, std::move(data.atwar), std::move(data.allied));
+  restore_translations(race, std::move(data.translate));
+  std::flat_map<governor_t, Race::gov> govs;
+  for (auto [id, raw] : data.governor) {
+    Race::gov gov{};
+    gov.name = std::move(raw.name);
+    gov.password = std::move(raw.password);
+    gov.homesystem = raw.homesystem;
+    gov.homeplanetnum = raw.homeplanetnum;
+    gov.newspos = raw.newspos;
+    gov.toggle = raw.toggle;
+    gov.login = raw.login;
+    restore_gov_scope(gov, raw.deflevel, raw.defsystem, raw.defplanetnum);
+    restore_gov_ledgers(gov, raw.income, raw.maintain, raw.cost_tech,
+                        raw.cost_market, raw.profit_market);
+    restore_gov_money(gov, raw.money);
+    govs.emplace(id, std::move(gov));
+  }
+  restore_governors(race, std::move(govs));
+  return race;
 }
 
 void Race::set_player_id(player_t id) {

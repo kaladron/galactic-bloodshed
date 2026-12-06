@@ -705,16 +705,15 @@ modify_simple_attribute(FactoryBlueprint& bp, const Race& race,
 }
 
 std::expected<void, FactoryModifyError>
-apply_factory_modification(FactoryShip& dirship, const Race& race,
-                           const command_t& argv) {
-  if (!dirship.has_design()) {
+apply_factory_modification(FactoryBlueprint& bp, bool has_design,
+                           const Race& race, const command_t& argv) {
+  if (!has_design) {
     return std::unexpected(FactoryModifyError::NoShipDesignSpecified);
   }
   if (argv.size() < 2) {
     return std::unexpected(FactoryModifyError::NoCharacteristicSpecified);
   }
 
-  auto& bp = dirship.blueprint_mut();
   const auto& btmpl = ship_template(bp.build_type);
   if (!btmpl.can_modify) {
     if (race.discoveries.hyperdrive) {
@@ -758,7 +757,7 @@ finalize_factory_design_stats(FactoryShip& dirship, const Race& race,
   auto proto = dirship.instantiate_blueprint();
   const double cost0 = cost(*proto);
   if (cost0 > MAX_FACTORY_SHIP_COST) {
-    dirship.blueprint_mut() = original_bp;
+    dirship.restore_blueprint(original_bp);
     return std::nullopt;
   }
   const ship_size_t design_size = dirship.recalculate_blueprint_stats(race.God);
@@ -851,11 +850,14 @@ std::expected<FactoryModifyResult, FactoryModifyError>
 modify_factory_attribute(FactoryShip& dirship, const Race& race,
                          const command_t& argv) {
   const FactoryBlueprint original_bp = dirship.blueprint();
+  FactoryBlueprint draft_bp = original_bp;
 
-  if (auto mod_ok = apply_factory_modification(dirship, race, argv); !mod_ok) {
-    dirship.blueprint_mut() = original_bp;
+  if (auto mod_ok = apply_factory_modification(draft_bp, dirship.has_design(),
+                                               race, argv);
+      !mod_ok) {
     return std::unexpected(mod_ok.error());
   }
+  dirship.restore_blueprint(draft_bp);
 
   auto stats = finalize_factory_design_stats(dirship, race, original_bp);
   if (!stats) {

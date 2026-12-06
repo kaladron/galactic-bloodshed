@@ -130,6 +130,14 @@ public:
 
   /// \brief Generates a random binary name for a new Von Neumann machine.
   [[nodiscard]] static std::string generate_binary_name();
+
+protected:
+  /// \brief Shared replication setup for spawned Von Neumann / Berserker
+  /// offspring: identity, coordinates, combat stats, fuel share, and landing.
+  void deploy_replicated_hull(std::string_view name,
+                              const AutonomousShip& parent, armor_t armor_bonus,
+                              double tech_bonus, double fuel_multiplier,
+                              starnum_t snum, planetnum_t pnum) noexcept;
 };
 
 export class VonNeumannShip : public AutonomousShip {
@@ -138,6 +146,11 @@ export class VonNeumannShip : public AutonomousShip {
 protected:
   VonNeumannShip() = default;
   using AutonomousShip::AutonomousShip;
+
+public:
+  /// \brief Initializes a replicated Von Neumann offspring from its parent.
+  void initialize_replicated_from(const AutonomousShip& parent, starnum_t snum,
+                                  planetnum_t pnum);
 };
 
 export class BerserkerShip : public AutonomousShip {
@@ -149,6 +162,12 @@ protected:
     ensure_valid_special_data();
   }
   using AutonomousShip::AutonomousShip;
+
+public:
+  /// \brief Initializes a replicated Berserker warship from its parent.
+  void initialize_replicated_from(const AutonomousShip& parent, starnum_t snum,
+                                  planetnum_t pnum,
+                                  std::optional<player_t> target_player);
 };
 
 export class SpaceMirrorShip : public Ship {
@@ -549,14 +568,58 @@ protected:
     ensure_valid_special_data();
   }
 
+private:
+  [[nodiscard]] FactoryBlueprint& blueprint_mut() noexcept {
+    ensure_valid_special_data();
+    return std::get<FactoryBlueprint>(data_.special);
+  }
+
 public:
   [[nodiscard]] const FactoryBlueprint& blueprint() const noexcept {
     ensure_valid_special_data();
     return std::get<FactoryBlueprint>(data_.special);
   }
-  [[nodiscard]] FactoryBlueprint& blueprint_mut() noexcept {
-    ensure_valid_special_data();
-    return std::get<FactoryBlueprint>(data_.special);
+  /// \brief Replaces the stored blueprint while clamping numeric capacities
+  /// and weapon ratings to finite non-negative values.
+  void restore_blueprint(FactoryBlueprint bp) noexcept;
+
+  /// \brief Updates the manufactured ship class label on the blueprint.
+  void set_blueprint_class(std::string_view shipclass) {
+    blueprint_mut().shipclass = std::string(shipclass);
+  }
+  /// \brief Updates the designated target hull type on the blueprint.
+  void set_blueprint_build_type(ShipType build_type) noexcept {
+    blueprint_mut().build_type = build_type;
+  }
+  /// \brief Sets CEW weapon power and range on the blueprint (`>= 0`).
+  void set_blueprint_cew(weapon_power_t power, weapon_range_t range) noexcept {
+    auto& bp = blueprint_mut();
+    bp.cew = std::max<weapon_power_t>(0, power);
+    bp.cew_range = std::max<weapon_range_t>(0, range);
+  }
+  /// \brief Sets the primary weapon battery on the stored blueprint.
+  void set_blueprint_primary_battery(GunBattery battery) noexcept {
+    blueprint_mut().primary_battery = battery;
+  }
+  /// \brief Sets stealth cloaking on the stored blueprint.
+  void set_blueprint_cloak(bool enabled) noexcept {
+    blueprint_mut().cloak = enabled;
+  }
+  /// \brief Sets combat laser equipment on the stored blueprint.
+  void set_blueprint_laser(bool enabled) noexcept {
+    blueprint_mut().laser = enabled;
+  }
+  /// \brief Sets hyperdrive equipment on the stored blueprint.
+  void set_blueprint_hyperdrive(bool enabled) noexcept {
+    blueprint_mut().has_hyperdrive = enabled;
+  }
+  /// \brief Sets blueprint build cost (clamped `>= 0`).
+  void set_blueprint_build_cost(resource_t cost) noexcept {
+    blueprint_mut().build_cost = std::max<resource_t>(0, cost);
+  }
+  /// \brief Sets blueprint hangar bay capacity (clamped `>= 0`).
+  void set_blueprint_max_hanger(hangar_t max_h) noexcept {
+    blueprint_mut().max_hanger = std::max<hangar_t>(0, max_h);
   }
   [[nodiscard]] bool has_design() const noexcept {
     return blueprint().is_configured();

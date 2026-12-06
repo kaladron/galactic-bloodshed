@@ -267,9 +267,9 @@ void test_factory_all_classes_and_toxic_waste() {
     ctx.assert_dispatch_success(g, {"make", std::string(1, tmpl.letter)});
     if (tmpl.type == ShipType::STYPE_CRUISER) {
       ctx.em.mutate_ship(fac_id, [](Ship& f) {
-        auto& bp = f.as<FactoryShip>()->blueprint_mut();
-        bp.cloak = true;
-        bp.primary_battery = GunBattery{};
+        auto* fac = f.as<FactoryShip>();
+        fac->set_blueprint_cloak(true);
+        fac->set_blueprint_primary_battery(GunBattery{});
       });
     }
     ctx.assert_dispatch_success(

@@ -252,7 +252,7 @@ void test_name_factory_class() {
                           .build();
   ctx.em.mutate_ship(fac_id, [](Ship& f) {
     f.power_off();
-    f.as<FactoryShip>()->blueprint_mut().shipclass = "Basic";
+    f.as<FactoryShip>()->set_blueprint_class("Basic");
   });
 
   const auto non_fac_id = TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)

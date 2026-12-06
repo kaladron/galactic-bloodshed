@@ -619,7 +619,8 @@ int main() {
     test::expect_eq(fact_product->guns(), ActiveBattery::NONE);
 
     fac_ptr->configure_blueprint(ShipType::STYPE_FIGHTER, &r1);
-    fac_ptr->blueprint_mut().primary_battery.set(2, guntype_t::LIGHT);
+    fac_ptr->set_blueprint_primary_battery(
+        GunBattery::create(2, guntype_t::LIGHT));
     auto armed_product = getfactship(*fac_ptr);
     test::expect_eq(armed_product->guns(), ActiveBattery::PRIMARY);
 

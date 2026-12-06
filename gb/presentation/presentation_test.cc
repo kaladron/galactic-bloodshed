@@ -1311,7 +1311,7 @@ void test_canonical_ship_view_projectors() {
                                   .in_star_orbit(1)
                                   .build();
   ctx.em.mutate_ship(factory_pod_id, [](Ship& s) {
-    s.as<FactoryShip>()->blueprint_mut().build_type = ShipType::STYPE_POD;
+    s.as<FactoryShip>()->set_blueprint_build_type(ShipType::STYPE_POD);
   });
   const auto fact_pod_proj = GB::presentation::project_ship_view(
       ctx.em, viewer1, *ctx.em.peek_ship(factory_pod_id));
@@ -1322,7 +1322,7 @@ void test_canonical_ship_view_projectors() {
 
   // - Factory unconfigured with OTYPE_FACTORY
   ctx.em.mutate_ship(factory_pod_id, [](Ship& s) {
-    s.as<FactoryShip>()->blueprint_mut().build_type = ShipType::OTYPE_FACTORY;
+    s.as<FactoryShip>()->set_blueprint_build_type(ShipType::OTYPE_FACTORY);
   });
   const auto fact_fact_proj = GB::presentation::project_ship_view(
       ctx.em, viewer1, *ctx.em.peek_ship(factory_pod_id));

@@ -46,6 +46,11 @@ protected:
                       fuel_t max_fuel, resource_t max_destruct,
                       hangar_t max_hanger) noexcept;
 
+  [[nodiscard]] static double
+  sanitize_non_negative_double(double value) noexcept {
+    return (std::isfinite(value) && value > 0.0) ? value : 0.0;
+  }
+
   Ship() {
     ensure_valid_special_data();
   }
@@ -2248,11 +2253,6 @@ private:
   [[nodiscard]] constexpr weapon_power_t
   scaled_laser_threshold(double divisor) const noexcept {
     return clamp_weapon_power(hull_efficiency() * data_.tech / divisor);
-  }
-
-  [[nodiscard]] static double
-  sanitize_non_negative_double(double value) noexcept {
-    return (std::isfinite(value) && value > 0.0) ? value : 0.0;
   }
 
   void validate_mass_components() const;

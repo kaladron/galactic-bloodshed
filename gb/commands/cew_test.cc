@@ -168,7 +168,7 @@ void test_cew_equipment_and_state_validation() {
                           .with_build_type(ShipType::STYPE_BATTLE)
                           .build();
   ctx.em.mutate_ship(
-      fac_id, [](Ship& f) { f.as<FactoryShip>()->blueprint_mut().cew = 20; });
+      fac_id, [](Ship& f) { f.as<FactoryShip>()->set_blueprint_cew(20, 0); });
   ctx.assert_dispatch_rejected(g, {"cew", std::format("#{}", fac_id), "#2"});
   test::expect_contains(g.out.str(), "That ship is not equipped to fire CEWs.");
 

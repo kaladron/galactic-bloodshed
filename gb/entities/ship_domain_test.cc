@@ -493,7 +493,7 @@ void test_dynamic_base_mass() {
       ShipFactory::create_from_template(ShipType::OTYPE_FACTORY);
   auto& default_fac = *default_fac_ptr->as<FactoryShip>();
   test::expect_false(default_fac.has_design());
-  default_fac.blueprint_mut().build_type = ShipType::STYPE_POD;
+  default_fac.set_blueprint_build_type(ShipType::STYPE_POD);
   test::expect_false(default_fac.has_design());
 
   auto fac_ship = ShipFactory::create_from_template(ShipType::OTYPE_FACTORY, 1);
@@ -545,7 +545,7 @@ void test_dynamic_base_mass() {
   test::expect_eq(fac->blueprint_size(), proto_cruiser->size());
 
   // Secondary-only battery and free_build Deity blueprint
-  fac->blueprint_mut().primary_battery = GunBattery{};
+  fac->set_blueprint_primary_battery(GunBattery{});
   auto proto_sec = fac->instantiate_blueprint();
   test::expect_eq(proto_sec->guns(), ActiveBattery::SECONDARY);
   Race deity{};
@@ -1690,8 +1690,7 @@ void test_blueprint_complexity_defense_and_capture() {
   auto* fac_typed = fac->as<FactoryShip>();
   const ship_size_t fac_hull_size = fac->size();
   fac_typed->configure_blueprint(ShipType::STYPE_BATTLE, race1);
-  fac_typed->blueprint_mut().cew = 10;
-  fac_typed->blueprint_mut().cew_range = 200;
+  fac_typed->set_blueprint_cew(10, 200);
   fac_typed->configure_blueprint(ShipType::STYPE_EXPLORER, race1);
   test::expect_eq(fac_typed->blueprint().cew, 0);
   test::expect_eq(fac_typed->blueprint().cew_range, 0);
@@ -2686,9 +2685,9 @@ void test_subclass_special_data_clamping() {
   auto fac_ptr = ShipFactory::create_from_template(ShipType::OTYPE_FACTORY);
   auto& fac = *fac_ptr->as<FactoryShip>();
   test::expect_false(fac.has_design());
-  fac.blueprint_mut().build_type = ShipType::STYPE_POD;
+  fac.set_blueprint_build_type(ShipType::STYPE_POD);
   test::expect_false(fac.has_design());
-  fac.blueprint_mut().build_type = ShipType::STYPE_FIGHTER;
+  fac.set_blueprint_build_type(ShipType::STYPE_FIGHTER);
   test::expect_true(fac.has_design());
 
   carrier.install_laser();
@@ -3828,6 +3827,90 @@ void test_ship_capacity_and_speed_lockdown() {
   test::expect_eq(cruiser->speed(), speed_t{3});
 }
 
+void test_factory_blueprint_and_replication_lockdown() {
+  static_assert(std::is_const_v<std::remove_reference_t<
+                    decltype(std::declval<FactoryShip&>().blueprint())>>);
+
+  auto fac_ptr = ShipFactory::create_from_template(ShipType::OTYPE_FACTORY, 1);
+  auto& fac = *fac_ptr->as<FactoryShip>();
+  fac.set_blueprint_cew(-5, -10);
+  test::expect_eq(fac.blueprint().cew, 0);
+  test::expect_eq(fac.blueprint().cew_range, 0);
+  fac.set_blueprint_cew(15, 250);
+  test::expect_eq(fac.blueprint().cew, 15);
+  test::expect_eq(fac.blueprint().cew_range, 250);
+
+  fac.set_blueprint_build_cost(-25);
+  test::expect_eq(fac.blueprint().build_cost, 0);
+  fac.set_blueprint_max_hanger(-8);
+  test::expect_eq(fac.blueprint().max_hanger, 0);
+
+  FactoryBlueprint dirty_bp{
+      .build_type = ShipType::STYPE_CRUISER,
+      .armor = -4,
+      .max_crew = -10,
+      .max_resource = -20,
+      .max_destruct = -30,
+      .max_fuel = -5.0,
+      .max_speed = speed_t{4},
+      .max_hanger = -3,
+      .cew = -2,
+      .cew_range = -9,
+      .build_cost = -100,
+      .base_mass = std::numeric_limits<double>::quiet_NaN(),
+      .complexity = std::numeric_limits<double>::infinity(),
+  };
+  fac.restore_blueprint(dirty_bp);
+  test::expect_eq(fac.blueprint().armor, 0);
+  test::expect_eq(fac.blueprint().max_crew, 0);
+  test::expect_eq(fac.blueprint().max_resource, 0);
+  test::expect_eq(fac.blueprint().max_destruct, 0);
+  expect_near(fac.blueprint().max_fuel, 0.0);
+  test::expect_eq(fac.blueprint().max_hanger, 0);
+  test::expect_eq(fac.blueprint().cew, 0);
+  test::expect_eq(fac.blueprint().cew_range, 0);
+  test::expect_eq(fac.blueprint().build_cost, 0);
+  expect_near(fac.blueprint().base_mass, 0.0);
+  expect_near(fac.blueprint().complexity, 0.0);
+
+  auto parent_ptr = ShipFactory::create_from_template(ShipType::OTYPE_VN, 1);
+  auto& parent = *parent_ptr->as<AutonomousShip>();
+  parent.set_coordinates(UniverseCoordinates{120.0, 240.0});
+  parent.land_on_planet(starnum_t{2}, planetnum_t{3}, Coordinates{4, 5});
+  parent.set_armor(5);
+  parent.set_tech(40.0);
+  parent.set_max_fuel(100.0);
+  parent.add_fuel(80.0);
+
+  auto vn_child_ptr = ShipFactory::create_from_template(ShipType::OTYPE_VN, 1);
+  auto* vn_child = vn_child_ptr->as<VonNeumannShip>();
+  vn_child->initialize_replicated_from(parent, starnum_t{2}, planetnum_t{3});
+  test::expect_eq(vn_child->armor(), 5 + VN_REPLICATION_ARMOR_BONUS);
+  expect_near(vn_child->tech(), 40.0 + VN_REPLICATION_TECH_BONUS);
+  test::expect_eq(vn_child->generation(), 2u);
+  test::expect_true(vn_child->is_landed());
+  test::expect_eq(vn_child->land_coords(), Coordinates{4, 5});
+
+  auto bers_child_ptr =
+      ShipFactory::create_from_template(ShipType::OTYPE_BERS, 1);
+  auto* bers_child = bers_child_ptr->as<BerserkerShip>();
+  bers_child->initialize_replicated_from(parent, starnum_t{2}, planetnum_t{3},
+                                         player_t{11});
+  test::expect_eq(bers_child->name(), "b");
+  test::expect_eq(bers_child->armor(), 5 + BERSERKER_REPLICATION_ARMOR_BONUS);
+  test::expect_true(bers_child->mounted());
+  test::expect_true(bers_child->hyper_drive().is_ready());
+  test::expect_eq(bers_child->target(), player_t{11});
+
+  auto unguided_bers_ptr =
+      ShipFactory::create_from_template(ShipType::OTYPE_BERS, 1);
+  auto* unguided_bers = unguided_bers_ptr->as<BerserkerShip>();
+  unguided_bers->initialize_replicated_from(parent, starnum_t{2},
+                                            planetnum_t{3}, std::nullopt);
+  test::expect_eq(unguided_bers->name(), "0");
+  test::expect_eq(unguided_bers->target(), std::nullopt);
+}
+
 }  // namespace
 
 int main() {
@@ -3878,6 +3961,7 @@ int main() {
   test_ship_tech_complexity_and_armor_lockdown();
   test_ship_size_and_build_cost_lockdown();
   test_ship_capacity_and_speed_lockdown();
+  test_factory_blueprint_and_replication_lockdown();
   std::println(std::cout, "All Ship domain tests passed!");
   return 0;
 }

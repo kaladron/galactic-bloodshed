@@ -785,13 +785,12 @@ void test_critical_hit_systems_and_mine_guards() {
                    .with_crew(20, 0)
                    .with_on(true)
                    .build_handle();
-  auto& bp = fac_h->as<FactoryShip>()->blueprint_mut();
-  bp.cew = 25;
-  bp.cew_range = 500;
-  bp.laser = true;
-  bp.cloak = true;
-  bp.has_hyperdrive = true;
-  const FactoryBlueprint saved_bp = bp;
+  auto* fac = fac_h->as<FactoryShip>();
+  fac->set_blueprint_cew(25, 500);
+  fac->set_blueprint_laser(true);
+  fac->set_blueprint_cloak(true);
+  fac->set_blueprint_hyperdrive(true);
+  const FactoryBlueprint saved_bp = fac->blueprint();
   auto fac_shot = shoot_ship_to_ship(ctx.em, attacker, *fac_h, 30, 0);
   test::expect_true(fac_shot.has_value());
   test::expect_eq(fac_h->as<FactoryShip>()->blueprint().armor, saved_bp.armor);

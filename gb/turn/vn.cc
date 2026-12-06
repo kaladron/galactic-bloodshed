@@ -264,17 +264,8 @@ shipnum_t construct_replicated_vn(EntityManager& em, AutonomousShip& parent,
 
   auto ship_handle = em.create_ship(ShipType::OTYPE_VN, 1);
   Ship& s2 = *ship_handle;
-  s2.set_name(AutonomousShip::generate_binary_name());
-  s2.set_coordinates(parent.coordinates());
-  s2.set_armor(parent.armor() + VN_REPLICATION_ARMOR_BONUS);
-  s2.set_tech(parent.tech() + VN_REPLICATION_TECH_BONUS);
-  s2.recalculate_hull_stats();
-  s2.add_fuel(VN_REPLICATION_FUEL_SHARE * parent.fuel());
-  if (auto* auto_ship = s2.as<AutonomousShip>()) {
-    auto_ship->inherit_vn_mind_from(parent);
-  }
-  s2.land_on_planet(planet.star_id(), planet.planet_order(),
-                    parent.land_coords());
+  s2.as<VonNeumannShip>()->initialize_replicated_from(parent, planet.star_id(),
+                                                      planet.planet_order());
 
   parent.consume_fuel(parent.fuel() * VN_REPLICATION_FUEL_SHARE);
 
@@ -298,29 +289,9 @@ shipnum_t construct_replicated_berserker(EntityManager& em,
 
   auto ship_handle = em.create_ship(ShipType::OTYPE_BERS, 1);
   Ship& s2 = *ship_handle;
-  const int target_id =
-      stats.VN_brain.most_mad ? stats.VN_brain.most_mad->value : 0;
-  s2.set_name(std::format("{:x}", target_id));
-  s2.set_coordinates(parent.coordinates());
-  s2.set_armor(parent.armor() + BERSERKER_REPLICATION_ARMOR_BONUS);
-  s2.set_tech(parent.tech() + BERSERKER_REPLICATION_TECH_BONUS);
-  s2.power_on();
-  s2.set_planet_defense(true);
-  s2.set_auto_retaliate(true);
-  s2.install_crystal_mount();
-  s2.mount_crystal();
-  s2.install_hyperdrive();
-  s2.charge_hyperdrive();
-  s2.set_bombard(true);
-  s2.recalculate_hull_stats();
-  s2.add_fuel(BERSERKER_REPLICATION_FUEL_MULTIPLIER * parent.fuel());
+  s2.as<BerserkerShip>()->initialize_replicated_from(
+      parent, planet.star_id(), planet.planet_order(), stats.VN_brain.most_mad);
   parent.consume_fuel(parent.fuel() * VN_REPLICATION_FUEL_SHARE);
-  s2.add_destruct(BERSERKER_INITIAL_DESTRUCT);
-  if (auto* auto_ship = s2.as<AutonomousShip>()) {
-    auto_ship->inherit_berserker_mind_from(parent, stats.VN_brain.most_mad);
-  }
-  s2.land_on_planet(planet.star_id(), planet.planet_order(),
-                    parent.land_coords());
 
   push_telegram(em, parent.owner(), parent.governor(),
                 GB::presentation::render_berserker_constructed_telegram(

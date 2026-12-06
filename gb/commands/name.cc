@@ -85,7 +85,7 @@ bool name(const command_t& argv, GameObj& g) {
         return false;
       }
       g.entity_manager.mutate_ship(g.shipno(), [&](Ship& ship) {
-        ship.as<FactoryShip>()->blueprint_mut().shipclass = formatted_name;
+        ship.as<FactoryShip>()->set_blueprint_class(formatted_name);
       });
       g.present(GB::presentation::NameResult{
           .target = GB::presentation::NameTarget::Class,

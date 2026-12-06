@@ -206,6 +206,63 @@ void FactoryShip::configure_blueprint(ShipType build_type, const Race* race,
   recalculate_blueprint_stats(free_build);
 }
 
+void FactoryShip::restore_blueprint(FactoryBlueprint bp) noexcept {
+  bp.armor = std::max<armor_t>(0, bp.armor);
+  bp.max_crew = std::max<population_t>(0, bp.max_crew);
+  bp.max_resource = std::max<resource_t>(0, bp.max_resource);
+  bp.max_destruct = std::max<resource_t>(0, bp.max_destruct);
+  bp.max_fuel = sanitize_non_negative_double(bp.max_fuel);
+  bp.max_hanger = std::max<hangar_t>(0, bp.max_hanger);
+  bp.cew = std::max<weapon_power_t>(0, bp.cew);
+  bp.cew_range = std::max<weapon_range_t>(0, bp.cew_range);
+  bp.build_cost = std::max<resource_t>(0, bp.build_cost);
+  bp.base_mass = sanitize_non_negative_double(bp.base_mass);
+  bp.complexity = sanitize_non_negative_double(bp.complexity);
+  blueprint_mut() = std::move(bp);
+}
+
+void AutonomousShip::deploy_replicated_hull(
+    std::string_view offspring_name, const AutonomousShip& parent,
+    armor_t armor_bonus, double tech_bonus, double fuel_multiplier,
+    starnum_t snum, planetnum_t pnum) noexcept {
+  set_name(offspring_name);
+  set_coordinates(parent.coordinates());
+  set_armor(parent.armor() + armor_bonus);
+  set_tech(parent.tech() + tech_bonus);
+  recalculate_hull_stats();
+  add_fuel(fuel_multiplier * parent.fuel());
+  land_on_planet(snum, pnum, parent.land_coords());
+}
+
+void VonNeumannShip::initialize_replicated_from(const AutonomousShip& parent,
+                                                starnum_t snum,
+                                                planetnum_t pnum) {
+  deploy_replicated_hull(generate_binary_name(), parent,
+                         VN_REPLICATION_ARMOR_BONUS, VN_REPLICATION_TECH_BONUS,
+                         VN_REPLICATION_FUEL_SHARE, snum, pnum);
+  inherit_vn_mind_from(parent);
+}
+
+void BerserkerShip::initialize_replicated_from(
+    const AutonomousShip& parent, starnum_t snum, planetnum_t pnum,
+    std::optional<player_t> target_player) {
+  power_on();
+  set_planet_defense(true);
+  set_auto_retaliate(true);
+  install_crystal_mount();
+  mount_crystal();
+  install_hyperdrive();
+  charge_hyperdrive();
+  set_bombard(true);
+  const int target_id = target_player ? target_player->value : 0;
+  deploy_replicated_hull(std::format("{:x}", target_id), parent,
+                         BERSERKER_REPLICATION_ARMOR_BONUS,
+                         BERSERKER_REPLICATION_TECH_BONUS,
+                         BERSERKER_REPLICATION_FUEL_MULTIPLIER, snum, pnum);
+  add_destruct(BERSERKER_INITIAL_DESTRUCT);
+  inherit_berserker_mind_from(parent, target_player);
+}
+
 ship_size_t FactoryShip::recalculate_blueprint_stats(bool free_build) {
   auto proto = instantiate_blueprint();
   auto& bp = blueprint_mut();

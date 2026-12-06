@@ -247,7 +247,7 @@ TestShipBuilder<HasEntityManager>::with_build_type(ShipType build_type) {
     auto* fac = temp->as<FactoryShip>();
     if (build_type == ShipType::OTYPE_FACTORY ||
         build_type == ShipType::STYPE_POD) {
-      fac->blueprint_mut().build_type = build_type;
+      fac->set_blueprint_build_type(build_type);
     } else {
       fac->configure_blueprint(build_type);
     }

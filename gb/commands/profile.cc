@@ -52,8 +52,8 @@ bool profile(const command_t& argv, GameObj& g) {
         .adventurism = race.adventurism(),
         .iq = race.iq(),
         .tech = race.tech(),
-        .temp = race.temp,
-        .conditions = race.conditions,
+        .temp = race.temp(),
+        .conditions = race.conditions(),
         .sector_compat = race.likes,
         .discoveries = race.discoveries(),
         .race = GB::presentation::project_race_view(
@@ -81,31 +81,31 @@ bool profile(const command_t& argv, GameObj& g) {
           .is_metamorph =
               (know > 50) ? std::optional<bool>{r.metamorph()} : std::nullopt,
           .fertilize = race.estimate(r.fertilize(), p),
-          .temp = race.estimate(r.temp, p),
+          .temp = race.estimate(r.temp(), p),
           .birthrate =
               (know > 50)
                   ? std::format("{}%", race.estimate(r.birthrate() * 100.0, p))
                   : race.estimate(r.birthrate(), p),
-          .methane = race.estimate(r.conditions[METHANE], p),
+          .methane = race.estimate(r.conditions(METHANE), p),
           .mass = race.estimate(r.mass(), p),
-          .oxygen = race.estimate(r.conditions[OXYGEN], p),
+          .oxygen = race.estimate(r.conditions(OXYGEN), p),
           .gun_range = race.estimate(r.gun_range(), p),
           .fighters = race.estimate(r.fighters(), p),
-          .helium = race.estimate(r.conditions[HELIUM], p),
+          .helium = race.estimate(r.conditions(HELIUM), p),
           .space_tele_range =
               race.estimate(tele_range(ShipType::OTYPE_STELE, r.tech()), p),
           .metabolism = race.estimate(r.metabolism(), p),
-          .nitrogen = race.estimate(r.conditions[NITROGEN], p),
+          .nitrogen = race.estimate(r.conditions(NITROGEN), p),
           .ground_tele_range =
               race.estimate(tele_range(ShipType::OTYPE_GTELE, r.tech()), p),
           .number_sexes = race.estimate(r.number_sexes(), p),
-          .co2 = race.estimate(r.conditions[CO2], p),
+          .co2 = race.estimate(r.conditions(CO2), p),
           .adventurism = race.estimate(r.adventurism() * 100.0, p),
-          .hydrogen = race.estimate(r.conditions[HYDROGEN], p),
+          .hydrogen = race.estimate(r.conditions(HYDROGEN), p),
           .iq = race.estimate(r.iq(), p),
-          .sulfur = race.estimate(r.conditions[SULFUR], p),
+          .sulfur = race.estimate(r.conditions(SULFUR), p),
           .tech = race.estimate(r.tech(), p),
-          .other = race.estimate(r.conditions[OTHER], p),
+          .other = race.estimate(r.conditions(OTHER), p),
           .morale = race.estimate(r.morale(), p),
           .best_sector = (know > 80)
                              ? std::string{sector_type_name(r.likesbest())}

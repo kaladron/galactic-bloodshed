@@ -139,6 +139,13 @@ static_assert(
     !std::is_reference_v<decltype(std::declval<const Race&>().mass())>);
 static_assert(
     !std::is_reference_v<decltype(std::declval<const Race&>().metabolism())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<const Race&>().temp())>);
+static_assert(std::is_const_v<std::remove_reference_t<
+                  decltype(std::declval<const Race&>().conditions())>>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<const Race&>().conditions(
+        AtmosphereConditions::OXYGEN))>);
 
 int main() {
   std::println(std::cout, "Running Race entity unit tests...\n");
@@ -714,6 +721,31 @@ int main() {
         [&]() { trait_race.set_metabolism(nan_val); });
     test::expect_throws<std::invalid_argument>(
         [&]() { trait_race.set_metabolism(-inf_val); });
+
+    // Preferred temperature and atmospheric gas conditions
+    test::expect_eq(trait_race.temp(), 0);
+    for (AtmosphereConditions cond : all_atmosphere_conditions) {
+      test::expect_eq(trait_race.conditions(cond), 0);
+    }
+    trait_race.set_temp(25);
+    test::expect_eq(trait_race.temp(), 25);
+    trait_race.set_temp(-500);
+    test::expect_eq(trait_race.temp(), Temperature::ABSOLUTE_ZERO_CELSIUS);
+
+    trait_race.set_condition(AtmosphereConditions::OXYGEN, 21);
+    test::expect_eq(trait_race.conditions(AtmosphereConditions::OXYGEN), 21);
+    trait_race.set_condition(AtmosphereConditions::METHANE, -10);
+    test::expect_eq(trait_race.conditions(AtmosphereConditions::METHANE), 0);
+    trait_race.set_condition(AtmosphereConditions::CO2, 150);
+    test::expect_eq(trait_race.conditions(AtmosphereConditions::CO2), 100);
+
+    const ConditionValues target_conditions{
+        .methane = 40, .oxygen = 25, .other = 35};
+    trait_race.set_conditions(target_conditions);
+    test::expect_eq(trait_race.conditions(), target_conditions);
+    test::expect_eq(trait_race.conditions(AtmosphereConditions::METHANE), 40);
+    test::expect_eq(trait_race.conditions(AtmosphereConditions::OXYGEN), 25);
+    test::expect_eq(trait_race.conditions(AtmosphereConditions::OTHER), 35);
 
     std::println(std::cout,
                  "  ✓ Race sector compatibility and combat methods verified");

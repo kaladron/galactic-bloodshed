@@ -1298,7 +1298,9 @@ void test_do_ap_and_god() {
               carrier_mass_before_god + god_delta);
 
   // 2. Test do_ap (modifies planetary atmosphere gases without altering temp)
-  ctx.em.mutate_race(races.empire, [](Race& r) { r.conditions.methane = 80; });
+  ctx.em.mutate_race(races.empire, [](Race& r) {
+    r.set_condition(AtmosphereConditions::METHANE, 80);
+  });
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     p.set_temp(-50);
     p.set_condition(AtmosphereConditions::METHANE, 10);
@@ -1951,8 +1953,8 @@ void test_special_subsystems_extended() {
   TurnStats stats{};
 
   Race race = createTestRace(player_t{1});
-  race.temp = 50;
-  race.conditions.oxygen = 80;
+  race.set_temp(50);
+  race.set_condition(AtmosphereConditions::OXYGEN, 80);
   RaceRepository(store).save(race);
 
   Star star = createTestStar(starnum_t{1});

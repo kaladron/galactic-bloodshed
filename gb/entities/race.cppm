@@ -187,9 +187,33 @@ public:
   /// Sets the race's metabolic multiplier. Throws `std::invalid_argument` if
   /// non-finite or `< 0.0`.
   void set_metabolism(metabolism_t metabolism);
-  temperature_t temp{0}; /* Temperature (Celsius) this race likes. */
-  ConditionValues
-      conditions{}; /* Atmospheric gas percentages this race likes. */
+  /// Returns this race's ideal planetary temperature in Celsius.
+  [[nodiscard]] constexpr temperature_t temp() const noexcept {
+    return temp_;
+  }
+  /// Sets this race's ideal planetary temperature in Celsius.
+  constexpr void set_temp(temperature_t value) noexcept {
+    temp_ = value;
+  }
+
+  /// Returns this race's preferred atmospheric gas percentages.
+  [[nodiscard]] constexpr const ConditionValues& conditions() const noexcept {
+    return conditions_;
+  }
+  /// Sets this race's preferred atmospheric gas percentages.
+  constexpr void set_conditions(const ConditionValues& values) noexcept {
+    conditions_ = values;
+  }
+  /// Returns the preferred percentage for atmospheric gas `cond`.
+  [[nodiscard]] constexpr Percentage
+  conditions(AtmosphereConditions cond) const noexcept {
+    return conditions_[cond];
+  }
+  /// Sets the preferred percentage for atmospheric gas `cond`.
+  constexpr void set_condition(AtmosphereConditions cond,
+                               Percentage value) noexcept {
+    conditions_[cond] = value;
+  }
   SectorCompatibilities likes{}; /* Sector condition compats. */
 
   /// Returns the 100% compatible preferred sector terrain for this race.
@@ -953,6 +977,8 @@ private:
   birthrate_t birthrate_{0.0};
   mass_t mass_{0.0};
   metabolism_t metabolism_{0.0};
+  temperature_t temp_{0};
+  ConditionValues conditions_{};
   SectorType likesbest_{SectorType::SEC_LAND};
   RaceRole role_{RaceRole::Mortal};
   bool dissolved_{false};

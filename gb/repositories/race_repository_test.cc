@@ -63,9 +63,9 @@ int main() {
   });
 
   // Initialize conditions and sector compatibilities
-  test_race.temp = 22;
+  test_race.set_temp(22);
   for (AtmosphereConditions c : all_atmosphere_conditions) {
-    test_race.conditions[c] = 50 + static_cast<int>(c);
+    test_race.set_condition(c, 50 + static_cast<int>(c));
   }
   for (SectorType st : all_sector_types) {
     test_race.likes[st] = 0.5 + (static_cast<int>(st) * 0.1);
@@ -154,9 +154,9 @@ int main() {
   test::expect_eq(retrieved->victory_score(), test_race.victory_score());
   test::expect_eq(retrieved->votes(), test_race.votes());
   test::expect_eq(retrieved->planet_points(), test_race.planet_points());
-  test::expect_eq(retrieved->temp, test_race.temp);
+  test::expect_eq(retrieved->temp(), test_race.temp());
   test::expect_eq(retrieved->discoveries(), test_race.discoveries());
-  test::expect_true(retrieved->conditions == test_race.conditions);
+  test::expect_true(retrieved->conditions() == test_race.conditions());
   test::expect_true(retrieved->likes == test_race.likes);
   test::expect_true(retrieved->at_war_players() == test_race.at_war_players());
   test::expect_true(retrieved->allied_players() == test_race.allied_players());

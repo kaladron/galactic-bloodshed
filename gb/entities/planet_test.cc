@@ -508,9 +508,9 @@ int main() {
 
     Race race{};
     for (AtmosphereConditions c : all_atmosphere_conditions) {
-      race.conditions[c] = 50;
+      race.set_condition(c, 50);
     }
-    race.temp = 100;
+    race.set_temp(100);
 
     const double compat = planet.compatibility(race);
     test::expect_gt(compat, 90.0);
@@ -522,10 +522,10 @@ int main() {
     for (std::size_t idx = 0; idx < all_atmosphere_conditions.size(); ++idx) {
       const auto cond = all_atmosphere_conditions[idx];
       planet.set_condition(cond, ergos_gases[idx]);
-      race.conditions[cond] = ergos_gases[idx];
+      race.set_condition(cond, ergos_gases[idx]);
     }
     planet.set_temp(-28);
-    race.temp = -25;
+    race.set_temp(-25);
     planet.set_toxic(14);
     test::expect_eq(std::format("{:.2f}%", planet.compatibility(race)),
                     "85.74%");
@@ -1601,9 +1601,9 @@ int main() {
 
     // Difference of two Temperature values yields temp_delta_t
     Race race{};
-    race.temp = 20;
+    race.set_temp(20);
     planet.set_temp(-80);
-    const temp_delta_t delta = planet.temp() - race.temp;
+    const temp_delta_t delta = planet.temp() - race.temp();
     test::expect_eq(delta, -100);
   }
 

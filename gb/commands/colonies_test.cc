@@ -21,7 +21,7 @@ void setup_test_world(TestContext& ctx) {
   world.add_race("Klingons", 100.0, false, p2);
   ctx.with_populated_planet(1, 1, p1, 1000, Coordinates{0, 0})
       .with_populated_planet(1, 1, p2, 500, Coordinates{1, 0});
-  ctx.em.mutate_race(p1, [](Race& race) { race.temp = 50; });
+  ctx.em.mutate_race(p1, [](Race& race) { race.set_temp(50); });
   ctx.em.mutate_star(1, [](Star& s) {
     s.mark_explored_by(p1);
     s.mark_inhabited_by(p1);

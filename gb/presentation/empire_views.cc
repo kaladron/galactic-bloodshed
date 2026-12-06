@@ -1636,7 +1636,7 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
   if (viewer.can_see(is_self)) {
     stats_view.is_metamorph = target_race.metamorph();
     stats_view.fertilize = target_race.fertilize().value();
-    stats_view.temp = target_race.temp.value();
+    stats_view.temp = target_race.temp().value();
     stats_view.birthrate = target_race.birthrate();
     stats_view.mass = target_race.mass();
     stats_view.fighters = target_race.fighters();
@@ -1651,7 +1651,7 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
         tele_range(ShipType::OTYPE_STELE, target_race.tech()));
     stats_view.ground_tele_range = static_cast<std::int64_t>(
         tele_range(ShipType::OTYPE_GTELE, target_race.tech()));
-    stats_view.conditions = target_race.conditions;
+    stats_view.conditions = target_race.conditions();
     stats_view.best_sector = target_race.likesbest();
   } else {
     if (viewer.can_see(know > 50)) {
@@ -1663,7 +1663,7 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
     stats_view.fertilize =
         viewer_race.estimate_value(target_race.fertilize(), target_player);
     stats_view.temp =
-        viewer_race.estimate_value(target_race.temp, target_player);
+        viewer_race.estimate_value(target_race.temp(), target_player);
     stats_view.fighters =
         viewer_race.estimate_value(target_race.fighters(), target_player);
     stats_view.number_sexes =
@@ -1696,7 +1696,7 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
       for (AtmosphereConditions cond : all_atmosphere_conditions) {
         cond_values[cond] = static_cast<int>(
             viewer_race
-                .estimate_value(target_race.conditions[cond], target_player)
+                .estimate_value(target_race.conditions(cond), target_player)
                 .value_or(0));
       }
       stats_view.conditions = cond_values;

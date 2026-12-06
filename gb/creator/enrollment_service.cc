@@ -258,9 +258,9 @@ EnrollmentService::enroll_player(const RaceEnrollmentSpec& spec) {
   // tbl_race(id) exists before child ship and sector foreign keys are inserted.
   Race race = build_race(playernum, spec, star, pnum);
   entity_manager_.with_planet(star, pnum, [&](const Planet& p) {
-    race.temp = p.rtemp();
+    race.set_temp(p.rtemp());
     for (AtmosphereConditions c : all_atmosphere_conditions) {
-      race.conditions[c] = p.conditions(c);
+      race.set_condition(c, p.conditions(c));
     }
   });
   entity_manager_.create_race(race);

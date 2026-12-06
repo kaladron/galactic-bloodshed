@@ -85,8 +85,8 @@ void test_update_population_growth_persistence() {
   // Ensure Player 1 is a deity with viable reproduction traits
   ctx.em.mutate_race(player_t{1}, [](Race& r) {
     r.set_role(RaceRole::God);
-    r.likes[SectorType::SEC_LAND] = 1.0;
-    r.likes[SectorType::SEC_PLATED] = 1.0;
+    r.set_like(SectorType::SEC_LAND, 1.0);
+    r.set_like(SectorType::SEC_PLATED, 1.0);
     r.set_birthrate(0.5);
   });
 

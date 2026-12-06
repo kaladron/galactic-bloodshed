@@ -1390,7 +1390,7 @@ constexpr double morale_factor(const T x) {
  * cannot inhabit this sector type (likes value is 0).
  *
  * @note The calculation incorporates:
- *       - Race preference: r.likes[sector_type] must be non-zero
+ *       - Race preference: r.sector_compatibility(sector_type) must be non-zero
  *       - Sector productivity: (efficiency + 1) * fertility
  *       - Compatibility: Scaled by race's adaptation to planet conditions
  *       - Toxicity penalty: Reduces capacity as (100 - toxic)%

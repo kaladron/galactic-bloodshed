@@ -146,6 +146,11 @@ static_assert(std::is_const_v<std::remove_reference_t<
 static_assert(
     !std::is_reference_v<decltype(std::declval<const Race&>().conditions(
         AtmosphereConditions::OXYGEN))>);
+static_assert(std::is_const_v<std::remove_reference_t<
+                  decltype(std::declval<const Race&>().likes())>>);
+static_assert(!std::is_reference_v<
+              decltype(std::declval<const Race&>().sector_compatibility(
+                  SectorType::SEC_LAND))>);
 
 int main() {
   std::println(std::cout, "Running Race entity unit tests...\n");
@@ -604,9 +609,10 @@ int main() {
                           "sector_combat_factor...");
   {
     Race race{};
-    race.likes[SectorType::SEC_LAND] = 1.0;
-    race.likes[SectorType::SEC_FOREST] = 0.75;
-    race.likes[SectorType::SEC_SEA] = 0.0;
+    test::expect_eq(race.likes(), SectorCompatibilities{});
+    race.set_like(SectorType::SEC_LAND, 1.0);
+    race.set_like(SectorType::SEC_FOREST, 0.75);
+    race.set_like(SectorType::SEC_SEA, 0.0);
 
     Sector land_sect(sector_struct{.condition = SectorType::SEC_LAND});
     Sector forest_sect(sector_struct{.condition = SectorType::SEC_FOREST});
@@ -636,6 +642,35 @@ int main() {
     test::expect_eq(race.sector_combat_factor(sea_sect), 1.0);
     test::expect_throws<std::out_of_range>(
         [&]() { (void)race.sector_combat_factor(invalid_sect); });
+
+    // Sector compatibility mutator validation and strong exception guarantee
+    constexpr double nan_compat = std::numeric_limits<double>::quiet_NaN();
+    constexpr double inf_compat = std::numeric_limits<double>::infinity();
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.set_like(SectorType::SEC_LAND, -0.01); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.set_like(SectorType::SEC_LAND, 1.01); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.set_like(SectorType::SEC_LAND, nan_compat); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.set_like(SectorType::SEC_LAND, inf_compat); });
+    test::expect_throws<std::out_of_range>(
+        [&]() { race.set_like(static_cast<SectorType>(99), 0.5); });
+    test::expect_eq(race.sector_compatibility(SectorType::SEC_LAND), 1.0);
+
+    const SectorCompatibilities valid_likes{
+        .sea = 0.25, .land = 1.0, .mount = 0.5, .plated = 0.75};
+    race.set_likes(valid_likes);
+    test::expect_eq(race.likes(), valid_likes);
+    SectorCompatibilities bad_likes = valid_likes;
+    bad_likes.desert = 1.2;
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.set_likes(bad_likes); });
+    bad_likes = valid_likes;
+    bad_likes.wasted = -0.1;
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.set_likes(bad_likes); });
+    test::expect_eq(race.likes(), valid_likes);
     // Biological and cognitive trait mutators enforce domain bounds
     Race trait_race{};
     test::expect_eq(trait_race.iq(), 0);

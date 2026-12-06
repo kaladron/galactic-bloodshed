@@ -78,7 +78,7 @@ void EnrollmentService::seed_deity(std::string_view password,
   deity.set_iq(200);
   deity.set_number_sexes(1);
   deity.set_metabolism(1.0);
-  deity.likes = default_compat;
+  deity.set_likes(default_compat);
   deity.set_likesbest(default_pref);
   deity.clear_gov_ship();
 
@@ -171,9 +171,9 @@ Race EnrollmentService::build_race(player_t playernum,
   race.set_fertilize(spec.fertilize);
 
   // Sector preferences
-  race.likes = (spec.sector_compatibilities == SectorCompatibilities{})
-                   ? default_compat
-                   : spec.sector_compatibilities;
+  race.set_likes((spec.sector_compatibilities == SectorCompatibilities{})
+                     ? default_compat
+                     : spec.sector_compatibilities);
   race.set_likesbest(pref);
 
   race.set_discoveries({});

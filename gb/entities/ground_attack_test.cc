@@ -25,14 +25,14 @@ void test_mech_attack_people() {
   race.name = "AttackerRace";
   race.set_tech(10.0);
   race.set_morale(10);
-  race.likes[SectorType::SEC_LAND] = 1.0;
+  race.set_like(SectorType::SEC_LAND, 1.0);
 
   Race alien{};
   alien.Playernum = player_t{2};
   alien.name = "DefenderRace";
   alien.set_tech(10.0);
   alien.set_morale(10);
-  alien.likes[SectorType::SEC_LAND] = 1.0;
+  alien.set_like(SectorType::SEC_LAND, 1.0);
 
   Sector sect{};
   sect.set_condition(SectorType::SEC_LAND);
@@ -98,13 +98,13 @@ void test_people_attack_mech() {
     race.set_tech(10.0);
     race.set_fighters(5);
     race.set_morale(10);
-    race.likes[SectorType::SEC_LAND] = 1.0;
+    race.set_like(SectorType::SEC_LAND, 1.0);
   });
   ctx.em.mutate_race(defender_id, [](Race& alien) {
     alien.name = "MechOwner";
     alien.set_tech(10.0);
     alien.set_morale(10);
-    alien.likes[SectorType::SEC_LAND] = 1.0;
+    alien.set_like(SectorType::SEC_LAND, 1.0);
   });
 
   const auto& race = *ctx.em.peek_race(attacker_id);
@@ -164,13 +164,13 @@ void test_mech_defend_mcdc() {
     r.set_tech(10.0);
     r.set_fighters(1);
     r.set_morale(100);
-    r.likes[SectorType::SEC_LAND] = 1.0;
+    r.set_like(SectorType::SEC_LAND, 1.0);
   });
   ctx.em.mutate_race(defender_id, [](Race& r) {
     r.set_tech(500.0);
     r.set_fighters(10);
     r.set_morale(5000);
-    r.likes[SectorType::SEC_LAND] = 1.0;
+    r.set_like(SectorType::SEC_LAND, 1.0);
   });
 
   // 1. Friendly AFV at target (ship.owner() == attacker_race.Playernum) ->

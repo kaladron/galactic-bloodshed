@@ -28,9 +28,9 @@ Race createTestRace(player_t playernum = player_t{1}) {
       .likesbest = SectorType::SEC_LAND,
   });
   for (SectorType st : all_sector_types) {
-    race.likes[st] = 0.8;
+    race.set_like(st, 0.8);
   }
-  race.likes[SectorType::SEC_PLATED] = 1.0;
+  race.set_like(SectorType::SEC_PLATED, 1.0);
   return race;
 }
 

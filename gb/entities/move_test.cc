@@ -246,13 +246,13 @@ int main() {
       r.set_tech(50.0);
       r.set_fighters(5);
       r.set_morale(1000);
-      r.likes[SectorType::SEC_LAND] = 1.0;
+      r.set_like(SectorType::SEC_LAND, 1.0);
     });
     ctx.em.mutate_race(defender_id, [](Race& r) {
       r.set_tech(20.0);
       r.set_fighters(2);
       r.set_morale(500);
-      r.likes[SectorType::SEC_LAND] = 1.0;
+      r.set_like(SectorType::SEC_LAND, 1.0);
     });
 
     auto& registry = get_test_session_registry();

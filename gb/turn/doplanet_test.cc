@@ -24,9 +24,9 @@ Race createTestRace(player_t playernum = player_t{1}) {
       .likesbest = SectorType::SEC_LAND,
   });
   for (SectorType st : all_sector_types) {
-    race.likes[st] = 0.8;
+    race.set_like(st, 0.8);
   }
-  race.likes[SectorType::SEC_PLATED] = 1.0;
+  race.set_like(SectorType::SEC_PLATED, 1.0);
   return race;
 }
 
@@ -452,8 +452,8 @@ void test_execute_plowing() {
   JsonStore store(db);
 
   Race race = createTestRace(player_t{1});
-  race.likes[SectorType::SEC_LAND] = 1;
-  race.likes[SectorType::SEC_WASTED] = 0;
+  race.set_like(SectorType::SEC_LAND, 1.0);
+  race.set_like(SectorType::SEC_WASTED, 0.0);
   RaceRepository races(store);
   races.save(race);
 
@@ -1199,8 +1199,8 @@ void test_process_planetary_ships() {
   JsonStore store(db);
 
   Race race = createTestRace(player_t{1});
-  race.likes[SectorType::SEC_LAND] = 1;
-  race.likes[SectorType::SEC_WASTED] = 0;
+  race.set_like(SectorType::SEC_LAND, 1.0);
+  race.set_like(SectorType::SEC_WASTED, 0.0);
   RaceRepository race_repo(store);
   race_repo.save(race);
 
@@ -2927,7 +2927,7 @@ void test_process_planet_production() {
   Race race = createTestRace(1);
   race.name = "ProdRace";
   race.set_likesbest(SectorType::SEC_LAND);
-  race.likes[SectorType::SEC_LAND] = 1.0;
+  race.set_like(SectorType::SEC_LAND, 1.0);
   RaceRepository races(store);
   races.save(race);
 

@@ -24,8 +24,8 @@ void setup_test_world(TestContext& ctx) {
   // Set race likes
   {
     ctx.em.mutate_race(p1, [](Race& r) {
-      r.likes[SectorType::SEC_MOUNT] = 1.0;
-      r.likes[SectorType::SEC_LAND] = 1.0;
+      r.set_like(SectorType::SEC_MOUNT, 1.0);
+      r.set_like(SectorType::SEC_LAND, 1.0);
     });
   }
 
@@ -151,7 +151,8 @@ void test_walk_role_and_domain_errors() {
   ctx.assert_dispatch_rejected(g, {"walk", "1", "5"});
   test::expect_contains(g.out.str(), "Illegal move.");
 
-  ctx.em.mutate_race(p1, [](Race& r) { r.likes[SectorType::SEC_MOUNT] = 0.0; });
+  ctx.em.mutate_race(p1,
+                     [](Race& r) { r.set_like(SectorType::SEC_MOUNT, 0.0); });
   ctx.setup_game_obj(g, p1, 1);
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"walk", "1", "k"});
@@ -159,7 +160,8 @@ void test_walk_role_and_domain_errors() {
                         "Your ships cannot walk into that sector type!");
 
   // 9. Insufficient Star AP rejection
-  ctx.em.mutate_race(p1, [](Race& r) { r.likes[SectorType::SEC_MOUNT] = 1.0; });
+  ctx.em.mutate_race(p1,
+                     [](Race& r) { r.set_like(SectorType::SEC_MOUNT, 1.0); });
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(p1, 0); });
   ctx.setup_game_obj(g, p1, 1);
   g.out.str("");
@@ -329,13 +331,13 @@ void test_walk_afv_and_sector_combat() {
   // while ammo or crew is exhausted
   ctx.em.mutate_race(p1, [](Race& r) {
     r.set_morale(100);
-    r.likes[SectorType::SEC_MOUNT] = 1.0;
+    r.set_like(SectorType::SEC_MOUNT, 1.0);
   });
   ctx.em.mutate_race(p2, [](Race& r) {
     r.set_tech(25.0);
     r.set_fighters(1);
     r.set_morale(100);
-    r.likes[SectorType::SEC_MOUNT] = 1.0;
+    r.set_like(SectorType::SEC_MOUNT, 1.0);
   });
   const shipnum_t garrison_afv = TestShipBuilder(ctx.em, ShipType::OTYPE_AFV)
                                      .owned_by(p1, 1)

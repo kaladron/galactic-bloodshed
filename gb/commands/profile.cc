@@ -54,7 +54,7 @@ bool profile(const command_t& argv, GameObj& g) {
         .tech = race.tech(),
         .temp = race.temp(),
         .conditions = race.conditions(),
-        .sector_compat = race.likes,
+        .sector_compat = race.likes(),
         .discoveries = race.discoveries(),
         .race = GB::presentation::project_race_view(
             g.entity_manager, g.scope_context(), race.Playernum),

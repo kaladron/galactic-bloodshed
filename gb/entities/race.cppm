@@ -214,7 +214,18 @@ public:
                                Percentage value) noexcept {
     conditions_[cond] = value;
   }
-  SectorCompatibilities likes{}; /* Sector condition compats. */
+  /// Returns this race's compatibility ratings `[0.0, 1.0]` across sector
+  /// types.
+  [[nodiscard]] constexpr const SectorCompatibilities& likes() const noexcept {
+    return likes_;
+  }
+  /// Sets all sector compatibility ratings. Throws `std::invalid_argument` if
+  /// any rating is non-finite or outside `[0.0, 1.0]`.
+  void set_likes(const SectorCompatibilities& likes);
+  /// Sets the compatibility rating for `condition`. Throws `std::out_of_range`
+  /// if `condition` is invalid, or `std::invalid_argument` if `compatibility`
+  /// is non-finite or outside `[0.0, 1.0]`.
+  void set_like(SectorType condition, double compatibility);
 
   /// Returns the 100% compatible preferred sector terrain for this race.
   [[nodiscard]] constexpr SectorType likesbest() const noexcept {
@@ -228,7 +239,7 @@ public:
   /// condition. Throws `std::out_of_range` if `condition` is out of bounds.
   [[nodiscard]] constexpr double
   sector_compatibility(const SectorType condition) const {
-    return likes[condition];
+    return likes_[condition];
   }
 
   /// Returns this race's compatibility [0.0, 1.0] with the given sector's
@@ -979,6 +990,7 @@ private:
   metabolism_t metabolism_{0.0};
   temperature_t temp_{0};
   ConditionValues conditions_{};
+  SectorCompatibilities likes_{};
   SectorType likesbest_{SectorType::SEC_LAND};
   RaceRole role_{RaceRole::Mortal};
   bool dissolved_{false};

@@ -68,7 +68,7 @@ int main() {
     test_race.set_condition(c, 50 + static_cast<int>(c));
   }
   for (SectorType st : all_sector_types) {
-    test_race.likes[st] = 0.5 + (static_cast<int>(st) * 0.1);
+    test_race.set_like(st, 0.1 + (static_cast<int>(st) * 0.1));
   }
 
   // Initialize governor data
@@ -95,11 +95,14 @@ int main() {
   test::expect_true(saved, "Failed to save race with Gov_ship");
   auto race_json = store.retrieve("tbl_race", 1);
   test::expect_true(race_json.has_value());
+  if (!race_json.has_value()) {
+    std::abort();
+  }
   test::expect_true(
       race_json->find("\"conditions\":{\"methane\":50,\"oxygen\":51") !=
           std::string::npos,
       "Race::conditions must serialize as a named ConditionValues JSON object");
-  test::expect_true(race_json->find("\"likes\":{\"sea\":0.5,\"land\":0.6") !=
+  test::expect_true(race_json->find("\"likes\":{\"sea\":0.1,\"land\":0.2") !=
                         std::string::npos,
                     "Race::likes must serialize as a named "
                     "SectorCompatibilities JSON object");
@@ -157,7 +160,7 @@ int main() {
   test::expect_eq(retrieved->temp(), test_race.temp());
   test::expect_eq(retrieved->discoveries(), test_race.discoveries());
   test::expect_true(retrieved->conditions() == test_race.conditions());
-  test::expect_true(retrieved->likes == test_race.likes);
+  test::expect_true(retrieved->likes() == test_race.likes());
   test::expect_true(retrieved->at_war_players() == test_race.at_war_players());
   test::expect_true(retrieved->allied_players() == test_race.allied_players());
   test::expect_eq(retrieved->translation_for(player_t{1}),

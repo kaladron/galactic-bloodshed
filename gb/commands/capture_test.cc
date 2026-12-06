@@ -35,7 +35,7 @@ void setup_test_world(TestContext& ctx) {
     r.set_fighters(10);
     r.set_mass(1.0);
     r.set_morale(100);
-    r.likes[SectorType::SEC_LAND] = 50;
+    r.set_like(SectorType::SEC_LAND, 0.5);
     r.appoint_governor(2);
   });
 
@@ -301,7 +301,7 @@ void test_capture_civilian_victory() {
 
   // Capture a manned landed ship (non-factory) and a manned landed factory
   ctx.em.mutate_race(attacker,
-                     [](Race& r) { r.likes[SectorType::SEC_LAND] = 0.0; });
+                     [](Race& r) { r.set_like(SectorType::SEC_LAND, 0.0); });
   ctx.em.mutate_race(defender, [](Race& r) {
     r.set_tech(100.0);
     r.set_morale(100);

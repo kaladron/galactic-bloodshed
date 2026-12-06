@@ -208,7 +208,7 @@ void test_enroll_first_race_mortal_success() {
     test::expect_eq(race->temp(), 20);
     test::expect_eq(race->conditions(OXYGEN), 21);
     test::expect_eq(race->likesbest(), SectorType::SEC_LAND);
-    test::expect_eq(race->likes[SectorType::SEC_LAND], 1.0);
+    test::expect_eq(race->sector_compatibility(SectorType::SEC_LAND), 1.0);
     test::expect_eq(race->leader().homesystem, starnum_t{1});
     test::expect_eq(race->leader().homeplanetnum, planetnum_t{1});
     test::expect_true(race->has_governor(Race::leader_id));
@@ -644,7 +644,7 @@ void test_quickstart_archetype_json_roundtrip_and_enroll() {
       test::expect_eq(race->name, std::string("Xenomorphs"));
       test::expect_true(race->metamorph());
       test::expect_eq(race->iq_limit(), archetype.base_iq_limit);
-      test::expect_eq(race->likes[SectorType::SEC_PLATED], 1.0);
+      test::expect_eq(race->sector_compatibility(SectorType::SEC_PLATED), 1.0);
     }
   }
 

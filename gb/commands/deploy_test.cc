@@ -86,7 +86,7 @@ void test_deploy_military_assault() {
     r.set_tech(100.0);
     r.set_morale(150);
     r.set_absorb(true);
-    r.likes[SectorType::SEC_LAND] = 50;
+    r.set_like(SectorType::SEC_LAND, 0.5);
   });
 
   ctx.em.mutate_race(p2, [](Race& r) {
@@ -94,7 +94,7 @@ void test_deploy_military_assault() {
     r.set_tech(10.0);
     r.set_morale(20);
     r.set_absorb(false);
-    r.likes[SectorType::SEC_LAND] = 10;
+    r.set_like(SectorType::SEC_LAND, 0.1);
   });
 
   ctx.em.mutate_sectormap(1, 1, [](SectorMap& smap) {
@@ -132,7 +132,7 @@ void test_deploy_military_assault() {
     r.set_tech(200.0);
     r.set_morale(200);
     r.set_absorb(false);
-    r.likes[SectorType::SEC_LAND] = 100;
+    r.set_like(SectorType::SEC_LAND, 1.0);
   });
 
   ctx.em.mutate_sectormap(1, 1, [](SectorMap& sm) {

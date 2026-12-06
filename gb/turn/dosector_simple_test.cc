@@ -49,10 +49,10 @@ Race createTestRace(player_t playernum = 1) {
 
   // Set sector compatibility
   for (SectorType st : all_sector_types) {
-    race.likes[st] = 0.8;
+    race.set_like(st, 0.8);
   }
-  race.likes[SectorType::SEC_PLATED] = 1.0;
-  race.likes[SectorType::SEC_WASTED] = 0.0;
+  race.set_like(SectorType::SEC_PLATED, 1.0);
+  race.set_like(SectorType::SEC_WASTED, 0.0);
 
   return race;
 }
@@ -197,9 +197,9 @@ void test_race_creation() {
   test::expect_eq(race.adventurism(), 0.5);
 
   // Test sector compatibility
-  test::expect_eq(race.likes[SectorType::SEC_LAND], 0.8);
-  test::expect_eq(race.likes[SectorType::SEC_PLATED], 1.0);
-  test::expect_eq(race.likes[SectorType::SEC_WASTED], 0.0);
+  test::expect_eq(race.sector_compatibility(SectorType::SEC_LAND), 0.8);
+  test::expect_eq(race.sector_compatibility(SectorType::SEC_PLATED), 1.0);
+  test::expect_eq(race.sector_compatibility(SectorType::SEC_WASTED), 0.0);
 
   // Test race variations
   auto modified_race = createTestRace(1);
@@ -391,8 +391,8 @@ void test_data_consistency() {
                        SectorType::SEC_LAND, SectorType::SEC_PLATED);
 
   // Plated sectors should have higher compatibility
-  test::expect_gt(race.likes[SectorType::SEC_PLATED],
-                  race.likes[SectorType::SEC_LAND]);
+  test::expect_gt(race.sector_compatibility(SectorType::SEC_PLATED),
+                  race.sector_compatibility(SectorType::SEC_LAND));
 
   // Plated sectors should support more population
   population_t land_support = maxsupport(race, land_sector, 100.0, 0);
@@ -567,9 +567,9 @@ void test_spread_population() {
 
 void test_calculate_migrating_colonists() {
   Race race = createTestRace(player_t{1});
-  race.likes[SectorType::SEC_LAND] = 0.8;
-  race.likes[SectorType::SEC_SEA] = 0.2;
-  race.likes[SectorType::SEC_WASTED] = 0.0;
+  race.set_like(SectorType::SEC_LAND, 0.8);
+  race.set_like(SectorType::SEC_SEA, 0.2);
+  race.set_like(SectorType::SEC_WASTED, 0.0);
 
   Sector target_unowned =
       createTestSector(1, 0, 50, 50, 0, 0, 100, 0, 0, 0, SectorType::SEC_LAND,
@@ -612,8 +612,8 @@ void test_calculate_migrating_colonists() {
       calculate_migrating_colonists(race, 1.0, target_unowned, 1000), 8);
 
   // 6. Rounding boundary conditions: 0.49 rounds to 0, 0.50 rounds to 1
-  race.likes[SectorType::SEC_DESERT] = 0.49;
-  race.likes[SectorType::SEC_FOREST] = 0.50;
+  race.set_like(SectorType::SEC_DESERT, 0.49);
+  race.set_like(SectorType::SEC_FOREST, 0.50);
   Sector target_boundary_0 =
       createTestSector(1, 0, 50, 50, 0, 0, 100, 0, 0, 0, SectorType::SEC_DESERT,
                        SectorType::SEC_DESERT);
@@ -637,8 +637,8 @@ void test_attempt_colonist_migration() {
   JsonStore store(db);
 
   Race race = createTestRace(player_t{1});
-  race.likes[SectorType::SEC_LAND] = 0.8;
-  race.likes[SectorType::SEC_WASTED] = 0.0;
+  race.set_like(SectorType::SEC_LAND, 0.8);
+  race.set_like(SectorType::SEC_WASTED, 0.0);
   RaceRepository races(store);
   races.save(race);
 

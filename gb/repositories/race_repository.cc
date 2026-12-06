@@ -317,6 +317,14 @@ inline constexpr auto write_conditions = [](const Race& race) {
   return race.conditions();
 };
 
+inline constexpr auto read_likes = [](Race& race,
+                                      const SectorCompatibilities& likes) {
+  race.set_likes(likes);
+};
+inline constexpr auto write_likes = [](const Race& race) {
+  return race.likes();
+};
+
 inline constexpr auto read_likesbest = [](Race& race, SectorType likesbest) {
   race.set_likesbest(likesbest);
 };
@@ -387,8 +395,9 @@ struct meta<Race> {
       custom<read_mass, write_mass>, "metabolism",
       custom<read_metabolism, write_metabolism>, "temp",
       custom<read_temp, write_temp>, "conditions",
-      custom<read_conditions, write_conditions>, "likes", &T::likes,
-      "likesbest", custom<read_likesbest, write_likesbest>, "dissolved",
+      custom<read_conditions, write_conditions>, "likes",
+      custom<read_likes, write_likes>, "likesbest",
+      custom<read_likesbest, write_likesbest>, "dissolved",
       custom<read_dissolved, write_dissolved>, "God",
       custom<read_god, write_god>, "Guest", custom<read_guest, write_guest>,
       "Metamorph", custom<read_metamorph, write_metamorph>, "translate",

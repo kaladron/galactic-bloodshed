@@ -603,8 +603,8 @@ void test_sector_update_efficiency() {
   Race race{};
   race.Playernum = player_t{1};
   race.set_metabolism(10.0);
-  race.likes[SectorType::SEC_LAND] = 1.0;
-  race.likes[SectorType::SEC_GAS] = 1.0;
+  race.set_like(SectorType::SEC_LAND, 1.0);
+  race.set_like(SectorType::SEC_GAS, 1.0);
 
   Planet planet{1, 1};
   planet.ensure_colony(1).set_tax(0);  // 100% chance of development

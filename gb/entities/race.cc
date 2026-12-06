@@ -52,6 +52,14 @@ void validate_non_negative_double(std::string_view context, double value) {
   }
 }
 
+void validate_sector_compatibility(std::string_view context, double value) {
+  validate_finite_double(context, value);
+  if (value < 0.0 || value > 1.0) {
+    throw std::invalid_argument(
+        std::format("{} must be in [0.0, 1.0] (got {})", context, value));
+  }
+}
+
 void add_ledger(money_t& field, std::string_view context, money_t amount) {
   validate_non_negative(context, amount);
   field = std::add_sat(field, amount);
@@ -518,6 +526,19 @@ void Race::set_mass(mass_t mass) {
 void Race::set_metabolism(metabolism_t metabolism) {
   validate_non_negative_double("Race metabolism", metabolism);
   metabolism_ = metabolism;
+}
+
+void Race::set_likes(const SectorCompatibilities& likes) {
+  for (SectorType st : all_sector_types) {
+    validate_sector_compatibility("Race sector compatibility", likes[st]);
+  }
+  likes_ = likes;
+}
+
+void Race::set_like(SectorType condition, double compatibility) {
+  double& slot = likes_[condition];
+  validate_sector_compatibility("Race sector compatibility", compatibility);
+  slot = compatibility;
 }
 
 std::vector<std::string_view> Race::advance_turn(population_t population,

@@ -185,37 +185,51 @@ void test_bless_race_characteristics() {
   };
 
   ctx.assert_dispatch_success(g, {"bless", "4", "water", "60"});
-  expect_near(ctx.em.peek_race(races.empire)->likes[SectorType::SEC_SEA], 0.60);
+  expect_near(
+      ctx.em.peek_race(races.empire)->sector_compatibility(SectorType::SEC_SEA),
+      0.60);
   ctx.assert_dispatch_success(g, {"bless", "4", "ocean", "65"});
-  expect_near(ctx.em.peek_race(races.empire)->likes[SectorType::SEC_SEA], 0.65);
+  expect_near(
+      ctx.em.peek_race(races.empire)->sector_compatibility(SectorType::SEC_SEA),
+      0.65);
 
   ctx.assert_dispatch_success(g, {"bless", "4", "land", "70"});
-  expect_near(ctx.em.peek_race(races.empire)->likes[SectorType::SEC_LAND],
+  expect_near(ctx.em.peek_race(races.empire)
+                  ->sector_compatibility(SectorType::SEC_LAND),
               0.70);
 
   ctx.assert_dispatch_success(g, {"bless", "4", "mountain", "55"});
-  expect_near(ctx.em.peek_race(races.empire)->likes[SectorType::SEC_MOUNT],
+  expect_near(ctx.em.peek_race(races.empire)
+                  ->sector_compatibility(SectorType::SEC_MOUNT),
               0.55);
   ctx.assert_dispatch_success(g, {"bless", "4", "mountainous", "58"});
-  expect_near(ctx.em.peek_race(races.empire)->likes[SectorType::SEC_MOUNT],
+  expect_near(ctx.em.peek_race(races.empire)
+                  ->sector_compatibility(SectorType::SEC_MOUNT),
               0.58);
 
   ctx.assert_dispatch_success(g, {"bless", "4", "gas", "10"});
-  expect_near(ctx.em.peek_race(races.empire)->likes[SectorType::SEC_GAS], 0.10);
+  expect_near(
+      ctx.em.peek_race(races.empire)->sector_compatibility(SectorType::SEC_GAS),
+      0.10);
 
   ctx.assert_dispatch_success(g, {"bless", "4", "ice", "20"});
-  expect_near(ctx.em.peek_race(races.empire)->likes[SectorType::SEC_ICE], 0.20);
+  expect_near(
+      ctx.em.peek_race(races.empire)->sector_compatibility(SectorType::SEC_ICE),
+      0.20);
 
   ctx.assert_dispatch_success(g, {"bless", "4", "forest", "85"});
-  expect_near(ctx.em.peek_race(races.empire)->likes[SectorType::SEC_FOREST],
+  expect_near(ctx.em.peek_race(races.empire)
+                  ->sector_compatibility(SectorType::SEC_FOREST),
               0.85);
 
   ctx.assert_dispatch_success(g, {"bless", "4", "desert", "30"});
-  expect_near(ctx.em.peek_race(races.empire)->likes[SectorType::SEC_DESERT],
+  expect_near(ctx.em.peek_race(races.empire)
+                  ->sector_compatibility(SectorType::SEC_DESERT),
               0.30);
 
   ctx.assert_dispatch_success(g, {"bless", "4", "plated", "90"});
-  expect_near(ctx.em.peek_race(races.empire)->likes[SectorType::SEC_PLATED],
+  expect_near(ctx.em.peek_race(races.empire)
+                  ->sector_compatibility(SectorType::SEC_PLATED),
               0.90);
 
   ctx.verify_universe_invariants();
@@ -371,6 +385,12 @@ void test_bless_error_handling() {
   test::expect_contains(g.out.str(), "Invalid numeric value.");
 
   ctx.assert_dispatch_rejected(g, {"bless", "2", "water", "bad"});
+  test::expect_contains(g.out.str(), "Invalid preference percentage.");
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"bless", "2", "water", "-1"});
+  test::expect_contains(g.out.str(), "Invalid preference percentage.");
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"bless", "2", "water", "101"});
   test::expect_contains(g.out.str(), "Invalid preference percentage.");
 
   ctx.assert_dispatch_rejected(g, {"bless", "2", "planetpopulation", "bad"});

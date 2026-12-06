@@ -1741,7 +1741,7 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
     RaceSelfDetailsView self{
         .gov_ship = target_race.gov_ship(),
         .updates_active = target_race.turn(),
-        .sector_compat = target_race.likes,
+        .sector_compat = target_race.likes(),
         .discoveries = target_race.discoveries(),
         .vote_update_go = target_race.votes(),
     };

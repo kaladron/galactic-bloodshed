@@ -1142,8 +1142,8 @@ int main() {
     static_assert((csect.get_eff() + 1) * csect.get_fert() == 4000);
 
     Race support_race{};
-    support_race.likes[SectorType::SEC_LAND] = 1.0;
-    support_race.likes[SectorType::SEC_SEA] = 0.0;
+    support_race.set_like(SectorType::SEC_LAND, 1.0);
+    support_race.set_like(SectorType::SEC_SEA, 0.0);
     static_assert(std::same_as<decltype(maxsupport(support_race, csect, 100.0,
                                                    Percentage{0})),
                                population_t>);

@@ -226,12 +226,12 @@ std::optional<bool> bless_race_prefs(player_t who, std::string_view prop,
   if (!sec) return std::nullopt;
 
   auto val = parse_bless_int(val_str);
-  if (!val) {
+  if (!val || *val < 0 || *val > 100) {
     g.out << "Invalid preference percentage.\n";
     return false;
   }
   g.entity_manager.mutate_race(who, [&](Race& race) {
-    race.likes[*sec] = 0.01 * static_cast<double>(*val);
+    race.set_like(*sec, static_cast<double>(*val) / 100.0);
   });
   emit_blessing(g, {.target_player = who,
                     .property = BlessProperty::SectorPreference,

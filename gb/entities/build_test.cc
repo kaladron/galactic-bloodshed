@@ -21,11 +21,7 @@ int main() {
   EntityManager em(db);
 
   // Create a test race
-  Race race{};
-  race.Playernum = 1;
-  race.name = "TestRace";
-  race.set_role(RaceRole::Mortal);
-  race.set_tech(50.0);
+  Race race = make_test_race({.player = 1, .name = "TestRace", .tech = 50.0});
 
   // Create a test planet with sectors
   Planet planet{planet_struct{
@@ -278,14 +274,14 @@ int main() {
     Race low_tech{};
     low_tech.Playernum = 1;
     low_tech.set_tech(0.0);
-    low_tech.pods = false;
+    low_tech.set_pods(false);
 
     auto pod_res = can_build_this(ShipType::STYPE_POD, low_tech);
     test::expect_false(pod_res.has_value());
     test::expect_contains(pod_res.error(), "Metamorphic");
 
     Race pod_race = low_tech;
-    pod_race.pods = true;
+    pod_race.set_pods(true);
     pod_race.set_tech(500.0);
     test::expect_true(
         can_build_this(ShipType::STYPE_POD, pod_race).has_value());

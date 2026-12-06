@@ -15,15 +15,9 @@ int main() {
   JsonStore store(ctx.db);
 
   // Create test races
-  Race race1{};
-  race1.Playernum = 1;
-  race1.name = "Giver";
-  race1.set_role(RaceRole::Mortal);
+  Race race1 = make_test_race({.player = 1, .name = "Giver"});
 
-  Race race2{};
-  race2.Playernum = 2;
-  race2.name = "Receiver";
-  race2.set_role(RaceRole::Mortal);
+  Race race2 = make_test_race({.player = 2, .name = "Receiver"});
 
   RaceRepository races(store);
   races.save(race1);
@@ -209,9 +203,7 @@ int main() {
     ctx.em.mutate_planet(1, 1, [](Planet& p) { p.free_slaves(); });
 
     // Uncolonized sender fails cleanly without inserting a Colony entry
-    Race race3{};
-    race3.Playernum = 3;
-    race3.name = "Nomad";
+    Race race3 = make_test_race({.player = 3, .name = "Nomad"});
     races.save(race3);
     ctx.em.mutate_star(1, [](Star& s) { s.set_AP(3, 10); });
     ctx.setup_game_obj(g, 3, 1);

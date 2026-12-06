@@ -15,10 +15,7 @@ namespace {
 void setup_test_world(TestContext& ctx) {
   JsonStore store(ctx.db);
 
-  Race race{};
-  race.Playernum = 1;
-  race.name = "Zoomers";
-  race.set_role(RaceRole::Mortal);
+  Race race = make_test_race({.player = 1, .name = "Zoomers"});
 
   RaceRepository races(store);
   races.save(race);

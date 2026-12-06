@@ -15,9 +15,7 @@ namespace {
 // Test disconnecting from the server via quit command
 void test_quit_command() {
   TestContext ctx;
-  Race race{};
-  race.Playernum = 1;
-  race.name = "TestRace";
+  Race race = make_test_race({.player = 1, .name = "TestRace"});
   {
     JsonStore store(ctx.db);
     RaceRepository races(store);

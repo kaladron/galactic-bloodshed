@@ -14,10 +14,7 @@ namespace {
 
 void test_deferred_write_batch_persistence(TestContext& ctx) {
   // Setup Race 1 and Star 1
-  Race r{};
-  r.Playernum = 1;
-  r.name = "BatchRace";
-  r.set_tech(100.0);
+  Race r = make_test_race({.player = 1, .name = "BatchRace", .tech = 100.0});
   {
     JsonStore store(ctx.db);
     RaceRepository repo(store);
@@ -63,10 +60,7 @@ void test_deferred_write_batch_persistence(TestContext& ctx) {
 
 void test_deferred_write_explicit_rollback(TestContext& ctx) {
   // Setup Race 2
-  Race r{};
-  r.Playernum = 2;
-  r.name = "RollbackRace";
-  r.set_tech(50.0);
+  Race r = make_test_race({.player = 2, .name = "RollbackRace", .tech = 50.0});
   {
     JsonStore store(ctx.db);
     RaceRepository repo(store);
@@ -94,10 +88,7 @@ void test_deferred_write_explicit_rollback(TestContext& ctx) {
 
 void test_deferred_write_raii_rollback_on_exception(TestContext& ctx) {
   // Setup Race 3
-  Race r{};
-  r.Playernum = 3;
-  r.name = "ExceptionRace";
-  r.set_tech(75.0);
+  Race r = make_test_race({.player = 3, .name = "ExceptionRace", .tech = 75.0});
   {
     JsonStore store(ctx.db);
     RaceRepository repo(store);
@@ -126,10 +117,7 @@ void test_deferred_write_raii_rollback_on_exception(TestContext& ctx) {
 
 void test_deferred_write_multi_entity_simulation(TestContext& ctx) {
   // Setup Race 4, Ship 10, Star 2, Planet (2, 1)
-  Race r{};
-  r.Playernum = 4;
-  r.name = "MultiRace";
-  r.set_tech(10.0);
+  Race r = make_test_race({.player = 4, .name = "MultiRace", .tech = 10.0});
   {
     JsonStore store(ctx.db);
     RaceRepository repo(store);
@@ -211,10 +199,7 @@ void test_deferred_write_rejects_nested_transaction(TestContext& ctx) {
 
 void test_deferred_write_deletion_rollback_and_commit(TestContext& ctx) {
   // Setup Race 5 with flagship, docked fighter, escort, and market lot #10
-  Race r{};
-  r.Playernum = 5;
-  r.name = "AtomicDeleteRace";
-  ctx.em.create_race(r);
+  ctx.em.create_race(make_test_race({.player = 5, .name = "AtomicDeleteRace"}));
 
   const shipnum_t ship20_id = TestShipBuilder(ctx.em, ShipType::OTYPE_GOV)
                                   .owned_by(5, 1)

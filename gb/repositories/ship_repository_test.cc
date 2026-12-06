@@ -20,9 +20,7 @@ int main() {
   JsonStore store(db);
   RaceRepository races(store);
   for (player_t p = 1; p <= 5; ++p) {
-    Race r{};
-    r.Playernum = p;
-    races.save(r);
+    races.save(make_test_race({.player = p}));
   }
   StarRepository stars(store);
   stars.save(Star{1, "Star1"});

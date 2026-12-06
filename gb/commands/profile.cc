@@ -33,7 +33,7 @@ bool profile(const command_t& argv, GameObj& g) {
         .race_name = race.name,
         .player = race.Playernum,
         .is_god = race.god(),
-        .personal_info = race.info,
+        .personal_info = race.info(),
         .home_star_name = std::move(home_star_name),
         .home_planet_name = std::move(home_planet_name),
         .gov_ship = race.gov_ship(),
@@ -76,7 +76,7 @@ bool profile(const command_t& argv, GameObj& g) {
           .race_name = r.name,
           .player = p,
           .show_deity_status = (race.god() && r.god()),
-          .personal_info = r.info,
+          .personal_info = r.info(),
           .know = know,
           .is_metamorph =
               (know > 50) ? std::optional<bool>{r.metamorph()} : std::nullopt,

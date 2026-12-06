@@ -106,7 +106,7 @@ std::optional<ShipType> get_build_type(const char shipc) {
 
 std::expected<void, std::string> can_build_this(const ShipType what,
                                                 const Race& race) {
-  if (what == ShipType::STYPE_POD && !race.pods) {
+  if (what == ShipType::STYPE_POD && !race.pods()) {
     return std::unexpected("Only Metamorphic races can build Spore Pods.\n");
   }
   const auto& tmpl = ship_template(what);
@@ -819,7 +819,7 @@ configure_factory_blueprint(FactoryShip& dirship, const Race& race,
                             shipnum_t factory_shipno, char shipc,
                             const Ship* carrier) {
   auto i = get_build_type(shipc);
-  if ((!i) || ((*i == ShipType::STYPE_POD) && (!race.pods))) {
+  if ((!i) || ((*i == ShipType::STYPE_POD) && (!race.pods()))) {
     return std::unexpected(FactoryMakeError::IllegalShipLetter);
   }
   const auto& itmpl = ship_template(*i);

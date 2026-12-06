@@ -121,10 +121,7 @@ void test_enroll_unbounded_players() {
 
   RaceRepository races(store);
   for (int i = 1; i <= 64; ++i) {
-    Race r{};
-    r.Playernum = i;
-    r.name = std::format("Race{}", i);
-    races.save(r);
+    races.save(make_test_race({.player = i, .name = std::format("Race{}", i)}));
   }
 
   EntityManager em(db);

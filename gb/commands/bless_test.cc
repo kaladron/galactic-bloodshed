@@ -129,17 +129,17 @@ void test_bless_race_characteristics() {
   ctx.assert_dispatch_rejected(g, {"bless", "4", "password", ""});
   ctx.assert_dispatch_rejected(g, {"bless", "4", "password", "bad pass"});
   ctx.assert_dispatch_success(g, {"bless", "4", "password", "secret42"});
-  test::expect_eq(ctx.em.peek_race(races.empire)->password, "secret42");
+  test::expect_eq(ctx.em.peek_race(races.empire)->password(), "secret42");
 
   ctx.assert_dispatch_success(g, {"bless", "4", "pods", "0"});
-  test::expect_true(ctx.em.peek_race(races.empire)->pods);
+  test::expect_true(ctx.em.peek_race(races.empire)->pods());
   ctx.assert_dispatch_success(g, {"bless", "4", "nopods", "0"});
-  test::expect_false(ctx.em.peek_race(races.empire)->pods);
+  test::expect_false(ctx.em.peek_race(races.empire)->pods());
 
   ctx.assert_dispatch_success(g, {"bless", "4", "collectiveiq", "0"});
-  test::expect_true(ctx.em.peek_race(races.empire)->collective_iq);
+  test::expect_true(ctx.em.peek_race(races.empire)->collective_iq());
   ctx.assert_dispatch_success(g, {"bless", "4", "nocollectiveiq", "0"});
-  test::expect_false(ctx.em.peek_race(races.empire)->collective_iq);
+  test::expect_false(ctx.em.peek_race(races.empire)->collective_iq());
 
   ctx.assert_dispatch_success(g, {"bless", "4", "guest", "0"});
   test::expect_true(ctx.em.peek_race(races.empire)->guest());

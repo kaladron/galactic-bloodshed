@@ -17,24 +17,16 @@ void test_block_dispatch() {
   JsonStore store(ctx.db);
 
   // Create test races
-  Race race1{};
-  race1.Playernum = 1;
-  race1.name = "TestRace1";
+  Race race1 = make_test_race({.player = 1, .name = "TestRace1"});
   race1.set_translation(player_t{2}, 50);
   race1.set_translation(player_t{3}, 75);
 
-  Race race2{};
-  race2.Playernum = 2;
-  race2.name = "TestRace2";
+  Race race2 = make_test_race({.player = 2, .name = "TestRace2"});
 
-  Race race3{};
-  race3.Playernum = 3;
-  race3.name = "TestRace3";
-  race3.set_dissolved(true);
+  Race race3 =
+      make_test_race({.player = 3, .name = "TestRace3", .dissolved = true});
 
-  Race race4{};
-  race4.Playernum = 4;
-  race4.name = "NoBlockRace";
+  Race race4 = make_test_race({.player = 4, .name = "NoBlockRace"});
 
   RaceRepository races(store);
   races.save(race1);

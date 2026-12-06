@@ -85,10 +85,8 @@ void test_cs_domain_errors() {
   // EntityNotFoundError
   {
     TestContext empty_ctx;
-    Race r{};
-    r.Playernum = 1;
-    r.set_role(RaceRole::God);
-    r.name = "Deity";
+    Race r =
+        make_test_race({.player = 1, .name = "Deity", .role = RaceRole::God});
     r.init_deity_leader("dpass");
     empty_ctx.em.create_race(r);
     auto& empty_registry = get_test_session_registry();

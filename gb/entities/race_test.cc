@@ -107,6 +107,19 @@ static_assert(
     !std::is_reference_v<decltype(std::declval<const Race&>().god())>);
 static_assert(
     !std::is_reference_v<decltype(std::declval<const Race&>().guest())>);
+static_assert(std::is_const_v<std::remove_reference_t<
+                  decltype(std::declval<const Race&>().password())>>);
+static_assert(
+    std::is_const_v<
+        std::remove_reference_t<decltype(std::declval<const Race&>().info())>>);
+static_assert(std::is_const_v<std::remove_reference_t<
+                  decltype(std::declval<const Race&>().motto())>>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<const Race&>().absorb())>);
+static_assert(!std::is_reference_v<
+              decltype(std::declval<const Race&>().collective_iq())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<const Race&>().pods())>);
 
 int main() {
   std::println(std::cout, "Running Race entity unit tests...\n");
@@ -517,6 +530,44 @@ int main() {
     test::expect_throws<std::invalid_argument>(
         [&]() { race.set_gov_ship(shipnum_t{0}); });
     test::expect_eq(race.gov_ship(), std::optional<shipnum_t>{shipnum_t{7}});
+
+    // Password, profile text, and trait flags
+    test::expect_eq(race.password(), "");
+    test::expect_eq(race.info(), "");
+    test::expect_eq(race.motto(), "");
+    test::expect_false(race.absorb());
+    test::expect_false(race.collective_iq());
+    test::expect_false(race.pods());
+
+    race.set_password("secret42");
+    test::expect_eq(race.password(), "secret42");
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.set_password(""); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.set_password("bad pass"); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.set_password("bad\tpass"); });
+    test::expect_eq(race.password(), "secret42");
+
+    race.set_info("Peaceful explorers");
+    test::expect_eq(race.info(), "Peaceful explorers");
+    race.set_motto("Ad astra");
+    test::expect_eq(race.motto(), "Ad astra");
+
+    race.set_absorb(true);
+    test::expect_true(race.absorb());
+    race.set_absorb(false);
+    test::expect_false(race.absorb());
+
+    race.set_collective_iq(true);
+    test::expect_true(race.collective_iq());
+    race.set_collective_iq(false);
+    test::expect_false(race.collective_iq());
+
+    race.set_pods(true);
+    test::expect_true(race.pods());
+    race.set_pods(false);
+    test::expect_false(race.pods());
     std::println(
         std::cout,
         "  ✓ Race dissolved, metamorph, and gov_ship invariants verified");

@@ -14,10 +14,8 @@ namespace {
 
 void test_revoke_validation_and_transfers() {
   TestContext ctx;
-  Race race{};
-  race.Playernum = 1;
-  race.name = "TestRace";
-  race.leader().password = "leadpass";
+  Race race = make_test_race(
+      {.player = 1, .name = "TestRace", .gov_password = "leadpass"});
   race.appoint_governor(2, {.password = "secret123", .money = 450});
   race.appoint_governor(3, {.password = "secret789", .money = 100});
   {

@@ -15,20 +15,14 @@ int main() {
   TestContext ctx;
 
   // Create Race 1 (Attacker)
-  Race race1{};
-  race1.Playernum = 1;
-  race1.set_role(RaceRole::Mortal);
+  Race race1 = make_test_race({.player = 1});
   race1.declare_war_on(player_t{2});  // At war with Race 2
 
   // Create Race 2 (Target 1 - At War)
-  Race race2{};
-  race2.Playernum = 2;
-  race2.set_role(RaceRole::Mortal);
+  Race race2 = make_test_race({.player = 2});
 
   // Create Race 3 (Target 2 - Not At War)
-  Race race3{};
-  race3.Playernum = 3;
-  race3.set_role(RaceRole::Mortal);
+  Race race3 = make_test_race({.player = 3});
 
   JsonStore store(ctx.db);
   RaceRepository races(store);
@@ -273,9 +267,7 @@ int main() {
     test::expect_eq(*prog_target, (Coordinates{1, 1}));
 
     // 3. If no war target exists, falls back to foreign colony
-    Race race4{};
-    race4.Playernum = 4;
-    race4.set_role(RaceRole::Mortal);
+    Race race4 = make_test_race({.player = 4});
     races.save(race4);
 
     auto neutral_ship = TestShipBuilder(ctx.em, ShipType::OTYPE_BERS)

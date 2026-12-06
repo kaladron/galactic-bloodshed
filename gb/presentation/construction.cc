@@ -380,7 +380,7 @@ ShipSpecsTableViewModel build_ship_specs_table_vm(const Race& race) {
   for (ShipType i : sorted_ships) {
     const auto& tmpl = ship_template(i);
     if ((!tmpl.is_god_only || race.god()) &&
-        (race.pods || i != ShipType::STYPE_POD) && tmpl.is_programmed) {
+        (race.pods() || i != ShipType::STYPE_POD) && tmpl.is_programmed) {
       vm.rows.push_back(build_ship_spec_row(i, race));
     }
   }

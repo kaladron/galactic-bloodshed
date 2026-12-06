@@ -36,14 +36,14 @@ std::pair<shipnum_t, shipnum_t> setup_test_world(TestContext& ctx) {
   });
 
   ctx.em.mutate_race(p1, [](Race& race) {
-    race.password = "testpass";
+    race.set_password("testpass");
     race.leader().password = "govpass";
     race.appoint_governor(2, {.password = "subpass"});
     race.set_dissolved(false);
   });
 
   ctx.em.mutate_race(p2, [](Race& race2) {
-    race2.password = "otherpass";
+    race2.set_password("otherpass");
     race2.leader().password = "othergov";
   });
 
@@ -59,7 +59,7 @@ std::pair<shipnum_t, shipnum_t> setup_test_world(TestContext& ctx) {
   // Load race into EntityManager cache to ensure getracenum can find it
   const auto* loaded_race = ctx.em.peek_race(p1);
   test::expect_ne(loaded_race, nullptr);
-  test::expect_eq(loaded_race->password, "testpass");
+  test::expect_eq(loaded_race->password(), "testpass");
   test::expect_eq(loaded_race->leader().password, "govpass");
 
   // Initialize Earth sector (0, 0) with nonzero efficiency and mobilization
@@ -197,12 +197,13 @@ void test_dissolve_role_rejections() {
   setup_test_world(ctx);
 
   // Create Guest Race
-  Race guest_race{};
-  guest_race.Playernum = guest_player;
-  guest_race.name = "GuestRace";
-  guest_race.password = "guestpass";
-  guest_race.set_role(RaceRole::Guest);
-  guest_race.leader().password = "guestgov";
+  Race guest_race = make_test_race({
+      .player = guest_player,
+      .name = "GuestRace",
+      .password = "guestpass",
+      .gov_password = "guestgov",
+      .role = RaceRole::Guest,
+  });
   {
     JsonStore store(ctx.db);
     RaceRepository races(store);

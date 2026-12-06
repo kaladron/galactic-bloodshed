@@ -110,8 +110,7 @@ int main() {
   JsonStore store(db);
 
   // Create test race with translation capability (self translates at 100%)
-  Race race{};
-  race.Playernum = 1;
+  Race race = make_test_race({.player = 1});
   race.set_translation(player_t{2}, 50);  // Partial translation for player 2
   race.set_translation(player_t{3}, 5);   // Very low translation for player 3
 

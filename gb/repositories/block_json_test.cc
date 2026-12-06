@@ -51,9 +51,7 @@ int main() {
   RaceRepository race_repo(store);
   BlockRepository block_repo(store);
   for (player_t p : all_players()) {
-    Race r{};
-    r.Playernum = p;
-    race_repo.save(r);
+    race_repo.save(make_test_race({.player = p}));
     block_repo.save(Block{test_blocks[p]});
   }
 

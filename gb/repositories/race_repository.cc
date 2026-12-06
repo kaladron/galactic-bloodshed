@@ -206,6 +206,45 @@ inline constexpr auto write_discoveries =
   return race.discoveries();
 };
 
+inline constexpr auto read_password = [](Race& race, std::string_view pw) {
+  race.set_password(pw);
+};
+inline constexpr auto write_password =
+    [](const Race& race) -> const std::string& { return race.password(); };
+
+inline constexpr auto read_info = [](Race& race, std::string_view info) {
+  race.set_info(info);
+};
+inline constexpr auto write_info = [](const Race& race) -> const std::string& {
+  return race.info();
+};
+
+inline constexpr auto read_motto = [](Race& race, std::string_view motto) {
+  race.set_motto(motto);
+};
+inline constexpr auto write_motto = [](const Race& race) -> const std::string& {
+  return race.motto();
+};
+
+inline constexpr auto read_absorb = [](Race& race, bool absorb) {
+  race.set_absorb(absorb);
+};
+inline constexpr auto write_absorb = [](const Race& race) {
+  return race.absorb();
+};
+
+inline constexpr auto read_collective_iq = [](Race& race, bool collective_iq) {
+  race.set_collective_iq(collective_iq);
+};
+inline constexpr auto write_collective_iq = [](const Race& race) {
+  return race.collective_iq();
+};
+
+inline constexpr auto read_pods = [](Race& race, bool pods) {
+  race.set_pods(pods);
+};
+inline constexpr auto write_pods = [](const Race& race) { return race.pods(); };
+
 inline constexpr auto read_god = [](Race& race, bool is_god) {
   if (is_god) {
     if (race.guest()) {
@@ -254,17 +293,20 @@ template <>
 struct meta<Race> {
   using T = Race;
   static constexpr auto value = object(
-      "Playernum", &T::Playernum, "name", &T::name, "password", &T::password,
-      "info", &T::info, "motto", &T::motto, "absorb", &T::absorb,
-      "collective_iq", &T::collective_iq, "pods", &T::pods, "fighters",
-      &T::fighters, "IQ", &T::IQ, "IQ_limit", &T::IQ_limit, "number_sexes",
-      &T::number_sexes, "fertilize", &T::fertilize, "adventurism",
-      &T::adventurism, "birthrate", &T::birthrate, "mass", &T::mass,
-      "metabolism", &T::metabolism, "temp", &T::temp, "conditions",
-      &T::conditions, "likes", &T::likes, "likesbest", &T::likesbest,
-      "dissolved", custom<read_dissolved, write_dissolved>, "God",
-      custom<read_god, write_god>, "Guest", custom<read_guest, write_guest>,
-      "Metamorph", custom<read_metamorph, write_metamorph>, "translate",
+      "Playernum", &T::Playernum, "name", &T::name, "password",
+      custom<read_password, write_password>, "info",
+      custom<read_info, write_info>, "motto", custom<read_motto, write_motto>,
+      "absorb", custom<read_absorb, write_absorb>, "collective_iq",
+      custom<read_collective_iq, write_collective_iq>, "pods",
+      custom<read_pods, write_pods>, "fighters", &T::fighters, "IQ", &T::IQ,
+      "IQ_limit", &T::IQ_limit, "number_sexes", &T::number_sexes, "fertilize",
+      &T::fertilize, "adventurism", &T::adventurism, "birthrate", &T::birthrate,
+      "mass", &T::mass, "metabolism", &T::metabolism, "temp", &T::temp,
+      "conditions", &T::conditions, "likes", &T::likes, "likesbest",
+      &T::likesbest, "dissolved", custom<read_dissolved, write_dissolved>,
+      "God", custom<read_god, write_god>, "Guest",
+      custom<read_guest, write_guest>, "Metamorph",
+      custom<read_metamorph, write_metamorph>, "translate",
       custom<read_translate, write_translate>, "atwar",
       custom<read_atwar, write_atwar>, "allied",
       custom<read_allied, write_allied>, "Gov_ship",
@@ -298,6 +340,10 @@ RaceRepository::deserialize(const std::string& json_str) const {
   Race race{};
   auto result = glz::read_json(race, json_str);
   if (!result) {
+    if (!Race::is_valid_password(race.password())) {
+      throw std::invalid_argument(
+          "Race password must be non-empty and contain no whitespace");
+    }
     RacePersistence::validate_diplomacy_and_translations(race);
     if (!race.has_governor(Race::leader_id)) {
       race.init_leader();
@@ -312,5 +358,9 @@ std::optional<Race> RaceRepository::find_by_player(player_t player) {
 }
 
 bool RaceRepository::save(const Race& race) {
+  if (!Race::is_valid_password(race.password())) {
+    throw std::invalid_argument(
+        "Race password must be non-empty and contain no whitespace");
+  }
   return Repository<Race>::save(race.Playernum.value, race);
 }

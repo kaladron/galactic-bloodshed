@@ -45,10 +45,8 @@ constexpr GB::commands::CommandDescriptor no_guest_cmd{
 // Test god privilege propagation from session to GameObj
 void test_god_privilege_propagation() {
   TestContext ctx;
-  Race god_race{};
-  god_race.Playernum = 1;
-  god_race.name = "DeityRace";
-  god_race.set_role(RaceRole::God);
+  Race god_race =
+      make_test_race({.player = 1, .name = "DeityRace", .role = RaceRole::God});
   {
     JsonStore store(ctx.db);
     RaceRepository race_repo(store);
@@ -74,15 +72,10 @@ void test_god_privilege_propagation() {
 // Test guest restrictions on guest-restricted commands
 void test_emulation_privilege_drop_and_guest_restrictions() {
   TestContext ctx;
-  Race guest_race{};
-  guest_race.Playernum = 2;
-  guest_race.name = "GuestRace";
-  guest_race.set_role(RaceRole::Guest);
+  Race guest_race = make_test_race(
+      {.player = 2, .name = "GuestRace", .role = RaceRole::Guest});
 
-  Race normal_race{};
-  normal_race.Playernum = 3;
-  normal_race.name = "NormalRace";
-  normal_race.set_role(RaceRole::Mortal);
+  Race normal_race = make_test_race({.player = 3, .name = "NormalRace"});
 
   {
     JsonStore store(ctx.db);
@@ -111,9 +104,7 @@ void test_emulation_privilege_drop_and_guest_restrictions() {
 // Test server boundary dispatch lifecycle
 void test_server_boundary_dispatch_lifecycle() {
   TestContext ctx;
-  Race normal_race{};
-  normal_race.Playernum = 1;
-  normal_race.name = "NormalRace";
+  Race normal_race = make_test_race({.player = 1, .name = "NormalRace"});
   {
     JsonStore store(ctx.db);
     RaceRepository race_repo(store);

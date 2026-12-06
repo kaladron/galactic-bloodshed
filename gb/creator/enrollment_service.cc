@@ -69,7 +69,7 @@ void EnrollmentService::seed_deity(std::string_view password,
   deity.Playernum = 1;
   deity.set_role(RaceRole::God);
   deity.name = "Deity";
-  deity.password = std::string(password);
+  deity.set_password(password);
   deity.set_turn(0);
   deity.init_deity_leader(std::string(gov_password));
   deity.mass = 1.0;
@@ -141,8 +141,8 @@ Race EnrollmentService::build_race(player_t playernum,
   race.Playernum = playernum;
   race.set_role(spec.is_guest ? RaceRole::Guest : RaceRole::Mortal);
   race.name = spec.name;
-  race.password = spec.password;
-  race.info = spec.address;
+  race.set_password(spec.password);
+  race.set_info(spec.address);
 
   // Self-translation always returns 100%; foreign translation entries are
   // populated sparsely upon contact or language discovery.
@@ -162,9 +162,9 @@ Race EnrollmentService::build_race(player_t playernum,
     race.IQ_limit = 0;
   }
   race.set_metamorph(spec.metamorph);
-  race.absorb = spec.absorb;
-  race.collective_iq = spec.collective_iq;
-  race.pods = spec.pods;
+  race.set_absorb(spec.absorb);
+  race.set_collective_iq(spec.collective_iq);
+  race.set_pods(spec.pods);
   race.adventurism = spec.adventurism;
   race.number_sexes = spec.number_sexes;
   race.metabolism = spec.metabolism;

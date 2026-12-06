@@ -20,10 +20,8 @@ void test_personal_dispatch() {
   JsonStore store(ctx.db);
 
   // Setup test race
-  Race race1{};
-  race1.Playernum = 1;
-  race1.name = "Federation";
-  race1.info = "Old description";
+  Race race1 = make_test_race(
+      {.player = 1, .name = "Federation", .info = "Old description"});
 
   RaceRepository races(store);
   races.save(race1);
@@ -40,7 +38,7 @@ void test_personal_dispatch() {
   test::expect_contains(g.out.str(), "Personal information updated.");
   const auto* updated_race = ctx.em.peek_race(1);
   test::expect_ne(updated_race, nullptr);
-  test::expect_eq(updated_race->info, "Peaceful explorers of the galaxy");
+  test::expect_eq(updated_race->info(), "Peaceful explorers of the galaxy");
   g.set_ui_mode(UiMode::JSON);
   ctx.assert_dispatch_success(g, {"personal", "Bold", "pioneers"});
   test::expect_contains(g.out.str(), R"("type":"message")");

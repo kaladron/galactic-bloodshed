@@ -127,16 +127,16 @@ struct RaceFlagProp {
 constexpr std::array<RaceFlagProp, 7> race_flag_props{{
     {.name = "pods",
      .property = BlessProperty::Pods,
-     .apply = [](Race& r) { r.pods = true; }},
+     .apply = [](Race& r) { r.set_pods(true); }},
     {.name = "nopods",
      .property = BlessProperty::NoPods,
-     .apply = [](Race& r) { r.pods = false; }},
+     .apply = [](Race& r) { r.set_pods(false); }},
     {.name = "collectiveiq",
      .property = BlessProperty::CollectiveIq,
-     .apply = [](Race& r) { r.collective_iq = true; }},
+     .apply = [](Race& r) { r.set_collective_iq(true); }},
     {.name = "nocollectiveiq",
      .property = BlessProperty::NoCollectiveIq,
-     .apply = [](Race& r) { r.collective_iq = false; }},
+     .apply = [](Race& r) { r.set_collective_iq(false); }},
     {.name = "guest",
      .property = BlessProperty::Guest,
      .apply = [](Race& r) { r.set_role(RaceRole::Guest); }},
@@ -244,7 +244,7 @@ std::optional<bool> bless_race_property(player_t who, std::string_view prop,
       return false;
     }
     g.entity_manager.mutate_race(
-        who, [&](Race& race) { race.password = std::string(val_str); });
+        who, [&](Race& race) { race.set_password(val_str); });
     emit_blessing(g, {.target_player = who,
                       .property = BlessProperty::Password,
                       .value = std::string(val_str)});

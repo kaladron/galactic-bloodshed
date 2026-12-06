@@ -19,18 +19,10 @@ void test_pay_dispatch() {
   JsonStore store(ctx.db);
 
   // Create payer race via repository
-  Race payer{};
-  payer.Playernum = 1;
-  payer.name = "Payer";
-  payer.set_role(RaceRole::Mortal);
-  payer.leader().set_money(10000);
+  Race payer = make_test_race({.player = 1, .name = "Payer", .money = 10000});
 
   // Create payee race via repository
-  Race payee{};
-  payee.Playernum = 2;
-  payee.name = "Payee";
-  payee.set_role(RaceRole::Mortal);
-  payee.leader().set_money(1000);
+  Race payee = make_test_race({.player = 2, .name = "Payee", .money = 1000});
 
   RaceRepository races(store);
   races.save(payer);

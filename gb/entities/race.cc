@@ -368,6 +368,14 @@ void RacePersistence::validate_diplomacy_and_translations(const Race& race) {
                                    race.translate_);
 }
 
+void Race::set_password(std::string_view password) {
+  if (!is_valid_password(password)) {
+    throw std::invalid_argument(
+        "Race password must be non-empty and contain no whitespace");
+  }
+  password_ = std::string(password);
+}
+
 void Race::set_gov_ship(std::optional<shipnum_t> ship_id) {
   validate_ship_id("Race gov_ship", ship_id);
   gov_ship_ = ship_id;

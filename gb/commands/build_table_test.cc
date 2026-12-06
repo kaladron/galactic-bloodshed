@@ -16,12 +16,12 @@ int main() {
   TestContext ctx;
 
   // Create a test race
-  Race race{};
-  race.Playernum = 1;
-  race.name = "TestRace";
-  race.set_role(RaceRole::Mortal);
-  race.set_tech(500.0);  // High tech to build any ship
-  race.pods = true;      // Can build pods
+  Race race = make_test_race({
+      .player = 1,
+      .name = "TestRace",
+      .pods = true,   // Can build pods
+      .tech = 500.0,  // High tech to build any ship
+  });
 
   JsonStore store(ctx.db);
   RaceRepository races(store);

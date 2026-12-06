@@ -14,10 +14,8 @@ namespace {
 
 void test_governors_list() {
   TestContext ctx;
-  Race race{};
-  race.Playernum = 1;
-  race.name = "TestRace";
-  race.leader().password = "leadpass";
+  Race race = make_test_race(
+      {.player = 1, .name = "TestRace", .gov_password = "leadpass"});
   race.leader().login = 1'000'000;
   race.appoint_governor(2, {.name = "GovOne", .password = "gov1pass"});
   {
@@ -58,10 +56,8 @@ void test_governors_list() {
 
 void test_password_change_validation_and_modes() {
   TestContext ctx;
-  Race race{};
-  race.Playernum = 1;
-  race.name = "TestRace";
-  race.leader().password = "leadpass";
+  Race race = make_test_race(
+      {.player = 1, .name = "TestRace", .gov_password = "leadpass"});
   race.appoint_governor(2, {.password = "oldpass"});
   {
     JsonStore store(ctx.db);

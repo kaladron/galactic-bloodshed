@@ -24,6 +24,7 @@ TestContext::TestContext() : db(":memory:"), em(db) {
   GB::creator::EnrollmentService enrollment(em);
   GB::creator::RaceEnrollmentSpec spec{};
   spec.name = "TestRace";
+  spec.password = "testpass";
   em.create_race(enrollment.build_race(1, spec));
   em.clear_cache();
 }
@@ -428,6 +429,7 @@ TestContext::with_universe(std::optional<GB::creator::UniverseConfig> config) {
   for (const auto& [pid, name] : mortal_races) {
     GB::creator::RaceEnrollmentSpec spec{};
     spec.name = std::string(name);
+    spec.password = "testpass";
     const starnum_t home_star =
         cfg.num_stars >= 1 ? starnum_t{static_cast<starnum_t::value_type>(
                                  ((pid.value - 2) % cfg.num_stars.value) + 1)}

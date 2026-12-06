@@ -18,15 +18,10 @@ void test_segment_matrix() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);
 
-  Race deity_race{};
-  deity_race.Playernum = 1;
-  deity_race.name = "DeityRace";
-  deity_race.set_role(RaceRole::God);
+  Race deity_race =
+      make_test_race({.player = 1, .name = "DeityRace", .role = RaceRole::God});
 
-  Race mortal_race{};
-  mortal_race.Playernum = 2;
-  mortal_race.name = "MortalRace";
-  mortal_race.set_role(RaceRole::Mortal);
+  Race mortal_race = make_test_race({.player = 2, .name = "MortalRace"});
 
   {
     JsonStore store(ctx.db);

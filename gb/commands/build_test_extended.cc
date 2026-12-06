@@ -371,7 +371,8 @@ void test_build_info_and_json_presentation() {
 
   // 1. "build ?" in ASCII and JSON modes for mortal without pods, mortal with
   // pods, and Deity (player 1)
-  fixture.em.mutate_race(fixture.builder_id, [](Race& r) { r.pods = false; });
+  fixture.em.mutate_race(fixture.builder_id,
+                         [](Race& r) { r.set_pods(false); });
   fixture.init_game_obj(g);
   g.out.str("");
   test::expect_true(GB::commands::build({"build", "?"}, g));
@@ -383,7 +384,7 @@ void test_build_info_and_json_presentation() {
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), "Default ship parameters");
 
-  fixture.em.mutate_race(fixture.deity_id, [](Race& r) { r.pods = true; });
+  fixture.em.mutate_race(fixture.deity_id, [](Race& r) { r.set_pods(true); });
   fixture.init_game_obj(g, ScopeLevel::LEVEL_PLAN, 0, fixture.deity_id);
   g.set_ui_mode(UiMode::ASCII);
   g.out.str("");
@@ -454,7 +455,7 @@ void test_planet_and_factory_mcdc_branches() {
   // can_build_at_planet, and can_build_on_sector, and skips autoloading even
   // when autoload toggle is on
   fixture.em.mutate_race(fixture.deity_id, [](Race& r) {
-    r.pods = false;
+    r.set_pods(false);
     r.governor(1).toggle.autoload = true;
   });
   fixture.init_game_obj(g, ScopeLevel::LEVEL_PLAN, 0, fixture.deity_id);

@@ -68,25 +68,10 @@ int main() {
   RaceRepository race_repo(store);
   UniverseRepository universe_repo(store);
 
-  Race r1{};
-  r1.Playernum = 1;
-  r1.name = "VN Machine";
-  race_repo.save(r1);
-
-  Race r2{};
-  r2.Playernum = 2;
-  r2.name = "Terran";
-  race_repo.save(r2);
-
-  Race r3{};
-  r3.Playernum = 3;
-  r3.name = "Martian";
-  race_repo.save(r3);
-
-  Race r4{};
-  r4.Playernum = 4;
-  r4.name = "Jovian";
-  race_repo.save(r4);
+  race_repo.save(make_test_race({.player = 1, .name = "VN Machine"}));
+  race_repo.save(make_test_race({.player = 2, .name = "Terran"}));
+  race_repo.save(make_test_race({.player = 3, .name = "Martian"}));
+  race_repo.save(make_test_race({.player = 4, .name = "Jovian"}));
 
   // =========================================================================
   // 2. find_closest_stars tests (including Bug 1: Star 1 Orbit Search Fix)

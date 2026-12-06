@@ -1089,7 +1089,7 @@ unload_onto_alien_sector(EntityManager& em, Planet& planet, SectorMap& smap,
       if (sect.is_empty()) {
         res.defender_wiped_out = true;
         population_t absorbed = 0;
-        if (race.absorb) {
+        if (race.absorb()) {
           res.attacker_absorbed_bodies = true;
           absorbed =
               uniform_rand(0, initial_defender_civ + initial_defender_mil);
@@ -1109,7 +1109,7 @@ unload_onto_alien_sector(EntityManager& em, Planet& planet, SectorMap& smap,
         }
       } else {
         res.defender_wiped_out = false;
-        if (alien.absorb) {
+        if (alien.absorb()) {
           res.defender_absorbed_bodies = true;
           const population_t absorbed =
               uniform_rand(0, initial_attacker_popn - surviving);

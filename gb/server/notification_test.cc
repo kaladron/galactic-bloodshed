@@ -119,9 +119,10 @@ private:
 
 // Helper to create race with specific settings
 Race create_race(player_t player, bool god = false) {
-  Race race{};
-  race.Playernum = player;
-  race.set_role(god ? RaceRole::God : RaceRole::Mortal);
+  Race race = make_test_race({
+      .player = player,
+      .role = god ? RaceRole::God : RaceRole::Mortal,
+  });
   for (governor_t i{2}; i <= 5; ++i) {
     race.appoint_governor(i);
   }
@@ -338,9 +339,7 @@ void test_warn_race_all_governors() {
   initialize_schema(db);
   EntityManager em(db);
 
-  Race race1{};
-  race1.Playernum = 1;
-  race1.set_role(RaceRole::Mortal);
+  Race race1 = make_test_race({.player = 1});
   race1.appoint_governor(2);
 
   JsonStore store(db);

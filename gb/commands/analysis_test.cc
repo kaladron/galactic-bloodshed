@@ -22,20 +22,17 @@ int main() {
   universe_repo.save(us);
 
   // Create test race with tech high enough to see crystals
-  Race race{};
-  race.Playernum = 1;
-  race.name = "TestRace";
-  race.set_role(RaceRole::Mortal);
-  race.set_tech(100.0);  // High tech to see crystals
+  Race race = make_test_race({
+      .player = 1,
+      .name = "TestRace",
+      .tech = 100.0,  // High tech to see crystals
+  });
 
   RaceRepository races(store);
   races.save(race);
 
   // Create a second race for testing multi-player sectors
-  Race race2{};
-  race2.Playernum = 2;
-  race2.name = "EnemyRace";
-  race2.set_role(RaceRole::Mortal);
+  Race race2 = make_test_race({.player = 2, .name = "EnemyRace"});
   races.save(race2);
 
   // Create test star

@@ -14,10 +14,8 @@ namespace {
 
 void test_appoint_validation_and_modes() {
   TestContext ctx;
-  Race race{};
-  race.Playernum = 1;
-  race.name = "TestRace";
-  race.leader().password = "leadpass";
+  Race race = make_test_race(
+      {.player = 1, .name = "TestRace", .gov_password = "leadpass"});
   {
     JsonStore store(ctx.db);
     RaceRepository races(store);

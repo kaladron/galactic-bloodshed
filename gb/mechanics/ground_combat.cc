@@ -467,7 +467,7 @@ execute_sector_ground_assault(EntityManager& em, starnum_t snum,
 
         if (sect2.is_empty()) {
           population_t absorbed = 0;
-          if (race.absorb) {
+          if (race.absorb()) {
             res.attacker_absorbed_bodies = true;
             absorbed = uniform_rand(0, res.initial_defender_civ +
                                            res.initial_defender_mil);
@@ -486,7 +486,7 @@ execute_sector_ground_assault(EntityManager& em, starnum_t snum,
             sect2.clear_owner();
           }
         } else {
-          if (alien.absorb) {
+          if (alien.absorb()) {
             res.defender_absorbed_bodies = true;
             const population_t absorbed =
                 uniform_rand(0, res.initial_attacker_popn - surviving);

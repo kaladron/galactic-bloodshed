@@ -20,7 +20,7 @@ bool personal(const command_t& argv, GameObj& g) {
                  std::ranges::to<std::string>();
 
   g.entity_manager.mutate_race(playernum,
-                               [&](Race& race) { race.info = message; });
+                               [&](Race& race) { race.set_info(message); });
   g.present(
       GB::presentation::make_output_message("Personal information updated.\n"));
   return true;

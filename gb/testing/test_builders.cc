@@ -536,6 +536,41 @@ std::unique_ptr<Ship> TestShipBuilder<HasEntityManager>::build_in_memory()
 template class TestShipBuilder<true>;
 template class TestShipBuilder<false>;
 
+Race make_test_race(const TestRaceSpec& spec) {
+  Race race{};
+  race.Playernum = spec.player;
+  race.name = spec.name;
+  race.set_password(spec.password);
+  if (!spec.gov_name.empty()) {
+    race.leader().name = spec.gov_name;
+  }
+  if (!spec.gov_password.empty()) {
+    race.leader().password = spec.gov_password;
+  }
+  if (!spec.info.empty()) {
+    race.set_info(spec.info);
+  }
+  if (!spec.motto.empty()) {
+    race.set_motto(spec.motto);
+  }
+  race.set_role(spec.role);
+  race.set_dissolved(spec.dissolved);
+  race.set_metamorph(spec.metamorph);
+  race.set_absorb(spec.absorb);
+  race.set_collective_iq(spec.collective_iq);
+  race.set_pods(spec.pods);
+  race.set_tech(spec.tech);
+  race.set_morale(spec.morale);
+  race.leader().set_money(spec.money);
+  race.mass = spec.mass;
+  race.metabolism = spec.metabolism;
+  race.birthrate = spec.birthrate;
+  race.adventurism = spec.adventurism;
+  race.number_sexes = spec.number_sexes;
+  race.fertilize = spec.fertilize;
+  return race;
+}
+
 TestWorldBuilder::TestWorldBuilder(TestContext& ctx) : store_(ctx.db) {}
 TestWorldBuilder::TestWorldBuilder(Database& db) : store_(db) {}
 
@@ -544,14 +579,15 @@ TestWorldBuilder::add_race(std::string_view name, double tech, bool guest,
                            std::optional<player_t> explicit_id) {
   player_t id = explicit_id.value_or(
       player_t{static_cast<player_t::value_type>(next_player_id_++)});
-  Race race{};
-  race.Playernum = id;
-  race.name = name;
-  race.set_tech(tech);
-  race.set_role(guest ? RaceRole::Guest : RaceRole::Mortal);
-  race.leader().set_money(10'000);
-  race.mass = 1.0;
-  race.metabolism = 1.0;
+  Race race = make_test_race({
+      .player = id,
+      .name = name,
+      .role = guest ? RaceRole::Guest : RaceRole::Mortal,
+      .tech = tech,
+      .money = 10'000,
+      .mass = 1.0,
+      .metabolism = 1.0,
+  });
   RaceRepository(store_).save(race);
   BlockRepository blocks(store_);
   if (!blocks.find_by_id(id)) {

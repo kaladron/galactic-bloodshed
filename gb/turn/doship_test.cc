@@ -21,12 +21,12 @@ void expect_near(double actual, double expected, double tolerance = 1e-5) {
 }
 
 Race createTestRace(player_t playernum = player_t{1}) {
-  Race race{};
-  race.Playernum = playernum;
-  race.mass = 1.0;
-  race.birthrate = 0.1;
-  race.set_tech(50.0);
-  return race;
+  return make_test_race({
+      .player = playernum,
+      .tech = 50.0,
+      .mass = 1.0,
+      .birthrate = 0.1,
+  });
 }
 
 Star createTestStar(starnum_t id = starnum_t{1}) {

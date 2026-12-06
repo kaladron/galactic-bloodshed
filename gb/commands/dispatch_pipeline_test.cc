@@ -63,9 +63,7 @@ void test_role_no_guests() {
   JsonStore store(ctx.db);
   RaceRepository races(store);
 
-  Race guest_race{};
-  guest_race.Playernum = 1;
-  guest_race.set_role(RaceRole::Guest);
+  Race guest_race = make_test_race({.player = 1, .role = RaceRole::Guest});
   races.save(guest_race);
 
   auto& registry = get_test_session_registry();
@@ -178,9 +176,7 @@ void test_role_star_control() {
 
   // Declarative forbid_enslaved_planet check (foreign enslaver rejected,
   // enslaver itself and Deity allowed)
-  Race r2{};
-  r2.Playernum = 2;
-  r2.name = "Enslaver";
+  Race r2 = make_test_race({.player = 2, .name = "Enslaver"});
   ctx.em.create_race(r2);
   PlanetRepository planets(store);
   Planet planet{1, 1, PlanetType::EARTH, {4, 4}};

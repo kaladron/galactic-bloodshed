@@ -51,13 +51,14 @@ void test_server_initialization_and_registry_primitives() {
 }
 
 void setup_test_universe(TestContext& ctx) {
-  Race race{};
-  race.Playernum = 1;
-  race.name = "ServerTestRace";
-  race.password = "raceword";
-  race.set_role(RaceRole::God);
-  race.leader().name = "Gov1";
-  race.leader().password = "govword";
+  Race race = make_test_race({
+      .player = 1,
+      .name = "ServerTestRace",
+      .password = "raceword",
+      .gov_name = "Gov1",
+      .gov_password = "govword",
+      .role = RaceRole::God,
+  });
   race.leader().set_default_scope_univ();
   race.appoint_governor({.name = "Gov2", .password = "govword2"});
 
@@ -65,13 +66,13 @@ void setup_test_universe(TestContext& ctx) {
   RaceRepository races(store);
   races.save(race);
 
-  Race mortal{};
-  mortal.Playernum = 2;
-  mortal.name = "MortalRace";
-  mortal.password = "mortalpass";
-  mortal.set_role(RaceRole::Mortal);
-  mortal.leader().name = "MortalGov";
-  mortal.leader().password = "mortalword";
+  Race mortal = make_test_race({
+      .player = 2,
+      .name = "MortalRace",
+      .password = "mortalpass",
+      .gov_name = "MortalGov",
+      .gov_password = "mortalword",
+  });
   mortal.leader().set_default_scope_star(1);
   races.save(mortal);
 

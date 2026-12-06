@@ -20,29 +20,30 @@ int main() {
   RaceRepository repo(store);
 
   // Create a test race
-  Race test_race{};
-  test_race.Playernum = 1;
-  test_race.name = "Test Race";
-  test_race.password = "secret123";
-  test_race.info = "A test civilization";
-  test_race.motto = "Testing is believing";
-  test_race.absorb = true;
-  test_race.collective_iq = false;
-  test_race.pods = true;
+  Race test_race = make_test_race({
+      .player = 1,
+      .name = "Test Race",
+      .password = "secret123",
+      .info = "A test civilization",
+      .motto = "Testing is believing",
+      .role = RaceRole::Mortal,
+      .dissolved = true,
+      .metamorph = true,
+      .absorb = true,
+      .collective_iq = false,
+      .pods = true,
+      .morale = 1000,
+      .mass = 1.0,
+      .metabolism = 1.0,
+      .birthrate = 0.15,
+      .adventurism = 0.5,
+      .number_sexes = 2,
+      .fertilize = 10,
+  });
   test_race.fighters = 75;
   test_race.IQ = 150;
   test_race.IQ_limit = 200;
-  test_race.number_sexes = 2;
-  test_race.fertilize = 10;
-  test_race.adventurism = 0.5;
-  test_race.birthrate = 0.15;
-  test_race.mass = 1.0;
-  test_race.metabolism = 1.0;
-  test_race.set_dissolved(true);
-  test_race.set_role(RaceRole::Mortal);
-  test_race.set_metamorph(true);
   test_race.set_gov_ship(100);
-  test_race.set_morale(1000);
   test_race.set_controlled_planets(5);
   test_race.set_victory_turns(0);
   test_race.set_turn(42);
@@ -124,12 +125,12 @@ int main() {
   std::println(std::cout, "Verify data integrity...");
   test::expect_eq(retrieved->Playernum, test_race.Playernum);
   test::expect_eq(retrieved->name, test_race.name);
-  test::expect_eq(retrieved->password, test_race.password);
-  test::expect_eq(retrieved->info, test_race.info);
-  test::expect_eq(retrieved->motto, test_race.motto);
-  test::expect_eq(retrieved->absorb, test_race.absorb);
-  test::expect_eq(retrieved->collective_iq, test_race.collective_iq);
-  test::expect_eq(retrieved->pods, test_race.pods);
+  test::expect_eq(retrieved->password(), test_race.password());
+  test::expect_eq(retrieved->info(), test_race.info());
+  test::expect_eq(retrieved->motto(), test_race.motto());
+  test::expect_eq(retrieved->absorb(), test_race.absorb());
+  test::expect_eq(retrieved->collective_iq(), test_race.collective_iq());
+  test::expect_eq(retrieved->pods(), test_race.pods());
   test::expect_eq(retrieved->fighters, test_race.fighters);
   test::expect_eq(retrieved->IQ, test_race.IQ);
   test::expect_eq(retrieved->role(), test_race.role());
@@ -184,11 +185,13 @@ int main() {
 
   // Multiple races and list_ids
   std::println(std::cout, "Multiple races and listing IDs...");
-  Race race2{};
-  race2.Playernum = 2;
-  race2.name = "Vulcans";
-  race2.set_role(RaceRole::God);
-  race2.set_tech(100.0);
+  Race race2 = make_test_race({
+      .player = 2,
+      .name = "Vulcans",
+      .password = "vulcanpass",
+      .role = RaceRole::God,
+      .tech = 100.0,
+  });
   test::expect_true(repo.save(race2));
   auto loaded_god = repo.find_by_player(2);
   test::expect_true(loaded_god.has_value());
@@ -197,11 +200,13 @@ int main() {
     test::expect_false(loaded_god->guest());
   }
 
-  Race race3{};
-  race3.Playernum = 5;  // Sparse ID
-  race3.name = "Andorians";
-  race3.set_role(RaceRole::Guest);
-  race3.set_tech(40.0);
+  Race race3 = make_test_race({
+      .player = 5,  // Sparse ID
+      .name = "Andorians",
+      .password = "andorianpass",
+      .role = RaceRole::Guest,
+      .tech = 40.0,
+  });
   test::expect_true(repo.save(race3));
   auto loaded_guest = repo.find_by_player(5);
   test::expect_true(loaded_guest.has_value());
@@ -210,14 +215,35 @@ int main() {
     test::expect_true(loaded_guest->guest());
   }
 
-  // Reject contradictory serialized God + Guest JSON in either key order
+  // Reject missing, empty, or whitespace serialized passwords and invalid
+  // Role combinations in either key order
   store.store("tbl_race", 9, R"({"Playernum":9,"God":true,"Guest":true})");
   test::expect_throws<std::invalid_argument>(
       [&]() { (void)repo.find_by_player(9); });
-  store.store("tbl_race", 9, R"({"Playernum":9,"Guest":true,"God":true})");
+  store.store("tbl_race", 9,
+              R"({"Playernum":9,"password":"ok","God":true,"Guest":true})");
+  test::expect_throws<std::invalid_argument>(
+      [&]() { (void)repo.find_by_player(9); });
+  store.store("tbl_race", 9,
+              R"({"Playernum":9,"password":"ok","Guest":true,"God":true})");
+  test::expect_throws<std::invalid_argument>(
+      [&]() { (void)repo.find_by_player(9); });
+  store.store("tbl_race", 9, R"({"Playernum":9})");
+  test::expect_throws<std::invalid_argument>(
+      [&]() { (void)repo.find_by_player(9); });
+  store.store("tbl_race", 9, R"({"Playernum":9,"password":""})");
+  test::expect_throws<std::invalid_argument>(
+      [&]() { (void)repo.find_by_player(9); });
+  store.store("tbl_race", 9, R"({"Playernum":9,"password":"bad pass"})");
   test::expect_throws<std::invalid_argument>(
       [&]() { (void)repo.find_by_player(9); });
   store.remove("tbl_race", 9);
+
+  Race invalid_race{};
+  invalid_race.Playernum = 10;
+  invalid_race.name = "NoPassword";
+  test::expect_throws<std::invalid_argument>(
+      [&]() { (void)repo.save(invalid_race); });
 
   auto player_ids = repo.list_ids();
   test::expect_eq(player_ids.size(), 3);

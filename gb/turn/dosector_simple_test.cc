@@ -38,13 +38,14 @@ Sector createTestSector(unsigned int x = 0, unsigned int y = 0,
 
 // Helper function to create a test race
 Race createTestRace(player_t playernum = 1) {
-  Race race{};  // Zero-initialize
-  race.Playernum = playernum;
-  race.metabolism = 1.0;
-  race.birthrate = 0.1;
-  race.number_sexes = 2;
-  race.fertilize = 10;
-  race.adventurism = 0.5;
+  Race race = make_test_race({
+      .player = playernum,
+      .metabolism = 1.0,
+      .birthrate = 0.1,
+      .adventurism = 0.5,
+      .number_sexes = 2,
+      .fertilize = 10,
+  });
 
   // Set sector compatibility
   for (SectorType st : all_sector_types) {

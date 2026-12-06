@@ -49,7 +49,7 @@ void test_make_designations_and_errors() {
   const auto races = ctx.with_races();
   ctx.em.mutate_race(races.empire, [](Race& r) {
     r.set_tech(100.0);
-    r.pods = false;
+    r.set_pods(false);
     r.set_discoveries({
         .hyperdrive = true,
         .laser = true,
@@ -98,13 +98,13 @@ void test_make_designations_and_errors() {
   ctx.assert_dispatch_rejected(g, {"make", "p"});
   test::expect_contains(g.out.str(), "Illegal ship letter.");
 
-  ctx.em.mutate_race(races.empire, [](Race& r) { r.pods = true; });
+  ctx.em.mutate_race(races.empire, [](Race& r) { r.set_pods(true); });
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_ship(factory_id);
   ctx.assert_dispatch_rejected(g, {"make", "p"});
   test::expect_contains(g.out.str(),
                         "This kind of ship does not require a factory");
-  ctx.em.mutate_race(races.empire, [](Race& r) { r.pods = false; });
+  ctx.em.mutate_race(races.empire, [](Race& r) { r.set_pods(false); });
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_ship(factory_id);
 

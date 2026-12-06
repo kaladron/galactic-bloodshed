@@ -24,11 +24,7 @@ void setup_test_world(TestContext& ctx) {
   universe_repo.save(us);
 
   // Create test race
-  Race race{};
-  race.Playernum = 1;
-  race.name = "TestRace";
-  race.set_role(RaceRole::Mortal);
-  race.set_tech(50.0);
+  Race race = make_test_race({.player = 1, .name = "TestRace", .tech = 50.0});
   race.leader().toggle.geography = false;
   race.leader().toggle.inverse = false;
   race.leader().toggle.double_digits = false;
@@ -38,14 +34,10 @@ void setup_test_world(TestContext& ctx) {
   RaceRepository races(store);
   races.save(race);
 
-  Race race2{};
-  race2.Playernum = 2;
-  race2.name = "EnemyRace";
+  Race race2 = make_test_race({.player = 2, .name = "EnemyRace"});
   races.save(race2);
 
-  Race race3{};
-  race3.Playernum = 3;
-  race3.name = "NeutralRace";
+  Race race3 = make_test_race({.player = 3, .name = "NeutralRace"});
   races.save(race3);
 
   // Create stable star

@@ -17,10 +17,7 @@ void test_entity_manager_basic() {
 
   std::println(std::cout, "Test: EntityManager basic functionality");
 
-  Race race{};
-  race.Playernum = 1;
-  race.name = "Test Race";
-  race.set_tech(50.0);
+  Race race = make_test_race({.player = 1, .name = "Test Race", .tech = 50.0});
   JsonStore store(db);
   RaceRepository races(store);
   races.save(race);
@@ -47,9 +44,7 @@ void test_entity_manager_caching() {
 
   std::println(std::cout, "Test: EntityManager caching");
 
-  Race race{};
-  race.Playernum = 1;
-  race.name = "Cache Race";
+  Race race = make_test_race({.player = 1, .name = "Cache Race"});
   JsonStore store(db);
   RaceRepository races(store);
   races.save(race);
@@ -148,9 +143,7 @@ void test_entity_manager_read_only_access() {
 
   std::println(std::cout, "Test: EntityManager read-only access");
 
-  Race race{};
-  race.Playernum = 1;
-  race.name = "ReadOnly Race";
+  Race race = make_test_race({.player = 1, .name = "ReadOnly Race"});
   JsonStore store(db);
   RaceRepository races(store);
   races.save(race);
@@ -201,9 +194,7 @@ void test_entity_manager_flush_all() {
 
   std::println(std::cout, "Test: EntityManager flush_all");
 
-  Race race{};
-  race.Playernum = 1;
-  race.name = "Flush Race";
+  Race race = make_test_race({.player = 1, .name = "Flush Race"});
   JsonStore store(db);
   RaceRepository races(store);
   races.save(race);
@@ -227,9 +218,7 @@ void test_entity_manager_clear_cache() {
 
   std::println(std::cout, "Test: EntityManager clear_cache");
 
-  Race race{};
-  race.Playernum = 1;
-  race.name = "ClearCache Race";
+  Race race = make_test_race({.player = 1, .name = "ClearCache Race"});
   JsonStore store(db);
   RaceRepository races(store);
   races.save(race);
@@ -319,13 +308,9 @@ void test_entity_manager_get_player() {
 
   std::println(std::cout, "Test: EntityManager find_player_by_name()");
 
-  Race race1{};
-  race1.Playernum = 1;
-  race1.name = "Federation";
+  Race race1 = make_test_race({.player = 1, .name = "Federation"});
 
-  Race race2{};
-  race2.Playernum = 2;
-  race2.name = "Empire";
+  Race race2 = make_test_race({.player = 2, .name = "Empire"});
 
   JsonStore store(db);
   RaceRepository races(store);
@@ -365,9 +350,7 @@ void test_entity_manager_get_player() {
       "  ✓ find_player_by_name returns nullopt for invalid player number");
 
   // Sparse player IDs (Race 4 exists, Race 3 does not; total race count == 3)
-  Race race4{};
-  race4.Playernum = 4;
-  race4.name = "Klingon";
+  Race race4 = make_test_race({.player = 4, .name = "Klingon"});
   races.save(race4);
 
   auto p4_by_name = em.find_player_by_name("Klingon");
@@ -389,10 +372,7 @@ void test_entity_manager_destroy_ship() {
 
   std::println(std::cout, "Test: EntityManager destroy_ship()");
 
-  Race owner{};
-  owner.Playernum = 1;
-  owner.name = "Owner";
-  owner.set_morale(1000);
+  Race owner = make_test_race({.player = 1, .name = "Owner", .morale = 1000});
 
   JsonStore store(db);
   RaceRepository(store).save(owner);
@@ -500,10 +480,7 @@ void test_peek_caching_and_clear_cache() {
   }
 
   {
-    Race race{};
-    race.Playernum = 1;
-    race.name = "TestRace";
-    race.set_tech(50.0);
+    Race race = make_test_race({.player = 1, .name = "TestRace", .tech = 50.0});
     RaceRepository races(store);
     races.save(race);
 
@@ -778,10 +755,8 @@ void test_entity_manager_with_scoped_peeks() {
   std::println(std::cout, "Test: EntityManager with_* scoped peek helpers");
 
   // 1. with_race
-  Race race{};
-  race.Playernum = 1;
-  race.name = "MonadicEmpire";
-  race.set_morale(42);
+  Race race =
+      make_test_race({.player = 1, .name = "MonadicEmpire", .morale = 42});
   RaceRepository races(store);
   races.save(race);
 
@@ -1075,8 +1050,7 @@ void test_entity_manager_create_race() {
   }
 
   // Create an additional race (Player 5)
-  Race race{};
-  race.name = "Martians";
+  Race race = make_test_race({.player = 0, .name = "Martians"});
 
   player_t p5{0};
   {
@@ -1101,9 +1075,7 @@ void test_entity_manager_create_race() {
 
     // Re-seeding over an already-cached Race/Block/Power preserves live
     // EntityHandle<Race> pointer stability without heap-use-after-free
-    Race r5_cached{};
-    r5_cached.Playernum = p5;
-    r5_cached.name = "MartiansCached";
+    Race r5_cached = make_test_race({.player = p5, .name = "MartiansCached"});
     (void)ctx.em.create_race(r5_cached);
     test::expect_eq(race_handle->name, "MartiansCached");
     test::expect_eq(ctx.em.peek_block(p5)->name(), "MartiansCached");
@@ -1126,9 +1098,7 @@ void test_entity_manager_create_race() {
   test::expect_eq(persisted_power->id(), p5);
 
   ctx.em.clear_cache();
-  Race r5_db{};
-  r5_db.Playernum = p5;
-  r5_db.name = "MartiansDb";
+  Race r5_db = make_test_race({.player = p5, .name = "MartiansDb"});
   (void)ctx.em.create_race(r5_db);
   test::expect_eq(ctx.em.peek_block(p5)->name(), "MartiansDb");
 
@@ -1196,8 +1166,7 @@ void test_entity_manager_mutation_tracking() {
   // Create race
   player_t new_player{0};
   {
-    Race new_r{};
-    new_r.name = "MutTrackers";
+    Race new_r = make_test_race({.player = 0, .name = "MutTrackers"});
     auto rh = em.create_race(new_r);
     new_player = rh->Playernum;
   }
@@ -1305,10 +1274,7 @@ void test_entity_manager_read_only_scope() {
   initialize_schema(db);
   EntityManager em(db);
   JsonStore raw_store(db);
-  Race r{};
-  r.Playernum = 1;
-  r.name = "GuestRace";
-  em.create_race(r);
+  em.create_race(make_test_race({.player = 1, .name = "GuestRace"}));
   StarRepository(raw_store).save(Star{1, "Sol"});
   const shipnum_t sid = em.create_ship(ShipType::OTYPE_PROBE, 1)->number();
   auto probe_copy = TestShipBuilder(ShipType::OTYPE_PROBE)

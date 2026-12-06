@@ -31,10 +31,7 @@ int main() {
 
   // Create Race (owner)
   {
-    Race race{};
-    race.Playernum = 1;
-    race.name = "TestRace";
-    race.set_role(RaceRole::Mortal);
+    Race race = make_test_race({.player = 1, .name = "TestRace"});
 
     JsonStore store(db);
     RaceRepository races(store);

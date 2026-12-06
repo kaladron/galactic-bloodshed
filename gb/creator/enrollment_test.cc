@@ -116,10 +116,8 @@ void test_unbounded_players_allowed() {
 
   // Create existing mortal races 2..64 (Player 1 is seeded Deity)
   for (int i = 2; i <= 64; ++i) {
-    Race r{};
-    r.Playernum = player_t{i};
-    r.name = std::format("Empire{}", i);
-    races.save(r);
+    races.save(make_test_race(
+        {.player = player_t{i}, .name = std::format("Empire{}", i)}));
   }
 
   EntityManager em(db);

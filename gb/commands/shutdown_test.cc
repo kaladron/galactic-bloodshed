@@ -15,10 +15,8 @@ namespace {
 // Test shutdown execution by deity
 void test_shutdown_as_god() {
   TestContext ctx;
-  Race god_race{};
-  god_race.Playernum = 1;
-  god_race.name = "DeityRace";
-  god_race.set_role(RaceRole::God);
+  Race god_race =
+      make_test_race({.player = 1, .name = "DeityRace", .role = RaceRole::God});
   {
     JsonStore store(ctx.db);
     RaceRepository races(store);
@@ -47,10 +45,7 @@ void test_shutdown_as_god() {
 // Test shutdown rejection for mortal player
 void test_shutdown_as_mortal() {
   TestContext ctx;
-  Race mortal_race{};
-  mortal_race.Playernum = 2;
-  mortal_race.name = "MortalRace";
-  mortal_race.set_role(RaceRole::Mortal);
+  Race mortal_race = make_test_race({.player = 2, .name = "MortalRace"});
   {
     JsonStore store(ctx.db);
     RaceRepository races(store);

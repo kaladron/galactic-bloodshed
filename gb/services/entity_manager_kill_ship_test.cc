@@ -18,18 +18,12 @@ int main() {
   EntityManager em(db);
 
   // Create test races
-  Race attacker_race{};
-  attacker_race.Playernum = 1;
-  attacker_race.name = "Attacker";
-  attacker_race.set_role(RaceRole::Mortal);
-  attacker_race.set_morale(100);
+  Race attacker_race =
+      make_test_race({.player = 1, .name = "Attacker", .morale = 100});
   attacker_race.clear_gov_ship();
 
-  Race victim_race{};
-  victim_race.Playernum = 2;
-  victim_race.name = "Victim";
-  victim_race.set_role(RaceRole::Mortal);
-  victim_race.set_morale(100);
+  Race victim_race =
+      make_test_race({.player = 2, .name = "Victim", .morale = 100});
   victim_race.clear_gov_ship();
 
   JsonStore store(db);

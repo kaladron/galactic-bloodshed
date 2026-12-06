@@ -18,13 +18,14 @@ import std;
 namespace {
 
 Race createTestRace(player_t playernum = player_t{1}) {
-  Race race{};
-  race.Playernum = playernum;
-  race.metabolism = 1.0;
-  race.birthrate = 0.1;
-  race.number_sexes = 2;
-  race.fertilize = 10;
-  race.adventurism = 0.5;
+  Race race = make_test_race({
+      .player = playernum,
+      .metabolism = 1.0,
+      .birthrate = 0.1,
+      .adventurism = 0.5,
+      .number_sexes = 2,
+      .fertilize = 10,
+  });
   race.likesbest = SectorType::SEC_LAND;
   for (SectorType st : all_sector_types) {
     race.likes[st] = 0.8;
@@ -644,7 +645,7 @@ void test_race_turn_accounting_and_maintenance() {
                   std::numeric_limits<decltype(race.morale())>::min());
 
   // 4. Collective Intelligence IQ scaling
-  race.collective_iq = true;
+  race.set_collective_iq(true);
   race.IQ_limit = 200;
   race.update_collective_intelligence(50000);
   test::expect_gt(race.IQ, 0);

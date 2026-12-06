@@ -197,13 +197,9 @@ void test_initialize_schedule_state_catchup_past_segments() {
 
 void test_initialize_block_data() {
   TestContext ctx;
-  Race race1{};
-  race1.Playernum = 1;
-  race1.name = "Race1";
+  Race race1 = make_test_race({.player = 1, .name = "Race1"});
 
-  Race race2{};
-  race2.Playernum = 2;
-  race2.name = "Race2";
+  Race race2 = make_test_race({.player = 2, .name = "Race2"});
 
   {
     JsonStore store(ctx.db);

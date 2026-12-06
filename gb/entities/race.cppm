@@ -60,13 +60,60 @@ export class Race {
 public:
   player_t Playernum{0};
   std::string name; /* Racial name. */
-  std::string password;
-  std::string info;          /* personal information */
-  std::string motto;         /* for a cute message */
-  bool absorb{false};        /* Does this race absorb enemies in combat? */
-  bool collective_iq{false}; /* Does this race have collective IQ? */
-  bool pods{false};          /* Can this race use pods? */
-  fighters_t fighters{0};    /* Fight rating of this race. */
+
+  /// Returns the race login password.
+  [[nodiscard]] const std::string& password() const noexcept {
+    return password_;
+  }
+  /// Sets the race login password. Throws `std::invalid_argument` if empty or
+  /// containing whitespace.
+  void set_password(std::string_view password);
+
+  /// Returns the race's personal information description.
+  [[nodiscard]] const std::string& info() const noexcept {
+    return info_;
+  }
+  /// Sets the race's personal information description.
+  void set_info(std::string_view info) {
+    info_ = std::string(info);
+  }
+
+  /// Returns the legacy race motto string.
+  [[nodiscard]] const std::string& motto() const noexcept {
+    return motto_;
+  }
+  /// Sets the legacy race motto string.
+  void set_motto(std::string_view motto) {
+    motto_ = std::string(motto);
+  }
+
+  /// Returns whether this race absorbs enemy bodies in ground combat.
+  [[nodiscard]] constexpr bool absorb() const noexcept {
+    return absorb_;
+  }
+  /// Sets whether this race absorbs enemy bodies in ground combat.
+  constexpr void set_absorb(bool absorb) noexcept {
+    absorb_ = absorb;
+  }
+
+  /// Returns whether this race derives IQ from collective population.
+  [[nodiscard]] constexpr bool collective_iq() const noexcept {
+    return collective_iq_;
+  }
+  /// Sets whether this race has collective intelligence.
+  constexpr void set_collective_iq(bool collective_iq) noexcept {
+    collective_iq_ = collective_iq;
+  }
+
+  /// Returns whether this race can construct spore pods.
+  [[nodiscard]] constexpr bool pods() const noexcept {
+    return pods_;
+  }
+  /// Sets whether this race can construct spore pods.
+  constexpr void set_pods(bool pods) noexcept {
+    pods_ = pods;
+  }
+  fighters_t fighters{0}; /* Fight rating of this race. */
   iq_t IQ{0};
   iq_t IQ_limit{0}; /* Asymtotic IQ for collective IQ races. */
   sexes_t number_sexes{1};
@@ -716,7 +763,7 @@ public:
   /// \brief Updates race IQ based on collective population scaling if the race
   /// possesses collective intelligence traits.
   void update_collective_intelligence(population_t total_popn) noexcept {
-    if (collective_iq) {
+    if (collective_iq_) {
       const double x =
           (2.0 * std::numbers::inv_pi) *
           std::atan(static_cast<double>(total_popn) / MESO_POP_SCALE);
@@ -821,6 +868,12 @@ private:
     return std::format("{:.1f}M", static_cast<double>(est) / 1000000.);
   }
 
+  std::string password_;
+  std::string info_;
+  std::string motto_;
+  bool absorb_{false};
+  bool collective_iq_{false};
+  bool pods_{false};
   RaceRole role_{RaceRole::Mortal};
   bool dissolved_{false};
   bool metamorph_{false};

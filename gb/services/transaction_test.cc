@@ -16,10 +16,7 @@ namespace {
 
 void test_transaction_commit(TestContext& ctx) {
   // Create test race
-  Race r{};
-  r.Playernum = 1;
-  r.name = "CommitRace";
-  r.set_tech(100.0);
+  Race r = make_test_race({.player = 1, .name = "CommitRace", .tech = 100.0});
   {
     JsonStore store(ctx.db);
     RaceRepository repo(store);
@@ -48,10 +45,7 @@ void test_transaction_commit(TestContext& ctx) {
 
 void test_transaction_explicit_rollback(TestContext& ctx) {
   // Create test race
-  Race r{};
-  r.Playernum = 2;
-  r.name = "RollbackRace";
-  r.set_tech(100.0);
+  Race r = make_test_race({.player = 2, .name = "RollbackRace", .tech = 100.0});
   {
     JsonStore store(ctx.db);
     RaceRepository repo(store);
@@ -115,10 +109,7 @@ void test_dispatch_command_transaction_success(TestContext& ctx) {
   ctx.create_star("Sol", 1).with_ap(player_t{3}, 5).build();
 
   // Setup Race 3
-  Race r{};
-  r.Playernum = 3;
-  r.name = "DispatchRace";
-  r.set_tech(50.0);
+  Race r = make_test_race({.player = 3, .name = "DispatchRace", .tech = 50.0});
   {
     JsonStore store(ctx.db);
     RaceRepository repo(store);
@@ -170,10 +161,7 @@ void test_dispatch_command_transaction_failure(TestContext& ctx) {
   ctx.create_star("Vega", 2).with_ap(player_t{4}, 5).build();
 
   // Setup Race 4
-  Race r{};
-  r.Playernum = 4;
-  r.name = "FailRace";
-  r.set_tech(50.0);
+  Race r = make_test_race({.player = 4, .name = "FailRace", .tech = 50.0});
   {
     JsonStore store(ctx.db);
     RaceRepository repo(store);
@@ -266,16 +254,15 @@ void test_transaction_rollback_clears_pending_deletions(TestContext& ctx) {
 void test_dispatch_rebinds_g_race_in_json_mode(TestContext& ctx) {
   ctx.em.clear_cache();
 
-  Race mortal{};
-  mortal.Playernum = 5;
-  mortal.name = "JsonRollbackRace";
-  mortal.governor(governor_t{1}).name = "JsonLeader";
+  Race mortal = make_test_race(
+      {.player = 5, .name = "JsonRollbackRace", .gov_name = "JsonLeader"});
 
-  Race guest{};
-  guest.Playernum = 6;
-  guest.name = "JsonGuestRace";
-  guest.set_role(RaceRole::Guest);
-  guest.governor(governor_t{1}).name = "GuestLeader";
+  Race guest = make_test_race({
+      .player = 6,
+      .name = "JsonGuestRace",
+      .gov_name = "GuestLeader",
+      .role = RaceRole::Guest,
+  });
 
   {
     JsonStore store(ctx.db);

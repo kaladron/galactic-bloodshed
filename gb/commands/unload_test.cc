@@ -335,11 +335,11 @@ void test_unload_onto_alien_sector() {
 
   ctx.em.mutate_race(trader_player, [](Race& r) {
     r.fighters = 10;
-    r.absorb = true;
+    r.set_absorb(true);
   });
   ctx.em.mutate_race(alien_player, [](Race& r) {
     r.fighters = 1;
-    r.absorb = false;
+    r.set_absorb(false);
   });
 
   const shipnum_t assault_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARGO)
@@ -392,11 +392,11 @@ void test_unload_onto_alien_sector() {
   // 2. Defeat assault with military and civilians
   ctx.em.mutate_race(trader_player, [](Race& r) {
     r.fighters = 1;
-    r.absorb = false;
+    r.set_absorb(false);
   });
   ctx.em.mutate_race(alien_player, [](Race& r) {
     r.fighters = 15;
-    r.absorb = true;
+    r.set_absorb(true);
   });
   ctx.em.mutate_planet_and_sectors(1, 1, [](Planet& p, SectorMap& map) {
     auto& sect = map.get({2, 2});
@@ -425,11 +425,11 @@ void test_unload_onto_alien_sector() {
   // 3. Victory assault with civilians
   ctx.em.mutate_race(trader_player, [](Race& r) {
     r.fighters = 15;
-    r.absorb = true;
+    r.set_absorb(true);
   });
   ctx.em.mutate_race(alien_player, [](Race& r) {
     r.fighters = 1;
-    r.absorb = false;
+    r.set_absorb(false);
   });
   ctx.em.mutate_planet_and_sectors(1, 1, [](Planet& p, SectorMap& map) {
     auto& sect = map.get({2, 2});

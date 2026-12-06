@@ -881,6 +881,37 @@ private:
   std::vector<starnum_t> registered_stars_;
 };
 
+/// \brief Designated-initializer specification for constructing valid test Race
+/// instances with a safe default password.
+export struct TestRaceSpec {
+  player_t player{1};
+  std::string_view name{"TestRace"};
+  std::string_view password{"testpass"};
+  std::string_view gov_name;
+  std::string_view gov_password;
+  std::string_view info;
+  std::string_view motto;
+  RaceRole role{RaceRole::Mortal};
+  bool dissolved{false};
+  bool metamorph{false};
+  bool absorb{false};
+  bool collective_iq{false};
+  bool pods{false};
+  double tech{0.0};
+  long morale{0};
+  money_t money{0};
+  mass_t mass{0.0};
+  metabolism_t metabolism{0.0};
+  birthrate_t birthrate{0.0};
+  adventurism_t adventurism{0.0};
+  sexes_t number_sexes{1};
+  fertilize_t fertilize{0};
+};
+
+/// \brief Constructs a Race from `spec`, automatically setting a valid default
+/// test password unless overridden.
+export [[nodiscard]] Race make_test_race(const TestRaceSpec& spec = {});
+
 /// \brief Sample set of player IDs for unit tests, including discontiguous and
 /// high player numbers to verify sparse per-player container behavior.
 export constexpr std::array<player_t, 9> all_players() noexcept {

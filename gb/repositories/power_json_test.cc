@@ -51,9 +51,7 @@ int main() {
   RaceRepository race_repo(store);
   PowerRepository power_repo(store);
   for (player_t p : all_players()) {
-    Race r{};
-    r.Playernum = p;
-    race_repo.save(r);
+    race_repo.save(make_test_race({.player = p}));
     power_repo.save(Power{test_power[p]});
   }
 

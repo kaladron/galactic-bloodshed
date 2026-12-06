@@ -85,7 +85,7 @@ void test_deploy_military_assault() {
     r.fighters = 50.0;
     r.set_tech(100.0);
     r.set_morale(150);
-    r.absorb = true;
+    r.set_absorb(true);
     r.likes[SectorType::SEC_LAND] = 50;
   });
 
@@ -93,7 +93,7 @@ void test_deploy_military_assault() {
     r.fighters = 1.0;
     r.set_tech(10.0);
     r.set_morale(20);
-    r.absorb = false;
+    r.set_absorb(false);
     r.likes[SectorType::SEC_LAND] = 10;
   });
 
@@ -131,7 +131,7 @@ void test_deploy_military_assault() {
     r.fighters = 100.0;
     r.set_tech(200.0);
     r.set_morale(200);
-    r.absorb = false;
+    r.set_absorb(false);
     r.likes[SectorType::SEC_LAND] = 100;
   });
 

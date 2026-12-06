@@ -89,9 +89,7 @@ void test_block_repository() {
   JsonStore store(db);
   RaceRepository races(store);
   for (player_t p : {player_t{1}, player_t{3}}) {
-    Race r{};
-    r.Playernum = p;
-    races.save(r);
+    races.save(make_test_race({.player = p}));
   }
   BlockRepository repo(store);
 
@@ -169,9 +167,7 @@ void test_power_repository() {
   JsonStore store(db);
   RaceRepository races(store);
   for (player_t p : {player_t{1}, player_t{2}, player_t{5}}) {
-    Race r{};
-    r.Playernum = p;
-    races.save(r);
+    races.save(make_test_race({.player = p}));
   }
   PowerRepository repo(store);
 

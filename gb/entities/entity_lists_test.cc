@@ -16,12 +16,11 @@ namespace {
 void populate_base_entities(EntityManager& em, JsonStore& store) {
   RaceRepository races(store);
   for (player_t i{1}; i <= 3; ++i) {
-    Race race{};
-    race.Playernum = i;
-    race.name = std::format("TestRace{}", i.value);
-    race.set_role(RaceRole::Mortal);
-    race.leader().set_money(static_cast<money_t>(i.value) * 1000L);
-    races.save(race);
+    races.save(make_test_race({
+        .player = i,
+        .name = std::format("TestRace{}", i.value),
+        .money = static_cast<money_t>(i.value) * 1000L,
+    }));
   }
 
   UniverseRepository universe_repo(store);
@@ -265,7 +264,7 @@ void test_getracenum_and_get_player(EntityManager& em) {
   std::println(std::cout, "Testing getracenum and get_player...");
 
   em.mutate_race(1, [](Race& r) {
-    r.password = "rpass1";
+    r.set_password("rpass1");
     r.leader().password.clear();  // active leader (gov 1) with empty password
     r.appoint_governor({.name = "SubGov", .password = "gpass2"});
   });
@@ -420,15 +419,8 @@ void test_sparse_entity_lists() {
   // 1. Sparse races: player 1 and player 4 (gaps at 2, 3)
   {
     RaceRepository races(store);
-    Race r1{};
-    r1.Playernum = 1;
-    r1.name = "Empire1";
-    races.save(r1);
-
-    Race r4{};
-    r4.Playernum = 4;
-    r4.name = "Empire4";
-    races.save(r4);
+    races.save(make_test_race({.player = 1, .name = "Empire1"}));
+    races.save(make_test_race({.player = 4, .name = "Empire4"}));
 
     std::vector<player_t> visited_races;
     for (const Race& r : RaceList::readonly(em)) {

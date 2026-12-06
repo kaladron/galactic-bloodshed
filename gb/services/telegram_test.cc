@@ -19,10 +19,8 @@ int main() {
     JsonStore store(db);
     RaceRepository races(store);
     for (player_t p = 5; p <= 9; ++p) {
-      Race r{};
-      r.Playernum = p;
-      r.name = std::format("Race{}", p);
-      races.save(r);
+      races.save(
+          make_test_race({.player = p, .name = std::format("Race{}", p)}));
     }
   }
 
@@ -109,10 +107,7 @@ int main() {
   JsonStore store(db);
   RaceRepository race_repo(store);
 
-  Race race4;
-  race4.Playernum = 4;
-  race4.name = "Test Race";
-  race4.set_role(RaceRole::Mortal);
+  Race race4 = make_test_race({.player = 4, .name = "Test Race"});
   race4.appoint_governor(2);
   race4.appoint_governor(3);
   race_repo.save(race4);

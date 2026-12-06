@@ -23,14 +23,14 @@ void test_pay_dispatch() {
   payer.Playernum = 1;
   payer.name = "Payer";
   payer.Guest = false;
-  payer.leader().money = 10000;
+  payer.leader().set_money(10000);
 
   // Create payee race via repository
   Race payee{};
   payee.Playernum = 2;
   payee.name = "Payee";
   payee.Guest = false;
-  payee.leader().money = 1000;
+  payee.leader().set_money(1000);
 
   RaceRepository races(store);
   races.save(payer);
@@ -49,8 +49,8 @@ void test_pay_dispatch() {
   const auto* saved_payee = ctx.em.peek_race(2);
   test::expect_ne(saved_payer, nullptr);
   test::expect_ne(saved_payee, nullptr);
-  test::expect_eq(saved_payer->leader().money, 9500);
-  test::expect_eq(saved_payee->leader().money, 1500);
+  test::expect_eq(saved_payer->leader().money(), 9500);
+  test::expect_eq(saved_payee->leader().money(), 1500);
   std::println(std::cout, "    ✓ Money transfer saved correctly");
 
   // 2. Role check: Governor != 1 cannot pay
@@ -105,8 +105,8 @@ void test_pay_dispatch() {
   saved_payee = ctx.em.peek_race(2);
   test::expect_ne(saved_payer, nullptr);
   test::expect_ne(saved_payee, nullptr);
-  test::expect_eq(saved_payer->leader().money, 8500);
-  test::expect_eq(saved_payee->leader().money, 2500);
+  test::expect_eq(saved_payer->leader().money(), 8500);
+  test::expect_eq(saved_payee->leader().money(), 2500);
   std::println(std::cout,
                "    ✓ Cumulative transfer verified (payer: 8500, payee: 2500)");
 }

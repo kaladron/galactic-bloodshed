@@ -326,7 +326,7 @@ arm_sector_militia(EntityManager& em, starnum_t snum, planetnum_t pnum,
   }
 
   const money_t enlist_cost = race_peek.fighters * amount;
-  if (enlist_cost > race_peek.governor(governor).money) {
+  if (enlist_cost > race_peek.governor(governor).money()) {
     return std::unexpected(MilitiaError{
         .reason = MilitiaErrorReason::InsufficientMoney,
         .required_money = enlist_cost,
@@ -335,7 +335,7 @@ arm_sector_militia(EntityManager& em, starnum_t snum, planetnum_t pnum,
   }
 
   em.mutate_race(player, [&](Race& race_mut) {
-    race_mut.governor(governor).money -= enlist_cost;
+    std::ignore = race_mut.governor(governor).try_spend_money(enlist_cost);
   });
 
   const resource_t cost =

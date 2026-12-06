@@ -83,10 +83,7 @@ bool grant(const command_t& argv, GameObj& g) {
     g.entity_manager.mutate_race(Playernum, [&](Race& race_mut) {
       auto& donor = race_mut.governor(Governor);
       auto& recipient = race_mut.governor(gov);
-      if (amount > donor.money)
-        amount = donor.money;
-      else if (-amount > recipient.money)
-        amount = -recipient.money;
+      amount = donor.transfer_money_to(recipient, amount);
       if (amount >= 0) {
         g.present(GB::presentation::make_output_message(std::format(
             "{} money granted to \"{}\".\n", amount, recipient.name)));
@@ -100,8 +97,6 @@ bool grant(const command_t& argv, GameObj& g) {
             g.session_registry, g.entity_manager, Playernum, gov,
             std::format("\"{}\" docked you {} money.\n", donor.name, -amount));
       }
-      donor.money -= amount;
-      recipient.money += amount;
     });
     return true;
   }

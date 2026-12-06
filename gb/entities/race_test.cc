@@ -71,6 +71,10 @@ static_assert(
     !std::is_reference_v<decltype(std::declval<Race::gov&>().total_income())>);
 static_assert(
     !std::is_reference_v<decltype(std::declval<Race::gov&>().total_costs())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<Race::gov&>().money())>);
+static_assert(!std::is_reference_v<
+              decltype(std::declval<const Race&>().total_treasury())>);
 
 int main() {
   std::println(std::cout, "Running Race entity unit tests...\n");
@@ -286,10 +290,32 @@ int main() {
 
     // leader() and governor(leader_id) reference the same record
     race.leader().name = "Supreme Leader";
-    race.leader().money = 5000;
+    race.leader().set_money(5000);
     race.leader().record_maintenance(500);
     test::expect_eq(race.governor(Race::leader_id).name, "Supreme Leader");
-    test::expect_eq(race.governor(Race::leader_id).money, 5000);
+    test::expect_eq(race.governor(Race::leader_id).money(), 5000);
+
+    // Treasury invariants: reject < 0, saturate on credit/total, adjust &
+    // transfer
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.leader().set_money(-1); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { race.leader().credit_money(-1); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { (void)race.leader().try_spend_money(-1); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { RacePersistence::restore_gov_money(race.leader(), -1); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { (void)race.appoint_governor(2, {.money = -1}); });
+    test::expect_false(race.leader().try_spend_money(5001));
+    test::expect_eq(race.leader().money(), 5000);
+    race.leader().adjust_money(200);
+    test::expect_eq(race.leader().money(), 5200);
+    race.leader().adjust_money(-99999);
+    test::expect_eq(race.leader().money(), 0);
+    race.leader().set_money(5000);
+    race.deduct_maintenance(Race::leader_id, -10);
+    test::expect_eq(race.leader().money(), 5000);
 
     // Ledger accumulators reject < 0, saturate on overflow, and reset cleanly
     test::expect_throws<std::invalid_argument>(
@@ -320,7 +346,9 @@ int main() {
     test::expect_true(race.has_governor(governor_t{2}));
     test::expect_eq(gov2.name, "Viceroy");
     test::expect_eq(gov2.password, "vpass");
-    test::expect_eq(gov2.money, 2000);
+    test::expect_eq(gov2.money(), 2000);
+    test::expect_eq(race.total_treasury(), 7000);
+    test::expect_eq(gov2.transfer_money_to(gov2, 100), 0);
     test::expect_eq(gov2.default_level(), ScopeLevel::LEVEL_PLAN);
     test::expect_eq(gov2.homesystem, starnum_t{3});
     test::expect_eq(gov2.default_star(), starnum_t{3});
@@ -352,13 +380,13 @@ int main() {
 
     // deduct_all_maintenance() subtracts maintain from money for all governors
     race.deduct_all_maintenance();
-    test::expect_eq(race.leader().money, 4500);
-    test::expect_eq(race.governor(2).money, 1700);
+    test::expect_eq(race.leader().money(), 4500);
+    test::expect_eq(race.governor(2).money(), 1700);
 
     // revoke_governor() transfers treasury to target and removes revoked entry
     const money_t transferred = race.revoke_governor(2, Race::leader_id);
     test::expect_eq(transferred, 1700);
-    test::expect_eq(race.leader().money, 6200);
+    test::expect_eq(race.leader().money(), 6200);
     test::expect_false(race.has_governor(governor_t{2}));
     test::expect_throws<std::out_of_range>([&]() { (void)race.governor(2); });
 

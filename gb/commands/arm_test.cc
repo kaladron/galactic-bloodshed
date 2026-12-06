@@ -25,7 +25,7 @@ void test_arm_command() {
 
   ctx.em.mutate_race(p1, [](Race& r) {
     r.fighters = 100;
-    r.leader().money = 20000;
+    r.leader().set_money(20000);
   });
 
   ctx.em.mutate_star(1, [](Star& s) {
@@ -132,7 +132,7 @@ void test_arm_command() {
   test::expect_eq(saved_sect.get_popn(), 900);
 
   // 9. Default max amount (2-arg invocation) in JSON mode
-  ctx.em.mutate_race(p1, [](Race& r) { r.leader().money = 500000; });
+  ctx.em.mutate_race(p1, [](Race& r) { r.leader().set_money(500000); });
   ctx.setup_game_obj(g, p1, 1);
   g.set_scope_planet(1, 1);
   g.set_ui_mode(GB::presentation::UiMode::JSON);

@@ -201,8 +201,11 @@ public:
     NewsValues<news_id_t>
         newspos{}; /* last-read news database IDs per NewsType */
     toggletype toggle{};
-    money_t money{0};
     std::time_t login{0}; /* last login for this governor */
+
+    [[nodiscard]] constexpr money_t money() const noexcept {
+      return money_;
+    }
 
     [[nodiscard]] constexpr ScopeLevel default_level() const noexcept {
       return deflevel_;
@@ -284,10 +287,28 @@ public:
     /// Resets all per-turn income and expense ledgers to zero.
     void reset_turn_ledgers() noexcept;
 
+    /// Sets this governor's treasury balance. Throws `std::invalid_argument`
+    /// if `amount < 0`.
+    void set_money(money_t amount);
+    /// Credits a non-negative amount to treasury with 64-bit saturation.
+    /// Throws `std::invalid_argument` if `amount < 0`.
+    void credit_money(money_t amount);
+    /// Deducts a non-negative amount if sufficient funds exist, returning true
+    /// on success. Throws `std::invalid_argument` if `amount < 0`.
+    [[nodiscard]] bool try_spend_money(money_t amount);
+    /// Applies a signed administrative treasury adjustment (e.g. deity
+    /// blessing), saturating upward and clamping downward at zero.
+    void adjust_money(money_t delta) noexcept;
+    /// Transfers up to `requested` money to `recipient` (or claws back from
+    /// `recipient` if negative), clamping to available balance and saturating
+    /// on credit; returns the actual net signed amount transferred.
+    money_t transfer_money_to(gov& recipient, money_t requested) noexcept;
+
   private:
     ScopeLevel deflevel_{ScopeLevel::LEVEL_UNIV};
     starnum_t defsystem_{0};
     planetnum_t defplanetnum_{0}; /* current default */
+    money_t money_{0};
     money_t income_{0};
     money_t maintain_{0};
     money_t cost_tech_{0};
@@ -392,12 +413,16 @@ public:
     if (is_leader(id)) {
       throw std::invalid_argument("Cannot appoint the race leader slot");
     }
+    if (spec.money < 0) {
+      throw std::invalid_argument(
+          std::format("Governor money must be >= 0 (got {})", spec.money));
+    }
     const auto ldr = leader();
     auto& target = governors_[id];
     target = gov{};
     target.name = std::move(spec.name);
     target.password = std::move(spec.password);
-    target.money = spec.money;
+    target.money_ = spec.money;
     target.deflevel_ = ldr.deflevel_;
     target.defsystem_ = ldr.defsystem_;
     target.defplanetnum_ = ldr.defplanetnum_;
@@ -428,8 +453,8 @@ public:
     }
     auto& src = governor(src_id);
     auto& tgt = governor(tgt_id);
-    const money_t transferred = src.money;
-    tgt.money += transferred;
+    const money_t transferred = src.money_;
+    tgt.credit_money(transferred);
     governors_.erase(src_id);
     return transferred;
   }
@@ -487,14 +512,17 @@ public:
   /// point per 10 deficit (with saturating arithmetic) if treasury funds are
   /// insufficient.
   void deduct_maintenance(gov& gov_ref, money_t amount) noexcept {
-    if (gov_ref.money >= amount) {
-      gov_ref.money -= amount;
+    if (amount <= 0) {
+      return;
+    }
+    if (gov_ref.money_ >= amount) {
+      gov_ref.money_ -= amount;
     } else {
-      const money_t deficit = std::sub_sat(amount, gov_ref.money);
+      const money_t deficit = std::sub_sat(amount, gov_ref.money_);
       const auto morale_penalty =
           std::saturate_cast<decltype(morale)>(deficit / 10);
       morale = std::sub_sat(morale, morale_penalty);
-      gov_ref.money = 0;
+      gov_ref.money_ = 0;
     }
   }
 
@@ -503,6 +531,15 @@ public:
     for (auto [_, gov] : governors_) {
       deduct_maintenance(gov, gov.maintain());
     }
+  }
+
+  /// \brief Returns the sum of all active governors' treasury balances
+  /// (saturating at `std::numeric_limits<money_t>::max()`).
+  [[nodiscard]] money_t total_treasury() const noexcept {
+    return std::ranges::fold_left(
+        governors_, money_t{0}, [](money_t sum, const auto& entry) {
+          return std::add_sat(sum, entry.second.money());
+        });
   }
 
   /// \brief Updates race IQ based on collective population scaling if the race
@@ -630,6 +667,7 @@ export struct RacePersistence {
   static void restore_gov_ledgers(Race::gov& gov, money_t income,
                                   money_t maintain, money_t cost_tech,
                                   money_t cost_market, money_t profit_market);
+  static void restore_gov_money(Race::gov& gov, money_t money);
 };
 
 /// \brief Serialization and designated-initializer data structure for a

@@ -122,7 +122,7 @@ void test_revoke_validation_and_transfers() {
   g.out.str("");
   ctx.assert_dispatch_success(g, {"revoke", "2", "secret123", "3"});
   test::expect_false(ctx.em.peek_race(1)->has_governor(2));
-  test::expect_eq(ctx.em.peek_race(1)->governor(3).money, money_t{550});
+  test::expect_eq(ctx.em.peek_race(1)->governor(3).money(), money_t{550});
   test::expect_eq(ctx.em.peek_star(1)->governor(1), governor_t{3});
   test::expect_eq(ctx.em.peek_ship(2)->governor(), governor_t{3});
   test::expect_eq(ctx.em.peek_commod(1)->governor(), governor_t{3});
@@ -142,7 +142,7 @@ void test_revoke_validation_and_transfers() {
   ctx.assert_dispatch_success(g, {"revoke", "3", "secret789"});
   test::expect_contains(g.out.str(), "Done.");
   test::expect_false(ctx.em.peek_race(1)->has_governor(3));
-  test::expect_eq(ctx.em.peek_race(1)->leader().money, money_t{550});
+  test::expect_eq(ctx.em.peek_race(1)->leader().money(), money_t{550});
 
   ctx.em.mutate_race(1, [](Race& r) { r.Guest = true; });
   g.out.str("");

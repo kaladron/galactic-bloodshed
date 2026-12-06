@@ -15,7 +15,7 @@ void setup_test_world(TestContext& ctx) {
   TestWorldBuilder(ctx).add_race("Bankers", 100.0, false, player_t{1});
 
   ctx.em.mutate_race(1, [](Race& r) {
-    r.leader().money = 50000;
+    r.leader().set_money(50000);
     r.leader().record_tax_income(1000);
     r.leader().record_market_profit(250);
     r.leader().record_maintenance(300);

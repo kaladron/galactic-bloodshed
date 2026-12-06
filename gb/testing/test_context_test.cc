@@ -794,7 +794,7 @@ void test_galaxy_and_archetype_races_fixture() {
     test::expect_eq(empire->fighters, 4);
     test::expect_eq(empire->metabolism, 1.0);
     test::expect_eq(empire->mass, 1.0);
-    test::expect_eq(empire->leader().money, 10'000);
+    test::expect_eq(empire->leader().money(), 10'000);
     test::expect_eq(empire->Gov_ship,
                     std::optional<shipnum_t>{races.empire_gov_ship});
     test::expect_true(ctx.em.peek_star(1)->is_explored_by(races.empire));

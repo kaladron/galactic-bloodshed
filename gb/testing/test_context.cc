@@ -271,7 +271,7 @@ TestRaces TestContext::with_races() {
   };
   Race nomad = enrollment.build_race(3, nomad_spec, 1, 1);
   nomad.tech = 50.0;
-  nomad.leader().money = 2'000;
+  nomad.leader().set_money(2'000);
   nomad.leader().homesystem = 0;
   nomad.leader().homeplanetnum = 0;
   nomad.leader().set_default_scope_star(1);
@@ -309,7 +309,7 @@ TestRaces TestContext::with_races() {
   };
   Race empire = enrollment.build_race(4, empire_spec, 1, 1);
   empire.tech = 100.0;
-  empire.leader().money = 10'000;
+  empire.leader().set_money(10'000);
   em.create_race(empire);
   out.empire = 4;
 
@@ -435,7 +435,7 @@ TestContext::with_universe(std::optional<GB::creator::UniverseConfig> config) {
     Race r = enrollment.build_race(
         pid, spec, home_star, home_star > 0 ? planetnum_t{1} : planetnum_t{0});
     r.tech = 100.0;
-    r.leader().money = 10'000;
+    r.leader().set_money(10'000);
     em.create_race(r);
   }
 

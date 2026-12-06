@@ -195,19 +195,19 @@ void process_market_transactions(EntityManager& entity_manager) {
       const auto& bidder_race = *entity_manager.peek_race(bidder);
       const auto& owner_race = *entity_manager.peek_race(c_ro.owner());
 
-      if (bidder_race.governor(bidder_gov).money >= bid->amount()) {
+      if (bidder_race.governor(bidder_gov).money() >= bid->amount()) {
         auto [cost, dist] = shipping_cost(entity_manager, dest.star(),
                                           c_ro.origin().star(), bid->amount());
 
         entity_manager.mutate_race(bidder, [&](Race& b_race) {
           auto& b_gov = b_race.governor(bidder_gov);
-          b_gov.money -= bid->amount();
+          std::ignore = b_gov.try_spend_money(bid->amount());
           b_gov.record_market_cost(std::add_sat(bid->amount(), cost));
           b_race.deduct_maintenance(bidder_gov, cost);
         });
         entity_manager.mutate_race(c_ro.owner(), [&](Race& o_race) {
           auto& o_gov = o_race.governor(c_ro.governor());
-          o_gov.money = std::add_sat(o_gov.money, bid->amount());
+          o_gov.credit_money(bid->amount());
           o_gov.record_market_profit(bid->amount());
         });
 
@@ -403,9 +403,7 @@ void calculate_victory_scores(EntityManager& entity_manager) {
   for (const Race& race : RaceList::readonly(entity_manager)) {
     const player_t player = race.Playernum;
     victory[player].morale = race.morale;
-    for (auto [id, governor] : race.active_governors()) {
-      victory[player].money += governor.money;
-    }
+    victory[player].money = race.total_treasury();
   }
 
   for (const Star& star : StarList::readonly(entity_manager)) {
@@ -503,10 +501,7 @@ void sync_power_ratings(EntityManager& entity_manager, TurnStats& stats) {
   for (auto race_handle : RaceList(entity_manager)) {
     const player_t player = race_handle->Playernum;
     auto& pwr = stats.mutable_power_stats(player);
-    pwr.money = 0;
-    for (auto [id, governor] : race_handle->active_governors()) {
-      pwr.money += governor.money;
-    }
+    pwr.money = race_handle->total_treasury();
   }
   // Save power data via EntityManager before aggregating alliance blocks
   for (const Race& race : RaceList::readonly(entity_manager)) {

@@ -904,13 +904,13 @@ int main() {
 
     Race race{};
     race.Gov_ship = 100;
-    race.leader().money = 0;
+    race.leader().set_money(0);
     race.leader().reset_turn_ledgers();
 
     const money_t revenue = info.collect_tax(race.leader(), race);
     test::expect_gt(revenue, 0);
     test::expect_eq(info.last_production().money, revenue);
-    test::expect_eq(race.leader().money, revenue);
+    test::expect_eq(race.leader().money(), revenue);
     test::expect_eq(race.leader().income(), revenue);
     test::expect_eq(info.tax(), 15U);  // 10 + 5 max increase
 
@@ -924,7 +924,7 @@ int main() {
     anarchic_race.Gov_ship = std::nullopt;
     info.collect_tax(anarchic_race.leader(), anarchic_race);
     test::expect_eq(info.last_production().money, 0);
-    test::expect_eq(anarchic_race.leader().money, 0);
+    test::expect_eq(anarchic_race.leader().money(), 0);
   }
 
   // Test 15: Colony::invest_tech
@@ -933,33 +933,33 @@ int main() {
 
     Race race{};
     race.Gov_ship = 100;
-    race.leader().money = 500;
+    race.leader().set_money(500);
     race.leader().reset_turn_ledgers();
     race.tech = 10.0;
 
     // Case A: Sufficient treasury with active government center
     const double tech_gain = info.invest_tech(race.leader(), race);
     test::expect_gt(tech_gain, 0.0);
-    test::expect_eq(race.leader().money, 400);
+    test::expect_eq(race.leader().money(), 400);
     test::expect_eq(race.leader().cost_tech(), 100);
     test::expect_gt(race.tech, 10.0);
     test::expect_eq(info.last_production().tech, tech_gain);
 
     // Case B: Insufficient funds in treasury
-    race.leader().money = 50;  // Less than 100 needed
+    race.leader().set_money(50);  // Less than 100 needed
     const double zero_gain = info.invest_tech(race.leader(), race);
     test::expect_eq(zero_gain, 0.0);
-    test::expect_eq(race.leader().money, 50);
+    test::expect_eq(race.leader().money(), 50);
     test::expect_eq(info.last_production().tech, 0.0);
 
     // Case C: No government center
     Race anarchic_race{};
     anarchic_race.Gov_ship = std::nullopt;
-    anarchic_race.leader().money = 500;
+    anarchic_race.leader().set_money(500);
     const double no_gov_gain =
         info.invest_tech(anarchic_race.leader(), anarchic_race);
     test::expect_eq(no_gov_gain, 0.0);
-    test::expect_eq(anarchic_race.leader().money, 500);
+    test::expect_eq(anarchic_race.leader().money(), 500);
 
     // Case D: Non-positive investment / population and > INT_MAX 64-bit scaling
     test::expect_eq(tech_prod(0, 5'000), 0.0);
@@ -972,11 +972,11 @@ int main() {
         .popn = 3'000'000'000LL,
         .tech_invest = 3'000'000'000LL,
     }};
-    race.leader().money = 5'000'000'000LL;
+    race.leader().set_money(5'000'000'000LL);
     const double large_gain = info.invest_tech(race.leader(), race);
     test::expect_true(std::isfinite(large_gain) && large_gain > 0.14);
     test::expect_true(std::isfinite(race.tech));
-    test::expect_eq(race.leader().money, 2'000'000'000LL);
+    test::expect_eq(race.leader().money(), 2'000'000'000LL);
   }
 
   // Test 16: Colony::update_combat_readiness & Percentage clamping

@@ -58,7 +58,7 @@ bool governors(const command_t& argv, GameObj& g) {
       vm.rows.push_back(GB::presentation::GovernorRow{
           .governor = i,
           .name = std::string(g_entry.name),
-          .money = g_entry.money,
+          .money = g_entry.money(),
           .last_login = format_timestamp(g_entry.login),
           .password = g.is_leader()
                           ? std::optional<std::string>{g_entry.password}

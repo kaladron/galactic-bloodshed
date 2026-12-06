@@ -136,7 +136,7 @@ bool place_bid(const command_t& argv, GameObj& g) {
     g.out << "Guest races cannot bid.\n";
     return false;
   }
-  if (bid_amount > g.current_governor().money) {
+  if (bid_amount > g.current_governor().money()) {
     g.out << "Sorry, no buying on credit allowed.\n";
     return false;
   }

@@ -50,7 +50,7 @@ constexpr std::array<RaceIntProp, 7> race_int_props{{
      .property = BlessProperty::Money,
      .apply =
          [](Race& r, int amt) {
-           r.leader().money += amt;
+           r.leader().adjust_money(amt);
            return amt;
          }},
     {.name = "morale",

@@ -221,3 +221,51 @@ void RacePersistence::restore_gov_ledgers(Race::gov& gov, money_t income,
   gov.cost_market_ = cost_market;
   gov.profit_market_ = profit_market;
 }
+
+void Race::gov::set_money(money_t amount) {
+  validate_non_negative("Governor money", amount);
+  money_ = amount;
+}
+
+void Race::gov::credit_money(money_t amount) {
+  add_ledger(money_, "Governor treasury credit", amount);
+}
+
+bool Race::gov::try_spend_money(money_t amount) {
+  validate_non_negative("Governor treasury debit", amount);
+  if (money_ < amount) {
+    return false;
+  }
+  money_ -= amount;
+  return true;
+}
+
+void Race::gov::adjust_money(money_t delta) noexcept {
+  if (delta >= 0) {
+    money_ = std::add_sat(money_, delta);
+  } else {
+    money_ -= std::min(money_, std::sub_sat<money_t>(0, delta));
+  }
+}
+
+money_t Race::gov::transfer_money_to(gov& recipient,
+                                     money_t requested) noexcept {
+  if (this == &recipient) {
+    return 0;
+  }
+  if (requested >= 0) {
+    const money_t actual = std::min(requested, money_);
+    money_ -= actual;
+    recipient.money_ = std::add_sat(recipient.money_, actual);
+    return actual;
+  }
+  const money_t clawback =
+      std::min(std::sub_sat<money_t>(0, requested), recipient.money_);
+  recipient.money_ -= clawback;
+  money_ = std::add_sat(money_, clawback);
+  return -clawback;
+}
+
+void RacePersistence::restore_gov_money(Race::gov& gov, money_t money) {
+  gov.set_money(money);
+}

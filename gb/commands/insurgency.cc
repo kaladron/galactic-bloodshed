@@ -87,7 +87,7 @@ bool insurgency(const command_t& argv, GameObj& g) {
       return;
     }
     money_t amount = *parsed_amount;
-    if (g.current_governor().money < amount) {
+    if (g.current_governor().money() < amount) {
       g.out << "Nice try.\n";
       return;
     }
@@ -143,7 +143,7 @@ bool insurgency(const command_t& argv, GameObj& g) {
          NewsType::DECLARATION);
 
     g.entity_manager.mutate_race(Playernum, [&](Race& race) {
-      race.governor(Governor).money -= amount;
+      std::ignore = race.governor(Governor).try_spend_money(amount);
     });
     ok = true;
   });

@@ -23,7 +23,7 @@ bool treasury(const command_t&, GameObj& g) {
       .income_taxes = gov.income(),
       .cost_tech = gov.cost_tech(),
       .maintain = gov.maintain(),
-      .money = gov.money,
+      .money = gov.money(),
       .race = GB::presentation::project_race_view(
           g.entity_manager, g.scope_context(), g.player()),
   });

@@ -119,7 +119,7 @@ money_t Colony::collect_tax(Race::gov& gov, const Race& race) noexcept {
     return 0;
   }
   last_production_.money = round_rand(popn_ * tax_.value(), INCOME_FACTOR);
-  gov.money += last_production_.money;
+  gov.credit_money(last_production_.money);
   gov.record_tax_income(last_production_.money);
   tax_ += std::min(newtax_.value() - tax_.value(), MAX_TAX_STEP_PER_UPDATE);
   return last_production_.money;
@@ -127,12 +127,11 @@ money_t Colony::collect_tax(Race::gov& gov, const Race& race) noexcept {
 
 double Colony::invest_tech(Race::gov& gov, Race& race) noexcept {
   if (!race.has_government_center() || tech_invest_ <= 0 ||
-      gov.money < tech_invest_) {
+      !gov.try_spend_money(tech_invest_)) {
     last_production_.tech = 0.0;
     return 0.0;
   }
   last_production_.tech = tech_prod(tech_invest_, popn_);
-  gov.money -= tech_invest_;
   gov.record_tech_cost(tech_invest_);
   race.tech += last_production_.tech;
   return last_production_.tech;

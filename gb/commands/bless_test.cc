@@ -72,7 +72,7 @@ void test_bless_race_characteristics() {
 
   // Integer attributes
   ctx.assert_dispatch_success(g, {"bless", "4", "money", "500"});
-  test::expect_eq(ctx.em.peek_race(races.empire)->leader().money, 10500);
+  test::expect_eq(ctx.em.peek_race(races.empire)->leader().money(), 10500);
   test::expect_true(ctx.em.has_telegrams(races.empire, Race::leader_id));
 
   ctx.em.mutate_race(races.empire, [](Race& r) {

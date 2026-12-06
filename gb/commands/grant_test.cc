@@ -19,7 +19,7 @@ void test_grant_dispatch() {
   const auto races = ctx.with_races();
 
   ctx.em.mutate_race(races.empire, [](Race& r) {
-    r.leader().money = 1000;
+    r.leader().set_money(1000);
     r.appoint_governor(2, {.name = "SubGov", .money = 500});
   });
 
@@ -36,8 +36,8 @@ void test_grant_dispatch() {
   ctx.assert_dispatch_success(g, {"grant", "2", "money", "200"});
   const auto* saved_race = ctx.em.peek_race(races.empire);
   test::expect_ne(saved_race, nullptr);
-  test::expect_eq(saved_race->leader().money, 800);
-  test::expect_eq(saved_race->governor(2).money, 700);
+  test::expect_eq(saved_race->leader().money(), 800);
+  test::expect_eq(saved_race->governor(2).money(), 700);
   std::println(std::cout, "    ✓ Money granted to governor");
 
   // 2. Dock money from governor
@@ -45,24 +45,24 @@ void test_grant_dispatch() {
   ctx.assert_dispatch_success(g, {"grant", "2", "money", "-100"});
   saved_race = ctx.em.peek_race(races.empire);
   test::expect_ne(saved_race, nullptr);
-  test::expect_eq(saved_race->leader().money, 900);
-  test::expect_eq(saved_race->governor(2).money, 600);
+  test::expect_eq(saved_race->leader().money(), 900);
+  test::expect_eq(saved_race->governor(2).money(), 600);
   std::println(std::cout, "    ✓ Money docked from governor");
 
   // 3. Grant money clamped to leader treasury
   g.out.str("");
   ctx.assert_dispatch_success(g, {"grant", "2", "money", "999999"});
   saved_race = ctx.em.peek_race(races.empire);
-  test::expect_eq(saved_race->leader().money, 0);
-  test::expect_eq(saved_race->governor(2).money, 1500);
+  test::expect_eq(saved_race->leader().money(), 0);
+  test::expect_eq(saved_race->governor(2).money(), 1500);
   std::println(std::cout, "    ✓ Positive money clamped to treasury");
 
   // 4. Dock money clamped to governor treasury
   g.out.str("");
   ctx.assert_dispatch_success(g, {"grant", "2", "money", "-999999"});
   saved_race = ctx.em.peek_race(races.empire);
-  test::expect_eq(saved_race->leader().money, 1500);
-  test::expect_eq(saved_race->governor(2).money, 0);
+  test::expect_eq(saved_race->leader().money(), 1500);
+  test::expect_eq(saved_race->governor(2).money(), 0);
   std::println(std::cout, "    ✓ Negative money clamped to treasury");
 
   // 5. Money missing amount or bad number

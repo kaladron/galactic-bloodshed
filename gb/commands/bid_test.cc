@@ -30,8 +30,8 @@ int main() {
   });
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.mark_explored_by(buyer); });
 
-  ctx.em.mutate_race(buyer, [](Race& r) { r.leader().money = 10000; });
-  ctx.em.mutate_race(seller, [](Race& r) { r.leader().money = 5000; });
+  ctx.em.mutate_race(buyer, [](Race& r) { r.leader().set_money(10000); });
+  ctx.em.mutate_race(seller, [](Race& r) { r.leader().set_money(5000); });
 
   // Create a landed government center for bidding on Sol / Earth (Star 1,
   // Planet 1)

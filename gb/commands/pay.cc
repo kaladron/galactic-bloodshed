@@ -31,19 +31,19 @@ bool pay(const command_t& argv, GameObj& g) {
     return false;
   }
 
-  if (g.current_governor().money < amount) {
+  if (g.current_governor().money() < amount) {
     g.out << "You don't have that much money to give!\n";
     return false;
   }
 
   std::string alien_name;
   g.entity_manager.mutate_race(who, [&](Race& alien) {
-    alien.leader().money += amount;
+    alien.leader().credit_money(amount);
     alien_name = alien.name;
   });
 
   g.entity_manager.mutate_race(Playernum, [&](Race& race) {
-    race.governor(g.governor()).money -= amount;
+    std::ignore = race.governor(g.governor()).try_spend_money(amount);
   });
 
   warn_player(g.session_registry, g.entity_manager, who, Race::leader_id,

@@ -1751,7 +1751,7 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
       self.governors.push_back(GovernorSummaryView{
           .id = gov_id,
           .name = gov.name,
-          .money = gov.money,
+          .money = gov.money(),
           .income = gov.income(),
           .maintain = gov.maintain(),
           .cost_tech = gov.cost_tech(),

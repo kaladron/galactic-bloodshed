@@ -168,9 +168,9 @@ void test_do_turn_market_and_maintenance() {
   univ_repo.save(u);
 
   Race race1 = createTestRace(player_t{1});
-  race1.leader().money = 1000;
+  race1.leader().set_money(1000);
   Race race2 = createTestRace(player_t{2});
-  race2.leader().money = 2000;
+  race2.leader().set_money(2000);
   em.create_race(race1);
   em.create_race(race2);
 
@@ -218,7 +218,7 @@ void test_do_turn_market_and_maintenance() {
 
   // Seller 1 gained money
   const auto* seller = em.peek_race(player_t{1});
-  test::expect_gt(seller->leader().money, 1000);
+  test::expect_gt(seller->leader().money(), 1000);
 
   // Bidder 2 received resources on planet2
   const auto& p2_after = *em.peek_planet(starnum_t{2}, planetnum_t{1});
@@ -239,7 +239,7 @@ void test_do_turn_victory_scores_and_discoveries() {
   Race race = createTestRace(player_t{1});
   race.tech = 49.5;  // Just below TECH_HYPER_DRIVE (50.0)
   race.IQ = 100;     // Will gain +1.0 tech during turn
-  race.leader().money = 500000;
+  race.leader().set_money(500000);
   em.create_race(race);
 
   Star star = createTestStar(starnum_t{1});
@@ -286,13 +286,13 @@ void test_do_turn_victory_scores_with_derelict_and_multiple_players() {
 
   Race race1 = createTestRace(player_t{1});
   race1.morale = 100;
-  race1.leader().money = 1000;
+  race1.leader().set_money(1000);
   race1.appoint_governor(2, {.money = 500});
   em.create_race(race1);
 
   Race race2 = createTestRace(player_t{2});
   race2.morale = 100;
-  race2.leader().money = 2000;
+  race2.leader().set_money(2000);
   em.create_race(race2);
 
   Star star = createTestStar(starnum_t{1});
@@ -365,9 +365,9 @@ void test_process_market_transactions_isolated() {
   JsonStore store(db);
 
   Race race1 = createTestRace(player_t{1});
-  race1.leader().money = 500;
+  race1.leader().set_money(500);
   Race race2 = createTestRace(player_t{2});
-  race2.leader().money = 1000;
+  race2.leader().set_money(1000);
   RaceRepository race_repo(store);
   race_repo.save(race1);
   race_repo.save(race2);
@@ -431,22 +431,22 @@ void test_process_market_transactions_isolated() {
 
   // Seller received payment
   const auto* seller = em.peek_race(player_t{1});
-  test::expect_eq(seller->leader().money, 800);  // 500 + 300
+  test::expect_eq(seller->leader().money(), 800);  // 500 + 300
 
   // Buyer charged bid + freight, and received fuel on destination planet
   const auto* buyer = em.peek_race(player_t{2});
-  test::expect_lt(buyer->leader().money, 700);  // 1000 - 300 - shipping_cost
+  test::expect_lt(buyer->leader().money(), 700);  // 1000 - 300 - shipping_cost
   const auto& dest_planet = *em.peek_planet(starnum_t{2}, planetnum_t{1});
   test::expect_eq(dest_planet.colony(2).commodity(CommodType::FUEL), 50);
 
   // 4. 64-bit saturation on seller money/profit_market and buyer cost_market
   constexpr money_t max_money = std::numeric_limits<money_t>::max();
   em.mutate_race(player_t{1}, [](Race& r) {
-    r.leader().money = max_money - 10;
+    r.leader().set_money(max_money - 10);
     r.leader().record_market_profit(max_money - 10);
   });
   em.mutate_race(player_t{2}, [](Race& r) {
-    r.leader().money = max_money;
+    r.leader().set_money(max_money);
     r.leader().record_market_cost(max_money - 10);
   });
   em.mutate_commod(2, [](Commod& c) {
@@ -454,7 +454,7 @@ void test_process_market_transactions_isolated() {
         MarketBid{player_t{2}, governor_t{1}, 1000, PlanetTarget{2, 1}});
   });
   process_market_transactions(em);
-  test::expect_eq(em.peek_race(player_t{1})->leader().money, max_money);
+  test::expect_eq(em.peek_race(player_t{1})->leader().money(), max_money);
   test::expect_eq(em.peek_race(player_t{1})->leader().profit_market(),
                   max_money);
   test::expect_eq(em.peek_race(player_t{2})->leader().cost_market(), max_money);
@@ -597,7 +597,7 @@ void test_race_turn_accounting_and_maintenance() {
   race.leader().record_market_cost(30);
   race.leader().record_market_profit(40);
   race.leader().record_tech_cost(10);
-  race.leader().money = 500;
+  race.leader().set_money(500);
   race.morale = 80;
 
   // 1. Reset turn accounting
@@ -611,16 +611,16 @@ void test_race_turn_accounting_and_maintenance() {
   test::expect_eq(race.leader().cost_tech(), 0);
 
   // 2. Deduct maintenance with sufficient funds
-  race.leader().money = 500;
+  race.leader().set_money(500);
   race.deduct_maintenance(Race::leader_id, 200);
-  test::expect_eq(race.leader().money, 300);
+  test::expect_eq(race.leader().money(), 300);
   test::expect_eq(race.morale, 80);
 
   // 3. Deduct maintenance with deficit: deducts remaining money and subtracts
   // 1 morale per 10 deficit across unbounded signed morale
   race.deduct_maintenance(Race::leader_id,
                           500);  // Deficit of 200 -> penalty of 20
-  test::expect_eq(race.leader().money, 0);
+  test::expect_eq(race.leader().money(), 0);
   test::expect_eq(race.morale, 60);
 
   // Large deficit lowers morale below 0 without artificial [0, 100] clamping
@@ -713,7 +713,7 @@ void test_calculate_victory_scores_isolated() {
 
   Race race1 = createTestRace(player_t{1});
   race1.morale = 100;
-  race1.leader().money = 1000;
+  race1.leader().set_money(1000);
   RaceRepository race_repo(store);
   race_repo.save(race1);
 
@@ -883,7 +883,7 @@ void test_calculate_victory_scores_large_accumulation() {
   ctx.em.mutate_race(races.empire, [](Race& race) {
     race.morale = 100;
     // 3 billion in treasury across governors
-    race.leader().money = 3'000'000'000LL;
+    race.leader().set_money(3'000'000'000LL);
   });
 
   ctx.em.mutate_planet(starnum_t{1}, planetnum_t{1}, [&](Planet& planet) {
@@ -1210,7 +1210,7 @@ void test_advance_race_technology() {
     r.morale = 10;
     r.turn = 5;
     r.leader().record_maintenance(100);
-    r.leader().money = 1000;
+    r.leader().set_money(1000);
   });
 
   auto r_handle = ctx.em.peek_race(races.empire);
@@ -1223,7 +1223,7 @@ void test_advance_race_technology() {
   test::expect_eq(test_race.morale, 12);
   test::expect_eq(test_race.turn, 6);
   test::expect_true(test_race.discoveries.hyperdrive);
-  test::expect_eq(test_race.leader().money, 900);
+  test::expect_eq(test_race.leader().money(), 900);
 }
 
 void test_update_victory_progress() {
@@ -1304,7 +1304,8 @@ void test_sync_power_ratings() {
   stats.mutable_power_stats(races.empire).popn = 5000;
   stats.mutable_power_stats(races.empire).planets_owned = 1;
 
-  ctx.em.mutate_race(races.empire, [](Race& r) { r.leader().money = 12'345; });
+  ctx.em.mutate_race(races.empire,
+                     [](Race& r) { r.leader().set_money(12'345); });
   ctx.em.mutate_block(races.empire, [&](Block& b) {
     b.invite(races.empire);
     b.pledge(races.empire);
@@ -1427,7 +1428,7 @@ void test_end_to_end_multi_turn_game_lifecycle() {
     player_t pid = enrolled[i].player_num;
     em.mutate_race(pid, [](Race& r) {
       r.tech = 120.0;
-      r.leader().money = 5000;
+      r.leader().set_money(5000);
     });
 
     // Seed initial homeworld colony population, troops, and stockpiles

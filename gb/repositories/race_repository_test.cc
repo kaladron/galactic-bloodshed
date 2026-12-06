@@ -73,7 +73,7 @@ int main() {
   // Initialize governor data
   test_race.leader().name = "Governor One";
   test_race.leader().password = "gov1pass";
-  test_race.leader().money = 10000;
+  test_race.leader().set_money(10000);
   test_race.leader().record_tax_income(5000);
   test_race.leader().set_default_scope_planet(3, 2);
   test_race.leader().newspos = {
@@ -144,7 +144,7 @@ int main() {
   test::expect_eq(retrieved->translate[player_t{2}],
                   test_race.translate[player_t{2}]);
   test::expect_eq(retrieved->leader().name, test_race.leader().name);
-  test::expect_eq(retrieved->leader().money, test_race.leader().money);
+  test::expect_eq(retrieved->leader().money(), test_race.leader().money());
   test::expect_eq(retrieved->leader().income(), test_race.leader().income());
   test::expect_eq(retrieved->leader().default_level(), ScopeLevel::LEVEL_PLAN);
   test::expect_eq(retrieved->leader().default_star(), starnum_t{3});

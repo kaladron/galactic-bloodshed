@@ -363,13 +363,13 @@ int main() {
                        [](Star& s) { s.set_coordinates({30000.0, 40000.0}); });
 
     const auto target_id = TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
-                               .owned_by(pilot, 0)
+                               .owned_by(pilot, 1)
                                .in_star_orbit(1)
                                .with_coordinates({300.0, 400.0})
                                .with_crew(50, 0)
                                .build();
     const auto chaser_id = TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
-                               .owned_by(pilot, 0)
+                               .owned_by(pilot, 1)
                                .in_star_orbit(1)
                                .with_coordinates({0.0, 0.0})
                                .with_crew(50, 0)
@@ -436,13 +436,13 @@ int main() {
 
     // 5. Carrier landing consumes exact Ship::docking_fuel_cost(carrier)
     const auto carrier_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
-                                .owned_by(pilot, 0)
+                                .owned_by(pilot, 1)
                                 .in_star_orbit(1)
                                 .with_coordinates({0.0, 0.0})
                                 .with_crew(100, 0)
                                 .build();
     const auto fighter_id = TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
-                                .owned_by(pilot, 0)
+                                .owned_by(pilot, 1)
                                 .in_star_orbit(1)
                                 .with_coordinates({3.0, 4.0})
                                 .with_crew(1, 0)
@@ -453,7 +453,7 @@ int main() {
       const double expected_fuel =
           fighter.docking_fuel_cost(*ctx.em.peek_ship(carrier_id));
       const auto land_res = land_single_ship(
-          ctx.em, fighter, std::format("#{}", carrier_id.value), pilot, 0, 1, 0,
+          ctx.em, fighter, std::format("#{}", carrier_id.value), pilot, 1, 1, 0,
           false);
       test::expect_true(land_res.has_value());
       test::expect_true(std::abs(land_res->fuel_used - expected_fuel) < 1e-12);

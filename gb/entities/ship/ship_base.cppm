@@ -55,9 +55,20 @@ protected:
     ensure_valid_special_data();
   }
   explicit Ship(ship_struct in) : data_(std::move(in)) {
-    validate_mass_components();
-    ensure_valid_special_data();
+    if (std::holds_alternative<std::monostate>(data_.special)) {
+      ensure_valid_special_data();
+    }
   }
+
+  /// \brief Validates all intrinsic invariants on this ship entity, throwing
+  /// `std::invalid_argument` if any ownership, numeric, equipment, spatial, or
+  /// subclass payload invariant is violated.
+  void validate_invariants() const;
+
+protected:
+  /// \brief Extension hook for subclasses to validate their typed
+  /// `SpecialData` payload and subclass-specific invariants.
+  virtual void validate_subclass_invariants() const;
 
 public:
   virtual ~Ship() = default;
@@ -2070,11 +2081,16 @@ public:
   }
 
   /// Whether this vessel can strap mineral resources to its external hull
-  /// beyond its internal cargo bay capacity (true for shuttles not berthed in a
-  /// hangar).
-  [[nodiscard]] bool can_strap_cargo_to_hull() const noexcept {
-    return data_.type == ShipType::STYPE_SHUTTLE &&
-           data_.whatorbits != ScopeLevel::LEVEL_SHIP;
+  /// beyond its internal cargo bay capacity (overridden on `ShuttleShip`).
+  [[nodiscard]] virtual bool can_strap_cargo_to_hull() const noexcept {
+    return false;
+  }
+
+  /// Whether carried mineral resources may legally exceed
+  /// `max_resource_capacity()` (hull-strapping shuttles and Von Neumann
+  /// self-replicators).
+  [[nodiscard]] virtual bool can_exceed_resource_capacity() const noexcept {
+    return can_strap_cargo_to_hull();
   }
 
   /// Returns the current fuel level truncated to integer cargo units.
@@ -2255,7 +2271,7 @@ private:
     return clamp_weapon_power(hull_efficiency() * data_.tech / divisor);
   }
 
-  void validate_mass_components() const;
+  void validate_numeric_invariants() const;
   void adjust_crew_mass(population_t signed_delta, double race_mass) noexcept;
 };
 

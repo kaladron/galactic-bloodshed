@@ -38,12 +38,9 @@ protected:
     data_.type = ShipType::OTYPE_VN;
     ensure_valid_special_data();
   }
-  explicit AutonomousShip(ship_struct in) : Ship(std::move(in)) {
-    if (!std::holds_alternative<MindData>(data_.special)) {
-      data_.special =
-          MindData{.progenitor = data_.owner, .generation = 1, .busy = true};
-    }
-  }
+  explicit AutonomousShip(ship_struct in) : Ship(std::move(in)) {}
+
+  void validate_subclass_invariants() const override;
 
 public:
   [[nodiscard]] bool is_busy() const noexcept {
@@ -148,6 +145,10 @@ protected:
   using AutonomousShip::AutonomousShip;
 
 public:
+  [[nodiscard]] bool can_exceed_resource_capacity() const noexcept override {
+    return true;
+  }
+
   /// \brief Initializes a replicated Von Neumann offspring from its parent.
   void initialize_replicated_from(const AutonomousShip& parent, starnum_t snum,
                                   planetnum_t pnum);
@@ -192,11 +193,9 @@ protected:
     data_.type = ShipType::STYPE_MIRROR;
     ensure_valid_special_data();
   }
-  explicit SpaceMirrorShip(ship_struct in) : Ship(std::move(in)) {
-    if (!std::holds_alternative<AimedAtData>(data_.special)) {
-      data_.special = AimedAtData{};
-    }
-  }
+  using Ship::Ship;
+
+  void validate_subclass_invariants() const override;
 
 public:
   [[nodiscard]] Percentage intensity() const noexcept {
@@ -265,11 +264,9 @@ protected:
     data_.type = ShipType::STYPE_POD;
     ensure_valid_special_data();
   }
-  explicit SporePodShip(ship_struct in) : Ship(std::move(in)) {
-    if (!std::holds_alternative<PodData>(data_.special)) {
-      data_.special = PodData{};
-    }
-  }
+  using Ship::Ship;
+
+  void validate_subclass_invariants() const override;
 
 public:
   [[nodiscard]] int decay() const noexcept {
@@ -335,11 +332,9 @@ protected:
     data_.type = ShipType::STYPE_MISSILE;
     ensure_valid_special_data();
   }
-  explicit MissileShip(ship_struct in) : Ship(std::move(in)) {
-    if (!std::holds_alternative<ImpactData>(data_.special)) {
-      data_.special = ImpactData{};
-    }
-  }
+  using Ship::Ship;
+
+  void validate_subclass_invariants() const override;
 
 public:
   [[nodiscard]] Coordinates impact_coords() const noexcept {
@@ -397,11 +392,9 @@ protected:
     data_.type = ShipType::STYPE_MINE;
     ensure_valid_special_data();
   }
-  explicit MineShip(ship_struct in) : Ship(std::move(in)) {
-    if (!std::holds_alternative<TriggerData>(data_.special)) {
-      data_.special = TriggerData{};
-    }
-  }
+  using Ship::Ship;
+
+  void validate_subclass_invariants() const override;
 
 public:
   [[nodiscard]] weapon_range_t trigger_radius() const noexcept {
@@ -451,11 +444,9 @@ protected:
     data_.type = ShipType::OTYPE_TERRA;
     ensure_valid_special_data();
   }
-  explicit TerraformerShip(ship_struct in) : Ship(std::move(in)) {
-    if (!std::holds_alternative<TerraformData>(data_.special)) {
-      data_.special = TerraformData{};
-    }
-  }
+  using Ship::Ship;
+
+  void validate_subclass_invariants() const override;
 
 public:
   [[nodiscard]] int index() const noexcept {
@@ -503,11 +494,9 @@ protected:
     data_.type = ShipType::OTYPE_TRANSDEV;
     ensure_valid_special_data();
   }
-  explicit TransporterShip(ship_struct in) : Ship(std::move(in)) {
-    if (!std::holds_alternative<TransportData>(data_.special)) {
-      data_.special = TransportData{};
-    }
-  }
+  using Ship::Ship;
+
+  void validate_subclass_invariants() const override;
 
 public:
   [[nodiscard]] std::optional<shipnum_t> target_ship() const noexcept {
@@ -540,11 +529,9 @@ protected:
     data_.type = ShipType::OTYPE_TOXWC;
     ensure_valid_special_data();
   }
-  explicit ToxicWasteShip(ship_struct in) : Ship(std::move(in)) {
-    if (!std::holds_alternative<WasteData>(data_.special)) {
-      data_.special = WasteData{};
-    }
-  }
+  using Ship::Ship;
+
+  void validate_subclass_invariants() const override;
 
 public:
   [[nodiscard]] Percentage toxic_level() const noexcept {
@@ -565,8 +552,9 @@ protected:
   }
   explicit FactoryShip(ship_struct in) : Ship(std::move(in)) {
     data_.type = ShipType::OTYPE_FACTORY;
-    ensure_valid_special_data();
   }
+
+  void validate_subclass_invariants() const override;
 
 private:
   [[nodiscard]] FactoryBlueprint& blueprint_mut() noexcept {
@@ -678,6 +666,24 @@ public:
   }
 };
 
+/// \brief Utility shuttle supporting hull-strapped external resource cargo when
+/// not berthed inside a carrier hangar.
+export class ShuttleShip : public Ship {
+  friend class ShipFactory;
+
+protected:
+  ShuttleShip() {
+    data_.type = ShipType::STYPE_SHUTTLE;
+    ensure_valid_special_data();
+  }
+  using Ship::Ship;
+
+public:
+  [[nodiscard]] bool can_strap_cargo_to_hull() const noexcept override {
+    return data_.whatorbits != ScopeLevel::LEVEL_SHIP;
+  }
+};
+
 /// \brief Transient in-memory ship clone for "what-if" flight simulations.
 /// Guarantees that hypothetical modifications cannot be persisted to the
 /// database.
@@ -724,6 +730,7 @@ static_assert(sizeof(GroundPlowShip) == sizeof(Ship));
 static_assert(sizeof(TransporterShip) == sizeof(Ship));
 static_assert(sizeof(ToxicWasteShip) == sizeof(Ship));
 static_assert(sizeof(FactoryShip) == sizeof(Ship));
+static_assert(sizeof(ShuttleShip) == sizeof(Ship));
 
 export template <>
 struct ShipTypeTraits<AutonomousShip> {
@@ -817,6 +824,12 @@ export template <>
 struct ShipTypeTraits<FactoryShip> {
   using payload_type = FactoryBlueprint;
   static constexpr ShipType expected_type = ShipType::OTYPE_FACTORY;
+};
+
+export template <>
+struct ShipTypeTraits<ShuttleShip> {
+  using payload_type = std::monostate;
+  static constexpr ShipType expected_type = ShipType::STYPE_SHUTTLE;
 };
 
 // ShipFactory - instantiates polymorphic Ship subclasses from canonical

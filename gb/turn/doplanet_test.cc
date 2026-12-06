@@ -102,7 +102,6 @@ void test_moveship_onplanet() {
   auto non_terra_handle = TestShipBuilder(em, ShipType::OTYPE_CANIST)
                               .owned_by(1)
                               .landed_on(star.star_id(), 1, {5, 5})
-                              .with_special(WasteData{})
                               .with_alive(true)
                               .with_active(true)
                               .build_handle();

@@ -21,16 +21,76 @@ double Ship::local_mass() const noexcept {
   return base_mass() + cargo_mass() + data_.crew_mass;
 }
 
-void Ship::validate_mass_components() const {
-  if (!std::isfinite(data_.crew_mass) || data_.crew_mass < 0.0) {
+namespace {
+
+void require_finite_non_negative(double value, std::string_view field) {
+  if (!std::isfinite(value) || value < 0.0) {
     throw std::invalid_argument(std::format(
-        "Ship crew_mass must be finite and >= 0.0 (got {})", data_.crew_mass));
+        "Ship {} must be finite and >= 0.0 (got {})", field, value));
   }
-  if (!std::isfinite(data_.carried_mass) || data_.carried_mass < 0.0) {
+}
+
+void require_non_negative(std::int64_t value, std::string_view field) {
+  if (value < 0) {
     throw std::invalid_argument(
-        std::format("Ship carried_mass must be finite and >= 0.0 (got {})",
-                    data_.carried_mass));
+        std::format("Ship {} must be >= 0 (got {})", field, value));
   }
+}
+
+}  // namespace
+
+void Ship::validate_numeric_invariants() const {
+  if (data_.owner < 0) {
+    throw std::invalid_argument(
+        std::format("Ship owner must be >= 0 (got {})", data_.owner));
+  }
+  if (data_.governor < 1) {
+    throw std::invalid_argument(
+        std::format("Ship governor must be >= 1 (got {})", data_.governor));
+  }
+  for (const auto& [value, name] :
+       std::array<std::pair<double, std::string_view>, 7>{
+           {{data_.fuel, "fuel"},
+            {data_.max_fuel, "max_fuel"},
+            {data_.crew_mass, "crew_mass"},
+            {data_.carried_mass, "carried_mass"},
+            {data_.base_mass, "base_mass"},
+            {data_.tech, "tech"},
+            {data_.complexity, "complexity"}}}) {
+    require_finite_non_negative(value, name);
+  }
+  for (const auto& [value, name] :
+       std::array<std::pair<std::int64_t, std::string_view>, 17>{
+           {{data_.armor, "armor"},
+            {data_.size, "size"},
+            {data_.build_cost, "build_cost"},
+            {data_.max_crew, "max_crew"},
+            {data_.max_resource, "max_resource"},
+            {data_.max_destruct, "max_destruct"},
+            {data_.max_hanger, "max_hanger"},
+            {data_.destruct, "destruct"},
+            {data_.resource, "resource"},
+            {data_.popn, "popn"},
+            {data_.troops, "troops"},
+            {data_.crystals, "crystals"},
+            {data_.hanger, "hanger"},
+            {data_.cew, "cew"},
+            {data_.cew_range, "cew_range"},
+            {data_.fire_laser, "fire_laser"},
+            {data_.retaliate, "retaliate"}}}) {
+    require_non_negative(value, name);
+  }
+}
+
+void Ship::validate_subclass_invariants() const {
+  if (!std::holds_alternative<std::monostate>(data_.special)) {
+    throw std::invalid_argument("Standard Ship payload must be std::monostate");
+  }
+}
+
+void Ship::validate_invariants() const {
+  validate_numeric_invariants();
+  validate_subclass_invariants();
 }
 
 void Ship::adjust_crew_mass(population_t signed_delta,

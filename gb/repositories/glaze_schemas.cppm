@@ -216,6 +216,32 @@ struct meta<TransportData> {
   static constexpr auto value = object("target_ship", &T::target_ship);
 };
 
+struct RawTransportData {
+  std::variant<std::nullptr_t, shipnum_t> target_ship{nullptr};
+};
+
+template <>
+struct meta<RawTransportData> {
+  using T = RawTransportData;
+  static constexpr auto value = object("target_ship", &T::target_ship);
+};
+
+template <>
+struct to<JSON, TransportData> {
+  template <auto Opts>
+  static void op(const TransportData& t, is_context auto&& ctx, auto&& buf,
+                 auto&& ix) noexcept {
+    // Always emit "target_ship" (including null) so SpecialData std::variant
+    // deserialization never falls back to matching an empty "{}" as
+    // AimedAtData.
+    RawTransportData raw{};
+    if (t.target_ship) {
+      raw.target_ship = *t.target_ship;
+    }
+    serialize<JSON>::op<Opts>(raw, ctx, buf, ix);
+  }
+};
+
 template <>
 struct meta<WasteData> {
   using T = WasteData;

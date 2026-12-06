@@ -61,22 +61,21 @@ void test_laser_overload_thresholds() {
   test::expect_eq(ship.max_safe_laser_strength(), 0);
   test::expect_eq(ship.laser_explosion_threshold(), 0);
 
-  // Non-positive, NaN, and extreme technology levels clamp without overflow UB
-  auto neg_tech_ship = ShipPersistence::from_struct(ship_struct{
-      .tech = -40.0,
-      .type = ShipType::STYPE_CRUISER,
-      .alive = true,
+  // Zero technology yields zero safe threshold; negative/NaN fail hydration
+  ship.set_tech(0.0);
+  ship.admin_override_damage(0);
+  test::expect_eq(ship.max_safe_laser_strength(), 0);
+  test::expect_eq(ship.laser_explosion_threshold(), 0);
+  test::expect_throws<std::invalid_argument>([]() {
+    (void)ShipPersistence::from_struct(
+        ship_struct{.tech = -40.0, .type = ShipType::STYPE_CRUISER});
   });
-  test::expect_eq(neg_tech_ship->max_safe_laser_strength(), 0);
-  test::expect_eq(neg_tech_ship->laser_explosion_threshold(), 0);
-
-  auto nan_tech_ship = ShipPersistence::from_struct(ship_struct{
-      .tech = std::numeric_limits<double>::quiet_NaN(),
-      .type = ShipType::STYPE_CRUISER,
-      .alive = true,
+  test::expect_throws<std::invalid_argument>([]() {
+    (void)ShipPersistence::from_struct(ship_struct{
+        .tech = std::numeric_limits<double>::quiet_NaN(),
+        .type = ShipType::STYPE_CRUISER,
+    });
   });
-  test::expect_eq(nan_tech_ship->max_safe_laser_strength(), 0);
-  test::expect_eq(nan_tech_ship->laser_explosion_threshold(), 0);
 
   ship.admin_override_damage(0);
   ship.set_tech(1e20);
@@ -1630,7 +1629,7 @@ void test_blueprint_complexity_defense_and_capture() {
         ShipType::OTYPE_TOXWC}) {
     auto special_ptr = ShipFactory::create_from_template(stype, mortal);
     Ship& special = *special_ptr;
-    special.initialize_constructed_state(*race1, 0, 10.0, 5);
+    special.initialize_constructed_state(*race1, 1, 10.0, 5);
     test::expect_true(special.alive());
 
     const Ship& const_special = special;
@@ -3911,6 +3910,66 @@ void test_factory_blueprint_and_replication_lockdown() {
   test::expect_eq(unguided_bers->target(), std::nullopt);
 }
 
+void test_shuttle_and_nvi_invariants() {
+  auto shuttle_ptr =
+      ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, 1);
+  auto* shuttle = shuttle_ptr->as<ShuttleShip>();
+  test::expect_ne(shuttle, nullptr);
+  test::expect_true(shuttle->can_strap_cargo_to_hull());
+  test::expect_true(shuttle->can_exceed_resource_capacity());
+  shuttle->dock_into_carrier(shipnum_t{99});
+  test::expect_false(shuttle->can_strap_cargo_to_hull());
+  test::expect_false(shuttle->can_exceed_resource_capacity());
+
+  auto cruiser_ptr =
+      ShipFactory::create_from_template(ShipType::STYPE_CRUISER, 1);
+  test::expect_eq(cruiser_ptr->as<ShuttleShip>(), nullptr);
+  test::expect_false(cruiser_ptr->can_strap_cargo_to_hull());
+  test::expect_false(cruiser_ptr->can_exceed_resource_capacity());
+
+  auto vn_ptr = ShipFactory::create_from_template(ShipType::OTYPE_VN, 1);
+  test::expect_false(vn_ptr->can_strap_cargo_to_hull());
+  test::expect_true(vn_ptr->can_exceed_resource_capacity());
+
+  // Base numeric & ownership invariant rejections
+  for (const auto bad_type :
+       {ShipType::STYPE_CRUISER, ShipType::STYPE_SHUTTLE}) {
+    test::expect_throws<std::invalid_argument>([bad_type]() {
+      (void)ShipPersistence::from_struct(
+          ship_struct{.owner = -1, .type = bad_type});
+    });
+  }
+  test::expect_throws<std::invalid_argument>([]() {
+    (void)ShipPersistence::from_struct(
+        ship_struct{.governor = 0, .type = ShipType::STYPE_SHUTTLE});
+  });
+  test::expect_throws<std::invalid_argument>([]() {
+    (void)ShipPersistence::from_struct(
+        ship_struct{.armor = -1, .type = ShipType::STYPE_CRUISER});
+  });
+
+  // Subclass SpecialData variant mismatches fail NVI validate_invariants()
+  const std::array<std::pair<ShipType, SpecialData>, 11> mismatched_specs = {{
+      {ShipType::STYPE_CRUISER, PodData{}},
+      {ShipType::STYPE_SHUTTLE, PodData{}},
+      {ShipType::OTYPE_VN, PodData{}},
+      {ShipType::STYPE_MIRROR, PodData{}},
+      {ShipType::STYPE_POD, MindData{}},
+      {ShipType::STYPE_MISSILE, PodData{}},
+      {ShipType::STYPE_MINE, PodData{}},
+      {ShipType::OTYPE_TERRA, PodData{}},
+      {ShipType::OTYPE_TRANSDEV, PodData{}},
+      {ShipType::OTYPE_TOXWC, PodData{}},
+      {ShipType::OTYPE_FACTORY, PodData{}},
+  }};
+  for (const auto& [stype, wrong_special] : mismatched_specs) {
+    test::expect_throws<std::invalid_argument>([&]() {
+      (void)ShipPersistence::from_struct(
+          ship_struct{.special = wrong_special, .type = stype});
+    });
+  }
+}
+
 }  // namespace
 
 int main() {
@@ -3962,6 +4021,7 @@ int main() {
   test_ship_size_and_build_cost_lockdown();
   test_ship_capacity_and_speed_lockdown();
   test_factory_blueprint_and_replication_lockdown();
+  test_shuttle_and_nvi_invariants();
   std::println(std::cout, "All Ship domain tests passed!");
   return 0;
 }

@@ -140,39 +140,106 @@ std::unique_ptr<Ship> Ship::clone() const {
   return ShipFactory::create(to_struct());
 }
 
+namespace {
+
+template <typename Payload>
+void require_special(const SpecialData& special, std::string_view ship_name) {
+  if (!std::holds_alternative<Payload>(special)) {
+    throw std::invalid_argument(
+        std::format("{} payload variant mismatch", ship_name));
+  }
+}
+
+}  // namespace
+
 std::unique_ptr<Ship> ShipFactory::create(ship_struct data) {
+  std::unique_ptr<Ship> ship;
   switch (data.type) {
     case ShipType::OTYPE_VN:
-      return std::unique_ptr<Ship>(new VonNeumannShip(std::move(data)));
+      ship.reset(new VonNeumannShip(std::move(data)));
+      break;
     case ShipType::OTYPE_BERS:
-      return std::unique_ptr<Ship>(new BerserkerShip(std::move(data)));
+      ship.reset(new BerserkerShip(std::move(data)));
+      break;
     case ShipType::STYPE_MIRROR:
     case ShipType::OTYPE_STELE:
     case ShipType::OTYPE_GTELE:
     case ShipType::OTYPE_TRACT:
-      return std::unique_ptr<Ship>(new SpaceMirrorShip(std::move(data)));
+      ship.reset(new SpaceMirrorShip(std::move(data)));
+      break;
     case ShipType::STYPE_POD:
-      return std::unique_ptr<Ship>(new SporePodShip(std::move(data)));
+      ship.reset(new SporePodShip(std::move(data)));
+      break;
     case ShipType::OTYPE_CANIST:
     case ShipType::OTYPE_GREEN:
-      return std::unique_ptr<Ship>(new CanisterShip(std::move(data)));
+      ship.reset(new CanisterShip(std::move(data)));
+      break;
     case ShipType::STYPE_MISSILE:
-      return std::unique_ptr<Ship>(new MissileShip(std::move(data)));
+      ship.reset(new MissileShip(std::move(data)));
+      break;
     case ShipType::STYPE_MINE:
-      return std::unique_ptr<Ship>(new MineShip(std::move(data)));
+      ship.reset(new MineShip(std::move(data)));
+      break;
     case ShipType::OTYPE_TERRA:
-      return std::unique_ptr<Ship>(new TerraformerShip(std::move(data)));
+      ship.reset(new TerraformerShip(std::move(data)));
+      break;
     case ShipType::OTYPE_PLOW:
-      return std::unique_ptr<Ship>(new GroundPlowShip(std::move(data)));
+      ship.reset(new GroundPlowShip(std::move(data)));
+      break;
     case ShipType::OTYPE_TRANSDEV:
-      return std::unique_ptr<Ship>(new TransporterShip(std::move(data)));
+      ship.reset(new TransporterShip(std::move(data)));
+      break;
     case ShipType::OTYPE_TOXWC:
-      return std::unique_ptr<Ship>(new ToxicWasteShip(std::move(data)));
+      ship.reset(new ToxicWasteShip(std::move(data)));
+      break;
     case ShipType::OTYPE_FACTORY:
-      return std::unique_ptr<Ship>(new FactoryShip(std::move(data)));
+      ship.reset(new FactoryShip(std::move(data)));
+      break;
+    case ShipType::STYPE_SHUTTLE:
+      ship.reset(new ShuttleShip(std::move(data)));
+      break;
     default:
-      return std::unique_ptr<Ship>(new Ship(std::move(data)));
+      ship.reset(new Ship(std::move(data)));
+      break;
   }
+  ship->validate_invariants();
+  return ship;
+}
+
+void AutonomousShip::validate_subclass_invariants() const {
+  require_special<MindData>(data_.special, "AutonomousShip");
+}
+
+void SpaceMirrorShip::validate_subclass_invariants() const {
+  require_special<AimedAtData>(data_.special, "SpaceMirrorShip");
+}
+
+void SporePodShip::validate_subclass_invariants() const {
+  require_special<PodData>(data_.special, "SporePodShip");
+}
+
+void MissileShip::validate_subclass_invariants() const {
+  require_special<ImpactData>(data_.special, "MissileShip");
+}
+
+void MineShip::validate_subclass_invariants() const {
+  require_special<TriggerData>(data_.special, "MineShip");
+}
+
+void TerraformerShip::validate_subclass_invariants() const {
+  require_special<TerraformData>(data_.special, "TerraformerShip");
+}
+
+void TransporterShip::validate_subclass_invariants() const {
+  require_special<TransportData>(data_.special, "TransporterShip");
+}
+
+void ToxicWasteShip::validate_subclass_invariants() const {
+  require_special<WasteData>(data_.special, "ToxicWasteShip");
+}
+
+void FactoryShip::validate_subclass_invariants() const {
+  require_special<FactoryBlueprint>(data_.special, "FactoryShip");
 }
 
 void FactoryShip::configure_blueprint(ShipType build_type, const Race* race,

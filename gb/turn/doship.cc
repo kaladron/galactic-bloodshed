@@ -47,7 +47,7 @@ void do_habitat(Ship& ship, EntityManager& entity_manager) {
     }
   }
 
-  ship.breed_crew(race.birthrate, race.mass);
+  ship.breed_crew(race.birthrate(), race.mass());
   entity_manager.propagate_carried_mass_delta(ship, ship.mass() - old_hab_mass);
 }
 
@@ -387,7 +387,7 @@ void doship(Ship& ship, bool update, EntityManager& entity_manager,
   const Race* owner_race =
       (ship.owner() > 0) ? entity_manager.peek_race(ship.owner()) : nullptr;
   const double old_mass = ship.mass();
-  if (!ship.prepare_for_flight(update, owner_race ? owner_race->mass : 1.0)) {
+  if (!ship.prepare_for_flight(update, owner_race ? owner_race->mass() : 1.0)) {
     if (!ship.alive()) {
       kill_ship(entity_manager, ship.owner(), ship);
     }

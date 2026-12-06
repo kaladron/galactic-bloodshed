@@ -72,12 +72,12 @@ void EnrollmentService::seed_deity(std::string_view password,
   deity.set_password(password);
   deity.set_turn(0);
   deity.init_deity_leader(std::string(gov_password));
-  deity.mass = 1.0;
-  deity.birthrate = 0.5;
+  deity.set_mass(1.0);
+  deity.set_birthrate(0.5);
   deity.fighters = 1;
   deity.set_iq(200);
   deity.set_number_sexes(1);
-  deity.metabolism = 1.0;
+  deity.set_metabolism(1.0);
   deity.likes = default_compat;
   deity.set_likesbest(default_pref);
   deity.clear_gov_ship();
@@ -150,8 +150,8 @@ Race EnrollmentService::build_race(player_t playernum,
   race.init_leader(home_star, home_planet, spec.governor_password);
 
   // Racial characteristics
-  race.mass = spec.mass;
-  race.birthrate = spec.birthrate;
+  race.set_mass(spec.mass);
+  race.set_birthrate(spec.birthrate);
   race.fighters = spec.fighters;
   const iq_t configured_iq = std::max(spec.iq, spec.iq_limit);
   if (spec.collective_iq) {
@@ -165,9 +165,9 @@ Race EnrollmentService::build_race(player_t playernum,
   race.set_absorb(spec.absorb);
   race.set_collective_iq(spec.collective_iq);
   race.set_pods(spec.pods);
-  race.adventurism = spec.adventurism;
+  race.set_adventurism(spec.adventurism);
   race.set_number_sexes(spec.number_sexes);
-  race.metabolism = spec.metabolism;
+  race.set_metabolism(spec.metabolism);
   race.set_fertilize(spec.fertilize);
 
   // Sector preferences

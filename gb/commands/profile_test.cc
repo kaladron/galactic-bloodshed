@@ -107,8 +107,8 @@ void test_profile_dispatch() {
   ctx.em.mutate_race(p2, [](Race& r) {
     r.set_info("Warrior empire");
     r.set_likesbest(SectorType::SEC_MOUNT);
-    r.birthrate = 0.55;
-    r.mass = 0.75;
+    r.set_birthrate(0.55);
+    r.set_mass(0.75);
   });
 
   ctx.assert_dispatch_success(g, {"profile", "Klingons"});

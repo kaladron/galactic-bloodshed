@@ -1637,12 +1637,12 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
     stats_view.is_metamorph = target_race.metamorph();
     stats_view.fertilize = target_race.fertilize().value();
     stats_view.temp = target_race.temp.value();
-    stats_view.birthrate = target_race.birthrate;
-    stats_view.mass = target_race.mass;
+    stats_view.birthrate = target_race.birthrate();
+    stats_view.mass = target_race.mass();
     stats_view.fighters = target_race.fighters;
-    stats_view.metabolism = target_race.metabolism;
+    stats_view.metabolism = target_race.metabolism();
     stats_view.number_sexes = target_race.number_sexes();
-    stats_view.adventurism = target_race.adventurism;
+    stats_view.adventurism = target_race.adventurism();
     stats_view.iq = target_race.iq();
     stats_view.tech = target_race.tech();
     stats_view.morale = target_race.morale();
@@ -1682,13 +1682,13 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
             tele_range(ShipType::OTYPE_GTELE, target_race.tech())),
         target_player);
     stats_view.birthrate =
-        viewer_race.estimate_value(target_race.birthrate, target_player);
+        viewer_race.estimate_value(target_race.birthrate(), target_player);
     stats_view.adventurism =
-        viewer_race.estimate_value(target_race.adventurism, target_player);
+        viewer_race.estimate_value(target_race.adventurism(), target_player);
     stats_view.mass =
-        viewer_race.estimate_value(target_race.mass, target_player);
+        viewer_race.estimate_value(target_race.mass(), target_player);
     stats_view.metabolism =
-        viewer_race.estimate_value(target_race.metabolism, target_player);
+        viewer_race.estimate_value(target_race.metabolism(), target_player);
     stats_view.tech =
         viewer_race.estimate_value(target_race.tech(), target_player);
     if (viewer.can_see(know > 10)) {

@@ -800,7 +800,7 @@ void test_strip_mine_quarry() {
   JsonStore store(db);
 
   Race race = createTestRace(player_t{1});
-  race.metabolism = 1.0;
+  race.set_metabolism(1.0);
   RaceRepository races(store);
   races.save(race);
 
@@ -894,7 +894,7 @@ void test_process_quarry_turn() {
   JsonStore store(db);
 
   Race race = createTestRace(player_t{1});
-  race.metabolism = 1.0;
+  race.set_metabolism(1.0);
   RaceRepository races(store);
   races.save(race);
 
@@ -1481,7 +1481,7 @@ void test_64bit_production_and_stockpiles() {
   JsonStore store(db);
 
   Race race = createTestRace(player_t{1});
-  race.metabolism = 500.0;
+  race.set_metabolism(500.0);
   RaceRepository races(store);
   races.save(race);
 

@@ -136,7 +136,7 @@ void spread(EntityManager& entity_manager, const Planet& pl, Sector& s,
 
   entity_manager.with_race(s.get_owner(), [&](const Race& race) {
     /* the higher the fertility, the less people like to leave */
-    const double base_migrants = race.adventurism *
+    const double base_migrants = race.adventurism() *
                                  static_cast<double>(s.get_popn()) *
                                  s.get_fert().complement().as_fraction();
     const auto raw_migrants = round_rand<population_t>(base_migrants);
@@ -152,7 +152,7 @@ void spread(EntityManager& entity_manager, const Planet& pl, Sector& s,
     }
 
     int check =
-        round_rand(6.0 * race.adventurism); /* more rounds for high advent */
+        round_rand(6.0 * race.adventurism()); /* more rounds for high advent */
     while (people > 0 && check > 0) {
       const auto target_coords =
           neighbors[uniform_rand(0, neighbors.size() - 1)];

@@ -65,7 +65,7 @@ void test_do_habitat() {
   seed_rand(42);
   TestContext ctx;
   const auto races = ctx.with_races();
-  ctx.em.mutate_race(races.empire, [](Race& r) { r.birthrate = 0.1; });
+  ctx.em.mutate_race(races.empire, [](Race& r) { r.set_birthrate(0.1); });
 
   shipnum_t ship_id = TestShipBuilder(ctx.em, ShipType::STYPE_HABITAT)
                           .owned_by(races.empire)

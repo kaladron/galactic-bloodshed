@@ -416,7 +416,7 @@ void Ship::initialize_constructed_state(const Race& race, governor_t gov,
   data_.protect.retaliate = active_guns() > 0;
   admin_override_damage(race.god() ? damage_t{0} : get_template().base_damage);
   data_.retaliate = active_guns();
-  sync_crew_mass(race.mass);
+  sync_crew_mass(race.mass());
   data_.carried_mass = 0.0;
   if (data_.type != ShipType::OTYPE_TOXWC) {
     data_.special = default_special_data(data_.type, race.Playernum);

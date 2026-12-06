@@ -395,7 +395,7 @@ public:
   [[nodiscard]] constexpr double
   estimated_production(const Race& race) const noexcept {
     const auto eff = static_cast<double>(data_.eff.value());
-    return std::max(0.0, race.metabolism) * eff * eff / 200.0;
+    return race.metabolism() * eff * eff / 200.0;
   }
 
   /// \brief Mines crystal deposits from a sector if race has crystal discovery.

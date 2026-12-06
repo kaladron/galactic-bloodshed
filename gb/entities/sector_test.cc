@@ -602,7 +602,7 @@ void test_sector_recover_fertility() {
 void test_sector_update_efficiency() {
   Race race{};
   race.Playernum = player_t{1};
-  race.metabolism = 10.0;
+  race.set_metabolism(10.0);
   race.likes[SectorType::SEC_LAND] = 1.0;
   race.likes[SectorType::SEC_GAS] = 1.0;
 
@@ -662,7 +662,7 @@ void test_sector_update_efficiency() {
 void test_sector_produce_resources() {
   Race race{};
   race.Playernum = player_t{1};
-  race.metabolism = 1.0;
+  race.set_metabolism(1.0);
 
   // 1. Unowned sector does not produce or throw
   Sector unowned(sector_struct{
@@ -723,7 +723,7 @@ void test_sector_produce_resources() {
   // 5. Continuous fractional metabolism scaling
   Race low_metabolism{};
   low_metabolism.Playernum = player_t{1};
-  low_metabolism.metabolism = 0.5;
+  low_metabolism.set_metabolism(0.5);
   Sector frac_sector(sector_struct{
       .eff = 100,
       .mobilization = 0,
@@ -740,7 +740,7 @@ void test_sector_produce_resources() {
   // 6. Sector depletion cannot exceed available resource
   Race productive_race{};
   productive_race.Playernum = player_t{1};
-  productive_race.metabolism = 10.0;
+  productive_race.set_metabolism(10.0);
   Sector scarce_sector(sector_struct{
       .eff = 100,
       .mobilization = 0,
@@ -994,12 +994,12 @@ void test_sector_hydration_setters_and_helpers() {
   test::expect_eq(fert_logs.str(), "");
 
   Race race{};
-  race.metabolism = 2.0;
+  race.set_metabolism(2.0);
   s.set_efficiency_bounded(50);
   test::expect_eq(s.estimated_production(race), 25.0);
   s.set_efficiency_bounded(0);
   test::expect_eq(s.estimated_production(race), 0.0);
-  race.metabolism = -1.0;
+  race.set_metabolism(0.0);
   s.set_efficiency_bounded(100);
   test::expect_eq(s.estimated_production(race), 0.0);
 

@@ -324,7 +324,7 @@ bool execute_single_habitat_factory_build(GameObj& g,
                                   false, *newship, habitat));
     const auto [load_crew, load_fuel] =
         (g.current_governor().toggle.autoload && !race.god())
-            ? autoload_at_ship(*newship, habitat, race.mass)
+            ? autoload_at_ship(*newship, habitat, race.mass())
             : std::pair<population_t, fuel_t>{0, 0.0};
 
     g.present(
@@ -431,7 +431,7 @@ bool execute_single_non_factory_ship_build(GameObj& g, shipnum_t builder_id,
                                   plan.outside, *newship, builder));
     const auto [load_crew, load_fuel] =
         (g.current_governor().toggle.autoload && !race.god())
-            ? autoload_at_ship(*newship, builder, race.mass)
+            ? autoload_at_ship(*newship, builder, race.mass())
             : std::pair<population_t, fuel_t>{0, 0.0};
 
     g.present(

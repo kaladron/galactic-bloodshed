@@ -1050,9 +1050,9 @@ unload_onto_alien_sector(EntityManager& em, Planet& planet, SectorMap& smap,
       res.planet_name = star.get_planet_name(pnum);
 
       if (what == PopulationType::CIV) {
-        ship.remove_popn(people, race.mass);
+        ship.remove_popn(people, race.mass());
       } else {
-        ship.remove_troops(people, race.mass);
+        ship.remove_troops(people, race.mass());
       }
       res.ship_civ_after_unload = ship.popn();
       res.ship_mil_after_unload = ship.troops();
@@ -1117,9 +1117,9 @@ unload_onto_alien_sector(EntityManager& em, Planet& planet, SectorMap& smap,
           sect.add_popn(absorbed);
         }
         if (what == PopulationType::CIV) {
-          ship.add_popn(surviving, race.mass);
+          ship.add_popn(surviving, race.mass());
         } else {
-          ship.add_troops(surviving, race.mass);
+          ship.add_troops(surviving, race.mass());
         }
         alien.adjust_morale(race, race.fighters);
       }

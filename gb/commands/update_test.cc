@@ -87,7 +87,7 @@ void test_update_population_growth_persistence() {
     r.set_role(RaceRole::God);
     r.likes[SectorType::SEC_LAND] = 1.0;
     r.likes[SectorType::SEC_PLATED] = 1.0;
-    r.birthrate = 0.5;
+    r.set_birthrate(0.5);
   });
 
   auto& registry = get_test_session_registry();

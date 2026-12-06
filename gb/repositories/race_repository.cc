@@ -269,6 +269,34 @@ inline constexpr auto write_fertilize = [](const Race& race) {
   return race.fertilize();
 };
 
+inline constexpr auto read_adventurism = [](Race& race,
+                                            adventurism_t adventurism) {
+  race.set_adventurism(adventurism);
+};
+inline constexpr auto write_adventurism = [](const Race& race) {
+  return race.adventurism();
+};
+
+inline constexpr auto read_birthrate = [](Race& race, birthrate_t birthrate) {
+  race.set_birthrate(birthrate);
+};
+inline constexpr auto write_birthrate = [](const Race& race) {
+  return race.birthrate();
+};
+
+inline constexpr auto read_mass = [](Race& race, mass_t mass) {
+  race.set_mass(mass);
+};
+inline constexpr auto write_mass = [](const Race& race) { return race.mass(); };
+
+inline constexpr auto read_metabolism = [](Race& race,
+                                           metabolism_t metabolism) {
+  race.set_metabolism(metabolism);
+};
+inline constexpr auto write_metabolism = [](const Race& race) {
+  return race.metabolism();
+};
+
 inline constexpr auto read_likesbest = [](Race& race, SectorType likesbest) {
   race.set_likesbest(likesbest);
 };
@@ -333,11 +361,14 @@ struct meta<Race> {
       custom<read_iq, write_iq>, "IQ_limit",
       custom<read_iq_limit, write_iq_limit>, "number_sexes",
       custom<read_number_sexes, write_number_sexes>, "fertilize",
-      custom<read_fertilize, write_fertilize>, "adventurism", &T::adventurism,
-      "birthrate", &T::birthrate, "mass", &T::mass, "metabolism",
-      &T::metabolism, "temp", &T::temp, "conditions", &T::conditions, "likes",
-      &T::likes, "likesbest", custom<read_likesbest, write_likesbest>,
-      "dissolved", custom<read_dissolved, write_dissolved>, "God",
+      custom<read_fertilize, write_fertilize>, "adventurism",
+      custom<read_adventurism, write_adventurism>, "birthrate",
+      custom<read_birthrate, write_birthrate>, "mass",
+      custom<read_mass, write_mass>, "metabolism",
+      custom<read_metabolism, write_metabolism>, "temp", &T::temp, "conditions",
+      &T::conditions, "likes", &T::likes, "likesbest",
+      custom<read_likesbest, write_likesbest>, "dissolved",
+      custom<read_dissolved, write_dissolved>, "God",
       custom<read_god, write_god>, "Guest", custom<read_guest, write_guest>,
       "Metamorph", custom<read_metamorph, write_metamorph>, "translate",
       custom<read_translate, write_translate>, "atwar",

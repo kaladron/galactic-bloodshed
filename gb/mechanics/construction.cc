@@ -495,8 +495,8 @@ scrap_single_ship(EntityManager& em, Ship& s, const Race& race) {
       s2.add_fuel(fuelval);
       s2.add_destruct(destval);
       s2.add_resource(scrapval);
-      s2.add_troops(troopval, race.mass);
-      s2.add_popn(crewval, race.mass);
+      s2.add_troops(troopval, race.mass());
+      s2.add_popn(crewval, race.mass());
       s2_gain = s2.mass() - old_mass;
     });
     em.propagate_carried_mass_delta(*em.peek_ship(dest_ship), s2_gain);

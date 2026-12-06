@@ -137,6 +137,10 @@ int main() {
   test::expect_eq(retrieved->number_sexes(), test_race.number_sexes());
   test::expect_eq(retrieved->fertilize(), test_race.fertilize());
   test::expect_eq(retrieved->likesbest(), test_race.likesbest());
+  test::expect_eq(retrieved->mass(), test_race.mass());
+  test::expect_eq(retrieved->metabolism(), test_race.metabolism());
+  test::expect_eq(retrieved->birthrate(), test_race.birthrate());
+  test::expect_eq(retrieved->adventurism(), test_race.adventurism());
   test::expect_eq(retrieved->role(), test_race.role());
   test::expect_eq(retrieved->dissolved(), test_race.dissolved());
   test::expect_eq(retrieved->metamorph(), test_race.metamorph());

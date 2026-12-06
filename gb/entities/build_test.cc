@@ -261,7 +261,7 @@ int main() {
     builder->admin_override_fuel(200.0);
 
     auto target = getship(ShipType::STYPE_FIGHTER, r1);
-    auto [crew, fuel] = autoload_at_ship(*target, *builder, r1.mass);
+    auto [crew, fuel] = autoload_at_ship(*target, *builder, r1.mass());
     test::expect_gt(crew, 0);
     test::expect_gt(fuel, 0.0);
     test::expect_eq(builder->popn(), 50 - crew);

@@ -129,6 +129,14 @@ static_assert(
     !std::is_reference_v<decltype(std::declval<const Race&>().fertilize())>);
 static_assert(
     !std::is_reference_v<decltype(std::declval<const Race&>().likesbest())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<const Race&>().adventurism())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<const Race&>().birthrate())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<const Race&>().mass())>);
+static_assert(
+    !std::is_reference_v<decltype(std::declval<const Race&>().metabolism())>);
 
 int main() {
   std::println(std::cout, "Running Race entity unit tests...\n");
@@ -658,6 +666,47 @@ int main() {
         [&]() { trait_race.set_likesbest(SectorType::SEC_WASTED); });
     test::expect_throws<std::invalid_argument>(
         [&]() { trait_race.set_likesbest(static_cast<SectorType>(99)); });
+
+    // Metabolic and demographic traits reject negative and non-finite inputs
+    test::expect_eq(trait_race.adventurism(), 0.0);
+    test::expect_eq(trait_race.birthrate(), 0.0);
+    test::expect_eq(trait_race.mass(), 0.0);
+    test::expect_eq(trait_race.metabolism(), 0.0);
+    trait_race.set_adventurism(0.65);
+    trait_race.set_birthrate(0.8);
+    trait_race.set_mass(1.25);
+    trait_race.set_metabolism(2.5);
+    test::expect_eq(trait_race.adventurism(), 0.65);
+    test::expect_eq(trait_race.birthrate(), 0.8);
+    test::expect_eq(trait_race.mass(), 1.25);
+    test::expect_eq(trait_race.metabolism(), 2.5);
+
+    constexpr double nan_val = std::numeric_limits<double>::quiet_NaN();
+    constexpr double inf_val = std::numeric_limits<double>::infinity();
+    test::expect_throws<std::invalid_argument>(
+        [&]() { trait_race.set_adventurism(-0.01); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { trait_race.set_adventurism(nan_val); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { trait_race.set_adventurism(inf_val); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { trait_race.set_birthrate(-0.01); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { trait_race.set_birthrate(nan_val); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { trait_race.set_birthrate(inf_val); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { trait_race.set_mass(-0.01); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { trait_race.set_mass(nan_val); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { trait_race.set_mass(inf_val); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { trait_race.set_metabolism(-0.01); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { trait_race.set_metabolism(nan_val); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { trait_race.set_metabolism(-inf_val); });
 
     std::println(std::cout,
                  "  ✓ Race sector compatibility and combat methods verified");

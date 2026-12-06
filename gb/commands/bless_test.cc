@@ -118,16 +118,18 @@ void test_bless_race_characteristics() {
 
   // Float attributes
   ctx.assert_dispatch_success(g, {"bless", "4", "mass", "2.5"});
-  test::expect_eq(ctx.em.peek_race(races.empire)->mass, 2.5);
+  test::expect_eq(ctx.em.peek_race(races.empire)->mass(), 2.5);
+  ctx.assert_dispatch_rejected(g, {"bless", "4", "mass", "-1.0"});
+  test::expect_contains(g.out.str(), "Invalid numeric value.");
 
   ctx.assert_dispatch_success(g, {"bless", "4", "metabolism", "1.75"});
-  test::expect_eq(ctx.em.peek_race(races.empire)->metabolism, 1.75);
+  test::expect_eq(ctx.em.peek_race(races.empire)->metabolism(), 1.75);
 
   ctx.assert_dispatch_success(g, {"bless", "4", "adventurism", "0.45"});
-  test::expect_eq(ctx.em.peek_race(races.empire)->adventurism, 0.45);
+  test::expect_eq(ctx.em.peek_race(races.empire)->adventurism(), 0.45);
 
   ctx.assert_dispatch_success(g, {"bless", "4", "birthrate", "1.25"});
-  test::expect_eq(ctx.em.peek_race(races.empire)->birthrate, 1.25);
+  test::expect_eq(ctx.em.peek_race(races.empire)->birthrate(), 1.25);
 
   // Flags & password
   ctx.assert_dispatch_rejected(g, {"bless", "4", "password", ""});

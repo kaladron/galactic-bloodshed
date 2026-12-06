@@ -502,7 +502,7 @@ std::unique_ptr<Ship> TestShipBuilder<HasEntityManager>::finalize_ship() {
   if (em_ != nullptr) {
     try {
       if (const auto* r = em_->peek_race(ship_obj->owner())) {
-        race_mass = r->mass;
+        race_mass = r->mass();
       }
     } catch (const EntityNotFoundError&) {
       // Owner race not present in isolated unit tests
@@ -562,10 +562,10 @@ Race make_test_race(const TestRaceSpec& spec) {
   race.set_tech(spec.tech);
   race.set_morale(spec.morale);
   race.leader().set_money(spec.money);
-  race.mass = spec.mass;
-  race.metabolism = spec.metabolism;
-  race.birthrate = spec.birthrate;
-  race.adventurism = spec.adventurism;
+  race.set_mass(spec.mass);
+  race.set_metabolism(spec.metabolism);
+  race.set_birthrate(spec.birthrate);
+  race.set_adventurism(spec.adventurism);
   race.set_number_sexes(spec.number_sexes);
   race.set_fertilize(spec.fertilize);
   race.set_iq(spec.iq);

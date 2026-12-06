@@ -85,8 +85,8 @@ void apply_boarding_casualties(EntityManager& em, Ship& s, Ship& s2,
         s2.troops(),
         uniform_rand(0, round_rand(casualty_scale,
                                    (bstrength + 1.0) / (b2strength + 1.0))));
-    s2.remove_popn(report.defender_civ_casualties, alien.mass);
-    s2.remove_troops(report.defender_mil_casualties, alien.mass);
+    s2.remove_popn(report.defender_civ_casualties, alien.mass());
+    s2.remove_troops(report.defender_mil_casualties, alien.mass());
 
     report.defender_damage = Percentage::clamped(uniform_rand(
         0, round_rand(25.0 * (bstrength + 1.0) / (b2strength + 1.0))));
@@ -118,7 +118,7 @@ void finalize_boarding_ownership_and_morale(EntityManager& em, Ship& s,
   if (defender_wiped_out && both_ships_alive) {
     s.moor_together(s2);
     em.transfer_ship_ownership(s2, s.owner(), s.governor());
-    add_ship_boarders(s2, what, report.surviving_boarders, race.mass);
+    add_ship_boarders(s2, what, report.surviving_boarders, race.mass());
     if (report.defender_civ_casualties + report.defender_mil_casualties > 0) {
       race.adjust_morale(alien, s2.capture_morale_value());
     }
@@ -126,7 +126,7 @@ void finalize_boarding_ownership_and_morale(EntityManager& em, Ship& s,
     report.captured_ships = capture_stuff(em, s2);
   } else if (s2.alive()) {
     if (s.alive()) {
-      add_ship_boarders(s, what, report.surviving_boarders, race.mass);
+      add_ship_boarders(s, what, report.surviving_boarders, race.mass());
     }
     alien.adjust_morale(race, race.fighters);
   }
@@ -164,7 +164,7 @@ resolve_boarding_combat(EntityManager& em, Ship& s, Ship& s2,
       report.target_max_crew = s2.max_crew();
       report.boobytrap_triggered = (!s2.max_crew() && s2.destruct() > 0);
 
-      remove_ship_boarders(s, what, report.surviving_boarders, race.mass);
+      remove_ship_boarders(s, what, report.surviving_boarders, race.mass());
 
       report.attack_strength =
           static_cast<double>(report.surviving_boarders *
@@ -537,8 +537,8 @@ void resolve_manned_landed_boarding(EntityManager& em, Ship& ship,
     }
   }
   res.surviving_boarders = boarders - res.attacker_casualties;
-  ship.remove_popn(res.defender_civ_casualties, alien.mass);
-  ship.remove_troops(res.defender_mil_casualties, alien.mass);
+  ship.remove_popn(res.defender_civ_casualties, alien.mass());
+  ship.remove_troops(res.defender_mil_casualties, alien.mass());
 }
 
 void resolve_booby_trap_boarding(EntityManager& em, Ship& ship,
@@ -571,12 +571,12 @@ void finalize_landed_ship_capture(EntityManager& em, Ship& ship, Planet& planet,
     if (what == PopulationType::CIV) {
       res.boarders_moved_in =
           std::min(res.surviving_boarders, ship.max_crew_capacity());
-      ship.add_popn(res.boarders_moved_in, race.mass);
+      ship.add_popn(res.boarders_moved_in, race.mass());
       net_civ_lost = res.boarders_moved_in + res.attacker_casualties;
     } else {
       res.boarders_moved_in =
           std::min(res.surviving_boarders, ship.available_mil());
-      ship.add_troops(res.boarders_moved_in, race.mass);
+      ship.add_troops(res.boarders_moved_in, race.mass());
       net_mil_lost = res.boarders_moved_in + res.attacker_casualties;
     }
     res.captured_ships = capture_stuff(em, ship);

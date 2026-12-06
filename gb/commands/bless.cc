@@ -108,16 +108,16 @@ struct RaceFloatProp {
 constexpr std::array<RaceFloatProp, 4> race_float_props{{
     {.name = "mass",
      .property = BlessProperty::Mass,
-     .apply = [](Race& r, double v) { r.mass = v; }},
+     .apply = [](Race& r, double v) { r.set_mass(v); }},
     {.name = "metabolism",
      .property = BlessProperty::Metabolism,
-     .apply = [](Race& r, double v) { r.metabolism = v; }},
+     .apply = [](Race& r, double v) { r.set_metabolism(v); }},
     {.name = "adventurism",
      .property = BlessProperty::Adventurism,
-     .apply = [](Race& r, double v) { r.adventurism = v; }},
+     .apply = [](Race& r, double v) { r.set_adventurism(v); }},
     {.name = "birthrate",
      .property = BlessProperty::Birthrate,
-     .apply = [](Race& r, double v) { r.birthrate = v; }},
+     .apply = [](Race& r, double v) { r.set_birthrate(v); }},
 }};
 
 struct RaceFlagProp {
@@ -182,7 +182,8 @@ std::optional<bool> bless_race_floats(player_t who, std::string_view prop,
   for (const auto& entry : race_float_props) {
     if (entry.name == prop) {
       auto val = scn::scan<double>(val_str, "{}");
-      if (!val || !val->range().empty() || !std::isfinite(val->value())) {
+      if (!val || !val->range().empty() || !std::isfinite(val->value()) ||
+          val->value() < 0.0) {
         g.out << "Invalid numeric value.\n";
         return false;
       }

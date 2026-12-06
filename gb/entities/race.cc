@@ -495,6 +495,26 @@ void Race::set_likesbest(SectorType preferred) {
   likesbest_ = preferred;
 }
 
+void Race::set_adventurism(adventurism_t adventurism) {
+  validate_non_negative_double("Race adventurism", adventurism);
+  adventurism_ = adventurism;
+}
+
+void Race::set_birthrate(birthrate_t birthrate) {
+  validate_non_negative_double("Race birthrate", birthrate);
+  birthrate_ = birthrate;
+}
+
+void Race::set_mass(mass_t mass) {
+  validate_non_negative_double("Race mass", mass);
+  mass_ = mass;
+}
+
+void Race::set_metabolism(metabolism_t metabolism) {
+  validate_non_negative_double("Race metabolism", metabolism);
+  metabolism_ = metabolism;
+}
+
 std::vector<std::string_view> Race::advance_turn(population_t population,
                                                  planet_count_t planets_owned) {
   update_collective_intelligence(population);

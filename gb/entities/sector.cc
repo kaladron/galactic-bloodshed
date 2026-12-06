@@ -267,7 +267,7 @@ void Sector::update_efficiency(const Race& race,
         round_rand(planet.colony(*data_.owner).tax().complement().value(),
                    race.sector_compatibility(*this));
     if (success(chance)) {
-      improve_efficiency(round_rand(race.metabolism));
+      improve_efficiency(round_rand(race.metabolism()));
       if (data_.eff >= 100) {
         plate();
       }
@@ -285,7 +285,7 @@ Stockpile Sector::produce_resources(const Race& race) noexcept {
 
   const double eff_scale =
       uniform_rand(1.0, std::max(1.0, static_cast<double>(data_.eff)));
-  resource_t prod = round_rand<resource_t>(race.metabolism * eff_scale);
+  auto prod = round_rand<resource_t>(race.metabolism() * eff_scale);
   prod = std::clamp(prod, resource_t{0}, data_.resource);
   if (prod == 0) return {};
 
@@ -333,7 +333,7 @@ population_t calculate_population_change(const Race& race, const Sector& s,
 
   if (diff < 0) {
     if (popn >= race.number_sexes()) {
-      return round_rand(-diff, race.birthrate);
+      return round_rand(-diff, race.birthrate());
     }
     return 0;
   }

@@ -150,10 +150,37 @@ public:
     fertilize_ = fertilize;
   }
 
-  adventurism_t adventurism{0.0};
-  birthrate_t birthrate{0.0};
-  mass_t mass{0.0};
-  metabolism_t metabolism{0.0};
+  /// Returns the race's adventurism / exploration propensity.
+  [[nodiscard]] constexpr adventurism_t adventurism() const noexcept {
+    return adventurism_;
+  }
+  /// Sets the race's adventurism propensity. Throws `std::invalid_argument` if
+  /// non-finite or `< 0.0`.
+  void set_adventurism(adventurism_t adventurism);
+
+  /// Returns the race's natural reproduction rate multiplier.
+  [[nodiscard]] constexpr birthrate_t birthrate() const noexcept {
+    return birthrate_;
+  }
+  /// Sets the race's reproduction rate multiplier. Throws
+  /// `std::invalid_argument` if non-finite or `< 0.0`.
+  void set_birthrate(birthrate_t birthrate);
+
+  /// Returns the biological mass per colonist unit.
+  [[nodiscard]] constexpr mass_t mass() const noexcept {
+    return mass_;
+  }
+  /// Sets the biological mass per colonist unit. Throws `std::invalid_argument`
+  /// if non-finite or `< 0.0`.
+  void set_mass(mass_t mass);
+
+  /// Returns the race's metabolic resource consumption / production multiplier.
+  [[nodiscard]] constexpr metabolism_t metabolism() const noexcept {
+    return metabolism_;
+  }
+  /// Sets the race's metabolic multiplier. Throws `std::invalid_argument` if
+  /// non-finite or `< 0.0`.
+  void set_metabolism(metabolism_t metabolism);
   temperature_t temp{0}; /* Temperature (Celsius) this race likes. */
   ConditionValues
       conditions{}; /* Atmospheric gas percentages this race likes. */
@@ -915,6 +942,10 @@ private:
   iq_t IQ_limit_{0};
   sexes_t number_sexes_{1};
   fertilize_t fertilize_{0};
+  adventurism_t adventurism_{0.0};
+  birthrate_t birthrate_{0.0};
+  mass_t mass_{0.0};
+  metabolism_t metabolism_{0.0};
   SectorType likesbest_{SectorType::SEC_LAND};
   RaceRole role_{RaceRole::Mortal};
   bool dissolved_{false};

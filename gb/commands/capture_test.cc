@@ -33,7 +33,7 @@ void setup_test_world(TestContext& ctx) {
   // Set attacker race likes and governor
   ctx.em.mutate_race(attacker, [](Race& r) {
     r.fighters = 10.0;
-    r.mass = 1.0;
+    r.set_mass(1.0);
     r.set_morale(100);
     r.likes[SectorType::SEC_LAND] = 50;
     r.appoint_governor(2);
@@ -41,7 +41,7 @@ void setup_test_world(TestContext& ctx) {
 
   ctx.em.mutate_race(defender, [](Race& r) {
     r.fighters = 1.0;
-    r.mass = 1.0;
+    r.set_mass(1.0);
     r.set_morale(50);
   });
 

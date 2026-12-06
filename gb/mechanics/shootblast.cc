@@ -330,7 +330,7 @@ do_damage(EntityManager& em, ShipShotAttackerKind attacker_kind, player_t who,
 
   const auto damage_result = ship.apply_damage(damage);
 
-  const double race_mass = em.peek_race(ship.owner())->mass;
+  const double race_mass = em.peek_race(ship.owner())->mass();
   const auto collateral = do_collateral(ship, damage, race_mass);
 
   /* set laser strength for ships to maximum safe limit */

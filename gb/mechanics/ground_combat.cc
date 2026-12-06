@@ -199,7 +199,7 @@ PeopleAttackMechResult people_attack_mech(EntityManager& em, Ship& ship,
   if (ship.apply_damage(damage).destroyed) {
     kill_ship(em, race.Playernum, ship);
   }
-  const auto collateral = do_collateral(ship, damage, alien.mass);
+  const auto collateral = do_collateral(ship, damage, alien.mass());
   return PeopleAttackMechResult{
       .location_display = dispshiploc(em, ship),
       .attacker_race_name = race.name,

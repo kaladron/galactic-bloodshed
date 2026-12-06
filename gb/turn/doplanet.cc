@@ -223,7 +223,7 @@ strip_mine_quarry(Ship& ship, Planet& planet, SectorMap& smap,
   s.devastate();
   const auto& race = *entity_manager.peek_race(ship.owner());
 
-  const int prod = round_rand(race.metabolism * ship.crew_ratio());
+  const int prod = round_rand(race.metabolism() * ship.crew_ratio());
   stats.record_production(ship.owner(), {.resources = prod});
   const int tox = uniform_rand(0, uniform_rand(0, prod));
   planet.adjust_toxicity(tox);

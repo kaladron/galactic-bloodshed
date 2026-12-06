@@ -190,11 +190,11 @@ void test_race_creation() {
 
   // Test basic properties
   test::expect_eq(race.Playernum, 3);
-  test::expect_eq(race.metabolism, 1.0);
-  test::expect_eq(race.birthrate, 0.1);
+  test::expect_eq(race.metabolism(), 1.0);
+  test::expect_eq(race.birthrate(), 0.1);
   test::expect_eq(race.number_sexes(), 2);
   test::expect_eq(race.fertilize(), 10);
-  test::expect_eq(race.adventurism, 0.5);
+  test::expect_eq(race.adventurism(), 0.5);
 
   // Test sector compatibility
   test::expect_eq(race.likes[SectorType::SEC_LAND], 0.8);
@@ -203,13 +203,13 @@ void test_race_creation() {
 
   // Test race variations
   auto modified_race = createTestRace(1);
-  modified_race.metabolism = 2.0;
-  modified_race.birthrate = 0.2;
-  modified_race.adventurism = 1.0;
+  modified_race.set_metabolism(2.0);
+  modified_race.set_birthrate(0.2);
+  modified_race.set_adventurism(1.0);
 
-  test::expect_eq(modified_race.metabolism, 2.0);
-  test::expect_eq(modified_race.birthrate, 0.2);
-  test::expect_eq(modified_race.adventurism, 1.0);
+  test::expect_eq(modified_race.metabolism(), 2.0);
+  test::expect_eq(modified_race.birthrate(), 0.2);
+  test::expect_eq(modified_race.adventurism(), 1.0);
 }
 
 // Test Planet data structure functionality
@@ -352,14 +352,14 @@ void test_edge_cases() {
 
   // Test race with extreme values
   auto extreme_race = createTestRace(100);
-  extreme_race.metabolism = 10.0;
-  extreme_race.birthrate = 1.0;
-  extreme_race.adventurism = 2.0;
+  extreme_race.set_metabolism(10.0);
+  extreme_race.set_birthrate(1.0);
+  extreme_race.set_adventurism(2.0);
 
   test::expect_eq(extreme_race.Playernum, 100);
-  test::expect_eq(extreme_race.metabolism, 10.0);
-  test::expect_eq(extreme_race.birthrate, 1.0);
-  test::expect_eq(extreme_race.adventurism, 2.0);
+  test::expect_eq(extreme_race.metabolism(), 10.0);
+  test::expect_eq(extreme_race.birthrate(), 1.0);
+  test::expect_eq(extreme_race.adventurism(), 2.0);
 
   // Test planet with minimum/maximum sizes
   auto tiny_planet = createTestPlanet(1, 1);
@@ -527,7 +527,7 @@ void test_spread_population() {
   JsonStore store(db);
 
   Race race = createTestRace(player_t{1});
-  race.adventurism = 1.0;
+  race.set_adventurism(1.0);
   RaceRepository races(store);
   races.save(race);
 
@@ -729,7 +729,7 @@ void test_spread_toroidal_wrapping() {
   JsonStore store(db);
 
   Race race = createTestRace(player_t{1});
-  race.adventurism = 1.0;
+  race.set_adventurism(1.0);
   RaceRepository races(store);
   races.save(race);
 
@@ -783,7 +783,7 @@ void test_spread_polar_boundary() {
 
 void test_calculate_population_change() {
   Race race = createTestRace(player_t{1});
-  race.birthrate = 0.1;
+  race.set_birthrate(0.1);
   race.set_number_sexes(2);
 
   // 1. Under-capacity breeding growth: popn = 500, maxsup = 1000 -> diff =
@@ -817,7 +817,7 @@ void test_calculate_population_change() {
 
   // 5. Zero birthrate yields no growth even when well below capacity
   Race sterile_race = race;
-  sterile_race.birthrate = 0.0;
+  sterile_race.set_birthrate(0.0);
   test::expect_eq(
       calculate_population_change(sterile_race, sector_growing, 1000), 0);
 
@@ -865,7 +865,7 @@ void test_spread_edge_cases() {
   JsonStore store(db);
 
   Race race = createTestRace(player_t{1});
-  race.adventurism = 1.0;
+  race.set_adventurism(1.0);
   race.set_number_sexes(2);
   RaceRepository races(store);
   races.save(race);

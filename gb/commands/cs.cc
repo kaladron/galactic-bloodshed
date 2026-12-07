@@ -170,7 +170,6 @@ bool cs(const command_t& argv, GameObj& g) {
     if (!where) {
       g.out << format_place_error(where.error());
       g.out << "cs: bad scope.\n";
-      g.set_system_center({0.0, 0.0});
       return false;
     }
 

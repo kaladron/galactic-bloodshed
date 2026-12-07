@@ -49,13 +49,39 @@ void test_center_happy_path() {
   ctx.assert_dispatch_success(g, {"center", "/Antares"});
   test::expect_eq(g.universe_center(), UniverseCoordinates(-300.0, -400.0));
 
-  // 4. Planet path centers on its host star, and UiMode::JSON does not emit a
-  // duplicate session envelope inside dispatch_command
+  // 4. Planet path centers both universe_center on host star and system_center
+  // on the planet, and UiMode::JSON does not emit a duplicate session envelope
+  // inside dispatch_command
+  const SystemCoordinates earth_coords =
+      ctx.em.peek_planet(1, 1)->system_coordinates();
+  const SystemCoordinates mars_coords =
+      ctx.em.peek_planet(1, 2)->system_coordinates();
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
   ctx.assert_dispatch_success(g, {"center", "/Sol/Earth"});
   test::expect_eq(g.universe_center(), UniverseCoordinates(0.0, 0.0));
+  test::expect_eq(g.system_center(), earth_coords);
   test::expect_eq(g.out.str(), "");
+
+  // 5. Star target resets system_center back to (0, 0)
+  ctx.assert_dispatch_success(g, {"center", "/Sol"});
+  test::expect_eq(g.universe_center(), UniverseCoordinates(0.0, 0.0));
+  test::expect_eq(g.system_center(), SystemCoordinates(0.0, 0.0));
+
+  // 6. Relative planet targeting & "centre" alias inside star scope
+  test::expect_eq(GB::commands::find_command_descriptor("centre"),
+                  &GB::commands::center_cmd);
+  g.set_ui_mode(UiMode::ASCII);
+  g.set_scope_star(1);
+  ctx.assert_dispatch_success(g, {"center", "Mars"});
+  test::expect_eq(g.universe_center(), UniverseCoordinates(0.0, 0.0));
+  test::expect_eq(g.system_center(), mars_coords);
+
+  ctx.assert_dispatch_success(g, {"centre", "Earth"});
+  test::expect_eq(g.system_center(), earth_coords);
+
+  ctx.assert_dispatch_success(g, {"centre", "/Sol"});
+  test::expect_eq(g.system_center(), SystemCoordinates(0.0, 0.0));
 }
 
 void test_center_domain_errors() {

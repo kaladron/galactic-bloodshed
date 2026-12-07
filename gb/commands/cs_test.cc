@@ -154,14 +154,30 @@ void test_cs_viewport_coordinates() {
   const auto* sol = ctx.em.peek_star(1);
   test::expect_ne(earth, nullptr);
   test::expect_ne(sol, nullptr);
+  const SystemCoordinates earth_coords = earth->system_coordinates();
+  const UniverseCoordinates sol_coords = sol->coordinates();
+  const UniverseCoordinates earth_abs_coords =
+      earth->absolute_coordinates(*sol);
 
   // cs to Sol: system_center should match Earth's system coordinates
   ctx.assert_dispatch_success(g, {"cs", "/Sol"});
-  test::expect_eq(g.system_center(), earth->system_coordinates());
+  test::expect_eq(g.system_center(), earth_coords);
+
+  // Failed cs targets (unexplored planet or unknown star) must preserve
+  // system_center rather than resetting it to (0, 0)
+  ctx.assert_dispatch_rejected(g, {"cs", "Mars"});
+  test::expect_contains(g.out.str(), "You have not explored Mars yet.");
+  test::expect_contains(g.out.str(), "cs: bad scope.");
+  test::expect_eq(g.system_center(), earth_coords);
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"cs", "NoSuchPlanet"});
+  test::expect_contains(g.out.str(), "cs: bad scope.");
+  test::expect_eq(g.system_center(), earth_coords);
 
   // cs from star to universe: universe_center should match Sol's coordinates
   ctx.assert_dispatch_success(g, {"cs", "/"});
-  test::expect_eq(g.universe_center(), sol->coordinates());
+  test::expect_eq(g.universe_center(), sol_coords);
 
   // Switch back to planet (from LEVEL_UNIV resets system_center to 0)
   g.set_system_center({12.0, 34.0});
@@ -172,7 +188,7 @@ void test_cs_viewport_coordinates() {
   // cs directly from planet to universe: universe_center should match Earth's
   // absolute coords
   ctx.assert_dispatch_success(g, {"cs", "/"});
-  test::expect_eq(g.universe_center(), earth->absolute_coordinates(*sol));
+  test::expect_eq(g.universe_center(), earth_abs_coords);
 
   // 2. Ship orbiting star viewport coordinates (and star-orbiting -> planet
   // mismatch)
@@ -211,12 +227,11 @@ void test_cs_viewport_coordinates() {
 
   // 3. Ship orbiting planet viewport coordinates (same planet, different planet
   // in same star, and planet in different star)
-  shipnum_t ship_plan = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
-                            .owned_by(p, 1)
-                            .in_planet_orbit(1, 1,
-                                             earth->absolute_coordinates(*sol) +
-                                                 SystemCoordinates{2.0, 3.0})
-                            .build();
+  shipnum_t ship_plan =
+      TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
+          .owned_by(p, 1)
+          .in_planet_orbit(1, 1, earth_abs_coords + SystemCoordinates{2.0, 3.0})
+          .build();
 
   ctx.assert_dispatch_success(g, {"cs", std::format("#{}", ship_plan.value)});
   ctx.assert_dispatch_success(g, {"cs", "/Sol/Earth"});

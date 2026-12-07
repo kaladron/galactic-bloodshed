@@ -45,12 +45,12 @@ Special systems:
 
 	CEWs  - A player can modify 'confined energy weapon' parameters.
 		A CEW is assumed to be active if it has strength. To
-		specify a CEW strength do 'mod cew strength <strength>'.
-		To modify the CEW range do 'mod cew range <range>'.
+		specify a CEW strength do 'modify cew strength <strength>'.
+		To modify the CEW range do 'modify cew range <range>'.
 
 	primary - A player may modify the primary gun caliber and strength with
-		'mod primary strength <new strength>' and
-		'mod primary caliber <light/medium/heavy>'.
+		'modify primary strength <new strength>' and
+		'modify primary caliber <light/medium/heavy>'.
 		A particular ship type have a limit to the maximum gun caliber.
 		Light guns are considered a disadvantage of 0.5, while
 		heavy guns are considered and advantage of 0.5.

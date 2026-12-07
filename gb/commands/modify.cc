@@ -44,8 +44,11 @@ bool modify(const command_t& argv, GameObj& g) {
   return ok;
 }
 
+constexpr std::array<std::string_view, 1> modify_aliases{"mod"};
+
 const CommandDescriptor modify_cmd{
     .name = "modify",
+    .aliases = modify_aliases,
     .roles = {.no_guests = true},
     .scopes = AllowedScopes::ship_only(),
     .ap = APCost::free(),

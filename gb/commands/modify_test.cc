@@ -106,6 +106,11 @@ void test_modify_attributes_and_batteries() {
   test::expect_contains(g.out.str(), "That's a ridiculous setting.");
 
   // 3. Modify simple numeric attributes (including both cargo and resource)
+  test::expect_eq(GB::commands::find_command_descriptor("mod"),
+                  &GB::commands::modify_cmd);
+  ctx.assert_dispatch_success(g, {"mod", "armor", "40"});
+  test::expect_eq(
+      ctx.em.peek_ship(factory_id)->as<FactoryShip>()->blueprint().armor, 40);
   ctx.assert_dispatch_success(g, {"modify", "armor", "45"});
   ctx.assert_dispatch_success(g, {"modify", "crew", "150"});
   ctx.assert_dispatch_success(g, {"modify", "cargo", "300"});

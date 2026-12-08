@@ -129,16 +129,13 @@ Race create_race(player_t player, bool god = false) {
   return race;
 }
 
-// Helper to create star (returns star_struct, not Star class)
-star_struct create_star(starnum_t snum) {
-  star_struct star{};
-  star.star_id = snum;
-  star.name = std::format("Star{}", snum);
-  star.coordinates = {0.0, 0.0};
-  star.stability = 100;
-  star.nova_stage = 0;
-  star.temperature = 50;
-  star.gravity = 1.0;
+// Helper to create star
+Star create_star(starnum_t snum) {
+  Star star{snum, std::format("Star{}", snum), {0.0, 0.0}};
+  star.set_stability(100);
+  star.set_nova_stage(0);
+  star.set_temperature(50);
+  star.set_gravity(1.0);
   return star;
 }
 
@@ -247,7 +244,7 @@ void test_d_broadcast_announce_think_and_shout() {
   for (const auto& r : {race1, race2, race3, race4})
     races.save(r);
 
-  Star star{create_star(5)};
+  Star star = create_star(5);
   star.mark_inhabited_by(player_t{1});
   star.mark_inhabited_by(player_t{2});
   StarRepository(store).save(star);
@@ -377,7 +374,7 @@ void test_notify_star() {
   races.save(race2);
   races.save(race3);
 
-  Star star{create_star(5)};
+  Star star = create_star(5);
   star.mark_inhabited_by(player_t{1});
   star.mark_inhabited_by(player_t{2});
 
@@ -435,7 +432,7 @@ void test_warn_star_and_telegram_star() {
   races.save(race2);
   races.save(race3);
 
-  Star star{create_star(7)};
+  Star star = create_star(7);
   star.mark_inhabited_by(player_t{1});
   star.mark_inhabited_by(player_t{2});
 

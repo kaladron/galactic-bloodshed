@@ -20,7 +20,7 @@ static void transfer_star_data(EntityManager& em, const ScopeContext& donor,
     return;
   }
   star.mark_explored_by(recipient_id);
-  const starnum_t star_id = star.get_struct().star_id;
+  const starnum_t star_id = star.star_id();
   for (auto planet_handle : PlanetList(em, star_id, star)) {
     auto& planet = *planet_handle;
     if (donor.can_see_planet(planet)) {

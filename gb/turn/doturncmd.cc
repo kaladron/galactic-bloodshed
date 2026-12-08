@@ -130,7 +130,7 @@ static void process_ships(TurnState& state) {
 
 static void process_stars_and_planets(TurnState& state, bool update) {
   for (auto star_handle : StarList(state.entity_manager)) {
-    const starnum_t star = star_handle->get_struct().star_id;
+    const starnum_t star = star_handle->star_id();
 
     if (update) {
       fix_stability(state.entity_manager, *star_handle); /* nova */
@@ -318,7 +318,7 @@ static void process_planet_updates(TurnState& state) {
   }
 
   for (auto star_handle : StarList(state.entity_manager)) {
-    const starnum_t star = star_handle->get_struct().star_id;
+    const starnum_t star = star_handle->star_id();
     std::flat_set<player_t> star_inhabited{};
     std::flat_set<player_t> post_update_colonies{};
 

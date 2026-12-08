@@ -233,62 +233,50 @@ int main() {
   }
   std::println(std::cout, "  ✓ SectorMap updates saved and verified");
 
-  // New load() method working with sector_struct directly
-  std::println(std::cout, "New load() method (sector_struct)...");
-  sector_struct loaded_struct =
-      repo.load(test_planet.star_id(), test_planet.planet_order(), 5, 7);
-  test::expect_eq(loaded_struct.coords.x, 5);
-  test::expect_eq(loaded_struct.coords.y, 7);
-  test::expect_eq(loaded_struct.eff, 90);        // From Test 5 update
-  test::expect_eq(loaded_struct.popn, 15000);    // From Test 5 update
-  test::expect_eq(loaded_struct.crystals, 150);  // From Test 5 update
-  std::println(std::cout, "  ✓ load() returns sector_struct correctly");
+  // Domain-typed find_sector() after SectorMap partial updates
+  std::println(std::cout, "find_sector() after SectorMap partial updates...");
+  const auto loaded_sector =
+      repo.find_sector(test_planet.star_id(), test_planet.planet_order(), 5, 7);
+  test::expect_true(loaded_sector.has_value());
+  if (!loaded_sector) {
+    return 1;
+  }
+  test::expect_eq(loaded_sector->coords().x, 5);
+  test::expect_eq(loaded_sector->coords().y, 7);
+  test::expect_eq(loaded_sector->get_eff(), 90);        // From Test 5 update
+  test::expect_eq(loaded_sector->get_popn(), 15000);    // From Test 5 update
+  test::expect_eq(loaded_sector->get_crystals(), 150);  // From Test 5 update
 
-  // New save() method working with sector_struct directly
-  std::println(std::cout, "New save() method (sector_struct)...");
-  sector_struct new_struct{};
-  new_struct.coords = {9, 9};
-  new_struct.eff = 95;
-  new_struct.fert = 85;
-  new_struct.mobilization = 30;
-  new_struct.crystals = 200;
-  new_struct.resource = 750;
-  new_struct.popn = 20000;
-  new_struct.troops = 500;
-  new_struct.owner = 1;
-  new_struct.type = SectorType::SEC_LAND;
-  new_struct.condition = SectorType::SEC_LAND;
+  // Domain-typed save_sector() and find_sector() round-trip
+  std::println(std::cout, "save_sector() and find_sector() round-trip...");
+  const Sector new_sec(Coordinates{9, 9}, Percentage{95}, Percentage{85},
+                       Percentage{30}, 200, 750, 20000, 500, player_t{1},
+                       SectorType::SEC_LAND, SectorType::SEC_LAND);
+  test::expect_true(repo.save_sector(new_sec, test_planet.star_id(),
+                                     test_planet.planet_order(), 9, 9));
 
-  repo.save(test_planet.star_id(), test_planet.planet_order(), 9, 9,
-            new_struct);
-  std::println(std::cout, "  ✓ save() with sector_struct completed");
+  const auto verified =
+      repo.find_sector(test_planet.star_id(), test_planet.planet_order(), 9, 9);
+  test::expect_true(verified.has_value());
+  if (!verified) {
+    return 1;
+  }
+  test::expect_eq(verified->coords(), new_sec.coords());
+  test::expect_eq(verified->get_eff(), new_sec.get_eff());
+  test::expect_eq(verified->get_fert(), new_sec.get_fert());
+  test::expect_eq(verified->get_mobilization(), new_sec.get_mobilization());
+  test::expect_eq(verified->get_crystals(), new_sec.get_crystals());
+  test::expect_eq(verified->get_resource(), new_sec.get_resource());
+  test::expect_eq(verified->get_popn(), new_sec.get_popn());
+  test::expect_eq(verified->get_troops(), new_sec.get_troops());
+  test::expect_eq(verified->owner(), new_sec.owner());
+  test::expect_eq(verified->get_type(), new_sec.get_type());
+  test::expect_eq(verified->get_condition(), new_sec.get_condition());
 
-  // Verify new save() persisted correctly using load()
-  std::println(std::cout, "Verify save() persisted data...");
-  sector_struct verified =
-      repo.load(test_planet.star_id(), test_planet.planet_order(), 9, 9);
-  test::expect_eq(verified.coords, new_struct.coords);
-  test::expect_eq(verified.eff, new_struct.eff);
-  test::expect_eq(verified.fert, new_struct.fert);
-  test::expect_eq(verified.mobilization, new_struct.mobilization);
-  test::expect_eq(verified.crystals, new_struct.crystals);
-  test::expect_eq(verified.resource, new_struct.resource);
-  test::expect_eq(verified.popn, new_struct.popn);
-  test::expect_eq(verified.troops, new_struct.troops);
-  test::expect_eq(verified.owner, new_struct.owner);
-  test::expect_eq(verified.type, new_struct.type);
-  test::expect_eq(verified.condition, new_struct.condition);
-  std::println(std::cout, "  ✓ Data persisted and retrieved correctly");
-
-  // Verify load() returns default sector_struct for non-existent
-  std::println(std::cout, "load() with non-existent sector...");
-  sector_struct empty =
-      repo.load(test_planet.star_id(), test_planet.planet_order(), 99, 99);
-  // Default-constructed sector_struct should have zero/default values
-  test::expect_eq(empty.popn, 0);
-  test::expect_eq(empty.owner, std::nullopt);
-  std::println(std::cout,
-               "  ✓ load() returns default sector_struct for non-existent");
+  // Non-existent sector lookup returns std::nullopt
+  const auto missing = repo.find_sector(test_planet.star_id(),
+                                        test_planet.planet_order(), 99, 99);
+  test::expect_false(missing.has_value());
 
   // Verify unowned Sector omits null optional owner and round-trips as
   // std::nullopt
@@ -306,27 +294,24 @@ int main() {
   test::expect_true(reloaded_unowned.has_value());
   test::expect_eq(reloaded_unowned->owner(), std::nullopt);
 
-  // Round-trip test with both new methods
-  std::println(std::cout, "Round-trip test (save then load)...");
-  sector_struct roundtrip{};
-  roundtrip.coords = {1, 1};
-  roundtrip.eff = 42;
-  roundtrip.fert = 73;
-  roundtrip.popn = 12345;
-  roundtrip.owner = 3;
-  roundtrip.type = SectorType::SEC_FOREST;
-
-  repo.save(test_planet.star_id(), test_planet.planet_order(), 1, 1, roundtrip);
-  sector_struct retrieved_rt =
-      repo.load(test_planet.star_id(), test_planet.planet_order(), 1, 1);
-
-  test::expect_eq(retrieved_rt.coords, roundtrip.coords);
-  test::expect_eq(retrieved_rt.eff, roundtrip.eff);
-  test::expect_eq(retrieved_rt.fert, roundtrip.fert);
-  test::expect_eq(retrieved_rt.popn, roundtrip.popn);
-  test::expect_eq(retrieved_rt.owner, roundtrip.owner);
-  test::expect_eq(retrieved_rt.type, roundtrip.type);
-  std::println(std::cout, "  ✓ Round-trip save/load works correctly");
+  // Round-trip via save_sector and find_sector
+  const Sector roundtrip(Coordinates{1, 1}, Percentage{42}, Percentage{73},
+                         Percentage{0}, 0, 0, 12345, 0, player_t{3},
+                         SectorType::SEC_FOREST, SectorType::SEC_SEA);
+  test::expect_true(repo.save_sector(roundtrip, test_planet.star_id(),
+                                     test_planet.planet_order(), 1, 1));
+  const auto retrieved_rt =
+      repo.find_sector(test_planet.star_id(), test_planet.planet_order(), 1, 1);
+  test::expect_true(retrieved_rt.has_value());
+  if (!retrieved_rt) {
+    return 1;
+  }
+  test::expect_eq(retrieved_rt->coords(), roundtrip.coords());
+  test::expect_eq(retrieved_rt->get_eff(), roundtrip.get_eff());
+  test::expect_eq(retrieved_rt->get_fert(), roundtrip.get_fert());
+  test::expect_eq(retrieved_rt->get_popn(), roundtrip.get_popn());
+  test::expect_eq(retrieved_rt->owner(), roundtrip.owner());
+  test::expect_eq(retrieved_rt->get_type(), roundtrip.get_type());
 
   // Test SectorMap dirty tracking and partial save
   std::println(std::cout, "Test SectorMap dirty tracking and partial save...");

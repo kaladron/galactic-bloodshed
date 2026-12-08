@@ -312,7 +312,7 @@ void test_ground_assault_matrix() {
 
   player_t attacker{1};
   player_t defender{2};
-  Star star(star_struct{.star_id = 5});
+  Star star(starnum_t{5});
 
   test::expect_eq(star.ground_assault_count(attacker, defender), 0U);
   star.record_ground_assault(attacker, defender, 3);

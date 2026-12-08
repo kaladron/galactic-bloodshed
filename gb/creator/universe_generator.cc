@@ -110,7 +110,7 @@ std::string UniverseGenerator::next_planet_name(planetnum_t pnum) {
   return std::format("{}", pnum.value);
 }
 
-void UniverseGenerator::place_star(star_struct& star) {
+void UniverseGenerator::place_star(Star& star) {
   constexpr auto to_grid_bin = [](double coord) noexcept -> std::size_t {
     const double normalized = (coord + UNIVSIZE) / (2.0 * UNIVSIZE);
     return static_cast<std::size_t>(std::clamp(normalized * 100.0, 0.0, 99.0));
@@ -123,7 +123,7 @@ void UniverseGenerator::place_star(star_struct& star) {
     const std::size_t j = to_grid_bin(pos.y);
     if (!star_grid_occupancy_[i][j]) {
       star_grid_occupancy_[i][j] = true;
-      star.coordinates = pos;
+      star.set_coordinates(pos);
       return;
     }
   }
@@ -131,17 +131,18 @@ void UniverseGenerator::place_star(star_struct& star) {
 
 Star UniverseGenerator::make_star_system(Database& db, starnum_t snum,
                                          UniverseGenerationResult& result) {
-  star_struct star{};
-  star.star_id = snum;
-  star.gravity = uniform_rand(0, uniform_rand(0, 300)) + uniform_rand(0, 300) +
-                 uniform_rand(100, 400) + uniform_rand(0, 9) / 10.0;
-  star.temperature = round_rand(star.gravity / 100.0);
-  star.name = next_star_name(snum);
-  place_star(star);
+  Star star_entity{snum, next_star_name(snum)};
+  const double gravity = uniform_rand(0, uniform_rand(0, 300)) +
+                         uniform_rand(0, 300) + uniform_rand(100, 400) +
+                         uniform_rand(0, 9) / 10.0;
+  star_entity.set_gravity(gravity);
+  star_entity.set_temperature(round_rand(gravity / 100.0));
+  place_star(star_entity);
 
   if (config_.print_star_info) {
-    std::println(std::cout, "Star {}: gravity {:.1f}, temp {}", star.name,
-                 star.gravity, static_cast<int>(star.temperature));
+    std::println(std::cout, "Star {}: gravity {:.1f}, temp {}",
+                 star_entity.get_name(), star_entity.gravity(),
+                 star_entity.temperature());
   }
 
   int num_planets = uniform_rand(config_.min_planets, config_.max_planets);
@@ -149,13 +150,11 @@ Star UniverseGenerator::make_star_system(Database& db, starnum_t snum,
       uniform_rand(1, 100) <= config_.planetless_chance_percent) {
     num_planets = 0;
   }
-  star.pnames.reserve(num_planets);
   for (planetnum_t pnum = 1; pnum <= num_planets; ++pnum) {
-    star.pnames.push_back(next_planet_name(pnum));
+    star_entity.set_planet_name(pnum, next_planet_name(pnum));
   }
 
   JsonStore store(db);
-  Star star_entity{star};
   StarRepository(store).save(star_entity);
 
   double distmin = PLANET_DIST_MIN;
@@ -167,8 +166,7 @@ Star UniverseGenerator::make_star_system(Database& db, starnum_t snum,
     double dist = uniform_rand(distmin, distmax);
     distmin = dist;
 
-    int temperature =
-        calculate_temperature(dist, static_cast<int>(star.temperature));
+    int temperature = calculate_temperature(dist, star_entity.temperature());
     double angle = uniform_rand(0.0, 2.0 * std::numbers::pi);
     const SystemCoordinates sys_pos{dist * std::sin(angle),
                                     dist * std::cos(angle)};
@@ -176,8 +174,9 @@ Star UniverseGenerator::make_star_system(Database& db, starnum_t snum,
     PlanetType type = roll_planet_type(temperature);
 
     std::optional<SectorMap> smap_opt;
-    auto planet = makeplanet(dist, static_cast<short>(star.temperature), type,
-                             snum, pnum, smap_opt);
+    auto planet =
+        makeplanet(dist, static_cast<short>(star_entity.temperature()), type,
+                   snum, pnum, smap_opt);
     auto& smap = *smap_opt;
 
     planet.set_system_coordinates(sys_pos);
@@ -194,7 +193,7 @@ Star UniverseGenerator::make_star_system(Database& db, starnum_t snum,
           std::cout,
           "Position is ({:.0f},{:.0f}) relative to {}; distance {:.0f}.",
           planet.system_coordinates().x, planet.system_coordinates().y,
-          star.name, dist);
+          star_entity.get_name(), dist);
       std::println(std::cout, "sect map({}x{}):", planet.dimensions().x,
                    planet.dimensions().y);
       for (const auto row : smap.rows()) {

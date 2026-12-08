@@ -196,24 +196,6 @@ export class SectorRepository : public Repository<Sector> {
 public:
   SectorRepository(JsonStore& store);
 
-  // Domain-specific methods working with sector_struct and Coordinates
-  [[nodiscard]] sector_struct load(starnum_t star_id, planetnum_t planet_order,
-                                   Coordinates coords);
-  [[nodiscard]] sector_struct load(starnum_t star_id, planetnum_t planet_order,
-                                   std::size_t x, std::size_t y) {
-    return load(star_id, planet_order,
-                Coordinates{static_cast<int>(x), static_cast<int>(y)});
-  }
-
-  void save(starnum_t star_id, planetnum_t planet_order, Coordinates coords,
-            const sector_struct& sector);
-  void save(starnum_t star_id, planetnum_t planet_order, std::size_t x,
-            std::size_t y, const sector_struct& sector) {
-    save(star_id, planet_order,
-         Coordinates{static_cast<int>(x), static_cast<int>(y)}, sector);
-  }
-
-  // Legacy methods (for backward compatibility during migration)
   std::optional<Sector> find_sector(starnum_t star_id, planetnum_t planet_order,
                                     Coordinates coords);
   std::optional<Sector> find_sector(starnum_t star_id, planetnum_t planet_order,

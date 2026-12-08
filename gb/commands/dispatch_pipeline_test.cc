@@ -128,10 +128,9 @@ void test_role_star_control() {
   JsonStore store(ctx.db);
   StarRepository stars(store);
 
-  star_struct sdata{};
-  sdata.star_id = 1;
-  sdata.governor[player_t{1}] = 1;  // controlled by player 1 gov 1
-  Star star{sdata};
+  Star star{1};
+  star.set_governor(player_t{1},
+                    governor_t{1});  // controlled by player 1 gov 1
   stars.save(star);
 
   auto& registry = get_test_session_registry();
@@ -183,10 +182,10 @@ void test_role_star_control() {
   planet.enslave_to(player_t{2});
   planet.mark_explored_by(player_t{1});
   planet.mark_explored_by(player_t{2});
-  sdata.pnames = {"Earth"};
-  sdata.explored.insert(player_t{1});
-  sdata.explored.insert(player_t{2});
-  stars.save(Star{sdata});
+  star.set_planet_name(1, "Earth");
+  star.mark_explored_by(player_t{1});
+  star.mark_explored_by(player_t{2});
+  stars.save(star);
   planets.save(planet);
   ctx.em.clear_cache();
 
@@ -277,10 +276,8 @@ void test_fixed_star_ap_transactions() {
   JsonStore store(ctx.db);
   StarRepository stars(store);
 
-  star_struct sdata{};
-  sdata.star_id = 1;
-  sdata.AP[player_t{1}] = 10;
-  Star star{sdata};
+  Star star{1};
+  star.set_AP(player_t{1}, 10);
   stars.save(star);
 
   auto& registry = get_test_session_registry();

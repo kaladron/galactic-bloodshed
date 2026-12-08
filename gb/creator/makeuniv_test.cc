@@ -57,12 +57,15 @@ void test_universe_generator_in_memory() {
   for (starnum_t snum = 1; snum <= 5; ++snum) {
     auto star_opt = star_repo.find_by_number(snum);
     test::expect_true(star_opt.has_value());
+    if (!star_opt) {
+      return;
+    }
     test::expect_eq(star_opt->star_id(), snum);
     test::expect_false(star_opt->get_name().empty());
-    test::expect_true(star_opt->get_struct().gravity > 0.0);
-    test::expect_true(star_opt->get_struct().temperature > 0);
+    test::expect_true(star_opt->gravity() > 0.0);
+    test::expect_true(star_opt->temperature() > 0);
 
-    const auto& pnames = star_opt->get_struct().pnames;
+    const auto& pnames = star_opt->planet_names();
     test::expect_true(pnames.size() >= 2);
     test::expect_true(pnames.size() <= 4);
 
@@ -139,7 +142,10 @@ void test_universe_generator_planetless_stars() {
   for (starnum_t snum = 1; snum <= 10; ++snum) {
     auto star_opt = star_repo.find_by_number(snum);
     test::expect_true(star_opt.has_value());
-    test::expect_eq(star_opt->get_struct().pnames.size(), 0zu);
+    if (!star_opt) {
+      return;
+    }
+    test::expect_eq(star_opt->planet_names().size(), 0zu);
   }
 
   std::println(std::cout,

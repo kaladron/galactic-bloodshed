@@ -29,13 +29,10 @@ void populate_base_entities(EntityManager& em, JsonStore& store) {
 
   StarRepository star_repo(store);
   for (starnum_t s = 1; s <= 2; s++) {
-    star_struct ss{};
-    ss.star_id = s;
-    ss.name = std::format("Star{}", s);
+    Star star(s, std::format("Star{}", s));
     for (planetnum_t p = 1; p.value <= s.value; p++) {
-      ss.pnames.push_back(std::format("Planet{}-{}", s, p));
+      star.set_planet_name(p, std::format("Planet{}-{}", s, p));
     }
-    Star star(ss);
     star_repo.save(star);
   }
 
@@ -92,8 +89,8 @@ void test_star_list_readonly(EntityManager& em) {
                   "StarList::readonly() should yield const Star&");
 
     count++;
-    seen_stars.push_back(star.get_struct().star_id);
-    test::expect_eq(star.get_struct().star_id, static_cast<starnum_t>(count));
+    seen_stars.push_back(star.star_id());
+    test::expect_eq(star.star_id(), static_cast<starnum_t>(count));
   }
 
   test::expect_eq(count, 2);
@@ -110,7 +107,7 @@ void test_planet_list_readonly(EntityManager& em) {
   int total_planets = 0;
 
   for (const Star& star : StarList::readonly(em)) {
-    auto star_id = star.get_struct().star_id;
+    auto star_id = star.star_id();
 
     int star_planet_count = 0;
     for (const Planet& planet : PlanetList::readonly(em, star_id, star)) {
@@ -160,7 +157,7 @@ void test_star_list_shuffle(EntityManager& em) {
                   "StarList::shuffle() should yield const Star&");
 
     count++;
-    seen_stars.push_back(star.get_struct().star_id);
+    seen_stars.push_back(star.star_id());
   }
 
   test::expect_eq(count, 2);
@@ -188,7 +185,7 @@ void test_planet_list_shuffle(EntityManager& em) {
   int total_planets = 0;
 
   for (const Star& star : StarList::readonly(em)) {
-    auto star_id = star.get_struct().star_id;
+    auto star_id = star.star_id();
 
     std::vector<planetnum_t> seen_planets;
     for (const Planet& planet : PlanetList::shuffle(em, star_id)) {

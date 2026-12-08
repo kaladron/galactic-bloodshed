@@ -491,7 +491,7 @@ private:
   void load_name_lists();
   std::string next_star_name(starnum_t snum);
   std::string next_planet_name(planetnum_t pnum);
-  void place_star(star_struct& star);
+  void place_star(Star& star);
   Star make_star_system(Database& db, starnum_t snum,
                         UniverseGenerationResult& result);
 };

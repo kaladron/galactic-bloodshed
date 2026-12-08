@@ -81,16 +81,14 @@ void test_revoke_validation_and_transfers() {
                         "Only the leader (Governor 1) may use this command");
 
   ctx.setup_game_obj(g, 1, 1);
-  star_struct s{};
-  s.star_id = 1;
-  s.name = "Sol";
-  s.pnames.push_back("Earth");
-  s.governor[1] = 2;
+  Star s{1, "Sol"};
+  s.set_planet_name(1, "Earth");
+  s.set_governor(player_t{1}, governor_t{2});
   Planet p(1, 1, PlanetType::EARTH);
   {
     JsonStore store(ctx.db);
     StarRepository stars(store);
-    stars.save(Star(s));
+    stars.save(s);
     PlanetRepository planets(store);
     planets.save(p);
   }

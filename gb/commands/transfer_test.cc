@@ -24,13 +24,9 @@ int main() {
   races.save(race2);
 
   // Create test star with APs
-  star_struct ss{};
-  ss.star_id = 1;
-  ss.name = "TransferHub";
-  ss.coordinates = {100.0, 200.0};
-  ss.AP[player_t{1}] = 50;  // Give player 1 enough APs
-  ss.pnames.emplace_back("TransferPlanet");
-  Star star(ss);
+  Star star{1, "TransferHub", {100.0, 200.0}};
+  star.set_AP(player_t{1}, 50);  // Give player 1 enough APs
+  star.set_planet_name(1, "TransferPlanet");
 
   StarRepository stars_repo(store);
   stars_repo.save(star);

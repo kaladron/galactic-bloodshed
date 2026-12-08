@@ -54,30 +54,6 @@ SectorRepository::deserialize(const std::string& json_str) const {
   return std::nullopt;
 }
 
-sector_struct SectorRepository::load(starnum_t star_id,
-                                     planetnum_t planet_order,
-                                     Coordinates coords) {
-  if (auto json = store.retrieve_multi(
-          table_name, sector_keys(star_id, planet_order, coords))) {
-    sector_struct data{};
-    if (!glz::read_json(data, *json)) {
-      return data;
-    }
-  }
-  return sector_struct{};
-}
-
-void SectorRepository::save(starnum_t star_id, planetnum_t planet_order,
-                            Coordinates coords, const sector_struct& sector) {
-  auto result = glz::write_json(sector);
-  if (!result.has_value()) {
-    return;
-  }
-
-  store.store_multi(table_name, sector_keys(star_id, planet_order, coords),
-                    *result);
-}
-
 std::optional<Sector> SectorRepository::find_sector(starnum_t star_id,
                                                     planetnum_t planet_order,
                                                     Coordinates coords) {

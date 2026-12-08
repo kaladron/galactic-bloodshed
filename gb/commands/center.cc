@@ -11,14 +11,56 @@ import std;
 
 module commands;
 
+namespace {
+
+void center_on_place(GameObj& g, const Place& where) {
+  const auto& star = *g.entity_manager.peek_star(where.snum);
+  g.set_universe_center(star.coordinates());
+  if (where.level == ScopeLevel::LEVEL_PLAN) {
+    const auto& planet = *g.entity_manager.peek_planet(where.snum, where.pnum);
+    g.set_system_center(planet.system_coordinates());
+  } else {
+    g.set_system_center({0.0, 0.0});
+  }
+}
+
+bool in_star_or_planet_scope(const GameObj& g) noexcept {
+  return g.level() == ScopeLevel::LEVEL_STAR ||
+         g.level() == ScopeLevel::LEVEL_PLAN;
+}
+
+}  // namespace
+
 namespace GB::commands {
 bool center(const command_t& argv, GameObj& g) {
-  if (argv.size() != 2) {
-    g.out << "center: which star?\n";
+  if (argv.size() > 2) {
+    g.out << "center: which star or planet?\n";
     return false;
   }
+
+  if (argv.size() == 1) {
+    if (in_star_or_planet_scope(g)) {
+      center_on_place(g, Place(g.level(), g.snum(), g.pnum()));
+    } else {
+      g.set_universe_center({0.0, 0.0});
+      g.set_system_center({0.0, 0.0});
+    }
+    return true;
+  }
+
   auto where =
       Place::resolve(g.entity_manager, g.scope_context(), argv[1], true);
+
+  if (!where && in_star_or_planet_scope(g) &&
+      argv[1].find('/') == std::string_view::npos) {
+    const auto& current_star = *g.entity_manager.peek_star(g.snum());
+    if (argv[1] == current_star.get_name()) {
+      where = Place(ScopeLevel::LEVEL_STAR, g.snum(), 0);
+    } else if (g.level() == ScopeLevel::LEVEL_PLAN &&
+               argv[1] == current_star.get_planet_name(g.pnum())) {
+      where = Place(ScopeLevel::LEVEL_PLAN, g.snum(), g.pnum());
+    }
+  }
 
   if (!where) {
     g.out << format_place_error(where.error());
@@ -33,15 +75,7 @@ bool center(const command_t& argv, GameObj& g) {
     g.out << "center: bad scope.\n";
     return false;
   }
-  const auto& star = *g.entity_manager.peek_star(where->snum);
-  g.set_universe_center(star.coordinates());
-  if (where->level == ScopeLevel::LEVEL_PLAN) {
-    const auto& planet =
-        *g.entity_manager.peek_planet(where->snum, where->pnum);
-    g.set_system_center(planet.system_coordinates());
-  } else {
-    g.set_system_center({0.0, 0.0});
-  }
+  center_on_place(g, *where);
   return true;
 }
 
@@ -53,9 +87,9 @@ const CommandDescriptor center_cmd{
     .roles = {},
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
-    .min_args = 2,
-    .syntax = "center <star>",
-    .description = "Change global map centerpoint to another star",
+    .min_args = 1,
+    .syntax = "center [<star|planet>]",
+    .description = "Change map centerpoint to a star, planet, or current scope",
     .handler = &center,
 };
 

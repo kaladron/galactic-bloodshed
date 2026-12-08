@@ -29,7 +29,8 @@ scope (star, planet, or ship).
   A `/' at the beginning of the string represents the root.  It could be
 followed by a star name, or not, to represent the upper, interstellar, level.
 
-  A `..' or `.' represents the scope just above the current scope.
+  A `.' represents the current scope, and `..' represents the parent scope
+just above the current scope.
 
   `#shipnum' represents that ship.  A number by itself will be
 interpreted as meaning a star or planet name.

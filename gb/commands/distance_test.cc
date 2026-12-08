@@ -183,6 +183,9 @@ void test_distance_dispatch() {
   const auto dot_res = Place::resolve(ctx.em, g.scope_context(), ".");
   test::expect_false(dot_res.has_value());
   test::expect_eq(dot_res.error().kind, PlaceErrorKind::ShipNotFound);
+  const auto up_res = Place::resolve(ctx.em, g.scope_context(), "..");
+  test::expect_false(up_res.has_value());
+  test::expect_eq(up_res.error().kind, PlaceErrorKind::ShipNotFound);
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"distance", ".", "/Sol"});
   test::expect_contains(

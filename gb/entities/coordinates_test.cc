@@ -420,8 +420,14 @@ int main() {
     test::expect_eq(p_dash->level, ScopeLevel::LEVEL_UNIV);
     test::expect_eq(p_dash->to_string(ctx.em), "/");
 
-    // 3. Ascending parent scopes with '.' / '..' zeroes child coordinates
-    auto p_up_to_star = Place::resolve(ctx.em, g.scope_context(), ".");
+    // 3. Unix '.' (current scope) and '..' (parent scope) semantics
+    auto p_stay_plan = Place::resolve(ctx.em, g.scope_context(), ".");
+    test::expect_true(p_stay_plan.has_value());
+    test::expect_eq(p_stay_plan->level, ScopeLevel::LEVEL_PLAN);
+    test::expect_eq(p_stay_plan->snum, 1);
+    test::expect_eq(p_stay_plan->pnum, 1);
+
+    auto p_up_to_star = Place::resolve(ctx.em, g.scope_context(), "..");
     test::expect_true(p_up_to_star.has_value());
     test::expect_eq(p_up_to_star->level, ScopeLevel::LEVEL_STAR);
     test::expect_eq(p_up_to_star->snum, 1);
@@ -429,14 +435,27 @@ int main() {
     test::expect_eq(p_up_to_star->to_string(ctx.em), "/Sol");
 
     g.set_scope_star(1);
+    auto p_dot_planet = Place::resolve(ctx.em, g.scope_context(), "./Earth");
+    test::expect_true(p_dot_planet.has_value());
+    test::expect_eq(p_dot_planet->level, ScopeLevel::LEVEL_PLAN);
+    test::expect_eq(p_dot_planet->snum, 1);
+    test::expect_eq(p_dot_planet->pnum, 1);
+
     auto p_up_to_univ = Place::resolve(ctx.em, g.scope_context(), "..");
     test::expect_true(p_up_to_univ.has_value());
     test::expect_eq(p_up_to_univ->level, ScopeLevel::LEVEL_UNIV);
     test::expect_eq(p_up_to_univ->snum, 0);
     test::expect_eq(p_up_to_univ->pnum, 0);
 
+    auto p_three_dots = Place::resolve(ctx.em, g.scope_context(), "...");
+    test::expect_false(p_three_dots.has_value());
+
     g.set_scope_univ();
-    auto p_cant_go_higher = Place::resolve(ctx.em, g.scope_context(), ".");
+    auto p_dot_univ = Place::resolve(ctx.em, g.scope_context(), ".");
+    test::expect_true(p_dot_univ.has_value());
+    test::expect_eq(p_dot_univ->level, ScopeLevel::LEVEL_UNIV);
+
+    auto p_cant_go_higher = Place::resolve(ctx.em, g.scope_context(), "..");
     test::expect_false(p_cant_go_higher.has_value());
     test::expect_contains(format_place_error(p_cant_go_higher.error()),
                           "Can't go higher");
@@ -456,7 +475,12 @@ int main() {
                        [&](Ship& f) { f.dock_into_carrier(carrier_id); });
 
     g.set_scope_ship(fighter_id);
-    auto p_from_fighter = Place::resolve(ctx.em, g.scope_context(), ".");
+    auto p_stay_fighter = Place::resolve(ctx.em, g.scope_context(), ".");
+    test::expect_true(p_stay_fighter.has_value());
+    test::expect_eq(p_stay_fighter->level, ScopeLevel::LEVEL_SHIP);
+    test::expect_eq(p_stay_fighter->shipno, fighter_id);
+
+    auto p_from_fighter = Place::resolve(ctx.em, g.scope_context(), "..");
     test::expect_true(p_from_fighter.has_value());
     test::expect_eq(p_from_fighter->level, ScopeLevel::LEVEL_SHIP);
     test::expect_eq(p_from_fighter->shipno, carrier_id);
@@ -466,7 +490,7 @@ int main() {
                     std::format("#{}", carrier_id));
 
     g.set_scope_ship(carrier_id);
-    auto p_from_carrier = Place::resolve(ctx.em, g.scope_context(), ".");
+    auto p_from_carrier = Place::resolve(ctx.em, g.scope_context(), "..");
     test::expect_true(p_from_carrier.has_value());
     test::expect_eq(p_from_carrier->level, ScopeLevel::LEVEL_PLAN);
     test::expect_eq(p_from_carrier->snum, 1);
@@ -479,7 +503,13 @@ int main() {
                                        .build();
     g.set_scope_ship(missing_ship);
     ctx.em.mutate_ship(missing_ship, [&](Ship& s) { ctx.em.destroy_ship(s); });
-    auto p_missing_ship_parent = Place::resolve(ctx.em, g.scope_context(), ".");
+    auto p_missing_ship_dot = Place::resolve(ctx.em, g.scope_context(), ".");
+    test::expect_false(p_missing_ship_dot.has_value());
+    test::expect_contains(format_place_error(p_missing_ship_dot.error()),
+                          "Ship not found");
+
+    auto p_missing_ship_parent =
+        Place::resolve(ctx.em, g.scope_context(), "..");
     test::expect_false(p_missing_ship_parent.has_value());
     test::expect_contains(format_place_error(p_missing_ship_parent.error()),
                           "Ship not found");
@@ -494,16 +524,16 @@ int main() {
     ctx.em.mutate_ship(fighter_id,
                        [&](Ship& f) { f.dock_into_carrier(foreign_carrier); });
     g.set_scope_ship(fighter_id);
-    auto p_foreign_parent = Place::resolve(ctx.em, g.scope_context(), ".");
+    auto p_foreign_parent = Place::resolve(ctx.em, g.scope_context(), "..");
     test::expect_false(p_foreign_parent.has_value());
     test::expect_true(p_foreign_parent.error().kind ==
                       PlaceErrorKind::DontOwnShip);
     test::expect_true(
-        Place::resolve(ctx.em, g.scope_context(), ".", true).has_value());
+        Place::resolve(ctx.em, g.scope_context(), "..", true).has_value());
 
     ctx.em.mutate_ship(fighter_id, [](Ship& f) { f.enter_planet_orbit(1, 1); });
     ctx.em.mutate_planet(1, 1, [&](Planet& p) { p.clear_explored_by(mortal); });
-    auto p_unexp_plan_up = Place::resolve(ctx.em, g.scope_context(), ".");
+    auto p_unexp_plan_up = Place::resolve(ctx.em, g.scope_context(), "..");
     test::expect_false(p_unexp_plan_up.has_value());
     test::expect_true(p_unexp_plan_up.error().kind ==
                       PlaceErrorKind::PlanetUnexplored);
@@ -511,7 +541,7 @@ int main() {
 
     ctx.em.mutate_ship(fighter_id, [](Ship& f) { f.enter_star_orbit(1); });
     ctx.em.mutate_star(1, [&](Star& s) { s.clear_explored_by(mortal); });
-    auto p_unexp_star_up = Place::resolve(ctx.em, g.scope_context(), ".");
+    auto p_unexp_star_up = Place::resolve(ctx.em, g.scope_context(), "..");
     test::expect_false(p_unexp_star_up.has_value());
     test::expect_true(p_unexp_star_up.error().kind ==
                       PlaceErrorKind::StarUnexplored);
@@ -653,7 +683,7 @@ int main() {
     ctx.em.mutate_star(1, [&](Star& s) { s.mark_explored_by(mortal); });
     ctx.em.mutate_planet(1, 1, [&](Planet& p) { p.mark_explored_by(mortal); });
 
-    // Missing parent carrier when ascending "." from docked ship returns
+    // Missing parent carrier when ascending ".." from docked ship returns
     // ShipNotFound instead of throwing EntityNotFoundError
     ctx.em.mutate_ship(fighter_id, [&](Ship& f) {
       f.dock_into_carrier(shipnum_t{7777});
@@ -666,7 +696,7 @@ int main() {
           .pnum = 1,
           .shipno = fighter_id,
       };
-      auto orphan_up = Place::resolve(ctx.em, orphaned_fighter_ctx, ".");
+      auto orphan_up = Place::resolve(ctx.em, orphaned_fighter_ctx, "..");
       test::expect_false(orphan_up.has_value());
       test::expect_true(orphan_up.error().kind == PlaceErrorKind::ShipNotFound);
       test::expect_eq(format_place_error(orphan_up.error()),

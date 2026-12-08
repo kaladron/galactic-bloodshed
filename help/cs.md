@@ -5,8 +5,8 @@
 
 ## Syntax
    cs <-d> <path>
-        where path = <#shipnumber> | < : > | < /[path] > | <..[/path]> 
-		     | [name]
+        where path = <#shipnumber> | < : > | < /[path] > | <.[/[path]]>
+		     | <..[/path]> | [name]
 
 ## Description
   cs changes from the current operative scope to the specified one.

@@ -77,6 +77,30 @@ void test_cs_happy_paths() {
   test::expect_eq(g.level(), ScopeLevel::LEVEL_STAR);
   test::expect_eq(g.snum(), 4);
   test::expect_eq(g.pnum(), 0);
+
+  // 7. Unix '.' (stay at current scope) and '..' (ascend parent scope)
+  ctx.assert_dispatch_success(g, {"cs", "/Sol/Earth"}, 0);
+  ctx.assert_dispatch_success(g, {"cs", "."}, 0);
+  test::expect_eq(g.level(), ScopeLevel::LEVEL_PLAN);
+  test::expect_eq(g.snum(), 1);
+  test::expect_eq(g.pnum(), 1);
+
+  ctx.assert_dispatch_success(g, {"cs", ".."}, 0);
+  test::expect_eq(g.level(), ScopeLevel::LEVEL_STAR);
+  test::expect_eq(g.snum(), 1);
+  test::expect_eq(g.pnum(), 0);
+
+  ctx.assert_dispatch_success(g, {"cs", "./Earth"}, 0);
+  test::expect_eq(g.level(), ScopeLevel::LEVEL_PLAN);
+  test::expect_eq(g.pnum(), 1);
+
+  ctx.assert_dispatch_success(g, {"cs", "../.."}, 0);
+  test::expect_eq(g.level(), ScopeLevel::LEVEL_UNIV);
+
+  ctx.assert_dispatch_success(g, {"cs", "."}, 0);
+  test::expect_eq(g.level(), ScopeLevel::LEVEL_UNIV);
+  ctx.assert_dispatch_rejected(g, {"cs", ".."});
+  test::expect_contains(g.out.str(), "Can't go higher");
 }
 
 void test_cs_domain_errors() {

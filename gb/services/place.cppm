@@ -153,7 +153,8 @@ validate_ship_place_access(const Ship& ship, const ScopeContext& ctx,
 
 std::expected<void, PlaceError>
 Place::ascend_parent_scope(EntityManager& em, const ScopeContext& ctx,
-                           std::string_view string, const bool ignore_explore) {
+                           std::string_view remaining,
+                           const bool ignore_explore) {
   switch (level) {
     case ScopeLevel::LEVEL_UNIV:
       return std::unexpected(
@@ -213,13 +214,10 @@ Place::ascend_parent_scope(EntityManager& em, const ScopeContext& ctx,
       pnum = 0;
       break;
   }
-  while (string.starts_with('.')) {
-    string.remove_prefix(1);
+  while (remaining.starts_with('/')) {
+    remaining.remove_prefix(1);
   }
-  while (string.starts_with('/')) {
-    string.remove_prefix(1);
-  }
-  return getplace2(em, ctx, string, ignore_explore);
+  return getplace2(em, ctx, remaining, ignore_explore);
 }
 
 std::expected<void, PlaceError> Place::descend_from_universe(
@@ -278,15 +276,37 @@ std::expected<void, PlaceError> Place::getplace2(EntityManager& em,
                                                  const bool ignoreexpl) {
   if (string.empty()) return {};
 
-  if (string.front() == '.') {
-    return ascend_parent_scope(em, ctx, string, ignoreexpl);
-  }
-
   // Extract path component up to the next '/'
   const auto slash_pos = string.find_first_of('/');
   const std::string_view substr = string.substr(0, slash_pos);
   std::string_view remaining =
       (slash_pos == std::string_view::npos) ? "" : string.substr(slash_pos);
+  while (remaining.starts_with('/')) {
+    remaining.remove_prefix(1);
+  }
+
+  if (substr == ".") {
+    if (level == ScopeLevel::LEVEL_SHIP) {
+      try {
+        if (!em.peek_ship(shipno)->alive()) {
+          return std::unexpected(PlaceError{
+              .kind = PlaceErrorKind::ShipNotFound,
+              .target = {},
+          });
+        }
+      } catch (const EntityNotFoundError&) {
+        return std::unexpected(PlaceError{
+            .kind = PlaceErrorKind::ShipNotFound,
+            .target = {},
+        });
+      }
+    }
+    return getplace2(em, ctx, remaining, ignoreexpl);
+  }
+
+  if (substr == "..") {
+    return ascend_parent_scope(em, ctx, remaining, ignoreexpl);
+  }
 
   switch (level) {
     case ScopeLevel::LEVEL_UNIV:
@@ -391,7 +411,9 @@ std::expected<Place, PlaceError> Place::resolve(EntityManager& em,
       place.snum = 0;
       place.pnum = 0;
       place.shipno = 0;
-      string.remove_prefix(1);
+      while (string.starts_with('/')) {
+        string.remove_prefix(1);
+      }
       step = place.getplace2(em, ctx, string, ignore_explore);
       break;
     case '#':

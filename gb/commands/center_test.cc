@@ -82,6 +82,53 @@ void test_center_happy_path() {
 
   ctx.assert_dispatch_success(g, {"centre", "/Sol"});
   test::expect_eq(g.system_center(), SystemCoordinates(0.0, 0.0));
+
+  // 7. Bare current-star name inside star and planet scopes
+  g.set_scope_star(1);
+  ctx.assert_dispatch_success(g, {"center", "/Sol/Earth"});
+  test::expect_eq(g.system_center(), earth_coords);
+  ctx.assert_dispatch_success(g, {"center", "Sol"});
+  test::expect_eq(g.universe_center(), UniverseCoordinates(0.0, 0.0));
+  test::expect_eq(g.system_center(), SystemCoordinates(0.0, 0.0));
+
+  g.set_scope_planet(1, 1);
+  ctx.assert_dispatch_success(g, {"center", "Earth"});
+  test::expect_eq(g.system_center(), earth_coords);
+  ctx.assert_dispatch_success(g, {"center", "Sol"});
+  test::expect_eq(g.universe_center(), UniverseCoordinates(0.0, 0.0));
+  test::expect_eq(g.system_center(), SystemCoordinates(0.0, 0.0));
+
+  // 8. No-arg center across all 4 scope levels and '.' / '..' targets
+  g.set_scope_planet(1, 1);
+  g.set_universe_center({99.0, 99.0});
+  g.set_system_center({88.0, 88.0});
+  ctx.assert_dispatch_success(g, {"center"});
+  test::expect_eq(g.universe_center(), UniverseCoordinates(0.0, 0.0));
+  test::expect_eq(g.system_center(), earth_coords);
+
+  g.set_scope_star(2);
+  ctx.assert_dispatch_success(g, {"center"});
+  test::expect_eq(g.universe_center(), UniverseCoordinates(300.0, 400.0));
+  test::expect_eq(g.system_center(), SystemCoordinates(0.0, 0.0));
+
+  g.set_scope_univ();
+  ctx.assert_dispatch_success(g, {"center"});
+  test::expect_eq(g.universe_center(), UniverseCoordinates(0.0, 0.0));
+  test::expect_eq(g.system_center(), SystemCoordinates(0.0, 0.0));
+
+  g.set_scope_ship(races.empire_gov_ship);
+  g.set_universe_center({10.0, 20.0});
+  g.set_system_center({30.0, 40.0});
+  ctx.assert_dispatch_success(g, {"center"});
+  test::expect_eq(g.universe_center(), UniverseCoordinates(0.0, 0.0));
+  test::expect_eq(g.system_center(), SystemCoordinates(0.0, 0.0));
+
+  g.set_scope_planet(1, 1);
+  g.set_system_center({0.0, 0.0});
+  ctx.assert_dispatch_success(g, {"center", "."});
+  test::expect_eq(g.system_center(), earth_coords);
+  ctx.assert_dispatch_success(g, {"center", ".."});
+  test::expect_eq(g.system_center(), SystemCoordinates(0.0, 0.0));
 }
 
 void test_center_domain_errors() {
@@ -93,29 +140,49 @@ void test_center_domain_errors() {
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_univ();
 
-  // 1. Min args check (< 2 args)
-  ctx.assert_dispatch_rejected(g, {"center"});
-  test::expect_contains(g.out.str(), "Syntax: center <star>");
-
-  // 2. Extra args check (> 2 args)
+  // 1. Extra args check (> 2 args)
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"center", "/Sol", "extra"});
-  test::expect_contains(g.out.str(), "center: which star?");
+  test::expect_contains(g.out.str(), "center: which star or planet?");
 
-  // 3. Ship scope rejection (Imperium Government Center)
+  // 2. Ship scope rejection (Imperium Government Center)
   g.out.str("");
   ctx.assert_dispatch_rejected(
       g, {"center", std::format("#{}", races.empire_gov_ship)});
   test::expect_contains(g.out.str(), "CHEATER!!!");
 
-  // 4. Universe scope rejection
+  // 3. Universe scope rejection
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"center", "/"});
   test::expect_contains(g.out.str(), "center: bad scope.");
 
-  // 5. Non-existent star
+  // 4. Non-existent star
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"center", "/NonexistentStar"});
+  test::expect_contains(g.out.str(), "center: bad scope.");
+
+  // 5. Bare foreign star name and '..' from star scope are rejected
+  g.set_scope_star(1);
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"center", "Vega"});
+  test::expect_contains(g.out.str(), "center: bad scope.");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"center", "/NonexistentFromStar"});
+  test::expect_contains(g.out.str(), "center: bad scope.");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"center", ".."});
+  test::expect_contains(g.out.str(), "center: bad scope.");
+
+  g.set_scope_planet(1, 1);
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"center", "Vega"});
+  test::expect_contains(g.out.str(), "center: bad scope.");
+
+  g.set_scope_ship(races.empire_gov_ship);
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"center", "Sol"});
   test::expect_contains(g.out.str(), "center: bad scope.");
 }
 

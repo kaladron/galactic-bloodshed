@@ -1146,6 +1146,8 @@ export class Power {
 public:
   Power() = delete;
 
+  explicit Power(player_t id);
+
   Power(const power_struct& in) : data_(in) {
     validate(data_);
   }
@@ -1161,22 +1163,35 @@ public:
   }
 
   void set_troops(population_t troops);
+  void add_troops(population_t delta);
 
   [[nodiscard]] population_t popn() const noexcept {
     return data_.popn;
   }
 
+  void set_popn(population_t popn);
+  void add_popn(population_t delta);
+
   [[nodiscard]] resource_t resource() const noexcept {
     return data_.resource;
   }
+
+  void set_resource(resource_t resource);
+  void add_resource(resource_t delta);
 
   [[nodiscard]] resource_t fuel() const noexcept {
     return data_.fuel;
   }
 
+  void set_fuel(resource_t fuel);
+  void add_fuel(resource_t delta);
+
   [[nodiscard]] resource_t destruct() const noexcept {
     return data_.destruct;
   }
+
+  void set_destruct(resource_t destruct);
+  void add_destruct(resource_t delta);
 
   [[nodiscard]] std::uint32_t ships_owned() const noexcept {
     return data_.ships_owned;
@@ -1186,13 +1201,22 @@ public:
     data_.ships_owned = ships_owned;
   }
 
+  void increment_ships_owned(std::uint32_t count = 1) noexcept {
+    data_.ships_owned = std::add_sat(data_.ships_owned, count);
+  }
+
   [[nodiscard]] planet_count_t planets_owned() const noexcept {
     return data_.planets_owned;
   }
 
+  void set_planets_owned(planet_count_t planets_owned);
+  void increment_planets_owned(planet_count_t count = 1);
+
   [[nodiscard]] money_t money() const noexcept {
     return data_.money;
   }
+
+  void set_money(money_t money);
 
   [[nodiscard]] const power_struct& get_struct() const noexcept {
     return data_;

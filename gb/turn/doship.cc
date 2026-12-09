@@ -306,12 +306,12 @@ void accumulate_ship_power_stats(const Ship& ship, EntityManager& em,
                                  TurnStats& stats, bool update) {
   if (update) {
     auto& pwr = stats.mutable_power_stats(ship.owner());
-    pwr.ships_owned++;
-    pwr.resource += ship.resource();
-    pwr.fuel += ship.fuel();
-    pwr.destruct += ship.destruct();
-    pwr.popn += ship.popn();
-    pwr.troops += ship.troops();
+    pwr.increment_ships_owned();
+    pwr.add_resource(ship.resource());
+    pwr.add_fuel(ship.fuel_units());
+    pwr.add_destruct(ship.destruct());
+    pwr.add_popn(ship.popn());
+    pwr.add_troops(ship.troops());
   }
 
   const auto orbit = em.effective_ship_orbit(ship);

@@ -1403,12 +1403,12 @@ void test_doplanet_revolt_and_orphaned_quarry_sync() {
   test::expect_eq(post.colony(races.newcomer).mob_points(), 0U);
   test::expect_eq(post.colony(races.newcomer).combat_readiness(), 0U);
   test::expect_eq(post.colony(races.newcomer).guns(), 0);
-  test::expect_eq(stats.power_stats(races.newcomer).popn, 0);
+  test::expect_eq(stats.power_stats(races.newcomer).popn(), 0);
   test::expect_eq(stats.star_player_stats(starnum_t{1}, races.newcomer).popn,
                   0);
   // Orphaned Nomad Quarry output was deposited despite 0 owned sectors
   test::expect_gt(post.colony(races.nomad).commodity(CommodType::RESOURCE), 0);
-  test::expect_eq(stats.power_stats(races.nomad).planets_owned, 0);
+  test::expect_eq(stats.power_stats(races.nomad).planets_owned(), 0);
 }
 
 void test_exploration_island_discovery() {
@@ -1552,20 +1552,20 @@ void test_turnstats_playervector_accumulation() {
   test::expect_eq(stats.production(player_t{1}).fuel, 0);
   test::expect_eq(stats.production(player_t{1}).destruct, 0);
   test::expect_eq(stats.production(player_t{1}).crystals, 0);
-  test::expect_eq(stats.power_stats(player_t{1}).popn, 0U);
+  test::expect_eq(stats.power_stats(player_t{1}).popn(), 0U);
   test::expect_eq(stats.star_player_stats(1, player_t{1}).popn, 0);
   test::expect_eq(stats.star_player_stats(1, player_t{1}).num_ships, 0U);
 
   // Mutate player stats using strongly-typed player_t keys
   stats.record_production(player_t{1},
                           Stockpile{.resources = 5000, .fuel = 2500});
-  stats.mutable_power_stats(player_t{1}).popn = 10000;
+  stats.mutable_power_stats(player_t{1}).set_popn(10000);
   stats.add_star_popn(1, player_t{1}, 8000);
   stats.add_star_ships(1, player_t{1}, 12);
 
   test::expect_eq(stats.production(player_t{1}).resources, 5000);
   test::expect_eq(stats.production(player_t{1}).fuel, 2500);
-  test::expect_eq(stats.power_stats(player_t{1}).popn, 10000U);
+  test::expect_eq(stats.power_stats(player_t{1}).popn(), 10000U);
   test::expect_eq(stats.star_player_stats(1, player_t{1}).popn, 8000);
   test::expect_eq(stats.star_player_stats(1, player_t{1}).num_ships, 12U);
 
@@ -2704,11 +2704,11 @@ void test_recalculate_census() {
   test::expect_eq(planet.colony(player_t{2}).popn(), 300);
   test::expect_eq(planet.colony(player_t{2}).troops(), 40);
 
-  test::expect_eq(stats.power_stats(player_t{1}).popn, 300);
-  test::expect_eq(stats.power_stats(player_t{1}).troops, 50);
+  test::expect_eq(stats.power_stats(player_t{1}).popn(), 300);
+  test::expect_eq(stats.power_stats(player_t{1}).troops(), 50);
 
-  test::expect_eq(stats.power_stats(player_t{2}).popn, 300);
-  test::expect_eq(stats.power_stats(player_t{2}).troops, 40);
+  test::expect_eq(stats.power_stats(player_t{2}).popn(), 300);
+  test::expect_eq(stats.power_stats(player_t{2}).troops(), 40);
 
   test::expect_eq(stats.star_player_stats(star.star_id(), player_t{1}).popn,
                   300);
@@ -2806,18 +2806,18 @@ void test_process_planet_economy() {
   test::expect_eq(planet.toxic(), 7);
 
   // Power metrics accumulated
-  test::expect_eq(stats.power_stats(player_t{1}).resource, 115);
-  test::expect_eq(stats.power_stats(player_t{1}).fuel, 75);
-  test::expect_eq(stats.power_stats(player_t{1}).destruct, 30);
-  test::expect_eq(stats.power_stats(player_t{1}).planets_owned, 1);
+  test::expect_eq(stats.power_stats(player_t{1}).resource(), 115);
+  test::expect_eq(stats.power_stats(player_t{1}).fuel(), 75);
+  test::expect_eq(stats.power_stats(player_t{1}).destruct(), 30);
+  test::expect_eq(stats.power_stats(player_t{1}).planets_owned(), 1);
 
   // Player 2 receives orphaned production without owning sectors or taxing;
   // Player 3 with 0 sectors and no production does not get a colony entry
   test::expect_eq(planet.colony(2).commodity(CommodType::RESOURCE), 7);
   test::expect_eq(planet.colony(2).commodity(CommodType::DESTRUCT), 3);
-  test::expect_eq(stats.power_stats(player_t{2}).resource, 7);
-  test::expect_eq(stats.power_stats(player_t{2}).destruct, 3);
-  test::expect_eq(stats.power_stats(player_t{2}).planets_owned, 0);
+  test::expect_eq(stats.power_stats(player_t{2}).resource(), 7);
+  test::expect_eq(stats.power_stats(player_t{2}).destruct(), 3);
+  test::expect_eq(stats.power_stats(player_t{2}).planets_owned(), 0);
   test::expect_false(planet.has_colony(3));
 }
 
@@ -2866,7 +2866,7 @@ void test_process_planet_economy_automated_waste_can() {
   test::expect_eq(planet.toxic(), 30);
   test::expect_eq(planet.colony(1).commodity(CommodType::RESOURCE),
                   500 - toxwc_cost);
-  test::expect_eq(stats.power_stats(player_t{1}).resource, 500 - toxwc_cost);
+  test::expect_eq(stats.power_stats(player_t{1}).resource(), 500 - toxwc_cost);
 }
 
 void test_reset_planet_turn_state() {

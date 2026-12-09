@@ -1905,12 +1905,12 @@ void test_accumulate_ship_power_stats() {
                        .build_in_memory();
 
   accumulate_ship_power_stats(*star_ship, ctx.em, stats, true);
-  test::expect_eq(stats.power_stats(player_t{1}).ships_owned, 1U);
-  test::expect_eq(stats.power_stats(player_t{1}).fuel, 25.0);
-  test::expect_eq(stats.power_stats(player_t{1}).destruct, 5);
-  test::expect_eq(stats.power_stats(player_t{1}).resource, 50);
-  test::expect_eq(stats.power_stats(player_t{1}).popn, 10);
-  test::expect_eq(stats.power_stats(player_t{1}).troops, 4);
+  test::expect_eq(stats.power_stats(player_t{1}).ships_owned(), 1U);
+  test::expect_eq(stats.power_stats(player_t{1}).fuel(), 25);
+  test::expect_eq(stats.power_stats(player_t{1}).destruct(), 5);
+  test::expect_eq(stats.power_stats(player_t{1}).resource(), 50);
+  test::expect_eq(stats.power_stats(player_t{1}).popn(), 10);
+  test::expect_eq(stats.power_stats(player_t{1}).troops(), 4);
   test::expect_eq(stats.star_player_stats(1, player_t{1}).num_ships, 1U);
   test::expect_eq(stats.star_player_stats(1, player_t{1}).popn, 10);
 
@@ -2440,7 +2440,7 @@ void test_doship_mcdc_branches() {
       test::expect_false(probe.alive());
     });
   }
-  test::expect_eq(hazard_stats.power_stats(p2).ships_owned, 0U);
+  test::expect_eq(hazard_stats.power_stats(p2).ships_owned(), 0U);
 
   // Environmental (destroyer == 0) kill_ship on crewed ship and unattributed VN
   shipnum_t env_ship = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)

@@ -79,7 +79,7 @@ void scrub_empire_market_and_blocks(EntityManager& em, player_t playernum) {
       }
     }
   }
-  em.mutate_power(playernum, [&](Power& p) { p = Power{{.id = playernum}}; });
+  em.mutate_power(playernum, [&](Power& p) { p = Power{playernum}; });
   for (auto block_handle : BlockList(em)) {
     auto& block = *block_handle;
     if (block.Playernum() == playernum) {

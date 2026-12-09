@@ -1111,16 +1111,64 @@ int main() {
   // Power and Block encapsulation, synchronization, and hydration checks
   std::println(std::cout, "Power and Block invariants and hydration...");
   {
-    Power p{{.id = 1, .troops = 10, .popn = 200, .money = 500}};
+    Power p{player_t{1}};
     p.set_troops(42);
+    p.set_popn(200);
+    p.set_resource(30);
+    p.set_fuel(40);
+    p.set_destruct(50);
     p.set_ships_owned(7);
+    p.set_planets_owned(3);
+    p.set_money(500);
     p.set_id(2);
     test::expect_eq(p.id(), player_t{2});
     test::expect_eq(p.troops(), 42);
+    test::expect_eq(p.popn(), 200);
+    test::expect_eq(p.resource(), 30);
+    test::expect_eq(p.fuel(), 40);
+    test::expect_eq(p.destruct(), 50);
     test::expect_eq(p.ships_owned(), 7U);
+    test::expect_eq(p.planets_owned(), 3);
+    test::expect_eq(p.money(), 500);
 
+    // Accumulators saturate at numeric_limits::max() and reject negative deltas
+    p.add_troops(8);
+    p.add_popn(50);
+    p.add_resource(10);
+    p.add_fuel(15);
+    p.add_destruct(20);
+    p.increment_ships_owned(2);
+    p.increment_planets_owned(2);
+    test::expect_eq(p.troops(), 50);
+    test::expect_eq(p.popn(), 250);
+    test::expect_eq(p.resource(), 40);
+    test::expect_eq(p.fuel(), 55);
+    test::expect_eq(p.destruct(), 70);
+    test::expect_eq(p.ships_owned(), 9U);
+    test::expect_eq(p.planets_owned(), 5);
+
+    p.set_popn(std::numeric_limits<population_t>::max() - 1);
+    p.add_popn(10);
+    test::expect_eq(p.popn(), std::numeric_limits<population_t>::max());
+
+    test::expect_throws<std::invalid_argument>(
+        []() { (void)Power{player_t{0}}; });
     test::expect_throws<std::invalid_argument>([&]() { p.set_id(0); });
     test::expect_throws<std::invalid_argument>([&]() { p.set_troops(-1); });
+    test::expect_throws<std::invalid_argument>([&]() { p.add_troops(-1); });
+    test::expect_throws<std::invalid_argument>([&]() { p.set_popn(-1); });
+    test::expect_throws<std::invalid_argument>([&]() { p.add_popn(-1); });
+    test::expect_throws<std::invalid_argument>([&]() { p.set_resource(-1); });
+    test::expect_throws<std::invalid_argument>([&]() { p.add_resource(-1); });
+    test::expect_throws<std::invalid_argument>([&]() { p.set_fuel(-1); });
+    test::expect_throws<std::invalid_argument>([&]() { p.add_fuel(-1); });
+    test::expect_throws<std::invalid_argument>([&]() { p.set_destruct(-1); });
+    test::expect_throws<std::invalid_argument>([&]() { p.add_destruct(-1); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { p.set_planets_owned(-1); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { p.increment_planets_owned(-1); });
+    test::expect_throws<std::invalid_argument>([&]() { p.set_money(-1); });
     test::expect_throws<std::invalid_argument>(
         []() { (void)Power{power_struct{.id = 0}}; });
     test::expect_throws<std::invalid_argument>(

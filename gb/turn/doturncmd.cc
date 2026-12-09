@@ -454,8 +454,9 @@ void calculate_victory_scores(EntityManager& entity_manager) {
 void advance_race_technology(Race& race, const TurnStats& stats,
                              EntityManager& entity_manager) {
   const player_t player = race.player_id();
-  const auto& pstats = stats.power_stats(player);
-  for (const auto msg : race.advance_turn(pstats.popn, pstats.planets_owned)) {
+  const Power pstats = stats.power_stats(player);
+  for (const auto msg :
+       race.advance_turn(pstats.popn(), pstats.planets_owned())) {
     push_telegram_race(entity_manager, player, msg);
   }
 }
@@ -491,17 +492,12 @@ void update_alliance_block_vps(player_t player, EntityManager& entity_manager) {
 void sync_power_ratings(EntityManager& entity_manager, TurnStats& stats) {
   for (auto race_handle : RaceList(entity_manager)) {
     const player_t player = race_handle->player_id();
-    auto& pwr = stats.mutable_power_stats(player);
-    pwr.money = race_handle->total_treasury();
+    stats.mutable_power_stats(player).set_money(race_handle->total_treasury());
   }
   // Save power data via EntityManager before aggregating alliance blocks
   for (const Race& race : RaceList::readonly(entity_manager)) {
     const player_t i = race.player_id();
-    entity_manager.mutate_power(i, [&](Power& p) {
-      auto ps = stats.power_stats(i);
-      ps.id = i;
-      p = Power{ps};
-    });
+    entity_manager.mutate_power(i, [&](Power& p) { p = stats.power_stats(i); });
   }
   compute_power_blocks(entity_manager);
 }

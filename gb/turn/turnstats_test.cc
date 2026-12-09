@@ -126,18 +126,20 @@ void test_turnstats_player_and_star_accumulators() {
   // Default read-only access returns zero without inserting
   test::expect_eq(stats.star_player_stats(1, 1).popn, 0);
   test::expect_eq(stats.star_player_stats(1, 1).num_ships, 0U);
-  test::expect_eq(stats.power_stats(1).popn, 0);
+  test::expect_eq(stats.power_stats(1).id(), player_t{1});
+  test::expect_eq(stats.power_stats(1).popn(), 0);
   test::expect_eq(stats.compat(1), 0.0);
 
   // Mutate and verify arbitrary high IDs
   stats.add_star_popn(500, 100, 8000);
   stats.add_star_ships(500, 100, 12U);
-  stats.mutable_power_stats(100).popn = 10000;
+  stats.mutable_power_stats(100).set_popn(10000);
   stats.set_compat(100, 85.5);
 
   test::expect_eq(stats.star_player_stats(500, 100).popn, 8000);
   test::expect_eq(stats.star_player_stats(500, 100).num_ships, 12U);
-  test::expect_eq(stats.power_stats(100).popn, 10000);
+  test::expect_eq(stats.power_stats(100).id(), player_t{100});
+  test::expect_eq(stats.power_stats(100).popn(), 10000);
   test::expect_eq(stats.compat(100), 85.5);
 
   // reset_planet_accumulators clears planetary production and compat while
@@ -147,7 +149,7 @@ void test_turnstats_player_and_star_accumulators() {
   test::expect_eq(stats.production(100).resources, 0);
   test::expect_eq(stats.compat(100), 0.0);
   test::expect_eq(stats.star_player_stats(500, 100).popn, 8000);
-  test::expect_eq(stats.power_stats(100).popn, 10000);
+  test::expect_eq(stats.power_stats(100).popn(), 10000);
 
   // Bounds checking on 0 IDs
   test::expect_throws<std::out_of_range>(

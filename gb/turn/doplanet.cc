@@ -689,8 +689,8 @@ void recalculate_census(EntityManager& entity_manager, const Star& star,
         total_maxpopn, maxsupport(owner_race, s, stats.compat(owner), toxic));
 
     auto& power = stats.mutable_power_stats(owner);
-    power.troops += s.get_troops();
-    power.popn += s.get_popn();
+    power.add_troops(s.get_troops());
+    power.add_popn(s.get_popn());
     stats.add_star_popn(star_id, owner, s.get_popn());
   }
   planet.set_maxpopn(total_maxpopn);
@@ -732,11 +732,11 @@ void process_planet_economy(EntityManager& entity_manager, const Star& star,
   for (const auto& [p, col] : planet.colonies()) {
     const Stockpile stock = col.stockpile();
     auto& pwr = stats.mutable_power_stats(p);
-    pwr.resource += stock.resources;
-    pwr.destruct += stock.destruct;
-    pwr.fuel += stock.fuel;
+    pwr.add_resource(stock.resources);
+    pwr.add_destruct(stock.destruct);
+    pwr.add_fuel(stock.fuel);
     if (col.has_sectors()) {
-      ++pwr.planets_owned;
+      pwr.increment_planets_owned();
     }
   }
 }

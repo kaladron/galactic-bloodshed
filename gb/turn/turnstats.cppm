@@ -120,20 +120,22 @@ export struct TurnStats {
 
   // --- Per-Player Power & Per-Planet Production / Compatibility ---
 
-  [[nodiscard]] const power_struct& power_stats(player_t p) const {
+  [[nodiscard]] Power power_stats(player_t p) const {
     check_player_bounds(p);
-    static constexpr power_struct default_power{};
     if (const auto it = power_.find(p); it != power_.end()) {
       return it->second;
     }
-    return default_power;
+    return Power{p};
   }
 
   /// \brief Returns a mutable reference to a player's accumulated power entry,
   /// inserting a default entry if none exists.
-  [[nodiscard]] power_struct& mutable_power_stats(player_t p) {
+  [[nodiscard]] Power& mutable_power_stats(player_t p) {
     check_player_bounds(p);
-    return power_[p];
+    if (const auto it = power_.find(p); it != power_.end()) {
+      return it->second;
+    }
+    return power_.emplace(p, Power{p}).first->second;
   }
 
   [[nodiscard]] const Stockpile& production(player_t p) const {
@@ -235,7 +237,7 @@ private:
       star_player_stats_{};
   std::map<std::pair<starnum_t, planetnum_t>, PlanetTurnInfo>
       planet_turn_info_{};
-  std::flat_map<player_t, power_struct> power_{};
+  std::flat_map<player_t, Power> power_;
   std::flat_map<player_t, Stockpile> prod_{};
   std::flat_map<player_t, double> compat_{};
 };

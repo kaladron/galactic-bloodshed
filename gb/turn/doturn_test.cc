@@ -1204,8 +1204,8 @@ void test_advance_race_technology() {
   const auto races = ctx.with_races();
 
   TurnStats stats{};
-  stats.mutable_power_stats(races.empire).popn = 10'000;
-  stats.mutable_power_stats(races.empire).planets_owned = 2;
+  stats.mutable_power_stats(races.empire).set_popn(10'000);
+  stats.mutable_power_stats(races.empire).set_planets_owned(2);
 
   ctx.em.mutate_race(races.empire, [](Race& r) {
     r.set_iq(100);
@@ -1302,8 +1302,8 @@ void test_sync_power_ratings() {
   const auto races = ctx.with_races();
 
   TurnStats stats{};
-  stats.mutable_power_stats(races.empire).popn = 5000;
-  stats.mutable_power_stats(races.empire).planets_owned = 1;
+  stats.mutable_power_stats(races.empire).set_popn(5000);
+  stats.mutable_power_stats(races.empire).set_planets_owned(1);
 
   ctx.em.mutate_race(races.empire,
                      [](Race& r) { r.leader().set_money(12'345); });
@@ -1315,7 +1315,7 @@ void test_sync_power_ratings() {
   sync_power_ratings(ctx.em, stats);
 
   // Verified aggregated money in stats
-  test::expect_eq(stats.power_stats(races.empire).money, 12'345);
+  test::expect_eq(stats.power_stats(races.empire).money(), 12'345);
 
   // Verified persisted power record
   const auto* power = ctx.em.peek_power(races.empire);
@@ -1337,8 +1337,8 @@ void test_finalize_turn_update_integration() {
   const auto races = ctx.with_races();
 
   TurnStats stats{};
-  stats.mutable_power_stats(races.empire).popn = 1000;
-  stats.mutable_power_stats(races.empire).planets_owned = 1;
+  stats.mutable_power_stats(races.empire).set_popn(1000);
+  stats.mutable_power_stats(races.empire).set_planets_owned(1);
 
   ctx.em.mutate_race(races.empire, [](Race& r) {
     r.set_iq(100);

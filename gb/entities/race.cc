@@ -65,7 +65,23 @@ void add_ledger(money_t& field, std::string_view context, money_t amount) {
   field = std::add_sat(field, amount);
 }
 
+template <typename T>
+void set_non_negative(std::string_view context, T& field, T value) {
+  validate_non_negative(context, value);
+  field = value;
+}
+
+template <typename T>
+void add_non_negative(std::string_view context, T& field, T delta) {
+  validate_non_negative(context, delta);
+  field = std::add_sat(field, delta);
+}
+
 }  // namespace
+
+Power::Power(player_t id) : data_{.id = id} {
+  validate_player_id("Power player ID", id);
+}
 
 void Power::set_id(player_t id) {
   validate_player_id("Power player ID", id);
@@ -73,8 +89,55 @@ void Power::set_id(player_t id) {
 }
 
 void Power::set_troops(population_t troops) {
-  validate_non_negative("Power troops", troops);
-  data_.troops = troops;
+  set_non_negative("Power troops", data_.troops, troops);
+}
+
+void Power::add_troops(population_t delta) {
+  add_non_negative("Power troops delta", data_.troops, delta);
+}
+
+void Power::set_popn(population_t popn) {
+  set_non_negative("Power popn", data_.popn, popn);
+}
+
+void Power::add_popn(population_t delta) {
+  add_non_negative("Power popn delta", data_.popn, delta);
+}
+
+void Power::set_resource(resource_t resource) {
+  set_non_negative("Power resource", data_.resource, resource);
+}
+
+void Power::add_resource(resource_t delta) {
+  add_non_negative("Power resource delta", data_.resource, delta);
+}
+
+void Power::set_fuel(resource_t fuel) {
+  set_non_negative("Power fuel", data_.fuel, fuel);
+}
+
+void Power::add_fuel(resource_t delta) {
+  add_non_negative("Power fuel delta", data_.fuel, delta);
+}
+
+void Power::set_destruct(resource_t destruct) {
+  set_non_negative("Power destruct", data_.destruct, destruct);
+}
+
+void Power::add_destruct(resource_t delta) {
+  add_non_negative("Power destruct delta", data_.destruct, delta);
+}
+
+void Power::set_planets_owned(planet_count_t planets_owned) {
+  set_non_negative("Power planets_owned", data_.planets_owned, planets_owned);
+}
+
+void Power::increment_planets_owned(planet_count_t count) {
+  add_non_negative("Power planets_owned delta", data_.planets_owned, count);
+}
+
+void Power::set_money(money_t money) {
+  set_non_negative("Power money", data_.money, money);
 }
 
 void Power::validate(const power_struct& data) {

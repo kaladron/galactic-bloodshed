@@ -16,6 +16,7 @@ export class Star;
 export class Planet;
 export class Sector;
 export class SectorMap;
+export struct PlanetPersistence;
 
 /// Returns the single-character map symbol for a PlanetType.
 export constexpr char planet_type_symbol(PlanetType type) noexcept {
@@ -153,7 +154,9 @@ export struct ShippingRouteSpec {
 /// `Planet` so sector landing coordinates and sparse-route pruning invariants
 /// are always preserved.
 export class ShippingRoute {
+  friend class Colony;
   friend class Planet;
+  friend struct PlanetPersistence;
 
 public:
   constexpr ShippingRoute() noexcept = default;
@@ -380,6 +383,7 @@ constexpr void validate_colony_demographics(population_t popn,
 
 export class Colony {  // per-player planetary colony state
   friend class Planet;
+  friend struct PlanetPersistence;
 
 public:
   constexpr Colony() = default;
@@ -429,6 +433,9 @@ public:
     }
     return out;
   }
+
+  [[nodiscard]] constexpr bool
+  operator==(const Colony&) const noexcept = default;
 
   // Sector-coupled demographics (mutated exclusively via Planet helpers).
   [[nodiscard]] constexpr population_t popn() const noexcept {
@@ -698,12 +705,15 @@ export struct planet_struct {
 
   starnum_t star_id{};
   planetnum_t planet_order{};
+
+  [[nodiscard]] bool operator==(const planet_struct&) const noexcept = default;
 };
 
 export class Planet {
 public:
-  // Constructors
-  constexpr Planet(const planet_struct& in) : data_(in) {
+  Planet() = delete;
+
+  explicit constexpr Planet(const planet_struct& in) : data_(in) {
     if (data_.star_id < 1 || data_.planet_order < 1) {
       throw std::invalid_argument(std::format(
           "Planet (star_id, planet_order) must be >= (1, 1) (got ({}, {}))",
@@ -734,6 +744,7 @@ public:
     }
     data_.colonies.clear();
   }
+
   constexpr Planet(starnum_t star_id, planetnum_t planet_order,
                    PlanetType type = PlanetType::EARTH,
                    Coordinates dimensions = {10, 10})
@@ -748,6 +759,8 @@ public:
   constexpr Planet(Planet&&) = default;
   constexpr Planet& operator=(Planet&&) = default;
   constexpr ~Planet() = default;
+
+  [[nodiscard]] bool operator==(const Planet&) const noexcept = default;
 
   /// \brief Returns continuous in-system coordinates relative to the host star
   /// (+/- SYSTEMSIZE = 2,000).
@@ -1455,7 +1468,7 @@ public:
   [[nodiscard]] std::optional<player_t>
   select_victim_to_steal_from(std::span<const player_t> race_order) const;
 
-  // For repository serialization
+  // For repository serialization (gated behind PlanetPersistence next)
   [[nodiscard]] planet_struct get_struct() const {
     planet_struct out = data_;
     for (const auto& [player, col] : colonies_) {
@@ -1465,6 +1478,8 @@ public:
   }
 
 private:
+  friend struct PlanetPersistence;
+
   void apply_sector_civ_delta(Sector& sect, player_t owner,
                               population_t civ_delta) noexcept;
   void apply_sector_mil_delta(Sector& sect, player_t owner,
@@ -1555,6 +1570,32 @@ private:
   static constexpr Colony default_colony_{};
   planet_struct data_{};
   std::flat_map<player_t, Colony> colonies_;
+};
+
+/// \brief Persistence hydration boundary between aggregate storage records
+/// (`planet_struct`, `colony_struct`, `route_struct` used by Glaze JSON
+/// reflection) and `Planet` / `Colony` / `ShippingRoute` entities.
+export struct PlanetPersistence {
+  [[nodiscard]] static planet_struct to_struct(const Planet& planet) {
+    return planet.get_struct();
+  }
+  [[nodiscard]] static Planet from_struct(const planet_struct& data) {
+    return Planet{data};
+  }
+  [[nodiscard]] static constexpr colony_struct to_struct(const Colony& colony) {
+    return colony.to_struct();
+  }
+  [[nodiscard]] static constexpr Colony from_struct(const colony_struct& data) {
+    return Colony{data};
+  }
+  [[nodiscard]] static constexpr const route_struct&
+  to_struct(const ShippingRoute& route) noexcept {
+    return route.to_struct();
+  }
+  [[nodiscard]] static constexpr ShippingRoute
+  from_struct(const route_struct& data) {
+    return ShippingRoute{data};
+  }
 };
 
 export enum class PlunderError {

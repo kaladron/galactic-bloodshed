@@ -37,7 +37,6 @@ int main() {
       .with_colony(3, 100, Coordinates{3, 3})
       .with_colony(2, 100, Coordinates{5, 5})
       .build();
-  Planet planet(ctx.em.peek_planet(1, 1)->get_struct());
 
   // Create Berserker Ship
   auto ship_handle =
@@ -52,8 +51,10 @@ int main() {
   Ship& ship = *ship_handle;
 
   // Test 1: Bombardment prioritizes war target (Race 2 at 5,5)
-  int destroyed = berserker_bombard(ctx.em, ship, planet, race1);
-  test::expect_gt(destroyed, 0);
+  ctx.em.mutate_planet(1, 1, [&](Planet& planet) {
+    int destroyed = berserker_bombard(ctx.em, ship, planet, race1);
+    test::expect_gt(destroyed, 0);
+  });
 
   // Test 2: Landed PDN presence prevents bombardment
   TestShipBuilder(ctx.em, ShipType::OTYPE_PLANDEF)
@@ -63,8 +64,10 @@ int main() {
       .landed_on(1, 1, {0, 0})
       .build();
 
-  int pdn_destroyed = berserker_bombard(ctx.em, ship, planet, race1);
-  test::expect_eq(pdn_destroyed, 0);
+  ctx.em.mutate_planet(1, 1, [&](Planet& planet) {
+    int pdn_destroyed = berserker_bombard(ctx.em, ship, planet, race1);
+    test::expect_eq(pdn_destroyed, 0);
+  });
 
   // Test 3: Planet with only wasted sectors has no valid targets
   {
@@ -72,14 +75,15 @@ int main() {
         .named("WastedPlanet")
         .with_all_sectors(SectorType::SEC_WASTED, 100, 100, 100, 2)
         .build();
-    Planet peaceful_planet(ctx.em.peek_planet(1, 2)->get_struct());
 
     ship.enter_planet_orbit(1, 2);
     ship.set_planet_destination(1, 2);
     ship.set_notified(false);
-    int wasted_destroyed =
-        berserker_bombard(ctx.em, ship, peaceful_planet, race1);
-    test::expect_eq(wasted_destroyed, 0);
+    ctx.em.mutate_planet(1, 2, [&](Planet& peaceful_planet) {
+      int wasted_destroyed =
+          berserker_bombard(ctx.em, ship, peaceful_planet, race1);
+      test::expect_eq(wasted_destroyed, 0);
+    });
     test::expect_eq(ship.notified(), 1);
   }
 
@@ -93,8 +97,10 @@ int main() {
     // Disable PDN defense
     ctx.em.mutate_ship(2, [&](Ship& s) { ctx.em.destroy_ship(s); });
 
-    int no_weapon_destroyed = berserker_bombard(ctx.em, ship, planet, race1);
-    test::expect_eq(no_weapon_destroyed, 0);
+    ctx.em.mutate_planet(1, 1, [&](Planet& planet) {
+      int no_weapon_destroyed = berserker_bombard(ctx.em, ship, planet, race1);
+      test::expect_eq(no_weapon_destroyed, 0);
+    });
     test::expect_eq(ship.notified(), 1);
   }
 
@@ -338,20 +344,21 @@ int main() {
                         .with_destruct(500)
                         .in_planet_orbit(1, 4)
                         .build_handle();
-    Planet target_planet(ctx.em.peek_planet(1, 4)->get_struct());
-    test::expect_eq(berserker_bombard(ctx.em, *off_bers, target_planet, race1),
-                    0);
-    test::expect_eq(off_bers->destruct(), 500);
+    ctx.em.mutate_planet(1, 4, [&](Planet& target_planet) {
+      test::expect_eq(
+          berserker_bombard(ctx.em, *off_bers, target_planet, race1), 0);
+      test::expect_eq(off_bers->destruct(), 500);
 
-    off_bers->power_on();
-    off_bers->mark_destroyed();
-    test::expect_eq(berserker_bombard(ctx.em, *off_bers, target_planet, race1),
-                    0);
-    off_bers->admin_override_alive(true);
-    off_bers->enter_star_orbit(1);
-    test::expect_eq(berserker_bombard(ctx.em, *off_bers, target_planet, race1),
-                    0);
-    test::expect_eq(off_bers->destruct(), 500);
+      off_bers->power_on();
+      off_bers->mark_destroyed();
+      test::expect_eq(
+          berserker_bombard(ctx.em, *off_bers, target_planet, race1), 0);
+      off_bers->admin_override_alive(true);
+      off_bers->enter_star_orbit(1);
+      test::expect_eq(
+          berserker_bombard(ctx.em, *off_bers, target_planet, race1), 0);
+      test::expect_eq(off_bers->destruct(), 500);
+    });
   }
 
   std::println(std::cout, "berserker_bombard_test: All tests passed!");

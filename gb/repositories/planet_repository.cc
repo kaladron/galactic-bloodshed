@@ -40,8 +40,7 @@ PlanetRepository::PlanetRepository(JsonStore& store)
 
 std::optional<std::string>
 PlanetRepository::serialize(const Planet& planet) const {
-  planet_struct data = planet.get_struct();
-  auto result = glz::write_json(data);
+  auto result = glz::write_json(PlanetPersistence::to_struct(planet));
   if (result.has_value()) {
     return result.value();
   }
@@ -53,7 +52,7 @@ PlanetRepository::deserialize(const std::string& json_str) const {
   planet_struct data{};
   auto result = glz::read_json(data, json_str);
   if (!result) {
-    return Planet(data);
+    return PlanetPersistence::from_struct(data);
   }
   return std::nullopt;
 }

@@ -25,7 +25,7 @@ int main() {
     test::expect_throws<std::invalid_argument>(
         []() { (void)Planet{starnum_t{1}, planetnum_t{0}}; });
     test::expect_throws<std::invalid_argument>(
-        []() { (void)Planet{planet_struct{}}; });
+        []() { (void)PlanetPersistence::from_struct(planet_struct{}); });
 
     Planet planet{1, 1, PlanetType::EARTH, Coordinates{0, 0}};
     test::expect_eq(planet.star_id(), starnum_t{1});
@@ -333,10 +333,12 @@ int main() {
     planet_struct hydrated_ps{
         .dimensions = {4, 4}, .star_id = 1, .planet_order = 1};
     hydrated_ps.colonies[2].routes.emplace(1, route_struct{});
-    test::expect_true(Planet{hydrated_ps}.colony(2).routes().empty());
+    test::expect_true(
+        PlanetPersistence::from_struct(hydrated_ps).colony(2).routes().empty());
     hydrated_ps.colonies[2].routes[1] =
         route_struct{.active = true, .landing_coords = {4, 0}};
-    test::expect_throws<std::out_of_range>([&] { (void)Planet{hydrated_ps}; });
+    test::expect_throws<std::out_of_range>(
+        [&] { (void)PlanetPersistence::from_struct(hydrated_ps); });
 
     // Incremental mutations and automatic pruning when all fields return to
     // default
@@ -562,9 +564,10 @@ int main() {
 
     info.set_tox_thresh(0U);
     test::expect_false(info.tox_thresh().has_value());
-    test::expect_eq(
-        Colony{colony_struct{.tox_thresh = Percentage{0}}}.tox_thresh(),
-        std::nullopt);
+    test::expect_eq(PlanetPersistence::from_struct(
+                        colony_struct{.tox_thresh = Percentage{0}})
+                        .tox_thresh(),
+                    std::nullopt);
 
     info.set_tox_thresh(35U);
     info.set_tox_thresh(std::nullopt);
@@ -589,8 +592,8 @@ int main() {
     test::expect_false(info.consume_autoreport());
 
     // Verify 32-bit unsigned and encapsulated fiscal/policy fields
-    info =
-        Colony{colony_struct{.numsectsowned = 500, .comread = 85U, .guns = 19}};
+    info = PlanetPersistence::from_struct(
+        colony_struct{.numsectsowned = 500, .comread = 85U, .guns = 19});
     info.set_tax(45U);
     info.set_newtax(50U);
     info.set_mob_set(95U);
@@ -614,8 +617,9 @@ int main() {
     test::expect_eq(info.autorep(), 63U);
     test::expect_throws<std::invalid_argument>(
         [&] { info.set_tech_invest(-1); });
-    test::expect_throws<std::invalid_argument>(
-        [] { (void)Colony{colony_struct{.tech_invest = -1}}; });
+    test::expect_throws<std::invalid_argument>([] {
+      (void)PlanetPersistence::from_struct(colony_struct{.tech_invest = -1});
+    });
     static_assert(![]<typename T>(std::type_identity<T>) {
       return requires(T& c) { c.tax = 1; };
     }(std::type_identity<Colony>{}));
@@ -716,8 +720,10 @@ int main() {
     });
     test::expect_throws<std::invalid_argument>(
         [&] { info.set_last_production({.estimated_capacity = -0.1}); });
-    test::expect_throws<std::invalid_argument>(
-        [] { (void)Colony{colony_struct{.last_production = {.money = -1}}}; });
+    test::expect_throws<std::invalid_argument>([] {
+      (void)PlanetPersistence::from_struct(
+          colony_struct{.last_production = {.money = -1}});
+    });
   }
 
   // Test 8: Planet exploration timer and explored flag
@@ -739,11 +745,11 @@ int main() {
     const Planet& cplanet = planet;
     Race r1{};
     r1.set_player_id(player_t{1});
-    test::expect_true(cplanet.get_struct().colonies.empty());
+    test::expect_true(PlanetPersistence::to_struct(cplanet).colonies.empty());
     test::expect_eq(cplanet.colony(player_t{42}).popn(), 0);
     test::expect_eq(planet.sectors_owned_by(player_t{1}), 0u);
     test::expect_eq(planet.sectors_owned_by(r1), 0u);
-    test::expect_true(cplanet.get_struct().colonies.empty());
+    test::expect_true(PlanetPersistence::to_struct(cplanet).colonies.empty());
 
     planet.admin_override_colony_demographics(
         player_t{1}, {.popn = 5000, .numsectsowned = 7});
@@ -754,7 +760,7 @@ int main() {
     test::expect_eq(planet.sectors_owned_by(r1), 7u);
     test::expect_eq(planet.sectors_owned_by(player_t{2}), 0u);
     test::expect_eq(cplanet.colony(player_t{2}).popn(), 9999);
-    test::expect_eq(cplanet.get_struct().colonies.size(), 2zu);
+    test::expect_eq(PlanetPersistence::to_struct(cplanet).colonies.size(), 2zu);
 
     test::expect_throws<std::out_of_range>(
         [&]() { (void)planet.ensure_colony(player_t{0}); });
@@ -822,7 +828,7 @@ int main() {
       expiring.atmospheric_effects.push_back(
           {.kind = AtmosphericEffectKind::Dust, .age = 5});
     }
-    Planet p_exp{expiring};
+    Planet p_exp = PlanetPersistence::from_struct(expiring);
     const auto tick = p_exp.tick_atmospheric_effects();
     test::expect_eq(tick.dust_dissipated, 1);
     test::expect_eq(tick.greenhouse_dissipated, 1);
@@ -836,14 +842,16 @@ int main() {
     bad_neg.planet_order = 1;
     bad_neg.atmospheric_effects = {
         {.kind = AtmosphericEffectKind::Dust, .age = -1}};
-    test::expect_throws<std::invalid_argument>([&] { (void)Planet{bad_neg}; });
+    test::expect_throws<std::invalid_argument>(
+        [&] { (void)PlanetPersistence::from_struct(bad_neg); });
 
     planet_struct bad_high{};
     bad_high.star_id = 1;
     bad_high.planet_order = 1;
     bad_high.atmospheric_effects = {
         {.kind = AtmosphericEffectKind::Greenhouse, .age = DISSIPATE}};
-    test::expect_throws<std::invalid_argument>([&] { (void)Planet{bad_high}; });
+    test::expect_throws<std::invalid_argument>(
+        [&] { (void)PlanetPersistence::from_struct(bad_high); });
   }
 
   // Test 12: Enslavement, revolt threshold, and slave liberation
@@ -900,7 +908,8 @@ int main() {
   // Test 14: Colony::collect_tax
   {
     // Case A: Tax rate increase capped at +5% per update
-    Colony info{colony_struct{.popn = 10'000, .tax = 10, .newtax = 25}};
+    Colony info = PlanetPersistence::from_struct(
+        colony_struct{.popn = 10'000, .tax = 10, .newtax = 25});
 
     Race race{};
     race.set_gov_ship(100);
@@ -929,7 +938,8 @@ int main() {
 
   // Test 15: Colony::invest_tech
   {
-    Colony info{colony_struct{.popn = 5'000, .tech_invest = 100}};
+    Colony info = PlanetPersistence::from_struct(
+        colony_struct{.popn = 5'000, .tech_invest = 100});
 
     Race race{};
     race.set_gov_ship(100);
@@ -968,10 +978,10 @@ int main() {
     info.set_tech_invest(0);
     test::expect_eq(info.invest_tech(race.leader(), race), 0.0);
 
-    info = Colony{colony_struct{
+    info = PlanetPersistence::from_struct(colony_struct{
         .popn = 3'000'000'000LL,
         .tech_invest = 3'000'000'000LL,
-    }};
+    });
     race.leader().set_money(5'000'000'000LL);
     const double large_gain = info.invest_tech(race.leader(), race);
     test::expect_true(std::isfinite(large_gain) && large_gain > 0.14);
@@ -981,7 +991,8 @@ int main() {
 
   // Test 16: Colony::update_combat_readiness & Percentage clamping
   {
-    Colony info{colony_struct{.numsectsowned = 25}};
+    Colony info =
+        PlanetPersistence::from_struct(colony_struct{.numsectsowned = 25});
 
     info.update_combat_readiness(2000);  // 2000 mob points across 25 sectors
     test::expect_eq(info.mob_points(), 2000);
@@ -989,18 +1000,18 @@ int main() {
     test::expect_eq(info.guns(), 2U);               // 2000 / 1000
 
     // Out-of-bounds average (> 100% per sector) clamps comread to 100%
-    info = Colony{colony_struct{.numsectsowned = 4}};
+    info = PlanetPersistence::from_struct(colony_struct{.numsectsowned = 4});
     info.update_combat_readiness(2000);
     test::expect_eq(info.combat_readiness(), 100U);
     test::expect_eq(info.guns(), 2U);
 
-    info = Colony{colony_struct{.numsectsowned = 0}};
+    info = PlanetPersistence::from_struct(colony_struct{.numsectsowned = 0});
     info.update_combat_readiness(0);
     test::expect_eq(info.combat_readiness(), 0U);
     test::expect_eq(info.guns(), 0U);
 
     // High mobilization caps guns at PLAN_FIRE_LIM
-    info = Colony{colony_struct{.numsectsowned = 300}};
+    info = PlanetPersistence::from_struct(colony_struct{.numsectsowned = 300});
     info.update_combat_readiness(25000);
     test::expect_eq(info.guns(), PLAN_FIRE_LIM);
     static_assert(planet_guns(-500) == 0);
@@ -1766,29 +1777,30 @@ int main() {
       colony_struct valid{};
       valid.stockpile = {
           .resources = 10, .destruct = 20, .fuel = 30, .crystals = 40};
-      const Colony hydrated{valid};
+      const Colony hydrated = PlanetPersistence::from_struct(valid);
       test::expect_eq(hydrated.stockpile(), valid.stockpile);
-      test::expect_eq(hydrated.to_struct().stockpile, valid.stockpile);
+      test::expect_eq(PlanetPersistence::to_struct(hydrated).stockpile,
+                      valid.stockpile);
 
       colony_struct bad_res{};
       bad_res.stockpile.resources = -1;
       test::expect_throws<std::invalid_argument>(
-          [&] { (void)Colony{bad_res}; });
+          [&] { (void)PlanetPersistence::from_struct(bad_res); });
 
       colony_struct bad_dest{};
       bad_dest.stockpile.destruct = -1;
       test::expect_throws<std::invalid_argument>(
-          [&] { (void)Colony{bad_dest}; });
+          [&] { (void)PlanetPersistence::from_struct(bad_dest); });
 
       colony_struct bad_fuel{};
       bad_fuel.stockpile.fuel = -1;
       test::expect_throws<std::invalid_argument>(
-          [&] { (void)Colony{bad_fuel}; });
+          [&] { (void)PlanetPersistence::from_struct(bad_fuel); });
 
       colony_struct bad_crys{};
       bad_crys.stockpile.crystals = -1;
       test::expect_throws<std::invalid_argument>(
-          [&] { (void)Colony{bad_crys}; });
+          [&] { (void)PlanetPersistence::from_struct(bad_crys); });
     }
 
     // Mutation through ensure_colony / find_colony_mut and clean erasure
@@ -1911,14 +1923,18 @@ int main() {
     });
     test::expect_throws<std::invalid_argument>(
         [&] { planet.admin_override_colony_demographics(2, {.guns = -1}); });
-    test::expect_throws<std::invalid_argument>(
-        [] { (void)Colony{colony_struct{.popn = -1}}; });
-    test::expect_throws<std::invalid_argument>(
-        [] { (void)Colony{colony_struct{.troops = -1}}; });
-    test::expect_throws<std::invalid_argument>(
-        [] { (void)Colony{colony_struct{.numsectsowned = -1}}; });
-    test::expect_throws<std::invalid_argument>(
-        [] { (void)Colony{colony_struct{.guns = -1}}; });
+    test::expect_throws<std::invalid_argument>([] {
+      (void)PlanetPersistence::from_struct(colony_struct{.popn = -1});
+    });
+    test::expect_throws<std::invalid_argument>([] {
+      (void)PlanetPersistence::from_struct(colony_struct{.troops = -1});
+    });
+    test::expect_throws<std::invalid_argument>([] {
+      (void)PlanetPersistence::from_struct(colony_struct{.numsectsowned = -1});
+    });
+    test::expect_throws<std::invalid_argument>([] {
+      (void)PlanetPersistence::from_struct(colony_struct{.guns = -1});
+    });
 
     // reset_turn_state clears planet & colony turn demographic accumulators
     planet.admin_override_demographics({.maxpopn = 500, .total_resources = 99});
@@ -2102,7 +2118,7 @@ int main() {
       planet.add_atmospheric_effect(static_cast<AtmosphericEffectKind>(99));
     });
 
-    // Planet(planet_struct) hydration validation
+    // PlanetPersistence::from_struct / to_struct hydration & round-trip checks
     const auto make_valid = [] {
       return planet_struct{
           .system_coordinates = {10.0, 20.0},
@@ -2112,45 +2128,82 @@ int main() {
           .planet_order = 1,
       };
     };
-    test::expect_eq(Planet{make_valid()}.slaved_to(), player_t{2});
+    test::expect_eq(PlanetPersistence::from_struct(make_valid()).slaved_to(),
+                    player_t{2});
+
+    Planet source{1, 2, PlanetType::MARS, Coordinates{6, 6}};
+    source.set_system_coordinates({10.0, -20.0});
+    source.enslave_to(player_t{2});
+    source.add_atmospheric_effect(AtmosphericEffectKind::Dust);
+    source.ensure_colony(player_t{3}).deposit(CommodType::FUEL, 40);
+    source.configure_route(player_t{3}, 1,
+                           {.active = true,
+                            .destination = PlanetTarget{2, 1},
+                            .load = CommodityManifest::parse("f"),
+                            .landing_coords = {2, 3}});
+    const planet_struct source_raw = PlanetPersistence::to_struct(source);
+    const Planet restored = PlanetPersistence::from_struct(source_raw);
+    test::expect_eq(restored, source);
+    test::expect_eq(PlanetPersistence::to_struct(restored), source_raw);
+    const auto& src_col = source.colony(player_t{3});
+    const colony_struct col_raw = PlanetPersistence::to_struct(src_col);
+    test::expect_eq(PlanetPersistence::from_struct(col_raw), src_col);
+    const auto src_route = src_col.find_route(1);
+    test::expect_true(src_route.has_value());
+    if (src_route.has_value()) {
+      const route_struct route_raw = PlanetPersistence::to_struct(*src_route);
+      test::expect_eq(PlanetPersistence::from_struct(route_raw), *src_route);
+    }
 
     auto bad = make_valid();
     bad.system_coordinates = {nan, 0.0};
-    test::expect_throws<std::invalid_argument>([&] { (void)Planet{bad}; });
+    test::expect_throws<std::invalid_argument>(
+        [&] { (void)PlanetPersistence::from_struct(bad); });
     bad = make_valid();
     bad.system_coordinates = {0.0, inf};
-    test::expect_throws<std::invalid_argument>([&] { (void)Planet{bad}; });
+    test::expect_throws<std::invalid_argument>(
+        [&] { (void)PlanetPersistence::from_struct(bad); });
     bad = make_valid();
     bad.dimensions = {-1, 5};
-    test::expect_throws<std::invalid_argument>([&] { (void)Planet{bad}; });
+    test::expect_throws<std::invalid_argument>(
+        [&] { (void)PlanetPersistence::from_struct(bad); });
     bad = make_valid();
     bad.dimensions = {5, -1};
-    test::expect_throws<std::invalid_argument>([&] { (void)Planet{bad}; });
+    test::expect_throws<std::invalid_argument>(
+        [&] { (void)PlanetPersistence::from_struct(bad); });
     bad = make_valid();
     bad.dimensions = {50'000, 50'000};
-    test::expect_throws<std::invalid_argument>([&] { (void)Planet{bad}; });
+    test::expect_throws<std::invalid_argument>(
+        [&] { (void)PlanetPersistence::from_struct(bad); });
     bad = make_valid();
     bad.type = static_cast<PlanetType>(99);
-    test::expect_throws<std::invalid_argument>([&] { (void)Planet{bad}; });
+    test::expect_throws<std::invalid_argument>(
+        [&] { (void)PlanetPersistence::from_struct(bad); });
     bad = make_valid();
     bad.popn = -1;
-    test::expect_throws<std::invalid_argument>([&] { (void)Planet{bad}; });
+    test::expect_throws<std::invalid_argument>(
+        [&] { (void)PlanetPersistence::from_struct(bad); });
     bad = make_valid();
     bad.troops = -1;
-    test::expect_throws<std::invalid_argument>([&] { (void)Planet{bad}; });
+    test::expect_throws<std::invalid_argument>(
+        [&] { (void)PlanetPersistence::from_struct(bad); });
     bad = make_valid();
     bad.maxpopn = -1;
-    test::expect_throws<std::invalid_argument>([&] { (void)Planet{bad}; });
+    test::expect_throws<std::invalid_argument>(
+        [&] { (void)PlanetPersistence::from_struct(bad); });
     bad = make_valid();
     bad.total_resources = -1;
-    test::expect_throws<std::invalid_argument>([&] { (void)Planet{bad}; });
+    test::expect_throws<std::invalid_argument>(
+        [&] { (void)PlanetPersistence::from_struct(bad); });
     bad = make_valid();
     bad.slaved_to = player_t{0};
-    test::expect_throws<std::invalid_argument>([&] { (void)Planet{bad}; });
+    test::expect_throws<std::invalid_argument>(
+        [&] { (void)PlanetPersistence::from_struct(bad); });
     bad = make_valid();
     bad.atmospheric_effects = {
         {.kind = static_cast<AtmosphericEffectKind>(99), .age = 0}};
-    test::expect_throws<std::invalid_argument>([&] { (void)Planet{bad}; });
+    test::expect_throws<std::invalid_argument>(
+        [&] { (void)PlanetPersistence::from_struct(bad); });
 
     // PlanetExplorationContext rejects negative or overflowing dimensions
     test::expect_throws<std::invalid_argument>(

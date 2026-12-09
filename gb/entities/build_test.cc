@@ -24,11 +24,7 @@ int main() {
   Race race = make_test_race({.player = 1, .name = "TestRace", .tech = 50.0});
 
   // Create a test planet with sectors
-  Planet planet{planet_struct{
-      .dimensions = {10, 10},
-      .star_id = 1,
-      .planet_order = 1,
-  }};
+  Planet planet{1, 1, PlanetType::EARTH, Coordinates{10, 10}};
   {
     JsonStore store(db);
     RaceRepository(store).save(race);

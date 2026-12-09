@@ -141,7 +141,7 @@ void test_shoot_ship_to_planet_valid_attack() {
   const auto races = ctx.with_races();
   TestWorldBuilder(ctx).add_race("Vulcans", 100.0, false, player_t{5});
 
-  Planet planet(ctx.em.peek_planet(1, 1)->get_struct());
+  Planet planet{1, 1, PlanetType::EARTH, Coordinates{10, 10}};
 
   SectorMap smap(planet);
   auto& s = smap.get(Coordinates{1, 1});
@@ -190,8 +190,7 @@ void test_shoot_ship_to_planet_cylindrical_seam_symmetry() {
   TestContext ctx;
   const auto races = ctx.with_races();
 
-  Planet planet(ctx.em.peek_planet(1, 1)->get_struct());
-  planet.set_dimensions(Coordinates{10, 10});
+  Planet planet{1, 1, PlanetType::EARTH, Coordinates{10, 10}};
 
   // Case A: Target at x = 0, sector at seam boundary x = 9 (dx = 1, dy = 0)
   SectorMap smap_a(planet);
@@ -252,8 +251,7 @@ void test_shoot_ship_to_planet_sub10_and_plated_casualties() {
   TestContext ctx;
   const auto races = ctx.with_races();
 
-  Planet planet(ctx.em.peek_planet(1, 1)->get_struct());
-  planet.set_dimensions(Coordinates{5, 5});
+  Planet planet{1, 1, PlanetType::EARTH, Coordinates{5, 5}};
 
   auto ship_ptr =
       ShipFactory::create_from_template(ShipType::OTYPE_CANIST, races.empire);

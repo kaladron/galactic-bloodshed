@@ -252,9 +252,8 @@ int main() {
     auto* vn = vn_ship->as<VonNeumannShip>();
     test::expect_true(vn != nullptr);
 
-    sector_struct s_data{};
-    s_data.resource = 100;
-    Sector sector(s_data);
+    Sector sector{};
+    sector.set_resource(100);
 
     // Mine sector with 100 resource: takes 50%, yields 50
     resource_t yield = vn->mine_sector(sector);

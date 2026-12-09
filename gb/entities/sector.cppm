@@ -65,10 +65,17 @@ export struct sector_struct {
   std::optional<player_t> owner{std::nullopt}; /* owner of place */
   SectorType type{SectorType::SEC_SEA};        /* underlying sector geology */
   SectorType condition{SectorType::SEC_SEA};   /* environmental effects */
+
+  [[nodiscard]] constexpr bool
+  operator==(const sector_struct&) const noexcept = default;
 };
+
+export struct SectorPersistence;
 
 export class Sector {
 private:
+  friend struct SectorPersistence;
+
   static constexpr void validate_sector_struct(const sector_struct& s) {
     if (s.coords.x < 0 || s.coords.y < 0) {
       throw std::invalid_argument("Sector coordinates must be non-negative");
@@ -126,6 +133,9 @@ public:
 
   // Comparison operator deleted due to complex member (data_)
   auto operator<=>(const Sector&) const = delete;
+
+  [[nodiscard]] constexpr bool
+  operator==(const Sector&) const noexcept = default;
 
   // Read accessors (const)
   [[nodiscard]] constexpr Coordinates coords() const noexcept {
@@ -433,11 +443,21 @@ public:
   /// Clamps negative values to zero and logs an invariant violation.
   void set_popn_exact(population_t val) noexcept;
 
-  // Struct conversion method - FOR SERIALIZATION USE ONLY
-  // Exposes read-only underlying POD struct for serialization. Regular code
-  // should use the accessor methods above instead.
+  // Struct conversion method - gated behind SectorPersistence next
   [[nodiscard]] const sector_struct& to_struct() const noexcept {
     return data_;
+  }
+};
+
+/// \brief Persistence hydration boundary between aggregate `sector_struct`
+/// storage records (used by Glaze JSON reflection) and `Sector` entities.
+export struct SectorPersistence {
+  [[nodiscard]] static constexpr const sector_struct&
+  to_struct(const Sector& sector) noexcept {
+    return sector.to_struct();
+  }
+  [[nodiscard]] static constexpr Sector from_struct(const sector_struct& data) {
+    return Sector{data};
   }
 };
 

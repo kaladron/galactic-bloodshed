@@ -590,6 +590,12 @@ Power make_test_power(player_t id, const TestPowerSpec& spec) {
   return power;
 }
 
+Sector make_test_sector(const TestSectorSpec& spec) {
+  return Sector(spec.coords, spec.eff, spec.fert, spec.mobilization,
+                spec.crystals, spec.resource, spec.popn, spec.troops,
+                spec.owner, spec.type, spec.condition);
+}
+
 TestWorldBuilder::TestWorldBuilder(TestContext& ctx) : store_(ctx.db) {}
 TestWorldBuilder::TestWorldBuilder(Database& db) : store_(db) {}
 

@@ -934,6 +934,25 @@ export struct TestPowerSpec {
 export [[nodiscard]] Power make_test_power(player_t id,
                                            const TestPowerSpec& spec = {});
 
+/// \brief Designated-initializer specification for constructing valid test
+/// Sector instances with sea/zero defaults unless overridden.
+export struct TestSectorSpec {
+  Coordinates coords{0, 0};
+  Percentage eff{0};
+  Percentage fert{0};
+  Percentage mobilization{0};
+  resource_t crystals{0};
+  resource_t resource{0};
+  population_t popn{0};
+  population_t troops{0};
+  std::optional<player_t> owner{std::nullopt};
+  SectorType type{SectorType::SEC_SEA};
+  SectorType condition{SectorType::SEC_SEA};
+};
+
+/// \brief Constructs a validated Sector entity initialized from `spec`.
+export [[nodiscard]] Sector make_test_sector(const TestSectorSpec& spec = {});
+
 /// \brief Sample set of player IDs for unit tests, including discontiguous and
 /// high player numbers to verify sparse per-player container behavior.
 export constexpr std::array<player_t, 9> all_players() noexcept {

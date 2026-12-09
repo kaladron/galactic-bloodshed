@@ -876,6 +876,63 @@ void test_make_test_power() {
   std::println(std::cout, "  ✓ make_test_power verified");
 }
 
+void test_make_test_sector() {
+  std::println(std::cout, "Test: make_test_sector builder");
+
+  const Sector defaults = make_test_sector();
+  test::expect_eq(defaults.coords(), Coordinates{0, 0});
+  test::expect_eq(defaults.get_eff(), 0);
+  test::expect_eq(defaults.get_fert(), 0);
+  test::expect_eq(defaults.get_mobilization(), 0);
+  test::expect_eq(defaults.get_crystals(), 0);
+  test::expect_eq(defaults.get_resource(), 0);
+  test::expect_eq(defaults.get_popn(), 0);
+  test::expect_eq(defaults.get_troops(), 0);
+  test::expect_eq(defaults.owner(), std::nullopt);
+  test::expect_eq(defaults.get_type(), SectorType::SEC_SEA);
+  test::expect_eq(defaults.get_condition(), SectorType::SEC_SEA);
+
+  const Sector configured = make_test_sector({
+      .coords = {3, 4},
+      .eff = 80,
+      .fert = 65,
+      .mobilization = 25,
+      .crystals = 4,
+      .resource = 500,
+      .popn = 1200,
+      .troops = 50,
+      .owner = player_t{2},
+      .type = SectorType::SEC_LAND,
+      .condition = SectorType::SEC_PLATED,
+  });
+  test::expect_eq(configured.coords(), Coordinates{3, 4});
+  test::expect_eq(configured.get_eff(), 80);
+  test::expect_eq(configured.get_fert(), 65);
+  test::expect_eq(configured.get_mobilization(), 25);
+  test::expect_eq(configured.get_crystals(), 4);
+  test::expect_eq(configured.get_resource(), 500);
+  test::expect_eq(configured.get_popn(), 1200);
+  test::expect_eq(configured.get_troops(), 50);
+  test::expect_eq(configured.owner(), player_t{2});
+  test::expect_eq(configured.get_type(), SectorType::SEC_LAND);
+  test::expect_eq(configured.get_condition(), SectorType::SEC_PLATED);
+
+  test::expect_throws<std::invalid_argument>(
+      [] { (void)make_test_sector({.coords = {-1, 0}}); });
+  test::expect_throws<std::invalid_argument>(
+      [] { (void)make_test_sector({.crystals = -1}); });
+  test::expect_throws<std::invalid_argument>(
+      [] { (void)make_test_sector({.resource = -1}); });
+  test::expect_throws<std::invalid_argument>(
+      [] { (void)make_test_sector({.popn = -1}); });
+  test::expect_throws<std::invalid_argument>(
+      [] { (void)make_test_sector({.troops = -1}); });
+  test::expect_throws<std::invalid_argument>(
+      [] { (void)make_test_sector({.owner = player_t{0}}); });
+
+  std::println(std::cout, "  ✓ make_test_sector verified");
+}
+
 }  // namespace
 
 int main() {
@@ -890,6 +947,7 @@ int main() {
   test_procedural_universe_fixture();
   test_galaxy_and_archetype_races_fixture();
   test_make_test_power();
+  test_make_test_sector();
   std::println(std::cout, "✓ test_context_test passed!");
   return 0;
 }

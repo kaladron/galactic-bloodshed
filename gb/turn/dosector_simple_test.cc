@@ -21,7 +21,7 @@ Sector createTestSector(unsigned int x = 0, unsigned int y = 0,
                         population_t troops = 0, player_t owner = 1,
                         SectorType type = SectorType::SEC_LAND,
                         SectorType condition = SectorType::SEC_LAND) {
-  return Sector(sector_struct{
+  return make_test_sector({
       .coords = {static_cast<int>(x), static_cast<int>(y)},
       .eff = eff,
       .fert = fert,

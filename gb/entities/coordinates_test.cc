@@ -121,10 +121,7 @@ int main() {
                   target_c);  // Initialized by SectorMap constructor
 
   // Setting and checking coords
-  sector_struct s_data{};
-  s_data.coords = {3, 4};
-  s_data.eff = 85;
-  smap.set(target_c, s_data);
+  smap.set(target_c, make_test_sector({.coords = {3, 4}, .eff = 85}));
 
   const auto& const_smap = smap;
   const auto& fetched = const_smap.get(target_c);
@@ -158,7 +155,7 @@ int main() {
   }
 
   try {
-    smap.set(Coordinates{-1, 0}, s_data);
+    smap.set(Coordinates{-1, 0}, make_test_sector());
     test::expect_true(false);  // Should not reach
   } catch (const std::out_of_range& e) {
     test::expect_eq(

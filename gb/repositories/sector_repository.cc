@@ -36,8 +36,7 @@ SectorRepository::SectorRepository(JsonStore& store)
 
 std::optional<std::string>
 SectorRepository::serialize(const Sector& sector) const {
-  const sector_struct& data = sector.to_struct();
-  auto result = glz::write_json(data);
+  auto result = glz::write_json(SectorPersistence::to_struct(sector));
   if (result.has_value()) {
     return result.value();
   }
@@ -49,7 +48,7 @@ SectorRepository::deserialize(const std::string& json_str) const {
   sector_struct data{};
   auto result = glz::read_json(data, json_str);
   if (!result) {
-    return Sector(data);
+    return SectorPersistence::from_struct(data);
   }
   return std::nullopt;
 }

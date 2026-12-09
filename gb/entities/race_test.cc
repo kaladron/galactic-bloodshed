@@ -672,12 +672,14 @@ int main() {
     race.set_like(SectorType::SEC_FOREST, 0.75);
     race.set_like(SectorType::SEC_SEA, 0.0);
 
-    Sector land_sect(sector_struct{.condition = SectorType::SEC_LAND});
-    Sector forest_sect(sector_struct{.condition = SectorType::SEC_FOREST});
-    Sector sea_sect(sector_struct{.condition = SectorType::SEC_SEA});
-    Sector wasted_sect(sector_struct{.condition = SectorType::SEC_WASTED});
-    Sector invalid_sect(
-        sector_struct{.condition = static_cast<SectorType>(99)});
+    Sector land_sect = make_test_sector({.condition = SectorType::SEC_LAND});
+    Sector forest_sect =
+        make_test_sector({.condition = SectorType::SEC_FOREST});
+    Sector sea_sect = make_test_sector({.condition = SectorType::SEC_SEA});
+    Sector wasted_sect =
+        make_test_sector({.condition = SectorType::SEC_WASTED});
+    Sector invalid_sect =
+        make_test_sector({.condition = static_cast<SectorType>(99)});
 
     test::expect_eq(race.sector_compatibility(SectorType::SEC_LAND), 1.0);
     test::expect_eq(race.sector_compatibility(land_sect), 1.0);

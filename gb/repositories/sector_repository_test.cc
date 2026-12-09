@@ -29,21 +29,20 @@ int main() {
   // Create a test planet to associate sectors with
   Planet test_planet{5, 1, PlanetType::EARTH, Coordinates{10, 10}};
 
-  // Create a test sector using NEW PATTERN
-  sector_struct test_data{};
-  test_data.coords = {5, 7};
-  test_data.eff = 75;
-  test_data.fert = 50;
-  test_data.mobilization = 25;
-  test_data.crystals = 100;
-  test_data.resource = 500;
-  test_data.popn = 10000;
-  test_data.troops = 250;
-  test_data.owner = 1;
-  test_data.type = SectorType::SEC_LAND;
-  test_data.condition = SectorType::SEC_LAND;
-
-  Sector test_sector(test_data);
+  // Create a test sector via make_test_sector
+  const Sector test_sector = make_test_sector({
+      .coords = {5, 7},
+      .eff = 75,
+      .fert = 50,
+      .mobilization = 25,
+      .crystals = 100,
+      .resource = 500,
+      .popn = 10000,
+      .troops = 250,
+      .owner = 1,
+      .type = SectorType::SEC_LAND,
+      .condition = SectorType::SEC_LAND,
+  });
 
   // Save sector
   std::println(std::cout, "Save sector...");
@@ -57,21 +56,28 @@ int main() {
   auto retrieved =
       repo.find_sector(test_planet.star_id(), test_planet.planet_order(), 5, 7);
   test::expect_true(retrieved.has_value(), "Failed to retrieve sector");
+  if (!retrieved) {
+    return 1;
+  }
   std::println(std::cout, "  ✓ Sector retrieved successfully");
 
-  // Verify data integrity using accessor methods
+  // Verify data integrity using equality & accessor methods
   std::println(std::cout, "Verify data integrity...");
-  test::expect_eq(retrieved->coords(), test_data.coords);
-  test::expect_eq(retrieved->get_eff(), test_data.eff);
-  test::expect_eq(retrieved->get_fert(), test_data.fert);
-  test::expect_eq(retrieved->get_mobilization(), test_data.mobilization);
-  test::expect_eq(retrieved->get_crystals(), test_data.crystals);
-  test::expect_eq(retrieved->get_resource(), test_data.resource);
-  test::expect_eq(retrieved->get_popn(), test_data.popn);
-  test::expect_eq(retrieved->get_troops(), test_data.troops);
-  test::expect_eq(retrieved->owner(), test_data.owner);
-  test::expect_eq(retrieved->get_type(), test_data.type);
-  test::expect_eq(retrieved->get_condition(), test_data.condition);
+  test::expect_eq(*retrieved, test_sector);
+  const sector_struct& raw_sector = SectorPersistence::to_struct(test_sector);
+  test::expect_eq(SectorPersistence::from_struct(raw_sector), test_sector);
+  test::expect_eq(retrieved->coords(), test_sector.coords());
+  test::expect_eq(retrieved->get_eff(), test_sector.get_eff());
+  test::expect_eq(retrieved->get_fert(), test_sector.get_fert());
+  test::expect_eq(retrieved->get_mobilization(),
+                  test_sector.get_mobilization());
+  test::expect_eq(retrieved->get_crystals(), test_sector.get_crystals());
+  test::expect_eq(retrieved->get_resource(), test_sector.get_resource());
+  test::expect_eq(retrieved->get_popn(), test_sector.get_popn());
+  test::expect_eq(retrieved->get_troops(), test_sector.get_troops());
+  test::expect_eq(retrieved->owner(), test_sector.owner());
+  test::expect_eq(retrieved->get_type(), test_sector.get_type());
+  test::expect_eq(retrieved->get_condition(), test_sector.get_condition());
   std::println(std::cout, "  ✓ All fields match original");
 
   // Update sector using setters
@@ -96,23 +102,23 @@ int main() {
 
   // Save multiple sectors...
   std::println(std::cout, "Save multiple sectors...");
-  sector_struct data2{};
-  data2.coords = {3, 4};
-  data2.eff = 60;
-  data2.fert = 45;
-  data2.owner = 1;
-  data2.type = SectorType::SEC_SEA;
-  Sector sector2(data2);
+  const Sector sector2 = make_test_sector({
+      .coords = {3, 4},
+      .eff = 60,
+      .fert = 45,
+      .owner = 1,
+      .type = SectorType::SEC_SEA,
+  });
   repo.save_sector(sector2, test_planet.star_id(), test_planet.planet_order(),
                    3, 4);
 
-  sector_struct data3{};
-  data3.coords = {8, 2};
-  data3.eff = 80;
-  data3.fert = 30;
-  data3.owner = 1;
-  data3.type = SectorType::SEC_MOUNT;
-  Sector sector3(data3);
+  const Sector sector3 = make_test_sector({
+      .coords = {8, 2},
+      .eff = 80,
+      .fert = 30,
+      .owner = 1,
+      .type = SectorType::SEC_MOUNT,
+  });
   repo.save_sector(sector3, test_planet.star_id(), test_planet.planet_order(),
                    8, 2);
   std::println(std::cout, "  ✓ Multiple sectors saved");
@@ -145,13 +151,13 @@ int main() {
   std::println(std::cout, "Different planets...");
   Planet planet2{5, 2, PlanetType::EARTH, Coordinates{10, 10}};
 
-  sector_struct data_p2{};
-  data_p2.coords = {5, 7};  // Same coordinates as sector on planet 1
-  data_p2.eff = 70;
-  data_p2.fert = 50;
-  data_p2.owner = 2;  // Different owner
-  data_p2.type = SectorType::SEC_LAND;
-  Sector sector_p2(data_p2);
+  const Sector sector_p2 = make_test_sector({
+      .coords = {5, 7},  // Same coordinates as sector on planet 1
+      .eff = 70,
+      .fert = 50,
+      .owner = 2,  // Different owner
+      .type = SectorType::SEC_LAND,
+  });
   repo.save_sector(sector_p2, planet2.star_id(), planet2.planet_order(), 5, 7);
 
   // Both sectors should exist independently

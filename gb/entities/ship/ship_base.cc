@@ -76,6 +76,16 @@ void validate_scope_target(ScopeLevel level, std::optional<starnum_t> star,
       std::format("{} has invalid ScopeLevel", context));
 }
 
+ship_size_t calculate_hull_size(const HullSpec& spec) noexcept {
+  const double calculated =
+      1.0 + SIZE_GUNS * static_cast<double>(spec.primary_guns) +
+      SIZE_GUNS * static_cast<double>(spec.secondary_guns) +
+      SIZE_CREW * spec.max_crew + SIZE_RESOURCE * spec.max_resource +
+      SIZE_FUEL * spec.max_fuel + SIZE_DESTRUCT * spec.max_destruct +
+      spec.max_hanger;
+  return static_cast<ship_size_t>(std::floor(calculated));
+}
+
 }  // namespace ship_detail
 
 void Ship::validate_numeric_invariants() const {
@@ -198,29 +208,21 @@ void Ship::adjust_crew_mass(population_t signed_delta,
     data_.crew_mass = 0.0;
     return;
   }
-  const double unit = sanitize_non_negative_double(race_mass);
+  const double unit = ship_detail::sanitize_non_negative_double(race_mass);
   data_.crew_mass =
       std::max(0.0, data_.crew_mass + static_cast<double>(signed_delta) * unit);
 }
 
-ship_size_t Ship::calculate_hull_size(gun_count_t primary_guns,
-                                      gun_count_t secondary_guns,
-                                      population_t max_crew,
-                                      resource_t max_resource, fuel_t max_fuel,
-                                      resource_t max_destruct,
-                                      hangar_t max_hanger) noexcept {
-  const double calculated =
-      1.0 + SIZE_GUNS * static_cast<double>(primary_guns) +
-      SIZE_GUNS * static_cast<double>(secondary_guns) + SIZE_CREW * max_crew +
-      SIZE_RESOURCE * max_resource + SIZE_FUEL * max_fuel +
-      SIZE_DESTRUCT * max_destruct + max_hanger;
-  return static_cast<ship_size_t>(std::floor(calculated));
-}
-
 ship_size_t Ship::calculate_size() const noexcept {
-  return calculate_hull_size(
-      primary_battery().count(), secondary_battery().count(), max_crew(),
-      max_resource(), max_fuel(), max_destruct(), max_hanger());
+  return ship_detail::calculate_hull_size({
+      .primary_guns = primary_battery().count(),
+      .secondary_guns = secondary_battery().count(),
+      .max_crew = max_crew(),
+      .max_resource = max_resource(),
+      .max_fuel = max_fuel(),
+      .max_destruct = max_destruct(),
+      .max_hanger = max_hanger(),
+  });
 }
 
 void Ship::recalculate_hull_stats(bool free_build) noexcept {

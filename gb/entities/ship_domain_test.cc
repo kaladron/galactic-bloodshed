@@ -4079,6 +4079,64 @@ void test_shuttle_and_nvi_invariants() {
   test::expect_eq(shuttle->destshipno(), shipnum_t{99});
 }
 
+struct ExternalShipSubclassProbe : Ship {
+  template <typename S>
+  static consteval bool lacks_removed_helpers() {
+    return !requires { &S::calculate_hull_size; } &&
+           !requires { &S::sanitize_non_negative_double; } &&
+           !requires { &S::ensure_valid_special_data; } &&
+           !requires { &S::clamp_weapon_power; };
+  }
+};
+
+void test_ship_detail_internalization() {
+  static_assert(ExternalShipSubclassProbe::lacks_removed_helpers<
+                ExternalShipSubclassProbe>());
+
+  auto fac_ptr = ShipFactory::create_from_template(ShipType::OTYPE_FACTORY, 3);
+  auto* fac = fac_ptr->as<FactoryShip>();
+  test::expect_true(
+      std::holds_alternative<FactoryBlueprint>(std::as_const(*fac).special()));
+  fac->set_max_fuel(-0.0);
+  test::expect_false(std::signbit(fac->max_fuel()));
+  fac->set_max_fuel(std::numeric_limits<double>::quiet_NaN());
+  expect_near(fac->max_fuel(), 0.0);
+
+  FactoryBlueprint bp = fac->blueprint();
+  bp.primary_battery = GunBattery::create(2, guntype_t::LIGHT);
+  bp.secondary_battery = GunBattery::create(1, guntype_t::MEDIUM);
+  bp.max_crew = 10;
+  bp.max_resource = 50;
+  bp.max_fuel = 100.0;
+  bp.max_destruct = 20;
+  bp.max_hanger = 3;
+  fac->restore_blueprint(bp);
+  const auto expected_size = static_cast<ship_size_t>(
+      std::floor(1.0 + SIZE_GUNS * 3.0 + SIZE_CREW * 10 + SIZE_RESOURCE * 50 +
+                 SIZE_FUEL * 100.0 + SIZE_DESTRUCT * 20 + 3));
+  test::expect_eq(fac->blueprint_size(), expected_size);
+
+  auto repaired =
+      ShipPersistence::from_struct({.owner = player_t{4},
+                                    .max_crew = bp.max_crew,
+                                    .max_resource = bp.max_resource,
+                                    .max_destruct = bp.max_destruct,
+                                    .max_fuel = bp.max_fuel,
+                                    .special = std::monostate{},
+                                    .type = ShipType::OTYPE_BERS,
+                                    .primary_battery = bp.primary_battery,
+                                    .secondary_battery = bp.secondary_battery,
+                                    .max_hanger = bp.max_hanger});
+  test::expect_eq(repaired->calculate_size(), expected_size);
+  test::expect_true(
+      std::holds_alternative<MindData>(std::as_const(*repaired).special()));
+  test::expect_eq(std::as_const(*repaired).as<BerserkerShip>()->progenitor(),
+                  player_t{4});
+  repaired->set_tech(1e20);
+  test::expect_eq(repaired->max_safe_laser_strength(),
+                  std::numeric_limits<weapon_power_t>::max());
+}
+
 }  // namespace
 
 int main() {
@@ -4131,6 +4189,7 @@ int main() {
   test_ship_capacity_and_speed_lockdown();
   test_factory_blueprint_and_replication_lockdown();
   test_shuttle_and_nvi_invariants();
+  test_ship_detail_internalization();
   std::println(std::cout, "All Ship domain tests passed!");
   return 0;
 }

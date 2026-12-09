@@ -18,6 +18,53 @@ import :tweakables;
 export class ShipFactory;
 export struct ShipPersistence;
 
+namespace ship_detail {
+
+struct HullSpec {
+  gun_count_t primary_guns{};
+  gun_count_t secondary_guns{};
+  population_t max_crew{};
+  resource_t max_resource{};
+  fuel_t max_fuel{};
+  resource_t max_destruct{};
+  hangar_t max_hanger{};
+};
+
+/// \brief Ensures `special` holds the active variant alternative required by
+/// `type` for `owner`.
+inline void ensure_valid_special_data(ShipType type, player_t owner,
+                                      SpecialData& special) noexcept {
+  if (!holds_expected_special_data(type, special)) {
+    special = default_special_data(type, owner);
+  }
+}
+
+[[nodiscard]] constexpr double
+sanitize_non_negative_double(double value) noexcept {
+  return (std::isfinite(value) && value > 0.0) ? value : 0.0;
+}
+
+[[nodiscard]] constexpr weapon_power_t clamp_weapon_power(double raw) noexcept {
+  if (!(raw > 0.0)) return 0;
+  constexpr auto max_val =
+      static_cast<double>(std::numeric_limits<weapon_power_t>::max());
+  if (raw >= max_val) return std::numeric_limits<weapon_power_t>::max();
+  return static_cast<weapon_power_t>(raw);
+}
+
+/// \brief Computes physical hull volume from gun counts and capacity limits.
+[[nodiscard]] ship_size_t calculate_hull_size(const HullSpec& spec) noexcept;
+
+void require_finite_non_negative(double value, std::string_view field);
+void require_non_negative(std::int64_t value, std::string_view field);
+void validate_gun_battery(const GunBattery& battery, std::string_view field);
+void validate_scope_target(ScopeLevel level, std::optional<starnum_t> star,
+                           std::optional<planetnum_t> planet,
+                           std::optional<shipnum_t> ship,
+                           std::string_view context);
+
+}  // namespace ship_detail
+
 export class Ship {
   friend class ShipFactory;
   friend struct ShipPersistence;
@@ -26,37 +73,20 @@ protected:
   ship_struct
       data_;  // Protected data member for encapsulation and subclass access
 
-  /// Ensures `data_.special` holds the active variant alternative required by
-  /// `data_.type`.
-  void ensure_valid_special_data() const noexcept {
-    if (!holds_expected_special_data(data_.type, data_.special)) {
-      data_.special = default_special_data(data_.type, data_.owner);
-    }
-  }
-
   [[nodiscard]] ship_struct to_struct() const {
-    ensure_valid_special_data();
+    ship_detail::ensure_valid_special_data(data_.type, data_.owner,
+                                           data_.special);
     return data_;
   }
 
-  /// \brief Computes physical hull volume from gun counts and capacity limits.
-  [[nodiscard]] static ship_size_t
-  calculate_hull_size(gun_count_t primary_guns, gun_count_t secondary_guns,
-                      population_t max_crew, resource_t max_resource,
-                      fuel_t max_fuel, resource_t max_destruct,
-                      hangar_t max_hanger) noexcept;
-
-  [[nodiscard]] static double
-  sanitize_non_negative_double(double value) noexcept {
-    return (std::isfinite(value) && value > 0.0) ? value : 0.0;
-  }
-
   Ship() {
-    ensure_valid_special_data();
+    ship_detail::ensure_valid_special_data(data_.type, data_.owner,
+                                           data_.special);
   }
   explicit Ship(ship_struct in) : data_(std::move(in)) {
     if (std::holds_alternative<std::monostate>(data_.special)) {
-      ensure_valid_special_data();
+      ship_detail::ensure_valid_special_data(data_.type, data_.owner,
+                                             data_.special);
     }
   }
 
@@ -186,14 +216,15 @@ public:
   /// \brief Recomputes crew biological mass from current popn and troops.
   void sync_crew_mass(double race_mass = 1.0) noexcept {
     data_.crew_mass = static_cast<double>(data_.popn + data_.troops) *
-                      sanitize_non_negative_double(race_mass);
+                      ship_detail::sanitize_non_negative_double(race_mass);
   }
 
   /// \brief Updates occupied hangar slots and carried craft mass (clamped >=
   /// 0).
   void sync_carried_hangar(hangar_t occupied, double carried_mass) noexcept {
     data_.hanger = std::max<hangar_t>(0, occupied);
-    data_.carried_mass = sanitize_non_negative_double(carried_mass);
+    data_.carried_mass =
+        ship_detail::sanitize_non_negative_double(carried_mass);
   }
 
   /// \brief Adjusts carried hangar craft mass by delta (clamped >= 0.0).
@@ -263,7 +294,7 @@ public:
   }
   /// \brief Sets maximum fuel tank capacity (finite, clamped `>= 0.0`).
   void set_max_fuel(fuel_t cap) noexcept {
-    data_.max_fuel = sanitize_non_negative_double(cap);
+    data_.max_fuel = ship_detail::sanitize_non_negative_double(cap);
   }
 
   [[nodiscard]] speed_t max_speed() const noexcept {
@@ -851,7 +882,8 @@ public:
   }
 
   [[nodiscard]] const SpecialData& special() const noexcept {
-    ensure_valid_special_data();
+    ship_detail::ensure_valid_special_data(data_.type, data_.owner,
+                                           data_.special);
     return data_.special;
   }
 
@@ -1480,7 +1512,7 @@ public:
   /// hangar space and carried craft mass.
   void load_docked_craft(ship_size_t craft_size, double craft_mass) noexcept {
     data_.hanger += std::max<ship_size_t>(0, craft_size);
-    data_.carried_mass += sanitize_non_negative_double(craft_mass);
+    data_.carried_mass += ship_detail::sanitize_non_negative_double(craft_mass);
   }
 
   /// \brief Embeds a child craft into this carrier's hangar, updating occupied
@@ -1495,7 +1527,8 @@ public:
     data_.hanger = std::max<hangar_t>(
         0, data_.hanger - std::max<ship_size_t>(0, craft_size));
     data_.carried_mass = std::max(
-        0.0, data_.carried_mass - sanitize_non_negative_double(craft_mass));
+        0.0, data_.carried_mass -
+                 ship_detail::sanitize_non_negative_double(craft_mass));
   }
 
   /// \brief Removes a child craft from this carrier's hangar, updating occupied
@@ -1549,9 +1582,9 @@ public:
     if (!active() || !alive()) return 0;
     if (is_laser_on()) {
       return std::max<weapon_power_t>(
-          0, std::min(
-                 fire_laser(),
-                 clamp_weapon_power(fuel() / ENERGY_WEAPON_FUEL_PER_STRENGTH)));
+          0, std::min(fire_laser(),
+                      ship_detail::clamp_weapon_power(
+                          fuel() / ENERGY_WEAPON_FUEL_PER_STRENGTH)));
     }
     return retal_strength();
   }
@@ -2268,18 +2301,10 @@ public:
   void recharge_divine_supplies() noexcept;
 
 private:
-  [[nodiscard]] static constexpr weapon_power_t
-  clamp_weapon_power(double raw) noexcept {
-    if (!(raw > 0.0)) return 0;
-    constexpr auto max_val =
-        static_cast<double>(std::numeric_limits<weapon_power_t>::max());
-    if (raw >= max_val) return std::numeric_limits<weapon_power_t>::max();
-    return static_cast<weapon_power_t>(raw);
-  }
-
   [[nodiscard]] constexpr weapon_power_t
   scaled_laser_threshold(double divisor) const noexcept {
-    return clamp_weapon_power(hull_efficiency() * data_.tech / divisor);
+    return ship_detail::clamp_weapon_power(hull_efficiency() * data_.tech /
+                                           divisor);
   }
 
   [[nodiscard]] bool release_destination_dock() noexcept {
@@ -2310,12 +2335,14 @@ Derived* Ship::as() noexcept {
                 "Derived must inherit from Ship");
   if constexpr (requires { ShipTypeTraits<Derived>::matches(type()); }) {
     if (ShipTypeTraits<Derived>::matches(type())) {
-      ensure_valid_special_data();
+      ship_detail::ensure_valid_special_data(data_.type, data_.owner,
+                                             data_.special);
       return static_cast<Derived*>(this);
     }
   } else {
     if (type() == ShipTypeTraits<Derived>::expected_type) {
-      ensure_valid_special_data();
+      ship_detail::ensure_valid_special_data(data_.type, data_.owner,
+                                             data_.special);
       return static_cast<Derived*>(this);
     }
   }
@@ -2328,12 +2355,14 @@ const Derived* Ship::as() const noexcept {
                 "Derived must inherit from Ship");
   if constexpr (requires { ShipTypeTraits<Derived>::matches(type()); }) {
     if (ShipTypeTraits<Derived>::matches(type())) {
-      ensure_valid_special_data();
+      ship_detail::ensure_valid_special_data(data_.type, data_.owner,
+                                             data_.special);
       return static_cast<const Derived*>(this);
     }
   } else {
     if (type() == ShipTypeTraits<Derived>::expected_type) {
-      ensure_valid_special_data();
+      ship_detail::ensure_valid_special_data(data_.type, data_.owner,
+                                             data_.special);
       return static_cast<const Derived*>(this);
     }
   }
@@ -2343,18 +2372,6 @@ const Derived* Ship::as() const noexcept {
 export resource_t cost(const Ship&);
 export double complexity(const Ship&);
 export double tele_range(ShipType tech_level, double base_range);
-
-namespace ship_detail {
-
-void require_finite_non_negative(double value, std::string_view field);
-void require_non_negative(std::int64_t value, std::string_view field);
-void validate_gun_battery(const GunBattery& battery, std::string_view field);
-void validate_scope_target(ScopeLevel level, std::optional<starnum_t> star,
-                           std::optional<planetnum_t> planet,
-                           std::optional<shipnum_t> ship,
-                           std::string_view context);
-
-}  // namespace ship_detail
 
 export template <std::derived_from<Ship> T>
 struct std::formatter<T> {

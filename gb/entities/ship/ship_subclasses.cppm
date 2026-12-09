@@ -36,7 +36,8 @@ protected:
 
   AutonomousShip() {
     data_.type = ShipType::OTYPE_VN;
-    ensure_valid_special_data();
+    ship_detail::ensure_valid_special_data(data_.type, data_.owner,
+                                           data_.special);
   }
   explicit AutonomousShip(ship_struct in) : Ship(std::move(in)) {}
 
@@ -160,7 +161,8 @@ export class BerserkerShip : public AutonomousShip {
 protected:
   BerserkerShip() {
     data_.type = ShipType::OTYPE_BERS;
-    ensure_valid_special_data();
+    ship_detail::ensure_valid_special_data(data_.type, data_.owner,
+                                           data_.special);
   }
   using AutonomousShip::AutonomousShip;
 
@@ -191,7 +193,8 @@ private:
 protected:
   SpaceMirrorShip() {
     data_.type = ShipType::STYPE_MIRROR;
-    ensure_valid_special_data();
+    ship_detail::ensure_valid_special_data(data_.type, data_.owner,
+                                           data_.special);
   }
   using Ship::Ship;
 
@@ -262,7 +265,8 @@ private:
 protected:
   SporePodShip() {
     data_.type = ShipType::STYPE_POD;
-    ensure_valid_special_data();
+    ship_detail::ensure_valid_special_data(data_.type, data_.owner,
+                                           data_.special);
   }
   using Ship::Ship;
 
@@ -297,7 +301,8 @@ export class CanisterShip : public Ship {
 protected:
   CanisterShip() {
     data_.type = ShipType::OTYPE_CANIST;
-    ensure_valid_special_data();
+    ship_detail::ensure_valid_special_data(data_.type, data_.owner,
+                                           data_.special);
   }
   explicit CanisterShip(ship_struct in) : Ship(std::move(in)) {}
 
@@ -330,7 +335,8 @@ private:
 protected:
   MissileShip() {
     data_.type = ShipType::STYPE_MISSILE;
-    ensure_valid_special_data();
+    ship_detail::ensure_valid_special_data(data_.type, data_.owner,
+                                           data_.special);
   }
   using Ship::Ship;
 
@@ -390,7 +396,8 @@ private:
 protected:
   MineShip() {
     data_.type = ShipType::STYPE_MINE;
-    ensure_valid_special_data();
+    ship_detail::ensure_valid_special_data(data_.type, data_.owner,
+                                           data_.special);
   }
   using Ship::Ship;
 
@@ -442,7 +449,8 @@ protected:
 
   TerraformerShip() {
     data_.type = ShipType::OTYPE_TERRA;
-    ensure_valid_special_data();
+    ship_detail::ensure_valid_special_data(data_.type, data_.owner,
+                                           data_.special);
   }
   using Ship::Ship;
 
@@ -467,7 +475,8 @@ export class GroundPlowShip : public TerraformerShip {
 protected:
   GroundPlowShip() {
     data_.type = ShipType::OTYPE_PLOW;
-    ensure_valid_special_data();
+    ship_detail::ensure_valid_special_data(data_.type, data_.owner,
+                                           data_.special);
   }
   using TerraformerShip::TerraformerShip;
 };
@@ -492,7 +501,8 @@ private:
 protected:
   TransporterShip() {
     data_.type = ShipType::OTYPE_TRANSDEV;
-    ensure_valid_special_data();
+    ship_detail::ensure_valid_special_data(data_.type, data_.owner,
+                                           data_.special);
   }
   using Ship::Ship;
 
@@ -527,7 +537,8 @@ private:
 protected:
   ToxicWasteShip() {
     data_.type = ShipType::OTYPE_TOXWC;
-    ensure_valid_special_data();
+    ship_detail::ensure_valid_special_data(data_.type, data_.owner,
+                                           data_.special);
   }
   using Ship::Ship;
 
@@ -548,7 +559,8 @@ export class FactoryShip : public Ship {
 protected:
   FactoryShip() {
     data_.type = ShipType::OTYPE_FACTORY;
-    ensure_valid_special_data();
+    ship_detail::ensure_valid_special_data(data_.type, data_.owner,
+                                           data_.special);
   }
   explicit FactoryShip(ship_struct in) : Ship(std::move(in)) {
     data_.type = ShipType::OTYPE_FACTORY;
@@ -558,13 +570,15 @@ protected:
 
 private:
   [[nodiscard]] FactoryBlueprint& blueprint_mut() noexcept {
-    ensure_valid_special_data();
+    ship_detail::ensure_valid_special_data(data_.type, data_.owner,
+                                           data_.special);
     return std::get<FactoryBlueprint>(data_.special);
   }
 
 public:
   [[nodiscard]] const FactoryBlueprint& blueprint() const noexcept {
-    ensure_valid_special_data();
+    ship_detail::ensure_valid_special_data(data_.type, data_.owner,
+                                           data_.special);
     return std::get<FactoryBlueprint>(data_.special);
   }
   /// \brief Replaces the stored blueprint while clamping numeric capacities
@@ -674,7 +688,8 @@ export class ShuttleShip : public Ship {
 protected:
   ShuttleShip() {
     data_.type = ShipType::STYPE_SHUTTLE;
-    ensure_valid_special_data();
+    ship_detail::ensure_valid_special_data(data_.type, data_.owner,
+                                           data_.special);
   }
   using Ship::Ship;
 

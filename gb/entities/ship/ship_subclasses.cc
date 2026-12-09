@@ -325,13 +325,13 @@ void FactoryShip::restore_blueprint(FactoryBlueprint bp) noexcept {
   bp.max_crew = std::max<population_t>(0, bp.max_crew);
   bp.max_resource = std::max<resource_t>(0, bp.max_resource);
   bp.max_destruct = std::max<resource_t>(0, bp.max_destruct);
-  bp.max_fuel = sanitize_non_negative_double(bp.max_fuel);
+  bp.max_fuel = ship_detail::sanitize_non_negative_double(bp.max_fuel);
   bp.max_hanger = std::max<hangar_t>(0, bp.max_hanger);
   bp.cew = std::max<weapon_power_t>(0, bp.cew);
   bp.cew_range = std::max<weapon_range_t>(0, bp.cew_range);
   bp.build_cost = std::max<resource_t>(0, bp.build_cost);
-  bp.base_mass = sanitize_non_negative_double(bp.base_mass);
-  bp.complexity = sanitize_non_negative_double(bp.complexity);
+  bp.base_mass = ship_detail::sanitize_non_negative_double(bp.base_mass);
+  bp.complexity = ship_detail::sanitize_non_negative_double(bp.complexity);
   blueprint_mut() = std::move(bp);
 }
 
@@ -388,9 +388,15 @@ ship_size_t FactoryShip::recalculate_blueprint_stats(bool free_build) {
 
 ship_size_t FactoryShip::blueprint_size() const noexcept {
   const auto& bp = blueprint();
-  return calculate_hull_size(
-      bp.primary_battery.count(), bp.secondary_battery.count(), bp.max_crew,
-      bp.max_resource, bp.max_fuel, bp.max_destruct, bp.max_hanger);
+  return ship_detail::calculate_hull_size({
+      .primary_guns = bp.primary_battery.count(),
+      .secondary_guns = bp.secondary_battery.count(),
+      .max_crew = bp.max_crew,
+      .max_resource = bp.max_resource,
+      .max_fuel = bp.max_fuel,
+      .max_destruct = bp.max_destruct,
+      .max_hanger = bp.max_hanger,
+  });
 }
 
 std::unique_ptr<Ship> FactoryShip::instantiate_blueprint() const {

@@ -12,7 +12,7 @@ import std;
 namespace {
 
 void test_sector_devastate() {
-  Sector sector(sector_struct{
+  Sector sector = make_test_sector({
       .coords = {2, 3},
       .eff = 85,
       .fert = 90,
@@ -54,7 +54,7 @@ void test_sector_apply_supernova() {
 
   // Test active supernova stage (< 14): resource + 1, fert - 20%, ~50% popn
   // killed
-  Sector sector(sector_struct{
+  Sector sector = make_test_sector({
       .fert = 100,
       .resource = 50,
       .popn = 1000,
@@ -68,7 +68,7 @@ void test_sector_apply_supernova() {
   test::expect_eq(sector.get_owner(), player_t{1});
 
   // Test terminal supernova stage 14: resource + 1, fert - 20%, full wipe
-  Sector dying_sector(sector_struct{
+  Sector dying_sector = make_test_sector({
       .coords = {1, 1},
       .eff = 90,
       .fert = 80,
@@ -93,7 +93,7 @@ void test_sector_apply_supernova() {
 
 void test_sector_plating_and_ownership() {
   // Land sector plating
-  Sector land(sector_struct{
+  Sector land = make_test_sector({
       .eff = 40,
       .condition = SectorType::SEC_LAND,
   });
@@ -103,7 +103,7 @@ void test_sector_plating_and_ownership() {
   test::expect_true(land.is_plated());
 
   // Gas sector plating (efficiency goes to 100, but condition remains SEC_GAS)
-  Sector gas(sector_struct{
+  Sector gas = make_test_sector({
       .eff = 40,
       .condition = SectorType::SEC_GAS,
   });
@@ -113,14 +113,14 @@ void test_sector_plating_and_ownership() {
   test::expect_false(gas.is_plated());
 
   // clear_owner_if_empty
-  Sector populated(sector_struct{
+  Sector populated = make_test_sector({
       .popn = 100,
       .owner = player_t{1},
   });
   populated.clear_owner_if_empty();
   test::expect_eq(populated.get_owner(), player_t{1});
 
-  Sector empty(sector_struct{
+  Sector empty = make_test_sector({
       .owner = player_t{1},
   });
   empty.clear_owner_if_empty();
@@ -129,7 +129,7 @@ void test_sector_plating_and_ownership() {
 }
 
 void test_sector_invariants() {
-  Sector s1(sector_struct{
+  Sector s1 = make_test_sector({
       .coords = {0, 0},
       .eff = 50,
       .fert = 50,
@@ -137,7 +137,7 @@ void test_sector_invariants() {
       .popn = 500,
       .owner = player_t{1},
   });
-  Sector s2(sector_struct{
+  Sector s2 = make_test_sector({
       .coords = {0, 1},
       .eff = 50,
       .fert = 50,
@@ -189,7 +189,7 @@ void test_sector_invariants() {
 }
 
 void test_sector_terraform() {
-  Sector sector(sector_struct{
+  Sector sector = make_test_sector({
       .eff = 80,
       .mobilization = 50,
       .popn = 1000,
@@ -212,7 +212,7 @@ void test_sector_terraform() {
 }
 
 void test_sector_colonize_and_claim() {
-  Sector sector(sector_struct{
+  Sector sector = make_test_sector({
       .condition = SectorType::SEC_FOREST,
   });
 
@@ -232,7 +232,7 @@ void test_sector_colonize_and_claim() {
 }
 
 void test_sector_troops_and_mobilization() {
-  Sector sector(sector_struct{
+  Sector sector = make_test_sector({
       .mobilization = 20,
       .troops = 50,
   });
@@ -269,11 +269,11 @@ void test_sector_troops_and_mobilization() {
 }
 
 void test_sector_transfer_autoclaim() {
-  Sector source(sector_struct{
+  Sector source = make_test_sector({
       .popn = 100,
       .owner = player_t{1},
   });
-  Sector target(sector_struct{
+  Sector target = make_test_sector({
       .popn = 0,
   });
 
@@ -473,14 +473,14 @@ void test_sectormap_range_views() {
 }
 
 void test_sector_resource_and_crystal_predicates() {
-  Sector empty_res(sector_struct{
+  Sector empty_res = make_test_sector({
       .crystals = 0,
       .resource = 0,
   });
   test::expect_false(empty_res.has_resource());
   test::expect_false(empty_res.has_crystals());
 
-  Sector with_res(sector_struct{
+  Sector with_res = make_test_sector({
       .crystals = 5,
       .resource = 100,
   });
@@ -493,14 +493,14 @@ void test_sector_colonizable_predicates() {
   race.set_likesbest(SectorType::SEC_FOREST);
 
   // 1. Unowned, non-wasted, matching climate -> colonizable
-  Sector candidate(sector_struct{
+  Sector candidate = make_test_sector({
       .condition = SectorType::SEC_FOREST,
   });
   test::expect_true(candidate.is_colonizable_by(race));
   test::expect_true(candidate.is_colonizable_by(SectorType::SEC_FOREST));
 
   // 2. Already owned -> not colonizable
-  Sector owned(sector_struct{
+  Sector owned = make_test_sector({
       .owner = player_t{1},
       .condition = SectorType::SEC_FOREST,
   });
@@ -508,14 +508,14 @@ void test_sector_colonizable_predicates() {
   test::expect_false(owned.is_colonizable_by(SectorType::SEC_FOREST));
 
   // 3. Wasted -> not colonizable
-  Sector wasted(sector_struct{
+  Sector wasted = make_test_sector({
       .condition = SectorType::SEC_WASTED,
   });
   test::expect_false(wasted.is_colonizable_by(race));
   test::expect_false(wasted.is_colonizable_by(SectorType::SEC_FOREST));
 
   // 4. Unowned, non-wasted, different climate -> not colonizable
-  Sector desert(sector_struct{
+  Sector desert = make_test_sector({
       .condition = SectorType::SEC_DESERT,
   });
   test::expect_false(desert.is_colonizable_by(race));
@@ -524,7 +524,7 @@ void test_sector_colonizable_predicates() {
 
 void test_sector_bombardable_and_ownership_predicates() {
   // 1. Owned by enemy, valid condition -> bombardable
-  Sector enemy_sector(sector_struct{
+  Sector enemy_sector = make_test_sector({
       .owner = player_t{2},
       .condition = SectorType::SEC_LAND,
   });
@@ -536,7 +536,7 @@ void test_sector_bombardable_and_ownership_predicates() {
   test::expect_false(enemy_sector.is_bombardable_by(player_t{2}));
 
   // 3. Unowned -> not bombardable
-  Sector unowned_sector(sector_struct{
+  Sector unowned_sector = make_test_sector({
       .condition = SectorType::SEC_LAND,
   });
   test::expect_false(unowned_sector.is_bombardable_by(player_t{1}));
@@ -544,7 +544,7 @@ void test_sector_bombardable_and_ownership_predicates() {
   test::expect_false(unowned_sector.is_owned_by(player_t{0}));
 
   // 4. Owned by enemy, but wasted -> not bombardable
-  Sector wasted_enemy_sector(sector_struct{
+  Sector wasted_enemy_sector = make_test_sector({
       .owner = player_t{2},
       .condition = SectorType::SEC_WASTED,
   });
@@ -558,7 +558,7 @@ void test_sector_recover_fertility() {
   // 1. Natural fertilization at 100% succeeds on every roll up to 100
   seed_rand(42);
   for (int i = 0; i < 200; ++i) {
-    Sector sector(sector_struct{
+    Sector sector = make_test_sector({
         .fert = 98,
         .type = SectorType::SEC_LAND,
         .condition = SectorType::SEC_LAND,
@@ -568,7 +568,7 @@ void test_sector_recover_fertility() {
   }
 
   // 2. Fertility is strictly capped at 100
-  Sector max_fert(sector_struct{
+  Sector max_fert = make_test_sector({
       .fert = 100,
       .type = SectorType::SEC_LAND,
       .condition = SectorType::SEC_LAND,
@@ -577,7 +577,7 @@ void test_sector_recover_fertility() {
   test::expect_eq(max_fert.get_fert(), 100);
 
   // 3. Wasted sectors do not gain fertility from fertilization
-  Sector wasted(sector_struct{
+  Sector wasted = make_test_sector({
       .fert = 50,
       .type = SectorType::SEC_LAND,
       .condition = SectorType::SEC_WASTED,
@@ -610,7 +610,7 @@ void test_sector_update_efficiency() {
   planet.ensure_colony(1).set_tax(0);  // 100% chance of development
 
   // 1. Unowned sector does not mutate or throw
-  Sector unowned(sector_struct{
+  Sector unowned = make_test_sector({
       .eff = 50,
       .condition = SectorType::SEC_LAND,
   });
@@ -618,7 +618,7 @@ void test_sector_update_efficiency() {
   test::expect_eq(unowned.get_eff(), 50);
 
   // 2. Owned sector develops efficiency based on metabolism
-  Sector developing(sector_struct{
+  Sector developing = make_test_sector({
       .eff = 20,
       .owner = player_t{1},
       .condition = SectorType::SEC_LAND,
@@ -628,7 +628,7 @@ void test_sector_update_efficiency() {
   test::expect_true(developing.get_eff() > 20);
 
   // 3. Reaching 100% efficiency automatically plates land sector
-  Sector near_max(sector_struct{
+  Sector near_max = make_test_sector({
       .eff = 95,
       .owner = player_t{1},
       .condition = SectorType::SEC_LAND,
@@ -639,7 +639,7 @@ void test_sector_update_efficiency() {
   test::expect_true(near_max.is_plated());
 
   // 4. Gas sectors plate to 100% efficiency but retain SEC_GAS condition
-  Sector gas_sector(sector_struct{
+  Sector gas_sector = make_test_sector({
       .eff = 95,
       .owner = player_t{1},
       .condition = SectorType::SEC_GAS,
@@ -650,7 +650,7 @@ void test_sector_update_efficiency() {
   test::expect_false(gas_sector.is_plated());
 
   // 5. Already at 100% efficiency triggers plating directly
-  Sector already_max(sector_struct{
+  Sector already_max = make_test_sector({
       .eff = 100,
       .owner = player_t{1},
       .condition = SectorType::SEC_LAND,
@@ -665,7 +665,7 @@ void test_sector_produce_resources() {
   race.set_metabolism(1.0);
 
   // 1. Unowned sector does not produce or throw
-  Sector unowned(sector_struct{
+  Sector unowned = make_test_sector({
       .eff = 100,
       .resource = 500,
       .condition = SectorType::SEC_LAND,
@@ -675,7 +675,7 @@ void test_sector_produce_resources() {
   test::expect_true(unowned_prod.empty());
 
   // 2. Standard resource extraction on land sector
-  Sector land(sector_struct{
+  Sector land = make_test_sector({
       .eff = 100,
       .mobilization = 0,
       .resource = 1000,
@@ -691,7 +691,7 @@ void test_sector_produce_resources() {
   test::expect_eq(land_prod.fuel, extracted);
 
   // 3. Gas sector doubles fuel production
-  Sector gas(sector_struct{
+  Sector gas = make_test_sector({
       .eff = 100,
       .mobilization = 0,
       .resource = 1000,
@@ -706,7 +706,7 @@ void test_sector_produce_resources() {
   test::expect_eq(gas_prod.fuel, gas_extracted * 2);
 
   // 4. Mobilized sector produces destruct instead of resources
-  Sector mobilized(sector_struct{
+  Sector mobilized = make_test_sector({
       .eff = 100,
       .mobilization = 100,
       .resource = 1000,
@@ -724,7 +724,7 @@ void test_sector_produce_resources() {
   Race low_metabolism{};
   low_metabolism.set_player_id(player_t{1});
   low_metabolism.set_metabolism(0.5);
-  Sector frac_sector(sector_struct{
+  Sector frac_sector = make_test_sector({
       .eff = 100,
       .mobilization = 0,
       .resource = 1000,
@@ -741,7 +741,7 @@ void test_sector_produce_resources() {
   Race productive_race{};
   productive_race.set_player_id(player_t{1});
   productive_race.set_metabolism(10.0);
-  Sector scarce_sector(sector_struct{
+  Sector scarce_sector = make_test_sector({
       .eff = 100,
       .mobilization = 0,
       .resource = 5,
@@ -753,7 +753,7 @@ void test_sector_produce_resources() {
   test::expect_eq(dep_prod.resources, 5);
 
   // 7. Zero resource or zero efficiency produces nothing
-  Sector empty_sec(sector_struct{
+  Sector empty_sec = make_test_sector({
       .eff = 0,
       .resource = 100,
       .owner = player_t{1},
@@ -770,7 +770,7 @@ void test_sector_mine_crystals() {
   race.set_discovery(&TechDiscoveries::crystal);
 
   // 1. Unowned sector cannot be mined
-  Sector unowned(sector_struct{
+  Sector unowned = make_test_sector({
       .eff = 100,
       .crystals = 5,
   });
@@ -778,7 +778,7 @@ void test_sector_mine_crystals() {
   test::expect_eq(unowned.get_crystals(), 5);
 
   // 2. Sector with no crystals returns false
-  Sector empty(sector_struct{
+  Sector empty = make_test_sector({
       .eff = 100,
       .crystals = 0,
       .owner = player_t{1},
@@ -789,7 +789,7 @@ void test_sector_mine_crystals() {
   Race undiscovered{};
   undiscovered.set_player_id(player_t{1});
   undiscovered.set_discovery(&TechDiscoveries::crystal, false);
-  Sector with_crystals(sector_struct{
+  Sector with_crystals = make_test_sector({
       .eff = 100,
       .crystals = 5,
       .owner = player_t{1},
@@ -798,7 +798,7 @@ void test_sector_mine_crystals() {
   test::expect_eq(with_crystals.get_crystals(), 5);
 
   // 4. Sector with zero efficiency cannot mine
-  Sector zero_eff(sector_struct{
+  Sector zero_eff = make_test_sector({
       .eff = 0,
       .crystals = 5,
       .owner = player_t{1},
@@ -807,7 +807,7 @@ void test_sector_mine_crystals() {
   test::expect_eq(zero_eff.get_crystals(), 5);
 
   // 5. Sector with 100% efficiency and discovery mines 1 crystal
-  Sector rich(sector_struct{
+  Sector rich = make_test_sector({
       .eff = 100,
       .crystals = 3,
       .owner = player_t{1},
@@ -817,7 +817,7 @@ void test_sector_mine_crystals() {
 }
 
 void test_sector_deplete_resource() {
-  Sector s(sector_struct{.resource = 100});
+  Sector s = make_test_sector({.resource = 100});
 
   // 1. Partial depletion
   resource_t depleted = s.deplete_resource(35);
@@ -842,14 +842,14 @@ void test_sector_deplete_resource() {
 }
 
 void test_sector_defense_bonus() {
-  Sector sea(sector_struct{.condition = SectorType::SEC_SEA});
-  Sector land(sector_struct{.condition = SectorType::SEC_LAND});
-  Sector mount(sector_struct{.condition = SectorType::SEC_MOUNT});
-  Sector desert(sector_struct{.condition = SectorType::SEC_DESERT});
-  Sector forest(sector_struct{.condition = SectorType::SEC_FOREST});
-  Sector plated(sector_struct{.condition = SectorType::SEC_PLATED});
-  Sector wasted(sector_struct{.condition = SectorType::SEC_WASTED});
-  Sector invalid(sector_struct{.condition = static_cast<SectorType>(99)});
+  Sector sea = make_test_sector({.condition = SectorType::SEC_SEA});
+  Sector land = make_test_sector({.condition = SectorType::SEC_LAND});
+  Sector mount = make_test_sector({.condition = SectorType::SEC_MOUNT});
+  Sector desert = make_test_sector({.condition = SectorType::SEC_DESERT});
+  Sector forest = make_test_sector({.condition = SectorType::SEC_FOREST});
+  Sector plated = make_test_sector({.condition = SectorType::SEC_PLATED});
+  Sector wasted = make_test_sector({.condition = SectorType::SEC_WASTED});
+  Sector invalid = make_test_sector({.condition = static_cast<SectorType>(99)});
 
   test::expect_eq(sea.defense_bonus(), 1);
   test::expect_eq(land.defense_bonus(), 1);
@@ -890,7 +890,7 @@ void test_sector_type_and_condition_names() {
   s.set_condition(SectorType::SEC_WASTED);
   test::expect_eq(s.condition_name(), "wasted");
 
-  Sector formatted(sector_struct{
+  Sector formatted = make_test_sector({
       .coords = {1, 2},
       .eff = 75,
       .fert = 60,
@@ -916,21 +916,54 @@ void test_sector_type_and_condition_names() {
 }
 
 void test_sector_hydration_setters_and_helpers() {
+  // 0. Compile-time SectorPersistence guardrails & constexpr round-trip
+  static_assert(!std::is_constructible_v<Sector, const sector_struct&>);
+  static_assert(![]<typename T>(std::type_identity<T>) {
+    return requires(const T& s) { s.to_struct(); };
+  }(std::type_identity<Sector>{}));
+  static_assert(![]<typename M>(std::type_identity<M>) {
+    return requires(M& m, Coordinates c, const sector_struct& s) {
+      m.set(c, s);
+    };
+  }(std::type_identity<SectorMap>{}));
+  static_assert([]() consteval {
+    const sector_struct raw{.coords = {2, 3},
+                            .eff = 80,
+                            .fert = 60,
+                            .mobilization = 25,
+                            .crystals = 4,
+                            .resource = 300,
+                            .popn = 500,
+                            .troops = 10,
+                            .owner = player_t{2},
+                            .type = SectorType::SEC_LAND,
+                            .condition = SectorType::SEC_PLATED};
+    const Sector hydrated = SectorPersistence::from_struct(raw);
+    return SectorPersistence::to_struct(hydrated) == raw;
+  }());
+
   // 1. Hydration validation rejects negative counters/coords and owner < 1
-  test::expect_throws<std::invalid_argument>(
-      []() { (void)Sector(sector_struct{.coords = {-1, 0}}); });
-  test::expect_throws<std::invalid_argument>(
-      []() { (void)Sector(sector_struct{.coords = {0, -1}}); });
-  test::expect_throws<std::invalid_argument>(
-      []() { (void)Sector(sector_struct{.crystals = -1}); });
-  test::expect_throws<std::invalid_argument>(
-      []() { (void)Sector(sector_struct{.resource = -1}); });
-  test::expect_throws<std::invalid_argument>(
-      []() { (void)Sector(sector_struct{.popn = -1}); });
-  test::expect_throws<std::invalid_argument>(
-      []() { (void)Sector(sector_struct{.troops = -1}); });
-  test::expect_throws<std::invalid_argument>(
-      []() { (void)Sector(sector_struct{.owner = player_t{0}}); });
+  test::expect_throws<std::invalid_argument>([]() {
+    (void)SectorPersistence::from_struct(sector_struct{.coords = {-1, 0}});
+  });
+  test::expect_throws<std::invalid_argument>([]() {
+    (void)SectorPersistence::from_struct(sector_struct{.coords = {0, -1}});
+  });
+  test::expect_throws<std::invalid_argument>([]() {
+    (void)SectorPersistence::from_struct(sector_struct{.crystals = -1});
+  });
+  test::expect_throws<std::invalid_argument>([]() {
+    (void)SectorPersistence::from_struct(sector_struct{.resource = -1});
+  });
+  test::expect_throws<std::invalid_argument>([]() {
+    (void)SectorPersistence::from_struct(sector_struct{.popn = -1});
+  });
+  test::expect_throws<std::invalid_argument>([]() {
+    (void)SectorPersistence::from_struct(sector_struct{.troops = -1});
+  });
+  test::expect_throws<std::invalid_argument>([]() {
+    (void)SectorPersistence::from_struct(sector_struct{.owner = player_t{0}});
+  });
   test::expect_throws<std::invalid_argument>([]() {
     (void)Sector(Coordinates{0, 0}, 0, 0, 0, 0, -5, 0, 0, std::nullopt,
                  SectorType::SEC_LAND, SectorType::SEC_LAND);

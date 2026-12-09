@@ -76,6 +76,14 @@ export class Sector {
 private:
   friend struct SectorPersistence;
 
+  explicit constexpr Sector(const sector_struct& s) : data_(s) {
+    validate_sector_struct(data_);
+  }
+
+  [[nodiscard]] constexpr const sector_struct& to_struct() const noexcept {
+    return data_;
+  }
+
   static constexpr void validate_sector_struct(const sector_struct& s) {
     if (s.coords.x < 0 || s.coords.y < 0) {
       throw std::invalid_argument("Sector coordinates must be non-negative");
@@ -100,11 +108,6 @@ private:
   sector_struct data_;  // Private data member for encapsulation
 
 public:
-  // Constructor from sector_struct (for new pattern)
-  explicit constexpr Sector(const sector_struct& s) : data_(s) {
-    validate_sector_struct(data_);
-  }
-
   constexpr Sector(Coordinates coords_, Percentage eff_, Percentage fert_,
                    Percentage mobilization_, resource_t crystals_,
                    resource_t resource_, population_t popn_,
@@ -442,11 +445,6 @@ public:
   /// Set population to exact value (used during initialization/loading).
   /// Clamps negative values to zero and logs an invariant violation.
   void set_popn_exact(population_t val) noexcept;
-
-  // Struct conversion method - gated behind SectorPersistence next
-  [[nodiscard]] const sector_struct& to_struct() const noexcept {
-    return data_;
-  }
 };
 
 /// \brief Persistence hydration boundary between aggregate `sector_struct`
@@ -693,18 +691,7 @@ public:
     return grid_[coord_to_idx(c)];
   }
 
-  // Set from sector_struct
-  void set(const Coordinates c, const sector_struct& s) {
-    if (!in_bounds(c)) {
-      throw std::out_of_range(std::format(
-          "SectorMap::set({}, {}) out of bounds for dimensions ({}, {})", c.x,
-          c.y, dimensions_.x, dimensions_.y));
-    }
-    auto idx = coord_to_idx(c);
-    grid_[idx] = Sector(s);
-    grid_[idx].set_coords(c);
-    dirty_[idx] = true;
-  }
+  void set(const Coordinates, const sector_struct&) = delete;
 
   // Set from Sector by moving
   void set(const Coordinates c, Sector&& s) {

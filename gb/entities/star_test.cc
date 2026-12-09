@@ -23,19 +23,19 @@ int main() {
     // Constructing a Star with star_id == 0 or uninitialized star_struct throws
     test::expect_throws<std::invalid_argument>(
         []() { (void)Star{starnum_t{0}, "Invalid"}; });
-    test::expect_throws<std::invalid_argument>(
-        []() { (void)Star{star_struct{.name = "MissingId"}}; });
+    test::expect_throws<std::invalid_argument>([]() {
+      (void)StarPersistence::from_struct(star_struct{.name = "MissingId"});
+    });
     std::println(std::cout, "  ✓ Direct constructor and PK validation work");
   }
 
   // Basic star creation with vector of planet names
   std::println(std::cout, "Basic star creation with planet names...");
   {
-    Star star(star_struct{
-        .name = "Sol",
-        .pnames = {"Mercury", "Venus", "Earth"},
-        .star_id = 1,
-    });
+    Star star{starnum_t{1}, "Sol"};
+    star.set_planet_name(1, "Mercury");
+    star.set_planet_name(2, "Venus");
+    star.set_planet_name(3, "Earth");
 
     test::expect_eq(star.get_name(), "Sol");
     test::expect_eq(star.numplanets(), 3);
@@ -48,11 +48,9 @@ int main() {
   // Bounds checking on get_planet_name (out of range throws exception)
   std::println(std::cout, "Bounds checking on get_planet_name...");
   {
-    Star star(star_struct{
-        .name = "Test",
-        .pnames = {"Planet1", "Planet2"},
-        .star_id = 1,
-    });
+    Star star{starnum_t{1}, "Test"};
+    star.set_planet_name(1, "Planet1");
+    star.set_planet_name(2, "Planet2");
 
     // Valid access
     test::expect_eq(star.get_planet_name(1), "Planet1");
@@ -69,11 +67,9 @@ int main() {
   // planet_name_isset bounds checking (throws on out of bounds)
   std::println(std::cout, "planet_name_isset bounds checking...");
   {
-    Star star(star_struct{
-        .name = "Test",
-        .pnames = {"Planet1", "", "Planet3"},
-        .star_id = 1,
-    });
+    Star star{starnum_t{1}, "Test"};
+    star.set_planet_name(1, "Planet1");
+    star.set_planet_name(3, "Planet3");
 
     test::expect_true(star.planet_name_isset(1));   // Has name
     test::expect_false(star.planet_name_isset(2));  // Empty name
@@ -150,12 +146,11 @@ int main() {
     Star star{1, "Test"};
     test::expect_eq(star.numplanets(), 0);
 
-    // Construct from designated initializer
-    Star star2(star_struct{
-        .name = "Test",
-        .pnames = {"P1", "P2", "P3"},
-        .star_id = 1,
-    });
+    // Construct from domain constructor and populate planet names
+    Star star2{starnum_t{1}, "Test"};
+    star2.set_planet_name(1, "P1");
+    star2.set_planet_name(2, "P2");
+    star2.set_planet_name(3, "P3");
     test::expect_eq(star2.numplanets(), 3);
 
     // Modify through Star interface
@@ -274,9 +269,10 @@ int main() {
     test::expect_eq(star.governor(player_t{1}), Race::leader_id);
     test::expect_eq(cstar.governor(player_t{1}), Race::leader_id);
     test::expect_eq(cstar.ground_assault_count(player_t{1}, player_t{2}), 0u);
-    test::expect_true(cstar.get_struct().AP.empty());
-    test::expect_true(cstar.get_struct().governor.empty());
-    test::expect_true(cstar.get_struct().ground_assaults.empty());
+    test::expect_true(StarPersistence::to_struct(cstar).AP.empty());
+    test::expect_true(StarPersistence::to_struct(cstar).governor.empty());
+    test::expect_true(
+        StarPersistence::to_struct(cstar).ground_assaults.empty());
 
     star.set_AP(player_t{1}, 42);
     star.set_AP(player_t{2}, 99);
@@ -321,16 +317,17 @@ int main() {
 
     star.set_governor(player_t{1}, 3);
     test::expect_eq(cstar.governor(player_t{1}), 3);
-    test::expect_eq(cstar.get_struct().governor.size(), 1zu);
+    test::expect_eq(StarPersistence::to_struct(cstar).governor.size(), 1zu);
 
     // Resetting governor to Race::leader_id erases the sparse entry
     star.set_governor(player_t{1}, Race::leader_id);
     test::expect_eq(cstar.governor(player_t{1}), Race::leader_id);
-    test::expect_true(cstar.get_struct().governor.empty());
+    test::expect_true(StarPersistence::to_struct(cstar).governor.empty());
 
     // Ground assaults: ignore count == 0, saturate UINT32_MAX, prune empty map
     star.record_ground_assault(player_t{1}, player_t{2}, 0);
-    test::expect_true(cstar.get_struct().ground_assaults.empty());
+    test::expect_true(
+        StarPersistence::to_struct(cstar).ground_assaults.empty());
     star.record_ground_assault(player_t{1}, player_t{2}, 2);
     star.record_ground_assault(player_t{1}, player_t{3},
                                std::numeric_limits<std::uint32_t>::max());
@@ -340,13 +337,16 @@ int main() {
                     std::numeric_limits<std::uint32_t>::max());
     star.clear_ground_assaults(player_t{1}, player_t{2});
     test::expect_eq(cstar.ground_assault_count(player_t{1}, player_t{2}), 0u);
-    test::expect_eq(cstar.get_struct().ground_assaults.size(), 1zu);
+    test::expect_eq(StarPersistence::to_struct(cstar).ground_assaults.size(),
+                    1zu);
     star.clear_ground_assaults(player_t{1}, player_t{3});
-    test::expect_true(cstar.get_struct().ground_assaults.empty());
+    test::expect_true(
+        StarPersistence::to_struct(cstar).ground_assaults.empty());
     star.clear_ground_assaults(player_t{1}, player_t{2});
     star.record_ground_assault(player_t{2}, player_t{1}, 1);
     star.clear_all_ground_assaults();
-    test::expect_true(cstar.get_struct().ground_assaults.empty());
+    test::expect_true(
+        StarPersistence::to_struct(cstar).ground_assaults.empty());
 
     // Bounds checking throws std::out_of_range on player_t < 1 or gov < 1
     test::expect_throws<std::out_of_range>(
@@ -397,15 +397,16 @@ int main() {
     test::expect_eq(star0.get_random_planet_index(), planetnum_t{0});
 
     // Case 1: Single planet system always returns index 1
-    Star star1(
-        star_struct{.name = "Solo", .pnames = {"SingleWorld"}, .star_id = 1});
+    Star star1{starnum_t{1}, "Solo"};
+    star1.set_planet_name(1, "SingleWorld");
     test::expect_eq(star1.get_random_planet_index(), planetnum_t{1});
 
     // Case 2: Multi-planet system returns a valid index in range [1,
     // numplanets]
-    Star star3(star_struct{.name = "Trio",
-                           .pnames = {"World1", "World2", "World3"},
-                           .star_id = 1});
+    Star star3{starnum_t{1}, "Trio"};
+    star3.set_planet_name(1, "World1");
+    star3.set_planet_name(2, "World2");
+    star3.set_planet_name(3, "World3");
     for (int i = 0; i < 20; ++i) {
       planetnum_t p = star3.get_random_planet_index();
       test::expect_true(p >= 1 && p <= star3.numplanets());
@@ -421,6 +422,13 @@ int main() {
   {
     static_assert(std::is_aggregate_v<star_struct>);
     static_assert(!std::is_aggregate_v<Star>);
+    static_assert(!std::constructible_from<Star, star_struct>);
+    static_assert(std::constructible_from<Star, starnum_t, std::string_view,
+                                          UniverseCoordinates>);
+    static_assert(![]<typename T>() {
+      return requires(const T& s) { s.get_struct(); } ||
+             requires(const T& s) { s.to_struct(); };
+    }.template operator()<Star>());
     Star star{1, "", {450.0, -850.0}};
     static_assert(
         std::is_const_v<std::remove_reference_t<decltype(star.explored())>>);
@@ -531,13 +539,14 @@ int main() {
                             "update_stability() verified");
   }
 
-  // Star(star_struct) hydration validation and sparse pruning
-  std::println(std::cout, "Star(star_struct) hydration validation...");
+  // StarPersistence hydration validation and sparse pruning
+  std::println(std::cout, "StarPersistence hydration validation...");
   {
     const auto expect_bad = [](auto mutator) {
       star_struct bad{.name = "Bad", .star_id = 1};
       mutator(bad);
-      test::expect_throws<std::invalid_argument>([&]() { (void)Star{bad}; });
+      test::expect_throws<std::invalid_argument>(
+          [&]() { (void)StarPersistence::from_struct(bad); });
     };
     const double nan = std::numeric_limits<double>::quiet_NaN();
     expect_bad([&](star_struct& s) { s.coordinates = {nan, 0.0}; });
@@ -568,8 +577,8 @@ int main() {
     sparse.AP[player_t{2}] = 40;
     sparse.ground_assaults[player_t{1}][player_t{2}] = 0;
     sparse.ground_assaults[player_t{2}][player_t{1}] = 3;
-    Star hydrated{sparse};
-    const star_struct out = hydrated.get_struct();
+    Star hydrated = StarPersistence::from_struct(sparse);
+    const star_struct& out = StarPersistence::to_struct(hydrated);
     test::expect_false(out.governor.contains(player_t{1}));
     test::expect_eq(hydrated.governor(player_t{2}), governor_t{3});
     test::expect_false(hydrated.has_AP(player_t{1}));
@@ -577,6 +586,7 @@ int main() {
     test::expect_false(out.ground_assaults.contains(player_t{1}));
     test::expect_eq(hydrated.ground_assault_count(player_t{2}, player_t{1}),
                     3u);
+    test::expect_eq(StarPersistence::from_struct(out), hydrated);
     std::println(std::cout,
                  "  ✓ Star hydration validation and pruning verified");
   }

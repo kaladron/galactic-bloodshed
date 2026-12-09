@@ -32,6 +32,8 @@ export struct star_struct {
   std::flat_map<player_t, std::flat_map<player_t, std::uint32_t>>
       ground_assaults{}; /* per-turn ground assault tallies [attacker][defender]
                           */
+
+  [[nodiscard]] bool operator==(const star_struct&) const noexcept = default;
 };
 
 /// \brief Transition outcome reported by `Star::update_stability()`.
@@ -43,7 +45,8 @@ export enum class NovaEvent {
 
 export class Star {
 public:
-  Star(const star_struct& in);
+  Star() = delete;
+
   explicit Star(starnum_t id, std::string_view name = "",
                 UniverseCoordinates coords = {}) {
     if (id < 1) {
@@ -322,15 +325,21 @@ public:
   /// star system.
   [[nodiscard]] bool control(player_t, governor_t) const;
 
-  [[nodiscard]] star_struct get_struct() const {
-    return data_;
-  }
-
   [[nodiscard]] starnum_t star_id() const {
     return data_.star_id;
   }
 
+  [[nodiscard]] bool operator==(const Star&) const noexcept = default;
+
 private:
+  friend struct StarPersistence;
+
+  explicit Star(const star_struct& in);
+
+  [[nodiscard]] const star_struct& get_struct() const noexcept {
+    return data_;
+  }
+
   static void validate_player_id(player_t playernum) {
     if (playernum < 1) {
       throw std::out_of_range(std::format(
@@ -374,4 +383,15 @@ private:
   }
 
   star_struct data_{};
+};
+
+/// \brief Persistence hydration boundary between aggregate `star_struct`
+/// storage records (used by Glaze JSON reflection) and `Star` entities.
+export struct StarPersistence {
+  [[nodiscard]] static const star_struct& to_struct(const Star& star) noexcept {
+    return star.get_struct();
+  }
+  [[nodiscard]] static Star from_struct(const star_struct& data) {
+    return Star{data};
+  }
 };

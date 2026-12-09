@@ -19,41 +19,32 @@ int main() {
   JsonStore store(db);
   StarRepository repo(store);
 
-  // Create a test star_struct first, then wrap in Star
-  star_struct test_star_data{};
-  test_star_data.name = "Sol";
-  test_star_data.coordinates = {100.5, 200.75};
-  test_star_data.stability = 10;
-  test_star_data.nova_stage = 0;
-  test_star_data.temperature = 15;
-  test_star_data.gravity = 1.0;
-  test_star_data.star_id = 1;
-  test_star_data.explored = {player_t{2}, player_t{4}, player_t{6}};
-  test_star_data.inhabited = {player_t{1}, player_t{2}, player_t{5},
-                              player_t{6}};
+  const auto make_test_star = [](starnum_t id, std::string_view name,
+                                 UniverseCoordinates coords) {
+    Star star{id, name, coords};
+    star.set_stability(10);
+    star.set_nova_stage(0);
+    star.set_temperature(15);
+    star.set_gravity(1.0);
+    for (player_t p : {player_t{2}, player_t{4}, player_t{6}}) {
+      star.mark_explored_by(p);
+    }
+    for (player_t p : {player_t{1}, player_t{2}, player_t{5}, player_t{6}}) {
+      star.mark_inhabited_by(p);
+    }
+    for (player_t p : all_players()) {
+      star.set_governor(p, static_cast<governor_t>(p.value));
+      star.set_AP(p, (p.value - 1) * 100);
+    }
+    planetnum_t pnum{1};
+    for (std::string_view pname : {"Mercury", "Venus", "Earth", "Mars",
+                                   "Jupiter", "Saturn", "Uranus", "Neptune"}) {
+      star.set_planet_name(pnum++, pname);
+    }
+    return star;
+  };
 
-  // Initialize governor map
-  for (player_t p : all_players()) {
-    test_star_data.governor[p] = static_cast<governor_t>(p.value);
-  }
-
-  // Initialize AP map
-  for (player_t p : all_players()) {
-    test_star_data.AP[p] = (p.value - 1) * 100;
-  }
-
-  // Initialize planet names using vector
-  test_star_data.pnames.push_back("Mercury");
-  test_star_data.pnames.push_back("Venus");
-  test_star_data.pnames.push_back("Earth");
-  test_star_data.pnames.push_back("Mars");
-  test_star_data.pnames.push_back("Jupiter");
-  test_star_data.pnames.push_back("Saturn");
-  test_star_data.pnames.push_back("Uranus");
-  test_star_data.pnames.push_back("Neptune");
-
-  // Wrap in Star object
-  Star test_star(test_star_data);
+  Star test_star = make_test_star(starnum_t{1}, "Sol", {100.5, 200.75});
 
   // Save star
   std::println(std::cout, "Save star...");
@@ -92,8 +83,8 @@ int main() {
   test::expect_eq(retrieved->nova_stage(), 0);
   test::expect_eq(retrieved->temperature(), 15);
   test::expect_eq(retrieved->gravity(), 1.0);
-  test::expect_true(retrieved->explored() == test_star_data.explored);
-  test::expect_true(retrieved->inhabited() == test_star_data.inhabited);
+  test::expect_true(retrieved->explored() == test_star.explored());
+  test::expect_true(retrieved->inhabited() == test_star.inhabited());
 
   // Verify governor map using accessor (player_t is 1-indexed)
   for (player_t p : all_players()) {
@@ -106,9 +97,9 @@ int main() {
   }
 
   // Verify planet names
-  for (int i = 0; i < 8; i++) {
-    test::expect_eq(retrieved->get_planet_name(i + 1),
-                    test_star_data.pnames[i]);
+  for (planetnum_t i = 1; i <= 8; ++i) {
+    test::expect_eq(retrieved->get_planet_name(i),
+                    test_star.get_planet_name(i));
   }
   std::println(std::cout, "  ✓ All fields match original");
 
@@ -124,26 +115,15 @@ int main() {
   std::println(std::cout, "Retrieve updated star...");
   auto updated = repo.find_by_number(1);
   test::expect_true(updated.has_value(), "Failed to retrieve updated star");
-  auto updated_data = updated->get_struct();
   test::expect_eq(updated->temperature(), 20);
   test::expect_eq(updated->stability(), 8);
   std::println(std::cout, "  ✓ Updated values verified");
 
   // Save multiple stars
   std::println(std::cout, "Save multiple stars...");
-  star_struct star2_data = test_star_data;
-  star2_data.star_id = 2;
-  star2_data.name = "Alpha Centauri";
-  star2_data.coordinates = {50.0, 75.0};
-  Star star2(star2_data);
-  repo.save(star2);
-
-  star_struct star3_data = test_star_data;
-  star3_data.star_id = 5;  // Gap at 3 and 4
-  star3_data.name = "Proxima";
-  star3_data.coordinates = {200.0, 150.0};
-  Star star3(star3_data);
-  repo.save(star3);
+  repo.save(make_test_star(starnum_t{2}, "Alpha Centauri", {50.0, 75.0}));
+  repo.save(
+      make_test_star(starnum_t{5}, "Proxima", {200.0, 150.0}));  // Gap 3, 4
 
   std::println(std::cout, "  ✓ Multiple stars saved");
 

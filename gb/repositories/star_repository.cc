@@ -36,8 +36,7 @@ StarRepository::StarRepository(JsonStore& store)
     : Repository<Star>(store, "tbl_star") {}
 
 std::optional<std::string> StarRepository::serialize(const Star& star) const {
-  star_struct data = star.get_struct();
-  auto result = glz::write_json(data);
+  auto result = glz::write_json(StarPersistence::to_struct(star));
   if (result.has_value()) {
     return result.value();
   }
@@ -49,7 +48,7 @@ StarRepository::deserialize(const std::string& json_str) const {
   star_struct data{};
   auto result = glz::read_json(data, json_str);
   if (!result) {
-    return Star(data);
+    return StarPersistence::from_struct(data);
   }
   return std::nullopt;
 }
@@ -59,6 +58,5 @@ std::optional<Star> StarRepository::find_by_number(starnum_t num) {
 }
 
 bool StarRepository::save(const Star& star) {
-  auto star_struct_data = star.get_struct();
-  return Repository<Star>::save(star_struct_data.star_id, star);
+  return Repository<Star>::save(star.star_id(), star);
 }

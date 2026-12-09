@@ -13,10 +13,14 @@ static_assert(std::is_aggregate_v<power_struct>);
 static_assert(std::is_aggregate_v<block_struct>);
 static_assert(!std::constructible_from<Power, power_struct>);
 static_assert(std::constructible_from<Power, player_t>);
+static_assert(!std::constructible_from<Block, block_struct>);
+static_assert(std::constructible_from<Block, player_t>);
+static_assert(std::constructible_from<Block, player_t, std::string_view>);
 template <typename T>
 concept has_raw_struct_getter = requires(const T& v) { v.get_struct(); } ||
                                 requires(const T& v) { v.to_struct(); };
 static_assert(!has_raw_struct_getter<Power>);
+static_assert(!has_raw_struct_getter<Block>);
 
 static_assert(!std::is_reference_v<decltype(std::declval<Power&>().troops())>);
 static_assert(!std::is_reference_v<decltype(std::declval<Power&>().popn())>);
@@ -1255,44 +1259,66 @@ int main() {
     b.increment_systems_owned();
     test::expect_eq(b.systems_owned(), 5);
     test::expect_eq(b.VPs(), 50);
+    const block_struct round_b = BlockPersistence::to_struct(b);
+    test::expect_eq(round_b.Playernum, player_t{2});
+    test::expect_eq(round_b.name, "Renamed");
+    test::expect_eq(round_b.systems_owned, 5);
+    test::expect_eq(round_b.VPs, 50);
+    test::expect_eq(BlockPersistence::from_struct(round_b), b);
 
-    test::expect_throws<std::invalid_argument>(
-        []() { (void)Block{block_struct{.Playernum = 0}}; });
     test::expect_throws<std::invalid_argument>([]() {
-      (void)Block{block_struct{.Playernum = 1, .invited = {player_t{0}}}};
+      (void)BlockPersistence::from_struct(block_struct{.Playernum = 0});
     });
     test::expect_throws<std::invalid_argument>([]() {
-      (void)Block{block_struct{.Playernum = 1, .pledged = {player_t{0}}}};
+      (void)BlockPersistence::from_struct(
+          block_struct{.Playernum = 1, .invited = {player_t{0}}});
     });
-    test::expect_throws<std::invalid_argument>(
-        []() { (void)Block{block_struct{.Playernum = 1, .popn = -1}}; });
-    test::expect_throws<std::invalid_argument>(
-        []() { (void)Block{block_struct{.Playernum = 1, .resource = -1}}; });
-    test::expect_throws<std::invalid_argument>(
-        []() { (void)Block{block_struct{.Playernum = 1, .fuel = -1}}; });
-    test::expect_throws<std::invalid_argument>(
-        []() { (void)Block{block_struct{.Playernum = 1, .destruct = -1}}; });
     test::expect_throws<std::invalid_argument>([]() {
-      (void)Block{block_struct{.Playernum = 1, .systems_owned = -1}};
+      (void)BlockPersistence::from_struct(
+          block_struct{.Playernum = 1, .pledged = {player_t{0}}});
     });
-    test::expect_throws<std::invalid_argument>(
-        []() { (void)Block{block_struct{.Playernum = 1, .VPs = -1}}; });
-    test::expect_throws<std::invalid_argument>(
-        []() { (void)Block{block_struct{.Playernum = 1, .money = -1}}; });
     test::expect_throws<std::invalid_argument>([]() {
-      (void)Block{block_struct{
+      (void)BlockPersistence::from_struct(
+          block_struct{.Playernum = 1, .popn = -1});
+    });
+    test::expect_throws<std::invalid_argument>([]() {
+      (void)BlockPersistence::from_struct(
+          block_struct{.Playernum = 1, .resource = -1});
+    });
+    test::expect_throws<std::invalid_argument>([]() {
+      (void)BlockPersistence::from_struct(
+          block_struct{.Playernum = 1, .fuel = -1});
+    });
+    test::expect_throws<std::invalid_argument>([]() {
+      (void)BlockPersistence::from_struct(
+          block_struct{.Playernum = 1, .destruct = -1});
+    });
+    test::expect_throws<std::invalid_argument>([]() {
+      (void)BlockPersistence::from_struct(
+          block_struct{.Playernum = 1, .systems_owned = -1});
+    });
+    test::expect_throws<std::invalid_argument>([]() {
+      (void)BlockPersistence::from_struct(
+          block_struct{.Playernum = 1, .VPs = -1});
+    });
+    test::expect_throws<std::invalid_argument>([]() {
+      (void)BlockPersistence::from_struct(
+          block_struct{.Playernum = 1, .money = -1});
+    });
+    test::expect_throws<std::invalid_argument>([]() {
+      (void)BlockPersistence::from_struct(block_struct{
           .Playernum = 1,
           .invited = {player_t{1}},
           .pledged = {player_t{1}},
           .members = 0,
-      }};
+      });
     });
     test::expect_throws<std::invalid_argument>([]() {
-      (void)Block{block_struct{
+      (void)BlockPersistence::from_struct(block_struct{
           .Playernum = 1,
           .systems_owned = 3,
           .VPs = 25,
-      }};
+      });
     });
     std::println(std::cout, "  ✓ Power and Block invariants verified");
   }

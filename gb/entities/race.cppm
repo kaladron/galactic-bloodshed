@@ -1271,10 +1271,6 @@ public:
 
   explicit Block(player_t id, std::string_view name = {});
 
-  explicit Block(const block_struct& in) : data_(in) {
-    validate(data_);
-  }
-
   [[nodiscard]] player_t Playernum() const noexcept {
     return data_.Playernum;
   }
@@ -1410,14 +1406,20 @@ public:
   /// Unpledges the given player from this bloc.
   void unpledge(player_t p) noexcept;
 
-  [[nodiscard]] const block_struct& get_struct() const noexcept {
-    return data_;
-  }
-
   [[nodiscard]] constexpr bool
   operator==(const Block&) const noexcept = default;
 
 private:
+  friend struct BlockPersistence;
+
+  explicit Block(const block_struct& in) : data_(in) {
+    validate(data_);
+  }
+
+  [[nodiscard]] const block_struct& get_struct() const noexcept {
+    return data_;
+  }
+
   void sync_members() noexcept {
     data_.members = static_cast<std::uint32_t>(active_members().size());
   }
@@ -1425,6 +1427,18 @@ private:
   static void validate(const block_struct& data);
 
   block_struct data_{};
+};
+
+/// \brief Persistence hydration boundary between aggregate `block_struct`
+/// storage records (used by Glaze JSON reflection) and `Block` entities.
+export struct BlockPersistence {
+  [[nodiscard]] static const block_struct&
+  to_struct(const Block& block) noexcept {
+    return block.get_struct();
+  }
+  [[nodiscard]] static Block from_struct(const block_struct& data) {
+    return Block{data};
+  }
 };
 
 export constexpr double TECH_HYPER_DRIVE = 50.0;

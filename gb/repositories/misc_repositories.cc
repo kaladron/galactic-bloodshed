@@ -124,7 +124,7 @@ CommodRepository::deserialize(const std::string& json_str) const {
 }
 
 std::optional<std::string> BlockRepository::serialize(const Block& b) const {
-  auto result = glz::write_json(b.get_struct());
+  auto result = glz::write_json(BlockPersistence::to_struct(b));
   if (result.has_value()) {
     return result.value();
   }
@@ -136,7 +136,7 @@ BlockRepository::deserialize(const std::string& json_str) const {
   block_struct data{};
   auto result = glz::read_json(data, json_str);
   if (!result) {
-    return Block{data};
+    return BlockPersistence::from_struct(data);
   }
   return std::nullopt;
 }

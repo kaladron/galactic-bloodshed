@@ -45,19 +45,6 @@ public:
     }
   }
 
-  [[nodiscard]] static constexpr VnTargetRecord
-  from_struct(const vn_target_struct& s) {
-    return VnTargetRecord{s.hits, s.primary_star, s.secondary_star};
-  }
-
-  [[nodiscard]] constexpr vn_target_struct to_struct() const noexcept {
-    return vn_target_struct{
-        .hits = hits_,
-        .primary_star = primary_star_,
-        .secondary_star = secondary_star_,
-    };
-  }
-
   [[nodiscard]] constexpr std::uint32_t hits() const noexcept {
     return hits_;
   }
@@ -123,6 +110,21 @@ public:
   operator==(const VnTargetRecord&) const noexcept = default;
 
 private:
+  friend class Universe;
+
+  [[nodiscard]] static constexpr VnTargetRecord
+  from_struct(const vn_target_struct& s) {
+    return VnTargetRecord{s.hits, s.primary_star, s.secondary_star};
+  }
+
+  [[nodiscard]] constexpr vn_target_struct to_struct() const noexcept {
+    return vn_target_struct{
+        .hits = hits_,
+        .primary_star = primary_star_,
+        .secondary_star = secondary_star_,
+    };
+  }
+
   std::uint32_t hits_{0};
   std::optional<starnum_t> primary_star_;
   std::optional<starnum_t> secondary_star_;
@@ -139,30 +141,6 @@ export struct universe_struct {
 export class Universe {
 public:
   Universe() = default;
-
-  explicit Universe(const universe_struct& in) {
-    for (const auto& [player, ap] : in.AP) {
-      if (player < 1) {
-        throw std::invalid_argument("Universe AP player ID must be >= 1");
-      }
-      if (ap < 0) {
-        throw std::invalid_argument("Universe AP must be non-negative");
-      }
-      if (ap > 0) {
-        AP_.emplace(player, ap);
-      }
-    }
-    for (const auto& [player, raw] : in.vn_targets) {
-      if (player < 1) {
-        throw std::invalid_argument(
-            "Universe VN target player ID must be >= 1");
-      }
-      VnTargetRecord record = VnTargetRecord::from_struct(raw);
-      if (!record.empty()) {
-        vn_targets_.emplace(player, record);
-      }
-    }
-  }
 
   [[nodiscard]] ap_t get_AP(player_t p) const {
     if (p < 1) {
@@ -319,8 +297,34 @@ public:
     }
   }
 
-  // For repository serialization only.
-  [[nodiscard]] universe_struct get_struct() const {
+private:
+  friend struct UniversePersistence;
+
+  explicit Universe(const universe_struct& in) {
+    for (const auto& [player, ap] : in.AP) {
+      if (player < 1) {
+        throw std::invalid_argument("Universe AP player ID must be >= 1");
+      }
+      if (ap < 0) {
+        throw std::invalid_argument("Universe AP must be non-negative");
+      }
+      if (ap > 0) {
+        AP_.emplace(player, ap);
+      }
+    }
+    for (const auto& [player, raw] : in.vn_targets) {
+      if (player < 1) {
+        throw std::invalid_argument(
+            "Universe VN target player ID must be >= 1");
+      }
+      VnTargetRecord record = VnTargetRecord::from_struct(raw);
+      if (!record.empty()) {
+        vn_targets_.emplace(player, record);
+      }
+    }
+  }
+
+  [[nodiscard]] universe_struct to_struct() const {
     universe_struct out{.AP = AP_};
     for (const auto& [player, record] : vn_targets_) {
       out.vn_targets.emplace(player, record.to_struct());
@@ -328,7 +332,17 @@ public:
     return out;
   }
 
-private:
   std::flat_map<player_t, ap_t> AP_;
   std::flat_map<player_t, VnTargetRecord> vn_targets_;
+};
+
+/// \brief Persistence hydration boundary between aggregate `universe_struct`
+/// storage records (used by Glaze JSON reflection) and `Universe` entities.
+export struct UniversePersistence {
+  [[nodiscard]] static universe_struct to_struct(const Universe& universe) {
+    return universe.to_struct();
+  }
+  [[nodiscard]] static Universe from_struct(const universe_struct& data) {
+    return Universe{data};
+  }
 };

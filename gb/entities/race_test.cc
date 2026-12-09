@@ -11,6 +11,12 @@ import std;
 // Compile-time invariants for pure-aggregate structs & encapsulated wrappers
 static_assert(std::is_aggregate_v<power_struct>);
 static_assert(std::is_aggregate_v<block_struct>);
+static_assert(!std::constructible_from<Power, power_struct>);
+static_assert(std::constructible_from<Power, player_t>);
+template <typename T>
+concept has_raw_struct_getter = requires(const T& v) { v.get_struct(); } ||
+                                requires(const T& v) { v.to_struct(); };
+static_assert(!has_raw_struct_getter<Power>);
 
 static_assert(!std::is_reference_v<decltype(std::declval<Power&>().troops())>);
 static_assert(!std::is_reference_v<decltype(std::declval<Power&>().popn())>);
@@ -1170,21 +1176,34 @@ int main() {
         [&]() { p.increment_planets_owned(-1); });
     test::expect_throws<std::invalid_argument>([&]() { p.set_money(-1); });
     test::expect_throws<std::invalid_argument>(
-        []() { (void)Power{power_struct{.id = 0}}; });
-    test::expect_throws<std::invalid_argument>(
-        []() { (void)Power{power_struct{.id = 1, .troops = -1}}; });
-    test::expect_throws<std::invalid_argument>(
-        []() { (void)Power{power_struct{.id = 1, .popn = -1}}; });
-    test::expect_throws<std::invalid_argument>(
-        []() { (void)Power{power_struct{.id = 1, .resource = -1}}; });
-    test::expect_throws<std::invalid_argument>(
-        []() { (void)Power{power_struct{.id = 1, .fuel = -1}}; });
-    test::expect_throws<std::invalid_argument>(
-        []() { (void)Power{power_struct{.id = 1, .destruct = -1}}; });
-    test::expect_throws<std::invalid_argument>(
-        []() { (void)Power{power_struct{.id = 1, .planets_owned = -1}}; });
-    test::expect_throws<std::invalid_argument>(
-        []() { (void)Power{power_struct{.id = 1, .money = -1}}; });
+        []() { (void)PowerPersistence::from_struct(power_struct{.id = 0}); });
+    test::expect_throws<std::invalid_argument>([]() {
+      (void)PowerPersistence::from_struct(power_struct{.id = 1, .troops = -1});
+    });
+    test::expect_throws<std::invalid_argument>([]() {
+      (void)PowerPersistence::from_struct(power_struct{.id = 1, .popn = -1});
+    });
+    test::expect_throws<std::invalid_argument>([]() {
+      (void)PowerPersistence::from_struct(
+          power_struct{.id = 1, .resource = -1});
+    });
+    test::expect_throws<std::invalid_argument>([]() {
+      (void)PowerPersistence::from_struct(power_struct{.id = 1, .fuel = -1});
+    });
+    test::expect_throws<std::invalid_argument>([]() {
+      (void)PowerPersistence::from_struct(
+          power_struct{.id = 1, .destruct = -1});
+    });
+    test::expect_throws<std::invalid_argument>([]() {
+      (void)PowerPersistence::from_struct(
+          power_struct{.id = 1, .planets_owned = -1});
+    });
+    test::expect_throws<std::invalid_argument>([]() {
+      (void)PowerPersistence::from_struct(power_struct{.id = 1, .money = -1});
+    });
+    const power_struct round_p = PowerPersistence::to_struct(p);
+    test::expect_eq(round_p.id, player_t{2});
+    test::expect_eq(PowerPersistence::from_struct(round_p), p);
 
     Block b{{.Playernum = 1, .name = "Coalition"}};
     test::expect_eq(b.members(), 0U);
@@ -1211,16 +1230,14 @@ int main() {
     test::expect_eq(b.members(), 1U);
     b.clear_power_stats();
     test::expect_eq(b.members(), 1U);
-    b.accumulate_member_power(Power{{
-        .id = 2,
-        .popn = std::numeric_limits<population_t>::max(),
-        .resource = 10,
-        .fuel = 20,
-        .destruct = 30,
-        .ships_owned = 4,
-        .money = 50,
-    }});
-    b.accumulate_member_power(Power{{.id = 3, .popn = 1}});
+    b.accumulate_member_power(make_test_power(
+        player_t{2}, {.popn = std::numeric_limits<population_t>::max(),
+                      .resource = 10,
+                      .fuel = 20,
+                      .destruct = 30,
+                      .ships_owned = 4,
+                      .money = 50}));
+    b.accumulate_member_power(make_test_power(player_t{3}, {.popn = 1}));
     test::expect_eq(b.popn(), std::numeric_limits<population_t>::max());
     test::expect_eq(b.resource(), 10);
     b.clear_membership();

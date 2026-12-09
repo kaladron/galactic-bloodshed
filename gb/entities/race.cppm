@@ -1148,10 +1148,6 @@ public:
 
   explicit Power(player_t id);
 
-  Power(const power_struct& in) : data_(in) {
-    validate(data_);
-  }
-
   [[nodiscard]] player_t id() const noexcept {
     return data_.id;
   }
@@ -1218,17 +1214,35 @@ public:
 
   void set_money(money_t money);
 
-  [[nodiscard]] const power_struct& get_struct() const noexcept {
-    return data_;
-  }
-
   [[nodiscard]] constexpr bool
   operator==(const Power&) const noexcept = default;
 
 private:
+  friend struct PowerPersistence;
+
+  explicit Power(const power_struct& in) : data_(in) {
+    validate(data_);
+  }
+
+  [[nodiscard]] const power_struct& get_struct() const noexcept {
+    return data_;
+  }
+
   static void validate(const power_struct& data);
 
   power_struct data_{};
+};
+
+/// \brief Persistence hydration boundary between aggregate `power_struct`
+/// storage records (used by Glaze JSON reflection) and `Power` entities.
+export struct PowerPersistence {
+  [[nodiscard]] static const power_struct&
+  to_struct(const Power& power) noexcept {
+    return power.get_struct();
+  }
+  [[nodiscard]] static Power from_struct(const power_struct& data) {
+    return Power{data};
+  }
 };
 
 export struct block_struct {

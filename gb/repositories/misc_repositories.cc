@@ -142,7 +142,7 @@ BlockRepository::deserialize(const std::string& json_str) const {
 }
 
 std::optional<std::string> PowerRepository::serialize(const Power& p) const {
-  auto result = glz::write_json(p.get_struct());
+  auto result = glz::write_json(PowerPersistence::to_struct(p));
   if (result.has_value()) {
     return result.value();
   }
@@ -154,14 +154,14 @@ PowerRepository::deserialize(const std::string& json_str) const {
   power_struct data{};
   auto result = glz::read_json(data, json_str);
   if (!result) {
-    return Power{data};
+    return PowerPersistence::from_struct(data);
   }
   return std::nullopt;
 }
 
 std::optional<std::string>
 UniverseRepository::serialize(const Universe& universe) const {
-  auto result = glz::write_json(universe.get_struct());
+  auto result = glz::write_json(UniversePersistence::to_struct(universe));
   if (result.has_value()) {
     return result.value();
   }
@@ -173,7 +173,7 @@ UniverseRepository::deserialize(const std::string& json_str) const {
   universe_struct data{};
   auto result = glz::read_json(data, json_str);
   if (!result) {
-    return Universe(data);
+    return UniversePersistence::from_struct(data);
   }
   return std::nullopt;
 }

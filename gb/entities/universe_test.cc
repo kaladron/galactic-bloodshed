@@ -17,6 +17,14 @@ void test_vn_target_record() {
   static_assert(std::is_aggregate_v<vn_target_struct>);
   static_assert(std::is_aggregate_v<universe_struct>);
   static_assert(!std::is_aggregate_v<VnTargetRecord>);
+  static_assert(!std::constructible_from<Universe, universe_struct>);
+  static_assert(![]<typename T>() {
+    return requires(const T& u) { u.get_struct(); } ||
+           requires(const T& u) { u.to_struct(); };
+  }.template operator()<Universe>());
+  static_assert(![]<typename T>() {
+    return requires(const T& r) { r.to_struct(); };
+  }.template operator()<VnTargetRecord>());
 
   VnTargetRecord record{};
   test::expect_eq(record.hits(), 0U);
@@ -230,36 +238,36 @@ void test_universe_VN_methods() {
 }
 
 void test_universe_hydration() {
-  std::println(std::cout, "Test: Universe(universe_struct) hydration");
+  std::println(std::cout, "Test: UniversePersistence hydration");
 
   // Reject invalid player IDs, negative AP, and invalid VN star IDs
   test::expect_throws<std::invalid_argument>([]() {
     universe_struct bad{};
     bad.AP.emplace(player_t{0}, 10);
-    (void)Universe(bad);
+    (void)UniversePersistence::from_struct(bad);
   });
   test::expect_throws<std::invalid_argument>([]() {
     universe_struct bad{};
     bad.AP.emplace(player_t{1}, -5);
-    (void)Universe(bad);
+    (void)UniversePersistence::from_struct(bad);
   });
   test::expect_throws<std::invalid_argument>([]() {
     universe_struct bad{};
     bad.vn_targets.emplace(player_t{0}, vn_target_struct{.hits = 1});
-    (void)Universe(bad);
+    (void)UniversePersistence::from_struct(bad);
   });
   test::expect_throws<std::invalid_argument>([]() {
     universe_struct bad{};
     bad.vn_targets.emplace(
         player_t{1}, vn_target_struct{.hits = 1, .primary_star = starnum_t{0}});
-    (void)Universe(bad);
+    (void)UniversePersistence::from_struct(bad);
   });
   test::expect_throws<std::invalid_argument>([]() {
     universe_struct bad{};
     bad.vn_targets.emplace(
         player_t{1},
         vn_target_struct{.hits = 1, .secondary_star = starnum_t{0}});
-    (void)Universe(bad);
+    (void)UniversePersistence::from_struct(bad);
   });
 
   // Zero AP and empty VN records are pruned on hydration
@@ -269,13 +277,19 @@ void test_universe_hydration() {
   sparse.vn_targets.emplace(player_t{1}, vn_target_struct{});
   sparse.vn_targets.emplace(
       player_t{2}, vn_target_struct{.hits = 2, .primary_star = starnum_t{3}});
-  Universe hydrated(sparse);
+  Universe hydrated = UniversePersistence::from_struct(sparse);
   test::expect_false(hydrated.has_AP(1));
   test::expect_eq(hydrated.get_AP(2), 25);
   test::expect_false(hydrated.has_vn_target(1));
   test::expect_true(hydrated.has_vn_target(2));
   test::expect_eq(hydrated.vn_hits(2), 2U);
   test::expect_eq(hydrated.vn_primary_star(2), starnum_t{3});
+  const universe_struct exported = UniversePersistence::to_struct(hydrated);
+  test::expect_eq(exported.AP.size(), 1zu);
+  test::expect_eq(exported.AP.at(2), 25);
+  test::expect_eq(exported.vn_targets.size(), 1zu);
+  test::expect_eq(exported.vn_targets.at(2),
+                  vn_target_struct{.hits = 2, .primary_star = starnum_t{3}});
 
   std::println(std::cout, "  ✓ Universe hydration validation works correctly");
 }

@@ -1063,7 +1063,6 @@ void test_execute_berserker_bombardment() {
       .named("Planet1")
       .with_temperature(50)
       .build();
-  Planet planet(em.peek_planet(1, 1)->get_struct());
 
   // Berserker ship in orbit
   auto ship_handle =
@@ -1082,27 +1081,29 @@ void test_execute_berserker_bombardment() {
   Ship& ship = *ship_handle;
   ship.set_bombard(true);
 
-  // 1. Landed ship fails preconditions
-  ship.land_on_planet();
-  test::expect_false(execute_berserker_bombardment(em, ship, planet));
-  ship.launch_to_orbit();
-  ship.set_planet_destination(1, 1);
+  em.mutate_planet(1, 1, [&](Planet& planet) {
+    // 1. Landed ship fails preconditions
+    ship.land_on_planet();
+    test::expect_false(execute_berserker_bombardment(em, ship, planet));
+    ship.launch_to_orbit();
+    ship.set_planet_destination(1, 1);
 
-  // 2. Successful bombardment decrements VN hits
-  test::expect_true(execute_berserker_bombardment(em, ship, planet));
-  const auto* universe_after = em.peek_universe();
-  test::expect_eq(universe_after->vn_hits(2), 4U);
+    // 2. Successful bombardment decrements VN hits
+    test::expect_true(execute_berserker_bombardment(em, ship, planet));
+    const auto* universe_after = em.peek_universe();
+    test::expect_eq(universe_after->vn_hits(2), 4U);
 
-  // 3. No remaining targets on planet causes ship to pick a new destination
-  // Clear remaining defenders
-  em.mutate_sectormap(planet.star_id(), planet.planet_order(),
-                      [](SectorMap& smap) {
-                        smap.get(Coordinates{5, 5}).set_popn_exact(0);
-                        smap.get(Coordinates{5, 5}).set_owner(0);
-                      });
-  test::expect_false(execute_berserker_bombardment(em, ship, planet));
-  test::expect_eq(ship.whatdest(), ScopeLevel::LEVEL_PLAN);
-  test::expect_eq(ship.deststar(), 1);
+    // 3. No remaining targets on planet causes ship to pick a new destination
+    // Clear remaining defenders
+    em.mutate_sectormap(planet.star_id(), planet.planet_order(),
+                        [](SectorMap& smap) {
+                          smap.get(Coordinates{5, 5}).set_popn_exact(0);
+                          smap.get(Coordinates{5, 5}).set_owner(0);
+                        });
+    test::expect_false(execute_berserker_bombardment(em, ship, planet));
+    test::expect_eq(ship.whatdest(), ScopeLevel::LEVEL_PLAN);
+    test::expect_eq(ship.deststar(), 1);
+  });
 }
 
 void test_refuel_gasgiant_orbiters() {
@@ -1601,12 +1602,13 @@ void test_process_planet_climate() {
 
   // 2. Expiring dust & greenhouse effects notify colony owners (not
   // uncolonized races) and retire from Planet::atmospheric_effects
-  planet_struct expiring = ctx.em.peek_planet(1, 1)->get_struct();
-  expiring.atmospheric_effects = {
-      {.kind = AtmosphericEffectKind::Dust, .age = DISSIPATE - 1},
-      {.kind = AtmosphericEffectKind::Greenhouse, .age = DISSIPATE - 1},
-  };
-  Planet p_exp{expiring};
+  Planet p_exp{1, 1, PlanetType::EARTH, Coordinates{10, 10}};
+  p_exp.admin_override_colony_demographics(races.empire, {.numsectsowned = 1});
+  p_exp.add_atmospheric_effect(AtmosphericEffectKind::Dust);
+  p_exp.add_atmospheric_effect(AtmosphericEffectKind::Greenhouse);
+  for (int i = 0; i < DISSIPATE - 1; ++i) {
+    (void)p_exp.tick_atmospheric_effects();
+  }
   TurnStats exp_stats{};
   process_planet_climate(ctx.em, p_exp, star, exp_stats);
   test::expect_true(p_exp.atmospheric_effects().empty());

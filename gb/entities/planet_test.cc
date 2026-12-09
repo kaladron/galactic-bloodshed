@@ -2118,7 +2118,22 @@ int main() {
       planet.add_atmospheric_effect(static_cast<AtmosphericEffectKind>(99));
     });
 
-    // PlanetPersistence::from_struct / to_struct hydration & round-trip checks
+    // PlanetPersistence::from_struct / to_struct hydration, compile-time
+    // guardrails, & round-trip checks
+    static_assert(!std::is_default_constructible_v<Planet>);
+    static_assert(!std::is_constructible_v<Planet, const planet_struct&>);
+    static_assert(!std::is_constructible_v<Colony, const colony_struct&>);
+    static_assert(!std::is_constructible_v<ShippingRoute, const route_struct&>);
+    static_assert(![]<typename T>(std::type_identity<T>) {
+      return requires(const T& p) { p.get_struct(); };
+    }(std::type_identity<Planet>{}));
+    static_assert(![]<typename T>(std::type_identity<T>) {
+      return requires(const T& c) { c.to_struct(); };
+    }(std::type_identity<Colony>{}));
+    static_assert(![]<typename T>(std::type_identity<T>) {
+      return requires(const T& r) { r.to_struct(); };
+    }(std::type_identity<ShippingRoute>{}));
+
     const auto make_valid = [] {
       return planet_struct{
           .system_coordinates = {10.0, 20.0},

@@ -161,12 +161,6 @@ export class ShippingRoute {
 public:
   constexpr ShippingRoute() noexcept = default;
 
-  explicit constexpr ShippingRoute(const route_struct& in) : data_(in) {
-    if (data_.destination) {
-      (void)PlanetTarget{*data_.destination};
-    }
-  }
-
   [[nodiscard]] constexpr bool active() const noexcept {
     return data_.active;
   }
@@ -199,14 +193,20 @@ public:
     return data_ == route_struct{};
   }
 
-  [[nodiscard]] constexpr const route_struct& to_struct() const noexcept {
-    return data_;
-  }
-
   [[nodiscard]] constexpr bool
   operator==(const ShippingRoute&) const noexcept = default;
 
 private:
+  explicit constexpr ShippingRoute(const route_struct& in) : data_(in) {
+    if (data_.destination) {
+      (void)PlanetTarget{*data_.destination};
+    }
+  }
+
+  [[nodiscard]] constexpr const route_struct& to_struct() const noexcept {
+    return data_;
+  }
+
   route_struct data_{};
 };
 
@@ -387,52 +387,6 @@ export class Colony {  // per-player planetary colony state
 
 public:
   constexpr Colony() = default;
-
-  explicit constexpr Colony(const colony_struct& in)
-      : popn_(in.popn), troops_(in.troops), numsectsowned_(in.numsectsowned),
-        mob_points_(in.mob_points), comread_(in.comread), guns_(in.guns),
-        last_production_(in.last_production), tech_invest_(in.tech_invest),
-        mob_set_(in.mob_set), tox_thresh_(normalize_tox_thresh(in.tox_thresh)),
-        explored_(in.explored), autorep_(in.autorep), tax_(in.tax),
-        newtax_(in.newtax), stockpile_(in.stockpile) {
-    validate_colony_demographics(popn_, troops_, numsectsowned_, guns_);
-    validate_stockpile(stockpile_);
-    validate_tech_invest(tech_invest_);
-    validate_turn_production(last_production_);
-    for (const auto& [route_num, rt_data] : in.routes) {
-      validate_route_channel(route_num);
-      ShippingRoute hydrated{rt_data};
-      if (!hydrated.is_empty()) {
-        routes_.emplace(route_num, hydrated);
-      }
-    }
-  }
-
-  [[nodiscard]] constexpr colony_struct to_struct() const {
-    colony_struct out{
-        .stockpile = stockpile_,
-        .popn = popn_,
-        .troops = troops_,
-        .last_production = last_production_,
-        .tech_invest = tech_invest_,
-        .numsectsowned = numsectsowned_,
-        .comread = comread_,
-        .mob_set = mob_set_,
-        .tox_thresh = tox_thresh_,
-        .explored = explored_,
-        .autorep = autorep_,
-        .tax = tax_,
-        .newtax = newtax_,
-        .guns = guns_,
-        .mob_points = mob_points_,
-    };
-    for (const auto& [route_num, rt] : routes_) {
-      if (!rt.is_empty()) {
-        out.routes.emplace(route_num, rt.to_struct());
-      }
-    }
-    return out;
-  }
 
   [[nodiscard]] constexpr bool
   operator==(const Colony&) const noexcept = default;
@@ -642,6 +596,52 @@ public:
   void update_combat_readiness(std::uint32_t total_mob_points) noexcept;
 
 private:
+  explicit constexpr Colony(const colony_struct& in)
+      : popn_(in.popn), troops_(in.troops), numsectsowned_(in.numsectsowned),
+        mob_points_(in.mob_points), comread_(in.comread), guns_(in.guns),
+        last_production_(in.last_production), tech_invest_(in.tech_invest),
+        mob_set_(in.mob_set), tox_thresh_(normalize_tox_thresh(in.tox_thresh)),
+        explored_(in.explored), autorep_(in.autorep), tax_(in.tax),
+        newtax_(in.newtax), stockpile_(in.stockpile) {
+    validate_colony_demographics(popn_, troops_, numsectsowned_, guns_);
+    validate_stockpile(stockpile_);
+    validate_tech_invest(tech_invest_);
+    validate_turn_production(last_production_);
+    for (const auto& [route_num, rt_data] : in.routes) {
+      validate_route_channel(route_num);
+      ShippingRoute hydrated{rt_data};
+      if (!hydrated.is_empty()) {
+        routes_.emplace(route_num, hydrated);
+      }
+    }
+  }
+
+  [[nodiscard]] constexpr colony_struct to_struct() const {
+    colony_struct out{
+        .stockpile = stockpile_,
+        .popn = popn_,
+        .troops = troops_,
+        .last_production = last_production_,
+        .tech_invest = tech_invest_,
+        .numsectsowned = numsectsowned_,
+        .comread = comread_,
+        .mob_set = mob_set_,
+        .tox_thresh = tox_thresh_,
+        .explored = explored_,
+        .autorep = autorep_,
+        .tax = tax_,
+        .newtax = newtax_,
+        .guns = guns_,
+        .mob_points = mob_points_,
+    };
+    for (const auto& [route_num, rt] : routes_) {
+      if (!rt.is_empty()) {
+        out.routes.emplace(route_num, rt.to_struct());
+      }
+    }
+    return out;
+  }
+
   population_t popn_ = 0;
   population_t troops_ = 0;
   sector_count_t numsectsowned_ = 0;
@@ -712,38 +712,6 @@ export struct planet_struct {
 export class Planet {
 public:
   Planet() = delete;
-
-  explicit constexpr Planet(const planet_struct& in) : data_(in) {
-    if (data_.star_id < 1 || data_.planet_order < 1) {
-      throw std::invalid_argument(std::format(
-          "Planet (star_id, planet_order) must be >= (1, 1) (got ({}, {}))",
-          data_.star_id, data_.planet_order));
-    }
-    validate_system_coordinates(data_.system_coordinates);
-    validate_dimensions(data_.dimensions);
-    validate_planet_type(data_.type);
-    validate_non_negative(data_.popn, "popn");
-    validate_non_negative(data_.troops, "troops");
-    validate_non_negative(data_.maxpopn, "maxpopn");
-    validate_non_negative(data_.total_resources, "total_resources");
-    if (data_.slaved_to && *data_.slaved_to < 1) {
-      throw std::invalid_argument(
-          std::format("Planet slaved_to player ID must be >= 1 (got {})",
-                      *data_.slaved_to));
-    }
-    for (const auto& effect : data_.atmospheric_effects) {
-      validate_atmospheric_effect(effect);
-    }
-    for (const auto& [player, col_data] : in.colonies) {
-      validate_player_id(player);
-      Colony hydrated{col_data};
-      for (const auto& [_, rt] : hydrated.routes()) {
-        validate_landing_coords(rt.landing_coords());
-      }
-      colonies_.emplace(player, std::move(hydrated));
-    }
-    data_.colonies.clear();
-  }
 
   constexpr Planet(starnum_t star_id, planetnum_t planet_order,
                    PlanetType type = PlanetType::EARTH,
@@ -1468,7 +1436,41 @@ public:
   [[nodiscard]] std::optional<player_t>
   select_victim_to_steal_from(std::span<const player_t> race_order) const;
 
-  // For repository serialization (gated behind PlanetPersistence next)
+private:
+  friend struct PlanetPersistence;
+
+  explicit constexpr Planet(const planet_struct& in) : data_(in) {
+    if (data_.star_id < 1 || data_.planet_order < 1) {
+      throw std::invalid_argument(std::format(
+          "Planet (star_id, planet_order) must be >= (1, 1) (got ({}, {}))",
+          data_.star_id, data_.planet_order));
+    }
+    validate_system_coordinates(data_.system_coordinates);
+    validate_dimensions(data_.dimensions);
+    validate_planet_type(data_.type);
+    validate_non_negative(data_.popn, "popn");
+    validate_non_negative(data_.troops, "troops");
+    validate_non_negative(data_.maxpopn, "maxpopn");
+    validate_non_negative(data_.total_resources, "total_resources");
+    if (data_.slaved_to && *data_.slaved_to < 1) {
+      throw std::invalid_argument(
+          std::format("Planet slaved_to player ID must be >= 1 (got {})",
+                      *data_.slaved_to));
+    }
+    for (const auto& effect : data_.atmospheric_effects) {
+      validate_atmospheric_effect(effect);
+    }
+    for (const auto& [player, col_data] : in.colonies) {
+      validate_player_id(player);
+      Colony hydrated{col_data};
+      for (const auto& [_, rt] : hydrated.routes()) {
+        validate_landing_coords(rt.landing_coords());
+      }
+      colonies_.emplace(player, std::move(hydrated));
+    }
+    data_.colonies.clear();
+  }
+
   [[nodiscard]] planet_struct get_struct() const {
     planet_struct out = data_;
     for (const auto& [player, col] : colonies_) {
@@ -1476,9 +1478,6 @@ public:
     }
     return out;
   }
-
-private:
-  friend struct PlanetPersistence;
 
   void apply_sector_civ_delta(Sector& sect, player_t owner,
                               population_t civ_delta) noexcept;

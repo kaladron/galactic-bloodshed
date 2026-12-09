@@ -49,11 +49,8 @@ public:
 
   explicit Star(starnum_t id, std::string_view name = "",
                 UniverseCoordinates coords = {}) {
-    if (id < 1) {
-      throw std::invalid_argument(
-          std::format("Star ID must be >= 1 (got {})", id));
-    }
-    validate_coordinates(coords);
+    entity_detail::require_positive(id, "Star ID");
+    entity_detail::require_finite_coords(coords, "Star coordinates");
     data_.star_id = id;
     data_.name = name;
     data_.coordinates = coords;
@@ -63,8 +60,8 @@ public:
   /// system during the current turn.
   void record_ground_assault(player_t attacker, player_t defender,
                              std::uint32_t count = 1) {
-    validate_player_id(attacker);
-    validate_player_id(defender);
+    entity_detail::require_id_in_range(attacker, "Player ID");
+    entity_detail::require_id_in_range(defender, "Player ID");
     if (count == 0) {
       return;
     }
@@ -83,8 +80,8 @@ public:
   /// this star system during the current turn.
   [[nodiscard]] std::uint32_t ground_assault_count(player_t attacker,
                                                    player_t defender) const {
-    validate_player_id(attacker);
-    validate_player_id(defender);
+    entity_detail::require_id_in_range(attacker, "Player ID");
+    entity_detail::require_id_in_range(defender, "Player ID");
     const auto att_it = data_.ground_assaults.find(attacker);
     if (att_it == data_.ground_assaults.end()) return 0;
     const auto def_it = att_it->second.find(defender);
@@ -101,8 +98,8 @@ public:
   /// Clears ground assault tallies between `attacker` and `defender` in this
   /// star system.
   void clear_ground_assaults(player_t attacker, player_t defender) {
-    validate_player_id(attacker);
-    validate_player_id(defender);
+    entity_detail::require_id_in_range(attacker, "Player ID");
+    entity_detail::require_id_in_range(defender, "Player ID");
     if (const auto att_it = data_.ground_assaults.find(attacker);
         att_it != data_.ground_assaults.end()) {
       att_it->second.erase(defender);
@@ -214,25 +211,25 @@ public:
     return data_.coordinates;
   }
   void set_coordinates(UniverseCoordinates coords) {
-    validate_coordinates(coords);
+    entity_detail::require_finite_coords(coords, "Star coordinates");
     data_.coordinates = coords;
   }
 
   // Action points (1-based player ID)
   [[nodiscard]] ap_t AP(player_t playernum) const {
-    validate_player_id(playernum);
+    entity_detail::require_id_in_range(playernum, "Player ID");
     const auto it = data_.AP.find(playernum);
     return (it != data_.AP.end()) ? it->second : 0;
   }
   [[nodiscard]] bool has_AP(player_t playernum) const {
-    validate_player_id(playernum);
+    entity_detail::require_id_in_range(playernum, "Player ID");
     return data_.AP.contains(playernum);
   }
   [[nodiscard]] bool has_any_AP() const noexcept {
     return !data_.AP.empty();
   }
   void set_AP(player_t playernum, ap_t amount) {
-    validate_player_id(playernum);
+    entity_detail::require_id_in_range(playernum, "Player ID");
     if (amount <= 0) {
       data_.AP.erase(playernum);
     } else {
@@ -256,13 +253,13 @@ public:
   // Governor managing the system for each empire (1-based player ID, defaults
   // to Race::leader_id)
   [[nodiscard]] governor_t governor(player_t playernum) const {
-    validate_player_id(playernum);
+    entity_detail::require_id_in_range(playernum, "Player ID");
     const auto it = data_.governor.find(playernum);
     return (it != data_.governor.end()) ? it->second : Race::leader_id;
   }
   void set_governor(player_t playernum, governor_t gov) {
-    validate_player_id(playernum);
-    validate_governor_id(gov);
+    entity_detail::require_id_in_range(playernum, "Player ID");
+    entity_detail::require_id_in_range(gov, "Governor ID");
     if (gov == Race::leader_id) {
       data_.governor.erase(playernum);
     } else {
@@ -275,7 +272,7 @@ public:
     return data_.stability;
   }
   void set_stability(int stability) {
-    validate_stability(stability);
+    entity_detail::require_in_range(stability, 0, 100, "Star stability");
     data_.stability = stability;
   }
 
@@ -285,10 +282,7 @@ public:
   /// \brief Increases stellar instability by `delta` (clamped at 100) when not
   /// already undergoing a nova.
   void destabilize(int delta) {
-    if (delta < 0) {
-      throw std::invalid_argument(
-          std::format("Star destabilize delta must be >= 0 (got {})", delta));
-    }
+    entity_detail::require_non_negative(delta, "Star destabilize delta");
     if (data_.nova_stage == 0 && delta > 0) {
       data_.stability = std::min(100, std::add_sat(data_.stability, delta));
     }
@@ -299,7 +293,7 @@ public:
     return data_.nova_stage;
   }
   void set_nova_stage(int stage) {
-    validate_nova_stage(stage);
+    entity_detail::require_non_negative(stage, "Star nova_stage");
     data_.nova_stage = stage;
   }
 
@@ -308,7 +302,7 @@ public:
     return data_.temperature;
   }
   void set_temperature(int temp) {
-    validate_temperature(temp);
+    entity_detail::require_non_negative(temp, "Star temperature");
     data_.temperature = temp;
   }
 
@@ -317,7 +311,7 @@ public:
     return data_.gravity;
   }
   void set_gravity(double grav) {
-    validate_gravity(grav);
+    entity_detail::require_finite_non_negative(grav, "Star gravity");
     data_.gravity = grav;
   }
 
@@ -338,48 +332,6 @@ private:
 
   [[nodiscard]] const star_struct& get_struct() const noexcept {
     return data_;
-  }
-
-  static void validate_player_id(player_t playernum) {
-    if (playernum < 1) {
-      throw std::out_of_range(std::format(
-          "Player ID {} out of range (must be >= 1)", playernum.value));
-    }
-  }
-  static void validate_governor_id(governor_t gov) {
-    if (gov < 1) {
-      throw std::out_of_range(
-          std::format("Governor ID {} out of range (must be >= 1)", gov.value));
-    }
-  }
-  static void validate_coordinates(UniverseCoordinates coords) {
-    if (!std::isfinite(coords.x) || !std::isfinite(coords.y)) {
-      throw std::invalid_argument("Star coordinates must be finite");
-    }
-  }
-  static void validate_stability(int stability) {
-    if (stability < 0 || stability > 100) {
-      throw std::invalid_argument(std::format(
-          "Star stability must be in [0, 100] (got {})", stability));
-    }
-  }
-  static void validate_nova_stage(int stage) {
-    if (stage < 0) {
-      throw std::invalid_argument(
-          std::format("Star nova_stage must be >= 0 (got {})", stage));
-    }
-  }
-  static void validate_temperature(int temp) {
-    if (temp < 0) {
-      throw std::invalid_argument(
-          std::format("Star temperature must be >= 0 (got {})", temp));
-    }
-  }
-  static void validate_gravity(double grav) {
-    if (!std::isfinite(grav) || grav < 0.0) {
-      throw std::invalid_argument(
-          std::format("Star gravity must be finite and >= 0 (got {})", grav));
-    }
   }
 
   star_struct data_{};

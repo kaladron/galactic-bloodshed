@@ -1388,6 +1388,58 @@ get4args(std::string_view s) {
                         Coordinates{x_range->second, y_range->second});
 }
 
+namespace entity_detail {
+
+template <typename T>
+constexpr void require_positive(const T& value, std::string_view context) {
+  if (value < 1) {
+    throw std::invalid_argument(
+        std::format("{} must be >= 1 (got {})", context, value));
+  }
+}
+
+template <typename Id>
+  requires requires(const Id& id) { id.value; }
+constexpr void require_id_in_range(const Id& id, std::string_view label) {
+  if (id < 1) {
+    throw std::out_of_range(
+        std::format("{} {} out of range (must be >= 1)", label, id.value));
+  }
+}
+
+constexpr void require_non_negative(std::int64_t value,
+                                    std::string_view context) {
+  if (value < 0) {
+    throw std::invalid_argument(
+        std::format("{} must be >= 0 (got {})", context, value));
+  }
+}
+
+constexpr void require_finite_non_negative(double value,
+                                           std::string_view context) {
+  if (!std::isfinite(value) || value < 0.0) {
+    throw std::invalid_argument(
+        std::format("{} must be finite and >= 0 (got {})", context, value));
+  }
+}
+
+template <typename Coord>
+constexpr void require_finite_coords(Coord coords, std::string_view context) {
+  if (!std::isfinite(coords.x) || !std::isfinite(coords.y)) {
+    throw std::invalid_argument(std::format("{} must be finite", context));
+  }
+}
+
+constexpr void require_in_range(int value, int min_val, int max_val,
+                                std::string_view context) {
+  if (value < min_val || value > max_val) {
+    throw std::invalid_argument(std::format("{} must be in [{}, {}] (got {})",
+                                            context, min_val, max_val, value));
+  }
+}
+
+}  // namespace entity_detail
+
 /// Pure aggregate storage record for a planetary destination (`star`,
 /// `planet`).
 export struct planet_target_struct {

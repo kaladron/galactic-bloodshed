@@ -427,7 +427,14 @@ int main() {
                                           UniverseCoordinates>);
     static_assert(![]<typename T>() {
       return requires(const T& s) { s.get_struct(); } ||
-             requires(const T& s) { s.to_struct(); };
+             requires(const T& s) { s.to_struct(); } ||
+             requires { &T::validate_player_id; } ||
+             requires { &T::validate_governor_id; } ||
+             requires { &T::validate_coordinates; } ||
+             requires { &T::validate_stability; } ||
+             requires { &T::validate_nova_stage; } ||
+             requires { &T::validate_temperature; } ||
+             requires { &T::validate_gravity; };
     }.template operator()<Star>());
     Star star{1, "", {450.0, -850.0}};
     static_assert(

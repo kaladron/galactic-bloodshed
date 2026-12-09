@@ -386,6 +386,9 @@ int main() {
     static_assert(!std::is_constructible_v<Commod, const commod_struct&>,
                   "Commod hydration from commod_struct must go through "
                   "CommodPersistence");
+    static_assert(![]<typename T>() {
+      return requires { &T::validate_listing; } || requires { &T::validate; };
+    }.template operator()<Commod>());
     Commod lot{commodnum_t{1},       player_t{1}, governor_t{1},
                CommodType::RESOURCE, 100,         PlanetTarget{1, 1}};
     test::expect_false(lot.has_bid());

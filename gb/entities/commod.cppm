@@ -32,18 +32,9 @@ public:
               .governor = governor,
               .amount = amount,
               .destination = destination.to_struct()} {
-    if (bidder < 1) {
-      throw std::invalid_argument(
-          std::format("MarketBid bidder must be >= 1 (got {})", bidder));
-    }
-    if (governor < 1) {
-      throw std::invalid_argument(
-          std::format("MarketBid governor must be >= 1 (got {})", governor));
-    }
-    if (amount < 1) {
-      throw std::invalid_argument(
-          std::format("MarketBid amount must be >= 1 (got {})", amount));
-    }
+    entity_detail::require_positive(bidder, "MarketBid bidder");
+    entity_detail::require_positive(governor, "MarketBid governor");
+    entity_detail::require_positive(amount, "MarketBid amount");
   }
 
   explicit constexpr MarketBid(const market_bid_struct& in)
@@ -90,6 +81,30 @@ export struct commod_struct {
   std::optional<market_bid_struct> active_bid{std::nullopt};
 };
 
+namespace commod_detail {
+
+inline void validate_listing(commodnum_t id, player_t owner,
+                             governor_t governor, CommodType type,
+                             resource_t amount) {
+  entity_detail::require_positive(id, "Commod id");
+  entity_detail::require_positive(owner, "Commod owner");
+  entity_detail::require_positive(governor, "Commod governor");
+  switch (type) {
+    case CommodType::RESOURCE:
+    case CommodType::DESTRUCT:
+    case CommodType::FUEL:
+    case CommodType::CRYSTAL:
+      break;
+    default:
+      throw std::invalid_argument(
+          std::format("Commod type must be a valid CommodType (got {})",
+                      std::to_underlying(type)));
+  }
+  entity_detail::require_positive(amount, "Commod amount");
+}
+
+}  // namespace commod_detail
+
 export struct CommodPersistence;
 
 /// \brief Domain entity representing a commodity lot listed on the market.
@@ -109,8 +124,8 @@ public:
               .deliver = false,
               .origin = origin.to_struct(),
               .active_bid = std::nullopt} {
-    validate_listing(data_.id, data_.owner, data_.governor, data_.type,
-                     data_.amount);
+    commod_detail::validate_listing(data_.id, data_.owner, data_.governor,
+                                    data_.type, data_.amount);
   }
 
   [[nodiscard]] commodnum_t id() const noexcept {
@@ -248,51 +263,16 @@ public:
 
 private:
   explicit Commod(const commod_struct& in) : data_(in) {
-    validate(data_);
+    commod_detail::validate_listing(data_.id, data_.owner, data_.governor,
+                                    data_.type, data_.amount);
+    (void)PlanetTarget{data_.origin};
+    if (data_.active_bid) {
+      (void)MarketBid{*data_.active_bid};
+    }
   }
 
   [[nodiscard]] const commod_struct& to_struct() const noexcept {
     return data_;
-  }
-
-  static void validate_listing(commodnum_t id, player_t owner,
-                               governor_t governor, CommodType type,
-                               resource_t amount) {
-    if (id < 1) {
-      throw std::invalid_argument(
-          std::format("Commod id must be >= 1 (got {})", id));
-    }
-    if (owner < 1) {
-      throw std::invalid_argument(
-          std::format("Commod owner must be >= 1 (got {})", owner));
-    }
-    if (governor < 1) {
-      throw std::invalid_argument(
-          std::format("Commod governor must be >= 1 (got {})", governor));
-    }
-    switch (type) {
-      case CommodType::RESOURCE:
-      case CommodType::DESTRUCT:
-      case CommodType::FUEL:
-      case CommodType::CRYSTAL:
-        break;
-      default:
-        throw std::invalid_argument(
-            std::format("Commod type must be a valid CommodType (got {})",
-                        std::to_underlying(type)));
-    }
-    if (amount < 1) {
-      throw std::invalid_argument(
-          std::format("Commod amount must be >= 1 (got {})", amount));
-    }
-  }
-
-  static void validate(const commod_struct& d) {
-    validate_listing(d.id, d.owner, d.governor, d.type, d.amount);
-    (void)PlanetTarget{d.origin};
-    if (d.active_bid) {
-      (void)MarketBid{*d.active_bid};
-    }
   }
 
   commod_struct data_{};

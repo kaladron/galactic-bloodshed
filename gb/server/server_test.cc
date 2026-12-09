@@ -77,8 +77,8 @@ void setup_test_universe(TestContext& ctx) {
   races.save(mortal);
 
   PowerRepository powers(store);
-  powers.save(Power{{.id = 1}});
-  powers.save(Power{{.id = 2}});
+  powers.save(Power{player_t{1}});
+  powers.save(Power{player_t{2}});
 
   BlockRepository blocks(store);
   blocks.save(Block{{.Playernum = 1}});

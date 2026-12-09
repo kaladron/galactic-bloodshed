@@ -831,6 +831,51 @@ void test_galaxy_and_archetype_races_fixture() {
   std::println(std::cout, "  ✓ with_galaxy and with_races archetypes verified");
 }
 
+void test_make_test_power() {
+  std::println(std::cout, "Test: make_test_power builder");
+
+  const Power defaults = make_test_power(player_t{3});
+  test::expect_eq(defaults.id(), player_t{3});
+  test::expect_eq(defaults.troops(), 0);
+  test::expect_eq(defaults.popn(), 0);
+  test::expect_eq(defaults.resource(), 0);
+  test::expect_eq(defaults.fuel(), 0);
+  test::expect_eq(defaults.destruct(), 0);
+  test::expect_eq(defaults.ships_owned(), std::uint32_t{0});
+  test::expect_eq(defaults.planets_owned(), 0);
+  test::expect_eq(defaults.money(), 0);
+
+  const Power configured = make_test_power(player_t{7}, {.troops = 100,
+                                                         .popn = 2000,
+                                                         .resource = 300,
+                                                         .fuel = 400,
+                                                         .destruct = 50,
+                                                         .ships_owned = 12,
+                                                         .planets_owned = 4,
+                                                         .money = 9000});
+  test::expect_eq(configured.id(), player_t{7});
+  test::expect_eq(configured.troops(), 100);
+  test::expect_eq(configured.popn(), 2000);
+  test::expect_eq(configured.resource(), 300);
+  test::expect_eq(configured.fuel(), 400);
+  test::expect_eq(configured.destruct(), 50);
+  test::expect_eq(configured.ships_owned(), std::uint32_t{12});
+  test::expect_eq(configured.planets_owned(), 4);
+  test::expect_eq(configured.money(), 9000);
+
+  test::expect_throws<std::invalid_argument>(
+      [] { (void)make_test_power(player_t{0}); },
+      "zero player ID must be rejected");
+  test::expect_throws<std::invalid_argument>(
+      [] { (void)make_test_power(player_t{1}, {.troops = -1}); },
+      "negative troops must be rejected");
+  test::expect_throws<std::invalid_argument>(
+      [] { (void)make_test_power(player_t{1}, {.money = -1}); },
+      "negative money must be rejected");
+
+  std::println(std::cout, "  ✓ make_test_power verified");
+}
+
 }  // namespace
 
 int main() {
@@ -844,6 +889,7 @@ int main() {
   test_universe_invariants();
   test_procedural_universe_fixture();
   test_galaxy_and_archetype_races_fixture();
+  test_make_test_power();
   std::println(std::cout, "✓ test_context_test passed!");
   return 0;
 }

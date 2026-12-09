@@ -102,7 +102,8 @@ void test_dissolve_happy_path() {
   });
   ctx.em.mutate_block(p2, [](Block& b) { b.add_member(p1); });
   ctx.em.mutate_power(p1, [](Power& p) {
-    p = Power{{.id = p1, .popn = 1000, .ships_owned = 1}};
+    p.set_popn(1000);
+    p.set_ships_owned(1);
   });
 
   // Create GameObj for command execution with co-governor online

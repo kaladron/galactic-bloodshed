@@ -577,6 +577,19 @@ Race make_test_race(const TestRaceSpec& spec) {
   return race;
 }
 
+Power make_test_power(player_t id, const TestPowerSpec& spec) {
+  Power power{id};
+  power.set_troops(spec.troops);
+  power.set_popn(spec.popn);
+  power.set_resource(spec.resource);
+  power.set_fuel(spec.fuel);
+  power.set_destruct(spec.destruct);
+  power.set_ships_owned(spec.ships_owned);
+  power.set_planets_owned(spec.planets_owned);
+  power.set_money(spec.money);
+  return power;
+}
+
 TestWorldBuilder::TestWorldBuilder(TestContext& ctx) : store_(ctx.db) {}
 TestWorldBuilder::TestWorldBuilder(Database& db) : store_(db) {}
 
@@ -601,7 +614,7 @@ TestWorldBuilder::add_race(std::string_view name, double tech, bool guest,
   }
   PowerRepository powers(store_);
   if (!powers.find_by_id(id)) {
-    powers.save(Power{{.id = id}});
+    powers.save(Power{id});
   }
   registered_races_.push_back(id);
   return *this;

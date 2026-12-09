@@ -35,17 +35,14 @@ void test_block_dispatch() {
   races.save(race4);
 
   PowerRepository powers(store);
-  powers.save(Power{{
-      .id = 1,
-      .troops = 100,
-      .popn = 1000,
-      .ships_owned = 5,
-      .planets_owned = 2,
-      .money = 500,
-  }});
-  powers.save(Power{{.id = 2}});
-  powers.save(Power{{.id = 3}});
-  powers.save(Power{{.id = 4}});
+  powers.save(make_test_power(player_t{1}, {.troops = 100,
+                                            .popn = 1000,
+                                            .ships_owned = 5,
+                                            .planets_owned = 2,
+                                            .money = 500}));
+  powers.save(Power{player_t{2}});
+  powers.save(Power{player_t{3}});
+  powers.save(Power{player_t{4}});
 
   // Create blocks for each player using designated initializers
   const Block block1{{

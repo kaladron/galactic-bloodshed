@@ -20,10 +20,7 @@ void setup_test_world(TestContext& ctx) {
   ctx.with_populated_planet(1, 1, p1, 1000);
 
   JsonStore store(ctx.db);
-  PowerRepository(store).save(Power{{
-      .id = p1,
-      .popn = 1000,
-  }});
+  PowerRepository(store).save(make_test_power(p1, {.popn = 1000}));
 
   ctx.em.mutate_star(1, [](Star& s) {
     s.mark_explored_by(p1);

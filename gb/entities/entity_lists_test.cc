@@ -568,21 +568,10 @@ void test_block_list(EntityManager& em, JsonStore& store) {
 void test_power_list(EntityManager& em, JsonStore& store) {
   PowerRepository repo(store);
   {
-    Power p1{{
-        .id = 1,
-        .troops = 1000,
-        .popn = 50000,
-        .money = 20000,
-    }};
-    repo.save(p1);
-
-    Power p2{{
-        .id = 2,
-        .troops = 2000,
-        .popn = 80000,
-        .money = 40000,
-    }};
-    repo.save(p2);
+    repo.save(make_test_power(player_t{1},
+                              {.troops = 1000, .popn = 50000, .money = 20000}));
+    repo.save(make_test_power(player_t{2},
+                              {.troops = 2000, .popn = 80000, .money = 40000}));
   }
 
   // Readonly iteration

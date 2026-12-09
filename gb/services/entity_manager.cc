@@ -278,7 +278,7 @@ EntityHandle<Race> EntityManager::create_race(const Race& race_data) {
 
   // Auto-seed baseline power if not existing
   if (!power_cache.contains(player) && !storage_->powers.find_by_id(player)) {
-    Power seeded_power{{.id = player}};
+    Power seeded_power{player};
     storage_->powers.save(seeded_power);
     power_cache.insert_or_assign(player, std::make_unique<Power>(seeded_power));
   }

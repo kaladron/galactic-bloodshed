@@ -172,17 +172,14 @@ void test_power_repository() {
   PowerRepository repo(store);
 
   // Test data
-  Power p1{{
-      .id = 1,
-      .troops = 1000,
-      .popn = 5000,
-      .resource = 2000,
-      .fuel = 500,
-      .destruct = 100,
-      .ships_owned = 25,
-      .planets_owned = 5,
-      .money = 10000,
-  }};
+  Power p1 = make_test_power(player_t{1}, {.troops = 1000,
+                                           .popn = 5000,
+                                           .resource = 2000,
+                                           .fuel = 500,
+                                           .destruct = 100,
+                                           .ships_owned = 25,
+                                           .planets_owned = 5,
+                                           .money = 10000});
 
   // Save and retrieve
   test::expect_true(repo.save(p1));
@@ -203,13 +200,8 @@ void test_power_repository() {
   test::expect_eq(retrieved->ships_owned(), 30);
 
   // Multiple power entries (one per player)
-  Power p2{{
-      .id = 2,
-      .troops = 500,
-      .popn = 2000,
-      .ships_owned = 10,
-  }};
-  test::expect_true(repo.save(p2));
+  test::expect_true(repo.save(make_test_power(
+      player_t{2}, {.troops = 500, .popn = 2000, .ships_owned = 10})));
   test::expect_true(repo.find_by_id(1).has_value());
   test::expect_true(repo.find_by_id(2).has_value());
 

@@ -916,6 +916,24 @@ export struct TestRaceSpec {
 /// test password unless overridden.
 export [[nodiscard]] Race make_test_race(const TestRaceSpec& spec = {});
 
+/// \brief Designated-initializer specification for constructing valid test
+/// Power instances with zeroed stats unless overridden.
+export struct TestPowerSpec {
+  population_t troops{0};
+  population_t popn{0};
+  resource_t resource{0};
+  resource_t fuel{0};
+  resource_t destruct{0};
+  std::uint32_t ships_owned{0};
+  planet_count_t planets_owned{0};
+  money_t money{0};
+};
+
+/// \brief Constructs a Power entity for `id` initialized from `spec` via
+/// validating domain setters.
+export [[nodiscard]] Power make_test_power(player_t id,
+                                           const TestPowerSpec& spec = {});
+
 /// \brief Sample set of player IDs for unit tests, including discontiguous and
 /// high player numbers to verify sparse per-player container behavior.
 export constexpr std::array<player_t, 9> all_players() noexcept {

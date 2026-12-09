@@ -19,31 +19,28 @@ int main() {
   // Initialize database tables - this will create the tbl_power table
   initialize_schema(db);
 
-  std::flat_map<player_t, power_struct> test_power;
+  std::flat_map<player_t, Power> test_power;
   for (player_t p : all_players()) {
-    test_power[p] = power_struct{.id = p};
+    test_power.emplace(p, make_test_power(p));
   }
 
   // Initialize some test data for a few players
-  test_power[1].id = 1;  // CRITICAL: Set power id
-  test_power[1].troops = 1000;
-  test_power[1].popn = 50000;
-  test_power[1].resource = 25000;
-  test_power[1].fuel = 10000;
-  test_power[1].destruct = 500;
-  test_power[1].ships_owned = 20;
-  test_power[1].planets_owned = 3;
-  test_power[1].money = 100000;
-
-  test_power[2].id = 2;  // CRITICAL: Set power id
-  test_power[2].troops = 800;
-  test_power[2].popn = 40000;
-  test_power[2].resource = 20000;
-  test_power[2].fuel = 8000;
-  test_power[2].destruct = 400;
-  test_power[2].ships_owned = 15;
-  test_power[2].planets_owned = 2;
-  test_power[2].money = 80000;
+  test_power.at(1) = make_test_power(player_t{1}, {.troops = 1000,
+                                                   .popn = 50000,
+                                                   .resource = 25000,
+                                                   .fuel = 10000,
+                                                   .destruct = 500,
+                                                   .ships_owned = 20,
+                                                   .planets_owned = 3,
+                                                   .money = 100000});
+  test_power.at(2) = make_test_power(player_t{2}, {.troops = 800,
+                                                   .popn = 40000,
+                                                   .resource = 20000,
+                                                   .fuel = 8000,
+                                                   .destruct = 400,
+                                                   .ships_owned = 15,
+                                                   .planets_owned = 2,
+                                                   .money = 80000});
 
   // Test EntityManager - stores and retrieves power data
   // First save using repository
@@ -52,38 +49,16 @@ int main() {
   PowerRepository power_repo(store);
   for (player_t p : all_players()) {
     race_repo.save(make_test_race({.player = p}));
-    power_repo.save(Power{test_power[p]});
+    power_repo.save(test_power.at(p));
   }
 
   // Now use EntityManager to retrieve
   EntityManager em(db);
-  std::flat_map<player_t, power_struct> loaded_power;
-
-  // Retrieve from EntityManager
   for (player_t p : all_players()) {
     const auto* power_ptr = em.peek_power(p);
     test::expect_ne(power_ptr, nullptr);  // Should exist now
-    loaded_power[p] = power_ptr->get_struct();
+    test::expect_eq(*power_ptr, test_power.at(p));
   }
-
-  // Verify the data matches
-  test::expect_eq(loaded_power[1].troops, test_power[1].troops);
-  test::expect_eq(loaded_power[1].popn, test_power[1].popn);
-  test::expect_eq(loaded_power[1].resource, test_power[1].resource);
-  test::expect_eq(loaded_power[1].fuel, test_power[1].fuel);
-  test::expect_eq(loaded_power[1].destruct, test_power[1].destruct);
-  test::expect_eq(loaded_power[1].ships_owned, test_power[1].ships_owned);
-  test::expect_eq(loaded_power[1].planets_owned, test_power[1].planets_owned);
-  test::expect_eq(loaded_power[1].money, test_power[1].money);
-
-  test::expect_eq(loaded_power[2].troops, test_power[2].troops);
-  test::expect_eq(loaded_power[2].popn, test_power[2].popn);
-  test::expect_eq(loaded_power[2].resource, test_power[2].resource);
-  test::expect_eq(loaded_power[2].fuel, test_power[2].fuel);
-  test::expect_eq(loaded_power[2].destruct, test_power[2].destruct);
-  test::expect_eq(loaded_power[2].ships_owned, test_power[2].ships_owned);
-  test::expect_eq(loaded_power[2].planets_owned, test_power[2].planets_owned);
-  test::expect_eq(loaded_power[2].money, test_power[2].money);
 
   std::println(std::cout, "All power JSON serialization tests passed!");
   return 0;

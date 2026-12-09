@@ -1361,30 +1361,24 @@ void test_canonical_race_block_market_combat_views() {
   const player_t third_id = races.empire;
 
   ctx.em.mutate_power(self_id, [&](Power& p) {
-    p = Power{{
-        .id = self_id,
-        .troops = 1000,
-        .popn = 50000,
-        .resource = 5000,
-        .fuel = 2500,
-        .destruct = 100,
-        .ships_owned = 15,
-        .planets_owned = 3,
-        .money = 20000,
-    }};
+    p.set_troops(1000);
+    p.set_popn(50000);
+    p.set_resource(5000);
+    p.set_fuel(2500);
+    p.set_destruct(100);
+    p.set_ships_owned(15);
+    p.set_planets_owned(3);
+    p.set_money(20000);
   });
   ctx.em.mutate_power(foreign_id, [&](Power& p) {
-    p = Power{{
-        .id = foreign_id,
-        .troops = 2000,
-        .popn = 60000,
-        .resource = 7000,
-        .fuel = 3000,
-        .destruct = 500,
-        .ships_owned = 25,
-        .planets_owned = 4,
-        .money = 15000,
-    }};
+    p.set_troops(2000);
+    p.set_popn(60000);
+    p.set_resource(7000);
+    p.set_fuel(3000);
+    p.set_destruct(500);
+    p.set_ships_owned(25);
+    p.set_planets_owned(4);
+    p.set_money(15000);
   });
 
   ctx.em.mutate_block(self_id, [&](Block& b) {

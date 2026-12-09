@@ -641,12 +641,7 @@ void test_entity_manager_powers() {
   JsonStore store(db);
   PowerRepository repo(store);
 
-  Power p{{
-      .id = 1,
-      .troops = 1000,
-      .popn = 50000,
-  }};
-  repo.save(p);
+  repo.save(make_test_power(player_t{1}, {.troops = 1000, .popn = 50000}));
 
   const auto* peek = em.peek_power(1);
   test::expect_ne(peek, nullptr);

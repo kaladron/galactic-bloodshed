@@ -22,7 +22,7 @@ void test_governors_list() {
     JsonStore store(ctx.db);
     RaceRepository races(store);
     races.save(race);
-    PowerRepository(store).save(Power{{.id = 1}});
+    PowerRepository(store).save(Power{player_t{1}});
   }
 
   auto& registry = get_test_session_registry();
@@ -63,7 +63,7 @@ void test_password_change_validation_and_modes() {
     JsonStore store(ctx.db);
     RaceRepository races(store);
     races.save(race);
-    PowerRepository(store).save(Power{{.id = 1}});
+    PowerRepository(store).save(Power{player_t{1}});
   }
 
   auto& registry = get_test_session_registry();

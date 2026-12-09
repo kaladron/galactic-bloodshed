@@ -22,7 +22,7 @@ void test_revoke_validation_and_transfers() {
     JsonStore store(ctx.db);
     RaceRepository races(store);
     races.save(race);
-    PowerRepository(store).save(Power{{.id = 1}});
+    PowerRepository(store).save(Power{player_t{1}});
   }
 
   RecordingSessionRegistry registry;

@@ -26,7 +26,7 @@ void test_personal_dispatch() {
   RaceRepository races(store);
   races.save(race1);
   PowerRepository powers(store);
-  powers.save(Power{{.id = 1}});
+  powers.save(Power{player_t{1}});
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);

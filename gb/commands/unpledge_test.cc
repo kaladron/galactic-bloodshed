@@ -36,18 +36,12 @@ void test_unpledge_dispatch() {
   });
 
   ctx.em.mutate_power(p1, [](Power& p) {
-    p = Power{{
-        .id = p1,
-        .ships_owned = 4,
-        .money = 120,
-    }};
+    p.set_ships_owned(4);
+    p.set_money(120);
   });
   ctx.em.mutate_power(p2, [](Power& p) {
-    p = Power{{
-        .id = p2,
-        .ships_owned = 6,
-        .money = 280,
-    }};
+    p.set_ships_owned(6);
+    p.set_money(280);
   });
 
   auto& registry = get_test_session_registry();

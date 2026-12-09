@@ -28,8 +28,8 @@ void test_pay_dispatch() {
   races.save(payer);
   races.save(payee);
   PowerRepository powers(store);
-  powers.save(Power{{.id = 1}});
-  powers.save(Power{{.id = 2}});
+  powers.save(Power{player_t{1}});
+  powers.save(Power{player_t{2}});
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);

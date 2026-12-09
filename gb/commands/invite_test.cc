@@ -31,11 +31,8 @@ int main() {
   });
 
   ctx.em.mutate_power(p2, [](Power& p) {
-    p = Power{{
-        .id = p2,
-        .ships_owned = 3,
-        .money = 42,
-    }};
+    p.set_ships_owned(3);
+    p.set_money(42);
   });
 
   auto& registry = get_test_session_registry();

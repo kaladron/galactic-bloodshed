@@ -94,17 +94,11 @@ void test_block_repository() {
   BlockRepository repo(store);
 
   // Test data
-  Block b1{{
-      .Playernum = 1,
-      .name = "Alliance Alpha",
-      .motto = "United we stand",
-      .invited = {player_t{1}},
-      .pledged = {player_t{1}},
-      .members = 1,
-      .systems_owned = 10,
-      .VPs = 100,
-      .money = 5000,
-  }};
+  Block b1{player_t{1}, "Alliance Alpha"};
+  b1.set_motto("United we stand");
+  b1.add_member(player_t{1});
+  b1.set_systems_owned(10);
+  b1.accumulate_member_power(make_test_power(player_t{1}, {.money = 5000}));
 
   // Save and retrieve
   test::expect_true(repo.save(b1));
@@ -126,12 +120,8 @@ void test_block_repository() {
   test::expect_eq(retrieved->motto(), "Updated motto");
 
   // Multiple blocks
-  Block b2{{
-      .Playernum = 3,
-      .name = "Beta Coalition",
-      .systems_owned = 50,
-      .VPs = 500,
-  }};
+  Block b2{player_t{3}, "Beta Coalition"};
+  b2.set_systems_owned(50);
   test::expect_true(repo.save(b2));
   test::expect_true(repo.find_by_id(1).has_value());
   test::expect_true(repo.find_by_id(3).has_value());

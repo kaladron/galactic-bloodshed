@@ -81,8 +81,8 @@ void setup_test_universe(TestContext& ctx) {
   powers.save(Power{player_t{2}});
 
   BlockRepository blocks(store);
-  blocks.save(Block{{.Playernum = 1}});
-  blocks.save(Block{{.Playernum = 2}});
+  blocks.save(Block{player_t{1}});
+  blocks.save(Block{player_t{2}});
 
   UniverseRepository univ_repo(store);
   Universe u{};

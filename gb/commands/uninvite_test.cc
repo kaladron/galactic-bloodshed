@@ -22,16 +22,11 @@ int main() {
   world.add_race("Klingons", 100.0, false, p2);
 
   ctx.em.mutate_block(p1, [](Block& b) {
-    b = Block{{
-        .Playernum = p1,
-        .name = "TheAlliance",
-        .motto = "United We Stand",
-        .invited = {p2},
-        .pledged = {p2},
-        .members = 1,
-        .ships_owned = 3,
-        .money = 42,
-    }};
+    b.set_name("TheAlliance");
+    b.set_motto("United We Stand");
+    b.add_member(p2);
+    b.accumulate_member_power(
+        make_test_power(p2, {.ships_owned = 3, .money = 42}));
   });
 
   ctx.em.mutate_power(p2, [](Power& p) {

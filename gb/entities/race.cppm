@@ -1269,7 +1269,9 @@ export class Block {
 public:
   Block() = delete;
 
-  Block(const block_struct& in) : data_(in) {
+  explicit Block(player_t id, std::string_view name = {});
+
+  explicit Block(const block_struct& in) : data_(in) {
     validate(data_);
   }
 

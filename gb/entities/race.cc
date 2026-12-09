@@ -151,6 +151,11 @@ void Power::validate(const power_struct& data) {
   validate_non_negative("Power money", data.money);
 }
 
+Block::Block(player_t id, std::string_view name)
+    : data_{.Playernum = id, .name = std::string(name)} {
+  validate_player_id("Block player ID", id);
+}
+
 void Block::set_Playernum(player_t p) {
   validate_player_id("Block player ID", p);
   data_.Playernum = p;

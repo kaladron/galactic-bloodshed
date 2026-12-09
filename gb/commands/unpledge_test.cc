@@ -26,13 +26,9 @@ void test_unpledge_dispatch() {
   world.add_race("Klingons", 100.0, false, p2);
 
   ctx.em.mutate_block(p2, [](Block& b) {
-    b = Block{{
-        .Playernum = p2,
-        .name = "LeaderBlock",
-        .invited = {p1, p2},
-        .pledged = {p1, p2},
-        .members = 2,
-    }};
+    b.set_name("LeaderBlock");
+    b.add_member(p1);
+    b.add_member(p2);
   });
 
   ctx.em.mutate_power(p1, [](Power& p) {

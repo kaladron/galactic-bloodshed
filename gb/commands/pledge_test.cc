@@ -25,13 +25,9 @@ void test_pledge_dispatch() {
   world.add_race("Klingons", 100.0, false, p2);
 
   ctx.em.mutate_block(p2, [](Block& b) {
-    b = Block{{
-        .Playernum = p2,
-        .name = "GalacticCoalition",
-        .invited = {p1, p2},
-        .pledged = {p2},
-        .members = 1,
-    }};
+    b.set_name("GalacticCoalition");
+    b.invite(p1);
+    b.add_member(p2);
   });
 
   ctx.em.mutate_power(p1, [](Power& p) {

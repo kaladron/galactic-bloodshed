@@ -1382,40 +1382,29 @@ void test_canonical_race_block_market_combat_views() {
   });
 
   ctx.em.mutate_block(self_id, [&](Block& b) {
-    b = Block{{
-        .Playernum = self_id,
-        .name = "FederationBloc",
-        .motto = "Peace and exploration",
-        .invited = {foreign_id, self_id},
-        .pledged = {self_id},
-        .members = 1,
-        .popn = 80000,
-        .resource = 9000,
-        .fuel = 4000,
-        .destruct = 200,
-        .ships_owned = 25,
-        .systems_owned = 12,
-        .VPs = 120,
-        .money = 35000,
-    }};
+    b.set_name("FederationBloc");
+    b.set_motto("Peace and exploration");
+    b.invite(foreign_id);
+    b.add_member(self_id);
+    b.set_systems_owned(12);
+    b.accumulate_member_power(make_test_power(self_id, {.popn = 80000,
+                                                        .resource = 9000,
+                                                        .fuel = 4000,
+                                                        .destruct = 200,
+                                                        .ships_owned = 25,
+                                                        .money = 35000}));
   });
   ctx.em.mutate_block(foreign_id, [&](Block& b) {
-    b = Block{{
-        .Playernum = foreign_id,
-        .name = "KlingonEmpire",
-        .motto = "Honor in combat",
-        .invited = {foreign_id},
-        .pledged = {foreign_id},
-        .members = 1,
-        .popn = 60000,
-        .resource = 7000,
-        .fuel = 3000,
-        .destruct = 500,
-        .ships_owned = 30,
-        .systems_owned = 4,
-        .VPs = 40,
-        .money = 15000,
-    }};
+    b.set_name("KlingonEmpire");
+    b.set_motto("Honor in combat");
+    b.add_member(foreign_id);
+    b.set_systems_owned(4);
+    b.accumulate_member_power(make_test_power(foreign_id, {.popn = 60000,
+                                                           .resource = 7000,
+                                                           .fuel = 3000,
+                                                           .destruct = 500,
+                                                           .ships_owned = 30,
+                                                           .money = 15000}));
   });
 
   const ScopeContext viewer1{

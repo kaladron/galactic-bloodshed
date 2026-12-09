@@ -42,14 +42,10 @@ void setup_test_world(TestContext& ctx) {
     s.mark_inhabited_by(p2);
   });
 
-  Block b{{
-      .Playernum = p1,
-      .name = "Federation",
-      .motto = "Peace",
-      .invited = {p1, p2},
-      .pledged = {p1, p2},
-      .members = 2,
-  }};
+  Block b{p1, "Federation"};
+  b.set_motto("Peace");
+  b.add_member(p1);
+  b.add_member(p2);
   JsonStore store(ctx.db);
   BlockRepository blocks(store);
   blocks.save(b);

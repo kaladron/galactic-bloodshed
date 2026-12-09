@@ -22,12 +22,9 @@ int main() {
   world.add_race("Klingons", 100.0, false, p2);
 
   ctx.em.mutate_block(p1, [](Block& b) {
-    b = Block{{
-        .Playernum = p1,
-        .name = "TheAlliance",
-        .motto = "United We Stand",
-        .pledged = {p2},
-    }};
+    b.set_name("TheAlliance");
+    b.set_motto("United We Stand");
+    b.pledge(p2);
   });
 
   ctx.em.mutate_power(p2, [](Power& p) {

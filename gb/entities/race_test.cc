@@ -287,7 +287,7 @@ int main() {
   // block invitation and pledge methods
   std::println(std::cout, "block invitation and pledge methods...");
   {
-    Block b{{.Playernum = 1, .name = "Federation"}};
+    Block b{player_t{1}, "Federation"};
 
     test::expect_false(b.is_invited(player_t{2}));
     test::expect_false(b.is_pledged(player_t{2}));
@@ -1205,8 +1205,10 @@ int main() {
     test::expect_eq(round_p.id, player_t{2});
     test::expect_eq(PowerPersistence::from_struct(round_p), p);
 
-    Block b{{.Playernum = 1, .name = "Coalition"}};
+    Block b{player_t{1}, "Coalition"};
     test::expect_eq(b.members(), 0U);
+    test::expect_throws<std::invalid_argument>(
+        []() { (void)Block{player_t{0}, "Invalid"}; });
     test::expect_throws<std::invalid_argument>([&]() { b.invite(0); });
     test::expect_throws<std::invalid_argument>([&]() { b.pledge(0); });
     test::expect_throws<std::invalid_argument>([&]() { b.add_member(0); });

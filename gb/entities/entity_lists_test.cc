@@ -522,20 +522,12 @@ void test_sparse_entity_lists() {
 void test_block_list(EntityManager& em, JsonStore& store) {
   BlockRepository repo(store);
   {
-    Block b1{{
-        .Playernum = player_t{1},
-        .name = "Federation",
-        .systems_owned = 10,
-        .VPs = 100,
-    }};
+    Block b1{player_t{1}, "Federation"};
+    b1.set_systems_owned(10);
     repo.save(b1);
 
-    Block b3{{
-        .Playernum = player_t{3},
-        .name = "Empire",
-        .systems_owned = 25,
-        .VPs = 250,
-    }};
+    Block b3{player_t{3}, "Empire"};
+    b3.set_systems_owned(25);
     repo.save(b3);
   }
 

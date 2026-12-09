@@ -597,12 +597,8 @@ void test_entity_manager_blocks() {
   JsonStore store(db);
   BlockRepository repo(store);
 
-  Block b{{
-      .Playernum = 1,
-      .name = "Test Alliance",
-      .systems_owned = 50,
-      .VPs = 500,
-  }};
+  Block b{player_t{1}, "Test Alliance"};
+  b.set_systems_owned(50);
   repo.save(b);
 
   const auto* peek = em.peek_block(1);

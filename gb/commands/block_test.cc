@@ -44,46 +44,29 @@ void test_block_dispatch() {
   powers.save(Power{player_t{3}});
   powers.save(Power{player_t{4}});
 
-  // Create blocks for each player using designated initializers
-  const Block block1{{
-      .Playernum = 1,
-      .name = "ZeroVPBlock",
-      .motto = "We have no VPs yet",
-      .invited = {player_t{1}, player_t{2}, player_t{3}},
-      .pledged = {player_t{1}, player_t{2}, player_t{3}},
-      .members = 3,
-      .popn = 10000,
-      .ships_owned = 5,
-      .VPs = 0,
-      .money = 1000,
-  }};
+  Block block1{player_t{1}, "ZeroVPBlock"};
+  block1.set_motto("We have no VPs yet");
+  block1.add_member(player_t{1});
+  block1.add_member(player_t{2});
+  block1.add_member(player_t{3});
+  block1.accumulate_member_power(make_test_power(
+      player_t{1}, {.popn = 10000, .ships_owned = 5, .money = 1000}));
 
   // Block 2: Has VPs and members, plus player 1 invited-only
-  const Block block2{{
-      .Playernum = 2,
-      .name = "HasVPsBlock",
-      .motto = "We are winning",
-      .invited = {player_t{1}, player_t{2}},
-      .pledged = {player_t{2}},
-      .members = 1,
-      .popn = 50000,
-      .ships_owned = 20,
-      .systems_owned = 5,
-      .VPs = 50,
-      .money = 5000,
-  }};
+  Block block2{player_t{2}, "HasVPsBlock"};
+  block2.set_motto("We are winning");
+  block2.invite(player_t{1});
+  block2.add_member(player_t{2});
+  block2.set_systems_owned(5);
+  block2.accumulate_member_power(make_test_power(
+      player_t{2}, {.popn = 50000, .ships_owned = 20, .money = 5000}));
 
   // Block 3: Has VPs but NO members, plus player 1 pledged-only
-  const Block block3{{
-      .Playernum = 3,
-      .name = "EmptyBlock",
-      .motto = "Nobody home",
-      .pledged = {player_t{1}},
-      .members = 0,
-      .systems_owned = 1,
-      .VPs = 10,
-      .money = 500,
-  }};
+  Block block3{player_t{3}, "EmptyBlock"};
+  block3.set_motto("Nobody home");
+  block3.pledge(player_t{1});
+  block3.set_systems_owned(1);
+  block3.accumulate_member_power(make_test_power(player_t{1}, {.money = 500}));
 
   BlockRepository blocks(store);
   blocks.save(block1);

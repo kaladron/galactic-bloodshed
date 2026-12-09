@@ -610,7 +610,7 @@ TestWorldBuilder::add_race(std::string_view name, double tech, bool guest,
   RaceRepository(store_).save(race);
   BlockRepository blocks(store_);
   if (!blocks.find_by_id(id)) {
-    blocks.save(Block{{.Playernum = id, .name = std::string(name)}});
+    blocks.save(Block{id, name});
   }
   PowerRepository powers(store_);
   if (!powers.find_by_id(id)) {

@@ -17,11 +17,7 @@ void test_motto_database_persistence() {
   TestContext ctx;
 
   // Setup: Create a block with initial empty motto
-  Block b{{
-      .Playernum = 1,
-      .name = "Test Alliance",
-      .motto = "",  // Initially empty
-  }};
+  Block b{player_t{1}, "Test Alliance"};
 
   JsonStore store(ctx.db);
   BlockRepository blocks(store);

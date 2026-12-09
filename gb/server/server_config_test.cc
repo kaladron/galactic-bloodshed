@@ -208,8 +208,8 @@ void test_initialize_block_data() {
     races.save(race2);
 
     BlockRepository blocks(store);
-    blocks.save(Block{{.Playernum = 1}});
-    blocks.save(Block{{.Playernum = 2}});
+    blocks.save(Block{player_t{1}});
+    blocks.save(Block{player_t{2}});
   }
 
   initialize_block_data(ctx.em);

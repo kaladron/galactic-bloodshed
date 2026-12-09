@@ -263,7 +263,7 @@ EntityHandle<Race> EntityManager::create_race(const Race& race_data) {
     existing_block->add_member(player);
     block_to_save = *existing_block;
   } else {
-    Block seeded{{.Playernum = player, .name = new_race.name()}};
+    Block seeded{player, new_race.name()};
     seeded.add_member(player);
     block_to_save = std::move(seeded);
   }

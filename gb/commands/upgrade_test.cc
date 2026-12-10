@@ -166,7 +166,7 @@ void test_upgrade_numeric_attributes_and_validations() {
   const auto races = ctx.with_races();
   ctx.em.mutate_race(races.empire, [](Race& r) { r.set_tech(500.0); });
 
-  // Cruiser supports crew, cargo, hanger, fuel, destruct, primary, secondary,
+  // Cruiser supports crew, cargo, hangar, fuel, destruct, primary, secondary,
   // cew, laser, jump, mount.
   const auto type = ShipType::STYPE_CRUISER;
   const auto ship_id = TestShipBuilder(ctx.em, type)
@@ -213,7 +213,7 @@ void test_upgrade_numeric_attributes_and_validations() {
     s.set_build_cost(static_cast<resource_t>(cost(s)));
   });
 
-  // Upgrade crew, cargo, hanger, fuel, destruct
+  // Upgrade crew, cargo, hangar, fuel, destruct
   const auto target_crew = ctx.em.peek_ship(ship_id)->max_crew() + 10;
   ctx.assert_dispatch_success(
       g, {"upgrade", "crew", std::to_string(target_crew)}, 1);
@@ -410,7 +410,7 @@ void test_upgrade_preconditions_and_carrier_hangar() {
   const auto initial_cruiser_mass = ctx.em.peek_ship(cruiser_id)->mass();
   ctx.em.mutate_ship(
       carrier_id, [initial_cruiser_size, initial_cruiser_mass](Ship& c) {
-        c.admin_override_max_hanger(initial_cruiser_size +
+        c.admin_override_max_hangar(initial_cruiser_size +
                                     1);  // Only 1 unit of free hangar
         c.load_docked_craft(initial_cruiser_size, initial_cruiser_mass);
       });
@@ -458,11 +458,11 @@ void test_upgrade_preconditions_and_carrier_hangar() {
   // Carrier hangar overflow rejection when expanding hangar by +50
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"upgrade", "hangar", "80"});
-  test::expect_contains(g.out.str(), "Not enough free hanger space on");
+  test::expect_contains(g.out.str(), "Not enough free hangar space on");
 
   // Expand carrier max_hanger and verify docked cruiser upgrade updates carrier
   ctx.em.mutate_ship(carrier_id,
-                     [](Ship& c) { c.admin_override_max_hanger(500); });
+                     [](Ship& c) { c.admin_override_max_hangar(500); });
   ctx.assert_dispatch_success(g, {"upgrade", "hangar", "80"}, 1);
   const auto new_cruiser_size = ctx.em.peek_ship(cruiser_id)->size();
   test::expect_gt(new_cruiser_size, initial_cruiser_size);

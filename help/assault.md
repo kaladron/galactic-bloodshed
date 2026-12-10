@@ -47,7 +47,7 @@ explicitly specify civilians for the assault, you will receive a
 message that you have no troops to board with. The assault 
 command always assumes military units unless you specify the 
 number and type 'civ'.
-** You can not use a docked ship or a ship in a hanger for the 
+** You can not use a docked ship or a ship in a hangar for the 
 boarding ship.
 ** You can not use pods or terraformers  for boarding with the assault command.
 

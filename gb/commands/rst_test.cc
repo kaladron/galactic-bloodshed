@@ -90,6 +90,7 @@ void test_rst_dispatch() {
   ctx.assert_dispatch_success(g, {"stock"});
   output = g.out.str();
   test::expect_true(output.contains("res") && output.contains("fuel"));
+  test::expect_contains(output, "hangar");
   std::println(std::cout, "    ✓ stock command succeeded");
 
   // 5. weapons command: weapons report

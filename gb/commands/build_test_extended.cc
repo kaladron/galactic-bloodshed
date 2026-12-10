@@ -274,11 +274,11 @@ void test_invalid_ship_for_planet() {
   std::println(std::cout, "✓ Invalid ship for planet and autoload test passed");
 }
 
-// Test: Insufficient hanger space
-void test_insufficient_hanger_space() {
+// Test: Insufficient hangar space
+void test_insufficient_hangar_space() {
   BuildTestFixture fixture;
 
-  // Create a small ship with limited hanger space
+  // Create a small ship with limited hangar space
   shipnum_t builder_num = TestShipBuilder(fixture.em, ShipType::STYPE_HABITAT)
                               .owned_by(fixture.builder_id, 1)
                               .in_star_orbit(fixture.star_id)
@@ -294,9 +294,9 @@ void test_insufficient_hanger_space() {
 
   // Try to build a probe that won't fit in the hangar
   GB::commands::build({"build", ":", "1"}, g);
-  test::expect_contains(g.out.str(), "Not enough hanger space.");
+  test::expect_contains(g.out.str(), "Not enough hangar space.");
 
-  std::println(std::cout, "✓ Insufficient hanger space test passed");
+  std::println(std::cout, "✓ Insufficient hangar space test passed");
 }
 
 void test_ship_build_error_paths() {
@@ -744,10 +744,10 @@ void test_non_factory_ship_mcdc_and_hangar_accounting() {
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, tight_hab);
   g.out.str("");
   // Request 2 probes when hangar only fits 1: first succeeds, second stops with
-  // "Not enough hanger space."
+  // "Not enough hangar space."
   test::expect_true(GB::commands::build({"build", ":", "0,0", "2"}, g));
   test::expect_contains(g.out.str(), "built at a cost of");
-  test::expect_contains(g.out.str(), "Not enough hanger space.\n");
+  test::expect_contains(g.out.str(), "Not enough hangar space.\n");
   test::expect_eq(fixture.get_ship(tight_hab)->hanger(), probe_size);
 
   // 5. Online Factory berthed inside a Habitat builds into the Habitat hangar
@@ -946,7 +946,7 @@ int main() {
     test_invalid_coordinates();
     test_wrong_scope();
     test_invalid_ship_for_planet();
-    test_insufficient_hanger_space();
+    test_insufficient_hangar_space();
     test_ship_build_error_paths();
 
     // Phase 3: Presentation and MC/DC coverage

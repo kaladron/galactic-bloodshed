@@ -165,6 +165,7 @@ void test_make_designations_and_errors() {
   ctx.assert_dispatch_success(g, {"make", "+"});
   ctx.assert_dispatch_success(g, {"make"});
   test::expect_contains(g.out.str(), "Space Mine");
+  test::expect_contains(g.out.str(), "Hangar:");
 
   // 10. UiMode::JSON verification for make and 0-arg make
   g.set_ui_mode(GB::presentation::UiMode::JSON);

@@ -306,7 +306,7 @@ void test_modify_template_capability_restrictions() {
   g.set_scope_ship(factory_id);
 
   // 1. Space Mine ('+'): modifiable, but lacks primary, secondary, cew, mount,
-  // hyperdrive, laser, crew, cargo, and hanger capacities.
+  // hyperdrive, laser, crew, cargo, and hangar capacities.
   ctx.assert_dispatch_success(g, {"make", "+"});
   ctx.assert_dispatch_rejected(g, {"modify", "primary", "strength", "5"});
   ctx.assert_dispatch_rejected(g, {"modify", "secondary", "strength", "5"});

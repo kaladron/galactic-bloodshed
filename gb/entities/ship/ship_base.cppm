@@ -1032,7 +1032,7 @@ public:
         battery ? std::clamp<weapon_power_t>(salvo, 0, battery->count()) : 0;
   }
 
-  // Hanger
+  // Hangar
   [[nodiscard]] hangar_t hanger() const noexcept {
     return data_.hanger;
   }
@@ -1042,12 +1042,12 @@ public:
   }
 
   /// \brief Adjusts used hangar bay space clamped to [0, max_hanger()].
-  void adjust_hanger(hangar_t delta) noexcept {
+  void adjust_hangar(hangar_t delta) noexcept {
     if (delta < 0) {
       const hangar_t release = -delta;
       data_.hanger = (release >= data_.hanger) ? 0 : (data_.hanger - release);
     } else {
-      data_.hanger += std::min(delta, hanger_space());
+      data_.hanger += std::min(delta, hangar_space());
     }
   }
 
@@ -1667,7 +1667,7 @@ public:
   }
 
   /// Remaining available hangar space for docking smaller craft.
-  [[nodiscard]] hangar_t hanger_space() const noexcept {
+  [[nodiscard]] hangar_t hangar_space() const noexcept {
     return std::max<hangar_t>(0, data_.max_hanger - data_.hanger);
   }
 
@@ -1928,13 +1928,13 @@ public:
 
   /// \brief Deity override: sets used hangar capacity clamped to [0,
   /// max_hanger()].
-  void admin_override_hanger(hangar_t amt) noexcept {
+  void admin_override_hangar(hangar_t amt) noexcept {
     data_.hanger = std::clamp<hangar_t>(amt, 0, data_.max_hanger);
   }
 
   /// \brief Deity override: sets maximum hangar bay capacity and clamps used
   /// hangar space to the new capacity.
-  void admin_override_max_hanger(hangar_t amt) noexcept {
+  void admin_override_max_hangar(hangar_t amt) noexcept {
     data_.max_hanger = std::max<hangar_t>(0, amt);
     data_.hanger = std::min(data_.hanger, data_.max_hanger);
   }

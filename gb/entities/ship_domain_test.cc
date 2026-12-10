@@ -471,7 +471,7 @@ void test_dynamic_base_mass() {
 
   // body = max(0, 50 - 10) = 40
   test::expect_eq(ship.shipbody(), 40u);
-  test::expect_eq(ship.hanger_space(), 10u);
+  test::expect_eq(ship.hangar_space(), 10u);
 
   // expected = 1.0 + 1.0 * 5 + 0.2 * 40 + 0.1 * 10 + 0.2 * 4 * 2 + 0.2 * 2 * 1
   //          = 1.0 + 5.0 + 8.0 + 1.0 + 1.6 + 0.4 = 17.0
@@ -482,8 +482,8 @@ void test_dynamic_base_mass() {
   ship.set_armor(10);  // +5.0 mass
   expect_near(ship.base_mass(), 22.0);
 
-  // Underflow protection: max_hanger > size clamps to 0
-  ship.admin_override_max_hanger(100);
+  // Underflow protection: max_hangar > size clamps to 0
+  ship.admin_override_max_hangar(100);
   test::expect_eq(ship.shipbody(), 0u);
 
   // FactoryShip stores manufactured blueprint in SpecialData without altering
@@ -3223,19 +3223,19 @@ void test_ship_order_hangar_and_aim_lockdown() {
   test::expect_eq(orb_ship->merchant(), std::nullopt);
 
   // 2. Hangar capacity & override clamping
-  carrier->admin_override_max_hanger(20);
-  carrier->admin_override_hanger(50);
+  carrier->admin_override_max_hangar(20);
+  carrier->admin_override_hangar(50);
   test::expect_eq(carrier->hanger(), hangar_t{20});
-  carrier->adjust_hanger(-30);
+  carrier->adjust_hangar(-30);
   test::expect_eq(carrier->hanger(), hangar_t{0});
-  carrier->adjust_hanger(12);
+  carrier->adjust_hangar(12);
   test::expect_eq(carrier->hanger(), hangar_t{12});
-  carrier->adjust_hanger(50);
+  carrier->adjust_hangar(50);
   test::expect_eq(carrier->hanger(), hangar_t{20});
-  carrier->admin_override_max_hanger(8);
+  carrier->admin_override_max_hangar(8);
   test::expect_eq(carrier->max_hanger(), hangar_t{8});
   test::expect_eq(carrier->hanger(), hangar_t{8});
-  carrier->adjust_hanger(-3);
+  carrier->adjust_hangar(-3);
   test::expect_eq(carrier->hanger(), hangar_t{5});
 
   // 3. can_aim() delegates cleanly to
@@ -3346,7 +3346,7 @@ void test_ship_special_and_subclass_helpers() {
                     .with_damage(0)
                     .with_size(1)
                     .build_in_memory();
-  target->admin_override_max_hanger(1);
+  target->admin_override_max_hangar(1);
   target->set_coordinates({0.0, 0.0});
   test::expect_le(mirror.strike_ship(*target).damage_applied, 100);
   test::expect_gt(mirror.heat_planet_delta({10.0, 0.0}), 0);
@@ -3855,7 +3855,7 @@ void test_factory_blueprint_and_replication_lockdown() {
 
   fac.set_blueprint_build_cost(-25);
   test::expect_eq(fac.blueprint().build_cost, 0);
-  fac.set_blueprint_max_hanger(-8);
+  fac.set_blueprint_max_hangar(-8);
   test::expect_eq(fac.blueprint().max_hanger, 0);
 
   FactoryBlueprint dirty_bp{

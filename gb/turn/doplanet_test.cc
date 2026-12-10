@@ -3159,7 +3159,7 @@ void test_moveplanet_and_ground_mcdc() {
 
   // Walking ground vehicle syncs berthed descendant land coordinates
   ctx.em.mutate_ship(terra_id, [](Ship& s) {
-    s.admin_override_max_hanger(10);
+    s.admin_override_max_hangar(10);
     s.land_on_planet(1, 1, {2, 2});
     s.power_on();
     s.set_shipclass("66");

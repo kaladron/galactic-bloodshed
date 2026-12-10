@@ -210,12 +210,12 @@ void test_launch_canister_ships() {
   // 3b. Orbiting carrier in LEVEL_STAR / LEVEL_UNIV rejects canister launch
   ctx.em.mutate_ship(carrier_id, [](Ship& c) { c.enter_star_orbit(1); });
   ctx.em.sync_carrier_descendants(*ctx.em.peek_ship(carrier_id));
-  const auto hanger_before = ctx.em.peek_ship(carrier_id)->hanger();
+  const auto hangar_before = ctx.em.peek_ship(carrier_id)->hanger();
   ctx.assert_dispatch_rejected(g,
                                {"launch", std::format("#{}", orb_green.value)});
   test::expect_contains(g.out.str(),
                         "Canisters can only be launched in planetary orbit.");
-  test::expect_eq(ctx.em.peek_ship(carrier_id)->hanger(), hanger_before);
+  test::expect_eq(ctx.em.peek_ship(carrier_id)->hanger(), hangar_before);
   test::expect_eq(ctx.em.peek_ship(orb_green)->whatorbits(),
                   ScopeLevel::LEVEL_SHIP);
 
@@ -585,7 +585,7 @@ void test_launch_mcdc_undock_observers_and_json() {
   ctx.em.mutate_ship(afv_id,
                      [&](Ship& s) { s.dock_into_carrier(landed_mothership); });
   ctx.em.mutate_ship(landed_mothership,
-                     [](Ship& m) { m.admin_override_hanger(15); });
+                     [](Ship& m) { m.admin_override_hangar(15); });
   g.set_scope_ship(landed_mothership);
   ctx.assert_dispatch_rejected(
       g, {"launch", std::format("#{}", station_id.value)});
@@ -606,17 +606,17 @@ void test_launch_mcdc_undock_observers_and_json() {
                      [&](Ship& s) { s.dock_into_carrier(landed_mothership); });
   ctx.em.mutate_ship(landed_mothership, [](Ship& m) {
     m.enter_planet_orbit(1, 1);
-    m.admin_override_hanger(25);
+    m.admin_override_hangar(25);
   });
   ctx.em.sync_carrier_descendants(*ctx.em.peek_ship(landed_mothership));
-  const hangar_t orb_hanger_before =
+  const hangar_t orb_hangar_before =
       ctx.em.peek_ship(landed_mothership)->hanger();
   ctx.assert_dispatch_rejected(g, {"launch", std::format("#{}", pdn_id.value)});
   test::expect_contains(g.out.str(), "not designed to be launched");
   ctx.assert_dispatch_rejected(g, {"launch", std::format("#{}", afv_id.value)});
   test::expect_contains(g.out.str(), "not designed to be launched");
   test::expect_eq(ctx.em.peek_ship(landed_mothership)->hanger(),
-                  orb_hanger_before);
+                  orb_hangar_before);
   test::expect_eq(ctx.em.peek_ship(pdn_id)->whatorbits(),
                   ScopeLevel::LEVEL_SHIP);
   ctx.em.mutate_ship(landed_mothership,

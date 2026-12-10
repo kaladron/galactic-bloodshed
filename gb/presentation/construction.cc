@@ -239,7 +239,7 @@ std::string render_factory_specs(const FactorySpecsViewModel& vm) {
                      : ""});
   table.add_row(
       {std::format("Mass:  {:.1f}", vm.base_mass),
-       std::format("Hanger:   {:4}", vm.max_hanger),
+       std::format("Hangar:   {:4}", vm.max_hanger),
        vm.has_cew ? std::format("CEW: {}", vm.cew ? "yes" : "no") : ""});
   table.add_row({std::format("Size:  {}", vm.design_size),
                  std::format("Destruct: {:4}", vm.max_destruct),
@@ -495,7 +495,7 @@ std::string format_upgrade_error(const UpgradeError& err) {
           "This upgrade requires an engineering technology of {:.1f}.\n",
           err.required_tech);
     case UpgradeErrorReason::InsufficientCarrierHangar:
-      return std::format("Not enough free hanger space on {}{}.\n"
+      return std::format("Not enough free hangar space on {}{}.\n"
                          "{} more needed.\n",
                          err.carrier_letter, err.carrier_shipno,
                          err.more_hangar_needed);

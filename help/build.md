@@ -39,7 +39,7 @@ Use the build ? command to see where a ship may be built. There
 are currently five build locations for ships.
  On a Planet
  In a Factory: F
- In Hanger of some ships
+ In Hangar of some ships
  In Habitat
  Outside some Ships
 
@@ -82,13 +82,13 @@ a more detailed description, see the manual section on ships):
     The planet must have sufficient resources to produce the ships. 
     The ships will appear on the same sector of the planet as the Factory.
 
-    The third and fourth class, when built, appear in the hanger of 
+    The third and fourth class, when built, appear in the hangar of 
 the building ship. The current scope must be set to the building 
 ship, where the third build variant (III) can be used to 
-construct the ships. The building ship must have adequate hanger 
+construct the ships. The building ship must have adequate hangar 
 space and resources for the ship to be built.
     The fifth class of ships are built outside of the constructing 
-ship, and thus hanger space is not a factor. The third build 
+ship, and thus hangar space is not a factor. The third build 
 variant (III) is used for this class also. The building ships of 
 this class cannot construct ships when landed. Shuttles (s) can 
 be loaded with more resources than their specified maximum, but 
@@ -99,7 +99,7 @@ in this class.
 ## Example
 build F 5,4     (Build a Factory at sector 5,4. Current scope must 
                     be a planet)
-build : 5       (Build five Space Probes inside a ship's hanger)
+build : 5       (Build five Space Probes inside a ship's hangar)
 
 ## See Also
 	ships, technology, make, modify

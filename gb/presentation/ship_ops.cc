@@ -320,7 +320,7 @@ void append_stock_table(std::string& out,
                         std::span<const RstShipEntry> entries) {
   tabulate::Table table;
   table.format().hide_border().column_separator("  ");
-  table.add_row({"#", "name", "x", "hanger", "res", "des", "fuel", "crew/mil"});
+  table.add_row({"#", "name", "x", "hangar", "res", "des", "fuel", "crew/mil"});
   table[0].format().font_style({tabulate::FontStyle::bold});
 
   bool has_rows = false;

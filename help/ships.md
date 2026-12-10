@@ -275,7 +275,7 @@ manufacture other ships, as well as safeguard your race against extinction,
 if you choose to send it into interstellar space as an insurance measure. 
 Habitats can build any ship a warship is able to, and may also build 
 these ship types: X, H, S, O, M, @, :, F, T and W. Both Factories (F) 
-and Weapon Plants (W) may be operated in the hanger area of a Habitat. 
+and Weapon Plants (W) may be operated in the hangar area of a Habitat. 
 They are equipped with defensive strength arms and armor.
     Habitats also have sophisticated manufacturing and refining equipment,
 enabling the Habitat to convert fuel into resources (typically at 20 fuel
@@ -347,7 +347,7 @@ manually.
 Lander
 
     A heavily armored planetary assault ship. This carries a large crew,
-with decent hanger space for transporting AFVs. With its heavy armor it
+with decent hangar space for transporting AFVs. With its heavy armor it
 can successfully survive planetary defense fire enough to establish a 
 significantly large landing party on a planet. It also carries plenty of 
 firepower for bombarding runs. The Lander is quite slow, however.
@@ -405,7 +405,7 @@ manually.
 
 Carrier
 
-    Carriers have huge hangers, enabling them to carry and support many 
+    Carriers have huge hangars, enabling them to carry and support many 
 companion ships. Any real battle group will be equipped with one of
 these massive machines. They are not amazingly armored, but are armed about
 equivalent to a Battleship. These ships are so large, they can not land on 

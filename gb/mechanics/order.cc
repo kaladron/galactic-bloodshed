@@ -807,22 +807,22 @@ activate_factory_on_habitat(EntityManager& em, FactoryShip& factory) {
       return;
     }
     const ship_size_t new_size = factory.online_habitat_size();
-    const int hanger_needed =
+    const int hangar_needed =
         new_size - ((habitat.max_hanger() - habitat.hanger()) + factory.size());
-    if (hanger_needed > 0) {
+    if (hangar_needed > 0) {
       result = std::unexpected(OrderError{
           .reason = OrderErrorReason::InsufficientHabitatHangarForFactory,
           .habitat_ship = carrier_no,
-          .hangar_needed = hanger_needed,
+          .hangar_needed = hangar_needed,
       });
       return;
     }
     const double old_hab_mass = habitat.mass();
     const double old_fact_mass = factory.mass();
     habitat.consume_resource(oncost);
-    habitat.adjust_hanger(-factory.size());
+    habitat.adjust_hangar(-factory.size());
     factory.set_size(new_size);
-    habitat.adjust_hanger(factory.size());
+    habitat.adjust_hangar(factory.size());
     habitat.adjust_carried_mass(factory.mass() - old_fact_mass);
     result = oncost;
     em.propagate_carried_mass_delta(habitat, habitat.mass() - old_hab_mass);

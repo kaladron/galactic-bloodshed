@@ -309,14 +309,14 @@ void test_land_spaceborne_on_carrier_and_edge_cases() {
   // Restore fuel, test insufficient hangar space
   ctx.em.mutate_ship(1, [](Ship& s) { s.add_fuel(20.0); });
   ctx.em.mutate_ship(carrier_id,
-                     [](Ship& c) { c.admin_override_max_hanger(0); });
+                     [](Ship& c) { c.admin_override_max_hangar(0); });
   ctx.assert_dispatch_rejected(
       g, {"land", "#1", std::format("#{}", carrier_id.value)});
-  test::expect_contains(g.out.str(), "hanger space");
+  test::expect_contains(g.out.str(), "hangar space");
 
   // Restore hangar space, arm hyperdrive, and succeed
   ctx.em.mutate_ship(carrier_id,
-                     [](Ship& c) { c.admin_override_max_hanger(100); });
+                     [](Ship& c) { c.admin_override_max_hangar(100); });
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.install_hyperdrive();
     test::expect_true(s.engage_hyperdrive());
@@ -393,10 +393,10 @@ void test_land_mothership_loading_edge_cases() {
   // 6. Insufficient hangar space
   ctx.em.mutate_ship(1, [](Ship& s) { s.power_off(); });
   ctx.em.mutate_ship(carrier_id,
-                     [](Ship& c) { c.admin_override_max_hanger(0); });
+                     [](Ship& c) { c.admin_override_max_hangar(0); });
   ctx.assert_dispatch_rejected(
       g, {"land", "#1", std::format("#{}", carrier_id.value)});
-  test::expect_contains(g.out.str(), "hanger space");
+  test::expect_contains(g.out.str(), "hangar space");
 
   // 7. Overloaded, Quarry, and Ship-to-Ship Docked rejections in land()
   ctx.em.mutate_ship(

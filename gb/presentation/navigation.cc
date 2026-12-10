@@ -177,7 +177,7 @@ std::string format_order_error(const OrderError& err) {
           err.required_resources, err.habitat_ship);
     case OrderErrorReason::InsufficientHabitatHangarForFactory:
       return std::format(
-          "Not enough hanger space free on Habitat #{}. Need {} more.\n",
+          "Not enough hangar space free on Habitat #{}. Need {} more.\n",
           err.habitat_ship, err.hangar_needed);
     case OrderErrorReason::CannotActivateFactoryHere:
       return "You cannot activate the factory here.\n";
@@ -938,7 +938,7 @@ std::string format_land_error(const LandError& err) {
       break;
     case LandErrorReason::InsufficientHangarSpace:
       std::format_to(std::back_inserter(out),
-                     "Mothership does not have {} hanger space "
+                     "Mothership does not have {} hangar space "
                      "available to load ship.\n",
                      err.ship_size);
       break;

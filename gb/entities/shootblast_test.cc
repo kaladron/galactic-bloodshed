@@ -406,7 +406,7 @@ void test_zero_body_ship_combat() {
   ship.power_on();
   ship.set_tech(10.0);
   ship.set_size(0);
-  ship.admin_override_max_hanger(0);
+  ship.admin_override_max_hangar(0);
   ship.set_armor(0);
 
   test::expect_eq(ship.shipbody(), 0u);

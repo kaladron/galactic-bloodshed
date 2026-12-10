@@ -1063,7 +1063,7 @@ upgrade_simple_attribute(Ship& ship, const Ship& dirship, const Race& race,
       if (!btmpl.max_hangar) break;
       return apply_checked_upgrade<hangar_t>(
           dirship.max_hanger(), value, MAX_FACTORY_CAPACITY,
-          [&](hangar_t target) { ship.admin_override_max_hanger(target); });
+          [&](hangar_t target) { ship.admin_override_max_hangar(target); });
     case ShipAttr::Fuel:
       if (!btmpl.max_fuel) break;
       return apply_checked_upgrade<fuel_t>(
@@ -1155,7 +1155,7 @@ void commit_ship_upgrade(EntityManager& entity_manager, Ship& dirship,
   dirship.set_armor(candidate.armor());
   dirship.set_max_crew(candidate.max_crew());
   dirship.set_max_resource(candidate.max_resource());
-  dirship.admin_override_max_hanger(candidate.max_hanger());
+  dirship.admin_override_max_hangar(candidate.max_hanger());
   dirship.set_max_fuel(candidate.max_fuel());
   if (candidate.mount()) {
     dirship.install_crystal_mount();

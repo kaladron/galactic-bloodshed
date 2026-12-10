@@ -929,7 +929,7 @@ III. -- Playing the Game
                starting it up AFTER you've been able to design the ship with
                jump included. Some players, though, prefer using a few
                heavily armed explorers or Terraformers (which have large
-               hanger and fuel capacity for long jumps) which they modify
+               hangar and fuel capacity for long jumps) which they modify
                for jumping as soon as they can, saving a few updates by not
                having to wait for a factory to come on line.
 

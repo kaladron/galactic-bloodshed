@@ -12,7 +12,7 @@ module gb.entities;
 
 double Ship::base_mass() const noexcept {
   return 1.0 + MASS_ARMOR * armor() + MASS_SIZE * shipbody() +
-         MASS_HANGER * max_hanger() +
+         MASS_HANGAR * max_hanger() +
          MASS_GUNS * primary_battery().mass_contribution() +
          MASS_GUNS * secondary_battery().mass_contribution();
 }
@@ -233,7 +233,7 @@ resource_t cost(const Ship& s) {
   factor += AMMO_COST * static_cast<double>(s.max_destruct());
   factor += SPEED_COST * static_cast<double>(s.max_speed()) *
             std::sqrt(static_cast<double>(s.max_speed()));
-  factor += HANGER_COST * static_cast<double>(s.max_hanger());
+  factor += HANGAR_COST * static_cast<double>(s.max_hanger());
   factor += ARMOR_COST * static_cast<double>(s.armor()) *
             std::sqrt(static_cast<double>(s.armor()));
   factor += CEW_COST * static_cast<double>(s.cew() * s.cew_range());

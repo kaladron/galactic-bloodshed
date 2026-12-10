@@ -80,13 +80,13 @@ void domass(Ship& ship, EntityManager& entity_manager) {
   }
 
   double carried_mass = 0.0;
-  hangar_t carried_hanger = 0;
+  hangar_t carried_hangar = 0;
   for (auto nested_ship : ShipList::in_carrier(entity_manager, ship.number())) {
     domass(*nested_ship, entity_manager); /* recursive call */
     carried_mass += nested_ship->mass();
-    carried_hanger += nested_ship->size();
+    carried_hangar += nested_ship->size();
   }
-  ship.sync_carried_hangar(carried_hanger, carried_mass);
+  ship.sync_carried_hangar(carried_hangar, carried_mass);
 }
 
 void doown(Ship& ship, EntityManager& entity_manager) {
@@ -1717,7 +1717,7 @@ load_landed_onto_mothership(EntityManager& em, Ship& s,
         .ship_display = std::format("{}", s),
     });
   }
-  if (s.size() > mothership.hanger_space()) {
+  if (s.size() > mothership.hangar_space()) {
     return std::unexpected(LandError{
         .reason = LandErrorReason::InsufficientHangarSpace,
         .ship_size = s.size(),
@@ -1779,7 +1779,7 @@ land_spaceborne_on_carrier(EntityManager& em, Ship& s, const Ship& carrier) {
         .reason = LandErrorReason::InsufficientFuel,
     });
   }
-  if (s.size() > carrier.hanger_space()) {
+  if (s.size() > carrier.hangar_space()) {
     return std::unexpected(LandError{
         .reason = LandErrorReason::InsufficientHangarSpace,
         .ship_size = s.size(),

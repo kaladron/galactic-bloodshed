@@ -1179,7 +1179,7 @@ void test_special_ship_order_mcdc_and_notices() {
                    .with_on(false)
                    .build_handle();
   f_err->as<FactoryShip>()->set_blueprint_build_cost(50);
-  f_err->as<FactoryShip>()->set_blueprint_max_hanger(100);
+  f_err->as<FactoryShip>()->set_blueprint_max_hangar(100);
   const auto f_err_id = f_err->number();
   const std::string f_err_arg = std::format("#{}", f_err_id);
 
@@ -1228,7 +1228,7 @@ void test_special_ship_order_mcdc_and_notices() {
   ctx.em.mutate_ship(f_err_id, [](Ship& s) {
     s.as<FactoryShip>()->configure_blueprint(ShipType::STYPE_SHUTTLE);
     s.as<FactoryShip>()->set_blueprint_build_cost(50);
-    s.as<FactoryShip>()->set_blueprint_max_hanger(100);
+    s.as<FactoryShip>()->set_blueprint_max_hangar(100);
   });
 
   g.out.str("");
@@ -1238,11 +1238,11 @@ void test_special_ship_order_mcdc_and_notices() {
   ctx.em.mutate_ship(hab_id, [](Ship& s) { s.admin_override_resource(1000); });
   g.out.str("");
   ctx.assert_dispatch_success(g, {"order", f_err_arg, "on"});
-  test::expect_contains(g.out.str(), "Not enough hanger space free on Habitat");
+  test::expect_contains(g.out.str(), "Not enough hangar space free on Habitat");
 
   // Activating FactoryShip inside Habitat updates physical Factory & Habitat
   // mass, while blueprint drive/laser/guns never leak onto FactoryShip orders
-  ctx.em.mutate_ship(hab_id, [](Ship& s) { s.admin_override_max_hanger(200); });
+  ctx.em.mutate_ship(hab_id, [](Ship& s) { s.admin_override_max_hangar(200); });
   const double fac_mass_before = ctx.em.peek_ship(f_err_id)->mass();
   ctx.assert_dispatch_success(g, {"order", f_err_arg, "on"});
   test::expect_gt(ctx.em.peek_ship(f_err_id)->mass(), fac_mass_before);

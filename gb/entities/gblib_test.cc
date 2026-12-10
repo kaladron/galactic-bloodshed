@@ -25,8 +25,8 @@ int main() {
     ship.set_armor(10);
     ship.admin_override_damage(20);
     ship.set_size(100);
-    ship.admin_override_max_hanger(20);
-    ship.admin_override_hanger(5);
+    ship.admin_override_max_hangar(20);
+    ship.admin_override_hangar(5);
     ship.set_primary_battery(40, guntype_t::MEDIUM);
     ship.set_secondary_battery(20, guntype_t::LIGHT);
     ship.set_active_battery(PRIMARY);
@@ -75,7 +75,7 @@ int main() {
 
     // Body, hangar & armor
     test::expect_eq(ship.shipbody(), 80);
-    test::expect_eq(ship.hanger_space(), 15U);
+    test::expect_eq(ship.hangar_space(), 15U);
     test::expect_eq(ship.effective_armor(), 8U);  // 10 * (100 - 20) / 100 = 8
     test::expect_eq(ship.active_guns(), 40U);
 

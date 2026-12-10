@@ -1182,7 +1182,7 @@ EntityManager::dock_carrier(shipnum_t child_id, shipnum_t carrier_id) {
     return std::unexpected(DockError::ScopeMismatch);
   }
 
-  if (child_peek->size() > carrier_peek->hanger_space()) {
+  if (child_peek->size() > carrier_peek->hangar_space()) {
     return std::unexpected(DockError::CarrierFull);
   }
 

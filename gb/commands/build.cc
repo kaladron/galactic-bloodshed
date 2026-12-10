@@ -303,7 +303,7 @@ bool execute_single_habitat_factory_build(GameObj& g,
   const resource_t shipcost = newship->build_cost();
 
   if (!habitat_ref.can_fit_in_hangar(newship->size())) {
-    g.out << "Not enough hanger space.\n";
+    g.out << "Not enough hangar space.\n";
     return false;
   }
   if (habitat_ref.resource() < shipcost) {
@@ -410,7 +410,7 @@ bool execute_single_non_factory_ship_build(GameObj& g, shipnum_t builder_id,
     return false;
   }
   if (!plan.outside && !builder_ref.can_fit_in_hangar(newship->size())) {
-    g.out << "Not enough hanger space.\n";
+    g.out << "Not enough hangar space.\n";
     return false;
   }
   if (builder_ref.resource() < shipcost) {

@@ -147,7 +147,7 @@ export constexpr double MASS_RESOURCE = 0.1;
 export constexpr double MASS_DESTRUCT = 0.15;
 export constexpr double MASS_ARMOR = 1.0;
 export constexpr double MASS_SIZE = 0.2;
-export constexpr double MASS_HANGER = 0.1;
+export constexpr double MASS_HANGAR = 0.1;
 export constexpr double MASS_GUNS = 0.2;
 
 export constexpr double SIZE_GUNS = 0.1;
@@ -238,7 +238,7 @@ export constexpr double AMMO_COST = 0.05;
 export constexpr double SPEED_COST = 0.50;
 export constexpr double CEW_COST = 0.003;
 export constexpr double ARMOR_COST = 3.50;
-export constexpr double HANGER_COST = 0.50;
+export constexpr double HANGAR_COST = 0.50;
 
 export constexpr double AFV_FUEL_COST = 1.0;
 

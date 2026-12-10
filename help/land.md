@@ -20,12 +20,12 @@ and the amount of destructive capacity the ship happens to be carrying.
 If ship is damaged, it got also chance (equal to damage %) to crash 
 when it is trieing to land.
 
-  Ships can be transported by other ships provided hanger space is
-available. The hanger space is the total size of ships which can be
+  Ships can be transported by other ships provided hangar space is
+available. The hangar space is the total size of ships which can be
 carried. The mothership and the ships it is carrying move as
 one unit. Ships may be debarked by using the 'launch' command.
 You can see which ships are landed on your motherships by changing
-scope to the mother ships and using report/stock. Landin in hanger
+scope to the mother ships and using report/stock. Landin in hangar
 will not cost actionpoints.
 
   If a mothership is destroyed for any reason, all loaded ships are 

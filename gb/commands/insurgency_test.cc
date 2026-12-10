@@ -56,10 +56,13 @@ void setup_test_world(TestContext& ctx) {
     for (int i = 0; i < 5; i++) {
       auto& s = smap.get(Coordinates{i, 0});
       s.set_owner(target);
-      s.set_popn_exact(200);
+      s.set_popn_exact(20);
       s.set_troops(0);
       s.set_condition(SectorType::SEC_MOUNT);
     }
+  });
+  ctx.em.mutate_planet(1, 1, [&](Planet& p) {
+    p.sync_demographics(*ctx.em.peek_sectormap(1, 1));
   });
 }
 
@@ -107,9 +110,12 @@ void test_insurgency_failed_revolt() {
     r.set_morale(100);
     r.set_fighters(20);
   });
-  ctx.em.mutate_planet(1, 1, [](Planet& p) {
-    p.admin_override_colony_demographics(instigator, {.popn = 1, .troops = 0});
-    p.admin_override_colony_demographics(target, {.troops = 1000});
+  ctx.em.mutate_sectormap(1, 1, [](SectorMap& smap) {
+    smap.get(Coordinates{0, 1}).set_popn_exact(1);
+    smap.get(Coordinates{0, 0}).set_troops(1000);
+  });
+  ctx.em.mutate_planet(1, 1, [&](Planet& p) {
+    p.sync_demographics(*ctx.em.peek_sectormap(1, 1));
   });
 
   auto& registry = get_test_session_registry();
@@ -201,26 +207,40 @@ void test_insurgency_domain_errors() {
   test::expect_contains(g.out.str(), "yourself");
 
   // 5. Instigator has no population in star system
-  ctx.em.mutate_planet(1, 1, [](Planet& p) {
-    p.admin_override_colony_demographics(instigator, {.popn = 0});
+  ctx.em.mutate_sectormap(
+      1, 1, [](SectorMap& smap) { smap.get({0, 1}).set_popn_exact(0); });
+  ctx.em.mutate_planet(1, 1, [&](Planet& p) {
+    p.sync_demographics(*ctx.em.peek_sectormap(1, 1));
   });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"insurgency", "3", "5000"});
   test::expect_contains(g.out.str(),
                         "You must have population in the star system");
-  ctx.em.mutate_planet(1, 1, [](Planet& p) {
-    p.admin_override_colony_demographics(instigator, {.popn = 1000});
+  ctx.em.mutate_sectormap(
+      1, 1, [](SectorMap& smap) { smap.get({0, 1}).set_popn_exact(1000); });
+  ctx.em.mutate_planet(1, 1, [&](Planet& p) {
+    p.sync_demographics(*ctx.em.peek_sectormap(1, 1));
   });
 
   // 6. Target player does not occupy this planet
-  ctx.em.mutate_planet(1, 1, [](Planet& p) {
-    p.admin_override_colony_demographics(target, {.popn = 0});
+  ctx.em.mutate_sectormap(1, 1, [](SectorMap& smap) {
+    for (int i = 0; i < 5; i++) {
+      smap.get(Coordinates{i, 0}).set_popn_exact(0);
+    }
+  });
+  ctx.em.mutate_planet(1, 1, [&](Planet& p) {
+    p.sync_demographics(*ctx.em.peek_sectormap(1, 1));
   });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"insurgency", "3", "5000"});
   test::expect_contains(g.out.str(), "does not occupy this planet");
-  ctx.em.mutate_planet(1, 1, [](Planet& p) {
-    p.admin_override_colony_demographics(target, {.popn = 1000});
+  ctx.em.mutate_sectormap(1, 1, [](SectorMap& smap) {
+    for (int i = 0; i < 5; i++) {
+      smap.get(Coordinates{i, 0}).set_popn_exact(20);
+    }
+  });
+  ctx.em.mutate_planet(1, 1, [&](Planet& p) {
+    p.sync_demographics(*ctx.em.peek_sectormap(1, 1));
   });
 
   // 7. Negative, zero, and non-numeric money amount

@@ -23,12 +23,11 @@ void test_segment_matrix() {
 
   Race mortal_race = make_test_race({.player = 2, .name = "MortalRace"});
 
+  ctx.em.create_race(deity_race);
+  ctx.em.create_race(mortal_race);
+
   {
     JsonStore store(ctx.db);
-    RaceRepository races(store);
-    races.save(deity_race);
-    races.save(mortal_race);
-
     ServerStateRepository state_repo(store);
     ServerState state{};
     state.segments = 4;

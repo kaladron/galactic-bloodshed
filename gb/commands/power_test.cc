@@ -105,11 +105,15 @@ void test_power_dispatch() {
 
   ctx.verify_universe_invariants();
 
-  powers.remove(p3);
-  ctx.em.clear_cache();
-  g.set_ui_mode(UiMode::ASCII);
-  ctx.assert_dispatch_success(g, {"power", "4"});
-  test::expect_false(g.out.str().contains("Romulans"));
+  // Intentional missing-Power row defensive path
+  {
+    const auto suppress = ctx.suppress_auto_invariants();
+    powers.remove(p3);
+    ctx.em.clear_cache();
+    g.set_ui_mode(UiMode::ASCII);
+    ctx.assert_dispatch_success(g, {"power", "4"});
+    test::expect_false(g.out.str().contains("Romulans"));
+  }
 }
 
 }  // namespace

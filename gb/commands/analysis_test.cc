@@ -28,12 +28,12 @@ int main() {
       .tech = 100.0,  // High tech to see crystals
   });
 
-  RaceRepository races(store);
-  races.save(race);
+  // Register races via EntityManager so Block/Power records exist too
+  ctx.em.create_race(race);
 
   // Create a second race for testing multi-player sectors
   Race race2 = make_test_race({.player = 2, .name = "EnemyRace"});
-  races.save(race2);
+  ctx.em.create_race(race2);
 
   // Create test star
   Star star{1, "TestStar", {100.0, 200.0}};
@@ -49,9 +49,6 @@ int main() {
   planet.set_explored(true);
   planet.mark_explored_by(player_t{1});  // Player 1 has explored
   planet.mark_explored_by(player_t{2});  // Player 2 has explored
-
-  PlanetRepository planets_repo(store);
-  planets_repo.save(planet);
 
   // Create sector map with varied data for testing table output
   SectorMap smap(planet);
@@ -128,6 +125,9 @@ int main() {
     }
   }
 
+  planet.sync_demographics(smap);
+  PlanetRepository planets_repo(store);
+  planets_repo.save(planet);
   SectorRepository sectormap_repo(store);
   sectormap_repo.save_map(smap);
 

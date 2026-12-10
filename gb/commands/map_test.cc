@@ -31,14 +31,13 @@ void setup_test_world(TestContext& ctx) {
   race.leader().toggle.highlight = 1;
   race.set_discovery(&TechDiscoveries::crystal);
 
-  RaceRepository races(store);
-  races.save(race);
+  ctx.em.create_race(race);
 
   Race race2 = make_test_race({.player = 2, .name = "EnemyRace"});
-  races.save(race2);
+  ctx.em.create_race(race2);
 
   Race race3 = make_test_race({.player = 3, .name = "NeutralRace"});
-  races.save(race3);
+  ctx.em.create_race(race3);
 
   // Create stable star
   Star star0{1, "TestStar", {100.0, 200.0}};
@@ -66,9 +65,6 @@ void setup_test_world(TestContext& ctx) {
   planet0.ensure_colony(1).add_estimated_capacity(150.5);
   planet0.set_toxic(25);
 
-  PlanetRepository planets_repo(store);
-  planets_repo.save(planet0);
-
   // Create sectormap for planet 1
   SectorMap smap(planet0);
   for (auto [coord, s] : smap.indexed_sectors()) {
@@ -95,6 +91,9 @@ void setup_test_world(TestContext& ctx) {
       s.set_popn_exact(0);
     }
   }
+  planet0.sync_demographics(smap);
+  PlanetRepository planets_repo(store);
+  planets_repo.save(planet0);
   SectorRepository sector_repo(store);
   sector_repo.save_map(smap);
 

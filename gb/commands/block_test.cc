@@ -26,13 +26,10 @@ void test_block_dispatch() {
   Race race3 =
       make_test_race({.player = 3, .name = "TestRace3", .dissolved = true});
 
-  Race race4 = make_test_race({.player = 4, .name = "NoBlockRace"});
-
   RaceRepository races(store);
   races.save(race1);
   races.save(race2);
   races.save(race3);
-  races.save(race4);
 
   PowerRepository powers(store);
   powers.save(make_test_power(player_t{1}, {.troops = 100,
@@ -42,7 +39,6 @@ void test_block_dispatch() {
                                             .money = 500}));
   powers.save(Power{player_t{2}});
   powers.save(Power{player_t{3}});
-  powers.save(Power{player_t{4}});
 
   Block block1{player_t{1}, "ZeroVPBlock"};
   block1.set_motto("We have no VPs yet");
@@ -108,7 +104,6 @@ void test_block_dispatch() {
   // 4. Error paths and JSON mode
   ctx.assert_dispatch_rejected(g, {"block", "player", "99"});
   ctx.assert_dispatch_rejected(g, {"block", "99"});
-  ctx.assert_dispatch_rejected(g, {"block", "4"});
 
   g.set_ui_mode(UiMode::JSON);
   ctx.assert_dispatch_success(g, {"block"});
@@ -124,6 +119,14 @@ void test_block_dispatch() {
   test::expect_contains(g.out.str(), R"("name":"ZeroVPBlock")");
   test::expect_contains(g.out.str(), R"("type":"race")");
   g.set_ui_mode(UiMode::ASCII);
+
+  // 5. Intentional missing-Block row defensive path
+  {
+    const auto suppress = ctx.suppress_auto_invariants();
+    races.save(make_test_race({.player = 4, .name = "NoBlockRace"}));
+    powers.save(Power{player_t{4}});
+    ctx.assert_dispatch_rejected(g, {"block", "4"});
+  }
 }
 
 }  // namespace

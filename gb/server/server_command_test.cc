@@ -47,11 +47,7 @@ void test_god_privilege_propagation() {
   TestContext ctx;
   Race god_race =
       make_test_race({.player = 1, .name = "DeityRace", .role = RaceRole::God});
-  {
-    JsonStore store(ctx.db);
-    RaceRepository race_repo(store);
-    race_repo.save(god_race);
-  }
+  ctx.em.create_race(god_race);
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);
@@ -77,12 +73,8 @@ void test_emulation_privilege_drop_and_guest_restrictions() {
 
   Race normal_race = make_test_race({.player = 3, .name = "NormalRace"});
 
-  {
-    JsonStore store(ctx.db);
-    RaceRepository race_repo(store);
-    race_repo.save(guest_race);
-    race_repo.save(normal_race);
-  }
+  ctx.em.create_race(guest_race);
+  ctx.em.create_race(normal_race);
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);
@@ -105,11 +97,7 @@ void test_emulation_privilege_drop_and_guest_restrictions() {
 void test_server_boundary_dispatch_lifecycle() {
   TestContext ctx;
   Race normal_race = make_test_race({.player = 1, .name = "NormalRace"});
-  {
-    JsonStore store(ctx.db);
-    RaceRepository race_repo(store);
-    race_repo.save(normal_race);
-  }
+  ctx.em.create_race(normal_race);
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);

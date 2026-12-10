@@ -19,9 +19,8 @@ int main() {
 
   Race race2 = make_test_race({.player = 2, .name = "Receiver"});
 
-  RaceRepository races(store);
-  races.save(race1);
-  races.save(race2);
+  ctx.em.create_race(race1);
+  ctx.em.create_race(race2);
 
   // Create test star with APs
   Star star{1, "TransferHub", {100.0, 200.0}};
@@ -200,7 +199,7 @@ int main() {
 
     // Uncolonized sender fails cleanly without inserting a Colony entry
     Race race3 = make_test_race({.player = 3, .name = "Nomad"});
-    races.save(race3);
+    ctx.em.create_race(race3);
     ctx.em.mutate_star(1, [](Star& s) { s.set_AP(3, 10); });
     ctx.setup_game_obj(g, 3, 1);
     g.set_scope_planet(1, 1);

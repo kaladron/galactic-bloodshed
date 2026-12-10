@@ -311,16 +311,27 @@ void test_dispatch_and_matrix_validation() {
   g.set_scope_planet(1, 1);
 
   ctx.assert_dispatch_success(g, {"mobilize", "45"});
-  ctx.verify_universe_invariants();
   ctx.assert_dispatch_rejected(g, {"mobilize", "150"});
-  ctx.verify_universe_invariants();
+
+  // Verify suppress_auto_invariants() suppresses checks and restores on exit
+  {
+    const auto suppress = ctx.suppress_auto_invariants();
+    ctx.em.mutate_planet(1, 1, [](Planet& p) {
+      p.admin_override_demographics({.popn = p.popn() + 100});
+    });
+    ctx.assert_dispatch_success(g, {"mobilize", "50"});
+    test::expect_false(
+        test::find_universe_invariant_violations(ctx.em).empty());
+    ctx.em.mutate_planet(1, 1, [&](Planet& p) {
+      p.sync_demographics(*ctx.em.peek_sectormap(1, 1));
+    });
+  }
 
   TestCommandMatrix(ctx, "mobilize")
       .with_valid_argv({"mobilize", "60"})
       .with_invalid_argv({"mobilize", "999"})
       .with_expected_star_ap(1)
       .run_matrix(g);
-  ctx.verify_universe_invariants();
 }
 
 }  // namespace

@@ -16,20 +16,12 @@ namespace {
 void test_pay_dispatch() {
   std::println(std::cout, "Test: pay command dispatch and treasury transfer");
   TestContext ctx;
-  JsonStore store(ctx.db);
 
-  // Create payer race via repository
+  // Create payer and payee races via EntityManager so Block/Power records exist
   Race payer = make_test_race({.player = 1, .name = "Payer", .money = 10000});
-
-  // Create payee race via repository
   Race payee = make_test_race({.player = 2, .name = "Payee", .money = 1000});
-
-  RaceRepository races(store);
-  races.save(payer);
-  races.save(payee);
-  PowerRepository powers(store);
-  powers.save(Power{player_t{1}});
-  powers.save(Power{player_t{2}});
+  ctx.em.create_race(payer);
+  ctx.em.create_race(payee);
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);

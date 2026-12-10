@@ -17,11 +17,7 @@ void test_shutdown_as_god() {
   TestContext ctx;
   Race god_race =
       make_test_race({.player = 1, .name = "DeityRace", .role = RaceRole::God});
-  {
-    JsonStore store(ctx.db);
-    RaceRepository races(store);
-    races.save(god_race);
-  }
+  ctx.em.create_race(god_race);
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);
@@ -46,11 +42,7 @@ void test_shutdown_as_god() {
 void test_shutdown_as_mortal() {
   TestContext ctx;
   Race mortal_race = make_test_race({.player = 2, .name = "MortalRace"});
-  {
-    JsonStore store(ctx.db);
-    RaceRepository races(store);
-    races.save(mortal_race);
-  }
+  ctx.em.create_race(mortal_race);
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);

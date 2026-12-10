@@ -571,6 +571,31 @@ public:
   /// Helper to assert rejected dispatch for registered commands.
   void assert_dispatch_rejected(GameObj& g, const command_t& argv);
 
+  /// RAII guard suspending automatic post-dispatch invariant verification on
+  /// this TestContext (e.g. for intentional degraded-table tests).
+  class [[nodiscard]] ScopedInvariantSuppression {
+  public:
+    explicit ScopedInvariantSuppression(TestContext& ctx) noexcept
+        : ctx_(ctx), prev_(ctx.auto_verify_invariants_) {
+      ctx_.auto_verify_invariants_ = false;
+    }
+    ~ScopedInvariantSuppression() {
+      ctx_.auto_verify_invariants_ = prev_;
+    }
+    ScopedInvariantSuppression(const ScopedInvariantSuppression&) = delete;
+    ScopedInvariantSuppression&
+    operator=(const ScopedInvariantSuppression&) = delete;
+
+  private:
+    TestContext& ctx_;
+    bool prev_;
+  };
+
+  /// Suspends automatic post-dispatch invariant verification while alive.
+  [[nodiscard]] ScopedInvariantSuppression suppress_auto_invariants() noexcept {
+    return ScopedInvariantSuppression(*this);
+  }
+
   /// Helper to verify universe domain invariants across all entities.
   void verify_universe_invariants(
       std::source_location loc = std::source_location::current());
@@ -618,6 +643,9 @@ public:
   /// database and registers standard test races. Enables fluent chaining.
   TestContext& with_universe(
       std::optional<GB::creator::UniverseConfig> config = std::nullopt);
+
+private:
+  bool auto_verify_invariants_{true};
 };
 
 /// Helper runner to execute standardized 4-way command matrix tests:

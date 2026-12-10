@@ -441,7 +441,10 @@ void test_land_planet_preconditions_and_crashes() {
   const auto planet_coords = planet->absolute_coordinates(*star);
   ctx.em.mutate_ship(1, [&](Ship& s) { s.set_coordinates(planet_coords); });
   ctx.em.mutate_sectormap(1, 1, [](SectorMap& smap) {
-    smap.get({2, 2}).set_condition(SectorType::SEC_WASTED);
+    auto& wasted = smap.get({2, 2});
+    wasted.set_condition(SectorType::SEC_WASTED);
+    wasted.set_efficiency_bounded(0);
+    wasted.set_mobilization(0);
     smap.get({3, 3}).set_owner(rival_player);
   });
   ctx.assert_dispatch_success(g, {"land", "#1", "2,2"}, 1);

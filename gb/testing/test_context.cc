@@ -98,6 +98,10 @@ void TestContext::assert_dispatch_success(
     test::expect_eq(final_univ_ap, initial_univ_ap - expected_univ_ap_deducted,
                     "Universe AP deduction mismatch");
   }
+
+  if (auto_verify_invariants_ && !em.is_deferred_write()) {
+    verify_universe_invariants();
+  }
 }
 
 void TestContext::assert_dispatch_success(GameObj& g, const command_t& argv,
@@ -161,6 +165,10 @@ void TestContext::assert_dispatch_rejected(
     } catch (const EntityNotFoundError&) {
       (void)0;
     }
+  }
+
+  if (auto_verify_invariants_ && !em.is_deferred_write()) {
+    verify_universe_invariants();
   }
 }
 

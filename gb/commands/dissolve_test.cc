@@ -197,7 +197,7 @@ void test_dissolve_role_rejections() {
   TestContext ctx;
   setup_test_world(ctx);
 
-  // Create Guest Race
+  // Create Guest Race (EntityManager creates companion Block/Power records)
   Race guest_race = make_test_race({
       .player = guest_player,
       .name = "GuestRace",
@@ -205,11 +205,7 @@ void test_dissolve_role_rejections() {
       .gov_password = "guestgov",
       .role = RaceRole::Guest,
   });
-  {
-    JsonStore store(ctx.db);
-    RaceRepository races(store);
-    races.save(guest_race);
-  }
+  ctx.em.create_race(guest_race);
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);

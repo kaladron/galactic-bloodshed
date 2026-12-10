@@ -32,8 +32,7 @@ bool name(const command_t& argv, GameObj& g) {
   player_t Playernum = g.player();
   governor_t Governor = g.governor();
 
-  if (argv[2].empty() ||
-      !std::isalnum(static_cast<unsigned char>(first_char(argv[2])))) {
+  if (argv[2].empty() || !is_ascii_alnum(first_char(argv[2]))) {
     g.out << "Illegal name format.\n";
     return false;
   }
@@ -44,11 +43,14 @@ bool name(const command_t& argv, GameObj& g) {
     formatted_name += argv[i];
   }
 
-  const bool has_invalid_char =
-      std::ranges::any_of(formatted_name, [](char ch) {
-        return !std::isalnum(static_cast<unsigned char>(ch)) && ch != ' ' &&
-               ch != '.';
-      });
+  if (formatted_name.size() > MAX_ENTITY_NAME_LEN) {
+    g.out << std::format("Name too long (maximum {} characters).\n",
+                         MAX_ENTITY_NAME_LEN);
+    return false;
+  }
+
+  const bool has_invalid_char = std::ranges::any_of(
+      formatted_name, [](char ch) { return !is_valid_entity_name_char(ch); });
   if (has_invalid_char) {
     g.out << "Illegal name form.\n";
     return false;

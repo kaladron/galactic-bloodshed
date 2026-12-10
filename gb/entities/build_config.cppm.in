@@ -11,7 +11,7 @@ import std;
 /// Semantic version string resolved at CMake configure time.
 export inline constexpr std::string_view GB_VERSION = "@GB_VERSION_STR@";
 
-/// Static read-only game data directory (`star.list`, `planet.list`,
+/// Static read-only game data directory (`stars.json`, `planets.json`,
 /// `exam.dat`).
 export inline constexpr std::string_view PKG_DATA_DIR = "@PKGDATADIR@";
 

@@ -129,8 +129,8 @@ Game operators initialize a new universe using the administrative generation too
 ### Interactive Mode (Default) vs. Non-Interactive Batch Mode (`-d`)
 
 By default, `makeuniv` runs in **interactive mode**, prompting on standard input for any parameter not explicitly supplied via command-line flags:
-1. Whether to autoload star names from `star.list` (`[y/n]`, unless `-a` is passed).
-2. Whether to autoload planet names from `planet.list` (`[y/n]`, unless `-b` is passed).
+1. Whether to autoload star names from `stars.json` (`[y/n]`, unless `-a` is passed).
+2. Whether to autoload planet names from `planets.json` (`[y/n]`, unless `-b` is passed).
 3. Total number of star systems (`[1-255]`, unless `-s` is passed).
 4. Minimum number of planets per system (`[1-10]`, unless `-l` is passed).
 5. Maximum number of planets per system (`[<min>-10]`, unless `-m` is passed).
@@ -158,8 +158,8 @@ In **non-interactive batch mode (`-d`)**, `makeuniv` automatically applies defau
 | `-d` | — | `false` | Non-interactive mode using defaults (requires `--deity-password` and `--deity-gov-password`). |
 | `--deity-password` | `<password>` | — | Password for the Deity race (Player 1). Required in `-d` mode. |
 | `--deity-gov-password` | `<password>` | — | Password for the Deity leader/governor. Required in `-d` mode. |
-| `-a` | — | `false` | Autoload star names from star.list without prompting. |
-| `-b` | — | `false` | Autoload planet names from planet.list without prompting. |
+| `-a` | — | `false` | Autoload star names from `stars.json` without prompting. |
+| `-b` | — | `false` | Autoload planet names from `planets.json` without prompting. |
 | `-e` | `<integer>` | `0` | Percentage chance for stars to have no planets. |
 | `-p`, `--print-planets` | — | `false` | Print generated planet maps and information. |
 | `-w`, `--print-stars` | — | `false` | Print generated star system information. |

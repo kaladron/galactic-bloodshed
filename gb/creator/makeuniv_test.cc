@@ -190,12 +190,15 @@ void test_universe_generator_partial_planetless_and_name_cap() {
                "Test: UniverseGenerator partial planetless chance & name cap");
 
   const auto tmp_names =
-      std::filesystem::temp_directory_path() / "test_1005_names.txt";
+      std::filesystem::temp_directory_path() / "test_1005_names.json";
   {
     std::ofstream out(tmp_names);
+    out << "[";
     for (int i = 1; i <= 1005; ++i) {
-      out << "StarName_" << i << "\r\n";
+      if (i > 1) out << ",";
+      out << "\"StarName " << i << "\"";
     }
+    out << "]";
   }
 
   Database db(":memory:");
@@ -214,8 +217,78 @@ void test_universe_generator_partial_planetless_and_name_cap() {
   GB::creator::UniverseGenerator generator(config);
   auto result = generator.generate(db);
   test::expect_eq(result.num_stars, 5);
+  EntityManager em(db);
+  for (starnum_t snum = 1; snum <= 5; ++snum) {
+    test::expect_true(is_valid_entity_name(em.peek_star(snum)->get_name()));
+  }
 
   std::filesystem::remove(tmp_names);
+}
+
+void test_universe_generator_json_catalogs_and_validation() {
+  std::println(std::cout,
+               "Test: UniverseGenerator JSON catalog validation (MC/DC)");
+
+  const auto tmp_dir = std::filesystem::temp_directory_path();
+  auto expect_invalid_name_catalog = [&](std::string_view suffix,
+                                         std::string_view payload) {
+    const auto tmp_file = tmp_dir / std::format("makeuniv_bad_{}.json", suffix);
+    {
+      std::ofstream out(tmp_file);
+      out << payload;
+    }
+    Database db(":memory:");
+    GB::creator::UniverseConfig cfg{
+        .num_stars = 1,
+        .auto_name_stars = true,
+        .auto_name_planets = false,
+        .star_names_file = tmp_file.string(),
+        .deity_password = "godpass",
+        .deity_gov_password = "govpass",
+    };
+    GB::creator::UniverseGenerator gen(cfg);
+    test::expect_throws<std::runtime_error>([&]() { gen.generate(db); });
+    std::filesystem::remove(tmp_file);
+  };
+
+  // 1. Missing name catalog throws std::runtime_error
+  {
+    Database db(":memory:");
+    GB::creator::UniverseConfig cfg{
+        .num_stars = 1,
+        .auto_name_stars = true,
+        .auto_name_planets = false,
+        .star_names_file = "/nonexistent/stars.json",
+        .deity_password = "godpass",
+        .deity_gov_password = "govpass",
+    };
+    GB::creator::UniverseGenerator gen(cfg);
+    test::expect_throws<std::runtime_error>([&]() { gen.generate(db); });
+  }
+
+  // 2. Malformed JSON, empty array, overlong (>19), and invalid chars throw
+  expect_invalid_name_catalog("syntax", R"(["Abel", )");
+  expect_invalid_name_catalog("empty", R"([])");
+  expect_invalid_name_catalog("too_long", R"(["12345678901234567890"])");
+  expect_invalid_name_catalog("bad_char", R"(["Star_One"])");
+  expect_invalid_name_catalog("bad_lead", R"(["-Star"])");
+
+  // 3. Invalid planet catalog path throws too
+  {
+    Database db(":memory:");
+    GB::creator::UniverseConfig cfg{
+        .num_stars = 1,
+        .auto_name_stars = false,
+        .auto_name_planets = true,
+        .planet_names_file = "/nonexistent/planets.json",
+        .deity_password = "godpass",
+        .deity_gov_password = "govpass",
+    };
+    GB::creator::UniverseGenerator gen(cfg);
+    test::expect_throws<std::runtime_error>([&]() { gen.generate(db); });
+  }
+
+  std::println(std::cout, "  ✓ JSON name catalog validation passed");
 }
 
 void test_universe_generator_deity_password_validation() {
@@ -293,6 +366,7 @@ int main() {
   test_universe_generator_planetless_stars();
   test_universe_generator_custom_names();
   test_universe_generator_partial_planetless_and_name_cap();
+  test_universe_generator_json_catalogs_and_validation();
   test_universe_generator_deity_password_validation();
 
   std::println(std::cout, "\n✅ All UniverseGenerator tests passed!");

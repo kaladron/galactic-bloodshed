@@ -5,6 +5,8 @@
 
 module;
 
+import glaze.core;
+import glaze.json;
 import std;
 import dallib;
 import gb.entities;
@@ -53,6 +55,39 @@ PlanetType roll_planet_type(int temperature) {
   }
   return (roll <= 80) ? PlanetType::ICEBALL : PlanetType::GASGIANT;
 }
+
+void load_name_list_json(const std::filesystem::path& path,
+                         std::vector<std::string>& names,
+                         std::vector<std::size_t>& indices) {
+  std::ifstream f(path);
+  if (!f.is_open()) {
+    throw std::runtime_error(std::format(
+        "UniverseGenerator: failed to open name list '{}'", path.string()));
+  }
+  const std::string content((std::istreambuf_iterator<char>(f)),
+                            std::istreambuf_iterator<char>());
+  std::vector<std::string> parsed;
+  if (const auto ec = glz::read_json(parsed, content)) {
+    throw std::runtime_error(
+        std::format("UniverseGenerator: invalid JSON in name list '{}': {}",
+                    path.string(), glz::format_error(ec, content)));
+  }
+  if (parsed.empty()) {
+    throw std::runtime_error(std::format(
+        "UniverseGenerator: name list '{}' must not be empty", path.string()));
+  }
+  for (const auto& entry : parsed) {
+    if (!is_valid_entity_name(entry)) {
+      throw std::runtime_error(std::format(
+          "UniverseGenerator: invalid entity name '{}' in '{}' (must be "
+          "1..{} characters starting with alphanumeric and using only "
+          "alphanumerics, spaces, '.', '-', or '\\'')",
+          entry, path.string(), MAX_ENTITY_NAME_LEN));
+    }
+  }
+  names = std::move(parsed);
+  indices = shuffled_indices(names.size());
+}
 }  // namespace
 
 UniverseGenerator::UniverseGenerator(UniverseConfig config)
@@ -70,28 +105,16 @@ void UniverseGenerator::set_planet_names(std::vector<std::string> names) {
   planet_name_cursor_ = 0;
 }
 
+// TODO(C++26): Replace runtime filesystem loading of PKG_DATA_DIR JSON
+// catalogs with compile-time #embed + constexpr glz::read_json once Clang
+// supports P1967R14 #embed in -std=c++26 without -Wc23-extensions.
 void UniverseGenerator::load_name_lists() {
-  auto load_list = [](const std::filesystem::path& path,
-                      std::vector<std::string>& names,
-                      std::vector<std::size_t>& indices) {
-    std::ifstream f(path);
-    std::string line;
-    while (std::getline(f, line) && names.size() < 1000) {
-      if (line.ends_with('\r')) line.pop_back();
-      if (!line.empty()) {
-        names.push_back(line.substr(0, 19));
-      }
-    }
-    if (!names.empty()) {
-      indices = shuffled_indices(names.size());
-    }
-  };
-
   if (star_names_.empty() && config_.auto_name_stars) {
-    load_list(config_.star_names_file, star_names_, star_indices_);
+    load_name_list_json(config_.star_names_file, star_names_, star_indices_);
   }
   if (planet_names_.empty() && config_.auto_name_planets) {
-    load_list(config_.planet_names_file, planet_names_, planet_indices_);
+    load_name_list_json(config_.planet_names_file, planet_names_,
+                        planet_indices_);
   }
 }
 

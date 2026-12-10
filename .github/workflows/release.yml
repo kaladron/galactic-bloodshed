@@ -95,8 +95,8 @@ jobs:
           done
           
           # Check star, planet, and ship exam catalogs
-          dpkg -c "${DEB_FILE}" | grep -q "./usr/share/galactic-bloodshed/star.list" || { echo "❌ Missing star.list"; exit 1; }
-          dpkg -c "${DEB_FILE}" | grep -q "./usr/share/galactic-bloodshed/planet.list" || { echo "❌ Missing planet.list"; exit 1; }
+          dpkg -c "${DEB_FILE}" | grep -q "./usr/share/galactic-bloodshed/stars.json" || { echo "❌ Missing stars.json"; exit 1; }
+          dpkg -c "${DEB_FILE}" | grep -q "./usr/share/galactic-bloodshed/planets.json" || { echo "❌ Missing planets.json"; exit 1; }
           dpkg -c "${DEB_FILE}" | grep -q "./usr/share/galactic-bloodshed/exam.dat" || { echo "❌ Missing exam.dat"; exit 1; }
           
           # Check help manuals

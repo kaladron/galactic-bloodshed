@@ -53,6 +53,9 @@ resolve_help_path(std::string_view topic, std::string_view help_dir_override) {
   return std::nullopt;
 }
 
+// TODO(C++26): Replace runtime filesystem reads under HELP_DIR with
+// compile-time #embed + static asset lookup once Clang supports P1967R14
+// #embed in -std=c++26 without -Wc23-extensions.
 std::optional<std::string> load_help_topic(std::string_view topic,
                                            std::string_view help_dir_override) {
   auto path = resolve_help_path(topic, help_dir_override);

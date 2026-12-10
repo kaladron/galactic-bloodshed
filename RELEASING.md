@@ -115,7 +115,7 @@ When triggered by a tag push (`v*`) or a published release, the `.github/workflo
    - Generated via CPack (`cpack -G DEB`).
    - Binaries statically link all runtimes and dependencies (`libc++`, `libc++abi`, SQLite3, Boost, glaze, scnlib, tabulate).
    - The only runtime package dependency is **`libc6`** (`Depends: libc6 (>= 2.38)`).
-   - Populates `/usr/bin/` (`GB`, `makeuniv`, `enrol`, `racegen`), `/usr/share/galactic-bloodshed/` (`star.list`, `planet.list`, `exam.dat`, `ship.dat`), `/usr/share/galactic-bloodshed/help/` (all 136 help manuals), and `/var/lib/galactic-bloodshed/` (game database directory).
+   - Populates `/usr/bin/` (`GB`, `makeuniv`, `enrol`, `racegen`), `/usr/share/galactic-bloodshed/` (`stars.json`, `planets.json`, `exam.dat`), `/usr/share/galactic-bloodshed/help/` (all 136 help manuals), and `/var/lib/galactic-bloodshed/` (game database directory).
 5. **Automated Package Verification**:
    - `dpkg -c` checks that executables, catalogs, all 136 help files, and `/var/lib/galactic-bloodshed/` are present in the package, and verifies that each binary outputs the expected release version via `--version`.
 6. **Binary & Source Tarballs**:

@@ -115,6 +115,12 @@ void test_name_planet_persistence() {
     test::expect_eq(saved->get_planet_name(1), "New Earth");
     std::println(std::cout, "    ✓ Database: planet name = '{}'",
                  saved->get_planet_name(1));
+
+    ctx.assert_dispatch_success(g, {"name", "planet", "Chi'ih-yu"});
+    test::expect_eq(ctx.em.peek_star(1)->get_planet_name(1), "Chi'ih-yu");
+
+    ctx.assert_dispatch_success(g, {"name", "planet", "Gil-galad"});
+    test::expect_eq(ctx.em.peek_star(1)->get_planet_name(1), "Gil-galad");
   }
 
   std::println(std::cout, "  ✅ Planet naming test passed!");
@@ -156,6 +162,25 @@ void test_name_invalid_formats() {
     g.out.str("");
     ctx.assert_dispatch_rejected(g, {"name", "race", "Val/halla"});
     test::expect_contains(g.out.str(), "Illegal name form.");
+
+    g.out.str("");
+    ctx.assert_dispatch_rejected(g, {"name", "race", "Bad_Name"});
+    test::expect_contains(g.out.str(), "Illegal name form.");
+  }
+
+  // TEST: Leading hyphen rejected ("Illegal name format."), while internal
+  // hyphens, apostrophes, periods, and exact 19-char boundary succeed.
+  {
+    g.out.str("");
+    ctx.assert_dispatch_rejected(g, {"name", "race", "-HyphenStart"});
+    test::expect_contains(g.out.str(), "Illegal name format.");
+
+    g.set_governor(1);
+    ctx.assert_dispatch_success(g, {"name", "race", "1234567890123456789"});
+    g.out.str("");
+    ctx.assert_dispatch_rejected(g, {"name", "race", "12345678901234567890"});
+    test::expect_contains(g.out.str(),
+                          "Name too long (maximum 19 characters).");
   }
 
   // TEST: All spaces name (first character is space, fails isalnum) -> "Illegal

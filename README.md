@@ -74,8 +74,8 @@ Initializes and populates a new game universe database with procedural stars, pl
 ./build/gb/makeuniv [options]
 ```
 * `-D, --database, --db <path>`: Path to SQLite database.
-* `-a`: Autoload star names from `star.list`.
-* `-b`: Autoload planet names from `planet.list`.
+* `-a`: Autoload star names from `stars.json`.
+* `-b`: Autoload planet names from `planets.json`.
 * `-d`: Non-interactive mode using all defaults and autoloaded names (requires `--deity-password` and `--deity-gov-password`).
 * `--deity-password <pass>`: Password for the Deity race (Player 1).
 * `--deity-gov-password <pass>`: Password for the Deity leader (Governor 1).

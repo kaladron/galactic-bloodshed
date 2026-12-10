@@ -11,6 +11,13 @@ static_assert(!GB_VERSION.empty());
 static_assert(!PKG_DATA_DIR.empty());
 static_assert(!PKG_STATE_DIR.empty());
 static_assert(!HELP_DIR.empty());
+static_assert(is_valid_entity_name("Chi'ih-yu"));
+static_assert(is_valid_entity_name("St. Jude 2"));
+static_assert(is_valid_entity_name("1234567890123456789"));
+static_assert(!is_valid_entity_name(""));
+static_assert(!is_valid_entity_name("-Hyphen"));
+static_assert(!is_valid_entity_name("Bad_Name"));
+static_assert(!is_valid_entity_name("12345678901234567890"));
 
 extern "C" {
 int setenv(const char* name, const char* value, int overwrite) noexcept;
@@ -24,10 +31,18 @@ void test_configured_constants_and_path_helpers() {
   unsetenv("GB_DATADIR");
   unsetenv("GB_STATEDIR");
 
-  const auto star_list = pkg_data_path("star.list");
-  test::expect_eq(star_list.filename().string(), "star.list");
-  test::expect_eq(star_list, std::filesystem::path{PKG_DATA_DIR} / "star.list");
-  test::expect_not_contains(star_list.string(), "//");
+  const auto stars_json = pkg_data_path("stars.json");
+  test::expect_eq(stars_json.filename().string(), "stars.json");
+  test::expect_eq(stars_json,
+                  std::filesystem::path{PKG_DATA_DIR} / "stars.json");
+  test::expect_not_contains(stars_json.string(), "//");
+  test::expect_true(std::filesystem::is_regular_file(stars_json));
+
+  const auto planets_json = pkg_data_path("planets.json");
+  test::expect_eq(planets_json.filename().string(), "planets.json");
+  test::expect_eq(planets_json,
+                  std::filesystem::path{PKG_DATA_DIR} / "planets.json");
+  test::expect_true(std::filesystem::is_regular_file(planets_json));
 
   const auto nogo = pkg_state_path("nogo");
   test::expect_eq(nogo.filename().string(), "nogo");
@@ -61,10 +76,41 @@ void test_configured_constants_and_path_helpers() {
   test::expect_false(help_dir.empty());
 }
 
+void test_entity_name_validation_mcdc() {
+  // Exercise ASCII alphanumeric ranges, allowed punctuation, and boundary
+  // chars.
+  test::expect_true(is_ascii_alnum('a'));
+  test::expect_true(is_ascii_alnum('z'));
+  test::expect_false(is_ascii_alnum('`'));
+  test::expect_false(is_ascii_alnum('{'));
+  test::expect_true(is_ascii_alnum('A'));
+  test::expect_true(is_ascii_alnum('Z'));
+  test::expect_false(is_ascii_alnum('@'));
+  test::expect_false(is_ascii_alnum('['));
+  test::expect_true(is_ascii_alnum('0'));
+  test::expect_true(is_ascii_alnum('9'));
+  test::expect_false(is_ascii_alnum('/'));
+  test::expect_false(is_ascii_alnum(':'));
+
+  test::expect_true(is_valid_entity_name_char(' '));
+  test::expect_true(is_valid_entity_name_char('.'));
+  test::expect_true(is_valid_entity_name_char('-'));
+  test::expect_true(is_valid_entity_name_char('\''));
+  test::expect_false(is_valid_entity_name_char('_'));
+
+  test::expect_false(is_valid_entity_name(""));
+  test::expect_false(is_valid_entity_name("12345678901234567890"));
+  test::expect_false(is_valid_entity_name("-LeadingHyphen"));
+  test::expect_false(is_valid_entity_name("Bad_Char"));
+  test::expect_true(is_valid_entity_name("Chi'ih-yu"));
+  test::expect_true(is_valid_entity_name("1234567890123456789"));
+}
+
 }  // namespace
 
 int main() {
   test_configured_constants_and_path_helpers();
+  test_entity_name_validation_mcdc();
   std::println(std::cout, "✓ build_config_test passed!");
   return 0;
 }

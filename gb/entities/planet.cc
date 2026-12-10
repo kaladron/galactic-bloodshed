@@ -237,7 +237,7 @@ void Planet::move_sector_population(Sector& from, Sector& to, player_t player,
 
 void Planet::infect_sector(Sector& sect, player_t new_owner,
                            population_t spores, SectorType new_condition) {
-  validate_player_id(new_owner);
+  entity_detail::require_id_in_range(new_owner, "Player ID");
   if (spores <= 0) {
     return;
   }
@@ -372,22 +372,9 @@ calculate_plunder_distribution(Stockpile total_loot,
   };
 }
 
-namespace {
-
-Coordinates validated_exploration_dimensions(Coordinates dims) {
-  if (dims.x < 0 || dims.y < 0 ||
-      std::int64_t{dims.x} * dims.y > std::numeric_limits<int>::max()) {
-    throw std::invalid_argument(
-        std::format("Invalid PlanetExplorationContext dimensions ({}, {})",
-                    dims.x, dims.y));
-  }
-  return dims;
-}
-
-}  // namespace
-
 PlanetExplorationContext::PlanetExplorationContext(Coordinates dimensions)
-    : dimensions_(validated_exploration_dimensions(dimensions)),
+    : dimensions_(planet_detail::validate_grid_dimensions(
+          dimensions, "PlanetExplorationContext dimensions")),
       explored_(static_cast<std::size_t>(dimensions_.x) *
                 static_cast<std::size_t>(dimensions_.y)) {}
 

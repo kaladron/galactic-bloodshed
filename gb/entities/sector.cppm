@@ -70,6 +70,34 @@ export struct sector_struct {
   operator==(const sector_struct&) const noexcept = default;
 };
 
+namespace sector_detail {
+
+constexpr Coordinates validate_coords(Coordinates c) {
+  entity_detail::require_non_negative(c.x, "Sector x coordinate");
+  entity_detail::require_non_negative(c.y, "Sector y coordinate");
+  return c;
+}
+
+constexpr void validate_sector_struct(const sector_struct& s) {
+  (void)validate_coords(s.coords);
+  entity_detail::require_non_negative(s.crystals, "Sector crystals");
+  entity_detail::require_non_negative(s.resource, "Sector resource");
+  entity_detail::require_non_negative(s.popn, "Sector population");
+  entity_detail::require_non_negative(s.troops, "Sector troops");
+  entity_detail::require_positive(s.owner, "Sector owner");
+}
+
+constexpr Coordinates validated_dimensions(Coordinates dims) {
+  entity_detail::require_non_negative(dims.x, "SectorMap x dimension");
+  entity_detail::require_non_negative(dims.y, "SectorMap y dimension");
+  if (dims.x == 0 || dims.y == 0) {
+    return Coordinates{0, 0};
+  }
+  return dims;
+}
+
+}  // namespace sector_detail
+
 export struct SectorPersistence;
 
 export class Sector {
@@ -77,32 +105,11 @@ private:
   friend struct SectorPersistence;
 
   explicit constexpr Sector(const sector_struct& s) : data_(s) {
-    validate_sector_struct(data_);
+    sector_detail::validate_sector_struct(data_);
   }
 
   [[nodiscard]] constexpr const sector_struct& to_struct() const noexcept {
     return data_;
-  }
-
-  static constexpr void validate_sector_struct(const sector_struct& s) {
-    if (s.coords.x < 0 || s.coords.y < 0) {
-      throw std::invalid_argument("Sector coordinates must be non-negative");
-    }
-    if (s.crystals < 0) {
-      throw std::invalid_argument("Sector crystals must be non-negative");
-    }
-    if (s.resource < 0) {
-      throw std::invalid_argument("Sector resource must be non-negative");
-    }
-    if (s.popn < 0) {
-      throw std::invalid_argument("Sector population must be non-negative");
-    }
-    if (s.troops < 0) {
-      throw std::invalid_argument("Sector troops must be non-negative");
-    }
-    if (s.owner.has_value() && *s.owner < 1) {
-      throw std::invalid_argument("Sector owner must be >= 1 when set");
-    }
   }
 
   sector_struct data_;  // Private data member for encapsulation
@@ -115,7 +122,7 @@ public:
                    SectorType type_, SectorType condition_)
       : data_{coords_, eff_,    fert_,  mobilization_, crystals_, resource_,
               popn_,   troops_, owner_, type_,         condition_} {
-    validate_sector_struct(data_);
+    sector_detail::validate_sector_struct(data_);
   }
 
   constexpr Sector() noexcept = default;
@@ -203,10 +210,7 @@ public:
 
   // Write accessors (non-const)
   constexpr void set_coords(Coordinates val) {
-    if (val.x < 0 || val.y < 0) {
-      throw std::invalid_argument("Sector coordinates must be non-negative");
-    }
-    data_.coords = val;
+    data_.coords = sector_detail::validate_coords(val);
   }
   void set_fert(int val) noexcept;
   /// \brief Adjusts sector fertility by a signed delta, saturating smoothly at
@@ -493,21 +497,10 @@ constexpr double Race::sector_combat_factor(const Sector& sect) const {
 }
 
 export class SectorMap {
-private:
-  static constexpr Coordinates validated_dimensions(Coordinates dims) {
-    if (dims.x < 0 || dims.y < 0) {
-      throw std::invalid_argument("SectorMap dimensions must be non-negative");
-    }
-    if (dims.x == 0 || dims.y == 0) {
-      return Coordinates{0, 0};
-    }
-    return dims;
-  }
-
 public:
   explicit SectorMap(const Planet& planet)
       : star_id_(planet.star_id()), planet_order_(planet.planet_order()),
-        dimensions_(validated_dimensions(planet.dimensions())),
+        dimensions_(sector_detail::validated_dimensions(planet.dimensions())),
         grid_(static_cast<std::size_t>(dimensions_.x) *
               static_cast<std::size_t>(dimensions_.y)),
         dirty_(static_cast<std::size_t>(dimensions_.x) *

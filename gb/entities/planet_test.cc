@@ -2128,7 +2128,14 @@ int main() {
     static_assert(!std::is_constructible_v<Colony, const colony_struct&>);
     static_assert(!std::is_constructible_v<ShippingRoute, const route_struct&>);
     static_assert(![]<typename T>(std::type_identity<T>) {
-      return requires(const T& p) { p.get_struct(); };
+      return requires(const T& p) { p.get_struct(); } ||
+             requires { &T::validate_player_id; } ||
+             requires { &T::validate_system_coordinates; } ||
+             requires { &T::validate_dimensions; } ||
+             requires { &T::validate_planet_type; } ||
+             requires { &T::validate_non_negative; } ||
+             requires { &T::validate_atmospheric_effect; } ||
+             requires { &T::compute_atmospheric_temp_modifier; };
     }(std::type_identity<Planet>{}));
     static_assert(![]<typename T>(std::type_identity<T>) {
       return requires(const T& c) { c.to_struct(); };

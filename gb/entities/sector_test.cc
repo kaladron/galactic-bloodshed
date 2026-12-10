@@ -919,12 +919,13 @@ void test_sector_hydration_setters_and_helpers() {
   // 0. Compile-time SectorPersistence guardrails & constexpr round-trip
   static_assert(!std::is_constructible_v<Sector, const sector_struct&>);
   static_assert(![]<typename T>(std::type_identity<T>) {
-    return requires(const T& s) { s.to_struct(); };
+    return requires(const T& s) { s.to_struct(); } ||
+           requires { &T::validate_sector_struct; };
   }(std::type_identity<Sector>{}));
   static_assert(![]<typename M>(std::type_identity<M>) {
     return requires(M& m, Coordinates c, const sector_struct& s) {
       m.set(c, s);
-    };
+    } || requires { &M::validated_dimensions; };
   }(std::type_identity<SectorMap>{}));
   static_assert([]() consteval {
     const sector_struct raw{.coords = {2, 3},

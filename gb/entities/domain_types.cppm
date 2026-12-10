@@ -1399,6 +1399,14 @@ constexpr void require_positive(const T& value, std::string_view context) {
 }
 
 template <typename Id>
+constexpr void require_positive(std::optional<Id> value,
+                                std::string_view context) {
+  if (value.has_value()) {
+    require_positive(*value, context);
+  }
+}
+
+template <typename Id>
   requires requires(const Id& id) { id.value; }
 constexpr void require_id_in_range(const Id& id, std::string_view label) {
   if (id < 1) {

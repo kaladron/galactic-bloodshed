@@ -709,6 +709,48 @@ export struct planet_struct {
   [[nodiscard]] bool operator==(const planet_struct&) const noexcept = default;
 };
 
+namespace planet_detail {
+
+constexpr Coordinates validate_grid_dimensions(Coordinates dims,
+                                               std::string_view context) {
+  if (dims.x < 0 || dims.y < 0 ||
+      std::int64_t{dims.x} * dims.y > std::numeric_limits<int>::max()) {
+    throw std::invalid_argument(
+        std::format("Invalid {} ({}, {})", context, dims.x, dims.y));
+  }
+  return dims;
+}
+
+constexpr void validate_planet_type(PlanetType type) {
+  if (!std::ranges::contains(all_planet_types, type)) {
+    throw std::invalid_argument(
+        std::format("Invalid PlanetType ({})", std::to_underlying(type)));
+  }
+}
+
+constexpr void
+validate_atmospheric_effect(const atmospheric_effect_struct& effect) {
+  if (effect.kind != AtmosphericEffectKind::Dust &&
+      effect.kind != AtmosphericEffectKind::Greenhouse) {
+    throw std::invalid_argument(std::format(
+        "Invalid AtmosphericEffectKind ({})", std::to_underlying(effect.kind)));
+  }
+  if (effect.age < 0 || effect.age >= DISSIPATE) {
+    throw std::invalid_argument(
+        std::format("Atmospheric effect age {} out of range [0, {})",
+                    effect.age, DISSIPATE));
+  }
+}
+
+[[nodiscard]] constexpr temp_delta_t
+compute_atmospheric_temp_modifier(int dust_count,
+                                  int greenhouse_count) noexcept {
+  return static_cast<temp_delta_t>(std::clamp<std::int64_t>(
+      (std::int64_t{greenhouse_count} - dust_count) * 10, -100, 100));
+}
+
+}  // namespace planet_detail
+
 export class Planet {
 public:
   Planet() = delete;
@@ -740,7 +782,7 @@ public:
   /// \brief Sets continuous in-system coordinates relative to the host star
   /// (must be finite).
   constexpr void set_system_coordinates(SystemCoordinates coords) {
-    validate_system_coordinates(coords);
+    entity_detail::require_finite_coords(coords, "Planet system coordinates");
     data_.system_coordinates = coords;
   }
 
@@ -767,7 +809,7 @@ public:
   /// rejecting dimensions that would leave existing colony shipping route
   /// landing coordinates out of bounds.
   constexpr void set_dimensions(Coordinates dims) {
-    validate_dimensions(dims);
+    (void)planet_detail::validate_grid_dimensions(dims, "planet dimensions");
     for (const auto& [_, col] : colonies_) {
       for (const auto& [_, rt] : col.routes()) {
         const Coordinates c = rt.landing_coords();
@@ -810,7 +852,7 @@ public:
     return data_.maxpopn;
   }
   constexpr void set_maxpopn(population_t value) {
-    validate_non_negative(value, "maxpopn");
+    entity_detail::require_non_negative(value, "Planet maxpopn");
     data_.maxpopn = value;
   }
 
@@ -826,7 +868,7 @@ public:
     return data_.type;
   }
   constexpr void set_type(PlanetType type) {
-    validate_planet_type(type);
+    planet_detail::validate_planet_type(type);
     data_.type = type;
   }
 
@@ -979,7 +1021,7 @@ public:
     return it->second;
   }
   constexpr Colony& ensure_colony(player_t player) [[clang::lifetimebound]] {
-    validate_player_id(player);
+    entity_detail::require_id_in_range(player, "Player ID");
     return colonies_[player];
   }
   constexpr Colony& ensure_colony(const Race& race) [[clang::lifetimebound]] {
@@ -998,7 +1040,7 @@ public:
   // routes automatically pruned).
   constexpr void configure_route(player_t player, int route_number,
                                  const ShippingRouteSpec& spec) {
-    validate_player_id(player);
+    entity_detail::require_id_in_range(player, "Player ID");
     validate_route_channel(route_number);
     validate_landing_coords(spec.landing_coords);
     ShippingRoute candidate{route_struct{
@@ -1020,13 +1062,13 @@ public:
   }
 
   constexpr void activate_route(player_t player, int route_number) {
-    validate_player_id(player);
+    entity_detail::require_id_in_range(player, "Player ID");
     validate_route_channel(route_number);
     colonies_[player].routes_[route_number].data_.active = true;
   }
 
   constexpr void deactivate_route(player_t player, int route_number) {
-    validate_player_id(player);
+    entity_detail::require_id_in_range(player, "Player ID");
     validate_route_channel(route_number);
     clear_route_field_and_prune(player, route_number, [](ShippingRoute& rt) {
       rt.data_.active = false;
@@ -1035,14 +1077,14 @@ public:
 
   constexpr void set_route_destination(player_t player, int route_number,
                                        PlanetTarget target) {
-    validate_player_id(player);
+    entity_detail::require_id_in_range(player, "Player ID");
     validate_route_channel(route_number);
     colonies_[player].routes_[route_number].data_.destination =
         target.to_struct();
   }
 
   constexpr void clear_route_destination(player_t player, int route_number) {
-    validate_player_id(player);
+    entity_detail::require_id_in_range(player, "Player ID");
     validate_route_channel(route_number);
     clear_route_field_and_prune(player, route_number, [](ShippingRoute& rt) {
       rt.data_.destination.reset();
@@ -1051,7 +1093,7 @@ public:
 
   constexpr void set_route_landing_coords(player_t player, int route_number,
                                           Coordinates coords) {
-    validate_player_id(player);
+    entity_detail::require_id_in_range(player, "Player ID");
     validate_route_channel(route_number);
     validate_landing_coords(coords);
     if (coords == Coordinates{0, 0}) {
@@ -1065,7 +1107,7 @@ public:
 
   constexpr void set_route_load(player_t player, int route_number,
                                 CommodityManifest manifest) {
-    validate_player_id(player);
+    entity_detail::require_id_in_range(player, "Player ID");
     validate_route_channel(route_number);
     if (!manifest.any()) {
       clear_route_field_and_prune(player, route_number, [&](ShippingRoute& rt) {
@@ -1078,7 +1120,7 @@ public:
 
   constexpr void set_route_unload(player_t player, int route_number,
                                   CommodityManifest manifest) {
-    validate_player_id(player);
+    entity_detail::require_id_in_range(player, "Player ID");
     validate_route_channel(route_number);
     if (!manifest.any()) {
       clear_route_field_and_prune(player, route_number, [&](ShippingRoute& rt) {
@@ -1090,7 +1132,7 @@ public:
   }
 
   constexpr bool remove_route(player_t player, int route_number) {
-    validate_player_id(player);
+    entity_detail::require_id_in_range(player, "Player ID");
     validate_route_channel(route_number);
     const auto col_it = colonies_.find(player);
     if (col_it == colonies_.end()) return false;
@@ -1230,7 +1272,7 @@ public:
   /// planet (`age = 0`), lasting for `DISSIPATE` full turn updates.
   constexpr void add_atmospheric_effect(AtmosphericEffectKind kind) {
     const atmospheric_effect_struct effect{.kind = kind, .age = 0};
-    validate_atmospheric_effect(effect);
+    planet_detail::validate_atmospheric_effect(effect);
     data_.atmospheric_effects.push_back(effect);
   }
 
@@ -1253,7 +1295,7 @@ public:
         ++summary.dust_count;
       }
     }
-    summary.temp_modifier = compute_atmospheric_temp_modifier(
+    summary.temp_modifier = planet_detail::compute_atmospheric_temp_modifier(
         summary.dust_count, summary.greenhouse_count);
     return summary;
   }
@@ -1283,8 +1325,8 @@ public:
                     }
                     return false;
                   });
-    result.temp_modifier =
-        compute_atmospheric_temp_modifier(active_dust, active_greenhouse);
+    result.temp_modifier = planet_detail::compute_atmospheric_temp_modifier(
+        active_dust, active_greenhouse);
     return result;
   }
 
@@ -1319,7 +1361,7 @@ public:
 
   /// \brief Enslaves the planet to a master player (`master >= 1`).
   void enslave_to(player_t master) {
-    validate_player_id(master);
+    entity_detail::require_id_in_range(master, "Player ID");
     data_.slaved_to = master;
   }
 
@@ -1382,11 +1424,14 @@ public:
   /// `>= 0`).
   constexpr void
   admin_override_demographics(const PlanetDemographicOverride& overrides) {
-    validate_non_negative(overrides.popn.value_or(0), "popn");
-    validate_non_negative(overrides.troops.value_or(0), "troops");
-    validate_non_negative(overrides.maxpopn.value_or(0), "maxpopn");
-    validate_non_negative(overrides.total_resources.value_or(0),
-                          "total_resources");
+    entity_detail::require_non_negative(overrides.popn.value_or(0),
+                                        "Planet popn");
+    entity_detail::require_non_negative(overrides.troops.value_or(0),
+                                        "Planet troops");
+    entity_detail::require_non_negative(overrides.maxpopn.value_or(0),
+                                        "Planet maxpopn");
+    entity_detail::require_non_negative(overrides.total_resources.value_or(0),
+                                        "Planet total_resources");
     if (overrides.popn) data_.popn = *overrides.popn;
     if (overrides.troops) data_.troops = *overrides.troops;
     if (overrides.maxpopn) data_.maxpopn = *overrides.maxpopn;
@@ -1399,7 +1444,7 @@ public:
   /// summary fields (`popn`, `troops`, `numsectsowned`, `guns` must be `>= 0`).
   constexpr void admin_override_colony_demographics(
       player_t player, const ColonyDemographicOverride& overrides) {
-    validate_player_id(player);
+    entity_detail::require_id_in_range(player, "Player ID");
     validate_colony_demographics(
         overrides.popn.value_or(0), overrides.troops.value_or(0),
         overrides.numsectsowned.value_or(0), overrides.guns.value_or(0));
@@ -1445,23 +1490,23 @@ private:
           "Planet (star_id, planet_order) must be >= (1, 1) (got ({}, {}))",
           data_.star_id, data_.planet_order));
     }
-    validate_system_coordinates(data_.system_coordinates);
-    validate_dimensions(data_.dimensions);
-    validate_planet_type(data_.type);
-    validate_non_negative(data_.popn, "popn");
-    validate_non_negative(data_.troops, "troops");
-    validate_non_negative(data_.maxpopn, "maxpopn");
-    validate_non_negative(data_.total_resources, "total_resources");
-    if (data_.slaved_to && *data_.slaved_to < 1) {
-      throw std::invalid_argument(
-          std::format("Planet slaved_to player ID must be >= 1 (got {})",
-                      *data_.slaved_to));
-    }
+    entity_detail::require_finite_coords(data_.system_coordinates,
+                                         "Planet system coordinates");
+    (void)planet_detail::validate_grid_dimensions(data_.dimensions,
+                                                  "planet dimensions");
+    planet_detail::validate_planet_type(data_.type);
+    entity_detail::require_non_negative(data_.popn, "Planet popn");
+    entity_detail::require_non_negative(data_.troops, "Planet troops");
+    entity_detail::require_non_negative(data_.maxpopn, "Planet maxpopn");
+    entity_detail::require_non_negative(data_.total_resources,
+                                        "Planet total_resources");
+    entity_detail::require_positive(data_.slaved_to,
+                                    "Planet slaved_to player ID");
     for (const auto& effect : data_.atmospheric_effects) {
-      validate_atmospheric_effect(effect);
+      planet_detail::validate_atmospheric_effect(effect);
     }
     for (const auto& [player, col_data] : in.colonies) {
-      validate_player_id(player);
+      entity_detail::require_id_in_range(player, "Player ID");
       Colony hydrated{col_data};
       for (const auto& [_, rt] : hydrated.routes()) {
         validate_landing_coords(rt.landing_coords());
@@ -1484,64 +1529,6 @@ private:
   void apply_sector_mil_delta(Sector& sect, player_t owner,
                               population_t mil_delta) noexcept;
   void abandon_sector_if_empty(Sector& sect, player_t owner) noexcept;
-
-  static constexpr void validate_player_id(player_t player) {
-    if (player < 1) {
-      throw std::out_of_range(
-          std::format("Player ID {} out of range (must be >= 1)", player));
-    }
-  }
-
-  static constexpr void validate_system_coordinates(SystemCoordinates coords) {
-    if (!std::isfinite(coords.x) || !std::isfinite(coords.y)) {
-      throw std::invalid_argument("Planet system coordinates must be finite");
-    }
-  }
-
-  static constexpr void validate_dimensions(Coordinates dims) {
-    if (dims.x < 0 || dims.y < 0 ||
-        std::int64_t{dims.x} * dims.y > std::numeric_limits<int>::max()) {
-      throw std::invalid_argument(
-          std::format("Invalid planet dimensions ({}, {})", dims.x, dims.y));
-    }
-  }
-
-  static constexpr void validate_planet_type(PlanetType type) {
-    if (!std::ranges::contains(all_planet_types, type)) {
-      throw std::invalid_argument(
-          std::format("Invalid PlanetType ({})", std::to_underlying(type)));
-    }
-  }
-
-  static constexpr void validate_non_negative(std::int64_t value,
-                                              std::string_view field) {
-    if (value < 0) {
-      throw std::invalid_argument(
-          std::format("Planet {} must be >= 0 (got {})", field, value));
-    }
-  }
-
-  static constexpr void
-  validate_atmospheric_effect(const atmospheric_effect_struct& effect) {
-    if (effect.kind != AtmosphericEffectKind::Dust &&
-        effect.kind != AtmosphericEffectKind::Greenhouse) {
-      throw std::invalid_argument(
-          std::format("Invalid AtmosphericEffectKind ({})",
-                      std::to_underlying(effect.kind)));
-    }
-    if (effect.age < 0 || effect.age >= DISSIPATE) {
-      throw std::invalid_argument(
-          std::format("Atmospheric effect age {} out of range [0, {})",
-                      effect.age, DISSIPATE));
-    }
-  }
-
-  [[nodiscard]] static constexpr temp_delta_t
-  compute_atmospheric_temp_modifier(int dust_count,
-                                    int greenhouse_count) noexcept {
-    return static_cast<temp_delta_t>(std::clamp<std::int64_t>(
-        (std::int64_t{greenhouse_count} - dust_count) * 10, -100, 100));
-  }
 
   constexpr void validate_landing_coords(Coordinates coords) const {
     if (!is_valid(coords)) {

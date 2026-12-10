@@ -12,7 +12,7 @@ module gb.entities;
 
 double Ship::base_mass() const noexcept {
   return 1.0 + MASS_ARMOR * armor() + MASS_SIZE * shipbody() +
-         MASS_HANGAR * max_hanger() +
+         MASS_HANGAR * max_hangar() +
          MASS_GUNS * primary_battery().mass_contribution() +
          MASS_GUNS * secondary_battery().mass_contribution();
 }
@@ -77,7 +77,7 @@ ship_size_t calculate_hull_size(const HullSpec& spec) noexcept {
       SIZE_GUNS * static_cast<double>(spec.secondary_guns) +
       SIZE_CREW * spec.max_crew + SIZE_RESOURCE * spec.max_resource +
       SIZE_FUEL * spec.max_fuel + SIZE_DESTRUCT * spec.max_destruct +
-      spec.max_hanger;
+      spec.max_hangar;
   return static_cast<ship_size_t>(std::floor(calculated));
 }
 
@@ -105,13 +105,13 @@ void Ship::validate_numeric_invariants() const {
             {data_.max_crew, "max_crew"},
             {data_.max_resource, "max_resource"},
             {data_.max_destruct, "max_destruct"},
-            {data_.max_hanger, "max_hanger"},
+            {data_.max_hangar, "max_hangar"},
             {data_.destruct, "destruct"},
             {data_.resource, "resource"},
             {data_.popn, "popn"},
             {data_.troops, "troops"},
             {data_.crystals, "crystals"},
-            {data_.hanger, "hanger"},
+            {data_.hangar, "hangar"},
             {data_.cew, "cew"},
             {data_.cew_range, "cew_range"},
             {data_.fire_laser, "fire_laser"},
@@ -210,7 +210,7 @@ ship_size_t Ship::calculate_size() const noexcept {
       .max_resource = max_resource(),
       .max_fuel = max_fuel(),
       .max_destruct = max_destruct(),
-      .max_hanger = max_hanger(),
+      .max_hangar = max_hangar(),
   });
 }
 
@@ -233,7 +233,7 @@ resource_t cost(const Ship& s) {
   factor += AMMO_COST * static_cast<double>(s.max_destruct());
   factor += SPEED_COST * static_cast<double>(s.max_speed()) *
             std::sqrt(static_cast<double>(s.max_speed()));
-  factor += HANGAR_COST * static_cast<double>(s.max_hanger());
+  factor += HANGAR_COST * static_cast<double>(s.max_hangar());
   factor += ARMOR_COST * static_cast<double>(s.armor()) *
             std::sqrt(static_cast<double>(s.armor()));
   factor += CEW_COST * static_cast<double>(s.cew() * s.cew_range());
@@ -365,7 +365,7 @@ double complexity(const Ship& s) {
   cost.add(s.max_fuel(), tmpl.max_fuel);
   cost.add(s.max_destruct(), tmpl.max_destruct);
   cost.add(s.max_speed(), tmpl.base_speed);
-  cost.add(s.max_hanger(), tmpl.max_hangar);
+  cost.add(s.max_hangar(), tmpl.max_hangar);
   cost.add(s.armor(), tmpl.base_armor);
 
   const double base_tech = tmpl.base_tech;

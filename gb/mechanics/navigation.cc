@@ -53,7 +53,7 @@ namespace {
 
 struct CarriedHangarTotals {
   double mass{0.0};
-  hangar_t hanger{0};
+  hangar_t hangar{0};
 };
 
 CarriedHangarTotals compute_carried_hangar_readonly(EntityManager& em,
@@ -63,7 +63,7 @@ CarriedHangarTotals compute_carried_hangar_readonly(EntityManager& em,
   for (const Ship& nested : ShipList::readonly_in_carrier(em, carrier_id)) {
     const auto sub = compute_carried_hangar_readonly(em, nested.number());
     totals.mass += nested.local_mass() + sub.mass;
-    totals.hanger += nested.size();
+    totals.hangar += nested.size();
   }
   return totals;
 }
@@ -75,7 +75,7 @@ void domass(Ship& ship, EntityManager& entity_manager) {
     const auto* sim = static_cast<const SimulatedShip*>(&ship);
     const auto totals = compute_carried_hangar_readonly(
         entity_manager, sim->source_ship_number());
-    ship.sync_carried_hangar(totals.hanger, totals.mass);
+    ship.sync_carried_hangar(totals.hangar, totals.mass);
     return;
   }
 

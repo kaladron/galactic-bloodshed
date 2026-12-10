@@ -420,14 +420,14 @@ TestShipBuilder<HasEntityManager>::with_size(ship_size_t size) {
 template <bool HasEntityManager>
 TestShipBuilder<HasEntityManager>&
 TestShipBuilder<HasEntityManager>::with_hangar(hangar_t hangar) {
-  ship_.hanger = hangar;
+  ship_.hangar = hangar;
   return *this;
 }
 
 template <bool HasEntityManager>
 TestShipBuilder<HasEntityManager>&
 TestShipBuilder<HasEntityManager>::with_max_hangar(hangar_t max_hangar) {
-  ship_.max_hanger = max_hangar;
+  ship_.max_hangar = max_hangar;
   return *this;
 }
 

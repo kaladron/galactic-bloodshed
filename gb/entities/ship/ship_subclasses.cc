@@ -277,7 +277,7 @@ void FactoryShip::validate_subclass_invariants() const {
             {bp.max_crew, "blueprint.max_crew"},
             {bp.max_resource, "blueprint.max_resource"},
             {bp.max_destruct, "blueprint.max_destruct"},
-            {bp.max_hanger, "blueprint.max_hanger"},
+            {bp.max_hangar, "blueprint.max_hangar"},
             {bp.cew, "blueprint.cew"},
             {bp.cew_range, "blueprint.cew_range"},
             {bp.build_cost, "blueprint.build_cost"}}}) {
@@ -304,7 +304,7 @@ void FactoryShip::configure_blueprint(ShipType build_type, const Race* race,
       .max_destruct = itmpl.max_destruct,
       .max_fuel = itmpl.max_fuel,
       .max_speed = itmpl.base_speed,
-      .max_hanger = itmpl.max_hangar,
+      .max_hangar = itmpl.max_hangar,
       .mount = itmpl.can_mount && can_crystal,
       .has_hyperdrive = itmpl.can_hyperjump && can_hyper,
       .cew = 0,
@@ -326,7 +326,7 @@ void FactoryShip::restore_blueprint(FactoryBlueprint bp) noexcept {
   bp.max_resource = std::max<resource_t>(0, bp.max_resource);
   bp.max_destruct = std::max<resource_t>(0, bp.max_destruct);
   bp.max_fuel = ship_detail::sanitize_non_negative_double(bp.max_fuel);
-  bp.max_hanger = std::max<hangar_t>(0, bp.max_hanger);
+  bp.max_hangar = std::max<hangar_t>(0, bp.max_hangar);
   bp.cew = std::max<weapon_power_t>(0, bp.cew);
   bp.cew_range = std::max<weapon_range_t>(0, bp.cew_range);
   bp.build_cost = std::max<resource_t>(0, bp.build_cost);
@@ -395,7 +395,7 @@ ship_size_t FactoryShip::blueprint_size() const noexcept {
       .max_resource = bp.max_resource,
       .max_fuel = bp.max_fuel,
       .max_destruct = bp.max_destruct,
-      .max_hanger = bp.max_hanger,
+      .max_hangar = bp.max_hangar,
   });
 }
 
@@ -433,7 +433,7 @@ std::unique_ptr<Ship> FactoryShip::instantiate_blueprint() const {
       .guns = active_guns,
       .primary_battery = bp.primary_battery,
       .secondary_battery = bp.secondary_battery,
-      .max_hanger = bp.max_hanger,
+      .max_hangar = bp.max_hangar,
   };
   auto proto = ShipFactory::create(std::move(proto_data));
   proto->recalculate_hull_stats();
@@ -472,7 +472,7 @@ std::unique_ptr<Ship> ShipFactory::create_from_template(ShipType type,
       .guns = active_guns,
       .primary_battery = primary,
       .secondary_battery = secondary,
-      .max_hanger = tmpl.max_hangar,
+      .max_hangar = tmpl.max_hangar,
   };
 
   auto ship = create(std::move(data));

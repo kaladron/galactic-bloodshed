@@ -224,10 +224,10 @@ void test_upgrade_numeric_attributes_and_validations() {
       g, {"upgrade", "cargo", std::to_string(target_cargo)}, 1);
   test::expect_eq(ctx.em.peek_ship(ship_id)->max_resource(), target_cargo);
 
-  const auto target_hangar = ctx.em.peek_ship(ship_id)->max_hanger() + 5;
+  const auto target_hangar = ctx.em.peek_ship(ship_id)->max_hangar() + 5;
   ctx.assert_dispatch_success(
       g, {"upgrade", "hangar", std::to_string(target_hangar)}, 1);
-  test::expect_eq(ctx.em.peek_ship(ship_id)->max_hanger(), target_hangar);
+  test::expect_eq(ctx.em.peek_ship(ship_id)->max_hangar(), target_hangar);
 
   const auto target_fuel = ctx.em.peek_ship(ship_id)->max_fuel() + 25;
   ctx.assert_dispatch_success(
@@ -460,13 +460,13 @@ void test_upgrade_preconditions_and_carrier_hangar() {
   ctx.assert_dispatch_rejected(g, {"upgrade", "hangar", "80"});
   test::expect_contains(g.out.str(), "Not enough free hangar space on");
 
-  // Expand carrier max_hanger and verify docked cruiser upgrade updates carrier
+  // Expand carrier max_hangar and verify docked cruiser upgrade updates carrier
   ctx.em.mutate_ship(carrier_id,
                      [](Ship& c) { c.admin_override_max_hangar(500); });
   ctx.assert_dispatch_success(g, {"upgrade", "hangar", "80"}, 1);
   const auto new_cruiser_size = ctx.em.peek_ship(cruiser_id)->size();
   test::expect_gt(new_cruiser_size, initial_cruiser_size);
-  test::expect_eq(ctx.em.peek_ship(carrier_id)->hanger(), new_cruiser_size);
+  test::expect_eq(ctx.em.peek_ship(carrier_id)->hangar(), new_cruiser_size);
 
   // Insufficient tech rejection
   ctx.em.mutate_race(races.empire, [](Race& r) { r.set_tech(0.1); });

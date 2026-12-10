@@ -27,7 +27,7 @@ struct HullSpec {
   resource_t max_resource{};
   fuel_t max_fuel{};
   resource_t max_destruct{};
-  hangar_t max_hanger{};
+  hangar_t max_hangar{};
 };
 
 /// \brief Ensures `special` holds the active variant alternative required by
@@ -226,7 +226,7 @@ public:
   /// \brief Updates occupied hangar slots and carried craft mass (clamped >=
   /// 0).
   void sync_carried_hangar(hangar_t occupied, double carried_mass) noexcept {
-    data_.hanger = std::max<hangar_t>(0, occupied);
+    data_.hangar = std::max<hangar_t>(0, occupied);
     data_.carried_mass =
         ship_detail::sanitize_non_negative_double(carried_mass);
   }
@@ -1033,21 +1033,21 @@ public:
   }
 
   // Hangar
-  [[nodiscard]] hangar_t hanger() const noexcept {
-    return data_.hanger;
+  [[nodiscard]] hangar_t hangar() const noexcept {
+    return data_.hangar;
   }
 
-  [[nodiscard]] hangar_t max_hanger() const noexcept {
-    return data_.max_hanger;
+  [[nodiscard]] hangar_t max_hangar() const noexcept {
+    return data_.max_hangar;
   }
 
-  /// \brief Adjusts used hangar bay space clamped to [0, max_hanger()].
+  /// \brief Adjusts used hangar bay space clamped to [0, max_hangar()].
   void adjust_hangar(hangar_t delta) noexcept {
     if (delta < 0) {
       const hangar_t release = -delta;
-      data_.hanger = (release >= data_.hanger) ? 0 : (data_.hanger - release);
+      data_.hangar = (release >= data_.hangar) ? 0 : (data_.hangar - release);
     } else {
-      data_.hanger += std::min(delta, hangar_space());
+      data_.hangar += std::min(delta, hangar_space());
     }
   }
 
@@ -1503,7 +1503,7 @@ public:
   /// \brief Returns true if a craft of the given physical size can fit inside
   /// this ship's remaining hangar space.
   [[nodiscard]] bool can_fit_in_hangar(ship_size_t craft_size) const noexcept {
-    return craft_size >= 0 && data_.hanger + craft_size <= data_.max_hanger;
+    return craft_size >= 0 && data_.hangar + craft_size <= data_.max_hangar;
   }
 
   /// \brief Returns true if the given child craft can fit inside this ship's
@@ -1515,7 +1515,7 @@ public:
   /// \brief Embeds a child craft into this carrier's hangar, updating occupied
   /// hangar space and carried craft mass.
   void load_docked_craft(ship_size_t craft_size, double craft_mass) noexcept {
-    data_.hanger += std::max<ship_size_t>(0, craft_size);
+    data_.hangar += std::max<ship_size_t>(0, craft_size);
     data_.carried_mass += ship_detail::sanitize_non_negative_double(craft_mass);
   }
 
@@ -1528,8 +1528,8 @@ public:
   /// \brief Removes a child craft from this carrier's hangar, updating occupied
   /// hangar space and carried craft mass (both clamped to 0).
   void unload_docked_craft(ship_size_t craft_size, double craft_mass) noexcept {
-    data_.hanger = std::max<hangar_t>(
-        0, data_.hanger - std::max<ship_size_t>(0, craft_size));
+    data_.hangar = std::max<hangar_t>(
+        0, data_.hangar - std::max<ship_size_t>(0, craft_size));
     data_.carried_mass = std::max(
         0.0, data_.carried_mass -
                  ship_detail::sanitize_non_negative_double(craft_mass));
@@ -1663,12 +1663,12 @@ public:
 
   /// Structural body size excluding maximum hangar bay space.
   [[nodiscard]] ship_size_t shipbody() const noexcept {
-    return std::max<ship_size_t>(0, data_.size - data_.max_hanger);
+    return std::max<ship_size_t>(0, data_.size - data_.max_hangar);
   }
 
   /// Remaining available hangar space for docking smaller craft.
   [[nodiscard]] hangar_t hangar_space() const noexcept {
-    return std::max<hangar_t>(0, data_.max_hanger - data_.hanger);
+    return std::max<hangar_t>(0, data_.max_hangar - data_.hangar);
   }
 
   /// Available civilian crew capacity accounting for military troops on board.
@@ -1927,16 +1927,16 @@ public:
   }
 
   /// \brief Deity override: sets used hangar capacity clamped to [0,
-  /// max_hanger()].
+  /// max_hangar()].
   void admin_override_hangar(hangar_t amt) noexcept {
-    data_.hanger = std::clamp<hangar_t>(amt, 0, data_.max_hanger);
+    data_.hangar = std::clamp<hangar_t>(amt, 0, data_.max_hangar);
   }
 
   /// \brief Deity override: sets maximum hangar bay capacity and clamps used
   /// hangar space to the new capacity.
   void admin_override_max_hangar(hangar_t amt) noexcept {
-    data_.max_hanger = std::max<hangar_t>(0, amt);
-    data_.hanger = std::min(data_.hanger, data_.max_hanger);
+    data_.max_hangar = std::max<hangar_t>(0, amt);
+    data_.hangar = std::min(data_.hangar, data_.max_hangar);
   }
 
   /// \brief Deity override: marks a ship as destroyed.

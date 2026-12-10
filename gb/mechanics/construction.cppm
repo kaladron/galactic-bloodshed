@@ -167,7 +167,7 @@ export struct FactorySpecsViewModel {
   population_t max_crew{0};
   fuel_t max_fuel{0.0};
   resource_t max_resource{0};
-  hangar_t max_hanger{0};
+  hangar_t max_hangar{0};
   resource_t max_destruct{0};
   speed_t max_speed{0};
   bool has_primary{false};

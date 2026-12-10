@@ -54,7 +54,7 @@ void test_dock_carrier_happy_path() {
   test::expect_ne(carrier_after, nullptr);
   test::expect_ne(fighter_after, nullptr);
 
-  test::expect_eq(carrier_after->hanger(), 10);
+  test::expect_eq(carrier_after->hangar(), 10);
   test::expect_eq(carrier_after->mass(), carrier_initial_mass + fighter_mass);
   test::expect_eq(fighter_after->dock_state(), DockState::Docked);
   test::expect_true(fighter_after->is_docked());
@@ -124,14 +124,14 @@ void test_dock_carrier_errors_and_nested_hierarchy() {
   // Dock Fighter 1 into Subcarrier (hangar: 0 -> 5)
   auto f1_dock = em.dock_carrier(fighter1_id, subcarrier_id);
   test::expect_true(f1_dock.has_value());
-  test::expect_eq(em.peek_ship(subcarrier_id)->hanger(), 5);
+  test::expect_eq(em.peek_ship(subcarrier_id)->hangar(), 5);
   expect_near(em.peek_ship(subcarrier_id)->mass(),
               subcarrier_base_mass + fighter1_mass);
 
   // Dock Subcarrier (containing Fighter 1) into Supercarrier
   auto sub_dock = em.dock_carrier(subcarrier_id, supercarrier_id);
   test::expect_true(sub_dock.has_value());
-  test::expect_eq(em.peek_ship(supercarrier_id)->hanger(), 15);
+  test::expect_eq(em.peek_ship(supercarrier_id)->hangar(), 15);
   expect_near(em.peek_ship(supercarrier_id)->mass(),
               supercarrier_base_mass + subcarrier_base_mass + fighter1_mass);
 
@@ -148,7 +148,7 @@ void test_dock_carrier_errors_and_nested_hierarchy() {
   // Mass delta must propagate up to Supercarrier.
   auto f2_dock = em.dock_carrier(fighter2_id, subcarrier_id);
   test::expect_true(f2_dock.has_value());
-  test::expect_eq(em.peek_ship(subcarrier_id)->hanger(), 9);
+  test::expect_eq(em.peek_ship(subcarrier_id)->hangar(), 9);
   expect_near(em.peek_ship(subcarrier_id)->mass(),
               subcarrier_base_mass + fighter1_mass + fighter2_mass);
   expect_near(em.peek_ship(supercarrier_id)->mass(),
@@ -159,7 +159,7 @@ void test_dock_carrier_errors_and_nested_hierarchy() {
   // Supercarrier
   auto f2_undock = em.undock_carrier(fighter2_id, ScopeLevel::LEVEL_STAR);
   test::expect_true(f2_undock.has_value());
-  test::expect_eq(em.peek_ship(subcarrier_id)->hanger(), 5);
+  test::expect_eq(em.peek_ship(subcarrier_id)->hangar(), 5);
   expect_near(em.peek_ship(subcarrier_id)->mass(),
               subcarrier_base_mass + fighter1_mass);
   expect_near(em.peek_ship(supercarrier_id)->mass(),
@@ -169,9 +169,9 @@ void test_dock_carrier_errors_and_nested_hierarchy() {
   // hangar, while Subcarrier still contains Fighter 1.
   auto sub_undock = em.undock_carrier(subcarrier_id, ScopeLevel::LEVEL_STAR);
   test::expect_true(sub_undock.has_value());
-  test::expect_eq(em.peek_ship(supercarrier_id)->hanger(), 0);
+  test::expect_eq(em.peek_ship(supercarrier_id)->hangar(), 0);
   expect_near(em.peek_ship(supercarrier_id)->mass(), supercarrier_base_mass);
-  test::expect_eq(em.peek_ship(subcarrier_id)->hanger(), 5);
+  test::expect_eq(em.peek_ship(subcarrier_id)->hangar(), 5);
   expect_near(em.peek_ship(subcarrier_id)->mass(),
               subcarrier_base_mass + fighter1_mass);
 }
@@ -211,7 +211,7 @@ void test_undock_carrier() {
   const auto* carrier_after = em.peek_ship(carrier_id);
   const auto* fighter_after = em.peek_ship(fighter_id);
 
-  test::expect_eq(carrier_after->hanger(), 0);
+  test::expect_eq(carrier_after->hangar(), 0);
   test::expect_eq(carrier_after->mass(), carrier_initial_mass);
   test::expect_eq(fighter_after->dock_state(), DockState::Spaceborne);
   test::expect_true(fighter_after->is_spaceborne());
@@ -319,7 +319,7 @@ void test_kill_ship_carrier_and_child_accounting() {
   em.clear_cache();
   const auto* carrier_after = em.peek_ship(carrier_id);
   test::expect_ne(carrier_after, nullptr);
-  test::expect_eq(carrier_after->hanger(), 0);
+  test::expect_eq(carrier_after->hangar(), 0);
   test::expect_eq(carrier_after->mass(), carrier_initial_mass);
 
   test::expect_throws<EntityNotFoundError>([&]() { em.peek_ship(fighter_id); });
@@ -363,7 +363,7 @@ void test_kill_ship_carrier_and_child_accounting() {
 
   em.clear_cache();
   const auto* super_after_sub = em.peek_ship(super_id);
-  test::expect_eq(super_after_sub->hanger(), 10);
+  test::expect_eq(super_after_sub->hangar(), 10);
   test::expect_lt(
       std::abs(super_after_sub->mass() - (super_base_mass + sibling_mass)),
       1e-6);

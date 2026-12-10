@@ -621,7 +621,7 @@ public:
   }
   /// \brief Sets blueprint hangar bay capacity (clamped `>= 0`).
   void set_blueprint_max_hangar(hangar_t max_h) noexcept {
-    blueprint_mut().max_hanger = std::max<hangar_t>(0, max_h);
+    blueprint_mut().max_hangar = std::max<hangar_t>(0, max_h);
   }
   [[nodiscard]] bool has_design() const noexcept {
     return blueprint().is_configured();

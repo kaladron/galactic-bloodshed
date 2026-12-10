@@ -2480,13 +2480,13 @@ void test_doship_mcdc_branches() {
 
   TurnStats fac_stats{};
   ctx.em.mutate_ship(fac_hab_id, [&](Ship& h) { domass(h, ctx.em); });
-  test::expect_eq(ctx.em.peek_ship(fac_hab_id)->hanger(), expected_hab_size);
+  test::expect_eq(ctx.em.peek_ship(fac_hab_id)->hangar(), expected_hab_size);
   ctx.em.mutate_ship(hab_fac_id, [&](Ship& f) {
     doship(f, /*update=*/true, ctx.em, fac_stats);
   });
   test::expect_eq(ctx.em.peek_ship(hab_fac_id)->size(), expected_hab_size);
   ctx.em.mutate_ship(fac_hab_id, [&](Ship& h) { domass(h, ctx.em); });
-  test::expect_eq(ctx.em.peek_ship(fac_hab_id)->hanger(), expected_hab_size);
+  test::expect_eq(ctx.em.peek_ship(fac_hab_id)->hangar(), expected_hab_size);
 }
 
 }  // namespace

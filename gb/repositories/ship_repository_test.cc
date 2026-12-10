@@ -69,8 +69,8 @@ int main() {
   test_data.bombard = false;
   test_data.mounted = false;
   test_data.dock_state = DockState::Spaceborne;
-  test_data.hanger = 10;
-  test_data.max_hanger = 20;
+  test_data.hangar = 10;
+  test_data.max_hangar = 20;
   test_data.guns = ActiveBattery::PRIMARY;
   test_data.primary_battery = GunBattery{6, guntype_t::HEAVY};
   test_data.secondary_battery = GunBattery{2, guntype_t::LIGHT};
@@ -126,8 +126,8 @@ int main() {
   test::expect_eq(retrieved->type(), test_ship->type());
   test::expect_eq(retrieved->active(), test_ship->active());
   test::expect_eq(retrieved->alive(), test_ship->alive());
-  test::expect_eq(retrieved->hanger(), 10U);
-  test::expect_eq(retrieved->max_hanger(), 20U);
+  test::expect_eq(retrieved->hangar(), 10U);
+  test::expect_eq(retrieved->max_hangar(), 20U);
   test::expect_eq(retrieved->guns(), ActiveBattery::PRIMARY);
   test::expect_false(retrieved->mode());
   test::expect_false(retrieved->bombard());

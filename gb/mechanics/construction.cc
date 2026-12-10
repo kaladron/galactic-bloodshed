@@ -682,7 +682,7 @@ modify_simple_attribute(FactoryBlueprint& bp, const Race& race,
       return {};
     case ShipAttr::Hangar:
       if (!btmpl.max_hangar) break;
-      bp.max_hanger = std::min<hangar_t>(value, MAX_FACTORY_CAPACITY);
+      bp.max_hangar = std::min<hangar_t>(value, MAX_FACTORY_CAPACITY);
       return {};
     case ShipAttr::Fuel:
       if (!btmpl.max_fuel) break;
@@ -795,7 +795,7 @@ inspect_factory_specs(const FactoryShip& dirship, const Race& race) {
       .max_crew = bp.max_crew,
       .max_fuel = bp.max_fuel,
       .max_resource = bp.max_resource,
-      .max_hanger = bp.max_hanger,
+      .max_hangar = bp.max_hangar,
       .max_destruct = bp.max_destruct,
       .max_speed = bp.max_speed,
       .has_primary = btmpl.has_primary(),
@@ -1062,7 +1062,7 @@ upgrade_simple_attribute(Ship& ship, const Ship& dirship, const Race& race,
     case ShipAttr::Hangar:
       if (!btmpl.max_hangar) break;
       return apply_checked_upgrade<hangar_t>(
-          dirship.max_hanger(), value, MAX_FACTORY_CAPACITY,
+          dirship.max_hangar(), value, MAX_FACTORY_CAPACITY,
           [&](hangar_t target) { ship.admin_override_max_hangar(target); });
     case ShipAttr::Fuel:
       if (!btmpl.max_fuel) break;
@@ -1126,8 +1126,8 @@ check_carrier_hangar_capacity(EntityManager& entity_manager,
   }
   std::optional<UpgradeError> err;
   entity_manager.with_ship(*dirship.destshipno(), [&](const Ship& carrier) {
-    const long available_space = static_cast<long>(carrier.max_hanger()) -
-                                 (static_cast<long>(carrier.hanger()) -
+    const long available_space = static_cast<long>(carrier.max_hangar()) -
+                                 (static_cast<long>(carrier.hangar()) -
                                   static_cast<long>(dirship.size()));
     const long needed_size = static_cast<long>(candidate.calculate_size());
     if (available_space < needed_size) {
@@ -1155,7 +1155,7 @@ void commit_ship_upgrade(EntityManager& entity_manager, Ship& dirship,
   dirship.set_armor(candidate.armor());
   dirship.set_max_crew(candidate.max_crew());
   dirship.set_max_resource(candidate.max_resource());
-  dirship.admin_override_max_hangar(candidate.max_hanger());
+  dirship.admin_override_max_hangar(candidate.max_hangar());
   dirship.set_max_fuel(candidate.max_fuel());
   if (candidate.mount()) {
     dirship.install_crystal_mount();

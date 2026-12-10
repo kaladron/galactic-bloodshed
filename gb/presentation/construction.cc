@@ -239,7 +239,7 @@ std::string render_factory_specs(const FactorySpecsViewModel& vm) {
                      : ""});
   table.add_row(
       {std::format("Mass:  {:.1f}", vm.base_mass),
-       std::format("Hangar:   {:4}", vm.max_hanger),
+       std::format("Hangar:   {:4}", vm.max_hangar),
        vm.has_cew ? std::format("CEW: {}", vm.cew ? "yes" : "no") : ""});
   table.add_row({std::format("Size:  {}", vm.design_size),
                  std::format("Destruct: {:4}", vm.max_destruct),

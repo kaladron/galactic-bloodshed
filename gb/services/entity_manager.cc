@@ -1115,7 +1115,7 @@ ShipOrbit EntityManager::effective_ship_orbit(const Ship& ship) {
 }
 
 void EntityManager::sync_carrier_descendants(const Ship& carrier) {
-  if (carrier.number() == 0 || carrier.hanger() <= 0) return;
+  if (carrier.number() == 0 || carrier.hangar() <= 0) return;
   const auto orbit = effective_ship_orbit(carrier);
   for (shipnum_t child_id : ships_in_hangar(carrier.number())) {
     mutate_ship(child_id, [&](Ship& child) {

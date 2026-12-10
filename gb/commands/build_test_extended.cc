@@ -748,7 +748,7 @@ void test_non_factory_ship_mcdc_and_hangar_accounting() {
   test::expect_true(GB::commands::build({"build", ":", "0,0", "2"}, g));
   test::expect_contains(g.out.str(), "built at a cost of");
   test::expect_contains(g.out.str(), "Not enough hangar space.\n");
-  test::expect_eq(fixture.get_ship(tight_hab)->hanger(), probe_size);
+  test::expect_eq(fixture.get_ship(tight_hab)->hangar(), probe_size);
 
   // 5. Online Factory berthed inside a Habitat builds into the Habitat hangar
   shipnum_t fac_hab = TestShipBuilder(fixture.em, ShipType::STYPE_HABITAT)
@@ -786,7 +786,7 @@ void test_non_factory_ship_mcdc_and_hangar_accounting() {
   test::expect_true(GB::commands::build({"build", "2"}, g));
   test::expect_eq(fixture.em.ships_in_hangar(fac_hab).size(), 3U);
   test::expect_lt(fixture.get_ship(fac_hab)->resource(), 500);
-  test::expect_gt(fixture.get_ship(fac_hab)->hanger(), 15);
+  test::expect_gt(fixture.get_ship(fac_hab)->hangar(), 15);
 
   fixture.em.mutate_ship(fac_hab, [](Ship& s) { s.enter_deep_space(); });
   fixture.em.mutate_universe(

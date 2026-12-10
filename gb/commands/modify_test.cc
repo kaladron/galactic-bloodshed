@@ -127,7 +127,7 @@ void test_modify_attributes_and_batteries() {
   test::expect_eq(bp_of().armor, 45);
   test::expect_eq(bp_of().max_crew, 150);
   test::expect_eq(bp_of().max_resource, 350);
-  test::expect_eq(bp_of().max_hanger, 80);
+  test::expect_eq(bp_of().max_hangar, 80);
   test::expect_eq(bp_of().max_fuel, 250);
   test::expect_eq(bp_of().max_destruct, 120);
   test::expect_eq(bp_of().max_speed, 6);

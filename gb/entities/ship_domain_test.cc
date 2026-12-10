@@ -507,7 +507,7 @@ void test_dynamic_base_mass() {
   const ship_size_t own_size = fac->size();
   const double own_mass = fac->base_mass();
   const population_t own_crew = fac->max_crew();
-  const hangar_t own_hangar = fac->max_hanger();
+  const hangar_t own_hangar = fac->max_hangar();
 
   // configure_blueprint with nullptr race, undiscovered race, discovered race,
   // Deity race, and non-hyperdrive/mount/laser hull (OTYPE_TERRA / OTYPE_PLOW).
@@ -516,14 +516,14 @@ void test_dynamic_base_mass() {
   test::expect_eq(fac->size(), own_size);
   expect_near(fac->base_mass(), own_mass);
   test::expect_eq(fac->max_crew(), own_crew);
-  test::expect_eq(fac->max_hanger(), own_hangar);
+  test::expect_eq(fac->max_hangar(), own_hangar);
   test::expect_false(fac->mount());
   test::expect_false(fac->laser());
   test::expect_false(fac->hyper_drive().has);
   test::expect_true(fac->blueprint().mount);
   test::expect_true(fac->blueprint().has_hyperdrive);
   test::expect_true(fac->blueprint().laser);
-  test::expect_eq(fac->blueprint().max_hanger, 200u);
+  test::expect_eq(fac->blueprint().max_hangar, 200u);
 
   Race undisc{};
   fac->configure_blueprint(ShipType::STYPE_CRUISER, &undisc, "mod 7");
@@ -1211,28 +1211,28 @@ void test_carrier_craft_loading_and_unloading() {
 
   // Load craft into carrier
   carrier.load_docked_craft(child);
-  test::expect_eq(carrier.hanger(), 10);
+  test::expect_eq(carrier.hangar(), 10);
   expect_near(carrier.mass(), carrier_base + child_mass);
 
   // Load second craft using size & mass directly
   carrier.load_docked_craft(15, 75.0);
-  test::expect_eq(carrier.hanger(), 25);
+  test::expect_eq(carrier.hangar(), 25);
   expect_near(carrier.mass(), carrier_base + child_mass + 75.0);
 
   // Unload second craft
   carrier.unload_docked_craft(15, 75.0);
-  test::expect_eq(carrier.hanger(), 10);
+  test::expect_eq(carrier.hangar(), 10);
   expect_near(carrier.mass(), carrier_base + child_mass);
 
   // Unload child craft
   carrier.unload_docked_craft(child);
-  test::expect_eq(carrier.hanger(), 0);
+  test::expect_eq(carrier.hangar(), 0);
   expect_near(carrier.mass(), carrier_base);
 
   // Underflow safety: unloading more mass than carried clamps cleanly to
   // local_mass()
   carrier.unload_docked_craft(20, carrier.mass() + 100.0);
-  test::expect_eq(carrier.hanger(), 0);
+  test::expect_eq(carrier.hangar(), 0);
   expect_near(carrier.mass(), carrier_base);
 }
 
@@ -2830,7 +2830,7 @@ void test_subclass_special_data_clamping() {
   test::expect_eq(fac_ship->max_resource_capacity(), fac_tmpl.max_resource);
   expect_near(fac_ship->max_fuel_capacity(), fac_tmpl.max_fuel);
   test::expect_eq(fac_ship->max_destruct_capacity(), fac_tmpl.max_destruct);
-  test::expect_eq(fac_ship->max_hanger(), fac_tmpl.max_hangar);
+  test::expect_eq(fac_ship->max_hangar(), fac_tmpl.max_hangar);
   test::expect_false(fac_ship->can_fit_in_hangar(1));
 
   // Fractional destination fuel does not destroy transferred fuel
@@ -3185,9 +3185,9 @@ void test_ship_order_hangar_and_aim_lockdown() {
   static_assert(!std::is_reference_v<decltype(std::declval<Ship&>().speed())>);
   static_assert(
       !std::is_reference_v<decltype(std::declval<Ship&>().merchant())>);
-  static_assert(!std::is_reference_v<decltype(std::declval<Ship&>().hanger())>);
+  static_assert(!std::is_reference_v<decltype(std::declval<Ship&>().hangar())>);
   static_assert(
-      !std::is_reference_v<decltype(std::declval<Ship&>().max_hanger())>);
+      !std::is_reference_v<decltype(std::declval<Ship&>().max_hangar())>);
   static_assert(
       !std::is_reference_v<decltype(std::declval<Ship&>().resource())>);
   static_assert(
@@ -3225,18 +3225,18 @@ void test_ship_order_hangar_and_aim_lockdown() {
   // 2. Hangar capacity & override clamping
   carrier->admin_override_max_hangar(20);
   carrier->admin_override_hangar(50);
-  test::expect_eq(carrier->hanger(), hangar_t{20});
+  test::expect_eq(carrier->hangar(), hangar_t{20});
   carrier->adjust_hangar(-30);
-  test::expect_eq(carrier->hanger(), hangar_t{0});
+  test::expect_eq(carrier->hangar(), hangar_t{0});
   carrier->adjust_hangar(12);
-  test::expect_eq(carrier->hanger(), hangar_t{12});
+  test::expect_eq(carrier->hangar(), hangar_t{12});
   carrier->adjust_hangar(50);
-  test::expect_eq(carrier->hanger(), hangar_t{20});
+  test::expect_eq(carrier->hangar(), hangar_t{20});
   carrier->admin_override_max_hangar(8);
-  test::expect_eq(carrier->max_hanger(), hangar_t{8});
-  test::expect_eq(carrier->hanger(), hangar_t{8});
+  test::expect_eq(carrier->max_hangar(), hangar_t{8});
+  test::expect_eq(carrier->hangar(), hangar_t{8});
   carrier->adjust_hangar(-3);
-  test::expect_eq(carrier->hanger(), hangar_t{5});
+  test::expect_eq(carrier->hangar(), hangar_t{5});
 
   // 3. can_aim() delegates cleanly to
   // ShipTypeTraits<SpaceMirrorShip>::matches()
@@ -3856,7 +3856,7 @@ void test_factory_blueprint_and_replication_lockdown() {
   fac.set_blueprint_build_cost(-25);
   test::expect_eq(fac.blueprint().build_cost, 0);
   fac.set_blueprint_max_hangar(-8);
-  test::expect_eq(fac.blueprint().max_hanger, 0);
+  test::expect_eq(fac.blueprint().max_hangar, 0);
 
   FactoryBlueprint dirty_bp{
       .build_type = ShipType::STYPE_CRUISER,
@@ -3866,7 +3866,7 @@ void test_factory_blueprint_and_replication_lockdown() {
       .max_destruct = -30,
       .max_fuel = -5.0,
       .max_speed = speed_t{4},
-      .max_hanger = -3,
+      .max_hangar = -3,
       .cew = -2,
       .cew_range = -9,
       .build_cost = -100,
@@ -3879,7 +3879,7 @@ void test_factory_blueprint_and_replication_lockdown() {
   test::expect_eq(fac.blueprint().max_resource, 0);
   test::expect_eq(fac.blueprint().max_destruct, 0);
   expect_near(fac.blueprint().max_fuel, 0.0);
-  test::expect_eq(fac.blueprint().max_hanger, 0);
+  test::expect_eq(fac.blueprint().max_hangar, 0);
   test::expect_eq(fac.blueprint().cew, 0);
   test::expect_eq(fac.blueprint().cew_range, 0);
   test::expect_eq(fac.blueprint().build_cost, 0);
@@ -4125,7 +4125,7 @@ void test_ship_detail_internalization() {
   bp.max_resource = 50;
   bp.max_fuel = 100.0;
   bp.max_destruct = 20;
-  bp.max_hanger = 3;
+  bp.max_hangar = 3;
   fac->restore_blueprint(bp);
   const auto expected_size = static_cast<ship_size_t>(
       std::floor(1.0 + SIZE_GUNS * 3.0 + SIZE_CREW * 10 + SIZE_RESOURCE * 50 +
@@ -4142,7 +4142,7 @@ void test_ship_detail_internalization() {
                                     .type = ShipType::OTYPE_BERS,
                                     .primary_battery = bp.primary_battery,
                                     .secondary_battery = bp.secondary_battery,
-                                    .max_hanger = bp.max_hanger});
+                                    .max_hangar = bp.max_hangar});
   test::expect_eq(repaired->calculate_size(), expected_size);
   test::expect_true(
       std::holds_alternative<MindData>(std::as_const(*repaired).special()));

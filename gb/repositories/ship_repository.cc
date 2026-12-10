@@ -46,8 +46,8 @@ struct meta<ship_struct> {
       &T::mounted, "dock_state", &T::dock_state, "notified", &T::notified,
       "examined", &T::examined, "on", &T::on, "merchant", &T::merchant, "guns",
       &T::guns, "primary_battery", &T::primary_battery, "secondary_battery",
-      &T::secondary_battery, "hanger", &T::hanger, "max_hanger",
-      &T::max_hanger);
+      &T::secondary_battery, "hangar", &T::hangar, "max_hangar",
+      &T::max_hangar);
 };
 
 }  // namespace glz

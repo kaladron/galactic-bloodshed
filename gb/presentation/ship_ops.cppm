@@ -133,8 +133,8 @@ struct ShipCargoView {
   population_t crew{0};
   population_t max_crew{0};
   population_t troops{0};
-  hangar_t hanger{0};
-  hangar_t max_hanger{0};
+  hangar_t hangar{0};
+  hangar_t max_hangar{0};
 };
 
 /// Navigation route, hyperdrive, and escort directives for a ship.
@@ -183,7 +183,7 @@ struct ShipFactoryBlueprintView {
   population_t max_crew{0};
   fuel_t max_fuel{0};
   resource_t max_resource{0};
-  hangar_t max_hanger{0};
+  hangar_t max_hangar{0};
   resource_t max_destruct{0};
   bool has_hyperdrive{false};
   bool has_mount{false};
@@ -259,8 +259,8 @@ struct RstStockRow {
   bool active{false};
   std::string name{};
   resource_t crystals{0};
-  hangar_t hanger{0};
-  hangar_t max_hanger{0};
+  hangar_t hangar{0};
+  hangar_t max_hangar{0};
   resource_t resource{0};
   resource_t max_resource{0};
   resource_t destruct{0};
@@ -319,7 +319,7 @@ struct RstFactoryRow {
   population_t max_crew{0};
   fuel_t max_fuel{0};
   resource_t max_resource{0};
-  hangar_t max_hanger{0};
+  hangar_t max_hangar{0};
   resource_t max_destruct{0};
   bool has_hyperdrive{false};
   bool has_mount{false};

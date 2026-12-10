@@ -302,8 +302,8 @@ void test_rst_filters_scopes_and_json() {
   const std::string json_out = g.out.str();
   test::expect_contains(json_out, R"("type":"ship")");
   test::expect_contains(json_out, R"("name":"Hermes")");
-  test::expect_contains(json_out, R"("max_hanger":0)");
-  test::expect_contains(json_out, R"("max_hanger":200)");
+  test::expect_contains(json_out, R"("max_hangar":0)");
+  test::expect_contains(json_out, R"("max_hangar":200)");
   test::expect_contains(json_out, R"("max_crew":30)");
   g.set_ui_mode(UiMode::ASCII);
 

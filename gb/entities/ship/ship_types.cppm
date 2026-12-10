@@ -464,7 +464,7 @@ export struct FactoryBlueprint {
   resource_t max_destruct{0};
   fuel_t max_fuel{0.0};
   speed_t max_speed{0};
-  hangar_t max_hanger{0};
+  hangar_t max_hangar{0};
   bool mount{false};
   bool has_hyperdrive{false};
   weapon_power_t cew{0};
@@ -698,6 +698,6 @@ export struct ship_struct {
   GunBattery primary_battery;               ///< Primary gun battery
   GunBattery secondary_battery;             ///< Secondary gun battery
 
-  hangar_t hanger{0};      ///< Current docked fighters / payload count
-  hangar_t max_hanger{0};  ///< Maximum hangar capacity
+  hangar_t hangar{0};      ///< Current docked fighters / payload count
+  hangar_t max_hangar{0};  ///< Maximum hangar capacity
 };

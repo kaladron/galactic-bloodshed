@@ -1501,7 +1501,7 @@ void test_end_to_end_multi_turn_game_lifecycle() {
   test::verify_universe_invariants(em);
 
   do_update(em, reg, TurnTrigger::Forced);
-  test::verify_universe_invariants(em);
+  test::verify_universe_invariants(em, test::InvariantMode::FullPostTurn);
 
   // Verify market lot marked ready for delivery on Turn 1
   test::expect_true(em.peek_commod(1)->deliver());
@@ -1542,7 +1542,7 @@ void test_end_to_end_multi_turn_game_lifecycle() {
 
   do_update(em, reg, TurnTrigger::Forced);
   em.clear_cache();
-  test::verify_universe_invariants(em);
+  test::verify_universe_invariants(em, test::InvariantMode::FullPostTurn);
 
   // Market lot settled and deleted on Turn 2
   test::expect_throws<EntityNotFoundError>([&]() { (void)em.peek_commod(1); });

@@ -421,9 +421,27 @@ void expect_no_throw(
   }
 }
 
+/// Controls how strictly `verify_universe_invariants` /
+/// `find_universe_invariant_violations` checks post-turn synchronized
+/// aggregates versus universal mid-turn entity invariants.
+enum class InvariantMode : std::uint8_t {
+  Standard,      ///< Universal invariants valid after every command/setup.
+  FullPostTurn,  ///< Also checks per-colony demographic/readiness sums and
+                 ///< Star inhabited bits against SectorMap and live ships.
+};
+
+/// Collects all cross-entity universe integrity violations without aborting.
+[[nodiscard]] std::vector<std::string> find_universe_invariant_violations(
+    EntityManager& em, InvariantMode mode = InvariantMode::Standard);
+
 /// Verifies cross-entity universe integrity invariants using range-based
 /// entity collections (RaceList, StarList, PlanetList, SectorMap, ShipList,
-/// CommodList). Aborts via test::expect_* if any domain invariant is violated.
+/// CommodList). Aborts if any domain invariant is violated.
+void verify_universe_invariants(
+    EntityManager& em, InvariantMode mode,
+    std::source_location loc = std::source_location::current());
+
+/// Verifies standard cross-entity universe integrity invariants.
 void verify_universe_invariants(
     EntityManager& em,
     std::source_location loc = std::source_location::current());
@@ -555,6 +573,11 @@ public:
 
   /// Helper to verify universe domain invariants across all entities.
   void verify_universe_invariants(
+      std::source_location loc = std::source_location::current());
+
+  /// Helper to verify universe domain invariants under a specific mode.
+  void verify_universe_invariants(
+      test::InvariantMode mode,
       std::source_location loc = std::source_location::current());
 
   /// Initializes a 3-star galaxy (`Sol`, `Vega`, `Antares`, 2 planets each)

@@ -173,7 +173,12 @@ void TestContext::assert_dispatch_rejected(GameObj& g, const command_t& argv) {
 }
 
 void TestContext::verify_universe_invariants(std::source_location loc) {
-  test::verify_universe_invariants(em, loc);
+  test::verify_universe_invariants(em, test::InvariantMode::Standard, loc);
+}
+
+void TestContext::verify_universe_invariants(test::InvariantMode mode,
+                                             std::source_location loc) {
+  test::verify_universe_invariants(em, mode, loc);
 }
 
 TestContext& TestContext::with_galaxy() {

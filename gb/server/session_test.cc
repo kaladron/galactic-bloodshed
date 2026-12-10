@@ -19,6 +19,10 @@ static_assert(std::is_final_v<Session>,
 static_assert(!std::is_constructible_v<Session, asio::ip::tcp::socket,
                                        EntityManager&, SessionRegistry&>,
               "Session must not be directly constructible without Passkey");
+static_assert(!std::is_copy_constructible_v<Session>);
+static_assert(!std::is_copy_assignable_v<Session>);
+static_assert(!std::is_move_constructible_v<Session>);
+static_assert(!std::is_move_assignable_v<Session>);
 
 // Mock SessionRegistry for testing with mock session data
 class MockSessionRegistry : public SessionRegistry {

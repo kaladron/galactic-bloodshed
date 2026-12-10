@@ -537,6 +537,18 @@ int main() {
     std::println(std::cout, "✓ Database::copy_to snapshot and guards work");
   }
 
+  static_assert(!std::is_copy_constructible_v<Database>);
+  static_assert(!std::is_copy_assignable_v<Database>);
+  static_assert(std::is_move_constructible_v<Database>);
+  static_assert(std::is_move_assignable_v<Database>);
+  static_assert(!std::is_copy_constructible_v<Database::ReadOnlyScope>);
+  static_assert(!std::is_copy_assignable_v<Database::ReadOnlyScope>);
+  static_assert(std::is_move_constructible_v<Database::ReadOnlyScope>);
+  static_assert(!std::is_move_assignable_v<Database::ReadOnlyScope>);
+  []<typename DRO = Database::ReadOnlyScope> {
+    static_assert(!requires(DRO& a, DRO&& b) { a = std::move(b); });
+  }();
+
   std::println(std::cout, "\nAll Database tests passed!");
   return 0;
 }

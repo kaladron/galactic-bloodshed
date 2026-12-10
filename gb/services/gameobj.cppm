@@ -245,8 +245,10 @@ public:
   explicit GameObj(EntityManager& em, SessionRegistry& registry)
       : entity_manager(em), session_registry(registry) {}
 
-  GameObj(const GameObj&) = delete;
-  GameObj& operator=(const GameObj&) = delete;
+  GameObj(const GameObj&) = delete (
+      "GameObj represents an active command session; pass by reference");
+  GameObj& operator=(const GameObj&) = delete (
+      "GameObj represents an active command session; pass by reference");
 
   // Getters - return local storage
   player_t player() const {

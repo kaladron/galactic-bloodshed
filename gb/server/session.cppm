@@ -34,10 +34,14 @@ public:
   ~Session() = default;
 
   // Non-copyable, non-movable (prevent socket duplication)
-  Session(const Session&) = delete;
-  Session& operator=(const Session&) = delete;
-  Session(Session&&) = delete;
-  Session& operator=(Session&&) = delete;
+  Session(const Session&) = delete (
+      "Session owns an active TCP socket; pass by shared_ptr or reference");
+  Session& operator=(const Session&) = delete (
+      "Session owns an active TCP socket; pass by shared_ptr or reference");
+  Session(Session&&) = delete (
+      "Session owns an active TCP socket; pass by shared_ptr or reference");
+  Session& operator=(Session&&) = delete (
+      "Session owns an active TCP socket; pass by shared_ptr or reference");
 
   /// Start async read loop
   void start();

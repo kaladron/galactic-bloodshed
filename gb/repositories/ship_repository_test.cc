@@ -774,6 +774,18 @@ int main() {
     }
   }
 
+  static_assert(!std::is_copy_constructible_v<ShipRepository>);
+  static_assert(!std::is_copy_assignable_v<ShipRepository>);
+  static_assert(std::is_move_constructible_v<ShipRepository>);
+  static_assert(!std::is_move_assignable_v<ShipRepository>);
+  static_assert(!std::is_copy_constructible_v<RaceRepository>);
+  static_assert(!std::is_copy_assignable_v<RaceRepository>);
+  static_assert(std::is_move_constructible_v<RaceRepository>);
+  static_assert(!std::is_move_assignable_v<RaceRepository>);
+  []<typename SR = ShipRepository> {
+    static_assert(!requires(SR& a, SR&& b) { a = std::move(b); });
+  }();
+
   std::println(std::cout, "\nAll ShipRepository tests passed!");
   return 0;
 }

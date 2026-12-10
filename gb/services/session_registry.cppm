@@ -46,10 +46,14 @@ public:
 
   // Rule of 5 - make non-copyable, non-movable
   SessionRegistry() = default;
-  SessionRegistry(const SessionRegistry&) = delete;
-  SessionRegistry& operator=(const SessionRegistry&) = delete;
-  SessionRegistry(SessionRegistry&&) = delete;
-  SessionRegistry& operator=(SessionRegistry&&) = delete;
+  SessionRegistry(const SessionRegistry&) =
+      delete ("SessionRegistry manages live session state; pass by reference");
+  SessionRegistry& operator=(const SessionRegistry&) =
+      delete ("SessionRegistry manages live session state; pass by reference");
+  SessionRegistry(SessionRegistry&&) =
+      delete ("SessionRegistry manages live session state; pass by reference");
+  SessionRegistry& operator=(SessionRegistry&&) =
+      delete ("SessionRegistry manages live session state; pass by reference");
 
   // --- Notification primitives ---
 

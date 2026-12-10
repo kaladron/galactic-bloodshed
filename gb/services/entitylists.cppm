@@ -732,8 +732,10 @@ public:
       : handle_(std::move(handle)) {}
   ~ShipHandle() = default;
 
-  ShipHandle(const ShipHandle&) = delete;
-  ShipHandle& operator=(const ShipHandle&) = delete;
+  ShipHandle(const ShipHandle&) =
+      delete ("ShipHandle is an exclusive move-only RAII lock; use std::move");
+  ShipHandle& operator=(const ShipHandle&) =
+      delete ("ShipHandle is an exclusive move-only RAII lock; use std::move");
   ShipHandle(ShipHandle&&) noexcept = default;
   ShipHandle& operator=(ShipHandle&&) noexcept = default;
 

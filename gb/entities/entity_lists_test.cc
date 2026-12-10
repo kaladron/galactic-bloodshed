@@ -616,6 +616,11 @@ int main() {
   test_ship_list_patterns(em);
   test_sparse_entity_lists();
 
+  static_assert(!std::is_copy_constructible_v<ShipHandle>);
+  static_assert(!std::is_copy_assignable_v<ShipHandle>);
+  static_assert(std::is_move_constructible_v<ShipHandle>);
+  static_assert(std::is_move_assignable_v<ShipHandle>);
+
   std::println(std::cout, "All entity list tests passed!");
   return 0;
 }

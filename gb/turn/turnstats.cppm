@@ -213,8 +213,10 @@ export struct TurnStats {
   Vnbrain VN_brain{};
 
   // Non-copyable to prevent accidental copies
-  TurnStats(const TurnStats&) = delete;
-  TurnStats& operator=(const TurnStats&) = delete;
+  TurnStats(const TurnStats&) = delete (
+      "TurnStats holds per-turn accumulators; pass by reference or std::move");
+  TurnStats& operator=(const TurnStats&) = delete (
+      "TurnStats holds per-turn accumulators; pass by reference or std::move");
 
   // Default constructor value-initializes all members
   TurnStats() = default;

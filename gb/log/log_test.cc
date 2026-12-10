@@ -97,6 +97,11 @@ void test_default_sink_writes_to_std_cerr() {
 }  // namespace
 
 int main() {
+  static_assert(!std::is_copy_constructible_v<GB::log::ScopedSink>);
+  static_assert(!std::is_copy_assignable_v<GB::log::ScopedSink>);
+  static_assert(!std::is_move_constructible_v<GB::log::ScopedSink>);
+  static_assert(!std::is_move_assignable_v<GB::log::ScopedSink>);
+
   test_level_prefixes_and_labels();
   test_format_record_iso8601_utc_and_newline_normalization();
   test_scoped_sink_and_convenience_helpers();

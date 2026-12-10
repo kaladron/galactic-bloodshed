@@ -54,10 +54,14 @@ public:
   virtual ~TacticalItem() = default;
 
   // Non-copyable and non-movable (polymorphic base class with unique ownership)
-  TacticalItem(const TacticalItem&) = delete;
-  TacticalItem& operator=(const TacticalItem&) = delete;
-  TacticalItem(TacticalItem&&) = delete;
-  TacticalItem& operator=(TacticalItem&&) = delete;
+  TacticalItem(const TacticalItem&) =
+      delete ("TacticalItem is a polymorphic non-copyable item");
+  TacticalItem& operator=(const TacticalItem&) =
+      delete ("TacticalItem is a polymorphic non-copyable item");
+  TacticalItem(TacticalItem&&) =
+      delete ("TacticalItem is a polymorphic non-movable item");
+  TacticalItem& operator=(TacticalItem&&) =
+      delete ("TacticalItem is a polymorphic non-movable item");
 
   UniverseCoordinates coordinates() const {
     return coords_;

@@ -217,6 +217,15 @@ void test_ship_orbit_enclosing_star() {
 }  // namespace
 
 int main() {
+  static_assert(!std::is_copy_constructible_v<GameObj>);
+  static_assert(!std::is_copy_assignable_v<GameObj>);
+  static_assert(!std::is_move_constructible_v<GameObj>);
+  static_assert(!std::is_move_assignable_v<GameObj>);
+  static_assert(!std::is_copy_constructible_v<SessionRegistry>);
+  static_assert(!std::is_copy_assignable_v<SessionRegistry>);
+  static_assert(!std::is_move_constructible_v<SessionRegistry>);
+  static_assert(!std::is_move_assignable_v<SessionRegistry>);
+
   test_deduct_ap_star();
   test_deduct_univ_ap();
   test_validate_commandable();

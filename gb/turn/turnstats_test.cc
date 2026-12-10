@@ -208,6 +208,11 @@ int main() {
   test_turnstats_player_and_star_accumulators();
   std::println(std::cout, "PASS");
 
+  static_assert(!std::is_copy_constructible_v<TurnStats>);
+  static_assert(!std::is_copy_assignable_v<TurnStats>);
+  static_assert(std::is_move_constructible_v<TurnStats>);
+  static_assert(std::is_move_assignable_v<TurnStats>);
+
   std::println(std::cout, "\nAll TurnStats unit tests passed!");
   return 0;
 }

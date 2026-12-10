@@ -32,8 +32,12 @@ public:
   virtual ~Repository() = default;
 
   // Delete copy, allow move
-  Repository(const Repository&) = delete;
-  Repository& operator=(const Repository&) = delete;
+  Repository(const Repository&) =
+      delete ("Repository holds a JsonStore reference; use std::move or pass "
+              "by reference");
+  Repository& operator=(const Repository&) =
+      delete ("Repository holds a JsonStore reference; use std::move or pass "
+              "by reference");
   Repository(Repository&&) = default;
   Repository& operator=(Repository&&) = default;
 
@@ -126,10 +130,16 @@ export class ShipRepository {
 public:
   explicit ShipRepository(JsonStore& store);
 
-  ShipRepository(const ShipRepository&) = delete;
-  ShipRepository& operator=(const ShipRepository&) = delete;
+  ShipRepository(const ShipRepository&) =
+      delete ("ShipRepository holds a JsonStore reference; use std::move or "
+              "pass by reference");
+  ShipRepository& operator=(const ShipRepository&) =
+      delete ("ShipRepository holds a JsonStore reference; use std::move or "
+              "pass by reference");
   ShipRepository(ShipRepository&&) = default;
-  ShipRepository& operator=(ShipRepository&&) = delete;
+  ShipRepository& operator=(ShipRepository&&) =
+      delete ("ShipRepository cannot be move-assigned because it binds a "
+              "JsonStore reference");
 
   // Domain-specific methods
   [[nodiscard]] std::unique_ptr<Ship> find_ship(shipnum_t num);

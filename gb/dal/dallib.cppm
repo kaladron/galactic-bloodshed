@@ -46,8 +46,12 @@ public:
   ~Database();
 
   // Delete copy, allow move
-  Database(const Database&) = delete;
-  Database& operator=(const Database&) = delete;
+  Database(const Database&) =
+      delete ("Database owns a SQLite connection handle; use std::move or pass "
+              "by reference");
+  Database& operator=(const Database&) =
+      delete ("Database owns a SQLite connection handle; use std::move or pass "
+              "by reference");
   Database(Database&&) noexcept;
   Database& operator=(Database&&) noexcept;
 
@@ -71,10 +75,14 @@ public:
   public:
     explicit ReadOnlyScope(Database& db) noexcept;
     ~ReadOnlyScope() noexcept;
-    ReadOnlyScope(const ReadOnlyScope&) = delete;
-    ReadOnlyScope& operator=(const ReadOnlyScope&) = delete;
+    ReadOnlyScope(const ReadOnlyScope&) =
+        delete ("Database::ReadOnlyScope is a non-copyable RAII scope guard");
+    ReadOnlyScope& operator=(const ReadOnlyScope&) =
+        delete ("Database::ReadOnlyScope is a non-copyable RAII scope guard");
     ReadOnlyScope(ReadOnlyScope&& other) noexcept;
-    ReadOnlyScope& operator=(ReadOnlyScope&&) = delete;
+    ReadOnlyScope& operator=(ReadOnlyScope&&) =
+        delete ("Database::ReadOnlyScope cannot be move-assigned while active; "
+                "nest scopes lexically");
   };
 
   [[nodiscard]] ReadOnlyScope create_read_only_scope() noexcept {

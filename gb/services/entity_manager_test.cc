@@ -1348,6 +1348,40 @@ int main() {
   test_entity_manager_mutation_tracking();
   test_entity_manager_read_only_scope();
 
+  static_assert(!std::is_copy_constructible_v<EntityHandle<Star>>);
+  static_assert(!std::is_copy_assignable_v<EntityHandle<Star>>);
+  static_assert(std::is_move_constructible_v<EntityHandle<Star>>);
+  static_assert(std::is_move_assignable_v<EntityHandle<Star>>);
+  static_assert(!std::is_copy_constructible_v<EntityManager>);
+  static_assert(!std::is_copy_assignable_v<EntityManager>);
+  static_assert(!std::is_move_constructible_v<EntityManager>);
+  static_assert(!std::is_move_assignable_v<EntityManager>);
+  static_assert(!std::is_copy_constructible_v<EntityManager::Transaction>);
+  static_assert(!std::is_copy_assignable_v<EntityManager::Transaction>);
+  static_assert(std::is_move_constructible_v<EntityManager::Transaction>);
+  static_assert(std::is_move_assignable_v<EntityManager::Transaction>);
+  static_assert(
+      !std::is_copy_constructible_v<EntityManager::DeferredWriteScope>);
+  static_assert(!std::is_copy_assignable_v<EntityManager::DeferredWriteScope>);
+  static_assert(
+      std::is_move_constructible_v<EntityManager::DeferredWriteScope>);
+  static_assert(std::is_move_assignable_v<EntityManager::DeferredWriteScope>);
+  static_assert(!std::is_copy_constructible_v<EntityManager::DeletionBarrier>);
+  static_assert(!std::is_copy_assignable_v<EntityManager::DeletionBarrier>);
+  static_assert(std::is_move_constructible_v<EntityManager::DeletionBarrier>);
+  static_assert(std::is_move_assignable_v<EntityManager::DeletionBarrier>);
+  static_assert(!std::is_copy_constructible_v<EntityManager::ReadOnlyScope>);
+  static_assert(!std::is_copy_assignable_v<EntityManager::ReadOnlyScope>);
+  static_assert(std::is_move_constructible_v<EntityManager::ReadOnlyScope>);
+  static_assert(!std::is_move_assignable_v<EntityManager::ReadOnlyScope>);
+  []<typename EM = EntityManager, typename Sim = SimulatedShip,
+     typename RO = EntityManager::ReadOnlyScope> {
+    static_assert(!requires(EM& em, std::unique_ptr<Sim> sim) {
+      em.create_ship(std::move(sim));
+    });
+    static_assert(!requires(RO& a, RO&& b) { a = std::move(b); });
+  }();
+
   std::println(std::cout, "\n✅ All EntityManager tests passed!");
   return 0;
 }

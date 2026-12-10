@@ -122,8 +122,12 @@ public:
   }
 
   // Delete copy, allow move with proper nulling of moved-from source
-  EntityHandle(const EntityHandle&) = delete;
-  EntityHandle& operator=(const EntityHandle&) = delete;
+  EntityHandle(const EntityHandle&) =
+      delete ("EntityHandle is an exclusive move-only RAII lock; use std::move "
+              "or peek_*");
+  EntityHandle& operator=(const EntityHandle&) =
+      delete ("EntityHandle is an exclusive move-only RAII lock; use std::move "
+              "or peek_*");
   EntityHandle(EntityHandle&& other) noexcept
       : manager(other.manager), entity(std::exchange(other.entity, nullptr)),
         save_fn(std::move(other.save_fn)),
@@ -285,8 +289,10 @@ export class EntityManager {
 public:
   explicit EntityManager(Database& database);
   ~EntityManager();
-  EntityManager(const EntityManager&) = delete;
-  EntityManager& operator=(const EntityManager&) = delete;
+  EntityManager(const EntityManager&) = delete (
+      "EntityManager owns entity caches and DB handles; pass by reference");
+  EntityManager& operator=(const EntityManager&) = delete (
+      "EntityManager owns entity caches and DB handles; pass by reference");
 
   // Direct access for read-only operations (no RAII overhead)
   // Throws EntityNotFoundError if entity not found
@@ -476,6 +482,8 @@ public:
   // Create new entities
   EntityHandle<Race> create_race(const Race& race = {});
   EntityHandle<Ship> create_ship(std::unique_ptr<Ship> ship);
+  EntityHandle<Ship> create_ship(std::unique_ptr<SimulatedShip>) = delete (
+      "SimulatedShip is a transient simulation clone and cannot be persisted");
   EntityHandle<Ship> create_ship(ShipType type, player_t owner = 1);
   void delete_ship(shipnum_t num);
   EntityHandle<Commod> create_commod(player_t owner, governor_t governor,
@@ -590,8 +598,10 @@ public:
     explicit Transaction(EntityManager& em);
     ~Transaction();
 
-    Transaction(const Transaction&) = delete;
-    Transaction& operator=(const Transaction&) = delete;
+    Transaction(const Transaction&) = delete (
+        "Transaction is an exclusive move-only RAII SQLite transaction guard");
+    Transaction& operator=(const Transaction&) = delete (
+        "Transaction is an exclusive move-only RAII SQLite transaction guard");
     Transaction(Transaction&& other) noexcept;
     Transaction& operator=(Transaction&& other) noexcept;
 
@@ -613,8 +623,10 @@ public:
     explicit DeferredWriteScope(EntityManager& em);
     ~DeferredWriteScope() noexcept(false);
 
-    DeferredWriteScope(const DeferredWriteScope&) = delete;
-    DeferredWriteScope& operator=(const DeferredWriteScope&) = delete;
+    DeferredWriteScope(const DeferredWriteScope&) = delete (
+        "DeferredWriteScope is an exclusive move-only RAII batch guard");
+    DeferredWriteScope& operator=(const DeferredWriteScope&) = delete (
+        "DeferredWriteScope is an exclusive move-only RAII batch guard");
     DeferredWriteScope(DeferredWriteScope&& other) noexcept;
     DeferredWriteScope& operator=(DeferredWriteScope&& other) noexcept;
 
@@ -635,8 +647,10 @@ public:
     explicit DeletionBarrier(EntityManager& em);
     ~DeletionBarrier() noexcept(false);
 
-    DeletionBarrier(const DeletionBarrier&) = delete;
-    DeletionBarrier& operator=(const DeletionBarrier&) = delete;
+    DeletionBarrier(const DeletionBarrier&) = delete (
+        "DeletionBarrier is an exclusive move-only RAII deletion guard");
+    DeletionBarrier& operator=(const DeletionBarrier&) = delete (
+        "DeletionBarrier is an exclusive move-only RAII deletion guard");
     DeletionBarrier(DeletionBarrier&& other) noexcept;
     DeletionBarrier& operator=(DeletionBarrier&& other) noexcept;
   };
@@ -653,10 +667,14 @@ public:
   public:
     explicit ReadOnlyScope(EntityManager& em) noexcept;
     ~ReadOnlyScope() noexcept;
-    ReadOnlyScope(const ReadOnlyScope&) = delete;
-    ReadOnlyScope& operator=(const ReadOnlyScope&) = delete;
+    ReadOnlyScope(const ReadOnlyScope&) =
+        delete ("ReadOnlyScope is a non-copyable RAII scope guard");
+    ReadOnlyScope& operator=(const ReadOnlyScope&) =
+        delete ("ReadOnlyScope is a non-copyable RAII scope guard");
     ReadOnlyScope(ReadOnlyScope&& other) noexcept;
-    ReadOnlyScope& operator=(ReadOnlyScope&&) = delete;
+    ReadOnlyScope& operator=(ReadOnlyScope&&) =
+        delete ("ReadOnlyScope cannot be move-assigned while active; nest "
+                "scopes lexically");
   };
 
   [[nodiscard]] ReadOnlyScope create_read_only_scope() noexcept {

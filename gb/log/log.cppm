@@ -78,8 +78,10 @@ public:
     detail::active_sink() = previous_;
   }
 
-  ScopedSink(const ScopedSink&) = delete;
-  ScopedSink& operator=(const ScopedSink&) = delete;
+  ScopedSink(const ScopedSink&) =
+      delete ("ScopedSink is a stack-scoped log redirect guard");
+  ScopedSink& operator=(const ScopedSink&) =
+      delete ("ScopedSink is a stack-scoped log redirect guard");
 
 private:
   std::ostream* previous_;

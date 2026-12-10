@@ -7,84 +7,40 @@ module gb.entities;
 
 namespace {
 
-void validate_player_id(std::string_view context, player_t id) {
-  if (id < 1) {
-    throw std::invalid_argument(
-        std::format("{} must be >= 1 (got {})", context, id));
-  }
-}
-
 void validate_foreign_player_id(std::string_view context, player_t target,
                                 player_t self) {
-  validate_player_id(context, target);
+  entity_detail::require_positive(target, context);
   if (target == self) {
     throw std::invalid_argument(
         std::format("{} cannot target self (player {})", context, self));
   }
 }
 
-void validate_ship_id(std::string_view context, std::optional<shipnum_t> id) {
-  if (id.has_value() && *id == 0) {
-    throw std::invalid_argument(
-        std::format("{} must be >= 1 (got {})", context, *id));
-  }
-}
-
-void validate_non_negative(std::string_view context, std::int64_t value) {
-  if (value < 0) {
-    throw std::invalid_argument(
-        std::format("{} must be >= 0 (got {})", context, value));
-  }
-}
-
-void validate_finite_double(std::string_view context, double value) {
-  if (!std::isfinite(value)) {
-    throw std::invalid_argument(
-        std::format("{} must be finite (got {})", context, value));
-  }
-}
-
-void validate_non_negative_double(std::string_view context, double value) {
-  validate_finite_double(context, value);
-  if (value < 0.0) {
-    throw std::invalid_argument(
-        std::format("{} must be >= 0.0 (got {})", context, value));
-  }
-}
-
-void validate_sector_compatibility(std::string_view context, double value) {
-  validate_finite_double(context, value);
-  if (value < 0.0 || value > 1.0) {
-    throw std::invalid_argument(
-        std::format("{} must be in [0.0, 1.0] (got {})", context, value));
-  }
-}
-
 void add_ledger(money_t& field, std::string_view context, money_t amount) {
-  validate_non_negative(context, amount);
+  entity_detail::require_non_negative(amount, context);
   field = std::add_sat(field, amount);
 }
 
 template <typename T>
 void set_non_negative(std::string_view context, T& field, T value) {
-  validate_non_negative(context, value);
+  entity_detail::require_non_negative(value, context);
   field = value;
 }
 
 template <typename T>
 void add_non_negative(std::string_view context, T& field, T delta) {
-  validate_non_negative(context, delta);
+  entity_detail::require_non_negative(delta, context);
   field = std::add_sat(field, delta);
 }
 
 }  // namespace
 
 Power::Power(player_t id) : data_{.id = id} {
-  validate_player_id("Power player ID", id);
+  entity_detail::require_positive(id, "Power player ID");
 }
 
 void Power::set_id(player_t id) {
-  validate_player_id("Power player ID", id);
+  entity_detail::require_positive(id, "Power player ID");
   data_.id = id;
 }
 
@@ -141,53 +97,55 @@ void Power::set_money(money_t money) {
 }
 
 void Power::validate(const power_struct& data) {
-  validate_player_id("Power player ID", data.id);
-  validate_non_negative("Power troops", data.troops);
-  validate_non_negative("Power popn", data.popn);
-  validate_non_negative("Power resource", data.resource);
-  validate_non_negative("Power fuel", data.fuel);
-  validate_non_negative("Power destruct", data.destruct);
-  validate_non_negative("Power planets_owned", data.planets_owned);
-  validate_non_negative("Power money", data.money);
+  entity_detail::require_positive(data.id, "Power player ID");
+  entity_detail::require_non_negative(data.troops, "Power troops");
+  entity_detail::require_non_negative(data.popn, "Power popn");
+  entity_detail::require_non_negative(data.resource, "Power resource");
+  entity_detail::require_non_negative(data.fuel, "Power fuel");
+  entity_detail::require_non_negative(data.destruct, "Power destruct");
+  entity_detail::require_non_negative(data.planets_owned,
+                                      "Power planets_owned");
+  entity_detail::require_non_negative(data.money, "Power money");
 }
 
 Block::Block(player_t id, std::string_view name)
     : data_{.Playernum = id, .name = std::string(name)} {
-  validate_player_id("Block player ID", id);
+  entity_detail::require_positive(id, "Block player ID");
 }
 
 void Block::set_Playernum(player_t p) {
-  validate_player_id("Block player ID", p);
+  entity_detail::require_positive(p, "Block player ID");
   data_.Playernum = p;
 }
 
 void Block::set_systems_owned(planet_count_t systems) {
-  validate_non_negative("Block systems_owned", systems);
+  entity_detail::require_non_negative(systems, "Block systems_owned");
   data_.systems_owned = systems;
   data_.VPs = victory_score_t{10} * data_.systems_owned;
 }
 
 void Block::increment_systems_owned(planet_count_t delta) {
-  validate_non_negative("Block systems_owned delta", delta);
+  entity_detail::require_non_negative(delta, "Block systems_owned delta");
   data_.systems_owned = std::add_sat(data_.systems_owned, delta);
   data_.VPs = victory_score_t{10} * data_.systems_owned;
 }
 
 void Block::validate(const block_struct& data) {
-  validate_player_id("Block player ID", data.Playernum);
+  entity_detail::require_positive(data.Playernum, "Block player ID");
   for (player_t p : data.invited) {
-    validate_player_id("Block invited player ID", p);
+    entity_detail::require_positive(p, "Block invited player ID");
   }
   for (player_t p : data.pledged) {
-    validate_player_id("Block pledged player ID", p);
+    entity_detail::require_positive(p, "Block pledged player ID");
   }
-  validate_non_negative("Block popn", data.popn);
-  validate_non_negative("Block resource", data.resource);
-  validate_non_negative("Block fuel", data.fuel);
-  validate_non_negative("Block destruct", data.destruct);
-  validate_non_negative("Block systems_owned", data.systems_owned);
-  validate_non_negative("Block VPs", data.VPs);
-  validate_non_negative("Block money", data.money);
+  entity_detail::require_non_negative(data.popn, "Block popn");
+  entity_detail::require_non_negative(data.resource, "Block resource");
+  entity_detail::require_non_negative(data.fuel, "Block fuel");
+  entity_detail::require_non_negative(data.destruct, "Block destruct");
+  entity_detail::require_non_negative(data.systems_owned,
+                                      "Block systems_owned");
+  entity_detail::require_non_negative(data.VPs, "Block VPs");
+  entity_detail::require_non_negative(data.money, "Block money");
 
   const auto expected_members =
       static_cast<std::uint32_t>(std::ranges::count_if(
@@ -261,7 +219,7 @@ bool Block::is_invited(player_t p) const noexcept {
 }
 
 void Block::invite(player_t p) {
-  validate_player_id("Block invited player ID", p);
+  entity_detail::require_positive(p, "Block invited player ID");
   data_.invited.insert(p);
   sync_members();
 }
@@ -276,7 +234,7 @@ bool Block::is_pledged(player_t p) const noexcept {
 }
 
 void Block::pledge(player_t p) {
-  validate_player_id("Block pledged player ID", p);
+  entity_detail::require_positive(p, "Block pledged player ID");
   data_.pledged.insert(p);
   sync_members();
 }
@@ -289,10 +247,7 @@ void Block::unpledge(player_t p) noexcept {
 void RacePersistence::restore_governors(
     Race& race, std::flat_map<governor_t, Race::gov> govs) {
   for (const auto& [id, _] : govs) {
-    if (id.value < 1) {
-      throw std::out_of_range(
-          std::format("Persisted Governor ID {} out of range", id.value));
-    }
+    entity_detail::require_id_in_range(id, "Persisted Governor ID");
   }
   race.governors_ = std::move(govs);
   if (!race.governors_.contains(Race::leader_id)) {
@@ -340,11 +295,11 @@ void RacePersistence::restore_gov_ledgers(Race::gov& gov, money_t income,
                                           money_t maintain, money_t cost_tech,
                                           money_t cost_market,
                                           money_t profit_market) {
-  validate_non_negative("Governor tax income", income);
-  validate_non_negative("Governor maintenance cost", maintain);
-  validate_non_negative("Governor tech cost", cost_tech);
-  validate_non_negative("Governor market cost", cost_market);
-  validate_non_negative("Governor market profit", profit_market);
+  entity_detail::require_non_negative(income, "Governor tax income");
+  entity_detail::require_non_negative(maintain, "Governor maintenance cost");
+  entity_detail::require_non_negative(cost_tech, "Governor tech cost");
+  entity_detail::require_non_negative(cost_market, "Governor market cost");
+  entity_detail::require_non_negative(profit_market, "Governor market profit");
   gov.income_ = income;
   gov.maintain_ = maintain;
   gov.cost_tech_ = cost_tech;
@@ -353,7 +308,7 @@ void RacePersistence::restore_gov_ledgers(Race::gov& gov, money_t income,
 }
 
 void Race::gov::set_money(money_t amount) {
-  validate_non_negative("Governor money", amount);
+  entity_detail::require_non_negative(amount, "Governor money");
   money_ = amount;
 }
 
@@ -362,7 +317,7 @@ void Race::gov::credit_money(money_t amount) {
 }
 
 bool Race::gov::try_spend_money(money_t amount) {
-  validate_non_negative("Governor treasury debit", amount);
+  entity_detail::require_non_negative(amount, "Governor treasury debit");
   if (money_ < amount) {
     return false;
   }
@@ -563,7 +518,7 @@ Race RacePersistence::from_struct(race_struct data) {
 }
 
 void Race::set_player_id(player_t id) {
-  validate_player_id("Race player ID", id);
+  entity_detail::require_positive(id, "Race player ID");
   check_diplomacy_and_translations(id, atwar_, allied_, translate_);
   Playernum_ = id;
 }
@@ -577,53 +532,53 @@ void Race::set_password(std::string_view password) {
 }
 
 void Race::set_gov_ship(std::optional<shipnum_t> ship_id) {
-  validate_ship_id("Race gov_ship", ship_id);
+  entity_detail::require_positive(ship_id, "Race gov_ship");
   gov_ship_ = ship_id;
 }
 
 void Race::set_controlled_planets(planet_count_t count) {
-  validate_non_negative("Race controlled_planets", count);
+  entity_detail::require_non_negative(count, "Race controlled_planets");
   controlled_planets_ = count;
 }
 
 void Race::set_victory_turns(turn_t turns) {
-  validate_non_negative("Race victory_turns", turns);
+  entity_detail::require_non_negative(turns, "Race victory_turns");
   victory_turns_ = turns;
 }
 
 void Race::set_turn(turn_t t) {
-  validate_non_negative("Race turn", t);
+  entity_detail::require_non_negative(t, "Race turn");
   turn_ = t;
 }
 
 void Race::set_victory_score(victory_score_t score) {
-  validate_non_negative("Race victory_score", score);
+  entity_detail::require_non_negative(score, "Race victory_score");
   victory_score_ = score;
 }
 
 void Race::set_planet_points(ap_t points) {
-  validate_non_negative("Race planet_points", points);
+  entity_detail::require_non_negative(points, "Race planet_points");
   planet_points_ = points;
 }
 
 void Race::add_planet_points(ap_t points) {
-  validate_non_negative("Race planet_points addition", points);
+  entity_detail::require_non_negative(points, "Race planet_points addition");
   planet_points_ = std::add_sat(planet_points_, points);
 }
 
 void Race::set_tech(double value) {
-  validate_non_negative_double("Race tech", value);
+  entity_detail::require_finite_non_negative(value, "Race tech");
   tech_ = value;
 }
 
 void Race::add_tech(double delta) {
-  validate_non_negative_double("Race tech increment", delta);
+  entity_detail::require_finite_non_negative(delta, "Race tech increment");
   const double next = tech_ + delta;
   tech_ = std::isfinite(next) ? next : std::numeric_limits<double>::max();
 }
 
 void Race::adjust_tech(double delta) {
-  validate_finite_double("Race tech adjustment", delta);
+  entity_detail::require_finite(delta, "Race tech adjustment");
   const double next = tech_ + delta;
   tech_ = std::isfinite(next) ? std::max(0.0, next)
                               : std::numeric_limits<double>::max();
@@ -669,25 +624,22 @@ std::vector<std::string_view> Race::unlock_eligible_discoveries() {
 }
 
 void Race::set_fighters(fighters_t fighters) {
-  validate_non_negative("Race fighters", fighters);
+  entity_detail::require_non_negative(fighters, "Race fighters");
   fighters_ = fighters;
 }
 
 void Race::set_iq(iq_t iq) {
-  validate_non_negative("Race IQ", iq);
+  entity_detail::require_non_negative(iq, "Race IQ");
   IQ_ = iq;
 }
 
 void Race::set_iq_limit(iq_t iq_limit) {
-  validate_non_negative("Race IQ_limit", iq_limit);
+  entity_detail::require_non_negative(iq_limit, "Race IQ_limit");
   IQ_limit_ = iq_limit;
 }
 
 void Race::set_number_sexes(sexes_t sexes) {
-  if (sexes < 1) {
-    throw std::invalid_argument(
-        std::format("Race number_sexes must be >= 1 (got {})", sexes));
-  }
+  entity_detail::require_positive(sexes, "Race number_sexes");
   number_sexes_ = sexes;
 }
 
@@ -701,35 +653,37 @@ void Race::set_likesbest(SectorType preferred) {
 }
 
 void Race::set_adventurism(adventurism_t adventurism) {
-  validate_non_negative_double("Race adventurism", adventurism);
+  entity_detail::require_finite_non_negative(adventurism, "Race adventurism");
   adventurism_ = adventurism;
 }
 
 void Race::set_birthrate(birthrate_t birthrate) {
-  validate_non_negative_double("Race birthrate", birthrate);
+  entity_detail::require_finite_non_negative(birthrate, "Race birthrate");
   birthrate_ = birthrate;
 }
 
 void Race::set_mass(mass_t mass) {
-  validate_non_negative_double("Race mass", mass);
+  entity_detail::require_finite_non_negative(mass, "Race mass");
   mass_ = mass;
 }
 
 void Race::set_metabolism(metabolism_t metabolism) {
-  validate_non_negative_double("Race metabolism", metabolism);
+  entity_detail::require_finite_non_negative(metabolism, "Race metabolism");
   metabolism_ = metabolism;
 }
 
 void Race::set_likes(const SectorCompatibilities& likes) {
   for (SectorType st : all_sector_types) {
-    validate_sector_compatibility("Race sector compatibility", likes[st]);
+    entity_detail::require_in_range(likes[st], 0.0, 1.0,
+                                    "Race sector compatibility");
   }
   likes_ = likes;
 }
 
 void Race::set_like(SectorType condition, double compatibility) {
   double& slot = likes_[condition];
-  validate_sector_compatibility("Race sector compatibility", compatibility);
+  entity_detail::require_in_range(compatibility, 0.0, 1.0,
+                                  "Race sector compatibility");
   slot = compatibility;
 }
 
@@ -753,11 +707,12 @@ void RacePersistence::restore_turn_state(Race& race,
                                          turn_t victory_turns, turn_t turn,
                                          victory_score_t victory_score,
                                          bool votes, ap_t planet_points) {
-  validate_non_negative("Race controlled_planets", controlled_planets);
-  validate_non_negative("Race victory_turns", victory_turns);
-  validate_non_negative("Race turn", turn);
-  validate_non_negative("Race victory_score", victory_score);
-  validate_non_negative("Race planet_points", planet_points);
+  entity_detail::require_non_negative(controlled_planets,
+                                      "Race controlled_planets");
+  entity_detail::require_non_negative(victory_turns, "Race victory_turns");
+  entity_detail::require_non_negative(turn, "Race turn");
+  entity_detail::require_non_negative(victory_score, "Race victory_score");
+  entity_detail::require_non_negative(planet_points, "Race planet_points");
   race.controlled_planets_ = controlled_planets;
   race.victory_turns_ = victory_turns;
   race.turn_ = turn;

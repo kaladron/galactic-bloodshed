@@ -35,14 +35,10 @@ public:
       std::optional<starnum_t> secondary_star = std::nullopt)
       : hits_(hits), primary_star_(primary_star),
         secondary_star_(secondary_star) {
-    if (primary_star_.has_value() && *primary_star_ < 1) {
-      throw std::invalid_argument(
-          "VnTargetRecord primary_star must be >= 1 when set");
-    }
-    if (secondary_star_.has_value() && *secondary_star_ < 1) {
-      throw std::invalid_argument(
-          "VnTargetRecord secondary_star must be >= 1 when set");
-    }
+    entity_detail::require_positive(primary_star_,
+                                    "VnTargetRecord primary_star");
+    entity_detail::require_positive(secondary_star_,
+                                    "VnTargetRecord secondary_star");
   }
 
   [[nodiscard]] constexpr std::uint32_t hits() const noexcept {
@@ -78,10 +74,7 @@ public:
   /// Populates `primary_star` first, then `secondary_star`. Once both slots
   /// are occupied, `replace_primary` selects which slot is overwritten.
   void record_destruction_star(starnum_t star, bool replace_primary = false) {
-    if (star < 1) {
-      throw std::out_of_range(
-          std::format("Star ID {} out of range (must be >= 1)", star.value));
-    }
+    entity_detail::require_id_in_range(star, "Star ID");
     if (!primary_star_.has_value()) {
       primary_star_ = star;
     } else if (!secondary_star_.has_value()) {
@@ -143,10 +136,7 @@ public:
   Universe() = default;
 
   [[nodiscard]] ap_t get_AP(player_t p) const {
-    if (p < 1) {
-      throw std::out_of_range(
-          std::format("Player ID {} out of range (must be >= 1)", p.value));
-    }
+    entity_detail::require_id_in_range(p, "Player ID");
     if (const auto it = AP_.find(p); it != AP_.end()) {
       return it->second;
     }
@@ -158,10 +148,7 @@ public:
   }
 
   [[nodiscard]] bool has_AP(player_t p) const {
-    if (p < 1) {
-      throw std::out_of_range(
-          std::format("Player ID {} out of range (must be >= 1)", p.value));
-    }
+    entity_detail::require_id_in_range(p, "Player ID");
     return AP_.contains(p);
   }
 
@@ -170,10 +157,7 @@ public:
   }
 
   void set_AP(player_t p, ap_t amount) {
-    if (p < 1) {
-      throw std::out_of_range(
-          std::format("Player ID {} out of range (must be >= 1)", p.value));
-    }
+    entity_detail::require_id_in_range(p, "Player ID");
     if (amount <= 0) {
       AP_.erase(p);
     } else {
@@ -197,10 +181,7 @@ public:
   }
 
   [[nodiscard]] bool has_vn_target(player_t p) const {
-    if (p < 1) {
-      throw std::out_of_range(
-          std::format("Player ID {} out of range (must be >= 1)", p.value));
-    }
+    entity_detail::require_id_in_range(p, "Player ID");
     return vn_targets_.contains(p);
   }
 
@@ -209,10 +190,7 @@ public:
   }
 
   [[nodiscard]] const VnTargetRecord& vn_target(player_t p) const {
-    if (p < 1) {
-      throw std::out_of_range(
-          std::format("Player ID {} out of range (must be >= 1)", p.value));
-    }
+    entity_detail::require_id_in_range(p, "Player ID");
     static constexpr VnTargetRecord default_target{};
     if (const auto it = vn_targets_.find(p); it != vn_targets_.end()) {
       return it->second;
@@ -221,10 +199,7 @@ public:
   }
 
   void set_vn_target(player_t p, const VnTargetRecord& record) {
-    if (p < 1) {
-      throw std::out_of_range(
-          std::format("Player ID {} out of range (must be >= 1)", p.value));
-    }
+    entity_detail::require_id_in_range(p, "Player ID");
     if (record.empty()) {
       vn_targets_.erase(p);
     } else {
@@ -237,10 +212,7 @@ public:
   }
 
   void set_vn_hits(player_t p, std::uint32_t hits) {
-    if (p < 1) {
-      throw std::out_of_range(
-          std::format("Player ID {} out of range (must be >= 1)", p.value));
-    }
+    entity_detail::require_id_in_range(p, "Player ID");
     if (hits == 0) {
       if (auto it = vn_targets_.find(p); it != vn_targets_.end()) {
         it->second.set_hits(0);
@@ -269,14 +241,8 @@ public:
   void record_vn_kill(player_t killer,
                       std::optional<starnum_t> star = std::nullopt,
                       bool replace_primary = false) {
-    if (killer < 1) {
-      throw std::out_of_range(std::format(
-          "Player ID {} out of range (must be >= 1)", killer.value));
-    }
-    if (star.has_value() && *star < 1) {
-      throw std::out_of_range(
-          std::format("Star ID {} out of range (must be >= 1)", star->value));
-    }
+    entity_detail::require_id_in_range(killer, "Player ID");
+    entity_detail::require_id_in_range(star, "Star ID");
     auto& record = vn_targets_[killer];
     record.increment_hits();
     if (star.has_value()) {
@@ -285,10 +251,7 @@ public:
   }
 
   void decrement_vn_hits(player_t p) {
-    if (p < 1) {
-      throw std::out_of_range(
-          std::format("Player ID {} out of range (must be >= 1)", p.value));
-    }
+    entity_detail::require_id_in_range(p, "Player ID");
     if (auto it = vn_targets_.find(p); it != vn_targets_.end()) {
       it->second.decrement_hits();
       if (it->second.empty()) {
@@ -302,21 +265,14 @@ private:
 
   explicit Universe(const universe_struct& in) {
     for (const auto& [player, ap] : in.AP) {
-      if (player < 1) {
-        throw std::invalid_argument("Universe AP player ID must be >= 1");
-      }
-      if (ap < 0) {
-        throw std::invalid_argument("Universe AP must be non-negative");
-      }
+      entity_detail::require_positive(player, "Universe AP player ID");
+      entity_detail::require_non_negative(ap, "Universe AP");
       if (ap > 0) {
         AP_.emplace(player, ap);
       }
     }
     for (const auto& [player, raw] : in.vn_targets) {
-      if (player < 1) {
-        throw std::invalid_argument(
-            "Universe VN target player ID must be >= 1");
-      }
+      entity_detail::require_positive(player, "Universe VN target player ID");
       VnTargetRecord record = VnTargetRecord::from_struct(raw);
       if (!record.empty()) {
         vn_targets_.emplace(player, record);

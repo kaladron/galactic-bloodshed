@@ -1415,11 +1415,27 @@ constexpr void require_id_in_range(const Id& id, std::string_view label) {
   }
 }
 
+template <typename Id>
+  requires requires(const Id& id) { id.value; }
+constexpr void require_id_in_range(std::optional<Id> id,
+                                   std::string_view label) {
+  if (id.has_value()) {
+    require_id_in_range(*id, label);
+  }
+}
+
 constexpr void require_non_negative(std::int64_t value,
                                     std::string_view context) {
   if (value < 0) {
     throw std::invalid_argument(
         std::format("{} must be >= 0 (got {})", context, value));
+  }
+}
+
+constexpr void require_finite(double value, std::string_view context) {
+  if (!std::isfinite(value)) {
+    throw std::invalid_argument(
+        std::format("{} must be finite (got {})", context, value));
   }
 }
 
@@ -1440,6 +1456,15 @@ constexpr void require_finite_coords(Coord coords, std::string_view context) {
 
 constexpr void require_in_range(int value, int min_val, int max_val,
                                 std::string_view context) {
+  if (value < min_val || value > max_val) {
+    throw std::invalid_argument(std::format("{} must be in [{}, {}] (got {})",
+                                            context, min_val, max_val, value));
+  }
+}
+
+constexpr void require_in_range(double value, double min_val, double max_val,
+                                std::string_view context) {
+  require_finite(value, context);
   if (value < min_val || value > max_val) {
     throw std::invalid_argument(std::format("{} must be in [{}, {}] (got {})",
                                             context, min_val, max_val, value));

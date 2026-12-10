@@ -24,17 +24,12 @@ double Ship::local_mass() const noexcept {
 namespace ship_detail {
 
 void require_finite_non_negative(double value, std::string_view field) {
-  if (!std::isfinite(value) || value < 0.0) {
-    throw std::invalid_argument(std::format(
-        "Ship {} must be finite and >= 0.0 (got {})", field, value));
-  }
+  entity_detail::require_finite_non_negative(value,
+                                             std::format("Ship {}", field));
 }
 
 void require_non_negative(std::int64_t value, std::string_view field) {
-  if (value < 0) {
-    throw std::invalid_argument(
-        std::format("Ship {} must be >= 0 (got {})", field, value));
-  }
+  entity_detail::require_non_negative(value, std::format("Ship {}", field));
 }
 
 void validate_gun_battery(const GunBattery& battery, std::string_view field) {
@@ -89,14 +84,8 @@ ship_size_t calculate_hull_size(const HullSpec& spec) noexcept {
 }  // namespace ship_detail
 
 void Ship::validate_numeric_invariants() const {
-  if (data_.owner < 0) {
-    throw std::invalid_argument(
-        std::format("Ship owner must be >= 0 (got {})", data_.owner));
-  }
-  if (data_.governor < 1) {
-    throw std::invalid_argument(
-        std::format("Ship governor must be >= 1 (got {})", data_.governor));
-  }
+  ship_detail::require_non_negative(data_.owner.value, "owner");
+  entity_detail::require_positive(data_.governor, "Ship governor");
   for (const auto& [value, name] :
        std::array<std::pair<double, std::string_view>, 7>{
            {{data_.fuel, "fuel"},

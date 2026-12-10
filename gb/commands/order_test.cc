@@ -604,8 +604,8 @@ void test_order_factory_activation_and_errors() {
                  .in_planet_orbit(1, 1)
                  .with_crew(50, 0)
                  .with_resource(500)
-                 .with_max_hanger(200)
-                 .with_hanger(20)
+                 .with_max_hangar(200)
+                 .with_hangar(20)
                  .build();
 
   auto f2 = TestShipBuilder(ctx.em, ShipType::OTYPE_FACTORY)
@@ -1193,8 +1193,8 @@ void test_special_ship_order_mcdc_and_notices() {
                           .in_planet_orbit(1, 1)
                           .with_crew(50, 0)
                           .with_resource(10)
-                          .with_max_hanger(20)
-                          .with_hanger(20)
+                          .with_max_hangar(20)
+                          .with_hangar(20)
                           .build();
   ctx.em.mutate_ship(f_err_id, [&](Ship& s) { s.dock_into_carrier(hab_id); });
   g.set_scope_ship(hab_id);

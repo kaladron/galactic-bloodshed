@@ -184,12 +184,12 @@ void test_make_designations_and_errors() {
   const shipnum_t lander_id = TestShipBuilder(ctx.em, ShipType::STYPE_LANDER)
                                   .owned_by(races.empire, 1)
                                   .in_planet_orbit(1, 1)
-                                  .with_max_hanger(200)
+                                  .with_max_hangar(200)
                                   .build();
   const shipnum_t hab_id = TestShipBuilder(ctx.em, ShipType::STYPE_HABITAT)
                                .owned_by(races.empire, 1)
                                .in_planet_orbit(1, 1)
-                               .with_max_hanger(200)
+                               .with_max_hangar(200)
                                .build();
   ctx.em.mutate_ship(factory_id,
                      [&](Ship& f) { f.dock_into_carrier(lander_id); });

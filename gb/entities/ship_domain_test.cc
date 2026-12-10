@@ -465,7 +465,7 @@ void test_dynamic_base_mass() {
                       .with_size(50)
                       .with_guns(guntype_t::MEDIUM, 4)
                       .with_secondary_guns(guntype_t::LIGHT, 2)
-                      .with_max_hanger(10)
+                      .with_max_hangar(10)
                       .build_in_memory();
   Ship& ship = *ship_ptr;
 
@@ -1198,8 +1198,8 @@ void test_carrier_craft_loading_and_unloading() {
   std::println(std::cout,
                "Testing Carrier craft loading and unloading encapsulation...");
   auto carrier_ptr = TestShipBuilder(ShipType::STYPE_CARRIER)
-                         .with_hanger(0)
-                         .with_max_hanger(100)
+                         .with_hangar(0)
+                         .with_max_hangar(100)
                          .build_in_memory();
   Ship& carrier = *carrier_ptr;
   const double carrier_base = carrier.mass();
@@ -2671,8 +2671,8 @@ void test_subclass_special_data_clamping() {
   auto carrier_ptr = TestShipBuilder(ShipType::STYPE_CARRIER)
                          .with_guns(guntype_t::NONE, 0, ActiveBattery::NONE)
                          .with_secondary_guns(guntype_t::NONE, 0)
-                         .with_max_hanger(20)
-                         .with_hanger(5)
+                         .with_max_hangar(20)
+                         .with_hangar(5)
                          .build_in_memory();
   Ship& carrier = *carrier_ptr;
   test::expect_false(carrier.can_fit_in_hangar(-5));

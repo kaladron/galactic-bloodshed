@@ -130,7 +130,7 @@ void test_fire_universe_ap_and_god_exemption() {
   const shipnum_t carrier_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
                                    .owned_by(attacker, 1)
                                    .in_deep_space()
-                                   .with_max_hanger(200)
+                                   .with_max_hangar(200)
                                    .build();
   const shipnum_t berthed_id = TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
                                    .owned_by(attacker, 1)

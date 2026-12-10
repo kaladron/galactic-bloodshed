@@ -394,13 +394,13 @@ void test_load_ship_to_ship() {
                                    .owned_by(trader_player, 1)
                                    .named("SuperCarrier")
                                    .in_star_orbit(1)
-                                   .with_max_hanger(2000)
+                                   .with_max_hangar(2000)
                                    .build();
     const shipnum_t sub_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
                                  .owned_by(trader_player, 1)
                                  .named("EscortCarrier")
                                  .in_star_orbit(1)
-                                 .with_max_hanger(500)
+                                 .with_max_hangar(500)
                                  .with_resource(100)
                                  .with_max_resource(500)
                                  .build();

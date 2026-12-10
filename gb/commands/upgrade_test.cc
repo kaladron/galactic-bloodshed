@@ -708,7 +708,7 @@ void test_upgrade_json_god_mode_and_edge_cases() {
                                 .owned_by(races.empire, 1)
                                 .in_star_orbit(1)
                                 .with_resource(300)
-                                .with_max_hanger(200)
+                                .with_max_hangar(200)
                                 .with_crew(30, 0)
                                 .build();
   const shipnum_t berthed_ftr = TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)

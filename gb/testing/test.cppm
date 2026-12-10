@@ -714,8 +714,8 @@ public:
   TestShipBuilder& with_radiation(radiation_t rad);
   TestShipBuilder& with_armor(armor_t armor);
   TestShipBuilder& with_size(ship_size_t size);
-  TestShipBuilder& with_hanger(hangar_t hanger);
-  TestShipBuilder& with_max_hanger(hangar_t max_hanger);
+  TestShipBuilder& with_hangar(hangar_t hangar);
+  TestShipBuilder& with_max_hangar(hangar_t max_hangar);
   TestShipBuilder& with_on(bool on);
   TestShipBuilder& with_special(SpecialData special);
   TestShipBuilder& with_trigger_radius(weapon_range_t radius);

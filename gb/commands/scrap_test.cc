@@ -428,7 +428,7 @@ void test_scrap_toxic_waste_warning() {
                             .owned_by(scrap_player, governor_t{1})
                             .landed_on(1, 1, Coordinates{5, 5})
                             .with_crew(10, 0)
-                            .with_max_hanger(200)
+                            .with_max_hangar(200)
                             .build();
   auto berthed_tox = TestShipBuilder(ctx.em, ShipType::OTYPE_TOXWC)
                          .owned_by(scrap_player, governor_t{1})
@@ -452,7 +452,7 @@ void test_scrap_toxic_waste_warning() {
   const auto star_carrier = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
                                 .owned_by(scrap_player, 1)
                                 .in_star_orbit(1)
-                                .with_max_hanger(50)
+                                .with_max_hangar(50)
                                 .with_crew(10, 0)
                                 .build();
   const auto star_tox = TestShipBuilder(ctx.em, ShipType::OTYPE_TOXWC)
@@ -503,7 +503,7 @@ void test_scrap_query_and_scope_reconciliation() {
                               .in_star_orbit(1, {50.0, 0.0})
                               .with_crew(50, 0)
                               .with_fuel(100.0)
-                              .with_max_hanger(50)
+                              .with_max_hangar(50)
                               .with_speed(4)
                               .build();
   test::expect_eq(carrier_id, shipnum_t{5});
@@ -696,7 +696,7 @@ void test_scrap_query_and_scope_reconciliation() {
                             .owned_by(scrap_player, 1)
                             .in_deep_space()
                             .with_crew(50, 0)
-                            .with_max_hanger(100)
+                            .with_max_hangar(100)
                             .build();
   const auto deep_shuttle = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
                                 .owned_by(scrap_player, 1)

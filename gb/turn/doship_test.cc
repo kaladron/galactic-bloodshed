@@ -1270,7 +1270,7 @@ void test_do_ap_and_god() {
   shipnum_t deity_carrier_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
                                    .owned_by(races.deity)
                                    .in_star_orbit(1)
-                                   .with_max_hanger(500)
+                                   .with_max_hangar(500)
                                    .build();
   shipnum_t god_ship_id = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
                               .owned_by(races.deity)
@@ -1657,7 +1657,7 @@ void test_do_repair() {
   shipnum_t carrier_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
                              .owned_by(races.empire)
                              .in_star_orbit(1)
-                             .with_max_hanger(200)
+                             .with_max_hangar(200)
                              .build();
   shipnum_t berthed_id = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
                              .owned_by(races.empire)
@@ -1928,7 +1928,7 @@ void test_accumulate_ship_power_stats() {
   const auto deep_carrier = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
                                 .owned_by(races.nomad)
                                 .in_deep_space()
-                                .with_max_hanger(50)
+                                .with_max_hangar(50)
                                 .build();
   const auto deep_fighter = TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
                                 .owned_by(races.nomad)
@@ -2464,7 +2464,7 @@ void test_doship_mcdc_branches() {
   const shipnum_t fac_hab_id = TestShipBuilder(ctx.em, ShipType::STYPE_HABITAT)
                                    .owned_by(p1)
                                    .in_star_orbit(2)
-                                   .with_max_hanger(200)
+                                   .with_max_hangar(200)
                                    .build();
   auto hab_fac = TestShipBuilder(ctx.em, ShipType::OTYPE_FACTORY)
                      .owned_by(p1)

@@ -1205,7 +1205,7 @@ void test_canonical_ship_view_projectors() {
       TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
           .owned_by(foreign_id)
           .in_star_orbit(1)
-          .with_max_hanger(100)
+          .with_max_hangar(100)
           .build();
   const auto foreign_hangar_id =
       TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)

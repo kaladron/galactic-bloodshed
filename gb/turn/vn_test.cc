@@ -1144,7 +1144,7 @@ int main() {
       const shipnum_t carrier_id = TestShipBuilder(em, ShipType::STYPE_HABITAT)
                                        .owned_by(1)
                                        .in_star_orbit(1)
-                                       .with_max_hanger(200)
+                                       .with_max_hangar(200)
                                        .build();
       const shipnum_t berthed_vn_id = TestShipBuilder(em, ShipType::OTYPE_VN)
                                           .owned_by(1)

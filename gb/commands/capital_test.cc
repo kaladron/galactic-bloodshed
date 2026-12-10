@@ -119,7 +119,7 @@ void test_capital_matrix() {
   const shipnum_t star_hab = TestShipBuilder(ctx.em, ShipType::STYPE_HABITAT)
                                  .owned_by(p1, 1)
                                  .in_star_orbit(1)
-                                 .with_max_hanger(100)
+                                 .with_max_hangar(100)
                                  .with_crew(50, 0)
                                  .build();
   const shipnum_t hab_gov = TestShipBuilder(ctx.em, ShipType::OTYPE_GOV)
@@ -134,7 +134,7 @@ void test_capital_matrix() {
   const shipnum_t deep_hab = TestShipBuilder(ctx.em, ShipType::STYPE_HABITAT)
                                  .owned_by(p1, 1)
                                  .in_deep_space()
-                                 .with_max_hanger(100)
+                                 .with_max_hangar(100)
                                  .with_crew(50, 0)
                                  .build();
   const shipnum_t deep_gov = TestShipBuilder(ctx.em, ShipType::OTYPE_GOV)
@@ -154,7 +154,7 @@ void test_capital_matrix() {
   const shipnum_t non_hab = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
                                 .owned_by(p1, 1)
                                 .in_planet_orbit(1, 1)
-                                .with_max_hanger(100)
+                                .with_max_hangar(100)
                                 .with_crew(50, 0)
                                 .build();
   const shipnum_t non_hab_gov = TestShipBuilder(ctx.em, ShipType::OTYPE_GOV)
@@ -171,7 +171,7 @@ void test_capital_matrix() {
   const shipnum_t plan_hab = TestShipBuilder(ctx.em, ShipType::STYPE_HABITAT)
                                  .owned_by(p1, 1)
                                  .in_planet_orbit(1, 1)
-                                 .with_max_hanger(100)
+                                 .with_max_hangar(100)
                                  .with_crew(50, 0)
                                  .build();
   const shipnum_t plan_gov = TestShipBuilder(ctx.em, ShipType::OTYPE_GOV)

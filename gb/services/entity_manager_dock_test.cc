@@ -28,8 +28,8 @@ void test_dock_carrier_happy_path() {
                               .owned_by(1)
                               .with_alive(true)
                               .in_star_orbit(1)
-                              .with_hanger(0)
-                              .with_max_hanger(50)
+                              .with_hangar(0)
+                              .with_max_hangar(50)
                               .build();
   const double carrier_initial_mass = em.peek_ship(carrier_id)->mass();
 
@@ -38,8 +38,8 @@ void test_dock_carrier_happy_path() {
                               .with_alive(true)
                               .in_star_orbit(1)
                               .with_size(10)
-                              .with_hanger(0)
-                              .with_max_hanger(0)
+                              .with_hangar(0)
+                              .with_max_hangar(0)
                               .build();
   const double fighter_mass = em.peek_ship(fighter_id)->mass();
 
@@ -73,8 +73,8 @@ void test_dock_carrier_errors_and_nested_hierarchy() {
                                    .owned_by(1)
                                    .with_alive(true)
                                    .in_star_orbit(1)
-                                   .with_hanger(0)
-                                   .with_max_hanger(100)
+                                   .with_hangar(0)
+                                   .with_max_hangar(100)
                                    .build();
   const double supercarrier_base_mass = em.peek_ship(supercarrier_id)->mass();
 
@@ -83,8 +83,8 @@ void test_dock_carrier_errors_and_nested_hierarchy() {
                                  .with_alive(true)
                                  .in_star_orbit(1)
                                  .with_size(15)
-                                 .with_hanger(0)
-                                 .with_max_hanger(10)
+                                 .with_hangar(0)
+                                 .with_max_hangar(10)
                                  .build();
   const double subcarrier_base_mass = em.peek_ship(subcarrier_id)->mass();
 
@@ -93,8 +93,8 @@ void test_dock_carrier_errors_and_nested_hierarchy() {
                                .with_alive(true)
                                .in_star_orbit(1)
                                .with_size(5)
-                               .with_hanger(0)
-                               .with_max_hanger(0)
+                               .with_hangar(0)
+                               .with_max_hangar(0)
                                .build();
   const double fighter1_mass = em.peek_ship(fighter1_id)->mass();
 
@@ -103,8 +103,8 @@ void test_dock_carrier_errors_and_nested_hierarchy() {
                                .with_alive(true)
                                .in_star_orbit(1)
                                .with_size(4)
-                               .with_hanger(0)
-                               .with_max_hanger(0)
+                               .with_hangar(0)
+                               .with_max_hangar(0)
                                .build();
   const double fighter2_mass = em.peek_ship(fighter2_id)->mass();
 
@@ -185,8 +185,8 @@ void test_undock_carrier() {
                               .owned_by(1)
                               .with_alive(true)
                               .in_star_orbit(1)
-                              .with_hanger(0)
-                              .with_max_hanger(50)
+                              .with_hangar(0)
+                              .with_max_hangar(50)
                               .build();
   const double carrier_initial_mass = em.peek_ship(carrier_id)->mass();
 
@@ -195,8 +195,8 @@ void test_undock_carrier() {
                               .with_alive(true)
                               .in_star_orbit(1)
                               .with_size(10)
-                              .with_hanger(0)
-                              .with_max_hanger(0)
+                              .with_hangar(0)
+                              .with_max_hangar(0)
                               .build();
 
   // Dock first
@@ -294,8 +294,8 @@ void test_kill_ship_carrier_and_child_accounting() {
                               .owned_by(1)
                               .with_alive(true)
                               .in_star_orbit(1)
-                              .with_hanger(0)
-                              .with_max_hanger(50)
+                              .with_hangar(0)
+                              .with_max_hangar(50)
                               .build();
   const double carrier_initial_mass = em.peek_ship(carrier_id)->mass();
 
@@ -304,8 +304,8 @@ void test_kill_ship_carrier_and_child_accounting() {
                               .with_alive(true)
                               .in_star_orbit(1)
                               .with_size(10)
-                              .with_hanger(0)
-                              .with_max_hanger(0)
+                              .with_hangar(0)
+                              .with_max_hangar(0)
                               .build();
 
   // Dock fighter into carrier
@@ -331,7 +331,7 @@ void test_kill_ship_carrier_and_child_accounting() {
                             .owned_by(1)
                             .with_alive(true)
                             .in_star_orbit(1)
-                            .with_max_hanger(50)
+                            .with_max_hangar(50)
                             .build();
   const double super_base_mass = em.peek_ship(super_id)->mass();
   const auto sibling_id = TestShipBuilder(em, ShipType::STYPE_FIGHTER)
@@ -346,7 +346,7 @@ void test_kill_ship_carrier_and_child_accounting() {
                           .with_alive(true)
                           .in_star_orbit(1)
                           .with_size(15)
-                          .with_max_hanger(10)
+                          .with_max_hangar(10)
                           .build();
   const auto craft_id = TestShipBuilder(em, ShipType::STYPE_FIGHTER)
                             .owned_by(1)
@@ -387,14 +387,14 @@ void test_ancestor_carriers_and_corrupt_db_cycles() {
                                .owned_by(1)
                                .with_alive(true)
                                .in_star_orbit(1)
-                               .with_max_hanger(100)
+                               .with_max_hangar(100)
                                .build();
   const auto carrier2_id = TestShipBuilder(em, ShipType::STYPE_CARRIER)
                                .owned_by(1)
                                .with_alive(true)
                                .in_star_orbit(1)
                                .with_size(20)
-                               .with_max_hanger(50)
+                               .with_max_hangar(50)
                                .build();
   const auto fighter_id = TestShipBuilder(em, ShipType::STYPE_FIGHTER)
                               .owned_by(1)
@@ -440,13 +440,13 @@ void test_carrier_colocation_orbit_sync_and_mass_propagation() {
   const auto super_id = TestShipBuilder(em, ShipType::STYPE_CARRIER)
                             .owned_by(races.empire)
                             .in_star_orbit(1)
-                            .with_max_hanger(200)
+                            .with_max_hangar(200)
                             .build();
   const auto sub_id = TestShipBuilder(em, ShipType::STYPE_CARRIER)
                           .owned_by(races.empire)
                           .in_star_orbit(2)
                           .with_size(20)
-                          .with_max_hanger(50)
+                          .with_max_hangar(50)
                           .build();
   const auto landed_id = TestShipBuilder(em, ShipType::STYPE_SHUTTLE)
                              .owned_by(races.empire)

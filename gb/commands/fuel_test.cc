@@ -494,7 +494,7 @@ void test_fuel_output_and_do_trip_branches() {
             .in_star_orbit(1, SystemCoordinates{0.0, 0.0})
             .with_fuel(500.0)
             .with_speed(4)
-            .with_max_hanger(200)
+            .with_max_hangar(200)
             .build();
     const auto heavy_cargo_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARGO)
                                     .owned_by(pilot_player, 1)

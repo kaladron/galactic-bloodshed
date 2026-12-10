@@ -208,8 +208,8 @@ void test_build_from_ships() {
                          .owned_by(builder_player, 1)
                          .in_deep_space()
                          .with_resource(5000)
-                         .with_max_hanger(500)
-                         .with_hanger(0)
+                         .with_max_hangar(500)
+                         .with_hangar(0)
                          .with_crew(100, 0)
                          .build();
 

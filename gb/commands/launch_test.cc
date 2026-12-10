@@ -181,7 +181,7 @@ void test_launch_canister_ships() {
                               .owned_by(pilot_player, 1)
                               .named("GasCarrier")
                               .landed_on(1, 1, {5, 5})
-                              .with_max_hanger(100)
+                              .with_max_hangar(100)
                               .build();
   const auto landed_can = TestShipBuilder(ctx.em, ShipType::OTYPE_CANIST)
                               .owned_by(pilot_player, 1)
@@ -296,7 +296,7 @@ void test_launch_from_carrier_all_scopes() {
                               .owned_by(pilot_player, 1)
                               .named("MotherCarrier")
                               .landed_on(1, 1, {5, 5})
-                              .with_max_hanger(100)
+                              .with_max_hangar(100)
                               .build();
   g.set_scope_ship(carrier_id);
 
@@ -449,7 +449,7 @@ void test_launch_mcdc_undock_observers_and_json() {
                               .owned_by(pilot_player, 1)
                               .named("MotherCarrier")
                               .landed_on(1, 1, {5, 5})
-                              .with_max_hanger(100)
+                              .with_max_hangar(100)
                               .build();
   g.set_scope_ship(carrier_id);
   const auto off_fac_id = TestShipBuilder(ctx.em, ShipType::OTYPE_FACTORY)
@@ -570,7 +570,7 @@ void test_launch_mcdc_undock_observers_and_json() {
   const auto landed_mothership = TestShipBuilder(ctx.em, ShipType::STYPE_LANDER)
                                      .owned_by(pilot_player, 1)
                                      .landed_on(1, 1, {5, 5})
-                                     .with_max_hanger(200)
+                                     .with_max_hangar(200)
                                      .build();
   const auto station_id = TestShipBuilder(ctx.em, ShipType::STYPE_STATION)
                               .owned_by(pilot_player, 1)

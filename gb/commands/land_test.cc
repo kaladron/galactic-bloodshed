@@ -200,7 +200,7 @@ void test_land_spaceborne_on_carrier_and_edge_cases() {
                               .owned_by(pilot_player, 1)
                               .named("OrbitCarrier")
                               .in_planet_orbit(1, 1)
-                              .with_max_hanger(100)
+                              .with_max_hangar(100)
                               .build();
 
   // 1. Non-existent target ship
@@ -346,7 +346,7 @@ void test_land_mothership_loading_edge_cases() {
                               .owned_by(pilot_player, 1)
                               .named("GroundCarrier")
                               .in_planet_orbit(1, 1)
-                              .with_max_hanger(100)
+                              .with_max_hangar(100)
                               .build();
 
   // 1. Mothership not landed
@@ -548,7 +548,7 @@ void test_land_json_and_remaining_conditions() {
                               .owned_by(pilot_player, 1)
                               .named("StarCarrier")
                               .in_star_orbit(1)
-                              .with_max_hanger(300)
+                              .with_max_hangar(300)
                               .build();
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.enter_star_orbit(1);

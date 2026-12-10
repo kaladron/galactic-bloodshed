@@ -283,8 +283,8 @@ void test_insufficient_hangar_space() {
                               .owned_by(fixture.builder_id, 1)
                               .in_star_orbit(fixture.star_id)
                               .with_resource(10000)
-                              .with_max_hanger(1)
-                              .with_hanger(1)
+                              .with_max_hangar(1)
+                              .with_hangar(1)
                               .with_crew(100, 0)
                               .build();
 
@@ -338,8 +338,8 @@ void test_ship_build_error_paths() {
                          .owned_by(fixture.builder_id, 1)
                          .in_star_orbit(fixture.star_id)
                          .with_resource(50000)
-                         .with_max_hanger(500)
-                         .with_hanger(0)
+                         .with_max_hangar(500)
+                         .with_hangar(0)
                          .with_crew(100, 0)
                          .with_fuel(500.0)
                          .build();
@@ -637,8 +637,8 @@ void test_non_factory_ship_mcdc_and_hangar_accounting() {
                          .owned_by(fixture.builder_id, 1)
                          .in_star_orbit(fixture.star_id)
                          .with_resource(50000)
-                         .with_max_hanger(500)
-                         .with_hanger(0)
+                         .with_max_hangar(500)
+                         .with_hangar(0)
                          .with_crew(100, 0)
                          .build();
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, hab_id);
@@ -693,8 +693,8 @@ void test_non_factory_ship_mcdc_and_hangar_accounting() {
                            .owned_by(fixture.builder_id, 1)
                            .in_deep_space()
                            .with_resource(50000)
-                           .with_max_hanger(500)
-                           .with_hanger(0)
+                           .with_max_hangar(500)
+                           .with_hangar(0)
                            .with_crew(100, 0)
                            .build();
   fixture.em.mutate_universe(
@@ -737,8 +737,8 @@ void test_non_factory_ship_mcdc_and_hangar_accounting() {
                             .owned_by(fixture.builder_id, 1)
                             .in_star_orbit(fixture.star_id)
                             .with_resource(50000)
-                            .with_max_hanger(probe_size)
-                            .with_hanger(0)
+                            .with_max_hangar(probe_size)
+                            .with_hangar(0)
                             .with_crew(100, 0)
                             .build();
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, tight_hab);
@@ -756,8 +756,8 @@ void test_non_factory_ship_mcdc_and_hangar_accounting() {
                           .in_star_orbit(fixture.star_id)
                           .with_resource(500)
                           .with_fuel(200.0)
-                          .with_max_hanger(100)
-                          .with_hanger(15)
+                          .with_max_hangar(100)
+                          .with_hangar(15)
                           .with_crew(100, 0)
                           .build();
   auto hab_fac = TestShipBuilder(fixture.em, ShipType::OTYPE_FACTORY)
@@ -804,7 +804,7 @@ void test_non_factory_ship_mcdc_and_hangar_accounting() {
   shipnum_t carrier_id = TestShipBuilder(fixture.em, ShipType::STYPE_CARRIER)
                              .owned_by(fixture.builder_id, 1)
                              .in_star_orbit(fixture.star_id)
-                             .with_max_hanger(200)
+                             .with_max_hangar(200)
                              .with_crew(30, 0)
                              .build();
   fixture.em.mutate_ship(hab_fac_id,
@@ -865,7 +865,7 @@ void test_multi_build_loop_revalidation() {
                                .owned_by(fixture.builder_id, 1)
                                .in_star_orbit(fixture.star_id)
                                .with_resource(5000)
-                               .with_max_hanger(500)
+                               .with_max_hangar(500)
                                .with_crew(5, 0)
                                .build();
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, hab_id);
@@ -880,7 +880,7 @@ void test_multi_build_loop_revalidation() {
       TestShipBuilder(fixture.em, ShipType::STYPE_CARRIER)
           .owned_by(fixture.builder_id, 1)
           .in_star_orbit(fixture.star_id)
-          .with_max_hanger(200)
+          .with_max_hangar(200)
           .build();
   const shipnum_t carrier_fac =
       TestShipBuilder(fixture.em, ShipType::OTYPE_FACTORY)
@@ -924,7 +924,7 @@ void test_multi_build_loop_revalidation() {
           .owned_by(fixture.deity_id, 1)
           .in_star_orbit(fixture.star_id)
           .with_resource(5000)
-          .with_max_hanger(500)
+          .with_max_hangar(500)
           .with_crew(1, 0)
           .build();
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, god_hab_id,

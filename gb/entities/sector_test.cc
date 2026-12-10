@@ -880,6 +880,14 @@ void test_sector_type_and_condition_names() {
   static_assert(sector_type_name(SectorType::SEC_DESERT) == "desert");
   static_assert(sector_type_name(SectorType::SEC_PLATED) == "plated");
   static_assert(sector_type_name(SectorType::SEC_WASTED) == "wasted");
+  static_assert(get_sector_char(SectorType::SEC_SEA) == CHAR_SEA);
+  static_assert(get_sector_char(SectorType::SEC_WASTED) == CHAR_WASTED);
+  []<typename Int = int, typename PT = PlanetType> {
+    static_assert(!requires(Int x) { sector_type_name(x); });
+    static_assert(!requires(PT pt) { sector_type_name(pt); });
+    static_assert(!requires(Int x) { get_sector_char(x); });
+    static_assert(!requires(PT pt) { get_sector_char(pt); });
+  }();
 
   Sector s{};
   s.set_type(SectorType::SEC_MOUNT);

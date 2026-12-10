@@ -38,7 +38,8 @@ export constexpr char get_sector_char(SectorType condition) {
 
 export template <typename T>
   requires(!std::same_as<T, SectorType>)
-constexpr char get_sector_char(T) = delete;
+constexpr char
+    get_sector_char(T) = delete ("get_sector_char() requires SectorType");
 
 /// Returns the human-readable terrain name for a SectorType.
 export constexpr std::string_view
@@ -48,7 +49,8 @@ sector_type_name(SectorType condition) noexcept {
 
 export template <typename T>
   requires(!std::same_as<T, SectorType>)
-constexpr std::string_view sector_type_name(T) = delete;
+constexpr std::string_view
+    sector_type_name(T) = delete ("sector_type_name() requires SectorType");
 
 // POD struct containing all Sector data fields
 export struct sector_struct {
@@ -684,7 +686,8 @@ public:
     return grid_[coord_to_idx(c)];
   }
 
-  void set(const Coordinates, const sector_struct&) = delete;
+  void set(const Coordinates, const sector_struct&) =
+      delete ("Move a Sector object instead of raw sector_struct");
 
   // Set from Sector by moving
   void set(const Coordinates c, Sector&& s) {

@@ -1631,6 +1631,14 @@ int main() {
     static_assert(planet_type_symbol(PlanetType::WATER) == '.');
     static_assert(planet_type_symbol(PlanetType::FOREST) == ')');
     static_assert(planet_type_symbol(PlanetType::DESERT) == '-');
+    []<typename Int = int, typename Sec = SectorType, typename SP = Stockpile> {
+      static_assert(!requires(Int x) { planet_type_symbol(x); });
+      static_assert(!requires(Sec st) { planet_type_symbol(st); });
+      static_assert(!requires(SP& sp) { sp[0]; });
+      static_assert(!requires(const SP& sp) { sp[0]; });
+      static_assert(!requires(SP& sp, Sec st) { sp[st]; });
+      static_assert(!requires(const SP& sp, Sec st) { sp[st]; });
+    }();
 
     static_assert(to_string(PlanetType::EARTH) == "Earth");
     static_assert(to_string(PlanetType::ASTEROID) == "Asteroid");

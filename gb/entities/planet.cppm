@@ -43,7 +43,8 @@ export constexpr char planet_type_symbol(PlanetType type) noexcept {
 
 export template <typename T>
   requires(!std::same_as<T, PlanetType>)
-constexpr char planet_type_symbol(T) = delete;
+constexpr char
+    planet_type_symbol(T) = delete ("planet_type_symbol() requires PlanetType");
 
 /// Set of commodities selected for loading or unloading on a shipping route.
 export struct CommodityManifest {
@@ -237,6 +238,11 @@ export struct Stockpile {
     }
     std::unreachable();
   }
+
+  template <typename Self, typename U>
+    requires(!std::same_as<U, CommodType>)
+  constexpr void operator[](this Self&&,
+                            U) = delete ("Stockpile requires CommodType index");
 
   /// \brief Withdraws `amount` (`>= 0`) of `type` if available; returns `false`
   /// without modifying the stockpile when `amount < 0` or balance is too low.

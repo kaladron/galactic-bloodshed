@@ -121,11 +121,13 @@ struct PlanetValues {
 
   template <typename U>
     requires(!std::same_as<U, PlanetType>)
-  constexpr T& operator[](U) = delete;
+  constexpr T&
+  operator[](U) = delete ("PlanetValues requires PlanetType index");
 
   template <typename U>
     requires(!std::same_as<U, PlanetType>)
-  constexpr const T& operator[](U) const = delete;
+  constexpr const T&
+  operator[](U) const = delete ("PlanetValues requires PlanetType index");
 
   constexpr bool operator==(const PlanetValues&) const noexcept = default;
 };
@@ -284,11 +286,12 @@ struct NewsValues {
 
   template <typename U>
     requires(!std::same_as<U, NewsType>)
-  constexpr T& operator[](U) = delete;
+  constexpr T& operator[](U) = delete ("NewsValues requires NewsType index");
 
   template <typename U>
     requires(!std::same_as<U, NewsType>)
-  constexpr const T& operator[](U) const = delete;
+  constexpr const T&
+  operator[](U) const = delete ("NewsValues requires NewsType index");
 
   constexpr bool operator==(const NewsValues&) const noexcept = default;
 };
@@ -395,11 +398,13 @@ struct SectorValues {
 
   template <typename U>
     requires(!std::same_as<U, SectorType>)
-  constexpr T& operator[](U) = delete;
+  constexpr T&
+  operator[](U) = delete ("SectorValues requires SectorType index");
 
   template <typename U>
     requires(!std::same_as<U, SectorType>)
-  constexpr const T& operator[](U) const = delete;
+  constexpr const T&
+  operator[](U) const = delete ("SectorValues requires SectorType index");
 
   [[nodiscard]] constexpr std::array<std::pair<SectorType, T>, 8>
   settleable() const noexcept {
@@ -704,13 +709,21 @@ public:
   }
 
   template <std::same_as<Percentage> P1, std::same_as<Percentage> P2>
-  friend constexpr void operator+(P1, P2) = delete;
+  friend constexpr void
+  operator+(P1, P2) = delete ("Adding two percentages is dimensionally "
+                              "invalid; use adjust() or scalar math");
   template <std::same_as<Percentage> P1, std::same_as<Percentage> P2>
-  friend constexpr void operator-(P1, P2) = delete;
+  friend constexpr void
+  operator-(P1, P2) = delete ("Subtracting two percentages is dimensionally "
+                              "invalid; use value() difference");
   template <std::same_as<Percentage> P1, std::same_as<Percentage> P2>
-  friend constexpr void operator*(P1, P2) = delete;
+  friend constexpr void
+  operator*(P1, P2) = delete ("Multiplying two percentages is dimensionally "
+                              "invalid; use fraction() scalars");
   template <std::same_as<Percentage> P1, std::same_as<Percentage> P2>
-  friend constexpr void operator/(P1, P2) = delete;
+  friend constexpr void
+  operator/(P1, P2) = delete ("Dividing two percentages is dimensionally "
+                              "invalid; use fraction() scalars");
 
   [[nodiscard]] friend constexpr bool operator==(Percentage lhs,
                                                  Percentage rhs) noexcept {
@@ -850,11 +863,14 @@ public:
   }
 
   template <std::same_as<Temperature> T1, std::same_as<Temperature> T2>
-  friend constexpr void operator+(T1, T2) = delete;
+  friend constexpr void operator+(T1, T2) =
+      delete ("Cannot add two Temperatures; add a temp_delta_t offset instead");
   template <std::same_as<Temperature> T1, std::same_as<Temperature> T2>
-  friend constexpr void operator*(T1, T2) = delete;
+  friend constexpr void operator*(T1, T2) =
+      delete ("Multiplying two Temperatures is dimensionally invalid");
   template <std::same_as<Temperature> T1, std::same_as<Temperature> T2>
-  friend constexpr void operator/(T1, T2) = delete;
+  friend constexpr void operator/(T1, T2) =
+      delete ("Dividing two Temperatures is dimensionally invalid");
 
   [[nodiscard]] friend constexpr bool operator==(Temperature lhs,
                                                  Temperature rhs) noexcept {
@@ -950,11 +966,13 @@ export struct ConditionValues {
 
   template <typename U>
     requires(!std::same_as<U, AtmosphereConditions>)
-  constexpr Percentage& operator[](U) = delete;
+  constexpr Percentage& operator[](U) =
+      delete ("ConditionValues requires AtmosphereConditions index");
 
   template <typename U>
     requires(!std::same_as<U, AtmosphereConditions>)
-  constexpr const Percentage& operator[](U) const = delete;
+  constexpr const Percentage& operator[](U) const =
+      delete ("ConditionValues requires AtmosphereConditions index");
 
   constexpr bool operator==(const ConditionValues&) const noexcept = default;
 };

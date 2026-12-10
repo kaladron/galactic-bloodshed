@@ -225,6 +225,74 @@ int main() {
     test::expect_eq(heading_map[bearing_t{90}], "East");
   }
 
+  // ---------------------------------------------------------------------------
+  // Compile-Time Dimensional & Enum-Index = delete("reason") Guardrails
+  // ---------------------------------------------------------------------------
+  []<typename Pct = Percentage, typename Temp = Temperature,
+     typename PV = PlanetValues<int>, typename NV = NewsValues<int>,
+     typename SV = SectorValues<int>, typename CV = ConditionValues> {
+    // Percentage: scalar/mutating ops valid; dimensional ops between two
+    // Percentages rejected.
+    static_assert(requires(Pct a, Pct b) {
+      a + 5;
+      a - 5;
+      a += 5;
+      a -= 5;
+      ++a;
+      --a;
+      a == b;
+      a <=> b;
+    });
+    static_assert(!requires(Pct a, Pct b) { a + b; });
+    static_assert(!requires(Pct a, Pct b) { a - b; });
+    static_assert(!requires(Pct a, Pct b) { a * b; });
+    static_assert(!requires(Pct a, Pct b) { a / b; });
+
+    // Temperature: offset arithmetic & difference (`t1 - t2 -> temp_delta_t`)
+    // valid; affine point +, *, / rejected.
+    static_assert(requires(Temp a, Temp b, temp_delta_t delta) {
+      { a - b } -> std::same_as<temp_delta_t>;
+      { a + delta } -> std::same_as<Temperature>;
+      { a - delta } -> std::same_as<Temperature>;
+    });
+    static_assert(!requires(Temp a, Temp b) { a + b; });
+    static_assert(!requires(Temp a, Temp b) { a * b; });
+    static_assert(!requires(Temp a, Temp b) { a / b; });
+
+    // Enum-indexed tables: exact enum key required (mutable and const).
+    static_assert(requires(PV& pv, const PV& cpv, PlanetType pt) {
+      pv[pt];
+      cpv[pt];
+    });
+    static_assert(!requires(PV& pv) { pv[0]; });
+    static_assert(!requires(const PV& pv) { pv[0]; });
+    static_assert(!requires(PV& pv, SectorType st) { pv[st]; });
+
+    static_assert(requires(NV& nv, const NV& cnv, NewsType nt) {
+      nv[nt];
+      cnv[nt];
+    });
+    static_assert(!requires(NV& nv) { nv[0]; });
+    static_assert(!requires(const NV& nv) { nv[0]; });
+    static_assert(!requires(NV& nv, PlanetType pt) { nv[pt]; });
+
+    static_assert(requires(SV& sv, const SV& csv, SectorType st) {
+      sv[st];
+      csv[st];
+    });
+    static_assert(!requires(SV& sv) { sv[0]; });
+    static_assert(!requires(const SV& sv) { sv[0]; });
+    static_assert(!requires(SV& sv, PlanetType pt) { sv[pt]; });
+
+    static_assert(requires(CV& cv, const CV& ccv, AtmosphereConditions cond) {
+      cv[cond];
+      ccv[cond];
+    });
+    static_assert(!requires(CV& cv) { cv[0]; });
+    static_assert(!requires(const CV& cv) { cv[0]; });
+    static_assert(!requires(CV& cv, PlanetType pt) { cv[pt]; });
+  }();
+
   std::println(std::cout, "All strong_id, bounded, and modular tests passed!");
   return 0;
 }

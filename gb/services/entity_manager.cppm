@@ -122,12 +122,12 @@ public:
   }
 
   // Delete copy, allow move with proper nulling of moved-from source
-  EntityHandle(const EntityHandle&) =
-      delete ("EntityHandle is an exclusive move-only RAII lock; use std::move "
-              "or peek_*");
-  EntityHandle& operator=(const EntityHandle&) =
-      delete ("EntityHandle is an exclusive move-only RAII lock; use std::move "
-              "or peek_*");
+  EntityHandle(const EntityHandle&) = delete (
+      "EntityHandle is an exclusive move-only RAII lock; use std::move "
+      "or peek_*");
+  EntityHandle& operator=(const EntityHandle&) = delete (
+      "EntityHandle is an exclusive move-only RAII lock; use std::move "
+      "or peek_*");
   EntityHandle(EntityHandle&& other) noexcept
       : manager(other.manager), entity(std::exchange(other.entity, nullptr)),
         save_fn(std::move(other.save_fn)),
@@ -672,9 +672,9 @@ public:
     ReadOnlyScope& operator=(const ReadOnlyScope&) =
         delete ("ReadOnlyScope is a non-copyable RAII scope guard");
     ReadOnlyScope(ReadOnlyScope&& other) noexcept;
-    ReadOnlyScope& operator=(ReadOnlyScope&&) =
-        delete ("ReadOnlyScope cannot be move-assigned while active; nest "
-                "scopes lexically");
+    ReadOnlyScope& operator=(ReadOnlyScope&&) = delete (
+        "ReadOnlyScope cannot be move-assigned while active; nest "
+        "scopes lexically");
   };
 
   [[nodiscard]] ReadOnlyScope create_read_only_scope() noexcept {

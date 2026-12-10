@@ -27,6 +27,16 @@ int unsetenv(const char* name) noexcept;
 namespace {
 
 void test_configured_constants_and_path_helpers() {
+  // 0. When CTest sets GB_DATADIR (including Release pre-install builds),
+  // static JSON assets resolve cleanly on disk.
+  if (const char* env_datadir = std::getenv("GB_DATADIR");
+      env_datadir != nullptr && *env_datadir != '\0') {
+    test::expect_true(
+        std::filesystem::is_regular_file(pkg_data_path("stars.json")));
+    test::expect_true(
+        std::filesystem::is_regular_file(pkg_data_path("planets.json")));
+  }
+
   // 1. Unset environment falls back to compiled PKG_DATA_DIR / PKG_STATE_DIR
   unsetenv("GB_DATADIR");
   unsetenv("GB_STATEDIR");
@@ -36,13 +46,17 @@ void test_configured_constants_and_path_helpers() {
   test::expect_eq(stars_json,
                   std::filesystem::path{PKG_DATA_DIR} / "stars.json");
   test::expect_not_contains(stars_json.string(), "//");
-  test::expect_true(std::filesystem::is_regular_file(stars_json));
+  if (std::filesystem::is_directory(PKG_DATA_DIR)) {
+    test::expect_true(std::filesystem::is_regular_file(stars_json));
+  }
 
   const auto planets_json = pkg_data_path("planets.json");
   test::expect_eq(planets_json.filename().string(), "planets.json");
   test::expect_eq(planets_json,
                   std::filesystem::path{PKG_DATA_DIR} / "planets.json");
-  test::expect_true(std::filesystem::is_regular_file(planets_json));
+  if (std::filesystem::is_directory(PKG_DATA_DIR)) {
+    test::expect_true(std::filesystem::is_regular_file(planets_json));
+  }
 
   const auto nogo = pkg_state_path("nogo");
   test::expect_eq(nogo.filename().string(), "nogo");

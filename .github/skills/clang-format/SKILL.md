@@ -10,9 +10,8 @@ Use this skill when preparing to commit, push, or format C++ code in this reposi
 
 ## Required Behavior
 
-1. **Format modified files or diffs**:
-   - Run `git clang-format` on staged changes or `git clang-format -f` on unstaged changes before committing or pushing.
-   - Alternatively, run `clang-format -i <file>` on each modified C++ file (`.cc`, `.cppm`, `.h`, `.hpp`).
-2. Verify formatting using `git diff`.
-3. Ensure the project builds (`cmake --build build`) and tests pass (`(cd build && ctest)`) after formatting.
+1. **Format modified files and verify CI compliance**:
+   - Run `ninja -C build format-fix` (which uses LLVM 22 `clang-format`) or `clang-format-22 -i <file>` on each modified C++ file (`.cc`, `.cppm`, `.h`, `.hpp`) — avoid plain `clang-format` if a system wrapper resolves to a non-22 version.
+   - Verify with `ninja -C build format` and `git diff` (the exact check enforced by CI).
+2. Ensure the project builds (`cmake --build build`) and tests pass (`(cd build && ctest)`) after formatting.
 

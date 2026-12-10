@@ -104,10 +104,14 @@ protected:
 public:
   virtual ~Ship() = default;
 
-  Ship(const Ship&) = delete;
-  Ship& operator=(const Ship&) = delete;
-  Ship(Ship&&) = delete;
-  Ship& operator=(Ship&&) = delete;
+  Ship(const Ship&) =
+      delete ("Ships are polymorphic entities; use clone() or SimulatedShip");
+  Ship& operator=(const Ship&) =
+      delete ("Ships are polymorphic entities; use clone() or SimulatedShip");
+  Ship(Ship&&) =
+      delete ("Ships are polymorphic entities; use clone() or SimulatedShip");
+  Ship& operator=(Ship&&) =
+      delete ("Ships are polymorphic entities; use clone() or SimulatedShip");
 
   /// \brief Creates a polymorphic deep copy of this ship preserving dynamic
   /// subclass identity and specialized payload state.

@@ -926,12 +926,21 @@ void test_sector_type_and_condition_names() {
 void test_sector_hydration_setters_and_helpers() {
   // 0. Compile-time SectorPersistence guardrails & constexpr round-trip
   static_assert(!std::is_constructible_v<Sector, const sector_struct&>);
+  static_assert(!std::is_copy_constructible_v<Sector>);
+  static_assert(!std::is_copy_assignable_v<Sector>);
+  static_assert(!std::is_copy_constructible_v<SectorMap>);
+  static_assert(!std::is_copy_assignable_v<SectorMap>);
   static_assert(![]<typename T>(std::type_identity<T>) {
-    return requires(const T& s) { s.to_struct(); } ||
+    return requires(const T& s) { T{s}; } ||
+           requires(T& a, const T& b) { a = b; } ||
+           requires(const T& a, const T& b) { a <=> b; } ||
+           requires(const T& s) { s.to_struct(); } ||
            requires { &T::validate_sector_struct; };
   }(std::type_identity<Sector>{}));
   static_assert(![]<typename M>(std::type_identity<M>) {
-    return requires(M& m, Coordinates c, const sector_struct& s) {
+    return requires(const M& m) { M{m}; } || requires(M& a, const M& b) {
+      a = b;
+    } || requires(M& m, Coordinates c, const sector_struct& s) {
       m.set(c, s);
     } || requires { &M::validated_dimensions; };
   }(std::type_identity<SectorMap>{}));

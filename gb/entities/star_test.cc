@@ -422,7 +422,9 @@ int main() {
   {
     static_assert(std::is_aggregate_v<star_struct>);
     static_assert(!std::is_aggregate_v<Star>);
+    static_assert(!std::is_default_constructible_v<Star>);
     static_assert(!std::constructible_from<Star, star_struct>);
+    static_assert(![]<typename T = Star> { return requires { T{}; }; }());
     static_assert(std::constructible_from<Star, starnum_t, std::string_view,
                                           UniverseCoordinates>);
     static_assert(![]<typename T>() {

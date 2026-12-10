@@ -45,7 +45,7 @@ export enum class NovaEvent {
 
 export class Star {
 public:
-  Star() = delete;
+  Star() = delete ("Star requires a positive starnum_t ID");
 
   explicit Star(starnum_t id, std::string_view name = "",
                 UniverseCoordinates coords = {}) {

@@ -711,6 +711,15 @@ export class SimulatedShip : public Ship {
 public:
   explicit SimulatedShip(const Ship& base);
 
+  SimulatedShip(const SimulatedShip&) =
+      delete ("SimulatedShip is polymorphic/non-copyable; use clone()");
+  SimulatedShip& operator=(const SimulatedShip&) =
+      delete ("SimulatedShip is polymorphic/non-copyable; use clone()");
+  SimulatedShip(SimulatedShip&&) =
+      delete ("SimulatedShip is non-movable; pass by reference or unique_ptr");
+  SimulatedShip& operator=(SimulatedShip&&) =
+      delete ("SimulatedShip is non-movable; pass by reference or unique_ptr");
+
   [[nodiscard]] bool is_simulation() const noexcept override {
     return true;
   }
@@ -868,8 +877,15 @@ export struct ShipPersistence {
     return ShipFactory::create(std::move(data));
   }
   [[nodiscard]] static ship_struct to_struct(const Ship& ship) {
+    if (ship.is_simulation()) {
+      throw std::logic_error("SimulatedShip is a transient simulation clone "
+                             "and cannot be persisted");
+    }
     return ship.to_struct();
   }
+  static ship_struct to_struct(const SimulatedShip&) = delete (
+      "SimulatedShip is a transient simulation clone and cannot be "
+      "persisted");
 };
 
 export std::expected<char, GroundMovementError>

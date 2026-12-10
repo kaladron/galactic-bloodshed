@@ -24,7 +24,8 @@ export struct market_bid_struct {
 /// `amount >= 1`, valid `PlanetTarget` destination).
 export class MarketBid {
 public:
-  MarketBid() = delete;
+  MarketBid() =
+      delete ("MarketBid requires bidder, governor, amount, and destination");
 
   constexpr MarketBid(player_t bidder, governor_t governor, money_t amount,
                       PlanetTarget destination)
@@ -112,7 +113,8 @@ export class Commod {
   friend struct CommodPersistence;
 
 public:
-  Commod() = delete;
+  Commod() =
+      delete ("Commod requires id, owner, governor, type, amount, and origin");
 
   Commod(commodnum_t id, player_t owner, governor_t governor, CommodType type,
          resource_t amount, PlanetTarget origin)

@@ -759,7 +759,7 @@ compute_atmospheric_temp_modifier(int dust_count,
 
 export class Planet {
 public:
-  Planet() = delete;
+  Planet() = delete ("Planet requires star_id and planet_order");
 
   constexpr Planet(starnum_t star_id, planetnum_t planet_order,
                    PlanetType type = PlanetType::EARTH,
@@ -770,8 +770,10 @@ public:
             .star_id = star_id,
             .planet_order = planet_order,
         }) {}
-  Planet(Planet&) = delete;
-  Planet& operator=(const Planet&) = delete;
+  Planet(const Planet&) =
+      delete ("Planet is move-only; pass by reference or std::move");
+  Planet& operator=(const Planet&) =
+      delete ("Planet is move-only; pass by reference or std::move");
   constexpr Planet(Planet&&) = default;
   constexpr Planet& operator=(Planet&&) = default;
   constexpr ~Planet() = default;

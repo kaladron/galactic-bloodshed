@@ -1207,6 +1207,12 @@ int main() {
     test::expect_throws<std::invalid_argument>([]() {
       (void)PowerPersistence::from_struct(power_struct{.id = 1, .money = -1});
     });
+    static_assert(!std::is_default_constructible_v<Power>);
+    static_assert(!std::is_default_constructible_v<Block>);
+    []<typename P = Power, typename B = Block> {
+      static_assert(!requires { P{}; });
+      static_assert(!requires { B{}; });
+    }();
     const power_struct round_p = PowerPersistence::to_struct(p);
     test::expect_eq(round_p.id, player_t{2});
     test::expect_eq(PowerPersistence::from_struct(round_p), p);

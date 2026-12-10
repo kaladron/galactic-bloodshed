@@ -129,8 +129,10 @@ public:
 
   constexpr Sector() noexcept = default;
   constexpr ~Sector() = default;
-  Sector(const Sector&) = delete;
-  Sector& operator=(const Sector&) = delete;
+  Sector(const Sector&) =
+      delete ("Sector is move-only; pass by reference or std::move");
+  Sector& operator=(const Sector&) =
+      delete ("Sector is move-only; pass by reference or std::move");
 
   // Move constructor
   constexpr Sector(Sector&& other) noexcept : data_(other.data_) {}
@@ -144,7 +146,8 @@ public:
   }
 
   // Comparison operator deleted due to complex member (data_)
-  auto operator<=>(const Sector&) const = delete;
+  auto operator<=>(const Sector&) const =
+      delete ("Sector has no total ordering; compare equality or coordinates");
 
   [[nodiscard]] constexpr bool
   operator==(const Sector&) const noexcept = default;
@@ -1328,9 +1331,11 @@ public:
     return ConstShuffledSectorsView(*this, std::move(indices));
   }
 
-  SectorMap(SectorMap&) = delete;
+  SectorMap(const SectorMap&) =
+      delete ("SectorMap is move-only; pass by reference or std::move");
   ~SectorMap() = default;
-  void operator=(const SectorMap&) = delete;
+  SectorMap& operator=(const SectorMap&) =
+      delete ("SectorMap is move-only; pass by reference or std::move");
   SectorMap(SectorMap&&) = default;
   SectorMap& operator=(SectorMap&&) = default;
 

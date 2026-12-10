@@ -1144,7 +1144,7 @@ export struct power_struct {
 /// statistics.
 export class Power {
 public:
-  Power() = delete;
+  Power() = delete ("Power requires a player ID");
 
   explicit Power(player_t id);
 
@@ -1267,7 +1267,7 @@ export struct block_struct {
 
 export class Block {
 public:
-  Block() = delete;
+  Block() = delete ("Block requires a player ID");
 
   explicit Block(player_t id, std::string_view name = {});
 

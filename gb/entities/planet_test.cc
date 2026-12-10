@@ -362,6 +362,11 @@ int main() {
 
     // MarketBid value-type invariants & round-trip
     static_assert(!std::is_default_constructible_v<MarketBid>);
+    static_assert(!std::is_default_constructible_v<Commod>);
+    []<typename MB = MarketBid, typename CM = Commod> {
+      static_assert(!requires { MB{}; });
+      static_assert(!requires { CM{}; });
+    }();
     const MarketBid bid1{player_t{2}, governor_t{1}, 500, PlanetTarget{3, 2}};
     test::expect_eq(bid1.bidder(), player_t{2});
     test::expect_eq(bid1.governor(), governor_t{1});
@@ -2132,11 +2137,17 @@ int main() {
     // PlanetPersistence::from_struct / to_struct hydration, compile-time
     // guardrails, & round-trip checks
     static_assert(!std::is_default_constructible_v<Planet>);
+    static_assert(!std::is_copy_constructible_v<Planet>);
+    static_assert(!std::is_copy_assignable_v<Planet>);
+    static_assert(std::is_move_constructible_v<Planet>);
+    static_assert(std::is_move_assignable_v<Planet>);
     static_assert(!std::is_constructible_v<Planet, const planet_struct&>);
     static_assert(!std::is_constructible_v<Colony, const colony_struct&>);
     static_assert(!std::is_constructible_v<ShippingRoute, const route_struct&>);
     static_assert(![]<typename T>(std::type_identity<T>) {
-      return requires(const T& p) { p.get_struct(); } ||
+      return requires { T{}; } || requires(const T& p) { T{p}; } ||
+             requires(T& a, const T& b) { a = b; } ||
+             requires(const T& p) { p.get_struct(); } ||
              requires { &T::validate_player_id; } ||
              requires { &T::validate_system_coordinates; } ||
              requires { &T::validate_dimensions; } ||

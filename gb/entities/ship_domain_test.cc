@@ -2906,6 +2906,8 @@ void test_ship_constructor_lockdown_and_polymorphic_clone() {
 
   static_assert(!std::is_default_constructible_v<FactoryShip>);
   static_assert(!std::is_constructible_v<FactoryShip, ship_struct>);
+  static_assert(!std::is_copy_constructible_v<FactoryShip>);
+  static_assert(!std::is_copy_assignable_v<FactoryShip>);
   static_assert(!std::is_move_constructible_v<FactoryShip>);
   static_assert(!std::is_move_assignable_v<FactoryShip>);
 
@@ -2923,17 +2925,26 @@ void test_ship_constructor_lockdown_and_polymorphic_clone() {
   static_assert(!std::is_default_constructible_v<ToxicWasteShip>);
 
   static_assert(std::is_constructible_v<SimulatedShip, const Ship&>);
+  static_assert(!std::is_default_constructible_v<SimulatedShip>);
   static_assert(!std::is_copy_constructible_v<SimulatedShip>);
+  static_assert(!std::is_copy_assignable_v<SimulatedShip>);
   static_assert(!std::is_move_constructible_v<SimulatedShip>);
   static_assert(!std::is_move_assignable_v<SimulatedShip>);
   static_assert(!std::is_reference_v<decltype(std::declval<Ship&>().type())>);
 
   static_assert(std::is_aggregate_v<ship_struct>);
   static_assert(std::is_default_constructible_v<ship_struct>);
-  []<typename T = Ship, typename F = ShipFactory> {
+  []<typename T = Ship, typename Sim = SimulatedShip, typename F = ShipFactory,
+     typename SP = ShipPersistence> {
     static_assert(!requires(const T& s) { s.to_struct(); });
     static_assert(!requires(const T& s) { s.get_struct(); });
     static_assert(!requires(ship_struct d) { F::create(d); });
+    static_assert(!requires(const T& s) { T{s}; });
+    static_assert(!requires(T& a, const T& b) { a = b; });
+    static_assert(!requires(const Sim& s) { Sim{s}; });
+    static_assert(!requires(Sim& a, const Sim& b) { a = b; });
+    static_assert(!requires(const Sim& s) { SP::to_struct(s); });
+    static_assert(!requires(Sim&& s) { SP::to_struct(std::move(s)); });
   }();
 
   // Polymorphic clone preserves dynamic FactoryShip vtable and blueprint
@@ -3002,6 +3013,11 @@ void test_ship_constructor_lockdown_and_polymorphic_clone() {
   test::expect_eq(
       static_cast<const SimulatedShip&>(*sim_clone).source_ship_number(),
       shipnum_t{42});
+  const Ship& sim_as_ship = sim;
+  test::expect_throws<std::logic_error>(
+      [&]() { (void)ShipPersistence::to_struct(sim_as_ship); });
+  test::expect_throws<std::logic_error>(
+      [&]() { (void)ShipPersistence::to_struct(*sim_clone); });
 }
 
 void test_ship_turn_mutators() {

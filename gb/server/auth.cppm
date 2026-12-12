@@ -10,7 +10,6 @@ import std;
 export module auth;
 
 import commands;
-import dallib;
 import gb.entities;
 import gb.services;
 import session;

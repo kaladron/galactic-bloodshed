@@ -10,7 +10,6 @@ import std;
 
 export module server_config;
 
-import dallib;
 import gb.entities;
 import gb.services;
 

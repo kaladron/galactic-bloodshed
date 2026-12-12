@@ -9,7 +9,6 @@ export module server;
 import asio;
 import auth;
 import commands;
-import dallib;
 import gb.entities;
 import gb.services;
 import notification;

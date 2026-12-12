@@ -6,7 +6,6 @@
 
 module;
 
-import dallib;
 import gb.entities;
 import gb.log;
 import gb.services;

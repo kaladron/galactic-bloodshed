@@ -128,13 +128,20 @@ target_sources(
           entities/star.cc)
 target_link_libraries(gb_entities PUBLIC gb_log strong_id_module types_module)
 
-# Standalone Tier-2 Data Repositories Library (gb.repositories has zero Glaze imports; gb.repositories.glaze provides opt-in Glaze schemas)
+# Standalone Tier-1b Glaze Serialization Traits Library (Zero DB or Repository Dependencies)
+add_library(gb_glaze)
+target_sources(
+  gb_glaze
+  PUBLIC FILE_SET CXX_MODULES FILES repositories/glaze_schemas.cppm)
+target_link_libraries(
+  gb_glaze
+  PUBLIC gb_entities strong_id_module glaze::glaze glaze_json_module glaze_core_module)
+
+# Standalone Tier-2 Data Repositories Library (gb.repositories has zero Glaze imports)
 add_library(gb_repositories)
 target_sources(
   gb_repositories
-  PUBLIC FILE_SET CXX_MODULES FILES
-         repositories/repositories.cppm
-         repositories/glaze_schemas.cppm
+  PUBLIC FILE_SET CXX_MODULES FILES repositories/repositories.cppm
   PRIVATE repositories/misc_repositories.cc
           repositories/planet_repository.cc
           repositories/race_repository.cc
@@ -143,7 +150,8 @@ target_sources(
           repositories/star_repository.cc)
 target_link_libraries(
   gb_repositories
-  PUBLIC gb_entities dallib glaze::glaze glaze_json_module glaze_core_module strong_id_module)
+  PUBLIC gb_entities dallib strong_id_module
+  PRIVATE gb_glaze)
 
 # Standalone Tier-3 Service Layer Library (EntityManager, GameObj, Place, EntityLists, Notification, Telegrams)
 add_library(gb_services)
@@ -222,7 +230,7 @@ target_sources(
           presentation/combat.cc)
 target_link_libraries(
   gb_presentation
-  PUBLIC gb_entities gb_services gb_mechanics gb_repositories glaze::glaze
+  PUBLIC gb_entities gb_services gb_mechanics gb_glaze glaze::glaze
          glaze_json_module glaze_core_module tabulate_module strong_id_module)
 
 # Standalone Tier-5 Turn & Segment Simulation Engine Library
@@ -248,7 +256,7 @@ target_sources(
           turn/vn.cc)
 target_link_libraries(
   gb_turn
-  PUBLIC gb_entities gb_services gb_mechanics gb_presentation strong_id_module dallib types_module)
+  PUBLIC gb_entities gb_services gb_mechanics gb_presentation strong_id_module types_module)
 
 add_library(gb_creator)
 target_sources(
@@ -257,7 +265,7 @@ target_sources(
   PRIVATE creator/enrollment_service.cc creator/archetypes.cc
           creator/universe_generator.cc creator/makeplanet.cc
           creator/racegen_engine.cc creator/racegen_session.cc)
-target_link_libraries(gb_creator PUBLIC gb_entities gb_services gb_repositories dallib tabulate_module glaze_json_module glaze_core_module)
+target_link_libraries(gb_creator PUBLIC gb_entities gb_services gb_repositories gb_glaze dallib tabulate_module glaze_json_module glaze_core_module)
 
 # Create session library (Server Layer)
 add_library(session)
@@ -280,7 +288,7 @@ target_sources(
   server_config
   PUBLIC FILE_SET CXX_MODULES FILES server/server_config.cppm
   PRIVATE server/server_config.cc)
-target_link_libraries(server_config PUBLIC gb_entities gb_services dallib)
+target_link_libraries(server_config PUBLIC gb_entities gb_services)
 
 # Create auth library (Server Layer)
 add_library(auth)
@@ -296,7 +304,7 @@ target_sources(
   server
   PUBLIC FILE_SET CXX_MODULES FILES server/server.cppm
   PRIVATE server/server.cc)
-target_link_libraries(server PUBLIC gb_turn gb_entities gb_services gb_presentation asio_module session auth notification commands dallib)
+target_link_libraries(server PUBLIC gb_turn gb_entities gb_services gb_presentation asio_module session auth notification commands)
 
 add_library(gb_server)
 target_sources(
@@ -411,7 +419,7 @@ target_sources(
           commands/who.cc
           commands/whois.cc
           commands/zoom.cc)
-target_link_libraries(commands PRIVATE gb_presentation gb_turn gb_mechanics gb_entities gb_services glaze::glaze
+target_link_libraries(commands PRIVATE gb_presentation gb_turn gb_mechanics gb_entities gb_services
                                        scnlib_module)
 
 # Create test utilities module

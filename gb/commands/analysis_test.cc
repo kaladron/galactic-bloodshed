@@ -3,7 +3,6 @@
 /// \file analysis_test.cc
 /// \brief Unit tests for analysis command output and player/sector filtering
 
-import dallib;
 import gb.entities;
 import gb.services;
 import test;
@@ -13,13 +12,6 @@ import std;
 int main() {
   // Create test context
   TestContext ctx;
-  JsonStore store(ctx.db);
-
-  // Create universe
-  Universe us{};
-
-  UniverseRepository universe_repo(store);
-  universe_repo.save(us);
 
   // Create test race with tech high enough to see crystals
   Race race = make_test_race({
@@ -41,8 +33,7 @@ int main() {
   star.mark_explored_by(1);
   star.mark_explored_by(2);
 
-  StarRepository stars_repo(store);
-  stars_repo.save(star);
+  ctx.em.create_star(star);
 
   // Create a test planet with a 5x5 grid
   Planet planet{1, 1, PlanetType::EARTH, Coordinates{5, 5}};
@@ -126,10 +117,7 @@ int main() {
   }
 
   planet.sync_demographics(smap);
-  PlanetRepository planets_repo(store);
-  planets_repo.save(planet);
-  SectorRepository sectormap_repo(store);
-  sectormap_repo.save_map(smap);
+  ctx.em.create_planet(std::move(planet), std::move(smap));
 
   // Create GameObj for command execution
   auto& registry = get_test_session_registry();

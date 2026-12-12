@@ -150,14 +150,14 @@ add_test(NAME commandname_test COMMAND commandname_test)
 ✅ **Test database persistence** - Critical for EntityManager migration
 ✅ **Use descriptive test names** - `test_toggle_inverse_flag()` not `test1()`
 ✅ **Clear cache between tests** - `em.clear_cache()` ensures isolation
-✅ **Create entities via Repository** - Simulates real universe creation
+✅ **Use `TestContext` & test builders** - `TestWorldBuilder`, `TestStarBuilder`, `TestPlanetBuilder`, `EntityManager`
 ✅ **Follow the template** - Consistency makes codebase easier to navigate
 ✅ **Print success messages** - `std::println("✓ test passed")`
 ✅ **Assert liberally** - Catch problems early with detailed assertions
 
 ### DON'T:
 ❌ **Don't skip database tests** - These verify EntityManager RAII works
-❌ **Don't create entities directly via EntityManager.create_*()** - Use Repository first
+❌ **Don't bypass `EntityManager` with raw `*Repository` or `JsonStore`** - Use `TestContext` / test builders / `EntityManager` (only dedicated DAL/persistence tests touch repositories directly)
 ❌ **Don't forget `initialize_schema(db)`** - Tests will segfault without DB tables
 ❌ **Don't test multiple commands in one file** - Violates single responsibility
 ❌ **Don't use real database files** - Always use `:memory:` for unit tests
@@ -176,8 +176,8 @@ Before committing command migration:
 - [ ] Test added to `CMakeLists.txt`
 - [ ] All tests pass: `ctest` or `ctest -R <command>_test`
 - [ ] Test follows the template pattern
-- [ ] Test uses `Database db(":memory:")`
-- [ ] Test creates entities via Repository
+- [ ] Test uses `TestContext` (backed by `:memory:` SQLite)
+- [ ] Test creates entities via `TestContext` / test builders / `EntityManager`
 - [ ] Test uses `clear_cache()` properly
 - [ ] Test prints success messages
 

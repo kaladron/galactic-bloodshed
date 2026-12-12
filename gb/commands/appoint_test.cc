@@ -4,7 +4,6 @@
 /// \brief Unit tests for appoint command.
 
 import commands;
-import dallib;
 import gb.entities;
 import gb.services;
 import test;
@@ -16,12 +15,7 @@ void test_appoint_validation_and_modes() {
   TestContext ctx;
   Race race = make_test_race(
       {.player = 1, .name = "TestRace", .gov_password = "leadpass"});
-  {
-    JsonStore store(ctx.db);
-    RaceRepository races(store);
-    races.save(race);
-    PowerRepository(store).save(Power{player_t{1}});
-  }
+  ctx.em.create_race(race);
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);

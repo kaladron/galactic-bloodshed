@@ -3,7 +3,6 @@
 /// \file highlight_test.cc
 /// \brief Test highlight command database persistence
 
-import dallib;
 import gb.entities;
 import gb.services;
 import test;
@@ -19,9 +18,6 @@ void test_highlight_database_persistence() {
   const player_t self_id = races.empire;
   ctx.em.mutate_race(self_id, [](Race& r) { r.leader().toggle.highlight = 0; });
 
-  JsonStore store(ctx.db);
-  RaceRepository races_repo(store);
-
   // Create GameObj for command execution
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);
@@ -32,8 +28,8 @@ void test_highlight_database_persistence() {
     ctx.assert_dispatch_success(g, {"highlight", "2"});
 
     // Verify database: highlight should be set to 2
-    auto saved = races_repo.find_by_player(self_id);
-    test::expect_true(saved.has_value());
+    ctx.em.clear_cache();
+    const auto* saved = ctx.em.peek_race(self_id);
     test::expect_eq(saved->leader().toggle.highlight, 2);
     std::println(std::cout, "    ✓ Database: highlight = {}",
                  saved->leader().toggle.highlight);
@@ -45,8 +41,8 @@ void test_highlight_database_persistence() {
     ctx.assert_dispatch_success(
         g, {"highlight", std::format("{}", self_id.value)});
 
-    auto saved = races_repo.find_by_player(self_id);
-    test::expect_true(saved.has_value());
+    ctx.em.clear_cache();
+    const auto* saved = ctx.em.peek_race(self_id);
     test::expect_eq(saved->leader().toggle.highlight, self_id);
     std::println(std::cout, "    ✓ Database: highlight = {}",
                  saved->leader().toggle.highlight);
@@ -57,8 +53,8 @@ void test_highlight_database_persistence() {
   {
     ctx.assert_dispatch_success(g, {"highlight", "2"});
 
-    auto saved = races_repo.find_by_player(self_id);
-    test::expect_true(saved.has_value());
+    ctx.em.clear_cache();
+    const auto* saved = ctx.em.peek_race(self_id);
     test::expect_eq(saved->leader().toggle.highlight, 2);
     std::println(std::cout, "    ✓ Database: highlight = {}",
                  saved->leader().toggle.highlight);
@@ -75,8 +71,8 @@ void test_highlight_database_persistence() {
     g.out.str("");
 
     // Verify highlight wasn't changed
-    auto saved = races_repo.find_by_player(self_id);
-    test::expect_true(saved.has_value());
+    ctx.em.clear_cache();
+    const auto* saved = ctx.em.peek_race(self_id);
     test::expect_eq(saved->leader().toggle.highlight,
                     2);  // Should still be 2
   }

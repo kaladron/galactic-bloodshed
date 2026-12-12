@@ -3,7 +3,6 @@
 /// \file motto_test.cc
 /// \brief Test motto command database persistence
 
-import dallib;
 import gb.entities;
 import gb.services;
 import test;
@@ -16,12 +15,11 @@ void test_motto_database_persistence() {
   // Create in-memory database
   TestContext ctx;
 
-  // Setup: Create a block with initial empty motto
-  Block b{player_t{1}, "Test Alliance"};
-
-  JsonStore store(ctx.db);
-  BlockRepository blocks(store);
-  blocks.save(b);
+  // Setup: Ensure block has initial empty motto
+  ctx.em.mutate_block(player_t{1}, [](Block& b) {
+    b.set_name("Test Alliance");
+    b.set_motto("");
+  });
 
   // Create GameObj for command execution
   auto& registry = get_test_session_registry();
@@ -41,8 +39,8 @@ void test_motto_database_persistence() {
     g.out.str("");  // Clear output
 
     // Verify database: motto should be set without trailing space
-    auto saved = blocks.find_by_id(1);
-    test::expect_true(saved.has_value());
+    ctx.em.clear_cache();
+    const auto* saved = ctx.em.peek_block(1);
     test::expect_eq(saved->motto(), "For the Empire!");
     std::println(std::cout, "    ✓ Database: motto = '{}'", saved->motto());
   }
@@ -59,8 +57,8 @@ void test_motto_database_persistence() {
     g.set_ui_mode(UiMode::ASCII);
 
     // Verify database: motto should be changed
-    auto saved = blocks.find_by_id(1);
-    test::expect_true(saved.has_value());
+    ctx.em.clear_cache();
+    const auto* saved = ctx.em.peek_block(1);
     test::expect_eq(saved->motto(), "Victory or Death");
     std::println(std::cout, "    ✓ Database: motto = '{}'", saved->motto());
   }
@@ -70,8 +68,8 @@ void test_motto_database_persistence() {
   {
     ctx.assert_dispatch_success(g, {"motto", " "});
 
-    auto saved = blocks.find_by_id(1);
-    test::expect_true(saved.has_value());
+    ctx.em.clear_cache();
+    const auto* saved = ctx.em.peek_block(1);
     std::println(std::cout, "    ✓ Database: motto = '{}'", saved->motto());
   }
 

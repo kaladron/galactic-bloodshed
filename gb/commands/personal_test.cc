@@ -4,7 +4,6 @@
 /// \brief Test personal command for setting race description and leader
 /// permissions.
 
-import dallib;
 import gb.entities;
 import gb.services;
 import test;
@@ -17,16 +16,12 @@ void test_personal_dispatch() {
   std::println(std::cout,
                "Test: personal command dispatch and leader authorization");
   TestContext ctx;
-  JsonStore store(ctx.db);
 
   // Setup test race
   Race race1 = make_test_race(
       {.player = 1, .name = "Federation", .info = "Old description"});
 
-  RaceRepository races(store);
-  races.save(race1);
-  PowerRepository powers(store);
-  powers.save(Power{player_t{1}});
+  ctx.em.create_race(race1);
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);

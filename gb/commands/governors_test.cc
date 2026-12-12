@@ -4,7 +4,6 @@
 /// \brief Unit tests for governors command.
 
 import commands;
-import dallib;
 import gb.entities;
 import gb.services;
 import test;
@@ -18,12 +17,7 @@ void test_governors_list() {
       {.player = 1, .name = "TestRace", .gov_password = "leadpass"});
   race.leader().login = 1'000'000;
   race.appoint_governor(2, {.name = "GovOne", .password = "gov1pass"});
-  {
-    JsonStore store(ctx.db);
-    RaceRepository races(store);
-    races.save(race);
-    PowerRepository(store).save(Power{player_t{1}});
-  }
+  ctx.em.create_race(race);
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);
@@ -59,12 +53,7 @@ void test_password_change_validation_and_modes() {
   Race race = make_test_race(
       {.player = 1, .name = "TestRace", .gov_password = "leadpass"});
   race.appoint_governor(2, {.password = "oldpass"});
-  {
-    JsonStore store(ctx.db);
-    RaceRepository races(store);
-    races.save(race);
-    PowerRepository(store).save(Power{player_t{1}});
-  }
+  ctx.em.create_race(race);
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);

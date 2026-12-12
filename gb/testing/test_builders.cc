@@ -6,10 +6,8 @@
 
 module test;
 
-import dallib;
 import gb.entities;
 import gb.services;
-import gb.repositories;
 import std;
 
 template <bool HasEntityManager>
@@ -596,8 +594,8 @@ Sector make_test_sector(const TestSectorSpec& spec) {
                 spec.owner, spec.type, spec.condition);
 }
 
-TestWorldBuilder::TestWorldBuilder(TestContext& ctx) : store_(ctx.db) {}
-TestWorldBuilder::TestWorldBuilder(Database& db) : store_(db) {}
+TestWorldBuilder::TestWorldBuilder(TestContext& ctx) : em_(ctx.em) {}
+TestWorldBuilder::TestWorldBuilder(EntityManager& em) : em_(em) {}
 
 TestWorldBuilder&
 TestWorldBuilder::add_race(std::string_view name, double tech, bool guest,
@@ -613,15 +611,7 @@ TestWorldBuilder::add_race(std::string_view name, double tech, bool guest,
       .mass = 1.0,
       .metabolism = 1.0,
   });
-  RaceRepository(store_).save(race);
-  BlockRepository blocks(store_);
-  if (!blocks.find_by_id(id)) {
-    blocks.save(Block{id, name});
-  }
-  PowerRepository powers(store_);
-  if (!powers.find_by_id(id)) {
-    powers.save(Power{id});
-  }
+  em_.create_race(race);
   registered_races_.push_back(id);
   return *this;
 }
@@ -637,7 +627,7 @@ TestWorldBuilder::add_star(std::string_view name, ap_t initial_ap,
     star.mark_explored_by(pid);
     star.mark_inhabited_by(pid);
   }
-  StarRepository(store_).save(star);
+  em_.create_star(star);
   registered_stars_.push_back(snum);
 
   return *this;
@@ -650,10 +640,9 @@ TestWorldBuilder& TestWorldBuilder::add_planet(
   if (explicit_pnum) {
     pnum = *explicit_pnum;
   } else {
-    StarRepository stars(store_);
-    auto star_opt = stars.find(snum);
-    pnum = planetnum_t{static_cast<planetnum_t::value_type>(
-        star_opt ? star_opt->numplanets() + 1 : 1)};
+    const auto* star = em_.peek_star(snum);
+    pnum = planetnum_t{
+        static_cast<planetnum_t::value_type>(star->numplanets() + 1)};
   }
   Planet p{snum, pnum, type, Coordinates{maxx, maxy}};
   p.set_explored(true);
@@ -663,18 +652,6 @@ TestWorldBuilder& TestWorldBuilder::add_planet(
     col.deposit_stockpile({.resources = 1000, .destruct = 1000, .fuel = 1000});
   }
 
-  // Keep star planet names synchronized before saving child planet
-  StarRepository stars(store_);
-  auto star_opt = stars.find(snum);
-  if (star_opt) {
-    std::string planet_name =
-        name.empty() ? std::format("Planet-{}", pnum.value) : std::string(name);
-    star_opt->set_planet_name(pnum, planet_name);
-    stars.save(*star_opt);
-  }
-
-  PlanetRepository(store_).save(p);
-
   // Save initial SectorMap with coordinate indexing
   SectorMap smap(p);
   for (int y = 0; y < maxy; ++y) {
@@ -682,7 +659,7 @@ TestWorldBuilder& TestWorldBuilder::add_planet(
       smap.get(Coordinates{x, y}).set_coords({x, y});
     }
   }
-  SectorRepository(store_).save_map(smap);
+  em_.create_planet(std::move(p), std::move(smap), name);
   return *this;
 }
 

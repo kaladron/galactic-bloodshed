@@ -9,17 +9,13 @@ import commands;
 import dallib;
 import gb.entities;
 import gb.services;
-import gb.repositories;
 import gb.creator;
 import std;
 
 TestContext::TestContext() : db(":memory:"), em(db) {
   seed_rand(1337);
   initialize_schema(db);
-  Universe u{};
-  JsonStore store(db);
-  UniverseRepository universe_repo(store);
-  universe_repo.save(u);
+  em.seed_universe(Universe{});
 
   GB::creator::EnrollmentService enrollment(em);
   GB::creator::RaceEnrollmentSpec spec{};
@@ -454,32 +450,23 @@ TestContext::with_universe(std::optional<GB::creator::UniverseConfig> config) {
     em.create_race(r);
   }
 
-  JsonStore store(db);
-
   // Mark all generated stars explored and with 100 AP
-  StarRepository star_repo(store);
   for (starnum_t snum = 1; snum <= cfg.num_stars; ++snum) {
-    auto star_opt = star_repo.find(snum);
-    if (star_opt) {
+    em.mutate_star(snum, [](Star& star) {
       for (player_t p = 1; p <= 4; ++p) {
-        star_opt->mark_explored_by(p);
-        star_opt->mark_inhabited_by(p);
-        star_opt->set_AP(p, 100);
+        star.mark_explored_by(p);
+        star.mark_inhabited_by(p);
+        star.set_AP(p, 100);
       }
-      star_repo.save(*star_opt);
-    }
+    });
   }
 
   // Set universe AP
-  UniverseRepository univ_repo(store);
-  auto u = univ_repo.find(1);
-  if (u) {
+  em.mutate_universe([](Universe& u) {
     for (player_t p = 1; p <= 4; ++p) {
-      u->set_AP(p, 100);
+      u.set_AP(p, 100);
     }
-    univ_repo.save(*u);
-  }
+  });
 
-  em.clear_cache();
   return *this;
 }

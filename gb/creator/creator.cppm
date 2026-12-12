@@ -15,7 +15,6 @@ export module gb.creator;
 import dallib;
 import gb.entities;
 import gb.services;
-import gb.repositories;
 import gb.repositories.glaze;
 import tabulate;
 import std;
@@ -492,7 +491,7 @@ private:
   std::string next_star_name(starnum_t snum);
   std::string next_planet_name(planetnum_t pnum);
   void place_star(Star& star);
-  Star make_star_system(Database& db, starnum_t snum,
+  Star make_star_system(EntityManager& em, starnum_t snum,
                         UniverseGenerationResult& result);
 };
 

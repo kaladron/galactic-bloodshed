@@ -188,6 +188,12 @@ void test_test_world_builder() {
   test::expect_true(r2 != nullptr, "Race 2 must exist");
   test::expect_eq(r2->name(), "Klingons");
   test::expect_eq(r2->player_id(), player_t{2});
+  test::expect_true(
+      ctx.em.peek_block(player_t{1})->is_member(player_t{1}),
+      "TestWorldBuilder must register self-membership on Block 1");
+  test::expect_true(
+      ctx.em.peek_block(player_t{2})->is_member(player_t{2}),
+      "TestWorldBuilder must register self-membership on Block 2");
 
   // 2. Verify Star 1 auto-exploration and AP
   const auto* star = ctx.em.peek_star(1);

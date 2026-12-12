@@ -897,7 +897,7 @@ private:
 export class TestWorldBuilder {
 public:
   explicit TestWorldBuilder(TestContext& ctx);
-  explicit TestWorldBuilder(Database& db);
+  explicit TestWorldBuilder(EntityManager& em);
 
   /// Add a race to the test world.
   /// If explicit_id is std::nullopt, auto-assigns the next player ID (1, 2,
@@ -925,7 +925,7 @@ public:
              std::optional<planetnum_t> explicit_pnum = std::nullopt);
 
 private:
-  JsonStore store_;
+  EntityManager& em_;
   int next_player_id_{1};
   int next_star_id_{1};
   std::vector<player_t> registered_races_;

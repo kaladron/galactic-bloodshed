@@ -78,7 +78,7 @@ int main() {
   const auto* b_uninvited = ctx.em.peek_block(p1);
   test::expect_ne(b_uninvited, nullptr);
   test::expect_false(b_uninvited->is_invited(p2));
-  test::expect_eq(b_uninvited->members(), 0U);
+  test::expect_eq(b_uninvited->members(), 1U);
   test::expect_eq(b_uninvited->ships_owned(), 0U);
   test::expect_eq(b_uninvited->money(), 0);
   std::println(

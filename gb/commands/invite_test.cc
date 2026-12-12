@@ -79,7 +79,7 @@ int main() {
   const auto* b_invited = ctx.em.peek_block(p1);
   test::expect_ne(b_invited, nullptr);
   test::expect_true(b_invited->is_invited(p2));
-  test::expect_eq(b_invited->members(), 1U);
+  test::expect_eq(b_invited->members(), 2U);
   test::expect_eq(b_invited->ships_owned(), 3U);
   test::expect_eq(b_invited->money(), 42);
   std::println(std::cout,

@@ -8,10 +8,8 @@ module;
 import glaze.core;
 import glaze.json;
 import std;
-import dallib;
 import gb.entities;
 import gb.services;
-import gb.repositories;
 
 module gb.creator;
 
@@ -152,7 +150,7 @@ void UniverseGenerator::place_star(Star& star) {
   }
 }
 
-Star UniverseGenerator::make_star_system(Database& db, starnum_t snum,
+Star UniverseGenerator::make_star_system(EntityManager& em, starnum_t snum,
                                          UniverseGenerationResult& result) {
   Star star_entity{snum, next_star_name(snum)};
   const double gravity = uniform_rand(0, uniform_rand(0, 300)) +
@@ -177,8 +175,7 @@ Star UniverseGenerator::make_star_system(Database& db, starnum_t snum,
     star_entity.set_planet_name(pnum, next_planet_name(pnum));
   }
 
-  JsonStore store(db);
-  StarRepository(store).save(star_entity);
+  em.create_star(star_entity);
 
   double distmin = PLANET_DIST_MIN;
   for (planetnum_t pnum = 1; pnum <= num_planets; ++pnum) {
@@ -230,8 +227,7 @@ Star UniverseGenerator::make_star_system(Database& db, starnum_t snum,
 
     result.total_resources += planet.total_resources();
 
-    PlanetRepository(store).save(planet);
-    SectorRepository(store).save_map(smap);
+    em.create_planet(std::move(planet), std::move(smap));
   }
 
   return star_entity;
@@ -246,11 +242,8 @@ UniverseGenerationResult UniverseGenerator::generate(Database& db) {
 
   Universe universe_data{};
 
-  JsonStore store(db);
-  UniverseRepository universe_repo(store);
-  universe_repo.save(universe_data);
-
   EntityManager entity_manager(db);
+  entity_manager.seed_universe(universe_data);
   EnrollmentService(entity_manager)
       .seed_deity(config_.deity_password, config_.deity_gov_password);
 
@@ -258,13 +251,12 @@ UniverseGenerationResult UniverseGenerator::generate(Database& db) {
   stars.reserve(config_.num_stars.value);
 
   for (starnum_t snum = 1; snum <= config_.num_stars; ++snum) {
-    stars.push_back(make_star_system(db, snum, result));
+    stars.push_back(make_star_system(entity_manager, snum, result));
   }
 
   result.planet_count = db.count_non_asteroid_planets();
 
-  ShipExamRepository exam_repo(store);
-  if (!exam_repo.seed_from_file(config_.exam_file)) {
+  if (!entity_manager.seed_ship_exams(config_.exam_file)) {
     throw std::runtime_error(std::format(
         "UniverseGenerator: failed to seed ship exam descriptions from '{}'",
         config_.exam_file));

@@ -265,7 +265,7 @@ target_sources(
   PRIVATE creator/enrollment_service.cc creator/archetypes.cc
           creator/universe_generator.cc creator/makeplanet.cc
           creator/racegen_engine.cc creator/racegen_session.cc)
-target_link_libraries(gb_creator PUBLIC gb_entities gb_services gb_repositories gb_glaze dallib tabulate_module glaze_json_module glaze_core_module)
+target_link_libraries(gb_creator PUBLIC gb_entities gb_services gb_glaze dallib tabulate_module glaze_json_module glaze_core_module)
 
 # Create session library (Server Layer)
 add_library(session)

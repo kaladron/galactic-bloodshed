@@ -690,11 +690,7 @@ TestStarBuilder::TestStarBuilder(EntityManager& em, Database& db,
                                  std::string_view name,
                                  std::optional<starnum_t> explicit_snum)
     : em_(em), db_(db), star_([&]() {
-        starnum_t snum = explicit_snum.value_or([&]() {
-          JsonStore store(db);
-          return starnum_t{static_cast<starnum_t::value_type>(
-              store.find_next_available_id("tbl_star"))};
-        }());
+        starnum_t snum = explicit_snum.value_or(em.next_available_star_id());
         return Star{snum, name};
       }()) {}
 
@@ -785,9 +781,7 @@ TestStarBuilder& TestStarBuilder::with_planet_names(
 }
 
 starnum_t TestStarBuilder::build() {
-  JsonStore store(db_);
-  StarRepository(store).save(star_);
-  em_.clear_cache();
+  em_.create_star(star_);
   return star_.star_id();
 }
 
@@ -1005,21 +999,7 @@ planetnum_t TestPlanetBuilder::build() {
   planet_.sync_demographics(smap_);
   planet_.set_maxpopn(std::max(planet_.popn(), population_t{10000}));
 
-  try {
-    em_.mutate_star(snum_, [&](Star& s) {
-      std::string planet_name =
-          name_.empty() ? std::format("Planet-{}", pnum.value) : name_;
-      s.set_planet_name(pnum, planet_name);
-    });
-  } catch (const EntityNotFoundError&) {
-    // Star not present in EntityManager
-  }
-
-  JsonStore store(db_);
-  PlanetRepository(store).save(planet_);
-  SectorRepository(store).save_map(smap_);
-
-  em_.clear_cache();
+  em_.create_planet(std::move(planet_), std::move(smap_), name_);
   return pnum;
 }
 

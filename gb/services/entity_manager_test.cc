@@ -1319,6 +1319,86 @@ void test_entity_manager_read_only_scope() {
   test::expect_eq(em.peek_star(1)->get_name(), "WritableAgain");
 }
 
+void test_entity_manager_create_and_seed_gateways() {
+  std::println(std::cout,
+               "Test: EntityManager create_star, create_planet, seed_universe, "
+               "and seed_ship_exams");
+  Database db(":memory:");
+  initialize_schema(db);
+  EntityManager em(db);
+  em.begin_mutation_tracking();
+
+  test::expect_eq(em.next_available_star_id(), starnum_t{1});
+  Star sol{em.next_available_star_id(), "Sol"};
+  sol.set_planet_name(planetnum_t{1}, "Earth");
+  {
+    auto star_handle = em.create_star(sol);
+    test::expect_eq(star_handle->star_id(), starnum_t{1});
+  }
+  test::expect_eq(em.next_available_star_id(), starnum_t{2});
+  test::expect_eq(em.peek_star(1)->get_name(), "Sol");
+
+  // Mismatched SectorMap fails fast
+  Planet bad_planet{1, 1, PlanetType::EARTH, Coordinates{2, 2}};
+  Planet other_planet{1, 2, PlanetType::MARS, Coordinates{2, 2}};
+  SectorMap wrong_smap(other_planet);
+  test::expect_throws<std::invalid_argument>(
+      [&] { em.create_planet(std::move(bad_planet), std::move(wrong_smap)); });
+
+  // Empty name preserves existing Star::pnames slot
+  Planet earth{1, 1, PlanetType::EARTH, Coordinates{2, 2}};
+  SectorMap earth_smap(earth);
+  earth_smap.get(Coordinates{0, 0}).set_coords({0, 0});
+  {
+    auto p_handle = em.create_planet(std::move(earth), std::move(earth_smap));
+    test::expect_eq(p_handle->planet_order(), planetnum_t{1});
+  }
+  test::expect_eq(em.peek_star(1)->get_planet_name(planetnum_t{1}), "Earth");
+  test::expect_eq(em.peek_sectormap(1, 1)->dimensions(), Coordinates{2, 2});
+
+  // Empty name auto-fills unset slot; explicit name overrides
+  Planet mars{1, 2, PlanetType::MARS, Coordinates{2, 2}};
+  SectorMap mars_smap(mars);
+  mars_smap.get(Coordinates{0, 0}).set_coords({0, 0});
+  em.create_planet(std::move(mars), std::move(mars_smap));
+  test::expect_eq(em.peek_star(1)->get_planet_name(planetnum_t{2}), "Planet-2");
+
+  Planet venus{1, 3, PlanetType::DESERT, Coordinates{2, 2}};
+  SectorMap venus_smap(venus);
+  venus_smap.get(Coordinates{0, 0}).set_coords({0, 0});
+  em.create_planet(std::move(venus), std::move(venus_smap), "Venus");
+  test::expect_eq(em.peek_star(1)->get_planet_name(planetnum_t{3}), "Venus");
+
+  // seed_universe persists, populates/updates cache, and marks universe dirty
+  Universe univ;
+  univ.set_AP(player_t{1}, ap_t{42});
+  em.seed_universe(univ);
+  test::expect_eq(em.peek_universe()->get_AP(player_t{1}), ap_t{42});
+  Universe univ2;
+  univ2.set_AP(player_t{1}, ap_t{99});
+  em.seed_universe(univ2);
+  test::expect_eq(em.peek_universe()->get_AP(player_t{1}), ap_t{99});
+
+  DirtyEntitySet dirty = em.take_dirty_entities();
+  test::expect_true(dirty.stars.contains(starnum_t{1}));
+  test::expect_true(dirty.planets.contains({starnum_t{1}, planetnum_t{1}}));
+  test::expect_true(dirty.planets.contains({starnum_t{1}, planetnum_t{2}}));
+  test::expect_true(dirty.planets.contains({starnum_t{1}, planetnum_t{3}}));
+  test::expect_true(dirty.sectors.contains({starnum_t{1}, planetnum_t{1}}));
+  test::expect_true(dirty.universe_dirty);
+
+  // seed_ship_exams rejects missing file and loads valid catalog
+  test::expect_false(em.seed_ship_exams("/nonexistent/exam.dat"));
+  const std::string data_dir =
+      std::getenv("GB_DATADIR") ? std::getenv("GB_DATADIR") : "data";
+  test::expect_true(em.seed_ship_exams(data_dir + "/exam.dat"));
+  test::expect_false(
+      em.peek_ship_exam(ShipType::OTYPE_PROBE)->description.empty());
+
+  std::println(std::cout,
+               "  ✓ EntityManager create/seed gateways verified successfully");
+}
+
 int main() {
   test_entity_manager_basic();
   test_entity_manager_caching();
@@ -1347,6 +1427,7 @@ int main() {
   test_entity_manager_create_race();
   test_entity_manager_mutation_tracking();
   test_entity_manager_read_only_scope();
+  test_entity_manager_create_and_seed_gateways();
 
   static_assert(!std::is_copy_constructible_v<EntityHandle<Star>>);
   static_assert(!std::is_copy_assignable_v<EntityHandle<Star>>);

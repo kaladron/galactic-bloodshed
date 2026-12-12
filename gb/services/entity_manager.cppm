@@ -481,6 +481,11 @@ public:
 
   // Create new entities
   EntityHandle<Race> create_race(const Race& race = {});
+  EntityHandle<Star> create_star(const Star& star);
+  EntityHandle<Planet> create_planet(Planet planet, SectorMap smap,
+                                     std::string_view planet_name = {});
+  void seed_universe(const Universe& universe);
+  bool seed_ship_exams(const std::string& path);
   EntityHandle<Ship> create_ship(std::unique_ptr<Ship> ship);
   EntityHandle<Ship> create_ship(std::unique_ptr<SimulatedShip>) = delete (
       "SimulatedShip is a transient simulation clone and cannot be persisted");
@@ -492,6 +497,7 @@ public:
   void delete_commod(commodnum_t id);
   commodnum_t next_available_commod_id();
   shipnum_t next_available_ship_number();
+  starnum_t next_available_star_id();
 
   // Count and ID boundary methods (for queries and iteration)
   commodnum_t max_commod_id();

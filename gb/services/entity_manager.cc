@@ -716,6 +716,94 @@ starnum_t EntityManager::max_star_id() {
              : starnum_t{static_cast<starnum_t::value_type>(ids.back())};
 }
 
+starnum_t EntityManager::next_available_star_id() {
+  return starnum_t{static_cast<starnum_t::value_type>(
+      storage_->store.find_next_available_id("tbl_star"))};
+}
+
+EntityHandle<Star> EntityManager::create_star(const Star& star_data) {
+  const starnum_t snum = star_data.star_id();
+  storage_->stars.save(star_data);
+  if (tracking_mutations_) {
+    dirty_entities_.stars.insert(snum);
+  }
+  if (auto cached = star_cache.find(snum); cached != star_cache.end()) {
+    *cached->second = star_data;
+  } else {
+    star_cache.emplace(snum, std::make_unique<Star>(star_data));
+  }
+  return get_star(snum);
+}
+
+EntityHandle<Planet>
+EntityManager::create_planet(Planet planet_data, SectorMap smap,
+                             std::string_view planet_name) {
+  const starnum_t snum = planet_data.star_id();
+  const planetnum_t pnum = planet_data.planet_order();
+  if (smap.star_id() != snum || smap.planet_order() != pnum) {
+    throw std::invalid_argument(
+        std::format("SectorMap ({}, {}) does not match Planet ({}, {})",
+                    smap.star_id(), smap.planet_order(), snum, pnum));
+  }
+  const auto key = std::make_pair(snum, pnum);
+
+  // Sync parent Star::pnames if a name was supplied or slot is currently unset
+  mutate_star(snum, [&](Star& star) {
+    const bool slot_empty =
+        pnum.value > star.numplanets() || star.get_planet_name(pnum).empty();
+    if (!planet_name.empty()) {
+      star.set_planet_name(pnum, planet_name);
+    } else if (slot_empty) {
+      star.set_planet_name(pnum, std::format("Planet-{}", pnum.value));
+    }
+  });
+
+  storage_->planets.save(planet_data);
+  if (tracking_mutations_) {
+    dirty_entities_.planets.insert(key);
+  }
+
+  std::flat_set<Coordinates> saved_coords;
+  storage_->sectors.save_map(smap,
+                             tracking_mutations_ ? &saved_coords : nullptr);
+  if (tracking_mutations_ && !saved_coords.empty()) {
+    dirty_entities_.sectors[key].insert_range(saved_coords);
+  }
+
+  if (auto cached = planet_cache.find(key); cached != planet_cache.end()) {
+    *cached->second = std::move(planet_data);
+  } else {
+    planet_cache.emplace(key, std::make_unique<Planet>(std::move(planet_data)));
+  }
+  if (auto cached = sectormap_cache.find(key);
+      cached != sectormap_cache.end()) {
+    *cached->second = std::move(smap);
+  } else {
+    sectormap_cache.emplace(key, std::make_unique<SectorMap>(std::move(smap)));
+  }
+  return get_planet(snum, pnum);
+}
+
+void EntityManager::seed_universe(const Universe& universe) {
+  storage_->universe_repo.save(universe);
+  if (tracking_mutations_) {
+    dirty_entities_.universe_dirty = true;
+  }
+  if (global_universe_cache) {
+    *global_universe_cache = universe;
+  } else {
+    global_universe_cache = std::make_unique<Universe>(universe);
+  }
+}
+
+bool EntityManager::seed_ship_exams(const std::string& path) {
+  if (!storage_->ship_exams.seed_from_file(path)) {
+    return false;
+  }
+  clear_cache_impl<ShipExam>(ship_exam_cache, ship_exam_refcount);
+  return true;
+}
+
 shipnum_t EntityManager::num_ships() {
   // Count ships by listing all IDs in the database
   return storage_->store.list_ids("tbl_ship").size();

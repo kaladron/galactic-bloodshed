@@ -450,6 +450,16 @@ void test_test_planet_builder() {
   const auto* star = ctx.em.peek_star(1);
   test::expect_eq(star->get_planet_name(ares_id), "Ares");
 
+  // Building a planet without .named() preserves an existing star name slot
+  ctx.em.mutate_star(
+      1, [](Star& s) { s.set_planet_name(planetnum_t{4}, "Preserved"); });
+  const planetnum_t preserved_id =
+      ctx.create_planet(1, PlanetType::EARTH, Coordinates{3, 3}, planetnum_t{4})
+          .build();
+  test::expect_eq(preserved_id, planetnum_t{4});
+  test::expect_eq(ctx.em.peek_star(1)->get_planet_name(planetnum_t{4}),
+                  "Preserved");
+
   // Verify TestStarBuilder fluent construction
   const auto* sirius = ctx.create_star("Sirius")
                            .with_position(500.0, -250.0)

@@ -107,15 +107,13 @@ int main() {
   Database db(":memory:");
   initialize_schema(db);
   EntityManager em(db);
-  JsonStore store(db);
 
   // Create test race with translation capability (self translates at 100%)
   Race race = make_test_race({.player = 1});
   race.set_translation(player_t{2}, 50);  // Partial translation for player 2
   race.set_translation(player_t{3}, 5);   // Very low translation for player 3
 
-  RaceRepository races(store);
-  races.save(race);
+  em.create_race(race);
 
   const auto* saved = em.peek_race(1);
   test::expect_ne(saved, nullptr);

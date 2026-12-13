@@ -4,7 +4,6 @@
 /// \brief Comprehensive unit tests for player prompt formatting across all
 /// scopes and nested orbit levels.
 
-import dallib;
 import gb.entities;
 import gb.presentation.session;
 import gb.services;
@@ -19,13 +18,7 @@ using GB::presentation::format_ship_prompt;
 
 void test_prompt_universe_scope() {
   TestContext ctx;
-  {
-    JsonStore store(ctx.db);
-    UniverseRepository universe_repo(store);
-    Universe u{};
-    u.set_AP(player_t{1}, 100);
-    universe_repo.save(u);
-  }
+  ctx.em.mutate_universe([](Universe& u) { u.set_AP(player_t{1}, 100); });
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);
@@ -72,35 +65,31 @@ void test_prompt_ship_orbiting_scopes() {
       .with_planet_names({"Earth"})
       .build();
   {
-    JsonStore store(ctx.db);
-    PlanetRepository(store).save(Planet{1, 1});
-    UniverseRepository universe_repo(store);
-    Universe u{};
-    u.set_AP(player_t{1}, 100);
-    universe_repo.save(u);
-
-    ShipRepository ship_repo(store);
+    Planet p{1, 1};
+    SectorMap smap(p);
+    ctx.em.create_planet(std::move(p), std::move(smap));
+    ctx.em.mutate_universe([](Universe& u) { u.set_AP(player_t{1}, 100); });
 
     // Ship 10: in universe scope
-    ship_repo.save(*TestShipBuilder(ShipType::STYPE_EXPLORER)
-                        .numbered(10)
-                        .owned_by(1)
-                        .in_deep_space()
-                        .build_in_memory());
+    ctx.em.create_ship(TestShipBuilder(ShipType::STYPE_EXPLORER)
+                           .numbered(10)
+                           .owned_by(1)
+                           .in_deep_space()
+                           .build_in_memory());
 
     // Ship 11: orbiting star
-    ship_repo.save(*TestShipBuilder(ShipType::STYPE_EXPLORER)
-                        .numbered(11)
-                        .owned_by(1)
-                        .in_star_orbit(1)
-                        .build_in_memory());
+    ctx.em.create_ship(TestShipBuilder(ShipType::STYPE_EXPLORER)
+                           .numbered(11)
+                           .owned_by(1)
+                           .in_star_orbit(1)
+                           .build_in_memory());
 
     // Ship 12: orbiting planet
-    ship_repo.save(*TestShipBuilder(ShipType::STYPE_EXPLORER)
-                        .numbered(12)
-                        .owned_by(1)
-                        .in_planet_orbit(1, 1)
-                        .build_in_memory());
+    ctx.em.create_ship(TestShipBuilder(ShipType::STYPE_EXPLORER)
+                           .numbered(12)
+                           .owned_by(1)
+                           .in_planet_orbit(1, 1)
+                           .build_in_memory());
   }
 
   auto& registry = get_test_session_registry();
@@ -139,14 +128,10 @@ void test_prompt_nested_docked_ships() {
       .with_planet_names({"Earth"})
       .build();
   {
-    JsonStore store(ctx.db);
-    PlanetRepository(store).save(Planet{1, 1});
-    UniverseRepository universe_repo(store);
-    Universe u{};
-    u.set_AP(player_t{1}, 100);
-    universe_repo.save(u);
-
-    ShipRepository ship_repo(store);
+    Planet p{1, 1};
+    SectorMap smap(p);
+    ctx.em.create_planet(std::move(p), std::move(smap));
+    ctx.em.mutate_universe([](Universe& u) { u.set_AP(player_t{1}, 100); });
 
     const auto save_carrier = [&](shipnum_t num,
                                   std::optional<starnum_t> star = std::nullopt,
@@ -161,7 +146,7 @@ void test_prompt_nested_docked_ships() {
       } else {
         builder.in_deep_space();
       }
-      ship_repo.save(*builder.build_in_memory());
+      ctx.em.create_ship(builder.build_in_memory());
     };
 
     const auto save_docked = [&](shipnum_t num, shipnum_t carrier,
@@ -179,7 +164,7 @@ void test_prompt_nested_docked_ships() {
       }
       auto ship = builder.build_in_memory();
       ship->dock_into_carrier(carrier);
-      ship_repo.save(*ship);
+      ctx.em.create_ship(std::move(ship));
     };
 
     // Level 2 nest: Carrier 21 (in universe) -> Fighter 20 (docked in 21)

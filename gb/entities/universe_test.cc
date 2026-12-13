@@ -6,7 +6,6 @@
 
 import dallib;
 import gb.entities;
-import gb.repositories;
 import gb.services;
 import test;
 import std;
@@ -300,21 +299,15 @@ void test_universe_persistence() {
   Database db(":memory:");
   initialize_schema(db);
 
-  // Create initial universe data in database (singleton with id=1)
+  // Now use EntityManager to seed, retrieve, and verify
+  EntityManager em(db);
   {
-    JsonStore store(db);
-    UniverseRepository repo(store);
-
     Universe u{};
     u.set_AP(1, 1000);
     u.set_AP(2, 2000);
     u.set_vn_target(1, VnTargetRecord(5, starnum_t{3}, starnum_t{7}));
-
-    repo.save(u);
+    em.seed_universe(u);
   }
-
-  // Now use EntityManager to retrieve and verify
-  EntityManager em(db);
   const auto* universe = em.peek_universe();
   test::expect_ne(universe, nullptr);
   test::expect_eq(universe->get_AP(1), 1000);

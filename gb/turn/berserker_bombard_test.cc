@@ -4,7 +4,6 @@
 /// \brief Unit tests for Berserker ship planetary bombardment targeting and PDN
 /// interception defenses.
 
-import dallib;
 import gb.entities;
 import gb.services;
 import gb.turn;
@@ -24,11 +23,9 @@ int main() {
   // Create Race 3 (Target 2 - Not At War)
   Race race3 = make_test_race({.player = 3});
 
-  JsonStore store(ctx.db);
-  RaceRepository races(store);
-  races.save(race1);
-  races.save(race2);
-  races.save(race3);
+  ctx.em.create_race(race1);
+  ctx.em.create_race(race2);
+  ctx.em.create_race(race3);
 
   // Create Star system and Planet with sectors for Race 2 and Race 3
   ctx.create_star("Sol", 1).build();
@@ -274,7 +271,7 @@ int main() {
 
     // 3. If no war target exists, falls back to foreign colony
     Race race4 = make_test_race({.player = 4});
-    races.save(race4);
+    ctx.em.create_race(race4);
 
     auto neutral_ship = TestShipBuilder(ctx.em, ShipType::OTYPE_BERS)
                             .owned_by(4)

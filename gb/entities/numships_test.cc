@@ -3,9 +3,7 @@
 /// \file numships_test.cc
 /// \brief Unit tests for EntityManager::num_ships() count and ship retrieval.
 
-import dallib;
 import gb.entities;
-import gb.repositories;
 import gb.services;
 import test;
 import std;
@@ -14,7 +12,6 @@ int main() {
   TestContext ctx;
   ctx.with_galaxy();
   TestWorldBuilder(ctx).add_race("Explorers", 10.0, false, 2);
-  Database& db = ctx.db;
   EntityManager& entity_manager = ctx.em;
 
   // Get initial count (should be 0 before ships are added)
@@ -36,12 +33,10 @@ int main() {
   test_ship3->set_number(3);
   test_ship3->set_name("TestShip3");
 
-  // Store ships in database using Repository (DAL layer)
-  JsonStore store(db);
-  ShipRepository ship_repo(store);
-  ship_repo.save(*test_ship1);
-  ship_repo.save(*test_ship2);
-  ship_repo.save(*test_ship3);
+  // Store ships via EntityManager
+  entity_manager.create_ship(std::move(test_ship1));
+  entity_manager.create_ship(std::move(test_ship2));
+  entity_manager.create_ship(std::move(test_ship3));
 
   // Test that num_ships() returns the correct count
   shipnum_t count_after_inserts = entity_manager.num_ships();

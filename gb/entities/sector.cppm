@@ -441,11 +441,6 @@ public:
   /// Logs if transfer amount exceeds source population.
   void transfer_popn_to(Sector& dest, population_t amount) noexcept;
 
-  /// Check if sector has minimum population
-  [[nodiscard]] bool has_popn(population_t min) const noexcept {
-    return data_.popn >= min;
-  }
-
   /// Clear all population from sector
   constexpr void clear_popn() noexcept {
     data_.popn = 0;
@@ -991,6 +986,12 @@ public:
     ShuffledSectorsView(SectorMap& map, std::vector<std::size_t> indices)
         : map_(&map), indices_(std::move(indices)) {}
 
+    [[nodiscard]] bool empty() const noexcept {
+      return indices_.empty();
+    }
+    [[nodiscard]] Sector& front() const noexcept {
+      return *begin();
+    }
     [[nodiscard]] Iterator begin() const noexcept {
       return Iterator(map_, indices_.cbegin());
     }
@@ -1077,6 +1078,12 @@ public:
                              std::vector<std::size_t> indices)
         : map_(&map), indices_(std::move(indices)) {}
 
+    [[nodiscard]] bool empty() const noexcept {
+      return indices_.empty();
+    }
+    [[nodiscard]] const Sector& front() const noexcept {
+      return *begin();
+    }
     [[nodiscard]] Iterator begin() const noexcept {
       return Iterator(map_, indices_.cbegin());
     }

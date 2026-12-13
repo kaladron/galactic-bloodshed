@@ -505,10 +505,7 @@ public:
   starnum_t num_stars();
   starnum_t max_star_id();
   shipnum_t num_ships();
-  shipnum_t max_ship_number();
-  player_t num_blocks();
   player_t max_block_id();
-  player_t num_powers();
   player_t max_power_id();
 
   // Ship spatial query operations
@@ -554,7 +551,6 @@ public:
   news_id_t post_news(NewsType type, std::string_view message);
   std::vector<NewsItem> get_news_since(NewsType type,
                                        news_id_t since_id = news_id_t{0});
-  void purge_news_type(NewsType type);
   void purge_all_news();
 
   // Telegram operations (service layer)

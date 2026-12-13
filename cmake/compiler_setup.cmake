@@ -97,6 +97,10 @@ string(JOIN " " GB_WARNING_FLAGS
     -Wrange-loop-analysis
     -Wshadow
     -Wold-style-cast
+    -Wunreachable-code
+    -Wunreachable-code-aggressive
+    -Wunused-function
+    -Wunused-member-function
     -Wdocumentation
     -Wno-missing-designated-field-initializers
     -Wnull-dereference
@@ -110,7 +114,8 @@ string(JOIN " " GB_WARNING_FLAGS
     -Wzero-as-null-pointer-constant
     -Wformat=2
 )
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${GB_WARNING_FLAGS}")
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${GB_WARNING_FLAGS} -ffunction-sections -fdata-sections")
+set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,--gc-sections")
 
 # Coverage support
 option(ENABLE_COVERAGE "Enable code coverage testing" OFF)

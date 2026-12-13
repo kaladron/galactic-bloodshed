@@ -813,27 +813,10 @@ shipnum_t EntityManager::next_available_ship_number() {
   return storage_->ships.next_ship_number();
 }
 
-shipnum_t EntityManager::max_ship_number() {
-  auto ids = storage_->store.list_ids("tbl_ship");
-  return ids.empty()
-             ? shipnum_t{0}
-             : shipnum_t{static_cast<shipnum_t::value_type>(ids.back())};
-}
-
-player_t EntityManager::num_blocks() {
-  return player_t{
-      static_cast<int>(storage_->store.list_ids("tbl_block").size())};
-}
-
 player_t EntityManager::max_block_id() {
   auto ids = storage_->store.list_ids("tbl_block");
   return ids.empty() ? player_t{0}
                      : player_t{static_cast<player_t::value_type>(ids.back())};
-}
-
-player_t EntityManager::num_powers() {
-  return player_t{
-      static_cast<int>(storage_->store.list_ids("tbl_power").size())};
 }
 
 player_t EntityManager::max_power_id() {
@@ -1419,10 +1402,6 @@ news_id_t EntityManager::post_news(NewsType type, std::string_view message) {
 std::vector<NewsItem> EntityManager::get_news_since(NewsType type,
                                                     news_id_t since_id) {
   return storage_->news.get_since(type, since_id);
-}
-
-void EntityManager::purge_news_type(NewsType type) {
-  storage_->news.purge_type(type);
 }
 
 void EntityManager::purge_all_news() {

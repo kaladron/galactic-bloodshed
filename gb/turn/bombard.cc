@@ -50,9 +50,8 @@ find_bombardment_target(EntityManager& entity_manager, const Ship& ship,
         }
 
         // 3. If no enemy colonies exist, fall back to any foreign colony
-        for (const Sector& sect : candidates) {
-          target = sect.coords();
-          return;
+        if (!candidates.empty()) {
+          target = candidates.front().coords();
         }
       });
 

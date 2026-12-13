@@ -350,7 +350,9 @@ bool attempt_planet_landing(EntityManager& em, AutonomousShip& ship,
     return false;
   }
 
-  for (Sector& sect : smap.shuffle_if(&Sector::has_resource)) {
+  const auto candidates = smap.shuffle_if(&Sector::has_resource);
+  if (!candidates.empty()) {
+    const Sector& sect = candidates.front();
     ship.land_on_planet();
     const auto& star = *em.peek_star(ship.storbits());
     ship.set_coordinates(planet.absolute_coordinates(star));

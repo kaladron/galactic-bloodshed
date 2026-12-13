@@ -276,8 +276,3 @@ export inline SessionRegistry& get_null_session_registry() {
   static NullSessionRegistry null_registry;
   return null_registry;
 }
-
-/// Get default SessionRegistry for GameObj (used when not explicitly set)
-export inline SessionRegistry& get_default_session_registry() {
-  return get_null_session_registry();
-}

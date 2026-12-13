@@ -25,7 +25,8 @@ Checks: -*,
     readability-redundant-control-flow,
     readability-make-member-function-const,
     readability-misleading-indentation,
-    readability-redundant-member-init
+    readability-redundant-member-init,
+    cppcoreguidelines-init-variables
 
 # Only check headers in our project, not system/libc++ or third_party headers
 HeaderFilterRegex: '.*(gb|dallib)/.*'

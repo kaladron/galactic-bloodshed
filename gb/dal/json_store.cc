@@ -200,9 +200,10 @@ std::vector<std::int64_t> JsonStore::list_ids(std::string_view table) {
                       rc);
   }
 
-  int step_rc;
-  while ((step_rc = sqlite3_step(stmt)) == SQLITE_ROW) {
+  int step_rc = sqlite3_step(stmt);
+  while (step_rc == SQLITE_ROW) {
     ids.push_back(sqlite3_column_int64(stmt, 0));
+    step_rc = sqlite3_step(stmt);
   }
 
   if (step_rc != SQLITE_DONE) {

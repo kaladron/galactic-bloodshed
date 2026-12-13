@@ -20,8 +20,8 @@ module auth;
 command_t make_command_t(std::string_view message) {
   command_t argv;
 
-  std::size_t position;
-  while ((position = message.find(' ')) != std::string_view::npos) {
+  for (std::size_t position = message.find(' ');
+       position != std::string_view::npos; position = message.find(' ')) {
     if (position == 0) {
       message.remove_prefix(1);
       continue;

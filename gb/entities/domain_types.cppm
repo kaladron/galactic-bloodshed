@@ -807,9 +807,8 @@ public:
       value_ = ABSOLUTE_ZERO_CELSIUS;
       return;
     }
-    constexpr double min_c = static_cast<double>(ABSOLUTE_ZERO_CELSIUS);
-    constexpr double max_c =
-        static_cast<double>(std::numeric_limits<int>::max());
+    constexpr auto min_c = static_cast<double>(ABSOLUTE_ZERO_CELSIUS);
+    constexpr auto max_c = static_cast<double>(std::numeric_limits<int>::max());
     const double rounded = std::round(static_cast<double>(v));
     const int clamped = static_cast<int>(std::clamp(rounded, min_c, max_c));
     if !consteval {

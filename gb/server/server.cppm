@@ -30,7 +30,7 @@ public:
   void disconnect_governor(player_t race, governor_t gov,
                            const std::string& message) override;
   void disconnect_race(player_t race, const std::string& message) override;
-  bool update_in_progress() const override {
+  [[nodiscard]] bool update_in_progress() const override {
     return update_flag_;
   }
   void set_update_in_progress(bool v) override {
@@ -39,8 +39,9 @@ public:
   void flush_all() override;
   void reconcile_connected_scopes() override;
   void sync_race_god(player_t race, bool god) override;
-  bool is_connected(player_t race, governor_t gov) const override;
-  std::vector<SessionInfo> get_connected_sessions() const override;
+  [[nodiscard]] bool is_connected(player_t race, governor_t gov) const override;
+  [[nodiscard]] std::vector<SessionInfo>
+  get_connected_sessions() const override;
   void request_next_thing() override {
     pending_turn_ = true;
   }
@@ -56,11 +57,11 @@ public:
     return entity_manager_;
   }
 
-  unsigned short port() const {
+  [[nodiscard]] unsigned short port() const {
     return acceptor_.local_endpoint().port();
   }
 
-  std::size_t session_count() const {
+  [[nodiscard]] std::size_t session_count() const {
     return sessions_.size();
   }
 

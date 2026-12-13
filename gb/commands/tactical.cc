@@ -63,15 +63,16 @@ public:
   TacticalItem& operator=(TacticalItem&&) =
       delete ("TacticalItem is a polymorphic non-movable item");
 
-  UniverseCoordinates coordinates() const {
+  [[nodiscard]] UniverseCoordinates coordinates() const {
     return coords_;
   }
 
-  virtual std::optional<shipnum_t> ship_number() const {
+  [[nodiscard]] virtual std::optional<shipnum_t> ship_number() const {
     return std::nullopt;
   }
 
-  virtual std::optional<std::pair<starnum_t, planetnum_t>> planet_id() const {
+  [[nodiscard]] virtual std::optional<std::pair<starnum_t, planetnum_t>>
+  planet_id() const {
     return std::nullopt;
   }
 
@@ -83,9 +84,11 @@ public:
   build_target_entry(GameObj& g, TacticalContext& ctx, const Race& race,
                      double dist, const TacticalParams& firer) const = 0;
 
-  virtual TacticalParams get_tactical_params(const Race&) const = 0;
+  [[nodiscard]] virtual TacticalParams
+  get_tactical_params(const Race&) const = 0;
 
-  virtual bool should_report_tactical(const ScopeContext& viewer) const = 0;
+  [[nodiscard]] virtual bool
+  should_report_tactical(const ScopeContext& viewer) const = 0;
 
   TacticalReportEntry build_report_entry(
       GameObj& g, TacticalContext& ctx, const Race& race,
@@ -101,7 +104,7 @@ public:
   explicit ShipTacticalItem(const Ship* ship)
       : TacticalItem(ship->coordinates()), ship_(ship) {}
 
-  std::optional<shipnum_t> ship_number() const override {
+  [[nodiscard]] std::optional<shipnum_t> ship_number() const override {
     return ship_->number();
   }
 
@@ -113,9 +116,11 @@ public:
   build_target_entry(GameObj& g, TacticalContext& ctx, const Race& race,
                      double dist, const TacticalParams& firer) const override;
 
-  TacticalParams get_tactical_params(const Race& race) const override;
+  [[nodiscard]] TacticalParams
+  get_tactical_params(const Race& race) const override;
 
-  bool should_report_tactical(const ScopeContext& viewer) const override;
+  [[nodiscard]] bool
+  should_report_tactical(const ScopeContext& viewer) const override;
 };
 
 class PlanetTacticalItem : public TacticalItem {
@@ -125,7 +130,8 @@ public:
   PlanetTacticalItem(const Planet* planet, UniverseCoordinates coords)
       : TacticalItem(coords), planet_(planet) {}
 
-  std::optional<std::pair<starnum_t, planetnum_t>> planet_id() const override {
+  [[nodiscard]] std::optional<std::pair<starnum_t, planetnum_t>>
+  planet_id() const override {
     return std::pair{planet_->star_id(), planet_->planet_order()};
   }
 
@@ -137,9 +143,11 @@ public:
   build_target_entry(GameObj& g, TacticalContext& ctx, const Race& race,
                      double dist, const TacticalParams& firer) const override;
 
-  TacticalParams get_tactical_params(const Race& race) const override;
+  [[nodiscard]] TacticalParams
+  get_tactical_params(const Race& race) const override;
 
-  bool should_report_tactical(const ScopeContext& viewer) const override;
+  [[nodiscard]] bool
+  should_report_tactical(const ScopeContext& viewer) const override;
 };
 
 /* Add a ship to the tactical item list if not already present */

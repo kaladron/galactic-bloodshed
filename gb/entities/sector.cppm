@@ -1204,7 +1204,7 @@ public:
       }
 
     private:
-      std::span<const Sector> grid_{};
+      std::span<const Sector> grid_;
       std::size_t width_{0};
       std::size_t y_{0};
     };
@@ -1223,7 +1223,7 @@ public:
     }
 
   private:
-    std::span<const Sector> grid_{};
+    std::span<const Sector> grid_;
     std::size_t width_{0};
     std::size_t height_{0};
   };
@@ -1254,7 +1254,7 @@ public:
     std::uniform_int_distribution<int> dis_y(0, dimensions_.y - 1);
     return get(Coordinates{dis_x(g), dis_y(g)});
   }
-  const Sector& get_random() const;
+  [[nodiscard]] const Sector& get_random() const;
 
   template <typename URBG>
   [[nodiscard]] ShuffledSectorsView shuffle(URBG& g) {

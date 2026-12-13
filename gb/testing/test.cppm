@@ -660,7 +660,7 @@ public:
   /// Procedurally generates a universe using UniverseGenerator into the test
   /// database and registers standard test races. Enables fluent chaining.
   TestContext& with_universe(
-      std::optional<GB::creator::UniverseConfig> config = std::nullopt);
+      const std::optional<GB::creator::UniverseConfig>& config = std::nullopt);
 
 private:
   bool auto_verify_invariants_{true};

@@ -401,8 +401,8 @@ TestContext::create_planet(starnum_t snum, PlanetType type, Coordinates dims,
   return TestPlanetBuilder(*this, snum, type, dims, explicit_pnum);
 }
 
-TestContext&
-TestContext::with_universe(std::optional<GB::creator::UniverseConfig> config) {
+TestContext& TestContext::with_universe(
+    const std::optional<GB::creator::UniverseConfig>& config) {
   db = Database(":memory:");
   GB::creator::UniverseConfig cfg = config.value_or(GB::creator::UniverseConfig{
       .num_stars = 3,

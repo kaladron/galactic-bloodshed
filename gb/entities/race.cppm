@@ -773,8 +773,8 @@ public:
   /// Specification for appointing or configuring a governor via designated
   /// initializers.
   struct GovernorSpec {
-    std::string name{};
-    std::string password{};
+    std::string name;
+    std::string password;
     money_t money{0};
     std::optional<toggletype> toggle{std::nullopt};
   };
@@ -1249,8 +1249,8 @@ export struct block_struct {
   player_t Playernum{0};
   std::string name;
   std::string motto;
-  std::flat_set<player_t> invited{};
-  std::flat_set<player_t> pledged{};
+  std::flat_set<player_t> invited;
+  std::flat_set<player_t> pledged;
   std::uint32_t members{0};
   population_t popn{0};         /* total population */
   resource_t resource{0};       /* total resource in stock */

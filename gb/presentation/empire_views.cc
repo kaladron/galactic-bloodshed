@@ -1734,7 +1734,7 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
     standings.destruct =
         viewer_race.estimate_value(power.destruct(), target_player);
   }
-  std::optional<RacePowerStandingsView> standings_view = std::move(standings);
+  std::optional<RacePowerStandingsView> standings_view = standings;
 
   std::optional<RaceSelfDetailsView> self_view = std::nullopt;
   if (viewer.can_see(is_self)) {
@@ -1776,8 +1776,8 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
       .know_pct = know,
       .you_to_them = resolve_diplomatic_relation(viewer_race, target_player),
       .them_to_you = resolve_diplomatic_relation(target_race, viewer.player),
-      .stats = std::move(stats_view),
-      .standings = std::move(standings_view),
+      .stats = stats_view,
+      .standings = standings_view,
       .self = std::move(self_view),
   };
 }
@@ -1838,7 +1838,7 @@ BlockView project_block_view(EntityManager& em, const ScopeContext& viewer,
       .invited = std::move(invited),
       .pledged = std::move(pledged),
       .know_pct = know,
-      .standings = std::move(standings),
+      .standings = standings,
   };
 }
 

@@ -398,8 +398,7 @@ EntityHandle<Commod> EntityManager::create_commod(player_t owner,
     dirty_entities_.commods.insert(id);
   }
 
-  commod_cache.insert_or_assign(
-      id, std::make_unique<Commod>(std::move(new_commod)));
+  commod_cache.insert_or_assign(id, std::make_unique<Commod>(new_commod));
   return get_commod(id);
 }
 

@@ -24,7 +24,7 @@ export enum class PlaceErrorKind {
 
 export struct PlaceError {
   PlaceErrorKind kind;
-  std::string target{};
+  std::string target;
 };
 
 export [[nodiscard]] std::string format_place_error(const PlaceError& error) {

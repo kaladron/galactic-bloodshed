@@ -526,7 +526,7 @@ resource_t AutonomousShip::mine_sector(Sector& sector) {
     return 0;
   }
 
-  const resource_t newres = static_cast<resource_t>(oldres * VN_RES_TAKE);
+  const auto newres = static_cast<resource_t>(oldres * VN_RES_TAKE);
   // Guarantee at least 1 resource is extracted to prevent infinite loops on
   // low-resource sectors
   const resource_t prod = (newres == oldres) ? 1 : (oldres - newres);

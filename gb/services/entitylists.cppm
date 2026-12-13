@@ -342,10 +342,10 @@ public:
   }
 
 protected:
-  EntityManager& entity_manager() const noexcept {
+  [[nodiscard]] EntityManager& entity_manager() const noexcept {
     return *em_;
   }
-  index_type count() const noexcept {
+  [[nodiscard]] index_type count() const noexcept {
     return count_;
   }
 
@@ -470,13 +470,13 @@ public:
   }
 
 protected:
-  EntityManager& entity_manager() const noexcept {
+  [[nodiscard]] EntityManager& entity_manager() const noexcept {
     return *em_;
   }
-  primary_key_type primary_key() const noexcept {
+  [[nodiscard]] primary_key_type primary_key() const noexcept {
     return primary_key_;
   }
-  index_type count() const noexcept {
+  [[nodiscard]] index_type count() const noexcept {
     return count_;
   }
 
@@ -988,15 +988,15 @@ public:
 
     EntityManager* em_{nullptr};
     ScopeContext ctx_{};
-    std::string_view filter_{};
+    std::string_view filter_;
     bool require_active_{false};
-    std::vector<shipnum_t>::const_iterator it_{};
-    std::vector<shipnum_t>::const_iterator end_{};
+    std::vector<shipnum_t>::const_iterator it_;
+    std::vector<shipnum_t>::const_iterator end_;
   };
 
   class ReadonlyIterator {
   public:
-    explicit ReadonlyIterator(Iterator it) : it_(std::move(it)) {}
+    explicit ReadonlyIterator(Iterator it) : it_(it) {}
     ReadonlyIterator& operator++() {
       ++it_;
       return *this;
@@ -1020,7 +1020,7 @@ public:
 private:
   EntityManager* em_{nullptr};
   ScopeContext ctx_{};
-  std::string filter_{};
+  std::string filter_;
   bool require_active_{false};
-  std::vector<shipnum_t> ship_ids_{};
+  std::vector<shipnum_t> ship_ids_;
 };

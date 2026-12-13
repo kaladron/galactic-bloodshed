@@ -60,7 +60,7 @@ public:
     return delivered;
   }
 
-  bool update_in_progress() const override {
+  [[nodiscard]] bool update_in_progress() const override {
     return update_flag;
   }
 

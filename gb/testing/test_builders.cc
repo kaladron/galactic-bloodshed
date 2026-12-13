@@ -439,7 +439,7 @@ TestShipBuilder<HasEntityManager>::with_on(bool on) {
 template <bool HasEntityManager>
 TestShipBuilder<HasEntityManager>&
 TestShipBuilder<HasEntityManager>::with_special(SpecialData special) {
-  ship_.special = special;
+  ship_.special = std::move(special);
   return *this;
 }
 

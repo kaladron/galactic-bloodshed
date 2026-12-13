@@ -163,7 +163,7 @@ resolve_fuel_trip_target(const command_t& argv, GameObj& g, const Ship& ship) {
   }
 
   return FuelTripTarget{
-      .dest = std::move(tmpdest),
+      .dest = tmpdest,
       .dest_coords = dest_coords,
       .dist = dist,
       .gravity_factor = gravity_factor,
@@ -178,7 +178,7 @@ resolve_fuel_trip_target(const command_t& argv, GameObj& g, const Ship& ship) {
 FuelSimulationResult simulate_optimal_fuel(const Ship& ship,
                                            const FuelTripTarget& target,
                                            EntityManager& em) {
-  double level = static_cast<double>(ship.max_fuel());
+  auto level = static_cast<double>(ship.max_fuel());
   double fuel_usage = level;
   bool opt_settings = false;
   segments_t number_segments = 0;

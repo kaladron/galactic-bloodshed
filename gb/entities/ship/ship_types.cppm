@@ -618,10 +618,10 @@ export struct ship_struct {
   std::string name;        ///< Name of ship (optional)
   std::string shipclass;   ///< Ship class designated by player
 
-  UniverseCoordinates coordinates{};  ///< Continuous universe coordinates
-  double fuel{0.0};                   ///< Current stored fuel
-  double crew_mass{0.0};              ///< Biological mass of embarked crew
-  double carried_mass{0.0};           ///< Total mass of carried hangar craft
+  UniverseCoordinates coordinates;  ///< Continuous universe coordinates
+  double fuel{0.0};                 ///< Current stored fuel
+  double crew_mass{0.0};            ///< Biological mass of embarked crew
+  double carried_mass{0.0};         ///< Total mass of carried hangar craft
   Coordinates land_coords{0, 0};  ///< Planetary surface coordinates when landed
 
   std::optional<shipnum_t> destshipno{

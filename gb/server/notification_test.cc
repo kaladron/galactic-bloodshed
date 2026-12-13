@@ -22,26 +22,26 @@ public:
       : player_(player), governor_(governor), snum_(snum),
         connected_(connected), gag_(gag) {}
 
-  player_t player() const {
+  [[nodiscard]] player_t player() const {
     return player_;
   }
-  governor_t governor() const {
+  [[nodiscard]] governor_t governor() const {
     return governor_;
   }
-  starnum_t snum() const {
+  [[nodiscard]] starnum_t snum() const {
     return snum_;
   }
-  bool connected() const {
+  [[nodiscard]] bool connected() const {
     return connected_;
   }
-  bool gag() const {
+  [[nodiscard]] bool gag() const {
     return gag_;
   }
 
   void send(std::string_view message) {
     out_.append(message);
   }
-  std::string get_output() const {
+  [[nodiscard]] std::string get_output() const {
     return out_;
   }
   void clear_output() {

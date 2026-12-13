@@ -747,10 +747,10 @@ std::optional<ShipView> project_ship_view(EntityManager& em,
         .effective_cost = ship.effective_cost(),
         .radiation = ship.rad(),
         .on = ship.on(),
-        .cargo = std::move(cargo),
+        .cargo = cargo,
         .navigation = std::move(navigation),
         .weapons = std::move(weapons),
-        .factory = std::move(factory),
+        .factory = factory,
         .special = ship.special(),
     };
   }

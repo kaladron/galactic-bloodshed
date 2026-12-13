@@ -251,10 +251,10 @@ public:
       "GameObj represents an active command session; pass by reference");
 
   // Getters - return local storage
-  player_t player() const {
+  [[nodiscard]] player_t player() const {
     return player_;
   }
-  governor_t governor() const {
+  [[nodiscard]] governor_t governor() const {
     return governor_;
   }
   /// Returns true if the active session is the race leader.
@@ -265,25 +265,25 @@ public:
   [[nodiscard]] const Race::gov& current_governor() const {
     return race->governor(governor_);
   }
-  bool god() const {
+  [[nodiscard]] bool god() const {
     return god_;
   }
-  bool disconnect_requested() const {
+  [[nodiscard]] bool disconnect_requested() const {
     return disconnect_requested_;
   }
-  bool shutdown_requested() const {
+  [[nodiscard]] bool shutdown_requested() const {
     return shutdown_requested_;
   }
-  starnum_t snum() const {
+  [[nodiscard]] starnum_t snum() const {
     return snum_;
   }
-  planetnum_t pnum() const {
+  [[nodiscard]] planetnum_t pnum() const {
     return pnum_;
   }
-  shipnum_t shipno() const {
+  [[nodiscard]] shipnum_t shipno() const {
     return shipno_;
   }
-  ScopeLevel level() const {
+  [[nodiscard]] ScopeLevel level() const {
     return level_;
   }
   /// Returns the enclosing star system ID when this scope is inside a star
@@ -491,6 +491,6 @@ private:
   bool color_ = false;
   UniverseCoordinates universe_center_{0.0, 0.0};
   SystemCoordinates system_center_{0.0, 0.0};
-  std::vector<shipnum_t> carrier_ancestors_{};
-  std::optional<EmulatedIdentity> emulated_deity_{};
+  std::vector<shipnum_t> carrier_ancestors_;
+  std::optional<EmulatedIdentity> emulated_deity_;
 };

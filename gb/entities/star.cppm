@@ -13,12 +13,12 @@ import std;
 export struct star_struct {
   std::string name; /* name of star */
   std::flat_map<player_t, governor_t>
-      governor{}; /* governor managing the system for each empire (defaults to
-                     Race::leader_id) */
-  std::flat_map<player_t, ap_t> AP{};  /* action pts alotted */
-  std::flat_set<player_t> explored{};  /* who's been here */
-  std::flat_set<player_t> inhabited{}; /* who lives here now */
-  UniverseCoordinates coordinates{};
+      governor; /* governor managing the system for each empire (defaults to
+                   Race::leader_id) */
+  std::flat_map<player_t, ap_t> AP;  /* action pts alotted */
+  std::flat_set<player_t> explored;  /* who's been here */
+  std::flat_set<player_t> inhabited; /* who lives here now */
+  UniverseCoordinates coordinates;
 
   std::vector<std::string>
       pnames; /* names of planets (vector size = numplanets) */
@@ -30,8 +30,8 @@ export struct star_struct {
 
   starnum_t star_id{};
   std::flat_map<player_t, std::flat_map<player_t, std::uint32_t>>
-      ground_assaults{}; /* per-turn ground assault tallies [attacker][defender]
-                          */
+      ground_assaults; /* per-turn ground assault tallies [attacker][defender]
+                        */
 
   [[nodiscard]] bool operator==(const star_struct&) const noexcept = default;
 };

@@ -32,9 +32,9 @@ bool sell(const command_t& argv, GameObj& g) {
 
   const auto& p_peek = *g.entity_manager.peek_planet(snum, pnum);
 
-  if (p_peek.is_enslaved_to_foreign(Playernum)) {
-    g.out << std::format("This planet is enslaved to player {}.\n",
-                         *p_peek.slaved_to());
+  if (const auto enslaver = p_peek.slaved_to();
+      enslaver && *enslaver != Playernum) {
+    g.out << std::format("This planet is enslaved to player {}.\n", *enslaver);
     return false;
   }
 

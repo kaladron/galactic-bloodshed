@@ -91,7 +91,7 @@ bool power(const command_t& argv, GameObj& g) {
                       rank);
       }
     }
-  } else {
+  } else if (target_player) {
     const auto* r = g.entity_manager.peek_race(*target_player);
     add_power_row(vm, g.entity_manager, g.scope_context(), *race, *r,
                   *target_player, 0);

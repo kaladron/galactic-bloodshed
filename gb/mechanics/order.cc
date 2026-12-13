@@ -17,13 +17,18 @@ std::string format_aim_target(EntityManager& em,
     case ScopeLevel::LEVEL_UNIV:
       return "";
     case ScopeLevel::LEVEL_STAR: {
-      const auto* star = em.peek_star(*mirror.aimed_star());
+      const auto star_opt = mirror.aimed_star();
+      if (!star_opt) return "";
+      const auto* star = em.peek_star(*star_opt);
       return std::format("/{}", star->get_name());
     }
     case ScopeLevel::LEVEL_PLAN: {
-      const auto* star = em.peek_star(*mirror.aimed_star());
+      const auto star_opt = mirror.aimed_star();
+      const auto planet_opt = mirror.aimed_planet();
+      if (!star_opt || !planet_opt) return "";
+      const auto* star = em.peek_star(*star_opt);
       return std::format("/{}/{}", star->get_name(),
-                         star->get_planet_name(*mirror.aimed_planet()));
+                         star->get_planet_name(*planet_opt));
     }
     case ScopeLevel::LEVEL_SHIP:
       return std::format("#{}", mirror.aimed_ship().value_or(0));
@@ -49,6 +54,11 @@ TelescopeSurveyResult survey_aim_target(EntityManager& em, player_t player,
           .outcome = TelescopeSurveyOutcome::NothingAtUniv,
       };
     case ScopeLevel::LEVEL_STAR: {
+      if (!mirror.aimed_star()) {
+        return TelescopeSurveyResult{
+            .outcome = TelescopeSurveyOutcome::NothingAtUniv,
+        };
+      }
       const starnum_t aimed_star = *mirror.aimed_star();
       const auto& str = *em.peek_star(aimed_star);
       const double dist = coords.distance_to(str.coordinates());
@@ -66,8 +76,15 @@ TelescopeSurveyResult survey_aim_target(EntityManager& em, player_t player,
       };
     }
     case ScopeLevel::LEVEL_PLAN: {
-      const starnum_t aimed_star = *mirror.aimed_star();
-      const planetnum_t aimed_planet = *mirror.aimed_planet();
+      const auto star_opt = mirror.aimed_star();
+      const auto planet_opt = mirror.aimed_planet();
+      if (!star_opt || !planet_opt) {
+        return TelescopeSurveyResult{
+            .outcome = TelescopeSurveyOutcome::NothingAtUniv,
+        };
+      }
+      const starnum_t aimed_star = *star_opt;
+      const planetnum_t aimed_planet = *planet_opt;
       const auto& str = *em.peek_star(aimed_star);
       const auto& p = *em.peek_planet(aimed_star, aimed_planet);
       const double dist = coords.distance_to(p.absolute_coordinates(str));
@@ -782,7 +799,13 @@ std::expected<OrderUpdate, OrderError> order_intensity(const command_t& argv,
 
 std::expected<resource_t, OrderError>
 activate_factory_on_habitat(EntityManager& em, FactoryShip& factory) {
-  const shipnum_t carrier_no = *factory.destshipno();
+  const auto carrier_opt = factory.destshipno();
+  if (!carrier_opt) {
+    return std::unexpected(OrderError{
+        .reason = OrderErrorReason::FactoryBeingTransported,
+    });
+  }
+  const shipnum_t carrier_no = *carrier_opt;
   std::expected<resource_t, OrderError> result{0};
   em.mutate_ship(carrier_no, [&](Ship& habitat) {
     if (habitat.type() != ShipType::STYPE_HABITAT) {
@@ -1014,7 +1037,7 @@ std::string format_combat_options(const Ship& ship) {
   if (ship.focus()) out += "/focus";
   if (ship.retaliate()) out += std::format("/salvo {}", ship.retaliate());
   if (ship.protect().planet) out += "/defense";
-  if (ship.protect().on) {
+  if (ship.protect().on && ship.protect().ship) {
     out += std::format("/prot {}", *ship.protect().ship);
   }
   return out;

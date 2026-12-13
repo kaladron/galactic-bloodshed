@@ -144,8 +144,9 @@ SessionStatus GameObj::reconcile_session() {
     race = current;
     return SessionStatus::Active;
   }
-  if (emulated_deity_.has_value()) {
-    const auto origin = *std::exchange(emulated_deity_, std::nullopt);
+  if (const auto origin_opt = std::exchange(emulated_deity_, std::nullopt);
+      origin_opt.has_value()) {
+    const auto origin = *origin_opt;
     const Race* deity_race = entity_manager.peek_race(origin.player);
     if (!deity_race->dissolved() && deity_race->has_governor(origin.governor)) {
       player_ = origin.player;

@@ -45,19 +45,19 @@ bool dispatch_planet_sector_movement(const command_t& argv, GameObj& g,
                       round.defender_governor, counter_long);
       }
     }
-    if (step.assault) {
+    if (const auto& assault_opt = step.assault; assault_opt.has_value()) {
+      const auto& assault = *assault_opt;
       if (auto absorb_warn =
               GB::presentation::render_sector_ground_assault_absorb_warning(
-                  *step.assault)) {
+                  assault)) {
         warn_player(g.session_registry, g.entity_manager,
-                    step.assault->defender_player,
-                    step.assault->defender_governor, *absorb_warn);
+                    assault.defender_player, assault.defender_governor,
+                    *absorb_warn);
       }
-      warn_player(g.session_registry, g.entity_manager,
-                  step.assault->defender_player,
-                  step.assault->defender_governor,
-                  GB::presentation::render_sector_ground_assault_telegram(
-                      *step.assault));
+      warn_player(
+          g.session_registry, g.entity_manager, assault.defender_player,
+          assault.defender_governor,
+          GB::presentation::render_sector_ground_assault_telegram(assault));
     }
   }
 

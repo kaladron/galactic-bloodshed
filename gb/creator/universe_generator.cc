@@ -197,6 +197,9 @@ Star UniverseGenerator::make_star_system(EntityManager& em, starnum_t snum,
     auto planet =
         makeplanet(dist, static_cast<short>(star_entity.temperature()), type,
                    snum, pnum, smap_opt);
+    if (!smap_opt) {
+      throw std::logic_error("makeplanet failed to populate SectorMap");
+    }
     auto& smap = *smap_opt;
 
     planet.set_system_coordinates(sys_pos);

@@ -337,7 +337,8 @@ resolve_bombard_coords(EntityManager& em, const Ship& from, const Planet& p,
 
 void resolve_bombard_retaliation(EntityManager& em, Ship& from, Planet& p,
                                  BombardShipResult& res) {
-  if (!res.bombard->sectors_destroyed || from.type() == ShipType::OTYPE_AFV) {
+  if (!res.bombard || !res.bombard->sectors_destroyed ||
+      from.type() == ShipType::OTYPE_AFV) {
     return;
   }
   if (!p.is_enslaved()) {

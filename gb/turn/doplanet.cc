@@ -651,11 +651,12 @@ EnslavementResult process_enslavement_and_revolts(EntityManager& entity_manager,
                                                   Planet& planet,
                                                   SectorMap& smap,
                                                   TurnStats& stats) {
-  if (!planet.is_enslaved()) {
+  const auto master_opt = planet.slaved_to();
+  if (!master_opt) {
     return EnslavementResult{.outcome = EnslavementOutcome::None};
   }
 
-  const player_t master = *planet.slaved_to();
+  const player_t master = *master_opt;
   const bool intimidated =
       stats.is_intimidated(star.star_id(), planet.planet_order());
   if (!planet.is_slave_revolt_triggered() || (intimidated && bool_rand())) {

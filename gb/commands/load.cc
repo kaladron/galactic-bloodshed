@@ -105,7 +105,11 @@ bool dispatch_cargo_transfer(Ship& s, char commod, std::int64_t amt,
 
   CargoTransferLimits lim{};
   if (dock_ctx->is_docked_to_ship) {
-    g.entity_manager.with_ship(*s.destshipno(), [&](const Ship& s2) {
+    const auto dest_opt = s.destshipno();
+    if (!dest_opt) {
+      throw std::logic_error("load called on docked ship without destshipno");
+    }
+    g.entity_manager.with_ship(*dest_opt, [&](const Ship& s2) {
       lim = compute_ship_transfer_limits(s, s2, cargo,
                                          dock_ctx->is_different_owner);
     });
@@ -113,9 +117,10 @@ bool dispatch_cargo_transfer(Ship& s, char commod, std::int64_t amt,
     if ((amt > 0 || (amt == 0 && !default_to_lower_limit)) && !g.god()) {
       const auto& planet_ref =
           *g.entity_manager.peek_planet(g.snum(), g.pnum());
-      if (planet_ref.is_enslaved_to_foreign(Playernum)) {
+      if (const auto enslaver = planet_ref.slaved_to();
+          enslaver && *enslaver != Playernum) {
         g.out << std::format("This planet is enslaved to player {}.\n",
-                             *planet_ref.slaved_to());
+                             *enslaver);
         return false;
       }
     }

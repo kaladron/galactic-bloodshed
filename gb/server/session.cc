@@ -89,10 +89,8 @@ struct ByteReader {
     return rem.size();
   }
 
-  [[nodiscard]] std::optional<unsigned char>
-  peek(std::size_t offset = 0) const noexcept {
-    if (offset >= rem.size()) return std::nullopt;
-    return static_cast<unsigned char>(rem[offset]);
+  [[nodiscard]] unsigned char at(std::size_t offset) const {
+    return static_cast<unsigned char>(rem.at(offset));
   }
 
   void consume(std::size_t count = 1) noexcept {
@@ -120,7 +118,7 @@ std::string Session::process_telnet_sequences(std::string_view raw) {
   ByteReader reader{raw};
 
   while (!reader.empty()) {
-    const auto byte = *reader.peek(0);
+    const auto byte = reader.at(0);
     if (byte != TELNET_IAC) {
       clean.push_back(static_cast<char>(byte));
       reader.consume(1);
@@ -133,7 +131,7 @@ std::string Session::process_telnet_sequences(std::string_view raw) {
       break;
     }
 
-    const auto cmd = *reader.peek(1);
+    const auto cmd = reader.at(1);
     if (cmd == TELNET_IAC) {
       clean.push_back(static_cast<char>(TELNET_IAC));
       reader.consume(2);
@@ -143,7 +141,7 @@ std::string Session::process_telnet_sequences(std::string_view raw) {
     if (cmd == TELNET_WILL || cmd == TELNET_WONT || cmd == TELNET_DO ||
         cmd == TELNET_DONT) {
       if (reader.size() >= 3) {
-        const auto opt = *reader.peek(2);
+        const auto opt = reader.at(2);
         if (cmd == TELNET_WILL && opt == TELNET_OPT_TTYPE) {
           queue_for_write(std::string("\xff\xfa\x18\x01\xff\xf0", 6));
         }
@@ -164,8 +162,8 @@ std::string Session::process_telnet_sequences(std::string_view raw) {
         continue;
       }
 
-      if (se_pos >= 4 && *reader.peek(2) == TELNET_OPT_TTYPE &&
-          *reader.peek(3) == TELNET_TTYPE_IS) {
+      if (se_pos >= 4 && reader.at(2) == TELNET_OPT_TTYPE &&
+          reader.at(3) == TELNET_TTYPE_IS) {
         terminal_type_.assign(reader.rem.substr(4, se_pos - 4));
         terminal_capabilities_ =
             GB::presentation::detect_terminal_capabilities(terminal_type_);

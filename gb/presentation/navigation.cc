@@ -979,7 +979,8 @@ std::string format_land_error(const LandError& err) {
     case LandErrorReason::TooFarFromPlanet:
       std::format_to(std::back_inserter(out),
                      "{} must be {:.3g} or closer to the planet ({:.2f}).\n",
-                     err.ship_display, DIST_TO_LAND, *err.distance_to_planet);
+                     err.ship_display, DIST_TO_LAND,
+                     err.distance_to_planet.value_or(0.0));
       break;
     case LandErrorReason::IllegalCoordinates:
       out += "Illegal coordinates.\n";

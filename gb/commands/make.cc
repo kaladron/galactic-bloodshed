@@ -40,7 +40,8 @@ bool make(const command_t& argv, GameObj& g) {
   }
 
   const Ship* carrier =
-      (fac_view->whatorbits() == ScopeLevel::LEVEL_SHIP)
+      (fac_view->whatorbits() == ScopeLevel::LEVEL_SHIP &&
+       fac_view->destshipno())
           ? g.entity_manager.peek_ship(*fac_view->destshipno())
           : nullptr;
   bool ok = false;

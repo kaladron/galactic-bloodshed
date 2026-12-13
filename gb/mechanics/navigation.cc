@@ -1294,6 +1294,9 @@ validate_ship_docking(EntityManager& em, Ship& s, player_t player,
         .target_owner = s2.owner(),
     };
   });
+  if (!outcome) {
+    throw std::logic_error("check_docking_status did not populate outcome");
+  }
   return *outcome;
 }
 
@@ -1358,7 +1361,12 @@ execute_ship_to_ship_cargo_transfer(EntityManager& em, Ship& s,
   const resource_t old_destruct = s.destruct();
   const double old_s_mass = s.mass();
   double s2_delta = 0.0;
-  const shipnum_t target_no = *s.destshipno();
+  const auto target_opt = s.destshipno();
+  if (!target_opt) {
+    throw std::logic_error(
+        "transfer_ship_cargo called on ship without destshipno");
+  }
+  const shipnum_t target_no = *target_opt;
   em.mutate_ship(target_no, [&](Ship& s2) {
     const double old_s2_mass = s2.mass();
     if (amt > 0) {
@@ -1446,6 +1454,10 @@ execute_transporter_transfer(EntityManager& em, TransporterShip& s,
 
     outcome = std::move(res);
   });
+  if (!outcome) {
+    throw std::logic_error(
+        "unload_ship_to_docked_ship did not populate outcome");
+  }
   return *outcome;
 }
 
@@ -1459,11 +1471,15 @@ launch_from_carrier(EntityManager& em, Ship& s) {
     });
   }
 
+  const auto carrier_opt = s.destshipno();
+  if (!carrier_opt) {
+    throw std::logic_error("launch_from_carrier called without destshipno");
+  }
   const auto effect_kind = s.atmospheric_effect_kind();
   bool launched = false;
   std::optional<AtmosphericEffectKind> dispersed_effect;
   std::optional<std::expected<LaunchShipResult, LaunchError>> outcome;
-  em.mutate_ship(*s.destshipno(), [&](Ship& s2) {
+  em.mutate_ship(*carrier_opt, [&](Ship& s2) {
     if (s2.whatorbits() == ScopeLevel::LEVEL_SHIP) {
       outcome = std::unexpected(LaunchError{
           .reason = LaunchErrorReason::MothershipBerthed,
@@ -1539,12 +1555,19 @@ launch_from_carrier(EntityManager& em, Ship& s) {
   } else if (launched) {
     em.sync_carrier_descendants(s);
   }
+  if (!outcome) {
+    throw std::logic_error("launch_from_carrier did not populate outcome");
+  }
   return *outcome;
 }
 
 std::expected<LaunchShipResult, LaunchError>
 undock_moored_ship(EntityManager& em, Ship& s, player_t player, bool god) {
-  const shipnum_t partner_id = *s.destshipno();
+  const auto partner_opt = s.destshipno();
+  if (!partner_opt) {
+    throw std::logic_error("undock_moored_ship called without destshipno");
+  }
+  const shipnum_t partner_id = *partner_opt;
   const auto* s2_peek = em.peek_ship(partner_id);
 
   const auto ap_ok = try_deduct_ap(
@@ -1649,6 +1672,9 @@ launch_from_planet(EntityManager& em, Ship& s, player_t player, bool god) {
 
   if (destroy_canister) {
     em.destroy_ship(s);
+  }
+  if (!outcome) {
+    throw std::logic_error("undock_moored_ship did not populate outcome");
   }
   return *outcome;
 }
@@ -2042,6 +2068,9 @@ land_on_planet_sector(EntityManager& em, Ship& s, std::string_view target_arg,
     outcome = std::move(res);
   });
 
+  if (!outcome) {
+    throw std::logic_error("land_on_carrier did not populate outcome");
+  }
   return *outcome;
 }
 

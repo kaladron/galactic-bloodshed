@@ -96,7 +96,7 @@ void Sector::transfer_popn_to(Sector& dest, population_t amount) noexcept {
   // Perform atomic transfer
   data_.popn -= amount;
   dest.add_popn(amount);
-  if (!dest.is_owned() && dest.data_.popn > 0 && is_owned()) {
+  if (!dest.is_owned() && dest.data_.popn > 0 && data_.owner.has_value()) {
     dest.claim(*data_.owner);
   }
 }

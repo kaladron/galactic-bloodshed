@@ -83,10 +83,11 @@ int getcount(const command_t& argv, const std::size_t elem) {
 std::expected<void, PlanetBuildError>
 can_build_at_planet(const player_t playernum, const governor_t governor,
                     const Star& star, const Planet& planet) {
-  if (planet.is_enslaved_to_foreign(playernum)) {
+  if (const auto enslaver = planet.slaved_to();
+      enslaver && *enslaver != playernum) {
     return std::unexpected(PlanetBuildError{
         .reason = PlanetBuildErrorReason::EnslavedByForeignPlayer,
-        .enslaving_player = *planet.slaved_to(),
+        .enslaving_player = *enslaver,
     });
   }
   if (!star.control(playernum, governor)) {
@@ -181,7 +182,11 @@ build_at_ship(const player_t playernum, const governor_t governor,
       return std::unexpected(ShipBuildError::FactoryNotOnline);
     }
     if (builder.whatorbits() == ScopeLevel::LEVEL_SHIP && em) {
-      const auto& carrier = *em->peek_ship(*builder.destshipno());
+      const auto carrier_id = builder.destshipno();
+      if (!carrier_id) {
+        return std::unexpected(ShipBuildError::FactoryNotLanded);
+      }
+      const auto& carrier = *em->peek_ship(*carrier_id);
       if (carrier.type() == ShipType::STYPE_HABITAT) {
         return ShipBuildLocation{
             .level = ScopeLevel::LEVEL_SHIP,
@@ -379,7 +384,11 @@ scrap_single_ship(EntityManager& em, Ship& s, const Race& race) {
   }
 
   if (s.is_docked() && s.whatorbits() != ScopeLevel::LEVEL_SHIP) {
-    const Ship& s2 = *em.peek_ship(*s.destshipno());
+    const auto dest_id = s.destshipno();
+    if (!dest_id) {
+      return std::unexpected(ScrapError::OtherShipNotDocked);
+    }
+    const Ship& s2 = *em.peek_ship(*dest_id);
     if (!s2.docked() || s2.destshipno() != s.number()) {
       return std::unexpected(ScrapError::OtherShipNotDocked);
     }
@@ -446,8 +455,8 @@ scrap_single_ship(EntityManager& em, Ship& s, const Race& race) {
       }
     }
 
-    if (s.is_docked()) {
-      const Ship& s2 = *em.peek_ship(*s.destshipno());
+    if (const auto dest_id = s.destshipno(); s.is_docked() && dest_id) {
+      const Ship& s2 = *em.peek_ship(*dest_id);
       if (!s2.can_strap_cargo_to_hull() &&
           s2.resource() + scrapval > s2.max_resource_capacity()) {
         scrapval =
@@ -485,8 +494,8 @@ scrap_single_ship(EntityManager& em, Ship& s, const Race& race) {
     result.recovered_crystals = xtalval;
   }
 
-  if (s.is_docked()) {
-    const shipnum_t dest_ship = *s.destshipno();
+  if (const auto dest_id = s.destshipno(); s.is_docked() && dest_id) {
+    const shipnum_t dest_ship = *dest_id;
     double s2_gain = 0.0;
     em.mutate_ship(dest_ship, [&](Ship& s2) {
       const double old_mass = s2.mass();
@@ -1123,8 +1132,12 @@ check_carrier_hangar_capacity(EntityManager& entity_manager,
   if (dirship.whatorbits() != ScopeLevel::LEVEL_SHIP) {
     return {};
   }
+  const auto carrier_id = dirship.destshipno();
+  if (!carrier_id) {
+    return {};
+  }
   std::optional<UpgradeError> err;
-  entity_manager.with_ship(*dirship.destshipno(), [&](const Ship& carrier) {
+  entity_manager.with_ship(*carrier_id, [&](const Ship& carrier) {
     const long available_space = static_cast<long>(carrier.max_hangar()) -
                                  (static_cast<long>(carrier.hangar()) -
                                   static_cast<long>(dirship.size()));
@@ -1133,7 +1146,7 @@ check_carrier_hangar_capacity(EntityManager& entity_manager,
       err = UpgradeError{
           .reason = UpgradeErrorReason::InsufficientCarrierHangar,
           .carrier_letter = carrier.type_letter(),
-          .carrier_shipno = *dirship.destshipno(),
+          .carrier_shipno = *carrier_id,
           .more_hangar_needed = needed_size - available_space,
       };
     }
@@ -1193,8 +1206,9 @@ void commit_ship_upgrade(EntityManager& entity_manager, Ship& dirship,
         });
   }
 
-  if (dirship.whatorbits() == ScopeLevel::LEVEL_SHIP) {
-    const shipnum_t carrier_id = *dirship.destshipno();
+  if (const auto carrier_opt = dirship.destshipno();
+      dirship.whatorbits() == ScopeLevel::LEVEL_SHIP && carrier_opt) {
+    const shipnum_t carrier_id = *carrier_opt;
     double carrier_delta = 0.0;
     entity_manager.mutate_ship(carrier_id, [&](Ship& carrier) {
       const double old_carrier_mass = carrier.mass();
@@ -1270,8 +1284,9 @@ upgrade_single_ship(EntityManager& entity_manager, Ship& dirship,
         *entity_manager.peek_planet(dirship.storbits(), dirship.pnumorbits());
     available +=
         planet.colony(race.player_id()).commodity(CommodType::RESOURCE);
-  } else if (dirship.whatorbits() == ScopeLevel::LEVEL_SHIP) {
-    const auto& carrier = *entity_manager.peek_ship(*dirship.destshipno());
+  } else if (const auto carrier_opt = dirship.destshipno();
+             dirship.whatorbits() == ScopeLevel::LEVEL_SHIP && carrier_opt) {
+    const auto& carrier = *entity_manager.peek_ship(*carrier_opt);
     if (carrier.owner() == race.player_id()) {
       available += carrier.resource();
     }

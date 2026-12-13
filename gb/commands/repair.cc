@@ -43,9 +43,10 @@ bool repair(const command_t& argv, GameObj& g) {
       g.out << "You are not authorized to do that in this system.\n";
       return false;
     }
-    if (planet_ref.is_enslaved_to_foreign(Playernum)) {
+    if (const auto enslaver = planet_ref.slaved_to();
+        enslaver && *enslaver != Playernum) {
       g.out << std::format("This planet is enslaved to player {}.\n",
-                           *planet_ref.slaved_to());
+                           *enslaver);
       return false;
     }
   }

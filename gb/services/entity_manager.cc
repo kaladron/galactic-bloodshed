@@ -1101,7 +1101,12 @@ void EntityManager::destroy_ship(Ship& ship) {
 
   /* if this ship is inside a living carrier, adjust hangar and ancestor mass */
   if (ship.whatorbits() == ScopeLevel::LEVEL_SHIP) {
-    const shipnum_t carrier_id = ship.destshipno().value();
+    const auto carrier_opt = ship.destshipno();
+    if (!carrier_opt) {
+      throw std::logic_error(std::format(
+          "Ship #{} orbits LEVEL_SHIP without destshipno", ship.number()));
+    }
+    const shipnum_t carrier_id = *carrier_opt;
     if (!std::ranges::contains(pending_ship_deletions_, carrier_id)) {
       mutate_ship(carrier_id,
                   [&](Ship& carrier) { carrier.unload_docked_craft(ship); });
@@ -1664,10 +1669,11 @@ EntityManager::resolve_mirror_target_coordinates(
       if (!mirror.aimed_star()) return std::nullopt;
       return peek_star(*mirror.aimed_star())->coordinates();
     case ScopeLevel::LEVEL_PLAN: {
-      if (!mirror.aimed_planet()) return std::nullopt;
-      const auto& star = *peek_star(*mirror.aimed_star());
-      const auto& planet =
-          *peek_planet(*mirror.aimed_star(), *mirror.aimed_planet());
+      const auto star_opt = mirror.aimed_star();
+      const auto planet_opt = mirror.aimed_planet();
+      if (!star_opt || !planet_opt) return std::nullopt;
+      const auto& star = *peek_star(*star_opt);
+      const auto& planet = *peek_planet(*star_opt, *planet_opt);
       return planet.absolute_coordinates(star);
     }
     case ScopeLevel::LEVEL_SHIP: {

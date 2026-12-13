@@ -159,8 +159,12 @@ void do_mirror(SpaceMirrorShip& ship, EntityManager& entity_manager,
 
   switch (ship.aimed_level()) {
     case ScopeLevel::LEVEL_SHIP: { /* ship aimed at is a legal ship now */
+      const auto target_ship_opt = ship.aimed_ship();
+      if (!target_ship_opt) {
+        break;
+      }
       /* if in the same system */
-      entity_manager.mutate_ship(*ship.aimed_ship(), [&](Ship& target) {
+      entity_manager.mutate_ship(*target_ship_opt, [&](Ship& target) {
         if (!is_in_star_system(target) ||
             ship.storbits() != target.storbits()) {
           return;
@@ -186,10 +190,11 @@ void do_mirror(SpaceMirrorShip& ship, EntityManager& entity_manager,
       break;
     }
     case ScopeLevel::LEVEL_PLAN: {
-      if (ship.aimed_star() != ship.storbits()) {
+      const auto target_planet_opt = ship.aimed_planet();
+      if (ship.aimed_star() != ship.storbits() || !target_planet_opt) {
         break;
       }
-      const planetnum_t target_planet = *ship.aimed_planet();
+      const planetnum_t target_planet = *target_planet_opt;
       const auto& star = *entity_manager.peek_star(ship.storbits());
       const auto& planet =
           *entity_manager.peek_planet(ship.storbits(), target_planet);

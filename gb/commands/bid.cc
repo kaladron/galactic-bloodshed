@@ -74,9 +74,9 @@ bool place_bid(const command_t& argv, GameObj& g) {
   }
   const auto* p = g.entity_manager.peek_planet(snum, pnum);
 
-  if (p->is_enslaved_to_foreign(g.player())) {
-    g.out << std::format("This planet is enslaved to player {}.\n",
-                         *p->slaved_to());
+  if (const auto enslaver = p->slaved_to();
+      enslaver && *enslaver != g.player()) {
+    g.out << std::format("This planet is enslaved to player {}.\n", *enslaver);
     return false;
   }
   /* check to see if there is an undamaged gov center or space port here */

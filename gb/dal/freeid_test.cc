@@ -19,7 +19,7 @@ int main() {
   std::println(std::cout, "Testing monotonic ship ID management...");
 
   // Empty table should return 1
-  int id1 = ship_repo.next_available_id();
+  const auto id1 = ship_repo.next_available_id();
   test::expect_eq(id1, 1);
   std::println(std::cout, "✓ Empty table returns ID 1");
 
@@ -31,20 +31,20 @@ int main() {
     ship_repo.save(*ship);
   }
 
-  int id2 = ship_repo.next_available_id();
+  const auto id2 = ship_repo.next_available_id();
   test::expect_eq(id2, 4);
   std::println(std::cout, "✓ Sequential IDs 1,2,3 -> next is 4");
 
   // Delete middle ship 2, verify next is still 4 (monotonic, no gap reuse)
   ship_repo.delete_ship(2);
-  int id3 = ship_repo.next_available_id();
+  const auto id3 = ship_repo.next_available_id();
   test::expect_eq(id3, 4);
   std::println(std::cout, "✓ Delete ship 2 -> next remains 4 (no gap reuse)");
 
   // Delete highest ship 3, verify sqlite_sequence preserves high-water mark 3
   // so next is still 4
   ship_repo.delete_ship(3);
-  int id4 = ship_repo.next_available_id();
+  const auto id4 = ship_repo.next_available_id();
   test::expect_eq(id4, 4);
   std::println(
       std::cout,
@@ -52,7 +52,7 @@ int main() {
 
   // Delete remaining ship 1 (table now empty), verify next is still 4
   ship_repo.delete_ship(1);
-  int id5 = ship_repo.next_available_id();
+  const auto id5 = ship_repo.next_available_id();
   test::expect_eq(id5, 4);
   std::println(std::cout,
                "✓ Delete all ships -> next remains 4 (never reuses dead IDs)");
@@ -62,7 +62,7 @@ int main() {
 
   CommodRepository commod_repo(store);
 
-  int cid1 = commod_repo.next_available_id();
+  const auto cid1 = commod_repo.next_available_id();
   test::expect_eq(cid1, 1);
   std::println(std::cout, "✓ Empty commod table returns ID 1");
 
@@ -79,12 +79,12 @@ int main() {
   c4.mark_ready_for_delivery();
   commod_repo.save(c4);
 
-  int cid2 = commod_repo.next_available_id();
+  const auto cid2 = commod_repo.next_available_id();
   test::expect_eq(cid2, 5);
   std::println(std::cout, "✓ Commod IDs 1,2,4 -> next is 5 (after max)");
 
   commod_repo.delete_commod(4);
-  int cid3 = commod_repo.next_available_id();
+  const auto cid3 = commod_repo.next_available_id();
   test::expect_eq(cid3, 5);
   std::println(std::cout,
                "✓ Delete highest commod 4 -> next remains 5 (no reuse)");

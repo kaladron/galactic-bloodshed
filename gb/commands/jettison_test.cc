@@ -44,7 +44,7 @@ void test_jettison_happy_path() {
   {
     const auto* s_before = ctx.em.peek_ship(1);
     test::expect_ne(s_before, nullptr);
-    int initial_crystals = s_before->crystals();
+    const resource_t initial_crystals = s_before->crystals();
 
     ctx.assert_dispatch_success(g, {"jettison", "#1", "x", "3"});
 
@@ -58,7 +58,7 @@ void test_jettison_happy_path() {
   {
     const auto* s_before = ctx.em.peek_ship(1);
     test::expect_ne(s_before, nullptr);
-    int initial_popn = s_before->popn();
+    const population_t initial_popn = s_before->popn();
     double initial_mass = s_before->mass();
 
     ctx.assert_dispatch_success(g, {"jettison", "#1", "c", "5"});
@@ -74,7 +74,7 @@ void test_jettison_happy_path() {
   {
     const auto* s_before = ctx.em.peek_ship(1);
     test::expect_ne(s_before, nullptr);
-    int initial_troops = s_before->troops();
+    const population_t initial_troops = s_before->troops();
     double initial_mass = s_before->mass();
 
     ctx.assert_dispatch_success(g, {"jettison", "#1", "m", "4"});
@@ -90,7 +90,7 @@ void test_jettison_happy_path() {
   {
     const auto* s_before = ctx.em.peek_ship(1);
     test::expect_ne(s_before, nullptr);
-    int initial_destruct = s_before->destruct();
+    const resource_t initial_destruct = s_before->destruct();
 
     ctx.assert_dispatch_success(g, {"jettison", "#1", "d", "10"});
 
@@ -118,7 +118,7 @@ void test_jettison_happy_path() {
   {
     const auto* s_before = ctx.em.peek_ship(1);
     test::expect_ne(s_before, nullptr);
-    int initial_resource = s_before->resource();
+    const resource_t initial_resource = s_before->resource();
 
     ctx.assert_dispatch_success(g, {"jettison", "#1", "r", "30"});
 

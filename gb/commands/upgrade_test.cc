@@ -74,7 +74,7 @@ void test_upgrade_command() {
     test::expect_ne(ship_before, nullptr);
     int initial_armor = ship_before->armor();
     int target_armor = initial_armor + 2;
-    int initial_resource = ship_before->resource();
+    const resource_t initial_resource = ship_before->resource();
     const auto* star_before = ctx.em.peek_star(1);
     test::expect_eq(star_before->AP(races.empire), 10);
     std::println(std::cout, "    Before: armor={}, resource={}, star AP={}",
@@ -114,7 +114,7 @@ void test_upgrade_command() {
     test::expect_ne(ship_before, nullptr);
     int initial_speed = ship_before->max_speed();
     int target_speed = initial_speed + 1;
-    int initial_resource = ship_before->resource();
+    const resource_t initial_resource = ship_before->resource();
     const auto* star_before = ctx.em.peek_star(1);
     test::expect_eq(star_before->AP(races.empire), 9);
     std::println(std::cout, "    Before: max_speed={}, resource={}, star AP={}",

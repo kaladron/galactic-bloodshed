@@ -200,8 +200,10 @@ void test_planet_list_shuffle(EntityManager& em) {
     test::expect_eq(seen_planets.size(),
                     static_cast<std::size_t>(star_id.value));
     std::ranges::sort(seen_planets);
-    for (std::size_t i = 0; i < seen_planets.size(); ++i) {
-      test::expect_eq(seen_planets[i], static_cast<planetnum_t>(i + 1));
+    planetnum_t expected{1};
+    for (const planetnum_t actual : seen_planets) {
+      test::expect_eq(actual, expected);
+      ++expected;
     }
   }
 
@@ -291,7 +293,7 @@ void test_getracenum_and_get_player(EntityManager& em) {
 
 void test_playernum_indexing(EntityManager& em) {
   std::println(std::cout, "Testing array indexing via Playernum...");
-  std::array<int, 3> power_values{};
+  std::array<money_t, 3> power_values{};
 
   for (const Race& race : RaceList::readonly(em)) {
     power_values[race.player_id().value - 1] = race.leader().money();

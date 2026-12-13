@@ -149,7 +149,8 @@ format_startup_schedule_lines(const ServerState& state) {
 
 void initialize_schedule_state(ServerState& state, const ServerConfig& config,
                                std::time_t current_time) {
-  state.update_time_minutes = config.update_time.count();
+  state.update_time_minutes =
+      std::saturate_cast<int>(config.update_time.count());
   state.segments =
       (config.segments <= 1) ? 1U : static_cast<segments_t>(config.segments);
   state.record_server_start(current_time);

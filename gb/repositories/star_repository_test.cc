@@ -147,7 +147,7 @@ int main() {
 
   // Next available star number (monotonic max + 1)
   std::println(std::cout, "Next available star number...");
-  int next_id = repo.next_available_id();
+  const auto next_id = repo.next_available_id();
   test::expect_eq(next_id, 6, "Should return 6 (max + 1)");
   std::println(std::cout, "  ✓ Next star number is: {}", next_id);
 

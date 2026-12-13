@@ -92,6 +92,7 @@ string(JOIN " " GB_WARNING_FLAGS
     -Wall
     -Wextra
     -Wsign-compare
+    -Wshorten-64-to-32
     -Wfloat-conversion
     -Wrange-loop-analysis
     -Wshadow

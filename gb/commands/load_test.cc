@@ -89,7 +89,7 @@ void test_load_happy_path() {
     const auto* p_before = ctx.em.peek_planet(1, 1);
     test::expect_ne(s_before, nullptr);
     test::expect_ne(p_before, nullptr);
-    int initial_ship_resource = s_before->resource();
+    const resource_t initial_ship_resource = s_before->resource();
     resource_t initial_planet_resource =
         p_before->colony(trader_player).commodity(CommodType::RESOURCE);
 
@@ -112,7 +112,7 @@ void test_load_happy_path() {
     const auto* p_before = ctx.em.peek_planet(1, 1);
     test::expect_ne(s_before, nullptr);
     test::expect_ne(p_before, nullptr);
-    int initial_ship_destruct = s_before->destruct();
+    const resource_t initial_ship_destruct = s_before->destruct();
     resource_t initial_planet_destruct =
         p_before->colony(trader_player).commodity(CommodType::DESTRUCT);
 
@@ -135,7 +135,7 @@ void test_load_happy_path() {
     const auto* p_before = ctx.em.peek_planet(1, 1);
     test::expect_ne(s_before, nullptr);
     test::expect_ne(p_before, nullptr);
-    int initial_ship_crystals = s_before->crystals();
+    const resource_t initial_ship_crystals = s_before->crystals();
     resource_t initial_planet_crystals =
         p_before->colony(trader_player).commodity(CommodType::CRYSTAL);
 
@@ -281,8 +281,8 @@ void test_load_ship_to_ship() {
   {
     double initial_mass =
         ctx.em.peek_ship(s1_id)->mass() + ctx.em.peek_ship(s2_id)->mass();
-    int initial_res = ctx.em.peek_ship(s1_id)->resource() +
-                      ctx.em.peek_ship(s2_id)->resource();
+    const resource_t initial_res = ctx.em.peek_ship(s1_id)->resource() +
+                                   ctx.em.peek_ship(s2_id)->resource();
 
     ctx.assert_dispatch_success(
         g, {"load", std::format("#{}", s1_id.value), "r", "50"});
@@ -328,8 +328,8 @@ void test_load_ship_to_ship() {
   {
     double initial_mass =
         ctx.em.peek_ship(s1_id)->mass() + ctx.em.peek_ship(s2_id)->mass();
-    int initial_res = ctx.em.peek_ship(s1_id)->resource() +
-                      ctx.em.peek_ship(s2_id)->resource();
+    const resource_t initial_res = ctx.em.peek_ship(s1_id)->resource() +
+                                   ctx.em.peek_ship(s2_id)->resource();
 
     ctx.assert_dispatch_success(
         g, {"unload", std::format("#{}", s1_id.value), "r", "40"});

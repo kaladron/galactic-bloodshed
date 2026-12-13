@@ -64,7 +64,7 @@ int main() {
     }
 
     int damage_before = ship.damage();
-    int resources_before = ship.resource();
+    const resource_t resources_before = ship.resource();
 
     TurnStats stats;
     doship(ship, true, em, stats);
@@ -117,7 +117,7 @@ int main() {
     }
 
     int damage_before = ship.damage();
-    int resources_before = ship.resource();
+    const resource_t resources_before = ship.resource();
 
     TurnStats stats;
     doship(ship, true, em, stats);
@@ -170,7 +170,7 @@ int main() {
       ships.save(ship);
     }
 
-    int resources_before = ship.resource();
+    const resource_t resources_before = ship.resource();
 
     TurnStats stats;
     doship(ship, true, em, stats);
@@ -220,7 +220,7 @@ int main() {
     }
 
     int damage_before = ship.damage();
-    int resources_before = ship.resource();
+    const resource_t resources_before = ship.resource();
 
     TurnStats stats;
     doship(ship, true, em, stats);

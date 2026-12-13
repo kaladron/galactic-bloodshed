@@ -249,7 +249,8 @@ shoot_ship_to_planet(EntityManager& em, const Ship& ship, Planet& pl,
       } else {
         const int blast_loss = static_cast<int>(std::min(fac, 100.0));
         s.adjust_fertility(-blast_loss);
-        s.degrade_efficiency(std::lround(fac));
+        s.degrade_efficiency(
+            static_cast<int>(std::clamp(std::lround(fac), 0L, 100L)));
         s.adjust_mobilization(-blast_loss);
         s.deplete_resource(std::lround(fac));
       }

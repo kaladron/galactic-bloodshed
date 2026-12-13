@@ -198,7 +198,7 @@ void test_power_repository() {
   // Monotonic next available ID
   p1.set_id(5);
   test::expect_true(repo.save(p1));
-  int next_id = repo.next_available_id();
+  const auto next_id = repo.next_available_id();
   test::expect_eq(next_id, 6);  // Should return max + 1 (6)
 
   // Corrupt JSON hydration checks

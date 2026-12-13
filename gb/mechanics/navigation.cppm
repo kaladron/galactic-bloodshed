@@ -391,7 +391,7 @@ export struct AlienSectorAssaultResult {
   bool attacker_won{false};
   bool attacker_absorbed_bodies{false};
   bool defender_absorbed_bodies{false};
-  int absorbed_bodies{0};
+  population_t absorbed_bodies{0};
   population_t surviving_attackers{0};
   population_t attacker_casualties{0};
   population_t defender_civ_casualties{0};

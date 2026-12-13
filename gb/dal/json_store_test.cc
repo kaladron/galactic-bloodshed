@@ -59,7 +59,7 @@ int main() {
 
   // Find next available ID (monotonic high-water-mark)
   {
-    int next_id = store.find_next_available_id("tbl_star");
+    auto next_id = store.find_next_available_id("tbl_star");
     test::expect_eq(next_id, 6);  // Next ID after max (5), ignoring gap at 4
     std::println(std::cout, "✓ Monotonic ID allocation returns max + 1 (6)");
 
@@ -81,7 +81,7 @@ int main() {
     std::println(std::cout, "✓ Can remove entry");
 
     // Monotonic allocation does not reuse deleted gap at 2
-    int next_id = store.find_next_available_id("tbl_star");
+    auto next_id = store.find_next_available_id("tbl_star");
     test::expect_eq(next_id, 7);
     std::println(std::cout,
                  "✓ Monotonic ID allocation does not reuse removed slot (7)");
@@ -130,7 +130,7 @@ int main() {
   // Empty table behavior
   {
     // find_next_available_id should return 1 for empty table (tbl_commod)
-    int next_id = store.find_next_available_id("tbl_commod");
+    const auto next_id = store.find_next_available_id("tbl_commod");
     test::expect_eq(next_id, 1);
     std::println(std::cout, "✓ Empty table returns ID 1");
 

@@ -422,7 +422,7 @@ scrap_single_ship(EntityManager& em, Ship& s, const Race& race) {
   resource_t destval = s.destruct();
   population_t troopval = s.troops();
   population_t crewval = s.popn();
-  int xtalval = s.crystals() + s.mounted();
+  resource_t xtalval = s.crystals() + s.mounted();
 
   if (s.docked()) {
     result.original_cost = s.effective_cost();
@@ -476,10 +476,9 @@ scrap_single_ship(EntityManager& em, Ship& s, const Race& race) {
         }
       }
       if (s2.crystals() + xtalval > s2.max_crystals_capacity()) {
-        xtalval =
-            s2.max_crystals_capacity() > s2.crystals()
-                ? static_cast<int>(s2.max_crystals_capacity() - s2.crystals())
-                : 0;
+        xtalval = s2.max_crystals_capacity() > s2.crystals()
+                      ? s2.max_crystals_capacity() - s2.crystals()
+                      : resource_t{0};
         result.crystals_room_limit = xtalval;
       }
     }

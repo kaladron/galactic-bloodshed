@@ -755,7 +755,7 @@ void test_entity_manager_with_scoped_peeks() {
   auto race_name = em.with_race(1, [](const Race& r) { return r.name(); });
   test::expect_eq(race_name, "MonadicEmpire");
 
-  int morale = em.with_race(1, [](const Race& r) { return r.morale(); });
+  const auto morale = em.with_race(1, [](const Race& r) { return r.morale(); });
   test::expect_eq(morale, 42);
 
   // 2. with_star

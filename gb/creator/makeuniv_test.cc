@@ -70,7 +70,7 @@ void test_universe_generator_in_memory() {
     test::expect_true(pnames.size() <= 4);
 
     // Verify each planet of the star was persisted
-    for (planetnum_t pnum = 1; pnum <= pnames.size(); ++pnum) {
+    for (planetnum_t pnum = 1; pnum <= star_opt->numplanets(); ++pnum) {
       auto planet_opt = planet_repo.find_by_location(snum, pnum);
       test::expect_true(planet_opt.has_value());
       test::expect_eq(planet_opt->star_id(), snum);

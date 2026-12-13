@@ -136,10 +136,10 @@ export struct ScrapShipResult {
   bool foreign_sector_blocks_crew{false};
   std::optional<population_t> troops_room_limit{std::nullopt};
   std::optional<population_t> crew_room_limit{std::nullopt};
-  int initial_crystals{0};
+  resource_t initial_crystals{0};
   bool foreign_sector_blocks_crystals{false};
-  std::optional<int> crystals_room_limit{std::nullopt};
-  int recovered_crystals{0};
+  std::optional<resource_t> crystals_room_limit{std::nullopt};
+  resource_t recovered_crystals{0};
   std::optional<Coordinates> colonized_sector{std::nullopt};
 };
 

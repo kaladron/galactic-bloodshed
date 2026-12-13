@@ -117,7 +117,7 @@ void test_do_weapon_plant() {
                           .build();
 
   ctx.em.mutate_ship(ship_id, [&](Ship& ship) {
-    int produced = do_weapon_plant(ship, ctx.em);
+    const resource_t produced = do_weapon_plant(ship, ctx.em);
     test::expect_gt(produced, 0);
     test::expect_lt(ship.resource(), 500);
   });
@@ -305,7 +305,7 @@ void test_do_weapon_plant_zero_rate_and_shortages() {
                        .build();
 
     ctx.em.mutate_ship(id, [&](Ship& ship) {
-      int produced = do_weapon_plant(ship, ctx.em);
+      const resource_t produced = do_weapon_plant(ship, ctx.em);
       test::expect_eq(produced, 0);
       expect_near(ship.fuel(), 100.0);
       test::expect_eq(ship.resource(), 500);
@@ -323,7 +323,7 @@ void test_do_weapon_plant_zero_rate_and_shortages() {
                        .build();
 
     ctx.em.mutate_ship(id, [&](Ship& ship) {
-      int produced = do_weapon_plant(ship, ctx.em);
+      const resource_t produced = do_weapon_plant(ship, ctx.em);
       test::expect_eq(produced, 0);
       expect_near(ship.fuel(), 100.0);
       test::expect_eq(ship.resource(), 500);
@@ -341,7 +341,7 @@ void test_do_weapon_plant_zero_rate_and_shortages() {
                        .build();
 
     ctx.em.mutate_ship(id, [&](Ship& ship) {
-      int produced = do_weapon_plant(ship, ctx.em);
+      const resource_t produced = do_weapon_plant(ship, ctx.em);
       test::expect_eq(produced, 0);
       test::expect_eq(ship.resource(), 500);
     });
@@ -358,7 +358,7 @@ void test_do_weapon_plant_zero_rate_and_shortages() {
                        .build();
 
     ctx.em.mutate_ship(id, [&](Ship& ship) {
-      int produced = do_weapon_plant(ship, ctx.em);
+      const resource_t produced = do_weapon_plant(ship, ctx.em);
       test::expect_eq(produced, 0);
       expect_near(ship.fuel(), 100.0);
     });
@@ -396,7 +396,7 @@ void test_do_weapon_plant_tech_capping_and_consumption() {
                      .build();
 
   ctx.em.mutate_ship(id, [&](Ship& ship) {
-    int produced = do_weapon_plant(ship, ctx.em);
+    const resource_t produced = do_weapon_plant(ship, ctx.em);
     // Tech = 4.0 caps production to at most 2
     test::expect_eq(produced, 2);
     test::expect_eq(ship.resource(), 500 - 2 * RES_COST_WPLANT);
@@ -1985,7 +1985,7 @@ void test_special_subsystems_extended() {
                            .with_alive(true)
                            .with_on(true)
                            .build_handle();
-  int produced = do_weapon_plant(*wplant_handle, em);
+  const resource_t produced = do_weapon_plant(*wplant_handle, em);
   test::expect_eq(produced, 0);
 
   // 3. Space mirror destroys target ship when damage exceeds 100

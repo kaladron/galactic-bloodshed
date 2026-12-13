@@ -7,6 +7,7 @@
 import std;
 import dallib;
 import gb.entities;
+import gb.repositories;
 import gb.services;
 import gb.server;
 import session;

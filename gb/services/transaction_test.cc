@@ -7,6 +7,7 @@
 import dallib;
 import gb.entities;
 import gb.presentation;
+import gb.repositories;
 import gb.services;
 import commands;
 import test;

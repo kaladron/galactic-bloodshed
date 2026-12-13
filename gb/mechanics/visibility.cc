@@ -36,7 +36,7 @@ std::optional<char> format_owned_sector_digit(const Race::gov& gov,
 
 struct LandedShipGrid {
   bool has_visual_iq{false};
-  std::flat_map<Coordinates, char> shiplocs{};
+  std::flat_map<Coordinates, char> shiplocs;
 
   [[nodiscard]] std::optional<char> ship_at(Coordinates c) const noexcept {
     if (const auto it = shiplocs.find(c); it != shiplocs.end()) {

@@ -158,7 +158,7 @@ load_race_spec(const std::filesystem::path& path) {
 
 RacegenSession::RacegenSession(std::istream& in, std::ostream& out,
                                EnrollmentService* enrollment_service)
-    : in_(in), out_(out), enrollment_service_(enrollment_service), engine_(),
+    : in_(in), out_(out), enrollment_service_(enrollment_service),
       spec_(engine_.create_default_spec(false)) {
   update_cost();
 }

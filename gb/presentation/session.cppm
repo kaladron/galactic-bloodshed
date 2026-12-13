@@ -16,10 +16,10 @@ export namespace GB::presentation {
 struct PromptViewModel {
   ap_t ap{0};
   ScopeLevel level{ScopeLevel::LEVEL_UNIV};
-  std::string star{};
-  std::string planet{};
-  std::string ship{};
-  std::string path{};
+  std::string star;
+  std::string planet;
+  std::string ship;
+  std::string path;
 };
 
 struct SessionScopeView {
@@ -27,10 +27,10 @@ struct SessionScopeView {
   starnum_t snum{0};
   planetnum_t pnum{0};
   shipnum_t shipno{0};
-  std::string star{};
-  std::string planet{};
-  std::string ship{};
-  std::string path{};
+  std::string star;
+  std::string planet;
+  std::string ship;
+  std::string path;
 };
 
 struct SessionViewportView {
@@ -58,8 +58,8 @@ struct SessionClockView {
 struct SessionView {
   player_t player{0};
   governor_t governor{1};
-  std::string race_name{};
-  std::string governor_name{};
+  std::string race_name;
+  std::string governor_name;
   bool god{false};
   bool color{false};
   ap_t ap{0};

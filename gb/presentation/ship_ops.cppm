@@ -99,12 +99,12 @@ private:
   std::flat_map<std::pair<player_t, starnum_t>, bool,
                 std::less<std::pair<player_t, starnum_t>>,
                 std::vector<std::pair<player_t, starnum_t>>, std::deque<bool>>
-      star_cache_{};
+      star_cache_;
   std::flat_map<std::tuple<player_t, starnum_t, planetnum_t>, bool,
                 std::less<std::tuple<player_t, starnum_t, planetnum_t>>,
                 std::vector<std::tuple<player_t, starnum_t, planetnum_t>>,
                 std::deque<bool>>
-      planet_cache_{};
+      planet_cache_;
 };
 
 /// Spatial coordinates and physical mooring status for a ship.
@@ -117,7 +117,7 @@ struct ShipLocationView {
   std::optional<shipnum_t> dest_shipno{std::nullopt};
   Coordinates land_coords{0, 0};
   UniverseCoordinates coordinates{0.0, 0.0};
-  std::string orbits_path{};
+  std::string orbits_path;
   std::optional<compass_octant_t> mirror_orientation{std::nullopt};
 };
 
@@ -147,7 +147,7 @@ struct ShipNavigationView {
   std::optional<starnum_t> dest_star{std::nullopt};
   std::optional<planetnum_t> dest_planet{std::nullopt};
   std::optional<shipnum_t> dest_ship{std::nullopt};
-  std::string dest_path{};
+  std::string dest_path;
   NavigateData navigate{};
   ProtectData protect{};
   int merchant_route{0};
@@ -157,9 +157,9 @@ struct ShipNavigationView {
 struct ShipWeaponsView {
   armor_t armor{0};
   armor_t effective_armor{0};
-  GunBattery primary{};
-  GunBattery secondary{};
-  std::string battery_summary{};
+  GunBattery primary;
+  GunBattery secondary;
+  std::string battery_summary;
   bool has_laser{false};
   bool laser_on{false};
   bool laser_focused{false};
@@ -188,8 +188,8 @@ struct ShipFactoryBlueprintView {
   bool has_hyperdrive{false};
   bool has_mount{false};
   speed_t max_speed{0};
-  GunBattery primary{};
-  GunBattery secondary{};
+  GunBattery primary;
+  GunBattery secondary;
   bool has_laser{false};
   weapon_power_t cew_power{0};
   weapon_range_t cew_range{0};
@@ -209,7 +209,7 @@ struct ShipInternalView {
   ShipNavigationView navigation{};
   ShipWeaponsView weapons{};
   std::optional<ShipFactoryBlueprintView> factory{std::nullopt};
-  SpecialData special{};
+  SpecialData special;
 };
 
 /// Canonical view model for a starship, pod, or orbital installation.
@@ -218,8 +218,8 @@ struct ShipView {
   bool alive{true};
   player_t owner{0};
   governor_t governor{0};
-  std::string name{};
-  std::string shipclass{};
+  std::string name;
+  std::string shipclass;
   ShipType type{ShipType::STYPE_POD};
   char type_letter{' '};
   ship_size_t size{0};
@@ -257,7 +257,7 @@ struct RstStockRow {
   shipnum_t number{0};
   char type_letter{' '};
   bool active{false};
-  std::string name{};
+  std::string name;
   resource_t crystals{0};
   hangar_t hangar{0};
   hangar_t max_hangar{0};
@@ -277,11 +277,11 @@ struct RstStatusRow {
   shipnum_t number{0};
   char type_letter{' '};
   bool active{false};
-  std::string name{};
+  std::string name;
   bool has_laser{false};
   bool has_cew{false};
   bool has_hyperdrive{false};
-  std::string battery_summary{};
+  std::string battery_summary;
   armor_t effective_armor{0};
   double tech{0.0};
   speed_t max_speed{0};
@@ -296,14 +296,14 @@ struct RstWeaponsRow {
   shipnum_t number{0};
   char type_letter{' '};
   bool active{false};
-  std::string name{};
+  std::string name;
   bool has_laser{false};
   weapon_power_t cew{0};
   weapon_range_t cew_range{0};
   int safe_cew{0};
-  std::string battery_summary{};
+  std::string battery_summary;
   damage_t damage{0};
-  std::string ship_class{};
+  std::string ship_class;
 };
 
 /// Factory blueprint row for `factories` / `ship` reports.
@@ -324,8 +324,8 @@ struct RstFactoryRow {
   bool has_hyperdrive{false};
   bool has_mount{false};
   speed_t max_speed{0};
-  std::string primary_guns{};
-  std::string secondary_guns{};
+  std::string primary_guns;
+  std::string secondary_guns;
   bool has_laser{false};
   weapon_power_t cew{0};
   weapon_range_t cew_range{0};
@@ -338,7 +338,7 @@ struct RstGeneralRow {
   char type_letter{' '};
   shipnum_t number{0};
   bool active{false};
-  std::string name{};
+  std::string name;
   radiation_t radiation{0};
   governor_t governor{0};
   damage_t damage{0};
@@ -349,7 +349,7 @@ struct RstGeneralRow {
   bool has_hyperdrive{false};
   bool mounted{false};
   speed_t speed{0};
-  std::string orbits{};
+  std::string orbits;
   bool docked{false};
   ScopeLevel whatdest{ScopeLevel::LEVEL_UNIV};
   std::optional<shipnum_t> dest_shipno{std::nullopt};
@@ -357,7 +357,7 @@ struct RstGeneralRow {
   bool navigating{false};
   bearing_t nav_bearing{0};
   std::uint32_t nav_turns{0};
-  std::string dest_path{};
+  std::string dest_path;
 };
 
 /// Per-ship bundle of report rows collected for an `RstViewModel`.
@@ -373,8 +373,8 @@ struct RstShipEntry {
 /// `factories` commands.
 struct RstViewModel {
   RstReportFlags flags{};
-  std::vector<ShipView> ship_views{};
-  std::vector<RstShipEntry> ships{};
+  std::vector<ShipView> ship_views;
+  std::vector<RstShipEntry> ships;
 };
 
 /// Formats an `RstViewModel` into its ASCII tabular presentation string.

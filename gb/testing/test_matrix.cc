@@ -15,8 +15,8 @@ import glaze.json;
 import std;
 
 struct JsonEnvelopeProbe {
-  std::string type{};
-  glz::generic data{};
+  std::string type;
+  glz::generic data;
 };
 
 namespace {

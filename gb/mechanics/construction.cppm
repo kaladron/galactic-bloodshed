@@ -40,7 +40,7 @@ export struct ShipBuildLocation {
 };
 
 export struct CreatedShipSummary {
-  std::string ship_display{};
+  std::string ship_display;
   resource_t build_cost{0};
   double tech{0.0};
   std::optional<Coordinates> landed_sector{std::nullopt};
@@ -119,7 +119,7 @@ export enum class ScrapError {
 };
 
 export struct ScrapShipResult {
-  std::string ship_display{};
+  std::string ship_display;
   bool was_landed{false};
   bool reclaimed{false};
   std::optional<int> toxin_released{std::nullopt};
@@ -156,8 +156,8 @@ export struct FactoryDesignStats {
 
 export struct FactorySpecsViewModel {
   bool is_online{false};
-  std::string ship_name{};
-  std::string ship_class{};
+  std::string ship_name;
+  std::string ship_class;
   resource_t build_cost{0};
   double base_mass{0.0};
   ship_size_t design_size{0};
@@ -171,9 +171,9 @@ export struct FactorySpecsViewModel {
   resource_t max_destruct{0};
   speed_t max_speed{0};
   bool has_primary{false};
-  GunBattery primary_battery{};
+  GunBattery primary_battery;
   bool has_secondary{false};
-  GunBattery secondary_battery{};
+  GunBattery secondary_battery;
   bool can_mount{false};
   bool mount{false};
   bool can_hyperjump{false};
@@ -194,7 +194,7 @@ export enum class FactoryMakeError {
 };
 
 export struct FactoryMakeResult {
-  std::string ship_name{};
+  std::string ship_name;
   FactoryDesignStats stats{};
 };
 

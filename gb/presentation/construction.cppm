@@ -69,15 +69,15 @@ render_factory_modify_result(const FactoryModifyResult& vm);
 
 /// Row in the default ship parameters table (`build ?` / `build ? <type>`).
 struct ShipSpecRow {
-  std::string letter{};
-  std::string name{};
+  std::string letter;
+  std::string name;
   resource_t max_resource{0};
   hangar_t max_hangar{0};
   armor_t base_armor{0};
   resource_t max_destruct{0};
   gun_count_t max_guns{0};
-  std::string primary_caliber{};
-  std::string secondary_caliber{};
+  std::string primary_caliber;
+  std::string secondary_caliber;
   fuel_t max_fuel{0.0};
   population_t max_crew{0};
   speed_t base_speed{0};
@@ -87,14 +87,14 @@ struct ShipSpecRow {
 
 /// View model for the full ship specifications table (`build ?`).
 struct ShipSpecsTableViewModel {
-  std::vector<ShipSpecRow> rows{};
+  std::vector<ShipSpecRow> rows;
 };
 
 /// View model for a specific ship type specification (`build ? <type>`).
 struct ShipSpecDetailViewModel {
   std::optional<std::string> description{std::nullopt};
   bool can_build_on_planet{false};
-  std::vector<std::string> builder_letters{};
+  std::vector<std::string> builder_letters;
   ShipSpecRow spec{};
 };
 

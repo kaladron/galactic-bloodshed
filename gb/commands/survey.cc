@@ -18,7 +18,7 @@ namespace {
 struct SurveyRequest {
   Place where;
   bool all_sectors{false};
-  std::string range_arg{};
+  std::string range_arg;
 };
 
 // Helper: Parse survey arguments and determine location

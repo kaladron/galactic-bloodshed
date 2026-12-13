@@ -130,9 +130,9 @@ struct TacticalShipHeader {
   shipnum_t number{0};
   char type_letter{' '};
   bool active{false};
-  std::string name{};
+  std::string name;
   double tech{0.0};
-  std::string battery_summary{};
+  std::string battery_summary;
   armor_t armor{0};
   ship_size_t size{0};
   resource_t destruct{0};
@@ -140,14 +140,14 @@ struct TacticalShipHeader {
   damage_t damage{0};
   speed_t fspeed{0};
   bool evade{false};
-  std::string orbits{};
+  std::string orbits;
   std::optional<Coordinates> landed_coords{std::nullopt};
   radiation_t radiation{0};
 };
 
 /// Header row for a planetary firer in a tactical report.
 struct TacticalPlanetHeader {
-  std::string planet_name{};
+  std::string planet_name;
   double tech{0.0};
   gun_count_t guns{0};
   resource_t destruct{0};
@@ -161,7 +161,7 @@ struct TacticalShipTargetRow {
   player_t owner{0};
   governor_t governor{0};
   char type_letter{' '};
-  std::string name{};
+  std::string name;
   double distance{0.0};
   weapon_range_t range_50_pct{0};
   ship_size_t size{0};
@@ -175,7 +175,7 @@ struct TacticalShipTargetRow {
 
 /// Target row for a planetary target in a tactical report.
 struct TacticalPlanetTargetRow {
-  std::string planet_name{};
+  std::string planet_name;
   double distance{0.0};
 };
 
@@ -190,14 +190,14 @@ struct TacticalTargetEntry {
 struct TacticalReportEntry {
   std::optional<TacticalShipHeader> ship_header{std::nullopt};
   std::optional<TacticalPlanetHeader> planet_header{std::nullopt};
-  std::vector<TacticalTargetEntry> targets{};
+  std::vector<TacticalTargetEntry> targets;
 };
 
 /// View model for the `tactical` command.
 struct TacticalViewModel {
-  std::vector<TacticalReportEntry> entries{};
-  std::vector<ShipView> ships{};
-  std::vector<PlanetView> planets{};
+  std::vector<TacticalReportEntry> entries;
+  std::vector<ShipView> ships;
+  std::vector<PlanetView> planets;
 };
 
 /// Formats a `TacticalViewModel` into its ASCII tabular presentation string.
@@ -305,8 +305,8 @@ render_capture_result(const LandedBoardingResult& res);
 
 /// Turn bulletin payload when a warming spore pod explodes in star orbit.
 struct SporePodExplosionNotice {
-  std::string pod_display{};
-  std::string orbit_path{};
+  std::string pod_display;
+  std::string orbit_path;
   std::optional<std::string> colonized_planet_name{std::nullopt};
 };
 
@@ -326,8 +326,8 @@ render_atmosphere_device_dissipated(std::string_view orbit_path,
 
 /// Turn bulletin payload when a space mirror focuses thermal energy on a ship.
 struct MirrorShipStrikeNotice {
-  std::string mirror_display{};
-  std::string target_display{};
+  std::string mirror_display;
+  std::string target_display;
   damage_t damage_applied{0};
   bool destroyed{false};
 };
@@ -350,11 +350,11 @@ render_missile_planet_drop_news(const BombardResult& res,
 struct BerserkerBombardNotice {
   shipnum_t ship_number{0};
   char ship_letter{' '};
-  std::string ship_name{};
+  std::string ship_name;
   player_t attacker{0};
-  std::string star_name{};
-  std::string planet_name{};
-  Coordinates target{};
+  std::string star_name;
+  std::string planet_name;
+  Coordinates target;
   player_t old_owner{0};
   sector_count_t sectors_destroyed{0};
 };
@@ -390,7 +390,7 @@ struct VnResourceTheftNotice {
   player_t victim{0};
   char ship_letter{' '};
   shipnum_t ship_number{0};
-  std::string orbit_path{};
+  std::string orbit_path;
 };
 
 /// Formats a `VnResourceTheftNotice` into its theft telegram.
@@ -404,10 +404,10 @@ render_berserker_constructed_telegram(std::string_view parent_display,
 
 /// Combat news summary entry for planetary ground assaults in a star system.
 struct StarGroundAssaultNews {
-  std::string star_name{};
-  std::string attacker_name{};
+  std::string star_name;
+  std::string attacker_name;
   player_t attacker{0};
-  std::string defender_name{};
+  std::string defender_name;
   player_t defender{0};
   std::uint32_t assaults{0};
 };
@@ -420,8 +420,8 @@ render_star_ground_assault_news(const StarGroundAssaultNews& vm);
 /// "combat_event").
 template <typename Detail>
 struct CombatEventView {
-  std::string kind{};
-  std::string summary{};
+  std::string kind;
+  std::string summary;
   Detail detail{};
 };
 

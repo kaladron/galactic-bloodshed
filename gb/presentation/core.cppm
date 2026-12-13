@@ -37,24 +37,24 @@ struct MessageView {
   std::int64_t id{0};
   std::time_t timestamp{0};
   std::optional<player_t> sender_player{std::nullopt};
-  std::string sender{};
-  std::string topic{};
-  std::string message{};
+  std::string sender;
+  std::string topic;
+  std::string message;
 };
 
 /// Canonical `"error"` wire-protocol stanza
 /// (`{"type":"error","data":{...}}`).
 struct ErrorView {
-  std::string code{};
-  std::string command{};
-  std::string message{};
+  std::string code;
+  std::string command;
+  std::string message;
 };
 
 /// Wire-protocol JSON envelope wrapping a typed command result, view model, or
 /// asynchronous domain event without copying the payload.
 template <typename T>
 struct JsonEnvelope {
-  std::string_view type{};
+  std::string_view type;
   const T* data{nullptr};
 };
 

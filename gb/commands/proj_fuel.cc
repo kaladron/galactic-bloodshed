@@ -17,7 +17,7 @@ namespace {
 
 struct FuelTripTarget {
   Place dest;
-  UniverseCoordinates dest_coords{};
+  UniverseCoordinates dest_coords;
   double dist = 0.0;
   double gravity_factor = 0.0;
   std::string launch_planet_name;

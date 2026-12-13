@@ -236,10 +236,10 @@ private:
   };
 
   std::flat_map<std::pair<starnum_t, player_t>, StarPlayerStats>
-      star_player_stats_{};
+      star_player_stats_;
   std::flat_map<std::pair<starnum_t, planetnum_t>, PlanetTurnInfo>
-      planet_turn_info_{};
+      planet_turn_info_;
   std::flat_map<player_t, Power> power_;
-  std::flat_map<player_t, Stockpile> prod_{};
-  std::flat_map<player_t, double> compat_{};
+  std::flat_map<player_t, Stockpile> prod_;
+  std::flat_map<player_t, double> compat_;
 };

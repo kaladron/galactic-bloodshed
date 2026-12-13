@@ -30,8 +30,8 @@ export struct ReactorOverloadEvent {
   governor_t governor{0};
   ScopeLevel scope{ScopeLevel::LEVEL_UNIV};
   starnum_t star_id{0};
-  std::string location_display{};
-  std::string ship_display{};
+  std::string location_display;
+  std::string ship_display;
 };
 
 export std::pair<weapon_power_t, std::optional<ReactorOverloadEvent>>
@@ -50,11 +50,11 @@ shoot_planet_to_ship(EntityManager& em, const Race& race, Ship& target,
                      weapon_power_t strength);
 
 export struct BombardResult {
-  std::string ship_display{};
-  std::string location_display{};
+  std::string ship_display;
+  std::string location_display;
   player_t previous_sector_owner{0};
   sector_count_t sectors_destroyed{0};
-  std::flat_set<player_t> nuked_players{};
+  std::flat_set<player_t> nuked_players;
 };
 
 export std::optional<BombardResult>
@@ -114,12 +114,12 @@ export [[nodiscard]] GroundAttackResult
 ground_attack(const GroundAttackParams& params);
 
 export struct MechAttackPeopleResult {
-  std::string location_display{};
-  std::string ship_display{};
-  std::string defender_race_name{};
+  std::string location_display;
+  std::string ship_display;
+  std::string defender_race_name;
   player_t defender_player{0};
-  Coordinates sector_coords{};
-  std::string sector_condition{};
+  Coordinates sector_coords;
+  std::string sector_condition;
   weapon_power_t guns_fired{0};
   population_t initial_civ{0};
   population_t initial_mil{0};
@@ -132,14 +132,14 @@ export struct MechAttackPeopleResult {
 };
 
 export struct PeopleAttackMechResult {
-  std::string location_display{};
-  std::string attacker_race_name{};
+  std::string location_display;
+  std::string attacker_race_name;
   player_t attacker_player{0};
   bool mech_alive{true};
-  std::string ship_display{};
-  std::string ship_type_name{};
-  Coordinates target_coords{};
-  std::string sector_condition{};
+  std::string ship_display;
+  std::string ship_type_name;
+  Coordinates target_coords;
+  std::string sector_condition;
   population_t attacker_civ{0};
   population_t attacker_mil{0};
   double attack_strength{0.0};
@@ -158,7 +158,7 @@ export struct MechDefendEngagementRound {
 
 export struct MechDefendResult {
   population_t surviving_people{0};
-  std::vector<MechDefendEngagementRound> rounds{};
+  std::vector<MechDefendEngagementRound> rounds;
 };
 
 export MechDefendResult mech_defend(EntityManager& em,
@@ -184,9 +184,9 @@ export struct MineShipVictimReport {
 };
 
 export struct MineDetonationReport {
-  std::string ship_display{};
-  std::string orbit_display{};
-  std::vector<MineShipVictimReport> ship_victims{};
+  std::string ship_display;
+  std::string orbit_display;
+  std::vector<MineShipVictimReport> ship_victims;
   std::optional<BombardResult> planet_strike{std::nullopt};
 };
 
@@ -248,15 +248,15 @@ export enum class PeacefulDockErrorReason {
 export struct PeacefulDockError {
   PeacefulDockErrorReason reason{PeacefulDockErrorReason::TargetNotFound};
   bool abort_loop{false};
-  std::string ship_display{};
-  std::string target_display{};
+  std::string ship_display;
+  std::string target_display;
   radiation_t radiation{0};
   double max_distance{0.0};
 };
 
 export struct PeacefulDockResult {
-  std::string ship_display{};
-  std::string target_display{};
+  std::string ship_display;
+  std::string target_display;
   double distance{0.0};
   double fuel_cost{0.0};
   double initial_fuel{0.0};
@@ -286,7 +286,7 @@ export struct ShipCombatExchange {
   std::optional<ShipShotResult> primary_shot{std::nullopt};
   std::optional<ReactorOverloadEvent> retaliation_overload{std::nullopt};
   std::optional<ShipShotResult> retaliation_shot{std::nullopt};
-  std::vector<EscortRetaliationEvent> escort_shots{};
+  std::vector<EscortRetaliationEvent> escort_shots;
 };
 
 /// \brief Executes pre-boarding defensive fire from a target ship against an
@@ -300,10 +300,10 @@ export struct BoardingOutcomeReport {
   governor_t old_defender_gov{0};
   ScopeLevel scope{ScopeLevel::LEVEL_STAR};
   starnum_t star_id{0};
-  std::string attacker_display{};
-  std::string target_display{};
-  std::string attacker_orbit_display{};
-  std::string target_orbit_display{};
+  std::string attacker_display;
+  std::string target_display;
+  std::string attacker_orbit_display;
+  std::string target_orbit_display;
   double attack_strength{0.0};
   double defense_strength{0.0};
   bool hyperdrive_deactivated{false};
@@ -349,15 +349,15 @@ export enum class AssaultErrorReason {
 export struct AssaultError {
   AssaultErrorReason reason{AssaultErrorReason::TargetNotFound};
   bool abort_loop{false};
-  std::string ship_display{};
-  std::string target_display{};
+  std::string ship_display;
+  std::string target_display;
   radiation_t radiation{0};
   double max_distance{0.0};
   population_t boarders{0};
 };
 
 export struct AssaultResult {
-  std::string target_display{};
+  std::string target_display;
   double distance{0.0};
   double fuel_cost{0.0};
   double initial_fuel{0.0};
@@ -377,16 +377,16 @@ assault_single_ship(EntityManager& em, Ship& s, shipnum_t target_id,
 export struct LandedBoardingResult {
   PopulationType what{PopulationType::CIV};
   player_t attacker_player{0};
-  std::string attacker_race_name{};
+  std::string attacker_race_name;
   player_t old_defender_owner{0};
   governor_t old_defender_gov{0};
-  std::string defender_race_name{};
+  std::string defender_race_name;
   starnum_t star_id{0};
-  std::string star_name{};
-  std::string planet_name{};
-  std::string location_display{};
-  std::string ship_display{};
-  Coordinates sector_coords{};
+  std::string star_name;
+  std::string planet_name;
+  std::string location_display;
+  std::string ship_display;
+  Coordinates sector_coords;
   player_t sector_owner{0};
   bool allied_warning{false};
   bool defender_allied_with_attacker{false};
@@ -431,7 +431,7 @@ export enum class CaptureErrorReason {
 export struct CaptureError {
   CaptureErrorReason reason{CaptureErrorReason::ShipNotFound};
   shipnum_t ship_id{0};
-  std::string ship_type_name{};
+  std::string ship_type_name;
   player_t sector_owner{0};
   ap_t required_ap{0};
 };
@@ -466,8 +466,8 @@ export enum class FireErrorReason {
 export struct FireError {
   FireErrorReason reason{FireErrorReason::NoAttackStrength};
   bool abort_loop{false};
-  std::string ship_display{};
-  std::string target_display{};
+  std::string ship_display;
+  std::string target_display;
   weapon_power_t cew_strength{0};
   std::optional<weapon_power_t> clamped_strength{std::nullopt};
   bool clamped_is_laser{false};
@@ -510,7 +510,7 @@ export enum class BombardErrorReason {
 
 export struct BombardError {
   BombardErrorReason reason{BombardErrorReason::NoAttack};
-  std::string ship_display{};
+  std::string ship_display;
   std::optional<weapon_power_t> clamped_strength{std::nullopt};
   bool clamped_is_laser{false};
 };
@@ -521,8 +521,8 @@ export struct BombardShipResult {
   bool clamped_is_laser{false};
   std::optional<ReactorOverloadEvent> bomber_overload{std::nullopt};
   std::optional<BombardResult> bombard{std::nullopt};
-  std::vector<PlanetaryDefenseSalvo> planet_retaliation{};
-  std::vector<EscortRetaliationEvent> protector_retaliation{};
+  std::vector<PlanetaryDefenseSalvo> planet_retaliation;
+  std::vector<EscortRetaliationEvent> protector_retaliation;
 };
 
 /// \brief Validates and executes planetary bombardment from a single ship,
@@ -566,7 +566,7 @@ export struct DefendPlanetResult {
   player_t target_owner{0};
   governor_t target_governor{0};
   ShipShotResult planet_shot{};
-  std::vector<DefendPlanetRetaliationEvent> ship_retaliation{};
+  std::vector<DefendPlanetRetaliationEvent> ship_retaliation;
 };
 
 /// \brief Validates and executes surface-to-orbit planetary defense gun fire
@@ -619,16 +619,16 @@ export std::expected<DisarmSectorResult, MilitiaError> disarm_sector_militia(
     std::optional<population_t> requested_amount, player_t player);
 
 export struct SectorGroundAssaultResult {
-  std::string star_name{};
-  std::string planet_name{};
+  std::string star_name;
+  std::string planet_name;
   player_t attacker_player{0};
-  std::string attacker_race_name{};
+  std::string attacker_race_name;
   player_t defender_player{0};
   governor_t defender_governor{0};
-  std::string defender_race_name{};
-  Coordinates from_coords{};
+  std::string defender_race_name;
+  Coordinates from_coords;
   char from_condition_symbol{' '};
-  Coordinates to_coords{};
+  Coordinates to_coords;
   char to_condition_symbol{' '};
   PopulationType attacker_type{PopulationType::CIV};
   population_t initial_attacker_popn{0};
@@ -685,9 +685,9 @@ export struct MovePopnStepResult {
 
 export struct MovePopnResult {
   PopulationType what{PopulationType::CIV};
-  std::vector<MovePopnStepResult> steps{};
+  std::vector<MovePopnStepResult> steps;
   MovePopnStopReason stop_reason{MovePopnStopReason::CompletedPath};
-  Coordinates stop_coords{};
+  Coordinates stop_coords;
   population_t available_popn{0};
   ap_t required_ap{0};
   bool any_moved{false};
@@ -720,11 +720,11 @@ export struct WalkError {
   WalkErrorReason reason{WalkErrorReason::IllegalMove};
   std::optional<CommandableError> commandable_error{std::nullopt};
   shipnum_t ship_id{0};
-  std::string ship_display{};
+  std::string ship_display;
   radiation_t radiation{0};
   double required_fuel{0.0};
   ap_t required_ap{0};
-  Coordinates target_coords{};
+  Coordinates target_coords;
 };
 
 export struct AfvDuelShot {
@@ -747,15 +747,15 @@ export struct WalkObserverTarget {
 
 export struct WalkResult {
   starnum_t star_id{0};
-  std::string ship_display{};
-  std::string location_display{};
-  Coordinates old_coords{};
-  Coordinates new_coords{};
-  std::vector<AfvDuelShot> afv_duel_shots{};
+  std::string ship_display;
+  std::string location_display;
+  Coordinates old_coords;
+  Coordinates new_coords;
+  std::vector<AfvDuelShot> afv_duel_shots;
   bool unarmed_against_garrison{false};
-  std::vector<WalkGarrisonRound> garrison_rounds{};
+  std::vector<WalkGarrisonRound> garrison_rounds;
   bool advanced{false};
-  std::vector<WalkObserverTarget> move_observers{};
+  std::vector<WalkObserverTarget> move_observers;
 };
 
 /// \brief Validates and executes an AFV sector walk, including defending AFV

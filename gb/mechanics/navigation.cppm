@@ -14,13 +14,13 @@ import std;
 
 export struct CapturedShipEvent {
   shipnum_t ship_number{0};
-  std::string ship_display{};
+  std::string ship_display;
   player_t new_owner{0};
   governor_t new_governor{0};
 };
 
 export struct CapturedShipsReport {
-  std::vector<CapturedShipEvent> captured_ships{};
+  std::vector<CapturedShipEvent> captured_ships;
 };
 
 /// \brief Collateral casualties and system damage inflicted on a target ship.
@@ -64,9 +64,9 @@ export enum class ShipShotWeaponKind {
 export struct ShipShotResult {
   ShipShotAttackerKind attacker_kind{ShipShotAttackerKind::Ship};
   player_t attacker_player{0};
-  std::string attacker_display{};
-  std::string target_location_display{};
-  std::string target_display{};
+  std::string attacker_display;
+  std::string target_location_display;
+  std::string target_display;
   bool target_alive{true};
   ShipShotWeaponKind weapon{ShipShotWeaponKind::LightGuns};
   weapon_power_t strength{0};
@@ -132,14 +132,14 @@ export struct ShipOrdersHeader {};
 export struct ShipOrderStatus {
   shipnum_t ship_number{0};
   char type_letter{' '};
-  std::string name{};
+  std::string name;
   char hyper_indicator{' '};
   speed_t speed{0};
-  std::string orbits_display{};
-  std::string destination_display{};
-  std::string combat_options{};
-  std::string navigation_options{};
-  std::string specialty_options{};
+  std::string orbits_display;
+  std::string destination_display;
+  std::string combat_options;
+  std::string navigation_options;
+  std::string specialty_options;
   bool has_hyperdrive_jump{false};
   double jump_distance{0.0};
   double jump_fuel_cost{0.0};
@@ -210,7 +210,7 @@ export enum class OrderErrorReason {
 
 export struct OrderError {
   OrderErrorReason reason{OrderErrorReason::CannotBeAssignedOrders};
-  std::string ship_display{};
+  std::string ship_display;
   radiation_t radiation{0};
   std::optional<PlaceError> place_error{std::nullopt};
   char invalid_move_char{'\0'};
@@ -219,7 +219,7 @@ export struct OrderError {
   shipnum_t habitat_ship{0};
   int hangar_needed{0};
   player_t enslaving_player{0};
-  std::string unknown_order{};
+  std::string unknown_order;
 };
 
 export enum class OrderUpdateNotice {
@@ -258,7 +258,7 @@ export struct OrderUpdate {
   std::size_t max_moves{0};
   char truncated_after_char{'\0'};
   shipnum_t target_ship{0};
-  std::string aim_target{};
+  std::string aim_target;
   TelescopeSurveyOutcome survey_outcome{TelescopeSurveyOutcome::None};
   double survey_distance{0.0};
   double tele_range{0.0};
@@ -281,7 +281,7 @@ export enum class JettisonErrorReason {
 
 export struct JettisonError {
   JettisonErrorReason reason{JettisonErrorReason::InvalidCommodity};
-  std::string ship_display{};
+  std::string ship_display;
   std::int64_t max_available{0};
 };
 
@@ -295,7 +295,7 @@ export enum class BoobytrapStatus {
 export struct JettisonResult {
   ShipCargoType commodity{ShipCargoType::Resource};
   std::int64_t amount{0};
-  std::string ship_display{};
+  std::string ship_display;
   shipnum_t ship_number{0};
   population_t remaining_complement{0};
   BoobytrapStatus boobytrap{BoobytrapStatus::Unchanged};
@@ -331,10 +331,10 @@ export std::expected<DismountCrystalResult, DismountCrystalError>
 dismount_ship_crystal(Ship& ship);
 
 export struct GrantShipResult {
-  std::string ship_display{};
-  std::string orbits_display{};
-  std::string donor_governor_name{};
-  std::string recipient_governor_name{};
+  std::string ship_display;
+  std::string orbits_display;
+  std::string donor_governor_name;
+  std::string recipient_governor_name;
 };
 
 export GrantShipResult grant_ship_governor(EntityManager& em, Ship& ship,
@@ -371,14 +371,14 @@ export struct AlienSectorAssaultResult {
   PopulationType attacker_type{PopulationType::CIV};
   player_t attacker_player{0};
   governor_t attacker_governor{0};
-  std::string attacker_race_name{};
+  std::string attacker_race_name;
   player_t defender_player{0};
   governor_t defender_governor{0};
-  std::string defender_race_name{};
-  std::string star_name{};
-  std::string planet_name{};
-  std::string ship_display{};
-  Coordinates sector_coords{};
+  std::string defender_race_name;
+  std::string star_name;
+  std::string planet_name;
+  std::string ship_display;
+  Coordinates sector_coords;
   char sector_condition_symbol{' '};
   population_t unloaded_people{0};
   population_t ship_civ_after_unload{0};
@@ -401,8 +401,8 @@ export struct AlienSectorAssaultResult {
 export struct PlanetCargoTransferResult {
   ShipCargoType commodity{ShipCargoType::Resource};
   std::int64_t amount{0};
-  std::string ship_display{};
-  Coordinates sector_coords{};
+  std::string ship_display;
+  Coordinates sector_coords;
   PlanetSectorEvent sector_event{PlanetSectorEvent::None};
   population_t resulting_popn{0};
   population_t resulting_troops{0};
@@ -436,17 +436,17 @@ export inline constexpr std::array all_ship_docking_error_reasons = {
 
 export struct ShipDockingError {
   ShipDockingErrorReason reason{ShipDockingErrorReason::Inactive};
-  std::string ship_display{};
-  std::string target_ship_display{};
-  Coordinates land_coords{};
+  std::string ship_display;
+  std::string target_ship_display;
+  Coordinates land_coords;
 };
 
 export struct ShipDockingStatus {
   bool is_docked_to_ship{false};
   bool is_different_owner{false};
-  std::string ship_display{};
-  std::string target_ship_display{};
-  Coordinates land_coords{};
+  std::string ship_display;
+  std::string target_ship_display;
+  Coordinates land_coords;
   player_t target_owner{0};
 };
 
@@ -462,8 +462,8 @@ export CargoTransferLimits compute_ship_transfer_limits(const Ship& s,
 export struct ShipCargoTransferResult {
   ShipCargoType commodity{ShipCargoType::Resource};
   std::int64_t amount{0};
-  std::string ship_display{};
-  std::string target_ship_display{};
+  std::string ship_display;
+  std::string target_ship_display;
   player_t target_owner{0};
   governor_t target_governor{0};
   bool notify_target_owner{false};
@@ -501,13 +501,13 @@ export struct TransporterCommodityTransfer {
 };
 
 export struct TransporterTransferResult {
-  std::string sender_ship_display{};
-  std::string receiver_ship_display{};
+  std::string sender_ship_display;
+  std::string receiver_ship_display;
   player_t receiver_owner{0};
   governor_t receiver_governor{0};
   bool notify_receiver{false};
   bool is_metamorph{false};
-  std::vector<TransporterCommodityTransfer> transfers{};
+  std::vector<TransporterCommodityTransfer> transfers;
 };
 
 export std::expected<TransporterTransferResult, TransporterError>
@@ -541,10 +541,10 @@ export inline constexpr std::array all_launch_error_reasons = {
 
 export struct LaunchError {
   LaunchErrorReason reason{LaunchErrorReason::NotDesignedToLaunch};
-  std::string ship_display{};
-  std::string target_ship_display{};
-  std::string star_name{};
-  std::string planet_name{};
+  std::string ship_display;
+  std::string target_ship_display;
+  std::string star_name;
+  std::string planet_name;
   std::optional<double> planet_gravity{std::nullopt};
   double required_fuel{0.0};
 };
@@ -563,15 +563,15 @@ export struct LaunchObserverTarget {
 
 export struct LaunchShipResult {
   LaunchMode mode{LaunchMode::LaunchedFromPlanet};
-  std::string ship_display{};
-  std::string target_ship_display{};
+  std::string ship_display;
+  std::string target_ship_display;
   ScopeLevel orbit_scope{ScopeLevel::LEVEL_PLAN};
-  std::string star_name{};
-  std::string planet_name{};
+  std::string star_name;
+  std::string planet_name;
   double planet_gravity{0.0};
   double fuel_used{0.0};
   std::optional<AtmosphericEffectKind> dispersed_effect;
-  std::vector<LaunchObserverTarget> observers{};
+  std::vector<LaunchObserverTarget> observers;
 };
 
 export std::expected<LaunchShipResult, LaunchError>
@@ -637,15 +637,15 @@ export inline constexpr std::array all_land_error_reasons = {
 
 export struct LandError {
   LandErrorReason reason{LandErrorReason::Overloaded};
-  std::string ship_display{};
-  std::string target_ship_input{};
-  std::string target_ship_display{};
+  std::string ship_display;
+  std::string target_ship_input;
+  std::string target_ship_display;
   shipnum_t target_ship_number{0};
   CommandableError commandable_error{CommandableError::NotOwner};
   radiation_t target_radiation{0};
   ship_size_t ship_size{0};
-  std::string star_name{};
-  std::string planet_name{};
+  std::string star_name;
+  std::string planet_name;
   std::optional<double> planet_gravity{std::nullopt};
   std::optional<double> distance_to_planet{std::nullopt};
 };
@@ -678,11 +678,11 @@ export struct LandObserverTarget {
 
 export struct LandShipResult {
   LandMode mode{LandMode::LandedOnPlanet};
-  std::string ship_display{};
-  std::string target_ship_display{};
+  std::string ship_display;
+  std::string target_ship_display;
   starnum_t star_id{0};
-  std::string star_name{};
-  std::string planet_name{};
+  std::string star_name;
+  std::string planet_name;
   double planet_gravity{0.0};
   double distance_to_planet{0.0};
   double fuel_used{0.0};
@@ -693,9 +693,9 @@ export struct LandShipResult {
   int crash_roll{0};
   damage_t ship_damage{0};
   LandSectorStatus sector_status{LandSectorStatus::Normal};
-  std::string sector_owner_name{};
-  std::vector<PlanetaryDefenseSalvo> defense_salvos{};
-  std::vector<LandObserverTarget> observers{};
+  std::string sector_owner_name;
+  std::vector<PlanetaryDefenseSalvo> defense_salvos;
+  std::vector<LandObserverTarget> observers;
 };
 
 export std::expected<LandShipResult, LandError>

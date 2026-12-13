@@ -22,7 +22,7 @@ using GB::presentation::AnalysisStatsRow;
 using GB::presentation::AnalysisViewModel;
 
 struct AnalSect {
-  Coordinates coords{};
+  Coordinates coords;
   SectorType des{SectorType::SEC_SEA};
   resource_t value = -1;  // -1 means not set
 };
@@ -128,7 +128,7 @@ struct SectorStats {
   int total_res = 0;
   std::array<int, SectorType::SEC_WASTED + 1> sect{};
   PlayerSectorStats unowned{};
-  std::flat_map<player_t, PlayerSectorStats> players{};
+  std::flat_map<player_t, PlayerSectorStats> players;
 };
 
 SectorStats accumulate_statistics(GameObj& g, const SectorMap& smap) {

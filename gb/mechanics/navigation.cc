@@ -436,7 +436,7 @@ struct ResolvedDestination {
   ScopeLevel level{ScopeLevel::LEVEL_UNIV};
   starnum_t star{0};
   planetnum_t pnum{0};
-  UniverseCoordinates coords{};
+  UniverseCoordinates coords;
   const Ship* target_ship{nullptr};
   bool valid{true};
 };

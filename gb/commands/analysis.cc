@@ -325,23 +325,29 @@ void do_analysis(AnalysisViewModel& vm, GameObj& g, const PlayerFilter& filter,
 }
 
 // Parse a single character into a sector type
-std::optional<SectorType> parse_sector_type(char c) {
-  static const std::unordered_map<char, SectorType> SECTOR_TYPES = {
-      {CHAR_SEA, SectorType::SEC_SEA},
-      {CHAR_LAND, SectorType::SEC_LAND},
-      {CHAR_MOUNT, SectorType::SEC_MOUNT},
-      {CHAR_GAS, SectorType::SEC_GAS},
-      {CHAR_ICE, SectorType::SEC_ICE},
-      {CHAR_FOREST, SectorType::SEC_FOREST},
-      {'d', SectorType::SEC_DESERT},  // 'd' instead of '-' to avoid mode flag
-      {CHAR_PLATED, SectorType::SEC_PLATED},
-      {CHAR_WASTED, SectorType::SEC_WASTED},
-  };
-
-  if (auto it = SECTOR_TYPES.find(c); it != SECTOR_TYPES.end()) {
-    return it->second;
+constexpr std::optional<SectorType> parse_sector_type(char c) noexcept {
+  switch (c) {
+    case CHAR_SEA:
+      return SectorType::SEC_SEA;
+    case CHAR_LAND:
+      return SectorType::SEC_LAND;
+    case CHAR_MOUNT:
+      return SectorType::SEC_MOUNT;
+    case CHAR_GAS:
+      return SectorType::SEC_GAS;
+    case CHAR_ICE:
+      return SectorType::SEC_ICE;
+    case CHAR_FOREST:
+      return SectorType::SEC_FOREST;
+    case 'd':  // 'd' instead of '-' to avoid mode flag
+      return SectorType::SEC_DESERT;
+    case CHAR_PLATED:
+      return SectorType::SEC_PLATED;
+    case CHAR_WASTED:
+      return SectorType::SEC_WASTED;
+    default:
+      return std::nullopt;
   }
-  return std::nullopt;
 }
 
 // Parse a string as a non-negative player number without throwing or accepting

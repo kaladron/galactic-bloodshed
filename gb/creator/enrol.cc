@@ -192,7 +192,7 @@ int main(int argc, char* argv[]) {
   planetnum_t pnum{0};
   PlanetType ppref = archetype.default_planet;
   bool found = false;
-  std::set<PlanetType> exhausted_planet_types;
+  std::flat_set<PlanetType> exhausted_planet_types;
 
   do {
     std::print(

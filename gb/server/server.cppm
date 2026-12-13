@@ -97,7 +97,7 @@ private:
   asio::signal_set signals_;  // For graceful shutdown on SIGINT/SIGTERM
   EntityManager& entity_manager_;
 
-  std::set<std::shared_ptr<Session>> sessions_;
+  std::flat_set<std::shared_ptr<Session>> sessions_;
   bool started_ = false;
   bool shutdown_flag_ = false;
   bool fatal_error_ = false;

@@ -129,7 +129,7 @@ export bool validate_command_descriptor(const CommandDescriptor& desc,
                                         std::string* error = nullptr);
 
 /// Retrieve the global command descriptor registry.
-export const std::unordered_map<std::string_view, const CommandDescriptor*>&
+export const std::flat_map<std::string_view, const CommandDescriptor*>&
 get_command_registry();
 
 /// Look up a command descriptor by name or alias.

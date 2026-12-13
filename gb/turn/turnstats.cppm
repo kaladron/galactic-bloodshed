@@ -235,9 +235,9 @@ private:
         false};  ///< Whether an assault platform is suppressing slave revolts
   };
 
-  std::map<std::pair<starnum_t, player_t>, StarPlayerStats>
+  std::flat_map<std::pair<starnum_t, player_t>, StarPlayerStats>
       star_player_stats_{};
-  std::map<std::pair<starnum_t, planetnum_t>, PlanetTurnInfo>
+  std::flat_map<std::pair<starnum_t, planetnum_t>, PlanetTurnInfo>
       planet_turn_info_{};
   std::flat_map<player_t, Power> power_;
   std::flat_map<player_t, Stockpile> prod_{};

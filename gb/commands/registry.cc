@@ -63,11 +63,11 @@ bool validate_command_descriptor(const CommandDescriptor& desc,
 
 namespace {
 
-const std::unordered_map<std::string_view, const CommandDescriptor*>&
+const std::flat_map<std::string_view, const CommandDescriptor*>&
 build_registry() {
-  static const std::unordered_map<std::string_view, const CommandDescriptor*>
+  static const std::flat_map<std::string_view, const CommandDescriptor*>
       registry = [] {
-        std::unordered_map<std::string_view, const CommandDescriptor*> map;
+        std::flat_map<std::string_view, const CommandDescriptor*> map;
         auto reg = [&](const CommandDescriptor& desc) {
           std::string err;
           if (!validate_command_descriptor(desc, &err)) {
@@ -200,7 +200,7 @@ build_registry() {
 
 }  // namespace
 
-const std::unordered_map<std::string_view, const CommandDescriptor*>&
+const std::flat_map<std::string_view, const CommandDescriptor*>&
 get_command_registry() {
   return build_registry();
 }

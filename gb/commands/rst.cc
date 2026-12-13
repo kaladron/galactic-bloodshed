@@ -19,7 +19,7 @@ module commands;
 
 namespace {
 
-using ReportSet = std::unordered_set<char>;
+using ReportSet = std::flat_set<char>;
 using GB::presentation::RstFactoryRow;
 using GB::presentation::RstGeneralRow;
 using GB::presentation::RstReportFlags;

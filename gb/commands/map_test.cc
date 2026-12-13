@@ -4,7 +4,6 @@
 /// \brief Unit tests for map command
 
 import commands;
-import dallib;
 import gb.entities;
 import gb.mechanics;
 import gb.presentation.planet_views;
@@ -15,14 +14,6 @@ import std;
 namespace {
 
 void setup_test_world(TestContext& ctx) {
-  JsonStore store(ctx.db);
-
-  // Create universe
-  Universe us{};
-
-  UniverseRepository universe_repo(store);
-  universe_repo.save(us);
-
   // Create test race
   Race race = make_test_race({.player = 1, .name = "TestRace", .tech = 50.0});
   race.leader().toggle.geography = false;
@@ -44,8 +35,7 @@ void setup_test_world(TestContext& ctx) {
   star0.set_stability(40);  // Stable star (< 50)
   star0.mark_explored_by(1);
   star0.set_planet_name(1, "TestPlanet");
-  StarRepository stars_repo(store);
-  stars_repo.save(star0);
+  ctx.em.create_star(star0);
 
   // Create planet on star 1
   Planet planet0{1, 1, PlanetType::EARTH, Coordinates{5, 5}};
@@ -92,29 +82,25 @@ void setup_test_world(TestContext& ctx) {
     }
   }
   planet0.sync_demographics(smap);
-  PlanetRepository planets_repo(store);
-  planets_repo.save(planet0);
-  SectorRepository sector_repo(store);
-  sector_repo.save_map(smap);
+  ctx.em.create_planet(std::move(planet0), std::move(smap));
 
   // Create unstable star
   Star star1{2, "UnstableStar", {300.0, 400.0}};
   star1.set_stability(75);  // Unstable (> 50)
   star1.mark_explored_by(1);
   star1.set_planet_name(1, "UnstablePlanet");
-  stars_repo.save(star1);
+  ctx.em.create_star(star1);
 
   // Create planet on star 2
   Planet planet1{2, 1, PlanetType::EARTH, Coordinates{3, 3}};
   planet1.set_explored(true);
   planet1.admin_override_colony_demographics(1, {.numsectsowned = 1});
-  planets_repo.save(planet1);
 
   SectorMap usmap(planet1);
   for (Sector& s : usmap) {
     s.set_condition(SectorType::SEC_LAND);
   }
-  sector_repo.save_map(usmap);
+  ctx.em.create_planet(std::move(planet1), std::move(usmap));
 }
 
 void test_map_dispatch() {
@@ -366,13 +352,11 @@ void test_ship_visual_iq_and_wide_map() {
   Planet wide{1, 2, PlanetType::EARTH, Coordinates{12, 2}};
   wide.set_explored(true);
   wide.admin_override_colony_demographics(1, {.numsectsowned = 0});
-  JsonStore store(ctx.db);
-  PlanetRepository(store).save(wide);
   SectorMap wide_smap(wide);
   for (Sector& s : wide_smap) {
     s.set_condition(SectorType::SEC_LAND);
   }
-  SectorRepository(store).save_map(wide_smap);
+  ctx.em.create_planet(std::move(wide), std::move(wide_smap));
 
   // 1. Enemy probe, unauthorized governor probe (owned by gov 2 when queried by
   // subordinate gov 3), and unmanned landed pod do NOT grant visual IQ

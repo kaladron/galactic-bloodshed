@@ -62,9 +62,7 @@ void setup_test_universe(TestContext& ctx) {
   race.leader().set_default_scope_univ();
   race.appoint_governor({.name = "Gov2", .password = "govword2"});
 
-  JsonStore store(ctx.db);
-  RaceRepository races(store);
-  races.save(race);
+  ctx.em.create_race(race);
 
   Race mortal = make_test_race({
       .player = 2,
@@ -74,29 +72,16 @@ void setup_test_universe(TestContext& ctx) {
       .gov_password = "mortalword",
   });
   mortal.leader().set_default_scope_star(1);
-  races.save(mortal);
-
-  PowerRepository powers(store);
-  powers.save(Power{player_t{1}});
-  powers.save(Power{player_t{2}});
-
-  BlockRepository blocks(store);
-  blocks.save(Block{player_t{1}});
-  blocks.save(Block{player_t{2}});
-
-  UniverseRepository univ_repo(store);
-  Universe u{};
-  univ_repo.save(u);
+  ctx.em.create_race(mortal);
 
   ctx.create_star("Sol", 1).with_position({300.0, 400.0}).build();
 
-  ServerStateRepository state_repo(store);
-  ServerState state{};
-  state.next_update_time = std::time(nullptr) + 3600;
-  state.next_segment_time = std::time(nullptr) + 1800;
-  state.segments = 3;
-  state.nsegments_done = 0;
-  state_repo.save(state);
+  ctx.em.mutate_server_state([](ServerState& state) {
+    state.next_update_time = std::time(nullptr) + 3600;
+    state.next_segment_time = std::time(nullptr) + 1800;
+    state.segments = 3;
+    state.nsegments_done = 0;
+  });
 }
 
 std::string drain_socket(asio::ip::tcp::socket& socket) {

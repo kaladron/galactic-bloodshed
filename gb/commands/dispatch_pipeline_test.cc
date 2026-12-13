@@ -5,7 +5,6 @@
 /// Guest read-only enforcement.
 
 import commands;
-import dallib;
 import gb.entities;
 import gb.presentation;
 import gb.services;
@@ -60,11 +59,9 @@ void test_role_god_only() {
 
 void test_role_no_guests() {
   TestContext ctx;
-  JsonStore store(ctx.db);
-  RaceRepository races(store);
 
   Race guest_race = make_test_race({.player = 1, .role = RaceRole::Guest});
-  races.save(guest_race);
+  ctx.em.create_race(guest_race);
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);
@@ -125,13 +122,11 @@ void test_role_leader_only() {
 
 void test_role_star_control() {
   TestContext ctx;
-  JsonStore store(ctx.db);
-  StarRepository stars(store);
 
   Star star{1};
   star.set_governor(player_t{1},
                     governor_t{1});  // controlled by player 1 gov 1
-  stars.save(star);
+  ctx.em.create_star(star);
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);
@@ -177,7 +172,6 @@ void test_role_star_control() {
   // enslaver itself and Deity allowed)
   Race r2 = make_test_race({.player = 2, .name = "Enslaver"});
   ctx.em.create_race(r2);
-  PlanetRepository planets(store);
   Planet planet{1, 1, PlanetType::EARTH, {4, 4}};
   planet.enslave_to(player_t{2});
   planet.mark_explored_by(player_t{1});
@@ -185,8 +179,9 @@ void test_role_star_control() {
   star.set_planet_name(1, "Earth");
   star.mark_explored_by(player_t{1});
   star.mark_explored_by(player_t{2});
-  stars.save(star);
-  planets.save(planet);
+  ctx.em.create_star(star);
+  SectorMap smap(planet);
+  ctx.em.create_planet(std::move(planet), std::move(smap));
   ctx.em.clear_cache();
 
   GB::commands::CommandDescriptor enslaved_desc{
@@ -273,12 +268,10 @@ void test_argument_validation() {
 
 void test_fixed_star_ap_transactions() {
   TestContext ctx;
-  JsonStore store(ctx.db);
-  StarRepository stars(store);
 
   Star star{1};
   star.set_AP(player_t{1}, 10);
-  stars.save(star);
+  ctx.em.create_star(star);
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);
@@ -351,12 +344,8 @@ void test_fixed_star_ap_transactions() {
 
 void test_fixed_univ_ap_transactions() {
   TestContext ctx;
-  JsonStore store(ctx.db);
-  UniverseRepository universe_repo(store);
 
-  Universe u{};
-  u.set_AP(player_t{1}, 10);
-  universe_repo.save(u);
+  ctx.em.mutate_universe([](Universe& u) { u.set_AP(player_t{1}, 10); });
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);

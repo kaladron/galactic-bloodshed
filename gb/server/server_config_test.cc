@@ -4,7 +4,6 @@
 /// \brief Unit tests for CLI parsing, server configuration, schedule
 /// initialization, and block setup.
 
-import dallib;
 import gb.entities;
 import gb.services;
 import gb.server;
@@ -201,16 +200,8 @@ void test_initialize_block_data() {
 
   Race race2 = make_test_race({.player = 2, .name = "Race2"});
 
-  {
-    JsonStore store(ctx.db);
-    RaceRepository races(store);
-    races.save(race1);
-    races.save(race2);
-
-    BlockRepository blocks(store);
-    blocks.save(Block{player_t{1}});
-    blocks.save(Block{player_t{2}});
-  }
+  ctx.em.create_race(race1);
+  ctx.em.create_race(race2);
 
   initialize_block_data(ctx.em);
 

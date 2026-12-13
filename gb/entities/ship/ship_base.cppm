@@ -1735,7 +1735,7 @@ public:
 
   /// Morale swing awarded when capturing a defended ship in boarding combat.
   [[nodiscard]] virtual int capture_morale_value() const noexcept {
-    return static_cast<int>(data_.build_cost);
+    return std::saturate_cast<int>(data_.build_cost);
   }
 
   /// Atmospheric effect dispersed when this ship is launched into planetary

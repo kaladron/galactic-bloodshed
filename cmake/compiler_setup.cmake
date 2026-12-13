@@ -101,6 +101,8 @@ string(JOIN " " GB_WARNING_FLAGS
     -Wunreachable-code-aggressive
     -Wunused-function
     -Wunused-member-function
+    -Wconditional-uninitialized
+    -Wuninitialized-const-reference
     -Wdocumentation
     -Wno-missing-designated-field-initializers
     -Wnull-dereference

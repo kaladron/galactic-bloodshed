@@ -4,7 +4,6 @@
 /// \brief Unit tests for revoke command.
 
 import commands;
-import dallib;
 import gb.entities;
 import gb.services;
 import test;
@@ -18,12 +17,7 @@ void test_revoke_validation_and_transfers() {
       {.player = 1, .name = "TestRace", .gov_password = "leadpass"});
   race.appoint_governor(2, {.password = "secret123", .money = 450});
   race.appoint_governor(3, {.password = "secret789", .money = 100});
-  {
-    JsonStore store(ctx.db);
-    RaceRepository races(store);
-    races.save(race);
-    PowerRepository(store).save(Power{player_t{1}});
-  }
+  ctx.em.create_race(race);
 
   RecordingSessionRegistry registry;
   registry.sessions = {
@@ -85,13 +79,9 @@ void test_revoke_validation_and_transfers() {
   s.set_planet_name(1, "Earth");
   s.set_governor(player_t{1}, governor_t{2});
   Planet p(1, 1, PlanetType::EARTH);
-  {
-    JsonStore store(ctx.db);
-    StarRepository stars(store);
-    stars.save(s);
-    PlanetRepository planets(store);
-    planets.save(p);
-  }
+  SectorMap smap(p);
+  ctx.em.create_star(s);
+  ctx.em.create_planet(std::move(p), std::move(smap));
   {
     auto ship1 = ctx.em.create_ship(ShipType::OTYPE_FACTORY, 1);
     ship1->admin_override_alive(true);

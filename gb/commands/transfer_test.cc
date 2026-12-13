@@ -3,7 +3,6 @@
 /// \file transfer_test.cc
 /// \brief Unit tests for transfer command between players on planets.
 
-import dallib;
 import gb.entities;
 import gb.services;
 import test;
@@ -12,7 +11,6 @@ import std;
 
 int main() {
   TestContext ctx;
-  JsonStore store(ctx.db);
 
   // Create test races
   Race race1 = make_test_race({.player = 1, .name = "Giver"});
@@ -27,8 +25,7 @@ int main() {
   star.set_AP(player_t{1}, 50);  // Give player 1 enough APs
   star.set_planet_name(1, "TransferPlanet");
 
-  StarRepository stars_repo(store);
-  stars_repo.save(star);
+  ctx.em.create_star(star);
 
   // Create test planet with resources for player 1
   Planet planet{1, 1, PlanetType::EARTH, Coordinates{10, 10}};
@@ -41,8 +38,8 @@ int main() {
   planet.ensure_colony(2).deposit_stockpile(
       {.resources = 100, .destruct = 20, .fuel = 50, .crystals = 5});
 
-  PlanetRepository planets_repo(store);
-  planets_repo.save(planet);
+  SectorMap smap(planet);
+  ctx.em.create_planet(std::move(planet), std::move(smap));
 
   // Create GameObj for player 1
   auto& registry = get_test_session_registry();

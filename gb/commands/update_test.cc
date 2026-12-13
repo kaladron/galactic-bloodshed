@@ -4,7 +4,6 @@
 /// \brief Unit tests for @@update command.
 
 import commands;
-import dallib;
 import gb.entities;
 import gb.services;
 import test;
@@ -22,18 +21,12 @@ void test_update_matrix() {
 
   Race mortal_race = make_test_race({.player = 2, .name = "MortalRace"});
 
-  {
-    ctx.em.create_race(deity_race);
-    ctx.em.create_race(mortal_race);
-
-    JsonStore store(ctx.db);
-
-    ServerStateRepository state_repo(store);
-    ServerState state{};
+  ctx.em.create_race(deity_race);
+  ctx.em.create_race(mortal_race);
+  ctx.em.mutate_server_state([](ServerState& state) {
     state.segments = 1;
     state.update_time_minutes = 60;
-    state_repo.save(state);
-  }
+  });
 
   // --- Case 1: Happy Path (God user runs @@update) ---
   ctx.setup_game_obj(g, 1, 1);

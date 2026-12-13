@@ -4,7 +4,6 @@
 /// \brief Unit tests for zoom command
 
 import commands;
-import dallib;
 import gb.entities;
 import gb.services;
 import test;
@@ -13,12 +12,8 @@ import std;
 namespace {
 
 void setup_test_world(TestContext& ctx) {
-  JsonStore store(ctx.db);
-
   Race race = make_test_race({.player = 1, .name = "Zoomers"});
-
-  RaceRepository races(store);
-  races.save(race);
+  ctx.em.create_race(race);
 }
 
 void test_zoom_happy_path() {

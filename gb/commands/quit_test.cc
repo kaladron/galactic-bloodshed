@@ -4,7 +4,6 @@
 /// \brief Unit tests for quit command
 
 import commands;
-import dallib;
 import gb.entities;
 import gb.services;
 import test;
@@ -16,11 +15,7 @@ namespace {
 void test_quit_command() {
   TestContext ctx;
   Race race = make_test_race({.player = 1, .name = "TestRace"});
-  {
-    JsonStore store(ctx.db);
-    RaceRepository races(store);
-    races.save(race);
-  }
+  ctx.em.create_race(race);
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);

@@ -4,7 +4,6 @@
 /// \brief Unit tests for vote command
 
 import commands;
-import dallib;
 import gb.entities;
 import gb.services;
 import test;
@@ -100,19 +99,11 @@ void test_unanimous_vote_lifecycle() {
   ctx.em.mutate_race(4, [](Race& r) { r.set_role(RaceRole::Guest); });
   ctx.em.mutate_race(5, [](Race& r) { r.set_dissolved(true); });
 
-  {
-    JsonStore store(ctx.db);
-    Universe u{};
-    UniverseRepository univs(store);
-    univs.save(u);
-
-    ServerState state{};
+  ctx.em.mutate_server_state([](ServerState& state) {
     state.segments = 1;
     state.nsegments_done = 1;
     state.update_time_minutes = 60;
-    ServerStateRepository states(store);
-    states.save(state);
-  }
+  });
 
   auto& registry = get_test_session_registry();
   registry.clear_pending_turn();

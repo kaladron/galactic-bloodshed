@@ -4,7 +4,6 @@
 /// \brief Unit tests for status (tech_status) command
 
 import commands;
-import dallib;
 import gb.entities;
 import gb.services;
 import test;
@@ -19,8 +18,7 @@ void setup_test_world(TestContext& ctx) {
   TestWorldBuilder(ctx).add_race("Federation", 100.0, false, p1);
   ctx.with_populated_planet(1, 1, p1, 1000);
 
-  JsonStore store(ctx.db);
-  PowerRepository(store).save(make_test_power(p1, {.popn = 1000}));
+  ctx.em.mutate_power(p1, [](Power& p) { p.set_popn(1000); });
 
   ctx.em.mutate_star(1, [](Star& s) {
     s.mark_explored_by(p1);

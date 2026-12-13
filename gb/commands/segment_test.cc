@@ -4,7 +4,6 @@
 /// \brief Unit tests for @@segment command.
 
 import commands;
-import dallib;
 import gb.entities;
 import gb.presentation;
 import gb.services;
@@ -26,16 +25,10 @@ void test_segment_matrix() {
   ctx.em.create_race(deity_race);
   ctx.em.create_race(mortal_race);
 
-  {
-    JsonStore store(ctx.db);
-    ServerStateRepository state_repo(store);
-    ServerState state{};
+  ctx.em.mutate_server_state([](ServerState& state) {
     state.segments = 4;
     state.update_time_minutes = 60;
-    state_repo.save(state);
-
-    UniverseRepository(store).save(Universe{});
-  }
+  });
 
   // --- Case 1: Happy Path (God user runs @@segment without arg) ---
   ctx.setup_game_obj(g, 1, 1);

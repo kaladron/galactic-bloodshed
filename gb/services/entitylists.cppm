@@ -12,8 +12,8 @@ import gb.entities;
 import :gameobj;
 import :services;
 
-export std::tuple<player_t, governor_t>
-getracenum(EntityManager&, const std::string&, const std::string&);
+export [[nodiscard]] std::optional<std::pair<player_t, governor_t>>
+getracenum(EntityManager&, std::string_view, std::string_view);
 export player_t get_player(EntityManager&, const std::string&);
 
 export template <typename Entity>

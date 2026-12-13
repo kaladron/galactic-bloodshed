@@ -115,12 +115,10 @@ namespace {
 
 [[nodiscard]] std::vector<shipnum_t>
 to_ship_ids(const std::vector<std::int64_t>& ids) {
-  std::vector<shipnum_t> result;
-  result.reserve(ids.size());
-  for (const std::int64_t id : ids) {
-    result.emplace_back(static_cast<shipnum_t::value_type>(id));
-  }
-  return result;
+  return ids | std::views::transform([](std::int64_t id) noexcept {
+           return shipnum_t{static_cast<shipnum_t::value_type>(id)};
+         }) |
+         std::ranges::to<std::vector>();
 }
 
 }  // namespace
@@ -137,7 +135,7 @@ std::vector<shipnum_t> ShipRepository::find_in_star_system(starnum_t star_id) {
   std::string where =
       "storbits = ? AND whatorbits != ? AND alive = 1 ORDER BY id";
   std::vector<KeyValue> params{star_id.value,
-                               static_cast<int>(ScopeLevel::LEVEL_UNIV)};
+                               std::to_underlying(ScopeLevel::LEVEL_UNIV)};
   return to_ship_ids(store.query_ids(table_name, where, params));
 }
 
@@ -145,7 +143,7 @@ std::vector<shipnum_t> ShipRepository::find_in_star(starnum_t star_id) {
   std::string where =
       "storbits = ? AND whatorbits = ? AND alive = 1 ORDER BY id";
   std::vector<KeyValue> params{star_id.value,
-                               static_cast<int>(ScopeLevel::LEVEL_STAR)};
+                               std::to_underlying(ScopeLevel::LEVEL_STAR)};
   return to_ship_ids(store.query_ids(table_name, where, params));
 }
 
@@ -154,7 +152,7 @@ std::vector<shipnum_t> ShipRepository::find_on_planet(starnum_t star_id,
   std::string where = "storbits = ? AND pnumorbits = ? AND whatorbits = ? AND "
                       "alive = 1 ORDER BY id";
   std::vector<KeyValue> params{star_id.value, planet_id.value,
-                               static_cast<int>(ScopeLevel::LEVEL_PLAN)};
+                               std::to_underlying(ScopeLevel::LEVEL_PLAN)};
   return to_ship_ids(store.query_ids(table_name, where, params));
 }
 
@@ -162,7 +160,7 @@ std::vector<shipnum_t> ShipRepository::find_in_hangar(shipnum_t carrier_id) {
   std::string where =
       "destshipno = ? AND whatorbits = ? AND alive = 1 ORDER BY id";
   std::vector<KeyValue> params{carrier_id.value,
-                               static_cast<int>(ScopeLevel::LEVEL_SHIP)};
+                               std::to_underlying(ScopeLevel::LEVEL_SHIP)};
   return to_ship_ids(store.query_ids(table_name, where, params));
 }
 

@@ -32,6 +32,7 @@ gun_caliber(guntype_t caliber) noexcept {
     case guntype_t::NONE:
       return 0;
   }
+  std::unreachable();
 }
 
 /// Get display character for gun caliber type

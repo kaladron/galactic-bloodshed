@@ -332,7 +332,7 @@ export constexpr int MOVE_FACTOR = 1;
 export constexpr int TELEG_MAX_AUTO =
     7;  // default autoreport countdown turns stored in Colony
 
-export constexpr const char* CUTE_MESSAGE = "\nThe Galactic News\n\n";
+export constexpr std::string_view CUTE_MESSAGE = "\nThe Galactic News\n\n";
 
 // Natural defenses for each sector type (maps to SectorType)
 export constexpr SectorValues<int> sector_defense_bonus = {

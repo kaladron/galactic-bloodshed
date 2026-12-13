@@ -36,7 +36,7 @@ std::string format_or_fallback(const T& val) {
   } else if constexpr (std::formattable<T, char>) {
     return std::format("{}", val);
   } else if constexpr (std::is_enum<T>::value) {
-    return std::format("{}", static_cast<std::underlying_type_t<T>>(val));
+    return std::format("{}", std::to_underlying(val));
   } else {
     return "<unprintable object>";
   }

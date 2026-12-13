@@ -125,9 +125,8 @@ bool dissolve(const command_t& argv, GameObj& g, bool dissolve_enabled) {
   }
 
   const bool waste = (argv.size() > 3 && argv[3].starts_with('w'));
-  const auto [auth_player, auth_gov] =
-      getracenum(g.entity_manager, argv[1], argv[2]);
-  if (auth_player != playernum || !Race::is_leader(auth_gov)) {
+  const auto creds = getracenum(g.entity_manager, argv[1], argv[2]);
+  if (!creds || creds->first != playernum || !Race::is_leader(creds->second)) {
     g.out << "Password mismatch, self-destruct not initiated!\n";
     return false;
   }

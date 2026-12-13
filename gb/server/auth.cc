@@ -76,14 +76,15 @@ void check_connect(Session& session, std::string_view message) {
     session.set_ui_mode(UiMode::JSON);
   }
 
-  auto [Playernum, Governor] =
+  const auto creds =
       getracenum(session.entity_manager(), race_password, gov_password);
 
-  if (Playernum == 0) {
+  if (!creds) {
     session.send("Connection refused.\n");
     GB::log::warn("FAILED CONNECT {},{}", race_password, gov_password);
     return;
   }
+  const auto [Playernum, Governor] = *creds;
 
   bool authenticated = false;
   GB::presentation::LoginViewModel login_vm{};

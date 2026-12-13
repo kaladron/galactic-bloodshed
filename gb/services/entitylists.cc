@@ -473,18 +473,18 @@ ScopedCommandableShips::ReadonlyIterator ScopedCommandableShips::end() const {
                                    ship_ids_.end(), ship_ids_.end()));
 }
 
-std::tuple<player_t, governor_t> getracenum(EntityManager& entity_manager,
-                                            const std::string& racepass,
-                                            const std::string& govpass) {
+std::optional<std::pair<player_t, governor_t>>
+getracenum(EntityManager& entity_manager, std::string_view racepass,
+           std::string_view govpass) {
   for (const Race& race : RaceList::readonly(entity_manager)) {
     if (race.dissolved() || racepass != race.password()) continue;
     for (auto [j, gov] : race.active_governors()) {
       if (!gov.password.empty() && govpass == gov.password) {
-        return {race.player_id(), j};
+        return std::pair{race.player_id(), j};
       }
     }
   }
-  return {0, 0};
+  return std::nullopt;
 }
 
 player_t get_player(EntityManager& em, const std::string& name) {

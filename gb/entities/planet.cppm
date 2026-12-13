@@ -613,7 +613,7 @@ private:
     validate_stockpile(stockpile_);
     validate_tech_invest(tech_invest_);
     validate_turn_production(last_production_);
-    for (const auto& [route_num, rt_data] : in.routes) {
+    for (const auto [route_num, rt_data] : in.routes) {
       validate_route_channel(route_num);
       ShippingRoute hydrated{rt_data};
       if (!hydrated.is_empty()) {
@@ -640,7 +640,7 @@ private:
         .guns = guns_,
         .mob_points = mob_points_,
     };
-    for (const auto& [route_num, rt] : routes_) {
+    for (const auto [route_num, rt] : routes_) {
       if (!rt.is_empty()) {
         out.routes.emplace(route_num, rt.to_struct());
       }
@@ -818,8 +818,8 @@ public:
   /// landing coordinates out of bounds.
   constexpr void set_dimensions(Coordinates dims) {
     (void)planet_detail::validate_grid_dimensions(dims, "planet dimensions");
-    for (const auto& [_, col] : colonies_) {
-      for (const auto& [_, rt] : col.routes()) {
+    for (const auto [_, col] : colonies_) {
+      for (const auto [_, rt] : col.routes()) {
         const Coordinates c = rt.landing_coords();
         if (c.x >= dims.x || c.y >= dims.y) {
           throw std::out_of_range(std::format(
@@ -1513,10 +1513,10 @@ private:
     for (const auto& effect : data_.atmospheric_effects) {
       planet_detail::validate_atmospheric_effect(effect);
     }
-    for (const auto& [player, col_data] : in.colonies) {
+    for (const auto [player, col_data] : in.colonies) {
       entity_detail::require_id_in_range(player, "Player ID");
       Colony hydrated{col_data};
-      for (const auto& [_, rt] : hydrated.routes()) {
+      for (const auto [_, rt] : hydrated.routes()) {
         validate_landing_coords(rt.landing_coords());
       }
       colonies_.emplace(player, std::move(hydrated));
@@ -1526,7 +1526,7 @@ private:
 
   [[nodiscard]] planet_struct get_struct() const {
     planet_struct out = data_;
-    for (const auto& [player, col] : colonies_) {
+    for (const auto [player, col] : colonies_) {
       out.colonies.emplace(player, col.to_struct());
     }
     return out;

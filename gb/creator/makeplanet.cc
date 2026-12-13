@@ -283,7 +283,7 @@ Planet makeplanet(double dist, short stemp, PlanetType type, starnum_t star_id,
                   planetnum_t planet_order,
                   std::optional<SectorMap>& out_smap) {
   int maxx = uniform_rand(xmin[type], xmax[type]);
-  auto f = (double)maxx / RATIOXY;
+  auto f = static_cast<double>(maxx) / RATIOXY;
   int maxy = round_rand(f) + 1;
   if (!(maxy % 2)) maxy++; /* make odd number of latitude bands */
 

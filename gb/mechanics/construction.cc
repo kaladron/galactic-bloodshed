@@ -685,7 +685,7 @@ modify_simple_attribute(FactoryBlueprint& bp, const Race& race,
       bp.max_hangar = std::min<hangar_t>(value, MAX_FACTORY_CAPACITY);
       return {};
     case ShipAttr::Fuel:
-      if (!btmpl.max_fuel) break;
+      if (btmpl.max_fuel <= 0.0) break;
       bp.max_fuel = std::min<fuel_t>(value, MAX_FACTORY_CAPACITY);
       return {};
     case ShipAttr::Destruct:
@@ -1065,7 +1065,7 @@ upgrade_simple_attribute(Ship& ship, const Ship& dirship, const Race& race,
           dirship.max_hangar(), value, MAX_FACTORY_CAPACITY,
           [&](hangar_t target) { ship.admin_override_max_hangar(target); });
     case ShipAttr::Fuel:
-      if (!btmpl.max_fuel) break;
+      if (btmpl.max_fuel <= 0.0) break;
       return apply_checked_upgrade<fuel_t>(
           dirship.max_fuel(), value, MAX_FACTORY_CAPACITY,
           [&](fuel_t target) { ship.set_max_fuel(target); });

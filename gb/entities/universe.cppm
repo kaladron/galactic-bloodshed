@@ -264,14 +264,14 @@ private:
   friend struct UniversePersistence;
 
   explicit Universe(const universe_struct& in) {
-    for (const auto& [player, ap] : in.AP) {
+    for (const auto [player, ap] : in.AP) {
       entity_detail::require_positive(player, "Universe AP player ID");
       entity_detail::require_non_negative(ap, "Universe AP");
       if (ap > 0) {
         AP_.emplace(player, ap);
       }
     }
-    for (const auto& [player, raw] : in.vn_targets) {
+    for (const auto [player, raw] : in.vn_targets) {
       entity_detail::require_positive(player, "Universe VN target player ID");
       VnTargetRecord record = VnTargetRecord::from_struct(raw);
       if (!record.empty()) {
@@ -282,7 +282,7 @@ private:
 
   [[nodiscard]] universe_struct to_struct() const {
     universe_struct out{.AP = AP_};
-    for (const auto& [player, record] : vn_targets_) {
+    for (const auto [player, record] : vn_targets_) {
       out.vn_targets.emplace(player, record.to_struct());
     }
     return out;

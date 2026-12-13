@@ -54,7 +54,7 @@ void colonies_at_star(ColoniesViewModel& vm, GameObj& g, const Race& race,
         .comread = col.combat_readiness(),
         .mob_set = col.mob_set(),
     };
-    for (const auto& [j, info] : pl.colonies()) {
+    for (const auto [j, info] : pl.colonies()) {
       if ((j != Playernum) && info.has_sectors()) {
         row.alien_owners.push_back(j);
       }

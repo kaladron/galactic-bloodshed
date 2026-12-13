@@ -9,7 +9,7 @@ namespace {
 
 void hydrate_governors(const std::flat_map<player_t, governor_t>& in,
                        std::flat_map<player_t, governor_t>& out) {
-  for (const auto& [player, gov] : in) {
+  for (const auto [player, gov] : in) {
     entity_detail::require_positive(player, "Star governor player ID");
     entity_detail::require_positive(gov, "Star governor ID");
     if (gov != Race::leader_id) {
@@ -20,7 +20,7 @@ void hydrate_governors(const std::flat_map<player_t, governor_t>& in,
 
 void hydrate_ap(const std::flat_map<player_t, ap_t>& in,
                 std::flat_map<player_t, ap_t>& out) {
-  for (const auto& [player, ap] : in) {
+  for (const auto [player, ap] : in) {
     entity_detail::require_positive(player, "Star AP player ID");
     entity_detail::require_non_negative(ap, "Star AP");
     if (ap > 0) {
@@ -41,11 +41,11 @@ void hydrate_player_set(const std::flat_set<player_t>& in,
 void hydrate_ground_assaults(
     const std::flat_map<player_t, std::flat_map<player_t, std::uint32_t>>& in,
     std::flat_map<player_t, std::flat_map<player_t, std::uint32_t>>& out) {
-  for (const auto& [attacker, targets] : in) {
+  for (const auto [attacker, targets] : in) {
     entity_detail::require_positive(attacker,
                                     "Star ground_assaults attacker ID");
     std::flat_map<player_t, std::uint32_t> cleaned;
-    for (const auto& [defender, count] : targets) {
+    for (const auto [defender, count] : targets) {
       entity_detail::require_positive(defender,
                                       "Star ground_assaults defender ID");
       if (count > 0) {

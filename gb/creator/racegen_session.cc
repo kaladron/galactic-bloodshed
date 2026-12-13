@@ -631,14 +631,14 @@ bool RacegenSession::modify_field(std::string_view field_name,
       return false;
     }
   } else if (field.starts_with("pref")) {
-    auto sec = parse_sector_type_icase(val_trimmed);
-    if (!sec) {
+    auto pref_sec = parse_sector_type_icase(val_trimmed);
+    if (!pref_sec) {
       std::println(out_,
                    "Error: Unknown sector type '{}' for preferred sector.",
                    val_trimmed);
       return false;
     }
-    spec_.preferred_sector = *sec;
+    spec_.preferred_sector = *pref_sec;
   } else {
     std::println(out_,
                  "Error: Unknown field '{}'. Type 'help fields' for a list of "

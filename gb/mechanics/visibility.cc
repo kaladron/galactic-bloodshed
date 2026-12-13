@@ -92,7 +92,7 @@ collect_planet_aliens(const Planet& p, const ScopeContext& viewer,
   if (!viewer.can_see(p.explored() || race.tech() >= TECH_EXPLORE)) {
     return aliens;
   }
-  for (const auto& [i, info] : p.colonies()) {
+  for (const auto [i, info] : p.colonies()) {
     if (info.has_sectors() && i != viewer.player) {
       aliens.push_back(PlanetAlienPresence{
           .player = i,

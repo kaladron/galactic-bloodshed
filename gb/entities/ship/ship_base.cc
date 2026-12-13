@@ -266,10 +266,8 @@ public:
    * @param value The ship's actual stat value.
    * @param base The baseline value from ShipTemplate.
    */
-  void add(int value, int base) {
-    const double ratio = ((static_cast<double>(value) + 1.0) /
-                          (static_cast<double>(base) + 1.0)) -
-                         1.0;
+  void add(double value, double base) {
+    const double ratio = ((value + 1.0) / (base + 1.0)) - 1.0;
     if (ratio >= 0.0) {
       advantage_ += ratio;
     } else {

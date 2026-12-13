@@ -232,9 +232,9 @@ int main() {
   for (int y = 0; y < 3; y++) {
     for (int x = 0; x < 3; x++) {
       const auto& original = test_map.get(Coordinates{x, y});
-      const auto& updated = updated_map.get(Coordinates{x, y});
-      test::expect_eq(updated.get_eff(), original.get_eff() + 10);
-      test::expect_eq(updated.get_popn(), original.get_popn() + 500);
+      const auto& reloaded = updated_map.get(Coordinates{x, y});
+      test::expect_eq(reloaded.get_eff(), original.get_eff() + 10);
+      test::expect_eq(reloaded.get_popn(), original.get_popn() + 500);
     }
   }
   std::println(std::cout, "  ✓ SectorMap updates saved and verified");

@@ -1169,7 +1169,7 @@ PlanetView project_planet_view(EntityManager& em, const ScopeContext& viewer,
 
     std::vector<PlanetAlienView> aliens;
     if (!aliens_unknown) {
-      for (const auto& [other_player, other_info] : planet.colonies()) {
+      for (const auto [other_player, other_info] : planet.colonies()) {
         if (other_player != viewer.player) {
           if (other_info.has_sectors()) {
             aliens.push_back(PlanetAlienView{
@@ -1218,7 +1218,7 @@ PlanetView project_planet_view(EntityManager& em, const ScopeContext& viewer,
 
     if (viewer.can_see(mortal_can_see_colony(pinfo))) {
       std::vector<ColonyRouteView> routes;
-      for (const auto& [route_num, rt] : pinfo.routes()) {
+      for (const auto [route_num, rt] : pinfo.routes()) {
         std::optional<RouteDestinationView> destination;
         std::string dest_star_name;
         std::string dest_planet_name;

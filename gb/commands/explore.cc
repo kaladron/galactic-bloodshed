@@ -67,7 +67,7 @@ bool explore(const command_t& argv, GameObj& g) {
         row.autorep = pinfo.has_autoreport();
         row.inhabited = pinfo.has_sectors();
         row.enslaved = pl.is_enslaved();
-        for (const auto& [other_player, info] : pl.colonies()) {
+        for (const auto [other_player, info] : pl.colonies()) {
           if (other_player != Playernum && info.has_sectors()) {
             row.alien_owners.push_back(other_player);
           }

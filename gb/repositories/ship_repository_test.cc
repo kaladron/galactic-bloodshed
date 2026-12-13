@@ -368,8 +368,8 @@ int main() {
     test::expect_true(cruiser_ship->as<BerserkerShip>() == nullptr);
 
     // 4. Glaze serialization / deserialization roundtrip via repository
-    bool saved = repo.save(*vn_ship);
-    test::expect_true(saved);
+    bool vn_saved = repo.save(*vn_ship);
+    test::expect_true(vn_saved);
     auto vn_json = store.retrieve("tbl_ship", 100);
     test::expect_true(vn_json.has_value());
     test::expect_contains(*vn_json, "\"target_player\":4");

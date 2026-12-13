@@ -111,10 +111,10 @@ void check_colony_totals(const Planet& planet,
     check_eq("guns", col.guns(), planet_guns(totals.mob_points));
   };
 
-  for (const auto& [owner, totals] : sums) {
+  for (const auto [owner, totals] : sums) {
     verify_player(owner, totals);
   }
-  for (const auto& [owner, _] : planet.colonies()) {
+  for (const auto [owner, _] : planet.colonies()) {
     if (!sums.contains(owner)) verify_player(owner, OwnerSectorTotals{});
   }
 }
@@ -190,12 +190,12 @@ void check_star_inhabitation_invariants(
     auto& present = expected[star.star_id()];
     for (const Planet& planet :
          PlanetList::readonly(em, star.star_id(), star)) {
-      for (const auto& [owner, col] : planet.colonies()) {
+      for (const auto [owner, col] : planet.colonies()) {
         if (col.has_sectors()) present.insert(owner);
       }
     }
   }
-  for (const auto& [_, ship] : live_ships) {
+  for (const auto [_, ship] : live_ships) {
     const auto orbit = em.effective_ship_orbit(*ship);
     if (orbit.snum > 0) {
       expected[orbit.snum].insert(ship->owner());
@@ -302,7 +302,7 @@ collect_and_check_ships(EntityManager& em,
     }
     live_ships.emplace(ship.number(), &ship);
   }
-  for (const auto& [_, ship] : live_ships) {
+  for (const auto [_, ship] : live_ships) {
     check_single_ship_invariants(em, *ship, live_ships, violations);
   }
   return live_ships;

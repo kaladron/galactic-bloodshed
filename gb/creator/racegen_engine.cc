@@ -364,12 +364,12 @@ RacegenEngine::calculate_cost(const RaceEnrollmentSpec& spec) const noexcept {
   for (SectorType st_i : settleable_sector_types) {
     for (SectorType st_j : settleable_sector_types) {
       if (st_j <= st_i) continue;
-      const double cov = sector_compat_covariance(st_i, st_j);
-      if (cov != 0.0) {
+      const double pair_cov = sector_compat_covariance(st_i, st_j);
+      if (pair_cov != 0.0) {
         const double compat_i = spec.sector_compatibilities[st_i] * 100.0;
         const double compat_j = spec.sector_compatibilities[st_j] * 100.0;
-        raw_sector_costs[st_i] *= (1.0 + cov * compat_j);
-        raw_sector_costs[st_j] *= (1.0 + cov * compat_i);
+        raw_sector_costs[st_i] *= (1.0 + pair_cov * compat_j);
+        raw_sector_costs[st_j] *= (1.0 + pair_cov * compat_i);
       }
     }
   }

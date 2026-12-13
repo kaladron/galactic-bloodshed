@@ -1917,7 +1917,7 @@ std::string render_dirty_entities_json(EntityManager& em,
     }
   }
 
-  for (const auto& [planet_key, coords] : dirty.sectors) {
+  for (const auto [planet_key, coords] : dirty.sectors) {
     const auto grid_opt = project_sector_grid_view(em, viewer, planet_key.first,
                                                    planet_key.second, &coords);
     if (grid_opt.has_value()) {

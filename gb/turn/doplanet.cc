@@ -729,7 +729,7 @@ void process_planet_economy(EntityManager& entity_manager, const Star& star,
 
   planet.update_toxicity();
 
-  for (const auto& [p, col] : planet.colonies()) {
+  for (const auto [p, col] : planet.colonies()) {
     const Stockpile stock = col.stockpile();
     auto& pwr = stats.mutable_power_stats(p);
     pwr.add_resource(stock.resources);

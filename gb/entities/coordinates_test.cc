@@ -336,24 +336,24 @@ int main() {
     test::expect_eq(star.coordinates(), UniverseCoordinates(2500.0, 5000.0));
 
     // Planet in-system and absolute coordinates
-    Planet planet(1, 1, PlanetType::EARTH, Coordinates{10, 10});
-    planet.set_system_coordinates({150.0, -200.0});
-    test::expect_eq(planet.system_coordinates(),
+    Planet test_planet(1, 1, PlanetType::EARTH, Coordinates{10, 10});
+    test_planet.set_system_coordinates({150.0, -200.0});
+    test::expect_eq(test_planet.system_coordinates(),
                     SystemCoordinates(150.0, -200.0));
-    planet.set_system_coordinates(SystemCoordinates(300.0, 400.0));
-    expect_near(planet.system_coordinates().x, 300.0);
-    expect_near(planet.system_coordinates().y, 400.0);
-    test::expect_eq(planet.system_coordinates(),
+    test_planet.set_system_coordinates(SystemCoordinates(300.0, 400.0));
+    expect_near(test_planet.system_coordinates().x, 300.0);
+    expect_near(test_planet.system_coordinates().y, 400.0);
+    test::expect_eq(test_planet.system_coordinates(),
                     SystemCoordinates(300.0, 400.0));
 
     // Absolute coordinates via Star reference and UniverseCoordinates overload
     UniverseCoordinates expected_abs =
-        star.coordinates() + planet.system_coordinates();
-    test::expect_eq(planet.absolute_coordinates(star), expected_abs);
-    test::expect_eq(planet.absolute_coordinates(star.coordinates()),
+        star.coordinates() + test_planet.system_coordinates();
+    test::expect_eq(test_planet.absolute_coordinates(star), expected_abs);
+    test::expect_eq(test_planet.absolute_coordinates(star.coordinates()),
                     expected_abs);
-    expect_near(planet.absolute_coordinates(star).x, 2800.0);
-    expect_near(planet.absolute_coordinates(star).y, 5400.0);
+    expect_near(test_planet.absolute_coordinates(star).x, 2800.0);
+    expect_near(test_planet.absolute_coordinates(star).y, 5400.0);
 
     // Ship continuous coordinates
     auto sh = ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, 1);
@@ -365,7 +365,8 @@ int main() {
     // Proximity / distance calculations across entities
     sh->set_coordinates(UniverseCoordinates(2803.0, 5404.0));
     expect_near(
-        sh->coordinates().distance_to(planet.absolute_coordinates(star)), 5.0);
+        sh->coordinates().distance_to(test_planet.absolute_coordinates(star)),
+        5.0);
   }
 
   // --- Place resolution and formatting tests ---
@@ -704,23 +705,25 @@ int main() {
 
   // --- SectorMap::adjacent tests ---
   {
-    Planet planet{1, 1, PlanetType::EARTH, Coordinates{10, 8}};
-    SectorMap smap(planet);
-    smap.clear_dirty();
+    Planet adj_planet{1, 1, PlanetType::EARTH, Coordinates{10, 8}};
+    SectorMap adj_smap(adj_planet);
+    adj_smap.clear_dirty();
 
     // 1. Const adjacent iteration does not mark any sector dirty
-    const auto& const_smap = smap;
+    const auto& const_adj_smap = adj_smap;
     int count = 0;
-    for (const Sector& s : const_smap.adjacent(planet, Coordinates{0, 3})) {
+    for (const Sector& s :
+         const_adj_smap.adjacent(adj_planet, Coordinates{0, 3})) {
       [[maybe_unused]] auto c = s.coords();
       ++count;
     }
     test::expect_eq(count, 8);
-    test::expect_eq(smap.dirty_count(), 0);
+    test::expect_eq(adj_smap.dirty_count(), 0);
 
     // 2. East-west seam wrapping at x = 0 (neighbors include x = 9 and x = 1)
     std::vector<Coordinates> wrapped_coords;
-    for (const Sector& s : const_smap.adjacent(planet, Coordinates{0, 3})) {
+    for (const Sector& s :
+         const_adj_smap.adjacent(adj_planet, Coordinates{0, 3})) {
       wrapped_coords.push_back(s.coords());
     }
     test::expect_true(std::ranges::contains(wrapped_coords, Coordinates{9, 3}));
@@ -730,7 +733,8 @@ int main() {
 
     // 3. North pole (y = 0) and South pole (y = 7) have exactly 5 neighbors
     int north_pole_count = 0;
-    for (const Sector& s : const_smap.adjacent(planet, Coordinates{0, 0})) {
+    for (const Sector& s :
+         const_adj_smap.adjacent(adj_planet, Coordinates{0, 0})) {
       test::expect_ge(s.coords().y, 0);
       test::expect_le(s.coords().y, 1);
       ++north_pole_count;
@@ -738,7 +742,8 @@ int main() {
     test::expect_eq(north_pole_count, 5);
 
     int south_pole_count = 0;
-    for (const Sector& s : const_smap.adjacent(planet, Coordinates{5, 7})) {
+    for (const Sector& s :
+         const_adj_smap.adjacent(adj_planet, Coordinates{5, 7})) {
       test::expect_ge(s.coords().y, 6);
       test::expect_le(s.coords().y, 7);
       ++south_pole_count;
@@ -746,18 +751,18 @@ int main() {
     test::expect_eq(south_pole_count, 5);
 
     // 4. Mutable adjacent iteration marks dirty ONLY on dereference
-    smap.clear_dirty();
-    test::expect_eq(smap.dirty_count(), 0);
+    adj_smap.clear_dirty();
+    test::expect_eq(adj_smap.dirty_count(), 0);
 
-    auto adj_view = smap.adjacent(planet, Coordinates{5, 4});
+    auto adj_view = adj_smap.adjacent(adj_planet, Coordinates{5, 4});
     // Creating view did not dereference any sector
-    test::expect_eq(smap.dirty_count(), 0);
+    test::expect_eq(adj_smap.dirty_count(), 0);
 
     // Dereference only the first neighbor
     auto it = adj_view.begin();
     if (it != adj_view.end()) {
       [[maybe_unused]] Sector& s = *it;
-      test::expect_eq(smap.dirty_count(), 1);
+      test::expect_eq(adj_smap.dirty_count(), 1);
     }
   }
 

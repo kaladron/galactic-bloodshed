@@ -246,7 +246,7 @@ void Block::unpledge(player_t p) noexcept {
 
 void RacePersistence::restore_governors(
     Race& race, std::flat_map<governor_t, Race::gov> govs) {
-  for (const auto& [id, _] : govs) {
+  for (const auto [id, _] : govs) {
     entity_detail::require_id_in_range(id, "Persisted Governor ID");
   }
   race.governors_ = std::move(govs);
@@ -371,7 +371,7 @@ void check_diplomacy_and_translations(
   for (player_t p : allied) {
     validate_foreign_player_id("Race alliance target", p, self);
   }
-  for (const auto& [other, _] : translate) {
+  for (const auto [other, _] : translate) {
     validate_foreign_player_id("Race translation target", other, self);
   }
 }
@@ -435,7 +435,7 @@ race_struct RacePersistence::to_struct(const Race& race) {
       .votes = race.votes_,
       .planet_points = race.planet_points_,
   };
-  for (const auto& [id, gov] : race.governors_) {
+  for (const auto [id, gov] : race.governors_) {
     out.governor.emplace(id, race_gov_struct{
                                  .name = gov.name,
                                  .password = gov.password,

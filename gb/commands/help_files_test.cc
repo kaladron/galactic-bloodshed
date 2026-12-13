@@ -193,7 +193,7 @@ void test_all_help_headers_links_and_registry_parity() {
 
   // Every registered command (mortal and deity) must have a help page and
   // commands.md listing.
-  for (const auto& [name, desc] : registry) {
+  for (const auto [name, desc] : registry) {
     test::expect_true(
         topics.contains(std::string{strip_deity_prefix(desc->name)}));
     if (name == desc->name) {
@@ -309,7 +309,7 @@ void test_command_help_ap_header_parity() {
     return brackets;
   };
 
-  for (const auto& [name, desc] : GB::commands::get_command_registry()) {
+  for (const auto [name, desc] : GB::commands::get_command_registry()) {
     const std::string_view topic =
         name.starts_with("@@") ? name.substr(2) : name;
     if (!std::filesystem::exists(help_dir / std::format("{}.md", topic))) {

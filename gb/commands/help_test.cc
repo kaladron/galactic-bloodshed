@@ -96,7 +96,7 @@ void test_help_command_dispatch() {
   test::expect_contains(g.out.str(), "# SHOUT");
 
   // Every registered command and alias in CommandRegistry resolves via help
-  for (const auto& [name, desc] : GB::commands::get_command_registry()) {
+  for (const auto [name, desc] : GB::commands::get_command_registry()) {
     g.out.str("");
     ctx.assert_dispatch_success(g, {"help", std::string{name}});
     test::expect_false(g.out.str().empty());

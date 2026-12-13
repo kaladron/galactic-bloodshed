@@ -92,6 +92,10 @@ string(JOIN " " GB_WARNING_FLAGS
     -Wall
     -Wextra
     -Wno-sign-compare
+    -Wfloat-conversion
+    -Wrange-loop-analysis
+    -Wshadow
+    -Wold-style-cast
     -Wdocumentation
     -Wno-missing-designated-field-initializers
     -Wnull-dereference

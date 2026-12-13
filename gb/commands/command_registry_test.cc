@@ -20,7 +20,7 @@ void test_live_registry_integrity() {
   const auto& registry = GB::commands::get_command_registry();
   std::set<std::string_view> seen_keys;
 
-  for (const auto& [key, desc_ptr] : registry) {
+  for (const auto [key, desc_ptr] : registry) {
     test::expect_ne(desc_ptr, nullptr);
     const auto& desc = *desc_ptr;
 

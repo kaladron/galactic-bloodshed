@@ -154,8 +154,8 @@ int main() {
         .in_star_orbit(5)
         .build();
 
-    auto& registry = get_test_session_registry();
-    GameObj g_star(ctx.em, registry);
+    auto& star_registry = get_test_session_registry();
+    GameObj g_star(ctx.em, star_registry);
     g_star.set_player(1);
     g_star.set_scope_star(5);
     g_star.race = ctx.em.peek_race(1);
@@ -182,8 +182,8 @@ int main() {
         .in_planet_orbit(10, 3)
         .build();
 
-    auto& registry = get_test_session_registry();
-    GameObj g_plan(ctx.em, registry);
+    auto& plan_registry = get_test_session_registry();
+    GameObj g_plan(ctx.em, plan_registry);
     g_plan.set_player(1);
     g_plan.set_scope_planet(10, 3);
     g_plan.race = ctx.em.peek_race(1);
@@ -236,16 +236,16 @@ int main() {
 
   // Verify all modifications persisted
   {
-    const auto* ship1 = ctx.em.peek_ship(1);
-    const auto* ship2 = ctx.em.peek_ship(2);
-    const auto* ship3 = ctx.em.peek_ship(3);
-    test::expect_eq(ship1->popn(), 15);  // 10 from test 3 + 5 from test 3b
-    test::expect_eq(ship1->fuel(), 0.0);
-    test::expect_ge(ship2->fuel(), 50.0);
-    test::expect_ge(ship3->fuel(), 50.0);
-    test::expect_eq(ship1->destruct(), 0);
-    test::expect_eq(ship2->destruct(), 0);
-    test::expect_ge(ship3->destruct(), 10);
+    const auto* updated1 = ctx.em.peek_ship(1);
+    const auto* updated2 = ctx.em.peek_ship(2);
+    const auto* updated3 = ctx.em.peek_ship(3);
+    test::expect_eq(updated1->popn(), 15);  // 10 from test 3 + 5 from test 3b
+    test::expect_eq(updated1->fuel(), 0.0);
+    test::expect_ge(updated2->fuel(), 50.0);
+    test::expect_ge(updated3->fuel(), 50.0);
+    test::expect_eq(updated1->destruct(), 0);
+    test::expect_eq(updated2->destruct(), 0);
+    test::expect_ge(updated3->destruct(), 10);
     std::println(std::cout,
                  "✓ Test 3b passed: Multiple ship modifications persisted");
   }
@@ -461,12 +461,12 @@ int main() {
     std::println(std::cout, "\nTest 5c: Const scope-based iteration");
 
     // Create GameObj for scope-based iteration
-    auto& registry = get_test_session_registry();
-    GameObj g(ctx.em, registry);
-    g.set_player(1);
-    g.set_scope_star(5);
+    auto& scope_registry = get_test_session_registry();
+    GameObj scope_g(ctx.em, scope_registry);
+    scope_g.set_player(1);
+    scope_g.set_scope_star(5);
 
-    const ShipList ships(ctx.em, g, ShipList::IterationType::Scope);
+    const ShipList ships(ctx.em, scope_g, ShipList::IterationType::Scope);
 
     int count = 0;
     for (const Ship& ship : ships) {

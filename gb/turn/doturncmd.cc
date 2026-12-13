@@ -340,7 +340,7 @@ static void process_planet_updates(TurnState& state) {
         }
       }
       doplanet(state.entity_manager, *star_handle, *planet_handle, state.stats);
-      for (const auto& [owner, info] : planet_handle->colonies()) {
+      for (const auto [owner, info] : planet_handle->colonies()) {
         if (info.has_sectors()) {
           post_update_colonies.insert(owner);
         }
@@ -394,7 +394,7 @@ void calculate_victory_scores(EntityManager& entity_manager) {
     std::int64_t morale{0};
     resource_t res{0};
     std::int64_t des{0};
-    std::int64_t fuel{0};
+    fuel_t fuel{0.0};
     money_t money{0};
   };
 
@@ -443,7 +443,8 @@ void calculate_victory_scores(EntityManager& entity_manager) {
         (static_cast<victory_score_t>(VICT_SECT) * v.numsects) +
         (VICT_SHIP *
          (v.shipcost + static_cast<victory_score_t>(VICT_TECH * v.shiptech))) +
-        (VICT_RES * (v.res + v.des)) + (VICT_FUEL * v.fuel) +
+        (VICT_RES * (v.res + v.des)) +
+        (VICT_FUEL * static_cast<victory_score_t>(v.fuel)) +
         (VICT_MONEY * v.money);
     const victory_score_t scaled_score = raw_score / VICT_DIVISOR;
     race_handle->set_victory_score(std::lround(

@@ -301,7 +301,7 @@ void do_analysis(AnalysisViewModel& vm, GameObj& g, const PlayerFilter& filter,
             report.rows.push_back(make_row("0", stats.unowned));
           }
 
-          for (const auto& [p, ps] : stats.players) {
+          for (const auto [p, ps] : stats.players) {
             if (ps.t_sect != 0) {
               report.rows.push_back(make_row(std::format("{}", p), ps));
             }

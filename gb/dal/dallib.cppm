@@ -133,37 +133,34 @@ public:
   }
 
   // Generic CRUD operations
-  bool store(const std::string& table, const KeyValue& id,
-             const std::string& json);
-  std::optional<std::string> retrieve(const std::string& table,
+  bool store(std::string_view table, const KeyValue& id, std::string_view json);
+  std::optional<std::string> retrieve(std::string_view table,
                                       const KeyValue& id);
-  bool remove(const std::string& table, const KeyValue& id);
+  bool remove(std::string_view table, const KeyValue& id);
 
   // ID management
-  std::vector<std::int64_t> list_ids(const std::string& table);
-  std::int64_t find_next_available_id(const std::string& table);
+  std::vector<std::int64_t> list_ids(std::string_view table);
+  std::int64_t find_next_available_id(std::string_view table);
 
   // Query operations
-  std::vector<std::int64_t> query_ids(const std::string& table,
-                                      const std::string& where_clause,
-                                      const std::vector<KeyValue>& params = {});
+  std::vector<std::int64_t> query_ids(std::string_view table,
+                                      std::string_view where_clause,
+                                      std::span<const KeyValue> params = {});
   std::vector<std::string>
-  retrieve_where(const std::string& table, const std::string& where_clause = "",
-                 const std::vector<KeyValue>& params = {});
-  bool remove_where(const std::string& table,
-                    const std::string& where_clause = "",
-                    const std::vector<KeyValue>& params = {});
-  int count_where(const std::string& table,
-                  const std::string& where_clause = "",
-                  const std::vector<KeyValue>& params = {});
+  retrieve_where(std::string_view table, std::string_view where_clause = {},
+                 std::span<const KeyValue> params = {});
+  bool remove_where(std::string_view table, std::string_view where_clause = {},
+                    std::span<const KeyValue> params = {});
+  int count_where(std::string_view table, std::string_view where_clause = {},
+                  std::span<const KeyValue> params = {});
 
   // Multi-key operations (for Sector, Planet with composite keys)
-  bool store_multi(const std::string& table,
-                   const std::vector<std::pair<std::string, KeyValue>>& keys,
-                   const std::string& json);
+  bool store_multi(std::string_view table,
+                   std::span<const std::pair<std::string, KeyValue>> keys,
+                   std::string_view json);
   std::optional<std::string>
-  retrieve_multi(const std::string& table,
-                 const std::vector<std::pair<std::string, KeyValue>>& keys);
+  retrieve_multi(std::string_view table,
+                 std::span<const std::pair<std::string, KeyValue>> keys);
 };
 
 // Schema initialization

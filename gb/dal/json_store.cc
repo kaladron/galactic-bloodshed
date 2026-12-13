@@ -34,13 +34,13 @@ void bind_key(sqlite3_stmt* stmt, const KeyValue& key, int idx = 1) {
 }
 
 void bind_keys(sqlite3_stmt* stmt,
-               const std::vector<std::pair<std::string, KeyValue>>& keys) {
+               std::span<const std::pair<std::string, KeyValue>> keys) {
   for (std::size_t i = 0; i < keys.size(); ++i) {
     bind_key(stmt, keys[i].second, static_cast<int>(i + 1));
   }
 }
 
-void bind_params(sqlite3_stmt* stmt, const std::vector<KeyValue>& params) {
+void bind_params(sqlite3_stmt* stmt, std::span<const KeyValue> params) {
   for (std::size_t i = 0; i < params.size(); ++i) {
     bind_key(stmt, params[i], static_cast<int>(i + 1));
   }
@@ -54,7 +54,7 @@ struct SqliteStmtDeleter {
 
 using SqliteStmtPtr = std::unique_ptr<sqlite3_stmt, SqliteStmtDeleter>;
 
-SqliteStmtPtr prepare_table_stmt(sqlite3* conn, const std::string& table,
+SqliteStmtPtr prepare_table_stmt(sqlite3* conn, std::string_view table,
                                  const std::string& sql) {
   sqlite3_stmt* stmt = nullptr;
   const int rc = sqlite3_prepare_v2(conn, sql.c_str(), -1, &stmt, nullptr);
@@ -79,8 +79,8 @@ void require_writable(const JsonStore& store, std::string_view op,
 }
 }  // namespace
 
-bool JsonStore::store(const std::string& table, const KeyValue& id,
-                      const std::string& json) {
+bool JsonStore::store(std::string_view table, const KeyValue& id,
+                      std::string_view json) {
   if (!db.is_open()) {
     throw SqliteError("Database connection is not open");
   }
@@ -100,7 +100,8 @@ bool JsonStore::store(const std::string& table, const KeyValue& id,
   }
 
   bind_key(stmt, id);
-  sqlite3_bind_text(stmt, 2, json.c_str(), -1, SQLITE_TRANSIENT);
+  sqlite3_bind_text(stmt, 2, json.data(), static_cast<int>(json.size()),
+                    SQLITE_TRANSIENT);
 
   rc = sqlite3_step(stmt);
   sqlite3_finalize(stmt);
@@ -114,7 +115,7 @@ bool JsonStore::store(const std::string& table, const KeyValue& id,
   return true;
 }
 
-std::optional<std::string> JsonStore::retrieve(const std::string& table,
+std::optional<std::string> JsonStore::retrieve(std::string_view table,
                                                const KeyValue& id) {
   if (!db.is_open()) {
     throw SqliteError("Database connection is not open");
@@ -152,7 +153,7 @@ std::optional<std::string> JsonStore::retrieve(const std::string& table,
   return result;
 }
 
-bool JsonStore::remove(const std::string& table, const KeyValue& id) {
+bool JsonStore::remove(std::string_view table, const KeyValue& id) {
   if (!db.is_open()) {
     throw SqliteError("Database connection is not open");
   }
@@ -183,7 +184,7 @@ bool JsonStore::remove(const std::string& table, const KeyValue& id) {
   return true;
 }
 
-std::vector<std::int64_t> JsonStore::list_ids(const std::string& table) {
+std::vector<std::int64_t> JsonStore::list_ids(std::string_view table) {
   if (!db.is_open()) {
     throw SqliteError("Database connection is not open");
   }
@@ -216,7 +217,7 @@ std::vector<std::int64_t> JsonStore::list_ids(const std::string& table) {
   return ids;
 }
 
-std::int64_t JsonStore::find_next_available_id(const std::string& table) {
+std::int64_t JsonStore::find_next_available_id(std::string_view table) {
   if (!db.is_open()) {
     throw SqliteError("Database connection is not open");
   }
@@ -247,9 +248,9 @@ std::int64_t JsonStore::find_next_available_id(const std::string& table) {
 }
 
 bool JsonStore::store_multi(
-    const std::string& table,
-    const std::vector<std::pair<std::string, KeyValue>>& keys,
-    const std::string& json) {
+    std::string_view table,
+    std::span<const std::pair<std::string, KeyValue>> keys,
+    std::string_view json) {
   if (!db.is_open()) {
     throw SqliteError("Database connection is not open");
   }
@@ -283,8 +284,8 @@ bool JsonStore::store_multi(
   }
 
   bind_keys(stmt, keys);
-  sqlite3_bind_text(stmt, static_cast<int>(keys.size() + 1), json.c_str(), -1,
-                    SQLITE_TRANSIENT);
+  sqlite3_bind_text(stmt, static_cast<int>(keys.size() + 1), json.data(),
+                    static_cast<int>(json.size()), SQLITE_TRANSIENT);
 
   rc = sqlite3_step(stmt);
   sqlite3_finalize(stmt);
@@ -300,8 +301,8 @@ bool JsonStore::store_multi(
 }
 
 std::optional<std::string> JsonStore::retrieve_multi(
-    const std::string& table,
-    const std::vector<std::pair<std::string, KeyValue>>& keys) {
+    std::string_view table,
+    std::span<const std::pair<std::string, KeyValue>> keys) {
   if (!db.is_open()) {
     throw SqliteError("Database connection is not open");
   }
@@ -346,8 +347,8 @@ std::optional<std::string> JsonStore::retrieve_multi(
 }
 
 std::vector<std::int64_t>
-JsonStore::query_ids(const std::string& table, const std::string& where_clause,
-                     const std::vector<KeyValue>& params) {
+JsonStore::query_ids(std::string_view table, std::string_view where_clause,
+                     std::span<const KeyValue> params) {
   if (!db.is_open()) {
     throw SqliteError("Database connection is not open");
   }
@@ -373,9 +374,8 @@ JsonStore::query_ids(const std::string& table, const std::string& where_clause,
 }
 
 std::vector<std::string>
-JsonStore::retrieve_where(const std::string& table,
-                          const std::string& where_clause,
-                          const std::vector<KeyValue>& params) {
+JsonStore::retrieve_where(std::string_view table, std::string_view where_clause,
+                          std::span<const KeyValue> params) {
   if (!db.is_open()) {
     throw SqliteError("Database connection is not open");
   }
@@ -405,9 +405,9 @@ JsonStore::retrieve_where(const std::string& table,
   return results;
 }
 
-bool JsonStore::remove_where(const std::string& table,
-                             const std::string& where_clause,
-                             const std::vector<KeyValue>& params) {
+bool JsonStore::remove_where(std::string_view table,
+                             std::string_view where_clause,
+                             std::span<const KeyValue> params) {
   if (!db.is_open()) {
     throw SqliteError("Database connection is not open");
   }
@@ -431,9 +431,9 @@ bool JsonStore::remove_where(const std::string& table,
   return true;
 }
 
-int JsonStore::count_where(const std::string& table,
-                           const std::string& where_clause,
-                           const std::vector<KeyValue>& params) {
+int JsonStore::count_where(std::string_view table,
+                           std::string_view where_clause,
+                           std::span<const KeyValue> params) {
   if (!db.is_open()) {
     throw SqliteError("Database connection is not open");
   }

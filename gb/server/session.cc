@@ -233,10 +233,11 @@ bool Session::has_pending_output() const {
 }
 
 std::size_t Session::write_queue_size() const {
-  std::size_t total = 0;
-  for (const auto& s : write_queue_)
-    total += s.size();
-  return total;
+  return std::ranges::fold_left(
+      write_queue_, std::size_t{0},
+      [](std::size_t total, const std::string& s) noexcept {
+        return total + s.size();
+      });
 }
 
 void Session::flush_to_network() {

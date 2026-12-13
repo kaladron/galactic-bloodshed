@@ -263,16 +263,17 @@ int main(int argc, char* argv[]) {
                  spec.number_sexes);
     std::println(std::cout, "     Home Planet: {}", ppref);
 
-    std::print("  Sector Compats: ");
-    bool first = true;
-    for (auto [st, compat] : spec.sector_compatibilities.settleable()) {
-      if (compat > 0.0) {
-        if (!first) std::print(", ");
-        std::print("{} {:.0f}%", sector_type_name(st), compat * 100.0);
-        first = false;
-      }
-    }
-    std::println(std::cout, "");
+    const std::string compats =
+        spec.sector_compatibilities.settleable() |
+        std::views::filter(
+            [](const auto& entry) noexcept { return entry.second > 0.0; }) |
+        std::views::transform([](const auto& entry) {
+          return std::format("{} {:.0f}%", sector_type_name(entry.first),
+                             entry.second * 100.0);
+        }) |
+        std::views::join_with(std::string_view{", "}) |
+        std::ranges::to<std::string>();
+    std::println(std::cout, "  Sector Compats: {}", compats);
     std::println(std::cout, "      Total Cost: {} / {} pts ({} remaining)",
                  cost.total_cost, STARTING_POINTS, cost.points_remaining);
 

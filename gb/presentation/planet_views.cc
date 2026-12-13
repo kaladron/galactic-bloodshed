@@ -1022,8 +1022,8 @@ std::string render_production_report(const ProductionReportViewModel& vm) {
   for (const auto& row : vm.rows) {
     table.add_row({
         std::string(1, row.type_symbol),
-        std::format("{}/{}", row.star_name.substr(0, 4),
-                    row.planet_name.substr(0, 4)),
+        std::format("{}/{}", row.star_name.subview(0, 4),
+                    row.planet_name.subview(0, 4)),
         row.autoreport ? "*" : " ",
         std::format("{}", row.governor),
         std::format("{:.4f}", row.production.tech),

@@ -43,12 +43,7 @@ std::string format_command_text(const command_t& argv,
   if (!raw_command.empty()) {
     return std::string(raw_command);
   }
-  std::string joined;
-  for (std::size_t i = 0; i < argv.size(); ++i) {
-    if (i > 0) joined.push_back(' ');
-    joined.append(argv[i]);
-  }
-  return joined;
+  return argv | std::views::join_with(' ') | std::ranges::to<std::string>();
 }
 
 std::string_view turn_phase_name(const ServerState* state) noexcept {

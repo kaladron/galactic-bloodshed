@@ -1680,12 +1680,13 @@ double Planet::compatibility(const Race& race) const {
   }
 
   /* step through and report compatibility of each planetary gas */
-  double atmosphere = 1.0;
-  for (AtmosphereConditions cond : all_atmosphere_conditions) {
-    const int gas_diff =
-        std::abs(conditions(cond).value() - race.conditions(cond).value());
-    atmosphere *= 1.0 - static_cast<double>(gas_diff) / 100.0;
-  }
+  const double atmosphere = std::ranges::fold_left(
+      all_atmosphere_conditions, 1.0,
+      [&](double acc, AtmosphereConditions cond) {
+        const int gas_diff =
+            std::abs(conditions(cond).value() - race.conditions(cond).value());
+        return acc * (1.0 - static_cast<double>(gas_diff) / 100.0);
+      });
   sum *= atmosphere;
   sum *= static_cast<double>(toxic().complement().value());
   return sum;

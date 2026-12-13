@@ -37,11 +37,9 @@ bool name(const command_t& argv, GameObj& g) {
     return false;
   }
 
-  std::string formatted_name = argv[2];
-  for (std::size_t i = 3; i < argv.size(); i++) {
-    formatted_name += " ";
-    formatted_name += argv[i];
-  }
+  const std::string formatted_name = argv | std::views::drop(2) |
+                                     std::views::join_with(' ') |
+                                     std::ranges::to<std::string>();
 
   if (formatted_name.size() > MAX_ENTITY_NAME_LEN) {
     g.out << std::format("Name too long (maximum {} characters).\n",

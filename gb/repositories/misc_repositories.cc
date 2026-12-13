@@ -215,10 +215,9 @@ bool ShipExamRepository::seed_from_file(const std::string& path) {
   std::size_t start = 0;
   while (start <= content.size()) {
     const std::size_t end = content.find('~', start);
-    const std::string_view section =
-        (end == std::string::npos)
-            ? std::string_view(content).substr(start)
-            : std::string_view(content).substr(start, end - start);
+    const std::string_view section = (end == std::string::npos)
+                                         ? content.subview(start)
+                                         : content.subview(start, end - start);
     const auto first = section.find_first_not_of(" \t\n");
     if (first != std::string_view::npos) {
       const auto last = section.find_last_not_of(" \t\n");

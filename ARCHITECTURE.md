@@ -1118,7 +1118,7 @@ gb/
 │
 ├── presentation/                # Tier-5 Presentation & View-Model Layer (gb.presentation)
 │   ├── presentation.cppm       # Presentation module aggregator
-│   ├── core.cppm               # ViewModel concept, AnsiColor, TableBuilder, JSON serializer
+│   ├── core.cppm               # ViewModel concept, AnsiColor, JSON serializer
 │   ├── session.cppm / .cc      # SessionView, PromptViewModel, & canonical do_prompt
 │   ├── navigation.cppm / .cc   # Scope, orbit, walk, launch, land, dock, radar views
 │   ├── galaxy.cppm / .cc       # Star, survey, map,tech, victory, power, block views

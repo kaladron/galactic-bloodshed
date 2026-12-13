@@ -66,7 +66,7 @@ RaceArchetype::to_enrollment_spec(std::optional<PlanetType> planet_override,
   return spec;
 }
 
-tabulate::Table create_archetypes_table() {
+std::string create_archetypes_table() {
   tabulate::Table table;
   table.add_row({"#", "Archetype", "Planet", "Mass", "Birth", "Fight", "IQ",
                  "Metab", "Advent", "Sexes", "Special Traits"});
@@ -115,7 +115,7 @@ tabulate::Table create_archetypes_table() {
     table[r][9].format().font_align(tabulate::FontAlign::center);
   }
 
-  return table;
+  return table.str();
 }
 
 const RaceArchetype* find_archetype(std::string_view query) {

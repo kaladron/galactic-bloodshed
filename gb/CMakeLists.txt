@@ -231,7 +231,8 @@ target_sources(
 target_link_libraries(
   gb_presentation
   PUBLIC gb_entities gb_services gb_mechanics gb_glaze glaze::glaze
-         glaze_json_module glaze_core_module tabulate_module strong_id_module)
+         glaze_json_module glaze_core_module strong_id_module
+  PRIVATE tabulate_module)
 
 # Standalone Tier-5 Turn & Segment Simulation Engine Library
 add_library(gb_turn)
@@ -265,7 +266,11 @@ target_sources(
   PRIVATE creator/enrollment_service.cc creator/archetypes.cc
           creator/universe_generator.cc creator/makeplanet.cc
           creator/racegen_engine.cc creator/racegen_session.cc)
-target_link_libraries(gb_creator PUBLIC gb_entities gb_services gb_glaze dallib tabulate_module glaze_json_module glaze_core_module)
+target_link_libraries(
+  gb_creator
+  PUBLIC gb_entities gb_services gb_glaze dallib glaze_json_module
+         glaze_core_module
+  PRIVATE tabulate_module)
 
 # Create session library (Server Layer)
 add_library(session)
@@ -441,7 +446,7 @@ add_executable(makeuniv creator/makeuniv.cc)
 target_link_libraries(makeuniv PRIVATE gb_entities gb_services gb_creator dallib glaze::glaze)
 
 add_executable(enrol creator/enrol.cc)
-target_link_libraries(enrol PRIVATE gb_entities gb_services gb_creator dallib glaze::glaze scnlib_module tabulate_module)
+target_link_libraries(enrol PRIVATE gb_entities gb_services gb_creator dallib glaze::glaze scnlib_module)
 
 add_executable(racegen creator/racegen.cc)
 target_link_libraries(racegen PRIVATE gb_entities gb_services gb_creator dallib glaze::glaze)

@@ -474,15 +474,9 @@ void test_archetypes_table() {
     test::expect_true(arch.max_sexes >= arch.min_sexes);
   }
 
-  // Generate table using tabulate
-  auto table = GB::creator::create_archetypes_table();
-  // 1 header row + 11 data rows = 12 rows
-  test::expect_eq(table.size(), 12zu);
-
-  // Render to string and check for key headers and archetype names
-  std::stringstream ss;
-  ss << table;
-  std::string output = ss.str();
+  // Generate rendered archetypes table string
+  const std::string output = GB::creator::create_archetypes_table();
+  // 1 header row + 11 data rows
   test::expect_true(output.contains("Archetype"));
   test::expect_true(output.contains("Metamorphic Predator"));
   test::expect_true(output.contains("Militaristic Legionnaire"));

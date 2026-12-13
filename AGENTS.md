@@ -293,7 +293,7 @@ g.present(GB::presentation::build_ship_report(*ship));
 // Simple diagnostic or error messages use g.print() (or g.out.append()):
 g.print("Player {} has {} ships\n", player_id, ship_count);
 
-// Tabular output in ASCII mode is built inside gb.presentation using TableBuilder
+// Tabular output in ASCII mode is built inside gb.presentation using tabulate
 // (never use third-party tabulate or raw std::stringstream in commands or turn passes).
 ```
 

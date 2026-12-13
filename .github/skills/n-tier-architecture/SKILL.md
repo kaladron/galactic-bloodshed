@@ -54,7 +54,7 @@ Owns stateless multi-entity game rules (`:navigation`, `:combat`, `:construction
 
 ### Presentation Layer (`gb/presentation/`, `gb.presentation`)
 
-Owns dual-mode (`UiMode::ASCII` and `UiMode::JSON`) view models (`ViewModel` concept), `AnsiColor` styling, `TableBuilder` tabular formatting, and Glaze JSON serialization. **Must not** mutate game state.
+Owns dual-mode (`UiMode::ASCII` and `UiMode::JSON`) view models (`ViewModel` concept), `AnsiColor` styling, `tabulate` tabular formatting (linked `PRIVATE`), and Glaze JSON serialization. **Must not** mutate game state.
 
 ### Application Layer (`gb/commands/`, `commands`)
 

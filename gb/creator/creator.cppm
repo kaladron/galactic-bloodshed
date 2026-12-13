@@ -16,7 +16,6 @@ import dallib;
 import gb.entities;
 import gb.services;
 import gb.repositories.glaze;
-import tabulate;
 import std;
 
 namespace GB::creator {
@@ -292,8 +291,8 @@ export constexpr std::array<RaceArchetype, 11> race_archetypes = {{
      .base_metabolism = 1.00},
 }};
 
-/// Builds a formatted tabulate::Table summarizing all preset racial archetypes.
-export tabulate::Table create_archetypes_table();
+/// Renders a formatted ASCII table summarizing all preset racial archetypes.
+export [[nodiscard]] std::string create_archetypes_table();
 
 /// Looks up a preset racial archetype by 1-based index ("1".."11") or
 /// case-insensitive name/substring match. Returns nullptr if not found.

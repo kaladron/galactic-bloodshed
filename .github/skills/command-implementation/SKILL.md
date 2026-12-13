@@ -78,7 +78,7 @@ export constexpr CommandDescriptor commandname_cmd{
 - **All** structured player output goes through `g.present(view_model)` using a ViewModel in `gb.presentation`; simple diagnostic/error messages use `g.print(...)` (or `g.out.append(...)`). Never use `printf`, `std::cout`, `std::print`, or `std::stringstream`.
 - Use `g.print(...)` or `std::format` for interpolation; never concatenate with `+`.
 - End every line with `\n`.
-- For tabular reports, define a ViewModel in `gb.presentation` and format ASCII tables using `TableBuilder`.
+- For tabular reports, define a ViewModel in `gb.presentation` and format ASCII tables using `tabulate` (kept `PRIVATE` to `gb.presentation`).
 
 ## Registering a New Command
 

@@ -28,10 +28,12 @@ FetchContent_MakeAvailable(scn)
 FetchContent_Declare(
   tabulate
   GIT_REPOSITORY https://github.com/p-ranav/tabulate.git
-  GIT_TAG master
+  GIT_TAG 1370efbacc584360a78e3856db41b1191b5894e9
   GIT_SHALLOW TRUE
+  SYSTEM
   EXCLUDE_FROM_ALL)
 
+set(tabulate_BUILD_MODULES ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(tabulate)
 
 # Fetch Boost (includes Asio)
@@ -53,12 +55,7 @@ set_target_properties(scn PROPERTIES COMPILE_OPTIONS "-w")
 
 # Module wrapper libraries - suppress warnings on external code
 
-# Create tabulate module wrapper library
-add_library(tabulate_module)
-target_sources(
-  tabulate_module
-  PUBLIC FILE_SET CXX_MODULES FILES tabulate.cppm)
-target_link_libraries(tabulate_module PUBLIC tabulate::tabulate)
+# Suppress warnings on upstream tabulate C++20 module library
 target_compile_options(tabulate_module PRIVATE -w)
 
 # Create scnlib module wrapper library

@@ -245,8 +245,6 @@ void MineShip::validate_subclass_invariants() const {
 
 void TerraformerShip::validate_subclass_invariants() const {
   require_special<TerraformData>(data_.special, "TerraformerShip");
-  ship_detail::require_non_negative(
-      std::get<TerraformData>(data_.special).index, "terraform index");
 }
 
 void TransporterShip::validate_subclass_invariants() const {

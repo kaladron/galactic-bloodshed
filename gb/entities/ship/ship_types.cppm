@@ -444,7 +444,7 @@ export struct TriggerData {
 };
 
 export struct TerraformData {
-  int index{0};
+  std::size_t index{0};
 };
 
 export struct TransportData {

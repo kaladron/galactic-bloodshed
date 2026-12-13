@@ -200,8 +200,8 @@ public:
   /// Clears all planetary inhabitants across all players from this star system.
   void clear_all_inhabitants() noexcept;
 
-  [[nodiscard]] int numplanets() const {
-    return std::saturate_cast<int>(data_.pnames.size());
+  [[nodiscard]] planetnum_t::value_type numplanets() const noexcept {
+    return std::saturate_cast<planetnum_t::value_type>(data_.pnames.size());
   }
 
   /// \brief Returns a random 1-based planet index (1..numplanets).

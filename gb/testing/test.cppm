@@ -42,10 +42,22 @@ std::string format_or_fallback(const T& val) {
   }
 }
 
+template <typename T>
+concept cmp_integer = std::integral<std::remove_cvref_t<T>> &&
+                      !std::same_as<std::remove_cvref_t<T>, bool> &&
+                      !std::same_as<std::remove_cvref_t<T>, char>;
+
 template <typename T, typename U>
 void expect_eq(const T& actual, const U& expected, std::string_view msg = "",
                std::source_location loc = std::source_location::current()) {
-  if (!(actual == expected)) {
+  const bool equal = [&] {
+    if constexpr (cmp_integer<T> && cmp_integer<U>) {
+      return std::cmp_equal(actual, expected);
+    } else {
+      return actual == expected;
+    }
+  }();
+  if (!equal) {
     if (!msg.empty()) {
       std::println(std::cerr,
                    "\n❌ [ASSERTION FAILED] {}:{}\n"
@@ -160,7 +172,14 @@ template <typename T, typename U>
 void expect_gt(const T& actual, const U& min_expected,
                std::string_view msg = "",
                std::source_location loc = std::source_location::current()) {
-  if (actual <= min_expected) {
+  const bool failed = [&] {
+    if constexpr (cmp_integer<T> && cmp_integer<U>) {
+      return std::cmp_less_equal(actual, min_expected);
+    } else {
+      return actual <= min_expected;
+    }
+  }();
+  if (failed) {
     if (!msg.empty()) {
       std::println(std::cerr,
                    "\n❌ [ASSERTION FAILED] {}:{}\n"

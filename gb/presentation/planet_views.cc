@@ -1106,7 +1106,7 @@ StarView project_star_view(EntityManager& em, const ScopeContext& viewer,
     }
 
     std::vector<StarPlanetStubView> planets;
-    planets.reserve(static_cast<std::size_t>(star.numplanets()));
+    planets.reserve(star.numplanets());
     for (const Planet& pl : PlanetList::readonly(em, snum, star)) {
       const planetnum_t pnum = pl.planet_order();
       const auto& pinfo = pl.colony(viewer.player);

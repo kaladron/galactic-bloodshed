@@ -457,11 +457,11 @@ protected:
   void validate_subclass_invariants() const override;
 
 public:
-  [[nodiscard]] int index() const noexcept {
+  [[nodiscard]] std::size_t index() const noexcept {
     return terraform().index;
   }
-  void set_index(int idx) noexcept {
-    terraform().index = std::max(0, idx);
+  void set_index(std::size_t idx) noexcept {
+    terraform().index = idx;
   }
 
   /// Executes one ground movement order step and advances or reflects orders.

@@ -91,7 +91,7 @@ set(CMAKE_LINKER_FLAGS_DEBUG
 string(JOIN " " GB_WARNING_FLAGS
     -Wall
     -Wextra
-    -Wno-sign-compare
+    -Wsign-compare
     -Wfloat-conversion
     -Wrange-loop-analysis
     -Wshadow

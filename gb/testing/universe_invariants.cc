@@ -98,10 +98,11 @@ void check_colony_totals(const Planet& planet,
             expected));
       }
     };
-    const auto expected_comread =
+    const int expected_comread =
         (totals.sectors > 0)
-            ? std::min<std::uint32_t>(totals.mob_points / totals.sectors, 100U)
-            : 0U;
+            ? std::min(static_cast<int>(totals.mob_points / totals.sectors),
+                       100)
+            : 0;
     check_eq("popn", col.popn(), totals.popn);
     check_eq("troops", col.troops(), totals.troops);
     check_eq("sectors_owned", col.sectors_owned(), totals.sectors);

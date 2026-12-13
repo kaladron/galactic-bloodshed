@@ -2642,10 +2642,10 @@ void test_subclass_special_data_clamping() {
   auto terra_ptr = ShipFactory::create_from_template(ShipType::OTYPE_TERRA);
   test::expect_eq(terra_ptr->atmospheric_effect_kind(), std::nullopt);
   auto& terra = *terra_ptr->as<TerraformerShip>();
-  terra.set_index(-4);
-  test::expect_eq(terra.index(), 0);
+  static_assert(std::unsigned_integral<decltype(terra.index())>,
+                "TerraformerShip::index() must be unsigned");
   terra.set_index(3);
-  test::expect_eq(terra.index(), 3);
+  test::expect_eq(terra.index(), 3zu);
 
   // 5. MineShip trigger radius clamped to >= 0
   auto mine_ptr = ShipFactory::create_from_template(ShipType::STYPE_MINE);
@@ -3987,7 +3987,7 @@ void test_shuttle_and_nvi_invariants() {
   ship_struct bad_gun{.type = ShipType::STYPE_CRUISER};
   bad_gun.primary_battery = GunBattery{2, static_cast<guntype_t>(99)};
   constexpr auto bad_scope = static_cast<ScopeLevel>(99);
-  for (const auto& bad : std::array<ship_struct, 39>{{
+  for (const auto& bad : std::array<ship_struct, 38>{{
            bad_gun,
            {.type = ShipType::STYPE_CRUISER, .mounted = true},
            {.protect = {.on = true}, .type = ShipType::STYPE_CRUISER},
@@ -4070,8 +4070,6 @@ void test_shuttle_and_nvi_invariants() {
            {.special = AimedAtData::at_star(0), .type = ShipType::STYPE_MIRROR},
            {.special = PodData{.decay = -1}, .type = ShipType::STYPE_POD},
            {.special = TriggerData{.radius = -1}, .type = ShipType::STYPE_MINE},
-           {.special = TerraformData{.index = -1},
-            .type = ShipType::OTYPE_TERRA},
            {.special = TransportData{.target_ship = shipnum_t{0}},
             .type = ShipType::OTYPE_TRANSDEV},
            {.special = FactoryBlueprint{.armor = -1},

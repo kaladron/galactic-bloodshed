@@ -524,8 +524,10 @@ int main() {
     src.copy_to(snap);
     StarRepository(src_store).save(Star{1, "MutatedSol"});
     snap.copy_to(src);
-    test::expect_eq(StarRepository(src_store).find_by_number(1)->get_name(),
-                    "Sol");
+    test::expect_eq(
+        test::require_value(StarRepository(src_store).find_by_number(1))
+            .get_name(),
+        "Sol");
 
     {
       auto ro = snap.create_read_only_scope();

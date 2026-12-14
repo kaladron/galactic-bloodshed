@@ -370,9 +370,8 @@ int main() {
     // 4. Glaze serialization / deserialization roundtrip via repository
     bool vn_saved = repo.save(*vn_ship);
     test::expect_true(vn_saved);
-    auto vn_json = store.retrieve("tbl_ship", 100);
-    test::expect_true(vn_json.has_value());
-    test::expect_contains(*vn_json, "\"target_player\":4");
+    auto vn_json = test::require_value(store.retrieve("tbl_ship", 100));
+    test::expect_contains(vn_json, "\"target_player\":4");
 
     auto deserialized = repo.find_ship(shipnum_t{100});
     test::expect_true(deserialized != nullptr);
@@ -434,10 +433,8 @@ int main() {
     auto mirror_ship = ShipPersistence::from_struct(mirror_data);
     test::expect_true(mirror_ship != nullptr);
     test::expect_true(repo.save(*mirror_ship));
-    auto mirror_json = store.retrieve("tbl_ship", 201);
-    test::expect_true(mirror_json.has_value());
-    test::expect_true(mirror_json->find("\"intensity\":85") !=
-                          std::string::npos,
+    auto mirror_json = test::require_value(store.retrieve("tbl_ship", 201));
+    test::expect_true(mirror_json.find("\"intensity\":85") != std::string::npos,
                       "AimedAtData::intensity must serialize as a JSON number");
     auto* mirror = mirror_ship->as<SpaceMirrorShip>();
     test::expect_true(mirror != nullptr);
@@ -531,9 +528,8 @@ int main() {
     auto trans_ship = ShipPersistence::from_struct(trans_data);
     test::expect_true(trans_ship != nullptr);
     test::expect_true(repo.save(*trans_ship));
-    auto trans_json = store.retrieve("tbl_ship", 208);
-    test::expect_true(trans_json.has_value());
-    test::expect_contains(*trans_json, "\"target_ship\":42");
+    auto trans_json = test::require_value(store.retrieve("tbl_ship", 208));
+    test::expect_contains(trans_json, "\"target_ship\":42");
     auto* trans = trans_ship->as<TransporterShip>();
     test::expect_true(trans != nullptr);
     test::expect_eq(trans->target_ship(), shipnum_t{42});
@@ -559,9 +555,8 @@ int main() {
     test::expect_true(std::holds_alternative<std::monostate>(
         ShipPersistence::to_struct(*std_cruiser).special));
     test::expect_true(repo.save(*std_cruiser));
-    auto raw_json = store.retrieve("tbl_ship", 210);
-    test::expect_true(raw_json.has_value());
-    test::expect_contains(*raw_json, "\"special\":null");
+    auto raw_json = test::require_value(store.retrieve("tbl_ship", 210));
+    test::expect_contains(raw_json, "\"special\":null");
     auto loaded_cruiser = repo.find_ship(210);
     test::expect_true(loaded_cruiser != nullptr);
     test::expect_true(std::holds_alternative<std::monostate>(
@@ -577,10 +572,9 @@ int main() {
     fac_ship->as<FactoryShip>()->configure_blueprint(ShipType::STYPE_INTCPT,
                                                      nullptr, "Dart");
     test::expect_true(repo.save(*fac_ship));
-    auto fac_json = store.retrieve("tbl_ship", 211);
-    test::expect_true(fac_json.has_value());
-    test::expect_contains(*fac_json, "\"shipclass\":\"Dart\"");
-    test::expect_contains(*fac_json, "\"has_hyperdrive\":true");
+    auto fac_json = test::require_value(store.retrieve("tbl_ship", 211));
+    test::expect_contains(fac_json, "\"shipclass\":\"Dart\"");
+    test::expect_contains(fac_json, "\"has_hyperdrive\":true");
     auto loaded_fac = repo.find_ship(211);
     test::expect_ne(loaded_fac, nullptr);
     test::expect_ne(loaded_fac->as<FactoryShip>(), nullptr);
@@ -682,12 +676,11 @@ int main() {
                           .build_in_memory();
     test::expect_true(repo.save(*deep_space));
 
-    auto raw_deep = store.retrieve("tbl_ship", 50);
-    test::expect_true(raw_deep.has_value());
-    test::expect_false(raw_deep->contains("\"storbits\":"));
-    test::expect_false(raw_deep->contains("\"pnumorbits\":"));
-    test::expect_false(raw_deep->contains("\"deststar\":"));
-    test::expect_false(raw_deep->contains("\"destpnum\":"));
+    auto raw_deep = test::require_value(store.retrieve("tbl_ship", 50));
+    test::expect_false(raw_deep.contains("\"storbits\":"));
+    test::expect_false(raw_deep.contains("\"pnumorbits\":"));
+    test::expect_false(raw_deep.contains("\"deststar\":"));
+    test::expect_false(raw_deep.contains("\"destpnum\":"));
 
     auto loaded_deep = repo.find_ship(50);
     test::expect_ne(loaded_deep, nullptr);
@@ -702,12 +695,11 @@ int main() {
     star_orbiter->set_star_destination(4);
     test::expect_true(repo.save(*star_orbiter));
 
-    auto raw_star = store.retrieve("tbl_ship", 51);
-    test::expect_true(raw_star.has_value());
-    test::expect_contains(*raw_star, "\"storbits\":3");
-    test::expect_false(raw_star->contains("\"pnumorbits\":"));
-    test::expect_contains(*raw_star, "\"deststar\":4");
-    test::expect_false(raw_star->contains("\"destpnum\":"));
+    auto raw_star = test::require_value(store.retrieve("tbl_ship", 51));
+    test::expect_contains(raw_star, "\"storbits\":3");
+    test::expect_false(raw_star.contains("\"pnumorbits\":"));
+    test::expect_contains(raw_star, "\"deststar\":4");
+    test::expect_false(raw_star.contains("\"destpnum\":"));
 
     auto loaded_star = repo.find_ship(51);
     test::expect_ne(loaded_star, nullptr);

@@ -50,18 +50,17 @@ int main() {
   std::println(std::cout, "Save star...");
   bool saved = repo.save(test_star);
   test::expect_true(saved, "Failed to save star");
-  auto star_json = store.retrieve("tbl_star", 1);
-  test::expect_true(star_json.has_value());
+  auto star_json = test::require_value(store.retrieve("tbl_star", 1));
   test::expect_true(
-      star_json->find("\"coordinates\":{\"x\":100.5,\"y\":200.75}") !=
+      star_json.find("\"coordinates\":{\"x\":100.5,\"y\":200.75}") !=
           std::string::npos,
       "star_struct::coordinates must serialize as a UniverseCoordinates "
       "object");
   test::expect_true(
-      star_json->find("\"explored\":[2,4,6]") != std::string::npos,
+      star_json.find("\"explored\":[2,4,6]") != std::string::npos,
       "star_struct::explored must serialize as a sorted JSON player ID array");
   test::expect_true(
-      star_json->find("\"inhabited\":[1,2,5,6]") != std::string::npos,
+      star_json.find("\"inhabited\":[1,2,5,6]") != std::string::npos,
       "star_struct::inhabited must serialize as a sorted JSON player ID array");
   std::println(std::cout, "  ✓ Star saved successfully");
 
@@ -113,10 +112,10 @@ int main() {
 
   // Retrieve updated star
   std::println(std::cout, "Retrieve updated star...");
-  auto updated = repo.find_by_number(1);
-  test::expect_true(updated.has_value(), "Failed to retrieve updated star");
-  test::expect_eq(updated->temperature(), 20);
-  test::expect_eq(updated->stability(), 8);
+  auto updated = test::require_value(repo.find_by_number(1),
+                                     "Failed to retrieve updated star");
+  test::expect_eq(updated.temperature(), 20);
+  test::expect_eq(updated.stability(), 8);
   std::println(std::cout, "  ✓ Updated values verified");
 
   // Save multiple stars
@@ -129,19 +128,17 @@ int main() {
 
   // Retrieve second star
   std::println(std::cout, "Retrieve second star...");
-  auto star2_retrieved = repo.find_by_number(2);
-  test::expect_true(star2_retrieved.has_value());
-  test::expect_eq(star2_retrieved->get_name(), "Alpha Centauri");
-  test::expect_eq(star2_retrieved->coordinates(),
+  auto star2_retrieved = test::require_value(repo.find_by_number(2));
+  test::expect_eq(star2_retrieved.get_name(), "Alpha Centauri");
+  test::expect_eq(star2_retrieved.coordinates(),
                   UniverseCoordinates(50.0, 75.0));
   std::println(std::cout, "  ✓ Second star retrieved correctly");
 
   // Retrieve third star
   std::println(std::cout, "Retrieve third star...");
-  auto star3_retrieved = repo.find_by_number(5);
-  test::expect_true(star3_retrieved.has_value());
-  test::expect_eq(star3_retrieved->get_name(), "Proxima");
-  test::expect_eq(star3_retrieved->coordinates(),
+  auto star3_retrieved = test::require_value(repo.find_by_number(5));
+  test::expect_eq(star3_retrieved.get_name(), "Proxima");
+  test::expect_eq(star3_retrieved.coordinates(),
                   UniverseCoordinates(200.0, 150.0));
   std::println(std::cout, "  ✓ Third star retrieved correctly");
 

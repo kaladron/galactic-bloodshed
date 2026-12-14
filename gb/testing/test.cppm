@@ -110,6 +110,82 @@ void expect_ne(const T& actual, const U& expected, std::string_view msg = "",
   }
 }
 
+/// Asserts that an optional is engaged and returns its value by reference (or
+/// by value for rvalues).
+template <typename T>
+[[nodiscard]] const T&
+require_value(const std::optional<T>& opt [[clang::lifetimebound]],
+              std::string_view msg = "",
+              std::source_location loc = std::source_location::current()) {
+  if (!opt.has_value()) {
+    if (!msg.empty()) {
+      std::println(std::cerr,
+                   "\n❌ [ASSERTION FAILED] {}:{}\n"
+                   "    Function: {}\n"
+                   "    Expected std::optional to have a value\n"
+                   "    Message:  {}",
+                   loc.file_name(), loc.line(), loc.function_name(), msg);
+    } else {
+      std::println(std::cerr,
+                   "\n❌ [ASSERTION FAILED] {}:{}\n"
+                   "    Function: {}\n"
+                   "    Expected std::optional to have a value",
+                   loc.file_name(), loc.line(), loc.function_name());
+    }
+    std::abort();
+  }
+  return *opt;
+}
+
+template <typename T>
+[[nodiscard]] T&
+require_value(std::optional<T>& opt [[clang::lifetimebound]],
+              std::string_view msg = "",
+              std::source_location loc = std::source_location::current()) {
+  if (!opt.has_value()) {
+    if (!msg.empty()) {
+      std::println(std::cerr,
+                   "\n❌ [ASSERTION FAILED] {}:{}\n"
+                   "    Function: {}\n"
+                   "    Expected std::optional to have a value\n"
+                   "    Message:  {}",
+                   loc.file_name(), loc.line(), loc.function_name(), msg);
+    } else {
+      std::println(std::cerr,
+                   "\n❌ [ASSERTION FAILED] {}:{}\n"
+                   "    Function: {}\n"
+                   "    Expected std::optional to have a value",
+                   loc.file_name(), loc.line(), loc.function_name());
+    }
+    std::abort();
+  }
+  return *opt;
+}
+
+template <typename T>
+[[nodiscard]] T
+require_value(std::optional<T>&& opt, std::string_view msg = "",
+              std::source_location loc = std::source_location::current()) {
+  if (!opt.has_value()) {
+    if (!msg.empty()) {
+      std::println(std::cerr,
+                   "\n❌ [ASSERTION FAILED] {}:{}\n"
+                   "    Function: {}\n"
+                   "    Expected std::optional to have a value\n"
+                   "    Message:  {}",
+                   loc.file_name(), loc.line(), loc.function_name(), msg);
+    } else {
+      std::println(std::cerr,
+                   "\n❌ [ASSERTION FAILED] {}:{}\n"
+                   "    Function: {}\n"
+                   "    Expected std::optional to have a value",
+                   loc.file_name(), loc.line(), loc.function_name());
+    }
+    std::abort();
+  }
+  return std::move(*opt);
+}
+
 template <typename T, typename U>
 void expect_ge(const T& actual, const U& min_expected,
                std::string_view msg = "",

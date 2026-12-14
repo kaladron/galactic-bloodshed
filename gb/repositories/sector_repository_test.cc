@@ -92,12 +92,12 @@ int main() {
 
   // Retrieve updated sector
   std::println(std::cout, "Retrieve updated sector...");
-  auto updated =
-      repo.find_sector(test_planet.star_id(), test_planet.planet_order(), 5, 7);
-  test::expect_true(updated.has_value(), "Failed to retrieve updated sector");
-  test::expect_eq(updated->get_eff(), 90);
-  test::expect_eq(updated->get_popn(), 15000);
-  test::expect_eq(updated->get_crystals(), 150);
+  auto updated = test::require_value(
+      repo.find_sector(test_planet.star_id(), test_planet.planet_order(), 5, 7),
+      "Failed to retrieve updated sector");
+  test::expect_eq(updated.get_eff(), 90);
+  test::expect_eq(updated.get_popn(), 15000);
+  test::expect_eq(updated.get_crystals(), 150);
   std::println(std::cout, "  ✓ Updated values verified");
 
   // Save multiple sectors...
@@ -125,17 +125,15 @@ int main() {
 
   // Retrieve different sectors
   std::println(std::cout, "Retrieve different sectors...");
-  auto sec2 =
-      repo.find_sector(test_planet.star_id(), test_planet.planet_order(), 3, 4);
-  test::expect_true(sec2.has_value());
-  test::expect_eq(sec2->get_type(), SectorType::SEC_SEA);
-  test::expect_eq(sec2->coords(), Coordinates{3, 4});
+  auto sec2 = test::require_value(repo.find_sector(
+      test_planet.star_id(), test_planet.planet_order(), 3, 4));
+  test::expect_eq(sec2.get_type(), SectorType::SEC_SEA);
+  test::expect_eq(sec2.coords(), Coordinates{3, 4});
 
-  auto sec3 =
-      repo.find_sector(test_planet.star_id(), test_planet.planet_order(), 8, 2);
-  test::expect_true(sec3.has_value());
-  test::expect_eq(sec3->get_type(), SectorType::SEC_MOUNT);
-  test::expect_eq(sec3->coords(), Coordinates{8, 2});
+  auto sec3 = test::require_value(repo.find_sector(
+      test_planet.star_id(), test_planet.planet_order(), 8, 2));
+  test::expect_eq(sec3.get_type(), SectorType::SEC_MOUNT);
+  test::expect_eq(sec3.coords(), Coordinates{8, 2});
   std::println(std::cout, "  ✓ Different sectors retrieved correctly");
 
   // Find non-existent sector
@@ -161,14 +159,12 @@ int main() {
   repo.save_sector(sector_p2, planet2.star_id(), planet2.planet_order(), 5, 7);
 
   // Both sectors should exist independently
-  auto p1_sec =
-      repo.find_sector(test_planet.star_id(), test_planet.planet_order(), 5, 7);
-  auto p2_sec =
-      repo.find_sector(planet2.star_id(), planet2.planet_order(), 5, 7);
-  test::expect_true(p1_sec.has_value());
-  test::expect_true(p2_sec.has_value());
-  test::expect_eq(p1_sec->get_owner(), 1);
-  test::expect_eq(p2_sec->get_owner(), 2);
+  auto p1_sec = test::require_value(repo.find_sector(
+      test_planet.star_id(), test_planet.planet_order(), 5, 7));
+  auto p2_sec = test::require_value(
+      repo.find_sector(planet2.star_id(), planet2.planet_order(), 5, 7));
+  test::expect_eq(p1_sec.get_owner(), 1);
+  test::expect_eq(p2_sec.get_owner(), 2);
   std::println(std::cout, "  ✓ Sectors on different planets handled correctly");
 
   // Save and load SectorMap (bulk operation)
@@ -290,15 +286,13 @@ int main() {
   unowned_sec.set_coords({0, 0});
   test::expect_true(repo.save_sector(unowned_sec, test_planet.star_id(),
                                      test_planet.planet_order(), 0, 0));
-  auto unowned_json = store.retrieve_multi(
+  auto unowned_json = test::require_value(store.retrieve_multi(
       "tbl_sector",
-      {{"star_id", 5}, {"planet_order", 1}, {"xpos", 0}, {"ypos", 0}});
-  test::expect_true(unowned_json.has_value());
-  test::expect_false(unowned_json->contains("\"owner\":"));
-  auto reloaded_unowned =
-      repo.find_sector(test_planet.star_id(), test_planet.planet_order(), 0, 0);
-  test::expect_true(reloaded_unowned.has_value());
-  test::expect_eq(reloaded_unowned->owner(), std::nullopt);
+      {{"star_id", 5}, {"planet_order", 1}, {"xpos", 0}, {"ypos", 0}}));
+  test::expect_false(unowned_json.contains("\"owner\":"));
+  auto reloaded_unowned = test::require_value(repo.find_sector(
+      test_planet.star_id(), test_planet.planet_order(), 0, 0));
+  test::expect_eq(reloaded_unowned.owner(), std::nullopt);
 
   // Round-trip via save_sector and find_sector
   const Sector roundtrip(Coordinates{1, 1}, Percentage{42}, Percentage{73},

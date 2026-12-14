@@ -24,9 +24,8 @@ int main() {
     test::expect_true(stored);
     std::println(std::cout, "✓ Can store JSON");
 
-    auto retrieved = store.retrieve("tbl_star", 1);
-    test::expect_true(retrieved.has_value());
-    test::expect_eq(*retrieved, json);
+    auto retrieved = test::require_value(store.retrieve("tbl_star", 1));
+    test::expect_eq(retrieved, json);
     std::println(std::cout, "✓ Can retrieve JSON");
   }
 
@@ -36,9 +35,8 @@ int main() {
     bool stored = store.store("tbl_star", 1, json_v2);
     test::expect_true(stored);
 
-    auto retrieved = store.retrieve("tbl_star", 1);
-    test::expect_true(retrieved.has_value());
-    test::expect_eq(*retrieved, json_v2);
+    auto retrieved = test::require_value(store.retrieve("tbl_star", 1));
+    test::expect_eq(retrieved, json_v2);
     std::println(std::cout, "✓ Can update existing entry");
   }
 
@@ -102,9 +100,9 @@ int main() {
     std::println(std::cout, "✓ Can store with composite key");
 
     // Retrieve with composite key
-    auto retrieved = store.retrieve_multi("tbl_planet", keys);
-    test::expect_true(retrieved.has_value());
-    test::expect_eq(*retrieved, json);
+    auto retrieved =
+        test::require_value(store.retrieve_multi("tbl_planet", keys));
+    test::expect_eq(retrieved, json);
     std::println(std::cout, "✓ Can retrieve with composite key");
 
     // Store another entry with same star but different planet
@@ -115,14 +113,12 @@ int main() {
 
     // Verify we can retrieve both
     keys = {{"star_id", 10}, {"planet_order", 3}};
-    retrieved = store.retrieve_multi("tbl_planet", keys);
-    test::expect_true(retrieved.has_value());
-    test::expect_contains(*retrieved, "Earth");
+    retrieved = test::require_value(store.retrieve_multi("tbl_planet", keys));
+    test::expect_contains(retrieved, "Earth");
 
     keys = {{"star_id", 10}, {"planet_order", 5}};
-    retrieved = store.retrieve_multi("tbl_planet", keys);
-    test::expect_true(retrieved.has_value());
-    test::expect_contains(*retrieved, "Mars");
+    retrieved = test::require_value(store.retrieve_multi("tbl_planet", keys));
+    test::expect_contains(retrieved, "Mars");
     std::println(std::cout,
                  "✓ Multiple entries with composite keys work correctly");
   }
@@ -171,9 +167,9 @@ int main() {
     bool stored = store.store_multi("tbl_planet", keys, updated_json);
     test::expect_true(stored);
 
-    auto retrieved = store.retrieve_multi("tbl_planet", keys);
-    test::expect_true(retrieved.has_value());
-    test::expect_eq(*retrieved, updated_json);
+    auto retrieved =
+        test::require_value(store.retrieve_multi("tbl_planet", keys));
+    test::expect_eq(retrieved, updated_json);
     std::println(std::cout,
                  "✓ store_multi overwrites existing composite key entry");
   }

@@ -102,22 +102,20 @@ void test_block_repository() {
 
   // Save and retrieve
   test::expect_true(repo.save(b1));
-  auto retrieved = repo.find_by_id(1);
-  test::expect_true(retrieved.has_value());
-  test::expect_eq(retrieved->Playernum(), 1);
-  test::expect_eq(retrieved->name(), "Alliance Alpha");
-  test::expect_eq(retrieved->systems_owned(), 10);
-  test::expect_eq(retrieved->VPs(), 100);
+  auto retrieved = test::require_value(repo.find_by_id(1));
+  test::expect_eq(retrieved.Playernum(), 1);
+  test::expect_eq(retrieved.name(), "Alliance Alpha");
+  test::expect_eq(retrieved.systems_owned(), 10);
+  test::expect_eq(retrieved.VPs(), 100);
 
   // Update
   b1.set_systems_owned(200);
   b1.set_motto("Updated motto");
   test::expect_true(repo.save(b1));
-  retrieved = repo.find_by_id(1);
-  test::expect_true(retrieved.has_value());
-  test::expect_eq(retrieved->systems_owned(), 200);
-  test::expect_eq(retrieved->VPs(), 2000);
-  test::expect_eq(retrieved->motto(), "Updated motto");
+  retrieved = test::require_value(repo.find_by_id(1));
+  test::expect_eq(retrieved.systems_owned(), 200);
+  test::expect_eq(retrieved.VPs(), 2000);
+  test::expect_eq(retrieved.motto(), "Updated motto");
 
   // Multiple blocks
   Block b2{player_t{3}, "Beta Coalition"};
@@ -173,21 +171,19 @@ void test_power_repository() {
 
   // Save and retrieve
   test::expect_true(repo.save(p1));
-  auto retrieved = repo.find_by_id(1);
-  test::expect_true(retrieved.has_value());
-  test::expect_eq(retrieved->troops(), 1000);
-  test::expect_eq(retrieved->popn(), 5000);
-  test::expect_eq(retrieved->ships_owned(), 25);
-  test::expect_eq(retrieved->money(), 10000);
+  auto retrieved = test::require_value(repo.find_by_id(1));
+  test::expect_eq(retrieved.troops(), 1000);
+  test::expect_eq(retrieved.popn(), 5000);
+  test::expect_eq(retrieved.ships_owned(), 25);
+  test::expect_eq(retrieved.money(), 10000);
 
   // Update
   p1.set_troops(2000);
   p1.set_ships_owned(30);
   test::expect_true(repo.save(p1));
-  retrieved = repo.find_by_id(1);
-  test::expect_true(retrieved.has_value());
-  test::expect_eq(retrieved->troops(), 2000);
-  test::expect_eq(retrieved->ships_owned(), 30);
+  retrieved = test::require_value(repo.find_by_id(1));
+  test::expect_eq(retrieved.troops(), 2000);
+  test::expect_eq(retrieved.ships_owned(), 30);
 
   // Multiple power entries (one per player)
   test::expect_true(repo.save(make_test_power(
@@ -233,31 +229,28 @@ void test_universe_repository() {
 
   // Save and retrieve global data
   test::expect_true(repo.save(sd));
-  auto retrieved = repo.get_global_data();
-  test::expect_true(retrieved.has_value());
-  test::expect_eq(retrieved->get_AP(1), 0);
-  test::expect_eq(retrieved->get_AP(6), 50);
-  test::expect_eq(retrieved->vn_primary_star(1), starnum_t{5});
+  auto retrieved = test::require_value(repo.get_global_data());
+  test::expect_eq(retrieved.get_AP(1), 0);
+  test::expect_eq(retrieved.get_AP(6), 50);
+  test::expect_eq(retrieved.vn_primary_star(1), starnum_t{5});
 
   // Update global data
   sd.set_vn_hits(1, 9);
   test::expect_true(repo.save(sd));
-  retrieved = repo.get_global_data();
-  test::expect_true(retrieved.has_value());
-  test::expect_eq(retrieved->vn_hits(1), 9U);
+  retrieved = test::require_value(repo.get_global_data());
+  test::expect_eq(retrieved.vn_hits(1), 9U);
 
   // Map preservation
   for (player_t p : all_players()) {
-    test::expect_eq(retrieved->get_AP(p),
-                    static_cast<ap_t>((p.value - 1) * 10));
+    test::expect_eq(retrieved.get_AP(p), static_cast<ap_t>((p.value - 1) * 10));
   }
 
   // VN target records preserved
-  test::expect_eq(retrieved->vn_hits(2), 2U);
-  test::expect_eq(retrieved->vn_primary_star(1), starnum_t{5});
-  test::expect_eq(retrieved->vn_primary_star(2), std::nullopt);
-  test::expect_eq(retrieved->vn_secondary_star(1), starnum_t{10});
-  test::expect_eq(retrieved->vn_secondary_star(2), starnum_t{15});
+  test::expect_eq(retrieved.vn_hits(2), 2U);
+  test::expect_eq(retrieved.vn_primary_star(1), starnum_t{5});
+  test::expect_eq(retrieved.vn_primary_star(2), std::nullopt);
+  test::expect_eq(retrieved.vn_secondary_star(1), starnum_t{10});
+  test::expect_eq(retrieved.vn_secondary_star(2), starnum_t{15});
 
   std::println(std::cout, "✓ All UniverseRepository tests passed");
 }
@@ -280,14 +273,13 @@ void test_server_state_repository() {
 
   // Save and retrieve server state
   test::expect_true(repo.save(state));
-  auto retrieved = repo.get_state();
-  test::expect_true(retrieved.has_value());
-  test::expect_eq(retrieved->segments, 10);
-  test::expect_eq(retrieved->next_update_time, 1735000000);
-  test::expect_eq(retrieved->next_segment_time, 1734900000);
-  test::expect_eq(retrieved->update_time_minutes, 60);
-  test::expect_eq(retrieved->nsegments_done, 3);
-  test::expect_eq(retrieved->welcome_message, "Welcome to Galactic Bloodshed!");
+  auto retrieved = test::require_value(repo.get_state());
+  test::expect_eq(retrieved.segments, 10);
+  test::expect_eq(retrieved.next_update_time, 1735000000);
+  test::expect_eq(retrieved.next_segment_time, 1734900000);
+  test::expect_eq(retrieved.update_time_minutes, 60);
+  test::expect_eq(retrieved.nsegments_done, 3);
+  test::expect_eq(retrieved.welcome_message, "Welcome to Galactic Bloodshed!");
 
   // Update server state
   state.segments = 15;
@@ -295,16 +287,15 @@ void test_server_state_repository() {
   state.update_time_minutes = 120;
   state.welcome_message = "Updated welcome message!";
   test::expect_true(repo.save(state));
-  retrieved = repo.get_state();
-  test::expect_true(retrieved.has_value());
-  test::expect_eq(retrieved->segments, 15);
-  test::expect_eq(retrieved->nsegments_done, 7);
-  test::expect_eq(retrieved->update_time_minutes, 120);
-  test::expect_eq(retrieved->welcome_message, "Updated welcome message!");
+  retrieved = test::require_value(repo.get_state());
+  test::expect_eq(retrieved.segments, 15);
+  test::expect_eq(retrieved.nsegments_done, 7);
+  test::expect_eq(retrieved.update_time_minutes, 120);
+  test::expect_eq(retrieved.welcome_message, "Updated welcome message!");
 
   // Timestamps are preserved
-  test::expect_eq(retrieved->next_update_time, 1735000000);
-  test::expect_eq(retrieved->next_segment_time, 1734900000);
+  test::expect_eq(retrieved.next_update_time, 1735000000);
+  test::expect_eq(retrieved.next_segment_time, 1734900000);
 
   std::println(std::cout, "✓ All ServerStateRepository tests passed");
 }
@@ -324,19 +315,17 @@ void test_ship_exam_repository() {
 
   // Save and retrieve
   test::expect_true(repo.save(exam1));
-  auto retrieved = repo.find_by_type(ShipType::STYPE_POD);
-  test::expect_true(retrieved.has_value());
-  test::expect_eq(retrieved->ship_type, ShipType::STYPE_POD);
-  test::expect_eq(retrieved->name, "Spore pod");
-  test::expect_eq(retrieved->description,
+  auto retrieved = test::require_value(repo.find_by_type(ShipType::STYPE_POD));
+  test::expect_eq(retrieved.ship_type, ShipType::STYPE_POD);
+  test::expect_eq(retrieved.name, "Spore pod");
+  test::expect_eq(retrieved.description,
                   "A small seed pod grown to colonize other planets.");
 
   // Update
   exam1.description = "Updated spore pod description.";
   test::expect_true(repo.save(exam1));
-  retrieved = repo.find_by_type(ShipType::STYPE_POD);
-  test::expect_true(retrieved.has_value());
-  test::expect_eq(retrieved->description, "Updated spore pod description.");
+  retrieved = test::require_value(repo.find_by_type(ShipType::STYPE_POD));
+  test::expect_eq(retrieved.description, "Updated spore pod description.");
 
   // Multiple ship exams
   ShipExam exam2{.ship_type = ShipType::STYPE_SHUTTLE,
@@ -418,31 +407,30 @@ void test_ship_exam_repository() {
         seed_repo.seed_from_file(pkg_data_path("exam.dat").string()));
     for (int i = 0; i < NUMSTYPES; ++i) {
       const auto stype = static_cast<ShipType>(i);
-      auto exam = seed_repo.find_by_type(stype);
-      test::expect_true(exam.has_value());
-      test::expect_false(exam->description.contains('\r'));
+      auto exam = test::require_value(seed_repo.find_by_type(stype));
+      test::expect_false(exam.description.contains('\r'));
 
-      const auto newline_pos = exam->description.find('\n');
+      const auto newline_pos = exam.description.find('\n');
       const std::string_view first_line =
           (newline_pos == std::string::npos)
-              ? std::string_view(exam->description)
-              : std::string_view(exam->description).substr(0, newline_pos);
+              ? std::string_view(exam.description)
+              : std::string_view(exam.description).substr(0, newline_pos);
       test::expect_eq(first_line,
                       expected_headings[static_cast<std::size_t>(i)]);
       test::expect_ne(newline_pos, std::string::npos);
 
       const auto& tmpl = ship_template(stype);
       if (tmpl.base_damage > 0) {
-        test::expect_contains(exam->description,
+        test::expect_contains(exam.description,
                               std::format("{}% damage", tmpl.base_damage));
       } else {
-        test::expect_false(exam->description.contains("% damage"));
+        test::expect_false(exam.description.contains("% damage"));
       }
       for (std::string_view bogus :
            {"Mine Sweeper", "Colonizer", "Light Carrier", "Dhuttle",
             "Super Pod", "Traktori-vetosade", "48% damage", "72% damage",
             "autoscrap", "limit command", "order i aim"}) {
-        test::expect_false(exam->description.contains(bogus));
+        test::expect_false(exam.description.contains(bogus));
       }
     }
   }
@@ -477,9 +465,9 @@ void test_ship_exam_repository() {
 
     write_sections(NUMSTYPES);
     test::expect_true(val_repo.seed_from_file(tmp_exam.string()));
-    auto crlf_exam = val_repo.find_by_type(ShipType::STYPE_POD);
-    test::expect_true(crlf_exam.has_value());
-    test::expect_eq(crlf_exam->description, "Heading 0\nBody line 0");
+    auto crlf_exam =
+        test::require_value(val_repo.find_by_type(ShipType::STYPE_POD));
+    test::expect_eq(crlf_exam.description, "Heading 0\nBody line 0");
 
     std::filesystem::remove(tmp_exam);
   }

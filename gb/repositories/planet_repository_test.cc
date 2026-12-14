@@ -40,20 +40,19 @@ int main() {
   test::expect_true(repo.save(planet1));
 
   // Retrieve and verify
-  auto retrieved1 = repo.find_by_location(1, 2);
-  test::expect_true(retrieved1.has_value());
-  test::expect_eq(retrieved1->planet_order(), 2);
-  test::expect_eq(retrieved1->system_coordinates(),
+  auto retrieved1 = test::require_value(repo.find_by_location(1, 2));
+  test::expect_eq(retrieved1.planet_order(), 2);
+  test::expect_eq(retrieved1.system_coordinates(),
                   SystemCoordinates{100.5, 200.7});
-  test::expect_eq(retrieved1->dimensions(), Coordinates(20, 20));
-  test::expect_eq(retrieved1->popn(), 100000);
-  test::expect_eq(retrieved1->troops(), 5000);
-  test::expect_eq(retrieved1->maxpopn(), 150000);
-  test::expect_eq(retrieved1->total_resources(), 50000);
-  test::expect_eq(retrieved1->slaved_to(), 3);
-  test::expect_eq(retrieved1->type(), PlanetType::MARS);
-  test::expect_eq(retrieved1->expltimer(), 5);
-  test::expect_eq(retrieved1->explored(), 1);
+  test::expect_eq(retrieved1.dimensions(), Coordinates(20, 20));
+  test::expect_eq(retrieved1.popn(), 100000);
+  test::expect_eq(retrieved1.troops(), 5000);
+  test::expect_eq(retrieved1.maxpopn(), 150000);
+  test::expect_eq(retrieved1.total_resources(), 50000);
+  test::expect_eq(retrieved1.slaved_to(), 3);
+  test::expect_eq(retrieved1.type(), PlanetType::MARS);
+  test::expect_eq(retrieved1.expltimer(), 5);
+  test::expect_eq(retrieved1.explored(), 1);
   std::println(std::cout, "✓ Basic planet save/retrieve works");
 
   // Save planet with conditions
@@ -77,20 +76,19 @@ int main() {
 
   test::expect_true(repo.save(planet2));
 
-  auto retrieved2 = repo.find_by_location(2, 1);
-  test::expect_true(retrieved2.has_value());
-  test::expect_eq(retrieved2->planet_order(), 1);
-  test::expect_eq(retrieved2->rtemp(), 45);
-  test::expect_eq(retrieved2->temp(), 50);
-  test::expect_eq(retrieved2->conditions(OXYGEN), 20);
-  test::expect_eq(retrieved2->conditions(CO2), 5);
-  test::expect_eq(retrieved2->conditions(HYDROGEN), 10);
-  test::expect_eq(retrieved2->conditions(NITROGEN), 15);
-  test::expect_eq(retrieved2->conditions(SULFUR), 2);
-  test::expect_eq(retrieved2->conditions(HELIUM), 8);
-  test::expect_eq(retrieved2->conditions(OTHER), 3);
-  test::expect_eq(retrieved2->conditions(METHANE), 1);
-  test::expect_eq(retrieved2->toxic(), 25);
+  auto retrieved2 = test::require_value(repo.find_by_location(2, 1));
+  test::expect_eq(retrieved2.planet_order(), 1);
+  test::expect_eq(retrieved2.rtemp(), 45);
+  test::expect_eq(retrieved2.temp(), 50);
+  test::expect_eq(retrieved2.conditions(OXYGEN), 20);
+  test::expect_eq(retrieved2.conditions(CO2), 5);
+  test::expect_eq(retrieved2.conditions(HYDROGEN), 10);
+  test::expect_eq(retrieved2.conditions(NITROGEN), 15);
+  test::expect_eq(retrieved2.conditions(SULFUR), 2);
+  test::expect_eq(retrieved2.conditions(HELIUM), 8);
+  test::expect_eq(retrieved2.conditions(OTHER), 3);
+  test::expect_eq(retrieved2.conditions(METHANE), 1);
+  test::expect_eq(retrieved2.toxic(), 25);
   std::println(std::cout, "✓ Atmospheric conditions preserved correctly");
 
   // Save planet with player info
@@ -227,11 +225,8 @@ int main() {
 
   // Update existing planet
   std::println(std::cout, "\nTest 5: Update existing planet...");
-  if (!retrieved1) {
-    return 1;
-  }
-  retrieved1->admin_override_demographics({.popn = 200000, .troops = 10000});
-  test::expect_true(repo.save(*retrieved1));
+  retrieved1.admin_override_demographics({.popn = 200000, .troops = 10000});
+  test::expect_true(repo.save(retrieved1));
 
   auto updated = repo.find_by_location(1, 2);
   test::expect_true(updated.has_value());
@@ -260,7 +255,7 @@ int main() {
     expect_corrupt_rejected(R"("type":2)", R"("type":99)");
     expect_corrupt_rejected(R"("dimensions":{"x":20,"y":20})",
                             R"("dimensions":{"x":-1,"y":20})");
-    test::expect_true(repo.save(*retrieved1));
+    test::expect_true(repo.save(retrieved1));
   }
   std::println(std::cout, "✓ Planet update works correctly");
 
@@ -276,14 +271,12 @@ int main() {
   test::expect_true(repo.save(planet5));
   test::expect_true(repo.save(planet6));
 
-  auto p5 = repo.find_by_location(5, 1);
-  auto p6 = repo.find_by_location(5, 2);
-  test::expect_true(p5.has_value());
-  test::expect_true(p6.has_value());
-  test::expect_eq(p5->planet_order(), 1);
-  test::expect_eq(p6->planet_order(), 2);
-  test::expect_eq(p5->type(), PlanetType::GASGIANT);
-  test::expect_eq(p6->type(), PlanetType::WATER);
+  auto p5 = test::require_value(repo.find_by_location(5, 1));
+  auto p6 = test::require_value(repo.find_by_location(5, 2));
+  test::expect_eq(p5.planet_order(), 1);
+  test::expect_eq(p6.planet_order(), 2);
+  test::expect_eq(p5.type(), PlanetType::GASGIANT);
+  test::expect_eq(p6.type(), PlanetType::WATER);
   std::println(std::cout, "✓ Multiple planets per star works correctly");
 
   // Non-existent planet returns nullopt

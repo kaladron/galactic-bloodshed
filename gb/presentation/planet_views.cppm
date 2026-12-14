@@ -18,7 +18,7 @@ export namespace GB::presentation {
 /// Lightweight summary of a planet within a star system.
 struct StarPlanetStubView {
   planetnum_t pnum{0};
-  std::string name{};
+  std::string name;
   bool explored{false};
   bool inhabited{false};
 };
@@ -31,13 +31,13 @@ struct StarExploredView {
   ap_t ap{0};
   governor_t governor{1};
   bool inhabited{false};
-  std::vector<StarPlanetStubView> planets{};
+  std::vector<StarPlanetStubView> planets;
 };
 
 /// Canonical view model for a star system.
 struct StarView {
   starnum_t snum{0};
-  std::string name{};
+  std::string name;
   UniverseCoordinates coordinates{0.0, 0.0};
   bool explored{false};
   std::optional<StarExploredView> details{std::nullopt};
@@ -61,7 +61,7 @@ struct AtmosphericEffectsView {
 struct PlanetEnvironmentView {
   PlanetType type{PlanetType::EARTH};
   char type_symbol{' '};
-  std::string type_name{};
+  std::string type_name;
   Coordinates dimensions{0, 0};
   double gravity{0.0};
   ConditionValues conditions{};
@@ -75,7 +75,7 @@ struct PlanetEnvironmentView {
   std::optional<sector_count_t> crystal_sectors{std::nullopt};
   std::optional<player_t> slaved_to{std::nullopt};
   bool aliens_unknown{false};
-  std::vector<PlanetAlienView> aliens{};
+  std::vector<PlanetAlienView> aliens;
   std::optional<AtmosphericEffectsView> atmospheric_effects;
 };
 
@@ -120,15 +120,15 @@ struct ColonyView {
   Percentage target_mobilization{0};
   std::uint32_t mob_points{0};
   std::optional<Percentage> tox_thresh{std::nullopt};
-  std::vector<ColonyRouteView> routes{};
+  std::vector<ColonyRouteView> routes;
 };
 
 /// Canonical view model for a planet.
 struct PlanetView {
   starnum_t snum{0};
   planetnum_t pnum{0};
-  std::string star_name{};
-  std::string name{};
+  std::string star_name;
+  std::string name;
   SystemCoordinates system_coords{0.0, 0.0};
   bool explored{false};
   std::optional<PlanetEnvironmentView> environment{std::nullopt};
@@ -160,7 +160,7 @@ struct SectorView {
   Coordinates coords{0, 0};
   SectorType condition{SectorType::SEC_LAND};
   std::optional<player_t> owner{std::nullopt};
-  std::vector<SectorLandedShipView> ships{};
+  std::vector<SectorLandedShipView> ships;
   std::optional<SectorSurveyDetailsView> details{std::nullopt};
 };
 
@@ -170,7 +170,7 @@ struct SectorGridView {
   planetnum_t pnum{0};
   Coordinates dimensions{0, 0};
   bool partial{false};
-  std::vector<SectorView> sectors{};
+  std::vector<SectorView> sectors;
 };
 
 [[nodiscard]] StarView project_star_view(EntityManager& em,
@@ -213,8 +213,8 @@ struct SurveySectorRow {
 /// `survey x:x,y:y`).
 struct SurveySectorViewModel {
   Coordinates dimensions{0, 0};
-  std::string star_name{};
-  std::string planet_name{};
+  std::string star_name;
+  std::string planet_name;
   resource_t resource_stock{0};
   resource_t fuel_stock{0};
   resource_t destruct_stock{0};
@@ -223,15 +223,15 @@ struct SurveySectorViewModel {
   Percentage toxicity{0};
   double compatibility{0.0};
   player_t enslaved_to{0};
-  std::vector<SurveySectorRow> sectors{};
+  std::vector<SurveySectorRow> sectors;
   PlanetView planet{};
   std::optional<SectorGridView> grid{std::nullopt};
 };
 
 /// View model for planetary overview surveys (`survey` at planet scope).
 struct SurveyPlanetOverviewViewModel {
-  std::string planet_name{};
-  std::string star_name{};
+  std::string planet_name;
+  std::string star_name;
   double gravity{0.0};
   UniverseCoordinates absolute_coords{0.0, 0.0};
   SystemCoordinates system_coords{0.0, 0.0};
@@ -258,13 +258,13 @@ struct SurveyPlanetOverviewViewModel {
 
 /// View model for stellar system surveys (`survey` at star scope).
 struct SurveyStarViewModel {
-  std::string star_name{};
+  std::string star_name;
   UniverseCoordinates coordinates{0.0, 0.0};
   bool is_god{false};
   double gravity{0.0};
   std::optional<int> stability{std::nullopt};
   int temperature_class{0};
-  std::vector<std::string> planet_names{};
+  std::vector<std::string> planet_names;
   StarView star{};
 };
 
@@ -278,7 +278,7 @@ struct OrbitStarEntry {
   SystemCoordinates coords{0.0, 0.0};
   bool symbol_standout{false};
   bool label_standout{false};
-  std::string label{};
+  std::string label;
 };
 
 /// Planet entry in an orbital system/planet map.
@@ -287,7 +287,7 @@ struct OrbitPlanetEntry {
   char symbol{'?'};
   bool symbol_standout{false};
   bool label_standout{false};
-  std::string label{};
+  std::string label;
   std::optional<Percentage> compatibility{std::nullopt};
 };
 
@@ -304,12 +304,12 @@ struct OrbitShipEntry {
 /// orbit).
 struct OrbitViewModel {
   bool inverse{false};
-  std::vector<OrbitStarEntry> stars{};
-  std::vector<OrbitPlanetEntry> planets{};
-  std::vector<OrbitShipEntry> ships{};
-  std::vector<StarView> star_views{};
-  std::vector<PlanetView> planet_views{};
-  std::vector<ShipView> ship_views{};
+  std::vector<OrbitStarEntry> stars;
+  std::vector<OrbitPlanetEntry> planets;
+  std::vector<OrbitShipEntry> ships;
+  std::vector<StarView> star_views;
+  std::vector<PlanetView> planet_views;
+  std::vector<ShipView> ship_views;
 };
 
 /// Renders a `PlanetMapViewModel` as a 2D ASCII planetary map with X/Y
@@ -363,31 +363,31 @@ render_survey_universe(const SurveyUniverseViewModel& vm);
 /// Planet row in an `explore` star system table.
 struct ExplorePlanetRow {
   planetnum_t planet_order{0};
-  std::string planet_name{};
+  std::string planet_name;
   bool explored{false};
   bool autorep{false};
   bool inhabited{false};
   bool enslaved{false};
-  std::vector<player_t> alien_owners{};
+  std::vector<player_t> alien_owners;
   bool toxic{false};
-  std::string type_name{};
+  std::string type_name;
   double compatibility{0.0};
 };
 
 /// Star system entry in an `explore` report.
 struct ExploreStarEntry {
-  std::string star_name{};
+  std::string star_name;
   std::optional<int> stability{std::nullopt};
   ap_t ap{0};
-  std::vector<ExplorePlanetRow> planets{};
+  std::vector<ExplorePlanetRow> planets;
 };
 
 /// View model for `explore` command global or star-specific census reports.
 struct ExploreViewModel {
   ap_t global_ap{0};
-  std::vector<ExploreStarEntry> stars{};
-  std::vector<StarView> star_views{};
-  std::vector<PlanetView> planet_views{};
+  std::vector<ExploreStarEntry> stars;
+  std::vector<StarView> star_views;
+  std::vector<PlanetView> planet_views;
 };
 
 /// Renders an `OrbitViewModel` as a 2D ASCII orbital canvas with object legend
@@ -415,7 +415,7 @@ struct AnalysisSectorEntry {
 /// Single player, unowned, or total summary row in a planetary `analysis`
 /// table.
 struct AnalysisStatsRow {
-  std::string label{};
+  std::string label;
   int sectors{0};
   population_t popn{0};
   population_t troops{0};
@@ -428,25 +428,25 @@ struct AnalysisStatsRow {
 
 /// Planetary report entry in an `analysis` view model.
 struct AnalysisPlanetReport {
-  std::string star_name{};
-  std::string planet_name{};
+  std::string star_name;
+  std::string planet_name;
   bool is_top_five{true};
   int care_count{5};
   std::optional<std::string> sector_type_name{std::nullopt};
-  std::string filter_description{};
-  std::vector<AnalysisSectorEntry> troops{};
-  std::vector<AnalysisSectorEntry> res{};
-  std::vector<AnalysisSectorEntry> eff{};
-  std::vector<AnalysisSectorEntry> frt{};
-  std::vector<AnalysisSectorEntry> mob{};
-  std::vector<AnalysisSectorEntry> popn{};
-  std::vector<AnalysisSectorEntry> m_popn{};
-  std::vector<AnalysisStatsRow> rows{};
+  std::string filter_description;
+  std::vector<AnalysisSectorEntry> troops;
+  std::vector<AnalysisSectorEntry> res;
+  std::vector<AnalysisSectorEntry> eff;
+  std::vector<AnalysisSectorEntry> frt;
+  std::vector<AnalysisSectorEntry> mob;
+  std::vector<AnalysisSectorEntry> popn;
+  std::vector<AnalysisSectorEntry> m_popn;
+  std::vector<AnalysisStatsRow> rows;
 };
 
 /// View model for `analysis` command reports (planet or star scope).
 struct AnalysisViewModel {
-  std::vector<AnalysisPlanetReport> planets{};
+  std::vector<AnalysisPlanetReport> planets;
 };
 
 /// Renders an `AnalysisViewModel` for `UiMode::ASCII`.
@@ -460,8 +460,8 @@ struct AnalysisViewModel {
 /// (`enslave <ship>`).
 struct EnslaveResult {
   bool enslaved{false};
-  std::string orbit_path{};
-  std::string enslaver_race_name{};
+  std::string orbit_path;
+  std::string enslaver_race_name;
   resource_t attack_strength{0};
   resource_t defense_strength{0};
   double required_garrison{0.0};
@@ -476,8 +476,8 @@ struct EnslaveResult {
 
 /// Result of transferring planetary stockpiles to another race (`transfer`).
 struct TransferResult {
-  std::string star_name{};
-  std::string planet_name{};
+  std::string star_name;
+  std::string planet_name;
   CommodType type{CommodType::RESOURCE};
   resource_t amount{0};
   player_t sender{0};
@@ -490,12 +490,12 @@ struct TransferResult {
 
 /// Result of financing a planetary insurgency (`insurgency <race> <money>`).
 struct InsurgencyResult {
-  std::string star_name{};
-  std::string planet_name{};
+  std::string star_name;
+  std::string planet_name;
   player_t instigator_id{0};
-  std::string instigator_name{};
+  std::string instigator_name;
   player_t target_id{0};
-  std::string target_name{};
+  std::string target_name;
   population_t instigator_system_pop{0};
   population_t target_system_pop{0};
   long instigator_morale{0};
@@ -519,17 +519,17 @@ render_insurgency_telegram(const InsurgencyResult& vm);
 /// Single conqueror loot allocation row in a planetary recovery report.
 struct RecoveryShareRow {
   player_t player{0};
-  std::string race_name{};
+  std::string race_name;
   Stockpile share{};
 };
 
 /// View model for conquered planetary stockpile recovery reports.
 struct RecoveryReportViewModel {
   starnum_t star_id{0};
-  std::string star_name{};
-  std::string planet_name{};
+  std::string star_name;
+  std::string planet_name;
   planetnum_t planet_num{0};
-  std::vector<RecoveryShareRow> shares{};
+  std::vector<RecoveryShareRow> shares;
   Stockpile total_stolen{};
 };
 
@@ -538,8 +538,8 @@ render_recovery_report(const RecoveryReportViewModel& vm);
 
 /// View model for per-turn automatic planetary production report telegrams.
 struct PlanetTurnAutoreportViewModel {
-  std::string star_name{};
-  std::string planet_name{};
+  std::string star_name;
+  std::string planet_name;
   bool temp_changed{false};
   temperature_t rest_temp{0};
   temperature_t current_temp{0};
@@ -555,8 +555,8 @@ render_planet_turn_autoreport(const PlanetTurnAutoreportViewModel& vm);
 
 /// View model for Stage 1 stellar nova planetary evacuation bulletins.
 struct PlanetNovaBulletinViewModel {
-  std::string star_name{};
-  std::string planet_name{};
+  std::string star_name;
+  std::string planet_name;
   bool seas_boiling{false};
 };
 
@@ -565,8 +565,8 @@ render_planet_nova_bulletin(const PlanetNovaBulletinViewModel& vm);
 
 /// View model for planetary slave revolt notifications.
 struct SlaveRevoltBulletinViewModel {
-  std::string star_name{};
-  std::string planet_name{};
+  std::string star_name;
+  std::string planet_name;
   player_t former_master{0};
 };
 
@@ -576,7 +576,7 @@ render_slave_revolt_bulletin(const SlaveRevoltBulletinViewModel& vm);
 /// Single star row in a `stars [<radius>]` stellar positions report.
 struct StarLocationRow {
   starnum_t star_id{0};
-  std::string name{};
+  std::string name;
   double x{0.0};
   double y{0.0};
   double distance{0.0};
@@ -585,8 +585,8 @@ struct StarLocationRow {
 /// View model for `stars [<radius>]` stellar position reports.
 struct StarLocationsViewModel {
   int max_distance{999999};
-  std::vector<StarLocationRow> stars{};
-  std::vector<StarView> star_views{};
+  std::vector<StarLocationRow> stars;
+  std::vector<StarView> star_views;
 };
 
 [[nodiscard]] std::string
@@ -598,8 +598,8 @@ render_star_locations(const StarLocationsViewModel& vm);
 struct ProductionRow {
   starnum_t snum{0};
   planetnum_t pnum{0};
-  std::string star_name{};
-  std::string planet_name{};
+  std::string star_name;
+  std::string planet_name;
   char type_symbol{' '};
   bool autoreport{false};
   governor_t governor{0};
@@ -610,9 +610,9 @@ struct ProductionRow {
 
 /// View model for `production [<location> ...]` colony output reports.
 struct ProductionReportViewModel {
-  std::vector<ProductionRow> rows{};
-  std::vector<std::string> bad_locations{};
-  std::vector<PlanetView> planets{};
+  std::vector<ProductionRow> rows;
+  std::vector<std::string> bad_locations;
+  std::vector<PlanetView> planets;
 };
 
 [[nodiscard]] std::string

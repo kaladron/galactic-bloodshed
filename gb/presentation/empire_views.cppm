@@ -65,7 +65,7 @@ struct RacePowerStandingsView {
 /// Active governor summary visible to the owning empire (or deity).
 struct GovernorSummaryView {
   governor_t id{0};
-  std::string name{};
+  std::string name;
   money_t money{0};
   money_t income{0};
   money_t maintain{0};
@@ -88,17 +88,17 @@ struct RaceSelfDetailsView {
   SectorCompatibilities sector_compat{};
   TechDiscoveries discoveries{};
   bool vote_update_go{false};
-  std::vector<GovernorSummaryView> governors{};
+  std::vector<GovernorSummaryView> governors;
 };
 
 /// Canonical view model for a race/empire ("type": "race").
 struct RaceView {
   player_t player{0};
-  std::string name{};
+  std::string name;
   bool dissolved{false};
   bool is_god{false};
   bool is_guest{false};
-  std::string personal_info{};
+  std::string personal_info;
   Percentage know_pct{0};
   DiplomaticRelation you_to_them{DiplomaticRelation::Neutral};
   DiplomaticRelation them_to_you{DiplomaticRelation::Neutral};
@@ -110,11 +110,11 @@ struct RaceView {
 /// Canonical view model for an alliance block ("type": "block").
 struct BlockView {
   player_t block_id{0};
-  std::string name{};
-  std::string motto{};
-  std::vector<player_t> members{};
-  std::vector<player_t> invited{};
-  std::vector<player_t> pledged{};
+  std::string name;
+  std::string motto;
+  std::vector<player_t> members;
+  std::vector<player_t> invited;
+  std::vector<player_t> pledged;
   Percentage know_pct{0};
   std::optional<RacePowerStandingsView> standings{std::nullopt};
 };
@@ -175,17 +175,17 @@ struct RelationRow {
   player_t player{0};
   bool is_known_morph{false};
   Percentage know{0};
-  std::string race_name{};
-  std::string yours{};
-  std::string theirs{};
+  std::string race_name;
+  std::string yours;
+  std::string theirs;
 };
 
 /// View model for `relation` diplomatic standing reports.
 struct RelationViewModel {
   player_t subject_player{0};
-  std::string subject_race_name{};
-  std::vector<RelationRow> rows{};
-  std::vector<RaceView> races{};
+  std::string subject_race_name;
+  std::vector<RelationRow> rows;
+  std::vector<RaceView> races;
 };
 
 /// Renders a `RelationViewModel` for `UiMode::ASCII`.
@@ -197,12 +197,12 @@ struct RelationViewModel {
 
 /// Single connected player row in a `who` report.
 struct WhoRow {
-  std::string race_name{};
-  std::string governor_name{};
+  std::string race_name;
+  std::string governor_name;
   player_t player{0};
   governor_t governor{0};
   std::time_t idle_seconds{0};
-  std::string star_name{};
+  std::string star_name;
   bool gag{false};
   bool invisible{false};
 };
@@ -210,7 +210,7 @@ struct WhoRow {
 /// View model for `who` command active session listings.
 struct WhoViewModel {
   std::time_t now{0};
-  std::vector<WhoRow> rows{};
+  std::vector<WhoRow> rows;
   bool show_cowards{SHOW_COWARDS};
   int coward_count{0};
 };
@@ -229,16 +229,16 @@ struct WhoViewModel {
 struct WhoisEntry {
   player_t player{0};
   std::optional<governor_t> governor{std::nullopt};
-  std::string race_name{};
+  std::string race_name;
   std::optional<std::string> governor_name{std::nullopt};
   std::optional<std::string> error{std::nullopt};
 };
 
 /// View model for `whois` / `identify` command results.
 struct WhoisViewModel {
-  std::vector<WhoisEntry> entries{};
-  std::vector<RaceView> races{};
-  std::vector<ErrorView> errors{};
+  std::vector<WhoisEntry> entries;
+  std::vector<RaceView> races;
+  std::vector<ErrorView> errors;
 };
 
 /// Renders a `WhoisViewModel` for `UiMode::ASCII`.
@@ -250,12 +250,12 @@ struct WhoisViewModel {
 
 /// View model for `profile` command when inspecting one's own race.
 struct ProfileSelfViewModel {
-  std::string race_name{};
+  std::string race_name;
   player_t player{0};
   bool is_god{false};
-  std::string personal_info{};
-  std::string home_star_name{};
-  std::string home_planet_name{};
+  std::string personal_info;
+  std::string home_star_name;
+  std::string home_planet_name;
   std::optional<shipnum_t> gov_ship{std::nullopt};
   long morale{0};
   turn_t updates_active{0};
@@ -288,35 +288,35 @@ struct ProfileSelfViewModel {
 
 /// View model for `profile <race>` command when inspecting another race.
 struct ProfileOtherViewModel {
-  std::string race_name{};
+  std::string race_name;
   player_t player{0};
   bool show_deity_status{false};
-  std::string personal_info{};
+  std::string personal_info;
   Percentage know{0};
   std::optional<bool> is_metamorph{std::nullopt};
-  std::string fertilize{};
-  std::string temp{};
-  std::string birthrate{};
-  std::string methane{};
-  std::string mass{};
-  std::string oxygen{};
-  std::string gun_range{};
-  std::string fighters{};
-  std::string helium{};
-  std::string space_tele_range{};
-  std::string metabolism{};
-  std::string nitrogen{};
-  std::string ground_tele_range{};
-  std::string number_sexes{};
-  std::string co2{};
-  std::string adventurism{};
-  std::string hydrogen{};
-  std::string iq{};
-  std::string sulfur{};
-  std::string tech{};
-  std::string other{};
-  std::string morale{};
-  std::string best_sector{};
+  std::string fertilize;
+  std::string temp;
+  std::string birthrate;
+  std::string methane;
+  std::string mass;
+  std::string oxygen;
+  std::string gun_range;
+  std::string fighters;
+  std::string helium;
+  std::string space_tele_range;
+  std::string metabolism;
+  std::string nitrogen;
+  std::string ground_tele_range;
+  std::string number_sexes;
+  std::string co2;
+  std::string adventurism;
+  std::string hydrogen;
+  std::string iq;
+  std::string sulfur;
+  std::string tech;
+  std::string other;
+  std::string morale;
+  std::string best_sector;
   RaceView race{};
 };
 
@@ -330,54 +330,54 @@ struct ProfileOtherViewModel {
 /// Player membership, invitation, and pledge summary for `block player <p>`.
 struct BlockPlayerReport {
   player_t player{0};
-  std::string race_name{};
-  std::vector<player_t> member_blocks{};
-  std::vector<player_t> invited_blocks{};
-  std::vector<player_t> pledged_blocks{};
+  std::string race_name;
+  std::vector<player_t> member_blocks;
+  std::vector<player_t> invited_blocks;
+  std::vector<player_t> pledged_blocks;
 };
 
 /// Single member race row in a specific alliance block report (`block <p>`).
 struct BlockMemberRow {
   player_t player{0};
-  std::string name{};
-  std::string troops{};
-  std::string pop{};
-  std::string money{};
-  std::string ships{};
-  std::string planets{};
-  std::string resource{};
-  std::string fuel{};
-  std::string destruct{};
+  std::string name;
+  std::string troops;
+  std::string pop;
+  std::string money;
+  std::string ships;
+  std::string planets;
+  std::string resource;
+  std::string fuel;
+  std::string destruct;
   Percentage know{0};
 };
 
 /// Specific alliance block power report (`block <p>`).
 struct BlockDetailReport {
-  std::string block_name{};
-  std::string motto{};
-  std::vector<BlockMemberRow> members{};
+  std::string block_name;
+  std::string motto;
+  std::vector<BlockMemberRow> members;
 };
 
 /// Single alliance block summary row in a global `block` report.
 struct BlockSummaryRow {
   player_t player{0};
-  std::string name{};
+  std::string name;
   std::uint32_t members{0};
-  std::string money{};
-  std::string popn{};
-  std::string ships{};
-  std::string systems{};
-  std::string resource{};
-  std::string fuel{};
-  std::string destruct{};
-  std::string vps{};
+  std::string money;
+  std::string popn;
+  std::string ships;
+  std::string systems;
+  std::string resource;
+  std::string fuel;
+  std::string destruct;
+  std::string vps;
   Percentage know{0};
 };
 
 /// Global alliance block power report (`block`).
 struct BlockListReport {
-  std::string update_time{};
-  std::vector<BlockSummaryRow> blocks{};
+  std::string update_time;
+  std::vector<BlockSummaryRow> blocks;
 };
 
 /// View model for `block` command reports.
@@ -385,8 +385,8 @@ struct BlockViewModel {
   std::optional<BlockPlayerReport> player_report{std::nullopt};
   std::optional<BlockDetailReport> detail_report{std::nullopt};
   std::optional<BlockListReport> list_report{std::nullopt};
-  std::vector<BlockView> block_views{};
-  std::vector<RaceView> member_views{};
+  std::vector<BlockView> block_views;
+  std::vector<RaceView> member_views;
 };
 
 /// Renders a `BlockViewModel` for `UiMode::ASCII`.
@@ -399,8 +399,8 @@ struct BlockViewModel {
 /// Single colonized planet row in a `colonies` report.
 struct ColonyRow {
   char type_symbol{' '};
-  std::string star_name{};
-  std::string planet_name{};
+  std::string star_name;
+  std::string planet_name;
   bool autorep{false};
   governor_t governor{0};
   sector_count_t sectors_owned{0};
@@ -416,14 +416,14 @@ struct ColonyRow {
   Percentage toxicity{0};
   Percentage comread{0};
   Percentage mob_set{0};
-  std::vector<player_t> alien_owners{};
+  std::vector<player_t> alien_owners;
 };
 
 /// View model for `colonies` command reports.
 struct ColoniesViewModel {
-  std::vector<std::string> errors{};
-  std::vector<ColonyRow> rows{};
-  std::vector<PlanetView> planets{};
+  std::vector<std::string> errors;
+  std::vector<ColonyRow> rows;
+  std::vector<PlanetView> planets;
 };
 
 /// Renders a `ColoniesViewModel` for `UiMode::ASCII`.
@@ -437,27 +437,27 @@ struct ColoniesViewModel {
 struct PowerRow {
   int rank{0};
   player_t player{0};
-  std::string alliance{};
-  std::string name{};
-  std::string vp{};
-  std::string mil{};
-  std::string civ{};
-  std::string cash{};
-  std::string ships{};
-  std::string planets{};
-  std::string resource{};
-  std::string fuel{};
-  std::string destruct{};
-  std::string morale{};
-  std::string know_or_vns{};
+  std::string alliance;
+  std::string name;
+  std::string vp;
+  std::string mil;
+  std::string civ;
+  std::string cash;
+  std::string ships;
+  std::string planets;
+  std::string resource;
+  std::string fuel;
+  std::string destruct;
+  std::string morale;
+  std::string know_or_vns;
 };
 
 /// View model for `power` command reports.
 struct PowerViewModel {
   bool show_rank_header{true};
   bool is_god{false};
-  std::vector<PowerRow> rows{};
-  std::vector<RaceView> races{};
+  std::vector<PowerRow> rows;
+  std::vector<RaceView> races;
 };
 
 /// Renders a `PowerViewModel` for `UiMode::ASCII`.
@@ -469,7 +469,7 @@ struct PowerViewModel {
 
 /// Single colony technology row in a `status` (`tech_status`) report.
 struct TechStatusRow {
-  std::string location{};
+  std::string location;
   population_t popn{0};
   money_t tech_invest{0};
   double gain{0.0};
@@ -478,9 +478,9 @@ struct TechStatusRow {
 
 /// View model for `status` (`tech_status`) command reports.
 struct TechStatusViewModel {
-  std::vector<std::string> errors{};
-  std::vector<TechStatusRow> rows{};
-  std::vector<PlanetView> planets{};
+  std::vector<std::string> errors;
+  std::vector<TechStatusRow> rows;
+  std::vector<PlanetView> planets;
   population_t total_popn{0};
   money_t total_invest{0};
   double total_gain{0.0};
@@ -498,7 +498,7 @@ struct TechStatusViewModel {
 struct ExamineViewModel {
   shipnum_t shipno{0};
   ShipType ship_type{ShipType::STYPE_POD};
-  std::string description{};
+  std::string description;
   bool has_switch{false};
   bool irradiated{false};
 };
@@ -513,7 +513,7 @@ struct ExamineViewModel {
 /// View model for `dump` command output.
 struct DumpViewModel {
   player_t recipient{0};
-  std::vector<std::string> errors{};
+  std::vector<std::string> errors;
 };
 
 /// Renders a `DumpViewModel` for `UiMode::ASCII`.
@@ -524,10 +524,10 @@ struct DumpViewModel {
 
 /// View model for `time` command output.
 struct TimeViewModel {
-  std::string start_line{};
-  std::string update_line{};
-  std::string segment_line{};
-  std::string current_time{};
+  std::string start_line;
+  std::string update_line;
+  std::string segment_line;
+  std::string current_time;
 };
 
 /// Renders a `TimeViewModel` for `UiMode::ASCII`.
@@ -540,11 +540,11 @@ struct TimeViewModel {
 struct ScheduleViewModel {
   int update_time_minutes{0};
   segments_t segments{0};
-  std::string current_time{};
+  std::string current_time;
   segments_t next_segment_number{0};
-  std::string next_segment_time{};
+  std::string next_segment_time;
   turn_t next_update_number{0};
-  std::string next_update_time{};
+  std::string next_update_time;
 };
 
 /// Renders a `ScheduleViewModel` for `UiMode::ASCII`.
@@ -559,19 +559,19 @@ struct VictoryRow {
   int rank{0};
   bool is_metamorph{false};
   player_t player{0};
-  std::string name{};
+  std::string name;
   victory_score_t raw_score{0};
   double tech{0.0};
   iq_t iq{0};
-  std::string password{};
-  std::string gov_password{};
+  std::string password;
+  std::string gov_password;
 };
 
 /// View model for `victory` command output.
 struct VictoryViewModel {
   bool is_god{false};
-  std::vector<VictoryRow> rows{};
-  std::vector<RaceView> races{};
+  std::vector<VictoryRow> rows;
+  std::vector<RaceView> races;
 };
 
 /// Renders a `VictoryViewModel` for `UiMode::ASCII`.
@@ -585,10 +585,10 @@ struct VictoryViewModel {
 struct LoginViewModel {
   player_t race_id{0};
   governor_t gov_id{0};
-  std::string race_name{};
-  std::string gov_name{};
+  std::string race_name;
+  std::string gov_name;
   bool invisible{false};
-  std::string last_login{};
+  std::string last_login;
   std::optional<shipnum_t> gov_ship{std::nullopt};
   long morale{0};
 };
@@ -611,14 +611,14 @@ struct CommodityLotRow {
   money_t bid{0};
   double cost_per_unit{0.0};
   money_t shipping_cost{0};
-  std::string destination{};
+  std::string destination;
 };
 
 /// View model for `bid` / `bid <type>` commodities market listing.
 struct CommodityMarketViewModel {
   std::optional<CommodType> filter{std::nullopt};
-  std::vector<CommodityLotRow> rows{};
-  std::vector<MarketLotView> market_lots{};
+  std::vector<CommodityLotRow> rows;
+  std::vector<MarketLotView> market_lots;
 };
 
 [[nodiscard]] std::string
@@ -674,10 +674,10 @@ struct TreasuryViewModel {
 /// Result of transferring ship ownership to an ally (`give <race> <#ship>`).
 struct GiveResult {
   shipnum_t ship_number{0};
-  std::string ship_desc{};
+  std::string ship_desc;
   player_t recipient_id{0};
-  std::string recipient_name{};
-  std::string orbit_path{};
+  std::string recipient_name;
+  std::string orbit_path;
 };
 
 [[nodiscard]] GiveResult make_give_result(const Ship& ship,
@@ -700,7 +700,7 @@ render_give_recipient_telegram(std::string_view donor_name, player_t donor_id,
 struct PayResult {
   money_t amount{0};
   player_t recipient_id{0};
-  std::string recipient_name{};
+  std::string recipient_name;
 };
 
 [[nodiscard]] std::string render_pay_result(const PayResult& vm);
@@ -716,16 +716,16 @@ render_pay_recipient_telegram(std::string_view payer_name, player_t payer_id,
 /// Single active governor row in a `governors` table.
 struct GovernorRow {
   governor_t governor{0};
-  std::string name{};
+  std::string name;
   money_t money{0};
-  std::string last_login{};
+  std::string last_login;
   std::optional<std::string> password{std::nullopt};
 };
 
 /// View model for `governors` command table.
 struct GovernorsViewModel {
   bool is_leader{false};
-  std::vector<GovernorRow> rows{};
+  std::vector<GovernorRow> rows;
   RaceView race{};
 };
 
@@ -758,10 +758,10 @@ render_revoke_star_telegram(std::string_view star_name);
 /// Result of inviting a race to join an alliance block (`invite <race>`).
 struct InviteResult {
   player_t host_id{0};
-  std::string host_name{};
-  std::string block_name{};
+  std::string host_name;
+  std::string block_name;
   player_t target_id{0};
-  std::string target_name{};
+  std::string target_name;
 };
 
 [[nodiscard]] std::string
@@ -773,9 +773,9 @@ render_invite_declaration_news(const InviteResult& vm);
 /// <race>`).
 struct UninviteResult {
   player_t host_id{0};
-  std::string block_name{};
+  std::string block_name;
   player_t target_id{0};
-  std::string target_name{};
+  std::string target_name;
 };
 
 [[nodiscard]] std::string
@@ -786,9 +786,9 @@ render_uninvite_declaration_news(const UninviteResult& vm);
 /// Result of pledging allegiance to an alliance block (`pledge <race>`).
 struct PledgeResult {
   player_t pledger_id{0};
-  std::string pledger_name{};
+  std::string pledger_name;
   player_t block_id{0};
-  std::string block_name{};
+  std::string block_name;
   bool bandwagon{false};
 };
 
@@ -802,9 +802,9 @@ render_pledge_declaration_news(const PledgeResult& vm);
 /// Result of withdrawing pledge from an alliance block (`unpledge <race>`).
 struct UnpledgeResult {
   player_t pledger_id{0};
-  std::string pledger_name{};
+  std::string pledger_name;
   player_t block_id{0};
-  std::string block_name{};
+  std::string block_name;
   bool taunt{false};
 };
 
@@ -836,9 +836,9 @@ inline constexpr std::array all_war_declaration_news_variants = {
 /// <alliance|neutral|war> [<mod>]`).
 struct DeclareResult {
   player_t declarer_id{0};
-  std::string declarer_name{};
+  std::string declarer_name;
   player_t target_id{0};
-  std::string target_name{};
+  std::string target_name;
   DiplomaticRelation relation{DiplomaticRelation::Neutral};
   bool rare_quip{false};
   WarDeclarationNewsVariant news_variant{WarDeclarationNewsVariant::Standard};
@@ -861,7 +861,7 @@ enum class VoteViewerRole : std::uint8_t {
 
 /// Single race's vote entry visible to deities in `vote`.
 struct RaceVoteEntry {
-  std::string race_name{};
+  std::string race_name;
   bool vote_go{false};
 };
 
@@ -872,8 +872,8 @@ struct VoteViewModel {
   int total_votes{0};
   int yays{0};
   int nays{0};
-  std::vector<RaceVoteEntry> details{};
-  std::vector<RaceView> races{};
+  std::vector<RaceVoteEntry> details;
+  std::vector<RaceView> races;
 };
 
 [[nodiscard]] std::string render_vote(const VoteViewModel& vm);
@@ -882,9 +882,9 @@ struct VoteViewModel {
 /// Result of dissolving an empire (`dissolve <race_pw> <leader_pw> [waste]`).
 struct DissolveResult {
   player_t player{0};
-  std::string race_name{};
+  std::string race_name;
   bool waste{false};
-  std::vector<shipnum_t> destroyed_ships{};
+  std::vector<shipnum_t> destroyed_ships;
 };
 
 [[nodiscard]] std::string render_dissolve_result(const DissolveResult& vm);
@@ -904,11 +904,11 @@ enum class FixTarget : std::uint8_t {
 /// Result of inspecting or overriding a planet or ship property via `fix`.
 struct FixResult {
   FixTarget target{FixTarget::Planet};
-  std::string property{};
-  std::string display_property{};
+  std::string property;
+  std::string display_property;
   double value{0.0};
   bool ship_destroyed{false};
-  std::string ship_label{};
+  std::string ship_label;
 };
 
 [[nodiscard]] std::string render_fix_result(const FixResult& vm);
@@ -928,7 +928,7 @@ enum class NameTarget : std::uint8_t {
 /// Result of naming or renaming an entity via `name`.
 struct NameResult {
   NameTarget target{NameTarget::Ship};
-  std::string name{};
+  std::string name;
 };
 
 [[nodiscard]] std::string render_name_result(const NameResult& vm);
@@ -957,8 +957,8 @@ render_send_message_result(const SendMessageResult& vm);
 
 /// Result of posting a public bulletin via `post`.
 struct PostResult {
-  std::string sender{};
-  std::string message{};
+  std::string sender;
+  std::string message;
 };
 
 [[nodiscard]] std::string render_post_result(const PostResult& vm);
@@ -977,8 +977,8 @@ enum class AnnounceMode : std::uint8_t {
 /// `shout` / `think`.
 struct AnnounceResult {
   AnnounceMode mode{AnnounceMode::Announce};
-  std::string sender{};
-  std::string message{};
+  std::string sender;
+  std::string message;
 };
 
 [[nodiscard]] std::string
@@ -1008,12 +1008,12 @@ struct PageResult {
 struct TimestampedMessage {
   std::int64_t id{0};
   std::int64_t timestamp{0};
-  std::string message{};
+  std::string message;
 };
 
 /// View model for `read` / `read telegram`.
 struct TelegramReadResult {
-  std::vector<TimestampedMessage> messages{};
+  std::vector<TimestampedMessage> messages;
 };
 
 [[nodiscard]] TelegramReadResult
@@ -1025,10 +1025,10 @@ render_telegram_read_result(const TelegramReadResult& vm);
 
 /// View model for `read news`.
 struct NewsBundleResult {
-  std::vector<TimestampedMessage> declarations{};
-  std::vector<TimestampedMessage> combat{};
-  std::vector<TimestampedMessage> business{};
-  std::vector<TimestampedMessage> bulletins{};
+  std::vector<TimestampedMessage> declarations;
+  std::vector<TimestampedMessage> combat;
+  std::vector<TimestampedMessage> business;
+  std::vector<TimestampedMessage> bulletins;
 };
 
 [[nodiscard]] NewsBundleResult make_news_bundle_result(
@@ -1087,18 +1087,18 @@ using BlessValue =
 struct BlessResult {
   player_t target_player{0};
   BlessProperty property{BlessProperty::Money};
-  BlessValue value{};
-  std::string star_name{};
-  std::string planet_name{};
+  BlessValue value;
+  std::string star_name;
+  std::string planet_name;
 };
 
 [[nodiscard]] std::string render_bless_notification(const BlessResult& vm);
 
 /// View model for `help [<topic>]` documentation output.
 struct HelpViewModel {
-  std::string topic{};
+  std::string topic;
   bool is_index{false};
-  std::string content{};
+  std::string content;
 };
 
 [[nodiscard]] std::string render_help(const HelpViewModel& vm);
@@ -1111,11 +1111,11 @@ struct MarketLotSettlementNotice {
   resource_t amount{0};
   money_t bid{0};
   player_t seller{0};
-  std::string seller_name{};
+  std::string seller_name;
   player_t buyer{0};
-  std::string buyer_name{};
-  std::string star_name{};
-  std::string planet_name{};
+  std::string buyer_name;
+  std::string star_name;
+  std::string planet_name;
 };
 
 /// Formats the buyer's delivery telegram when a market lot settles.
@@ -1133,13 +1133,13 @@ render_market_sale_telegram(const MarketLotSettlementNotice& vm);
 /// Single winner entry in an end-of-game victory announcement.
 struct VictoryWinnerEntry {
   player_t player{0};
-  std::string name{};
+  std::string name;
 };
 
 /// View model for the end-of-game victory broadcast telegram.
 struct VictoryAnnouncementViewModel {
-  std::vector<VictoryWinnerEntry> big_winners{};
-  std::vector<VictoryWinnerEntry> lesser_winners{};
+  std::vector<VictoryWinnerEntry> big_winners;
+  std::vector<VictoryWinnerEntry> lesser_winners;
 };
 
 /// Formats the cohesive end-of-game victory broadcast telegram.

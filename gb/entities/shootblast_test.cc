@@ -62,18 +62,18 @@ void test_shoot_planet_to_ship_valid_attack() {
   ship.set_armor(5);
 
   const auto* race1 = ctx.em.peek_race(races.empire);
-  auto res = shoot_planet_to_ship(ctx.em, *race1, ship, 20);
-  test::expect_true(res.has_value());
-  test::expect_ge(res->damage, 0);
-  test::expect_eq(res->attacker_kind, ShipShotAttackerKind::Planet);
-  test::expect_eq(res->weapon, ShipShotWeaponKind::MediumGuns);
-  test::expect_eq(res->attacker_player, races.empire);
-  test::expect_false(res->target_location_display.empty());
-  test::expect_false(res->target_display.empty());
+  auto res =
+      test::require_value(shoot_planet_to_ship(ctx.em, *race1, ship, 20));
+  test::expect_ge(res.damage, 0);
+  test::expect_eq(res.attacker_kind, ShipShotAttackerKind::Planet);
+  test::expect_eq(res.weapon, ShipShotWeaponKind::MediumGuns);
+  test::expect_eq(res.attacker_player, races.empire);
+  test::expect_false(res.target_location_display.empty());
+  test::expect_false(res.target_display.empty());
 
   std::println(std::cout,
                "  ✓ shoot_planet_to_ship valid attack passed (damage={})",
-               res->damage);
+               res.damage);
 }
 
 void test_shoot_ship_to_planet_invalid_cases() {
@@ -166,21 +166,20 @@ void test_shoot_ship_to_planet_valid_attack() {
   ship.set_tech(10.0);
   ship.set_size(10);
 
-  auto res = shoot_ship_to_planet(ctx.em, ship, planet, 15, Coordinates{1, 1},
-                                  smap, 0, guntype_t::HEAVY);
-  test::expect_true(res.has_value());
-  test::expect_ge(res->sectors_destroyed, 0);
-  test::expect_false(res->ship_display.empty());
-  test::expect_false(res->location_display.empty());
-  test::expect_eq(res->previous_sector_owner, player_t{2});
-  test::expect_true(res->nuked_players.contains(player_t{2}));
+  auto res = test::require_value(shoot_ship_to_planet(
+      ctx.em, ship, planet, 15, Coordinates{1, 1}, smap, 0, guntype_t::HEAVY));
+  test::expect_ge(res.sectors_destroyed, 0);
+  test::expect_false(res.ship_display.empty());
+  test::expect_false(res.location_display.empty());
+  test::expect_eq(res.previous_sector_owner, player_t{2});
+  test::expect_true(res.nuked_players.contains(player_t{2}));
   test::expect_eq(planet.colony(player_t{5}).mob_points(), 50U);
   test::expect_eq(planet.colony(player_t{5}).combat_readiness(), 50U);
   test::expect_eq(planet.colony(player_t{5}).guns(), planet_guns(50));
 
   std::println(std::cout,
                "  ✓ shoot_ship_to_planet valid attack passed (numdest={})",
-               res->sectors_destroyed);
+               res.sectors_destroyed);
 }
 
 void test_shoot_ship_to_planet_cylindrical_seam_symmetry() {
@@ -222,18 +221,18 @@ void test_shoot_ship_to_planet_cylindrical_seam_symmetry() {
 
   // Strength 50 with HEAVY guns gives fac = 22.5 at d = 1 across the seam,
   // deterministically exceeding defense_bonus * uniform_rand(0, 10) (max 10).
-  auto res_a = shoot_ship_to_planet(ctx.em, ship, planet, 50, Coordinates{0, 5},
-                                    smap_a, 0, guntype_t::HEAVY);
-  test::expect_true(res_a.has_value());
-  test::expect_true(res_a->nuked_players.contains(2));
+  auto res_a = test::require_value(
+      shoot_ship_to_planet(ctx.em, ship, planet, 50, Coordinates{0, 5}, smap_a,
+                           0, guntype_t::HEAVY));
+  test::expect_true(res_a.nuked_players.contains(2));
   test::expect_eq(planet.colony(races.newcomer).sectors_owned(), 0U);
   test::expect_eq(planet.colony(races.newcomer).combat_readiness(), 0U);
   test::expect_eq(planet.colony(races.newcomer).guns(), 0);
 
-  auto res_b = shoot_ship_to_planet(ctx.em, ship, planet, 50, Coordinates{9, 5},
-                                    smap_b, 0, guntype_t::HEAVY);
-  test::expect_true(res_b.has_value());
-  test::expect_true(res_b->nuked_players.contains(2));
+  auto res_b = test::require_value(
+      shoot_ship_to_planet(ctx.em, ship, planet, 50, Coordinates{9, 5}, smap_b,
+                           0, guntype_t::HEAVY));
+  test::expect_true(res_b.nuked_players.contains(2));
 
   // Both seam-adjacent sectors sustain identical damage
   test::expect_eq(smap_a.get(Coordinates{9, 5}).get_popn(),
@@ -414,13 +413,12 @@ void test_zero_body_ship_combat() {
 
   // Attack zero-body ship - must not divide by zero or crash
   const auto* race = ctx.em.peek_race(races.empire);
-  auto res = shoot_planet_to_ship(ctx.em, *race, ship, 25);
-  test::expect_true(res.has_value());
-  test::expect_ge(res->damage, 0);
-  test::expect_false(res->target_location_display.empty());
+  auto res = test::require_value(shoot_planet_to_ship(ctx.em, *race, ship, 25));
+  test::expect_ge(res.damage, 0);
+  test::expect_false(res.target_location_display.empty());
 
   std::println(std::cout, "  ✓ zero-body ship combat passed (damage={})",
-               res->damage);
+               res.damage);
 }
 
 void test_penetration_factor_domain() {
@@ -598,10 +596,10 @@ void test_shoot_ship_to_ship_and_cew_caliber() {
 
   // 2. CEW attack (range != 0) succeeds even when conventional guns == NONE,
   //    using guntype_t::LIGHT equivalent destruct units.
-  auto cew_res = shoot_ship_to_ship(ctx.em, attacker, target, 10, 2, false);
-  test::expect_true(cew_res.has_value());
-  test::expect_eq(cew_res->weapon, ShipShotWeaponKind::Cew);
-  test::expect_eq(cew_res->strength, 10);
+  auto cew_res = test::require_value(
+      shoot_ship_to_ship(ctx.em, attacker, target, 10, 2, false));
+  test::expect_eq(cew_res.weapon, ShipShotWeaponKind::Cew);
+  test::expect_eq(cew_res.strength, 10);
 
   // 3. Out of range fails
   const auto orig_attacker_coords = attacker.coordinates();
@@ -619,10 +617,10 @@ void test_shoot_ship_to_ship_and_cew_caliber() {
   target.set_speed(speed_t{3});
   mine_attacker.power_on();
   mine_attacker.set_radiative_mode(true);
-  auto rad_res = shoot_ship_to_ship(ctx.em, mine_attacker, target, 10, 0, true);
-  test::expect_true(rad_res.has_value());
-  test::expect_eq(rad_res->weapon, ShipShotWeaponKind::Radiation);
-  test::expect_eq(rad_res->damage, rad_res->radiation_dosage);
+  auto rad_res = test::require_value(
+      shoot_ship_to_ship(ctx.em, mine_attacker, target, 10, 0, true));
+  test::expect_eq(rad_res.weapon, ShipShotWeaponKind::Radiation);
+  test::expect_eq(rad_res.damage, rad_res.radiation_dosage);
 
   // 4b. High-strength radiative CEW hit must not overflow 32-bit 40*penetrate
   // or emit Percentage invariant warnings (60M > INT32_MAX / 40).
@@ -657,9 +655,9 @@ void test_shoot_ship_to_ship_and_cew_caliber() {
   attacker.set_fire_laser(5);
   attacker.set_focus(true);
   target.admin_override_alive(true);
-  auto laser_res = shoot_ship_to_ship(ctx.em, attacker, target, 5, 0, false);
-  test::expect_true(laser_res.has_value());
-  test::expect_eq(laser_res->weapon, ShipShotWeaponKind::FocusedLaser);
+  auto laser_res = test::require_value(
+      shoot_ship_to_ship(ctx.em, attacker, target, 5, 0, false));
+  test::expect_eq(laser_res.weapon, ShipShotWeaponKind::FocusedLaser);
 
   std::println(std::cout,
                "  ✓ shoot_ship_to_ship guard clauses and CEW caliber passed");
@@ -710,23 +708,22 @@ void test_critical_hit_systems_and_mine_guards() {
   target.install_laser();
   target.install_cloak();
   target.install_hyperdrive();
-  auto no_crit =
-      shoot_ship_to_ship(ctx.em, crippled_attacker, target, 1, 0, false);
-  test::expect_true(no_crit.has_value());
-  test::expect_false(no_crit->critical.systems.cew_destroyed);
-  test::expect_false(no_crit->critical.systems.laser_destroyed);
-  test::expect_false(no_crit->critical.systems.cloak_destroyed);
-  test::expect_false(no_crit->critical.systems.hyper_drive_destroyed);
+  auto no_crit = test::require_value(
+      shoot_ship_to_ship(ctx.em, crippled_attacker, target, 1, 0, false));
+  test::expect_false(no_crit.critical.systems.cew_destroyed);
+  test::expect_false(no_crit.critical.systems.laser_destroyed);
+  test::expect_false(no_crit.critical.systems.cloak_destroyed);
+  test::expect_false(no_crit.critical.systems.hyper_drive_destroyed);
 
   // 2. Unarmored tiny target (size = 1, armor = 0) hit by massive heavy salvo
   // -> eff_size = 1, critdam clamps to 100 -> all equipped subsystems destroyed
   target.set_armor(0);
-  auto full_crit = shoot_ship_to_ship(ctx.em, attacker, target, 50, 0, false);
-  test::expect_true(full_crit.has_value());
-  test::expect_true(full_crit->critical.systems.cew_destroyed);
-  test::expect_true(full_crit->critical.systems.laser_destroyed);
-  test::expect_true(full_crit->critical.systems.cloak_destroyed);
-  test::expect_true(full_crit->critical.systems.hyper_drive_destroyed);
+  auto full_crit = test::require_value(
+      shoot_ship_to_ship(ctx.em, attacker, target, 50, 0, false));
+  test::expect_true(full_crit.critical.systems.cew_destroyed);
+  test::expect_true(full_crit.critical.systems.laser_destroyed);
+  test::expect_true(full_crit.critical.systems.cloak_destroyed);
+  test::expect_true(full_crit.critical.systems.hyper_drive_destroyed);
 
   // 3. Mine proximity, unlaunched canister targeting, and domine guard clauses
   test::expect_false(check_mine_proximity_trigger(attacker, ctx.em));

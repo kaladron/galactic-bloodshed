@@ -253,9 +253,9 @@ int main() {
                         .in_planet_orbit(1, 4)
                         .build_handle();
 
-    auto target = find_bombardment_target(ctx.em, *gen_ship, race1);
-    test::expect_true(target.has_value());
-    test::expect_eq(*target, (Coordinates{2, 2}));
+    auto target =
+        test::require_value(find_bombardment_target(ctx.em, *gen_ship, race1));
+    test::expect_eq(target, (Coordinates{2, 2}));
 
     // 2. Programmed berserker specifically targeting Race 3 prioritizes Race 3
     // at (1, 1)
@@ -265,9 +265,9 @@ int main() {
                          .with_special(MindData{.target_player = player_t{3}})
                          .build_handle();
 
-    auto prog_target = find_bombardment_target(ctx.em, *prog_ship, race1);
-    test::expect_true(prog_target.has_value());
-    test::expect_eq(*prog_target, (Coordinates{1, 1}));
+    auto prog_target =
+        test::require_value(find_bombardment_target(ctx.em, *prog_ship, race1));
+    test::expect_eq(prog_target, (Coordinates{1, 1}));
 
     // 3. If no war target exists, falls back to foreign colony
     Race race4 = make_test_race({.player = 4});
@@ -278,11 +278,11 @@ int main() {
                             .in_planet_orbit(1, 4)
                             .build_handle();
 
-    auto neutral_target = find_bombardment_target(ctx.em, *neutral_ship, race4);
-    test::expect_true(neutral_target.has_value());
-    test::expect_true(*neutral_target == (Coordinates{1, 1}) ||
-                      *neutral_target == (Coordinates{2, 2}) ||
-                      *neutral_target == (Coordinates{3, 3}));
+    auto neutral_target = test::require_value(
+        find_bombardment_target(ctx.em, *neutral_ship, race4));
+    test::expect_true(neutral_target == (Coordinates{1, 1}) ||
+                      neutral_target == (Coordinates{2, 2}) ||
+                      neutral_target == (Coordinates{3, 3}));
   }
 
   // =========================================================================

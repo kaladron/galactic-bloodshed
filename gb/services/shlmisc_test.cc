@@ -11,15 +11,9 @@ import std;
 namespace {
 // Tests for string_to_shipnum
 void test_string_to_shipnum() {
-  auto a = string_to_shipnum("123");
-  test::expect_true(a.has_value());
-  test::expect_eq(*a, 123);
-  auto b = string_to_shipnum("#123");
-  test::expect_true(b.has_value());
-  test::expect_eq(*b, 123);
-  auto c = string_to_shipnum("##123");
-  test::expect_true(c.has_value());
-  test::expect_eq(*c, 123);
+  test::expect_eq(test::require_value(string_to_shipnum("123")), 123);
+  test::expect_eq(test::require_value(string_to_shipnum("#123")), 123);
+  test::expect_eq(test::require_value(string_to_shipnum("##123")), 123);
   auto d = string_to_shipnum("abc");
   test::expect_false(d.has_value());
   auto e = string_to_shipnum("##abc");
@@ -42,54 +36,42 @@ void test_string_to_shipnum() {
 // Tests for get4args
 void test_single_values() {
   // Test "5,10" -> ({5, 10}, {5, 10})
-  auto result = get4args("5,10");
-  test::expect_true(result.has_value());
-  auto [low, high] = *result;
+  auto [low, high] = test::require_value(get4args("5,10"));
   test::expect_eq(low, Coordinates{5, 10});
   test::expect_eq(high, Coordinates{5, 10});
 }
 
 void test_x_range_y_single() {
   // Test "1:5,10" -> ({1, 10}, {5, 10})
-  auto result = get4args("1:5,10");
-  test::expect_true(result.has_value());
-  auto [low, high] = *result;
+  auto [low, high] = test::require_value(get4args("1:5,10"));
   test::expect_eq(low, Coordinates{1, 10});
   test::expect_eq(high, Coordinates{5, 10});
 }
 
 void test_x_single_y_range() {
   // Test "5,3:8" -> ({5, 3}, {5, 8})
-  auto result = get4args("5,3:8");
-  test::expect_true(result.has_value());
-  auto [low, high] = *result;
+  auto [low, high] = test::require_value(get4args("5,3:8"));
   test::expect_eq(low, Coordinates{5, 3});
   test::expect_eq(high, Coordinates{5, 8});
 }
 
 void test_both_ranges() {
   // Test "1:10,20:30" -> ({1, 20}, {10, 30})
-  auto result = get4args("1:10,20:30");
-  test::expect_true(result.has_value());
-  auto [low, high] = *result;
+  auto [low, high] = test::require_value(get4args("1:10,20:30"));
   test::expect_eq(low, Coordinates{1, 20});
   test::expect_eq(high, Coordinates{10, 30});
 }
 
 void test_negative_values() {
   // Test "-5:5,-10:10" -> ({-5, -10}, {5, 10})
-  auto result = get4args("-5:5,-10:10");
-  test::expect_true(result.has_value());
-  auto [low, high] = *result;
+  auto [low, high] = test::require_value(get4args("-5:5,-10:10"));
   test::expect_eq(low, Coordinates{-5, -10});
   test::expect_eq(high, Coordinates{5, 10});
 }
 
 void test_zero_values() {
   // Test "0:0,0:0" -> ({0, 0}, {0, 0})
-  auto result = get4args("0:0,0:0");
-  test::expect_true(result.has_value());
-  auto [low, high] = *result;
+  auto [low, high] = test::require_value(get4args("0:0,0:0"));
   test::expect_eq(low, Coordinates{0, 0});
   test::expect_eq(high, Coordinates{0, 0});
 }
@@ -151,18 +133,14 @@ void test_whitespace() {
 
 void test_large_numbers() {
   // Test "999:9999,8888:7777" -> ({999, 8888}, {9999, 7777})
-  auto result = get4args("999:9999,8888:7777");
-  test::expect_true(result.has_value());
-  auto [low, high] = *result;
+  auto [low, high] = test::require_value(get4args("999:9999,8888:7777"));
   test::expect_eq(low, Coordinates{999, 8888});
   test::expect_eq(high, Coordinates{9999, 7777});
 }
 
 void test_single_digit_values() {
   // Test "1,2" -> ({1, 2}, {1, 2})
-  auto result = get4args("1,2");
-  test::expect_true(result.has_value());
-  auto [low, high] = *result;
+  auto [low, high] = test::require_value(get4args("1,2"));
   test::expect_eq(low, Coordinates{1, 2});
   test::expect_eq(high, Coordinates{1, 2});
 }

@@ -396,10 +396,10 @@ void test_orbit_space_mirror_aiming() {
   test::expect_ne(mirror, nullptr);
 
   // 1. Target coordinates for planet: Star (100, 200) + Planet (0, 0)
-  auto coords = ctx.em.resolve_mirror_target_coordinates(*mirror);
-  test::expect_true(coords.has_value());
-  test::expect_eq(coords->x, 100.0);
-  test::expect_eq(coords->y, 200.0);
+  auto coords =
+      test::require_value(ctx.em.resolve_mirror_target_coordinates(*mirror));
+  test::expect_eq(coords.x, 100.0);
+  test::expect_eq(coords.y, 200.0);
 
   // 2. Aim at a ship located at (150.0, 250.0) -> south-east heading
   ctx.em.mutate_as<SpaceMirrorShip>(
@@ -407,10 +407,10 @@ void test_orbit_space_mirror_aiming() {
 
   const auto* updated_mirror =
       ctx.em.peek_ship(mirror_id)->as<SpaceMirrorShip>();
-  auto ship_coords = ctx.em.resolve_mirror_target_coordinates(*updated_mirror);
-  test::expect_true(ship_coords.has_value());
-  test::expect_eq(ship_coords->x, 150.0);
-  test::expect_eq(ship_coords->y, 250.0);
+  auto ship_coords = test::require_value(
+      ctx.em.resolve_mirror_target_coordinates(*updated_mirror));
+  test::expect_eq(ship_coords.x, 150.0);
+  test::expect_eq(ship_coords.y, 250.0);
 
   const compass_octant_t dir =
       ctx.em.resolve_mirror_aim_direction(*updated_mirror);

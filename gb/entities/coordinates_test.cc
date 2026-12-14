@@ -68,20 +68,17 @@ int main() {
   test::expect_lt(c2, c1);
 
   // Parsing valid strings
-  auto p1 = Coordinates::parse("5,10");
-  test::expect_true(p1.has_value());
-  test::expect_eq(p1->x, 5);
-  test::expect_eq(p1->y, 10);
+  auto p1 = test::require_value(Coordinates::parse("5,10"));
+  test::expect_eq(p1.x, 5);
+  test::expect_eq(p1.y, 10);
 
-  auto p2 = Coordinates::parse("  12 , -34  ");
-  test::expect_true(p2.has_value());
-  test::expect_eq(p2->x, 12);
-  test::expect_eq(p2->y, -34);
+  auto p2 = test::require_value(Coordinates::parse("  12 , -34  "));
+  test::expect_eq(p2.x, 12);
+  test::expect_eq(p2.y, -34);
 
-  auto p3 = Coordinates::parse("0,0");
-  test::expect_true(p3.has_value());
-  test::expect_eq(p3->x, 0);
-  test::expect_eq(p3->y, 0);
+  auto p3 = test::require_value(Coordinates::parse("0,0"));
+  test::expect_eq(p3.x, 0);
+  test::expect_eq(p3.y, 0);
 
   // Parsing invalid strings
   test::expect_false(Coordinates::parse("").has_value());

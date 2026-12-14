@@ -90,12 +90,12 @@ void test_makeplanet_determinism() {
   test::expect_eq(p1.temp(), p2.temp());
   test::expect_eq(p1.conditions().oxygen, p2.conditions().oxygen);
   test::expect_eq(p1.conditions().nitrogen, p2.conditions().nitrogen);
-  test::expect_true(smap1.has_value());
-  test::expect_true(smap2.has_value());
+  const auto& map1 = test::require_value(smap1);
+  const auto& map2 = test::require_value(smap2);
 
-  for (const Coordinates c : smap1->coordinates()) {
-    const auto& s1 = smap1->get(c);
-    const auto& s2 = smap2->get(c);
+  for (const Coordinates c : map1.coordinates()) {
+    const auto& s1 = map1.get(c);
+    const auto& s2 = map2.get(c);
     test::expect_eq(s1.get_type(), s2.get_type());
     test::expect_eq(s1.get_condition(), s2.get_condition());
     test::expect_eq(s1.get_resource(), s2.get_resource());
@@ -119,8 +119,7 @@ void test_asteroid_generation() {
     test::expect_le(p.dimensions().x, 4);
     test::expect_ge(p.dimensions().y, 1);
     test::expect_le(p.dimensions().y, 3);
-    test::expect_true(smap.has_value());
-    test::expect_eq(smap->num_sectors(), p.num_sectors());
+    test::expect_eq(test::require_value(smap).num_sectors(), p.num_sectors());
     if (p.dimensions().y == 1) {
       saw_maxy_1 = true;
     }
@@ -139,13 +138,13 @@ void test_cold_planet_polar_icing() {
   std::optional<SectorMap> smap;
   // Very distant from cold star -> extreme cold
   Planet p = GB::creator::makeplanet(3000.0, 0, PlanetType::EARTH, 1, 1, smap);
-  test::expect_true(smap.has_value());
+  const auto& map = test::require_value(smap);
 
   const int maxy = p.dimensions().y;
   bool saw_ice = false;
-  for (const Coordinates c : smap->coordinates()) {
+  for (const Coordinates c : map.coordinates()) {
     if (c.y == 0 || c.y == maxy - 1) {
-      const auto& s = smap->get(c);
+      const auto& s = map.get(c);
       if (s.get_condition() == SectorType::SEC_ICE) {
         saw_ice = true;
         // Verify underlying type is also SEC_ICE
@@ -173,11 +172,11 @@ void test_multipass_surface_generation() {
     std::optional<SectorMap> smap;
     // Warm star so equatorial/temperate continents are not iced over
     Planet p = GB::creator::makeplanet(100.0, 9000, type, 1, 1, smap);
-    test::expect_true(smap.has_value());
-    test::expect_eq(smap->num_sectors(), p.num_sectors());
+    const auto& map = test::require_value(smap);
+    test::expect_eq(map.num_sectors(), p.num_sectors());
 
     int land_count = 0;
-    for (const Sector& s : *smap) {
+    for (const Sector& s : map) {
       // Every generated sector has synchronized underlying type and condition
       test::expect_eq(s.get_type(), s.get_condition());
       if (s.get_type() == SectorType::SEC_LAND) {

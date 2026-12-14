@@ -283,18 +283,18 @@ void test_fuel_matrix() {
       });
     });
   });
-  test::expect_true(toxwc_id.has_value());
+  const auto toxwc_ship_id = test::require_value(toxwc_id);
 
   // Fuel the landed auto-spawned canister and verify projection from planet
   // surface to /Vega, then launch into /Sol orbit alongside the probe and
   // verify `fuel #<id> /Sol` succeeds for both.
   ctx.em.mutate_star(2, [](Star& s) { s.mark_explored_by(pilot_player); });
-  ctx.em.mutate_ship(*toxwc_id, [](Ship& s) { s.add_fuel(19.54); });
-  ctx.assert_dispatch_success(g,
-                              {"fuel", std::format("#{}", *toxwc_id), "/Vega"});
+  ctx.em.mutate_ship(toxwc_ship_id, [](Ship& s) { s.add_fuel(19.54); });
+  ctx.assert_dispatch_success(
+      g, {"fuel", std::format("#{}", toxwc_ship_id), "/Vega"});
   test::expect_contains(g.out.str(), "FUEL ESTIMATES");
 
-  ctx.em.mutate_ship(*toxwc_id, [&](Ship& s) {
+  ctx.em.mutate_ship(toxwc_ship_id, [&](Ship& s) {
     s.enter_star_orbit(1);
     const auto star_coords = ctx.em.peek_star(1)->coordinates();
     s.set_coordinates(star_coords + SystemCoordinates{514.11, 0.0});
@@ -304,8 +304,8 @@ void test_fuel_matrix() {
   test::expect_contains(g.out.str(), "At Current Fuel Cargo");
   test::expect_contains(g.out.str(), "At Optimum Fuel Level");
 
-  ctx.assert_dispatch_success(g,
-                              {"fuel", std::format("#{}", *toxwc_id), "/Sol"});
+  ctx.assert_dispatch_success(
+      g, {"fuel", std::format("#{}", toxwc_ship_id), "/Sol"});
   test::expect_contains(g.out.str(), "At Current Fuel Cargo");
   test::expect_contains(g.out.str(), "At Optimum Fuel Level");
 

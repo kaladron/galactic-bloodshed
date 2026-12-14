@@ -71,15 +71,15 @@ void test_universe_generator_in_memory() {
 
     // Verify each planet of the star was persisted
     for (planetnum_t pnum = 1; pnum <= star_opt->numplanets(); ++pnum) {
-      auto planet_opt = planet_repo.find_by_location(snum, pnum);
-      test::expect_true(planet_opt.has_value());
-      test::expect_eq(planet_opt->star_id(), snum);
-      test::expect_eq(planet_opt->planet_order(), pnum);
-      test::expect_gt(planet_opt->dimensions().x, 0);
-      test::expect_gt(planet_opt->dimensions().y, 0);
+      auto planet =
+          test::require_value(planet_repo.find_by_location(snum, pnum));
+      test::expect_eq(planet.star_id(), snum);
+      test::expect_eq(planet.planet_order(), pnum);
+      test::expect_gt(planet.dimensions().x, 0);
+      test::expect_gt(planet.dimensions().y, 0);
 
-      if (planet_opt->type() != PlanetType::GASGIANT) {
-        auto smap = sector_repo.load_map(*planet_opt);
+      if (planet.type() != PlanetType::GASGIANT) {
+        auto smap = sector_repo.load_map(planet);
         test::expect_gt(smap.num_sectors(), 0);
       }
     }
@@ -177,9 +177,8 @@ void test_universe_generator_custom_names() {
   StarRepository star_repo(store);
   std::set<std::string> expected_names{"Sol", "Alpha Centauri", "Sirius"};
   for (starnum_t snum = 1; snum <= 3; ++snum) {
-    auto star_opt = star_repo.find_by_number(snum);
-    test::expect_true(star_opt.has_value());
-    test::expect_true(expected_names.contains(star_opt->get_name()));
+    auto star = test::require_value(star_repo.find_by_number(snum));
+    test::expect_true(expected_names.contains(star.get_name()));
   }
 
   std::println(std::cout, "  ✓ Custom star and planet name injection passed");

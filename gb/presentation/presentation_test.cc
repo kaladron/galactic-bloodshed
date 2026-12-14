@@ -776,16 +776,17 @@ void test_canonical_star_planet_sector_projectors() {
   const auto sv_low_tech =
       GB::presentation::project_star_view(ctx.em, viewer1, 1);
   test::expect_true(sv_low_tech.explored);
-  test::expect_true(sv_low_tech.details.has_value());
-  test::expect_false(sv_low_tech.details->stability.has_value());
-  test::expect_eq(sv_low_tech.details->planets.size(), 2);
+  const auto& low_tech_details = test::require_value(sv_low_tech.details);
+  test::expect_false(low_tech_details.stability.has_value());
+  test::expect_eq(low_tech_details.planets.size(), 2);
 
   // Explored star for mortal with high tech (Sol = 1, tech = 20 >=
   // TECH_SEE_STABILITY)
   ctx.em.mutate_race(viewer_id, [](Race& r) { r.set_tech(20.0); });
   const auto sv_high_tech =
       GB::presentation::project_star_view(ctx.em, viewer1, 1);
-  test::expect_true(sv_high_tech.details->stability.has_value());
+  test::expect_true(
+      test::require_value(sv_high_tech.details).stability.has_value());
   const std::string sv_json_exp =
       GB::presentation::render_json_star_view(sv_high_tech);
   test::expect_contains(sv_json_exp, R"("type":"star")");
@@ -820,9 +821,9 @@ void test_canonical_star_planet_sector_projectors() {
   const auto pv_orbit =
       GB::presentation::project_planet_view(ctx.em, viewer1, 2, 1);
   test::expect_false(pv_orbit.explored);
-  test::expect_true(pv_orbit.environment.has_value());
-  test::expect_true(pv_orbit.environment->aliens_unknown);
-  test::expect_true(pv_orbit.environment->aliens.empty());
+  const auto& pv_orbit_env = test::require_value(pv_orbit.environment);
+  test::expect_true(pv_orbit_env.aliens_unknown);
+  test::expect_true(pv_orbit_env.aliens.empty());
   test::expect_false(pv_orbit.colony.has_value());
   test::expect_contains(
       GB::presentation::render_mobilize_status({.planet = pv_orbit}),
@@ -839,7 +840,8 @@ void test_canonical_star_planet_sector_projectors() {
                      [](Race& r) { r.set_tech(15.0); });  // >= TECH_EXPLORE
   const auto pv_orbit_high_tech =
       GB::presentation::project_planet_view(ctx.em, viewer1, 2, 1);
-  test::expect_false(pv_orbit_high_tech.environment->aliens_unknown);
+  test::expect_false(
+      test::require_value(pv_orbit_high_tech.environment).aliens_unknown);
 
   // Mortal with numsectsowned > 0 on an unexplored planet
   ctx.em.mutate_planet(2, 1, [&](Planet& p) {
@@ -865,8 +867,8 @@ void test_canonical_star_planet_sector_projectors() {
   });
   const auto pv_no_crystal =
       GB::presentation::project_planet_view(ctx.em, viewer1, 1, 1);
-  test::expect_true(pv_no_crystal.environment.has_value());
-  test::expect_false(pv_no_crystal.environment->crystal_sectors.has_value());
+  test::expect_false(test::require_value(pv_no_crystal.environment)
+                         .crystal_sectors.has_value());
   test::expect_true(pv_no_crystal.colony.has_value());
 
   // With crystal discovery, routes, and alien presence:
@@ -943,7 +945,8 @@ void test_canonical_star_planet_sector_projectors() {
   ctx.em.mutate_race(viewer_id, [&](Race& r) { r.make_peace_with(alien_id); });
   const auto pv_neutral =
       GB::presentation::project_planet_view(ctx.em, viewer1, 1, 1);
-  test::expect_false(pv_neutral.environment->aliens[0].at_war);
+  test::expect_false(
+      test::require_value(pv_neutral.environment).aliens[0].at_war);
 
   const std::string pv_json_full =
       GB::presentation::render_json_planet_view(pv_full);
@@ -1000,12 +1003,11 @@ void test_canonical_star_planet_sector_projectors() {
   test::expect_false(grid_mortal_unseen.has_value());
 
   // Full grid on Earth (1, 1)
-  const auto grid_full =
-      GB::presentation::project_sector_grid_view(ctx.em, viewer1, 1, 1);
-  test::expect_true(grid_full.has_value());
-  test::expect_false(grid_full->partial);
-  test::expect_eq(grid_full->snum, 1);
-  test::expect_eq(grid_full->pnum, 1);
+  const auto& grid_full_val = test::require_value(
+      GB::presentation::project_sector_grid_view(ctx.em, viewer1, 1, 1));
+  test::expect_false(grid_full_val.partial);
+  test::expect_eq(grid_full_val.snum, 1);
+  test::expect_eq(grid_full_val.pnum, 1);
 
   // Sparse coordinate filter on Earth
   // Sector {0, 0} is owned by viewer_id with crystals
@@ -1035,42 +1037,44 @@ void test_canonical_star_planet_sector_projectors() {
 
   const std::flat_set<Coordinates> filter{Coordinates{0, 0}, Coordinates{1, 0},
                                           Coordinates{2, 0}};
-  const auto grid_filtered = GB::presentation::project_sector_grid_view(
-      ctx.em, viewer1, 1, 1, &filter);
-  test::expect_true(grid_filtered.has_value());
-  test::expect_true(grid_filtered->partial);
-  test::expect_eq(grid_filtered->sectors.size(), 3);
+  const auto& grid_filtered_val =
+      test::require_value(GB::presentation::project_sector_grid_view(
+          ctx.em, viewer1, 1, 1, &filter));
+  test::expect_true(grid_filtered_val.partial);
+  test::expect_eq(grid_filtered_val.sectors.size(), 3);
 
   // Sector {0, 0}: owned by viewer_id, has viewer + foreign landed ships, and
   // crystals
-  const auto& sec0 = grid_filtered->sectors[0];
+  const auto& sec0 = grid_filtered_val.sectors[0];
   test::expect_eq(sec0.coords, (Coordinates{0, 0}));
   test::expect_eq(sec0.owner, viewer_id);
   test::expect_eq(sec0.ships.size(), 2);
   test::expect_eq(sec0.ships[0].owner, viewer_id);
   test::expect_eq(sec0.ships[1].owner, alien_id);
-  test::expect_true(sec0.details.has_value());
-  test::expect_true(sec0.details->crystals);
-  test::expect_true(sec0.details->mobilization.has_value());
+  const auto& sec0_details = test::require_value(sec0.details);
+  test::expect_true(sec0_details.crystals);
+  test::expect_true(sec0_details.mobilization.has_value());
 
   // Sector {1, 0}: owned by alien_id (foreign) -> mobilization hidden from
   // mortal
-  const auto& sec1 = grid_filtered->sectors[1];
+  const auto& sec1 = grid_filtered_val.sectors[1];
   test::expect_eq(sec1.coords, (Coordinates{1, 0}));
   test::expect_eq(sec1.owner, alien_id);
-  test::expect_false(sec1.details->mobilization.has_value());
+  test::expect_false(
+      test::require_value(sec1.details).mobilization.has_value());
 
   // Sector {2, 0}: unowned -> owner nullopt, mobilization nullopt, crystals
   // false
-  const auto& sec2 = grid_filtered->sectors[2];
+  const auto& sec2 = grid_filtered_val.sectors[2];
   test::expect_eq(sec2.coords, (Coordinates{2, 0}));
   test::expect_false(sec2.owner.has_value());
-  test::expect_false(sec2.details->mobilization.has_value());
-  test::expect_false(sec2.details->crystals);
+  const auto& sec2_details = test::require_value(sec2.details);
+  test::expect_false(sec2_details.mobilization.has_value());
+  test::expect_false(sec2_details.crystals);
 
   // JSON rendering of sector grid view
   const std::string grid_json =
-      GB::presentation::render_json_sector_grid_view(*grid_filtered);
+      GB::presentation::render_json_sector_grid_view(grid_filtered_val);
   test::expect_contains(grid_json, R"("type":"sectors")");
   test::expect_contains(grid_json, R"("partial":true)");
   test::expect_contains(grid_json, R"("sectors":)");
@@ -1122,11 +1126,10 @@ void test_canonical_ship_view_projectors() {
                              .numbered(99)
                              .with_alive(false)
                              .build_in_memory();
-  const auto dead_view =
-      GB::presentation::project_ship_view(ctx.em, viewer1, *dead_ship);
-  test::expect_true(dead_view.has_value());
-  test::expect_false(dead_view->alive);
-  test::expect_eq(dead_view->id, 99);
+  const auto dead_view = test::require_value(
+      GB::presentation::project_ship_view(ctx.em, viewer1, *dead_ship));
+  test::expect_false(dead_view.alive);
+  test::expect_eq(dead_view.id, 99);
 
   // 4. Contact visibility:
   const auto s1_id = TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
@@ -1150,17 +1153,18 @@ void test_canonical_ship_view_projectors() {
           .owned_by(foreign_id)
           .in_star_orbit(1)
           .build();
-  const auto foreign_star_proj = GB::presentation::project_ship_view(
-      ctx.em, viewer1, *ctx.em.peek_ship(foreign_star_ship_id), &sight);
-  test::expect_true(foreign_star_proj.has_value());
-  test::expect_eq(foreign_star_proj->id, foreign_star_ship_id);
+  const auto foreign_star_proj =
+      test::require_value(GB::presentation::project_ship_view(
+          ctx.em, viewer1, *ctx.em.peek_ship(foreign_star_ship_id), &sight));
+  test::expect_eq(foreign_star_proj.id, foreign_star_ship_id);
   // Foreign ship: internal view must be nullopt
-  test::expect_false(foreign_star_proj->internal.has_value());
+  test::expect_false(foreign_star_proj.internal.has_value());
   // Location view present (star scope)
-  test::expect_true(foreign_star_proj->location.has_value());
-  test::expect_eq(foreign_star_proj->location->level, ScopeLevel::LEVEL_STAR);
-  test::expect_eq(foreign_star_proj->location->snum, starnum_t{1});
-  test::expect_false(foreign_star_proj->location->pnum.has_value());
+  const auto& foreign_star_loc =
+      test::require_value(foreign_star_proj.location);
+  test::expect_eq(foreign_star_loc.level, ScopeLevel::LEVEL_STAR);
+  test::expect_eq(foreign_star_loc.snum, starnum_t{1});
+  test::expect_false(foreign_star_loc.pnum.has_value());
 
   // Foreign landed ship with planet sight (planet scope)
   const auto foreign_landed_ship_id =
@@ -1169,13 +1173,15 @@ void test_canonical_ship_view_projectors() {
           .landed_on(1, 1, Coordinates{0, 0})
           .with_crew(10, 0)
           .build();
-  const auto foreign_landed_proj = GB::presentation::project_ship_view(
-      ctx.em, viewer1, *ctx.em.peek_ship(foreign_landed_ship_id), &sight);
-  test::expect_true(foreign_landed_proj.has_value());
-  test::expect_true(foreign_landed_proj->location->landed);
-  test::expect_eq(foreign_landed_proj->location->level, ScopeLevel::LEVEL_PLAN);
-  test::expect_eq(foreign_landed_proj->location->snum, starnum_t{1});
-  test::expect_eq(foreign_landed_proj->location->pnum, planetnum_t{1});
+  const auto foreign_landed_proj =
+      test::require_value(GB::presentation::project_ship_view(
+          ctx.em, viewer1, *ctx.em.peek_ship(foreign_landed_ship_id), &sight));
+  const auto& foreign_landed_loc =
+      test::require_value(foreign_landed_proj.location);
+  test::expect_true(foreign_landed_loc.landed);
+  test::expect_eq(foreign_landed_loc.level, ScopeLevel::LEVEL_PLAN);
+  test::expect_eq(foreign_landed_loc.snum, starnum_t{1});
+  test::expect_eq(foreign_landed_loc.pnum, planetnum_t{1});
 
   // Foreign orbiting ship at planet (is_landed() == false, whatorbits ==
   // LEVEL_PLAN)
@@ -1185,10 +1191,10 @@ void test_canonical_ship_view_projectors() {
           .in_planet_orbit(1, 1)
           .with_crew(10, 0)
           .build();
-  const auto foreign_orbit_proj = GB::presentation::project_ship_view(
-      ctx.em, viewer1, *ctx.em.peek_ship(foreign_orbit_ship_id));
-  test::expect_true(foreign_orbit_proj.has_value());
-  test::expect_false(foreign_orbit_proj->location->landed);
+  const auto foreign_orbit_proj =
+      test::require_value(GB::presentation::project_ship_view(
+          ctx.em, viewer1, *ctx.em.peek_ship(foreign_orbit_ship_id)));
+  test::expect_false(test::require_value(foreign_orbit_proj.location).landed);
 
   // Foreign invisible ship (orbiting stealth mine) -> returns nullopt
   const auto foreign_invis_id = TestShipBuilder(ctx.em, ShipType::STYPE_MINE)
@@ -1220,23 +1226,27 @@ void test_canonical_ship_view_projectors() {
           .has_value());
   const ScopeContext god_viewer{
       .player = races.deity, .governor = 1, .god = true};
-  const auto god_hangar_proj = GB::presentation::project_ship_view(
-      ctx.em, god_viewer, *ctx.em.peek_ship(foreign_hangar_id), &sight);
-  test::expect_true(god_hangar_proj.has_value());
-  test::expect_eq(god_hangar_proj->location->dest_shipno, foreign_carrier_id);
+  const auto god_hangar_proj =
+      test::require_value(GB::presentation::project_ship_view(
+          ctx.em, god_viewer, *ctx.em.peek_ship(foreign_hangar_id), &sight));
+  test::expect_eq(test::require_value(god_hangar_proj.location).dest_shipno,
+                  foreign_carrier_id);
 
   // Foreign spaceborne ship with private intercept order (whatdest ==
   // LEVEL_SHIP, !docked) hides dest_shipno from mortals while exposing it to
   // Deity
   ctx.em.mutate_ship(foreign_star_ship_id,
                      [&](Ship& s) { s.set_ship_destination(s1_id); });
-  const auto intercept_mortal_proj = GB::presentation::project_ship_view(
-      ctx.em, viewer1, *ctx.em.peek_ship(foreign_star_ship_id), &sight);
-  test::expect_true(intercept_mortal_proj.has_value());
-  test::expect_false(intercept_mortal_proj->location->dest_shipno.has_value());
-  const auto intercept_god_proj = GB::presentation::project_ship_view(
-      ctx.em, god_viewer, *ctx.em.peek_ship(foreign_star_ship_id), &sight);
-  test::expect_eq(intercept_god_proj->location->dest_shipno, s1_id);
+  const auto intercept_mortal_proj =
+      test::require_value(GB::presentation::project_ship_view(
+          ctx.em, viewer1, *ctx.em.peek_ship(foreign_star_ship_id), &sight));
+  test::expect_false(test::require_value(intercept_mortal_proj.location)
+                         .dest_shipno.has_value());
+  const auto intercept_god_proj =
+      test::require_value(GB::presentation::project_ship_view(
+          ctx.em, god_viewer, *ctx.em.peek_ship(foreign_star_ship_id), &sight));
+  test::expect_eq(test::require_value(intercept_god_proj.location).dest_shipno,
+                  s1_id);
 
   // 5. SpaceMirrorShip targeting and orientation
   const auto mirror_id = TestShipBuilder(ctx.em, ShipType::STYPE_MIRROR)
@@ -1253,57 +1263,58 @@ void test_canonical_ship_view_projectors() {
     test::expect_contains(GB::presentation::render_json_ship_view(*mirror_proj),
                           "\"mirror_orientation\":");
   }
-  test::expect_false(
-      foreign_star_proj->location->mirror_orientation.has_value());
+  test::expect_false(foreign_star_loc.mirror_orientation.has_value());
 
   // 6. Own ship internal view (owner viewing):
   // - LEVEL_STAR destination
   ctx.em.mutate_ship(s1_id, [](Ship& s) { s.set_star_destination(1); });
-  const auto s1_proj_star = GB::presentation::project_ship_view(
-      ctx.em, viewer1, *ctx.em.peek_ship(s1_id));
-  test::expect_true(s1_proj_star.has_value());
-  test::expect_true(s1_proj_star->internal.has_value());
-  test::expect_eq(s1_proj_star->internal->navigation.dest_level,
+  const auto s1_proj_star =
+      test::require_value(GB::presentation::project_ship_view(
+          ctx.em, viewer1, *ctx.em.peek_ship(s1_id)));
+  const auto& s1_star_internal = test::require_value(s1_proj_star.internal);
+  test::expect_eq(s1_star_internal.navigation.dest_level,
                   ScopeLevel::LEVEL_STAR);
-  test::expect_eq(s1_proj_star->internal->navigation.dest_star, starnum_t{1});
-  test::expect_false(
-      s1_proj_star->internal->navigation.dest_planet.has_value());
+  test::expect_eq(s1_star_internal.navigation.dest_star, starnum_t{1});
+  test::expect_false(s1_star_internal.navigation.dest_planet.has_value());
 
   // - LEVEL_PLAN destination
   ctx.em.mutate_ship(s1_id, [](Ship& s) { s.set_planet_destination(1, 1); });
-  const auto s1_proj_plan = GB::presentation::project_ship_view(
-      ctx.em, viewer1, *ctx.em.peek_ship(s1_id));
-  test::expect_eq(s1_proj_plan->internal->navigation.dest_level,
+  const auto s1_proj_plan =
+      test::require_value(GB::presentation::project_ship_view(
+          ctx.em, viewer1, *ctx.em.peek_ship(s1_id)));
+  const auto& s1_plan_internal = test::require_value(s1_proj_plan.internal);
+  test::expect_eq(s1_plan_internal.navigation.dest_level,
                   ScopeLevel::LEVEL_PLAN);
-  test::expect_eq(s1_proj_plan->internal->navigation.dest_star, starnum_t{1});
-  test::expect_eq(s1_proj_plan->internal->navigation.dest_planet,
-                  planetnum_t{1});
+  test::expect_eq(s1_plan_internal.navigation.dest_star, starnum_t{1});
+  test::expect_eq(s1_plan_internal.navigation.dest_planet, planetnum_t{1});
 
   // - LEVEL_UNIV destination
   ctx.em.mutate_ship(s1_id, [](Ship& s) { s.clear_destination(); });
-  const auto s1_proj_univ = GB::presentation::project_ship_view(
-      ctx.em, viewer1, *ctx.em.peek_ship(s1_id));
-  test::expect_eq(s1_proj_univ->internal->navigation.dest_level,
+  const auto s1_proj_univ =
+      test::require_value(GB::presentation::project_ship_view(
+          ctx.em, viewer1, *ctx.em.peek_ship(s1_id)));
+  const auto& s1_univ_internal = test::require_value(s1_proj_univ.internal);
+  test::expect_eq(s1_univ_internal.navigation.dest_level,
                   ScopeLevel::LEVEL_UNIV);
-  test::expect_false(s1_proj_univ->internal->navigation.dest_star.has_value());
-  test::expect_false(
-      s1_proj_univ->internal->navigation.dest_planet.has_value());
+  test::expect_false(s1_univ_internal.navigation.dest_star.has_value());
+  test::expect_false(s1_univ_internal.navigation.dest_planet.has_value());
 
   // Own deep space ship (whatorbits == LEVEL_UNIV) -> snum and pnum nullopt
   const auto own_univ_id = TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
                                .owned_by(viewer_id)
                                .in_deep_space()
                                .build();
-  const auto own_univ_proj = GB::presentation::project_ship_view(
-      ctx.em, viewer1, *ctx.em.peek_ship(own_univ_id));
-  test::expect_true(own_univ_proj.has_value());
-  test::expect_eq(own_univ_proj->location->level, ScopeLevel::LEVEL_UNIV);
-  test::expect_false(own_univ_proj->location->snum.has_value());
-  test::expect_false(own_univ_proj->location->pnum.has_value());
+  const auto own_univ_proj =
+      test::require_value(GB::presentation::project_ship_view(
+          ctx.em, viewer1, *ctx.em.peek_ship(own_univ_id)));
+  const auto& own_univ_loc = test::require_value(own_univ_proj.location);
+  test::expect_eq(own_univ_loc.level, ScopeLevel::LEVEL_UNIV);
+  test::expect_false(own_univ_loc.snum.has_value());
+  test::expect_false(own_univ_loc.pnum.has_value());
 
   // 7. Factory blueprints:
   // - Non-factory ship has factory == nullopt
-  test::expect_false(s1_proj_univ->internal->factory.has_value());
+  test::expect_false(s1_univ_internal.factory.has_value());
 
   // - Factory unconfigured with STYPE_POD
   const auto factory_pod_id = TestShipBuilder(ctx.em, ShipType::OTYPE_FACTORY)
@@ -1313,34 +1324,39 @@ void test_canonical_ship_view_projectors() {
   ctx.em.mutate_ship(factory_pod_id, [](Ship& s) {
     s.as<FactoryShip>()->set_blueprint_build_type(ShipType::STYPE_POD);
   });
-  const auto fact_pod_proj = GB::presentation::project_ship_view(
-      ctx.em, viewer1, *ctx.em.peek_ship(factory_pod_id));
-  test::expect_true(fact_pod_proj.has_value());
-  test::expect_true(fact_pod_proj->internal.has_value());
-  test::expect_true(fact_pod_proj->internal->factory.has_value());
-  test::expect_false(fact_pod_proj->internal->factory->configured);
+  const auto fact_pod_proj =
+      test::require_value(GB::presentation::project_ship_view(
+          ctx.em, viewer1, *ctx.em.peek_ship(factory_pod_id)));
+  const auto& fact_pod_factory =
+      test::require_value(test::require_value(fact_pod_proj.internal).factory);
+  test::expect_false(fact_pod_factory.configured);
 
   // - Factory unconfigured with OTYPE_FACTORY
   ctx.em.mutate_ship(factory_pod_id, [](Ship& s) {
     s.as<FactoryShip>()->set_blueprint_build_type(ShipType::OTYPE_FACTORY);
   });
-  const auto fact_fact_proj = GB::presentation::project_ship_view(
-      ctx.em, viewer1, *ctx.em.peek_ship(factory_pod_id));
-  test::expect_false(fact_fact_proj->internal->factory->configured);
+  const auto fact_fact_proj =
+      test::require_value(GB::presentation::project_ship_view(
+          ctx.em, viewer1, *ctx.em.peek_ship(factory_pod_id)));
+  test::expect_false(
+      test::require_value(test::require_value(fact_fact_proj.internal).factory)
+          .configured);
 
   // - Factory configured with STYPE_CRUISER
   ctx.em.mutate_ship(factory_pod_id, [](Ship& s) {
     s.as<FactoryShip>()->configure_blueprint(ShipType::STYPE_CRUISER);
   });
-  const auto fact_cruiser_proj = GB::presentation::project_ship_view(
-      ctx.em, viewer1, *ctx.em.peek_ship(factory_pod_id));
-  test::expect_true(fact_cruiser_proj->internal->factory->configured);
-  test::expect_eq(fact_cruiser_proj->internal->factory->build_type,
-                  ShipType::STYPE_CRUISER);
+  const auto fact_cruiser_proj =
+      test::require_value(GB::presentation::project_ship_view(
+          ctx.em, viewer1, *ctx.em.peek_ship(factory_pod_id)));
+  const auto& fact_cruiser_factory = test::require_value(
+      test::require_value(fact_cruiser_proj.internal).factory);
+  test::expect_true(fact_cruiser_factory.configured);
+  test::expect_eq(fact_cruiser_factory.build_type, ShipType::STYPE_CRUISER);
 
   // 8. JSON rendering of ShipView
   const std::string json_ship =
-      GB::presentation::render_json_ship_view(*fact_cruiser_proj);
+      GB::presentation::render_json_ship_view(fact_cruiser_proj);
   test::expect_contains(json_ship, R"("type":"ship")");
   test::expect_contains(json_ship, R"("alive":true)");
   test::expect_contains(json_ship, R"("location":)");
@@ -1429,10 +1445,10 @@ void test_canonical_race_block_market_combat_views() {
                   GB::presentation::DiplomaticRelation::Neutral);
 
   // Verify self details when Gov_ship == nullopt
-  test::expect_true(race1_view.self.has_value());
-  test::expect_false(race1_view.self->gov_ship.has_value());
-  test::expect_false(race1_view.self->governors.empty());
-  test::expect_eq(race1_view.self->governors[0].id, 1);
+  const auto& self_details = test::require_value(race1_view.self);
+  test::expect_false(self_details.gov_ship.has_value());
+  test::expect_false(self_details.governors.empty());
+  test::expect_eq(self_details.governors[0].id, 1);
 
   // Exact stats for self
   test::expect_true(race1_view.stats.birthrate.has_value());
@@ -1440,16 +1456,16 @@ void test_canonical_race_block_market_combat_views() {
   test::expect_true(race1_view.stats.best_sector.has_value());
 
   // Exact standings for self
-  test::expect_true(race1_view.standings.has_value());
-  test::expect_eq(race1_view.standings->rank, 1);
-  test::expect_eq(race1_view.standings->troops, 1000);
-  test::expect_eq(race1_view.standings->popn, 50000);
-  test::expect_eq(race1_view.standings->money, 20000);
-  test::expect_eq(race1_view.standings->ships, 15);
-  test::expect_eq(race1_view.standings->planets, 3);
-  test::expect_eq(race1_view.standings->resource, 5000);
-  test::expect_eq(race1_view.standings->fuel, 2500);
-  test::expect_eq(race1_view.standings->destruct, 100);
+  const auto& self_standings = test::require_value(race1_view.standings);
+  test::expect_eq(self_standings.rank, 1);
+  test::expect_eq(self_standings.troops, 1000);
+  test::expect_eq(self_standings.popn, 50000);
+  test::expect_eq(self_standings.money, 20000);
+  test::expect_eq(self_standings.ships, 15);
+  test::expect_eq(self_standings.planets, 3);
+  test::expect_eq(self_standings.resource, 5000);
+  test::expect_eq(self_standings.fuel, 2500);
+  test::expect_eq(self_standings.destruct, 100);
 
   // Now set Gov_ship != 0 with an actual ship in tbl_ship
   const auto gov_ship_id = TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
@@ -1460,8 +1476,9 @@ void test_canonical_race_block_market_combat_views() {
                      [gov_ship_id](Race& r) { r.set_gov_ship(gov_ship_id); });
   race1_view = GB::presentation::project_race_view(ctx.em, viewer1, self_id,
                                                    std::optional<int>{1});
-  test::expect_true(race1_view.self->gov_ship.has_value());
-  test::expect_eq(race1_view.self->gov_ship.value(), gov_ship_id);
+  test::expect_eq(
+      test::require_value(test::require_value(race1_view.self).gov_ship),
+      gov_ship_id);
 
   // 2. project_race_view for foreign mortal at different translation thresholds
   // Target foreign_id has Metamorph set
@@ -1484,8 +1501,8 @@ void test_canonical_race_block_market_combat_views() {
   test::expect_false(race2_know5.stats.temp.has_value());
   test::expect_false(race2_know5.stats.mass.has_value());
   test::expect_false(race2_know5.stats.tech.has_value());
-  test::expect_true(race2_know5.standings.has_value());
-  test::expect_false(race2_know5.standings->troops.has_value());
+  test::expect_false(
+      test::require_value(race2_know5.standings).troops.has_value());
 
   // B. 10 < know <= 50
   ctx.em.mutate_race(
@@ -1501,15 +1518,15 @@ void test_canonical_race_block_market_combat_views() {
   test::expect_true(race2_know30.stats.temp.has_value());
   test::expect_true(race2_know30.stats.mass.has_value());
   test::expect_true(race2_know30.stats.tech.has_value());
-  test::expect_true(race2_know30.standings->troops.has_value());
+  test::expect_true(
+      test::require_value(race2_know30.standings).troops.has_value());
 
   // C. 50 < know <= 80
   ctx.em.mutate_race(
       self_id, [&](Race& r) { r.set_translation(foreign_id, Percentage{60}); });
   const auto race2_know60 =
       GB::presentation::project_race_view(ctx.em, viewer1, foreign_id);
-  test::expect_true(race2_know60.stats.is_metamorph.has_value());
-  test::expect_true(race2_know60.stats.is_metamorph.value());
+  test::expect_true(test::require_value(race2_know60.stats.is_metamorph));
   test::expect_false(race2_know60.stats.best_sector.has_value());
 
   // D. know > 80
@@ -1518,8 +1535,8 @@ void test_canonical_race_block_market_combat_views() {
   const auto race2_know90 =
       GB::presentation::project_race_view(ctx.em, viewer1, foreign_id);
   test::expect_true(race2_know90.stats.is_metamorph.has_value());
-  test::expect_true(race2_know90.stats.best_sector.has_value());
-  test::expect_eq(race2_know90.stats.best_sector.value(), SectorType::SEC_LAND);
+  test::expect_eq(test::require_value(race2_know90.stats.best_sector),
+                  SectorType::SEC_LAND);
 
   // 3. Diplomatic stances: Neutral, Allied, AtWar
   // Viewer declares alliance with foreign_id
@@ -1563,16 +1580,16 @@ void test_canonical_race_block_market_combat_views() {
   test::expect_eq(block1_view.invited,
                   (std::vector<player_t>{foreign_id, self_id}));
   test::expect_eq(block1_view.pledged, std::vector<player_t>{self_id});
-  test::expect_true(block1_view.standings.has_value());
-  test::expect_eq(block1_view.standings->victory_score, 120);
-  test::expect_eq(block1_view.standings->money, 35000);
-  test::expect_eq(block1_view.standings->popn, 80000);
-  test::expect_eq(block1_view.standings->ships, 25);
-  test::expect_eq(block1_view.standings->planets, 12);
-  test::expect_eq(block1_view.standings->resource, 9000);
-  test::expect_eq(block1_view.standings->fuel, 4000);
-  test::expect_eq(block1_view.standings->destruct, 200);
-  test::expect_false(block1_view.standings->troops.has_value());
+  const auto& block1_standings = test::require_value(block1_view.standings);
+  test::expect_eq(block1_standings.victory_score, 120);
+  test::expect_eq(block1_standings.money, 35000);
+  test::expect_eq(block1_standings.popn, 80000);
+  test::expect_eq(block1_standings.ships, 25);
+  test::expect_eq(block1_standings.planets, 12);
+  test::expect_eq(block1_standings.resource, 9000);
+  test::expect_eq(block1_standings.fuel, 4000);
+  test::expect_eq(block1_standings.destruct, 200);
+  test::expect_false(block1_standings.troops.has_value());
 
   // Foreign block (id = foreign_id) at know = 90
   const auto block2_view =
@@ -1580,16 +1597,17 @@ void test_canonical_race_block_market_combat_views() {
   test::expect_eq(block2_view.block_id, foreign_id);
   test::expect_eq(block2_view.name, "KlingonEmpire");
   test::expect_eq(block2_view.know_pct, 90);
-  test::expect_true(block2_view.standings.has_value());
-  test::expect_true(block2_view.standings->victory_score.has_value());
-  test::expect_false(block2_view.standings->troops.has_value());
+  const auto& block2_standings = test::require_value(block2_view.standings);
+  test::expect_true(block2_standings.victory_score.has_value());
+  test::expect_false(block2_standings.troops.has_value());
 
   // Foreign block at know <= 10
   ctx.em.mutate_race(
       self_id, [&](Race& r) { r.set_translation(foreign_id, Percentage{5}); });
   const auto block2_low =
       GB::presentation::project_block_view(ctx.em, viewer1, foreign_id);
-  test::expect_false(block2_low.standings->victory_score.has_value());
+  test::expect_false(
+      test::require_value(block2_low.standings).victory_score.has_value());
 
   // 5. project_market_lot_view and project_deleted_market_lot_view
   auto commod_handle = ctx.em.create_commod(foreign_id, 1, CommodType::RESOURCE,
@@ -1637,10 +1655,8 @@ void test_canonical_race_block_market_combat_views() {
       ctx.em, viewer1, *commod_handle);
   test::expect_eq(lot_self_bid.bidder, self_id);
   test::expect_eq(lot_self_bid.bid, 700);
-  test::expect_true(lot_self_bid.dest_star.has_value());
-  test::expect_eq(lot_self_bid.dest_star.value(), 1);
-  test::expect_true(lot_self_bid.dest_planet.has_value());
-  test::expect_eq(lot_self_bid.dest_planet.value(), 1);
+  test::expect_eq(test::require_value(lot_self_bid.dest_star), 1);
+  test::expect_eq(test::require_value(lot_self_bid.dest_planet), 1);
 
   // E. project_deleted_market_lot_view
   const auto deleted_lot =

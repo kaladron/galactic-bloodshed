@@ -304,13 +304,8 @@ int main() {
 
   // Test 4b: parse_ship_selection()
   {
-    auto result1 = GB::parse_ship_selection("#123");
-    test::expect_true(result1.has_value());
-    test::expect_eq(result1.value(), 123);
-
-    auto result2 = GB::parse_ship_selection("456");
-    test::expect_true(result2.has_value());
-    test::expect_eq(result2.value(), 456);
+    test::expect_eq(test::require_value(GB::parse_ship_selection("#123")), 123);
+    test::expect_eq(test::require_value(GB::parse_ship_selection("456")), 456);
 
     auto result3 = GB::parse_ship_selection("f");
     test::expect_false(result3.has_value());

@@ -1141,8 +1141,7 @@ void test_dock_state_transitions() {
   test::expect_false(ship.is_landed());
   test::expect_true(ship.is_docked());
   test::expect_true(ship.docked());
-  test::expect_true(ship.carrier_id().has_value());
-  test::expect_eq(*ship.carrier_id(), carrier_no);
+  test::expect_eq(test::require_value(ship.carrier_id()), carrier_no);
   test::expect_eq(ship.destshipno(), carrier_no);
   test::expect_eq(ship.whatorbits(), ScopeLevel::LEVEL_SHIP);
   test::expect_eq(ship.whatdest(), ScopeLevel::LEVEL_SHIP);
@@ -1180,8 +1179,7 @@ void test_dock_state_transitions() {
   test::expect_eq(ship.destshipno(), other_ship_no);
   // Not in a carrier hangar:
   test::expect_false(ship.carrier_id().has_value());
-  test::expect_true(ship.moored_ship_id().has_value());
-  test::expect_eq(*ship.moored_ship_id(), other_ship_no);
+  test::expect_eq(test::require_value(ship.moored_ship_id()), other_ship_no);
 
   // Undock from spaceborne ship
   ship.undock_from_ship();

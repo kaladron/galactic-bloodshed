@@ -1781,12 +1781,12 @@ void test_build_automated_waste_can() {
   // waste can holding min(TOXMAX, 80) = 20 with canonical speed, tech, & class
   col.drain_stockpile();
   col.deposit(CommodType::RESOURCE, 1000);
-  auto res4 = build_automated_waste_can(em, star, planet, smap, race);
-  test::expect_true(res4.has_value());
+  const auto res4 = test::require_value(
+      build_automated_waste_can(em, star, planet, smap, race));
   test::expect_eq(planet.toxic(), 80 - TOXMAX);
   test::expect_eq(col.commodity(CommodType::RESOURCE), 1000 - toxwc_cost);
 
-  const auto* ship = em.peek_ship(*res4);
+  const auto* ship = em.peek_ship(res4);
   test::expect_true(ship != nullptr);
   test::expect_eq(ship->type(), ShipType::OTYPE_TOXWC);
   test::expect_eq(ship->owner(), player_t{1});
@@ -1807,10 +1807,10 @@ void test_build_automated_waste_can() {
   col.set_tox_thresh(10);
   col.drain_stockpile();
   col.deposit(CommodType::RESOURCE, 1000);
-  auto res5 = build_automated_waste_can(em, star, planet, smap, race);
-  test::expect_true(res5.has_value());
+  const auto res5 = test::require_value(
+      build_automated_waste_can(em, star, planet, smap, race));
   test::expect_eq(planet.toxic(), 0);
-  const auto* ship5 = em.peek_ship(*res5);
+  const auto* ship5 = em.peek_ship(res5);
   test::expect_true(ship5 != nullptr);
   test::expect_eq(ship5->as<ToxicWasteShip>()->toxic_level(), 15);
 
@@ -1997,9 +1997,8 @@ void test_recover_conquered_stockpiles() {
   em.mutate_race(player_t{2},
                  [](Race& r) { r.declare_alliance_with(player_t{1}); });
 
-  auto report3 = recover_conquered_stockpiles(em, star, planet);
-  test::expect_true(report3.has_value());
-  const auto& rep = *report3;
+  const auto rep =
+      test::require_value(recover_conquered_stockpiles(em, star, planet));
   test::expect_eq(rep.recipients.size(), 2UL);
   test::expect_eq(rep.allocated_shares.size(), 2UL);
   test::expect_eq(rep.total_stolen.resources, 100U);

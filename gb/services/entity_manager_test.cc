@@ -614,9 +614,8 @@ void test_entity_manager_blocks() {
 
   em.mutate_block(1, [](Block& blk) { blk.set_systems_owned(100); });
 
-  auto updated = repo.find_by_id(1);
-  test::expect_true(updated.has_value());
-  test::expect_eq(updated->VPs(), 1000);
+  auto updated = test::require_value(repo.find_by_id(1));
+  test::expect_eq(updated.VPs(), 1000);
   std::println(std::cout, "  ✓ mutate_block auto-save persisted changes");
 
   test::expect_throws<EntityNotFoundError>([&]() { em.peek_block(999); });
@@ -653,9 +652,8 @@ void test_entity_manager_powers() {
 
   em.mutate_power(1, [](Power& pwr) { pwr.set_troops(2500); });
 
-  auto updated = repo.find_by_id(1);
-  test::expect_true(updated.has_value());
-  test::expect_eq(updated->troops(), 2500);
+  auto updated = test::require_value(repo.find_by_id(1));
+  test::expect_eq(updated.troops(), 2500);
   std::println(std::cout, "  ✓ mutate_power auto-save persisted changes");
 
   test::expect_throws<EntityNotFoundError>([&]() { em.peek_power(999); });

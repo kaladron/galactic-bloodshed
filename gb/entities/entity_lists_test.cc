@@ -275,10 +275,9 @@ void test_getracenum_and_get_player(EntityManager& em) {
   test::expect_false(getracenum(em, "rpass1", "wrong_gov").has_value());
   // 3. Right race password and right governor password
   {
-    const auto creds = getracenum(em, "rpass1", "gpass2");
-    test::expect_true(creds.has_value());
-    test::expect_eq(creds->first, player_t{1});
-    test::expect_eq(creds->second, governor_t{2});
+    const auto creds = test::require_value(getracenum(em, "rpass1", "gpass2"));
+    test::expect_eq(creds.first, player_t{1});
+    test::expect_eq(creds.second, governor_t{2});
   }
   // 4. Dissolved race credentials are rejected by getracenum
   em.mutate_race(1, [](Race& r) { r.set_dissolved(true); });

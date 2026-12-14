@@ -256,41 +256,36 @@ void test_find_suitable_planet_deterministic_search() {
   // Test 1: Given order [1, 2, 4, 3, 5, 6], should skip 1 and 2, and select
   // Star 4 (first valid candidate in order)
   std::vector<starnum_t> order1 = {1, 2, 4, 3, 5, 6};
-  auto res1 = service.find_suitable_planet(PlanetType::EARTH, order1);
-  test::expect_true(res1.has_value());
-  if (!res1) return;
-  test::expect_eq(res1->first, starnum_t{4});
-  test::expect_eq(res1->second, planetnum_t{1});
+  const auto res1 = test::require_value(
+      service.find_suitable_planet(PlanetType::EARTH, order1));
+  test::expect_eq(res1.first, starnum_t{4});
+  test::expect_eq(res1.second, planetnum_t{1});
 
   // Test 2: Given order [1, 2, 3, 4, 5, 6], should skip 1 and 2, and select
   // Star 3 (first valid candidate in order)
   std::vector<starnum_t> order2 = {1, 2, 3, 4, 5, 6};
-  auto res2 = service.find_suitable_planet(PlanetType::EARTH, order2);
-  test::expect_true(res2.has_value());
-  if (!res2) return;
-  test::expect_eq(res2->first, starnum_t{3});
-  test::expect_eq(res2->second, planetnum_t{2});
+  const auto res2 = test::require_value(
+      service.find_suitable_planet(PlanetType::EARTH, order2));
+  test::expect_eq(res2.first, starnum_t{3});
+  test::expect_eq(res2.second, planetnum_t{2});
 
   // Test 3: Gas Giant enrollment regression test (cold gas giant at -80C)
-  auto res_gas = service.find_suitable_planet(PlanetType::GASGIANT, order2);
-  test::expect_true(res_gas.has_value());
-  if (!res_gas) return;
-  test::expect_eq(res_gas->first, starnum_t{5});
-  test::expect_eq(res_gas->second, planetnum_t{2});
+  const auto res_gas = test::require_value(
+      service.find_suitable_planet(PlanetType::GASGIANT, order2));
+  test::expect_eq(res_gas.first, starnum_t{5});
+  test::expect_eq(res_gas.second, planetnum_t{2});
 
   // Test 4: Cryogenic Iceball enrollment (cold iceball at -120C)
-  auto res_ice = service.find_suitable_planet(PlanetType::ICEBALL, order2);
-  test::expect_true(res_ice.has_value());
-  if (!res_ice) return;
-  test::expect_eq(res_ice->first, starnum_t{6});
-  test::expect_eq(res_ice->second, planetnum_t{1});
+  const auto res_ice = test::require_value(
+      service.find_suitable_planet(PlanetType::ICEBALL, order2));
+  test::expect_eq(res_ice.first, starnum_t{6});
+  test::expect_eq(res_ice.second, planetnum_t{1});
 
   // Test 5: Hot Desert enrollment (warm desert world at 150C)
-  auto res_desert = service.find_suitable_planet(PlanetType::DESERT, order2);
-  test::expect_true(res_desert.has_value());
-  if (!res_desert) return;
-  test::expect_eq(res_desert->first, starnum_t{6});
-  test::expect_eq(res_desert->second, planetnum_t{2});
+  const auto res_desert = test::require_value(
+      service.find_suitable_planet(PlanetType::DESERT, order2));
+  test::expect_eq(res_desert.first, starnum_t{6});
+  test::expect_eq(res_desert.second, planetnum_t{2});
 
   // Test 6: Looking for FOREST -> no matching planet -> returns std::nullopt
   auto res_none = service.find_suitable_planet(PlanetType::FOREST, order2);

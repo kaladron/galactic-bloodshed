@@ -28,6 +28,8 @@ Checks: -*,
     readability-redundant-member-init,
     cppcoreguidelines-init-variables
 
+WarningsAsErrors: '*'
+
 # Only check headers in our project, not system/libc++ or third_party headers
 HeaderFilterRegex: '.*(gb|dallib)/.*'
 ExcludeHeaderFilterRegex: '.*third_party/.*'

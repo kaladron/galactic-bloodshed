@@ -60,8 +60,7 @@ void test_dock_carrier_happy_path() {
   test::expect_true(fighter_after->is_docked());
   test::expect_eq(fighter_after->whatorbits(), ScopeLevel::LEVEL_SHIP);
   test::expect_eq(fighter_after->destshipno(), carrier_id);
-  test::expect_true(fighter_after->carrier_id().has_value());
-  test::expect_eq(*fighter_after->carrier_id(), carrier_id);
+  test::expect_eq(test::require_value(fighter_after->carrier_id()), carrier_id);
 }
 
 void test_dock_carrier_errors_and_nested_hierarchy() {
@@ -267,8 +266,7 @@ void test_moor_and_unmoor_ships() {
   test::expect_eq(s2_peek->whatorbits(), ScopeLevel::LEVEL_STAR);
   test::expect_eq(s1_peek->destshipno(), s2_id);
   test::expect_eq(s2_peek->destshipno(), s1_id);
-  test::expect_true(s1_peek->moored_ship_id().has_value());
-  test::expect_eq(*s1_peek->moored_ship_id(), s2_id);
+  test::expect_eq(test::require_value(s1_peek->moored_ship_id()), s2_id);
   test::expect_false(s1_peek->carrier_id().has_value());
 
   // Unmoor from s1 clears both

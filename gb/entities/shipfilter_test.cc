@@ -12,17 +12,10 @@ import std;
 int main() {
   // Test parse_ship_selection
   {
-    auto a = GB::parse_ship_selection("123");
-    test::expect_true(a.has_value());
-    test::expect_eq(a.value(), 123);
-
-    auto b = GB::parse_ship_selection("#456");
-    test::expect_true(b.has_value());
-    test::expect_eq(b.value(), 456);
-
-    auto c = GB::parse_ship_selection("##789");
-    test::expect_true(c.has_value());
-    test::expect_eq(c.value(), 789);
+    test::expect_eq(test::require_value(GB::parse_ship_selection("123")), 123);
+    test::expect_eq(test::require_value(GB::parse_ship_selection("#456")), 456);
+    test::expect_eq(test::require_value(GB::parse_ship_selection("##789")),
+                    789);
 
     auto d = GB::parse_ship_selection("f");
     test::expect_false(d.has_value());

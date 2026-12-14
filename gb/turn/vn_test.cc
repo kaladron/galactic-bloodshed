@@ -35,16 +35,16 @@ int main() {
     // 1. Order [1, 2, 3, 4] -> Should pick player 2 (first with resources > 0)
     std::vector<player_t> order1 = {player_t{1}, player_t{2}, player_t{3},
                                     player_t{4}};
-    auto victim1 = planet.select_victim_to_steal_from(order1);
-    test::expect_true(victim1.has_value());
-    test::expect_eq(victim1->value, 2);
+    auto victim1 =
+        test::require_value(planet.select_victim_to_steal_from(order1));
+    test::expect_eq(victim1.value, 2);
 
     // 2. Order [3, 2, 1, 4] -> Should pick player 3
     std::vector<player_t> order2 = {player_t{3}, player_t{2}, player_t{1},
                                     player_t{4}};
-    auto victim2 = planet.select_victim_to_steal_from(order2);
-    test::expect_true(victim2.has_value());
-    test::expect_eq(victim2->value, 3);
+    auto victim2 =
+        test::require_value(planet.select_victim_to_steal_from(order2));
+    test::expect_eq(victim2.value, 3);
 
     // 3. Order [1, 4] -> None have resources -> Should return std::nullopt
     std::vector<player_t> order3 = {player_t{1}, player_t{4}};

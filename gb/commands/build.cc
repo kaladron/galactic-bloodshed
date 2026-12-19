@@ -15,12 +15,14 @@ module commands;
 
 namespace {
 
-bool handle_build_info_query(const command_t& argv, GameObj& g) {
-  if (argv.size() == 2) {
+bool handle_build_info_query(GB::commands::CommandArgs& args, GameObj& g) {
+  if (args.exhausted()) {
     g.present(GB::presentation::build_ship_specs_table_vm(*g.race));
     return true;
   }
-  const auto ship_type = get_build_type(argv[2]);
+  const std::string_view type_tok = args.word("ship type");
+  args.expect_end();
+  const auto ship_type = get_build_type(type_tok);
   if (!ship_type) {
     g.out << "No such ship type.\n";
     return false;
@@ -38,27 +40,13 @@ bool handle_build_info_query(const command_t& argv, GameObj& g) {
   return true;
 }
 
-int parse_optional_build_count(const command_t& argv, const std::size_t elem) {
-  if (argv.size() <= elem) {
+int parse_optional_build_count(GB::commands::CommandArgs& args) {
+  if (args.exhausted()) {
     return 1;
   }
-  return GB::commands::parse_positive<int>(argv[elem]).value_or(0);
-}
-
-int parse_ship_build_count(const command_t& argv, bool is_factory) {
-  if (is_factory) {
-    if (argv.size() >= 2) {
-      const char c = first_char(argv[1]);
-      if (std::isdigit(static_cast<unsigned char>(c)) || c == '-') {
-        return parse_optional_build_count(argv, 1);
-      }
-    }
-    return parse_optional_build_count(argv, 2);
-  }
-  if (argv.size() >= 4) {
-    return parse_optional_build_count(argv, 3);
-  }
-  return parse_optional_build_count(argv, 2);
+  const auto count = args.positive<int>("count");
+  args.expect_end();
+  return count;
 }
 
 struct PlanetBuildPlan {
@@ -67,15 +55,16 @@ struct PlanetBuildPlan {
   int count;
 };
 
-std::optional<PlanetBuildPlan> validate_planet_build(const command_t& argv,
-                                                     GameObj& g, starnum_t snum,
-                                                     planetnum_t pnum) {
+std::optional<PlanetBuildPlan>
+validate_planet_build(GB::commands::CommandArgs& args, GameObj& g,
+                      starnum_t snum, planetnum_t pnum) {
   const auto& race = *g.race;
-  if (argv.size() < 2) {
+  const auto what_tok = args.next();
+  if (!what_tok) {
     g.out << "Build what?\n";
     return std::nullopt;
   }
-  auto what = get_build_type(argv[1]);
+  auto what = get_build_type(*what_tok);
   if (!what) {
     g.out << "No such ship type.\n";
     return std::nullopt;
@@ -89,7 +78,8 @@ std::optional<PlanetBuildPlan> validate_planet_build(const command_t& argv,
     g.out << "This ship cannot be built by a planet.\n";
     return std::nullopt;
   }
-  if (argv.size() < 3) {
+  const auto coords_tok = args.next();
+  if (!coords_tok) {
     g.out << "Build where?\n";
     return std::nullopt;
   }
@@ -104,7 +94,7 @@ std::optional<PlanetBuildPlan> validate_planet_build(const command_t& argv,
       return std::nullopt;
     }
   }
-  auto coords_opt = Coordinates::parse(argv[2]);
+  auto coords_opt = Coordinates::parse(*coords_tok);
   if (!coords_opt) {
     g.out << "Invalid sector format. Use: x,y\n";
     return std::nullopt;
@@ -122,11 +112,7 @@ std::optional<PlanetBuildPlan> validate_planet_build(const command_t& argv,
     g.out << result.error();
     return std::nullopt;
   }
-  int count = parse_optional_build_count(argv, 3);
-  if (!count) {
-    g.out << "Give a positive number of builds.\n";
-    return std::nullopt;
-  }
+  const int count = parse_optional_build_count(args);
   return PlanetBuildPlan{.what = *what, .coords = build_coords, .count = count};
 }
 
@@ -178,10 +164,10 @@ bool execute_single_planet_build(GameObj& g, const PlanetBuildPlan& plan,
   return built;
 }
 
-bool execute_planet_build_command(const command_t& argv, GameObj& g) {
+bool execute_planet_build_command(GB::commands::CommandArgs& args, GameObj& g) {
   starnum_t snum = g.snum();
   planetnum_t pnum = g.pnum();
-  auto plan = validate_planet_build(argv, g, snum, pnum);
+  auto plan = validate_planet_build(args, g, snum, pnum);
   if (!plan) {
     return false;
   }
@@ -203,15 +189,11 @@ struct ShipBuildPlan {
 };
 
 std::optional<ShipBuildPlan>
-validate_factory_ship_build(const command_t& argv, GameObj& g,
+validate_factory_ship_build(GB::commands::CommandArgs& args, GameObj& g,
                             const FactoryShip& builder, ScopeLevel build_level,
                             starnum_t snum, planetnum_t pnum) {
   const auto& race = *g.race;
-  int count = parse_ship_build_count(argv, true);
-  if (!count) {
-    g.out << "Give a positive number of builds.\n";
-    return std::nullopt;
-  }
+  const int count = parse_optional_build_count(args);
   if (!builder.has_design()) {
     g.out << "This factory has not been designated to build a ship type.\n";
     return std::nullopt;
@@ -261,7 +243,7 @@ validate_factory_ship_build(const command_t& argv, GameObj& g,
 }
 
 std::optional<ShipBuildPlan>
-validate_non_factory_ship_build(const command_t& argv, GameObj& g,
+validate_non_factory_ship_build(GB::commands::CommandArgs& args, GameObj& g,
                                 const Ship& builder) {
   const auto& race = *g.race;
   bool outside = (builder.type() == ShipType::STYPE_SHUTTLE ||
@@ -270,11 +252,12 @@ validate_non_factory_ship_build(const command_t& argv, GameObj& g,
     g.out << "This ship cannot build when landed.\n";
     return std::nullopt;
   }
-  if (argv.size() < 2) {
+  const auto what_tok = args.next();
+  if (!what_tok) {
     g.out << "Build what?\n";
     return std::nullopt;
   }
-  auto what = get_build_type(argv[1]);
+  auto what = get_build_type(*what_tok);
   if (!what) {
     g.out << "No such ship type.\n";
     return std::nullopt;
@@ -284,11 +267,7 @@ validate_non_factory_ship_build(const command_t& argv, GameObj& g,
     g.out << build_on_ship_result.error();
     return std::nullopt;
   }
-  int count = parse_ship_build_count(argv, false);
-  if (!count) {
-    g.out << "Give a positive number of builds.\n";
-    return std::nullopt;
-  }
+  const int count = parse_optional_build_count(args);
   if (const auto build_ok = can_build_this(*what, race); !build_ok) {
     g.out << build_ok.error();
     return std::nullopt;
@@ -459,7 +438,7 @@ bool execute_single_non_factory_ship_build(GameObj& g, shipnum_t builder_id,
   return true;
 }
 
-bool execute_ship_build_command(const command_t& argv, GameObj& g) {
+bool execute_ship_build_command(GB::commands::CommandArgs& args, GameObj& g) {
   const shipnum_t builder_id = g.shipno();
   const auto& builder_ref = *g.entity_manager.peek_ship(builder_id);
   const auto build_loc = build_at_ship(g.player(), g.governor(), g.god(),
@@ -473,9 +452,9 @@ bool execute_ship_build_command(const command_t& argv, GameObj& g) {
 
   const auto* factory = builder_ref.as<FactoryShip>();
   std::optional<ShipBuildPlan> plan =
-      factory ? validate_factory_ship_build(argv, g, *factory, build_level,
+      factory ? validate_factory_ship_build(args, g, *factory, build_level,
                                             snum, pnum)
-              : validate_non_factory_ship_build(argv, g, builder_ref);
+              : validate_non_factory_ship_build(args, g, builder_ref);
   if (!plan) {
     return false;
   }
@@ -501,16 +480,17 @@ bool execute_ship_build_command(const command_t& argv, GameObj& g) {
 namespace GB::commands {
 
 bool build(const command_t& argv, GameObj& g) {
-  if (argv.size() > 1 && first_char(argv[1]) == '?') {
-    return handle_build_info_query(argv, g);
+  CommandArgs args{argv};
+  if (args.accept("?")) {
+    return handle_build_info_query(args, g);
   }
 
   ScopeLevel level = g.level();
   if (level == ScopeLevel::LEVEL_PLAN) {
-    return execute_planet_build_command(argv, g);
+    return execute_planet_build_command(args, g);
   }
   if (level == ScopeLevel::LEVEL_SHIP) {
-    return execute_ship_build_command(argv, g);
+    return execute_ship_build_command(args, g);
   }
 
   g.out << "You must change scope to a ship or planet to build.\n";
@@ -523,7 +503,9 @@ const CommandDescriptor build_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::dynamic(),
     .min_args = 1,
-    .syntax = "build <type> <x,y> [count] | build ? [type]",
+    .max_args = 4,
+    .syntax =
+        "build <type> <x,y> [count] | build [type] [count] | build ? [type]",
     .description = "Construct a ship on a planet or from a ship",
     .handler = &build,
 };

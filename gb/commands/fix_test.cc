@@ -223,7 +223,12 @@ void test_fix_command_dispatch() {
 
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"fix", "planet", "temperature", "abc"});
-  test::expect_contains(g.out.str(), "Invalid numeric value.");
+  test::expect_contains(g.out.str(), "Invalid value: expected an integer.");
+  test::expect_contains(g.out.str(), "Syntax: fix ");
+  g.out.str("");
+  ctx.assert_dispatch_rejected(
+      g, {"fix", "planet", "temperature", "100", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: fix ");
 
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"fix", "planet", "nonexistent", "10"});
@@ -282,7 +287,11 @@ void test_fix_command_dispatch() {
 
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"fix", "ship", "fuel", "notanumber"});
-  test::expect_contains(g.out.str(), "Invalid numeric value.");
+  test::expect_contains(g.out.str(), "Invalid value: expected an integer.");
+  test::expect_contains(g.out.str(), "Syntax: fix ");
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"fix", "ship", "fuel", "200", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: fix ");
 
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"fix", "ship", "shields", "10"});
@@ -320,6 +329,12 @@ void test_fix_command_dispatch() {
   test::expect_contains(g.out.str(), R"(damage = 10)");
   test::expect_contains(g.out.str(), R"("type":"ship")");
   test::expect_contains(g.out.str(), R"("damage":10)");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"fix", "ship", "dead", "1"});
+  test::expect_contains(g.out.str(), "Too many arguments.");
+  test::expect_contains(g.out.str(), "Syntax: fix ");
+  test::expect_true(ctx.em.peek_ship(ship1_id)->alive());
 
   g.out.str("");
   ctx.assert_dispatch_success(g, {"fix", "ship", "dead"});

@@ -148,7 +148,7 @@ void test_factory_multiple_builds() {
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, factory_num);
 
   // Factory builds 3 ships
-  command_t argv = {"build", "x", "3"};
+  command_t argv = {"build", "3"};
   GB::commands::dispatch_command(g, GB::commands::build_cmd, argv);
 
   fixture.em.clear_cache();
@@ -264,7 +264,9 @@ void test_invalid_ship_for_planet() {
     g.out.str("");
     GB::commands::dispatch_command(g, GB::commands::build_cmd,
                                    {"build", ":", "5,5", "0"});
-    test::expect_contains(g.out.str(), "Give a positive number of builds.");
+    test::expect_contains(g.out.str(),
+                          "Invalid count: expected a positive integer.");
+    test::expect_contains(g.out.str(), "Syntax: build ");
   }
 
   // 4. Autoloading enabled on planet build
@@ -456,7 +458,9 @@ void test_planet_and_factory_mcdc_branches() {
     g.out.str("");
     test::expect_false(GB::commands::dispatch_command(
         g, GB::commands::build_cmd, {"build", ":", "5,5", bad}));
-    test::expect_contains(g.out.str(), "Give a positive number of builds.\n");
+    test::expect_contains(g.out.str(),
+                          "Invalid count: expected a positive integer.");
+    test::expect_contains(g.out.str(), "Syntax: build ");
   }
 
   // 2. Planet build on wasted sector rejected for mortal, allowed for Deity
@@ -508,16 +512,20 @@ void test_planet_and_factory_mcdc_branches() {
           .build();
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, undesignated_fac);
 
-  // Negative count ("build -1") and zero count ("build x 0") on factory
+  // Negative count ("build -1") and legacy extra arg ("build x 0") on factory
   g.out.str("");
   test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
                                                     {"build", "-1"}));
-  test::expect_contains(g.out.str(), "Give a positive number of builds.\n");
+  test::expect_contains(g.out.str(),
+                        "Invalid count: expected a positive integer.");
+  test::expect_contains(g.out.str(), "Syntax: build ");
 
   g.out.str("");
   test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
                                                     {"build", "x", "0"}));
-  test::expect_contains(g.out.str(), "Give a positive number of builds.\n");
+  test::expect_contains(g.out.str(),
+                        "Invalid count: expected a positive integer.");
+  test::expect_contains(g.out.str(), "Syntax: build ");
 
   // Undesignated factory
   g.out.str("");
@@ -702,12 +710,16 @@ void test_non_factory_ship_mcdc_and_hangar_accounting() {
   g.out.str("");
   test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
                                                     {"build", ":", "0"}));
-  test::expect_contains(g.out.str(), "Give a positive number of builds.\n");
+  test::expect_contains(g.out.str(),
+                        "Invalid count: expected a positive integer.");
+  test::expect_contains(g.out.str(), "Syntax: build ");
 
   g.out.str("");
   test::expect_false(GB::commands::dispatch_command(
       g, GB::commands::build_cmd, {"build", ":", "0,0", "0"}));
-  test::expect_contains(g.out.str(), "Give a positive number of builds.\n");
+  test::expect_contains(g.out.str(),
+                        "Invalid count: expected a positive integer.");
+  test::expect_contains(g.out.str(), "Syntax: build ");
 
   // 3. Insufficient ship resources, insufficient star AP, insufficient univ AP
   fixture.em.mutate_ship(hab_id, [](Ship& s) { s.admin_override_resource(0); });
@@ -791,7 +803,7 @@ void test_non_factory_ship_mcdc_and_hangar_accounting() {
   // Request 2 probes when hangar only fits 1: first succeeds, second stops with
   // "Not enough hangar space."
   test::expect_true(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                   {"build", ":", "0,0", "2"}));
+                                                   {"build", ":", "2"}));
   test::expect_contains(g.out.str(), "built at a cost of");
   test::expect_contains(g.out.str(), "Not enough hangar space.\n");
   test::expect_eq(fixture.get_ship(tight_hab)->hangar(), probe_size);

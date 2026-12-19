@@ -136,6 +136,16 @@ void test_build_domain_errors() {
   // Try to build probe with no resources
   ctx.assert_dispatch_rejected(g, {"build", ":", "5,5", "1"});
   test::expect_contains(g.out.str(), "You need");
+
+  // Unprogrammed ship type rejected on planet for mortal
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"build", "-", "5,5", "1"});
+  test::expect_contains(g.out.str(), "This ship type has not been programmed.");
+
+  // 5. Surplus trailing argument rejected at dispatch level
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"build", ":", "5,5", "1", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: build ");
 }
 
 void test_build_info_queries() {
@@ -152,9 +162,19 @@ void test_build_info_queries() {
   test::expect_contains(g.out.str(), "Space Probe");
   test::expect_contains(g.out.str(), "Can be constructed on planet.");
 
-  // Invalid ship type query
+  // Invalid ship type query and trailing extra token
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"build", "?", "9"});
+  test::expect_contains(g.out.str(), "No such ship type.");
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"build", "?", ":", "extra"});
+  test::expect_contains(g.out.str(), "Too many arguments.");
+  test::expect_contains(g.out.str(), "Syntax: build ");
+
+  // Exact "?" token required for info query
+  g.set_scope_planet(1, 1);
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"build", "?foo"});
   test::expect_contains(g.out.str(), "No such ship type.");
 }
 
@@ -190,6 +210,18 @@ void test_build_from_ships() {
   ctx.assert_dispatch_success(g, {"build", "2"}, 2);
   test::expect_eq(ctx.em.num_ships(), shipnum_t{initial_ships.value + 4});
 
+  // Invalid/surplus factory build tokens rejected cleanly without building
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"build", "foo"});
+  test::expect_contains(g.out.str(),
+                        "Invalid count: expected a positive integer.");
+  test::expect_contains(g.out.str(), "Syntax: build ");
+  test::expect_eq(ctx.em.num_ships(), shipnum_t{initial_ships.value + 4});
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"build", "1", "extra"});
+  test::expect_contains(g.out.str(), "Too many arguments.");
+  test::expect_contains(g.out.str(), "Syntax: build ");
+
   // 2. Shuttle building outside in star orbit ("build H 1")
   shipnum_t shuttle_id = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
                              .owned_by(builder_player, 1)
@@ -217,6 +249,10 @@ void test_build_from_ships() {
   g.out.str("");
   ctx.assert_dispatch_success(g, {"build", ":", "1"}, 0, 1);
   test::expect_eq(ctx.em.num_ships(), shipnum_t{initial_ships.value + 8});
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"build", ":", "1", "extra"});
+  test::expect_contains(g.out.str(), "Too many arguments.");
+  test::expect_contains(g.out.str(), "Syntax: build ");
 }
 
 void test_factory_all_classes_and_toxic_waste() {

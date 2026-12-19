@@ -254,6 +254,13 @@ void test_survey_location_and_scope_errors() {
   g.set_scope_planet(1, 1);
   ctx.assert_dispatch_success(g, {"survey", "0,bad"});
   test::expect_contains(g.out.str(), "Invalid coordinate format.");
+
+  // Surplus trailing arguments rejected by max_args
+  g.out.str("");
+  g.out.clear();
+  ctx.assert_dispatch_rejected(g, {"survey", "/Sol", "extra"});
+  test::expect_contains(g.out.str(),
+                        "Syntax: survey [<coords>|<range>|<place>]");
   std::println(std::cout, "    ✓ Location and scope error branches verified");
 }
 

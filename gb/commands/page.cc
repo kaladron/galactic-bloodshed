@@ -38,20 +38,6 @@ std::string page_origin_name(GameObj& g) {
   return g.entity_manager.peek_star(*star_id)->get_name();
 }
 
-std::expected<std::optional<governor_t>, bool>
-parse_page_governor(const command_t& argv, const Race& alien, GameObj& g) {
-  if (argv.size() <= 2) {
-    return std::optional<governor_t>{std::nullopt};
-  }
-  auto parsed_gov = parse_int<governor_t::value_type>(argv[2]);
-  if (!parsed_gov || *parsed_gov < 1 ||
-      !alien.has_governor(governor_t{*parsed_gov})) {
-    g.out << "No such governor.\n";
-    return std::unexpected(false);
-  }
-  return std::optional<governor_t>{governor_t{*parsed_gov}};
-}
-
 bool page_alliance_block(GameObj& g) {
   const ap_t ap_cost = g.god() ? 0 : 1;
   if (!deduct_page_ap(g, ap_cost)) {
@@ -76,16 +62,18 @@ bool page_alliance_block(GameObj& g) {
   return true;
 }
 
-bool page_player(const command_t& argv, GameObj& g) {
-  const auto who = get_player(g.entity_manager, argv[1]);
-  if (who == player_t{0}) {
-    g.out << "No such player.\n";
-    return false;
-  }
+bool page_player(GB::commands::CommandArgs& args, std::string_view target,
+                 GameObj& g) {
+  const player_t who = GB::commands::require_active_player(g, target);
   const auto& alien = *g.entity_manager.peek_race(who);
-  const auto target_gov = parse_page_governor(argv, alien, g);
-  if (!target_gov) {
-    return false;
+  std::optional<governor_t> target_gov;
+  if (!args.exhausted()) {
+    const governor_t gov{args.positive<governor_t::value_type>("governor")};
+    if (!alien.has_governor(gov)) {
+      g.out << "No such governor.\n";
+      return false;
+    }
+    target_gov = gov;
   }
 
   const ap_t ap_cost = (g.god() || alien.god()) ? 0 : 1;
@@ -95,8 +83,8 @@ bool page_player(const command_t& argv, GameObj& g) {
 
   const auto msg = GB::presentation::render_page_notification(
       g.race->name(), g.current_governor().name, page_origin_name(g));
-  if (*target_gov) {
-    g.session_registry.notify_player(who, **target_gov, msg);
+  if (target_gov) {
+    g.session_registry.notify_player(who, *target_gov, msg);
   } else {
     g.session_registry.notify_race(who, msg);
   }
@@ -112,10 +100,13 @@ bool page_player(const command_t& argv, GameObj& g) {
 namespace GB::commands {
 
 bool page(const command_t& argv, GameObj& g) {
-  if (argv[1] == "block") {
+  CommandArgs args{argv};
+  if (args.accept("block")) {
+    args.expect_end();
     return page_alliance_block(g);
   }
-  return page_player(argv, g);
+  const std::string_view target = args.word("race");
+  return page_player(args, target, g);
 }
 
 const CommandDescriptor page_cmd{
@@ -124,6 +115,7 @@ const CommandDescriptor page_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::dynamic(),
     .min_args = 2,
+    .max_args = 3,
     .syntax = "page <race|block> [<governor>]",
     .description = "Page a player or alliance block",
     .handler = &page,

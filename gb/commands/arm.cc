@@ -16,20 +16,16 @@ module commands;
 namespace GB::commands {
 
 bool arm(const command_t& argv, GameObj& g) {
-  auto coords_opt = Coordinates::parse(argv[1]);
+  CommandArgs args{argv};
+  const auto coords_opt = Coordinates::parse(args.word("sector"));
   if (!coords_opt) {
     g.out << "Bad format for sector.\n";
     return false;
   }
 
   std::optional<population_t> requested_amount{std::nullopt};
-  if (argv.size() >= 3) {
-    auto count_res = parse_int<population_t>(argv[2]);
-    if (!count_res || *count_res <= 0) {
-      g.out << "You must specify a positive number of civs to arm.\n";
-      return false;
-    }
-    requested_amount = *count_res;
+  if (!args.exhausted()) {
+    requested_amount = args.positive<population_t>("civilians");
   }
 
   auto res =
@@ -50,6 +46,7 @@ const CommandDescriptor arm_cmd{
     .scopes = AllowedScopes::planet_only(),
     .ap = APCost::free(),
     .min_args = 2,
+    .max_args = 3,
     .syntax = "arm <sector x,y> [<# of civs>]",
     .description = "Convert civilian population to military units",
     .handler = &arm,

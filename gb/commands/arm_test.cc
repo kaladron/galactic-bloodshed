@@ -92,16 +92,22 @@ void test_arm_command() {
   test::expect_contains(g.out.str(), "That planet has been enslaved!");
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.free_slaves(); });
 
-  // 5. Invalid count argument (non-numeric and non-positive)
+  // 5. Invalid count argument (non-numeric and non-positive) and extra args
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"arm", "5,5", "abc"});
   test::expect_contains(g.out.str(),
-                        "You must specify a positive number of civs to arm.");
+                        "Invalid civilians: expected a positive integer.");
+  test::expect_contains(g.out.str(), "Syntax: arm <sector x,y> [<# of civs>]");
 
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"arm", "5,5", "0"});
   test::expect_contains(g.out.str(),
-                        "You must specify a positive number of civs to arm.");
+                        "Invalid civilians: expected a positive integer.");
+  test::expect_contains(g.out.str(), "Syntax: arm <sector x,y> [<# of civs>]");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"arm", "5,5", "100", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: arm <sector x,y> [<# of civs>]");
 
   // 6. Zero destruct / zero civs -> cannot arm
   ctx.em.mutate_planet(

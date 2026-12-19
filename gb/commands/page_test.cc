@@ -64,19 +64,31 @@ void test_page_dispatch() {
   test::expect_eq(g.out.str(), "Paging alliance block.\nRequest sent.\n");
 
   // 3. Invalid governor arguments rejected without throwing or deducting AP
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"page", "3", "abc"});
-  test::expect_eq(g.out.str(), "No such governor.\n");
-
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"page", "3", "0"});
-  test::expect_eq(g.out.str(), "No such governor.\n");
+  for (const std::string_view bad_gov : {"abc", "0"}) {
+    g.out.str("");
+    ctx.assert_dispatch_rejected(g, {"page", "3", std::string{bad_gov}});
+    test::expect_contains(g.out.str(),
+                          "Invalid governor: expected a positive integer.");
+    test::expect_contains(g.out.str(),
+                          "Syntax: page <race|block> [<governor>]");
+  }
 
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"page", "3", "99"});
   test::expect_eq(g.out.str(), "No such governor.\n");
 
-  // 4. Scope and invalid player checks
+  // Extra arguments rejected without deducting AP
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"page", "block", "2"});
+  test::expect_contains(g.out.str(), "Too many arguments.");
+  test::expect_contains(g.out.str(), "Syntax: page <race|block> [<governor>]");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"page", "3", "2", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: page <race|block> [<governor>]");
+  test::expect_eq(ctx.em.peek_star(1)->AP(p1), 2);
+
+  // 4. Scope, missing player, and dissolved player checks
   g.set_scope_univ();
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"page", "3"});
@@ -86,6 +98,13 @@ void test_page_dispatch() {
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"page", "99"});
   test::expect_eq(g.out.str(), "No such player.\n");
+
+  ctx.em.mutate_race(p2, [](Race& r) { r.set_dissolved(true); });
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"page", "3"});
+  test::expect_contains(g.out.str(), "That player has dissolved.");
+  test::expect_false(g.out.str().contains("Syntax:"));
+  ctx.em.mutate_race(p2, [](Race& r) { r.set_dissolved(false); });
 
   // 5. Paging a deity race costs 0 AP
   ctx.em.mutate_race(p2, [](Race& r) { r.set_role(RaceRole::God); });

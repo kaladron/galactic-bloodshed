@@ -511,10 +511,27 @@ void test_tactical_orbits_and_argument_edge_cases() {
   test::expect_contains(g.out.str(), "EnemyCruiser");
   test::expect_false(g.out.str().contains("EnemyTank"));
 
-  // Single ship-type filter argument (argv.size() == 2)
+  // Multiple explicit ship arguments remain variadic (3+ ships and trailing
+  // non-ship rejection)
+  ctx.assert_dispatch_success(g, {"tactical", std::format("#{}", s6_id),
+                                  std::format("#{}", s7_id), destroyer_arg});
+  test::expect_contains(g.out.str(), "StarOrbitShip");
+  test::expect_contains(g.out.str(), "DeepSpaceShip");
+  test::expect_contains(g.out.str(), "Destroyer1");
+  ctx.assert_dispatch_rejected(g, {"tactical", std::format("#{}", s6_id),
+                                   std::format("#{}", s7_id), "extra"});
+  test::expect_contains(g.out.str(), "invalid ship argument");
+
+  // Single ship-type filter argument (argv.size() == 2) and extra-arg
+  // rejection (> 3 args in shiptype mode)
   ctx.assert_dispatch_success(g, {"tactical", "C"});
   test::expect_contains(g.out.str(), "EnemyCruiser");
   test::expect_false(g.out.str().contains("EnemyTank"));
+  ctx.assert_dispatch_rejected(
+      g, {"tactical", "C", std::format("{}", ships.enemy.value), "extra"});
+  test::expect_contains(g.out.str(), "Too many arguments.");
+  test::expect_contains(g.out.str(),
+                        "Syntax: tactical [<#ship|shiptype>] [<race>]");
 
   // Empty and malformed player filter strings
   ctx.assert_dispatch_success(g, {"tactical", "", ""});

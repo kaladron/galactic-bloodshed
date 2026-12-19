@@ -569,10 +569,14 @@ bool tactical(const command_t& argv, GameObj& g) {
       generate_tactical_reports(g, ctx, items);
       return true;
     }
-    ctx.shiplist = argv[1];
-    if (argv.size() == 3 && !parse_tactical_filter_arg(argv[2], ctx)) {
-      g.out << "No such player.\n";
-      return false;
+    CommandArgs args{argv};
+    ctx.shiplist = std::string{args.word("shiptype")};
+    if (const auto filter = args.next()) {
+      args.expect_end();
+      if (!parse_tactical_filter_arg(*filter, ctx)) {
+        g.out << "No such player.\n";
+        return false;
+      }
     }
   }
 

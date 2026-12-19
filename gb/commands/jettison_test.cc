@@ -176,8 +176,13 @@ void test_jettison_domain_errors() {
   ctx.setup_game_obj(g, 1, 1);
   g.set_scope_star(1);
 
-  // 1. Min args check (< 3 args)
+  // 1. Min args check (< 3 args) and max args check (> 4 args)
   ctx.assert_dispatch_rejected(g, {"jettison"});
+  test::expect_contains(g.out.str(),
+                        "Syntax: jettison <ship> <commodity> [<amount>]");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"jettison", "#1", "r", "10", "extra"});
   test::expect_contains(g.out.str(),
                         "Syntax: jettison <ship> <commodity> [<amount>]");
 
@@ -213,7 +218,9 @@ void test_jettison_domain_errors() {
 
   // 6. Non-numeric amount
   ctx.assert_dispatch_rejected(g, {"jettison", "#1", "r", "abc"});
-  test::expect_contains(g.out.str(), "Invalid amount.");
+  test::expect_contains(g.out.str(), "Invalid amount: expected an integer.");
+  test::expect_contains(g.out.str(),
+                        "Syntax: jettison <ship> <commodity> [<amount>]");
 
   // 7. Crewless boobytrapped pod: partial destruct jettison vs full destruct
   // jettison

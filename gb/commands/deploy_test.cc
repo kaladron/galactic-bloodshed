@@ -149,6 +149,11 @@ void test_deploy_military_assault() {
   ctx.assert_dispatch_success(g, {"deploy", "5,6", "k", "10"});
   test::expect_contains(g.out.str(), "repulsed");
 
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"deploy", "5,5", "k", "10", "extra"});
+  test::expect_contains(g.out.str(),
+                        "Syntax: deploy <from_sector> <path> [<amount>]");
+
   TestCommandMatrix(ctx, "deploy")
       .with_valid_argv({"deploy", "5,5", "k", "10"})
       .with_invalid_argv({"deploy", "5,5"})

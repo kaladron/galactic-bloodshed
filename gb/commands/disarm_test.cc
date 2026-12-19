@@ -65,16 +65,25 @@ void test_disarm_command() {
   ctx.assert_dispatch_rejected(g, {"disarm", "1,1", "10"});
   test::expect_contains(g.out.str(), "You don't own that sector.");
 
-  // 3. Invalid count argument (non-numeric and non-positive)
+  // 3. Invalid count argument (non-numeric and non-positive) and extra args
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"disarm", "5,5", "abc"});
-  test::expect_contains(
-      g.out.str(), "You must specify a positive number of troops to disarm.");
+  test::expect_contains(g.out.str(),
+                        "Invalid troops: expected a positive integer.");
+  test::expect_contains(g.out.str(),
+                        "Syntax: disarm <sector x,y> [<# of troops>]");
 
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"disarm", "5,5", "-5"});
-  test::expect_contains(
-      g.out.str(), "You must specify a positive number of troops to disarm.");
+  test::expect_contains(g.out.str(),
+                        "Invalid troops: expected a positive integer.");
+  test::expect_contains(g.out.str(),
+                        "Syntax: disarm <sector x,y> [<# of troops>]");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"disarm", "5,5", "40", "extra"});
+  test::expect_contains(g.out.str(),
+                        "Syntax: disarm <sector x,y> [<# of troops>]");
 
   // 4. Disarm partial troops in ASCII mode
   g.out.str("");

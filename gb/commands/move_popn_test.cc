@@ -149,8 +149,13 @@ void test_move_popn_domain_errors() {
   ctx.setup_game_obj(g, p1, 1);
   g.set_scope_planet(1, 1);
 
-  // 1. Min args check (< 3 args)
+  // 1. Min args check (< 3 args) and max args check (> 4 args)
   ctx.assert_dispatch_rejected(g, {"move", "5,5"});
+  test::expect_contains(g.out.str(),
+                        "Syntax: move <from_sector> <path> [<amount>]");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"move", "5,5", "k", "10", "extra"});
   test::expect_contains(g.out.str(),
                         "Syntax: move <from_sector> <path> [<amount>]");
 
@@ -167,9 +172,15 @@ void test_move_popn_domain_errors() {
   ctx.assert_dispatch_rejected(g, {"deploy", "5,5", "k", "99999"});
   test::expect_contains(g.out.str(), "troops in");
 
-  // 5. Non-numeric amount string
+  // 5. Non-numeric and zero amount strings
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"move", "5,5", "k", "not_a_number"});
+  test::expect_contains(g.out.str(), "Invalid amount: expected an integer.");
+  test::expect_contains(g.out.str(),
+                        "Syntax: move <from_sector> <path> [<amount>]");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"move", "5,5", "k", "0"});
   test::expect_contains(g.out.str(), "Bad value");
 
   // 6. Illegal coordinates (moving north from y=0 off grid edge)

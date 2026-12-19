@@ -162,8 +162,13 @@ void test_load_syntax_and_errors() {
   ctx.setup_game_obj(g, trader_player, 1);
   g.set_scope_planet(1, 1);
 
-  // 1. Min args check (< 3 args)
+  // 1. Min args check (< 3 args) and max args check (> 4 args)
   ctx.assert_dispatch_rejected(g, {"load"});
+  test::expect_contains(g.out.str(),
+                        "Syntax: load <ship> <commodity> [<amount>]");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"load", "#1", "r", "10", "extra"});
   test::expect_contains(g.out.str(),
                         "Syntax: load <ship> <commodity> [<amount>]");
 

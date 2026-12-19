@@ -16,20 +16,16 @@ module commands;
 namespace GB::commands {
 
 bool disarm(const command_t& argv, GameObj& g) {
-  auto coords_opt = Coordinates::parse(argv[1]);
+  CommandArgs args{argv};
+  const auto coords_opt = Coordinates::parse(args.word("sector"));
   if (!coords_opt) {
     g.out << "Bad format for sector.\n";
     return false;
   }
 
   std::optional<population_t> requested_amount{std::nullopt};
-  if (argv.size() >= 3) {
-    auto count_res = parse_int<population_t>(argv[2]);
-    if (!count_res || *count_res <= 0) {
-      g.out << "You must specify a positive number of troops to disarm.\n";
-      return false;
-    }
-    requested_amount = *count_res;
+  if (!args.exhausted()) {
+    requested_amount = args.positive<population_t>("troops");
   }
 
   auto res = disarm_sector_militia(g.entity_manager, g.snum(), g.pnum(),
@@ -49,6 +45,7 @@ const CommandDescriptor disarm_cmd{
     .scopes = AllowedScopes::planet_only(),
     .ap = APCost::free(),
     .min_args = 2,
+    .max_args = 3,
     .syntax = "disarm <sector x,y> [<# of troops>]",
     .description = "Convert military units back to civilian population",
     .handler = &disarm,

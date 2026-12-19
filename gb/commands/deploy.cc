@@ -25,6 +25,7 @@ const CommandDescriptor deploy_cmd{
     .scopes = AllowedScopes::planet_only(),
     .ap = APCost::dynamic(),
     .min_args = 3,
+    .max_args = 4,
     .syntax = "deploy <from_sector> <path> [<amount>]",
     .description = "Deploy military troops across planetary sectors",
     .handler = &deploy,

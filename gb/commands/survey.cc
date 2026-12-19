@@ -269,6 +269,7 @@ const CommandDescriptor survey_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 1,
+    .max_args = 2,
     .syntax = "survey [<coords>|<range>|<place>]",
     .description = "Detailed survey of planet, sector, or star",
     .handler = &survey,

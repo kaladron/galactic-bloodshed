@@ -16,14 +16,17 @@ namespace GB::commands {
 
 bool dispatch_planet_sector_movement(const command_t& argv, GameObj& g,
                                      PopulationType what) {
+  CommandArgs args{argv};
+  const std::string_view origin = args.word("from_sector");
+  const std::string_view path = args.word("path");
   std::optional<population_t> requested_count;
-  if (argv.size() >= 4) {
-    requested_count = parse_int<population_t>(argv[3]).value_or(0);
+  if (!args.exhausted()) {
+    requested_count = args.integer<population_t>("amount");
   }
 
   const auto res = execute_planet_sector_movement(
-      g.entity_manager, g.snum(), g.pnum(), g.player(), g.god(), argv[1],
-      argv[2], requested_count, what);
+      g.entity_manager, g.snum(), g.pnum(), g.player(), g.god(), origin, path,
+      requested_count, what);
   if (!res) {
     g.out << GB::presentation::format_move_popn_error(res.error());
     return false;
@@ -82,6 +85,7 @@ const CommandDescriptor move_cmd{
     .scopes = AllowedScopes::planet_only(),
     .ap = APCost::dynamic(),
     .min_args = 3,
+    .max_args = 4,
     .syntax = "move <from_sector> <path> [<amount>]",
     .description = "Move civilian population across planetary sectors",
     .handler = &move_popn,

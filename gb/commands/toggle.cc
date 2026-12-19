@@ -40,11 +40,6 @@ constexpr std::array<ToggleSpec, 7> toggle_specs{{
 namespace GB::commands {
 
 bool toggle(const command_t& argv, GameObj& g) {
-  if (argv.size() > 2) {
-    g.out << "Syntax: toggle [<option>]\n";
-    return false;
-  }
-
   if (argv.size() == 1) {
     g.entity_manager.with_race(g.player(), [&](const Race& race) {
       g.present(GB::presentation::ToggleStatusViewModel{
@@ -89,6 +84,7 @@ const CommandDescriptor toggle_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 1,
+    .max_args = 2,
     .syntax = "toggle [<option>]",
     .description =
         "Display or toggle client and governor configuration options",

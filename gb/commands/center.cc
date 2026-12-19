@@ -33,11 +33,6 @@ bool in_star_or_planet_scope(const GameObj& g) noexcept {
 
 namespace GB::commands {
 bool center(const command_t& argv, GameObj& g) {
-  if (argv.size() > 2) {
-    g.out << "center: which star or planet?\n";
-    return false;
-  }
-
   if (argv.size() == 1) {
     if (in_star_or_planet_scope(g)) {
       center_on_place(g, Place(g.level(), g.snum(), g.pnum()));
@@ -88,6 +83,7 @@ const CommandDescriptor center_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 1,
+    .max_args = 2,
     .syntax = "center [<star|planet>]",
     .description = "Change map centerpoint to a star, planet, or current scope",
     .handler = &center,

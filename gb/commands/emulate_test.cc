@@ -82,7 +82,8 @@ void test_emulate_matrix() {
   g.out.str("");
   test::expect_false(GB::commands::dispatch_command(
       g, GB::commands::emulate_cmd, {"emulate", "abc", "1"}));
-  test::expect_contains(g.out.str(), "Invalid player or governor number.");
+  test::expect_contains(g.out.str(),
+                        "Invalid player: expected a positive integer.");
 
   // Non-existent player
   g.out.str("");
@@ -94,7 +95,8 @@ void test_emulate_matrix() {
   g.out.str("");
   test::expect_false(GB::commands::dispatch_command(
       g, GB::commands::emulate_cmd, {"emulate", "2", "0"}));
-  test::expect_contains(g.out.str(), "Invalid governor 0.");
+  test::expect_contains(g.out.str(),
+                        "Invalid governor: expected a positive integer.");
 
   // Inactive governor
   g.out.str("");
@@ -103,12 +105,14 @@ void test_emulate_matrix() {
   test::expect_contains(g.out.str(), "Governor 3 is not active.");
 
   // Trailing garbage, bad governor number, and extra arguments
-  for (const command_t& bad :
-       std::initializer_list<command_t>{{"emulate", "2abc", "1"},
-                                        {"emulate", "2", "1xyz"},
-                                        {"emulate", "2", "bad"}}) {
+  ctx.assert_dispatch_rejected(g, {"emulate", "2abc", "1"});
+  test::expect_contains(g.out.str(),
+                        "Invalid player: expected a positive integer.");
+  for (const command_t& bad : std::initializer_list<command_t>{
+           {"emulate", "2", "1xyz"}, {"emulate", "2", "bad"}}) {
     ctx.assert_dispatch_rejected(g, bad);
-    test::expect_contains(g.out.str(), "Invalid player or governor number.");
+    test::expect_contains(g.out.str(),
+                          "Invalid governor: expected a positive integer.");
   }
   ctx.assert_dispatch_rejected(g, {"emulate", "2", "1", "extra"});
   test::expect_contains(g.out.str(), "Syntax: emulate <player> <governor>");

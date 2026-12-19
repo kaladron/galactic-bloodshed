@@ -53,7 +53,8 @@ void test_stars_dispatch() {
   for (std::string bad : {"abc", "100abc", "-5"}) {
     g.out.str("");
     ctx.assert_dispatch_rejected(g, {"stars", bad});
-    test::expect_contains(g.out.str(), "Bad distance value.");
+    test::expect_contains(g.out.str(),
+                          "Invalid radius: expected a non-negative integer.");
   }
 
   g.out.str("");

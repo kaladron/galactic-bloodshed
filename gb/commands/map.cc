@@ -61,6 +61,7 @@ const CommandDescriptor map_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 1,
+    .max_args = 2,
     .syntax = "map [<path>]",
     .description =
         "Cartesian coordinate map of a planet's surface or orbit display",

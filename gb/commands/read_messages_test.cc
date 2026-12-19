@@ -237,7 +237,7 @@ void test_read_invalid_arguments() {
   g.out.str("");
 
   ctx.assert_dispatch_rejected(g, {"read", "news", "extra_arg"});
-  test::expect_contains(g.out.str(), "Read what?\n");
+  test::expect_contains(g.out.str(), "Syntax: read [telegram|news]\n");
   g.out.str("");
 
   ctx.verify_universe_invariants();

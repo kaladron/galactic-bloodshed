@@ -15,19 +15,9 @@ module commands;
 namespace GB::commands {
 
 bool emulate(const command_t& argv, GameObj& g) {
-  if (argv.size() > 3) {
-    g.out << "Syntax: emulate <player> <governor>\n";
-    return false;
-  }
-
-  auto p_res = parse_int<player_t::value_type>(argv[1]);
-  auto g_res = parse_int<governor_t::value_type>(argv[2]);
-  if (!p_res || !g_res) {
-    g.out << "Invalid player or governor number.\n";
-    return false;
-  }
-  const player_t new_player = *p_res;
-  const governor_t new_gov = *g_res;
+  CommandArgs args{argv};
+  const player_t new_player{args.positive<player_t::value_type>("player")};
+  const governor_t new_gov{args.positive<governor_t::value_type>("governor")};
 
   const Race* race = nullptr;
   try {
@@ -38,10 +28,6 @@ bool emulate(const command_t& argv, GameObj& g) {
   }
   if (race->dissolved()) {
     g.out << std::format("Player {} has dissolved.\n", new_player);
-    return false;
-  }
-  if (new_gov < 1) {
-    g.out << std::format("Invalid governor {}. Must be >= 1.\n", new_gov);
     return false;
   }
   if (!race->has_governor(new_gov)) {
@@ -64,6 +50,7 @@ const CommandDescriptor emulate_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 3,
+    .max_args = 3,
     .syntax = "emulate <player> <governor>",
     .description = "Emulate another player and governor (deity only)",
     .handler = &emulate,

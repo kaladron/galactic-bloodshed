@@ -14,11 +14,6 @@ module commands;
 namespace GB::commands {
 
 bool highlight(const command_t& argv, GameObj& g) {
-  if (argv.size() > 2) {
-    g.out << "Syntax: highlight <player>\n";
-    return false;
-  }
-
   const player_t n = get_player(g.entity_manager, argv[1]);
   if (n == 0) {
     g.out << "No such player.\n";
@@ -37,6 +32,7 @@ const CommandDescriptor highlight_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 2,
+    .max_args = 2,
     .syntax = "highlight <player>",
     .description = "Set the player to highlight in maps and displays",
     .handler = &highlight,

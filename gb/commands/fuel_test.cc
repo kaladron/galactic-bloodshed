@@ -72,7 +72,7 @@ void test_fuel_matrix() {
 
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"fuel", "#1", "/Vega", "extra"});
-  test::expect_contains(g.out.str(), "Invalid number of options");
+  test::expect_contains(g.out.str(), "Syntax: fuel <#ship> [<destination>]");
 
   // 4. Non-numeric #ship, #0, trailing garbage, and integer overflow
   g.out.str("");

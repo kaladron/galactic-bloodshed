@@ -68,6 +68,7 @@ const CommandDescriptor relation_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 1,
+    .max_args = 2,
     .syntax = "relations [<race>]",
     .description =
         "Display diplomatic relations and mutual standing between races",

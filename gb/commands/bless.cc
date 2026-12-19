@@ -372,11 +372,6 @@ bool bless_commodity(player_t who, CommodityAlias commod, int amount,
 }  // namespace
 
 bool bless(const command_t& argv, GameObj& g) {
-  if (argv.size() > 4) {
-    g.out << "Syntax: bless <player> <what> <+amount>\n";
-    return false;
-  }
-
   const player_t who = get_player(g.entity_manager, argv[1]);
   if (who == 0) {
     g.out << "No such player number.\n";
@@ -415,6 +410,7 @@ const CommandDescriptor bless_cmd{
     .scopes = AllowedScopes::planet_only(),
     .ap = APCost::free(),
     .min_args = 4,
+    .max_args = 4,
     .syntax = "bless <player> <what> <+amount>",
     .description = "Bestow divine blessings upon a player (deity only)",
     .handler = &bless,

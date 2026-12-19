@@ -143,7 +143,7 @@ void test_center_domain_errors() {
   // 1. Extra args check (> 2 args)
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"center", "/Sol", "extra"});
-  test::expect_contains(g.out.str(), "center: which star or planet?");
+  test::expect_contains(g.out.str(), "Syntax: center [<star|planet>]");
 
   // 2. Ship scope rejection (Imperium Government Center)
   g.out.str("");

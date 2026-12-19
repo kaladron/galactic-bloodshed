@@ -34,11 +34,6 @@ struct FuelSimulationResult {
  * projection.
  */
 const Ship* validate_fuel_ship(const command_t& argv, GameObj& g) {
-  if (argv.size() > 3) {
-    g.out << "Invalid number of options.\n\"fuel #<shipnumber> "
-             "[destination]\"...\n";
-    return nullptr;
-  }
   if (first_char(argv[1]) != '#') {
     g.out << "Invalid first option.\n\"fuel #<shipnumber> [destination]\"...\n";
     return nullptr;
@@ -279,6 +274,7 @@ const CommandDescriptor fuel_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 2,
+    .max_args = 3,
     .syntax = "fuel <#ship> [<destination>]",
     .description = "Show fuel requirements and travel time for a trip",
     .handler = &proj_fuel,

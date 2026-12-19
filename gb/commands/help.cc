@@ -91,11 +91,6 @@ private:
 }  // namespace
 
 bool help(const command_t& argv, GameObj& g) {
-  if (argv.size() > 2) {
-    g.out << "Syntax: help [<topic>]\n";
-    return false;
-  }
-
   std::string_view help_dir_override;
   if (help_dir_override_for_dispatch.has_value()) {
     help_dir_override = *help_dir_override_for_dispatch;
@@ -126,6 +121,7 @@ const CommandDescriptor help_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 1,
+    .max_args = 2,
     .syntax = "help [<topic>]",
     .description = "Display general help or documentation for a specific topic",
     .handler = &help,

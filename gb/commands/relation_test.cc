@@ -99,10 +99,14 @@ void test_relation_dispatch() {
   g.set_ui_mode(UiMode::ASCII);
   std::println(std::cout, "    ✓ JSON mode relations report generated");
 
-  // 5. Invalid player argument
+  // 5. Invalid player argument and extra args
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"relations", "99"});
   test::expect_contains(g.out.str(), "No such player.");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"relations", "2", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: relations [<race>]");
   std::println(std::cout, "    ✓ Invalid player rejection verified");
 }
 

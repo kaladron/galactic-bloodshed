@@ -197,6 +197,10 @@ void test_map_dispatch() {
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"map", "/NoSuchStar"});
   test::expect_contains(g.out.str(), "No such star NoSuchStar.");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"map", "/TestStar/TestPlanet", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: map [<path>]");
 }
 
 void test_sector_char_and_desshow_branches() {

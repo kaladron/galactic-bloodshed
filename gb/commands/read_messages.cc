@@ -15,10 +15,6 @@ module commands;
 namespace GB::commands {
 
 bool read_messages(const command_t& argv, GameObj& g) {
-  if (argv.size() > 2) {
-    g.out << "Read what?\n";
-    return false;
-  }
   if (argv.size() == 1 || argv[1] == "telegram") {
     g.present(GB::presentation::make_telegram_read_result(
         teleg_read(g.entity_manager, g.player(), g.governor())));
@@ -45,6 +41,7 @@ const CommandDescriptor read_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 1,
+    .max_args = 2,
     .syntax = "read [telegram|news]",
     .description = "Read telegram messages or public news bulletins",
     .handler = &read_messages,

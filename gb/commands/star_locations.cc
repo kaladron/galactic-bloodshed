@@ -14,20 +14,9 @@ module commands;
 
 namespace GB::commands {
 bool star_locations(const command_t& argv, GameObj& g) {
-  if (argv.size() > 2) {
-    g.out << "Syntax: stars [<radius>]\n";
-    return false;
-  }
-
-  int max_dist = 999999;
-  if (argv.size() == 2) {
-    auto scan_res = parse_int<int>(argv[1]);
-    if (!scan_res || *scan_res < 0) {
-      g.out << "Bad distance value.\n";
-      return false;
-    }
-    max_dist = *scan_res;
-  }
+  CommandArgs args{argv};
+  const int max_dist =
+      args.exhausted() ? 999999 : args.non_negative<int>("radius");
 
   GB::presentation::StarLocationsViewModel vm{.max_distance = max_dist};
   const auto center = g.universe_center();
@@ -56,6 +45,7 @@ const CommandDescriptor stars_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 1,
+    .max_args = 2,
     .syntax = "stars [<radius>]",
     .description =
         "Report stellar positions and distances from current position",

@@ -16,23 +16,19 @@ module commands;
 namespace GB::commands {
 
 bool segment(const command_t& argv, GameObj& g) {
-  if (argv.size() > 2) {
-    g.out << "Syntax: @@segment [seg_num]\n";
-    return false;
-  }
-
+  CommandArgs args{argv};
   std::optional<segments_t> seg_num;
-  if (argv.size() == 2) {
+  if (!args.exhausted()) {
+    const auto requested = args.non_negative<segments_t>("segment number");
     const auto* state = g.entity_manager.peek_server_state();
     const segments_t max_segs =
         state ? std::max<segments_t>(1, state->segments) : 1;
-    auto res = parse_int<segments_t>(argv[1]);
-    if (!res || *res < 0 || *res > max_segs) {
+    if (requested > max_segs) {
       g.out << "Invalid segment number.\n";
       return false;
     }
-    if (*res > 0) {
-      seg_num = *res;
+    if (requested > 0) {
+      seg_num = requested;
     }
   }
 
@@ -49,6 +45,7 @@ const CommandDescriptor segment_cmd{
     .roles = {.god_only = true},
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
+    .max_args = 2,
     .syntax = "@@segment [seg_num]",
     .description = "Trigger segment movement (deity only)",
     .handler = &segment,

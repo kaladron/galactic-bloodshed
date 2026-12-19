@@ -67,10 +67,14 @@ void test_segment_matrix() {
   // --- Case 3: Domain Error (Invalid segment argument and extra args) ---
   ctx.setup_game_obj(g, 1, 1);
   g.set_god(true);
-  for (std::string_view bad : {"invalid", "2abc", "-1", "5"}) {
+  for (std::string_view bad : {"invalid", "2abc", "-1"}) {
     ctx.assert_dispatch_rejected(g, {"@@segment", std::string(bad)});
-    test::expect_contains(g.out.str(), "Invalid segment number.");
+    test::expect_contains(
+        g.out.str(),
+        "Invalid segment number: expected a non-negative integer.");
   }
+  ctx.assert_dispatch_rejected(g, {"@@segment", "5"});
+  test::expect_contains(g.out.str(), "Invalid segment number.");
   ctx.assert_dispatch_rejected(g, {"@@segment", "1", "extra"});
   test::expect_contains(g.out.str(), "Syntax: @@segment [seg_num]");
 

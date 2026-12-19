@@ -77,11 +77,6 @@ void notify_ship_combat_exchange(GameObj& g, const ShipCombatExchange& df,
 }
 
 bool fire(const command_t& argv, GameObj& g) {
-  if (argv.size() < 3) {
-    g.out << "Syntax: 'fire <ship> <target> [<strength>]'.\n";
-    return false;
-  }
-
   const auto toshiptmp = string_to_shipnum(argv[2]);
   if (!toshiptmp || *toshiptmp <= 0) {
     g.out << "Bad ship number.\n";

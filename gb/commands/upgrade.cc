@@ -16,10 +16,6 @@ module commands;
 namespace GB::commands {
 
 bool upgrade(const command_t& argv, GameObj& g) {
-  if (g.level() != ScopeLevel::LEVEL_SHIP) {
-    g.out << "You have to change scope to the ship you wish to upgrade.\n";
-    return false;
-  }
   bool ok = false;
   g.entity_manager.mutate_ship(g.shipno(), [&](Ship& dirship) {
     if (!g.check_commandable(dirship)) {

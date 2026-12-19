@@ -113,13 +113,9 @@ void test_dock_domain_errors() {
   ctx.setup_game_obj(g, fleet_owner, 1);
   g.set_scope_star(1);
 
-  // 1. Min args violation (< 3 args) and direct handler invocation
+  // 1. Min args violation (< 3 args)
   ctx.assert_dispatch_rejected(g, {"dock", "#1"});
   test::expect_contains(g.out.str(), "Syntax: dock <ship> <target_ship>");
-
-  g.out.str("");
-  test::expect_false(GB::commands::dock({"dock"}, g));
-  test::expect_contains(g.out.str(), "Dock with what?");
 
   // 2. Docking with self
   g.out.str("");

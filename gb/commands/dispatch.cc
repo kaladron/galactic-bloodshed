@@ -15,6 +15,69 @@ module commands;
 
 namespace GB::commands {
 
+void require_star_control(const GameObj& g, const Star& star) {
+  if (g.god()) {
+    return;
+  }
+  if (!star.control(g.player(), g.governor())) {
+    throw AccessDeniedError(
+        "You are not authorized to do that in this system.\n");
+  }
+}
+
+void require_not_foreign_enslaved(const GameObj& g, const Planet& planet) {
+  if (g.god()) {
+    return;
+  }
+  if (const auto enslaver = planet.slaved_to();
+      enslaver && *enslaver != g.player()) {
+    throw AccessDeniedError(
+        std::format("This planet is enslaved to player {}.\n", *enslaver));
+  }
+}
+
+void require_roles(const GameObj& g, const RoleRequirements& roles,
+                   std::string_view reason_override) {
+  auto deny = [&](std::string_view default_msg) -> std::string {
+    return std::string{reason_override.empty() ? default_msg : reason_override};
+  };
+  if (roles.god_only && !g.god()) {
+    throw AccessDeniedError(deny("Only deity can use this command.\n"));
+  }
+  if (roles.no_guests && g.race && g.race->guest()) {
+    throw AccessDeniedError(deny("Guest races cannot use this command.\n"));
+  }
+  if (roles.leader_only && !g.is_leader()) {
+    throw AccessDeniedError(
+        deny("Only the leader (Governor 1) may use this command.\n"));
+  }
+  if (roles.star_control && !g.god()) {
+    const auto star_id = g.enclosing_star();
+    if (!star_id) {
+      throw AccessDeniedError(
+          deny("You are not authorized to do that in this system.\n"));
+    }
+    try {
+      const auto& star = *g.entity_manager.peek_star(*star_id);
+      require_star_control(g, star);
+    } catch (const AccessDeniedError& e) {
+      throw AccessDeniedError(deny(e.what()));
+    } catch (const EntityNotFoundError&) {
+      throw AccessDeniedError(
+          deny("You are not authorized to do that in this system.\n"));
+    }
+  }
+  if (roles.forbid_enslaved_planet && !g.god() &&
+      g.level() == ScopeLevel::LEVEL_PLAN) {
+    try {
+      const auto& planet = *g.entity_manager.peek_planet(g.snum(), g.pnum());
+      require_not_foreign_enslaved(g, planet);
+    } catch (const AccessDeniedError& e) {
+      throw AccessDeniedError(deny(e.what()));
+    }
+  }
+}
+
 bool dispatch_command(GameObj& g, const CommandDescriptor& desc,
                       const command_t& argv) {
   switch (g.reconcile_session()) {
@@ -30,53 +93,25 @@ bool dispatch_command(GameObj& g, const CommandDescriptor& desc,
       return false;
   }
 
-  // 1. Role & Permission Verification
-  if (desc.roles.god_only && !g.god()) {
-    g.out << "Only deity can use this command.\n";
-    return false;
-  }
-  if (desc.roles.no_guests && g.race && g.race->guest()) {
-    g.out << "Guest races cannot use this command.\n";
-    return false;
-  }
-  if (desc.roles.leader_only && !g.is_leader()) {
-    g.out << "Only the leader (Governor 1) may use this command.\n";
-    return false;
-  }
-
-  // 2. Scope Verification
-  if (!desc.scopes.allows(g.level())) {
-    g.out << "Invalid scope for this command.\n";
-    return false;
-  }
-
-  if (desc.roles.star_control && !g.god()) {
-    const auto star_id = g.enclosing_star();
-    if (!star_id) {
-      g.out << "You are not authorized to do that in this system.\n";
+  // 1. Role & Scope Verification
+  try {
+    require_roles(g, {
+                         .god_only = desc.roles.god_only,
+                         .no_guests = desc.roles.no_guests,
+                         .leader_only = desc.roles.leader_only,
+                     });
+    if (!desc.scopes.allows(g.level())) {
+      g.out << "Invalid scope for this command.\n";
       return false;
     }
-    try {
-      const auto& star = *g.entity_manager.peek_star(*star_id);
-      if (!star.control(g.player(), g.governor())) {
-        g.out << "You are not authorized to do that in this system.\n";
-        return false;
-      }
-    } catch (const EntityNotFoundError&) {
-      g.out << "You are not authorized to do that in this system.\n";
-      return false;
-    }
-  }
-
-  if (desc.roles.forbid_enslaved_planet && !g.god() &&
-      g.level() == ScopeLevel::LEVEL_PLAN) {
-    const auto& planet = *g.entity_manager.peek_planet(g.snum(), g.pnum());
-    if (const auto enslaver = planet.slaved_to();
-        enslaver && *enslaver != g.player()) {
-      g.out << std::format("This planet is enslaved to player {}.\n",
-                           *enslaver);
-      return false;
-    }
+    require_roles(
+        g, {
+               .star_control = desc.roles.star_control,
+               .forbid_enslaved_planet = desc.roles.forbid_enslaved_planet,
+           });
+  } catch (const AccessDeniedError& e) {
+    g.present(GB::presentation::make_output_message(e.what()));
+    return false;
   }
 
   // 3. Argument Count Check
@@ -187,6 +222,14 @@ bool dispatch_command(GameObj& g, const CommandDescriptor& desc,
         success = false;
       }
     }
+  } catch (const AccessDeniedError& e) {
+    abort_dispatch();
+    if (g.player() > 0) {
+      g.race = g.entity_manager.peek_race(g.player());
+    }
+    g.out.truncate(out_checkpoint);
+    g.present(GB::presentation::make_output_message(e.what()));
+    return false;
   } catch (const ReadOnlyError&) {
     abort_dispatch();
     if (!guest_read_only) {

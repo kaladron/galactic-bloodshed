@@ -187,9 +187,15 @@ void test_role_star_control() {
   GB::commands::CommandDescriptor enslaved_desc{
       .name = "mock_enslaved",
       .roles = {.forbid_enslaved_planet = true},
-      .scopes = GB::commands::AllowedScopes::planet_only(),
+      .scopes = GB::commands::AllowedScopes::any(),
       .handler = &mock_success_handler,
   };
+  // At star scope on a star with an enslaved planet, planet-only slavery
+  // check does not reject
+  g.set_scope_star(1);
+  test::expect_true(
+      GB::commands::dispatch_command(g, enslaved_desc, {"mock_enslaved"}));
+
   g.set_scope_planet(1, 1);
   g.out.str("");
   test::expect_false(
@@ -1001,6 +1007,60 @@ void test_guest_read_only_scope_enforcement() {
   test::expect_eq(ctx.em.peek_star(1)->AP(2), 10U);
 }
 
+void test_access_denied_truncates_partial_output() {
+  TestContext ctx;
+  const auto races = ctx.with_races();
+
+  const shipnum_t shuttle_id = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
+                                   .owned_by(races.empire, 1)
+                                   .landed_on(1, 1, {0, 0})
+                                   .with_resource(0)
+                                   .build();
+  ctx.em.mutate_planet(1, 1, [&](Planet& p) {
+    p.ensure_colony(races.empire).deposit(CommodType::RESOURCE, 100);
+    p.enslave_to(races.nomad);
+  });
+
+  auto& registry = get_test_session_registry();
+  GameObj g(ctx.em, registry);
+  ctx.setup_game_obj(g, races.empire, 1);
+  g.set_scope_planet(1, 1);
+
+  for (UiMode mode : {UiMode::ASCII, UiMode::JSON}) {
+    g.set_ui_mode(mode);
+    g.out.clear();
+    const auto changes_before = ctx.db.total_changes();
+    test::expect_false(GB::commands::dispatch_command(
+        g, {"load", std::format("#{}", shuttle_id), "r", "10"}));
+    test::expect_eq(ctx.db.total_changes(), changes_before);
+    test::expect_contains(g.out.str(), "This planet is enslaved to player 3.");
+    // Partial docking header output prior to AccessDeniedError must be
+    // truncated
+    test::expect_false(g.out.str().contains("(0,0)"));
+  }
+
+  // Deity bypasses both require_not_foreign_enslaved (load on foreign-enslaved
+  // planet) and require_star_control (cross-star autoreport)
+  g.set_ui_mode(UiMode::ASCII);
+  ctx.setup_game_obj(g, races.deity, 1);
+  ctx.em.mutate_planet(1, 1, [&](Planet& p) {
+    p.ensure_colony(races.deity).deposit(CommodType::RESOURCE, 50);
+  });
+  const shipnum_t deity_shuttle =
+      TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
+          .owned_by(races.deity, 1)
+          .landed_on(1, 1, {0, 0})
+          .build();
+  g.set_scope_planet(1, 1);
+  test::expect_true(GB::commands::dispatch_command(
+      g, {"load", std::format("#{}", deity_shuttle), "r", "5"}));
+  g.set_scope_star(1);
+  test::expect_true(
+      GB::commands::dispatch_command(g, {"autoreport", "/Vega/Vega Prime"}));
+
+  ctx.verify_universe_invariants();
+}
+
 }  // namespace
 
 int main() {
@@ -1016,6 +1076,7 @@ int main() {
   test_edge_cases_and_socket_outbox();
   test_json_dirty_entity_auto_emission();
   test_guest_read_only_scope_enforcement();
+  test_access_denied_truncates_partial_output();
 
   std::println(std::cout, "✓ dispatch_pipeline_test passed!");
   return 0;

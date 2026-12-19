@@ -16,11 +16,6 @@ module commands;
 namespace GB::commands {
 
 bool cew(const command_t& argv, GameObj& g) {
-  if (argv.size() < 3) {
-    g.out << "Syntax: 'cew <ship> <target>'.\n";
-    return false;
-  }
-
   const auto toshiptmp = string_to_shipnum(argv[2]);
   if (!toshiptmp || *toshiptmp <= 0) {
     g.out << "Bad ship number.\n";

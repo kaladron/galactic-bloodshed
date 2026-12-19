@@ -147,10 +147,10 @@ void test_assault_validation_and_ap_invariants() {
   // Set star AP to 5 to verify failed assaults do NOT deduct AP
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(attacker, 5); });
 
-  // 0. Direct handler missing args check
+  // 0. Min args check via dispatcher
   g.out.str("");
-  test::expect_false(GB::commands::assault({"assault"}, g));
-  test::expect_contains(g.out.str(), "Assault what?");
+  ctx.assert_dispatch_rejected(g, {"assault"});
+  test::expect_contains(g.out.str(), "Syntax: assault ");
 
   // 1. Invalid population type ("aliens") and invalid boarder counts
   g.out.str("");

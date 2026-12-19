@@ -271,7 +271,7 @@ int main() {
     g.set_governor(2);
     ctx.assert_dispatch_rejected(g, {"bid", "4", "500"});
     test::expect_contains(g.out.str(),
-                          "You are not authorized in this system.");
+                          "You are not authorized to do that in this system.");
     g.set_governor(1);
 
     // 64-bit lot ID accepted by bid and listed by live-ID CommodList
@@ -293,7 +293,7 @@ int main() {
     ctx.setup_game_obj(g2, buyer, 1);
     g2.set_scope_planet(1, 1);
     ctx.assert_dispatch_rejected(g2, {"bid", "4", "500"});
-    test::expect_contains(g2.out.str(), "Guest races cannot bid.");
+    test::expect_contains(g2.out.str(), "Guest races cannot use this command.");
   }
 
   std::println(std::cout, "All bid tests passed!");

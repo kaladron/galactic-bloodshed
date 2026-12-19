@@ -16,11 +16,6 @@ module commands;
 namespace GB::commands {
 
 bool dock(const command_t& argv, GameObj& g) {
-  if (argv.size() < 3) {
-    g.out << "Dock with what?\n";
-    return false;
-  }
-
   bool any_docked = false;
   for (auto ship_handle : ScopedCommandableShips(g, argv[1])) {
     const auto target_id = string_to_shipnum(argv[2]);

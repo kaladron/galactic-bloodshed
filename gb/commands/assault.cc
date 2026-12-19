@@ -24,10 +24,6 @@ struct ParsedAssaultArgs {
 
 std::optional<ParsedAssaultArgs> parse_assault_args(const command_t& argv,
                                                     GameObj& g) {
-  if (argv.size() < 3) {
-    g.out << "Assault what?\n";
-    return std::nullopt;
-  }
   if (argv.size() == 3) {
     return ParsedAssaultArgs{};
   }

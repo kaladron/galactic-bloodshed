@@ -532,19 +532,14 @@ void test_upgrade_json_god_mode_and_edge_cases() {
   GameObj g(ctx.em, registry);
   ctx.setup_game_obj(g, races.empire, 1);
 
-  // Direct handler call at non-SHIP scope
+  // Rejected at non-SHIP scope
   g.set_scope_star(1);
   g.out.str("");
-  test::expect_false(GB::commands::upgrade({"upgrade", "armor", "5"}, g));
-  test::expect_contains(
-      g.out.str(), "You have to change scope to the ship you wish to upgrade.");
+  ctx.assert_dispatch_rejected(g, {"upgrade", "armor", "5"});
+  test::expect_contains(g.out.str(), "Invalid scope for this command.");
 
   // Non-commandable ship rejection (owned by Nomads)
   g.set_scope_ship(ship2_id);
-  g.out.str("");
-  test::expect_false(GB::commands::upgrade({"upgrade", "armor", "5"}, g));
-  test::expect_contains(g.out.str(),
-                        std::format("You don't own ship #{}.", ship2_id));
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"upgrade", "armor", "5"});
   test::expect_contains(g.out.str(),

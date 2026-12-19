@@ -98,17 +98,9 @@ bool name(const command_t& argv, GameObj& g) {
   }
   if (argv[1] == "block") {
     /* name your alliance block */
-    if (!g.is_leader()) {
-      g.out << "You are not authorized to do this.\n";
-      return false;
-    }
-    try {
-      g.entity_manager.mutate_block(
-          Playernum, [&](Block& b) { b.set_name(formatted_name); });
-    } catch (const EntityNotFoundError&) {
-      g.out << "Block not found.\n";
-      return false;
-    }
+    require_roles(g, {.leader_only = true});
+    g.entity_manager.mutate_block(
+        Playernum, [&](Block& b) { b.set_name(formatted_name); });
     g.present(GB::presentation::NameResult{
         .target = GB::presentation::NameTarget::Block,
         .name = formatted_name,
@@ -117,10 +109,7 @@ bool name(const command_t& argv, GameObj& g) {
   }
   if (argv[1] == "star") {
     if (g.level() == ScopeLevel::LEVEL_STAR) {
-      if (!g.race->god()) {
-        g.out << "Only dieties may name a star.\n";
-        return false;
-      }
+      require_roles(g, {.god_only = true});
       g.entity_manager.mutate_star(
           g.snum(), [&](Star& star) { star.set_name(formatted_name); });
       g.present(GB::presentation::NameResult{
@@ -134,10 +123,7 @@ bool name(const command_t& argv, GameObj& g) {
   }
   if (argv[1] == "planet") {
     if (g.level() == ScopeLevel::LEVEL_PLAN) {
-      if (!g.race->god()) {
-        g.out << "Only deity can rename planets.\n";
-        return false;
-      }
+      require_roles(g, {.god_only = true});
       g.entity_manager.mutate_star(g.snum(), [&](Star& star) {
         star.set_planet_name(g.pnum(), formatted_name);
       });
@@ -151,10 +137,7 @@ bool name(const command_t& argv, GameObj& g) {
     return false;
   }
   if (argv[1] == "race") {
-    if (!g.is_leader()) {
-      g.out << "You are not authorized to do this.\n";
-      return false;
-    }
+    require_roles(g, {.leader_only = true});
     g.entity_manager.mutate_race(
         Playernum, [&](Race& race) { race.set_name(formatted_name); });
     g.present(GB::presentation::NameResult{

@@ -298,12 +298,6 @@ void test_tactical_scope_rejection() {
   ctx.assert_dispatch_rejected(g_tactical, {"tactical"});
   test::expect_contains(g_tactical.out.str(), "Invalid scope for this command");
 
-  // Direct handler invocation at LEVEL_UNIV
-  g_tactical.out.str("");
-  test::expect_false(GB::commands::tactical({"tactical"}, g_tactical));
-  test::expect_contains(g_tactical.out.str(),
-                        "You can't do tactical from universe level");
-
   std::println(std::cout, "  ✓ Tactical rejected at universe level");
 }
 

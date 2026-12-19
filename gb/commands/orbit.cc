@@ -176,7 +176,7 @@ build_ship_entry(const GameObj& g, EntityManager& em, const Place& where,
 
 namespace GB::commands {
 
-bool orbit(const command_t& argv, GameObj& g) {
+bool present_orbit_map(const command_t& argv, GameObj& g) {
   const auto opts = parse_orbit_options(argv, g);
   if (!opts) return false;
 
@@ -299,6 +299,10 @@ bool orbit(const command_t& argv, GameObj& g) {
 
   g.present(vm);
   return true;
+}
+
+bool orbit(const command_t& argv, GameObj& g) {
+  return present_orbit_map(argv, g);
 }
 
 const CommandDescriptor orbit_cmd{

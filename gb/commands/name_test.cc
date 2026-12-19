@@ -243,15 +243,20 @@ void test_name_block() {
     test::expect_eq(saved->name(), "United Federation");
   }
 
-  // TEST: Missing block throws EntityNotFoundError -> "Block not found."
+  // TEST: Corrupted DB missing tbl_block row fails fast via
+  // EntityNotFoundError (rolls back dispatch without masking corruption)
   {
-    g.set_player(99);
-    g.set_governor(1);
-    g.out.str("");
-    test::expect_false(
-        GB::commands::name({"name", "block", "Missing", "Block"}, g));
-    test::expect_contains(g.out.str(), "Block not found.");
-    g.set_player(races.empire);
+    TestContext corrupt_ctx;
+    const auto corrupt_races = corrupt_ctx.with_races();
+    JsonStore store(corrupt_ctx.db);
+    store.remove("tbl_block", corrupt_races.nomad);
+    corrupt_ctx.em.clear_cache();
+    GameObj corrupt_g(corrupt_ctx.em, registry);
+    corrupt_ctx.setup_game_obj(corrupt_g, corrupt_races.nomad, 1);
+    test::expect_throws<EntityNotFoundError>([&] {
+      GB::commands::dispatch_command(corrupt_g, GB::commands::name_cmd,
+                                     {"name", "block", "Missing", "Block"});
+    });
   }
 
   // TEST: Non-leader governor (governor 2) is rejected
@@ -260,7 +265,8 @@ void test_name_block() {
     g.set_governor(2);
     g.out.str("");
     ctx.assert_dispatch_rejected(g, {"name", "block", "Rebel", "Alliance"});
-    test::expect_contains(g.out.str(), "You are not authorized to do this.");
+    test::expect_contains(g.out.str(),
+                          "Only the leader (Governor 1) may use this command.");
   }
 
   std::println(std::cout, "  ✅ Block naming test passed!");
@@ -351,7 +357,7 @@ void test_name_permissions_scope_and_json() {
     g.set_scope_star(1);
     g.out.str("");
     ctx.assert_dispatch_rejected(g, {"name", "star", "Forbidden"});
-    test::expect_contains(g.out.str(), "Only dieties may name a star.");
+    test::expect_contains(g.out.str(), "Only deity can use this command.");
   }
 
   // TEST: Naming star when not at star scope -> rejected
@@ -368,7 +374,7 @@ void test_name_permissions_scope_and_json() {
     g.set_scope_planet(1, 1);
     g.out.str("");
     ctx.assert_dispatch_rejected(g, {"name", "planet", "Forbidden"});
-    test::expect_contains(g.out.str(), "Only deity can rename planets.");
+    test::expect_contains(g.out.str(), "Only deity can use this command.");
   }
 
   // TEST: Naming planet when not at planet scope -> rejected
@@ -386,7 +392,8 @@ void test_name_permissions_scope_and_json() {
     g.set_governor(2);
     g.out.str("");
     ctx.assert_dispatch_rejected(g, {"name", "race", "Forbidden"});
-    test::expect_contains(g.out.str(), "You are not authorized to do this.");
+    test::expect_contains(g.out.str(),
+                          "Only the leader (Governor 1) may use this command.");
     g.set_governor(1);
   }
 

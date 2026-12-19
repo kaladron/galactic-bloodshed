@@ -202,14 +202,10 @@ void test_fire_domain_errors_and_surface_geometry() {
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_star(1);
 
-  // 1. Min args check (< 3 args) via dispatch and direct handler call
+  // 1. Min args check (< 3 args) via dispatch
   ctx.assert_dispatch_rejected(g, {"fire", "#1"});
   test::expect_contains(g.out.str(),
                         "Syntax: fire <ship> <target> [<strength>]");
-  g.out.str("");
-  test::expect_false(GB::commands::fire({"fire", "#1"}, g));
-  test::expect_contains(g.out.str(),
-                        "Syntax: 'fire <ship> <target> [<strength>]'.");
 
   // 2. Bad target ship number, non-numeric strength, zero strength, missing
   // target

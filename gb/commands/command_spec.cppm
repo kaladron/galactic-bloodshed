@@ -115,6 +115,26 @@ export struct CommandDescriptor {
   bool transactional = true;
 };
 
+/// Internal authorization failure thrown by permission helpers or handlers and
+/// caught by dispatch_command() to roll back mutations and outbox items.
+class AccessDeniedError : public std::runtime_error {
+public:
+  using std::runtime_error::runtime_error;
+};
+
+/// Enforces declarative RoleRequirements checks inside dispatch or handlers.
+/// Throws AccessDeniedError with canonical messaging (or reason_override).
+void require_roles(const GameObj& g, const RoleRequirements& roles,
+                   std::string_view reason_override = {});
+
+/// Enforces star-system control (unless Deity) on an already-peeked Star.
+/// Throws AccessDeniedError on failure.
+void require_star_control(const GameObj& g, const Star& star);
+
+/// Rejects foreign-enslaved planets (unless Deity). Throws AccessDeniedError
+/// on failure.
+void require_not_foreign_enslaved(const GameObj& g, const Planet& planet);
+
 /// Centralized command dispatch pipeline executing validation and AP management
 export bool dispatch_command(GameObj& g, const CommandDescriptor& desc,
                              const command_t& argv);

@@ -98,12 +98,10 @@ void test_cew_syntax_and_target_validation() {
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_star(1);
 
-  // 2. Too few arguments via dispatcher and direct command handler
+  // 2. Too few arguments via dispatcher
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"cew", "#1"});
-  g.out.str("");
-  test::expect_false(GB::commands::cew({"cew", "#1"}, g));
-  test::expect_contains(g.out.str(), "Syntax: 'cew <ship> <target>'.");
+  test::expect_contains(g.out.str(), "Syntax: cew ");
 
   // 3. Invalid target ship number
   g.out.str("");

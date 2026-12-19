@@ -25,15 +25,13 @@ bool governors(const command_t& argv, GameObj& g) {
       return false;
     }
     const governor_t gov{*parsed_gov};
-    if (!g.is_leader() && Governor != gov) {
-      g.out << "You can only change your own password.\n";
-      return false;
+    if (Governor != gov) {
+      require_roles(g, {.leader_only = true},
+                    "You can only change your own password.\n");
     }
+    require_roles(g, {.no_guests = true},
+                  "Guest races cannot change passwords.\n");
     const auto& current_race = *g.entity_manager.peek_race(Playernum);
-    if (current_race.guest()) {
-      g.out << "Guest races cannot change passwords.\n";
-      return false;
-    }
     if (!current_race.has_governor(gov)) {
       g.out << "That governor is inactive.\n";
       return false;

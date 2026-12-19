@@ -40,15 +40,7 @@ bool insurgency(const command_t& argv, GameObj& g) {
   population_t eligible = 0;
   population_t them = 0;
 
-  if (g.level() != ScopeLevel::LEVEL_PLAN) {
-    g.out << "You must 'cs' to the planet you wish to try it on.\n";
-    return false;
-  }
   const auto& star = *g.entity_manager.peek_star(g.snum());
-  if (!star.control(Playernum, Governor)) {
-    g.out << "You are not authorized to do that here.\n";
-    return false;
-  }
 
   who = get_player(g.entity_manager, argv[1]);
   if (who == player_t{0}) {

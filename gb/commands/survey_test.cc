@@ -211,30 +211,29 @@ void test_survey_location_and_scope_errors() {
   g.out.str("");
   g.out.clear();
   g.set_scope_star(1);
-  test::expect_false(GB::commands::survey({"survey", "-"}, g));
+  ctx.assert_dispatch_rejected(g, {"survey", "-"});
   test::expect_contains(g.out.str(), "There are no sectors here.");
 
   // Argument starting with digit but no comma is parsed as a named place
   g.out.str("");
   g.out.clear();
-  test::expect_false(GB::commands::survey({"survey", "1invalid"}, g));
+  ctx.assert_dispatch_rejected(g, {"survey", "1invalid"});
 
   // High-bit unsigned byte in place argument does not cause UB in isdigit
   g.out.str("");
   g.out.clear();
-  test::expect_false(GB::commands::survey({"survey", "\x80"}, g));
+  ctx.assert_dispatch_rejected(g, {"survey", "\x80"});
 
   // Explicit ship place is rejected
   g.out.str("");
   g.out.clear();
-  test::expect_false(
-      GB::commands::survey({"survey", std::format("#{}", probe_id)}, g));
+  ctx.assert_dispatch_rejected(g, {"survey", std::format("#{}", probe_id)});
 
   // No-arg survey while scoped to a ship hits default Illegal scope branch
   g.out.str("");
   g.out.clear();
   g.set_scope_ship(probe_id);
-  test::expect_false(GB::commands::survey({"survey"}, g));
+  ctx.assert_dispatch_rejected(g, {"survey"});
   test::expect_contains(g.out.str(), "Illegal scope.");
 
   // Named star and planet locations succeed from universe scope

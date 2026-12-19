@@ -77,8 +77,8 @@ bool announce(const command_t& argv, GameObj& g) {
   }
   const auto& star = *g.entity_manager.peek_star(*star_id);
   if (!star.is_inhabited_by(g.player()) && !g.god()) {
-    g.out << "You do not inhabit this system or have diety privileges.\n";
-    return false;
+    throw AccessDeniedError(
+        "You do not inhabit this system or have deity privileges.\n");
   }
   return emit_communication(GB::presentation::AnnounceMode::Announce, argv, g);
 }

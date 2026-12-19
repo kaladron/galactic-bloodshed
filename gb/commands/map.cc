@@ -51,7 +51,7 @@ bool map(const command_t& argv, GameObj& g) {
       return true;
     }
     default:
-      return orbit(argv, g); /* make orbit map instead */
+      return present_orbit_map(argv, g); /* make orbit map instead */
   }
 }
 

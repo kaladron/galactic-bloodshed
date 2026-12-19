@@ -72,13 +72,35 @@ std::optional<std::string> load_help_topic(std::string_view topic,
   return content;
 }
 
+thread_local std::optional<std::string_view> help_dir_override_for_dispatch;
+
+class ScopedHelpDirOverride {
+public:
+  explicit ScopedHelpDirOverride(std::string_view dir) noexcept
+      : prev_(std::exchange(help_dir_override_for_dispatch, dir)) {}
+  ~ScopedHelpDirOverride() {
+    help_dir_override_for_dispatch = prev_;
+  }
+  ScopedHelpDirOverride(const ScopedHelpDirOverride&) = delete;
+  ScopedHelpDirOverride& operator=(const ScopedHelpDirOverride&) = delete;
+
+private:
+  std::optional<std::string_view> prev_;
+};
+
 }  // namespace
 
-bool help(const command_t& argv, GameObj& g,
-          std::string_view help_dir_override) {
+bool help(const command_t& argv, GameObj& g) {
   if (argv.size() > 2) {
     g.out << "Syntax: help [<topic>]\n";
     return false;
+  }
+
+  std::string_view help_dir_override;
+  if (help_dir_override_for_dispatch.has_value()) {
+    help_dir_override = *help_dir_override_for_dispatch;
+  } else if (const char* env_help = std::getenv("GB_HELPDIR")) {
+    help_dir_override = env_help;
   }
 
   const bool is_index = (argv.size() == 1);
@@ -98,12 +120,6 @@ bool help(const command_t& argv, GameObj& g,
   return true;
 }
 
-bool help(const command_t& argv, GameObj& g) {
-  const char* env_help = std::getenv("GB_HELPDIR");
-  return help(argv, g,
-              env_help ? std::string_view{env_help} : std::string_view{});
-}
-
 const CommandDescriptor help_cmd{
     .name = "help",
     .roles = {},
@@ -114,5 +130,11 @@ const CommandDescriptor help_cmd{
     .description = "Display general help or documentation for a specific topic",
     .handler = &help,
 };
+
+bool dispatch_help(const command_t& argv, GameObj& g,
+                   std::string_view help_dir_override) {
+  ScopedHelpDirOverride guard(help_dir_override);
+  return dispatch_command(g, help_cmd, argv);
+}
 
 }  // namespace GB::commands

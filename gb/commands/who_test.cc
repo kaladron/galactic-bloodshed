@@ -81,12 +81,14 @@ void test_who_matrix() {
   test::expect_contains(out, "Deity");
   // Non-god sees Finished when show_cowards = false and coward count when true
   g.out.str("");
-  test::expect_true(GB::commands::who({"who"}, g, /*show_cowards=*/false));
+  test::expect_true(
+      GB::commands::dispatch_who({"who"}, g, /*show_cowards=*/false));
   test::expect_contains(g.out.str(), "Finished.");
   test::expect_false(g.out.str().contains("coward"));
 
   g.out.str("");
-  test::expect_true(GB::commands::who({"who"}, g, /*show_cowards=*/true));
+  test::expect_true(
+      GB::commands::dispatch_who({"who"}, g, /*show_cowards=*/true));
   test::expect_contains(g.out.str(), "1 coward");
 
   // Deity toggles invisible -> hidden from normal Player 1, coward count
@@ -99,7 +101,8 @@ void test_who_matrix() {
   out = g.out.str();
   test::expect_false(out.contains("Deity"));
   g.out.str("");
-  test::expect_true(GB::commands::who({"who"}, g, /*show_cowards=*/true));
+  test::expect_true(
+      GB::commands::dispatch_who({"who"}, g, /*show_cowards=*/true));
   test::expect_contains(g.out.str(), "2 cowards");
   // Reset deity invisible toggle
   ctx.em.mutate_race(player_t{3},

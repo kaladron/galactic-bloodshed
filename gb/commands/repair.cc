@@ -37,19 +37,9 @@ bool repair(const command_t& argv, GameObj& g) {
 
   const auto& planet_ref =
       *g.entity_manager.peek_planet(where.snum, where.pnum);
-  if (!g.god()) {
-    const auto& star_ref = *g.entity_manager.peek_star(where.snum);
-    if (!star_ref.control(Playernum, g.governor())) {
-      g.out << "You are not authorized to do that in this system.\n";
-      return false;
-    }
-    if (const auto enslaver = planet_ref.slaved_to();
-        enslaver && *enslaver != Playernum) {
-      g.out << std::format("This planet is enslaved to player {}.\n",
-                           *enslaver);
-      return false;
-    }
-  }
+  const auto& star_ref = *g.entity_manager.peek_star(where.snum);
+  require_star_control(g, star_ref);
+  require_not_foreign_enslaved(g, planet_ref);
   if (!planet_ref.colony(Playernum).has_sectors()) {
     g.out << "You don't own any sectors on this planet.\n";
     return false;
@@ -95,7 +85,7 @@ bool repair(const command_t& argv, GameObj& g) {
 
 const CommandDescriptor repair_cmd{
     .name = "repair",
-    .roles = {.star_control = true, .forbid_enslaved_planet = true},
+    .roles = {},
     .scopes = AllowedScopes::planet_only(),
     .ap = APCost::free(),
     .min_args = 1,

@@ -114,15 +114,10 @@ bool dispatch_cargo_transfer(Ship& s, char commod, std::int64_t amt,
                                          dock_ctx->is_different_owner);
     });
   } else {
-    if ((amt > 0 || (amt == 0 && !default_to_lower_limit)) && !g.god()) {
+    if (amt > 0 || (amt == 0 && !default_to_lower_limit)) {
       const auto& planet_ref =
           *g.entity_manager.peek_planet(g.snum(), g.pnum());
-      if (const auto enslaver = planet_ref.slaved_to();
-          enslaver && *enslaver != Playernum) {
-        g.out << std::format("This planet is enslaved to player {}.\n",
-                             *enslaver);
-        return false;
-      }
+      require_not_foreign_enslaved(g, planet_ref);
     }
     lim = compute_planet_transfer_limits(g.entity_manager, s, Playernum, cargo,
                                          g.snum(), g.pnum());

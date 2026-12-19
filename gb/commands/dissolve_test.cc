@@ -217,17 +217,12 @@ void test_dissolve_role_rejections() {
   test::expect_contains(g.out.str(), "Guest races cannot use this command.");
 
   // 2. Leader-only rejection (Governor 2 via dispatcher)
+  // 2. Non-leader governor blocked cleanly by dispatcher
   g.out.str("");
   ctx.setup_game_obj(g, p1, 2);
   g.set_scope_univ();
   ctx.assert_dispatch_rejected(g, {"dissolve", "testpass", "subpass"});
   test::expect_contains(g.out.str(), "leader (Governor 1)");
-
-  // 3. Direct handler governor != 1 leader notification check
-  g.out.str("");
-  test::expect_false(
-      GB::commands::dissolve({"dissolve", "testpass", "subpass"}, g));
-  test::expect_contains(g.out.str(), "The leader has been notified");
 }
 
 void test_dissolve_domain_errors() {
@@ -240,21 +235,17 @@ void test_dissolve_domain_errors() {
   g.set_scope_univ();
 
   // 0. Feature switch disabled (dissolve_enabled = false)
-  test::expect_false(GB::commands::dissolve({"dissolve", "testpass", "govpass"},
-                                            g, /*dissolve_enabled=*/false));
+  test::expect_false(GB::commands::dispatch_dissolve(
+      {"dissolve", "testpass", "govpass"}, g, /*dissolve_enabled=*/false));
   test::expect_contains(g.out.str(), "Dissolve has been disabled.");
   test::expect_false(ctx.em.peek_race(p1)->dissolved());
   g.out.str("");
 
-  // 1. Min args (< 3 args via dispatcher and direct handler)
+  // 1. Min args (< 3 args via dispatcher)
   ctx.assert_dispatch_rejected(g, {"dissolve", "testpass"});
   test::expect_contains(
       g.out.str(),
       "Syntax: dissolve <race password> <leader password> [waste]");
-  g.out.str("");
-  test::expect_false(GB::commands::dissolve({"dissolve", "testpass"}, g));
-  test::expect_contains(g.out.str(),
-                        "Self-Destruct sequence requires passwords.");
 
   // 2. Password mismatch (non-existent credentials)
   g.out.str("");

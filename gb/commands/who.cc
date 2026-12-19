@@ -14,7 +14,9 @@ module commands;
 
 namespace GB::commands {
 
-bool who(const command_t&, GameObj& g, bool show_cowards) {
+namespace {
+
+bool present_who_list(const command_t&, GameObj& g, bool show_cowards) {
   const std::time_t now = std::time(nullptr);
   const auto steady_now = std::chrono::steady_clock::now();
   const bool is_god = g.god();
@@ -64,8 +66,18 @@ bool who(const command_t&, GameObj& g, bool show_cowards) {
   return true;
 }
 
+bool who_hide_cowards_handler(const command_t& argv, GameObj& g) {
+  return present_who_list(argv, g, false);
+}
+
+bool who_show_cowards_handler(const command_t& argv, GameObj& g) {
+  return present_who_list(argv, g, true);
+}
+
+}  // namespace
+
 bool who(const command_t& argv, GameObj& g) {
-  return who(argv, g, SHOW_COWARDS);
+  return present_who_list(argv, g, SHOW_COWARDS);
 }
 
 const CommandDescriptor who_cmd{
@@ -78,5 +90,12 @@ const CommandDescriptor who_cmd{
     .description = "List currently connected players",
     .handler = &who,
 };
+
+bool dispatch_who(const command_t& argv, GameObj& g, bool show_cowards) {
+  CommandDescriptor desc = who_cmd;
+  desc.handler =
+      show_cowards ? &who_show_cowards_handler : &who_hide_cowards_handler;
+  return dispatch_command(g, desc, argv);
+}
 
 }  // namespace GB::commands

@@ -48,10 +48,7 @@ bool autoreport(const command_t& argv, GameObj& g) {
   }
 
   const auto& target_star = *g.entity_manager.peek_star(snum);
-  if (!target_star.control(g.player(), g.governor())) {
-    g.out << "You are not authorized to do this here.\n";
-    return false;
-  }
+  require_star_control(g, target_star);
 
   bool enabled = false;
   g.entity_manager.mutate_planet(snum, pnum, [&](Planet& p) {
@@ -66,7 +63,7 @@ bool autoreport(const command_t& argv, GameObj& g) {
 
 const CommandDescriptor autoreport_cmd{
     .name = "autoreport",
-    .roles = {.star_control = true},
+    .roles = {},
     .scopes = AllowedScopes::non_universe(),
     .ap = APCost::free(),
     .min_args = 1,

@@ -32,12 +32,6 @@ bool sell(const command_t& argv, GameObj& g) {
 
   const auto& p_peek = *g.entity_manager.peek_planet(snum, pnum);
 
-  if (const auto enslaver = p_peek.slaved_to();
-      enslaver && *enslaver != Playernum) {
-    g.out << std::format("This planet is enslaved to player {}.\n", *enslaver);
-    return false;
-  }
-
   /* check to see if there is an undamaged gov center or space port here */
   bool has_starport = false;
   for (const Ship& s : ShipList::readonly(g)) {
@@ -99,6 +93,7 @@ const CommandDescriptor sell_cmd{
         {
             .no_guests = true,
             .star_control = true,
+            .forbid_enslaved_planet = true,
         },
     .scopes = AllowedScopes::planet_only(),
     .ap = APCost::dynamic(),

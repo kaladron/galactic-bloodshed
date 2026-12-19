@@ -98,29 +98,12 @@ void scrub_empire_market_and_blocks(EntityManager& em, player_t playernum) {
 
 namespace GB::commands {
 
-bool dissolve(const command_t& argv, GameObj& g, bool dissolve_enabled) {
+namespace {
+bool execute_dissolve(const command_t& argv, GameObj& g,
+                      bool dissolve_enabled) {
   const player_t playernum = g.player();
-  const governor_t governor = g.governor();
   if (!dissolve_enabled) {
     g.out << "Dissolve has been disabled. Please notify diety.\n";
-    return false;
-  }
-
-  if (!g.is_leader()) {
-    g.out << "Only the leader may dissolve the race. The "
-             "leader has been notified of your "
-             "attempt!!!\n";
-    warn_player(g.session_registry, g.entity_manager, playernum,
-                Race::leader_id,
-                GB::presentation::render_dissolve_leader_warning(governor));
-    return false;
-  }
-
-  if (argv.size() < 3) {
-    g.out << "Self-Destruct sequence requires passwords.\n";
-    g.out << "Please use 'dissolve <race password> <leader "
-             "password>'<option> to initiate\n";
-    g.out << "self-destruct sequence.\n";
     return false;
   }
 
@@ -153,8 +136,23 @@ bool dissolve(const command_t& argv, GameObj& g, bool dissolve_enabled) {
   return true;
 }
 
+bool dissolve_disabled_handler(const command_t& argv, GameObj& g) {
+  return execute_dissolve(argv, g, false);
+}
+
+}  // namespace
+
 bool dissolve(const command_t& argv, GameObj& g) {
-  return dissolve(argv, g, DISSOLVE);
+  return execute_dissolve(argv, g, DISSOLVE);
+}
+
+bool dispatch_dissolve(const command_t& argv, GameObj& g,
+                       bool dissolve_enabled) {
+  CommandDescriptor desc = dissolve_cmd;
+  if (!dissolve_enabled) {
+    desc.handler = &dissolve_disabled_handler;
+  }
+  return dispatch_command(g, desc, argv);
 }
 
 const CommandDescriptor dissolve_cmd{

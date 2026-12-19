@@ -6,7 +6,7 @@ The **commands** module (`gb/commands/`) implements all player-facing commands i
 
 ### Module Structure
 
-- **Module Interface**: `commands.cppm` - Exports all command functions and `CommandDescriptor` instances
+- **Module Interface**: `commands.cppm` - Exports `CommandDescriptor` instances and `dispatch_command()` (raw command handlers are module-internal)
 - **Command Specification & Dispatch**: `command_spec.cppm` - Defines `CommandDescriptor`, role/scope/AP policies, and transactional `dispatch_command()`
 - **Command Implementation**: `*.cc` - One file per command (e.g., `autoreport.cc`, `bless.cc`, `pledge.cc`, `unpledge.cc`)
 - **Unit Tests**: `*_test.cc` - One test file per command or logical group

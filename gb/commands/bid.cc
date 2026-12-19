@@ -65,20 +65,13 @@ bool place_bid(const command_t& argv, GameObj& g) {
     g.out << "You have to be in a planet scope to buy.\n";
     return false;
   }
+  require_roles(g, {
+                       .no_guests = true,
+                       .star_control = true,
+                       .forbid_enslaved_planet = true,
+                   });
   auto snum = g.snum();
   auto pnum = g.pnum();
-  const auto* star = g.entity_manager.peek_star(snum);
-  if (!g.scope_context().can_see(star->control(g.player(), g.governor()))) {
-    g.out << "You are not authorized in this system.\n";
-    return false;
-  }
-  const auto* p = g.entity_manager.peek_planet(snum, pnum);
-
-  if (const auto enslaver = p->slaved_to();
-      enslaver && *enslaver != g.player()) {
-    g.out << std::format("This planet is enslaved to player {}.\n", *enslaver);
-    return false;
-  }
   /* check to see if there is an undamaged gov center or space port here */
   bool has_starport = false;
   for (const Ship& s : ShipList::readonly(g)) {
@@ -130,10 +123,6 @@ bool place_bid(const command_t& argv, GameObj& g) {
   }
   if (bid_amount < *minbid) {
     g.out << std::format("You must bid at least {}.\n", *minbid);
-    return false;
-  }
-  if (g.race->guest()) {
-    g.out << "Guest races cannot bid.\n";
     return false;
   }
   if (bid_amount > g.current_governor().money()) {

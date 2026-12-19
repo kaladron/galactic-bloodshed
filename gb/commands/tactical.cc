@@ -538,8 +538,7 @@ bool collect_scoped_tactical_items(
     GameObj& g, std::vector<std::unique_ptr<TacticalItem>>& items) {
   switch (g.level()) {
     case ScopeLevel::LEVEL_UNIV:
-      g.out << "You can't do tactical from universe level.\n";
-      return false;
+      std::unreachable();
     case ScopeLevel::LEVEL_PLAN:
       plan_get_tactical_items(g, items, g.player(), g.snum(), g.pnum());
       return true;

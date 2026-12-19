@@ -107,8 +107,18 @@ bool execute_dissolve(const command_t& argv, GameObj& g,
     return false;
   }
 
-  const bool waste = (argv.size() > 3 && argv[3].starts_with('w'));
-  const auto creds = getracenum(g.entity_manager, argv[1], argv[2]);
+  CommandArgs args{argv};
+  const std::string_view race_pw = args.word("race password");
+  const std::string_view leader_pw = args.word("leader password");
+  bool waste = false;
+  if (const auto opt = args.next()) {
+    if (!opt->starts_with('w')) {
+      throw UsageError("Invalid option: expected 'waste'.\n");
+    }
+    waste = true;
+  }
+
+  const auto creds = getracenum(g.entity_manager, race_pw, leader_pw);
   if (!creds || creds->first != playernum || !Race::is_leader(creds->second)) {
     g.out << "Password mismatch, self-destruct not initiated!\n";
     return false;
@@ -165,6 +175,7 @@ const CommandDescriptor dissolve_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 3,
+    .max_args = 4,
     .syntax = "dissolve <race password> <leader password> [waste]",
     .description = "Dissolve empire, destroying all ships and sectors",
     .handler = &dissolve,

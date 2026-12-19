@@ -94,13 +94,30 @@ void test_block_dispatch() {
   test::expect_contains(g.out.str(), "has pledged  3");
   std::println(std::cout, "    ✓ Player block membership query succeeded");
 
-  // 3. Query specific block power report (also covers 3-arg non-"player" path)
+  // 3. Query specific block power report and modal/arity rejections
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"block", "1", "extra"});
+  ctx.assert_dispatch_success(g, {"block", "1"});
   test::expect_contains(g.out.str(), "ZeroVPBlock");
   test::expect_contains(g.out.str(), "TestRace1");
   test::expect_false(g.out.str().contains("TestRace3"));
   std::println(std::cout, "    ✓ Specific block report query succeeded");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"block", "1", "extra"});
+  test::expect_contains(g.out.str(), "Too many arguments.");
+  test::expect_contains(g.out.str(),
+                        "Syntax: block [<player>|player <player>]");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"block", "player"});
+  test::expect_contains(g.out.str(), "Missing player.");
+  test::expect_contains(g.out.str(),
+                        "Syntax: block [<player>|player <player>]");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"block", "player", "1", "extra"});
+  test::expect_contains(g.out.str(),
+                        "Syntax: block [<player>|player <player>]");
 
   // 4. Error paths and JSON mode
   ctx.assert_dispatch_rejected(g, {"block", "player", "99"});

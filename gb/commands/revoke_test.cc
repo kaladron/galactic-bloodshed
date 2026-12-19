@@ -32,24 +32,31 @@ void test_revoke_validation_and_transfers() {
                         "Syntax: revoke <gov> <password> [<target>]");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"revoke", "abc", "secret123"});
-  test::expect_contains(g.out.str(), "No such governor");
+  ctx.assert_dispatch_rejected(g, {"revoke", "2", "secret123", "3", "extra"});
+  test::expect_contains(g.out.str(),
+                        "Syntax: revoke <gov> <password> [<target>]");
 
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"revoke", "0", "secret123"});
-  test::expect_contains(g.out.str(), "No such governor");
+  for (const std::string_view bad_gov : {"abc", "0"}) {
+    g.out.str("");
+    ctx.assert_dispatch_rejected(g,
+                                 {"revoke", std::string{bad_gov}, "secret123"});
+    test::expect_contains(g.out.str(),
+                          "Invalid governor: expected a positive integer.");
+    test::expect_contains(g.out.str(), "Syntax: revoke ");
+  }
 
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"revoke", "1", "leadpass"});
   test::expect_contains(g.out.str(), "You can't revoke your leadership!");
 
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"revoke", "2", "secret123", "abc"});
-  test::expect_contains(g.out.str(), "You can't give stuff to that governor!");
-
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"revoke", "2", "secret123", "0"});
-  test::expect_contains(g.out.str(), "You can't give stuff to that governor!");
+  for (const std::string_view bad_target : {"abc", "0"}) {
+    g.out.str("");
+    ctx.assert_dispatch_rejected(
+        g, {"revoke", "2", "secret123", std::string{bad_target}});
+    test::expect_contains(
+        g.out.str(), "Invalid target governor: expected a positive integer.");
+    test::expect_contains(g.out.str(), "Syntax: revoke ");
+  }
 
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"revoke", "9", "secret123"});

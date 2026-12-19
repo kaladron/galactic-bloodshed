@@ -65,16 +65,22 @@ void test_grant_dispatch() {
   test::expect_eq(saved_race->governor(2).money(), 0);
   std::println(std::cout, "    ✓ Negative money clamped to treasury");
 
-  // 5. Money missing amount or bad number
+  // 5. Money missing amount, bad number, or extra arg
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"grant", "2", "money"});
-  test::expect_contains(g.out.str(), "Indicate the amount of money.");
+  test::expect_contains(g.out.str(), "Missing amount.");
+  test::expect_contains(g.out.str(), "Syntax: grant ");
 
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"grant", "2", "money", "not_a_number"});
-  test::expect_contains(g.out.str(), "Invalid amount.");
+  test::expect_contains(g.out.str(), "Invalid amount: expected an integer.");
+  test::expect_contains(g.out.str(), "Syntax: grant ");
 
-  // 6. Grant star when scoped to star
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"grant", "2", "money", "100", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: grant ");
+
+  // 6. Grant star when scoped to star (and extra arg rejected)
   g.set_scope_star(1);
   g.out.str("");
   ctx.assert_dispatch_success(g, {"grant", "2", "star"});
@@ -82,6 +88,11 @@ void test_grant_dispatch() {
   test::expect_ne(saved_star, nullptr);
   test::expect_eq(saved_star->governor(races.empire), 2);
   std::println(std::cout, "    ✓ Star granted to governor");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"grant", "2", "star", "extra"});
+  test::expect_contains(g.out.str(), "Too many arguments.");
+  test::expect_contains(g.out.str(), "Syntax: grant ");
 
   // 7. Grant star when not scoped to star
   g.set_scope_univ();
@@ -101,8 +112,8 @@ void test_grant_dispatch() {
   // 9. Grant ship missing shiplist argument or non-existent ship
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"grant", "2", "ship"});
-  test::expect_contains(g.out.str(),
-                        "Syntax: grant <governor> ship <shiplist>");
+  test::expect_contains(g.out.str(), "Missing shiplist.");
+  test::expect_contains(g.out.str(), "Syntax: grant ");
 
   ctx.assert_dispatch_rejected(g, {"grant", "2", "ship", "#999"});
   test::expect_contains(g.out.str(), "You don't own ship #999.");
@@ -119,13 +130,17 @@ void test_grant_dispatch() {
   std::println(std::cout, "    ✓ Inactive governor rejection verified");
 
   // 12. Bad governor number (< 1, integer overflow, and trailing garbage)
-  g.out.str("");
   for (const auto& bad_gov : {"0", "-1", "99999999999999999999", "2abc"}) {
+    g.out.str("");
     ctx.assert_dispatch_rejected(g, {"grant", bad_gov, "money", "100"});
-    test::expect_contains(g.out.str(), "Bad governor number.");
+    test::expect_contains(g.out.str(),
+                          "Invalid governor: expected a positive integer.");
+    test::expect_contains(g.out.str(), "Syntax: grant ");
   }
+  g.out.str("");
   ctx.assert_dispatch_rejected(g, {"grant", "2", "money", "100abc"});
-  test::expect_contains(g.out.str(), "Invalid amount.");
+  test::expect_contains(g.out.str(), "Invalid amount: expected an integer.");
+  test::expect_contains(g.out.str(), "Syntax: grant ");
   std::println(std::cout, "    ✓ Bad governor number rejection verified");
 
   // 13. Command matrix validation (roles, guests, governor, scopes)

@@ -22,12 +22,14 @@ bool block(const command_t& argv, GameObj& g) {
   using GB::presentation::BlockSummaryRow;
   using GB::presentation::BlockViewModel;
 
-  player_t p;
   const auto* race = g.race;
   BlockViewModel vm{};
+  CommandArgs args{argv};
 
-  if (argv.size() == 3 && argv[1] == "player") {
-    p = get_player(g.entity_manager, argv[2]);
+  if (args.accept("player")) {
+    const std::string_view target = args.word("player");
+    args.expect_end();
+    const player_t p = get_player(g.entity_manager, target);
     if (p == 0) {
       g.out << "No such player.\n";
       return false;
@@ -60,10 +62,12 @@ bool block(const command_t& argv, GameObj& g) {
     vm.member_views.push_back(GB::presentation::project_race_view(
         g.entity_manager, g.scope_context(), p));
     vm.player_report = std::move(report);
-  } else if (argv.size() > 1) {
-    p = get_player(g.entity_manager, argv[1]);
+  } else if (!args.exhausted()) {
+    const std::string_view target = args.word("player");
+    args.expect_end();
+    const player_t p = get_player(g.entity_manager, target);
     if (p == 0) {
-      g.out << "No such player,\n";
+      g.out << "No such player.\n";
       return false;
     }
     const Block* block_p = nullptr;
@@ -148,6 +152,7 @@ const CommandDescriptor block_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 1,
+    .max_args = 3,
     .syntax = "block [<player>|player <player>]",
     .description = "Display alliance block power reports and memberships",
     .handler = &block,

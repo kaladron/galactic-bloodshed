@@ -241,11 +241,24 @@ void test_dissolve_domain_errors() {
   test::expect_false(ctx.em.peek_race(p1)->dissolved());
   g.out.str("");
 
-  // 1. Min args (< 3 args via dispatcher)
+  // 1. Min args (< 3 args), max args (> 4 args), and invalid option via
+  // dispatcher
   ctx.assert_dispatch_rejected(g, {"dissolve", "testpass"});
   test::expect_contains(
       g.out.str(),
       "Syntax: dissolve <race password> <leader password> [waste]");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(
+      g, {"dissolve", "testpass", "govpass", "waste", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: dissolve ");
+  test::expect_false(ctx.em.peek_race(p1)->dissolved());
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"dissolve", "testpass", "govpass", "keep"});
+  test::expect_contains(g.out.str(), "Invalid option: expected 'waste'.");
+  test::expect_contains(g.out.str(), "Syntax: dissolve ");
+  test::expect_false(ctx.em.peek_race(p1)->dissolved());
 
   // 2. Password mismatch (non-existent credentials)
   g.out.str("");
@@ -294,7 +307,7 @@ void test_dissolve_without_waste_and_json() {
     ctx.verify_universe_invariants();
   }
 
-  // 2. 4-arg dissolve with non-'w' option in UiMode::JSON
+  // 2. 3-arg dissolve without waste in UiMode::JSON
   {
     TestContext ctx;
     setup_test_world(ctx);
@@ -310,7 +323,7 @@ void test_dissolve_without_waste_and_json() {
     g.set_scope_univ();
     g.set_ui_mode(UiMode::JSON);
 
-    ctx.assert_dispatch_success(g, {"dissolve", "testpass", "govpass", "keep"});
+    ctx.assert_dispatch_success(g, {"dissolve", "testpass", "govpass"});
     test::expect_contains(g.out.str(), R"("type":"message")");
     test::expect_contains(g.out.str(), "Ship #1, self-destruct enabled");
     test::expect_contains(g.out.str(), R"("type":"race")");

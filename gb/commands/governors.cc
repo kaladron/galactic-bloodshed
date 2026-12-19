@@ -15,16 +15,16 @@ module commands;
 namespace GB::commands {
 
 bool governors(const command_t& argv, GameObj& g) {
-  player_t Playernum = g.player();
-  governor_t Governor = g.governor();
+  const player_t Playernum = g.player();
+  const governor_t Governor = g.governor();
+  CommandArgs args{argv};
 
-  if (argv.size() >= 3 && argv[2] == "password") {
-    const auto parsed_gov = parse_int<governor_t::value_type>(argv[1]);
-    if (!parsed_gov || *parsed_gov < 1) {
-      g.out << "No such governor.\n";
-      return false;
+  if (!args.exhausted()) {
+    const governor_t gov{args.positive<governor_t::value_type>("governor")};
+    if (!args.accept("password")) {
+      throw UsageError("Expected 'password'.\n");
     }
-    const governor_t gov{*parsed_gov};
+    const std::string_view new_password = args.word("password");
     if (Governor != gov) {
       require_roles(g, {.leader_only = true},
                     "You can only change your own password.\n");
@@ -36,12 +36,13 @@ bool governors(const command_t& argv, GameObj& g) {
       g.out << "That governor is inactive.\n";
       return false;
     }
-    if (argv.size() != 4 || !Race::is_valid_password(argv[3])) {
+    if (!Race::is_valid_password(new_password)) {
       g.out << "Password must be non-empty and contain no whitespace.\n";
       return false;
     }
-    g.entity_manager.mutate_race(
-        Playernum, [&](Race& race) { race.governor(gov).password = argv[3]; });
+    g.entity_manager.mutate_race(Playernum, [&](Race& race) {
+      race.governor(gov).password = std::string{new_password};
+    });
     g.present(GB::presentation::make_output_message("Password changed.\n"));
     return true;
   }
@@ -74,6 +75,7 @@ const CommandDescriptor governors_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 1,
+    .max_args = 4,
     .syntax = "governors [<gov> password <password>]",
     .description = "List race governors or change governor password",
     .handler = &governors,

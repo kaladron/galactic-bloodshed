@@ -60,27 +60,19 @@ money_t do_revoke(Race& race, const governor_t src_gov,
 namespace GB::commands {
 
 bool revoke(const command_t& argv, GameObj& g) {
-  player_t Playernum = g.player();
+  const player_t Playernum = g.player();
+  CommandArgs args{argv};
 
-  const auto parsed_gov = parse_int<governor_t::value_type>(argv[1]);
-  if (!parsed_gov || *parsed_gov < 1) {
-    g.out << "No such governor.\n";
-    return false;
-  }
-  const governor_t gov{*parsed_gov};
+  const governor_t gov{args.positive<governor_t::value_type>("governor")};
 
   if (Race::is_leader(gov)) {
     g.out << "You can't revoke your leadership!\n";
     return false;
   }
+  const std::string_view password = args.word("password");
   governor_t j = Race::leader_id;
-  if (argv.size() >= 4) {
-    const auto parsed_j = parse_int<governor_t::value_type>(argv[3]);
-    if (!parsed_j || *parsed_j < 1) {
-      g.out << "You can't give stuff to that governor!\n";
-      return false;
-    }
-    j = governor_t{*parsed_j};
+  if (!args.exhausted()) {
+    j = governor_t{args.positive<governor_t::value_type>("target governor")};
   }
   bool success = false;
   money_t transferred = 0;
@@ -89,7 +81,7 @@ bool revoke(const command_t& argv, GameObj& g) {
       g.out << "That governor is not active.\n";
       return;
     }
-    if (race.governor(gov).password != argv[2]) {
+    if (race.governor(gov).password != password) {
       g.out << "Incorrect password.\n";
       return;
     }
@@ -114,6 +106,7 @@ const CommandDescriptor revoke_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 3,
+    .max_args = 4,
     .syntax = "revoke <gov> <password> [<target>]",
     .description = "Revoke a race governor and transfer assets",
     .handler = &revoke,

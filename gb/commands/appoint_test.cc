@@ -24,13 +24,14 @@ void test_appoint_validation_and_modes() {
   ctx.assert_dispatch_rejected(g, {"appoint"});
   test::expect_contains(g.out.str(), "Syntax: appoint [<gov>] <password>");
 
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"appoint", "abc", "secret123"});
-  test::expect_contains(g.out.str(), "No such governor");
-
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"appoint", "0", "secret123"});
-  test::expect_contains(g.out.str(), "No such governor");
+  for (const std::string_view bad_gov : {"abc", "0"}) {
+    g.out.str("");
+    ctx.assert_dispatch_rejected(
+        g, {"appoint", std::string{bad_gov}, "secret123"});
+    test::expect_contains(g.out.str(),
+                          "Invalid governor: expected a positive integer.");
+    test::expect_contains(g.out.str(), "Syntax: appoint [<gov>] <password>");
+  }
 
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"appoint", "1", "secret123"});
@@ -50,7 +51,7 @@ void test_appoint_validation_and_modes() {
 
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"appoint", "2", "foo", "bar"});
-  test::expect_contains(g.out.str(), "non-empty and contain no whitespace");
+  test::expect_contains(g.out.str(), "Syntax: appoint [<gov>] <password>");
 
   g.out.str("");
   ctx.assert_dispatch_success(g, {"appoint", "2", "secret123"});

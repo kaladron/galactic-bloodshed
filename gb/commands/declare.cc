@@ -15,9 +15,9 @@ module commands;
 namespace GB::commands {
 bool declare(const command_t& argv, GameObj& g) {
   const player_t Playernum = g.player();
-  const auto target = g.resolve_active_player(argv[1]);
-  if (!target) return false;
-  const player_t n = *target;
+  CommandArgs args{argv};
+  const player_t n = require_active_player(g, args.word("race"));
+  const std::string_view rel = args.word("relation");
 
   if (n == Playernum) {
     g.out << "You cannot declare against yourself.\n";
@@ -33,24 +33,26 @@ bool declare(const command_t& argv, GameObj& g) {
       .target_name = alien.name(),
   };
 
-  switch (first_char(argv[2])) {
+  switch (first_char(rel)) {
     case 'a':
       result.relation = GB::presentation::DiplomaticRelation::Alliance;
       result.rare_quip = success(5);
-      if (argv.size() > 3) {
-        const auto parsed = parse_int<int>(argv[3]);
+      if (!args.exhausted()) {
+        const auto parsed = parse_int<int>(args.word("modifier"));
         if (!parsed || *parsed < 30 || *parsed > 100) {
-          g.out << "Alliance translation modifier must be an integer between "
-                   "30 and 100.\n";
-          return false;
+          throw UsageError(
+              "Alliance translation modifier must be an integer between "
+              "30 and 100.\n");
         }
         result.translation_modifier = *parsed;
       }
       break;
     case 'n':
+      args.expect_end();
       result.relation = GB::presentation::DiplomaticRelation::Neutral;
       break;
     case 'w': {
+      args.expect_end();
       result.relation = GB::presentation::DiplomaticRelation::War;
       result.rare_quip = success(4);
       const auto& variants =
@@ -102,6 +104,7 @@ const CommandDescriptor declare_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::fixed_univ(1),
     .min_args = 3,
+    .max_args = 4,
     .syntax = "declare <race> <alliance|neutral|war> [<modifier>]",
     .description = "Declare alliance, neutrality, or war with another race",
     .handler = &declare,

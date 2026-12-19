@@ -59,12 +59,27 @@ void test_password_change_validation_and_modes() {
   GameObj g(ctx.em, registry);
   ctx.setup_game_obj(g, 1, 1);
 
-  ctx.assert_dispatch_rejected(g, {"governors", "abc", "password", "newpass"});
-  test::expect_contains(g.out.str(), "No such governor");
+  for (const std::string_view bad_gov : {"abc", "0"}) {
+    g.out.str("");
+    ctx.assert_dispatch_rejected(
+        g, {"governors", std::string{bad_gov}, "password", "newpass"});
+    test::expect_contains(g.out.str(),
+                          "Invalid governor: expected a positive integer.");
+    test::expect_contains(g.out.str(),
+                          "Syntax: governors [<gov> password <password>]");
+  }
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"governors", "0", "password", "newpass"});
-  test::expect_contains(g.out.str(), "No such governor");
+  ctx.assert_dispatch_rejected(g, {"governors", "2"});
+  test::expect_contains(g.out.str(), "Expected 'password'.");
+  test::expect_contains(g.out.str(),
+                        "Syntax: governors [<gov> password <password>]");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"governors", "2", "bogus", "newpass"});
+  test::expect_contains(g.out.str(), "Expected 'password'.");
+  test::expect_contains(g.out.str(),
+                        "Syntax: governors [<gov> password <password>]");
 
   g.out.str("");
   const auto before_inactive = ctx.db.total_changes();
@@ -79,7 +94,9 @@ void test_password_change_validation_and_modes() {
 
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"governors", "2", "password"});
-  test::expect_contains(g.out.str(), "non-empty and contain no whitespace");
+  test::expect_contains(g.out.str(), "Missing password.");
+  test::expect_contains(g.out.str(),
+                        "Syntax: governors [<gov> password <password>]");
 
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"governors", "2", "password", ""});
@@ -91,7 +108,8 @@ void test_password_change_validation_and_modes() {
 
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"governors", "2", "password", "foo", "bar"});
-  test::expect_contains(g.out.str(), "non-empty and contain no whitespace");
+  test::expect_contains(g.out.str(),
+                        "Syntax: governors [<gov> password <password>]");
 
   g.out.str("");
   ctx.assert_dispatch_success(g, {"governors", "2", "password", "selfpass"});

@@ -122,10 +122,29 @@ void test_declare_dispatch() {
   test::expect_contains(g.out.str(), "No such player.");
   std::println(std::cout, "    ✓ Invalid player rejection verified");
 
-  // 9. Unrecognized relation status
+  // 9. Unrecognized relation status and modal extra-arg rejections
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"declare", "3", "bogus"});
   test::expect_contains(g.out.str(), "I don't understand.");
+
+  const ap_t ap_before_extra = ctx.em.peek_universe()->get_AP(races.empire);
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"declare", "3", "war", "50"});
+  test::expect_contains(g.out.str(), "Too many arguments.");
+  test::expect_contains(g.out.str(), "Syntax: declare ");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"declare", "3", "neutrality", "50"});
+  test::expect_contains(g.out.str(), "Too many arguments.");
+  test::expect_contains(g.out.str(), "Syntax: declare ");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"declare", "3", "alliance", "50", "extra"});
+  test::expect_contains(
+      g.out.str(),
+      "Syntax: declare <race> <alliance|neutral|war> [<modifier>]");
+  test::expect_eq(ctx.em.peek_universe()->get_AP(races.empire),
+                  ap_before_extra);
   std::println(std::cout, "    ✓ Unrecognized relation status rejected");
 
   // 10. Command matrix validation (roles, guests, governor, scopes)

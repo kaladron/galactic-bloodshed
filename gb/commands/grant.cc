@@ -16,15 +16,11 @@ module commands;
 namespace GB::commands {
 
 bool grant(const command_t& argv, GameObj& g) {
-  player_t Playernum = g.player();
-  governor_t Governor = g.governor();
+  const player_t Playernum = g.player();
+  const governor_t Governor = g.governor();
+  CommandArgs args{argv};
 
-  auto parsed_gov = parse_int<governor_t::value_type>(argv[1]);
-  if (!parsed_gov || *parsed_gov < 1) {
-    g.out << "Bad governor number.\n";
-    return false;
-  }
-  governor_t gov{*parsed_gov};
+  const governor_t gov{args.positive<governor_t::value_type>("governor")};
 
   if (!g.race->has_governor(gov)) {
     g.out << "That governor is not active.\n";
@@ -32,8 +28,10 @@ bool grant(const command_t& argv, GameObj& g) {
   }
 
   const auto& race = *g.race;
+  const std::string_view what = args.word("target");
 
-  if (argv[2] == "star") {
+  if (what == "star") {
+    args.expect_end();
     if (g.level() != ScopeLevel::LEVEL_STAR) {
       g.out << "Please cs to the star system first.\n";
       return false;
@@ -51,13 +49,10 @@ bool grant(const command_t& argv, GameObj& g) {
     return true;
   }
 
-  if (argv[2] == "ship") {
-    if (argv.size() < 4) {
-      g.out << "Syntax: grant <governor> ship <shiplist>\n";
-      return false;
-    }
+  if (what == "ship") {
+    const std::string_view shiplist = args.word("shiplist");
     bool any_granted = false;
-    for (auto ship_handle : ScopedCommandableShips(g, argv[3])) {
+    for (auto ship_handle : ScopedCommandableShips(g, shiplist)) {
       GrantShipResult res = grant_ship_governor(g.entity_manager, *ship_handle,
                                                 gov, g.current_governor().name,
                                                 race.governor(gov).name);
@@ -69,17 +64,8 @@ bool grant(const command_t& argv, GameObj& g) {
     return any_granted;
   }
 
-  if (argv[2] == "money") {
-    if (argv.size() < 4) {
-      g.out << "Indicate the amount of money.\n";
-      return false;
-    }
-    auto parsed_amount = parse_int<money_t>(argv[3]);
-    if (!parsed_amount) {
-      g.out << "Invalid amount.\n";
-      return false;
-    }
-    money_t amount = *parsed_amount;
+  if (what == "money") {
+    auto amount = args.integer<money_t>("amount");
     g.entity_manager.mutate_race(Playernum, [&](Race& race_mut) {
       auto& donor = race_mut.governor(Governor);
       auto& recipient = race_mut.governor(gov);
@@ -111,6 +97,7 @@ const CommandDescriptor grant_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 3,
+    .max_args = 4,
     .syntax = "grant <governor #> <star|ship|money> [<shiplist|amount>]",
     .description =
         "Grant control of stars, ships, or treasury funds to a governor",

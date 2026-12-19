@@ -14,12 +14,93 @@ import std;
 
 module commands;
 
+namespace {
+
+std::optional<SimpleShipOrder> parse_simple_order(std::string_view name) {
+  static constexpr std::array<std::pair<std::string_view, SimpleShipOrder>, 6>
+      table{{
+          {"scatter", SimpleShipOrder::Scatter},
+          {"switch", SimpleShipOrder::Switch},
+          {"explosive", SimpleShipOrder::Explosive},
+          {"radiative", SimpleShipOrder::Radiative},
+          {"on", SimpleShipOrder::PowerOn},
+          {"off", SimpleShipOrder::PowerOff},
+      }};
+  for (const auto& [key, val] : table) {
+    if (name == key) {
+      return val;
+    }
+  }
+  return std::nullopt;
+}
+
+struct ToggleOrderSpec {
+  ShipToggleOrderKind kind;
+  std::optional<bool> default_when_omitted;
+};
+
+std::optional<ToggleOrderSpec> find_toggle_order(std::string_view name) {
+  static constexpr std::array<std::pair<std::string_view, ToggleOrderSpec>, 6>
+      table{{
+          {"defense", {ShipToggleOrderKind::Defense, true}},
+          {"jump", {ShipToggleOrderKind::Jump, true}},
+          {"focus", {ShipToggleOrderKind::Focus, false}},
+          {"evade", {ShipToggleOrderKind::Evade, std::nullopt}},
+          {"bombard", {ShipToggleOrderKind::Bombard, std::nullopt}},
+          {"retaliate", {ShipToggleOrderKind::Retaliate, std::nullopt}},
+      }};
+  for (const auto& [key, spec] : table) {
+    if (name == key) {
+      return spec;
+    }
+  }
+  return std::nullopt;
+}
+
+bool parse_on_off(GB::commands::CommandArgs& args,
+                  std::optional<bool> default_when_omitted) {
+  if (args.exhausted()) {
+    if (default_when_omitted) {
+      return *default_when_omitted;
+    }
+    throw GB::commands::UsageError(
+        "Missing setting: expected 'on' or 'off'.\n");
+  }
+  const std::string_view tok = args.word("setting");
+  args.expect_end();
+  if (tok == "on") {
+    return true;
+  }
+  if (tok == "off") {
+    return false;
+  }
+  throw GB::commands::UsageError("Invalid setting: expected 'on' or 'off'.\n");
+}
+
+std::optional<ShipOrder> try_parse_ship_order(std::string_view subcmd,
+                                              GB::commands::CommandArgs& args) {
+  if (const auto simple = parse_simple_order(subcmd)) {
+    args.expect_end();
+    return *simple;
+  }
+  if (const auto toggle = find_toggle_order(subcmd)) {
+    return ShipToggleOrder{
+        .kind = toggle->kind,
+        .enabled = parse_on_off(args, toggle->default_when_omitted),
+    };
+  }
+  return std::nullopt;
+}
+
+}  // namespace
+
 namespace GB::commands {
 bool order(const command_t& argv, GameObj& g) {
-  g.present(ShipOrdersHeader{});
-  if (argv.size() <= 2) {
+  CommandArgs args{argv};
+  if (args.remaining() <= 1) {
+    g.present(ShipOrdersHeader{});
     const std::string_view filter =
-        (argv.size() == 1) ? std::string_view{"*"} : std::string_view{argv[1]};
+        args.exhausted() ? std::string_view{"*"} : args.word("ship");
     GB::presentation::SightContext sight;
     for (const Ship& ship : ScopedCommandableShips::readonly(g, filter)) {
       g.present(query_ship_order(g.entity_manager, ship));
@@ -33,10 +114,18 @@ bool order(const command_t& argv, GameObj& g) {
     return true;
   }
 
-  for (auto ship_handle : ScopedCommandableShips(g, argv[1])) {
+  const std::string_view ship_filter = args.word("ship");
+  const std::string_view subcmd = args.word("order");
+  const auto parsed_order = try_parse_ship_order(subcmd, args);
+
+  g.present(ShipOrdersHeader{});
+  for (auto ship_handle : ScopedCommandableShips(g, ship_filter)) {
     Ship& ship = *ship_handle;
-    if (auto res = give_orders(g.entity_manager, g.scope_context(), argv, ship);
-        res) {
+    auto res = parsed_order ? give_orders(g.entity_manager, g.scope_context(),
+                                          *parsed_order, ship)
+                            : give_orders(g.entity_manager, g.scope_context(),
+                                          argv, ship);
+    if (res) {
       g.present(*res);
     } else {
       g.out << GB::presentation::format_order_error(res.error());

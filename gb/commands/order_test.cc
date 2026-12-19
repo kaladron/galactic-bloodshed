@@ -893,7 +893,34 @@ void test_navigation_and_combat_order_mcdc_and_json() {
   ctx.assert_dispatch_success(g, {"order", "#1", "laser"});
   ctx.assert_dispatch_success(g, {"order", "#1", "focus"});
   ctx.assert_dispatch_success(g, {"order", "#1", "defense"});
-  ctx.assert_dispatch_success(g, {"order", "#1", "evade"});
+  ctx.assert_dispatch_rejected(g, {"order", "#1", "evade"});
+  test::expect_contains(g.out.str(),
+                        "Missing setting: expected 'on' or 'off'.");
+  test::expect_contains(g.out.str(), "Syntax: order ");
+  for (const char* req : {"bombard", "retaliate"}) {
+    g.out.str("");
+    ctx.assert_dispatch_rejected(g, {"order", "#1", req});
+    test::expect_contains(g.out.str(),
+                          "Missing setting: expected 'on' or 'off'.");
+    test::expect_contains(g.out.str(), "Syntax: order ");
+  }
+  for (const char* toggle : {"evade", "defense", "jump", "focus"}) {
+    g.out.str("");
+    ctx.assert_dispatch_rejected(g, {"order", "#1", toggle, "banana"});
+    test::expect_contains(g.out.str(),
+                          "Invalid setting: expected 'on' or 'off'.");
+    test::expect_contains(g.out.str(), "Syntax: order ");
+  }
+  for (const command_t& extra : {
+           command_t{"order", "#1", "defense", "on", "extra"},
+           command_t{"order", "#1", "on", "extra"},
+           command_t{"order", "#1", "scatter", "extra"},
+       }) {
+    g.out.str("");
+    ctx.assert_dispatch_rejected(g, extra);
+    test::expect_contains(g.out.str(), "Too many arguments.");
+    test::expect_contains(g.out.str(), "Syntax: order ");
+  }
 
   g.out.str("");
   ctx.assert_dispatch_success(

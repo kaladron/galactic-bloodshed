@@ -265,7 +265,35 @@ export struct OrderUpdate {
   resource_t factory_activation_cost{0};
 };
 
+export enum class SimpleShipOrder {
+  Scatter,
+  Switch,
+  Explosive,
+  Radiative,
+  PowerOn,
+  PowerOff,
+};
+
+export enum class ShipToggleOrderKind {
+  Defense,
+  Jump,
+  Evade,
+  Bombard,
+  Retaliate,
+  Focus,
+};
+
+export struct ShipToggleOrder {
+  ShipToggleOrderKind kind{ShipToggleOrderKind::Defense};
+  bool enabled{false};
+};
+
+export using ShipOrder = std::variant<SimpleShipOrder, ShipToggleOrder>;
+
 export ShipOrderStatus query_ship_order(EntityManager& em, const Ship& ship);
+export std::expected<OrderUpdate, OrderError>
+give_orders(EntityManager& em, const ScopeContext& scope_ctx,
+            const ShipOrder& order, Ship& ship);
 export std::expected<OrderUpdate, OrderError>
 give_orders(EntityManager& em, const ScopeContext& scope_ctx,
             const command_t& argv, Ship& ship);

@@ -112,14 +112,13 @@ TelescopeSurveyResult survey_aim_target(EntityManager& em, player_t player,
   return TelescopeSurveyResult{};
 }
 
-std::expected<OrderUpdate, OrderError> order_defense(const command_t& argv,
-                                                     Ship& ship) {
+std::expected<OrderUpdate, OrderError> order_defense(bool enabled, Ship& ship) {
   if (!ship.can_bombard()) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::CannotBeAssignedOrders,
     });
   }
-  ship.set_planet_defense(argv.size() <= 3 || argv[3] != "off");
+  ship.set_planet_defense(enabled);
   return OrderUpdate{};
 }
 
@@ -152,8 +151,7 @@ std::expected<OrderUpdate, OrderError> order_impact(const command_t& argv,
   return OrderUpdate{};
 }
 
-std::expected<OrderUpdate, OrderError> order_jump(const command_t& argv,
-                                                  Ship& ship) {
+std::expected<OrderUpdate, OrderError> order_jump(bool enabled, Ship& ship) {
   if (ship.docked()) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::ShipDockedUseLaunchOrUndock,
@@ -164,7 +162,7 @@ std::expected<OrderUpdate, OrderError> order_jump(const command_t& argv,
         .reason = OrderErrorReason::NoHyperDriveCapability,
     });
   }
-  if (argv.size() > 3 && argv[3] == "off") {
+  if (!enabled) {
     ship.disengage_hyperdrive();
     return OrderUpdate{};
   }
@@ -328,22 +326,15 @@ order_destination(EntityManager& em, const ScopeContext& scope_ctx,
   return set_celestial_destination(em, ship, *where);
 }
 
-std::expected<OrderUpdate, OrderError> order_evade(const command_t& argv,
-                                                   Ship& ship) {
-  if (!ship.max_crew_capacity() || !ship.max_speed_capacity() ||
-      argv.size() <= 3) {
+std::expected<OrderUpdate, OrderError> order_evade(bool enabled, Ship& ship) {
+  if (!ship.max_crew_capacity() || !ship.max_speed_capacity()) {
     return OrderUpdate{.modified = false};
   }
-  if (argv[3] == "on") {
-    ship.set_evade(true);
-  } else if (argv[3] == "off") {
-    ship.set_evade(false);
-  }
+  ship.set_evade(enabled);
   return OrderUpdate{};
 }
 
-std::expected<OrderUpdate, OrderError> order_bombard(const command_t& argv,
-                                                     Ship& ship) {
+std::expected<OrderUpdate, OrderError> order_bombard(bool enabled, Ship& ship) {
   if (ship.type() == ShipType::OTYPE_OMCL) {
     return OrderUpdate{.modified = false};
   }
@@ -352,18 +343,11 @@ std::expected<OrderUpdate, OrderError> order_bombard(const command_t& argv,
         .reason = OrderErrorReason::ShipTypeCannotRetaliate,
     });
   }
-  if (argv.size() <= 3) {
-    return OrderUpdate{.modified = false};
-  }
-  if (argv[3] == "off") {
-    ship.set_bombard(false);
-  } else if (argv[3] == "on") {
-    ship.set_bombard(true);
-  }
+  ship.set_bombard(enabled);
   return OrderUpdate{};
 }
 
-std::expected<OrderUpdate, OrderError> order_retaliate(const command_t& argv,
+std::expected<OrderUpdate, OrderError> order_retaliate(bool enabled,
                                                        Ship& ship) {
   if (ship.type() == ShipType::OTYPE_OMCL) {
     return OrderUpdate{.modified = false};
@@ -373,25 +357,17 @@ std::expected<OrderUpdate, OrderError> order_retaliate(const command_t& argv,
         .reason = OrderErrorReason::ShipTypeCannotRetaliate,
     });
   }
-  if (argv.size() <= 3) {
-    return OrderUpdate{.modified = false};
-  }
-  if (argv[3] == "off") {
-    ship.set_auto_retaliate(false);
-  } else if (argv[3] == "on") {
-    ship.set_auto_retaliate(true);
-  }
+  ship.set_auto_retaliate(enabled);
   return OrderUpdate{};
 }
 
-std::expected<OrderUpdate, OrderError> order_focus(const command_t& argv,
-                                                   Ship& ship) {
+std::expected<OrderUpdate, OrderError> order_focus(bool enabled, Ship& ship) {
   if (!ship.laser()) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::NoLaser,
     });
   }
-  ship.set_focus(argv.size() > 3 && argv[3] == "on");
+  ship.set_focus(enabled);
   return OrderUpdate{};
 }
 
@@ -944,34 +920,14 @@ std::expected<OrderUpdate, OrderError> order_off(Ship& ship) {
   return OrderUpdate{};
 }
 
-struct ShipNoArgOrderDispatchEntry {
-  std::string_view name;
-  std::expected<OrderUpdate, OrderError> (*handler)(Ship&);
-};
-
-constexpr std::array<ShipNoArgOrderDispatchEntry, 5> ship_noarg_order_handlers =
-    {{
-        {"scatter", &order_scatter},
-        {"switch", &order_switch},
-        {"explosive", &order_explosive},
-        {"radiative", &order_radiative},
-        {"off", &order_off},
-    }};
-
 struct ShipOrderDispatchEntry {
   std::string_view name;
   std::expected<OrderUpdate, OrderError> (*handler)(const command_t&, Ship&);
 };
 
-constexpr std::array<ShipOrderDispatchEntry, 17> ship_order_handlers = {{
-    {"defense", &order_defense},
+constexpr std::array<ShipOrderDispatchEntry, 11> ship_order_handlers = {{
     {"impact", &order_impact},
-    {"jump", &order_jump},
     {"navigate", &order_navigate},
-    {"evade", &order_evade},
-    {"bombard", &order_bombard},
-    {"retaliate", &order_retaliate},
-    {"focus", &order_focus},
     {"laser", &order_laser},
     {"merchant", &order_merchant},
     {"speed", &order_speed},
@@ -1123,24 +1079,96 @@ HyperdriveJumpInfo compute_hyperdrive_jump_info(EntityManager& em,
   };
 }
 
+std::optional<OrderError> check_ship_orderable(const Ship& ship) {
+  if (!ship.active()) {
+    return OrderError{
+        .reason = OrderErrorReason::ShipIrradiated,
+        .ship_display = std::format("{}", ship),
+        .radiation = ship.rad(),
+    };
+  }
+  if (ship.type() != ShipType::OTYPE_TRANSDEV && !ship.popn() &&
+      ship.max_crew_capacity()) {
+    return OrderError{
+        .reason = OrderErrorReason::ShipHasNoCrew,
+        .ship_display = std::format("{}", ship),
+    };
+  }
+  return std::nullopt;
+}
+
+std::expected<OrderUpdate, OrderError> apply_simple_order(EntityManager& em,
+                                                          player_t player,
+                                                          SimpleShipOrder order,
+                                                          Ship& ship) {
+  switch (order) {
+    case SimpleShipOrder::Scatter:
+      return order_scatter(ship);
+    case SimpleShipOrder::Switch:
+      return order_switch(ship);
+    case SimpleShipOrder::Explosive:
+      return order_explosive(ship);
+    case SimpleShipOrder::Radiative:
+      return order_radiative(ship);
+    case SimpleShipOrder::PowerOn:
+      return order_on(em, player, ship);
+    case SimpleShipOrder::PowerOff:
+      return order_off(ship);
+  }
+  std::unreachable();
+}
+
+std::expected<OrderUpdate, OrderError>
+apply_toggle_order(const ShipToggleOrder& order, Ship& ship) {
+  switch (order.kind) {
+    case ShipToggleOrderKind::Defense:
+      return order_defense(order.enabled, ship);
+    case ShipToggleOrderKind::Jump:
+      return order_jump(order.enabled, ship);
+    case ShipToggleOrderKind::Evade:
+      return order_evade(order.enabled, ship);
+    case ShipToggleOrderKind::Bombard:
+      return order_bombard(order.enabled, ship);
+    case ShipToggleOrderKind::Retaliate:
+      return order_retaliate(order.enabled, ship);
+    case ShipToggleOrderKind::Focus:
+      return order_focus(order.enabled, ship);
+  }
+  std::unreachable();
+}
+
 }  // namespace
 
 std::expected<OrderUpdate, OrderError>
 give_orders(EntityManager& em, const ScopeContext& scope_ctx,
-            const command_t& argv, Ship& ship) {
-  if (!ship.active()) {
-    return std::unexpected(OrderError{
-        .reason = OrderErrorReason::ShipIrradiated,
-        .ship_display = std::format("{}", ship),
-        .radiation = ship.rad(),
-    });
+            const ShipOrder& order, Ship& ship) {
+  if (auto err = check_ship_orderable(ship)) {
+    return std::unexpected(std::move(*err));
   }
-  if (ship.type() != ShipType::OTYPE_TRANSDEV && !ship.popn() &&
-      ship.max_crew_capacity()) {
-    return std::unexpected(OrderError{
-        .reason = OrderErrorReason::ShipHasNoCrew,
-        .ship_display = std::format("{}", ship),
-    });
+
+  std::expected<OrderUpdate, OrderError> result = std::visit(
+      [&](const auto& req) -> std::expected<OrderUpdate, OrderError> {
+        using T = std::decay_t<decltype(req)>;
+        if constexpr (std::same_as<T, SimpleShipOrder>) {
+          return apply_simple_order(em, scope_ctx.player, req, ship);
+        } else if constexpr (std::same_as<T, ShipToggleOrder>) {
+          return apply_toggle_order(req, ship);
+        } else {
+          static_assert(false, "Unhandled ShipOrder variant");
+        }
+      },
+      order);
+  if (result) {
+    ship.set_notified(false);
+  }
+  return result;
+}
+
+std::expected<OrderUpdate, OrderError>
+give_orders(EntityManager& em, const ScopeContext& scope_ctx,
+            const command_t& argv, Ship& ship) {
+  if (auto err = check_ship_orderable(ship)) {
+    return std::unexpected(std::move(*err));
   }
 
   std::expected<OrderUpdate, OrderError> result{OrderUpdate{.modified = false}};
@@ -1149,28 +1177,17 @@ give_orders(EntityManager& em, const ScopeContext& scope_ctx,
       result = order_destination(em, scope_ctx, argv, ship);
     } else if (argv[2] == "aim") {
       result = order_aim(em, scope_ctx, argv, ship);
-    } else if (argv[2] == "on") {
-      result = order_on(em, scope_ctx.player, ship);
     } else if (argv[2] == "protect") {
       result = order_protect(em, argv, ship);
     } else if (argv[2] == "transport") {
       result = order_transport(em, argv, ship);
     } else {
       bool handled = false;
-      for (const auto& entry : ship_noarg_order_handlers) {
+      for (const auto& entry : ship_order_handlers) {
         if (entry.name == argv[2]) {
-          result = entry.handler(ship);
+          result = entry.handler(argv, ship);
           handled = true;
           break;
-        }
-      }
-      if (!handled) {
-        for (const auto& entry : ship_order_handlers) {
-          if (entry.name == argv[2]) {
-            result = entry.handler(argv, ship);
-            handled = true;
-            break;
-          }
         }
       }
       if (!handled) {

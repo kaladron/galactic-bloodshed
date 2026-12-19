@@ -248,7 +248,7 @@ void test_route_command_dispatch() {
 
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"route", "1", "load", "f", "r"});
-  test::expect_contains(g.out.str(), "What are you trying to do?");
+  test::expect_contains(g.out.str(), "Syntax: route ");
 
   // 8. Unexplored planet route view & deactivate safety (no null optional
   // dereference and zero Colony map insertion on Mars)

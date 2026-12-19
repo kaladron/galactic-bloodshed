@@ -165,24 +165,39 @@ int main() {
   {
     // Invalid lot / bid parsing and bounds
     ctx.assert_dispatch_rejected(g, {"bid", "abc", "1000"});
-    test::expect_contains(g.out.str(), "Illegal lot number.");
+    test::expect_contains(g.out.str(),
+                          "Invalid lot: expected a positive integer.");
+    test::expect_contains(g.out.str(), "Syntax: bid ");
     ctx.assert_dispatch_rejected(g, {"bid", "1", "abc"});
-    test::expect_contains(g.out.str(), "Illegal bid amount.");
+    test::expect_contains(g.out.str(),
+                          "Invalid bid: expected a positive integer.");
+    test::expect_contains(g.out.str(), "Syntax: bid ");
     ctx.assert_dispatch_rejected(g, {"bid", "0", "1000"});
-    test::expect_contains(g.out.str(), "Illegal lot number.");
+    test::expect_contains(g.out.str(),
+                          "Invalid lot: expected a positive integer.");
+    test::expect_contains(g.out.str(), "Syntax: bid ");
     ctx.assert_dispatch_rejected(g, {"bid", "999", "1000"});
     test::expect_contains(g.out.str(), "Illegal lot number.");
     ctx.assert_dispatch_rejected(g, {"bid", "5000000000", "1000"});
     test::expect_contains(g.out.str(), "Illegal lot number.");
+    ctx.assert_dispatch_rejected(g, {"bid", "1", "1000", "extra"});
+    test::expect_contains(g.out.str(), "Syntax: bid ");
 
     // Non-existent lot (id 5 within 1..max_commod_id)
     ctx.assert_dispatch_rejected(g, {"bid", "5", "1000"});
     test::expect_contains(g.out.str(), "No such lot for sale.");
 
-    // Zero bid on an unbid lot, low bid on an existing bid, low-price (1..9)
-    // same-bid rejection, and INT64_MAX unoutbiddable lot rejection
+    // Non-positive bids rejected at parse time, low bid on an existing bid,
+    // low-price (1..9) same-bid rejection, and INT64_MAX unoutbiddable lot
+    // rejection
     ctx.assert_dispatch_rejected(g, {"bid", "2", "0"});
-    test::expect_contains(g.out.str(), "You must bid at least 1.");
+    test::expect_contains(g.out.str(),
+                          "Invalid bid: expected a positive integer.");
+    test::expect_contains(g.out.str(), "Syntax: bid ");
+    ctx.assert_dispatch_rejected(g, {"bid", "2", "-5"});
+    test::expect_contains(g.out.str(),
+                          "Invalid bid: expected a positive integer.");
+    test::expect_contains(g.out.str(), "Syntax: bid ");
     ctx.assert_dispatch_rejected(g, {"bid", "1", "100"});
     test::expect_contains(g.out.str(), "You must bid at least");
     ctx.assert_dispatch_success(g, {"bid", "4", "5"});

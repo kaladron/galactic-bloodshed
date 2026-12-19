@@ -152,14 +152,21 @@ void test_cs_domain_errors() {
   ctx.assert_dispatch_rejected(g, {"cs", "-d", std::format("#{}", snum)});
   test::expect_contains(g.out.str(), "cs: bad home system");
 
-  // 4. Invalid 3-argument invocation without -d and >3 arguments
+  // 4. Missing target for -d, invalid 3-arg invocation without -d, and >3
+  // arguments
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"cs", "-d"});
+  test::expect_contains(g.out.str(), "Missing scope.");
+  test::expect_contains(g.out.str(), "Syntax: cs ");
+
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"cs", "-x", "/Alpha"});
-  test::expect_contains(g.out.str(), "cs: bad scope");
+  test::expect_contains(g.out.str(), "Too many arguments.");
+  test::expect_contains(g.out.str(), "Syntax: cs ");
 
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"cs", "-d", "/", "extra"});
-  test::expect_contains(g.out.str(), "cs: bad scope");
+  test::expect_contains(g.out.str(), "Syntax: cs ");
 }
 
 void test_cs_viewport_coordinates() {

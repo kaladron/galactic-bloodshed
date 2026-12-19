@@ -50,7 +50,7 @@ void show_single_route(GameObj& g, int route_num) {
  * `<destination>`).
  */
 bool configure_route_target(GameObj& g, int route_num,
-                            const std::string& target_arg) {
+                            std::string_view target_arg) {
   const player_t playernum = g.player();
   if (target_arg == "activate") {
     g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& p) {
@@ -134,29 +134,29 @@ bool configure_route_attribute(GameObj& g, int route_num,
 namespace GB::commands {
 
 bool route(const command_t& argv, GameObj& g) {
-  if (argv.size() == 1) {
+  CommandArgs args{argv};
+  if (args.exhausted()) {
     show_all_routes(g);
     return true;
   }
 
-  const auto route_num = parse_route_index(argv[1], g);
+  const auto route_num = parse_route_index(args.word("route number"), g);
   if (!route_num) {
     return false;
   }
 
-  if (argv.size() == 2) {
+  if (args.exhausted()) {
     show_single_route(g, *route_num);
     return true;
   }
   require_roles(g, {.star_control = true});
-  if (argv.size() == 3) {
-    return configure_route_target(g, *route_num, argv[2]);
+  const std::string_view subcmd = args.word("route action");
+  if (args.exhausted()) {
+    return configure_route_target(g, *route_num, subcmd);
   }
-  if (argv.size() == 4) {
-    return configure_route_attribute(g, *route_num, argv[2], argv[3]);
-  }
-  g.out << "What are you trying to do?\n";
-  return false;
+  const std::string_view value_arg = args.word("route value");
+  args.expect_end();
+  return configure_route_attribute(g, *route_num, subcmd, value_arg);
 }
 
 const CommandDescriptor route_cmd{
@@ -165,6 +165,7 @@ const CommandDescriptor route_cmd{
     .scopes = AllowedScopes::planet_only(),
     .ap = APCost::free(),
     .min_args = 1,
+    .max_args = 4,
     .syntax = "route [<number> [activate|deactivate|land|load|unload|<dest> "
               "[<args>]]]",
     .description = "Set and view automated shipping routes for a planet",

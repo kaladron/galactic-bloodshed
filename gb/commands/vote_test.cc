@@ -46,17 +46,33 @@ void test_vote_dispatch() {
   ctx.assert_dispatch_rejected(g, {"vote", "invalid", "go"});
   test::expect_contains(g.out.str(), "No such vote");
 
-  // 5. Reject invalid update choice
+  // 5. Reject invalid update choice, incomplete args, and surplus args
   ctx.assert_dispatch_rejected(g, {"vote", "update", "maybe"});
   test::expect_contains(g.out.str(), "No such update choice");
+  ctx.assert_dispatch_rejected(g, {"vote", "bogus"});
+  test::expect_contains(g.out.str(), "No such vote 'bogus'");
+  ctx.assert_dispatch_rejected(g, {"vote", "update"});
+  test::expect_contains(g.out.str(), "Missing vote choice.");
+  test::expect_contains(g.out.str(), "Syntax: vote ");
+  ctx.assert_dispatch_rejected(g, {"vote", "update", "go", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: vote ");
+  test::expect_eq(ctx.em.peek_race(1)->votes(), false);
 
-  // 6. Deity vote message (with both 'wait' and 'go' votes)
+  // 6. Deity vote message (with both 'wait' and 'go' votes, plus arg checks)
   g.set_god(true);
   g.out.str("");
   ctx.assert_dispatch_success(g, {"vote"});
   test::expect_contains(g.out.str(),
                         "Your vote doesn't count, however, here is the count.");
   test::expect_contains(g.out.str(), "Democracy voted wait.");
+  g.out.str("");
+  ctx.assert_dispatch_success(g, {"vote", "update", "go"});
+  test::expect_contains(g.out.str(),
+                        "Your vote doesn't count, however, here is the count.");
+  test::expect_eq(ctx.em.peek_race(1)->votes(), false);
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"vote", "update"});
+  test::expect_contains(g.out.str(), "Missing vote choice.");
 
   ctx.em.mutate_race(1, [](Race& r) { r.set_vote(true); });
   g.out.str("");
@@ -80,6 +96,10 @@ void test_vote_dispatch() {
   ctx.em.mutate_race(1, [](Race& r) { r.set_role(RaceRole::Guest); });
   g.out.str("");
   ctx.assert_dispatch_success(g, {"vote"});
+  test::expect_contains(g.out.str(),
+                        "You are not allowed to vote, but, here is the count.");
+  g.out.str("");
+  ctx.assert_dispatch_success(g, {"vote", "update", "go"});
   test::expect_contains(g.out.str(),
                         "You are not allowed to vote, but, here is the count.");
 

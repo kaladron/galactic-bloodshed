@@ -160,31 +160,32 @@ bool change_default_home_scope(GameObj& g, std::string_view target_arg) {
 namespace GB::commands {
 
 bool cs(const command_t& argv, GameObj& g) {
-  if (argv.size() == 1) {
+  CommandArgs args{argv};
+  if (args.exhausted()) {
     return change_to_default_scope(g);
   }
 
-  if (argv.size() == 2) {
-    const auto where =
-        Place::resolve(g.entity_manager, g.scope_context(), argv[1]);
-    if (!where) {
-      g.out << format_place_error(where.error());
-      g.out << "cs: bad scope.\n";
-      return false;
-    }
-
-    update_viewport_center(g, *where);
-    g.set_scope(*where);
-    g.reconcile_scope();
-    return true;
+  if (args.accept("-d")) {
+    const std::string_view target = args.word("scope");
+    args.expect_end();
+    return change_default_home_scope(g, target);
   }
 
-  if (argv.size() == 3 && argv[1] == "-d") {
-    return change_default_home_scope(g, argv[2]);
+  const std::string_view target = args.word("scope");
+  args.expect_end();
+
+  const auto where =
+      Place::resolve(g.entity_manager, g.scope_context(), target);
+  if (!where) {
+    g.out << format_place_error(where.error());
+    g.out << "cs: bad scope.\n";
+    return false;
   }
 
-  g.out << "cs: bad scope.\n";
-  return false;
+  update_viewport_center(g, *where);
+  g.set_scope(*where);
+  g.reconcile_scope();
+  return true;
 }
 
 const CommandDescriptor cs_cmd{
@@ -193,6 +194,7 @@ const CommandDescriptor cs_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 1,
+    .max_args = 3,
     .syntax = "cs [<scope> | -d <scope>]",
     .description = "Change current scope level or default home system",
     .handler = &cs,

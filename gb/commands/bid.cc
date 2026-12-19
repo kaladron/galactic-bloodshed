@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
+/// \file bid.cc
+/// \brief View market lots or place bids on commodities.
+
 module;
 
 import gb.entities;
@@ -60,7 +63,7 @@ void present_commodities(GameObj& g, std::optional<CommodType> filter) {
   g.present(vm);
 }
 
-bool place_bid(const command_t& argv, GameObj& g) {
+bool place_bid(CommandArgs& args, GameObj& g) {
   if (g.level() != ScopeLevel::LEVEL_PLAN) {
     g.out << "You have to be in a planet scope to buy.\n";
     return false;
@@ -86,19 +89,10 @@ bool place_bid(const command_t& argv, GameObj& g) {
     return false;
   }
 
-  auto parsed_lot = parse_int<commodnum_t::value_type>(argv[1]);
-  if (!parsed_lot) {
-    g.out << "Illegal lot number.\n";
-    return false;
-  }
-  auto parsed_bid = parse_int<money_t>(argv[2]);
-  if (!parsed_bid) {
-    g.out << "Illegal bid amount.\n";
-    return false;
-  }
-  const commodnum_t lot{*parsed_lot};
-  money_t bid_amount = *parsed_bid;
-  if (lot < 1 || lot > g.entity_manager.max_commod_id()) {
+  const commodnum_t lot{args.positive<commodnum_t::value_type>("lot")};
+  const auto bid_amount = args.positive<money_t>("bid");
+  args.expect_end();
+  if (lot > g.entity_manager.max_commod_id()) {
     g.out << "Illegal lot number.\n";
     return false;
   }
@@ -155,12 +149,13 @@ bool place_bid(const command_t& argv, GameObj& g) {
 }  // namespace
 
 bool bid(const command_t& argv, GameObj& g) {
-  if (argv.size() == 1) {
+  CommandArgs args{argv};
+  if (args.exhausted()) {
     present_commodities(g, std::nullopt);
     return true;
   }
-  if (argv.size() == 2) {
-    auto item = parse_commod_type(argv[1]);
+  if (args.remaining() == 1) {
+    const auto item = parse_commod_type(args.word("commodity type"));
     if (!item) {
       g.out << "No such type of commodity.\n";
       return false;
@@ -168,7 +163,7 @@ bool bid(const command_t& argv, GameObj& g) {
     present_commodities(g, item);
     return true;
   }
-  return place_bid(argv, g);
+  return place_bid(args, g);
 }
 
 const CommandDescriptor bid_cmd{
@@ -177,6 +172,7 @@ const CommandDescriptor bid_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 1,
+    .max_args = 3,
     .syntax = "bid [<type> | <lot> <bid>]",
     .description = "View market lots or place bids on commodities",
     .handler = &bid,

@@ -350,13 +350,6 @@ constexpr std::optional<SectorType> parse_sector_type(char c) noexcept {
   }
 }
 
-// Parse a string as a non-negative player number without throwing or accepting
-// trailing non-digit characters.
-std::optional<int> parse_player_number(std::string_view arg) {
-  const auto val = parse_int<int>(arg);
-  return (val && *val >= 0) ? val : std::nullopt;
-}
-
 }  // namespace
 
 namespace GB::commands {
@@ -367,7 +360,9 @@ bool analysis(const command_t& argv, GameObj& g) {
 
   auto where = g.place();
 
-  for (const auto& arg : argv | std::views::drop(1)) {
+  CommandArgs args{argv};
+  while (const auto arg_opt = args.next()) {
+    const std::string_view arg = *arg_opt;
     // Mode flag: "-" switches to bottom five
     if (arg == "-") {
       mode = Mode::BottomFive;
@@ -383,7 +378,7 @@ bool analysis(const command_t& argv, GameObj& g) {
     }
 
     // Player number
-    if (auto player_num = parse_player_number(arg)) {
+    if (auto player_num = parse_non_negative<int>(arg)) {
       if (*player_num == 0) {
         filter = PlayerFilter::unoccupied();
         continue;
@@ -438,6 +433,7 @@ const CommandDescriptor analysis_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 1,
+    .max_args = 5,
     .syntax = "analysis [ [-] [<sector type>] [<race #>] [<scope>] ]",
     .description =
         "Statistical analysis of top/bottom sector categories on planets",

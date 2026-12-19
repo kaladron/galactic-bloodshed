@@ -531,6 +531,13 @@ int main() {
     ctx.assert_dispatch_rejected(g, {"analysis", "q"});
     test::expect_contains(g.out.str(), "Unrecognized argument: q");
 
+    // All four optional filters accepted together; 5th optional arg rejected
+    ctx.assert_dispatch_success(g, {"analysis", "-", "*", "1", "/TestStar"});
+    test::expect_contains(g.out.str(), "Lowest 5 Land sectors owned by 1.");
+    ctx.assert_dispatch_rejected(
+        g, {"analysis", "-", "*", "1", "/TestStar", "extra"});
+    test::expect_contains(g.out.str(), "Syntax: analysis ");
+
     const auto ship_scope_id = TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)
                                    .owned_by(1, 1)
                                    .in_planet_orbit(1, 1)

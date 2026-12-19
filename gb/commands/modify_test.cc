@@ -98,12 +98,30 @@ void test_modify_attributes_and_batteries() {
 
   // 2. Modify with no characteristic
   ctx.assert_dispatch_rejected(g, {"modify"});
-  test::expect_contains(g.out.str(),
-                        "You have to specify the characteristic you wish");
+  test::expect_contains(g.out.str(), "Syntax: modify");
 
-  // Non-numeric value rejected (MC/DC for parse_non_negative_int !res branch)
+  // Missing scalar value rejected without zeroing blueprint armor (latent fix)
+  const auto armor_before_missing =
+      ctx.em.peek_ship(factory_id)->as<FactoryShip>()->blueprint().armor;
+  ctx.assert_dispatch_rejected(g, {"modify", "armor"});
+  test::expect_contains(g.out.str(), "Missing value.");
+  test::expect_eq(
+      ctx.em.peek_ship(factory_id)->as<FactoryShip>()->blueprint().armor,
+      armor_before_missing);
+
+  // Non-numeric value rejected
   ctx.assert_dispatch_rejected(g, {"modify", "armor", "abc"});
-  test::expect_contains(g.out.str(), "That's a ridiculous setting.");
+  test::expect_contains(g.out.str(),
+                        "Invalid value: expected a non-negative integer.");
+
+  // Surplus trailing tokens rejected per mode
+  ctx.assert_dispatch_rejected(g, {"modify", "mount", "extra"});
+  test::expect_contains(g.out.str(), "Too many arguments.");
+  ctx.assert_dispatch_rejected(g, {"modify", "armor", "20", "extra"});
+  test::expect_contains(g.out.str(), "Too many arguments.");
+  ctx.assert_dispatch_rejected(g,
+                               {"modify", "primary", "strength", "5", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: modify");
 
   // 3. Modify simple numeric attributes (including both cargo and resource)
   test::expect_eq(GB::commands::find_command_descriptor("mod"),
@@ -117,6 +135,7 @@ void test_modify_attributes_and_batteries() {
   ctx.assert_dispatch_success(g, {"modify", "resource", "350"});
   ctx.assert_dispatch_success(g, {"modify", "hangar", "80"});
   ctx.assert_dispatch_rejected(g, {"modify", "hanger", "75"});
+  test::expect_contains(g.out.str(), "Unknown characteristic.");
   ctx.assert_dispatch_success(g, {"modify", "fuel", "250"});
   ctx.assert_dispatch_success(g, {"modify", "destruct", "120"});
   ctx.assert_dispatch_success(g, {"modify", "speed", "6"});
@@ -184,16 +203,24 @@ void test_modify_attributes_and_batteries() {
 
   // 5. Modify primary & secondary batteries
   ctx.assert_dispatch_rejected(g, {"modify", "primary"});
-  test::expect_contains(g.out.str(), "No such gun characteristic.");
+  test::expect_contains(g.out.str(), "Missing gun characteristic.");
+
+  ctx.assert_dispatch_rejected(g, {"modify", "primary", "strength"});
+  test::expect_contains(g.out.str(), "Missing strength.");
+
+  ctx.assert_dispatch_rejected(g, {"modify", "primary", "caliber"});
+  test::expect_contains(g.out.str(), "Missing caliber.");
 
   ctx.assert_dispatch_rejected(g, {"modify", "primary", "strength", "-1"});
-  test::expect_contains(g.out.str(), "That's a ridiculous setting.");
+  test::expect_contains(g.out.str(),
+                        "Invalid strength: expected a non-negative integer.");
 
   ctx.assert_dispatch_success(g, {"modify", "primary", "strength", "12"});
   test::expect_eq(bp_of().primary_battery.count(), 12);
 
   ctx.assert_dispatch_rejected(g, {"modify", "primary", "caliber", "super"});
-  test::expect_contains(g.out.str(), "No such caliber.");
+  test::expect_contains(g.out.str(),
+                        "Invalid caliber: expected light, medium, or heavy.");
 
   ctx.assert_dispatch_success(g, {"modify", "primary", "caliber", "medium"});
   test::expect_eq(bp_of().primary_battery.caliber(), guntype_t::MEDIUM);
@@ -205,7 +232,8 @@ void test_modify_attributes_and_batteries() {
   test::expect_eq(bp_of().secondary_battery.caliber(), guntype_t::LIGHT);
 
   ctx.assert_dispatch_rejected(g, {"modify", "primary", "unknown", "5"});
-  test::expect_contains(g.out.str(), "No such gun characteristic.");
+  test::expect_contains(
+      g.out.str(), "Invalid gun characteristic: expected strength or caliber.");
 
   // 6. Modify CEWs
   ctx.assert_dispatch_rejected(g, {"modify", "cew", "strength", "50"});
@@ -218,13 +246,21 @@ void test_modify_attributes_and_batteries() {
   g.set_scope_ship(factory_id);
 
   ctx.assert_dispatch_rejected(g, {"modify", "cew"});
-  test::expect_contains(g.out.str(), "No such option for CEWs.");
+  test::expect_contains(g.out.str(), "Missing CEW option.");
+
+  ctx.assert_dispatch_rejected(g, {"modify", "cew", "strength"});
+  test::expect_contains(g.out.str(), "Missing strength.");
+
+  ctx.assert_dispatch_rejected(g, {"modify", "cew", "range"});
+  test::expect_contains(g.out.str(), "Missing range.");
 
   ctx.assert_dispatch_rejected(g, {"modify", "cew", "strength", "-5"});
-  test::expect_contains(g.out.str(), "That's a ridiculous setting.");
+  test::expect_contains(g.out.str(),
+                        "Invalid strength: expected a non-negative integer.");
 
   ctx.assert_dispatch_rejected(g, {"modify", "cew", "unknown", "10"});
-  test::expect_contains(g.out.str(), "No such option for CEWs.");
+  test::expect_contains(g.out.str(),
+                        "Invalid CEW option: expected strength or range.");
 
   ctx.assert_dispatch_success(g, {"modify", "cew", "strength", "50"});
   test::expect_eq(bp_of().cew, 50);
@@ -239,8 +275,7 @@ void test_modify_attributes_and_batteries() {
 
   // 7. Unknown characteristic
   ctx.assert_dispatch_rejected(g, {"modify", "unknown", "10"});
-  test::expect_contains(g.out.str(),
-                        "That characteristic either doesn't exist or can't be");
+  test::expect_contains(g.out.str(), "Unknown characteristic.");
 
   // 8. Cost limit check (> 65535.0) restores full ship state
   ctx.assert_dispatch_success(g, {"modify", "cew", "strength", "10000"});
@@ -259,6 +294,10 @@ void test_modify_attributes_and_batteries() {
     s.as<FactoryShip>()->configure_blueprint(ShipType::OTYPE_PROBE);
   });
   ctx.assert_dispatch_rejected(g, {"modify", "armor", "10"});
+  test::expect_contains(
+      g.out.str(),
+      "You may only modify hyperdrive installation on this kind of ship.");
+  ctx.assert_dispatch_rejected(g, {"modify", "mount"});
   test::expect_contains(
       g.out.str(),
       "You may only modify hyperdrive installation on this kind of ship.");
@@ -309,6 +348,7 @@ void test_modify_template_capability_restrictions() {
   // hyperdrive, laser, crew, cargo, and hangar capacities.
   ctx.assert_dispatch_success(g, {"make", "+"});
   ctx.assert_dispatch_rejected(g, {"modify", "primary", "strength", "5"});
+  ctx.assert_dispatch_rejected(g, {"modify", "primary", "caliber", "light"});
   ctx.assert_dispatch_rejected(g, {"modify", "secondary", "strength", "5"});
   ctx.assert_dispatch_rejected(g, {"modify", "cew", "strength", "5"});
   ctx.assert_dispatch_rejected(g, {"modify", "mount"});

@@ -552,54 +552,123 @@ std::optional<int> parse_non_negative_int(std::string_view arg) {
   return *res;
 }
 
-std::expected<void, FactoryModifyError>
-modify_battery(FactoryBlueprint& bp, const command_t& argv, bool is_primary) {
-  if (argv.size() < 4) {
-    return std::unexpected(FactoryModifyError::InvalidGunCharacteristic);
+bool template_has_battery(const ShipTemplate& btmpl, BatterySlot slot) {
+  return slot == BatterySlot::Primary ? btmpl.has_primary()
+                                      : btmpl.has_secondary();
+}
+
+std::expected<void, FactoryModifyError> modify_toggle(FactoryBlueprint& bp,
+                                                      const Race& race,
+                                                      const ShipTemplate& btmpl,
+                                                      ShipToggleAttr attr) {
+  switch (attr) {
+    case ShipToggleAttr::Mount:
+      if (!btmpl.can_mount || !race.discoveries().crystal) {
+        return std::unexpected(FactoryModifyError::InvalidCharacteristic);
+      }
+      bp.mount = !bp.mount;
+      return {};
+    case ShipToggleAttr::Hyperdrive:
+      if (!btmpl.can_hyperjump || !race.discoveries().hyperdrive) {
+        return std::unexpected(FactoryModifyError::InvalidCharacteristic);
+      }
+      bp.has_hyperdrive = !bp.has_hyperdrive;
+      return {};
+    case ShipToggleAttr::Laser:
+      if (!btmpl.can_mount_laser) {
+        return std::unexpected(FactoryModifyError::InvalidCharacteristic);
+      }
+      if (!race.discoveries().laser) {
+        return std::unexpected(FactoryModifyError::NoLaserDiscovery);
+      }
+      bp.laser = !bp.laser;
+      return {};
   }
-  auto& bat = is_primary ? bp.primary_battery : bp.secondary_battery;
-  if (argv[2] == "strength") {
-    auto strength = parse_non_negative_int(argv[3]);
-    if (!strength) {
-      return std::unexpected(FactoryModifyError::RidiculousSetting);
-    }
-    bat.set(*strength, bat.caliber());
-    return {};
-  }
-  if (argv[2] == "caliber") {
-    auto new_caliber = parse_caliber_name(argv[3]);
-    if (!new_caliber) {
-      return std::unexpected(FactoryModifyError::InvalidCaliber);
-    }
-    const auto max_cal = is_primary ? shipdata_primary(bp.build_type)
-                                    : shipdata_secondary(bp.build_type);
-    bat.set(bat.count(), std::min(max_cal, *new_caliber));
-    return {};
-  }
-  return std::unexpected(FactoryModifyError::InvalidGunCharacteristic);
+  std::unreachable();
 }
 
 std::expected<void, FactoryModifyError>
-modify_cew(FactoryBlueprint& bp, const Race& race, const command_t& argv) {
+modify_scalar(FactoryBlueprint& bp, const ShipTemplate& btmpl,
+              const ScalarAttributeChange& change) {
+  switch (change.attr) {
+    case ShipScalarAttr::Armor:
+      bp.armor = std::min<armor_t>(change.value, MAX_FACTORY_ARMOR);
+      return {};
+    case ShipScalarAttr::Crew:
+      if (!btmpl.max_crew) break;
+      bp.max_crew = std::min<population_t>(change.value, MAX_FACTORY_CAPACITY);
+      return {};
+    case ShipScalarAttr::Cargo:
+      if (!btmpl.max_resource) break;
+      bp.max_resource =
+          std::min<resource_t>(change.value, MAX_FACTORY_CAPACITY);
+      return {};
+    case ShipScalarAttr::Hangar:
+      if (!btmpl.max_hangar) break;
+      bp.max_hangar = std::min<hangar_t>(change.value, MAX_FACTORY_CAPACITY);
+      return {};
+    case ShipScalarAttr::Fuel:
+      if (btmpl.max_fuel <= 0.0) break;
+      bp.max_fuel = std::min<fuel_t>(change.value, MAX_FACTORY_CAPACITY);
+      return {};
+    case ShipScalarAttr::Destruct:
+      if (!btmpl.max_destruct) break;
+      bp.max_destruct =
+          std::min<resource_t>(change.value, MAX_FACTORY_CAPACITY);
+      return {};
+    case ShipScalarAttr::Speed:
+      if (!btmpl.base_speed) break;
+      bp.max_speed = std::clamp<speed_t>(change.value, MIN_FACTORY_SPEED,
+                                         MAX_FACTORY_SPEED);
+      return {};
+  }
+  return std::unexpected(FactoryModifyError::InvalidCharacteristic);
+}
+
+std::expected<void, FactoryModifyError>
+modify_battery_strength(FactoryBlueprint& bp, const ShipTemplate& btmpl,
+                        const BatteryStrengthChange& change) {
+  if (!template_has_battery(btmpl, change.slot)) {
+    return std::unexpected(FactoryModifyError::InvalidCharacteristic);
+  }
+  auto& bat = change.slot == BatterySlot::Primary ? bp.primary_battery
+                                                  : bp.secondary_battery;
+  bat.set(change.strength, bat.caliber());
+  return {};
+}
+
+std::expected<void, FactoryModifyError>
+modify_battery_caliber(FactoryBlueprint& bp, const ShipTemplate& btmpl,
+                       const BatteryCaliberChange& change) {
+  if (!template_has_battery(btmpl, change.slot)) {
+    return std::unexpected(FactoryModifyError::InvalidCharacteristic);
+  }
+  const bool is_primary = (change.slot == BatterySlot::Primary);
+  auto& bat = is_primary ? bp.primary_battery : bp.secondary_battery;
+  const auto max_cal = is_primary ? shipdata_primary(bp.build_type)
+                                  : shipdata_secondary(bp.build_type);
+  bat.set(bat.count(), std::min(max_cal, change.caliber));
+  return {};
+}
+
+std::expected<void, FactoryModifyError>
+modify_cew(FactoryBlueprint& bp, const Race& race, const ShipTemplate& btmpl,
+           const CewAttributeChange& change) {
+  if (!btmpl.has_cew) {
+    return std::unexpected(FactoryModifyError::InvalidCharacteristic);
+  }
   if (!race.discoveries().cew) {
     return std::unexpected(FactoryModifyError::NoCewDiscovery);
   }
-  if (argv.size() < 4) {
-    return std::unexpected(FactoryModifyError::InvalidCewOption);
+  switch (change.attr) {
+    case CewAttr::Strength:
+      bp.cew = change.value;
+      return {};
+    case CewAttr::Range:
+      bp.cew_range = change.value;
+      return {};
   }
-  auto value = parse_non_negative_int(argv[3]);
-  if (!value) {
-    return std::unexpected(FactoryModifyError::RidiculousSetting);
-  }
-  if (argv[2] == "strength") {
-    bp.cew = *value;
-    return {};
-  }
-  if (argv[2] == "range") {
-    bp.cew_range = *value;
-    return {};
-  }
-  return std::unexpected(FactoryModifyError::InvalidCewOption);
+  std::unreachable();
 }
 
 enum class ShipAttr {
@@ -642,90 +711,17 @@ std::optional<ShipAttr> parse_ship_attribute(std::string_view name) {
 }
 
 std::expected<void, FactoryModifyError>
-modify_simple_attribute(FactoryBlueprint& bp, const Race& race,
-                        const ShipTemplate& btmpl, ShipAttr attr,
-                        const command_t& argv) {
-  switch (attr) {
-    case ShipAttr::Mount:
-      if (!btmpl.can_mount) break;
-      if (!race.discoveries().crystal) break;
-      bp.mount = !bp.mount;
-      return {};
-    case ShipAttr::Hyperdrive:
-      if (!btmpl.can_hyperjump) break;
-      if (!race.discoveries().hyperdrive) break;
-      bp.has_hyperdrive = !bp.has_hyperdrive;
-      return {};
-    case ShipAttr::Laser:
-      if (!btmpl.can_mount_laser) break;
-      if (!race.discoveries().laser) {
-        return std::unexpected(FactoryModifyError::NoLaserDiscovery);
-      }
-      bp.laser = !bp.laser;
-      return {};
-    default:
-      break;
-  }
-
-  int value = 0;
-  if (argv.size() >= 3) {
-    auto parsed = parse_non_negative_int(argv[2]);
-    if (!parsed) {
-      return std::unexpected(FactoryModifyError::RidiculousSetting);
-    }
-    value = *parsed;
-  }
-
-  switch (attr) {
-    case ShipAttr::Armor:
-      bp.armor = std::min<armor_t>(value, MAX_FACTORY_ARMOR);
-      return {};
-    case ShipAttr::Crew:
-      if (!btmpl.max_crew) break;
-      bp.max_crew = std::min<population_t>(value, MAX_FACTORY_CAPACITY);
-      return {};
-    case ShipAttr::Cargo:
-      if (!btmpl.max_resource) break;
-      bp.max_resource = std::min<resource_t>(value, MAX_FACTORY_CAPACITY);
-      return {};
-    case ShipAttr::Hangar:
-      if (!btmpl.max_hangar) break;
-      bp.max_hangar = std::min<hangar_t>(value, MAX_FACTORY_CAPACITY);
-      return {};
-    case ShipAttr::Fuel:
-      if (btmpl.max_fuel <= 0.0) break;
-      bp.max_fuel = std::min<fuel_t>(value, MAX_FACTORY_CAPACITY);
-      return {};
-    case ShipAttr::Destruct:
-      if (!btmpl.max_destruct) break;
-      bp.max_destruct = std::min<resource_t>(value, MAX_FACTORY_CAPACITY);
-      return {};
-    case ShipAttr::Speed:
-      if (!btmpl.base_speed) break;
-      bp.max_speed =
-          std::clamp<speed_t>(value, MIN_FACTORY_SPEED, MAX_FACTORY_SPEED);
-      return {};
-    default:
-      break;
-  }
-
-  return std::unexpected(FactoryModifyError::InvalidCharacteristic);
-}
-
-std::expected<void, FactoryModifyError>
 apply_factory_modification(FactoryBlueprint& bp, bool has_design,
-                           const Race& race, const command_t& argv) {
+                           const Race& race, const ShipSpecChange& change) {
   if (!has_design) {
     return std::unexpected(FactoryModifyError::NoShipDesignSpecified);
-  }
-  if (argv.size() < 2) {
-    return std::unexpected(FactoryModifyError::NoCharacteristicSpecified);
   }
 
   const auto& btmpl = ship_template(bp.build_type);
   if (!btmpl.can_modify) {
     if (race.discoveries().hyperdrive) {
-      if (argv[1] == "hyperdrive") {
+      if (const auto* toggle = std::get_if<ToggleAttributeChange>(&change);
+          toggle && toggle->attr == ShipToggleAttr::Hyperdrive) {
         bp.has_hyperdrive = !bp.has_hyperdrive;
         return {};
       }
@@ -734,29 +730,23 @@ apply_factory_modification(FactoryBlueprint& bp, bool has_design,
     return std::unexpected(FactoryModifyError::CannotModifyShip);
   }
 
-  const auto attr = parse_ship_attribute(argv[1]);
-  if (!attr) {
-    return std::unexpected(FactoryModifyError::InvalidCharacteristic);
-  }
-  switch (*attr) {
-    case ShipAttr::Primary:
-      if (!btmpl.has_primary()) {
-        return std::unexpected(FactoryModifyError::InvalidCharacteristic);
-      }
-      return modify_battery(bp, argv, true);
-    case ShipAttr::Secondary:
-      if (!btmpl.has_secondary()) {
-        return std::unexpected(FactoryModifyError::InvalidCharacteristic);
-      }
-      return modify_battery(bp, argv, false);
-    case ShipAttr::Cew:
-      if (!btmpl.has_cew) {
-        return std::unexpected(FactoryModifyError::InvalidCharacteristic);
-      }
-      return modify_cew(bp, race, argv);
-    default:
-      return modify_simple_attribute(bp, race, btmpl, *attr, argv);
-  }
+  return std::visit(
+      [&](const auto& item) -> std::expected<void, FactoryModifyError> {
+        using T = std::decay_t<decltype(item)>;
+        if constexpr (std::same_as<T, ToggleAttributeChange>) {
+          return modify_toggle(bp, race, btmpl, item.attr);
+        } else if constexpr (std::same_as<T, ScalarAttributeChange>) {
+          return modify_scalar(bp, btmpl, item);
+        } else if constexpr (std::same_as<T, BatteryStrengthChange>) {
+          return modify_battery_strength(bp, btmpl, item);
+        } else if constexpr (std::same_as<T, BatteryCaliberChange>) {
+          return modify_battery_caliber(bp, btmpl, item);
+        } else {
+          static_assert(std::same_as<T, CewAttributeChange>);
+          return modify_cew(bp, race, btmpl, item);
+        }
+      },
+      change);
 }
 
 std::optional<FactoryDesignStats>
@@ -857,12 +847,12 @@ configure_factory_blueprint(FactoryShip& dirship, const Race& race,
 
 std::expected<FactoryModifyResult, FactoryModifyError>
 modify_factory_attribute(FactoryShip& dirship, const Race& race,
-                         const command_t& argv) {
+                         const ShipSpecChange& change) {
   const FactoryBlueprint original_bp = dirship.blueprint();
   FactoryBlueprint draft_bp = original_bp;
 
   if (auto mod_ok = apply_factory_modification(draft_bp, dirship.has_design(),
-                                               race, argv);
+                                               race, change);
       !mod_ok) {
     return std::unexpected(mod_ok.error());
   }

@@ -185,23 +185,13 @@ std::string format_factory_modify_error(FactoryModifyError err) {
   switch (err) {
     case FactoryModifyError::NoShipDesignSpecified:
       return "No ship design specified. Use 'make <ship type>' first.\n";
-    case FactoryModifyError::NoCharacteristicSpecified:
-      return "You have to specify the characteristic you wish to modify.\n";
     case FactoryModifyError::OnlyHyperdriveModifiable:
       return "You may only modify hyperdrive installation on this kind of "
              "ship.\n";
     case FactoryModifyError::CannotModifyShip:
       return "Sorry, but you can't modify this ship right now.\n";
-    case FactoryModifyError::InvalidGunCharacteristic:
-      return "No such gun characteristic.\n";
-    case FactoryModifyError::RidiculousSetting:
-      return "That's a ridiculous setting.\n";
-    case FactoryModifyError::InvalidCaliber:
-      return "No such caliber.\n";
     case FactoryModifyError::NoCewDiscovery:
       return "Your race does not understand confined energy weapons.\n";
-    case FactoryModifyError::InvalidCewOption:
-      return "No such option for CEWs.\n";
     case FactoryModifyError::NoLaserDiscovery:
       return "Your race does not understand lasers yet.\n";
     case FactoryModifyError::InvalidCharacteristic:

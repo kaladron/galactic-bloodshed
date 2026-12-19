@@ -129,6 +129,7 @@ export extern const CommandDescriptor who_cmd;
 export extern const CommandDescriptor whois_cmd;
 export extern const CommandDescriptor zoom_cmd;
 
+[[nodiscard]] ShipSpecChange parse_ship_spec_change(CommandArgs& args);
 bool present_orbit_map(const command_t& argv, GameObj& g);
 void notify_reactor_overload(EntityManager& em,
                              const ReactorOverloadEvent& event);

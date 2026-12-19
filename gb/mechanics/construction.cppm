@@ -198,16 +198,69 @@ export struct FactoryMakeResult {
   FactoryDesignStats stats{};
 };
 
+export enum class ShipToggleAttr {
+  Mount,
+  Hyperdrive,
+  Laser,
+};
+
+export enum class ShipScalarAttr {
+  Armor,
+  Crew,
+  Cargo,
+  Hangar,
+  Fuel,
+  Destruct,
+  Speed,
+};
+
+export enum class BatterySlot {
+  Primary,
+  Secondary,
+};
+
+export enum class CewAttr {
+  Strength,
+  Range,
+};
+
+export struct ToggleAttributeChange {
+  ShipToggleAttr attr{ShipToggleAttr::Mount};
+};
+
+/// Invariant: `value` is non-negative (`>= 0`).
+export struct ScalarAttributeChange {
+  ShipScalarAttr attr{ShipScalarAttr::Armor};
+  int value{0};
+};
+
+/// Invariant: `strength` is non-negative (`>= 0`).
+export struct BatteryStrengthChange {
+  BatterySlot slot{BatterySlot::Primary};
+  gun_count_t strength{0};
+};
+
+export struct BatteryCaliberChange {
+  BatterySlot slot{BatterySlot::Primary};
+  guntype_t caliber{guntype_t::LIGHT};
+};
+
+/// Invariant: `value` is non-negative (`>= 0`).
+export struct CewAttributeChange {
+  CewAttr attr{CewAttr::Strength};
+  int value{0};
+};
+
+export using ShipSpecChange =
+    std::variant<ToggleAttributeChange, ScalarAttributeChange,
+                 BatteryStrengthChange, BatteryCaliberChange,
+                 CewAttributeChange>;
+
 export enum class FactoryModifyError {
   NoShipDesignSpecified,
-  NoCharacteristicSpecified,
   OnlyHyperdriveModifiable,
   CannotModifyShip,
-  InvalidGunCharacteristic,
-  RidiculousSetting,
-  InvalidCaliber,
   NoCewDiscovery,
-  InvalidCewOption,
   NoLaserDiscovery,
   InvalidCharacteristic,
   MaxCostExceeded,
@@ -227,7 +280,7 @@ configure_factory_blueprint(FactoryShip& dirship, const Race& race,
 
 export [[nodiscard]] std::expected<FactoryModifyResult, FactoryModifyError>
 modify_factory_attribute(FactoryShip& dirship, const Race& race,
-                         const command_t& argv);
+                         const ShipSpecChange& change);
 
 export enum class UpgradeErrorReason {
   ShipDamaged,

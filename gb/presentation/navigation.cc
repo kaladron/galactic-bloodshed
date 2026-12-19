@@ -106,16 +106,10 @@ std::string format_order_error(const OrderError& err) {
       return "Bad route number.\n";
     case OrderErrorReason::NoSpeedRating:
       return "This ship does not have a speed rating.\n";
-    case OrderErrorReason::InvalidSpeed:
-      return "Specify a speed between 0 and 9 (or 'max').\n";
-    case OrderErrorReason::InvalidSalvoGunCount:
-      return "Specify a nonnegative number of guns (or 'max').\n";
     case OrderErrorReason::NoPrimaryGuns:
       return "This ship does not have primary guns.\n";
     case OrderErrorReason::NoSecondaryGuns:
       return "This ship does not have secondary guns.\n";
-    case OrderErrorReason::InvalidBatteryGunCount:
-      return "Specify a nonnegative number of guns (or 'max').\n";
     case OrderErrorReason::OnlyMissilesCanScatter:
       return "Only missiles can be given this order.\n";
     case OrderErrorReason::OnlyMissilesCanBeDesignated:
@@ -145,8 +139,6 @@ std::string format_order_error(const OrderError& err) {
       return "You can't aim that kind of ship.\n";
     case OrderErrorReason::NotASpaceMirror:
       return "This ship is not a space mirror.\n";
-    case OrderErrorReason::InvalidIntensity:
-      return "Specify an intensity between 0 and 100.\n";
     case OrderErrorReason::NotEnoughManeuveringFuel:
       return std::format("Not enough maneuvering fuel ({:.2f}).\n",
                          err.required_fuel);

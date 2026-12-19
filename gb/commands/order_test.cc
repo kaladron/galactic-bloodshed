@@ -689,11 +689,11 @@ void test_order_factory_activation_and_errors() {
   test::expect_contains(g.out.str(), "This ship is not equipped to land.");
   test::expect_eq(ctx.em.peek_ship(carrier_id)->merchant(), std::nullopt);
   ctx.assert_dispatch_success(g, {"order", f1_arg, "speed", "5"});
-  ctx.assert_dispatch_success(g, {"order", "#1", "speed", "abc"});
+  ctx.assert_dispatch_rejected(g, {"order", "#1", "speed", "abc"});
   ctx.assert_dispatch_success(g, {"order", f1_arg, "salvo", "1"});
-  ctx.assert_dispatch_success(g, {"order", "#1", "salvo", "abc"});
+  ctx.assert_dispatch_rejected(g, {"order", "#1", "salvo", "abc"});
   ctx.assert_dispatch_success(g, {"order", f1_arg, "primary"});
-  ctx.assert_dispatch_success(g, {"order", "#1", "primary", "abc"});
+  ctx.assert_dispatch_rejected(g, {"order", "#1", "primary", "abc"});
   ctx.assert_dispatch_success(g, {"order", f1_arg, "move", "12"});
   ctx.assert_dispatch_success(g, {"order", f1_arg, "trigger", "5"});
   ctx.assert_dispatch_success(g, {"order", f1_arg, "transport", "1"});
@@ -889,8 +889,23 @@ void test_navigation_and_combat_order_mcdc_and_json() {
   test::expect_contains(g.out.str(), "You do not have a crystal mounted.");
   ctx.em.mutate_ship(1, [](Ship& s) { s.mount_crystal(); });
   ctx.assert_dispatch_success(g, {"order", "#1", "laser", "on"});
-  ctx.assert_dispatch_success(g, {"order", "#1", "laser", "on", "bad"});
-  ctx.assert_dispatch_success(g, {"order", "#1", "laser"});
+  ctx.assert_dispatch_rejected(g, {"order", "#1", "laser", "on", "bad"});
+  test::expect_contains(g.out.str(),
+                        "Invalid laser strength: expected a positive integer.");
+  test::expect_contains(g.out.str(), "Syntax: order ");
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"order", "#1", "laser"});
+  test::expect_contains(g.out.str(), "Missing setting.");
+  test::expect_contains(g.out.str(), "Syntax: order ");
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"order", "#1", "laser", "banana"});
+  test::expect_contains(g.out.str(),
+                        "Invalid setting: expected 'on' or 'off'.");
+  test::expect_contains(g.out.str(), "Syntax: order ");
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"order", "#1", "laser", "off", "5"});
+  test::expect_contains(g.out.str(), "Too many arguments.");
+  test::expect_contains(g.out.str(), "Syntax: order ");
   ctx.assert_dispatch_success(g, {"order", "#1", "focus"});
   ctx.assert_dispatch_success(g, {"order", "#1", "defense"});
   ctx.assert_dispatch_rejected(g, {"order", "#1", "evade"});
@@ -928,31 +943,31 @@ void test_navigation_and_combat_order_mcdc_and_json() {
   test::expect_contains(g.out.str(), "This ship does not have secondary guns.");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", "#1", "speed"});
+  ctx.assert_dispatch_rejected(g, {"order", "#1", "speed"});
   test::expect_contains(g.out.str(),
                         "Specify a speed between 0 and 9 (or 'max').");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", "#1", "speed", "-1"});
+  ctx.assert_dispatch_rejected(g, {"order", "#1", "speed", "-1"});
   test::expect_contains(g.out.str(),
                         "Specify a speed between 0 and 9 (or 'max').");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", "#1", "salvo"});
+  ctx.assert_dispatch_rejected(g, {"order", "#1", "salvo"});
   test::expect_contains(g.out.str(),
                         "Specify a nonnegative number of guns (or 'max').");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", "#1", "salvo", "-5"});
+  ctx.assert_dispatch_rejected(g, {"order", "#1", "salvo", "-5"});
   test::expect_contains(g.out.str(),
                         "Specify a nonnegative number of guns (or 'max').");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", "#1", "primary", "-2"});
+  ctx.assert_dispatch_rejected(g, {"order", "#1", "primary", "-2"});
   test::expect_contains(g.out.str(),
                         "Specify a nonnegative number of guns (or 'max').");
 
-  ctx.assert_dispatch_success(g, {"order", "#1", "laser", "on", "-5"});
+  ctx.assert_dispatch_rejected(g, {"order", "#1", "laser", "on", "-5"});
   ctx.em.clear_cache();
   test::expect_eq(ctx.em.peek_ship(1)->fire_laser(), 0);
 
@@ -1012,7 +1027,7 @@ void test_special_ship_order_mcdc_and_notices() {
   // Intensity rejects missing/invalid args and non-mirror ships without
   // overwriting the mirror's existing intensity
   g.out.str("");
-  ctx.assert_dispatch_success(
+  ctx.assert_dispatch_rejected(
       g, {"order", std::format("#{}", mirror_id), "intensity"});
   test::expect_contains(g.out.str(),
                         "Specify an intensity between 0 and 100.\n");
@@ -1020,7 +1035,7 @@ void test_special_ship_order_mcdc_and_notices() {
   test::expect_eq(
       ctx.em.peek_ship(mirror_id)->as<SpaceMirrorShip>()->intensity(), 75);
   g.out.str("");
-  ctx.assert_dispatch_success(
+  ctx.assert_dispatch_rejected(
       g, {"order", std::format("#{}", mirror_id), "intensity", "bad"});
   test::expect_contains(g.out.str(),
                         "Specify an intensity between 0 and 100.\n");
@@ -1183,8 +1198,22 @@ void test_special_ship_order_mcdc_and_notices() {
       g, {"order", std::format("#{}", mine_id), "trigger"});
   ctx.assert_dispatch_success(
       g, {"order", std::format("#{}", mine_id), "trigger", "0"});
-  ctx.assert_dispatch_success(
+  g.out.str("");
+  ctx.assert_dispatch_rejected(
       g, {"order", std::format("#{}", mine_id), "trigger", "bad"});
+  test::expect_contains(
+      g.out.str(), "Invalid trigger radius: expected a non-negative integer.");
+  test::expect_contains(g.out.str(), "Syntax: order ");
+  g.out.str("");
+  ctx.assert_dispatch_rejected(
+      g, {"order", std::format("#{}", mine_id), "trigger", "-1"});
+  test::expect_contains(
+      g.out.str(), "Invalid trigger radius: expected a non-negative integer.");
+  g.out.str("");
+  ctx.assert_dispatch_rejected(
+      g, {"order", std::format("#{}", mine_id), "trigger", "5", "extra"});
+  test::expect_contains(g.out.str(), "Too many arguments.");
+  test::expect_contains(g.out.str(), "Syntax: order ");
 
   // Transported mine cannot use switch
   ctx.em.mutate_ship(mine_id, [](Ship& s) { s.dock_into_carrier(1); });
@@ -1326,9 +1355,21 @@ void test_special_ship_order_mcdc_and_notices() {
 
   // 7. Trailing garbage on numeric ship orders and unknown subcommands reject
   // cleanly
-  ctx.assert_dispatch_success(g, {"order", "#1", "speed", "3abc"});
+  ctx.assert_dispatch_rejected(g, {"order", "#1", "speed", "3abc"});
   test::expect_contains(g.out.str(),
                         "Specify a speed between 0 and 9 (or 'max').");
+  for (const command_t& extra : {
+           command_t{"order", "#1", "speed", "5", "extra"},
+           command_t{"order", "#1", "salvo", "2", "extra"},
+           command_t{"order", "#1", "primary", "2", "extra"},
+           command_t{"order", "#1", "intensity", "50", "extra"},
+           command_t{"order", "#1", "laser", "on", "5", "extra"},
+       }) {
+    g.out.str("");
+    ctx.assert_dispatch_rejected(g, extra);
+    test::expect_contains(g.out.str(), "Too many arguments.");
+    test::expect_contains(g.out.str(), "Syntax: order ");
+  }
   ctx.assert_dispatch_success(g, {"order", "#1", "merchant", "1abc"});
   test::expect_contains(g.out.str(), "Bad route number");
   ctx.assert_dispatch_success(g, {"order", "#1", "online"});
@@ -1376,7 +1417,7 @@ void test_order_speed_validation_clamping_and_max() {
   for (const char* bad_arg :
        {"-1", "10", "11", "abc", "3abc", "MAX", "Max", "ma", "maximum"}) {
     g.out.str("");
-    ctx.assert_dispatch_success(g, {"order", shuttle_arg, "speed", bad_arg});
+    ctx.assert_dispatch_rejected(g, {"order", shuttle_arg, "speed", bad_arg});
     test::expect_contains(g.out.str(),
                           "Specify a speed between 0 and 9 (or 'max').\n");
     ctx.em.clear_cache();
@@ -1500,7 +1541,7 @@ void test_order_salvo_battery_and_intensity_validation() {
   test::expect_eq(ctx.em.peek_ship(dd_id)->retaliate(), 2);
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", "#1", "salvo", "MAX"});
+  ctx.assert_dispatch_rejected(g, {"order", "#1", "salvo", "MAX"});
   test::expect_contains(g.out.str(),
                         "Specify a nonnegative number of guns (or 'max').\n");
 
@@ -1538,7 +1579,7 @@ void test_order_salvo_battery_and_intensity_validation() {
   ctx.em.mutate_ship(1, [](Ship& s) { s.set_notified(true); });
   for (const char* bad : {"bad", "Max"}) {
     g.out.str("");
-    ctx.assert_dispatch_success(g, {"order", "#1", "secondary", bad});
+    ctx.assert_dispatch_rejected(g, {"order", "#1", "secondary", bad});
     test::expect_contains(g.out.str(),
                           "Specify a nonnegative number of guns (or 'max').\n");
     test::expect_eq(ctx.em.peek_ship(1)->guns(), PRIMARY);
@@ -1570,7 +1611,7 @@ void test_order_salvo_battery_and_intensity_validation() {
   ctx.em.mutate_ship(mirror_id, [](Ship& s) { s.set_notified(true); });
   for (const char* bad : {"-1", "101", "abc", "50x", "max"}) {
     g.out.str("");
-    ctx.assert_dispatch_success(g, {"order", mirror_arg, "intensity", bad});
+    ctx.assert_dispatch_rejected(g, {"order", mirror_arg, "intensity", bad});
     test::expect_contains(g.out.str(),
                           "Specify an intensity between 0 and 100.\n");
     ctx.em.clear_cache();

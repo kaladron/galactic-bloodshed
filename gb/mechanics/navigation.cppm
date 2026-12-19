@@ -169,11 +169,8 @@ export enum class OrderErrorReason {
   NotEquippedToLand,
   BadRouteNumber,
   NoSpeedRating,
-  InvalidSpeed,
-  InvalidSalvoGunCount,
   NoPrimaryGuns,
   NoSecondaryGuns,
-  InvalidBatteryGunCount,
   OnlyMissilesCanScatter,
   OnlyMissilesCanBeDesignated,
   InvalidDesignateCoords,
@@ -188,7 +185,6 @@ export enum class OrderErrorReason {
   CannotTransportToSelf,
   CannotAimShip,
   NotASpaceMirror,
-  InvalidIntensity,
   NotEnoughManeuveringFuel,
   MirrorDocked,
   AimDestinationError,
@@ -288,7 +284,39 @@ export struct ShipToggleOrder {
   bool enabled{false};
 };
 
-export using ShipOrder = std::variant<SimpleShipOrder, ShipToggleOrder>;
+export struct MaxSpeed {};
+export using SpeedOrderTarget = std::variant<speed_t, MaxSpeed>;
+export struct SpeedOrder {
+  SpeedOrderTarget target{MaxSpeed{}};
+};
+
+export struct MaxGuns {};
+export using GunOrderTarget = std::variant<gun_count_t, MaxGuns>;
+
+export struct SalvoOrder {
+  GunOrderTarget target{MaxGuns{}};
+};
+
+export struct BatteryOrder {
+  ActiveBattery mode{PRIMARY};
+  std::optional<GunOrderTarget> salvo;
+};
+
+export struct IntensityOrder {
+  Percentage intensity{0};
+};
+
+export struct LaserOrder {
+  weapon_power_t strength{0};
+};
+
+export struct TriggerOrder {
+  weapon_range_t radius{0};
+};
+
+export using ShipOrder =
+    std::variant<SimpleShipOrder, ShipToggleOrder, SpeedOrder, SalvoOrder,
+                 BatteryOrder, IntensityOrder, LaserOrder, TriggerOrder>;
 
 export ShipOrderStatus query_ship_order(EntityManager& em, const Ship& ship);
 export std::expected<OrderUpdate, OrderError>

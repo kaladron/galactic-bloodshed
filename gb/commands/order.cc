@@ -77,6 +77,97 @@ bool parse_on_off(GB::commands::CommandArgs& args,
   throw GB::commands::UsageError("Invalid setting: expected 'on' or 'off'.\n");
 }
 
+// Validate against global speed_t bounds before constructing speed_t so values
+// outside 0..9 hard-reject instead of silently clamping inside Bounded.
+SpeedOrder parse_speed_order(GB::commands::CommandArgs& args) {
+  const auto tok = args.next();
+  if (!tok) {
+    throw GB::commands::UsageError(
+        "Specify a speed between 0 and 9 (or 'max').\n");
+  }
+  args.expect_end();
+  if (*tok == "max") {
+    return SpeedOrder{.target = MaxSpeed{}};
+  }
+  const auto res = parse_int<speed_t::value_type>(*tok);
+  if (!res || *res < speed_t::min() || *res > speed_t::max()) {
+    throw GB::commands::UsageError(
+        "Specify a speed between 0 and 9 (or 'max').\n");
+  }
+  return SpeedOrder{.target = speed_t{*res}};
+}
+
+GunOrderTarget parse_gun_count_target(std::string_view tok) {
+  if (tok == "max") {
+    return MaxGuns{};
+  }
+  if (const auto res = GB::commands::parse_non_negative<gun_count_t>(tok)) {
+    return *res;
+  }
+  throw GB::commands::UsageError(
+      "Specify a nonnegative number of guns (or 'max').\n");
+}
+
+SalvoOrder parse_salvo_order(GB::commands::CommandArgs& args) {
+  const auto tok = args.next();
+  if (!tok) {
+    throw GB::commands::UsageError(
+        "Specify a nonnegative number of guns (or 'max').\n");
+  }
+  args.expect_end();
+  return SalvoOrder{.target = parse_gun_count_target(*tok)};
+}
+
+BatteryOrder parse_battery_order(ActiveBattery mode,
+                                 GB::commands::CommandArgs& args) {
+  const auto tok = args.next();
+  if (!tok) {
+    return BatteryOrder{.mode = mode};
+  }
+  args.expect_end();
+  return BatteryOrder{.mode = mode, .salvo = parse_gun_count_target(*tok)};
+}
+
+IntensityOrder parse_intensity_order(GB::commands::CommandArgs& args) {
+  const auto tok = args.next();
+  if (!tok) {
+    throw GB::commands::UsageError("Specify an intensity between 0 and 100.\n");
+  }
+  args.expect_end();
+  const auto pct = GB::commands::parse_percentage(*tok);
+  if (!pct) {
+    throw GB::commands::UsageError("Specify an intensity between 0 and 100.\n");
+  }
+  return IntensityOrder{.intensity = *pct};
+}
+
+LaserOrder parse_laser_order(GB::commands::CommandArgs& args) {
+  const std::string_view mode = args.word("setting");
+  if (mode == "off") {
+    args.expect_end();
+    return LaserOrder{.strength = 0};
+  }
+  if (mode != "on") {
+    throw GB::commands::UsageError(
+        "Invalid setting: expected 'on' or 'off'.\n");
+  }
+  if (args.exhausted()) {
+    return LaserOrder{.strength = 0};
+  }
+  const auto strength = args.positive<weapon_power_t>("laser strength");
+  args.expect_end();
+  return LaserOrder{.strength = strength};
+}
+
+TriggerOrder parse_trigger_order(GB::commands::CommandArgs& args) {
+  if (args.exhausted()) {
+    return TriggerOrder{.radius = 0};
+  }
+  const auto radius = args.non_negative<weapon_range_t>("trigger radius");
+  args.expect_end();
+  return TriggerOrder{.radius = radius};
+}
+
 std::optional<ShipOrder> try_parse_ship_order(std::string_view subcmd,
                                               GB::commands::CommandArgs& args) {
   if (const auto simple = parse_simple_order(subcmd)) {
@@ -88,6 +179,27 @@ std::optional<ShipOrder> try_parse_ship_order(std::string_view subcmd,
         .kind = toggle->kind,
         .enabled = parse_on_off(args, toggle->default_when_omitted),
     };
+  }
+  if (subcmd == "speed") {
+    return parse_speed_order(args);
+  }
+  if (subcmd == "salvo") {
+    return parse_salvo_order(args);
+  }
+  if (subcmd == "primary") {
+    return parse_battery_order(PRIMARY, args);
+  }
+  if (subcmd == "secondary") {
+    return parse_battery_order(SECONDARY, args);
+  }
+  if (subcmd == "intensity") {
+    return parse_intensity_order(args);
+  }
+  if (subcmd == "laser") {
+    return parse_laser_order(args);
+  }
+  if (subcmd == "trigger") {
+    return parse_trigger_order(args);
   }
   return std::nullopt;
 }

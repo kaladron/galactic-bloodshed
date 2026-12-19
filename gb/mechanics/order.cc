@@ -371,7 +371,7 @@ std::expected<OrderUpdate, OrderError> order_focus(bool enabled, Ship& ship) {
   return OrderUpdate{};
 }
 
-std::expected<OrderUpdate, OrderError> order_laser(const command_t& argv,
+std::expected<OrderUpdate, OrderError> order_laser(const LaserOrder& order,
                                                    Ship& ship) {
   if (!ship.laser()) {
     return std::unexpected(OrderError{
@@ -388,16 +388,7 @@ std::expected<OrderUpdate, OrderError> order_laser(const command_t& argv,
         .reason = OrderErrorReason::NoCrystalMounted,
     });
   }
-  if (argv.size() > 3 && argv[3] == "on") {
-    if (argv.size() > 4) {
-      auto res = parse_int<weapon_power_t>(argv[4]);
-      ship.set_fire_laser((res && *res > 0) ? *res : 0);
-    } else {
-      ship.set_fire_laser(0);
-    }
-  } else {
-    ship.set_fire_laser(0);
-  }
+  ship.set_fire_laser(order.strength);
   return OrderUpdate{};
 }
 
@@ -424,23 +415,7 @@ std::expected<OrderUpdate, OrderError> order_merchant(const command_t& argv,
   return OrderUpdate{};
 }
 
-struct MaxSpeed {};
-using SpeedOrderArg = std::variant<speed_t, MaxSpeed>;
-
-// Validate against global speed_t bounds before constructing speed_t so values
-// outside 0..9 hard-reject instead of silently clamping inside Bounded.
-std::optional<SpeedOrderArg> parse_speed_order(std::string_view arg) noexcept {
-  if (arg == "max") {
-    return MaxSpeed{};
-  }
-  const auto res = parse_int<speed_t::value_type>(arg);
-  if (!res || *res < speed_t::min() || *res > speed_t::max()) {
-    return std::nullopt;
-  }
-  return speed_t{*res};
-}
-
-std::expected<OrderUpdate, OrderError> order_speed(const command_t& argv,
+std::expected<OrderUpdate, OrderError> order_speed(const SpeedOrder& order,
                                                    Ship& ship) {
   const speed_t max_speed = ship.max_speed_capacity();
   if (!max_speed) {
@@ -448,18 +423,7 @@ std::expected<OrderUpdate, OrderError> order_speed(const command_t& argv,
         .reason = OrderErrorReason::NoSpeedRating,
     });
   }
-  if (argv.size() <= 3) {
-    return std::unexpected(OrderError{
-        .reason = OrderErrorReason::InvalidSpeed,
-    });
-  }
-  const auto parsed = parse_speed_order(argv[3]);
-  if (!parsed) {
-    return std::unexpected(OrderError{
-        .reason = OrderErrorReason::InvalidSpeed,
-    });
-  }
-  const auto* requested = std::get_if<speed_t>(&*parsed);
+  const auto* requested = std::get_if<speed_t>(&order.target);
   if (!requested) {
     ship.set_speed(max_speed);
     return OrderUpdate{};
@@ -476,22 +440,7 @@ std::expected<OrderUpdate, OrderError> order_speed(const command_t& argv,
   return OrderUpdate{};
 }
 
-struct MaxGuns {};
-using GunOrderArg = std::variant<gun_count_t, MaxGuns>;
-
-std::optional<GunOrderArg>
-parse_gun_count_order(std::string_view arg) noexcept {
-  if (arg == "max") {
-    return MaxGuns{};
-  }
-  const auto res = parse_int<gun_count_t>(arg);
-  if (!res || *res < 0) {
-    return std::nullopt;
-  }
-  return *res;
-}
-
-OrderUpdate apply_salvo_order(Ship& ship, const GunOrderArg& arg) {
+OrderUpdate apply_salvo_order(Ship& ship, const GunOrderTarget& arg) {
   const auto* requested = std::get_if<gun_count_t>(&arg);
   if (!requested) {
     ship.set_retaliate(ship.active_guns());
@@ -510,59 +459,28 @@ OrderUpdate apply_salvo_order(Ship& ship, const GunOrderArg& arg) {
   return OrderUpdate{};
 }
 
-std::expected<OrderUpdate, OrderError> order_salvo(const command_t& argv,
+std::expected<OrderUpdate, OrderError> order_salvo(const SalvoOrder& order,
                                                    Ship& ship) {
   if (!ship.can_bombard()) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::ShipCannotRetaliate,
     });
   }
-  if (argv.size() <= 3) {
-    return std::unexpected(OrderError{
-        .reason = OrderErrorReason::InvalidSalvoGunCount,
-    });
-  }
-  const auto parsed = parse_gun_count_order(argv[3]);
-  if (!parsed) {
-    return std::unexpected(OrderError{
-        .reason = OrderErrorReason::InvalidSalvoGunCount,
-    });
-  }
-  return apply_salvo_order(ship, *parsed);
+  return apply_salvo_order(ship, order.target);
 }
 
-std::expected<OrderUpdate, OrderError>
-order_battery(const command_t& argv, Ship& ship, ActiveBattery mode) {
-  const auto& battery =
-      (mode == PRIMARY) ? ship.primary_battery() : ship.secondary_battery();
+std::expected<OrderUpdate, OrderError> order_battery(const BatteryOrder& order,
+                                                     Ship& ship) {
+  const auto& battery = (order.mode == PRIMARY) ? ship.primary_battery()
+                                                : ship.secondary_battery();
   if (!battery.has_guns()) {
     return std::unexpected(OrderError{
-        .reason = (mode == PRIMARY) ? OrderErrorReason::NoPrimaryGuns
-                                    : OrderErrorReason::NoSecondaryGuns,
+        .reason = (order.mode == PRIMARY) ? OrderErrorReason::NoPrimaryGuns
+                                          : OrderErrorReason::NoSecondaryGuns,
     });
   }
-  if (argv.size() < 4) {
-    ship.set_active_battery(mode);
-    return apply_salvo_order(ship, ship.retaliate());
-  }
-  const auto parsed = parse_gun_count_order(argv[3]);
-  if (!parsed) {
-    return std::unexpected(OrderError{
-        .reason = OrderErrorReason::InvalidBatteryGunCount,
-    });
-  }
-  ship.set_active_battery(mode);
-  return apply_salvo_order(ship, *parsed);
-}
-
-std::expected<OrderUpdate, OrderError> order_primary(const command_t& argv,
-                                                     Ship& ship) {
-  return order_battery(argv, ship, PRIMARY);
-}
-
-std::expected<OrderUpdate, OrderError> order_secondary(const command_t& argv,
-                                                       Ship& ship) {
-  return order_battery(argv, ship, SECONDARY);
+  ship.set_active_battery(order.mode);
+  return apply_salvo_order(ship, order.salvo.value_or(ship.retaliate()));
 }
 
 std::expected<OrderUpdate, OrderError> order_explosive(Ship& ship) {
@@ -635,7 +553,7 @@ std::expected<OrderUpdate, OrderError> order_move(const command_t& argv,
   return res;
 }
 
-std::expected<OrderUpdate, OrderError> order_trigger(const command_t& argv,
+std::expected<OrderUpdate, OrderError> order_trigger(const TriggerOrder& order,
                                                      Ship& ship) {
   auto* mine = ship.as<MineShip>();
   if (!mine) {
@@ -643,12 +561,7 @@ std::expected<OrderUpdate, OrderError> order_trigger(const command_t& argv,
         .reason = OrderErrorReason::CannotAssignTriggerRadius,
     });
   }
-  if (argv.size() <= 3) {
-    mine->set_trigger_radius(0);
-    return OrderUpdate{};
-  }
-  auto res = parse_int<weapon_range_t>(argv[3]);
-  mine->set_trigger_radius((res && *res > 0) ? *res : 0);
+  mine->set_trigger_radius(order.radius);
   return OrderUpdate{};
 }
 
@@ -751,25 +664,14 @@ std::expected<OrderUpdate, OrderError> order_aim(EntityManager& em,
   };
 }
 
-std::expected<OrderUpdate, OrderError> order_intensity(const command_t& argv,
-                                                       Ship& ship) {
+std::expected<OrderUpdate, OrderError>
+order_intensity(const IntensityOrder& order, Ship& ship) {
   if (ship.type() != ShipType::STYPE_MIRROR) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::NotASpaceMirror,
     });
   }
-  if (argv.size() <= 3) {
-    return std::unexpected(OrderError{
-        .reason = OrderErrorReason::InvalidIntensity,
-    });
-  }
-  const auto res = parse_int<int>(argv[3]);
-  if (!res || *res < 0 || *res > 100) {
-    return std::unexpected(OrderError{
-        .reason = OrderErrorReason::InvalidIntensity,
-    });
-  }
-  ship.as<SpaceMirrorShip>()->set_intensity(*res);
+  ship.as<SpaceMirrorShip>()->set_intensity(order.intensity.value());
   return OrderUpdate{};
 }
 
@@ -925,18 +827,11 @@ struct ShipOrderDispatchEntry {
   std::expected<OrderUpdate, OrderError> (*handler)(const command_t&, Ship&);
 };
 
-constexpr std::array<ShipOrderDispatchEntry, 11> ship_order_handlers = {{
+constexpr std::array<ShipOrderDispatchEntry, 4> ship_order_handlers = {{
     {"impact", &order_impact},
     {"navigate", &order_navigate},
-    {"laser", &order_laser},
     {"merchant", &order_merchant},
-    {"speed", &order_speed},
-    {"salvo", &order_salvo},
-    {"primary", &order_primary},
-    {"secondary", &order_secondary},
     {"move", &order_move},
-    {"trigger", &order_trigger},
-    {"intensity", &order_intensity},
 }};
 
 std::string format_ship_destination(EntityManager& em, const Ship& ship) {
@@ -1153,6 +1048,18 @@ give_orders(EntityManager& em, const ScopeContext& scope_ctx,
           return apply_simple_order(em, scope_ctx.player, req, ship);
         } else if constexpr (std::same_as<T, ShipToggleOrder>) {
           return apply_toggle_order(req, ship);
+        } else if constexpr (std::same_as<T, SpeedOrder>) {
+          return order_speed(req, ship);
+        } else if constexpr (std::same_as<T, SalvoOrder>) {
+          return order_salvo(req, ship);
+        } else if constexpr (std::same_as<T, BatteryOrder>) {
+          return order_battery(req, ship);
+        } else if constexpr (std::same_as<T, IntensityOrder>) {
+          return order_intensity(req, ship);
+        } else if constexpr (std::same_as<T, LaserOrder>) {
+          return order_laser(req, ship);
+        } else if constexpr (std::same_as<T, TriggerOrder>) {
+          return order_trigger(req, ship);
         } else {
           static_assert(false, "Unhandled ShipOrder variant");
         }

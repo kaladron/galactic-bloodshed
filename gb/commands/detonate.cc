@@ -65,6 +65,7 @@ const CommandDescriptor detonate_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 2,
+    .max_args = 2,
     .syntax = "detonate <mine>",
     .description = "Detonate space mine(s)",
     .handler = &detonate,

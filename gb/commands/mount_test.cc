@@ -71,8 +71,10 @@ void test_mount_errors() {
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_star(1);
 
-  // 1. Min args check (< 2 args)
+  // 1. Min/max args check (< 2 or > 2 args)
   ctx.assert_dispatch_rejected(g, {"mount"});
+  test::expect_contains(g.out.str(), "Syntax: mount <ship>");
+  ctx.assert_dispatch_rejected(g, {"mount", "#1", "extra"});
   test::expect_contains(g.out.str(), "Syntax: mount <ship>");
 
   // 2. No crystals on board

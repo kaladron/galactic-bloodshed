@@ -37,6 +37,7 @@ const CommandDescriptor dismount_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 2,
+    .max_args = 2,
     .syntax = "dismount <ship>",
     .description = "Dismount a crystal from a ship's hyperdrive",
     .handler = &dismount,

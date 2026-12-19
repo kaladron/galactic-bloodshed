@@ -85,10 +85,12 @@ void test_make_designations_and_errors() {
   ctx.assert_dispatch_rejected(g, {"make", "f"});
   test::expect_contains(g.out.str(), "That is not a factory.");
 
-  // 2. Make with 0 args before build_type is set
+  // 2. Make with 0 args before build_type is set, or > 2 args
   g.set_scope_ship(factory_id);
   ctx.assert_dispatch_rejected(g, {"make"});
   test::expect_contains(g.out.str(), "No ship type specified.");
+  ctx.assert_dispatch_rejected(g, {"make", "f", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: make [<shiptype>]");
 
   // 3. Illegal ship letter
   ctx.assert_dispatch_rejected(g, {"make", "z"});

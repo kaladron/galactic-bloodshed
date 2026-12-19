@@ -103,8 +103,10 @@ void test_launch_domain_errors() {
   ctx.setup_game_obj(g, pilot_player, 1);
   g.set_scope_planet(1, 1);
 
-  // 1. Min args check (< 2 args)
+  // 1. Min/max args check (< 2 or > 2 args)
   ctx.assert_dispatch_rejected(g, {"launch"});
+  test::expect_contains(g.out.str(), "Syntax: launch <ship>");
+  ctx.assert_dispatch_rejected(g, {"launch", "#1", "extra"});
   test::expect_contains(g.out.str(), "Syntax: launch <ship>");
 
   // 2. Launch non-docked/non-landed ship

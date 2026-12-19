@@ -134,8 +134,10 @@ void test_dismount_errors() {
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_star(1);
 
-  // 1. Min args check (< 2 args)
+  // 1. Min/max args check (< 2 or > 2 args)
   ctx.assert_dispatch_rejected(g, {"dismount"});
+  test::expect_contains(g.out.str(), "Syntax: dismount <ship>");
+  ctx.assert_dispatch_rejected(g, {"dismount", "#1", "extra"});
   test::expect_contains(g.out.str(), "Syntax: dismount <ship>");
 
   // 2. Max crystals already on board

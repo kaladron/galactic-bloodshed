@@ -123,6 +123,9 @@ void test_explore_dispatch() {
 
   ctx.assert_dispatch_rejected(g, {"explore", std::format("#{}", ship_id)});
   test::expect_contains(g.out.str(), std::format("Bad scope '#{}'", ship_id));
+
+  ctx.assert_dispatch_rejected(g, {"explore", "/Sol", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: explore [<where>]");
   std::println(std::cout, "    ✓ explore rejected invalid scopes");
 }
 

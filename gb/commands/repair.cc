@@ -89,6 +89,7 @@ const CommandDescriptor repair_cmd{
     .scopes = AllowedScopes::planet_only(),
     .ap = APCost::free(),
     .min_args = 1,
+    .max_args = 2,
     .syntax = "repair [<coords>]",
     .description = "Repair wasted sectors on a planet",
     .handler = &repair,

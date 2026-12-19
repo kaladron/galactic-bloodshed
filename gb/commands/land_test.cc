@@ -175,8 +175,10 @@ void test_land_domain_errors() {
   ctx.setup_game_obj(g, pilot_player, 1);
   g.set_scope_planet(1, 1);
 
-  // 1. Min args check (< 3 args)
+  // 1. Min/max args check (< 3 or > 3 args)
   ctx.assert_dispatch_rejected(g, {"land", "#1"});
+  test::expect_contains(g.out.str(), "Syntax: land <ship> <#mothership | x,y>");
+  ctx.assert_dispatch_rejected(g, {"land", "#1", "5,5", "extra"});
   test::expect_contains(g.out.str(), "Syntax: land <ship> <#mothership | x,y>");
 
   // 2. Invalid coordinates format

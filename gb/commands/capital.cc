@@ -82,6 +82,7 @@ const CommandDescriptor capital_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::dynamic(),
     .min_args = 1,
+    .max_args = 2,
     .syntax = "capital [<ship>]",
     .description = "Query or designate your governmental center (capital ship)",
     .handler = &capital,

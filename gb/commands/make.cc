@@ -65,6 +65,7 @@ const CommandDescriptor make_cmd{
     .scopes = AllowedScopes::ship_only(),
     .ap = APCost::free(),
     .min_args = 1,
+    .max_args = 2,
     .syntax = "make [<shiptype>]",
     .description = "Configure ship type to build at a factory installation",
     .handler = &make,

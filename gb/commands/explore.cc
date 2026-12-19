@@ -96,6 +96,7 @@ const CommandDescriptor explore_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 1,
+    .max_args = 2,
     .syntax = "explore [<where>]",
     .description =
         "Global census and exploration survey of known stars and worlds",

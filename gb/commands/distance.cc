@@ -84,11 +84,6 @@ resolve_scope_coords(const Place& place, EntityManager& em, GameObj& g) {
 }
 
 bool distance(const command_t& argv, GameObj& g) {
-  if (argv.size() != 3) {
-    g.out << "Syntax: 'distance <from> <to>'.\n";
-    return false;
-  }
-
   const auto from_res = resolve_distance_place(g, argv[1]);
   if (!from_res) return false;
   const auto to_res = resolve_distance_place(g, argv[2]);
@@ -114,6 +109,7 @@ const CommandDescriptor distance_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 3,
+    .max_args = 3,
     .syntax = "distance <from> <to>",
     .description = "Calculate distance between stars, planets, or ships",
     .handler = &distance,

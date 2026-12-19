@@ -113,8 +113,10 @@ void test_dock_domain_errors() {
   ctx.setup_game_obj(g, fleet_owner, 1);
   g.set_scope_star(1);
 
-  // 1. Min args violation (< 3 args)
+  // 1. Min/max args violation (< 3 or > 3 args)
   ctx.assert_dispatch_rejected(g, {"dock", "#1"});
+  test::expect_contains(g.out.str(), "Syntax: dock <ship> <target_ship>");
+  ctx.assert_dispatch_rejected(g, {"dock", "#1", "#2", "extra"});
   test::expect_contains(g.out.str(), "Syntax: dock <ship> <target_ship>");
 
   // 2. Docking with self
@@ -137,9 +139,13 @@ void test_dock_domain_errors() {
   ctx.assert_dispatch_rejected(g, {"dock", "#1", "#9999"});
   test::expect_contains(g.out.str(), "The ship wasn't found.");
 
-  // 6. Invalid target ship number string
+  // 6. Invalid target ship number string (rejected even when source ship
+  // pattern matches zero ships)
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"dock", "#1", "invalid"});
+  test::expect_contains(g.out.str(), "Invalid ship number.");
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"dock", "#9999", "invalid"});
   test::expect_contains(g.out.str(), "Invalid ship number.");
 
   // 7. Ships in different scopes

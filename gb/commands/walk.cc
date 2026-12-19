@@ -91,6 +91,7 @@ const CommandDescriptor walk_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::dynamic(),
     .min_args = 3,
+    .max_args = 3,
     .syntax = "walk <ship> <direction>",
     .description = "Move an AFV from one sector to another",
     .handler = &walk,

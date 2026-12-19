@@ -113,6 +113,9 @@ void test_profile_dispatch() {
 
   ctx.assert_dispatch_success(g, {"profile", "Klingons"});
   out = g.out.str();
+
+  ctx.assert_dispatch_rejected(g, {"profile", "2", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: profile [<race name>]");
   test::expect_contains(out, "Race report on Klingons");
   test::expect_contains(out, "Personal: Warrior empire");
   test::expect_contains(out, "%Know:   90%");

@@ -19,32 +19,26 @@ bool autoreport(const command_t& argv, GameObj& g) {
   starnum_t snum = 0;
   planetnum_t pnum = 0;
 
-  switch (argv.size()) {
-    case 1:
-      if (g.level() != ScopeLevel::LEVEL_PLAN) {
-        g.out << "Scope must be a planet.\n";
-        return false;
-      }
-      snum = g.snum();
-      pnum = g.pnum();
-      break;
-    case 2: {
-      auto place = Place::resolve(g.entity_manager, g.scope_context(), argv[1]);
-      if (!place) {
-        g.out << format_place_error(place.error());
-        g.out << "Scope must be a planet.\n";
-        return false;
-      }
-      if (place->level != ScopeLevel::LEVEL_PLAN) {
-        g.out << "Scope must be a planet.\n";
-        return false;
-      }
-      snum = place->snum;
-      pnum = place->pnum;
-    } break;
-    default:
-      g.out << "Invalid number of arguments.\n";
+  if (argv.size() == 1) {
+    if (g.level() != ScopeLevel::LEVEL_PLAN) {
+      g.out << "Scope must be a planet.\n";
       return false;
+    }
+    snum = g.snum();
+    pnum = g.pnum();
+  } else {
+    auto place = Place::resolve(g.entity_manager, g.scope_context(), argv[1]);
+    if (!place) {
+      g.out << format_place_error(place.error());
+      g.out << "Scope must be a planet.\n";
+      return false;
+    }
+    if (place->level != ScopeLevel::LEVEL_PLAN) {
+      g.out << "Scope must be a planet.\n";
+      return false;
+    }
+    snum = place->snum;
+    pnum = place->pnum;
   }
 
   const auto& target_star = *g.entity_manager.peek_star(snum);
@@ -67,6 +61,7 @@ const CommandDescriptor autoreport_cmd{
     .scopes = AllowedScopes::non_universe(),
     .ap = APCost::free(),
     .min_args = 1,
+    .max_args = 2,
     .syntax = "autoreport [<planet>]",
     .description = "Toggle automatic production reports for a planet",
     .handler = &autoreport,

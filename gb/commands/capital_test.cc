@@ -183,6 +183,9 @@ void test_capital_matrix() {
       g, {"capital", std::format("#{}", plan_gov.value)}, 50);
   test::expect_eq(ctx.em.peek_race(p1)->gov_ship(), plan_gov);
 
+  ctx.assert_dispatch_rejected(g, {"capital", "#1", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: capital [<ship>]");
+
   ctx.verify_universe_invariants();
 }
 

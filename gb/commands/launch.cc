@@ -52,6 +52,7 @@ const CommandDescriptor launch_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::dynamic(),
     .min_args = 2,
+    .max_args = 2,
     .syntax = "launch <ship>",
     .description = "Launch a landed or docked ship",
     .handler = &launch,

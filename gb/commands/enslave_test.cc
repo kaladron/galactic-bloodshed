@@ -162,8 +162,10 @@ void test_enslave_domain_errors() {
   ctx.setup_game_obj(g, enslaver, 1);
   g.set_scope_univ();
 
-  // 1. Min args check (< 2 args)
+  // 1. Min/max args check (< 2 or > 2 args)
   ctx.assert_dispatch_rejected(g, {"enslave"});
+  test::expect_contains(g.out.str(), "Syntax: enslave <ship>");
+  ctx.assert_dispatch_rejected(g, {"enslave", "#1", "extra"});
   test::expect_contains(g.out.str(), "Syntax: enslave <ship>");
 
   // 2. Invalid ship string & non-existent ship

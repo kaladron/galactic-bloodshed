@@ -62,6 +62,7 @@ const CommandDescriptor land_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::dynamic(),
     .min_args = 3,
+    .max_args = 3,
     .syntax = "land <ship> <#mothership | x,y>",
     .description = "Land a ship onto a planet sector or mothership",
     .handler = &land,

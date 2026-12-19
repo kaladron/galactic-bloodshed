@@ -53,6 +53,7 @@ const CommandDescriptor cew_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::dynamic(),
     .min_args = 3,
+    .max_args = 3,
     .syntax = "cew <ship> <target>",
     .description = "Fire Confined Energy Weapons (CEWs) at target ship",
     .handler = &cew,

@@ -38,6 +38,7 @@ const CommandDescriptor scrap_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::dynamic(),
     .min_args = 2,
+    .max_args = 2,
     .syntax = "scrap <ship>",
     .description = "Scrap a ship to reclaim resources, fuel, and crew",
     .handler = &scrap,

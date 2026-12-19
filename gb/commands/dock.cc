@@ -16,14 +16,14 @@ module commands;
 namespace GB::commands {
 
 bool dock(const command_t& argv, GameObj& g) {
+  const auto target_id = string_to_shipnum(argv[2]);
+  if (!target_id) {
+    g.out << "Invalid ship number.\n";
+    return false;
+  }
+
   bool any_docked = false;
   for (auto ship_handle : ScopedCommandableShips(g, argv[1])) {
-    const auto target_id = string_to_shipnum(argv[2]);
-    if (!target_id) {
-      g.out << "Invalid ship number.\n";
-      return any_docked;
-    }
-
     auto res = dock_single_ship(g.entity_manager, *ship_handle, *target_id,
                                 g.player(), g.governor(), g.god());
     if (!res) {
@@ -47,6 +47,7 @@ const CommandDescriptor dock_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 3,
+    .max_args = 3,
     .syntax = "dock <ship> <target_ship>",
     .description = "Dock a ship with another ship",
     .handler = &dock,

@@ -156,10 +156,12 @@ void test_repair_scope_and_domain_errors() {
   ctx.assert_dispatch_rejected(g, {"repair", "/"});
   test::expect_contains(g.out.str(), "Scope must be a planet.");
 
-  // 3. Invalid coordinate format
+  // 3. Invalid coordinate format and extra args
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"repair", "3,bad"});
   test::expect_contains(g.out.str(), "Invalid coordinate format");
+  ctx.assert_dispatch_rejected(g, {"repair", "1,1", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: repair [<coords>]");
 
   // 4. Domain error: no sectors owned on planet, enslaved planet, and
   // subordinate governor without star control

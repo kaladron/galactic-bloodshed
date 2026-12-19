@@ -128,6 +128,7 @@ const CommandDescriptor profile_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 1,
+    .max_args = 2,
     .syntax = "profile [<race name>]",
     .description =
         "Display racial profile, stats, morale, and planetary conditions",

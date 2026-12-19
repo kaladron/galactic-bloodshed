@@ -76,6 +76,7 @@ const CommandDescriptor examine_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 2,
+    .max_args = 2,
     .syntax = "examine <#shipnum>",
     .description = "Examine a ship or object in detail",
     .handler = &examine,

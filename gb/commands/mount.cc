@@ -37,6 +37,7 @@ const CommandDescriptor mount_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 2,
+    .max_args = 2,
     .syntax = "mount <ship>",
     .description = "Mount a crystal into a ship's hyperdrive",
     .handler = &mount,

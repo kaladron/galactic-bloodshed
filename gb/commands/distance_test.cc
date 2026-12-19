@@ -172,7 +172,7 @@ void test_distance_dispatch() {
   // 15. Domain error: Extra trailing arguments and deleted current ship scope
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"distance", "/Sol", "/Vega", "extra"});
-  test::expect_contains(g.out.str(), "Syntax: 'distance <from> <to>'.");
+  test::expect_contains(g.out.str(), "Syntax: distance <from> <to>");
 
   const auto doomed_ship = TestShipBuilder(ctx.em, ShipType::STYPE_POD)
                                .owned_by(owner, 1)

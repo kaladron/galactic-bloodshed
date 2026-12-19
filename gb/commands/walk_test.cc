@@ -77,8 +77,10 @@ void test_walk_role_and_domain_errors() {
   ctx.setup_game_obj(g, p1, 1);
   g.set_scope_univ();
 
-  // 2. Invalid ship number & non-existent ship rejection
+  // 2. Invalid ship number, extra args, & non-existent ship rejection
   g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"walk", "#1", "e", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: walk <ship> <direction>");
   ctx.assert_dispatch_rejected(g, {"walk", "0", "k"});
   test::expect_contains(g.out.str(), "Bad ship number.");
 

@@ -77,7 +77,9 @@ void test_scrap_happy_paths() {
   ctx.setup_game_obj(g, scrap_player, 1);
   g.set_scope_star(1);
 
-  // 1. Scrap docked fighter (1 AP deducted via dynamic AP)
+  // 1. Scrap docked fighter (1 AP deducted via dynamic AP) and reject extra
+  ctx.assert_dispatch_rejected(g, {"scrap", "#2", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: scrap <ship>");
   ctx.assert_dispatch_success(g, {"scrap", "#2"}, 1);
 
   ctx.em.clear_cache();

@@ -76,7 +76,7 @@ void test_autoreport_dispatch() {
   // 6. Invalid number of arguments (> 2) rejected
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"autoreport", "1", "extra_arg"});
-  test::expect_contains(g.out.str(), "Invalid number of arguments.");
+  test::expect_contains(g.out.str(), "Syntax: autoreport [<planet>]");
   std::println(std::cout, "    ✓ Extra arguments rejected");
 
   // 7. Regression test: unexplored planet or invalid sub-path from planet scope

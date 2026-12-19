@@ -120,6 +120,7 @@ const CommandDescriptor enslave_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::dynamic(),
     .min_args = 2,
+    .max_args = 2,
     .syntax = "enslave <ship>",
     .description =
         "Enslave enemy planet population using an Orbiting Assault Platform",

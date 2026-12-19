@@ -49,8 +49,10 @@ void test_examine_dispatch() {
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_star(1);
 
-  // 1. Min args check: examine without arguments, and invalid ship string
+  // 1. Min/max args check: missing, extra, and invalid ship string
   ctx.assert_dispatch_rejected(g, {"examine"});
+  test::expect_contains(g.out.str(), "Syntax: examine <#shipnum>");
+  ctx.assert_dispatch_rejected(g, {"examine", "#1", "extra"});
   test::expect_contains(g.out.str(), "Syntax: examine <#shipnum>");
   ctx.assert_dispatch_rejected(g, {"examine", "abc"});
   std::println(std::cout, "    ✓ examine rejected with insufficient arguments");

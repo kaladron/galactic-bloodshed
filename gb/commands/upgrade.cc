@@ -16,13 +16,16 @@ module commands;
 namespace GB::commands {
 
 bool upgrade(const command_t& argv, GameObj& g) {
+  CommandArgs args{argv};
+  const ShipSpecChange change = parse_ship_spec_change(args);
+
   bool ok = false;
   g.entity_manager.mutate_ship(g.shipno(), [&](Ship& dirship) {
     if (!g.check_commandable(dirship)) {
       return;
     }
     const auto res =
-        upgrade_single_ship(g.entity_manager, dirship, *g.race, argv);
+        upgrade_single_ship(g.entity_manager, dirship, *g.race, change);
     if (!res) {
       g.out << GB::presentation::format_upgrade_error(res.error());
       return;
@@ -39,7 +42,8 @@ const CommandDescriptor upgrade_cmd{
     .scopes = AllowedScopes::ship_only(),
     .ap = APCost::fixed_star_or_univ(1),
     .min_args = 2,
-    .syntax = "upgrade <characteristic> [<value>]",
+    .max_args = 4,
+    .syntax = "upgrade <characteristic> [<value>] [<extra>]",
     .description = "Upgrade ship characteristics and systems",
     .handler = &upgrade,
 };

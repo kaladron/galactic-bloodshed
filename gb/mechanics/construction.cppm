@@ -90,7 +90,6 @@ export std::expected<void, std::string>
 can_build_on_sector(EntityManager& entity_manager, ShipType what,
                     const Race& race, const Planet& planet,
                     const Sector& sector, const Coordinates& c);
-export int getcount(const command_t& argv, std::size_t elem);
 export std::pair<population_t, fuel_t> autoload_at_planet(player_t Playernum,
                                                           const Ship& s,
                                                           Planet& planet,
@@ -286,12 +285,8 @@ export enum class UpgradeErrorReason {
   ShipDamaged,
   CannotUpgradeFactory,
   CannotUpgradeShip,
-  InvalidGunCharacteristic,
   NoCaliberDefined,
-  RidiculousSetting,
-  InvalidCaliber,
   NoCewDiscovery,
-  InvalidCewOption,
   NoCrystalDiscovery,
   NoLaserDiscovery,
   InvalidCharacteristic,
@@ -321,4 +316,4 @@ export struct UpgradeShipResult {
 
 export [[nodiscard]] std::expected<UpgradeShipResult, UpgradeError>
 upgrade_single_ship(EntityManager& entity_manager, Ship& dirship,
-                    const Race& race, const command_t& argv);
+                    const Race& race, const ShipSpecChange& change);

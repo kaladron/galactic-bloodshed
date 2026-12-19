@@ -462,18 +462,10 @@ std::string format_upgrade_error(const UpgradeError& err) {
       return "You can't upgrade factories.\n";
     case UpgradeErrorReason::CannotUpgradeShip:
       return "This ship cannot be upgraded.\n";
-    case UpgradeErrorReason::InvalidGunCharacteristic:
-      return "No such gun characteristic.\n";
     case UpgradeErrorReason::NoCaliberDefined:
       return "No caliber defined.\n";
-    case UpgradeErrorReason::RidiculousSetting:
-      return "That's a ridiculous setting.\n";
-    case UpgradeErrorReason::InvalidCaliber:
-      return "No such caliber.\n";
     case UpgradeErrorReason::NoCewDiscovery:
       return "Your race cannot build confined energy weapons.\n";
-    case UpgradeErrorReason::InvalidCewOption:
-      return "No such option for CEWs.\n";
     case UpgradeErrorReason::NoCrystalDiscovery:
       return "Your race does not now how to utilize crystal power yet.\n";
     case UpgradeErrorReason::NoLaserDiscovery:

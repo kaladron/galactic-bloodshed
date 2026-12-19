@@ -192,14 +192,13 @@ void test_upgrade_numeric_attributes_and_validations() {
   // Negative value rejected
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"upgrade", "armor", "-1"});
-  test::expect_contains(g.out.str(), "That's a ridiculous setting.");
+  test::expect_contains(g.out.str(),
+                        "Invalid value: expected a non-negative integer.");
 
   // Unknown characteristic rejected
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"upgrade", "shields", "10"});
-  test::expect_contains(
-      g.out.str(),
-      "That characteristic either doesn't exist or can't be modified.");
+  test::expect_contains(g.out.str(), "Unknown characteristic.");
 
   // Downgrade rejected when build_cost exceeds candidate cost
   ctx.em.mutate_ship(ship_id,
@@ -277,23 +276,25 @@ void test_upgrade_weapons_and_systems() {
   // Primary battery validation & upgrades
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"upgrade", "primary"});
-  test::expect_contains(g.out.str(), "No such gun characteristic.");
+  test::expect_contains(g.out.str(), "Missing gun characteristic.");
 
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"upgrade", "primary", "strength"});
-  test::expect_contains(g.out.str(), "No such gun characteristic.");
+  test::expect_contains(g.out.str(), "Missing strength.");
 
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"upgrade", "primary", "strength", "-3"});
-  test::expect_contains(g.out.str(), "That's a ridiculous setting.");
+  test::expect_contains(g.out.str(),
+                        "Invalid strength: expected a non-negative integer.");
 
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"upgrade", "primary", "caliber"});
-  test::expect_contains(g.out.str(), "No such gun characteristic.");
+  test::expect_contains(g.out.str(), "Missing caliber.");
 
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"upgrade", "primary", "caliber", "super"});
-  test::expect_contains(g.out.str(), "No such caliber.");
+  test::expect_contains(g.out.str(),
+                        "Invalid caliber: expected light, medium, or heavy.");
 
   // Upgrade primary caliber from light -> medium -> heavy, and strength -> 4
   ctx.assert_dispatch_success(g, {"upgrade", "primary", "caliber", "medium"},
@@ -556,20 +557,32 @@ void test_upgrade_json_god_mode_and_edge_cases() {
   // 2. InvalidGunCharacteristic when 3rd arg is unknown
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"upgrade", "primary", "range", "5"});
-  test::expect_contains(g.out.str(), "No such gun characteristic.");
+  test::expect_contains(
+      g.out.str(), "Invalid gun characteristic: expected strength or caliber.");
 
-  // 3. InvalidCewOption (< 4 args and unknown sub-option) & RidiculousSetting
+  // 3. CEW option validation, surplus trailing token rejection, and missing
+  // args
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"upgrade", "cew"});
+  test::expect_contains(g.out.str(), "Missing CEW option.");
+
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"upgrade", "cew", "strength"});
-  test::expect_contains(g.out.str(), "No such option for CEWs.");
+  test::expect_contains(g.out.str(), "Missing strength.");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"upgrade", "cew", "range"});
+  test::expect_contains(g.out.str(), "Missing range.");
 
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"upgrade", "cew", "caliber", "10"});
-  test::expect_contains(g.out.str(), "No such option for CEWs.");
+  test::expect_contains(g.out.str(),
+                        "Invalid CEW option: expected strength or range.");
 
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"upgrade", "cew", "strength", "-5"});
-  test::expect_contains(g.out.str(), "That's a ridiculous setting.");
+  test::expect_contains(g.out.str(),
+                        "Invalid strength: expected a non-negative integer.");
 
   // 4. Upgrading secondary battery when active_battery is NONE activates
   // SECONDARY
@@ -619,7 +632,21 @@ void test_upgrade_json_god_mode_and_edge_cases() {
   const auto cur_armor = ctx.em.peek_ship(ship1_id)->armor();
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"upgrade", "armor"});
-  test::expect_contains(g.out.str(), "That's a ridiculous setting.");
+  test::expect_contains(g.out.str(), "Missing value.");
+
+  // Surplus trailing tokens rejected per mode with 0 AP and 0 resources spent
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"upgrade", "mount", "extra"});
+  test::expect_contains(g.out.str(), "Too many arguments.");
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"upgrade", "armor", "20", "extra"});
+  test::expect_contains(g.out.str(), "Too many arguments.");
+  g.out.str("");
+  ctx.assert_dispatch_rejected(
+      g, {"upgrade", "primary", "strength", "4", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: upgrade");
+  test::expect_eq(ctx.em.peek_ship(ship1_id)->resource(), res_before_reject);
+  test::expect_eq(ctx.em.peek_star(1)->AP(races.empire), ap_before_reject);
 
   g.out.str("");
   ctx.assert_dispatch_rejected(
@@ -737,6 +764,12 @@ void test_upgrade_json_god_mode_and_edge_cases() {
   g.set_scope_ship(gr_id);
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"upgrade", "cew", "strength", "5"});
+  test::expect_contains(g.out.str(), "doesn't exist or can't be modified");
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"upgrade", "secondary", "strength", "5"});
+  test::expect_contains(g.out.str(), "doesn't exist or can't be modified");
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"upgrade", "secondary", "caliber", "light"});
   test::expect_contains(g.out.str(), "doesn't exist or can't be modified");
 
   // In-system 0 Star AP rejected cleanly before mutating the ship

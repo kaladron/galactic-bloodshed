@@ -38,20 +38,27 @@ bool handle_build_info_query(const command_t& argv, GameObj& g) {
   return true;
 }
 
+int parse_optional_build_count(const command_t& argv, const std::size_t elem) {
+  if (argv.size() <= elem) {
+    return 1;
+  }
+  return GB::commands::parse_positive<int>(argv[elem]).value_or(0);
+}
+
 int parse_ship_build_count(const command_t& argv, bool is_factory) {
   if (is_factory) {
     if (argv.size() >= 2) {
       const char c = first_char(argv[1]);
       if (std::isdigit(static_cast<unsigned char>(c)) || c == '-') {
-        return getcount(argv, 1);
+        return parse_optional_build_count(argv, 1);
       }
     }
-    return getcount(argv, 2);
+    return parse_optional_build_count(argv, 2);
   }
   if (argv.size() >= 4) {
-    return getcount(argv, 3);
+    return parse_optional_build_count(argv, 3);
   }
-  return getcount(argv, 2);
+  return parse_optional_build_count(argv, 2);
 }
 
 struct PlanetBuildPlan {
@@ -115,7 +122,7 @@ std::optional<PlanetBuildPlan> validate_planet_build(const command_t& argv,
     g.out << result.error();
     return std::nullopt;
   }
-  int count = getcount(argv, 3);
+  int count = parse_optional_build_count(argv, 3);
   if (!count) {
     g.out << "Give a positive number of builds.\n";
     return std::nullopt;

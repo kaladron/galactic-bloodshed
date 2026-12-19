@@ -185,14 +185,25 @@ void test_insurgency_domain_errors() {
   ctx.setup_game_obj(g, instigator, 1);
   g.set_scope_planet(1, 1);
 
-  // 1. Min args check (< 3 args)
+  // 1. Arity checks (< 3 args and > 3 args)
   ctx.assert_dispatch_rejected(g, {"insurgency", "3"});
   test::expect_contains(g.out.str(), "Syntax: insurgency <race> <money>");
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"insurgency", "3", "5000", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: insurgency <race> <money>");
 
-  // 2. Non-existent player
+  // 2. Non-existent or dissolved player (no Syntax suffix)
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"insurgency", "99", "5000"});
   test::expect_contains(g.out.str(), "No such player.");
+  test::expect_false(g.out.str().contains("Syntax:"));
+
+  ctx.em.mutate_race(target, [](Race& r) { r.set_dissolved(true); });
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"insurgency", "3", "5000"});
+  test::expect_contains(g.out.str(), "That player has dissolved.");
+  test::expect_false(g.out.str().contains("Syntax:"));
+  ctx.em.mutate_race(target, [](Race& r) { r.set_dissolved(false); });
 
   // 3. Guest recipient rejection
   ctx.em.mutate_race(target, [](Race& r) { r.set_role(RaceRole::Guest); });
@@ -244,15 +255,13 @@ void test_insurgency_domain_errors() {
   });
 
   // 7. Negative, zero, and non-numeric money amount
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"insurgency", "3", "-100"});
-  test::expect_contains(g.out.str(), "positive amount of money");
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"insurgency", "3", "0"});
-  test::expect_contains(g.out.str(), "positive amount of money");
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"insurgency", "3", "abc"});
-  test::expect_contains(g.out.str(), "positive amount of money");
+  for (const std::string_view bad : {"-100", "0", "abc"}) {
+    g.out.str("");
+    ctx.assert_dispatch_rejected(g, {"insurgency", "3", std::string{bad}});
+    test::expect_contains(g.out.str(),
+                          "Invalid money: expected a positive integer.");
+    test::expect_contains(g.out.str(), "Syntax: insurgency <race> <money>");
+  }
 
   // 8. Not enough money in treasury
   g.out.str("");

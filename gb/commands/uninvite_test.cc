@@ -65,11 +65,16 @@ int main() {
   test::expect_contains(g.out.str(), "Not needed, you are the leader.");
   std::println(std::cout, "    ✓ Self-uninvite rejection verified");
 
-  // 4. Unknown player rejection
+  // 4. Unknown player and extra-arg rejection
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"uninvite", "Nobody"});
   test::expect_contains(g.out.str(), "No such player.");
-  std::println(std::cout, "    ✓ Unknown player rejection verified");
+  test::expect_false(g.out.str().contains("Syntax:"));
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"uninvite", "Klingons", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: uninvite <player>");
+  std::println(std::cout,
+               "    ✓ Unknown player and extra-arg rejection verified");
 
   // 5. Successful uninvite (ASCII mode)
   g.out.str("");

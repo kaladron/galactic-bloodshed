@@ -66,20 +66,19 @@ void add_power_row(PowerViewModel& vm, EntityManager& em,
 
 namespace GB::commands {
 bool power(const command_t& argv, GameObj& g) {
-  std::optional<player_t> target_player;
-
-  if (argv.size() >= 2) {
-    target_player = g.resolve_active_player(argv[1]);
-    if (!target_player) return false;
-  }
+  CommandArgs args(argv);
+  const std::optional<player_t> target_player =
+      args.exhausted() ? std::nullopt
+                       : std::optional<player_t>{
+                             require_active_player(g, args.word("player"))};
 
   const auto* race = g.race;
   PowerViewModel vm{
-      .show_rank_header = argv.size() < 2,
+      .show_rank_header = !target_player.has_value(),
       .is_god = race->god(),
   };
 
-  if (argv.size() < 2) {
+  if (!target_player) {
     auto vicvec = create_victory_list(g.entity_manager);
     int rank = 0;
     for (const auto& vic : vicvec) {
@@ -91,7 +90,7 @@ bool power(const command_t& argv, GameObj& g) {
                       rank);
       }
     }
-  } else if (target_player) {
+  } else {
     const auto* r = g.entity_manager.peek_race(*target_player);
     add_power_row(vm, g.entity_manager, g.scope_context(), *race, *r,
                   *target_player, 0);
@@ -107,6 +106,7 @@ const CommandDescriptor power_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 1,
+    .max_args = 2,
     .syntax = "power [<player>]",
     .description = "Galactic influence, stockpiles, and military power report",
     .handler = &power,

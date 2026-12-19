@@ -63,11 +63,16 @@ int main() {
   test::expect_contains(g.out.str(), "Not needed, you are the leader.");
   std::println(std::cout, "    ✓ Self-invite rejection verified");
 
-  // 4. Unknown player rejection
+  // 4. Unknown player and extra-arg rejection
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"invite", "Nobody"});
   test::expect_contains(g.out.str(), "No such player.");
-  std::println(std::cout, "    ✓ Unknown player rejection verified");
+  test::expect_false(g.out.str().contains("Syntax:"));
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"invite", "Klingons", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: invite <player>");
+  std::println(std::cout,
+               "    ✓ Unknown player and extra-arg rejection verified");
 
   // 5. Successful invite (ASCII mode) preserves ServerState::last_update_time
   ctx.em.mutate_server_state(

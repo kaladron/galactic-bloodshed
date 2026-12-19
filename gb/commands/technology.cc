@@ -15,10 +15,13 @@ module commands;
 namespace GB::commands {
 
 bool technology(const command_t& argv, GameObj& g) {
-  ArgCursor args(argv);
-  const auto invest_arg = args.next();
+  CommandArgs args(argv);
+  const std::optional<money_t> invest =
+      args.exhausted()
+          ? std::nullopt
+          : std::optional<money_t>{args.non_negative<money_t>("investment")};
   const player_t player = g.player();
-  if (!invest_arg) {
+  if (!invest) {
     const auto& planet = *g.entity_manager.peek_planet(g.snum(), g.pnum());
     const auto& info = planet.colony(player);
     g.present(GB::presentation::TechnologyViewModel{
@@ -28,12 +31,6 @@ bool technology(const command_t& argv, GameObj& g) {
             g.entity_manager, g.scope_context(), g.snum(), g.pnum()),
     });
     return true;
-  }
-
-  const auto invest = parse_non_negative<money_t>(*invest_arg);
-  if (!invest) {
-    g.out << "Illegal value.\n";
-    return false;
   }
 
   constexpr ap_t tech_ap_cost = 1;

@@ -34,19 +34,16 @@ constexpr double ATAN_TO_PERCENT_SCALE = 200.0 * std::numbers::inv_pi;
 }  // namespace
 
 bool insurgency(const command_t& argv, GameObj& g) {
-  player_t Playernum = g.player();
-  governor_t Governor = g.governor();
-  player_t who{0};
+  CommandArgs args(argv);
+  const player_t who = require_active_player(g, args.word("race"));
+  const auto amount = args.positive<money_t>("money");
+
+  const player_t Playernum = g.player();
+  const governor_t Governor = g.governor();
   population_t eligible = 0;
   population_t them = 0;
 
   const auto& star = *g.entity_manager.peek_star(g.snum());
-
-  who = get_player(g.entity_manager, argv[1]);
-  if (who == player_t{0}) {
-    g.out << "No such player.\n";
-    return false;
-  }
   const auto* alien = g.entity_manager.peek_race(who);
   if (alien->guest()) {
     g.out << "Don't be such a dickweed.\n";
@@ -73,12 +70,6 @@ bool insurgency(const command_t& argv, GameObj& g) {
       return;
     }
 
-    auto parsed_amount = parse_int<money_t>(argv[2]);
-    if (!parsed_amount || *parsed_amount <= 0) {
-      g.out << "You have to use a positive amount of money.\n";
-      return;
-    }
-    money_t amount = *parsed_amount;
     if (g.current_governor().money() < amount) {
       g.out << "Nice try.\n";
       return;
@@ -151,6 +142,7 @@ const CommandDescriptor insurgency_cmd{
     .scopes = AllowedScopes::planet_only(),
     .ap = APCost::fixed_star(10),
     .min_args = 3,
+    .max_args = 3,
     .syntax = "insurgency <race> <money>",
     .description = "Finance a planetary insurgency against an occupying player",
     .handler = &insurgency,

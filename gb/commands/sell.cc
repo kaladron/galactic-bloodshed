@@ -15,20 +15,15 @@ module commands;
 namespace GB::commands {
 
 bool sell(const command_t& argv, GameObj& g) {
+  CommandArgs args(argv);
+  const char commod = first_char(args.word("commodity"));
+  auto amount = args.positive<resource_t>("amount");
+
   const player_t Playernum = g.player();
   const governor_t Governor = g.governor();
 
   auto snum = g.snum();
   auto pnum = g.pnum();
-
-  /* get information on sale */
-  char commod = first_char(argv[1]);
-  auto parsed_amount = parse_int<resource_t>(argv[2]);
-  if (!parsed_amount || *parsed_amount <= 0) {
-    g.out << "Try using positive values.\n";
-    return false;
-  }
-  resource_t amount = *parsed_amount;
 
   const auto& p_peek = *g.entity_manager.peek_planet(snum, pnum);
 
@@ -98,6 +93,7 @@ const CommandDescriptor sell_cmd{
     .scopes = AllowedScopes::planet_only(),
     .ap = APCost::dynamic(),
     .min_args = 3,
+    .max_args = 3,
     .syntax = "sell <r|d|f|x> <amount>",
     .description = "Sell commodities on the market",
     .handler = &sell,

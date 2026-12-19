@@ -15,10 +15,9 @@ module commands;
 namespace GB::commands {
 /* declare that you wish to withdraw from the alliance block */
 bool unpledge(const command_t& argv, GameObj& g) {
+  CommandArgs args(argv);
+  const player_t n = require_active_player(g, args.word("race"));
   const player_t Playernum = g.player();
-  const auto target = g.resolve_active_player(argv[1]);
-  if (!target) return false;
-  const player_t n = *target;
   if (n == Playernum) {
     g.out << "Not needed, you are the leader.\n";
     return false;
@@ -53,6 +52,7 @@ const CommandDescriptor unpledge_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 2,
+    .max_args = 2,
     .syntax = "unpledge <race>",
     .description = "Withdraw pledge and leave an alliance block",
     .handler = &unpledge,

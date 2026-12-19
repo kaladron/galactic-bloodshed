@@ -86,13 +86,17 @@ void test_power_dispatch() {
   test::expect_contains(out, "Klingons");
   std::println(std::cout, "    ✓ power target player succeeded");
 
-  // 3. Error case: invalid/dissolved player, plus God VN mode and JSON mode
+  // 3. Error case: invalid/dissolved player & extra-arg, plus God/JSON mode
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"power", "99"});
   test::expect_contains(g.out.str(), "No such player.");
+  test::expect_false(g.out.str().contains("Syntax:"));
   ctx.assert_dispatch_rejected(g, {"power", "5"});
   test::expect_contains(g.out.str(), "That player has dissolved.");
-  std::println(std::cout, "    ✓ power rejected non-existent player");
+  test::expect_false(g.out.str().contains("Syntax:"));
+  ctx.assert_dispatch_rejected(g, {"power", "2", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: power [<player>]");
+  std::println(std::cout, "    ✓ power rejected non-existent/dissolved/extra");
 
   ctx.em.mutate_race(p1, [](Race& r) { r.set_role(RaceRole::God); });
   ctx.setup_game_obj(g, p1, 1);

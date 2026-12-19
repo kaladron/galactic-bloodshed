@@ -14,8 +14,11 @@ module commands;
 
 namespace GB::commands {
 bool transfer(const command_t& argv, GameObj& g) {
-  player_t Playernum = g.player();
-  char commod = 0;
+  CommandArgs args(argv);
+  const player_t player = require_active_player(g, args.word("player"));
+  const std::string_view commod_arg = args.word("commodity");
+  const auto give = args.positive<resource_t>("amount");
+  const player_t Playernum = g.player();
 
   std::string star_name;
   std::string planet_name;
@@ -24,22 +27,11 @@ bool transfer(const command_t& argv, GameObj& g) {
     planet_name = star.get_planet_name(g.pnum());
   });
 
-  const auto target = g.resolve_active_player(argv[1]);
-  if (!target) return false;
-  const player_t player = *target;
-
-  if (argv[2].size() != 1) {
+  if (commod_arg.size() != 1) {
     g.out << "Invalid commodity type.\n";
     return false;
   }
-  commod = argv[2][0];
-
-  auto parsed_give = parse_int<resource_t>(argv[3]);
-  if (!parsed_give || *parsed_give <= 0) {
-    g.out << "You must give a positive amount.\n";
-    return false;
-  }
-  resource_t give = *parsed_give;
+  const char commod = commod_arg[0];
 
   const auto type_opt = char_to_commod_type(commod);
   if (!type_opt) {
@@ -85,6 +77,7 @@ const CommandDescriptor transfer_cmd{
     .scopes = AllowedScopes::planet_only(),
     .ap = APCost::fixed_star(1),
     .min_args = 4,
+    .max_args = 4,
     .syntax = "transfer <player> <commodity> <amount>",
     .description = "Transfer supplies to alien stockpiles on a planet",
     .handler = &transfer,

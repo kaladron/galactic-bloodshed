@@ -119,10 +119,14 @@ void test_give_dispatch() {
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(donor, 100); });
   ctx.em.mutate_universe([](Universe& u) { u.set_AP(donor, 100); });
 
-  // 6. Non-existent recipient
+  // 6. Non-existent recipient & extra-arg syntax rejection
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"give", "NonExistent", "#1"});
   test::expect_contains(g.out.str(), "No such player.");
+  test::expect_false(g.out.str().contains("Syntax:"));
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"give", "Klingons", "#1", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: give <race> <#ship>");
 
   // 7. Recipient is a guest
   ctx.em.mutate_race(recipient, [](Race& r) { r.set_role(RaceRole::Guest); });

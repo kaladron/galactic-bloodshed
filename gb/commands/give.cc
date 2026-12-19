@@ -15,10 +15,10 @@ module commands;
 
 namespace GB::commands {
 bool give(const command_t& argv, GameObj& g) {
-  player_t Playernum = g.player();
-  const auto target = g.resolve_active_player(argv[1]);
-  if (!target) return false;
-  const player_t who = *target;
+  CommandArgs args(argv);
+  const player_t who = require_active_player(g, args.word("race"));
+  const std::string_view ship_arg = args.word("ship");
+  const player_t Playernum = g.player();
 
   try {
     bool ok = false;
@@ -34,7 +34,7 @@ bool give(const command_t& argv, GameObj& g) {
         g.out << "You two are not mutually allied.\n";
         return;
       }
-      auto shipno = string_to_shipnum(argv[2]);
+      auto shipno = string_to_shipnum(ship_arg);
       if (!shipno) {
         g.out << "Illegal ship number.\n";
         return;
@@ -130,6 +130,7 @@ const CommandDescriptor give_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::dynamic(),
     .min_args = 3,
+    .max_args = 3,
     .syntax = "give <race> <#ship>",
     .description = "Transfer ownership of an uncrewed ship to a mutual ally",
     .handler = &give,

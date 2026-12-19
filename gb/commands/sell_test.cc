@@ -145,17 +145,21 @@ void test_sell_domain_errors() {
   ctx.setup_game_obj(g, seller, 1);
   g.set_scope_planet(1, 1);
 
-  // 1. Min args check (< 3 args)
+  // 1. Arity checks (< 3 args and > 3 args)
   ctx.assert_dispatch_rejected(g, {"sell", "r"});
+  test::expect_contains(g.out.str(), "Syntax: sell <r|d|f|x> <amount>");
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"sell", "r", "10", "extra"});
   test::expect_contains(g.out.str(), "Syntax: sell <r|d|f|x> <amount>");
 
   // 2. Non-positive or non-numeric amount
-  ctx.assert_dispatch_rejected(g, {"sell", "r", "0"});
-  test::expect_contains(g.out.str(), "Try using positive values.");
-  ctx.assert_dispatch_rejected(g, {"sell", "r", "-10"});
-  test::expect_contains(g.out.str(), "Try using positive values.");
-  ctx.assert_dispatch_rejected(g, {"sell", "r", "abc"});
-  test::expect_contains(g.out.str(), "Try using positive values.");
+  for (const std::string_view bad : {"0", "-10", "abc"}) {
+    g.out.str("");
+    ctx.assert_dispatch_rejected(g, {"sell", "r", std::string{bad}});
+    test::expect_contains(g.out.str(),
+                          "Invalid amount: expected a positive integer.");
+    test::expect_contains(g.out.str(), "Syntax: sell <r|d|f|x> <amount>");
+  }
 
   // 3. Invalid or empty commodity
   ctx.assert_dispatch_rejected(g, {"sell", "z", "100"});

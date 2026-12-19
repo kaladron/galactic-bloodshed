@@ -46,19 +46,13 @@ void test_toxicity_dispatch() {
                "    ✓ Reset toxicity threshold to 0 (nullopt) succeeded");
 
   // 2. Reject illegal values (>100, <0, non-numeric)
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"toxicity", "150"});
-  test::expect_contains(g.out.str(), "Illegal value");
-
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"toxicity", "-10"});
-  test::expect_contains(g.out.str(), "Illegal value");
-
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"toxicity", "abc"});
-  test::expect_contains(g.out.str(), "Illegal value");
-  ctx.assert_dispatch_rejected(g, {"toxicity", "50abc"});
-  test::expect_contains(g.out.str(), "Illegal value");
+  for (const std::string_view bad : {"150", "-10", "abc", "50abc"}) {
+    g.out.str("");
+    ctx.assert_dispatch_rejected(g, {"toxicity", std::string{bad}});
+    test::expect_contains(
+        g.out.str(), "Invalid threshold: expected a percentage from 0 to 100.");
+    test::expect_contains(g.out.str(), "Syntax: toxicity <threshold>");
+  }
   std::println(std::cout, "    ✓ Illegal values rejected");
 
   // 3. JSON UI mode

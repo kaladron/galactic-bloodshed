@@ -93,12 +93,17 @@ void test_unpledge_dispatch() {
                         "Only the leader (Governor 1) may use this command.");
   std::println(std::cout, "    ✓ Sub-governor rejection verified for unpledge");
 
-  // 6. Invalid target player rejection
+  // 6. Invalid target player and extra-arg rejection
   g.set_governor(1);
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"unpledge", "99"});
   test::expect_contains(g.out.str(), "No such player.");
-  std::println(std::cout, "    ✓ Invalid player rejection verified");
+  test::expect_false(g.out.str().contains("Syntax:"));
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"unpledge", "2", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: unpledge <race>");
+  std::println(std::cout,
+               "    ✓ Invalid player and extra-arg rejection verified");
 
   ctx.verify_universe_invariants();
 }

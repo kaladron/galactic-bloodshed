@@ -24,19 +24,16 @@ bool mobilize(const command_t& argv, GameObj& g) {
   const player_t Playernum = g.player();
   const ap_t APcount = 1;
 
-  ArgCursor args(argv);
-  const auto pct_arg = args.next();
-  if (!pct_arg) {
+  CommandArgs args(argv);
+  const std::optional<Percentage> sum_mob =
+      args.exhausted()
+          ? std::nullopt
+          : std::optional<Percentage>{args.percentage("percentage")};
+  if (!sum_mob) {
     g.present(GB::presentation::MobilizeStatusViewModel{
         .planet = GB::presentation::project_planet_view(
             g.entity_manager, g.scope_context(), g.snum(), g.pnum())});
     return true;
-  }
-
-  const auto sum_mob = parse_percentage(*pct_arg);
-  if (!sum_mob) {
-    g.out << "Illegal value.\n";
-    return false;
   }
 
   if (!g.deduct_ap(g.snum(), APcount)) {

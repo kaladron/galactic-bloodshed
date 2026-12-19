@@ -121,7 +121,9 @@ void test_technology_domain_errors() {
   for (std::string bad : {"-100", "abc", "500abc"}) {
     g.out.str("");
     ctx.assert_dispatch_rejected(g, {"technology", bad});
-    test::expect_contains(g.out.str(), "Illegal value.");
+    test::expect_contains(
+        g.out.str(), "Invalid investment: expected a non-negative integer.");
+    test::expect_contains(g.out.str(), "Syntax: technology [<investment>]");
   }
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"technology", "500", "extra"});

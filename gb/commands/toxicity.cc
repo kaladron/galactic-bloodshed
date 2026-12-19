@@ -15,16 +15,13 @@ module commands;
 namespace GB::commands {
 
 bool toxicity(const command_t& argv, GameObj& g) {
-  const auto thresh = parse_percentage(argv[1]);
-  if (!thresh) {
-    g.out << "Illegal value.\n";
-    return false;
-  }
+  CommandArgs args(argv);
+  const Percentage thresh = args.percentage("threshold");
 
   std::optional<Percentage> new_val;
   g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& p) {
     auto& col = p.ensure_colony(g.player());
-    col.set_tox_thresh(*thresh);
+    col.set_tox_thresh(thresh);
     new_val = col.tox_thresh();
   });
 

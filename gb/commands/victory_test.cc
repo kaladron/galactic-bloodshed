@@ -59,18 +59,18 @@ void test_victory_dispatch() {
   test::expect_false(out.contains("Terrans"));
   std::println(std::cout, "    ✓ victory top 1 player standings succeeded");
 
-  // 3. Error case: invalid count
+  // 3. Error case: invalid count and extra argument
+  for (const std::string_view bad : {"0", "abc", "1abc"}) {
+    g.out.str("");
+    ctx.assert_dispatch_rejected(g, {"victory", std::string{bad}});
+    test::expect_contains(g.out.str(),
+                          "Invalid count: expected a positive integer.");
+    test::expect_contains(g.out.str(), "Syntax: victory [<count>]");
+  }
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"victory", "0"});
-  test::expect_contains(g.out.str(), "Invalid count specified");
-  std::println(std::cout, "    ✓ victory rejected 0 count");
-
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"victory", "abc"});
-  test::expect_contains(g.out.str(), "Invalid count specified");
-  ctx.assert_dispatch_rejected(g, {"victory", "1abc"});
-  test::expect_contains(g.out.str(), "Invalid count specified");
-  std::println(std::cout, "    ✓ victory rejected non-numeric count");
+  ctx.assert_dispatch_rejected(g, {"victory", "5", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: victory [<count>]");
+  std::println(std::cout, "    ✓ victory rejected invalid and extra counts");
 
   // 4. God mode includes passwords
   g.set_god(true);

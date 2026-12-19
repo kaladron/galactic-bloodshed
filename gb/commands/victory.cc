@@ -12,15 +12,10 @@ import std;
 
 namespace GB::commands {
 bool victory(const command_t& argv, GameObj& g) {
-  std::optional<int> requested_count;
-  if (argv.size() > 1) {
-    auto scan_res = parse_int<int>(argv[1]);
-    if (!scan_res || *scan_res < 1) {
-      g.out << "Invalid count specified.\n";
-      return false;
-    }
-    requested_count = *scan_res;
-  }
+  CommandArgs args(argv);
+  const std::optional<int> requested_count =
+      args.exhausted() ? std::nullopt
+                       : std::optional<int>{args.positive<int>("count")};
 
   auto viclist = create_victory_list(g.entity_manager);
   const int total = static_cast<int>(viclist.size());
@@ -66,6 +61,7 @@ const CommandDescriptor victory_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 1,
+    .max_args = 2,
     .syntax = "victory [<count>]",
     .description = "Display current victory standings and player rankings",
     .handler = &victory,

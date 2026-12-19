@@ -176,10 +176,20 @@ int main() {
     ctx.assert_dispatch_rejected(g, {"transfer", "Receiver", "rockets", "10"});
     ctx.assert_dispatch_rejected(g, {"transfer", "Receiver", "&", "5"});
     ctx.assert_dispatch_rejected(g, {"transfer", "Receiver", "z", "10"});
-    ctx.assert_dispatch_rejected(g, {"transfer", "Receiver", "r", "-10"});
-    ctx.assert_dispatch_rejected(g, {"transfer", "Receiver", "r", "0"});
-    ctx.assert_dispatch_rejected(g, {"transfer", "Receiver", "r", "abc"});
-    ctx.assert_dispatch_rejected(g, {"transfer", "Receiver", "r", "10abc"});
+    for (const std::string_view bad : {"-10", "0", "abc", "10abc"}) {
+      g.out.str("");
+      ctx.assert_dispatch_rejected(
+          g, {"transfer", "Receiver", "r", std::string{bad}});
+      test::expect_contains(g.out.str(),
+                            "Invalid amount: expected a positive integer.");
+      test::expect_contains(g.out.str(),
+                            "Syntax: transfer <player> <commodity> <amount>");
+    }
+    g.out.str("");
+    ctx.assert_dispatch_rejected(g,
+                                 {"transfer", "Receiver", "r", "10", "extra"});
+    test::expect_contains(g.out.str(),
+                          "Syntax: transfer <player> <commodity> <amount>");
 
     // Subordinate governor without star control and enslaved planet rejected
     ctx.em.mutate_race(1, [](Race& r) { r.appoint_governor(2); });

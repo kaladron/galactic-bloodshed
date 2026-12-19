@@ -51,17 +51,14 @@ void test_mobilize_dispatch() {
   std::println(std::cout, "    ✓ Set mobilization to 100% succeeded");
 
   // 4. Reject illegal values (>100, <0, non-numeric)
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"mobilize", "150"});
-  test::expect_contains(g.out.str(), "Illegal value");
-
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"mobilize", "-10"});
-  test::expect_contains(g.out.str(), "Illegal value");
-
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"mobilize", "abc"});
-  test::expect_contains(g.out.str(), "Illegal value");
+  for (const std::string_view bad : {"150", "-10", "abc"}) {
+    g.out.str("");
+    ctx.assert_dispatch_rejected(g, {"mobilize", std::string{bad}});
+    test::expect_contains(
+        g.out.str(),
+        "Invalid percentage: expected a percentage from 0 to 100.");
+    test::expect_contains(g.out.str(), "Syntax: mobilize [<percentage>]");
+  }
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"mobilize", "50", "extra"});
   test::expect_contains(g.out.str(), "Syntax: mobilize [<percentage>]");

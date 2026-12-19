@@ -245,9 +245,11 @@ void test_scope_validation() {
 
 void test_argument_validation() {
   TestContext ctx;
+  ctx.create_star("Sol", 1).build();
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);
   ctx.setup_game_obj(g);
+  g.set_scope_star(1);
 
   GB::commands::CommandDescriptor desc{
       .name = "mock_args",
@@ -263,11 +265,49 @@ void test_argument_validation() {
       GB::commands::dispatch_command(g, desc, {"mock_args", "foo"}));
   test::expect_contains(g.out.str(), "Syntax: mock_args <arg1> <arg2>");
 
-  // Sufficient arguments
+  // Sufficient arguments (unbounded max_args)
   g.out.str("");
   test::expect_true(
       GB::commands::dispatch_command(g, desc, {"mock_args", "foo", "bar"}));
   test::expect_contains(g.out.str(), "handler executed successfully");
+
+  // Bounded max_args rejects surplus tokens before Fixed-AP check and handler
+  static int bounded_calls = 0;
+  bounded_calls = 0;
+  GB::commands::CommandDescriptor bounded_desc{
+      .name = "mock_bounded",
+      .scopes = GB::commands::AllowedScopes::any(),
+      .ap = GB::commands::APCost::fixed_star(5),
+      .min_args = 2,
+      .max_args = 3,
+      .syntax = "mock_bounded <arg1> [<arg2>]",
+      .handler = [](const command_t&, GameObj& game) -> bool {
+        ++bounded_calls;
+        game.out << "bounded ok\n";
+        return true;
+      },
+  };
+
+  g.out.str("");
+  test::expect_false(GB::commands::dispatch_command(
+      g, bounded_desc, {"mock_bounded", "a", "b", "extra"}));
+  test::expect_eq(g.out.str(), "Syntax: mock_bounded <arg1> [<arg2>]\n");
+  test::expect_eq(bounded_calls, 0);
+
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(player_t{1}, 10); });
+  g.out.str("");
+  test::expect_true(
+      GB::commands::dispatch_command(g, bounded_desc, {"mock_bounded", "a"}));
+  test::expect_contains(g.out.str(), "bounded ok");
+  test::expect_eq(bounded_calls, 1);
+  test::expect_eq(ctx.em.peek_star(1)->AP(player_t{1}), 5);
+
+  g.out.str("");
+  test::expect_true(GB::commands::dispatch_command(g, bounded_desc,
+                                                   {"mock_bounded", "a", "b"}));
+  test::expect_contains(g.out.str(), "bounded ok");
+  test::expect_eq(bounded_calls, 2);
+  test::expect_eq(ctx.em.peek_star(1)->AP(player_t{1}), 0);
 
   ctx.verify_universe_invariants();
 }

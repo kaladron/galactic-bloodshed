@@ -30,6 +30,12 @@ export enum class SessionStatus {
   Invalidated,  ///< Empire dissolved or governor revoked; disconnect requested
 };
 
+/// Why a player name or number does not identify an active empire.
+export enum class PlayerLookupError {
+  NotFound,   ///< No race has that name or number
+  Dissolved,  ///< The matching empire has dissolved
+};
+
 /// Outcome of validating an active `ScopeLevel::LEVEL_SHIP` scope.
 export enum class ShipScopeStatus {
   Valid,        ///< Scoped ship is alive and owned by player (or Deity)
@@ -441,11 +447,16 @@ public:
   /// its native Deity identity.
   [[nodiscard]] std::string format_emulation_restored_message() const;
 
+  /// Resolves `token` by player name or number to an active (non-dissolved)
+  /// empire without emitting output.
+  [[nodiscard]] std::expected<player_t, PlayerLookupError>
+  find_active_player(std::string_view token) const;
+
   /// Resolves `token` by player name or number, emitting `"No such player.\n"`
   /// when not found or `"That player has dissolved.\n"` when the target empire
   /// has dissolved.
   [[nodiscard]] std::optional<player_t>
-  resolve_active_player(const std::string& token);
+  resolve_active_player(std::string_view token);
 
   /// Validates an active `ScopeLevel::LEVEL_SHIP` scope, refreshing cached
   /// carrier/celestial parent coordinates when alive and owned (or Deity), or

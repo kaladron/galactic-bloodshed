@@ -36,6 +36,7 @@ const CommandDescriptor treasury_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 1,
+    .max_args = 1,
     .syntax = "treasury",
     .description = "Display current governor treasury, income, and costs",
     .handler = &treasury,

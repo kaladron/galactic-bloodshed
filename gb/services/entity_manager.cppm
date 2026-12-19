@@ -521,7 +521,7 @@ public:
   [[nodiscard]] std::vector<commodnum_t> commods_all();
 
   // Business logic operations (service layer)
-  std::optional<player_t> find_player_by_name(const std::string& name);
+  std::optional<player_t> find_player_by_name(std::string_view name);
   void transfer_ship_ownership(Ship& ship, player_t new_owner,
                                governor_t new_gov);
   void destroy_ship(Ship& ship);

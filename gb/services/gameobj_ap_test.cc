@@ -215,6 +215,64 @@ void test_ship_orbit_enclosing_star() {
                   std::optional<starnum_t>{starnum_t{4}});
 }
 
+void test_find_and_resolve_active_player() {
+  TestContext ctx;
+  const auto races = ctx.with_races();
+
+  ctx.em.mutate_race(races.nomad, [](Race& r) { r.set_dissolved(true); });
+
+  auto& registry = get_test_session_registry();
+  GameObj g(ctx.em, registry);
+  ctx.setup_game_obj(g, races.empire, 1);
+
+  // find_player_by_name / get_player accept std::string_view directly
+  const std::string_view emp_name = "Newcomers";
+  const std::string_view emp_num = "2";
+  test::expect_eq(ctx.em.find_player_by_name(emp_name),
+                  std::optional<player_t>{races.newcomer});
+  test::expect_eq(get_player(ctx.em, emp_num), races.newcomer);
+
+  // Non-printing find_active_player
+  g.out.str("");
+  const auto by_name = g.find_active_player("Imperium");
+  test::expect_true(by_name.has_value());
+  test::expect_eq(*by_name, races.empire);
+  test::expect_eq(g.out.str(), std::string{});
+
+  const auto by_num = g.find_active_player("4");
+  test::expect_true(by_num.has_value());
+  test::expect_eq(*by_num, races.empire);
+  test::expect_eq(g.out.str(), std::string{});
+
+  for (const std::string_view bad : {"", "Unknown", "0", "-1", "999"}) {
+    const auto missing = g.find_active_player(bad);
+    test::expect_false(missing.has_value());
+    test::expect_true(missing.error() == PlayerLookupError::NotFound);
+    test::expect_eq(g.out.str(), std::string{});
+  }
+
+  for (const std::string_view dead : {"Nomads", "3"}) {
+    const auto dissolved = g.find_active_player(dead);
+    test::expect_false(dissolved.has_value());
+    test::expect_true(dissolved.error() == PlayerLookupError::Dissolved);
+    test::expect_eq(g.out.str(), std::string{});
+  }
+
+  // Printing resolve_active_player wrapper
+  g.out.str("");
+  test::expect_eq(g.resolve_active_player("Newcomers"),
+                  std::optional<player_t>{races.newcomer});
+  test::expect_eq(g.out.str(), std::string{});
+
+  g.out.str("");
+  test::expect_false(g.resolve_active_player("Missing").has_value());
+  test::expect_contains(g.out.str(), "No such player.");
+
+  g.out.str("");
+  test::expect_false(g.resolve_active_player("Nomads").has_value());
+  test::expect_contains(g.out.str(), "That player has dissolved.");
+}
+
 }  // namespace
 
 int main() {
@@ -231,6 +289,7 @@ int main() {
   test_deduct_univ_ap();
   test_validate_commandable();
   test_ship_orbit_enclosing_star();
+  test_find_and_resolve_active_player();
 
   std::println(std::cout, "✓ gameobj_ap_test passed!");
   return 0;

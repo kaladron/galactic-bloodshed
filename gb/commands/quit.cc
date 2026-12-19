@@ -14,11 +14,7 @@ module commands;
 
 namespace GB::commands {
 
-bool quit(const command_t& argv, GameObj& g) {
-  if (argv.size() > 1) {
-    g.out << "Syntax: quit\n";
-    return false;
-  }
+bool quit(const command_t&, GameObj& g) {
   g.present(GB::presentation::make_output_message("Goodbye!\n"));
   g.set_disconnect_requested(true);
   return true;
@@ -30,6 +26,7 @@ const CommandDescriptor quit_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 1,
+    .max_args = 1,
     .syntax = "quit",
     .description = "Disconnect from the game server",
     .handler = &quit,

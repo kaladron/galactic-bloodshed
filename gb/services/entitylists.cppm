@@ -14,7 +14,7 @@ import :services;
 
 export [[nodiscard]] std::optional<std::pair<player_t, governor_t>>
 getracenum(EntityManager&, std::string_view, std::string_view);
-export player_t get_player(EntityManager&, const std::string&);
+export player_t get_player(EntityManager&, std::string_view);
 
 export template <typename Entity>
 struct EntityListTraits;

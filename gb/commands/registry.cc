@@ -38,6 +38,25 @@ bool validate_command_descriptor(const CommandDescriptor& desc,
     }
     return false;
   }
+  if (desc.max_args) {
+    if (*desc.max_args < desc.min_args) {
+      if (error) {
+        *error = std::format(
+            "Command '{}' has max_args ({}) less than min_args ({}).",
+            desc.name, *desc.max_args, desc.min_args);
+      }
+      return false;
+    }
+    if (desc.syntax.empty()) {
+      if (error) {
+        *error = std::format(
+            "Command '{}' specifies max_args ({}) but provides no syntax "
+            "string.",
+            desc.name, *desc.max_args);
+      }
+      return false;
+    }
+  }
   if (desc.ap.is_fixed()) {
     if (desc.ap.amount == 0) {
       if (error) {

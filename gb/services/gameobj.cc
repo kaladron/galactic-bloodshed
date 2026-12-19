@@ -166,18 +166,33 @@ std::string GameObj::format_emulation_restored_message() const {
                      race->name(), current_governor().name, player_, governor_);
 }
 
-std::optional<player_t>
-GameObj::resolve_active_player(const std::string& token) {
-  const player_t target = get_player(entity_manager, token);
-  if (target == 0) {
-    out << "No such player.\n";
-    return std::nullopt;
+std::expected<player_t, PlayerLookupError>
+GameObj::find_active_player(std::string_view token) const {
+  const std::optional<player_t> target =
+      entity_manager.find_player_by_name(token);
+  if (!target) {
+    return std::unexpected(PlayerLookupError::NotFound);
   }
-  if (entity_manager.peek_race(target)->dissolved()) {
-    out << "That player has dissolved.\n";
-    return std::nullopt;
+  if (entity_manager.peek_race(*target)->dissolved()) {
+    return std::unexpected(PlayerLookupError::Dissolved);
   }
-  return target;
+  return *target;
+}
+
+std::optional<player_t> GameObj::resolve_active_player(std::string_view token) {
+  const auto found = find_active_player(token);
+  if (found) {
+    return *found;
+  }
+  switch (found.error()) {
+    case PlayerLookupError::NotFound:
+      out << "No such player.\n";
+      break;
+    case PlayerLookupError::Dissolved:
+      out << "That player has dissolved.\n";
+      break;
+  }
+  return std::nullopt;
 }
 
 Place GameObj::place() const noexcept {

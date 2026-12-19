@@ -1017,7 +1017,7 @@ void EntityManager::clear_cache() {
 
 // Business logic operations
 std::optional<player_t>
-EntityManager::find_player_by_name(const std::string& name) {
+EntityManager::find_player_by_name(std::string_view name) {
   if (name.empty()) return std::nullopt;
 
   for (const Race& race : RaceList::readonly(*this)) {

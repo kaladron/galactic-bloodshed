@@ -14,11 +14,7 @@ module commands;
 
 namespace GB::commands {
 
-bool purge(const command_t& argv, GameObj& g) {
-  if (argv.size() > 1) {
-    g.out << "Syntax: purge\n";
-    return false;
-  }
+bool purge(const command_t&, GameObj& g) {
   ::purge(g.entity_manager);
   g.present(GB::presentation::make_output_message("Purged all news.\n"));
   return true;
@@ -30,6 +26,7 @@ const CommandDescriptor purge_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 1,
+    .max_args = 1,
     .syntax = "purge",
     .description = "Purge all galactic news items (deity only)",
     .handler = &purge,

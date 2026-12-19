@@ -487,6 +487,6 @@ getracenum(EntityManager& entity_manager, std::string_view racepass,
   return std::nullopt;
 }
 
-player_t get_player(EntityManager& em, const std::string& name) {
+player_t get_player(EntityManager& em, std::string_view name) {
   return em.find_player_by_name(name).value_or(player_t{0});
 }

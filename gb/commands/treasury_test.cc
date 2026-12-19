@@ -32,8 +32,10 @@ void test_treasury_dispatch() {
   GameObj g(ctx.em, registry);
   ctx.setup_game_obj(g);
 
-  // Test treasury output at universe level
+  // Test treasury output at universe level and reject extra args
   g.set_scope_univ();
+  ctx.assert_dispatch_rejected(g, {"treasury", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: treasury");
   ctx.assert_dispatch_success(g, {"treasury"});
   test::expect_contains(g.out.str(), "Income");
   test::expect_contains(g.out.str(), "Costs");

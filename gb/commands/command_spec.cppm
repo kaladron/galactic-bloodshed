@@ -109,6 +109,7 @@ export struct CommandDescriptor {
   AllowedScopes scopes = AllowedScopes::any();
   APCost ap = APCost::free();
   std::size_t min_args = 1;
+  std::optional<std::size_t> max_args = std::nullopt;
   std::string_view syntax = "";
   std::string_view description = "";
   CommandFn handler = nullptr;
@@ -144,7 +145,8 @@ export bool dispatch_command(GameObj& g, const CommandDescriptor& desc,
 export bool dispatch_command(GameObj& g, const command_t& argv);
 
 /// Validates command descriptor invariants (non-empty name, non-null handler,
-/// valid scopes, syntax present when args required, and AP amount consistency).
+/// valid scopes, min_args/max_args bounds and syntax consistency, and AP
+/// amount consistency).
 export bool validate_command_descriptor(const CommandDescriptor& desc,
                                         std::string* error = nullptr);
 

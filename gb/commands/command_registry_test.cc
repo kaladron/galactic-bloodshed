@@ -113,12 +113,34 @@ void test_descriptor_validation_invariants() {
   test::expect_contains(error, "requires arguments");
   test::expect_contains(error, "syntax string");
 
-  // Syntax is optional when min_args <= 1
+  // Syntax is optional when min_args <= 1 and max_args is unset
   auto single_arg_desc = valid_desc;
   single_arg_desc.min_args = 1;
   single_arg_desc.syntax = "";
   test::expect_true(
       GB::commands::validate_command_descriptor(single_arg_desc, &error));
+
+  // 5b. max_args validation: valid range, max_args < min_args, and empty syntax
+  auto bounded_desc = valid_desc;
+  bounded_desc.max_args = 3;
+  test::expect_true(
+      GB::commands::validate_command_descriptor(bounded_desc, &error));
+
+  auto inverted_bounds_desc = valid_desc;
+  inverted_bounds_desc.max_args = 1;
+  test::expect_false(
+      GB::commands::validate_command_descriptor(inverted_bounds_desc, &error));
+  test::expect_contains(error, "max_args (1) less than min_args (2)");
+  test::expect_false(
+      GB::commands::validate_command_descriptor(inverted_bounds_desc));
+
+  auto max_without_syntax_desc = single_arg_desc;
+  max_without_syntax_desc.max_args = 1;
+  test::expect_false(GB::commands::validate_command_descriptor(
+      max_without_syntax_desc, &error));
+  test::expect_contains(error, "specifies max_args (1) but provides no syntax");
+  test::expect_false(
+      GB::commands::validate_command_descriptor(max_without_syntax_desc));
 
   // 6. Fixed AP with 0 amount
   auto zero_fixed_star_desc = valid_desc;

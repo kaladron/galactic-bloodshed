@@ -62,10 +62,15 @@ void test_who_matrix() {
                   .last_time = now - std::chrono::seconds{1}},
   };
 
-  // --- Case 1: Happy Path (Normal player viewing who) ---
+  // --- Case 1: Happy Path (Normal player viewing who) & extra-arg syntax ---
   ctx.setup_game_obj(g, 1, 1);
   g.set_god(false);
   g.set_scope_star(1);
+
+  test::expect_false(GB::commands::dispatch_command(g, GB::commands::who_cmd,
+                                                    {"who", "extra"}));
+  test::expect_contains(g.out.str(), "Syntax: who");
+  g.out.str("");
 
   test::expect_true(
       GB::commands::dispatch_command(g, GB::commands::who_cmd, {"who"}));

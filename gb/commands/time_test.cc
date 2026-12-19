@@ -31,7 +31,9 @@ int main() {
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_univ();
 
-  // 1. Test time command in ASCII mode
+  // 1. Test time command in ASCII mode and reject extra args
+  ctx.assert_dispatch_rejected(g, {"time", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: time");
   g.out.str("");
   ctx.assert_dispatch_success(g, {"time"});
   std::string out = g.out.str();
@@ -47,7 +49,10 @@ int main() {
   test::expect_eq(g.out.str(), "");
   g.set_ui_mode(UiMode::ASCII);
 
-  // 3. Test schedule command when nsegments_done < segments
+  // 3. Test schedule command when nsegments_done < segments and reject extra
+  // args
+  ctx.assert_dispatch_rejected(g, {"schedule", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: schedule");
   ctx.assert_dispatch_success(g, {"schedule"});
   out = g.out.str();
   test::expect_contains(out, "60 minute update intervals");

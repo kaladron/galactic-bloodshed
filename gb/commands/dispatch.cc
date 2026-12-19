@@ -115,7 +115,8 @@ bool dispatch_command(GameObj& g, const CommandDescriptor& desc,
   }
 
   // 3. Argument Count Check
-  if (argv.size() < desc.min_args) {
+  if (argv.size() < desc.min_args ||
+      (desc.max_args && argv.size() > *desc.max_args)) {
     g.out << std::format("Syntax: {}\n", desc.syntax);
     return false;
   }

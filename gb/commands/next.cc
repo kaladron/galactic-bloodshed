@@ -15,12 +15,7 @@ module commands;
 
 namespace GB::commands {
 
-bool next(const command_t& argv, GameObj& g) {
-  if (argv.size() > 1) {
-    g.out << "Syntax: @@next\n";
-    return false;
-  }
-
+bool next(const command_t&, GameObj& g) {
   g.session_registry.flush_all();
   const TurnStepKind step =
       do_next_thing(g.entity_manager, g.session_registry, TurnTrigger::Forced);
@@ -42,6 +37,7 @@ const CommandDescriptor next_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 1,
+    .max_args = 1,
     .syntax = "@@next",
     .description =
         "Advance to the next movement segment or full update (deity only)",

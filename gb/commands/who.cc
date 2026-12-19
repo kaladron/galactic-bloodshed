@@ -86,6 +86,7 @@ const CommandDescriptor who_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 1,
+    .max_args = 1,
     .syntax = "who",
     .description = "List currently connected players",
     .handler = &who,

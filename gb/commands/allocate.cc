@@ -18,12 +18,12 @@ bool allocate(const command_t& argv, GameObj& g) {
     return false;
   }
   player_t Playernum = g.player();
-  auto scanned = parse_int<ap_t>(argv[1]);
-  if (!scanned || *scanned <= 0) {
+  const auto alloc_opt = parse_positive<ap_t>(argv[1]);
+  if (!alloc_opt) {
     g.out << "You must specify a positive amount of APs to allocate.\n";
     return false;
   }
-  const ap_t alloc = *scanned;
+  const ap_t alloc = *alloc_opt;
 
   const auto& univ = *g.entity_manager.peek_universe();
   const auto& star_ref = *g.entity_manager.peek_star(*star_id);
@@ -51,6 +51,7 @@ const CommandDescriptor allocate_cmd{
     .scopes = AllowedScopes::non_universe(),
     .ap = APCost::free(),
     .min_args = 2,
+    .max_args = 2,
     .syntax = "allocate <action points>",
     .description = "Transfer global action points to a star system",
     .handler = &allocate,

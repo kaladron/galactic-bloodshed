@@ -71,11 +71,17 @@ void test_pay_dispatch() {
       std::cout,
       "    ✓ Negative, zero, and non-numeric amount rejection verified");
 
-  // 5. Invalid player rejection
+  // 5. Invalid player and extra-argument syntax rejection
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"pay", "99", "100"});
   test::expect_contains(g.out.str(), "No such player.");
-  std::println(std::cout, "    ✓ Invalid player rejection verified");
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"pay", "2", "100", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: pay <race> <amount>");
+  test::expect_eq(ctx.em.peek_race(1)->leader().money(), 9500);
+  test::expect_eq(ctx.em.peek_race(2)->leader().money(), 1500);
+  std::println(std::cout,
+               "    ✓ Invalid player and extra-arg rejection verified");
 
   // 6. Cumulative transfer check (in UiMode::JSON)
   g.set_ui_mode(UiMode::JSON);

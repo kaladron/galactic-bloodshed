@@ -132,6 +132,10 @@ void test_tax_domain_errors() {
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"tax", "abc"});
   test::expect_contains(g.out.str(), "Illegal value.");
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"tax", "20", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: tax [<rate>]");
+  test::expect_eq(ctx.em.peek_planet(1, 1)->colony(races.empire).newtax(), 10);
 
   // 3. JSON UI mode for status and set
   g.set_ui_mode(UiMode::JSON);

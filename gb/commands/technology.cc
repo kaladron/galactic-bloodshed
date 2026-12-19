@@ -15,13 +15,10 @@ module commands;
 namespace GB::commands {
 
 bool technology(const command_t& argv, GameObj& g) {
-  if (argv.size() > 2) {
-    g.out << "Syntax: technology [<investment>]\n";
-    return false;
-  }
-
+  ArgCursor args(argv);
+  const auto invest_arg = args.next();
   const player_t player = g.player();
-  if (argv.size() == 1) {
+  if (!invest_arg) {
     const auto& planet = *g.entity_manager.peek_planet(g.snum(), g.pnum());
     const auto& info = planet.colony(player);
     g.present(GB::presentation::TechnologyViewModel{
@@ -33,12 +30,11 @@ bool technology(const command_t& argv, GameObj& g) {
     return true;
   }
 
-  auto scan_res = parse_int<money_t>(argv[1]);
-  if (!scan_res || *scan_res < 0) {
+  const auto invest = parse_non_negative<money_t>(*invest_arg);
+  if (!invest) {
     g.out << "Illegal value.\n";
     return false;
   }
-  const money_t invest = *scan_res;
 
   constexpr ap_t tech_ap_cost = 1;
   if (!g.deduct_ap(g.snum(), tech_ap_cost)) {
@@ -50,7 +46,7 @@ bool technology(const command_t& argv, GameObj& g) {
   double new_prod = 0.0;
   g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& p) {
     auto& info = p.ensure_colony(player);
-    info.set_tech_invest(invest);
+    info.set_tech_invest(*invest);
     new_prod = tech_prod(info.tech_invest(), info.popn());
   });
   g.present(GB::presentation::make_output_message(std::format(
@@ -64,6 +60,7 @@ const CommandDescriptor technology_cmd{
     .scopes = AllowedScopes::planet_only(),
     .ap = APCost::dynamic(),
     .min_args = 1,
+    .max_args = 2,
     .syntax = "technology [<investment>]",
     .description = "Query or set planetary technology investment",
     .handler = &technology,

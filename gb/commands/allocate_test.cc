@@ -45,7 +45,11 @@ int main() {
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"allocate"});
   test::expect_contains(g.out.str(), "Syntax: allocate <action points>");
-  std::println(std::cout, "    ✓ Missing argument syntax error verified");
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"allocate", "10", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: allocate <action points>");
+  std::println(std::cout,
+               "    ✓ Missing and extra argument syntax errors verified");
 
   // 3. Non-positive and non-numeric allocation rejection
   g.out.str("");

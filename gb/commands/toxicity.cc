@@ -15,17 +15,16 @@ module commands;
 namespace GB::commands {
 
 bool toxicity(const command_t& argv, GameObj& g) {
-  auto scanned = parse_int<int>(argv[1]);
-  if (!scanned || *scanned > 100 || *scanned < 0) {
+  const auto thresh = parse_percentage(argv[1]);
+  if (!thresh) {
     g.out << "Illegal value.\n";
     return false;
   }
-  const int thresh = *scanned;
 
   std::optional<Percentage> new_val;
   g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& p) {
     auto& col = p.ensure_colony(g.player());
-    col.set_tox_thresh(static_cast<Percentage>(thresh));
+    col.set_tox_thresh(*thresh);
     new_val = col.tox_thresh();
   });
 
@@ -40,6 +39,7 @@ const CommandDescriptor toxicity_cmd{
     .scopes = AllowedScopes::planet_only(),
     .ap = APCost::fixed_star(1),
     .min_args = 2,
+    .max_args = 2,
     .syntax = "toxicity <threshold>",
     .description =
         "Set planetary toxicity threshold for waste cannister construction",

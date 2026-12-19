@@ -22,22 +22,23 @@ bool tax(const command_t& argv, GameObj& g) {
     return false;
   }
 
-  if (argv.size() < 2) {
+  ArgCursor args(argv);
+  const auto rate_arg = args.next();
+  if (!rate_arg) {
     g.present(GB::presentation::TaxStatusViewModel{
         .planet = GB::presentation::project_planet_view(
             g.entity_manager, g.scope_context(), g.snum(), g.pnum())});
     return true;
   }
 
-  auto parsed_tax = parse_int<int>(argv[1]);
-  if (!parsed_tax || *parsed_tax > 100 || *parsed_tax < 0) {
+  const auto new_tax = parse_percentage(*rate_arg);
+  if (!new_tax) {
     g.out << "Illegal value.\n";
     return false;
   }
-  const auto new_tax = static_cast<Percentage>(*parsed_tax);
 
   g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& planet) {
-    planet.ensure_colony(Playernum).set_newtax(new_tax);
+    planet.ensure_colony(Playernum).set_newtax(*new_tax);
   });
   g.present(GB::presentation::make_output_message("Set.\n"));
   return true;
@@ -49,6 +50,7 @@ const CommandDescriptor tax_cmd{
     .scopes = AllowedScopes::planet_only(),
     .ap = APCost::free(),
     .min_args = 1,
+    .max_args = 2,
     .syntax = "tax [<rate>]",
     .description = "Query or set planetary tax rate",
     .handler = &tax,

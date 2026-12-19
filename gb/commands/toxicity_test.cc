@@ -71,12 +71,14 @@ void test_toxicity_dispatch() {
   test::expect_contains(g.out.str(), R"("tox_thresh":60)");
   g.set_ui_mode(UiMode::ASCII);
 
-  // 4. Reject missing arguments
+  // 4. Reject missing and extra arguments
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"toxicity"});
   test::expect_contains(g.out.str(), "Syntax: toxicity <threshold>");
-  std::println(std::cout,
-               "    ✓ Missing argument rejected by descriptor min_args");
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"toxicity", "50", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: toxicity <threshold>");
+  std::println(std::cout, "    ✓ Argument arity bounds rejected by descriptor");
 
   // 5. Reject invalid scope (universal level) and unauthorized subordinate gov
   g.set_scope_univ();

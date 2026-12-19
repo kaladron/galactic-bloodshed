@@ -2,6 +2,7 @@
 
 export module commands;
 
+export import :arg_parser;
 export import :spec;
 
 import gb.entities;

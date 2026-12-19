@@ -62,6 +62,9 @@ void test_mobilize_dispatch() {
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"mobilize", "abc"});
   test::expect_contains(g.out.str(), "Illegal value");
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"mobilize", "50", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: mobilize [<percentage>]");
   std::println(std::cout, "    ✓ Illegal values rejected");
 
   // 5. JSON UI mode for status and set

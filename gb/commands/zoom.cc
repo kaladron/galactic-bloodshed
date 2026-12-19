@@ -55,13 +55,10 @@ bool parse_zoom_factor(std::string_view arg, double& out_zoom, GameObj& g) {
 namespace GB::commands {
 /// Zoom in or out for orbit display
 bool zoom(const command_t& argv, GameObj& g) {
-  if (argv.size() > 2) {
-    g.out << "Syntax: zoom [<amount>]\n";
-    return false;
-  }
-
   const int i = (g.level() == ScopeLevel::LEVEL_UNIV) ? 1 : 0;
-  if (argv.size() == 2 && !parse_zoom_factor(argv[1], g.zoom[i], g)) {
+  ArgCursor args(argv);
+  if (const auto factor_arg = args.next();
+      factor_arg && !parse_zoom_factor(*factor_arg, g.zoom[i], g)) {
     return false;
   }
 
@@ -83,6 +80,7 @@ const CommandDescriptor zoom_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 1,
+    .max_args = 2,
     .syntax = "zoom [<amount>]",
     .description = "Set zoom scale and center coordinates for orbit display",
     .handler = &zoom,

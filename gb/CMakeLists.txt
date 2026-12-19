@@ -320,7 +320,8 @@ target_link_libraries(gb_server PUBLIC auth notification server server_config se
 add_library(commands)
 target_sources(
   commands
-  PUBLIC FILE_SET CXX_MODULES FILES commands/commands.cppm
+  PUBLIC FILE_SET CXX_MODULES FILES commands/arg_parser.cppm
+                                    commands/commands.cppm
                                     commands/command_spec.cppm
   PRIVATE commands/allocate.cc
           commands/analysis.cc
@@ -479,6 +480,7 @@ gb_add_test(allocate_test SOURCES commands/allocate_test.cc)
 gb_add_test(analysis_test SOURCES commands/analysis_test.cc)
 gb_add_test(announce_test SOURCES commands/announce_test.cc EXTRA_LIBS session notification)
 gb_add_test(appoint_test SOURCES commands/appoint_test.cc)
+gb_add_test(arg_parser_test SOURCES commands/arg_parser_test.cc)
 gb_add_test(arm_test SOURCES commands/arm_test.cc)
 gb_add_test(assault_test SOURCES commands/assault_test.cc)
 gb_add_test(auth_test SOURCES server/auth_test.cc EXTRA_LIBS session auth)

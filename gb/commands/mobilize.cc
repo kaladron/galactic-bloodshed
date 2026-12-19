@@ -24,19 +24,20 @@ bool mobilize(const command_t& argv, GameObj& g) {
   const player_t Playernum = g.player();
   const ap_t APcount = 1;
 
-  if (argv.size() < 2) {
+  ArgCursor args(argv);
+  const auto pct_arg = args.next();
+  if (!pct_arg) {
     g.present(GB::presentation::MobilizeStatusViewModel{
         .planet = GB::presentation::project_planet_view(
             g.entity_manager, g.scope_context(), g.snum(), g.pnum())});
     return true;
   }
 
-  auto scanned = parse_int<int>(argv[1]);
-  if (!scanned || *scanned > 100 || *scanned < 0) {
+  const auto sum_mob = parse_percentage(*pct_arg);
+  if (!sum_mob) {
     g.out << "Illegal value.\n";
     return false;
   }
-  const auto sum_mob = static_cast<Percentage>(*scanned);
 
   if (!g.deduct_ap(g.snum(), APcount)) {
     g.out << std::format("You don't have {} action points there.\n", APcount);
@@ -44,7 +45,7 @@ bool mobilize(const command_t& argv, GameObj& g) {
   }
 
   g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& planet) {
-    planet.ensure_colony(Playernum).set_mob_set(sum_mob);
+    planet.ensure_colony(Playernum).set_mob_set(*sum_mob);
   });
   return true;
 }
@@ -55,6 +56,7 @@ const CommandDescriptor mobilize_cmd{
     .scopes = AllowedScopes::planet_only(),
     .ap = APCost::dynamic(),
     .min_args = 1,
+    .max_args = 2,
     .syntax = "mobilize [<percentage>]",
     .description =
         "Set planetary mobilization percentage for military production",

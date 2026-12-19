@@ -68,6 +68,7 @@ const CommandDescriptor pay_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::free(),
     .min_args = 3,
+    .max_args = 3,
     .syntax = "pay <race> <amount>",
     .description =
         "Transfer money from your treasury to another race's treasury",

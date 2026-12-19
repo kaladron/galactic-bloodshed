@@ -15,21 +15,10 @@ module commands;
 namespace GB::commands {
 
 bool pay(const command_t& argv, GameObj& g) {
-  player_t Playernum = g.player();
-  const auto target = g.resolve_active_player(argv[1]);
-  if (!target) return false;
-  const player_t who = *target;
-
-  auto parsed_amount = parse_int<money_t>(argv[2]);
-  if (!parsed_amount) {
-    g.out << "Invalid amount.\n";
-    return false;
-  }
-  money_t amount = *parsed_amount;
-  if (amount <= 0) {
-    g.out << "You have to give a player a positive amount of money.\n";
-    return false;
-  }
+  CommandArgs args(argv);
+  const player_t who = require_active_player(g, args.word("race"));
+  const auto amount = args.positive<money_t>("amount");
+  const player_t Playernum = g.player();
 
   if (g.current_governor().money() < amount) {
     g.out << "You don't have that much money to give!\n";

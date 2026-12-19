@@ -2,6 +2,7 @@
 
 export module commands:spec;
 
+import :arg_parser;
 import gb.entities;
 import gb.services;
 import std;
@@ -116,12 +117,86 @@ export struct CommandDescriptor {
   bool transactional = true;
 };
 
-/// Internal authorization failure thrown by permission helpers or handlers and
-/// caught by dispatch_command() to roll back mutations and outbox items.
-class AccessDeniedError : public std::runtime_error {
+/// Internal command rejection thrown by permission, lookup, or argument
+/// helpers and caught by dispatch_command() to roll back mutations and outbox
+/// items.
+class CommandRejected : public std::runtime_error {
 public:
-  using std::runtime_error::runtime_error;
+  explicit CommandRejected(const std::string& msg, bool show_syntax = false)
+      : std::runtime_error(msg), show_syntax_(show_syntax) {}
+
+  [[nodiscard]] bool show_syntax() const noexcept {
+    return show_syntax_;
+  }
+
+private:
+  bool show_syntax_;
 };
+
+/// Internal authorization failure thrown by permission helpers or handlers.
+class AccessDeniedError : public CommandRejected {
+public:
+  explicit AccessDeniedError(const std::string& msg)
+      : CommandRejected(msg, false) {}
+};
+
+/// Internal argument usage failure triggering syntax display on dispatch catch.
+class UsageError : public CommandRejected {
+public:
+  explicit UsageError(const std::string& msg) : CommandRejected(msg, true) {}
+};
+
+/// Argument cursor whose throwing accessors reject invalid input cleanly inside
+/// dispatch_command().
+export class CommandArgs : public ArgCursor {
+public:
+  using ArgCursor::ArgCursor;
+
+  [[nodiscard]] std::string_view word(std::string_view label);
+  void expect_end() const;
+  [[nodiscard]] Percentage percentage(std::string_view label);
+
+  template <std::integral T = int>
+    requires(!std::same_as<std::remove_cv_t<T>, bool>)
+  [[nodiscard]] T integer(std::string_view label) {
+    const std::string_view tok = word(label);
+    const auto parsed = parse_int<T>(tok);
+    if (!parsed) {
+      throw_invalid(label, "an integer");
+    }
+    return *parsed;
+  }
+
+  template <std::integral T = int>
+    requires(!std::same_as<std::remove_cv_t<T>, bool>)
+  [[nodiscard]] T positive(std::string_view label) {
+    const std::string_view tok = word(label);
+    const auto parsed = parse_positive<T>(tok);
+    if (!parsed) {
+      throw_invalid(label, "a positive integer");
+    }
+    return *parsed;
+  }
+
+  template <std::signed_integral T = int>
+  [[nodiscard]] T non_negative(std::string_view label) {
+    const std::string_view tok = word(label);
+    const auto parsed = parse_non_negative<T>(tok);
+    if (!parsed) {
+      throw_invalid(label, "a non-negative integer");
+    }
+    return *parsed;
+  }
+
+private:
+  [[noreturn]] static void throw_invalid(std::string_view label,
+                                         std::string_view expected);
+};
+
+/// Resolves `token` to an active (non-dissolved) empire, throwing
+/// CommandRejected (without syntax) on missing or dissolved races.
+[[nodiscard]] player_t require_active_player(const GameObj& g,
+                                             std::string_view token);
 
 /// Enforces declarative RoleRequirements checks inside dispatch or handlers.
 /// Throws AccessDeniedError with canonical messaging (or reason_override).

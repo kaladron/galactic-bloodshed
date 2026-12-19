@@ -1101,6 +1101,132 @@ void test_access_denied_truncates_partial_output() {
   ctx.verify_universe_invariants();
 }
 
+void test_usage_error_and_command_args() {
+  TestContext ctx;
+  const auto races = ctx.with_races();
+  ctx.em.mutate_star(1, [&](Star& s) { s.set_AP(races.empire, 10); });
+
+  RecordingSessionRegistry registry;
+  GameObj g(ctx.em, registry);
+  ctx.setup_game_obj(g, races.empire, 1);
+  g.set_scope_star(1);
+
+  GB::commands::CommandDescriptor args_cmd{
+      .name = "mock_args_reader",
+      .scopes = GB::commands::AllowedScopes::any(),
+      .min_args = 1,
+      .syntax = "mock_args_reader <target> <delta> <count> <limit> <rate>",
+      .handler = [](const command_t& argv, GameObj& game) -> bool {
+        GB::commands::CommandArgs args(argv);
+        const auto target = args.word("target");
+        const int delta = args.integer<int>("delta");
+        const int count = args.positive<int>("count");
+        const int limit = args.non_negative<int>("limit");
+        const Percentage rate = args.percentage("rate");
+        args.expect_end();
+        game.out << std::format("{} {} {} {} {}\n", target, delta, count, limit,
+                                rate.value());
+        return true;
+      },
+  };
+
+  // Happy path + every standardized UsageError failure mode
+  g.out.str("");
+  test::expect_true(GB::commands::dispatch_command(
+      g, args_cmd, {"mock_args_reader", "sol", "-3", "2", "0", "75"}));
+  test::expect_eq(g.out.str(), "sol -3 2 0 75\n");
+
+  const std::array<std::pair<command_t, std::string_view>, 6> bad_cases{{
+      {{"mock_args_reader"}, "Missing target."},
+      {{"mock_args_reader", "sol", "x", "2", "0", "75"},
+       "Invalid delta: expected an integer."},
+      {{"mock_args_reader", "sol", "-3", "0", "0", "75"},
+       "Invalid count: expected a positive integer."},
+      {{"mock_args_reader", "sol", "-3", "2", "-1", "75"},
+       "Invalid limit: expected a non-negative integer."},
+      {{"mock_args_reader", "sol", "-3", "2", "0", "101"},
+       "Invalid rate: expected a percentage from 0 to 100."},
+      {{"mock_args_reader", "sol", "-3", "2", "0", "75", "extra"},
+       "Too many arguments."},
+  }};
+  for (const auto& [cmd, expected] : bad_cases) {
+    g.out.str("");
+    test::expect_false(GB::commands::dispatch_command(g, args_cmd, cmd));
+    test::expect_contains(g.out.str(), expected);
+    test::expect_contains(
+        g.out.str(),
+        "Syntax: mock_args_reader <target> <delta> <count> <limit> <rate>");
+  }
+
+  // Empty syntax omits trailing "Syntax:" line
+  GB::commands::CommandDescriptor no_syntax_cmd{
+      .name = "mock_no_syntax",
+      .scopes = GB::commands::AllowedScopes::any(),
+      .handler = [](const command_t& argv, GameObj&) -> bool {
+        GB::commands::CommandArgs args(argv);
+        std::ignore = args.word("item");
+        return true;
+      },
+  };
+  g.out.str("");
+  test::expect_false(
+      GB::commands::dispatch_command(g, no_syntax_cmd, {"mock_no_syntax"}));
+  test::expect_eq(g.out.str(), "Missing item.\n");
+
+  // Full rollback, outbox discard, output truncation, and single-envelope JSON
+  GB::commands::CommandDescriptor rollback_cmd{
+      .name = "mock_rollback",
+      .scopes = GB::commands::AllowedScopes::any(),
+      .ap = GB::commands::APCost::fixed_star(2),
+      .syntax = "mock_rollback <amount>",
+      .handler = [](const command_t& argv, GameObj& game) -> bool {
+        game.out << "partial header";
+        game.entity_manager.mutate_star(1, [](Star& s) { s.set_gravity(9.5); });
+        game.session_registry.notify_race(3, "leaked");
+        GB::commands::CommandArgs args(argv);
+        std::ignore = args.positive<int>("amount");
+        return true;
+      },
+  };
+  const double orig_gravity = ctx.em.peek_star(1)->gravity();
+  for (UiMode mode : {UiMode::ASCII, UiMode::JSON}) {
+    g.set_ui_mode(mode);
+    g.out.clear();
+    registry.clear_notifications();
+    test::expect_false(GB::commands::dispatch_command(g, rollback_cmd,
+                                                      {"mock_rollback", "0"}));
+    test::expect_false(g.out.str().contains("partial header"));
+    test::expect_contains(g.out.str(),
+                          "Invalid amount: expected a positive integer.");
+    test::expect_contains(g.out.str(), "Syntax: mock_rollback <amount>");
+    if (mode == UiMode::JSON) {
+      test::expect_count(g.out.str(), R"("type":"message")", 1);
+      test::expect_false(g.out.str().contains(R"("type":"star")"));
+    }
+    test::expect_true(registry.notifications.empty());
+    test::expect_eq(ctx.em.peek_star(1)->AP(races.empire), 10U);
+    test::expect_eq(ctx.em.peek_star(1)->gravity(), orig_gravity);
+    test::expect_ne(g.race, nullptr);
+  }
+  g.set_ui_mode(UiMode::ASCII);
+
+  // Fail-fast EntityNotFoundError is NOT swallowed by CommandRejected catch
+  GB::commands::CommandDescriptor corrupt_cmd{
+      .name = "mock_corrupt",
+      .scopes = GB::commands::AllowedScopes::any(),
+      .handler = [](const command_t&, GameObj& game) -> bool {
+        std::ignore = game.entity_manager.peek_star(999);
+        return true;
+      },
+  };
+  test::expect_throws<EntityNotFoundError>([&]() {
+    (void)GB::commands::dispatch_command(g, corrupt_cmd, {"mock_corrupt"});
+  });
+  ctx.setup_game_obj(g, races.empire, 1);
+
+  ctx.verify_universe_invariants();
+}
+
 }  // namespace
 
 int main() {
@@ -1117,6 +1243,7 @@ int main() {
   test_json_dirty_entity_auto_emission();
   test_guest_read_only_scope_enforcement();
   test_access_denied_truncates_partial_output();
+  test_usage_error_and_command_args();
 
   std::println(std::cout, "✓ dispatch_pipeline_test passed!");
   return 0;

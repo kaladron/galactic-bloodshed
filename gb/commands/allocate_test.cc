@@ -52,23 +52,13 @@ int main() {
                "    ✓ Missing and extra argument syntax errors verified");
 
   // 3. Non-positive and non-numeric allocation rejection
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"allocate", "0"});
-  test::expect_contains(
-      g.out.str(), "You must specify a positive amount of APs to allocate.");
-
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"allocate", "-5"});
-  test::expect_contains(
-      g.out.str(), "You must specify a positive amount of APs to allocate.");
-
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"allocate", "abc"});
-  test::expect_contains(
-      g.out.str(), "You must specify a positive amount of APs to allocate.");
-  ctx.assert_dispatch_rejected(g, {"allocate", "15abc"});
-  test::expect_contains(
-      g.out.str(), "You must specify a positive amount of APs to allocate.");
+  for (const std::string_view bad : {"0", "-5", "abc", "15abc"}) {
+    g.out.str("");
+    ctx.assert_dispatch_rejected(g, {"allocate", std::string{bad}});
+    test::expect_contains(
+        g.out.str(), "Invalid action points: expected a positive integer.");
+    test::expect_contains(g.out.str(), "Syntax: allocate <action points>");
+  }
   std::println(std::cout, "    ✓ Non-positive/invalid allocation rejected");
 
   // 4. Over-allocation rejection (more than universe has)

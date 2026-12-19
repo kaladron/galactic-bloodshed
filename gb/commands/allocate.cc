@@ -12,18 +12,15 @@ import std;
 
 namespace GB::commands {
 bool allocate(const command_t& argv, GameObj& g) {
+  CommandArgs args(argv);
+  const ap_t alloc = args.positive<ap_t>("action points");
+
   const auto star_id = g.enclosing_star();
   if (!star_id) {
     g.out << "Invalid scope for this command.\n";
     return false;
   }
-  player_t Playernum = g.player();
-  const auto alloc_opt = parse_positive<ap_t>(argv[1]);
-  if (!alloc_opt) {
-    g.out << "You must specify a positive amount of APs to allocate.\n";
-    return false;
-  }
-  const ap_t alloc = *alloc_opt;
+  const player_t Playernum = g.player();
 
   const auto& univ = *g.entity_manager.peek_universe();
   const auto& star_ref = *g.entity_manager.peek_star(*star_id);

@@ -78,6 +78,48 @@ void require_roles(const GameObj& g, const RoleRequirements& roles,
   }
 }
 
+player_t require_active_player(const GameObj& g, std::string_view token) {
+  const auto found = g.find_active_player(token);
+  if (found) {
+    return *found;
+  }
+  switch (found.error()) {
+    case PlayerLookupError::NotFound:
+      throw CommandRejected("No such player.\n");
+    case PlayerLookupError::Dissolved:
+      throw CommandRejected("That player has dissolved.\n");
+  }
+  std::unreachable();
+}
+
+std::string_view CommandArgs::word(std::string_view label) {
+  const auto tok = next();
+  if (!tok) {
+    throw UsageError(std::format("Missing {}.\n", label));
+  }
+  return *tok;
+}
+
+void CommandArgs::expect_end() const {
+  if (!exhausted()) {
+    throw UsageError("Too many arguments.\n");
+  }
+}
+
+Percentage CommandArgs::percentage(std::string_view label) {
+  const std::string_view tok = word(label);
+  const auto parsed = parse_percentage(tok);
+  if (!parsed) {
+    throw_invalid(label, "a percentage from 0 to 100");
+  }
+  return *parsed;
+}
+
+void CommandArgs::throw_invalid(std::string_view label,
+                                std::string_view expected) {
+  throw UsageError(std::format("Invalid {}: expected {}.\n", label, expected));
+}
+
 bool dispatch_command(GameObj& g, const CommandDescriptor& desc,
                       const command_t& argv) {
   switch (g.reconcile_session()) {
@@ -117,7 +159,8 @@ bool dispatch_command(GameObj& g, const CommandDescriptor& desc,
   // 3. Argument Count Check
   if (argv.size() < desc.min_args ||
       (desc.max_args && argv.size() > *desc.max_args)) {
-    g.out << std::format("Syntax: {}\n", desc.syntax);
+    g.present(GB::presentation::make_output_message(
+        std::format("Syntax: {}\n", desc.syntax)));
     return false;
   }
 
@@ -223,13 +266,17 @@ bool dispatch_command(GameObj& g, const CommandDescriptor& desc,
         success = false;
       }
     }
-  } catch (const AccessDeniedError& e) {
+  } catch (const CommandRejected& e) {
     abort_dispatch();
     if (g.player() > 0) {
       g.race = g.entity_manager.peek_race(g.player());
     }
     g.out.truncate(out_checkpoint);
-    g.present(GB::presentation::make_output_message(e.what()));
+    std::string msg = e.what();
+    if (e.show_syntax() && !desc.syntax.empty()) {
+      msg += std::format("Syntax: {}\n", desc.syntax);
+    }
+    g.present(GB::presentation::make_output_message(msg));
     return false;
   } catch (const ReadOnlyError&) {
     abort_dispatch();

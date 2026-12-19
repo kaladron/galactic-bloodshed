@@ -54,34 +54,38 @@ void test_pay_dispatch() {
   std::println(std::cout, "    ✓ Insufficient funds rejection verified");
 
   // 4. Negative, zero, and non-numeric amount rejection
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"pay", "2", "-100"});
-  test::expect_contains(
-      g.out.str(), "You have to give a player a positive amount of money.");
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"pay", "2", "0"});
-  test::expect_contains(
-      g.out.str(), "You have to give a player a positive amount of money.");
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"pay", "2", "abc"});
-  test::expect_contains(g.out.str(), "Invalid amount.");
-  ctx.assert_dispatch_rejected(g, {"pay", "2", "100abc"});
-  test::expect_contains(g.out.str(), "Invalid amount.");
+  for (const std::string_view bad : {"-100", "0", "abc", "100abc"}) {
+    g.out.str("");
+    ctx.assert_dispatch_rejected(g, {"pay", "2", std::string{bad}});
+    test::expect_contains(g.out.str(),
+                          "Invalid amount: expected a positive integer.");
+    test::expect_contains(g.out.str(), "Syntax: pay <race> <amount>");
+  }
   std::println(
       std::cout,
       "    ✓ Negative, zero, and non-numeric amount rejection verified");
 
-  // 5. Invalid player and extra-argument syntax rejection
+  // 5. Missing/dissolved player (no Syntax suffix) and extra-arg rejection
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"pay", "99", "100"});
   test::expect_contains(g.out.str(), "No such player.");
+  test::expect_false(g.out.str().contains("Syntax:"));
+
+  ctx.em.mutate_race(2, [](Race& r) { r.set_dissolved(true); });
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"pay", "2", "100"});
+  test::expect_contains(g.out.str(), "That player has dissolved.");
+  test::expect_false(g.out.str().contains("Syntax:"));
+  ctx.em.mutate_race(2, [](Race& r) { r.set_dissolved(false); });
+
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"pay", "2", "100", "extra"});
   test::expect_contains(g.out.str(), "Syntax: pay <race> <amount>");
   test::expect_eq(ctx.em.peek_race(1)->leader().money(), 9500);
   test::expect_eq(ctx.em.peek_race(2)->leader().money(), 1500);
-  std::println(std::cout,
-               "    ✓ Invalid player and extra-arg rejection verified");
+  std::println(
+      std::cout,
+      "    ✓ Missing/dissolved player and extra-arg rejection verified");
 
   // 6. Cumulative transfer check (in UiMode::JSON)
   g.set_ui_mode(UiMode::JSON);

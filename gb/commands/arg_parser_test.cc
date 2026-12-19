@@ -47,9 +47,10 @@ consteval bool test_consteval_parsers_and_cursor() {
     return false;
   }
   ArgCursor tail{cursor.rest()};
-  return tail.remaining() == 2 && tail.next() == "alpha" &&
-         tail.next() == "beta" && !tail.next().has_value() &&
-         !tail.peek().has_value() && tail.exhausted();
+  return tail.remaining() == 2 && tail.accept("alpha") &&
+         !tail.accept("nope") && tail.accept("beta") && !tail.accept("beta") &&
+         !tail.next().has_value() && !tail.peek().has_value() &&
+         tail.exhausted();
 }
 static_assert(test_consteval_parsers_and_cursor());
 
@@ -78,8 +79,11 @@ void test_arg_cursor() {
 
   ArgCursor sub(args.rest());
   test::expect_eq(sub.remaining(), std::size_t{2});
-  test::expect_eq(sub.next(), std::optional<std::string_view>{"speed"});
-  test::expect_eq(sub.next(), std::optional<std::string_view>{"5"});
+  test::expect_false(sub.accept("beta"));
+  test::expect_true(sub.accept("speed"));
+  test::expect_eq(sub.remaining(), std::size_t{1});
+  test::expect_true(sub.accept("5"));
+  test::expect_false(sub.accept("5"));
   test::expect_true(sub.exhausted());
   test::expect_false(sub.next().has_value());
 }

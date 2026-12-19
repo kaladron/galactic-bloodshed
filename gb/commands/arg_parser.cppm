@@ -44,6 +44,14 @@ public:
     return std::string_view{args_[index_++]};
   }
 
+  [[nodiscard]] constexpr bool accept(std::string_view expected) noexcept {
+    if (exhausted() || args_[index_] != expected) {
+      return false;
+    }
+    ++index_;
+    return true;
+  }
+
   [[nodiscard]] constexpr std::span<const std::string> rest() const noexcept {
     return args_.subspan(index_);
   }

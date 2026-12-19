@@ -119,19 +119,15 @@ void test_tax_domain_errors() {
   // 2. Domain error: Illegal value (>100 or <0)
   ctx.em.mutate_race(races.empire,
                      [&](Race& r) { r.set_gov_ship(races.empire_gov_ship); });
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"tax", "150"});
-  test::expect_contains(g.out.str(), "Illegal value.");
-  test::expect_eq(ctx.em.peek_planet(1, 1)->colony(races.empire).newtax(), 10);
-
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"tax", "-10"});
-  test::expect_contains(g.out.str(), "Illegal value.");
-  test::expect_eq(ctx.em.peek_planet(1, 1)->colony(races.empire).newtax(), 10);
-
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"tax", "abc"});
-  test::expect_contains(g.out.str(), "Illegal value.");
+  for (const std::string_view bad : {"150", "-10", "abc"}) {
+    g.out.str("");
+    ctx.assert_dispatch_rejected(g, {"tax", std::string{bad}});
+    test::expect_contains(g.out.str(),
+                          "Invalid rate: expected a percentage from 0 to 100.");
+    test::expect_contains(g.out.str(), "Syntax: tax [<rate>]");
+    test::expect_eq(ctx.em.peek_planet(1, 1)->colony(races.empire).newtax(),
+                    10);
+  }
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"tax", "20", "extra"});
   test::expect_contains(g.out.str(), "Syntax: tax [<rate>]");

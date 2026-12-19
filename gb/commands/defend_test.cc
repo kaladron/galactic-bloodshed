@@ -368,8 +368,13 @@ void test_defend_domain_errors() {
   ctx.setup_game_obj(g, defender, 1);
   g.set_scope_planet(1, 1);
 
-  // 1. Min args (< 3 args)
+  // 1. Min args (< 3 args) and max args (> 4 args)
   ctx.assert_dispatch_rejected(g, {"defend", "1"});
+  test::expect_contains(g.out.str(),
+                        "Syntax: defend <ship> <sector> [<strength>]");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"defend", "1", "5,5", "10", "extra"});
   test::expect_contains(g.out.str(),
                         "Syntax: defend <ship> <sector> [<strength>]");
 
@@ -377,9 +382,19 @@ void test_defend_domain_errors() {
   ctx.assert_dispatch_rejected(g, {"defend", "abc", "5,5"});
   test::expect_contains(g.out.str(), "Bad ship number");
 
-  // 3. Bad sector format
+  // 3. Bad sector format and invalid strength arguments
   ctx.assert_dispatch_rejected(g, {"defend", "1", "bad_coords"});
   test::expect_contains(g.out.str(), "Bad format");
+
+  for (const std::string_view bad_strength : {"abc", "0", "-5"}) {
+    g.out.str("");
+    ctx.assert_dispatch_rejected(
+        g, {"defend", "1", "5,5", std::string{bad_strength}});
+    test::expect_contains(g.out.str(),
+                          "Invalid strength: expected a positive integer.");
+    test::expect_contains(g.out.str(),
+                          "Syntax: defend <ship> <sector> [<strength>]");
+  }
 
   // 4. Command matrix validation (roles, guests, governor, scopes)
   TestCommandMatrix(ctx, "defend")

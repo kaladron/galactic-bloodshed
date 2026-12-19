@@ -20,31 +20,33 @@ struct ParsedCaptureArgs {
   std::optional<population_t> boarders{std::nullopt};
 };
 
-std::optional<ParsedCaptureArgs> parse_capture_args(const command_t& argv) {
-  if (argv.size() < 3) {
-    return ParsedCaptureArgs{};
-  }
-  if (argv.size() == 3) {
-    if (argv[2].starts_with("civ")) {
-      return ParsedCaptureArgs{.what = PopulationType::CIV};
+ParsedCaptureArgs parse_capture_args(GB::commands::CommandArgs& args) {
+  ParsedCaptureArgs parsed{};
+  if (const auto first = args.peek()) {
+    if (first->starts_with("civ")) {
+      (void)args.next();
+      args.expect_end();
+      parsed.what = PopulationType::CIV;
+      return parsed;
     }
-    if (argv[2].starts_with("mil")) {
-      return ParsedCaptureArgs{.what = PopulationType::MIL};
+    if (first->starts_with("mil")) {
+      (void)args.next();
+      args.expect_end();
+      parsed.what = PopulationType::MIL;
+      return parsed;
     }
-    return ParsedCaptureArgs{
-        .what = PopulationType::CIV,
-        .boarders = parse_int<population_t>(argv[2]).value_or(population_t{0}),
-    };
+    parsed.boarders = args.positive<population_t>("boarders");
+    if (const auto kind = args.next()) {
+      if (kind->starts_with("civ")) {
+        parsed.what = PopulationType::CIV;
+      } else if (kind->starts_with("mil")) {
+        parsed.what = PopulationType::MIL;
+      } else {
+        throw GB::commands::UsageError("Capture with what?\n");
+      }
+    }
   }
-  const population_t cnt =
-      parse_int<population_t>(argv[2]).value_or(population_t{0});
-  if (argv[3].starts_with("civ")) {
-    return ParsedCaptureArgs{.what = PopulationType::CIV, .boarders = cnt};
-  }
-  if (argv[3].starts_with("mil")) {
-    return ParsedCaptureArgs{.what = PopulationType::MIL, .boarders = cnt};
-  }
-  return std::nullopt;
+  return parsed;
 }
 
 void notify_capture_result(GameObj& g, const LandedBoardingResult& res) {
@@ -65,20 +67,16 @@ void notify_capture_result(GameObj& g, const LandedBoardingResult& res) {
 namespace GB::commands {
 
 bool capture(const command_t& argv, GameObj& g) {
-  const auto target_shipno = string_to_shipnum(argv[1]);
-  if (!target_shipno || *target_shipno <= 0) {
+  CommandArgs args{argv};
+  const auto target_shipno = string_to_shipnum(args.word("ship"));
+  if (!target_shipno) {
     g.out << "Illegal ship value.\n";
     return false;
   }
 
-  const auto parsed = parse_capture_args(argv);
-  if (!parsed) {
-    g.out << "Capture with what?\n";
-    return false;
-  }
-
+  const auto parsed = parse_capture_args(args);
   auto res = capture_landed_ship(g.entity_manager, g.snum(), g.pnum(),
-                                 *target_shipno, parsed->boarders, parsed->what,
+                                 *target_shipno, parsed.boarders, parsed.what,
                                  g.player(), g.governor(), g.god());
   if (!res) {
     g.out << GB::presentation::format_capture_error(res.error());
@@ -96,6 +94,7 @@ const CommandDescriptor capture_cmd{
     .scopes = AllowedScopes::planet_only(),
     .ap = APCost::dynamic(),
     .min_args = 2,
+    .max_args = 4,
     .syntax = "capture <ship> [<number>] [civilians|military]",
     .description = "Attempt to capture a landed enemy ship with ground forces",
     .handler = &capture,

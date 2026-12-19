@@ -70,16 +70,16 @@ namespace GB::commands {
 
 /*! Ship vs planet */
 bool bombard(const command_t& argv, GameObj& g) {
-  const std::optional<std::string_view> coords_arg =
-      argv.size() > 2 ? std::optional<std::string_view>{argv[2]} : std::nullopt;
+  CommandArgs args{argv};
+  const std::string_view ship_selector = args.word("ship");
+  const std::optional<std::string_view> coords_arg = args.next();
   std::optional<weapon_power_t> requested_strength;
-  if (argv.size() > 3) {
-    auto parsed = parse_int<weapon_power_t>(argv[3]);
-    requested_strength = parsed.value_or(-1);
+  if (!args.exhausted()) {
+    requested_strength = args.positive<weapon_power_t>("strength");
   }
 
   bool any_fired = false;
-  for (auto ship_handle : ScopedCommandableShips(g, argv[1])) {
+  for (auto ship_handle : ScopedCommandableShips(g, ship_selector)) {
     auto res = bombard_single_ship(g.entity_manager, *ship_handle, coords_arg,
                                    requested_strength, g.player(), g.god());
     if (!res) {
@@ -103,6 +103,7 @@ const CommandDescriptor bombard_cmd{
     .scopes = AllowedScopes::planet_or_ship(),
     .ap = APCost::dynamic(),
     .min_args = 2,
+    .max_args = 4,
     .syntax = "bombard <ship> [<x,y> [<strength>]]",
     .description = "Bombard planetary sectors from orbiting or AFV ships",
     .handler = &bombard,

@@ -202,8 +202,13 @@ void test_fire_domain_errors_and_surface_geometry() {
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_star(1);
 
-  // 1. Min args check (< 3 args) via dispatch
+  // 1. Min args check (< 3 args) and max args check (> 4 args) via dispatch
   ctx.assert_dispatch_rejected(g, {"fire", "#1"});
+  test::expect_contains(g.out.str(),
+                        "Syntax: fire <ship> <target> [<strength>]");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"fire", "#1", "#2", "10", "extra"});
   test::expect_contains(g.out.str(),
                         "Syntax: fire <ship> <target> [<strength>]");
 
@@ -213,13 +218,15 @@ void test_fire_domain_errors_and_surface_geometry() {
   ctx.assert_dispatch_rejected(g, {"fire", "#1", "invalid"});
   test::expect_contains(g.out.str(), "Bad ship number.");
 
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"fire", "#1", "#2", "notanumber"});
-  test::expect_contains(g.out.str(), "No attack.");
-
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"fire", "#1", "#2", "0"});
-  test::expect_contains(g.out.str(), "No attack.");
+  for (const std::string_view bad_strength : {"notanumber", "0", "-5"}) {
+    g.out.str("");
+    ctx.assert_dispatch_rejected(
+        g, {"fire", "#1", "#2", std::string{bad_strength}});
+    test::expect_contains(g.out.str(),
+                          "Invalid strength: expected a positive integer.");
+    test::expect_contains(g.out.str(),
+                          "Syntax: fire <ship> <target> [<strength>]");
+  }
 
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"fire", "#1", "#999", "10"});

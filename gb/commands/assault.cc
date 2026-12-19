@@ -22,33 +22,33 @@ struct ParsedAssaultArgs {
   std::optional<population_t> boarders{std::nullopt};
 };
 
-std::optional<ParsedAssaultArgs> parse_assault_args(const command_t& argv,
-                                                    GameObj& g) {
-  if (argv.size() == 3) {
-    return ParsedAssaultArgs{};
-  }
-  if (argv.size() == 4) {
-    if (argv[3].starts_with("civ")) {
-      return ParsedAssaultArgs{.what = PopulationType::CIV};
+ParsedAssaultArgs parse_assault_args(CommandArgs& args) {
+  ParsedAssaultArgs parsed{};
+  if (const auto first = args.peek()) {
+    if (first->starts_with("civ")) {
+      (void)args.next();
+      args.expect_end();
+      parsed.what = PopulationType::CIV;
+      return parsed;
     }
-    if (argv[3].starts_with("mil")) {
-      return ParsedAssaultArgs{.what = PopulationType::MIL};
+    if (first->starts_with("mil")) {
+      (void)args.next();
+      args.expect_end();
+      parsed.what = PopulationType::MIL;
+      return parsed;
     }
-    return ParsedAssaultArgs{
-        .what = PopulationType::MIL,
-        .boarders = parse_int<population_t>(argv[3]).value_or(population_t{0}),
-    };
+    parsed.boarders = args.positive<population_t>("boarders");
+    if (const auto kind = args.next()) {
+      if (kind->starts_with("civ")) {
+        parsed.what = PopulationType::CIV;
+      } else if (kind->starts_with("mil")) {
+        parsed.what = PopulationType::MIL;
+      } else {
+        throw UsageError("Assault with what?\n");
+      }
+    }
   }
-  const population_t cnt =
-      parse_int<population_t>(argv[3]).value_or(population_t{0});
-  if (argv[4].starts_with("civ")) {
-    return ParsedAssaultArgs{.what = PopulationType::CIV, .boarders = cnt};
-  }
-  if (argv[4].starts_with("mil")) {
-    return ParsedAssaultArgs{.what = PopulationType::MIL, .boarders = cnt};
-  }
-  g.out << "Assault with what?\n";
-  return std::nullopt;
+  return parsed;
 }
 
 void notify_boarding_outcome(GameObj& g, const BoardingOutcomeReport& b) {
@@ -69,21 +69,19 @@ void notify_boarding_outcome(GameObj& g, const BoardingOutcomeReport& b) {
 }  // namespace
 
 bool assault(const command_t& argv, GameObj& g) {
-  const auto parsed = parse_assault_args(argv, g);
-  if (!parsed) {
+  CommandArgs args{argv};
+  const std::string_view ship_selector = args.word("ship");
+  const auto target_id = string_to_shipnum(args.word("target ship"));
+  if (!target_id) {
+    g.out << "Invalid ship number.\n";
     return false;
   }
+  const auto parsed = parse_assault_args(args);
 
   bool any_assaulted = false;
-  for (auto ship_handle : ScopedCommandableShips(g, argv[1])) {
-    const auto target_id = string_to_shipnum(argv[2]);
-    if (!target_id) {
-      g.out << "Invalid ship number.\n";
-      return any_assaulted;
-    }
-
+  for (auto ship_handle : ScopedCommandableShips(g, ship_selector)) {
     auto res = assault_single_ship(g.entity_manager, *ship_handle, *target_id,
-                                   parsed->what, parsed->boarders, g.player(),
+                                   parsed.what, parsed.boarders, g.player(),
                                    g.governor(), g.god());
     if (!res) {
       g.out << GB::presentation::render_assault_error(res.error());
@@ -117,6 +115,7 @@ const CommandDescriptor assault_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::dynamic(),
     .min_args = 3,
+    .max_args = 5,
     .syntax = "assault <ship> <target_ship> [<boarders>] [civilians|military]",
     .description = "Assault and attempt to capture a target ship",
     .handler = &assault,

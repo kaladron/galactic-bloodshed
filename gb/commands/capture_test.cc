@@ -151,8 +151,13 @@ void test_capture_domain_errors() {
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_planet(1, 1);
 
-  // 1. Min args check (< 2 args)
+  // 1. Min args check (< 2 args) and max args check (> 4 args)
   ctx.assert_dispatch_rejected(g, {"capture"});
+  test::expect_contains(
+      g.out.str(), "Syntax: capture <ship> [<number>] [civilians|military]");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"capture", "#1", "50", "military", "extra"});
   test::expect_contains(
       g.out.str(), "Syntax: capture <ship> [<number>] [civilians|military]");
 
@@ -193,19 +198,47 @@ void test_capture_domain_errors() {
   test::expect_contains(g.out.str(), "don't own the sector");
   test::expect_eq(ctx.em.peek_star(1)->AP(attacker), initial_ap);
 
-  // 6. Invalid population type and non-numeric / zero boarder counts
+  // 6. Invalid population type, reversed order, zero/non-numeric boarders,
+  // and zero available troops in sector
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"capture", "#1", "10", "lasers"});
   test::expect_contains(g.out.str(), "Capture with what?");
   test::expect_eq(ctx.em.peek_star(1)->AP(attacker), initial_ap);
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"capture", "#1", "0"});
-  test::expect_contains(g.out.str(), "Illegal number of boarders");
+  ctx.assert_dispatch_rejected(g, {"capture", "#1", "civ", "5"});
+  test::expect_contains(g.out.str(), "Too many arguments.");
+  test::expect_contains(
+      g.out.str(), "Syntax: capture <ship> [<number>] [civilians|military]");
+  test::expect_eq(ctx.em.peek_star(1)->AP(attacker), initial_ap);
+
+  for (const std::string_view bad_count : {"0", "abc"}) {
+    g.out.str("");
+    ctx.assert_dispatch_rejected(g, {"capture", "#1", std::string{bad_count}});
+    test::expect_contains(g.out.str(),
+                          "Invalid boarders: expected a positive integer.");
+    test::expect_contains(
+        g.out.str(), "Syntax: capture <ship> [<number>] [civilians|military]");
+  }
+  test::expect_eq(ctx.em.peek_star(1)->AP(attacker), initial_ap);
+
+  const population_t saved_troops =
+      ctx.em.peek_sectormap(1, 1)->get(Coordinates{5, 5}).get_troops();
+  ctx.em.mutate_sectormap(
+      1, 1, [](SectorMap& smap) { smap.get(Coordinates{5, 5}).set_troops(0); });
+  ctx.em.mutate_planet(1, 1, [&](Planet& p) {
+    p.sync_demographics(*ctx.em.peek_sectormap(1, 1));
+  });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"capture", "#1", "abc"});
+  ctx.assert_dispatch_rejected(g, {"capture", "#1", "mil"});
   test::expect_contains(g.out.str(), "Illegal number of boarders");
   test::expect_eq(ctx.em.peek_star(1)->AP(attacker), initial_ap);
+  ctx.em.mutate_sectormap(1, 1, [&](SectorMap& smap) {
+    smap.get(Coordinates{5, 5}).set_troops(saved_troops);
+  });
+  ctx.em.mutate_planet(1, 1, [&](Planet& p) {
+    p.sync_demographics(*ctx.em.peek_sectormap(1, 1));
+  });
 
   // 7. Illegal ship values, non-existent ship, self-owned ship, and wrong
   // planet/star
@@ -286,6 +319,28 @@ void test_capture_civilian_victory() {
 
   const auto* smap = ctx.em.peek_sectormap(1, 1);
   test::expect_eq(smap->get(Coordinates{5, 5}).get_popn(), 30);
+
+  // Capture with "civ" omitting count and 3-arg numeric count defaulting to civ
+  shipnum_t civ_prefix_target = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
+                                    .owned_by(defender, 1)
+                                    .landed_on(1, 1, Coordinates(5, 5))
+                                    .with_crew(0, 0)
+                                    .with_destruct(0)
+                                    .build();
+  ctx.assert_dispatch_success(
+      g, {"capture", std::format("#{}", civ_prefix_target.value), "civ"}, 1);
+  test::expect_eq(ctx.em.peek_ship(civ_prefix_target)->owner(), attacker);
+
+  shipnum_t count_only_target = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
+                                    .owned_by(defender, 1)
+                                    .landed_on(1, 1, Coordinates(5, 5))
+                                    .with_crew(0, 0)
+                                    .with_destruct(0)
+                                    .build();
+  ctx.assert_dispatch_success(
+      g, {"capture", std::format("#{}", count_only_target.value), "5"}, 1);
+  test::expect_eq(ctx.em.peek_ship(count_only_target)->owner(), attacker);
+  test::expect_eq(ctx.em.peek_ship(count_only_target)->popn(), 5);
 
   // Capture with military omitting optional <boarders> count
   shipnum_t mil_target = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)

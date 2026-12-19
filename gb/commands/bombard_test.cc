@@ -5,6 +5,7 @@
 
 import commands;
 import gb.entities;
+import gb.mechanics;
 import gb.services;
 import test;
 import std;
@@ -148,8 +149,12 @@ void test_bombard_domain_errors() {
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_planet(1, 1);
 
-  // 1. Min args check (< 2 args)
+  // 1. Min args check (< 2 args) and max args check (> 4 args)
   ctx.assert_dispatch_rejected(g, {"bombard"});
+  test::expect_contains(g.out.str(),
+                        "Syntax: bombard <ship> [<x,y> [<strength>]]");
+
+  ctx.assert_dispatch_rejected(g, {"bombard", "#1", "5,5", "10", "extra"});
   test::expect_contains(g.out.str(),
                         "Syntax: bombard <ship> [<x,y> [<strength>]]");
 
@@ -181,14 +186,31 @@ void test_bombard_preconditions_afv_and_retaliation() {
   test::expect_contains(g.out.str(), "Illegal sector.");
   test::expect_eq(ctx.em.peek_star(1)->AP(attacker), ap_before);
 
-  // 2. Non-numeric or zero strength does NOT deduct Star AP
-  ctx.assert_dispatch_rejected(g, {"bombard", "#1", "5,5", "abc"});
-  test::expect_contains(g.out.str(), "No attack.");
-  test::expect_eq(ctx.em.peek_star(1)->AP(attacker), ap_before);
+  // 2. Non-numeric, zero, or negative strength does NOT deduct Star AP
+  for (const std::string_view bad_strength : {"abc", "0", "-5"}) {
+    g.out.str("");
+    ctx.assert_dispatch_rejected(
+        g, {"bombard", "#1", "5,5", std::string{bad_strength}});
+    test::expect_contains(g.out.str(),
+                          "Invalid strength: expected a positive integer.");
+    test::expect_contains(g.out.str(),
+                          "Syntax: bombard <ship> [<x,y> [<strength>]]");
+    test::expect_eq(ctx.em.peek_star(1)->AP(attacker), ap_before);
+  }
 
-  ctx.assert_dispatch_rejected(g, {"bombard", "#1", "5,5", "0"});
+  const auto saved_destruct = ctx.em.peek_ship(1)->destruct();
+  ctx.em.mutate_ship(1, [](Ship& s) { s.admin_override_destruct(0); });
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"bombard", "#1", "5,5"});
   test::expect_contains(g.out.str(), "No attack.");
   test::expect_eq(ctx.em.peek_star(1)->AP(attacker), ap_before);
+  ctx.em.mutate_ship(1, [&](Ship& s) {
+    s.admin_override_destruct(saved_destruct);
+    const auto neg_res = bombard_single_ship(
+        ctx.em, s, "5,5", weapon_power_t{-1}, attacker, false);
+    test::expect_false(neg_res.has_value());
+    test::expect_eq(neg_res.error().reason, BombardErrorReason::NoAttack);
+  });
 
   // 3. Spaceborne AFV cannot bombard
   const auto afv_id = TestShipBuilder(ctx.em, ShipType::OTYPE_AFV)

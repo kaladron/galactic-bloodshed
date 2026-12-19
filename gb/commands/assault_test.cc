@@ -147,23 +147,38 @@ void test_assault_validation_and_ap_invariants() {
   // Set star AP to 5 to verify failed assaults do NOT deduct AP
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(attacker, 5); });
 
-  // 0. Min args check via dispatcher
+  // 0. Min args check and max args check via dispatcher
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"assault"});
   test::expect_contains(g.out.str(), "Syntax: assault ");
 
-  // 1. Invalid population type ("aliens") and invalid boarder counts
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"assault", "#1", "#3", "5", "mil", "extra"});
+  test::expect_contains(g.out.str(), "Syntax: assault ");
+
+  // 1. Invalid population type ("aliens"), reversed args, and invalid boarders
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"assault", "#1", "#3", "5", "aliens"});
   test::expect_contains(g.out.str(), "Assault with what?");
+  ctx.assert_dispatch_rejected(g, {"assault", "#1", "#3", "civ", "5"});
+  test::expect_contains(g.out.str(), "Too many arguments.");
+  test::expect_contains(g.out.str(), "Syntax: assault ");
   ctx.assert_dispatch_rejected(g, {"assault", "#1", "#3", "0"});
-  test::expect_contains(g.out.str(), "Illegal number of boarders (0).");
+  test::expect_contains(g.out.str(),
+                        "Invalid boarders: expected a positive integer.");
+  test::expect_contains(g.out.str(), "Syntax: assault ");
   ctx.assert_dispatch_rejected(g, {"assault", "#1", "#3", "aliens"});
-  test::expect_contains(g.out.str(), "Illegal number of boarders (0).");
+  test::expect_contains(g.out.str(),
+                        "Invalid boarders: expected a positive integer.");
+  test::expect_contains(g.out.str(), "Syntax: assault ");
   ctx.assert_dispatch_rejected(g, {"assault", "#1", "#3", "civ"});
   test::expect_contains(g.out.str(),
                         "You have no crew on this ship to assault with.");
   test::expect_eq(ctx.em.peek_star(1)->AP(attacker), 5);
+
+  // Hoisted target parsing fails even when source ship selector matches none
+  ctx.assert_dispatch_rejected(g, {"assault", "#999", "badnum"});
+  test::expect_contains(g.out.str(), "Invalid ship number.");
 
   // 2. Pods cannot assault
   shipnum_t pod_id = TestShipBuilder(ctx.em, ShipType::STYPE_POD)
@@ -186,9 +201,12 @@ void test_assault_validation_and_ap_invariants() {
                         "You have no crew on this ship to assault with.");
   test::expect_eq(ctx.em.peek_star(1)->AP(attacker), 5);
 
-  // 4. No troops on ship when assaulting with "mil"
+  // 4. No troops on ship when assaulting with "mil" (4-arg and 5-arg forms)
   ctx.em.mutate_ship(1, [](Ship& s) { s.admin_override_troops(0); });
   g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"assault", "#1", "#3", "mil"});
+  test::expect_contains(g.out.str(),
+                        "You have no troops on this ship to assault with.");
   ctx.assert_dispatch_rejected(g, {"assault", "#1", "#3", "5", "mil"});
   test::expect_contains(g.out.str(),
                         "You have no troops on this ship to assault with.");
@@ -372,8 +390,14 @@ void test_assault_combat_boobytrap_and_unmooring() {
                                .with_destruct(0)
                                .build();
   g.out.str("");
+  ctx.assert_dispatch_rejected(
+      g, {"assault", "#1", std::format("#{}", safe_mine_id.value), "aliens"});
+  test::expect_contains(g.out.str(),
+                        "Invalid boarders: expected a positive integer.");
+  test::expect_eq(ctx.em.peek_ship(safe_mine_id)->owner(), defender);
+  g.out.str("");
   ctx.assert_dispatch_success(
-      g, {"assault", "#1", std::format("#{}", safe_mine_id.value)}, 1);
+      g, {"assault", "#1", std::format("#{}", safe_mine_id.value), "5"}, 1);
   test::expect_contains(g.out.str(), "VICTORY! the ship is yours!");
   (void)ctx.em.unmoor_ships(safe_mine_id);
 
@@ -440,11 +464,24 @@ void test_assault_combat_boobytrap_and_unmooring() {
   g.out.str("");
   ctx.assert_dispatch_rejected(
       g, {"assault", "#1", std::format("#{}", zero_target.value), "0", "mil"});
-  test::expect_contains(g.out.str(), "Illegal number of boarders (0).");
+  test::expect_contains(g.out.str(),
+                        "Invalid boarders: expected a positive integer.");
   g.out.str("");
   ctx.assert_dispatch_rejected(
       g, {"assault", "#1", std::format("#{}", zero_target.value), "-1", "mil"});
-  test::expect_contains(g.out.str(), "Illegal number of boarders (-1).");
+  test::expect_contains(g.out.str(),
+                        "Invalid boarders: expected a positive integer.");
+  ctx.em.mutate_ship(1, [&](Ship& s) {
+    for (const population_t bad_count : {0, -1}) {
+      auto res =
+          assault_single_ship(ctx.em, s, zero_target, PopulationType::MIL,
+                              bad_count, attacker, governor_t{1}, false);
+      test::expect_false(res.has_value());
+      test::expect_contains(
+          GB::presentation::render_assault_error(res.error()),
+          std::format("Illegal number of boarders ({}).", bad_count));
+    }
+  });
 
   // 7. Defender ship destroyed during boarding combat: boarders die on target
   // and do NOT return to attacking ship #1.

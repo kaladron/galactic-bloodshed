@@ -77,25 +77,22 @@ void notify_ship_combat_exchange(GameObj& g, const ShipCombatExchange& df,
 }
 
 bool fire(const command_t& argv, GameObj& g) {
-  const auto toshiptmp = string_to_shipnum(argv[2]);
-  if (!toshiptmp || *toshiptmp <= 0) {
+  CommandArgs args{argv};
+  const std::string_view ship_selector = args.word("ship");
+  const auto toshiptmp = string_to_shipnum(args.word("target"));
+  if (!toshiptmp) {
     g.out << "Bad ship number.\n";
     return false;
   }
   const shipnum_t toship = *toshiptmp;
 
   std::optional<weapon_power_t> requested_strength;
-  if (argv.size() >= 4) {
-    auto parsed = parse_int<weapon_power_t>(argv[3]);
-    if (!parsed || *parsed < 0) {
-      g.out << "No attack.\n";
-      return false;
-    }
-    requested_strength = *parsed;
+  if (!args.exhausted()) {
+    requested_strength = args.positive<weapon_power_t>("strength");
   }
 
   bool any_fired = false;
-  for (auto ship_handle : ScopedCommandableShips(g, argv[1])) {
+  for (auto ship_handle : ScopedCommandableShips(g, ship_selector)) {
     auto res = fire_single_ship(g.entity_manager, *ship_handle, toship,
                                 requested_strength, g.player(), g.god());
     if (!res) {
@@ -124,6 +121,7 @@ const CommandDescriptor fire_cmd{
     .scopes = AllowedScopes::any(),
     .ap = APCost::dynamic(),
     .min_args = 3,
+    .max_args = 4,
     .syntax = "fire <ship> <target> [<strength>]",
     .description = "Fire conventional or laser weapons at target ship",
     .handler = &fire,

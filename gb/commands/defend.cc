@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
+/// \file defend.cc
+/// \brief Planet vs ship planetary defense command.
+
 module;
 
 import gb.entities;
@@ -48,20 +51,21 @@ void notify_defend_result(GameObj& g, const DefendPlanetResult& res) {
 namespace GB::commands {
 /*! Planet vs ship */
 bool defend(const command_t& argv, GameObj& g) {
-  const auto toshiptmp = string_to_shipnum(argv[1]);
-  if (!toshiptmp || *toshiptmp <= 0) {
+  CommandArgs args{argv};
+  const auto toshiptmp = string_to_shipnum(args.word("ship"));
+  if (!toshiptmp) {
     g.out << "Bad ship number.\n";
     return false;
   }
 
+  const std::string_view sector_arg = args.word("sector");
   std::optional<weapon_power_t> requested_strength;
-  if (argv.size() >= 4) {
-    auto parsed = parse_int<weapon_power_t>(argv[3]);
-    requested_strength = parsed && *parsed > 0 ? *parsed : weapon_power_t{0};
+  if (!args.exhausted()) {
+    requested_strength = args.positive<weapon_power_t>("strength");
   }
 
   auto res = defend_planet_against_ship(g.entity_manager, g.snum(), g.pnum(),
-                                        g.player(), *toshiptmp, argv[2],
+                                        g.player(), *toshiptmp, sector_arg,
                                         requested_strength);
   if (!res) {
     g.out << GB::presentation::format_defend_error(res.error());
@@ -82,6 +86,7 @@ const CommandDescriptor defend_cmd{
     .scopes = AllowedScopes::planet_only(),
     .ap = APCost::fixed_star(1),
     .min_args = 3,
+    .max_args = 4,
     .syntax = "defend <ship> <sector> [<strength>]",
     .description =
         "Defend planet against orbiting ships using planetary defense guns",

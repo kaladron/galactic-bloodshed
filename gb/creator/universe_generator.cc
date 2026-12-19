@@ -5,7 +5,6 @@
 
 module;
 
-import glaze.core;
 import glaze.json;
 import std;
 import gb.entities;

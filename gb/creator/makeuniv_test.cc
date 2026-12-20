@@ -462,6 +462,109 @@ void test_inspect_database_path() {
   std::println(std::cout, "  ✓ inspect_database_path checks passed");
 }
 
+void test_remove_database_files() {
+  std::println(std::cout,
+               "Test: remove_database_files removes DB and sidecars safely");
+
+  const auto tmp_dir =
+      std::filesystem::temp_directory_path() / "gb_makeuniv_db_remove_test";
+  std::filesystem::remove_all(tmp_dir);
+  std::filesystem::create_directories(tmp_dir);
+
+  auto touch = [](const std::filesystem::path& path) {
+    std::ofstream out(path);
+    out << "x";
+  };
+
+  // 1. In-memory and missing paths are no-ops returning 0
+  const auto db_path = tmp_dir / "gb.db";
+  {
+    const auto mem_res = GB::creator::remove_database_files(":memory:");
+    test::expect_true(mem_res.has_value());
+    test::expect_eq(*mem_res, 0zu);
+
+    const auto missing_res =
+        GB::creator::remove_database_files(db_path.string());
+    test::expect_true(missing_res.has_value());
+    test::expect_eq(*missing_res, 0zu);
+  }
+
+  // 2. Removes primary DB and all sidecars while leaving unrelated files intact
+  const auto paths = GB::creator::database_file_paths(db_path);
+  const auto unrelated = tmp_dir / "gb.db.bak";
+  for (const auto& candidate : paths) {
+    touch(candidate);
+  }
+  touch(unrelated);
+  {
+    const auto res = GB::creator::remove_database_files(db_path.string());
+    test::expect_true(res.has_value());
+    test::expect_eq(*res, 4zu);
+    for (const auto& candidate : paths) {
+      test::expect_false(std::filesystem::exists(candidate));
+    }
+    test::expect_true(std::filesystem::exists(unrelated));
+  }
+
+  // 3. Removes an orphaned sidecar file and a dangling symlink
+  touch(paths[1]);
+  {
+    const auto res = GB::creator::remove_database_files(db_path.string());
+    test::expect_true(res.has_value());
+    test::expect_eq(*res, 1zu);
+    test::expect_false(std::filesystem::exists(paths[1]));
+  }
+  const auto dangling = tmp_dir / "dangling.db";
+  std::filesystem::create_symlink(tmp_dir / "missing.db", dangling);
+  {
+    const auto res = GB::creator::remove_database_files(dangling.string());
+    test::expect_true(res.has_value());
+    test::expect_eq(*res, 1zu);
+    std::error_code ec;
+    test::expect_eq(std::filesystem::symlink_status(dangling, ec).type(),
+                    std::filesystem::file_type::not_found);
+  }
+
+  // 4. Rejects empty path, directory, symlink-to-directory, and ENOTDIR
+  test::expect_false(GB::creator::remove_database_files("").has_value());
+
+  const auto dir_db = tmp_dir / "dir.db";
+  std::filesystem::create_directory(dir_db);
+  test::expect_false(
+      GB::creator::remove_database_files(dir_db.string()).has_value());
+  test::expect_true(std::filesystem::is_directory(dir_db));
+
+  const auto link_dir = tmp_dir / "link_dir.db";
+  std::filesystem::create_directory_symlink(dir_db, link_dir);
+  test::expect_false(
+      GB::creator::remove_database_files(link_dir.string()).has_value());
+  test::expect_true(std::filesystem::is_directory(dir_db));
+
+  test::expect_false(
+      GB::creator::remove_database_files((unrelated / "gb.db").string())
+          .has_value());
+
+  // 5. Reports filesystem error when removing from a read-only directory
+  const auto ro_dir = tmp_dir / "readonly";
+  std::filesystem::create_directory(ro_dir);
+  const auto ro_db = ro_dir / "gb.db";
+  touch(ro_db);
+  std::filesystem::permissions(ro_dir,
+                               std::filesystem::perms::owner_read |
+                                   std::filesystem::perms::owner_exec,
+                               std::filesystem::perm_options::replace);
+  if (!std::ofstream(ro_dir / "probe").is_open()) {
+    const auto res = GB::creator::remove_database_files(ro_db.string());
+    test::expect_false(res.has_value());
+    test::expect_true(std::filesystem::exists(ro_db));
+  }
+  std::filesystem::permissions(ro_dir, std::filesystem::perms::owner_all,
+                               std::filesystem::perm_options::replace);
+
+  std::filesystem::remove_all(tmp_dir);
+  std::println(std::cout, "  ✓ remove_database_files checks passed");
+}
+
 }  // namespace
 
 int main() {
@@ -472,6 +575,7 @@ int main() {
   test_universe_generator_json_catalogs_and_validation();
   test_universe_generator_deity_password_validation();
   test_inspect_database_path();
+  test_remove_database_files();
 
   std::println(std::cout, "\n✅ All UniverseGenerator tests passed!");
   return 0;

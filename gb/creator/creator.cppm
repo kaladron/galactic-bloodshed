@@ -476,6 +476,13 @@ database_file_paths(const std::filesystem::path& db_path);
 export [[nodiscard]] DatabasePathCheck
 inspect_database_path(std::string_view db_path);
 
+/// Removes `db_path` and its `-wal`, `-shm`, and `-journal` sidecar files
+/// without opening SQLite, returning the count of removed files. Treats
+/// `":memory:"` and missing paths as a no-op (`0`). Refuses empty paths and
+/// directories (including symlinks to directories).
+export [[nodiscard]] std::expected<std::size_t, std::string>
+remove_database_files(std::string_view db_path);
+
 /// Configuration parameters for procedural universe creation.
 export struct UniverseConfig {
   starnum_t num_stars{128};

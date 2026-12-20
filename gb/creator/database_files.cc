@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /// \file database_files.cc
-/// \brief Helpers for inspecting target SQLite database files before creation.
+/// \brief Helpers for inspecting and removing target SQLite database files.
 
 module;
 
@@ -108,6 +108,31 @@ DatabasePathCheck inspect_database_path(std::string_view db_path) {
     result.status = DatabasePathStatus::Exists;
   }
   return result;
+}
+
+std::expected<std::size_t, std::string>
+remove_database_files(std::string_view db_path) {
+  const auto check = inspect_database_path(db_path);
+  if (check.status == DatabasePathStatus::Available) {
+    return 0;
+  }
+  if (check.status != DatabasePathStatus::Exists) {
+    return std::unexpected(check.error_message);
+  }
+
+  std::size_t removed_count = 0;
+  for (const auto& path : check.existing_files) {
+    std::error_code ec;
+    const bool removed = std::filesystem::remove(path, ec);
+    if (ec) {
+      return std::unexpected(std::format("Failed to remove '{}': {}",
+                                         path.string(), ec.message()));
+    }
+    if (removed) {
+      ++removed_count;
+    }
+  }
+  return removed_count;
 }
 
 }  // namespace GB::creator

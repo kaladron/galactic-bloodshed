@@ -74,6 +74,7 @@ Initializes and populates a new game universe database with procedural stars, pl
 ./build/gb/makeuniv [options]
 ```
 * `-D, --database, --db <path>`: Path to SQLite database.
+* `--flush`: Delete any existing database file and SQLite sidecars (`-wal`, `-shm`, `-journal`) before creating a fresh universe.
 * `-a`: Autoload star names from `stars.json`.
 * `-b`: Autoload planet names from `planets.json`.
 * `-d`: Non-interactive mode using all defaults and autoloaded names (requires `--deity-password` and `--deity-gov-password`).

@@ -139,6 +139,13 @@ By default, `makeuniv` runs in **interactive mode**, prompting on standard input
 
 In **non-interactive batch mode (`-d`)**, `makeuniv` automatically applies default parameters (`128` stars, `1`–`10` planets per system, autoloaded star and planet names) without prompting, and **requires** `--deity-password` and `--deity-gov-password` on the command line (exiting with an error if either password is missing or contains spaces).
 
+### Existing Databases and `--flush`
+
+Before prompting for universe parameters, `makeuniv` checks whether the target database file or any SQLite sidecar files (`-wal`, `-shm`, `-journal`) already exist:
+- In **interactive mode** without `--flush`, `makeuniv` prompts whether to flush (delete) the existing database and exits without modifying it if you decline or cancel.
+- In **non-interactive mode (`-d`)** without `--flush`, `makeuniv` exits with an error leaving the existing database untouched.
+- Passing **`--flush`** (or confirming the interactive prompt) removes the existing database file and its `-wal`, `-shm`, and `-journal` sidecars only **after** all arguments and prompts succeed, then creates a brand-new SQLite file with the current schema (resetting autoincrement counters and picking up any schema changes). Stop any running `GB` server before flushing so it does not keep writing to the unlinked file.
+
 ```bash
 # Generate a universe interactively (prompts for unsupplied options and deity passwords)
 ./build/gb/makeuniv
@@ -153,6 +160,7 @@ In **non-interactive batch mode (`-d`)**, `makeuniv` automatically applies defau
 | Flag | Parameter | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `-D`, `--database`, `--db` | `<filepath>` | `/var/lib/galactic-bloodshed/gb.db` | Target SQLite database file. |
+| `--flush` | — | `false` | Delete any existing database file and SQLite sidecars (`-wal`, `-shm`, `-journal`) before generating a fresh database. |
 | `-s` | `<integer>` | `128` | Number of star systems to place in the galaxy (1-255). |
 | `-l` / `-m` | `<integer>` | `1` / `10` | Minimum and maximum planets permitted per star system (1-10). |
 | `-d` | — | `false` | Non-interactive mode using defaults (requires `--deity-password` and `--deity-gov-password`). |

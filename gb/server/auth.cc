@@ -17,37 +17,24 @@ import std;
 
 module auth;
 
-command_t make_command_t(std::string_view message) {
-  command_t argv;
-
-  for (std::size_t position = message.find(' ');
-       position != std::string_view::npos; position = message.find(' ')) {
-    if (position == 0) {
-      message.remove_prefix(1);
-      continue;
-    }
-    argv.emplace_back(message.substr(0, position));
-    message.remove_prefix(position + 1);
-  }
-
-  if (!message.empty()) argv.emplace_back(message);
-
-  return argv;
-}
-
 /**
  * \brief Parse input string for player and governor password
  * \param message Input string from the user
  * \return player and governor password or empty strings if invalid
  */
 ConnectionPassword parse_connect(const std::string_view message) {
-  auto argv = make_command_t(message);
-
-  if (argv.size() == 2) {
-    return {argv[0], argv[1], UiMode::ASCII};
+  GB::commands::ArgCursor args{message};
+  const auto player = args.next();
+  const auto gov = args.next();
+  if (!player || !gov) {
+    return {"", "", UiMode::ASCII};
   }
-  if (argv.size() == 3 && (argv[2] == "json" || argv[2] == "JSON")) {
-    return {argv[0], argv[1], UiMode::JSON};
+  const auto mode = args.next();
+  if (!mode) {
+    return {std::string{*player}, std::string{*gov}, UiMode::ASCII};
+  }
+  if (args.exhausted() && (*mode == "json" || *mode == "JSON")) {
+    return {std::string{*player}, std::string{*gov}, UiMode::JSON};
   }
 
   return {"", "", UiMode::ASCII};
@@ -135,13 +122,13 @@ void check_connect(Session& session, std::string_view message) {
   if (session.ui_mode() != UiMode::JSON) {
     session.send(GB::presentation::render_login_banner(login_vm));
     g.out.clear();
-    GB::commands::dispatch_command(g, {"time"});
+    GB::commands::dispatch_command(g, "time");
     session.send(g.out);
     g.out.clear();
     session.send(GB::presentation::render_login_status(login_vm));
   }
 
-  GB::commands::dispatch_command(g, {"treasury"});
+  GB::commands::dispatch_command(g, "treasury");
   session.send(g.out);
   g.out.clear();
   g.race = nullptr;

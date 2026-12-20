@@ -45,13 +45,13 @@ void test_role_god_only() {
   // Mortal cannot run god command
   g.set_god(false);
   g.out.str("");
-  test::expect_false(GB::commands::dispatch_command(g, desc, {"mock_god"}));
+  test::expect_false(GB::commands::dispatch_command(g, desc, "mock_god"));
   test::expect_contains(g.out.str(), "Only deity can use this command");
 
   // God can run god command
   g.set_god(true);
   g.out.str("");
-  test::expect_true(GB::commands::dispatch_command(g, desc, {"mock_god"}));
+  test::expect_true(GB::commands::dispatch_command(g, desc, "mock_god"));
   test::expect_contains(g.out.str(), "handler executed successfully");
 
   ctx.verify_universe_invariants();
@@ -76,8 +76,7 @@ void test_role_no_guests() {
 
   // Guest race is rejected
   g.out.str("");
-  test::expect_false(
-      GB::commands::dispatch_command(g, desc, {"mock_no_guests"}));
+  test::expect_false(GB::commands::dispatch_command(g, desc, "mock_no_guests"));
   test::expect_contains(g.out.str(), "Guest races cannot use this command");
 
   // Non-guest race is allowed
@@ -85,8 +84,7 @@ void test_role_no_guests() {
   g.race = ctx.em.peek_race(g.player());
 
   g.out.str("");
-  test::expect_true(
-      GB::commands::dispatch_command(g, desc, {"mock_no_guests"}));
+  test::expect_true(GB::commands::dispatch_command(g, desc, "mock_no_guests"));
   test::expect_contains(g.out.str(), "handler executed successfully");
 
   ctx.verify_universe_invariants();
@@ -107,14 +105,14 @@ void test_role_leader_only() {
 
   // Governor 2 is rejected
   g.out.str("");
-  test::expect_false(GB::commands::dispatch_command(g, desc, {"mock_leader"}));
+  test::expect_false(GB::commands::dispatch_command(g, desc, "mock_leader"));
   test::expect_contains(g.out.str(),
                         "Only the leader (Governor 1) may use this command");
 
   // Governor 1 is allowed
   g.set_governor(1);
   g.out.str("");
-  test::expect_true(GB::commands::dispatch_command(g, desc, {"mock_leader"}));
+  test::expect_true(GB::commands::dispatch_command(g, desc, "mock_leader"));
   test::expect_contains(g.out.str(), "handler executed successfully");
 
   ctx.verify_universe_invariants();
@@ -143,21 +141,21 @@ void test_role_star_control() {
   // Gov 2 does not control system (or universe / deep-space); Deity bypasses
   g.out.str("");
   test::expect_false(
-      GB::commands::dispatch_command(g, desc, {"mock_star_control"}));
+      GB::commands::dispatch_command(g, desc, "mock_star_control"));
   test::expect_contains(g.out.str(),
                         "You are not authorized to do that in this system");
 
   g.set_scope_univ();
   g.out.str("");
   test::expect_false(
-      GB::commands::dispatch_command(g, desc, {"mock_star_control"}));
+      GB::commands::dispatch_command(g, desc, "mock_star_control"));
   test::expect_contains(g.out.str(),
                         "You are not authorized to do that in this system");
 
   g.set_god(true);
   g.out.str("");
   test::expect_true(
-      GB::commands::dispatch_command(g, desc, {"mock_star_control"}));
+      GB::commands::dispatch_command(g, desc, "mock_star_control"));
   g.set_god(false);
   g.set_scope_star(1);
 
@@ -165,7 +163,7 @@ void test_role_star_control() {
   g.set_governor(1);
   g.out.str("");
   test::expect_true(
-      GB::commands::dispatch_command(g, desc, {"mock_star_control"}));
+      GB::commands::dispatch_command(g, desc, "mock_star_control"));
   test::expect_contains(g.out.str(), "handler executed successfully");
 
   // Declarative forbid_enslaved_planet check (foreign enslaver rejected,
@@ -194,22 +192,22 @@ void test_role_star_control() {
   // check does not reject
   g.set_scope_star(1);
   test::expect_true(
-      GB::commands::dispatch_command(g, enslaved_desc, {"mock_enslaved"}));
+      GB::commands::dispatch_command(g, enslaved_desc, "mock_enslaved"));
 
   g.set_scope_planet(1, 1);
   g.out.str("");
   test::expect_false(
-      GB::commands::dispatch_command(g, enslaved_desc, {"mock_enslaved"}));
+      GB::commands::dispatch_command(g, enslaved_desc, "mock_enslaved"));
   test::expect_contains(g.out.str(), "This planet is enslaved to player 2.");
 
   g.set_god(true);
   test::expect_true(
-      GB::commands::dispatch_command(g, enslaved_desc, {"mock_enslaved"}));
+      GB::commands::dispatch_command(g, enslaved_desc, "mock_enslaved"));
   g.set_god(false);
 
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.enslave_to(player_t{1}); });
   test::expect_true(
-      GB::commands::dispatch_command(g, enslaved_desc, {"mock_enslaved"}));
+      GB::commands::dispatch_command(g, enslaved_desc, "mock_enslaved"));
 
   ctx.verify_universe_invariants();
 }
@@ -229,15 +227,13 @@ void test_scope_validation() {
   // Rejected at UNIV
   g.set_scope_univ();
   g.out.str("");
-  test::expect_false(
-      GB::commands::dispatch_command(g, desc, {"mock_plan_only"}));
+  test::expect_false(GB::commands::dispatch_command(g, desc, "mock_plan_only"));
   test::expect_contains(g.out.str(), "Invalid scope for this command");
 
   // Allowed at PLAN
   g.set_scope_planet(1, 1);
   g.out.str("");
-  test::expect_true(
-      GB::commands::dispatch_command(g, desc, {"mock_plan_only"}));
+  test::expect_true(GB::commands::dispatch_command(g, desc, "mock_plan_only"));
   test::expect_contains(g.out.str(), "handler executed successfully");
 
   ctx.verify_universe_invariants();
@@ -261,14 +257,13 @@ void test_argument_validation() {
 
   // Too few arguments
   g.out.str("");
-  test::expect_false(
-      GB::commands::dispatch_command(g, desc, {"mock_args", "foo"}));
+  test::expect_false(GB::commands::dispatch_command(g, desc, "mock_args foo"));
   test::expect_contains(g.out.str(), "Syntax: mock_args <arg1> <arg2>");
 
   // Sufficient arguments (unbounded max_args)
   g.out.str("");
   test::expect_true(
-      GB::commands::dispatch_command(g, desc, {"mock_args", "foo", "bar"}));
+      GB::commands::dispatch_command(g, desc, "mock_args foo bar"));
   test::expect_contains(g.out.str(), "handler executed successfully");
 
   // Bounded max_args rejects surplus tokens before Fixed-AP check and handler
@@ -289,22 +284,22 @@ void test_argument_validation() {
   };
 
   g.out.str("");
-  test::expect_false(GB::commands::dispatch_command(
-      g, bounded_desc, {"mock_bounded", "a", "b", "extra"}));
+  test::expect_false(GB::commands::dispatch_command(g, bounded_desc,
+                                                    "mock_bounded a b extra"));
   test::expect_eq(g.out.str(), "Syntax: mock_bounded <arg1> [<arg2>]\n");
   test::expect_eq(bounded_calls, 0);
 
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(player_t{1}, 10); });
   g.out.str("");
   test::expect_true(
-      GB::commands::dispatch_command(g, bounded_desc, {"mock_bounded", "a"}));
+      GB::commands::dispatch_command(g, bounded_desc, "mock_bounded a"));
   test::expect_contains(g.out.str(), "bounded ok");
   test::expect_eq(bounded_calls, 1);
   test::expect_eq(ctx.em.peek_star(1)->AP(player_t{1}), 5);
 
   g.out.str("");
-  test::expect_true(GB::commands::dispatch_command(g, bounded_desc,
-                                                   {"mock_bounded", "a", "b"}));
+  test::expect_true(
+      GB::commands::dispatch_command(g, bounded_desc, "mock_bounded a b"));
   test::expect_contains(g.out.str(), "bounded ok");
   test::expect_eq(bounded_calls, 2);
   test::expect_eq(ctx.em.peek_star(1)->AP(player_t{1}), 0);
@@ -334,7 +329,7 @@ void test_fixed_star_ap_transactions() {
   // Case 1: Insufficient AP (have 10, need 15) -> Rejected, AP unchanged
   g.out.str("");
   test::expect_false(
-      GB::commands::dispatch_command(g, success_desc, {"mock_cost"}));
+      GB::commands::dispatch_command(g, success_desc, "mock_cost"));
   test::expect_contains(g.out.str(), "You don't have 15 action points there");
   test::expect_eq(ctx.em.peek_star(1)->AP(player_t{1}), 10);
 
@@ -342,7 +337,7 @@ void test_fixed_star_ap_transactions() {
   g.set_scope_univ();
   g.out.str("");
   test::expect_false(
-      GB::commands::dispatch_command(g, success_desc, {"mock_cost"}));
+      GB::commands::dispatch_command(g, success_desc, "mock_cost"));
   test::expect_contains(g.out.str(), "You don't have 15 action points there");
   g.set_scope_star(1);
 
@@ -357,14 +352,13 @@ void test_fixed_star_ap_transactions() {
       .handler = &mock_failure_handler,
   };
   g.out.str("");
-  test::expect_false(
-      GB::commands::dispatch_command(g, fail_desc, {"mock_fail"}));
+  test::expect_false(GB::commands::dispatch_command(g, fail_desc, "mock_fail"));
   test::expect_eq(ctx.em.peek_star(1)->AP(player_t{1}), 20);
 
   // Case 3: Sufficient AP, Handler returns true -> Success, 15 AP deducted
   g.out.str("");
   test::expect_true(
-      GB::commands::dispatch_command(g, success_desc, {"mock_cost"}));
+      GB::commands::dispatch_command(g, success_desc, "mock_cost"));
   test::expect_eq(ctx.em.peek_star(1)->AP(player_t{1}), 5);
 
   // Case 4: If handler drains AP before Step 6 deduction, dispatch rolls back
@@ -380,7 +374,7 @@ void test_fixed_star_ap_transactions() {
   };
   g.out.str("");
   test::expect_false(
-      GB::commands::dispatch_command(g, drain_desc, {"mock_drain"}));
+      GB::commands::dispatch_command(g, drain_desc, "mock_drain"));
   test::expect_false(g.out.str().contains("Tentative output."));
   test::expect_contains(g.out.str(), "You don't have 5 action points there");
   test::expect_eq(ctx.em.peek_star(1)->AP(player_t{1}), 5);
@@ -407,7 +401,7 @@ void test_fixed_univ_ap_transactions() {
   // Case 1: Insufficient Univ AP (have 10, need 15) -> Rejected, AP unchanged
   g.out.str("");
   test::expect_false(
-      GB::commands::dispatch_command(g, success_desc, {"mock_univ_cost"}));
+      GB::commands::dispatch_command(g, success_desc, "mock_univ_cost"));
   test::expect_contains(g.out.str(), "You need 15 universe action points");
   test::expect_eq(ctx.em.peek_universe()->get_AP(1), 10);
 
@@ -423,13 +417,13 @@ void test_fixed_univ_ap_transactions() {
   };
   g.out.str("");
   test::expect_false(
-      GB::commands::dispatch_command(g, fail_desc, {"mock_univ_fail"}));
+      GB::commands::dispatch_command(g, fail_desc, "mock_univ_fail"));
   test::expect_eq(ctx.em.peek_universe()->get_AP(1), 20);
 
   // Case 3: Handler returns true -> Success, 15 AP deducted
   g.out.str("");
   test::expect_true(
-      GB::commands::dispatch_command(g, success_desc, {"mock_univ_cost"}));
+      GB::commands::dispatch_command(g, success_desc, "mock_univ_cost"));
   test::expect_eq(ctx.em.peek_universe()->get_AP(1), 5);
 
   ctx.verify_universe_invariants();
@@ -441,16 +435,16 @@ void test_dispatch_by_command_name() {
   GameObj g(ctx.em, registry);
   ctx.setup_game_obj(g);
 
-  // Empty argv returns false
-  test::expect_false(GB::commands::dispatch_command(g, {}));
+  // Empty or whitespace-only line returns false
+  test::expect_false(GB::commands::dispatch_command(g, ""));
+  test::expect_false(GB::commands::dispatch_command(g, " \t\r\n"));
 
   // Unknown command name returns false
-  test::expect_false(
-      GB::commands::dispatch_command(g, {"nonexistent_command"}));
+  test::expect_false(GB::commands::dispatch_command(g, "nonexistent_command"));
 
   // Known command ("treasury") dispatches through registry and succeeds
   g.out.str("");
-  test::expect_true(GB::commands::dispatch_command(g, {"treasury"}));
+  test::expect_true(GB::commands::dispatch_command(g, "treasury"));
   test::expect_contains(g.out.str(), "You have:");
 
   ctx.verify_universe_invariants();
@@ -480,7 +474,7 @@ void test_edge_cases_and_socket_outbox() {
       .handler = &mock_success_handler,
   };
   test::expect_true(
-      GB::commands::dispatch_command(g, no_guest_desc, {"mock_player0"}));
+      GB::commands::dispatch_command(g, no_guest_desc, "mock_player0"));
   test::expect_true(g.race == nullptr);
   ctx.setup_game_obj(g, races.empire, 1);
 
@@ -492,8 +486,8 @@ void test_edge_cases_and_socket_outbox() {
       .scopes = GB::commands::AllowedScopes::any(),
       .handler = &mock_success_handler,
   };
-  test::expect_false(GB::commands::dispatch_command(
-      g, star_ctrl_desc, {"mock_star_ctrl_missing"}));
+  test::expect_false(GB::commands::dispatch_command(g, star_ctrl_desc,
+                                                    "mock_star_ctrl_missing"));
 
   GB::commands::CommandDescriptor fixed_star_desc{
       .name = "mock_fixed_star_missing",
@@ -501,8 +495,8 @@ void test_edge_cases_and_socket_outbox() {
       .ap = GB::commands::APCost::fixed_star(1),
       .handler = &mock_success_handler,
   };
-  test::expect_false(GB::commands::dispatch_command(
-      g, fixed_star_desc, {"mock_fixed_star_missing"}));
+  test::expect_false(GB::commands::dispatch_command(g, fixed_star_desc,
+                                                    "mock_fixed_star_missing"));
   g.set_scope_star(1);
 
   // 3. Null handler returns false
@@ -512,7 +506,7 @@ void test_edge_cases_and_socket_outbox() {
       .handler = nullptr,
   };
   test::expect_false(
-      GB::commands::dispatch_command(g, null_handler_desc, {"mock_null"}));
+      GB::commands::dispatch_command(g, null_handler_desc, "mock_null"));
 
   // 4. Failed command rolls back both SQLite telegrams and staged SocketOutbox
   GB::commands::CommandDescriptor fail_outbox_desc{
@@ -529,8 +523,8 @@ void test_edge_cases_and_socket_outbox() {
       },
   };
   registry.clear_notifications();
-  test::expect_false(GB::commands::dispatch_command(g, fail_outbox_desc,
-                                                    {"mock_fail_outbox"}));
+  test::expect_false(
+      GB::commands::dispatch_command(g, fail_outbox_desc, "mock_fail_outbox"));
   test::expect_true(registry.notifications.empty());
   test::expect_eq(ctx.em.get_telegrams(races.nomad, 2).size(), 0u);
 
@@ -545,7 +539,7 @@ void test_edge_cases_and_socket_outbox() {
       },
   };
   test::expect_throws<std::runtime_error>([&]() {
-    GB::commands::dispatch_command(g, throw_txn_desc, {"mock_throw_txn"});
+    GB::commands::dispatch_command(g, throw_txn_desc, "mock_throw_txn");
   });
   test::expect_true(registry.notifications.empty());
 
@@ -558,7 +552,7 @@ void test_edge_cases_and_socket_outbox() {
       .transactional = false,
   };
   test::expect_throws<std::runtime_error>([&]() {
-    GB::commands::dispatch_command(g, throw_nontxn_desc, {"mock_throw_nontxn"});
+    GB::commands::dispatch_command(g, throw_nontxn_desc, "mock_throw_nontxn");
   });
 
   // 6. Successful command flushes outbox after commit and falls back to
@@ -578,7 +572,7 @@ void test_edge_cases_and_socket_outbox() {
       },
   };
   test::expect_true(GB::commands::dispatch_command(g, commit_outbox_desc,
-                                                   {"mock_commit_outbox"}));
+                                                   "mock_commit_outbox"));
   test::expect_true(registry.has_received(races.empire, "Delivered live!"));
   test::expect_eq(ctx.em.get_telegrams(races.nomad, 1).size(), 1u);
 
@@ -605,8 +599,7 @@ void test_json_dirty_entity_auto_emission() {
       },
   };
   g.out.clear();
-  test::expect_true(
-      GB::commands::dispatch_command(g, ascii_cmd, {"ascii_cmd"}));
+  test::expect_true(GB::commands::dispatch_command(g, ascii_cmd, "ascii_cmd"));
   test::expect_true(g.out.str().empty());
 
   // 2. JSON mode with player == 0: tracking disabled
@@ -614,8 +607,7 @@ void test_json_dirty_entity_auto_emission() {
   g.set_player(0);
   g.race = nullptr;
   g.out.clear();
-  test::expect_true(
-      GB::commands::dispatch_command(g, ascii_cmd, {"ascii_cmd"}));
+  test::expect_true(GB::commands::dispatch_command(g, ascii_cmd, "ascii_cmd"));
   test::expect_true(g.out.str().empty());
   ctx.setup_game_obj(g, races.empire, 1);
 
@@ -628,7 +620,7 @@ void test_json_dirty_entity_auto_emission() {
       },
   };
   g.out.clear();
-  test::expect_true(GB::commands::dispatch_command(g, noop_cmd, {"noop_cmd"}));
+  test::expect_true(GB::commands::dispatch_command(g, noop_cmd, "noop_cmd"));
   test::expect_true(g.out.str().empty());
 
   // 4. Command returns false: dirty entities cleared, nothing emitted
@@ -641,7 +633,7 @@ void test_json_dirty_entity_auto_emission() {
       },
   };
   g.out.clear();
-  test::expect_false(GB::commands::dispatch_command(g, fail_cmd, {"fail_cmd"}));
+  test::expect_false(GB::commands::dispatch_command(g, fail_cmd, "fail_cmd"));
   test::expect_true(g.out.str().empty());
 
   // 5. Exception handling:
@@ -655,13 +647,13 @@ void test_json_dirty_entity_auto_emission() {
       },
   };
   test::expect_throws<std::runtime_error>([&]() {
-    GB::commands::dispatch_command(g, throw_json_cmd, {"throw_json"});
+    GB::commands::dispatch_command(g, throw_json_cmd, "throw_json");
   });
 
   // 5b. UiMode::ASCII with exception (track_json_deltas == false)
   g.set_ui_mode(UiMode::ASCII);
   test::expect_throws<std::runtime_error>([&]() {
-    GB::commands::dispatch_command(g, throw_json_cmd, {"throw_json"});
+    GB::commands::dispatch_command(g, throw_json_cmd, "throw_json");
   });
   g.set_ui_mode(UiMode::JSON);
 
@@ -692,7 +684,7 @@ void test_json_dirty_entity_auto_emission() {
   };
   g.out.clear();
   test::expect_true(
-      GB::commands::dispatch_command(g, star_planet_cmd, {"star_planet_cmd"}));
+      GB::commands::dispatch_command(g, star_planet_cmd, "star_planet_cmd"));
   std::string out = g.out.str();
   test::expect_contains(out, R"("type":"star")");
   test::expect_contains(out, R"("name":"Sol")");
@@ -717,7 +709,7 @@ void test_json_dirty_entity_auto_emission() {
   };
   g.out.clear();
   test::expect_true(
-      GB::commands::dispatch_command(g, sector_cmd, {"sector_cmd"}));
+      GB::commands::dispatch_command(g, sector_cmd, "sector_cmd"));
   out = g.out.str();
   test::expect_contains(out, R"("type":"sectors")");
   test::expect_contains(out, R"("snum":1)");
@@ -758,7 +750,7 @@ void test_json_dirty_entity_auto_emission() {
       },
   };
   g.out.clear();
-  test::expect_true(GB::commands::dispatch_command(g, ship_cmd, {"ship_cmd"}));
+  test::expect_true(GB::commands::dispatch_command(g, ship_cmd, "ship_cmd"));
   out = g.out.str();
   test::expect_contains(out, std::format(R"("id":{})", g_vis_sid.value));
   test::expect_false(
@@ -778,7 +770,7 @@ void test_json_dirty_entity_auto_emission() {
   };
   g.set_god(false);
   g.out.clear();
-  test::expect_true(GB::commands::dispatch_command(g, race_cmd, {"race_cmd"}));
+  test::expect_true(GB::commands::dispatch_command(g, race_cmd, "race_cmd"));
   out = g.out.str();
   test::expect_contains(out, R"("type":"race")");
   test::expect_contains(out, R"("player":4)");
@@ -795,8 +787,7 @@ void test_json_dirty_entity_auto_emission() {
       },
   };
   g.out.clear();
-  test::expect_true(
-      GB::commands::dispatch_command(g, block_cmd, {"block_cmd"}));
+  test::expect_true(GB::commands::dispatch_command(g, block_cmd, "block_cmd"));
   out = g.out.str();
   test::expect_contains(out, R"("type":"block")");
   test::expect_contains(out, R"("name":"AlliedForces")");
@@ -834,7 +825,7 @@ void test_json_dirty_entity_auto_emission() {
   };
   g.out.clear();
   test::expect_true(
-      GB::commands::dispatch_command(g, commod_star_cmd, {"commod_star"}));
+      GB::commands::dispatch_command(g, commod_star_cmd, "commod_star"));
   out = g.out.str();
   test::expect_contains(out, R"("type":"market_lot")");
   test::expect_contains(out, std::format(R"("id":{})", g_c1_id));
@@ -856,7 +847,7 @@ void test_json_dirty_entity_auto_emission() {
   };
   g.out.clear();
   test::expect_true(
-      GB::commands::dispatch_command(g, commod_plan_cmd, {"commod_plan"}));
+      GB::commands::dispatch_command(g, commod_plan_cmd, "commod_plan"));
   out = g.out.str();
   test::expect_contains(out, R"("type":"market_lot")");
   test::expect_contains(out, R"("dest_star":1)");
@@ -880,7 +871,7 @@ void test_json_dirty_entity_auto_emission() {
   };
   g.out.clear();
   test::expect_true(
-      GB::commands::dispatch_command(g, commod_ship_cmd, {"commod_ship"}));
+      GB::commands::dispatch_command(g, commod_ship_cmd, "commod_ship"));
   out = g.out.str();
   test::expect_contains(out, R"("type":"market_lot")");
   test::expect_false(out.contains(R"("shipping_cost":0)"));
@@ -903,7 +894,7 @@ void test_json_dirty_entity_auto_emission() {
   };
   g.out.clear();
   test::expect_true(
-      GB::commands::dispatch_command(g, commod_univ_cmd, {"commod_univ"}));
+      GB::commands::dispatch_command(g, commod_univ_cmd, "commod_univ"));
   out = g.out.str();
   test::expect_contains(out, std::format(R"("id":{})", g_c1_id));
   test::expect_contains(out, R"("shipping_cost":0)");
@@ -920,7 +911,7 @@ void test_json_dirty_entity_auto_emission() {
       },
   };
   g.out.clear();
-  test::expect_true(GB::commands::dispatch_command(g, ap_cmd, {"ap_cmd"}));
+  test::expect_true(GB::commands::dispatch_command(g, ap_cmd, "ap_cmd"));
   out = g.out.str();
   test::expect_contains(out, R"("type":"star")");
   test::expect_contains(out, R"("name":"Sol")");
@@ -956,43 +947,43 @@ void test_guest_read_only_scope_enforcement() {
   // 1. Read-only modes (including examine and silenced Guest broadcasts)
   // succeed under Guest ReadOnlyScope with zero DB writes and zero live socket
   // leaks
-  const std::string ship_arg = std::format("#{}", sid);
+  const std::string examine_cmd = std::format("examine #{}", sid);
   const auto before = ctx.db.total_changes();
   registry.clear_notifications();
-  for (command_t cmd : {
-           command_t{"order"},
-           command_t{"technology"},
-           command_t{"mobilize"},
-           command_t{"route"},
-           command_t{"read"},
-           command_t{"read", "news"},
-           command_t{"toggle"},
-           command_t{"build", "?"},
-           command_t{"stars"},
-           command_t{"help"},
-           command_t{"cs", "/Sol/Earth"},
-           command_t{"examine", ship_arg},
-           command_t{"announce", "Silent", "Guest"},
-           command_t{"broadcast", "Silent", "Guest"},
+  for (const std::string_view cmd : {
+           std::string_view{"order"},
+           std::string_view{"technology"},
+           std::string_view{"mobilize"},
+           std::string_view{"route"},
+           std::string_view{"read"},
+           std::string_view{"read news"},
+           std::string_view{"toggle"},
+           std::string_view{"build ?"},
+           std::string_view{"stars"},
+           std::string_view{"help"},
+           std::string_view{"cs /Sol/Earth"},
+           std::string_view{examine_cmd},
+           std::string_view{"announce Silent Guest"},
+           std::string_view{"broadcast Silent Guest"},
        }) {
     g.out.clear();
     test::expect_true(
         GB::commands::dispatch_command(g, cmd),
-        std::format("Guest read-only {} failed: {}", cmd[0], g.out.str()));
+        std::format("Guest read-only '{}' failed: {}", cmd, g.out.str()));
   }
   test::expect_eq(ctx.db.total_changes(), before);
   test::expect_true(registry.notifications.empty());
 
   // 2. Mutating modes without .no_guests abort cleanly (ASCII & JSON),
   // truncating partial g.out headers and rolling back outbox & transactions
-  const std::array<command_t, 7> mutating_cmds{{
-      {"order", ship_arg, "evade", "on"},
-      {"technology", "500"},
-      {"mobilize", "50"},
-      {"toxicity", "50"},
-      {"route", "1", "/Sol/Earth"},
-      {"motto", "Hacked"},
-      {"post", "Hacked"},
+  const std::array<std::string, 7> mutating_cmds{{
+      std::format("order #{} evade on", sid),
+      "technology 500",
+      "mobilize 50",
+      "toxicity 50",
+      "route 1 /Sol/Earth",
+      "motto Hacked",
+      "post Hacked",
   }};
   for (UiMode mode : {UiMode::ASCII, UiMode::JSON}) {
     g.set_ui_mode(mode);
@@ -1018,7 +1009,7 @@ void test_guest_read_only_scope_enforcement() {
   };
   g.out.clear();
   test::expect_false(
-      GB::commands::dispatch_command(g, fixed_ap_cmd, {"guest_fixed_ap"}));
+      GB::commands::dispatch_command(g, fixed_ap_cmd, "guest_fixed_ap"));
   test::expect_true(registry.notifications.empty());
   test::expect_eq(ctx.em.peek_star(1)->AP(2), 10U);
   test::expect_false(ctx.em.peek_ship(sid)->protect().evade);
@@ -1029,7 +1020,7 @@ void test_guest_read_only_scope_enforcement() {
   g.set_god(true);
   g.set_scope_univ();
   test::expect_true(
-      GB::commands::dispatch_command(g, fixed_ap_cmd, {"guest_fixed_ap"}));
+      GB::commands::dispatch_command(g, fixed_ap_cmd, "guest_fixed_ap"));
   test::expect_false(registry.notifications.empty());
   test::expect_eq(ctx.em.peek_star(1)->AP(2), 10U);
   g.set_scope_star(1);
@@ -1047,7 +1038,7 @@ void test_guest_read_only_scope_enforcement() {
       },
   };
   test::expect_throws<ReadOnlyError>(
-      [&] { GB::commands::dispatch_command(g, buggy_ro_cmd, {"buggy_ro"}); });
+      [&] { GB::commands::dispatch_command(g, buggy_ro_cmd, "buggy_ro"); });
   test::expect_eq(ctx.em.peek_star(1)->AP(2), 10U);
 }
 
@@ -1075,7 +1066,7 @@ void test_access_denied_truncates_partial_output() {
     g.out.clear();
     const auto changes_before = ctx.db.total_changes();
     test::expect_false(GB::commands::dispatch_command(
-        g, {"load", std::format("#{}", shuttle_id), "r", "10"}));
+        g, std::format("load #{} r 10", shuttle_id)));
     test::expect_eq(ctx.db.total_changes(), changes_before);
     test::expect_contains(g.out.str(), "This planet is enslaved to player 3.");
     // Partial docking header output prior to AccessDeniedError must be
@@ -1097,10 +1088,10 @@ void test_access_denied_truncates_partial_output() {
           .build();
   g.set_scope_planet(1, 1);
   test::expect_true(GB::commands::dispatch_command(
-      g, {"load", std::format("#{}", deity_shuttle), "r", "5"}));
+      g, std::format("load #{} r 5", deity_shuttle)));
   g.set_scope_star(1);
   test::expect_true(
-      GB::commands::dispatch_command(g, {"autoreport", "/Vega/Vega-Prime"}));
+      GB::commands::dispatch_command(g, "autoreport /Vega/Vega-Prime"));
 
   ctx.verify_universe_invariants();
 }
@@ -1136,21 +1127,19 @@ void test_usage_error_and_command_args() {
   // Happy path + every standardized UsageError failure mode
   g.out.str("");
   test::expect_true(GB::commands::dispatch_command(
-      g, args_cmd, {"mock_args_reader", "sol", "-3", "2", "0", "75"}));
+      g, args_cmd, "mock_args_reader sol -3 2 0 75"));
   test::expect_eq(g.out.str(), "sol -3 2 0 75\n");
 
-  const std::array<std::pair<command_t, std::string_view>, 6> bad_cases{{
-      {{"mock_args_reader"}, "Missing target."},
-      {{"mock_args_reader", "sol", "x", "2", "0", "75"},
-       "Invalid delta: expected an integer."},
-      {{"mock_args_reader", "sol", "-3", "0", "0", "75"},
+  const std::array<std::pair<std::string_view, std::string_view>, 6> bad_cases{{
+      {"mock_args_reader", "Missing target."},
+      {"mock_args_reader sol x 2 0 75", "Invalid delta: expected an integer."},
+      {"mock_args_reader sol -3 0 0 75",
        "Invalid count: expected a positive integer."},
-      {{"mock_args_reader", "sol", "-3", "2", "-1", "75"},
+      {"mock_args_reader sol -3 2 -1 75",
        "Invalid limit: expected a non-negative integer."},
-      {{"mock_args_reader", "sol", "-3", "2", "0", "101"},
+      {"mock_args_reader sol -3 2 0 101",
        "Invalid rate: expected a percentage from 0 to 100."},
-      {{"mock_args_reader", "sol", "-3", "2", "0", "75", "extra"},
-       "Too many arguments."},
+      {"mock_args_reader sol -3 2 0 75 extra", "Too many arguments."},
   }};
   for (const auto& [cmd, expected] : bad_cases) {
     g.out.str("");
@@ -1172,7 +1161,7 @@ void test_usage_error_and_command_args() {
   };
   g.out.str("");
   test::expect_false(
-      GB::commands::dispatch_command(g, no_syntax_cmd, {"mock_no_syntax"}));
+      GB::commands::dispatch_command(g, no_syntax_cmd, "mock_no_syntax"));
   test::expect_eq(g.out.str(), "Missing item.\n");
 
   // Full rollback, outbox discard, output truncation, and single-envelope JSON
@@ -1194,8 +1183,8 @@ void test_usage_error_and_command_args() {
     g.set_ui_mode(mode);
     g.out.clear();
     registry.clear_notifications();
-    test::expect_false(GB::commands::dispatch_command(g, rollback_cmd,
-                                                      {"mock_rollback", "0"}));
+    test::expect_false(
+        GB::commands::dispatch_command(g, rollback_cmd, "mock_rollback 0"));
     test::expect_false(g.out.str().contains("partial header"));
     test::expect_contains(g.out.str(),
                           "Invalid amount: expected a positive integer.");
@@ -1221,7 +1210,7 @@ void test_usage_error_and_command_args() {
       },
   };
   test::expect_throws<EntityNotFoundError>([&]() {
-    (void)GB::commands::dispatch_command(g, corrupt_cmd, {"mock_corrupt"});
+    (void)GB::commands::dispatch_command(g, corrupt_cmd, "mock_corrupt");
   });
   ctx.setup_game_obj(g, races.empire, 1);
 

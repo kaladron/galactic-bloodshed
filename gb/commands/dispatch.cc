@@ -121,7 +121,7 @@ void CommandArgs::throw_invalid(std::string_view label,
 }
 
 bool dispatch_command(GameObj& g, const CommandDescriptor& desc,
-                      const command_t& argv) {
+                      std::string_view command_line) {
   switch (g.reconcile_session()) {
     case SessionStatus::Active:
       break;
@@ -157,12 +157,17 @@ bool dispatch_command(GameObj& g, const CommandDescriptor& desc,
   }
 
   // 3. Argument Count Check
-  if (argv.size() < desc.min_args ||
-      (desc.max_args && argv.size() > *desc.max_args)) {
+  CommandArgs args{command_line};
+  const std::size_t count_limit =
+      desc.max_args ? (*desc.max_args + 1) : desc.min_args;
+  const std::size_t token_count = args.count_up_to(count_limit);
+  if (token_count < desc.min_args ||
+      (desc.max_args && token_count > *desc.max_args)) {
     g.present(GB::presentation::make_output_message(
         std::format("Syntax: {}\n", desc.syntax)));
     return false;
   }
+  (void)args.next();
 
   // 3b. Active LEVEL_SHIP Liveness, Ownership, & Parent-Scope Refresh
   if (g.level() == ScopeLevel::LEVEL_SHIP && desc.name != "cs") {
@@ -254,7 +259,7 @@ bool dispatch_command(GameObj& g, const CommandDescriptor& desc,
     if (guest_read_only) {
       guest_guard.emplace(g.entity_manager);
     }
-    success = desc.handler(CommandArgs{argv}, g);
+    success = desc.handler(args, g);
 
     // 6. Deduct Fixed AP on success (rolls back transaction if AP was
     // exhausted during handler execution)
@@ -348,15 +353,16 @@ bool dispatch_command(GameObj& g, const CommandDescriptor& desc,
   return success;
 }
 
-bool dispatch_command(GameObj& g, const command_t& argv) {
-  if (argv.empty()) {
+bool dispatch_command(GameObj& g, std::string_view command_line) {
+  const auto cmd_name = ArgCursor{command_line}.peek();
+  if (!cmd_name) {
     return false;
   }
-  const auto* desc = find_command_descriptor(argv[0]);
+  const auto* desc = find_command_descriptor(*cmd_name);
   if (!desc) {
     return false;
   }
-  return dispatch_command(g, *desc, argv);
+  return dispatch_command(g, *desc, command_line);
 }
 
 }  // namespace GB::commands

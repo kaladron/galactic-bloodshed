@@ -101,8 +101,6 @@ int main() {
     }
     ctx.assert_dispatch_rejected(g, {"bid", "z"});
     test::expect_contains(g.out.str(), "No such type of commodity.");
-    ctx.assert_dispatch_rejected(g, {"bid", ""});
-    test::expect_contains(g.out.str(), "No such type of commodity.");
   }
 
   g.set_scope_planet(1, 1);

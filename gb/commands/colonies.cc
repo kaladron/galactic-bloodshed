@@ -76,14 +76,14 @@ bool colonies(CommandArgs args, GameObj& g) {
       colonies_at_star(vm, g, *g.race, star.star_id());
     }
   } else {
-    for (const std::string_view arg : args.rest()) {
-      auto where = Place::resolve(g.entity_manager, g.scope_context(), arg);
+    while (const auto arg = args.next()) {
+      auto where = Place::resolve(g.entity_manager, g.scope_context(), *arg);
       if (!where) {
         vm.errors.push_back(format_place_error(where.error()));
       }
       if (!where || (where->level == ScopeLevel::LEVEL_UNIV) ||
           (where->level == ScopeLevel::LEVEL_SHIP)) {
-        vm.errors.push_back(std::format("Bad location `{}'.\n", arg));
+        vm.errors.push_back(std::format("Bad location `{}'.\n", *arg));
         continue;
       }
       colonies_at_star(vm, g, *g.race, where->snum);

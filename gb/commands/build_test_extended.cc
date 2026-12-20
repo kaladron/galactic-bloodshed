@@ -97,8 +97,8 @@ void test_planet_multiple_builds() {
                                     .commodity(CommodType::RESOURCE);
 
   // Build 5 probes at sector 5,5
-  command_t argv = {"build", ":", "5,5", "5"};
-  GB::commands::dispatch_command(g, GB::commands::build_cmd, argv);
+  const std::string_view cmd = "build : 5,5 5";
+  GB::commands::dispatch_command(g, GB::commands::build_cmd, cmd);
 
   // Clear cache to ensure fresh read from DB
   fixture.em.clear_cache();
@@ -148,8 +148,8 @@ void test_factory_multiple_builds() {
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, factory_num);
 
   // Factory builds 3 ships
-  command_t argv = {"build", "3"};
-  GB::commands::dispatch_command(g, GB::commands::build_cmd, argv);
+  const std::string_view cmd = "build 3";
+  GB::commands::dispatch_command(g, GB::commands::build_cmd, cmd);
 
   fixture.em.clear_cache();
 
@@ -177,8 +177,8 @@ void test_invalid_coordinates() {
 
   // Out of bounds - negative
   {
-    command_t argv = {"build", ":", "-1,5", "1"};
-    GB::commands::dispatch_command(g, GB::commands::build_cmd, argv);
+    const std::string_view cmd = "build : -1,5 1";
+    GB::commands::dispatch_command(g, GB::commands::build_cmd, cmd);
     std::string output = g.out.str();
     test::expect_contains(output, "Illegal sector");
     g.out.str("");
@@ -186,8 +186,8 @@ void test_invalid_coordinates() {
 
   // Out of bounds - too large
   {
-    command_t argv = {"build", ":", "25,25", "1"};  // Planet is 20x20
-    GB::commands::dispatch_command(g, GB::commands::build_cmd, argv);
+    const std::string_view cmd = "build : 25,25 1";  // Planet is 20x20
+    GB::commands::dispatch_command(g, GB::commands::build_cmd, cmd);
     std::string output = g.out.str();
     test::expect_contains(output, "Illegal sector");
     g.out.str("");
@@ -195,8 +195,8 @@ void test_invalid_coordinates() {
 
   // Invalid format
   {
-    command_t argv = {"build", ":", "abc", "1"};
-    GB::commands::dispatch_command(g, GB::commands::build_cmd, argv);
+    const std::string_view cmd = "build : abc 1";
+    GB::commands::dispatch_command(g, GB::commands::build_cmd, cmd);
     std::string output = g.out.str();
     test::expect_contains(output, "Invalid sector format");
     g.out.str("");
@@ -212,8 +212,8 @@ void test_wrong_scope() {
   GameObj g(fixture.em, registry);
   fixture.init_game_obj(g, ScopeLevel::LEVEL_UNIV);
 
-  command_t argv = {"build", ":", "5,5", "1"};
-  GB::commands::dispatch_command(g, GB::commands::build_cmd, argv);
+  const std::string_view cmd = "build : 5,5 1";
+  GB::commands::dispatch_command(g, GB::commands::build_cmd, cmd);
 
   std::string output = g.out.str();
   test::expect_contains(output, "change scope");
@@ -228,33 +228,25 @@ void test_invalid_ship_for_planet() {
   GameObj g(fixture.em, registry);
   fixture.init_game_obj(g);
 
-  // 0. Empty ship type token and empty argument list fail safely
-  {
-    g.out.str("");
-    test::expect_false(GB::commands::dispatch_command(
-        g, GB::commands::build_cmd, {"build", ""}));
-    test::expect_contains(g.out.str(), "No such ship type.");
-  }
+  // 0. Missing ship type argument fails safely
   {
     g.out.str("");
     test::expect_false(
-        GB::commands::dispatch_command(g, GB::commands::build_cmd, {"build"}));
+        GB::commands::dispatch_command(g, GB::commands::build_cmd, "build"));
     test::expect_contains(g.out.str(), "Build what?");
   }
 
   // 1. Unknown ship type
   {
     g.out.str("");
-    GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                   {"build", "9", "5,5", "1"});
+    GB::commands::dispatch_command(g, GB::commands::build_cmd, "build 9 5,5 1");
     test::expect_contains(g.out.str(), "No such ship type.");
   }
 
   // 2. Dreadnought ('D') cannot be built on planets (requires Factory)
   {
     g.out.str("");
-    GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                   {"build", "D", "5,5", "1"});
+    GB::commands::dispatch_command(g, GB::commands::build_cmd, "build D 5,5 1");
     test::expect_contains(g.out.str(),
                           "This ship cannot be built by a planet.");
   }
@@ -262,8 +254,7 @@ void test_invalid_ship_for_planet() {
   // 3. Zero builds count
   {
     g.out.str("");
-    GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                   {"build", ":", "5,5", "0"});
+    GB::commands::dispatch_command(g, GB::commands::build_cmd, "build : 5,5 0");
     test::expect_contains(g.out.str(),
                           "Invalid count: expected a positive integer.");
     test::expect_contains(g.out.str(), "Syntax: build ");
@@ -275,8 +266,7 @@ void test_invalid_ship_for_planet() {
                            [](Race& r) { r.leader().toggle.autoload = true; });
     fixture.init_game_obj(g);
     g.out.str("");
-    GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                   {"build", ":", "5,5", "1"});
+    GB::commands::dispatch_command(g, GB::commands::build_cmd, "build : 5,5 1");
     test::expect_contains(g.out.str(), "Loaded with");
   }
 
@@ -302,8 +292,7 @@ void test_insufficient_hangar_space() {
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, builder_num);
 
   // Try to build a probe that won't fit in the hangar
-  GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                 {"build", ":", "1"});
+  GB::commands::dispatch_command(g, GB::commands::build_cmd, "build : 1");
   test::expect_contains(g.out.str(), "Not enough hangar space.");
 
   std::println(std::cout, "✓ Insufficient hangar space test passed");
@@ -326,7 +315,7 @@ void test_ship_build_error_paths() {
 
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, factory_id);
   g.out.str("");
-  GB::commands::dispatch_command(g, GB::commands::build_cmd, {"build", "1"});
+  GB::commands::dispatch_command(g, GB::commands::build_cmd, "build 1");
   test::expect_contains(g.out.str(), "Factories must be landed on a planet.");
 
   // 2. Landed shuttle cannot build
@@ -340,8 +329,7 @@ void test_ship_build_error_paths() {
 
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, shuttle_id);
   g.out.str("");
-  GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                 {"build", "H", "1"});
+  GB::commands::dispatch_command(g, GB::commands::build_cmd, "build H 1");
   test::expect_contains(g.out.str(), "This ship cannot build when landed.");
 
   // 3. Habitat ship build with autoload enabled and low tech error
@@ -361,16 +349,14 @@ void test_ship_build_error_paths() {
 
   // Autoloaded build of Space Probe (':') inside Habitat
   g.out.str("");
-  GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                 {"build", ":", "1"});
+  GB::commands::dispatch_command(g, GB::commands::build_cmd, "build : 1");
   test::expect_contains(g.out.str(), "Loaded with");
 
   // Insufficient tech error when race tech is lowered
   fixture.em.mutate_race(fixture.builder_id, [](Race& r) { r.set_tech(1.0); });
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, hab_id);
   g.out.str("");
-  GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                 {"build", ":", "1"});
+  GB::commands::dispatch_command(g, GB::commands::build_cmd, "build : 1");
   test::expect_contains(g.out.str(), "engineering technology needed");
 
   std::println(std::cout, "✓ Ship build error and autoload paths test passed");
@@ -388,14 +374,14 @@ void test_build_info_and_json_presentation() {
                          [](Race& r) { r.set_pods(false); });
   fixture.init_game_obj(g);
   g.out.str("");
-  test::expect_true(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                   {"build", "?"}));
+  test::expect_true(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build ?"));
   test::expect_contains(g.out.str(), "Default ship parameters");
 
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  test::expect_true(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                   {"build", "?"}));
+  test::expect_true(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build ?"));
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), "Default ship parameters");
 
@@ -403,15 +389,15 @@ void test_build_info_and_json_presentation() {
   fixture.init_game_obj(g, ScopeLevel::LEVEL_PLAN, 0, fixture.deity_id);
   g.set_ui_mode(UiMode::ASCII);
   g.out.str("");
-  test::expect_true(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                   {"build", "?"}));
+  test::expect_true(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build ?"));
   test::expect_contains(g.out.str(), "Spore pod");
 
   // 2. "build ? <type>" for unprogrammed ship ('-'), 0 builders ('F'), 1
   // builder ('D'), and multiple builders (':') with custom ShipExam description
   g.out.str("");
-  test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                    {"build", "?", "-"}));
+  test::expect_false(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build ? -"));
   test::expect_contains(g.out.str(),
                         "This ship type has not been programmed.\n");
 
@@ -426,21 +412,21 @@ void test_build_info_and_json_presentation() {
   fixture.init_game_obj(g);
 
   g.out.str("");
-  test::expect_true(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                   {"build", "?", "F"}));
+  test::expect_true(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build ? F"));
   test::expect_contains(g.out.str(), "Custom factory description no newline\n");
   test::expect_contains(g.out.str(), "Can be constructed on planet.");
 
   g.out.str("");
-  test::expect_true(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                   {"build", "?", "D"}));
+  test::expect_true(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build ? D"));
   test::expect_contains(g.out.str(), "Custom dread description\n");
   test::expect_contains(g.out.str(), "Can be built by F type ships.\n");
 
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  test::expect_true(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                   {"build", "?", ":"}));
+  test::expect_true(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build ? :"));
   test::expect_contains(g.out.str(), R"("type":"message")");
 
   std::println(std::cout, "✓ Build info and JSON presentation test passed");
@@ -457,7 +443,7 @@ void test_planet_and_factory_mcdc_branches() {
   for (const auto& bad : {"abc", "2abc"}) {
     g.out.str("");
     test::expect_false(GB::commands::dispatch_command(
-        g, GB::commands::build_cmd, {"build", ":", "5,5", bad}));
+        g, GB::commands::build_cmd, std::format("build : 5,5 {}", bad)));
     test::expect_contains(g.out.str(),
                           "Invalid count: expected a positive integer.");
     test::expect_contains(g.out.str(), "Syntax: build ");
@@ -471,8 +457,8 @@ void test_planet_and_factory_mcdc_branches() {
         smap.get(Coordinates{6, 6}).set_condition(SectorType::SEC_WASTED);
       });
   g.out.str("");
-  test::expect_false(GB::commands::dispatch_command(
-      g, GB::commands::build_cmd, {"build", ":", "6,6", "1"}));
+  test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
+                                                    "build : 6,6 1"));
   test::expect_contains(g.out.str(), "You can't build on wasted sectors.\n");
 
   // Deity (player 1) bypasses can_build_this, can_build_on_planet,
@@ -486,7 +472,7 @@ void test_planet_and_factory_mcdc_branches() {
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
   test::expect_true(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                   {"build", "p", "6,6", "1"}));
+                                                   "build p 6,6 1"));
   test::expect_contains(g.out.str(), R"("type":"message")");
   g.set_ui_mode(UiMode::ASCII);
 
@@ -498,7 +484,7 @@ void test_planet_and_factory_mcdc_branches() {
   fixture.init_game_obj(g);
   g.out.str("");
   test::expect_true(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                   {"build", "[", "5,5", "1"}));
+                                                   "build [ 5,5 1"));
   test::expect_contains(g.out.str(), "Loaded with 0 crew and 0.0 fuel.\n");
 
   // 3. Factory validation and execution branches
@@ -514,23 +500,23 @@ void test_planet_and_factory_mcdc_branches() {
 
   // Negative count ("build -1") and legacy extra arg ("build x 0") on factory
   g.out.str("");
-  test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                    {"build", "-1"}));
+  test::expect_false(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build -1"));
   test::expect_contains(g.out.str(),
                         "Invalid count: expected a positive integer.");
   test::expect_contains(g.out.str(), "Syntax: build ");
 
   g.out.str("");
-  test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                    {"build", "x", "0"}));
+  test::expect_false(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build x 0"));
   test::expect_contains(g.out.str(),
                         "Invalid count: expected a positive integer.");
   test::expect_contains(g.out.str(), "Syntax: build ");
 
   // Undesignated factory
   g.out.str("");
-  test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                    {"build", "1"}));
+  test::expect_false(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build 1"));
   test::expect_contains(
       g.out.str(),
       "This factory has not been designated to build a ship type.\n");
@@ -546,8 +532,8 @@ void test_planet_and_factory_mcdc_branches() {
                           .build();
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, bad_fac);
   g.out.str("");
-  test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                    {"build", "1"}));
+  test::expect_false(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build 1"));
   test::expect_contains(g.out.str(),
                         "This ship type cannot be built by a Factory.");
 
@@ -565,8 +551,8 @@ void test_planet_and_factory_mcdc_branches() {
   fixture.em.mutate_race(fixture.builder_id, [](Race& r) { r.set_tech(1.0); });
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, fac_id);
   g.out.str("");
-  test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                    {"build", "1"}));
+  test::expect_false(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build 1"));
   test::expect_contains(g.out.str(), "engineering technology needed");
 
   // Deity (player 1) bypasses tech check on factory
@@ -583,8 +569,8 @@ void test_planet_and_factory_mcdc_branches() {
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, god_fac_id,
                         fixture.deity_id);
   g.out.str("");
-  test::expect_true(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                   {"build", "1"}));
+  test::expect_true(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build 1"));
 
   // Restore mortal with high tech
   fixture.em.mutate_race(fixture.builder_id, [](Race& r) {
@@ -597,8 +583,8 @@ void test_planet_and_factory_mcdc_branches() {
                            [&](Planet& p) { p.enslave_to(fixture.rival_id); });
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, fac_id);
   g.out.str("");
-  test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                    {"build", "1"}));
+  test::expect_false(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build 1"));
   test::expect_contains(g.out.str(), "You can't build that here.\n");
   fixture.em.mutate_planet(fixture.star_id, fixture.planet_id,
                            [](Planet& p) { p.free_slaves(); });
@@ -610,8 +596,8 @@ void test_planet_and_factory_mcdc_branches() {
       });
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, fac_id);
   g.out.str("");
-  test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                    {"build", "1"}));
+  test::expect_false(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build 1"));
   test::expect_contains(g.out.str(), "You can't build on wasted sectors.\n");
   fixture.em.mutate_sectormap(
       fixture.star_id, fixture.planet_id, [](SectorMap& smap) {
@@ -626,8 +612,8 @@ void test_planet_and_factory_mcdc_branches() {
   });
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, fac_id);
   g.out.str("");
-  test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                    {"build", "1"}));
+  test::expect_false(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build 1"));
   test::expect_contains(g.out.str(), "You need");
   fixture.em.mutate_planet(fixture.star_id, fixture.planet_id, [&](Planet& p) {
     p.ensure_colony(fixture.builder_id).deposit(CommodType::RESOURCE, 50000);
@@ -638,8 +624,8 @@ void test_planet_and_factory_mcdc_branches() {
                          [&](Star& s) { s.set_AP(fixture.builder_id, 0); });
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, fac_id);
   g.out.str("");
-  test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                    {"build", "1"}));
+  test::expect_false(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build 1"));
   test::expect_contains(g.out.str(), "You don't have 1 action points there.\n");
   fixture.em.mutate_star(fixture.star_id,
                          [&](Star& s) { s.set_AP(fixture.builder_id, 50); });
@@ -647,8 +633,8 @@ void test_planet_and_factory_mcdc_branches() {
   // Autoload on factory build
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, fac_id);
   g.out.str("");
-  test::expect_true(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                   {"build", "1"}));
+  test::expect_true(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build 1"));
   test::expect_contains(g.out.str(), "Loaded with");
 
   std::println(std::cout, "✓ Planet and factory MC/DC branches test passed");
@@ -669,8 +655,8 @@ void test_non_factory_ship_mcdc_and_hangar_accounting() {
           .build();
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, cargo_landed);
   g.out.str("");
-  test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                    {"build", "H", "1"}));
+  test::expect_false(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build H 1"));
   test::expect_contains(g.out.str(), "This ship cannot build when landed.\n");
 
   // 2. Non-factory ship validation errors: missing arg, invalid type, cannot
@@ -687,36 +673,36 @@ void test_non_factory_ship_mcdc_and_hangar_accounting() {
 
   g.out.str("");
   test::expect_false(
-      GB::commands::dispatch_command(g, GB::commands::build_cmd, {"build"}));
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build"));
   test::expect_contains(g.out.str(), "Build what?\n");
 
   g.out.str("");
-  test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                    {"build", "9"}));
+  test::expect_false(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build 9"));
   test::expect_contains(g.out.str(), "No such ship type.\n");
 
   g.out.str("");
-  test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                    {"build", "D"}));
+  test::expect_false(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build D"));
   test::expect_contains(g.out.str(), "This ship type cannot be built by a");
 
   // Unprogrammed OTYPE_OMCL ('l') is rejected inside a Habitat via
   // can_build_this()
   g.out.str("");
-  test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                    {"build", "l", "1"}));
+  test::expect_false(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build l 1"));
   test::expect_contains(g.out.str(), "This ship type has not been programmed.");
 
   g.out.str("");
-  test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                    {"build", ":", "0"}));
+  test::expect_false(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build : 0"));
   test::expect_contains(g.out.str(),
                         "Invalid count: expected a positive integer.");
   test::expect_contains(g.out.str(), "Syntax: build ");
 
   g.out.str("");
-  test::expect_false(GB::commands::dispatch_command(
-      g, GB::commands::build_cmd, {"build", ":", "0,0", "0"}));
+  test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
+                                                    "build : 0,0 0"));
   test::expect_contains(g.out.str(),
                         "Invalid count: expected a positive integer.");
   test::expect_contains(g.out.str(), "Syntax: build ");
@@ -725,8 +711,8 @@ void test_non_factory_ship_mcdc_and_hangar_accounting() {
   fixture.em.mutate_ship(hab_id, [](Ship& s) { s.admin_override_resource(0); });
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, hab_id);
   g.out.str("");
-  test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                    {"build", ":", "1"}));
+  test::expect_false(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build : 1"));
   test::expect_contains(g.out.str(), "to construct the ship.\n");
   fixture.em.mutate_ship(hab_id, [](Ship& s) {
     s.set_max_resource(50000);
@@ -737,8 +723,8 @@ void test_non_factory_ship_mcdc_and_hangar_accounting() {
                          [&](Star& s) { s.set_AP(fixture.builder_id, 0); });
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, hab_id);
   g.out.str("");
-  test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                    {"build", ":", "1"}));
+  test::expect_false(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build : 1"));
   test::expect_contains(g.out.str(), "You don't have 1 action points there.\n");
   fixture.em.mutate_star(fixture.star_id,
                          [&](Star& s) { s.set_AP(fixture.builder_id, 50); });
@@ -755,8 +741,8 @@ void test_non_factory_ship_mcdc_and_hangar_accounting() {
       [&](Universe& u) { u.set_AP(fixture.builder_id, 0); });
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, univ_hab);
   g.out.str("");
-  test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                    {"build", ":", "1"}));
+  test::expect_false(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build : 1"));
   test::expect_contains(g.out.str(), "You need 1 universe action point.\n");
 
   // Shuttle building outside (plan.outside == true) in deep space deducts
@@ -769,16 +755,16 @@ void test_non_factory_ship_mcdc_and_hangar_accounting() {
                                .build();
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, univ_shuttle);
   g.out.str("");
-  test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                    {"build", "S", "1"}));
+  test::expect_false(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build S 1"));
   test::expect_contains(g.out.str(), "You need 1 universe action point.\n");
 
   fixture.em.mutate_universe(
       [&](Universe& u) { u.set_AP(fixture.builder_id, 2); });
   const shipnum_t expected_station_id = fixture.em.next_available_ship_number();
   g.out.str("");
-  test::expect_true(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                   {"build", "S", "1"}));
+  test::expect_true(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build S 1"));
   test::expect_eq(fixture.em.peek_universe()->AP(fixture.builder_id), ap_t{1});
   const auto* built_station = fixture.get_ship(expected_station_id);
   test::expect_eq(built_station->type(), ShipType::STYPE_STATION);
@@ -802,8 +788,8 @@ void test_non_factory_ship_mcdc_and_hangar_accounting() {
   g.out.str("");
   // Request 2 probes when hangar only fits 1: first succeeds, second stops with
   // "Not enough hangar space."
-  test::expect_true(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                   {"build", ":", "2"}));
+  test::expect_true(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build : 2"));
   test::expect_contains(g.out.str(), "built at a cost of");
   test::expect_contains(g.out.str(), "Not enough hangar space.\n");
   test::expect_eq(fixture.get_ship(tight_hab)->hangar(), probe_size);
@@ -834,16 +820,16 @@ void test_non_factory_ship_mcdc_and_hangar_accounting() {
                          [&](Star& s) { s.set_AP(fixture.builder_id, 0); });
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, hab_fac_id);
   g.out.str("");
-  test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                    {"build", "1"}));
+  test::expect_false(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build 1"));
   test::expect_contains(g.out.str(), "You don't have 1 action points there.\n");
   fixture.em.mutate_star(fixture.star_id,
                          [&](Star& s) { s.set_AP(fixture.builder_id, 50); });
 
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, hab_fac_id);
   g.out.str("");
-  test::expect_true(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                   {"build", "2"}));
+  test::expect_true(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build 2"));
   test::expect_eq(fixture.em.ships_in_hangar(fac_hab).size(), 3U);
   test::expect_lt(fixture.get_ship(fac_hab)->resource(), 500);
   test::expect_gt(fixture.get_ship(fac_hab)->hangar(), 15);
@@ -853,8 +839,8 @@ void test_non_factory_ship_mcdc_and_hangar_accounting() {
       [&](Universe& u) { u.set_AP(fixture.builder_id, 0); });
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, hab_fac_id);
   g.out.str("");
-  test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                    {"build", "1"}));
+  test::expect_false(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build 1"));
   test::expect_contains(g.out.str(), "You need 1 universe action point.\n");
   fixture.em.mutate_universe(
       [&](Universe& u) { u.set_AP(fixture.builder_id, 50); });
@@ -872,8 +858,8 @@ void test_non_factory_ship_mcdc_and_hangar_accounting() {
                          [&](Ship& s) { s.dock_into_carrier(carrier_id); });
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, hab_fac_id);
   g.out.str("");
-  test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                    {"build", "1"}));
+  test::expect_false(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build 1"));
   test::expect_contains(g.out.str(), "Factories must be landed on a planet.\n");
 
   std::println(std::cout,
@@ -902,7 +888,7 @@ void test_multi_build_loop_revalidation() {
   const ap_t ap_before_quarry =
       fixture.em.peek_star(fixture.star_id)->AP(fixture.builder_id);
   test::expect_true(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                   {"build", "q", "3,3", "3"}));
+                                                   "build q 3,3 3"));
   test::expect_contains(g.out.str(), "There already is a quarry here.\n");
   test::expect_eq(fixture.em.peek_star(fixture.star_id)->AP(fixture.builder_id),
                   ap_before_quarry - 1);
@@ -919,7 +905,7 @@ void test_multi_build_loop_revalidation() {
   const ap_t ap_before_fac =
       fixture.em.peek_star(fixture.star_id)->AP(fixture.builder_id);
   test::expect_true(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                   {"build", "F", "4,4", "3"}));
+                                                   "build F 4,4 3"));
   test::expect_contains(g.out.str(), "You have no more civs in the sector!\n");
   test::expect_eq(fixture.em.peek_star(fixture.star_id)->AP(fixture.builder_id),
                   ap_before_fac - 1);
@@ -934,8 +920,8 @@ void test_multi_build_loop_revalidation() {
                                .build();
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, hab_id);
   g.out.str("");
-  test::expect_true(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                   {"build", "F", "3"}));
+  test::expect_true(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build F 3"));
   test::expect_eq(fixture.em.ships_in_hangar(hab_id).size(), 1U);
   test::expect_eq(fixture.get_ship(hab_id)->popn(), 0);
 
@@ -977,8 +963,8 @@ void test_multi_build_loop_revalidation() {
   const shipnum_t ships_before_afv = fixture.count_ships();
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, hab_afv_fac);
   g.out.str("");
-  test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                    {"build", "1"}));
+  test::expect_false(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build 1"));
   test::expect_contains(g.out.str(),
                         "Ground-only units cannot be built inside a Habitat.");
   test::expect_eq(fixture.get_ship(hab_id)->resource(), hab_res_before);
@@ -995,11 +981,11 @@ void test_multi_build_loop_revalidation() {
           .build();
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, god_hab_id,
                         fixture.deity_id);
-  test::expect_true(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                   {"build", "s", "1"}));
+  test::expect_true(
+      GB::commands::dispatch_command(g, GB::commands::build_cmd, "build s 1"));
   fixture.init_game_obj(g, ScopeLevel::LEVEL_PLAN, 0, fixture.deity_id);
   test::expect_true(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                   {"build", "d", "4,4", "1"}));
+                                                   "build d 4,4 1"));
 }
 
 int main() {

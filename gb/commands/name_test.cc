@@ -148,17 +148,14 @@ void test_name_invalid_formats() {
   GameObj g(ctx.em, registry);
   ctx.setup_game_obj(g, races.empire, 1);
 
-  // TEST: Less than 3 arguments
+  // TEST: Less than 3 non-whitespace tokens (including trailing whitespace)
   {
     g.out.str("");
     ctx.assert_dispatch_rejected(g, {"name", "ship"});
-  }
-
-  // TEST: Empty string in argv[2] -> "Illegal name format."
-  {
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"name", "ship", ""});
-    test::expect_contains(g.out.str(), "Illegal name format.");
+    test::expect_false(GB::commands::dispatch_command(g, GB::commands::name_cmd,
+                                                      "name ship   "));
+    test::expect_contains(g.out.str(), "Syntax: name ");
   }
 
   // TEST: First char of name not alphanumeric -> "Illegal name format."
@@ -199,14 +196,6 @@ void test_name_invalid_formats() {
     ctx.assert_dispatch_rejected(g, {"name", "race", "12345678901234567890"});
     test::expect_contains(g.out.str(),
                           "Name too long (maximum 19 characters).");
-  }
-
-  // TEST: All spaces name (first character is space, fails isalnum) -> "Illegal
-  // name format."
-  {
-    g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"name", "race", " ", " "});
-    test::expect_contains(g.out.str(), "Illegal name format.");
   }
 
   std::println(std::cout, "  ✅ Invalid format validation test passed!");
@@ -273,7 +262,7 @@ void test_name_block() {
     corrupt_ctx.setup_game_obj(corrupt_g, corrupt_races.nomad, 1);
     test::expect_throws<EntityNotFoundError>([&] {
       GB::commands::dispatch_command(corrupt_g, GB::commands::name_cmd,
-                                     {"name", "block", "Missing", "Block"});
+                                     "name block Missing Block");
     });
   }
 

@@ -20,7 +20,6 @@ export struct ConnectionPassword {
   UiMode ui_mode{UiMode::ASCII};
 };
 
-export command_t make_command_t(std::string_view message);
 export ConnectionPassword parse_connect(std::string_view message);
 export void welcome_user(Session& session, EntityManager& entity_manager);
 export void check_connect(Session& session, std::string_view message);

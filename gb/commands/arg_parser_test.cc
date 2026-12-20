@@ -39,53 +39,65 @@ consteval bool test_consteval_parsers_and_cursor() {
     return false;
   }
 
-  std::array<std::string, 3> tokens{"cmd", "alpha", "beta"};
-  ArgCursor cursor{std::span<const std::string>{tokens}};
-  if (cursor.exhausted() || cursor.remaining() != 3 || cursor.peek() != "cmd" ||
-      cursor.next() != "cmd" || cursor.remaining() != 2 ||
-      cursor.peek() != "alpha") {
+  ArgCursor cursor{"  cmd\talpha  beta \r\n"};
+  if (cursor.exhausted() || cursor.peek() != "cmd" || cursor.next() != "cmd" ||
+      cursor.peek() != "alpha" || cursor.count_up_to(5) != 2 ||
+      cursor.count_up_to(1) != 1 || !cursor.has_at_least(2) ||
+      cursor.has_at_least(3)) {
     return false;
   }
-  ArgCursor tail{cursor.rest()};
-  return tail.remaining() == 2 && tail.accept("alpha") &&
-         !tail.accept("nope") && tail.accept("beta") && !tail.accept("beta") &&
-         !tail.next().has_value() && !tail.peek().has_value() &&
-         tail.exhausted();
+  ArgCursor tail{cursor};
+  if (!(tail.accept("alpha") && !tail.accept("nope") && tail.accept("beta") &&
+        !tail.accept("beta") && !tail.next().has_value() &&
+        !tail.peek().has_value() && tail.exhausted() &&
+        tail.rest_text().empty())) {
+    return false;
+  }
+  ArgCursor msg_cursor{"  hello   world \t \n"};
+  return msg_cursor.rest_text() == "hello   world" && msg_cursor.exhausted();
 }
 static_assert(test_consteval_parsers_and_cursor());
 
 void test_arg_cursor() {
-  const command_t empty{};
-  ArgCursor empty_cursor(empty);
-  test::expect_true(empty_cursor.exhausted());
-  test::expect_eq(empty_cursor.remaining(), std::size_t{0});
-  test::expect_false(empty_cursor.peek().has_value());
-  test::expect_false(empty_cursor.next().has_value());
-  test::expect_true(empty_cursor.rest().empty());
+  for (const std::string_view blank : {"", "   ", " \t\r\n\v\f"}) {
+    ArgCursor empty_cursor{blank};
+    test::expect_true(empty_cursor.exhausted());
+    test::expect_eq(empty_cursor.count_up_to(3), std::size_t{0});
+    test::expect_false(empty_cursor.has_at_least(1));
+    test::expect_false(empty_cursor.peek().has_value());
+    test::expect_false(empty_cursor.next().has_value());
+    test::expect_true(empty_cursor.rest_text().empty());
+  }
 
-  const command_t argv{"order", "#12", "speed", "5"};
-  ArgCursor clamped(argv, 99);
-  test::expect_true(clamped.exhausted());
-  test::expect_eq(clamped.remaining(), std::size_t{0});
-  test::expect_false(clamped.peek().has_value());
-  test::expect_false(clamped.next().has_value());
-
-  ArgCursor args(argv);
+  ArgCursor args{"\torder   #12  speed\v5\f"};
   test::expect_false(args.exhausted());
-  test::expect_eq(args.remaining(), std::size_t{3});
+  test::expect_eq(args.count_up_to(10), std::size_t{4});
+  test::expect_eq(args.count_up_to(2), std::size_t{2});
+  test::expect_true(args.has_at_least(4));
+  test::expect_false(args.has_at_least(5));
+  test::expect_eq(args.peek(), std::optional<std::string_view>{"order"});
+  test::expect_eq(args.next(), std::optional<std::string_view>{"order"});
   test::expect_eq(args.peek(), std::optional<std::string_view>{"#12"});
   test::expect_eq(args.next(), std::optional<std::string_view>{"#12"});
-  test::expect_eq(args.remaining(), std::size_t{2});
 
-  ArgCursor sub(args.rest());
-  test::expect_eq(sub.remaining(), std::size_t{2});
+  ArgCursor sub{args};
+  test::expect_eq(sub.count_up_to(5), std::size_t{2});
   test::expect_false(sub.accept("beta"));
   test::expect_true(sub.accept("speed"));
-  test::expect_eq(sub.remaining(), std::size_t{1});
+  test::expect_eq(sub.count_up_to(5), std::size_t{1});
   test::expect_true(sub.accept("5"));
   test::expect_false(sub.accept("5"));
   test::expect_true(sub.exhausted());
   test::expect_false(sub.next().has_value());
+
+  // rest_text() preserves internal spacing and trims leading & trailing ASCII
+  // whitespace without allocating.
+  ArgCursor prose{"send 2  Hello  world!\t \r\n"};
+  test::expect_eq(prose.next(), std::optional<std::string_view>{"send"});
+  test::expect_eq(prose.next(), std::optional<std::string_view>{"2"});
+  test::expect_eq(prose.rest_text(), std::string_view{"Hello  world!"});
+  test::expect_true(prose.exhausted());
+  test::expect_true(prose.rest_text().empty());
 }
 
 void test_parse_percentage() {

@@ -92,11 +92,12 @@ const CommandDescriptor who_cmd{
     .handler = &who,
 };
 
-bool dispatch_who(const command_t& argv, GameObj& g, bool show_cowards) {
+bool dispatch_who(std::string_view command_line, GameObj& g,
+                  bool show_cowards) {
   CommandDescriptor desc = who_cmd;
   desc.handler =
       show_cowards ? &who_show_cowards_handler : &who_hide_cowards_handler;
-  return dispatch_command(g, desc, argv);
+  return dispatch_command(g, desc, command_line);
 }
 
 }  // namespace GB::commands

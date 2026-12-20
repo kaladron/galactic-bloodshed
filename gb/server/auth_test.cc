@@ -16,25 +16,11 @@ import std;
 
 namespace {
 
-void test_make_command_t() {
-  test::expect_true(make_command_t("").empty());
-  test::expect_true(make_command_t("   ").empty());
-
-  auto res1 = make_command_t("hello world");
-  test::expect_eq(res1.size(), 2);
-  test::expect_eq(res1[0], "hello");
-  test::expect_eq(res1[1], "world");
-
-  auto res2 = make_command_t("  spaced   out   args  ");
-  test::expect_eq(res2.size(), 3);
-  test::expect_eq(res2[0], "spaced");
-  test::expect_eq(res2[1], "out");
-  test::expect_eq(res2[2], "args");
-}
-
 void test_parse_connect() {
-  auto p0 = parse_connect("");
-  test::expect_true(p0.player.empty() && p0.governor.empty());
+  for (const std::string_view blank : {"", "   \t\r\n  "}) {
+    auto p0 = parse_connect(blank);
+    test::expect_true(p0.player.empty() && p0.governor.empty());
+  }
 
   auto p1 = parse_connect("single_word");
   test::expect_true(p1.player.empty() && p1.governor.empty());
@@ -49,8 +35,19 @@ void test_parse_connect() {
   test::expect_eq(p_json.governor, "govpass");
   test::expect_true(p_json.ui_mode == UiMode::JSON);
 
-  auto p3 = parse_connect("too many arguments passed");
-  test::expect_true(p3.player.empty() && p3.governor.empty());
+  auto p_ws_json = parse_connect("racepass\tgovpass  JSON\r\n");
+  test::expect_eq(p_ws_json.player, "racepass");
+  test::expect_eq(p_ws_json.governor, "govpass");
+  test::expect_true(p_ws_json.ui_mode == UiMode::JSON);
+
+  auto p_bad_mode = parse_connect("racepass govpass ascii");
+  test::expect_true(p_bad_mode.player.empty() && p_bad_mode.governor.empty());
+
+  for (const std::string_view extra :
+       {"too many arguments passed", "racepass govpass json extra"}) {
+    auto p3 = parse_connect(extra);
+    test::expect_true(p3.player.empty() && p3.governor.empty());
+  }
 }
 
 void test_welcome_user() {
@@ -330,7 +327,6 @@ void test_check_connect_deity_arrival_broadcast() {
 }  // namespace
 
 int main() {
-  test_make_command_t();
   test_parse_connect();
   test_welcome_user();
   test_check_connect_failure();

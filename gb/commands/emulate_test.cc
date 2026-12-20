@@ -43,7 +43,7 @@ void test_emulate_matrix() {
   g.out.str("");
 
   test::expect_true(GB::commands::dispatch_command(g, GB::commands::emulate_cmd,
-                                                   {"emulate", "2", "2"}));
+                                                   "emulate 2 2"));
   test::expect_contains(g.out.str(), "Emulating Klingons \"Governor2\" [2,2]");
   test::expect_eq(g.player(), 2);
   test::expect_eq(g.governor(), 2);
@@ -58,7 +58,7 @@ void test_emulate_matrix() {
   g.out.str("");
 
   test::expect_false(GB::commands::dispatch_command(
-      g, GB::commands::emulate_cmd, {"emulate", "1", "1"}));
+      g, GB::commands::emulate_cmd, "emulate 1 1"));
   test::expect_contains(g.out.str(), "Only deity can use this command.");
   test::expect_eq(g.player(), 2);
   test::expect_eq(g.governor(), 1);
@@ -68,40 +68,40 @@ void test_emulate_matrix() {
   g.set_god(true);
   g.out.str("");
 
-  test::expect_false(GB::commands::dispatch_command(
-      g, GB::commands::emulate_cmd, {"emulate"}));
+  test::expect_false(
+      GB::commands::dispatch_command(g, GB::commands::emulate_cmd, "emulate"));
   test::expect_contains(g.out.str(), "Syntax: emulate <player> <governor>");
 
   g.out.str("");
   test::expect_false(GB::commands::dispatch_command(
-      g, GB::commands::emulate_cmd, {"emulate", "2"}));
+      g, GB::commands::emulate_cmd, "emulate 2"));
   test::expect_contains(g.out.str(), "Syntax: emulate <player> <governor>");
 
   // --- Case 4: Domain Errors ---
   // Non-numeric args
   g.out.str("");
   test::expect_false(GB::commands::dispatch_command(
-      g, GB::commands::emulate_cmd, {"emulate", "abc", "1"}));
+      g, GB::commands::emulate_cmd, "emulate abc 1"));
   test::expect_contains(g.out.str(),
                         "Invalid player: expected a positive integer.");
 
   // Non-existent player
   g.out.str("");
   test::expect_false(GB::commands::dispatch_command(
-      g, GB::commands::emulate_cmd, {"emulate", "99", "1"}));
+      g, GB::commands::emulate_cmd, "emulate 99 1"));
   test::expect_contains(g.out.str(), "Player 99 does not exist.");
 
   // Invalid governor (< 1)
   g.out.str("");
   test::expect_false(GB::commands::dispatch_command(
-      g, GB::commands::emulate_cmd, {"emulate", "2", "0"}));
+      g, GB::commands::emulate_cmd, "emulate 2 0"));
   test::expect_contains(g.out.str(),
                         "Invalid governor: expected a positive integer.");
 
   // Inactive governor
   g.out.str("");
   test::expect_false(GB::commands::dispatch_command(
-      g, GB::commands::emulate_cmd, {"emulate", "2", "3"}));
+      g, GB::commands::emulate_cmd, "emulate 2 3"));
   test::expect_contains(g.out.str(), "Governor 3 is not active.");
 
   // Trailing garbage, bad governor number, and extra arguments

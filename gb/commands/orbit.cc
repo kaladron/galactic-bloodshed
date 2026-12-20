@@ -66,12 +66,12 @@ bool parse_flag_group(std::string_view flags, OrbitOptions& opts, GameObj& g) {
 std::optional<OrbitOptions> parse_orbit_options(GB::commands::CommandArgs args,
                                                 GameObj& g) {
   OrbitOptions opts{};
-  for (const std::string_view arg : args.rest()) {
-    if (!arg.starts_with('-')) {
-      opts.path_arg = arg;
+  while (const auto arg = args.next()) {
+    if (!arg->starts_with('-')) {
+      opts.path_arg = *arg;
       continue;
     }
-    if (!parse_flag_group(arg.substr(1), opts, g)) {
+    if (!parse_flag_group(arg->substr(1), opts, g)) {
       return std::nullopt;
     }
   }

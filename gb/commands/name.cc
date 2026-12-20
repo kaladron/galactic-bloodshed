@@ -33,14 +33,11 @@ bool name(CommandArgs args, GameObj& g) {
   governor_t Governor = g.governor();
 
   const std::string_view target = args.word("target");
-  const std::string_view first_tok = args.peek().value_or(std::string_view{});
-  if (first_tok.empty() || !is_ascii_alnum(first_char(first_tok))) {
+  const std::string_view formatted_name = args.rest_text();
+  if (!is_ascii_alnum(formatted_name.front())) {
     g.out << "Illegal name format.\n";
     return false;
   }
-
-  const std::string formatted_name =
-      args.rest() | std::views::join_with(' ') | std::ranges::to<std::string>();
 
   if (formatted_name.size() > MAX_ENTITY_NAME_LEN) {
     g.out << std::format("Name too long (maximum {} characters).\n",
@@ -71,7 +68,7 @@ bool name(CommandArgs args, GameObj& g) {
           g.shipno(), [&](Ship& ship) { ship.set_name(formatted_name); });
       g.present(GB::presentation::NameResult{
           .target = GB::presentation::NameTarget::Ship,
-          .name = formatted_name,
+          .name = std::string{formatted_name},
       });
       return true;
     }
@@ -97,7 +94,7 @@ bool name(CommandArgs args, GameObj& g) {
       });
       g.present(GB::presentation::NameResult{
           .target = GB::presentation::NameTarget::Class,
-          .name = formatted_name,
+          .name = std::string{formatted_name},
       });
       return true;
     }
@@ -111,7 +108,7 @@ bool name(CommandArgs args, GameObj& g) {
         Playernum, [&](Block& b) { b.set_name(formatted_name); });
     g.present(GB::presentation::NameResult{
         .target = GB::presentation::NameTarget::Block,
-        .name = formatted_name,
+        .name = std::string{formatted_name},
     });
     return true;
   }
@@ -122,7 +119,7 @@ bool name(CommandArgs args, GameObj& g) {
           g.snum(), [&](Star& star) { star.set_name(formatted_name); });
       g.present(GB::presentation::NameResult{
           .target = GB::presentation::NameTarget::Star,
-          .name = formatted_name,
+          .name = std::string{formatted_name},
       });
       return true;
     }
@@ -137,7 +134,7 @@ bool name(CommandArgs args, GameObj& g) {
       });
       g.present(GB::presentation::NameResult{
           .target = GB::presentation::NameTarget::Planet,
-          .name = formatted_name,
+          .name = std::string{formatted_name},
       });
       return true;
     }
@@ -150,7 +147,7 @@ bool name(CommandArgs args, GameObj& g) {
         Playernum, [&](Race& race) { race.set_name(formatted_name); });
     g.present(GB::presentation::NameResult{
         .target = GB::presentation::NameTarget::Race,
-        .name = formatted_name,
+        .name = std::string{formatted_name},
     });
     return true;
   }
@@ -160,7 +157,7 @@ bool name(CommandArgs args, GameObj& g) {
     });
     g.present(GB::presentation::NameResult{
         .target = GB::presentation::NameTarget::Governor,
-        .name = formatted_name,
+        .name = std::string{formatted_name},
     });
     return true;
   }

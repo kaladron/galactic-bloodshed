@@ -15,13 +15,6 @@ module commands;
 namespace {
 
 /**
- * @brief Join command tokens from `start` into a space-delimited message body.
- */
-std::string join_message_tokens(std::span<const std::string> tokens) {
-  return tokens | std::views::join_with(' ') | std::ranges::to<std::string>();
-}
-
-/**
  * @brief Deduct dynamic AP cost for sending a message if `ap_cost > 0`.
  */
 bool deduct_message_ap(GameObj& g, ap_t ap_cost) {
@@ -57,16 +50,17 @@ struct PlayerMessageRoute {
 std::optional<PlayerMessageRoute>
 parse_player_message_route(GB::commands::CommandArgs& args, const Race& alien,
                            GameObj& g) {
-  const std::string_view first = args.peek().value_or(std::string_view{});
-  if (first.empty() || !std::isdigit(static_cast<unsigned char>(first[0]))) {
+  GB::commands::CommandArgs probe = args;
+  const std::string_view first = probe.word("message");
+  if (!std::isdigit(static_cast<unsigned char>(first[0]))) {
     return PlayerMessageRoute{};
   }
-  if (args.remaining() < 2) {
+  if (probe.exhausted()) {
     g.out << "Syntax: send <race> [<governor>] <message>\n";
     return std::nullopt;
   }
-  const std::string_view gov_tok = args.word("governor");
-  auto parsed_gov = parse_int<governor_t::value_type>(gov_tok);
+  args = probe;
+  const auto parsed_gov = parse_int<governor_t::value_type>(first);
   if (!parsed_gov || *parsed_gov < 1 ||
       !alien.has_governor(governor_t{*parsed_gov})) {
     g.out << "No such governor.\n";
@@ -81,7 +75,7 @@ parse_player_message_route(GB::commands::CommandArgs& args, const Race& alien,
  * @brief Handle `send block <block> <message>`.
  */
 bool send_to_alliance_block(GB::commands::CommandArgs args, GameObj& g) {
-  if (args.remaining() < 2) {
+  if (!args.has_at_least(2)) {
     g.out << "Syntax: send block <block> <message>\n";
     return false;
   }
@@ -101,9 +95,8 @@ bool send_to_alliance_block(GB::commands::CommandArgs args, GameObj& g) {
 
   const auto sender_tag =
       GB::presentation::format_sender_tag(*g.race, playernum, g.governor());
-  const auto msg =
-      std::format("{} to {} [{}]: {}", sender_tag, block_target.name(), who,
-                  join_message_tokens(args.rest()));
+  const auto msg = std::format("{} to {} [{}]: {}", sender_tag,
+                               block_target.name(), who, args.rest_text());
   const auto notice = std::format(
       "{} has sent you a telegram. Use `read' to read it.\n", sender_tag);
   const auto block_msg =
@@ -130,7 +123,7 @@ bool send_to_alliance_block(GB::commands::CommandArgs args, GameObj& g) {
  * @brief Handle `send star <star> <message>`.
  */
 bool send_to_star_system(GB::commands::CommandArgs args, GameObj& g) {
-  if (args.remaining() < 2) {
+  if (!args.has_at_least(2)) {
     g.out << "Syntax: send star <star> <message>\n";
     return false;
   }
@@ -155,9 +148,8 @@ bool send_to_star_system(GB::commands::CommandArgs args, GameObj& g) {
   const auto& star_ref = *g.entity_manager.peek_star(where->snum);
   const auto sender_tag =
       GB::presentation::format_sender_tag(*g.race, playernum, g.governor());
-  const auto msg =
-      std::format("{} to inhabitants of {}: {}", sender_tag,
-                  star_ref.get_name(), join_message_tokens(args.rest()));
+  const auto msg = std::format("{} to inhabitants of {}: {}", sender_tag,
+                               star_ref.get_name(), args.rest_text());
   const auto notice = std::format(
       "{} has sent you a telegram. Use `read' to read it.\n", sender_tag);
   const auto star_msg = std::format("{} sends a message to {}.\n", sender_tag,
@@ -202,8 +194,7 @@ bool send_to_player(GB::commands::CommandArgs args, GameObj& g) {
 
   const auto sender_tag =
       GB::presentation::format_sender_tag(*g.race, playernum, g.governor());
-  const auto msg =
-      std::format("{}: {}", sender_tag, join_message_tokens(args.rest()));
+  const auto msg = std::format("{}: {}", sender_tag, args.rest_text());
   const auto notice = std::format(
       "{} has sent you a telegram. Use `read' to read it.\n", sender_tag);
 

@@ -63,14 +63,14 @@ bool whois(CommandArgs args, GameObj& g) {
     return true;
   }
 
-  for (const auto& player_str : args.rest()) {
-    const player_t target = get_player(g.entity_manager, player_str);
+  while (const auto player_str = args.next()) {
+    const player_t target = get_player(g.entity_manager, *player_str);
     if (target == player_t{0}) {
       add_whois_entry(
           vm, g,
           GB::presentation::WhoisEntry{
               .error = std::format("Identify: Invalid player {}. Try again.",
-                                   player_str),
+                                   *player_str),
           });
       continue;
     }

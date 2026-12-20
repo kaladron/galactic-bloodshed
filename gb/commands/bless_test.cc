@@ -134,8 +134,6 @@ void test_bless_race_characteristics() {
   test::expect_eq(ctx.em.peek_race(races.empire)->birthrate(), 1.25);
 
   // Flags & password
-  ctx.assert_dispatch_rejected(g, {"bless", "4", "password", ""});
-  ctx.assert_dispatch_rejected(g, {"bless", "4", "password", "bad pass"});
   ctx.assert_dispatch_success(g, {"bless", "4", "password", "secret42"});
   test::expect_eq(ctx.em.peek_race(races.empire)->password(), "secret42");
 

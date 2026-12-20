@@ -115,10 +115,6 @@ void test_help_command_dispatch() {
   ctx.assert_dispatch_rejected(g, {"help", "@@../help"});
   test::expect_contains(g.out.str(), "Help on that subject unavailable.");
 
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"help", ""});
-  test::expect_contains(g.out.str(), "Help on that subject unavailable.");
-
   // 4. Domain Error: Path traversal and extra trailing arguments rejected
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"help", "../help"});
@@ -155,13 +151,12 @@ void test_help_dir_fallbacks() {
 
   // 1. Empty help_dir_override falls back to HELP_DIR / dev_dir
   g.out.str("");
-  test::expect_true(GB::commands::dispatch_help({"help", "build"}, g, ""));
+  test::expect_true(GB::commands::dispatch_help("help build", g, ""));
   test::expect_contains(g.out.str(), "Finished.");
 
   // 2. Empty directory override falls back to relative dev_dir
   g.out.str("");
-  test::expect_true(
-      GB::commands::dispatch_help({"help", "build"}, g, tmp_dir_str));
+  test::expect_true(GB::commands::dispatch_help("help build", g, tmp_dir_str));
   test::expect_contains(g.out.str(), "Finished.");
 
   // 3. Directory named *.md rejected & missing index reports Help file not
@@ -171,11 +166,11 @@ void test_help_dir_fallbacks() {
 
   g.out.str("");
   test::expect_false(
-      GB::commands::dispatch_help({"help", "dir_topic"}, g, tmp_dir_str));
+      GB::commands::dispatch_help("help dir_topic", g, tmp_dir_str));
   test::expect_contains(g.out.str(), "Help on that subject unavailable.");
 
   g.out.str("");
-  test::expect_false(GB::commands::dispatch_help({"help"}, g, tmp_dir_str));
+  test::expect_false(GB::commands::dispatch_help("help", g, tmp_dir_str));
   test::expect_contains(g.out.str(), "Help file not found.");
 }
 

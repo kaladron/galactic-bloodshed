@@ -47,8 +47,8 @@ bool dump(CommandArgs args, GameObj& g) {
                          *current_star_handle);
     }
   } else { /* list of places given */
-    for (const auto& place_arg : args.rest()) {
-      auto where = Place::resolve(g.entity_manager, donor, place_arg);
+    while (const auto place_arg = args.next()) {
+      auto where = Place::resolve(g.entity_manager, donor, *place_arg);
       if (!where) {
         vm.errors.push_back(format_place_error(where.error()));
       } else if (where->level != ScopeLevel::LEVEL_UNIV &&

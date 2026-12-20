@@ -16,8 +16,7 @@ namespace GB::commands {
 
 bool personal(CommandArgs args, GameObj& g) {
   const player_t playernum = g.player();
-  auto message =
-      args.rest() | std::views::join_with(' ') | std::ranges::to<std::string>();
+  const std::string_view message = args.rest_text();
 
   g.entity_manager.mutate_race(playernum,
                                [&](Race& race) { race.set_info(message); });

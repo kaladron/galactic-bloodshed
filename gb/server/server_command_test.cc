@@ -162,7 +162,7 @@ void test_process_command_fail_fast_logging_and_rollback() {
 
     bool caught = false;
     try {
-      server.process_command(g, {"production"});
+      server.process_command(g, "production");
     } catch (const EntityNotFoundError&) {
       caught = true;
     }
@@ -206,11 +206,10 @@ void test_process_command_fail_fast_logging_and_rollback() {
     std::ostringstream log_buf;
     GB::log::ScopedSink sink{log_buf};
 
-    const std::string arg = std::format("#{}", gov_ship);
     const std::string raw = std::format("capital #{}", gov_ship);
     bool caught = false;
     try {
-      server.process_command(g, {"capital", arg}, raw);
+      server.process_command(g, raw);
     } catch (const SqliteError&) {
       caught = true;
     }
@@ -267,7 +266,7 @@ void test_process_command_fail_fast_logging_and_rollback() {
 
     bool caught = false;
     try {
-      server.process_command(g, {"cs", "/Sol"});
+      server.process_command(g, "cs /Sol");
     } catch (const SqliteError&) {
       caught = true;
     }
@@ -306,15 +305,15 @@ void test_process_command_fail_fast_logging_and_rollback() {
     ctx.setup_game_obj(g, 2, 1);
     g.set_scope_planet(1, 1);
 
-    server.process_command(g, {"cs", std::format("#{}", fac_id)});
+    server.process_command(g, std::format("cs #{}", fac_id));
     test::expect_eq(g.level(), ScopeLevel::LEVEL_SHIP);
     g.out.clear();
-    server.process_command(g, {"scrap", std::format("#{}", fac_id)});
+    server.process_command(g, std::format("scrap #{}", fac_id));
     test::expect_false(server.has_fatal_error());
     test::expect_eq(g.level(), ScopeLevel::LEVEL_PLAN);
     test::expect_contains(g.out.str(), "/Sol/Earth");
     g.out.clear();
-    server.process_command(g, {"ship", std::format("{}", fac_id)});
+    server.process_command(g, std::format("ship {}", fac_id));
     test::expect_false(server.has_fatal_error());
     test::expect_contains(g.out.str(), "no such ship");
 
@@ -327,7 +326,7 @@ void test_process_command_fail_fast_logging_and_rollback() {
     g.emulate(2, 2);
     ctx.em.mutate_race(2, [](Race& r) { (void)r.revoke_governor(2, 1); });
     g.out.clear();
-    server.process_command(g, {"unknown_after_revoke"});
+    server.process_command(g, "unknown_after_revoke");
     test::expect_false(g.disconnect_requested());
     test::expect_eq(g.player(), 1);
     test::expect_true(g.god());
@@ -339,7 +338,7 @@ void test_process_command_fail_fast_logging_and_rollback() {
     g.set_god(false);
     ctx.em.mutate_race(2, [](Race& r) { (void)r.revoke_governor(2, 1); });
     g.out.clear();
-    server.process_command(g, {"unknown_after_revoke"});
+    server.process_command(g, "unknown_after_revoke");
     test::expect_true(g.disconnect_requested());
     test::expect_true(g.out.str().empty());
 
@@ -361,7 +360,7 @@ void test_process_command_fail_fast_logging_and_rollback() {
     g.emulate(2, 1);
     g.out.clear();
     test::expect_true(
-        GB::commands::dispatch_command(g, self_dissolve_desc, {"time"}));
+        GB::commands::dispatch_command(g, self_dissolve_desc, "time"));
     test::expect_false(g.disconnect_requested());
     test::expect_eq(g.player(), 1);
     test::expect_true(g.god());
@@ -371,7 +370,7 @@ void test_process_command_fail_fast_logging_and_rollback() {
     ctx.setup_game_obj(g, 2, 1);
     g.set_god(false);
     test::expect_true(
-        GB::commands::dispatch_command(g, self_dissolve_desc, {"time"}));
+        GB::commands::dispatch_command(g, self_dissolve_desc, "time"));
     test::expect_true(g.disconnect_requested());
   }
 }

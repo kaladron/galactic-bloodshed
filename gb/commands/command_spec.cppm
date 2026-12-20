@@ -215,11 +215,11 @@ void require_not_foreign_enslaved(const GameObj& g, const Planet& planet);
 
 /// Centralized command dispatch pipeline executing validation and AP management
 export bool dispatch_command(GameObj& g, const CommandDescriptor& desc,
-                             const command_t& argv);
+                             std::string_view command_line);
 
-/// Look up a command descriptor by argv[0] and execute it through the
+/// Look up a command descriptor by first token and execute it through the
 /// centralized dispatch pipeline.
-export bool dispatch_command(GameObj& g, const command_t& argv);
+export bool dispatch_command(GameObj& g, std::string_view command_line);
 
 /// Validates command descriptor invariants (non-empty name, non-null handler,
 /// valid scopes, min_args/max_args bounds and syntax consistency, and AP

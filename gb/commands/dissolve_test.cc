@@ -236,7 +236,7 @@ void test_dissolve_domain_errors() {
 
   // 0. Feature switch disabled (dissolve_enabled = false)
   test::expect_false(GB::commands::dispatch_dissolve(
-      {"dissolve", "testpass", "govpass"}, g, /*dissolve_enabled=*/false));
+      "dissolve testpass govpass", g, /*dissolve_enabled=*/false));
   test::expect_contains(g.out.str(), "Dissolve has been disabled.");
   test::expect_false(ctx.em.peek_race(p1)->dissolved());
   g.out.str("");

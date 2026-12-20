@@ -17,12 +17,8 @@ namespace GB::commands {
 bool appoint(CommandArgs args, GameObj& g) {
   const player_t Playernum = g.player();
 
-  if (args.remaining() == 1) {
+  if (!args.has_at_least(2)) {
     const std::string_view password = args.word("password");
-    if (!Race::is_valid_password(password)) {
-      g.out << "Password must be non-empty and contain no whitespace.\n";
-      return false;
-    }
     governor_t gov{0};
     g.entity_manager.mutate_race(Playernum, [&](Race& race) {
       gov = race.appoint_governor({.password = std::string{password}});
@@ -36,10 +32,6 @@ bool appoint(CommandArgs args, GameObj& g) {
 
   const governor_t gov{args.positive<governor_t::value_type>("governor")};
   const std::string_view password = args.word("password");
-  if (!Race::is_valid_password(password)) {
-    g.out << "Password must be non-empty and contain no whitespace.\n";
-    return false;
-  }
 
   bool success = false;
   g.entity_manager.mutate_race(Playernum, [&](Race& race) {

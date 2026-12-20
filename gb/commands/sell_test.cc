@@ -161,11 +161,8 @@ void test_sell_domain_errors() {
     test::expect_contains(g.out.str(), "Syntax: sell <r|d|f|x> <amount>");
   }
 
-  // 3. Invalid or empty commodity
+  // 3. Invalid commodity
   ctx.assert_dispatch_rejected(g, {"sell", "z", "100"});
-  test::expect_contains(g.out.str(),
-                        "Permitted commodities are r, d, f, and x");
-  ctx.assert_dispatch_rejected(g, {"sell", "", "100"});
   test::expect_contains(g.out.str(),
                         "Permitted commodities are r, d, f, and x");
 

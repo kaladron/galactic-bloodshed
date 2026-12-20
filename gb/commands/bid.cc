@@ -16,8 +16,7 @@ namespace GB::commands {
 namespace {
 
 std::optional<CommodType> parse_commod_type(std::string_view arg) {
-  if (arg.empty()) return std::nullopt;
-  return char_to_commod_type(arg[0]);
+  return char_to_commod_type(arg.front());
 }
 
 void present_commodities(GameObj& g, std::optional<CommodType> filter) {
@@ -153,7 +152,7 @@ bool bid(CommandArgs args, GameObj& g) {
     present_commodities(g, std::nullopt);
     return true;
   }
-  if (args.remaining() == 1) {
+  if (!args.has_at_least(2)) {
     const auto item = parse_commod_type(args.word("commodity type"));
     if (!item) {
       g.out << "No such type of commodity.\n";

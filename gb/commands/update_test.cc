@@ -33,8 +33,8 @@ void test_update_matrix() {
   g.set_god(true);
   g.out.str("");
 
-  test::expect_true(GB::commands::dispatch_command(g, GB::commands::update_cmd,
-                                                   {"@@update"}));
+  test::expect_true(
+      GB::commands::dispatch_command(g, GB::commands::update_cmd, "@@update"));
   std::string out = g.out.str();
   test::expect_contains(out, "Starting update...");
   test::expect_contains(out, "Update completed.");
@@ -44,8 +44,8 @@ void test_update_matrix() {
   g.set_god(false);
   g.out.str("");
 
-  test::expect_false(GB::commands::dispatch_command(g, GB::commands::update_cmd,
-                                                    {"@@update"}));
+  test::expect_false(
+      GB::commands::dispatch_command(g, GB::commands::update_cmd, "@@update"));
   test::expect_contains(g.out.str(), "Only deity can use this command.");
 
   // --- Case 3: Scope Testing and JSON mode ---
@@ -62,7 +62,7 @@ void test_update_matrix() {
     g.set_scope(place);
     g.out.str("");
     test::expect_true(GB::commands::dispatch_command(
-        g, GB::commands::update_cmd, {"@@update"}));
+        g, GB::commands::update_cmd, "@@update"));
   }
   g.set_ui_mode(UiMode::JSON);
   ctx.assert_dispatch_success(g, {"@@update"});
@@ -99,8 +99,8 @@ void test_update_population_growth_persistence() {
 
   // Dispatch @@update through dispatch_command
   g.out.str("");
-  test::expect_true(GB::commands::dispatch_command(g, GB::commands::update_cmd,
-                                                   {"@@update"}));
+  test::expect_true(
+      GB::commands::dispatch_command(g, GB::commands::update_cmd, "@@update"));
   std::string out = g.out.str();
   test::expect_contains(out, "Starting update...");
   test::expect_contains(out, "Update completed.");

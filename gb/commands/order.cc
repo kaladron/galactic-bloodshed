@@ -314,7 +314,7 @@ ShipOrder parse_ship_order(std::string_view subcmd,
 
 namespace GB::commands {
 bool order(CommandArgs args, GameObj& g) {
-  if (args.remaining() <= 1) {
+  if (!args.has_at_least(2)) {
     g.present(ShipOrdersHeader{});
     const std::string_view filter =
         args.exhausted() ? std::string_view{"*"} : args.word("ship");

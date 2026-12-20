@@ -533,9 +533,9 @@ void test_tactical_orbits_and_argument_edge_cases() {
   test::expect_contains(g.out.str(),
                         "Syntax: tactical [<#ship|shiptype>] [<race>]");
 
-  // Empty and malformed player filter strings
-  ctx.assert_dispatch_success(g, {"tactical", "", ""});
-  ctx.assert_dispatch_rejected(g, {"tactical", destroyer_arg, ""});
+  // Malformed player filter strings and missing second explicit ship
+  ctx.assert_dispatch_rejected(g, {"tactical", destroyer_arg, "#99999"});
+  test::expect_contains(g.out.str(), "no such ship");
   for (const auto& bad_player : {"0", "2abc", "99999999999999999999"}) {
     ctx.assert_dispatch_rejected(g, {"tactical", "C", bad_player});
     test::expect_contains(g.out.str(), "No such player.");

@@ -18,7 +18,7 @@ namespace {
 
 std::optional<std::filesystem::path>
 resolve_help_file(std::string_view topic, std::string_view help_dir_override) {
-  if (topic.empty() || topic.find_first_of("/\\.") != std::string_view::npos) {
+  if (topic.find_first_of("/\\.") != std::string_view::npos) {
     return std::nullopt;
   }
   std::filesystem::path help_dir =
@@ -128,10 +128,10 @@ const CommandDescriptor help_cmd{
     .handler = &help,
 };
 
-bool dispatch_help(const command_t& argv, GameObj& g,
+bool dispatch_help(std::string_view command_line, GameObj& g,
                    std::string_view help_dir_override) {
   ScopedHelpDirOverride guard(help_dir_override);
-  return dispatch_command(g, help_cmd, argv);
+  return dispatch_command(g, help_cmd, command_line);
 }
 
 }  // namespace GB::commands

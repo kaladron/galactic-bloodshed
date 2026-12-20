@@ -202,9 +202,9 @@ void test_survey_location_and_scope_errors() {
   GameObj g(ctx.em, registry);
   ctx.setup_game_obj(g, races.empire, 1);
 
-  // Empty second argument falls back to current scope
+  // No-arg survey at universe scope
   g.set_scope_univ();
-  ctx.assert_dispatch_success(g, {"survey", ""});
+  ctx.assert_dispatch_success(g, {"survey"});
   test::expect_contains(g.out.str(), "It's just _there_, you know?");
 
   // Sector range or '-' outside planet scope fails

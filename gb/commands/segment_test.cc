@@ -36,7 +36,7 @@ void test_segment_matrix() {
   g.out.str("");
 
   test::expect_true(GB::commands::dispatch_command(g, GB::commands::segment_cmd,
-                                                   {"@@segment"}));
+                                                   "@@segment"));
   std::string out = g.out.str();
   test::expect_contains(out, "Starting segment movement...");
   test::expect_contains(out, "Segment completed.");
@@ -45,7 +45,7 @@ void test_segment_matrix() {
   // ---
   g.out.str("");
   test::expect_true(GB::commands::dispatch_command(g, GB::commands::segment_cmd,
-                                                   {"@@segment", "2"}));
+                                                   "@@segment 2"));
   out = g.out.str();
   test::expect_contains(out, "Starting segment movement...");
   test::expect_contains(out, "Segment completed.");
@@ -61,7 +61,7 @@ void test_segment_matrix() {
   g.out.str("");
 
   test::expect_false(GB::commands::dispatch_command(
-      g, GB::commands::segment_cmd, {"@@segment"}));
+      g, GB::commands::segment_cmd, "@@segment"));
   test::expect_contains(g.out.str(), "Only deity can use this command.");
 
   // --- Case 3: Domain Error (Invalid segment argument and extra args) ---
@@ -88,7 +88,7 @@ void test_segment_matrix() {
     g.set_scope(place);
     g.out.str("");
     test::expect_true(GB::commands::dispatch_command(
-        g, GB::commands::segment_cmd, {"@@segment"}));
+        g, GB::commands::segment_cmd, "@@segment"));
   }
   test::expect_eq(ctx.em.peek_server_state()->nsegments_done, 4U);
   g.set_ui_mode(UiMode::JSON);

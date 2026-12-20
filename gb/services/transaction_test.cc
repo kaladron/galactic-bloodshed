@@ -138,8 +138,7 @@ void test_dispatch_command_transaction_success(TestContext& ctx) {
       },
   };
 
-  bool res =
-      GB::commands::dispatch_command(g, success_cmd, {"mock_txn_success"});
+  bool res = GB::commands::dispatch_command(g, success_cmd, "mock_txn_success");
   test::expect_true(res);
 
   // Verify tech is updated and 2 AP was deducted from Star
@@ -191,7 +190,7 @@ void test_dispatch_command_transaction_failure(TestContext& ctx) {
       },
   };
 
-  bool res = GB::commands::dispatch_command(g, fail_cmd, {"mock_txn_fail"});
+  bool res = GB::commands::dispatch_command(g, fail_cmd, "mock_txn_fail");
   test::expect_false(res);
 
   // Verify tech was rolled back to 50.0 and 0 AP was deducted
@@ -292,7 +291,7 @@ void test_dispatch_rebinds_g_race_in_json_mode(TestContext& ctx) {
     };
 
     test::expect_false(
-        GB::commands::dispatch_command(g, fail_json_cmd, {"mock_json_fail"}));
+        GB::commands::dispatch_command(g, fail_json_cmd, "mock_json_fail"));
     test::expect_eq(g.race, ctx.em.peek_race(player_t{5}));
     test::expect_contains(GB::presentation::do_prompt(g),
                           R"("race_name":"JsonRollbackRace")");
@@ -315,7 +314,7 @@ void test_dispatch_rebinds_g_race_in_json_mode(TestContext& ctx) {
     };
 
     test::expect_false(GB::commands::dispatch_command(g, guest_mutate_cmd,
-                                                      {"mock_guest_mutate"}));
+                                                      "mock_guest_mutate"));
     test::expect_eq(g.race, ctx.em.peek_race(player_t{6}));
     test::expect_contains(GB::presentation::do_prompt(g),
                           R"("race_name":"JsonGuestRace")");
@@ -337,8 +336,8 @@ void test_dispatch_rebinds_g_race_in_json_mode(TestContext& ctx) {
         .transactional = false,
     };
 
-    test::expect_true(GB::commands::dispatch_command(g, clear_cache_cmd,
-                                                     {"mock_clear_cache"}));
+    test::expect_true(
+        GB::commands::dispatch_command(g, clear_cache_cmd, "mock_clear_cache"));
     test::expect_eq(g.race, ctx.em.peek_race(player_t{5}));
     test::expect_contains(GB::presentation::do_prompt(g),
                           R"("race_name":"JsonRollbackRace")");

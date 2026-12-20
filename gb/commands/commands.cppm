@@ -12,7 +12,7 @@ import std;
 namespace GB::commands {
 
 // God commands
-export bool dispatch_help(const command_t&, GameObj&,
+export bool dispatch_help(std::string_view, GameObj&,
                           std::string_view help_dir_override);
 export extern const CommandDescriptor help_cmd;
 export extern const CommandDescriptor next_cmd;
@@ -46,7 +46,7 @@ export extern const CommandDescriptor cs_cmd;
 export extern const CommandDescriptor declare_cmd;
 export extern const CommandDescriptor defend_cmd;
 export extern const CommandDescriptor detonate_cmd;
-export bool dispatch_dissolve(const command_t&, GameObj&,
+export bool dispatch_dissolve(std::string_view, GameObj&,
                               bool dissolve_enabled);
 export extern const CommandDescriptor dissolve_cmd;
 export extern const CommandDescriptor distance_cmd;
@@ -124,7 +124,7 @@ export extern const CommandDescriptor upgrade_cmd;
 export extern const CommandDescriptor victory_cmd;
 export extern const CommandDescriptor vote_cmd;
 export extern const CommandDescriptor walk_cmd;
-export bool dispatch_who(const command_t&, GameObj&, bool show_cowards);
+export bool dispatch_who(std::string_view, GameObj&, bool show_cowards);
 export extern const CommandDescriptor who_cmd;
 export extern const CommandDescriptor whois_cmd;
 export extern const CommandDescriptor zoom_cmd;

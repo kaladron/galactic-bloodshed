@@ -61,11 +61,11 @@ bool production(CommandArgs args, GameObj& g) {
       append_star_production(g, star.star_id(), vm);
     }
   } else {
-    for (const auto& arg : args.rest()) {
-      auto where = Place::resolve(g.entity_manager, g.scope_context(), arg);
+    while (const auto arg = args.next()) {
+      auto where = Place::resolve(g.entity_manager, g.scope_context(), *arg);
       if (!where || where->level == ScopeLevel::LEVEL_UNIV ||
           where->level == ScopeLevel::LEVEL_SHIP) {
-        vm.bad_locations.push_back(arg);
+        vm.bad_locations.emplace_back(*arg);
         continue;
       }
       if (where->level == ScopeLevel::LEVEL_PLAN) {

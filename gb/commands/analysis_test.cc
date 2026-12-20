@@ -526,8 +526,6 @@ int main() {
     test::expect_contains(g.out.str(), "Unrecognized argument");
     ctx.assert_dispatch_rejected(g, {"analysis", "\xff"});
 
-    ctx.assert_dispatch_success(g, {"analysis", ""});
-
     ctx.assert_dispatch_rejected(g, {"analysis", "q"});
     test::expect_contains(g.out.str(), "Unrecognized argument: q");
 

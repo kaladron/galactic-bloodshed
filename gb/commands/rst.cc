@@ -285,17 +285,16 @@ bool run_rst(GB::commands::CommandArgs args, GameObj& g, const RstMode& mode) {
   RstViewModel vm{.flags = mode.flags};
 
   if (const auto first = args.peek()) {
-    if (!first->empty() &&
-        (first->front() == '#' ||
-         std::isdigit(static_cast<unsigned char>(first->front())))) {
+    if (first->front() == '#' ||
+        std::isdigit(static_cast<unsigned char>(first->front()))) {
       auto all_letters = get_all_ship_letters();
       std::ranges::copy(all_letters,
                         std::inserter(report_types, report_types.end()));
-      for (const std::string_view ship_arg : args.rest()) {
-        const auto raw_shipno = parse_ship_arg(ship_arg);
+      while (const auto ship_arg = args.next()) {
+        const auto raw_shipno = parse_ship_arg(*ship_arg);
         if (!raw_shipno) {
           g.out << std::format("{}: invalid ship argument {}\n", mode.cmd_name,
-                               ship_arg);
+                               *ship_arg);
           return false;
         }
         const shipnum_t shipno{*raw_shipno};

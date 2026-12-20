@@ -99,14 +99,6 @@ void test_password_change_validation_and_modes() {
                         "Syntax: governors [<gov> password <password>]");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"governors", "2", "password", ""});
-  test::expect_contains(g.out.str(), "non-empty and contain no whitespace");
-
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"governors", "2", "password", "bad pass"});
-  test::expect_contains(g.out.str(), "non-empty and contain no whitespace");
-
-  g.out.str("");
   ctx.assert_dispatch_rejected(g, {"governors", "2", "password", "foo", "bar"});
   test::expect_contains(g.out.str(),
                         "Syntax: governors [<gov> password <password>]");

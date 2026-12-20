@@ -63,13 +63,20 @@ void test_motto_database_persistence() {
     std::println(std::cout, "    ✓ Database: motto = '{}'", saved->motto());
   }
 
-  // TEST 3: Set empty motto
-  std::println(std::cout, "  Testing: Clear motto with single space");
+  // TEST 3: Reject whitespace-only motto and preserve internal double spaces
+  std::println(std::cout,
+               "  Testing: Whitespace trimming and internal spacing in motto");
   {
-    ctx.assert_dispatch_success(g, {"motto", " "});
+    g.out.str("");
+    test::expect_false(GB::commands::dispatch_command(g, "motto   \t "));
+    test::expect_contains(g.out.str(), "Syntax: motto <motto text>");
 
+    g.out.str("");
+    test::expect_true(
+        GB::commands::dispatch_command(g, "motto   Live  free  \t"));
     ctx.em.clear_cache();
     const auto* saved = ctx.em.peek_block(1);
+    test::expect_eq(saved->motto(), "Live  free");
     std::println(std::cout, "    ✓ Database: motto = '{}'", saved->motto());
   }
 

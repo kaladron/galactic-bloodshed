@@ -11,54 +11,95 @@ import std;
 
 namespace GB::commands {
 
-/// \brief Lightweight bounds-checked cursor over command argument tokens.
+/// \brief Zero-allocation cursor over a raw wire command line, tokenizing on
+/// ASCII whitespace (`" \t\r\n\v\f"`).
+///
+/// Every token yielded by `peek()` / `next()` is guaranteed non-empty by
+/// construction.
 export class ArgCursor {
 public:
-  constexpr explicit ArgCursor(const command_t& argv [[clang::lifetimebound]],
-                               std::size_t start_index = 1) noexcept
-      : args_(argv), index_(std::min(start_index, argv.size())) {}
+  static constexpr std::string_view whitespace = " \t\r\n\v\f";
 
-  constexpr explicit ArgCursor(std::span<const std::string> args) noexcept
-      : args_(args) {}
+  constexpr explicit ArgCursor(std::string_view line) noexcept
+      : rest_(trim_leading(line)) {}
 
   [[nodiscard]] constexpr bool exhausted() const noexcept {
-    return index_ >= args_.size();
-  }
-
-  [[nodiscard]] constexpr std::size_t remaining() const noexcept {
-    return args_.size() - index_;
+    return rest_.empty();
   }
 
   [[nodiscard]] constexpr std::optional<std::string_view>
   peek() const noexcept {
-    if (exhausted()) {
+    if (rest_.empty()) {
       return std::nullopt;
     }
-    return std::string_view{args_[index_]};
+    const std::size_t end = rest_.find_first_of(whitespace);
+    return rest_.substr(0, end);
   }
 
   [[nodiscard]] constexpr std::optional<std::string_view> next() noexcept {
-    if (exhausted()) {
+    if (rest_.empty()) {
       return std::nullopt;
     }
-    return std::string_view{args_[index_++]};
+    const std::size_t end = rest_.find_first_of(whitespace);
+    const std::string_view token = rest_.substr(0, end);
+    if (end == std::string_view::npos) {
+      rest_ = {};
+    } else {
+      rest_ = trim_leading(rest_.substr(end));
+    }
+    return token;
   }
 
   [[nodiscard]] constexpr bool accept(std::string_view expected) noexcept {
-    if (exhausted() || args_[index_] != expected) {
+    const auto tok = peek();
+    if (!tok || *tok != expected) {
       return false;
     }
-    ++index_;
+    std::ignore = next();
     return true;
   }
 
-  [[nodiscard]] constexpr std::span<const std::string> rest() const noexcept {
-    return args_.subspan(index_);
+  /// Counts remaining tokens up to `limit` without mutating this cursor or
+  /// allocating.
+  [[nodiscard]] constexpr std::size_t
+  count_up_to(std::size_t limit) const noexcept {
+    ArgCursor probe = *this;
+    std::size_t count = 0;
+    while (count < limit && probe.next().has_value()) {
+      ++count;
+    }
+    return count;
+  }
+
+  /// Returns true if at least `n` tokens remain.
+  [[nodiscard]] constexpr bool has_at_least(std::size_t n) const noexcept {
+    return count_up_to(n) >= n;
+  }
+
+  /// Consumes and returns the remaining text with leading and trailing ASCII
+  /// whitespace trimmed while preserving internal whitespace verbatim.
+  [[nodiscard]] constexpr std::string_view rest_text() noexcept {
+    const std::string_view out = trim_trailing(rest_);
+    rest_ = {};
+    return out;
   }
 
 private:
-  std::span<const std::string> args_;
-  std::size_t index_{0};
+  [[nodiscard]] static constexpr std::string_view
+  trim_leading(std::string_view sv) noexcept {
+    const std::size_t first = sv.find_first_not_of(whitespace);
+    return (first == std::string_view::npos) ? std::string_view{}
+                                             : sv.substr(first);
+  }
+
+  [[nodiscard]] static constexpr std::string_view
+  trim_trailing(std::string_view sv) noexcept {
+    const std::size_t last = sv.find_last_not_of(whitespace);
+    return (last == std::string_view::npos) ? std::string_view{}
+                                            : sv.substr(0, last + 1);
+  }
+
+  std::string_view rest_;
 };
 
 /// \brief Strictly parses an integer percentage in `[0, 100]`.

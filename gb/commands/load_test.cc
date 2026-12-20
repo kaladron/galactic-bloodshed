@@ -897,11 +897,6 @@ void test_docking_and_validation_edge_cases() {
       g, {"load", std::format("#{}", cargo_id.value), "r", "notanumber"});
   test::expect_contains(g.out.str(), "Invalid amount");
 
-  g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"load", std::format("#{}", cargo_id.value), ""});
-  test::expect_contains(g.out.str(), "Load what?");
-
   // 6. Out of bounds amount argument (both > uplim and < lolim)
   g.out.str("");
   ctx.assert_dispatch_rejected(

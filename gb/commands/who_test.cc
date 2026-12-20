@@ -67,13 +67,13 @@ void test_who_matrix() {
   g.set_god(false);
   g.set_scope_star(1);
 
-  test::expect_false(GB::commands::dispatch_command(g, GB::commands::who_cmd,
-                                                    {"who", "extra"}));
+  test::expect_false(
+      GB::commands::dispatch_command(g, GB::commands::who_cmd, "who extra"));
   test::expect_contains(g.out.str(), "Syntax: who");
   g.out.str("");
 
   test::expect_true(
-      GB::commands::dispatch_command(g, GB::commands::who_cmd, {"who"}));
+      GB::commands::dispatch_command(g, GB::commands::who_cmd, "who"));
   std::string out = g.out.str();
   test::expect_contains(out, "Current Players:");
   test::expect_contains(out, "Federation");
@@ -87,13 +87,13 @@ void test_who_matrix() {
   // Non-god sees Finished when show_cowards = false and coward count when true
   g.out.str("");
   test::expect_true(
-      GB::commands::dispatch_who({"who"}, g, /*show_cowards=*/false));
+      GB::commands::dispatch_who("who", g, /*show_cowards=*/false));
   test::expect_contains(g.out.str(), "Finished.");
   test::expect_false(g.out.str().contains("coward"));
 
   g.out.str("");
   test::expect_true(
-      GB::commands::dispatch_who({"who"}, g, /*show_cowards=*/true));
+      GB::commands::dispatch_who("who", g, /*show_cowards=*/true));
   test::expect_contains(g.out.str(), "1 coward");
 
   // Deity toggles invisible -> hidden from normal Player 1, coward count
@@ -102,12 +102,12 @@ void test_who_matrix() {
                      [](Race& r) { r.leader().toggle.invisible = true; });
   g.out.str("");
   test::expect_true(
-      GB::commands::dispatch_command(g, GB::commands::who_cmd, {"who"}));
+      GB::commands::dispatch_command(g, GB::commands::who_cmd, "who"));
   out = g.out.str();
   test::expect_false(out.contains("Deity"));
   g.out.str("");
   test::expect_true(
-      GB::commands::dispatch_who({"who"}, g, /*show_cowards=*/true));
+      GB::commands::dispatch_who("who", g, /*show_cowards=*/true));
   test::expect_contains(g.out.str(), "2 cowards");
   // Reset deity invisible toggle
   ctx.em.mutate_race(player_t{3},
@@ -118,7 +118,7 @@ void test_who_matrix() {
   g.set_god(false);
 
   test::expect_true(
-      GB::commands::dispatch_command(g, GB::commands::who_cmd, {"who"}));
+      GB::commands::dispatch_command(g, GB::commands::who_cmd, "who"));
   out = g.out.str();
   test::expect_contains(out, "Federation");
   test::expect_contains(out, "Klingons");
@@ -131,7 +131,7 @@ void test_who_matrix() {
   g.set_god(true);
 
   test::expect_true(
-      GB::commands::dispatch_command(g, GB::commands::who_cmd, {"who"}));
+      GB::commands::dispatch_command(g, GB::commands::who_cmd, "who"));
   out = g.out.str();
   test::expect_contains(out, "Federation");
   test::expect_contains(out, "Klingons");
@@ -148,7 +148,7 @@ void test_who_matrix() {
                                                .last_time = now});
   g.out.str("");
   test::expect_true(
-      GB::commands::dispatch_command(g, GB::commands::who_cmd, {"who"}));
+      GB::commands::dispatch_command(g, GB::commands::who_cmd, "who"));
   out = g.out.str();
   test::expect_contains(out, "Deity");
   mock_registry.sessions.pop_back();
@@ -164,7 +164,7 @@ void test_who_matrix() {
   ctx.em.mutate_race(player_t{2}, [](Race& r) { r.set_dissolved(true); });
   g.out.str("");
   test::expect_true(
-      GB::commands::dispatch_command(g, GB::commands::who_cmd, {"who"}));
+      GB::commands::dispatch_command(g, GB::commands::who_cmd, "who"));
   test::expect_not_contains(g.out.str(), "[1,6]");
   test::expect_not_contains(g.out.str(), "Klingons");
   ctx.em.mutate_race(player_t{2}, [](Race& r) { r.set_dissolved(false); });
@@ -173,7 +173,7 @@ void test_who_matrix() {
   // --- Case 4: JSON mode rendering ---
   g.set_ui_mode(UiMode::JSON);
   test::expect_true(
-      GB::commands::dispatch_command(g, GB::commands::who_cmd, {"who"}));
+      GB::commands::dispatch_command(g, GB::commands::who_cmd, "who"));
   out = g.out.str();
   test::expect_contains(out, "\"type\":\"who\"");
   test::expect_contains(out, "\"governor_name\":\"Kirk\"");
@@ -190,7 +190,7 @@ void test_who_matrix() {
                              Place::planet(1, 1), Place::ship(probe_id)}) {
     g.set_scope(place);
     test::expect_true(
-        GB::commands::dispatch_command(g, GB::commands::who_cmd, {"who"}));
+        GB::commands::dispatch_command(g, GB::commands::who_cmd, "who"));
   }
 }
 

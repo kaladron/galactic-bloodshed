@@ -12,6 +12,14 @@ import gb.services;
 import gb.creator;
 import std;
 
+namespace {
+
+std::string join_argv(const command_t& argv) {
+  return argv | std::views::join_with(' ') | std::ranges::to<std::string>();
+}
+
+}  // namespace
+
 TestContext::TestContext() : db(":memory:"), em(db) {
   seed_rand(1337);
   initialize_schema(db);
@@ -44,7 +52,7 @@ bool TestContext::dispatch(GameObj& g,
                            const GB::commands::CommandDescriptor& desc,
                            const command_t& argv) {
   g.out.clear();
-  return GB::commands::dispatch_command(g, desc, argv);
+  return GB::commands::dispatch_command(g, desc, join_argv(argv));
 }
 
 bool TestContext::dispatch(GameObj& g, const command_t& argv) {

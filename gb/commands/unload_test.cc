@@ -141,13 +141,7 @@ void test_unload_syntax_and_errors() {
   test::expect_contains(g.out.str(),
                         "Syntax: unload <ship> <commodity> [<amount>]");
 
-  // 2. Empty commodity
-  g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"unload", std::format("#{}", ship_id.value), ""});
-  test::expect_contains(g.out.str(), "Unload what?");
-
-  // 3. Invalid non-numeric, trailing-garbage, and INT64_MIN amounts
+  // 2. Invalid non-numeric, trailing-garbage, and INT64_MIN amounts
   for (const auto& bad_amt : {"notanumber", "50abc", "-9223372036854775808"}) {
     g.out.str("");
     ctx.assert_dispatch_rejected(

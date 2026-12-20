@@ -471,13 +471,12 @@ void collect_ship_area_items(GameObj& g,
 }
 
 bool is_ship_number_arg(std::string_view arg) {
-  return !arg.empty() &&
-         (arg.front() == '#' ||
-          std::isdigit(static_cast<unsigned char>(arg.front())));
+  return arg.front() == '#' ||
+         std::isdigit(static_cast<unsigned char>(arg.front()));
 }
 
 bool parse_tactical_filter_arg(std::string_view arg, TacticalContext& ctx) {
-  if (!arg.empty() && std::isdigit(static_cast<unsigned char>(arg.front()))) {
+  if (std::isdigit(static_cast<unsigned char>(arg.front()))) {
     auto res = parse_int<player_t::value_type>(arg);
     if (!res || *res < 1) {
       return false;
@@ -504,33 +503,48 @@ std::optional<shipnum_t::value_type> parse_ship_arg(std::string_view arg_sv) {
   return parse_int<shipnum_t::value_type>(arg_sv);
 }
 
+bool collect_single_explicit_ship_tactical(
+    std::string_view arg, GameObj& g,
+    std::vector<std::unique_ptr<TacticalItem>>& items) {
+  const auto raw_shipno = parse_ship_arg(arg);
+  if (!raw_shipno) {
+    g.out << std::format("tactical: invalid ship argument {}\n", arg);
+    return false;
+  }
+  const shipnum_t shipno{*raw_shipno};
+  const auto* ship =
+      (*raw_shipno >= 1) ? try_peek_ship(g.entity_manager, shipno) : nullptr;
+  if (!ship || !ship->alive() || !g.scope_context().owns_ship(*ship)) {
+    g.out << std::format("tactical: no such ship #{} \n", shipno);
+    return false;
+  }
+  collect_ship_area_items(g, items, *ship);
+  return true;
+}
+
 bool collect_explicit_ships_tactical(
     GB::commands::CommandArgs args, GameObj& g, TacticalContext& ctx,
     std::vector<std::unique_ptr<TacticalItem>>& items) {
-  auto ship_args = args.rest();
-  if (ship_args.size() == 2 && !ship_args[1].empty() &&
-      ship_args[1].front() != '#') {
-    if (!parse_tactical_filter_arg(ship_args[1], ctx)) {
+  const std::string_view first = args.word("ship");
+  const auto second = args.next();
+  if (second && args.exhausted() && second->front() != '#') {
+    if (!parse_tactical_filter_arg(*second, ctx)) {
       g.out << "No such player.\n";
       return false;
     }
-    ship_args = ship_args.first(1);
+    return collect_single_explicit_ship_tactical(first, g, items);
   }
 
-  for (const std::string_view arg : ship_args) {
-    const auto raw_shipno = parse_ship_arg(arg);
-    if (!raw_shipno) {
-      g.out << std::format("tactical: invalid ship argument {}\n", arg);
+  if (!collect_single_explicit_ship_tactical(first, g, items)) {
+    return false;
+  }
+  if (second && !collect_single_explicit_ship_tactical(*second, g, items)) {
+    return false;
+  }
+  while (const auto arg = args.next()) {
+    if (!collect_single_explicit_ship_tactical(*arg, g, items)) {
       return false;
     }
-    const shipnum_t shipno{*raw_shipno};
-    const auto* ship =
-        (*raw_shipno >= 1) ? try_peek_ship(g.entity_manager, shipno) : nullptr;
-    if (!ship || !ship->alive() || !g.scope_context().owns_ship(*ship)) {
-      g.out << std::format("tactical: no such ship #{} \n", shipno);
-      return false;
-    }
-    collect_ship_area_items(g, items, *ship);
   }
   return true;
 }

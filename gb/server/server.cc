@@ -38,14 +38,6 @@ std::string format_scope_context(const GameObj& g) {
                      g.pnum(), g.shipno());
 }
 
-std::string format_command_text(const command_t& argv,
-                                std::string_view raw_command) {
-  if (!raw_command.empty()) {
-    return std::string(raw_command);
-  }
-  return argv | std::views::join_with(' ') | std::ranges::to<std::string>();
-}
-
 std::string_view turn_phase_name(const ServerState* state) noexcept {
   if (!state) return "turn";
   return state->has_remaining_segments() ? "segment" : "update";
@@ -402,14 +394,14 @@ bool Server::do_command(Session& session, std::string_view comm) {
       fail_fast();
       throw;
     }
-    process_command(g, {"cs"}, "cs");
+    process_command(g, "cs");
     session.send(g.out);
     g.out.clear();
     return true;
   }
 
   g.out.clear();
-  process_command(g, make_command_t(comm), comm);
+  process_command(g, comm);
 
   if (g.shutdown_requested()) {
     shutdown_flag_ = true;
@@ -421,17 +413,17 @@ bool Server::do_command(Session& session, std::string_view comm) {
   return !g.disconnect_requested();
 }
 
-void Server::process_command(GameObj& g, const command_t& argv,
-                             std::string_view raw_command) {
-  if (argv.empty()) return;
+void Server::process_command(GameObj& g, std::string_view command_line) {
+  const auto cmd_name = GB::commands::ArgCursor{command_line}.peek();
+  if (!cmd_name) return;
 
   try {
-    if (const auto* desc = GB::commands::find_command_descriptor(argv[0])) {
-      GB::commands::dispatch_command(g, *desc, argv);
+    if (const auto* desc = GB::commands::find_command_descriptor(*cmd_name)) {
+      GB::commands::dispatch_command(g, *desc, command_line);
     } else {
       switch (g.reconcile_session()) {
         case SessionStatus::Active:
-          g.out << std::format("'{}':illegal command error.\n", argv[0]);
+          g.out << std::format("'{}':illegal command error.\n", *cmd_name);
           break;
         case SessionStatus::EmulationRestored:
           g.out << g.format_emulation_restored_message();
@@ -456,8 +448,8 @@ void Server::process_command(GameObj& g, const command_t& argv,
     GB::log::fatal(
         "Unhandled exception in command execution: player={} governor={} {} "
         "raw_command=\"{}\": {}",
-        g.player(), g.governor(), format_scope_context(g),
-        format_command_text(argv, raw_command), e.what());
+        g.player(), g.governor(), format_scope_context(g), command_line,
+        e.what());
     fail_fast();
     throw;
   }

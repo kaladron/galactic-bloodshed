@@ -300,11 +300,11 @@ void test_server_quotas_idle_timeout_and_turn_events() {
   GameObj deity(ctx.em, server);
   ctx.setup_game_obj(deity, 1, 1);
   test::expect_true(GB::commands::dispatch_command(
-      deity, GB::commands::update_cmd, {"@@update"}));
+      deity, GB::commands::update_cmd, "@@update"));
   test::expect_false(server.has_pending_turn());
   server.request_next_thing();
   test::expect_true(GB::commands::dispatch_command(
-      deity, GB::commands::segment_cmd, {"@@segment"}));
+      deity, GB::commands::segment_cmd, "@@segment"));
   test::expect_false(server.has_pending_turn());
   const turn_t updates_after_forced = ctx.em.peek_server_state()->nupdates_done;
   const segments_t segs_after_forced =

@@ -92,10 +92,10 @@ void test_send_to_governor_self_deity_and_json() {
   ctx.assert_dispatch_success(g, {"send", "3", "1", "Direct", "Order"}, 1);
   test::expect_contains(g.out.str(), "Message sent.");
 
-  // Sending to oneself costs 0 AP (including empty first message token) and
-  // does not store a bogus self-translation entry
+  // Sending to oneself costs 0 AP and does not store a bogus self-translation
+  // entry
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"send", "2", "", "Note"}, 0);
+  ctx.assert_dispatch_success(g, {"send", "2", "Note"}, 0);
   test::expect_contains(g.out.str(), "Message sent.");
   test::expect_false(ctx.em.peek_race(p1)->translations().contains(p1));
 

@@ -17,13 +17,12 @@ namespace GB::commands {
 bool post_bulletin(CommandArgs args, GameObj& g) {
   const auto sender =
       GB::presentation::format_sender_tag(*g.race, g.player(), g.governor());
-  const auto body =
-      args.rest() | std::views::join_with(' ') | std::ranges::to<std::string>();
+  const std::string_view body = args.rest_text();
   post(g.entity_manager, std::format("{}: {}\n", sender, body),
        NewsType::ANNOUNCE);
   g.present(GB::presentation::PostResult{
       .sender = sender,
-      .message = body,
+      .message = std::string{body},
   });
   return true;
 }

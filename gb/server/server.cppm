@@ -77,8 +77,7 @@ public:
   void update_quotas(std::chrono::steady_clock::time_point now =
                          std::chrono::steady_clock::now());
   void process_commands();
-  void process_command(GameObj& g, const command_t& argv,
-                       std::string_view raw_command = {});
+  void process_command(GameObj& g, std::string_view command_line);
   void check_idle_sessions(std::chrono::steady_clock::time_point now =
                                std::chrono::steady_clock::now());
   void check_turn_events(std::time_t current_time = std::time(nullptr));

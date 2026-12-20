@@ -15,9 +15,7 @@ module commands;
 namespace GB::commands {
 
 bool motto(CommandArgs args, GameObj& g) {
-  // Concatenate all arguments after command name into motto string
-  auto message =
-      args.rest() | std::views::join_with(' ') | std::ranges::to<std::string>();
+  const std::string_view message = args.rest_text();
 
   g.entity_manager.mutate_block(g.player(),
                                 [&](Block& b) { b.set_motto(message); });

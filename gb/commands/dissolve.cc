@@ -154,13 +154,13 @@ bool dissolve(CommandArgs args, GameObj& g) {
   return execute_dissolve(args, g, DISSOLVE);
 }
 
-bool dispatch_dissolve(const command_t& argv, GameObj& g,
+bool dispatch_dissolve(std::string_view command_line, GameObj& g,
                        bool dissolve_enabled) {
   CommandDescriptor desc = dissolve_cmd;
   if (!dissolve_enabled) {
     desc.handler = &dissolve_disabled_handler;
   }
-  return dispatch_command(g, desc, argv);
+  return dispatch_command(g, desc, command_line);
 }
 
 const CommandDescriptor dissolve_cmd{

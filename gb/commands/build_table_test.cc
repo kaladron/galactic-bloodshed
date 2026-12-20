@@ -38,8 +38,7 @@ int main() {
 
   // "build ?" displays ship list table
   {
-    command_t argv = {"build", "?"};
-    GB::commands::dispatch_command(g, GB::commands::build_cmd, argv);
+    GB::commands::dispatch_command(g, GB::commands::build_cmd, "build ?");
 
     std::string output = g.out.str();
 
@@ -78,8 +77,7 @@ int main() {
 
   // "build ? :" shows detailed info for probe
   {
-    command_t argv = {"build", "?", ":"};
-    GB::commands::dispatch_command(g, GB::commands::build_cmd, argv);
+    GB::commands::dispatch_command(g, GB::commands::build_cmd, "build ? :");
 
     std::string output = g.out.str();
 
@@ -160,9 +158,9 @@ int main() {
       g.out.str("");
       g.out.clear();
 
-      command_t argv = {"build", "?", std::string(1, tmpl.letter)};
+      const std::string cmd = std::format("build ? {}", tmpl.letter);
       const bool ok =
-          GB::commands::dispatch_command(g, GB::commands::build_cmd, argv);
+          GB::commands::dispatch_command(g, GB::commands::build_cmd, cmd);
       const std::string output = g.out.str();
 
       if (tmpl.is_programmed) {

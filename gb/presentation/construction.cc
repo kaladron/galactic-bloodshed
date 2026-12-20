@@ -6,7 +6,6 @@
 module gb.presentation.construction;
 
 import gb.presentation.core;
-import glaze.core;
 import glaze.json;
 import gb.repositories.glaze;
 import strong_id;

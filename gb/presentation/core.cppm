@@ -7,7 +7,6 @@
 export module gb.presentation.core;
 
 import strong_id;
-import glaze.core;
 import glaze.json;
 import gb.entities;
 import gb.services;
@@ -76,9 +75,7 @@ template <typename T>
   return vm.message;
 }
 
-[[nodiscard]] inline std::string render_json_message(const MessageView& vm) {
-  return render_json_envelope("message", vm);
-}
+[[nodiscard]] std::string render_json_message(const MessageView& vm);
 
 [[nodiscard]] inline std::string render_for_mode(UiMode mode,
                                                  const MessageView& vm) {
@@ -106,9 +103,7 @@ template <typename T>
   return vm.message;
 }
 
-[[nodiscard]] inline std::string render_json_error(const ErrorView& vm) {
-  return render_json_envelope("error", vm);
-}
+[[nodiscard]] std::string render_json_error(const ErrorView& vm);
 
 [[nodiscard]] inline std::string render_for_mode(UiMode mode,
                                                  const ErrorView& vm) {

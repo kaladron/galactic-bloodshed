@@ -72,6 +72,34 @@ using glz::error_code;
 using glz::expected;
 
 // ============================================================================
+// Customization Point Templates & Concept Helpers
+// ============================================================================
+
+/// Deserialization customization point
+using glz::from;
+
+/// Serialization customization point
+using glz::to;
+
+/// Low-level parsing machinery
+using glz::parse;
+
+/// Low-level serialization machinery
+using glz::serialize;
+
+/// Context concept used in customization templates
+using glz::is_context;
+
+/// Context type for tracking parse/serialize state
+using glz::context;
+
+/// Concept to check if type supports write operations for given format
+using glz::write_supported;
+
+/// Concept to check if type supports read operations for given format
+using glz::read_supported;
+
+// ============================================================================
 // Reflection and Metadata
 // ============================================================================
 

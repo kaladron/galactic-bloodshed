@@ -8,7 +8,6 @@
 module;
 
 import strong_id;
-import glaze.core;
 import glaze.json;
 
 module gb.repositories;

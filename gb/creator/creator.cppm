@@ -7,7 +7,6 @@
 module;
 
 import strong_id;
-import glaze.core;
 import glaze.json;
 
 export module gb.creator;

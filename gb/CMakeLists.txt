@@ -135,7 +135,7 @@ target_sources(
   PUBLIC FILE_SET CXX_MODULES FILES repositories/glaze_schemas.cppm)
 target_link_libraries(
   gb_glaze
-  PUBLIC gb_entities strong_id_module glaze::glaze glaze_json_module glaze_core_module)
+  PUBLIC gb_entities strong_id_module glaze::glaze glaze_json_module)
 
 # Standalone Tier-2 Data Repositories Library (gb.repositories has zero Glaze imports)
 add_library(gb_repositories)
@@ -221,7 +221,8 @@ target_sources(
           presentation/ship_ops.cppm
           presentation/combat.cppm
           presentation/presentation.cppm
-  PRIVATE presentation/session.cc
+  PRIVATE presentation/core.cc
+          presentation/session.cc
           presentation/planet_views.cc
           presentation/empire_views.cc
           presentation/navigation.cc
@@ -231,7 +232,7 @@ target_sources(
 target_link_libraries(
   gb_presentation
   PUBLIC gb_entities gb_services gb_mechanics gb_glaze glaze::glaze
-         glaze_json_module glaze_core_module strong_id_module
+         glaze_json_module strong_id_module
   PRIVATE tabulate_module)
 
 # Standalone Tier-5 Turn & Segment Simulation Engine Library
@@ -269,7 +270,6 @@ target_sources(
 target_link_libraries(
   gb_creator
   PUBLIC gb_entities gb_services gb_glaze dallib glaze_json_module
-         glaze_core_module
   PRIVATE tabulate_module)
 
 # Create session library (Server Layer)
@@ -627,7 +627,7 @@ gb_add_test(star_repository_test SOURCES repositories/star_repository_test.cc EX
 gb_add_test(star_sqlite_test SOURCES repositories/star_sqlite_test.cc EXTRA_LIBS gb_repositories)
 gb_add_test(star_test SOURCES entities/star_test.cc)
 gb_add_test(stardata_json_test SOURCES repositories/stardata_json_test.cc EXTRA_LIBS gb_repositories)
-gb_add_test(strong_id_json_test SOURCES entities/strong_id_json_test.cc EXTRA_LIBS glaze_core_module)
+gb_add_test(strong_id_json_test SOURCES entities/strong_id_json_test.cc EXTRA_LIBS glaze_json_module)
 gb_add_test(strong_id_test SOURCES entities/strong_id_test.cc EXTRA_LIBS strong_id_module)
 gb_add_test(survey_test SOURCES commands/survey_test.cc)
 gb_add_test(tactical_test SOURCES commands/tactical_test.cc)

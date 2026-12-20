@@ -7,7 +7,6 @@ module gb.presentation.ship_ops;
 
 import gb.presentation.core;
 import gb.presentation.navigation;
-import glaze.core;
 import glaze.json;
 import gb.repositories.glaze;
 import strong_id;

@@ -74,14 +74,6 @@ target_sources(
 target_link_libraries(glaze_json_module PUBLIC glaze::glaze)
 target_compile_options(glaze_json_module PRIVATE -w)
 
-# Create glaze core module wrapper library (for customization templates)
-add_library(glaze_core_module)
-target_sources(
-  glaze_core_module
-  PUBLIC FILE_SET CXX_MODULES FILES glaze_core.cppm)
-target_link_libraries(glaze_core_module PUBLIC glaze::glaze)
-target_compile_options(glaze_core_module PRIVATE -w)
-
 # Create glaze TOML module wrapper library
 add_library(glaze_toml_module)
 target_sources(

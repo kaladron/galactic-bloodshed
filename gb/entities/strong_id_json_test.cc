@@ -5,7 +5,6 @@
 /// types.
 
 import strong_id;
-import glaze.core;
 import glaze.json;
 import test;
 import std;

@@ -99,6 +99,7 @@ build_registry() {
         };
 
         reg(next_cmd);
+        reg(log_cmd);
         reg(segment_cmd);
         reg(shutdown_cmd);
         reg(update_cmd);

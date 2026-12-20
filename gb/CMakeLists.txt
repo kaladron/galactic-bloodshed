@@ -370,6 +370,7 @@ target_sources(
           commands/land.cc
           commands/launch.cc
           commands/load.cc
+          commands/log.cc
           commands/make.cc
           commands/map.cc
           commands/mobilize.cc
@@ -556,6 +557,7 @@ gb_add_test(land_test SOURCES commands/land_test.cc)
 gb_add_test(launch_test SOURCES commands/launch_test.cc)
 gb_add_test(load_test SOURCES commands/load_test.cc)
 gb_add_test(log_test SOURCES log/log_test.cc)
+gb_add_test(log_command_test SOURCES commands/log_test.cc)
 gb_add_test(make_test SOURCES commands/make_test.cc)
 gb_add_test(makeplanet_test SOURCES creator/makeplanet_test.cc EXTRA_LIBS gb_creator)
 gb_add_test(makeuniv_test SOURCES creator/makeuniv_test.cc EXTRA_LIBS gb_creator gb_repositories)

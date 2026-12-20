@@ -135,5 +135,6 @@ zoom -- declare zoom values
 bless -- bestow divine blessings upon a player (deity only)
 emulate -- emulate another player and governor (deity only)
 fix -- inspect or override planet and ship state (deity only)
+log -- view or update in-memory command logging (deity only)
 purge -- purge all Galactic News items (deity only)
 shout -- send an administrative broadcast to all sessions (deity only)

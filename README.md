@@ -65,7 +65,7 @@ Starts the Galactic Bloodshed server.
 ```
 * `-p, --port <port>`: Port to listen on (default: `2010`).
 * `-d, --database, --db <path>`: Path to SQLite database.
-* `--log-commands <spec>`: Log authenticated player commands: `off`, `all`, or comma-separated 1-based player IDs such as `2,4` (default: `off`).
+* `--log-commands <spec>`: Log authenticated player commands: `off`, `all`, or comma-separated 1-based player IDs such as `2,4` (default: `off`). Deities can also inspect or change this in memory at runtime with `log` (see `help log`); changes reset on restart.
 * `--log-file <path>`: Append plain-text UTC logs (omitting `<N>` journald prefixes) to `<path>` instead of `stderr`. Fails fast at startup if the file cannot be opened. Send `SIGHUP` (for example from `logrotate`) to reopen the log file in place. Because failed login attempts currently log submitted passwords, restrict log file permissions (e.g. `0600` or `0640`).
 * `-v, --version`: Display version information and exit.
 * `-h, --help`: Display help message and exit.

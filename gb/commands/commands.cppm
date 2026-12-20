@@ -15,6 +15,7 @@ namespace GB::commands {
 export bool dispatch_help(std::string_view, GameObj&,
                           std::string_view help_dir_override);
 export extern const CommandDescriptor help_cmd;
+export extern const CommandDescriptor log_cmd;
 export extern const CommandDescriptor next_cmd;
 export extern const CommandDescriptor quit_cmd;
 export extern const CommandDescriptor purge_cmd;

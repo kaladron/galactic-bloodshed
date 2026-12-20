@@ -97,7 +97,7 @@ Galactic Bloodshed uses **C++26 modules** to enforce architectural boundaries. S
   - Configuration constants (`Tweakables`), random utilities (`rand.cppm`), ship templates (`ship_templates.cppm`), and ship filters (`shipfilter.cppm`)
 
 - **Tier 1: `gb.log`** (Structured Logging) - `gb/log/log.cppm` (`gb_log` target)
-  - Zero-dependency structured daemon logger writing atomic newline-terminated ISO-8601 UTC records with `systemd-journald` priority prefixes (`<6>`/`<4>`/`<3>`/`<2>`) and `[INFO]`/`[WARN]`/`[ERROR]`/`[FATAL]` labels to unbuffered `std::cerr`
+  - Zero-dependency structured daemon logger writing atomic newline-terminated ISO-8601 UTC records with `[INFO]`/`[WARN]`/`[ERROR]`/`[FATAL]` labels in either `systemd-journald` priority-prefixed (`<6>`/`<4>`/`<3>`/`<2>`) or plain-text (`RecordFormat::Plain`) format to unbuffered `std::cerr` or a `ScopedSink`-redirected stream, escaping embedded ASCII control bytes to prevent log-line forging
 
 - **Tier 1: `dallib`** (Data Access Layer) - `gb/dal/dallib.cppm` (`dallib` target)
   - `Database`, `JsonStore`, and `initialize_schema()`
@@ -113,7 +113,7 @@ Galactic Bloodshed uses **C++26 modules** to enforce architectural boundaries. S
   - `GameObj`: Per-command execution context, `UiMode` (`ASCII` or `JSON`), zero-locale `OutputBuffer` (`g.out`, `g.present()`, `g.print()`), session/emulation and full-hierarchy scope reconciliation (`reconcile_session`, `reconcile_scope`, `reconcile_ship_scope`, `emulate`), `check_commandable(const Ship&)`, and AP deduction helpers (`gameobj.cppm`)
   - `Place`: Hierarchical scope path parser and formatter (`place.cppm`)
   - `RaceList`, `StarList`, `PlanetList`, `ShipList`, `CommodList`, `BlockList`: RAII and readonly collection views (`entitylists.cppm`)
-  - `SessionRegistry` (with transactional `SocketOutbox` staging live cross-player messages and governor/empire disconnects until `EntityManager::Transaction::commit()`) & Notification routing (`session_registry.cppm`, `notification.cppm`, `tele.cppm`)
+  - `SessionRegistry` (with transactional `SocketOutbox` staging live cross-player messages and governor/empire disconnects until `EntityManager::Transaction::commit()`, plus the in-memory `CommandLogPolicy` controlling per-player command logging) & Notification routing (`session_registry.cppm`, `notification.cppm`, `tele.cppm`)
 
 - **Tier 4: `gb.mechanics` & `gb.presentation`** (Shared Game Rules & Dual-Mode Presentation)
   - **`gb.mechanics`** (`gb/mechanics/mechanics.cppm`, `gb_mechanics` target): Multi-entity stateless rules returning structured domain results without formatting strings or touching player output:
@@ -141,7 +141,7 @@ Galactic Bloodshed uses **C++26 modules** to enforce architectural boundaries. S
   - **`gb.creator`** (`gb/creator/creator.cppm`): Procedural galaxy generation (`UniverseGenerator`), player registration (`EnrollmentService`), and 1400-point species design (`RacegenEngine`, `RaceArchetype`). `UniverseGenerator` seeds Player 1 as a disembodied Deity at universe scope, while `EnrollmentService` enrolls mortal and guest empires starting at Player 2.
 
 - **Tier 7: `gb.server`** (Server & Networking) - `gb/server/server_module.cppm` (`gb_server` target)
-  - Asio-backed TCP server (`Server`), client sessions (`Session` with Telnet `IAC`/`TTYPE` terminal negotiation), authentication (`auth`), notifications (`notification`), and startup configuration (`server_config`)
+  - Asio-backed TCP server (`Server`), client sessions (`Session` with Telnet `IAC`/`TTYPE` terminal negotiation), authentication (`auth`), notifications (`notification`), and startup configuration (`server_config`), including opt-in command logging (`--log-commands`, toggled in memory via the deity `log` command) and plain-text file output (`--log-file`, reopened on `SIGHUP`)
   - Strict fail-fast crash logging boundaries across `Server::process_command()`, `Server::do_command()`, `Server::do_accept()`, `Server::check_turn_events()`, and `GB_server.cc` `main()`: unhandled `SqliteError` or `EntityNotFoundError` unwinds active `DeferredWriteScope` transactions first, logs `[FATAL]` with full session/scope/command/turn context via `gb.log`, shuts down the server immediately, and propagates fail-fast without swallowing corruption errors
 
 ### Strict 3-Tier Domain Logic Placement Rule

@@ -1,12 +1,12 @@
 ---
 name: phased-migration-plan
-description: 'Author or update a phased plan-*.md document for a multi-step migration or refactor. Use when a change is too large for a single commit, when coordinating database/architecture migrations across many call sites, or when the user asks for a "plan" before implementation. Covers the standard plan structure used in this repo (plan-database, plan-enrol, plan-telegram, plan-strong-id-governor, plan-nogo), per-step completion markers, commit-message convention, and update workflow.'
+description: 'Author or update a phased plan document for a multi-step migration or refactor in the conversation artifact directory. Use when a change is too large for a single commit, when coordinating database/architecture migrations across many call sites, or when the user asks for a "plan" before implementation. Covers the standard plan structure used in this repo, per-step completion markers, commit-message convention, and update workflow.'
 user-invocable: false
 ---
 
 # Phased Migration Plan
 
-Large changes in this repo are tracked as `plan-<topic>.md` documents at the workspace root. They serve two audiences: the human reviewer who approves each step, and the agent (or future contributor) executing it. The format is consistent — match it.
+Large changes in this repo are tracked as `plan_<topic>.md` artifacts in the **conversation artifact directory** (`<appDataDir>/brain/<conversation-id>/`, per `AGENTS.md` §4) — **do not** save plan files in the repository directory. They serve two audiences: the human reviewer who approves each step, and the agent (or future contributor) executing it. The format is consistent — match it.
 
 ## When to Write a Plan
 
@@ -93,10 +93,11 @@ When a step turns out to be wrong:
 
 ## Audit Snapshots
 
-For long-running plans (`plan-database.md`), include a dated audit block at the top summarizing what is *currently* true in code vs what the plan still says is pending. This is essential when picking the work back up after a gap.
+For long-running plans, include a dated audit block at the top summarizing what is *currently* true in code vs what the plan still says is pending. This is essential when picking the work back up after a gap.
 
 ## Anti-Patterns
 
+- ❌ Saving `plan-*.md` files inside the repository working tree instead of the conversation artifact directory.
 - ❌ Steps so large they cannot be committed independently.
 - ❌ Plans that do not name the verification command.
 - ❌ Missing commit-message suggestions — forces the reviewer to invent one.
@@ -106,6 +107,7 @@ For long-running plans (`plan-database.md`), include a dated audit block at the 
 
 ## Checklist
 
+- [ ] Saved as `plan_<topic>.md` in the conversation artifact directory (not in the repo)
 - [ ] Title and overview state the goal in one sentence
 - [ ] Background section references existing code with file/line pointers
 - [ ] Each step has Goal / Files / Changes / Verification / Commit message

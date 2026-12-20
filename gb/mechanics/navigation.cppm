@@ -167,13 +167,11 @@ export enum class OrderErrorReason {
   NotEquippedWithCombatLasers,
   NoCrystalMounted,
   NotEquippedToLand,
-  BadRouteNumber,
   NoSpeedRating,
   NoPrimaryGuns,
   NoSecondaryGuns,
   OnlyMissilesCanScatter,
   OnlyMissilesCanBeDesignated,
-  InvalidDesignateCoords,
   UseOnForFactory,
   NoSwitchSetting,
   ShipBeingTransported,
@@ -187,7 +185,6 @@ export enum class OrderErrorReason {
   NotASpaceMirror,
   NotEnoughManeuveringFuel,
   MirrorDocked,
-  AimDestinationError,
   AimPlaceError,
   ThisShipHasNoSwitch,
   DamagedShipsCannotBeActivated,
@@ -201,7 +198,6 @@ export enum class OrderErrorReason {
   PlanetEnslaved,
   InsufficientPlanetResourcesForFactory,
   CannotDeactivateFactory,
-  UnknownOrder,
 };
 
 export struct OrderError {
@@ -215,7 +211,6 @@ export struct OrderError {
   shipnum_t habitat_ship{0};
   int hangar_needed{0};
   player_t enslaving_player{0};
-  std::string unknown_order;
 };
 
 export enum class OrderUpdateNotice {
@@ -314,17 +309,53 @@ export struct TriggerOrder {
   weapon_range_t radius{0};
 };
 
+export struct ImpactOrder {
+  Coordinates coords;
+};
+
+export struct ProtectOrder {
+  std::optional<shipnum_t> target;
+};
+
+export struct NavigateCourse {
+  bearing_t bearing{0};
+  std::uint32_t turns{0};
+};
+
+export struct NavigateOrder {
+  std::optional<NavigateCourse> course;
+};
+
+export struct DestinationOrder {
+  std::string target;
+};
+
+export struct MerchantOrder {
+  std::optional<int> route;
+};
+
+export struct MoveOrder {
+  std::string sequence;
+};
+
+export struct TransportOrder {
+  std::optional<shipnum_t> target;
+};
+
+export struct AimOrder {
+  std::string target;
+};
+
 export using ShipOrder =
     std::variant<SimpleShipOrder, ShipToggleOrder, SpeedOrder, SalvoOrder,
-                 BatteryOrder, IntensityOrder, LaserOrder, TriggerOrder>;
+                 BatteryOrder, IntensityOrder, LaserOrder, TriggerOrder,
+                 ImpactOrder, ProtectOrder, NavigateOrder, DestinationOrder,
+                 MerchantOrder, MoveOrder, TransportOrder, AimOrder>;
 
 export ShipOrderStatus query_ship_order(EntityManager& em, const Ship& ship);
 export std::expected<OrderUpdate, OrderError>
 give_orders(EntityManager& em, const ScopeContext& scope_ctx,
             const ShipOrder& order, Ship& ship);
-export std::expected<OrderUpdate, OrderError>
-give_orders(EntityManager& em, const ScopeContext& scope_ctx,
-            const command_t& argv, Ship& ship);
 
 export enum class JettisonErrorReason {
   ShipLanded,

@@ -249,13 +249,17 @@ void test_order_combat_and_movement_options() {
   test::expect_eq(ctx.em.peek_ship(1)->whatdest(), ScopeLevel::LEVEL_UNIV);
   test::expect_false(ctx.em.peek_ship(1)->hyper_drive().on);
 
-  // Self-protect and nonexistent/dead target rejection
+  // Self-protect, nonexistent/dead, and invalid target ship rejection
   g.out.str("");
   ctx.assert_dispatch_success(g, {"order", "#1", "protect", "#1"});
   test::expect_contains(g.out.str(), "You can't do that");
   g.out.str("");
   ctx.assert_dispatch_success(g, {"order", "#1", "protect", "#9999"});
   test::expect_contains(g.out.str(), "No such ship.");
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"order", "#1", "protect", "bad"});
+  test::expect_contains(g.out.str(), "Invalid target ship.");
+  test::expect_eq(ctx.em.peek_ship(1)->protect().ship, s2_id);
 
   // Clear protect
   ctx.assert_dispatch_success(g, {"order", "#1", "protect"});
@@ -293,8 +297,15 @@ void test_order_specialty_ships() {
 
   ctx.assert_dispatch_success(
       g, {"order", std::format("#{}", missile_id.value), "scatter"});
-  ctx.assert_dispatch_success(g, {"order", std::format("#{}", missile_id.value),
-                                  "impact", "badcoords"});
+  g.out.str("");
+  ctx.assert_dispatch_rejected(
+      g,
+      {"order", std::format("#{}", missile_id.value), "impact", "badcoords"});
+  test::expect_contains(g.out.str(), "Usage: order <ship> impact <x>,<y>");
+  test::expect_contains(g.out.str(), "Syntax: order ");
+  g.out.str("");
+  ctx.assert_dispatch_rejected(
+      g, {"order", std::format("#{}", missile_id.value), "impact"});
   test::expect_contains(g.out.str(), "Usage: order <ship> impact <x>,<y>");
   ctx.assert_dispatch_success(
       g, {"order", std::format("#{}", missile_id.value), "evade", "on"});
@@ -349,6 +360,15 @@ void test_order_specialty_ships() {
   ctx.em.clear_cache();
   const auto* trans = ctx.em.peek_ship(trans_id)->as<TransporterShip>();
   test::expect_eq(trans->target_ship(), shipnum_t{1});
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(
+      g, {"order", std::format("#{}", trans_id.value), "transport", "bad"});
+  test::expect_contains(g.out.str(), "Invalid target ship.");
+  ctx.em.clear_cache();
+  test::expect_eq(
+      ctx.em.peek_ship(trans_id)->as<TransporterShip>()->target_ship(),
+      shipnum_t{1});
 
   g.out.str("");
   ctx.assert_dispatch_success(g, {"order", std::format("#{}", trans_id.value),
@@ -670,12 +690,16 @@ void test_order_factory_activation_and_errors() {
   ctx.assert_dispatch_success(g, {"order", f1_arg, "retaliate", "on"});
   ctx.assert_dispatch_success(g, {"order", f1_arg, "focus", "on"});
   ctx.assert_dispatch_success(g, {"order", f1_arg, "laser", "on", "5"});
-  ctx.assert_dispatch_success(g, {"order", "#1", "merchant", "0"});
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"order", "#1", "merchant"});
   test::expect_contains(g.out.str(), "Bad route number");
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", "#1", "merchant", "99"});
-  ctx.assert_dispatch_success(g, {"order", "#1", "merchant", "-1"});
-  ctx.assert_dispatch_success(g, {"order", "#1", "merchant", "bad"});
+  ctx.assert_dispatch_rejected(g, {"order", "#1", "merchant", "0"});
+  test::expect_contains(g.out.str(), "Bad route number");
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"order", "#1", "merchant", "99"});
+  ctx.assert_dispatch_rejected(g, {"order", "#1", "merchant", "-1"});
+  ctx.assert_dispatch_rejected(g, {"order", "#1", "merchant", "bad"});
 
   // Orbital-only hulls (!can_land()) reject merchant orders
   const auto carrier_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
@@ -699,9 +723,12 @@ void test_order_factory_activation_and_errors() {
   ctx.assert_dispatch_success(g, {"order", f1_arg, "transport", "1"});
   ctx.assert_dispatch_success(g, {"order", f1_arg, "aim", "/Sol"});
   ctx.assert_dispatch_success(g, {"order", f1_arg, "evade", "on"});
-  ctx.assert_dispatch_success(g, {"order", "#1", "protect", "bad"});
-  ctx.assert_dispatch_success(g, {"order", "#1", "protect", "2bad"});
-  ctx.assert_dispatch_success(g, {"order", "#1", "protect", "0"});
+  for (const char* bad_ship : {"bad", "2bad", "0"}) {
+    g.out.str("");
+    ctx.assert_dispatch_rejected(g, {"order", "#1", "protect", bad_ship});
+    test::expect_contains(g.out.str(), "Invalid target ship.");
+    test::expect_contains(g.out.str(), "Syntax: order ");
+  }
 
   // Telescope aimed at ship (#1) and out-of-range star (/Vega)
   const auto tele_id = TestShipBuilder(ctx.em, ShipType::OTYPE_STELE)
@@ -736,7 +763,8 @@ void test_navigation_and_combat_order_mcdc_and_json() {
   ctx.setup_game_obj(g, fleet_player, 1);
   g.set_scope_planet(1, 1);
 
-  // 1. Navigate with turns == 0 or invalid args disables navigation;
+  // 1. Navigate with turns == 0, 'off', or omitted args disables navigation;
+  // invalid bearing/turns reject cleanly without clearing an active course;
   // bearings >= 360 and negative bearings wrap modulo 360
   ctx.assert_dispatch_success(g, {"order", "#1", "navigate", "450", "3"});
   ctx.em.clear_cache();
@@ -750,13 +778,28 @@ void test_navigation_and_combat_order_mcdc_and_json() {
   test::expect_eq(ctx.em.peek_ship(1)->navigate().bearing, bearing_t{270});
   test::expect_eq(ctx.em.peek_ship(1)->navigate().turns, 2U);
 
+  for (const command_t& bad_nav : {
+           command_t{"order", "#1", "navigate", "bad", "3"},
+           command_t{"order", "#1", "navigate", "90", "bad"},
+           command_t{"order", "#1", "navigate", "90"},
+           command_t{"order", "#1", "navigate", "90", "-1"},
+       }) {
+    ctx.assert_dispatch_rejected(g, bad_nav);
+    ctx.em.clear_cache();
+    test::expect_true(ctx.em.peek_ship(1)->navigate().on);
+    test::expect_eq(ctx.em.peek_ship(1)->navigate().turns, 2U);
+  }
+
   ctx.assert_dispatch_success(g, {"order", "#1", "navigate", "90", "0"});
   ctx.em.clear_cache();
   test::expect_false(ctx.em.peek_ship(1)->navigate().on);
   test::expect_eq(ctx.em.peek_ship(1)->navigate().turns, 0U);
 
-  ctx.assert_dispatch_success(g, {"order", "#1", "navigate", "bad", "3"});
-  ctx.assert_dispatch_success(g, {"order", "#1", "navigate", "90", "bad"});
+  ctx.assert_dispatch_success(g, {"order", "#1", "navigate", "90", "2"});
+  test::expect_true(ctx.em.peek_ship(1)->navigate().on);
+  ctx.assert_dispatch_success(g, {"order", "#1", "navigate"});
+  ctx.em.clear_cache();
+  test::expect_false(ctx.em.peek_ship(1)->navigate().on);
 
   // 1b. order_navigate rejects speed-0 structures, autonomous OTYPE_VN, and
   // docked ships, while permitting spaceborne OTYPE_TERRA navigation
@@ -836,7 +879,10 @@ void test_navigation_and_combat_order_mcdc_and_json() {
       g, {"order", "#1", "destination", std::format("#{}", far_enemy_id)});
   test::expect_contains(g.out.str(), "Warning: that ship is out of range.");
 
-  ctx.assert_dispatch_success(g, {"order", "#1", "destination"});
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"order", "#1", "destination"});
+  test::expect_contains(g.out.str(), "Missing destination.");
+  test::expect_contains(g.out.str(), "Syntax: order ");
 
   // 3. Jump edge cases: no hyperdrive, destination not star/planet, unmounted
   // charging display, long-range mounted crystal jump (dist > distfac), and
@@ -1045,9 +1091,10 @@ void test_special_ship_order_mcdc_and_notices() {
 
   // Aim errors: missing arg, invalid place, docked mirror, insufficient fuel
   g.out.str("");
-  ctx.assert_dispatch_success(g,
-                              {"order", std::format("#{}", mirror_id), "aim"});
+  ctx.assert_dispatch_rejected(g,
+                               {"order", std::format("#{}", mirror_id), "aim"});
   test::expect_contains(g.out.str(), "Error in destination.");
+  test::expect_contains(g.out.str(), "Syntax: order ");
 
   g.out.str("");
   ctx.assert_dispatch_success(
@@ -1353,8 +1400,8 @@ void test_special_ship_order_mcdc_and_notices() {
   test::expect_contains(g.out.str(), R"("type":"planet")");
   g.set_ui_mode(UiMode::ASCII);
 
-  // 7. Trailing garbage on numeric ship orders and unknown subcommands reject
-  // cleanly
+  // 7. Trailing garbage on numeric/targeting orders and unknown subcommands
+  // reject cleanly
   ctx.assert_dispatch_rejected(g, {"order", "#1", "speed", "3abc"});
   test::expect_contains(g.out.str(),
                         "Specify a speed between 0 and 9 (or 'max').");
@@ -1364,17 +1411,31 @@ void test_special_ship_order_mcdc_and_notices() {
            command_t{"order", "#1", "primary", "2", "extra"},
            command_t{"order", "#1", "intensity", "50", "extra"},
            command_t{"order", "#1", "laser", "on", "5", "extra"},
+           command_t{"order", "#1", "impact", "1,1", "extra"},
+           command_t{"order", "#1", "protect", "#1", "extra"},
+           command_t{"order", "#1", "navigate", "90", "3", "extra"},
+           command_t{"order", "#1", "navigate", "off", "extra"},
+           command_t{"order", "#1", "destination", "/Sol", "extra"},
+           command_t{"order", "#1", "merchant", "1", "extra"},
+           command_t{"order", "#1", "merchant", "off", "extra"},
+           command_t{"order", "#1", "move", "12", "extra"},
+           command_t{"order", "#1", "transport", "#1", "extra"},
+           command_t{"order", "#1", "aim", "/Sol", "extra"},
        }) {
     g.out.str("");
     ctx.assert_dispatch_rejected(g, extra);
     test::expect_contains(g.out.str(), "Too many arguments.");
     test::expect_contains(g.out.str(), "Syntax: order ");
   }
-  ctx.assert_dispatch_success(g, {"order", "#1", "merchant", "1abc"});
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"order", "#1", "merchant", "1abc"});
   test::expect_contains(g.out.str(), "Bad route number");
-  ctx.assert_dispatch_success(g, {"order", "#1", "online"});
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"order", "#1", "online"});
   test::expect_contains(g.out.str(), "Unknown order 'online'.");
-  ctx.assert_dispatch_success(g, {"order", "#1", "designate", "1,1"});
+  test::expect_contains(g.out.str(), "Syntax: order ");
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"order", "#1", "designate", "1,1"});
   test::expect_contains(g.out.str(), "Unknown order 'designate'.");
 
   std::println(std::cout,

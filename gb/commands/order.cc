@@ -79,7 +79,7 @@ bool parse_on_off(GB::commands::CommandArgs& args,
 
 // Validate against global speed_t bounds before constructing speed_t so values
 // outside 0..9 hard-reject instead of silently clamping inside Bounded.
-SpeedOrder parse_speed_order(GB::commands::CommandArgs& args) {
+ShipOrder parse_speed_order(GB::commands::CommandArgs& args) {
   const auto tok = args.next();
   if (!tok) {
     throw GB::commands::UsageError(
@@ -108,7 +108,7 @@ GunOrderTarget parse_gun_count_target(std::string_view tok) {
       "Specify a nonnegative number of guns (or 'max').\n");
 }
 
-SalvoOrder parse_salvo_order(GB::commands::CommandArgs& args) {
+ShipOrder parse_salvo_order(GB::commands::CommandArgs& args) {
   const auto tok = args.next();
   if (!tok) {
     throw GB::commands::UsageError(
@@ -118,8 +118,8 @@ SalvoOrder parse_salvo_order(GB::commands::CommandArgs& args) {
   return SalvoOrder{.target = parse_gun_count_target(*tok)};
 }
 
-BatteryOrder parse_battery_order(ActiveBattery mode,
-                                 GB::commands::CommandArgs& args) {
+ShipOrder parse_battery_order(ActiveBattery mode,
+                              GB::commands::CommandArgs& args) {
   const auto tok = args.next();
   if (!tok) {
     return BatteryOrder{.mode = mode};
@@ -128,7 +128,15 @@ BatteryOrder parse_battery_order(ActiveBattery mode,
   return BatteryOrder{.mode = mode, .salvo = parse_gun_count_target(*tok)};
 }
 
-IntensityOrder parse_intensity_order(GB::commands::CommandArgs& args) {
+ShipOrder parse_primary_order(GB::commands::CommandArgs& args) {
+  return parse_battery_order(PRIMARY, args);
+}
+
+ShipOrder parse_secondary_order(GB::commands::CommandArgs& args) {
+  return parse_battery_order(SECONDARY, args);
+}
+
+ShipOrder parse_intensity_order(GB::commands::CommandArgs& args) {
   const auto tok = args.next();
   if (!tok) {
     throw GB::commands::UsageError("Specify an intensity between 0 and 100.\n");
@@ -141,7 +149,7 @@ IntensityOrder parse_intensity_order(GB::commands::CommandArgs& args) {
   return IntensityOrder{.intensity = *pct};
 }
 
-LaserOrder parse_laser_order(GB::commands::CommandArgs& args) {
+ShipOrder parse_laser_order(GB::commands::CommandArgs& args) {
   const std::string_view mode = args.word("setting");
   if (mode == "off") {
     args.expect_end();
@@ -159,7 +167,7 @@ LaserOrder parse_laser_order(GB::commands::CommandArgs& args) {
   return LaserOrder{.strength = strength};
 }
 
-TriggerOrder parse_trigger_order(GB::commands::CommandArgs& args) {
+ShipOrder parse_trigger_order(GB::commands::CommandArgs& args) {
   if (args.exhausted()) {
     return TriggerOrder{.radius = 0};
   }
@@ -168,8 +176,104 @@ TriggerOrder parse_trigger_order(GB::commands::CommandArgs& args) {
   return TriggerOrder{.radius = radius};
 }
 
-std::optional<ShipOrder> try_parse_ship_order(std::string_view subcmd,
-                                              GB::commands::CommandArgs& args) {
+std::optional<shipnum_t>
+parse_optional_ship_target(GB::commands::CommandArgs& args) {
+  if (args.exhausted()) {
+    return std::nullopt;
+  }
+  const std::string_view tok = args.word("target ship");
+  args.expect_end();
+  const auto target = string_to_shipnum(tok);
+  if (!target) {
+    throw GB::commands::UsageError("Invalid target ship.\n");
+  }
+  return *target;
+}
+
+ShipOrder parse_impact_order(GB::commands::CommandArgs& args) {
+  const auto tok = args.next();
+  if (!tok) {
+    throw GB::commands::UsageError("Usage: order <ship> impact <x>,<y>\n");
+  }
+  args.expect_end();
+  const auto coords = Coordinates::parse(*tok);
+  if (!coords) {
+    throw GB::commands::UsageError("Usage: order <ship> impact <x>,<y>\n");
+  }
+  return ImpactOrder{.coords = *coords};
+}
+
+ShipOrder parse_protect_order(GB::commands::CommandArgs& args) {
+  return ProtectOrder{.target = parse_optional_ship_target(args)};
+}
+
+ShipOrder parse_navigate_order(GB::commands::CommandArgs& args) {
+  if (args.exhausted()) {
+    return NavigateOrder{};
+  }
+  if (args.accept("off")) {
+    args.expect_end();
+    return NavigateOrder{};
+  }
+  const auto bearing = args.integer<bearing_t::value_type>("bearing");
+  const auto turns = args.integer<std::uint32_t>("turns");
+  args.expect_end();
+  if (turns == 0) {
+    return NavigateOrder{};
+  }
+  return NavigateOrder{
+      .course = NavigateCourse{.bearing = bearing_t{bearing}, .turns = turns},
+  };
+}
+
+ShipOrder parse_destination_order(GB::commands::CommandArgs& args) {
+  const std::string_view target = args.word("destination");
+  args.expect_end();
+  return DestinationOrder{.target = std::string{target}};
+}
+
+ShipOrder parse_merchant_order(GB::commands::CommandArgs& args) {
+  const auto tok = args.next();
+  if (!tok) {
+    throw GB::commands::UsageError("Bad route number.\n");
+  }
+  args.expect_end();
+  if (*tok == "off") {
+    return MerchantOrder{};
+  }
+  const auto route = parse_int<int>(*tok);
+  if (!route || *route < 1 || *route > MAX_ROUTES) {
+    throw GB::commands::UsageError("Bad route number.\n");
+  }
+  return MerchantOrder{.route = *route};
+}
+
+ShipOrder parse_move_order(GB::commands::CommandArgs& args) {
+  if (args.exhausted()) {
+    return MoveOrder{.sequence = "5"};
+  }
+  const std::string_view seq = args.word("move sequence");
+  args.expect_end();
+  return MoveOrder{.sequence = std::string{seq}};
+}
+
+ShipOrder parse_transport_order(GB::commands::CommandArgs& args) {
+  return TransportOrder{.target = parse_optional_ship_target(args)};
+}
+
+ShipOrder parse_aim_order(GB::commands::CommandArgs& args) {
+  const auto tok = args.next();
+  if (!tok) {
+    throw GB::commands::UsageError("Error in destination.\n");
+  }
+  args.expect_end();
+  return AimOrder{.target = std::string{*tok}};
+}
+
+using ShipOrderParser = ShipOrder (*)(GB::commands::CommandArgs&);
+
+ShipOrder parse_ship_order(std::string_view subcmd,
+                           GB::commands::CommandArgs& args) {
   if (const auto simple = parse_simple_order(subcmd)) {
     args.expect_end();
     return *simple;
@@ -180,28 +284,30 @@ std::optional<ShipOrder> try_parse_ship_order(std::string_view subcmd,
         .enabled = parse_on_off(args, toggle->default_when_omitted),
     };
   }
-  if (subcmd == "speed") {
-    return parse_speed_order(args);
+  static constexpr std::array<std::pair<std::string_view, ShipOrderParser>, 15>
+      table{{
+          {"speed", &parse_speed_order},
+          {"salvo", &parse_salvo_order},
+          {"primary", &parse_primary_order},
+          {"secondary", &parse_secondary_order},
+          {"intensity", &parse_intensity_order},
+          {"laser", &parse_laser_order},
+          {"trigger", &parse_trigger_order},
+          {"impact", &parse_impact_order},
+          {"protect", &parse_protect_order},
+          {"navigate", &parse_navigate_order},
+          {"destination", &parse_destination_order},
+          {"merchant", &parse_merchant_order},
+          {"move", &parse_move_order},
+          {"transport", &parse_transport_order},
+          {"aim", &parse_aim_order},
+      }};
+  for (const auto& [key, parser] : table) {
+    if (subcmd == key) {
+      return parser(args);
+    }
   }
-  if (subcmd == "salvo") {
-    return parse_salvo_order(args);
-  }
-  if (subcmd == "primary") {
-    return parse_battery_order(PRIMARY, args);
-  }
-  if (subcmd == "secondary") {
-    return parse_battery_order(SECONDARY, args);
-  }
-  if (subcmd == "intensity") {
-    return parse_intensity_order(args);
-  }
-  if (subcmd == "laser") {
-    return parse_laser_order(args);
-  }
-  if (subcmd == "trigger") {
-    return parse_trigger_order(args);
-  }
-  return std::nullopt;
+  throw GB::commands::UsageError(std::format("Unknown order '{}'.\n", subcmd));
 }
 
 }  // namespace
@@ -228,15 +334,13 @@ bool order(const command_t& argv, GameObj& g) {
 
   const std::string_view ship_filter = args.word("ship");
   const std::string_view subcmd = args.word("order");
-  const auto parsed_order = try_parse_ship_order(subcmd, args);
+  const ShipOrder parsed_order = parse_ship_order(subcmd, args);
 
   g.present(ShipOrdersHeader{});
   for (auto ship_handle : ScopedCommandableShips(g, ship_filter)) {
     Ship& ship = *ship_handle;
-    auto res = parsed_order ? give_orders(g.entity_manager, g.scope_context(),
-                                          *parsed_order, ship)
-                            : give_orders(g.entity_manager, g.scope_context(),
-                                          argv, ship);
+    auto res =
+        give_orders(g.entity_manager, g.scope_context(), parsed_order, ship);
     if (res) {
       g.present(*res);
     } else {

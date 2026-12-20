@@ -133,7 +133,7 @@ std::expected<OrderUpdate, OrderError> order_scatter(Ship& ship) {
   return OrderUpdate{};
 }
 
-std::expected<OrderUpdate, OrderError> order_impact(const command_t& argv,
+std::expected<OrderUpdate, OrderError> order_impact(const ImpactOrder& order,
                                                     Ship& ship) {
   auto* missile = ship.as<MissileShip>();
   if (!missile) {
@@ -141,13 +141,7 @@ std::expected<OrderUpdate, OrderError> order_impact(const command_t& argv,
         .reason = OrderErrorReason::OnlyMissilesCanBeDesignated,
     });
   }
-  auto coords = (argv.size() > 3) ? Coordinates::parse(argv[3]) : std::nullopt;
-  if (!coords) {
-    return std::unexpected(OrderError{
-        .reason = OrderErrorReason::InvalidDesignateCoords,
-    });
-  }
-  missile->set_impact_coords(*coords);
+  missile->set_impact_coords(order.coords);
   return OrderUpdate{};
 }
 
@@ -184,12 +178,8 @@ bool is_live_ship(EntityManager& em, shipnum_t id) {
 }
 
 std::expected<OrderUpdate, OrderError>
-order_protect(EntityManager& em, const command_t& argv, Ship& ship) {
-  std::optional<shipnum_t> target_ship{std::nullopt};
-  if (argv.size() > 3) {
-    target_ship = string_to_shipnum(argv[3]);
-  }
-  if (target_ship == ship.number()) {
+order_protect(EntityManager& em, const ProtectOrder& order, Ship& ship) {
+  if (order.target == ship.number()) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::CannotProtectSelf,
     });
@@ -199,21 +189,21 @@ order_protect(EntityManager& em, const command_t& argv, Ship& ship) {
         .reason = OrderErrorReason::CannotProtect,
     });
   }
-  if (!target_ship) {
+  if (!order.target) {
     ship.clear_protect_ship();
     return OrderUpdate{};
   }
-  if (!is_live_ship(em, *target_ship)) {
+  if (!is_live_ship(em, *order.target)) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::TargetShipNotFound,
     });
   }
-  (void)ship.set_protect_ship(*target_ship);
+  (void)ship.set_protect_ship(*order.target);
   return OrderUpdate{};
 }
 
-std::expected<OrderUpdate, OrderError> order_navigate(const command_t& argv,
-                                                      Ship& ship) {
+std::expected<OrderUpdate, OrderError>
+order_navigate(const NavigateOrder& order, Ship& ship) {
   if (!ship.can_navigate()) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::CannotBeAssignedOrders,
@@ -224,13 +214,9 @@ std::expected<OrderUpdate, OrderError> order_navigate(const command_t& argv,
         .reason = OrderErrorReason::ShipDockedUndockOrLaunchFirst,
     });
   }
-  if (argv.size() >= 5) {
-    auto bearing = parse_int<bearing_t::value_type>(argv[3]);
-    auto turns = parse_int<unsigned>(argv[4]);
-    if (bearing && turns && *turns > 0) {
-      ship.set_navigation_course(bearing_t{*bearing}, *turns);
-      return OrderUpdate{};
-    }
+  if (order.course) {
+    ship.set_navigation_course(order.course->bearing, order.course->turns);
+    return OrderUpdate{};
   }
   ship.clear_navigation();
   ship.disengage_hyperdrive();
@@ -299,7 +285,7 @@ set_celestial_destination(EntityManager& em, Ship& ship, const Place& where) {
 
 std::expected<OrderUpdate, OrderError>
 order_destination(EntityManager& em, const ScopeContext& scope_ctx,
-                  const command_t& argv, Ship& ship) {
+                  const DestinationOrder& order, Ship& ship) {
   if (!ship.max_speed_capacity()) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::CannotBeLaunched,
@@ -310,10 +296,7 @@ order_destination(EntityManager& em, const ScopeContext& scope_ctx,
         .reason = OrderErrorReason::ShipDockedUndockOrLaunchFirst,
     });
   }
-  if (argv.size() <= 3) {
-    return OrderUpdate{.modified = false};
-  }
-  auto where = Place::resolve(em, scope_ctx, argv[3], true);
+  auto where = Place::resolve(em, scope_ctx, order.target, true);
   if (!where) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::InvalidPlace,
@@ -392,26 +375,14 @@ std::expected<OrderUpdate, OrderError> order_laser(const LaserOrder& order,
   return OrderUpdate{};
 }
 
-std::expected<OrderUpdate, OrderError> order_merchant(const command_t& argv,
-                                                      Ship& ship) {
+std::expected<OrderUpdate, OrderError>
+order_merchant(const MerchantOrder& order, Ship& ship) {
   if (!ship.can_land()) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::NotEquippedToLand,
     });
   }
-  if (argv.size() <= 3) {
-    return OrderUpdate{.modified = false};
-  }
-  if (argv[3] == "off") {
-    (void)ship.set_merchant_route(std::nullopt);
-    return OrderUpdate{};
-  }
-  auto res = parse_int<int>(argv[3]);
-  if (!res || !ship.set_merchant_route(*res)) {
-    return std::unexpected(OrderError{
-        .reason = OrderErrorReason::BadRouteNumber,
-    });
-  }
+  (void)ship.set_merchant_route(order.route);
   return OrderUpdate{};
 }
 
@@ -535,7 +506,7 @@ validate_move_sequence(std::string& moveseq) {
   return OrderUpdate{};
 }
 
-std::expected<OrderUpdate, OrderError> order_move(const command_t& argv,
+std::expected<OrderUpdate, OrderError> order_move(const MoveOrder& order,
                                                   Ship& ship) {
   auto* terraform = ship.as<TerraformerShip>();
   if (!terraform) {
@@ -543,7 +514,7 @@ std::expected<OrderUpdate, OrderError> order_move(const command_t& argv,
         .reason = OrderErrorReason::NotTerraformerOrPlow,
     });
   }
-  std::string moveseq = (argv.size() > 3) ? argv[3] : "5";
+  std::string moveseq = order.sequence;
   auto res = validate_move_sequence(moveseq);
   if (!res) {
     return res;
@@ -566,32 +537,28 @@ std::expected<OrderUpdate, OrderError> order_trigger(const TriggerOrder& order,
 }
 
 std::expected<OrderUpdate, OrderError>
-order_transport(EntityManager& em, const command_t& argv, Ship& ship) {
+order_transport(EntityManager& em, const TransportOrder& order, Ship& ship) {
   auto* transporter = ship.as<TransporterShip>();
   if (!transporter) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::NotATransporter,
     });
   }
-  std::optional<shipnum_t> target{std::nullopt};
-  if (argv.size() > 3) {
-    target = string_to_shipnum(argv[3]);
-  }
-  if (target == ship.number()) {
+  if (order.target == ship.number()) {
     transporter->set_target_ship(std::nullopt);
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::CannotTransportToSelf,
     });
   }
-  if (target && !is_live_ship(em, *target)) {
+  if (order.target && !is_live_ship(em, *order.target)) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::TargetShipNotFound,
     });
   }
-  transporter->set_target_ship(target);
+  transporter->set_target_ship(order.target);
   return OrderUpdate{
       .notice = OrderUpdateNotice::TransportTargetSet,
-      .target_ship = target.value_or(0),
+      .target_ship = order.target.value_or(0),
   };
 }
 
@@ -602,7 +569,7 @@ bool requires_maneuver_fuel_to_aim(const Ship& ship) {
 
 std::expected<OrderUpdate, OrderError> order_aim(EntityManager& em,
                                                  const ScopeContext& scope_ctx,
-                                                 const command_t& argv,
+                                                 const AimOrder& order,
                                                  Ship& ship) {
   auto* mirror = ship.as<SpaceMirrorShip>();
   if (!mirror) {
@@ -621,12 +588,7 @@ std::expected<OrderUpdate, OrderError> order_aim(EntityManager& em,
         .reason = OrderErrorReason::MirrorDocked,
     });
   }
-  if (argv.size() <= 3) {
-    return std::unexpected(OrderError{
-        .reason = OrderErrorReason::AimDestinationError,
-    });
-  }
-  auto pl = Place::resolve(em, scope_ctx, argv[3], true);
+  auto pl = Place::resolve(em, scope_ctx, order.target, true);
   if (!pl) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::AimPlaceError,
@@ -821,18 +783,6 @@ std::expected<OrderUpdate, OrderError> order_off(Ship& ship) {
   ship.power_off();
   return OrderUpdate{};
 }
-
-struct ShipOrderDispatchEntry {
-  std::string_view name;
-  std::expected<OrderUpdate, OrderError> (*handler)(const command_t&, Ship&);
-};
-
-constexpr std::array<ShipOrderDispatchEntry, 4> ship_order_handlers = {{
-    {"impact", &order_impact},
-    {"navigate", &order_navigate},
-    {"merchant", &order_merchant},
-    {"move", &order_move},
-}};
 
 std::string format_ship_destination(EntityManager& em, const Ship& ship) {
   if (!ship.docked()) {
@@ -1060,51 +1010,27 @@ give_orders(EntityManager& em, const ScopeContext& scope_ctx,
           return order_laser(req, ship);
         } else if constexpr (std::same_as<T, TriggerOrder>) {
           return order_trigger(req, ship);
+        } else if constexpr (std::same_as<T, ImpactOrder>) {
+          return order_impact(req, ship);
+        } else if constexpr (std::same_as<T, ProtectOrder>) {
+          return order_protect(em, req, ship);
+        } else if constexpr (std::same_as<T, NavigateOrder>) {
+          return order_navigate(req, ship);
+        } else if constexpr (std::same_as<T, DestinationOrder>) {
+          return order_destination(em, scope_ctx, req, ship);
+        } else if constexpr (std::same_as<T, MerchantOrder>) {
+          return order_merchant(req, ship);
+        } else if constexpr (std::same_as<T, MoveOrder>) {
+          return order_move(req, ship);
+        } else if constexpr (std::same_as<T, TransportOrder>) {
+          return order_transport(em, req, ship);
+        } else if constexpr (std::same_as<T, AimOrder>) {
+          return order_aim(em, scope_ctx, req, ship);
         } else {
           static_assert(false, "Unhandled ShipOrder variant");
         }
       },
       order);
-  if (result) {
-    ship.set_notified(false);
-  }
-  return result;
-}
-
-std::expected<OrderUpdate, OrderError>
-give_orders(EntityManager& em, const ScopeContext& scope_ctx,
-            const command_t& argv, Ship& ship) {
-  if (auto err = check_ship_orderable(ship)) {
-    return std::unexpected(std::move(*err));
-  }
-
-  std::expected<OrderUpdate, OrderError> result{OrderUpdate{.modified = false}};
-  if (argv.size() > 2) {
-    if (argv[2] == "destination") {
-      result = order_destination(em, scope_ctx, argv, ship);
-    } else if (argv[2] == "aim") {
-      result = order_aim(em, scope_ctx, argv, ship);
-    } else if (argv[2] == "protect") {
-      result = order_protect(em, argv, ship);
-    } else if (argv[2] == "transport") {
-      result = order_transport(em, argv, ship);
-    } else {
-      bool handled = false;
-      for (const auto& entry : ship_order_handlers) {
-        if (entry.name == argv[2]) {
-          result = entry.handler(argv, ship);
-          handled = true;
-          break;
-        }
-      }
-      if (!handled) {
-        result = std::unexpected(OrderError{
-            .reason = OrderErrorReason::UnknownOrder,
-            .unknown_order = argv[2],
-        });
-      }
-    }
-  }
   if (result) {
     ship.set_notified(false);
   }

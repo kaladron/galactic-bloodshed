@@ -102,8 +102,6 @@ std::string format_order_error(const OrderError& err) {
       return "You do not have a crystal mounted.\n";
     case OrderErrorReason::NotEquippedToLand:
       return "This ship is not equipped to land.\n";
-    case OrderErrorReason::BadRouteNumber:
-      return "Bad route number.\n";
     case OrderErrorReason::NoSpeedRating:
       return "This ship does not have a speed rating.\n";
     case OrderErrorReason::NoPrimaryGuns:
@@ -114,8 +112,6 @@ std::string format_order_error(const OrderError& err) {
       return "Only missiles can be given this order.\n";
     case OrderErrorReason::OnlyMissilesCanBeDesignated:
       return "Only missiles can be designated for this.\n";
-    case OrderErrorReason::InvalidDesignateCoords:
-      return "Usage: order <ship> impact <x>,<y>\n";
     case OrderErrorReason::UseOnForFactory:
       return "Use \"on\" to bring factory online.\n";
     case OrderErrorReason::NoSwitchSetting:
@@ -144,8 +140,6 @@ std::string format_order_error(const OrderError& err) {
                          err.required_fuel);
     case OrderErrorReason::MirrorDocked:
       return "docked; use undock or launch first.\n";
-    case OrderErrorReason::AimDestinationError:
-      return "Error in destination.\n";
     case OrderErrorReason::AimPlaceError:
       return std::format("{}Error in destination.\n",
                          err.place_error ? format_place_error(*err.place_error)
@@ -184,8 +178,6 @@ std::string format_order_error(const OrderError& err) {
     case OrderErrorReason::CannotDeactivateFactory:
       return "You can't deactivate a factory once it's online. Consider "
              "using 'scrap'.\n";
-    case OrderErrorReason::UnknownOrder:
-      return std::format("Unknown order '{}'.\n", err.unknown_order);
   }
   std::unreachable();
 }

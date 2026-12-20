@@ -59,6 +59,26 @@ bool parse_bounded_opt(std::string_view flag, int& i, int argc, char* argv[],
   return true;
 }
 
+bool ensure_database_available(std::string_view db_path) {
+  const auto check = GB::creator::inspect_database_path(db_path);
+  if (check.status == GB::creator::DatabasePathStatus::Available) {
+    return true;
+  }
+  if (check.status == GB::creator::DatabasePathStatus::Exists) {
+    std::println(std::cerr, "Error: Database \"{}\" already exists.", db_path);
+    const bool show_files = check.existing_files.size() > 1 ||
+                            check.existing_files.front() != db_path;
+    if (show_files) {
+      for (const auto& path : check.existing_files) {
+        std::println(std::cerr, "  Found: {}", path.string());
+      }
+    }
+    return false;
+  }
+  std::println(std::cerr, "Error: {}", check.error_message);
+  return false;
+}
+
 }  // namespace
 
 int main(int argc, char* argv[]) {
@@ -210,7 +230,15 @@ int main(int argc, char* argv[]) {
                    "--deity-gov-password (non-empty and no spaces).");
       return 1;
     }
-  } else {
+  }
+
+  // Check for an existing database before collecting interactive prompts so
+  // users do not fill in options only to abort on schema creation.
+  if (!ensure_database_available(db_path)) {
+    return 1;
+  }
+
+  if (interactive) {
     std::string line;
     if (!star_names_set) {
       std::print("\nDo you wish to use the file \"{}\" for star names? [y/n]> ",
@@ -269,6 +297,11 @@ int main(int argc, char* argv[]) {
       std::print("Enter the password for the Deity leader: ");
       if (!std::getline(std::cin, config.deity_gov_password)) return 1;
     }
+  }
+
+  // Re-check in case database files appeared while awaiting interactive input.
+  if (interactive && !ensure_database_available(db_path)) {
+    return 1;
   }
 
   Database db(db_path);

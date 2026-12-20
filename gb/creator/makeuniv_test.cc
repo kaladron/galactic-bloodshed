@@ -360,6 +360,108 @@ void test_universe_generator_deity_password_validation() {
   std::println(std::cout, "  ✓ Deity password validation (MC/DC) passed");
 }
 
+void test_inspect_database_path() {
+  std::println(std::cout,
+               "Test: inspect_database_path prior-DB and sidecar checks");
+
+  const auto tmp_dir =
+      std::filesystem::temp_directory_path() / "gb_makeuniv_db_check_test";
+  std::filesystem::remove_all(tmp_dir);
+  std::filesystem::create_directories(tmp_dir);
+
+  auto touch = [](const std::filesystem::path& path) {
+    std::ofstream out(path);
+    out << "x";
+  };
+
+  // 1. Empty path and in-memory database
+  {
+    const auto empty_check = GB::creator::inspect_database_path("");
+    test::expect_eq(empty_check.status,
+                    GB::creator::DatabasePathStatus::EmptyPath);
+    test::expect_false(empty_check.error_message.empty());
+
+    const auto mem_check = GB::creator::inspect_database_path(":memory:");
+    test::expect_eq(mem_check.status,
+                    GB::creator::DatabasePathStatus::Available);
+    test::expect_true(mem_check.existing_files.empty());
+  }
+
+  // 2. Sidecar naming appends to full filename without replacing extension
+  const auto db_path = tmp_dir / "gb.db";
+  const auto paths = GB::creator::database_file_paths(db_path);
+  test::expect_eq(paths[0], db_path);
+  test::expect_eq(paths[1], std::filesystem::path(db_path.string() + "-wal"));
+  test::expect_eq(paths[2], std::filesystem::path(db_path.string() + "-shm"));
+  test::expect_eq(paths[3],
+                  std::filesystem::path(db_path.string() + "-journal"));
+
+  // 3. Missing path (must not create any file)
+  {
+    const auto check = GB::creator::inspect_database_path(db_path.string());
+    test::expect_eq(check.status, GB::creator::DatabasePathStatus::Available);
+    test::expect_false(std::filesystem::exists(db_path));
+  }
+
+  // 4. Primary file and each SQLite sidecar detected individually & together
+  for (const auto& candidate : paths) {
+    touch(candidate);
+    const auto check = GB::creator::inspect_database_path(db_path.string());
+    test::expect_eq(check.status, GB::creator::DatabasePathStatus::Exists);
+    test::expect_eq(check.existing_files.size(), 1zu);
+    test::expect_eq(check.existing_files.front(), candidate);
+    std::filesystem::remove(candidate);
+  }
+  touch(paths[0]);
+  touch(paths[1]);
+  touch(paths[2]);
+  {
+    const auto check = GB::creator::inspect_database_path(db_path.string());
+    test::expect_eq(check.status, GB::creator::DatabasePathStatus::Exists);
+    test::expect_eq(check.existing_files.size(), 3zu);
+  }
+  std::filesystem::remove(paths[0]);
+  std::filesystem::remove(paths[1]);
+  std::filesystem::remove(paths[2]);
+
+  // 5. Dangling symlink at database path is reported as Exists
+  const auto dangling_db = tmp_dir / "dangling.db";
+  std::filesystem::create_symlink(tmp_dir / "missing_target.db", dangling_db);
+  {
+    const auto check = GB::creator::inspect_database_path(dangling_db.string());
+    test::expect_eq(check.status, GB::creator::DatabasePathStatus::Exists);
+    test::expect_eq(check.existing_files.size(), 1zu);
+  }
+  std::filesystem::remove(dangling_db);
+
+  // 6. Directory and symlink-to-directory are rejected as IsDirectory
+  const auto dir_db = tmp_dir / "dir.db";
+  std::filesystem::create_directory(dir_db);
+  {
+    const auto check = GB::creator::inspect_database_path(dir_db.string());
+    test::expect_eq(check.status, GB::creator::DatabasePathStatus::IsDirectory);
+  }
+  const auto link_dir_db = tmp_dir / "link_dir.db";
+  std::filesystem::create_directory_symlink(dir_db, link_dir_db);
+  {
+    const auto check = GB::creator::inspect_database_path(link_dir_db.string());
+    test::expect_eq(check.status, GB::creator::DatabasePathStatus::IsDirectory);
+  }
+
+  // 7. Non-directory parent component produces AccessError (ENOTDIR)
+  const auto blocking_file = tmp_dir / "not_a_dir";
+  touch(blocking_file);
+  {
+    const auto check =
+        GB::creator::inspect_database_path((blocking_file / "gb.db").string());
+    test::expect_eq(check.status, GB::creator::DatabasePathStatus::AccessError);
+    test::expect_false(check.error_message.empty());
+  }
+
+  std::filesystem::remove_all(tmp_dir);
+  std::println(std::cout, "  ✓ inspect_database_path checks passed");
+}
+
 }  // namespace
 
 int main() {
@@ -369,6 +471,7 @@ int main() {
   test_universe_generator_partial_planetless_and_name_cap();
   test_universe_generator_json_catalogs_and_validation();
   test_universe_generator_deity_password_validation();
+  test_inspect_database_path();
 
   std::println(std::cout, "\n✅ All UniverseGenerator tests passed!");
   return 0;

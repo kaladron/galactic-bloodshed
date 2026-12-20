@@ -265,7 +265,8 @@ target_sources(
   gb_creator
   PUBLIC FILE_SET CXX_MODULES FILES creator/creator.cppm
   PRIVATE creator/enrollment_service.cc creator/archetypes.cc
-          creator/universe_generator.cc creator/makeplanet.cc
+          creator/universe_generator.cc creator/database_files.cc
+          creator/makeplanet.cc
           creator/racegen_engine.cc creator/racegen_session.cc)
 target_link_libraries(
   gb_creator

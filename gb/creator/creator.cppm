@@ -450,6 +450,32 @@ export Planet makeplanet(double dist, short stemp, PlanetType type,
                          starnum_t star_id, planetnum_t planet_order,
                          std::optional<SectorMap>& out_smap);
 
+/// Outcome of inspecting a target SQLite database path before creation.
+export enum class DatabasePathStatus {
+  Available,    ///< Target path and SQLite sidecars do not exist, or ":memory:"
+  Exists,       ///< Database file and/or one or more SQLite sidecars exist
+  EmptyPath,    ///< Caller supplied an empty path
+  IsDirectory,  ///< Target path (or a sidecar path) is a directory
+  AccessError,  ///< Filesystem error while inspecting the target path
+};
+
+/// Result of inspecting a candidate SQLite database path.
+export struct DatabasePathCheck {
+  DatabasePathStatus status{DatabasePathStatus::Available};
+  std::vector<std::filesystem::path> existing_files;
+  std::string error_message;
+};
+
+/// Returns the primary SQLite database path followed by its `-wal`, `-shm`,
+/// and `-journal` sidecar paths.
+export [[nodiscard]] std::array<std::filesystem::path, 4>
+database_file_paths(const std::filesystem::path& db_path);
+
+/// Inspects `db_path` (and its SQLite sidecar files) without opening SQLite or
+/// creating any files. Treats `":memory:"` as `Available`.
+export [[nodiscard]] DatabasePathCheck
+inspect_database_path(std::string_view db_path);
+
 /// Configuration parameters for procedural universe creation.
 export struct UniverseConfig {
   starnum_t num_stars{128};

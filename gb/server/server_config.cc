@@ -6,6 +6,8 @@
 
 module;
 
+#include <cerrno>
+
 import gb.entities;
 import gb.log;
 import gb.services;
@@ -56,6 +58,16 @@ bool parse_log_commands_option(ServerConfig& config, std::string_view val) {
     players.insert(player_t{*parsed});
   }
   config.command_log_policy = CommandLogPolicy::for_players(std::move(players));
+  return true;
+}
+
+bool parse_log_file_option(ServerConfig& config, std::string_view val) {
+  if (val.empty()) {
+    GB::log::error("Option \"--log-file\" requires a non-empty path.");
+    config.has_error = true;
+    return false;
+  }
+  config.log_file = std::string(val);
   return true;
 }
 
@@ -134,6 +146,18 @@ ServerConfig parse_server_args(int argc, const char* const* argv) {
               config, arg.substr(std::string_view("--log-commands=").size()))) {
         return config;
       }
+    } else if (arg == "--log-file") {
+      if (i + 1 >= argc) {
+        GB::log::error("Option \"{}\" requires an argument.", arg);
+        config.has_error = true;
+        return config;
+      }
+      if (!parse_log_file_option(config, argv[++i])) return config;
+    } else if (arg.starts_with("--log-file=")) {
+      if (!parse_log_file_option(
+              config, arg.substr(std::string_view("--log-file=").size()))) {
+        return config;
+      }
     } else if (arg.starts_with("-")) {
       GB::log::error("Unknown option \"{}\".", arg);
       config.has_error = true;
@@ -164,11 +188,44 @@ void print_server_usage(const char* prog_name) {
       "      --log-commands <spec>   Log player commands: off, all, or "
       "comma-separated player IDs (default: off)");
   std::println(std::cout,
+               "      --log-file <path>       Append plain-text logs to <path> "
+               "(reopened on SIGHUP; default: stderr)");
+  std::println(std::cout,
                "  -v, --version               Display version information and "
                "exit");
   std::println(std::cout,
                "  -h, --help                  Display this help message and "
                "exit");
+}
+
+bool open_log_file(std::ofstream& stream, const std::string& path) {
+  errno = 0;
+  std::ofstream opened(path, std::ios::app);
+  if (!opened.is_open()) {
+    const std::error_code ec{errno, std::generic_category()};
+    GB::log::fatal("Failed to open log file '{}': {}.", path, ec.message());
+    return false;
+  }
+  stream = std::move(opened);
+  return true;
+}
+
+bool reopen_log_file(std::ofstream& stream, const std::string& path) {
+  errno = 0;
+  std::ofstream reopened(path, std::ios::app);
+  if (!reopened.is_open()) {
+    const std::error_code ec{errno, std::generic_category()};
+    GB::log::error("Failed to reopen log file '{}' on SIGHUP ({}); keeping "
+                   "existing log file.",
+                   path, ec.message());
+    return false;
+  }
+  // Move-assign only after the new descriptor opens so `stream` stays valid
+  // (and its address held by ScopedSink stays unchanged) on failure.
+  stream.flush();
+  stream = std::move(reopened);
+  GB::log::info("Reopened log file '{}'.", path);
+  return true;
 }
 
 std::string format_startup_banner(std::time_t current_time) {

@@ -67,7 +67,8 @@ void maybe_log_player_command(const CommandLogPolicy& policy, const GameObj& g,
 Server::Server(asio::io_context& io, int port, EntityManager& em)
     : io_(io),
       acceptor_(io, asio::ip::tcp::endpoint(asio::ip::tcp::v6(), port)),
-      timer_(io), signals_(io, SIGINT, SIGTERM), entity_manager_(em),
+      timer_(io), signals_(io, SIGINT, SIGTERM), sighup_signal_(io),
+      entity_manager_(em),
       last_quota_update_(std::chrono::steady_clock::now()) {
   // Set socket options (equivalent to old setsockopt calls)
   acceptor_.set_option(asio::socket_base::reuse_address(true));
@@ -97,12 +98,36 @@ void Server::run() {
 void Server::shutdown() {
   shutdown_flag_ = true;
   signals_.cancel();
+  sighup_signal_.cancel();
+  sighup_signal_.clear();
   timer_.cancel();
   acceptor_.close();
   for (auto& session : sessions_) {
     session->disconnect();
   }
   reap_disconnected_sessions();
+}
+
+void Server::set_sighup_handler(std::function<void()> handler) {
+  sighup_signal_.cancel();
+  sighup_signal_.clear();
+  sighup_handler_ = std::move(handler);
+  if (sighup_handler_ && !shutdown_flag_) {
+    sighup_signal_.add(SIGHUP);
+    schedule_sighup();
+  }
+}
+
+void Server::schedule_sighup() {
+  sighup_signal_.async_wait([this](asio::error_code ec, int) {
+    if (ec || shutdown_flag_) return;
+    if (sighup_handler_) {
+      sighup_handler_();
+    }
+    if (!shutdown_flag_ && sighup_handler_) {
+      schedule_sighup();
+    }
+  });
 }
 
 void Server::fail_fast() {

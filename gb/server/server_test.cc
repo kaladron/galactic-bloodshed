@@ -4,6 +4,8 @@
 /// \brief Comprehensive unit tests for Server class implementing
 /// SessionRegistry and async network handling.
 
+#include <csignal>
+
 import asio;
 import auth;
 import commands;
@@ -993,6 +995,38 @@ void test_server_command_logging() {
   server.shutdown();
 }
 
+void test_server_sighup_handler() {
+  TestContext ctx;
+  asio::io_context io;
+  Server server(io, 0, ctx.em);
+
+  int calls = 0;
+  server.set_sighup_handler([&]() { ++calls; });
+
+  auto wait_for_calls = [&](int expected) {
+    const auto deadline =
+        std::chrono::steady_clock::now() + std::chrono::seconds{2};
+    while (calls < expected && std::chrono::steady_clock::now() < deadline) {
+      io.run_one_for(std::chrono::milliseconds{50});
+    }
+  };
+
+  // Handler fires on SIGHUP and re-arms for subsequent rotations.
+  test::expect_eq(std::raise(SIGHUP), 0);
+  wait_for_calls(1);
+  test::expect_eq(calls, 1);
+
+  test::expect_eq(std::raise(SIGHUP), 0);
+  wait_for_calls(2);
+  test::expect_eq(calls, 2);
+
+  // Clearing and shutting down disarms the signal cleanly.
+  server.set_sighup_handler({});
+  server.shutdown();
+  server.set_sighup_handler([&]() { ++calls; });
+  test::expect_eq(calls, 2);
+}
+
 }  // namespace
 
 int main() {
@@ -1004,6 +1038,7 @@ int main() {
   test_server_json_mode_single_session_stanza();
   test_server_fail_fast_boundaries();
   test_server_command_logging();
+  test_server_sighup_handler();
 
   std::println(std::cout, "✓ server_test passed!");
   return 0;

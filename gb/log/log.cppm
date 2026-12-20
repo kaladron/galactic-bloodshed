@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /// \file log.cppm
-/// \brief Zero-dependency Tier 1 structured logger writing systemd-journald
-/// priority-prefixed UTC records to unbuffered stderr.
+/// \brief Zero-dependency Tier 1 structured logger writing UTC records
+/// (systemd-journald priority-prefixed or plain text) to stderr or a
+/// redirected stream.
 
 export module gb.log;
 
@@ -16,6 +17,12 @@ enum class Level : std::uint8_t {
   Warn,
   Error,
   Fatal,
+};
+
+/// Wire prefix formatting for emitted log records.
+enum class RecordFormat : std::uint8_t {
+  Journald,  ///< Prepend `<N>` systemd-journald priority prefix (stderr)
+  Plain,     ///< Omit `<N>` prefix for plain-text log files
 };
 
 /// Return the systemd-journald priority prefix (`<6>`, `<4>`, `<3>`, `<2>`).
@@ -77,9 +84,14 @@ namespace detail {
   return out;
 }
 
-inline std::ostream*& active_sink() noexcept {
-  static thread_local std::ostream* sink = &std::cerr;
-  return sink;
+struct SinkState {
+  std::ostream* stream{&std::cerr};
+  RecordFormat format{RecordFormat::Journald};
+};
+
+inline SinkState& active_sink() noexcept {
+  static thread_local SinkState state{};
+  return state;
 }
 
 }  // namespace detail
@@ -88,24 +100,28 @@ inline std::ostream*& active_sink() noexcept {
 /// escaping any embedded ASCII control characters.
 [[nodiscard]] inline std::string
 format_record(Level level, std::chrono::sys_seconds timestamp,
-              std::string_view message) {
+              std::string_view message,
+              RecordFormat format = RecordFormat::Journald) {
   if (message.ends_with('\n')) {
     message.remove_suffix(1);
   }
+  const std::string_view prefix =
+      (format == RecordFormat::Journald) ? journald_prefix(level) : "";
   if (std::ranges::any_of(message, detail::is_control_byte)) {
-    return std::format("{}{:%FT%TZ} {} {}\n", journald_prefix(level), timestamp,
+    return std::format("{}{:%FT%TZ} {} {}\n", prefix, timestamp,
                        level_label(level),
                        detail::escape_control_bytes(message));
   }
-  return std::format("{}{:%FT%TZ} {} {}\n", journald_prefix(level), timestamp,
+  return std::format("{}{:%FT%TZ} {} {}\n", prefix, timestamp,
                      level_label(level), message);
 }
 
 /// RAII guard temporarily redirecting current-thread log output to a stream.
 class ScopedSink {
 public:
-  explicit ScopedSink(std::ostream& stream) noexcept
-      : previous_(std::exchange(detail::active_sink(), &stream)) {}
+  explicit ScopedSink(std::ostream& stream,
+                      RecordFormat format = RecordFormat::Journald) noexcept
+      : previous_(std::exchange(detail::active_sink(), {&stream, format})) {}
 
   ~ScopedSink() {
     detail::active_sink() = previous_;
@@ -117,7 +133,7 @@ public:
       delete ("ScopedSink is a stack-scoped log redirect guard");
 
 private:
-  std::ostream* previous_;
+  detail::SinkState previous_;
 };
 
 /// Emit a single pre-formatted record atomically and flush the active sink.
@@ -125,10 +141,11 @@ inline void write_line(Level level, std::string_view message,
                        std::chrono::sys_seconds timestamp =
                            std::chrono::floor<std::chrono::seconds>(
                                std::chrono::system_clock::now())) {
-  const std::string line = format_record(level, timestamp, message);
-  std::ostream& out = *detail::active_sink();
-  out.write(line.data(), static_cast<std::streamsize>(line.size()));
-  out.flush();
+  const detail::SinkState& sink = detail::active_sink();
+  const std::string line =
+      format_record(level, timestamp, message, sink.format);
+  sink.stream->write(line.data(), static_cast<std::streamsize>(line.size()));
+  sink.stream->flush();
 }
 
 /// Log an informational daemon event (`<6>` / `[INFO]`).

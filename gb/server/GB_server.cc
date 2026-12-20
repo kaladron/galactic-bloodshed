@@ -28,6 +28,17 @@ int main(int argc, char** argv) {
     return 1;
   }
 
+  // Keep `log_stream` declared before `log_sink` so the sink restores stderr
+  // before the file closes, and keep both outside `try` to capture fatals.
+  std::ofstream log_stream;
+  std::optional<GB::log::ScopedSink> log_sink;
+  if (config.log_file) {
+    if (!open_log_file(log_stream, *config.log_file)) {
+      return 1;
+    }
+    log_sink.emplace(log_stream, GB::log::RecordFormat::Plain);
+  }
+
   bool server_logged_fatal = false;
   try {
     // Create Database and EntityManager for dependency injection
@@ -51,6 +62,9 @@ int main(int argc, char** argv) {
     entity_manager.with_server_state([&](const ServerState& state) {
       GB::log::info("Port {}", config.port);
       GB::log::info("Database {}", config.db_path);
+      if (config.log_file) {
+        GB::log::info("Log file {}", *config.log_file);
+      }
       GB::log::info("{} minutes between updates", config.update_time.count());
       GB::log::info("{} segments/update", state.segments);
 
@@ -79,6 +93,11 @@ int main(int argc, char** argv) {
     asio::io_context io;
     Server server(io, config.port, entity_manager);
     server.set_command_log_policy(config.command_log_policy);
+    if (config.log_file) {
+      server.set_sighup_handler([&log_stream, path = *config.log_file]() {
+        (void)reopen_log_file(log_stream, path);
+      });
+    }
     post(entity_manager, "Server started\n", NewsType::ANNOUNCE);
     try {
       server.run();

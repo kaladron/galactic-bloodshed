@@ -5,6 +5,7 @@
 /// initialization, and block setup.
 
 import gb.entities;
+import gb.log;
 import gb.services;
 import gb.server;
 import server_config;
@@ -21,6 +22,7 @@ void test_parse_server_args_default() {
   test::expect_eq(config.update_time, DEFAULT_UPDATE_TIME);
   test::expect_eq(config.segments, MOVES_PER_UPDATE);
   test::expect_eq(config.command_log_policy, CommandLogPolicy::off());
+  test::expect_false(config.log_file.has_value());
 }
 
 void test_parse_server_args_custom_port() {
@@ -223,6 +225,91 @@ void test_command_log_policy_invariants() {
   test::expect_false(policy.matches(player_t{1}));
 }
 
+std::string read_text_file(const std::filesystem::path& path) {
+  std::ifstream in(path);
+  std::ostringstream buf;
+  buf << in.rdbuf();
+  return buf.str();
+}
+
+void test_parse_server_args_log_file() {
+  {
+    const char* argv[] = {"GB", "--log-file", "/var/log/gb.log"};
+    ServerConfig config = parse_server_args(3, argv);
+    test::expect_false(config.has_error);
+    test::expect_true(config.log_file.has_value());
+    test::expect_eq(config.log_file.value_or(""),
+                    std::string("/var/log/gb.log"));
+  }
+  {
+    const char* argv[] = {"GB", "--log-file=/tmp/gb.log"};
+    ServerConfig config = parse_server_args(2, argv);
+    test::expect_false(config.has_error);
+    test::expect_true(config.log_file.has_value());
+    test::expect_eq(config.log_file.value_or(""), std::string("/tmp/gb.log"));
+  }
+  {
+    const char* argv[] = {"GB", "--log-file"};
+    ServerConfig config = parse_server_args(2, argv);
+    test::expect_true(config.has_error);
+  }
+  {
+    const char* argv[] = {"GB", "--log-file", ""};
+    test::expect_true(parse_server_args(3, argv).has_error);
+  }
+  {
+    const char* argv[] = {"GB", "--log-file="};
+    test::expect_true(parse_server_args(2, argv).has_error);
+  }
+}
+
+void test_open_and_reopen_log_file() {
+  const auto dir =
+      std::filesystem::temp_directory_path() / "gb_server_log_file_test";
+  std::filesystem::remove_all(dir);
+  std::filesystem::create_directories(dir);
+  const auto active = dir / "gb.log";
+  const auto rotated = dir / "gb.log.1";
+  const auto missing = dir / "no_such_dir" / "gb.log";
+
+  std::ofstream stream;
+  {
+    std::ostringstream err_buf;
+    GB::log::ScopedSink err_sink{err_buf};
+    test::expect_false(open_log_file(stream, missing.string()));
+    test::expect_false(stream.is_open());
+    test::expect_contains(err_buf.str(), "Failed to open log file");
+  }
+
+  test::expect_true(open_log_file(stream, active.string()));
+  {
+    GB::log::ScopedSink sink{stream, GB::log::RecordFormat::Plain};
+    GB::log::info("before rotation");
+
+    // Reopen failure keeps the existing stream open and logs the error there.
+    test::expect_false(reopen_log_file(stream, missing.string()));
+    test::expect_true(stream.is_open());
+
+    std::filesystem::rename(active, rotated);
+    test::expect_true(reopen_log_file(stream, active.string()));
+    GB::log::info("after rotation");
+  }
+  stream.close();
+
+  const std::string old_text = read_text_file(rotated);
+  const std::string new_text = read_text_file(active);
+  test::expect_contains(old_text, "[INFO] before rotation\n");
+  test::expect_contains(old_text, "[ERROR] Failed to reopen log file");
+  test::expect_not_contains(old_text, "<6>");
+  test::expect_not_contains(old_text, "after rotation");
+  test::expect_contains(new_text, "[INFO] Reopened log file");
+  test::expect_contains(new_text, "[INFO] after rotation\n");
+  test::expect_not_contains(new_text, "<6>");
+  test::expect_not_contains(new_text, "before rotation");
+
+  std::filesystem::remove_all(dir);
+}
+
 void test_initialize_schedule_state_first_run() {
   ServerState state{};
   ServerConfig config{
@@ -380,6 +467,8 @@ int main() {
   test_parse_server_args_errors();
   test_parse_server_args_log_commands();
   test_command_log_policy_invariants();
+  test_parse_server_args_log_file();
+  test_open_and_reopen_log_file();
   test_initialize_schedule_state_first_run();
   test_initialize_schedule_state_single_segment();
   test_initialize_schedule_state_clamps_segments();

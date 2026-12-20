@@ -22,6 +22,7 @@ public:
   void start();
   void run();
   void shutdown();
+  void set_sighup_handler(std::function<void()> handler);
 
   // SessionRegistry interface - notification primitives
   void notify_race(player_t race, const std::string& message) override;
@@ -85,6 +86,7 @@ public:
 private:
   void do_accept();
   void schedule_next_event();
+  void schedule_sighup();
   void evict_matching_sessions(player_t race, std::optional<governor_t> gov,
                                const std::string& message);
   void reap_disconnected_sessions();
@@ -95,6 +97,8 @@ private:
   asio::ip::tcp::acceptor acceptor_;
   asio::steady_timer timer_;
   asio::signal_set signals_;  // For graceful shutdown on SIGINT/SIGTERM
+  asio::signal_set sighup_signal_;
+  std::function<void()> sighup_handler_;
   EntityManager& entity_manager_;
 
   std::flat_set<std::shared_ptr<Session>> sessions_;

@@ -67,6 +67,33 @@ void test_format_record_escapes_control_characters() {
       "<6>2023-11-14T22:13:20Z [INFO] double\\n\n");
 }
 
+void test_plain_record_format_and_scoped_sink_restore() {
+  const std::chrono::sys_seconds ts{std::chrono::seconds{1700000000}};
+  test::expect_eq(GB::log::format_record(GB::log::Level::Info, ts,
+                                         "Server started",
+                                         GB::log::RecordFormat::Plain),
+                  "2023-11-14T22:13:20Z [INFO] Server started\n");
+  test::expect_eq(GB::log::format_record(GB::log::Level::Error, ts, "bad\nline",
+                                         GB::log::RecordFormat::Plain),
+                  "2023-11-14T22:13:20Z [ERROR] bad\\nline\n");
+
+  // Nested ScopedSink switches format independently and restores both stream
+  // and format on exit.
+  std::ostringstream outer_buf;
+  std::ostringstream inner_buf;
+  {
+    GB::log::ScopedSink outer_sink{outer_buf, GB::log::RecordFormat::Journald};
+    {
+      GB::log::ScopedSink inner_sink{inner_buf, GB::log::RecordFormat::Plain};
+      GB::log::write_line(GB::log::Level::Warn, "Plain line", ts);
+    }
+    GB::log::write_line(GB::log::Level::Info, "Journald line", ts);
+  }
+  test::expect_eq(inner_buf.str(), "2023-11-14T22:13:20Z [WARN] Plain line\n");
+  test::expect_eq(outer_buf.str(),
+                  "<6>2023-11-14T22:13:20Z [INFO] Journald line\n");
+}
+
 void test_scoped_sink_and_convenience_helpers() {
   std::ostringstream outer_buf;
   {
@@ -123,6 +150,7 @@ int main() {
   test_level_prefixes_and_labels();
   test_format_record_iso8601_utc_and_newline_normalization();
   test_format_record_escapes_control_characters();
+  test_plain_record_format_and_scoped_sink_restore();
   test_scoped_sink_and_convenience_helpers();
   test_default_sink_writes_to_std_cerr();
 

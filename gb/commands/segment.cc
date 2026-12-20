@@ -15,8 +15,7 @@ module commands;
 
 namespace GB::commands {
 
-bool segment(const command_t& argv, GameObj& g) {
-  CommandArgs args{argv};
+bool segment(CommandArgs args, GameObj& g) {
   std::optional<segments_t> seg_num;
   if (!args.exhausted()) {
     const auto requested = args.non_negative<segments_t>("segment number");

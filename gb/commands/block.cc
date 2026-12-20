@@ -14,7 +14,7 @@ module commands;
 
 namespace GB::commands {
 
-bool block(const command_t& argv, GameObj& g) {
+bool block(CommandArgs args, GameObj& g) {
   using GB::presentation::BlockDetailReport;
   using GB::presentation::BlockListReport;
   using GB::presentation::BlockMemberRow;
@@ -24,7 +24,6 @@ bool block(const command_t& argv, GameObj& g) {
 
   const auto* race = g.race;
   BlockViewModel vm{};
-  CommandArgs args{argv};
 
   if (args.accept("player")) {
     const std::string_view target = args.word("player");

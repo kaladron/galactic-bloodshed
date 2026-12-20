@@ -14,8 +14,7 @@ module commands;
 
 namespace GB::commands {
 
-bool toxicity(const command_t& argv, GameObj& g) {
-  CommandArgs args(argv);
+bool toxicity(CommandArgs args, GameObj& g) {
   const Percentage thresh = args.percentage("threshold");
 
   std::optional<Percentage> new_val;

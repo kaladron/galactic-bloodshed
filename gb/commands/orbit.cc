@@ -63,10 +63,10 @@ bool parse_flag_group(std::string_view flags, OrbitOptions& opts, GameObj& g) {
   return true;
 }
 
-std::optional<OrbitOptions> parse_orbit_options(const command_t& argv,
+std::optional<OrbitOptions> parse_orbit_options(GB::commands::CommandArgs args,
                                                 GameObj& g) {
   OrbitOptions opts{};
-  for (const std::string_view arg : argv | std::views::drop(1)) {
+  for (const std::string_view arg : args.rest()) {
     if (!arg.starts_with('-')) {
       opts.path_arg = arg;
       continue;
@@ -176,8 +176,8 @@ build_ship_entry(const GameObj& g, EntityManager& em, const Place& where,
 
 namespace GB::commands {
 
-bool present_orbit_map(const command_t& argv, GameObj& g) {
-  const auto opts = parse_orbit_options(argv, g);
+bool present_orbit_map(CommandArgs args, GameObj& g) {
+  const auto opts = parse_orbit_options(args, g);
   if (!opts) return false;
 
   const auto resolved = Place::resolve(g.entity_manager, g.scope_context(),
@@ -301,8 +301,8 @@ bool present_orbit_map(const command_t& argv, GameObj& g) {
   return true;
 }
 
-bool orbit(const command_t& argv, GameObj& g) {
-  return present_orbit_map(argv, g);
+bool orbit(CommandArgs args, GameObj& g) {
+  return present_orbit_map(args, g);
 }
 
 const CommandDescriptor orbit_cmd{

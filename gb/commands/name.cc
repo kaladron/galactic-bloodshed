@@ -28,18 +28,19 @@ const Ship* resolve_owned_scoped_ship(GameObj& g) {
 
 namespace GB::commands {
 
-bool name(const command_t& argv, GameObj& g) {
+bool name(CommandArgs args, GameObj& g) {
   player_t Playernum = g.player();
   governor_t Governor = g.governor();
 
-  if (argv[2].empty() || !is_ascii_alnum(first_char(argv[2]))) {
+  const std::string_view target = args.word("target");
+  const std::string_view first_tok = args.peek().value_or(std::string_view{});
+  if (first_tok.empty() || !is_ascii_alnum(first_char(first_tok))) {
     g.out << "Illegal name format.\n";
     return false;
   }
 
-  const std::string formatted_name = argv | std::views::drop(2) |
-                                     std::views::join_with(' ') |
-                                     std::ranges::to<std::string>();
+  const std::string formatted_name =
+      args.rest() | std::views::join_with(' ') | std::ranges::to<std::string>();
 
   if (formatted_name.size() > MAX_ENTITY_NAME_LEN) {
     g.out << std::format("Name too long (maximum {} characters).\n",
@@ -54,7 +55,7 @@ bool name(const command_t& argv, GameObj& g) {
     return false;
   }
 
-  if (argv[1] == "ship") {
+  if (target == "ship") {
     if (g.level() == ScopeLevel::LEVEL_SHIP) {
       if (!resolve_owned_scoped_ship(g)) {
         return false;
@@ -70,7 +71,7 @@ bool name(const command_t& argv, GameObj& g) {
     g.out << "You have to 'cs' to a ship to name it.\n";
     return false;
   }
-  if (argv[1] == "class") {
+  if (target == "class") {
     if (g.level() == ScopeLevel::LEVEL_SHIP) {
       const Ship* current_ship = resolve_owned_scoped_ship(g);
       if (!current_ship) {
@@ -96,7 +97,7 @@ bool name(const command_t& argv, GameObj& g) {
     g.out << "You have to 'cs' to a factory to name the ship class.\n";
     return false;
   }
-  if (argv[1] == "block") {
+  if (target == "block") {
     /* name your alliance block */
     require_roles(g, {.leader_only = true});
     g.entity_manager.mutate_block(
@@ -107,7 +108,7 @@ bool name(const command_t& argv, GameObj& g) {
     });
     return true;
   }
-  if (argv[1] == "star") {
+  if (target == "star") {
     if (g.level() == ScopeLevel::LEVEL_STAR) {
       require_roles(g, {.god_only = true});
       g.entity_manager.mutate_star(
@@ -121,7 +122,7 @@ bool name(const command_t& argv, GameObj& g) {
     g.out << "You have to 'cs' to a star to name it.\n";
     return false;
   }
-  if (argv[1] == "planet") {
+  if (target == "planet") {
     if (g.level() == ScopeLevel::LEVEL_PLAN) {
       require_roles(g, {.god_only = true});
       g.entity_manager.mutate_star(g.snum(), [&](Star& star) {
@@ -136,7 +137,7 @@ bool name(const command_t& argv, GameObj& g) {
     g.out << "You have to 'cs' to a planet to name it.\n";
     return false;
   }
-  if (argv[1] == "race") {
+  if (target == "race") {
     require_roles(g, {.leader_only = true});
     g.entity_manager.mutate_race(
         Playernum, [&](Race& race) { race.set_name(formatted_name); });
@@ -146,7 +147,7 @@ bool name(const command_t& argv, GameObj& g) {
     });
     return true;
   }
-  if (argv[1] == "governor") {
+  if (target == "governor") {
     g.entity_manager.mutate_race(Playernum, [&](Race& race) {
       race.governor(Governor).name = formatted_name;
     });

@@ -22,18 +22,19 @@ struct SurveyRequest {
 };
 
 // Helper: Parse survey arguments and determine location
-std::optional<SurveyRequest> parse_survey_location(const command_t& argv,
-                                                   GameObj& g) {
-  if (argv.size() == 1 || argv[1].empty()) {
+std::optional<SurveyRequest>
+parse_survey_location(GB::commands::CommandArgs args, GameObj& g) {
+  const auto target = args.next();
+  if (!target || target->empty()) {
     // No args - use current scope
     return SurveyRequest{
         .where = g.place(),
     };
   }
 
-  const char c = first_char(argv[1]);
+  const char c = first_char(*target);
   const bool is_range =
-      std::isdigit(static_cast<unsigned char>(c)) && argv[1].contains(',');
+      std::isdigit(static_cast<unsigned char>(c)) && target->contains(',');
   const bool is_all = c == '-';
   if (is_range || is_all) {
     // Sector range or full survey
@@ -44,12 +45,12 @@ std::optional<SurveyRequest> parse_survey_location(const command_t& argv,
     return SurveyRequest{
         .where = g.place(),
         .all_sectors = is_all,
-        .range_arg = is_range ? argv[1] : std::string{},
+        .range_arg = is_range ? std::string{*target} : std::string{},
     };
   }
 
   // Survey a named location
-  auto where = Place::resolve(g.entity_manager, g.scope_context(), argv[1]);
+  auto where = Place::resolve(g.entity_manager, g.scope_context(), *target);
   if (!where) {
     g.out << format_place_error(where.error());
     return std::nullopt;
@@ -237,8 +238,8 @@ bool survey_star(GameObj& g, const Place& where) {
 
 namespace GB::commands {
 
-bool survey(const command_t& argv, GameObj& g) {
-  auto req = parse_survey_location(argv, g);
+bool survey(CommandArgs args, GameObj& g) {
+  auto req = parse_survey_location(args, g);
   if (!req) return false;
 
   // Dispatch based on scope level

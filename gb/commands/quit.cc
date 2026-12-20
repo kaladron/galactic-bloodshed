@@ -14,7 +14,7 @@ module commands;
 
 namespace GB::commands {
 
-bool quit(const command_t&, GameObj& g) {
+bool quit(CommandArgs, GameObj& g) {
   g.present(GB::presentation::make_output_message("Goodbye!\n"));
   g.set_disconnect_requested(true);
   return true;

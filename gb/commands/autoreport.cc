@@ -15,11 +15,11 @@ module commands;
 
 namespace GB::commands {
 
-bool autoreport(const command_t& argv, GameObj& g) {
+bool autoreport(CommandArgs args, GameObj& g) {
   starnum_t snum = 0;
   planetnum_t pnum = 0;
 
-  if (argv.size() == 1) {
+  if (const auto loc = args.next(); !loc) {
     if (g.level() != ScopeLevel::LEVEL_PLAN) {
       g.out << "Scope must be a planet.\n";
       return false;
@@ -27,7 +27,7 @@ bool autoreport(const command_t& argv, GameObj& g) {
     snum = g.snum();
     pnum = g.pnum();
   } else {
-    auto place = Place::resolve(g.entity_manager, g.scope_context(), argv[1]);
+    auto place = Place::resolve(g.entity_manager, g.scope_context(), *loc);
     if (!place) {
       g.out << format_place_error(place.error());
       g.out << "Scope must be a planet.\n";

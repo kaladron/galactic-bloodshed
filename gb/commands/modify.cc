@@ -111,8 +111,7 @@ ShipSpecChange parse_ship_spec_change(CommandArgs& args) {
   throw UsageError("Unknown characteristic.\n");
 }
 
-bool modify(const command_t& argv, GameObj& g) {
-  CommandArgs args{argv};
+bool modify(CommandArgs args, GameObj& g) {
   const ShipSpecChange change = parse_ship_spec_change(args);
 
   const Ship& ship = *g.entity_manager.peek_ship(g.shipno());

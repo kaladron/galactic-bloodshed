@@ -13,7 +13,7 @@ import std;
 module commands;
 
 namespace GB::commands {
-bool treasury(const command_t&, GameObj& g) {
+bool treasury(CommandArgs, GameObj& g) {
   const auto& gov = g.current_governor();
   g.present(GB::presentation::TreasuryViewModel{
       .total_income = gov.total_income(),

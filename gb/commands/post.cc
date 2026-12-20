@@ -14,11 +14,11 @@ module commands;
 
 namespace GB::commands {
 
-bool post_bulletin(const command_t& argv, GameObj& g) {
+bool post_bulletin(CommandArgs args, GameObj& g) {
   const auto sender =
       GB::presentation::format_sender_tag(*g.race, g.player(), g.governor());
-  const auto body = argv | std::views::drop(1) | std::views::join_with(' ') |
-                    std::ranges::to<std::string>();
+  const auto body =
+      args.rest() | std::views::join_with(' ') | std::ranges::to<std::string>();
   post(g.entity_manager, std::format("{}: {}\n", sender, body),
        NewsType::ANNOUNCE);
   g.present(GB::presentation::PostResult{

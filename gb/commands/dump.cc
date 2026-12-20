@@ -29,10 +29,10 @@ static void transfer_star_data(EntityManager& em, const ScopeContext& donor,
   }
 }
 
-bool dump(const command_t& argv, GameObj& g) {
+bool dump(CommandArgs args, GameObj& g) {
   const player_t donor_id = g.player();
   const auto donor = g.scope_context();
-  const auto target = g.resolve_active_player(argv[1]);
+  const auto target = g.resolve_active_player(args.word("player"));
   if (!target) return false;
   const player_t recipient_id = *target;
 
@@ -41,13 +41,13 @@ bool dump(const command_t& argv, GameObj& g) {
   };
 
   // Transfer all planet and star knowledge to the recipient
-  if (argv.size() < 3) {
+  if (args.exhausted()) {
     for (auto current_star_handle : StarList(g.entity_manager)) {
       transfer_star_data(g.entity_manager, donor, recipient_id,
                          *current_star_handle);
     }
   } else { /* list of places given */
-    for (const auto& place_arg : argv | std::views::drop(2)) {
+    for (const auto& place_arg : args.rest()) {
       auto where = Place::resolve(g.entity_manager, donor, place_arg);
       if (!where) {
         vm.errors.push_back(format_place_error(where.error()));

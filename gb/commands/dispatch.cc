@@ -254,7 +254,7 @@ bool dispatch_command(GameObj& g, const CommandDescriptor& desc,
     if (guest_read_only) {
       guest_guard.emplace(g.entity_manager);
     }
-    success = desc.handler(argv, g);
+    success = desc.handler(CommandArgs{argv}, g);
 
     // 6. Deduct Fixed AP on success (rolls back transaction if AP was
     // exhausted during handler execution)

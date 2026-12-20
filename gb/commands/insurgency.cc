@@ -33,8 +33,7 @@ constexpr double ATAN_TO_PERCENT_SCALE = 200.0 * std::numbers::inv_pi;
 
 }  // namespace
 
-bool insurgency(const command_t& argv, GameObj& g) {
-  CommandArgs args(argv);
+bool insurgency(CommandArgs args, GameObj& g) {
   const player_t who = require_active_player(g, args.word("race"));
   const auto amount = args.positive<money_t>("money");
 

@@ -14,9 +14,8 @@ module commands;
 
 namespace GB::commands {
 
-bool dispatch_planet_sector_movement(const command_t& argv, GameObj& g,
+bool dispatch_planet_sector_movement(CommandArgs args, GameObj& g,
                                      PopulationType what) {
-  CommandArgs args{argv};
   const std::string_view origin = args.word("from_sector");
   const std::string_view path = args.word("path");
   std::optional<population_t> requested_count;
@@ -72,8 +71,8 @@ bool dispatch_planet_sector_movement(const command_t& argv, GameObj& g,
   return res->any_moved;
 }
 
-bool move_popn(const command_t& argv, GameObj& g) {
-  return dispatch_planet_sector_movement(argv, g, PopulationType::CIV);
+bool move_popn(CommandArgs args, GameObj& g) {
+  return dispatch_planet_sector_movement(args, g, PopulationType::CIV);
 }
 
 const CommandDescriptor move_cmd{

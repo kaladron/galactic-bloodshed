@@ -16,13 +16,15 @@ module commands;
 
 namespace GB::commands {
 
-bool land(const command_t& argv, GameObj& g) {
+bool land(CommandArgs args, GameObj& g) {
+  const std::string_view ship_selector = args.word("ship");
+  const std::string_view target_arg = args.word("sector");
   bool any_landed = false;
 
   for (auto ship_handle :
-       ScopedCommandableShips(g, argv[1], /*require_active=*/true)) {
+       ScopedCommandableShips(g, ship_selector, /*require_active=*/true)) {
     auto res =
-        land_single_ship(g.entity_manager, *ship_handle, argv[2], g.player(),
+        land_single_ship(g.entity_manager, *ship_handle, target_arg, g.player(),
                          g.governor(), g.snum(), g.pnum(), g.god());
     if (!res) {
       g.out << GB::presentation::format_land_error(res.error());

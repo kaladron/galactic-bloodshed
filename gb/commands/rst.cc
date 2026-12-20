@@ -29,17 +29,23 @@ using GB::presentation::RstStockRow;
 using GB::presentation::RstViewModel;
 using GB::presentation::RstWeaponsRow;
 
-constexpr RstReportFlags REPORT_MODE_FLAGS{.report = true};
-constexpr RstReportFlags STOCK_MODE_FLAGS{.stock = true};
-constexpr RstReportFlags SHIP_MODE_FLAGS{.status = true,
-                                         .ship = true,
-                                         .stock = true,
-                                         .report = true,
-                                         .weapons = true,
-                                         .factories = true};
-constexpr RstReportFlags STATS_MODE_FLAGS{.status = true};
-constexpr RstReportFlags WEAPONS_MODE_FLAGS{.weapons = true};
-constexpr RstReportFlags FACTORIES_MODE_FLAGS{.factories = true};
+struct RstMode {
+  std::string_view cmd_name;
+  RstReportFlags flags;
+};
+
+constexpr RstMode REPORT_MODE{"report", {.report = true}};
+constexpr RstMode STOCK_MODE{"stock", {.stock = true}};
+constexpr RstMode SHIP_MODE{"ship",
+                            {.status = true,
+                             .ship = true,
+                             .stock = true,
+                             .report = true,
+                             .weapons = true,
+                             .factories = true}};
+constexpr RstMode STATS_MODE{"stats", {.status = true}};
+constexpr RstMode WEAPONS_MODE{"weapons", {.weapons = true}};
+constexpr RstMode FACTORIES_MODE{"factories", {.factories = true}};
 
 RstStockRow build_stock_row(const Ship& s) {
   return RstStockRow{
@@ -274,23 +280,22 @@ std::optional<shipnum_t::value_type> parse_ship_arg(std::string_view arg_sv) {
   return parse_int<shipnum_t::value_type>(arg_sv);
 }
 
-bool run_rst(const command_t& argv, GameObj& g, const RstReportFlags& flags) {
+bool run_rst(GB::commands::CommandArgs args, GameObj& g, const RstMode& mode) {
   ReportSet report_types;
-  RstViewModel vm{.flags = flags};
+  RstViewModel vm{.flags = mode.flags};
 
-  if (argv.size() >= 2) {
-    const std::string_view cmd_name = argv[0];
-    if (!argv[1].empty() &&
-        (argv[1].front() == '#' ||
-         std::isdigit(static_cast<unsigned char>(argv[1].front())))) {
+  if (const auto first = args.peek()) {
+    if (!first->empty() &&
+        (first->front() == '#' ||
+         std::isdigit(static_cast<unsigned char>(first->front())))) {
       auto all_letters = get_all_ship_letters();
       std::ranges::copy(all_letters,
                         std::inserter(report_types, report_types.end()));
-      for (std::size_t l = 1; l < argv.size(); ++l) {
-        const auto raw_shipno = parse_ship_arg(argv[l]);
+      for (const std::string_view ship_arg : args.rest()) {
+        const auto raw_shipno = parse_ship_arg(ship_arg);
         if (!raw_shipno) {
-          g.out << std::format("{}: invalid ship argument {}\n", cmd_name,
-                               argv[l]);
+          g.out << std::format("{}: invalid ship argument {}\n", mode.cmd_name,
+                               ship_arg);
           return false;
         }
         const shipnum_t shipno{*raw_shipno};
@@ -298,7 +303,7 @@ bool run_rst(const command_t& argv, GameObj& g, const RstReportFlags& flags) {
                                ? try_peek_ship(g.entity_manager, shipno)
                                : nullptr;
         if (!ship || !ship->alive() || !g.scope_context().owns_ship(*ship)) {
-          g.out << std::format("{}: no such ship #{}\n", cmd_name, shipno);
+          g.out << std::format("{}: no such ship #{}\n", mode.cmd_name, shipno);
           return false;
         }
 
@@ -308,12 +313,14 @@ bool run_rst(const command_t& argv, GameObj& g, const RstReportFlags& flags) {
       return true;
     }
 
-    std::ranges::copy_if(argv[1],
+    const std::string_view letters = args.word("shiptypes");
+    args.expect_end();
+    std::ranges::copy_if(letters,
                          std::inserter(report_types, report_types.end()),
                          [](char c) { return is_valid_ship_letter(c); });
 
     if (report_types.empty()) {
-      g.out << std::format("'{}' -- no valid ship letters found\n", argv[1]);
+      g.out << std::format("'{}' -- no valid ship letters found\n", letters);
       return false;
     }
   } else {
@@ -359,28 +366,28 @@ bool run_rst(const command_t& argv, GameObj& g, const RstReportFlags& flags) {
   return true;
 }
 
-bool report_handler(const command_t& argv, GameObj& g) {
-  return run_rst(argv, g, REPORT_MODE_FLAGS);
+bool report_handler(GB::commands::CommandArgs args, GameObj& g) {
+  return run_rst(args, g, REPORT_MODE);
 }
 
-bool ship_handler(const command_t& argv, GameObj& g) {
-  return run_rst(argv, g, SHIP_MODE_FLAGS);
+bool ship_handler(GB::commands::CommandArgs args, GameObj& g) {
+  return run_rst(args, g, SHIP_MODE);
 }
 
-bool stats_handler(const command_t& argv, GameObj& g) {
-  return run_rst(argv, g, STATS_MODE_FLAGS);
+bool stats_handler(GB::commands::CommandArgs args, GameObj& g) {
+  return run_rst(args, g, STATS_MODE);
 }
 
-bool stock_handler(const command_t& argv, GameObj& g) {
-  return run_rst(argv, g, STOCK_MODE_FLAGS);
+bool stock_handler(GB::commands::CommandArgs args, GameObj& g) {
+  return run_rst(args, g, STOCK_MODE);
 }
 
-bool weapons_handler(const command_t& argv, GameObj& g) {
-  return run_rst(argv, g, WEAPONS_MODE_FLAGS);
+bool weapons_handler(GB::commands::CommandArgs args, GameObj& g) {
+  return run_rst(args, g, WEAPONS_MODE);
 }
 
-bool factories_handler(const command_t& argv, GameObj& g) {
-  return run_rst(argv, g, FACTORIES_MODE_FLAGS);
+bool factories_handler(GB::commands::CommandArgs args, GameObj& g) {
+  return run_rst(args, g, FACTORIES_MODE);
 }
 
 }  // namespace

@@ -55,16 +55,15 @@ void add_whois_entry(GB::presentation::WhoisViewModel& vm, GameObj& g,
 
 namespace GB::commands {
 
-bool whois(const command_t& argv, GameObj& g) {
+bool whois(CommandArgs args, GameObj& g) {
   GB::presentation::WhoisViewModel vm{};
-  if (argv.size() <= 1) {
+  if (args.exhausted()) {
     add_whois_entry(vm, g, build_whois_entry(g, g.player()));
     g.present(vm);
     return true;
   }
 
-  for (const auto& player_str :
-       std::ranges::subrange(argv.begin() + 1, argv.end())) {
+  for (const auto& player_str : args.rest()) {
     const player_t target = get_player(g.entity_manager, player_str);
     if (target == player_t{0}) {
       add_whois_entry(

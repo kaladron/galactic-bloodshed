@@ -13,11 +13,12 @@ import std;
 module commands;
 
 namespace GB::commands {
-bool profile(const command_t& argv, GameObj& g) {
+bool profile(CommandArgs args, GameObj& g) {
   const auto& race = *g.race;
 
   // Get information about ourselves
-  if (argv.size() == 1) {
+  const auto target_arg = args.next();
+  if (!target_arg) {
     std::string home_star_name = "None";
     std::string home_planet_name = "None";
     const starnum_t homesys = g.current_governor().homesystem;
@@ -64,7 +65,7 @@ bool profile(const command_t& argv, GameObj& g) {
   }
 
   // Get information about another player.
-  const player_t p = get_player(g.entity_manager, argv[1]);
+  const player_t p = get_player(g.entity_manager, *target_arg);
   if (p == player_t{0}) {
     g.out << "Player does not exist.\n";
     return false;

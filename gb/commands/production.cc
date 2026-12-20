@@ -53,19 +53,19 @@ void append_star_production(GameObj& g, starnum_t star,
 }  // namespace
 
 namespace GB::commands {
-bool production(const command_t& argv, GameObj& g) {
+bool production(CommandArgs args, GameObj& g) {
   GB::presentation::ProductionReportViewModel vm{};
 
-  if (argv.size() < 2) {
+  if (args.exhausted()) {
     for (const Star& star : StarList::readonly(g.entity_manager)) {
       append_star_production(g, star.star_id(), vm);
     }
   } else {
-    for (std::size_t i = 1; i < argv.size(); ++i) {
-      auto where = Place::resolve(g.entity_manager, g.scope_context(), argv[i]);
+    for (const auto& arg : args.rest()) {
+      auto where = Place::resolve(g.entity_manager, g.scope_context(), arg);
       if (!where || where->level == ScopeLevel::LEVEL_UNIV ||
           where->level == ScopeLevel::LEVEL_SHIP) {
-        vm.bad_locations.push_back(argv[i]);
+        vm.bad_locations.push_back(arg);
         continue;
       }
       if (where->level == ScopeLevel::LEVEL_PLAN) {

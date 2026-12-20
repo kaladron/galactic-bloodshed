@@ -12,8 +12,8 @@ module commands;
 
 namespace GB::commands {
 
-bool deploy(const command_t& argv, GameObj& g) {
-  return dispatch_planet_sector_movement(argv, g, PopulationType::MIL);
+bool deploy(CommandArgs args, GameObj& g) {
+  return dispatch_planet_sector_movement(args, g, PopulationType::MIL);
 }
 
 const CommandDescriptor deploy_cmd{

@@ -313,8 +313,7 @@ ShipOrder parse_ship_order(std::string_view subcmd,
 }  // namespace
 
 namespace GB::commands {
-bool order(const command_t& argv, GameObj& g) {
-  CommandArgs args{argv};
+bool order(CommandArgs args, GameObj& g) {
   if (args.remaining() <= 1) {
     g.present(ShipOrdersHeader{});
     const std::string_view filter =

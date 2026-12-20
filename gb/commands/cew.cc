@@ -15,8 +15,9 @@ module commands;
 
 namespace GB::commands {
 
-bool cew(const command_t& argv, GameObj& g) {
-  const auto toshiptmp = string_to_shipnum(argv[2]);
+bool cew(CommandArgs args, GameObj& g) {
+  const std::string_view ship_selector = args.word("ship");
+  const auto toshiptmp = string_to_shipnum(args.word("target"));
   if (!toshiptmp || *toshiptmp <= 0) {
     g.out << "Bad ship number.\n";
     return false;
@@ -24,7 +25,7 @@ bool cew(const command_t& argv, GameObj& g) {
   const shipnum_t toship = *toshiptmp;
 
   bool any_fired = false;
-  for (auto ship_handle : ScopedCommandableShips(g, argv[1])) {
+  for (auto ship_handle : ScopedCommandableShips(g, ship_selector)) {
     auto res = cew_single_ship(g.entity_manager, *ship_handle, toship,
                                g.player(), g.god());
     if (!res) {

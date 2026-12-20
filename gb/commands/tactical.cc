@@ -505,21 +505,22 @@ std::optional<shipnum_t::value_type> parse_ship_arg(std::string_view arg_sv) {
 }
 
 bool collect_explicit_ships_tactical(
-    const command_t& argv, GameObj& g, TacticalContext& ctx,
+    GB::commands::CommandArgs args, GameObj& g, TacticalContext& ctx,
     std::vector<std::unique_ptr<TacticalItem>>& items) {
-  std::size_t ship_arg_end = argv.size();
-  if (argv.size() == 3 && !argv[2].empty() && argv[2].front() != '#') {
-    if (!parse_tactical_filter_arg(argv[2], ctx)) {
+  auto ship_args = args.rest();
+  if (ship_args.size() == 2 && !ship_args[1].empty() &&
+      ship_args[1].front() != '#') {
+    if (!parse_tactical_filter_arg(ship_args[1], ctx)) {
       g.out << "No such player.\n";
       return false;
     }
-    ship_arg_end = 2;
+    ship_args = ship_args.first(1);
   }
 
-  for (std::size_t l = 1; l < ship_arg_end; ++l) {
-    const auto raw_shipno = parse_ship_arg(argv[l]);
+  for (const std::string_view arg : ship_args) {
+    const auto raw_shipno = parse_ship_arg(arg);
     if (!raw_shipno) {
-      g.out << std::format("tactical: invalid ship argument {}\n", argv[l]);
+      g.out << std::format("tactical: invalid ship argument {}\n", arg);
       return false;
     }
     const shipnum_t shipno{*raw_shipno};
@@ -557,19 +558,18 @@ bool collect_scoped_tactical_items(
 }  // namespace
 
 namespace GB::commands {
-bool tactical(const command_t& argv, GameObj& g) {
+bool tactical(CommandArgs args, GameObj& g) {
   TacticalContext ctx;
   std::vector<std::unique_ptr<TacticalItem>> items;
 
-  if (argv.size() >= 2) {
-    if (is_ship_number_arg(argv[1])) {
-      if (!collect_explicit_ships_tactical(argv, g, ctx, items)) {
+  if (const auto first = args.peek()) {
+    if (is_ship_number_arg(*first)) {
+      if (!collect_explicit_ships_tactical(args, g, ctx, items)) {
         return false;
       }
       generate_tactical_reports(g, ctx, items);
       return true;
     }
-    CommandArgs args{argv};
     ctx.shiplist = std::string{args.word("shiptype")};
     if (const auto filter = args.next()) {
       args.expect_end();

@@ -18,12 +18,12 @@ import std;
 
 namespace {
 
-bool mock_god_handler(const command_t&, GameObj& g) {
+bool mock_god_handler(GB::commands::CommandArgs, GameObj& g) {
   g.out << "God command executed.\n";
   return true;
 }
 
-bool mock_mortal_handler(const command_t&, GameObj& g) {
+bool mock_mortal_handler(GB::commands::CommandArgs, GameObj& g) {
   g.out << "Mortal command executed.\n";
   return true;
 }
@@ -348,7 +348,7 @@ void test_process_command_fail_fast_logging_and_rollback() {
     constexpr GB::commands::CommandDescriptor self_dissolve_desc{
         .name = "time",
         .scopes = GB::commands::AllowedScopes::any(),
-        .handler = [](const command_t&, GameObj& game) -> bool {
+        .handler = [](GB::commands::CommandArgs, GameObj& game) -> bool {
           game.entity_manager.mutate_race(
               game.player(), [](Race& r) { r.set_dissolved(true); });
           return true;

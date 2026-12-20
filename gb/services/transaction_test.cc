@@ -131,7 +131,7 @@ void test_dispatch_command_transaction_success(TestContext& ctx) {
       .min_args = 1,
       .syntax = "mock_txn_success",
       .description = "Mock success command",
-      .handler = [](const command_t&, GameObj& game) -> bool {
+      .handler = [](GB::commands::CommandArgs, GameObj& game) -> bool {
         game.entity_manager.mutate_race(player_t{3},
                                         [](Race& r) { r.set_tech(75.0); });
         return true;
@@ -184,7 +184,7 @@ void test_dispatch_command_transaction_failure(TestContext& ctx) {
       .min_args = 1,
       .syntax = "mock_txn_fail",
       .description = "Mock fail command",
-      .handler = [](const command_t&, GameObj& game) -> bool {
+      .handler = [](GB::commands::CommandArgs, GameObj& game) -> bool {
         game.entity_manager.mutate_race(player_t{4},
                                         [](Race& r) { r.set_tech(999.0); });
         return false;  // Fails!
@@ -284,7 +284,7 @@ void test_dispatch_rebinds_g_race_in_json_mode(TestContext& ctx) {
     static const GB::commands::CommandDescriptor fail_json_cmd{
         .name = "mock_json_fail",
         .scopes = GB::commands::AllowedScopes::any(),
-        .handler = [](const command_t&, GameObj& game) -> bool {
+        .handler = [](GB::commands::CommandArgs, GameObj& game) -> bool {
           game.entity_manager.mutate_race(player_t{5},
                                           [](Race& r) { r.set_tech(123.0); });
           return false;
@@ -307,7 +307,7 @@ void test_dispatch_rebinds_g_race_in_json_mode(TestContext& ctx) {
     static const GB::commands::CommandDescriptor guest_mutate_cmd{
         .name = "mock_guest_mutate",
         .scopes = GB::commands::AllowedScopes::any(),
-        .handler = [](const command_t&, GameObj& game) -> bool {
+        .handler = [](GB::commands::CommandArgs, GameObj& game) -> bool {
           game.entity_manager.mutate_race(player_t{6},
                                           [](Race& r) { r.set_tech(50.0); });
           return true;
@@ -330,7 +330,7 @@ void test_dispatch_rebinds_g_race_in_json_mode(TestContext& ctx) {
     static const GB::commands::CommandDescriptor clear_cache_cmd{
         .name = "mock_clear_cache",
         .scopes = GB::commands::AllowedScopes::any(),
-        .handler = [](const command_t&, GameObj& game) -> bool {
+        .handler = [](GB::commands::CommandArgs, GameObj& game) -> bool {
           game.entity_manager.clear_cache();
           return true;
         },

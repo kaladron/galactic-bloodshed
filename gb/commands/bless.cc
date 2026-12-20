@@ -371,15 +371,15 @@ bool bless_commodity(player_t who, CommodityAlias commod, int amount,
 
 }  // namespace
 
-bool bless(const command_t& argv, GameObj& g) {
-  const player_t who = get_player(g.entity_manager, argv[1]);
+bool bless(CommandArgs args, GameObj& g) {
+  const player_t who = get_player(g.entity_manager, args.word("player"));
   if (who == 0) {
     g.out << "No such player number.\n";
     return false;
   }
 
-  std::string_view prop = argv[2];
-  std::string_view val_str = argv[3];
+  const std::string_view prop = args.word("property");
+  const std::string_view val_str = args.word("value");
 
   if (auto res = bless_race_property(who, prop, val_str, g); res.has_value()) {
     return *res;

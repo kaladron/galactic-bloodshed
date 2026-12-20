@@ -14,12 +14,12 @@ import std;
 
 namespace {
 
-bool mock_success_cmd(const command_t&, GameObj& g) {
+bool mock_success_cmd(GB::commands::CommandArgs, GameObj& g) {
   g.out << "mock success\n";
   return true;
 }
 
-bool mock_failure_cmd(const command_t&, GameObj& g) {
+bool mock_failure_cmd(GB::commands::CommandArgs, GameObj& g) {
   g.out << "mock failure\n";
   return false;
 }
@@ -575,8 +575,9 @@ void test_test_command_matrix() {
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_planet(1, 1);
 
-  static auto matrix_cmd_handler = [](const command_t& argv, GameObj& g) {
-    if (argv.size() > 1 && argv[1] == "bad") {
+  static auto matrix_cmd_handler = [](GB::commands::CommandArgs args,
+                                      GameObj& g) {
+    if (args.accept("bad")) {
       g.out << "Domain error occurred\n";
       return false;
     }
@@ -621,7 +622,7 @@ void test_test_command_matrix() {
       .name = "matrix_mut_cmd",
       .scopes = GB::commands::AllowedScopes::planet_only(),
       .handler =
-          [](const command_t&, GameObj& game) {
+          [](GB::commands::CommandArgs, GameObj& game) {
             game.entity_manager.mutate_block(
                 game.player(), [](Block& b) { b.set_motto("Mutated"); });
             game.present(GB::presentation::make_output_message("Mutated\n"));

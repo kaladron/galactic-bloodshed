@@ -15,7 +15,7 @@ module commands;
 
 namespace GB::commands {
 
-bool make(const command_t& argv, GameObj& g) {
+bool make(CommandArgs args, GameObj& g) {
   const Ship& ship = *g.entity_manager.peek_ship(g.shipno());
   if (!g.check_commandable(ship)) {
     return false;
@@ -25,7 +25,8 @@ bool make(const command_t& argv, GameObj& g) {
     g.out << "That is not a factory.\n";
     return false;
   }
-  if (argv.size() < 2) {
+  const auto type_arg = args.next();
+  if (!type_arg) {
     auto specs = inspect_factory_specs(*fac_view, *g.race);
     if (!specs) {
       g.out << "No ship type specified.\n";
@@ -48,7 +49,7 @@ bool make(const command_t& argv, GameObj& g) {
   g.entity_manager.mutate_ship(g.shipno(), [&](Ship& dirship) {
     auto res =
         configure_factory_blueprint(*dirship.as<FactoryShip>(), *g.race,
-                                    g.shipno(), first_char(argv[1]), carrier);
+                                    g.shipno(), first_char(*type_arg), carrier);
     if (!res) {
       g.out << GB::presentation::format_factory_make_error(res.error());
       return;

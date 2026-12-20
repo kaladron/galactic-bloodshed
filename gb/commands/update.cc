@@ -15,7 +15,7 @@ module commands;
 
 namespace GB::commands {
 
-bool update(const command_t&, GameObj& g) {
+bool update(CommandArgs, GameObj& g) {
   g.session_registry.flush_all();
   do_update(g.entity_manager, g.session_registry, TurnTrigger::Forced);
   g.present(GB::presentation::make_output_message(

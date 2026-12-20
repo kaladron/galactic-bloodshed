@@ -13,12 +13,12 @@ import std;
 module commands;
 
 namespace GB::commands {
-bool explore(const command_t& argv, GameObj& g) {
+bool explore(CommandArgs args, GameObj& g) {
   const player_t Playernum = g.player();
   std::optional<starnum_t> target_star{std::nullopt};
 
-  if (argv.size() == 2) {
-    auto where = Place::resolve(g.entity_manager, g.scope_context(), argv[1]);
+  if (const auto loc = args.next()) {
+    auto where = Place::resolve(g.entity_manager, g.scope_context(), *loc);
     if (!where) {
       g.out << format_place_error(where.error());
       g.out << "explore: bad scope.\n";
@@ -26,7 +26,7 @@ bool explore(const command_t& argv, GameObj& g) {
     }
     if (where->level == ScopeLevel::LEVEL_SHIP ||
         where->level == ScopeLevel::LEVEL_UNIV) {
-      g.out << std::format("Bad scope '{}'\n", argv[1]);
+      g.out << std::format("Bad scope '{}'\n", *loc);
       return false;
     }
     target_star = where->snum;

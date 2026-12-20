@@ -133,8 +133,7 @@ bool configure_route_attribute(GameObj& g, int route_num,
 
 namespace GB::commands {
 
-bool route(const command_t& argv, GameObj& g) {
-  CommandArgs args{argv};
+bool route(CommandArgs args, GameObj& g) {
   if (args.exhausted()) {
     show_all_routes(g);
     return true;

@@ -14,8 +14,8 @@ import gb.services;
 module commands;
 
 namespace GB::commands {
-bool examine(const command_t& argv, GameObj& g) {
-  auto shipno = string_to_shipnum(argv[1]);
+bool examine(CommandArgs args, GameObj& g) {
+  auto shipno = string_to_shipnum(args.word("ship"));
   if (!shipno) {
     return false;
   }

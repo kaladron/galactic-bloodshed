@@ -68,22 +68,22 @@ void colonies_at_star(ColoniesViewModel& vm, GameObj& g, const Race& race,
 
 namespace GB::commands {
 
-bool colonies(const command_t& argv, GameObj& g) {
+bool colonies(CommandArgs args, GameObj& g) {
   ColoniesViewModel vm{};
 
-  if (argv.size() < 2) {
+  if (args.exhausted()) {
     for (const Star& star : StarList::readonly(g.entity_manager)) {
       colonies_at_star(vm, g, *g.race, star.star_id());
     }
   } else {
-    for (std::size_t i = 1; i < argv.size(); i++) {
-      auto where = Place::resolve(g.entity_manager, g.scope_context(), argv[i]);
+    for (const std::string_view arg : args.rest()) {
+      auto where = Place::resolve(g.entity_manager, g.scope_context(), arg);
       if (!where) {
         vm.errors.push_back(format_place_error(where.error()));
       }
       if (!where || (where->level == ScopeLevel::LEVEL_UNIV) ||
           (where->level == ScopeLevel::LEVEL_SHIP)) {
-        vm.errors.push_back(std::format("Bad location `{}'.\n", argv[i]));
+        vm.errors.push_back(std::format("Bad location `{}'.\n", arg));
         continue;
       }
       colonies_at_star(vm, g, *g.race, where->snum);

@@ -33,14 +33,15 @@ struct FuelSimulationResult {
  * @brief Parse and validate the ship argument and movement capability for fuel
  * projection.
  */
-const Ship* validate_fuel_ship(const command_t& argv, GameObj& g) {
-  if (first_char(argv[1]) != '#') {
+const Ship* validate_fuel_ship(std::string_view ship_arg, bool has_dest,
+                               GameObj& g) {
+  if (first_char(ship_arg) != '#') {
     g.out << "Invalid first option.\n\"fuel #<shipnumber> [destination]\"...\n";
     return nullptr;
   }
-  auto shipno = string_to_shipnum(argv[1]);
+  auto shipno = string_to_shipnum(ship_arg);
   if (!shipno) {
-    g.out << std::format("fuel: no such ship {}\n", argv[1]);
+    g.out << std::format("fuel: no such ship {}\n", ship_arg);
     return nullptr;
   }
   const Ship* ship = nullptr;
@@ -58,7 +59,7 @@ const Ship* validate_fuel_ship(const command_t& argv, GameObj& g) {
     g.out << "You do not own this ship.\n";
     return nullptr;
   }
-  if ((ship->is_landed() || ship->is_docked()) && argv.size() == 2) {
+  if ((ship->is_landed() || ship->is_docked()) && !has_dest) {
     g.out << "You must specify a destination for landed or docked ships...\n";
     return nullptr;
   }
@@ -78,7 +79,8 @@ const Ship* validate_fuel_ship(const command_t& argv, GameObj& g) {
  * gravity for a fuel projection trip.
  */
 std::optional<FuelTripTarget>
-resolve_fuel_trip_target(const command_t& argv, GameObj& g, const Ship& ship) {
+resolve_fuel_trip_target(std::optional<std::string_view> dest_arg, GameObj& g,
+                         const Ship& ship) {
   double gravity_factor = 0.0;
   std::string plan_buf;
   if (ship.is_landed() && ship.whatorbits() == ScopeLevel::LEVEL_PLAN) {
@@ -92,9 +94,9 @@ resolve_fuel_trip_target(const command_t& argv, GameObj& g, const Ship& ship) {
 
   Place tmpdest{ship.whatdest(), ship.deststar(), ship.destpnum(),
                 ship.destshipno().value_or(0)};
-  if (argv.size() != 2) {
+  if (dest_arg) {
     auto resolved =
-        Place::resolve(g.entity_manager, g.scope_context(), argv[2], true);
+        Place::resolve(g.entity_manager, g.scope_context(), *dest_arg, true);
     if (!resolved) {
       g.out << format_place_error(resolved.error());
       g.out << "fuel:  bad scope.\n";
@@ -103,9 +105,8 @@ resolve_fuel_trip_target(const command_t& argv, GameObj& g, const Ship& ship) {
     tmpdest = *resolved;
   }
   if (tmpdest.level == ScopeLevel::LEVEL_UNIV) {
-    g.out << (argv.size() == 2
-                  ? "That ship currently has no destination orders...\n"
-                  : "Invalid ship destination.\n");
+    g.out << (!dest_arg ? "That ship currently has no destination orders...\n"
+                        : "Invalid ship destination.\n");
     return std::nullopt;
   }
 
@@ -237,13 +238,15 @@ build_fuel_projections(EntityManager& em, const Ship& ship,
 
 namespace GB::commands {
 
-bool proj_fuel(const command_t& argv, GameObj& g) {
-  const Ship* ship = validate_fuel_ship(argv, g);
+bool proj_fuel(CommandArgs args, GameObj& g) {
+  const std::string_view ship_arg = args.word("ship");
+  const auto dest_arg = args.next();
+  const Ship* ship = validate_fuel_ship(ship_arg, dest_arg.has_value(), g);
   if (!ship) {
     return false;
   }
 
-  auto target_opt = resolve_fuel_trip_target(argv, g, *ship);
+  auto target_opt = resolve_fuel_trip_target(dest_arg, g, *ship);
   if (!target_opt) {
     return false;
   }

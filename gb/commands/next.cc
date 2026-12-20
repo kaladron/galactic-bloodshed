@@ -15,7 +15,7 @@ module commands;
 
 namespace GB::commands {
 
-bool next(const command_t&, GameObj& g) {
+bool next(CommandArgs, GameObj& g) {
   g.session_registry.flush_all();
   const TurnStepKind step =
       do_next_thing(g.entity_manager, g.session_registry, TurnTrigger::Forced);

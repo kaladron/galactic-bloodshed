@@ -59,9 +59,8 @@ money_t do_revoke(Race& race, const governor_t src_gov,
 
 namespace GB::commands {
 
-bool revoke(const command_t& argv, GameObj& g) {
+bool revoke(CommandArgs args, GameObj& g) {
   const player_t Playernum = g.player();
-  CommandArgs args{argv};
 
   const governor_t gov{args.positive<governor_t::value_type>("governor")};
 

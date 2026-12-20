@@ -143,6 +143,23 @@ void test_rst_dispatch() {
   g.out.str("");
   ctx.assert_dispatch_rejected(g, {"report", "?"});
   test::expect_contains(g.out.str(), "no valid ship letters found");
+
+  // Variadic explicit ship list succeeds while shiptype-letter mode rejects
+  // surplus trailing tokens.
+  g.out.str("");
+  ctx.assert_dispatch_success(g, {"report", "#1", "#2"});
+  test::expect_contains(g.out.str(), "Hermes");
+  test::expect_contains(g.out.str(), "Forge");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"report", "s", "extra"});
+  test::expect_contains(g.out.str(), "Too many arguments.");
+  test::expect_contains(g.out.str(), "Syntax: report ");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, {"stock", "s", "extra"});
+  test::expect_contains(g.out.str(), "Too many arguments.");
+  test::expect_contains(g.out.str(), "Syntax: stock ");
   std::println(std::cout, "    ✓ report error cases rejected");
 
   // 10. Spore Pod temperature suffix & sparse ship table (ship #2 deleted

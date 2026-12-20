@@ -13,8 +13,7 @@ module commands;
 
 namespace GB::commands {
 
-bool unload(const command_t& argv, GameObj& g) {
-  CommandArgs args{argv};
+bool unload(CommandArgs args, GameObj& g) {
   const std::string_view ship_selector = args.word("ship");
   const std::string_view commod_arg = args.word("commodity");
   if (commod_arg.empty()) {

@@ -353,14 +353,13 @@ constexpr std::optional<SectorType> parse_sector_type(char c) noexcept {
 }  // namespace
 
 namespace GB::commands {
-bool analysis(const command_t& argv, GameObj& g) {
+bool analysis(CommandArgs args, GameObj& g) {
   std::optional<SectorType> sector_type;  // nullopt does analysis on all types
   auto filter = PlayerFilter::all_players();
   auto mode = Mode::TopFive;
 
   auto where = g.place();
 
-  CommandArgs args{argv};
   while (const auto arg_opt = args.next()) {
     const std::string_view arg = *arg_opt;
     // Mode flag: "-" switches to bottom five

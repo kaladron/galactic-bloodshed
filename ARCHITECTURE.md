@@ -470,7 +470,7 @@ The application layer handles player interaction, input parsing, command dispatc
    - Opens an `EntityManager::Transaction` (`BEGIN IMMEDIATE`) and `SessionRegistry::begin_outbox()`.
    - For non-deity `Guest` sessions (`g.race->Guest && !g.god()`), activates `EntityManager::ReadOnlyScope` (backed by the connection-wide `Database::ReadOnlyScope` counter) so any mutable handle acquisition, entity creation/deletion, or SQLite write throws `ReadOnlyError` fail-closed, rolling back the transaction and `SocketOutbox` and reporting `"Guest races cannot modify game state."` (while non-Guest `ReadOnlyError` violations rethrow fail-fast).
    - Starts mutation tracking on `EntityManager` when operating in `UiMode::JSON`.
-   - Invokes the command handler (`bool (*)(const command_t& argv, GameObj& g)`).
+   - Invokes the command handler (`bool (*)(CommandArgs args, GameObj& g)`).
    - Deducts fixed AP **only** when the handler returns `true`, commits the SQLite transaction, and flushes `SessionRegistry::commit_outbox()`. If the handler returns `false` or throws an exception, the transaction and `SocketOutbox` are rolled back with 0 AP deducted.
    - **Automatic Dirty Entity Stanza Emission**: On successful execution in `UiMode::JSON`, `dispatch_command()` queries `EntityManager::take_dirty_entities()` (`DirtyEntitySet`) to identify all stars, planets, and ships modified during the command. It passes these through `render_dirty_entities_json()`, automatically projecting and emitting updated canonical `"star"`, `"planet"`, and `"ship"` JSON stanzas filtered through the player's fog-of-war perspective. This guarantees client state synchronization without individual commands needing to manually format or push modified entity data.
 
@@ -512,7 +512,7 @@ Command handlers validate arguments, invoke `gb.mechanics` or `EntityManager`, a
 ```cpp
 namespace GB::commands {
 
-bool tax(const command_t& argv, GameObj& g) {
+bool tax(CommandArgs args, GameObj& g) {
   const auto& star = *g.entity_manager.peek_star(g.snum());
   if (!star.control(g.player(), g.governor())) {
     g.present(GB::presentation::CommandError{"You are not authorized to do that here."});
@@ -539,7 +539,7 @@ export constexpr CommandDescriptor tax_cmd{
 
 #### Design Principles
 - **Declarative constraints**: Validation rules are declared in metadata rather than written procedurally in handlers.
-- **Uniform signature**: Every command handler conforms to `bool (*)(const command_t& argv, GameObj& g)`.
+- **Uniform signature**: Every command handler conforms to `bool (*)(CommandArgs args, GameObj& g)`.
 - **Fail-safe AP transactions**: AP is never lost on failed commands or invalid arguments.
 - **Thin handlers**: Handlers focus purely on argument validation, mechanics delegation, and `g.present(...)`.
 - **No direct data access**: All state mutation goes through `EntityManager` monadic `mutate_*` methods.
@@ -967,13 +967,13 @@ Clients only depend on what they use:
 ### ❌ Don't Skip Layers
 ```cpp
 // BAD: Command directly accessing database
-void command(const command_t& argv, GameObj& g) {
+void command(CommandArgs args, GameObj& g) {
   sqlite3_stmt* stmt;
   sqlite3_prepare_v2(dbconn, "SELECT ...", ...);  // NO!
 }
 
 // GOOD: Command uses service
-void command(const command_t& argv, GameObj& g) {
+void command(CommandArgs args, GameObj& g) {
   const auto* ship = g.entity_manager.peek_ship(shipnum);  // YES!
 }
 ```
@@ -1013,7 +1013,7 @@ class Repository {
 ### ❌ Don't Mix Concerns
 ```cpp
 // BAD: Command contains database code and inline string formatting
-void command(const command_t& argv, GameObj& g) {
+void command(CommandArgs args, GameObj& g) {
   Ship ship;
   // ... database access
   // ... business logic
@@ -1022,7 +1022,7 @@ void command(const command_t& argv, GameObj& g) {
 }
 
 // GOOD: Separated concerns
-void command(const command_t& argv, GameObj& g) {
+void command(CommandArgs args, GameObj& g) {
   const auto* ship = g.entity_manager.peek_ship(num);     // Data access
   bool can_do = check_rules(*ship);                       // Business logic
   g.present(GB::presentation::build_ship_report(*ship));  // Presentation

@@ -65,8 +65,7 @@ void add_power_row(PowerViewModel& vm, EntityManager& em,
 }  // namespace
 
 namespace GB::commands {
-bool power(const command_t& argv, GameObj& g) {
-  CommandArgs args(argv);
+bool power(CommandArgs args, GameObj& g) {
   const std::optional<player_t> target_player =
       args.exhausted() ? std::nullopt
                        : std::optional<player_t>{

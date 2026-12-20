@@ -148,8 +148,7 @@ bool place_bid(CommandArgs& args, GameObj& g) {
 }
 }  // namespace
 
-bool bid(const command_t& argv, GameObj& g) {
-  CommandArgs args{argv};
+bool bid(CommandArgs args, GameObj& g) {
   if (args.exhausted()) {
     present_commodities(g, std::nullopt);
     return true;

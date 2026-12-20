@@ -11,18 +11,18 @@ import gb.services;
 import std;
 
 namespace GB::commands {
-bool repair(const command_t& argv, GameObj& g) {
+bool repair(CommandArgs args, GameObj& g) {
   const player_t Playernum = g.player();
 
   Place where = g.place();
-  bool has_coords = false;
-  if (argv.size() > 1) {
-    if (std::isdigit(static_cast<unsigned char>(first_char(argv[1]))) &&
-        argv[1].contains(',')) {
-      has_coords = true;
+  std::optional<std::string_view> coords_arg;
+  if (const auto target = args.next()) {
+    if (std::isdigit(static_cast<unsigned char>(first_char(*target))) &&
+        target->contains(',')) {
+      coords_arg = *target;
     } else {
       auto resolved =
-          Place::resolve(g.entity_manager, g.scope_context(), argv[1]);
+          Place::resolve(g.entity_manager, g.scope_context(), *target);
       if (!resolved) {
         g.out << format_place_error(resolved.error());
         return false;
@@ -47,8 +47,8 @@ bool repair(const command_t& argv, GameObj& g) {
 
   std::pair<Coordinates, Coordinates> bounds{
       Coordinates{0, 0}, planet_ref.dimensions() - Coordinates{1, 1}};
-  if (has_coords) {
-    auto coords = get4args(argv[1]);
+  if (coords_arg) {
+    auto coords = get4args(*coords_arg);
     if (!coords) {
       g.out << "Invalid coordinate format. Use: x,y or xl:xh,yl:yh\n";
       return false;

@@ -20,11 +20,9 @@ module commands;
 
 namespace GB::commands {
 
-bool mobilize(const command_t& argv, GameObj& g) {
+bool mobilize(CommandArgs args, GameObj& g) {
   const player_t Playernum = g.player();
   const ap_t APcount = 1;
-
-  CommandArgs args(argv);
   const std::optional<Percentage> sum_mob =
       args.exhausted()
           ? std::nullopt

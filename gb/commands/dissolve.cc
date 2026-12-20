@@ -99,15 +99,13 @@ void scrub_empire_market_and_blocks(EntityManager& em, player_t playernum) {
 namespace GB::commands {
 
 namespace {
-bool execute_dissolve(const command_t& argv, GameObj& g,
-                      bool dissolve_enabled) {
+bool execute_dissolve(CommandArgs args, GameObj& g, bool dissolve_enabled) {
   const player_t playernum = g.player();
   if (!dissolve_enabled) {
     g.out << "Dissolve has been disabled. Please notify diety.\n";
     return false;
   }
 
-  CommandArgs args{argv};
   const std::string_view race_pw = args.word("race password");
   const std::string_view leader_pw = args.word("leader password");
   bool waste = false;
@@ -146,14 +144,14 @@ bool execute_dissolve(const command_t& argv, GameObj& g,
   return true;
 }
 
-bool dissolve_disabled_handler(const command_t& argv, GameObj& g) {
-  return execute_dissolve(argv, g, false);
+bool dissolve_disabled_handler(CommandArgs args, GameObj& g) {
+  return execute_dissolve(args, g, false);
 }
 
 }  // namespace
 
-bool dissolve(const command_t& argv, GameObj& g) {
-  return execute_dissolve(argv, g, DISSOLVE);
+bool dissolve(CommandArgs args, GameObj& g) {
+  return execute_dissolve(args, g, DISSOLVE);
 }
 
 bool dispatch_dissolve(const command_t& argv, GameObj& g,

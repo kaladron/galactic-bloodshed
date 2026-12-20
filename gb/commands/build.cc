@@ -479,8 +479,7 @@ bool execute_ship_build_command(GB::commands::CommandArgs& args, GameObj& g) {
 
 namespace GB::commands {
 
-bool build(const command_t& argv, GameObj& g) {
-  CommandArgs args{argv};
+bool build(CommandArgs args, GameObj& g) {
   if (args.accept("?")) {
     return handle_build_info_query(args, g);
   }

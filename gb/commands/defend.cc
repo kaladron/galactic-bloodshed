@@ -50,8 +50,7 @@ void notify_defend_result(GameObj& g, const DefendPlanetResult& res) {
 
 namespace GB::commands {
 /*! Planet vs ship */
-bool defend(const command_t& argv, GameObj& g) {
-  CommandArgs args{argv};
+bool defend(CommandArgs args, GameObj& g) {
   const auto toshiptmp = string_to_shipnum(args.word("ship"));
   if (!toshiptmp) {
     g.out << "Bad ship number.\n";

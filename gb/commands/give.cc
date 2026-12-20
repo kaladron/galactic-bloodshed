@@ -14,8 +14,7 @@ import std;
 module commands;
 
 namespace GB::commands {
-bool give(const command_t& argv, GameObj& g) {
-  CommandArgs args(argv);
+bool give(CommandArgs args, GameObj& g) {
   const player_t who = require_active_player(g, args.word("race"));
   const std::string_view ship_arg = args.word("ship");
   const player_t Playernum = g.player();

@@ -15,8 +15,7 @@ module commands;
 
 namespace GB::commands {
 
-bool invite(const command_t& argv, GameObj& g) {
-  CommandArgs args(argv);
+bool invite(CommandArgs args, GameObj& g) {
   const player_t n = require_active_player(g, args.word("player"));
   const player_t Playernum = g.player();
   if (n == Playernum) {

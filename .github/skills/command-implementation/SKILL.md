@@ -18,16 +18,16 @@ Player-facing actions are declarative `CommandDescriptor` instances paired with 
 2. **Centralized Dispatch (`dispatch_command`)**:
    - Pre-validates permissions, scope, and arguments.
    - Pre-checks sufficient AP.
-   - Runs the handler (`bool (*)(const command_t& argv, GameObj& g)`).
+   - Runs the handler (`bool (*)(CommandArgs args, GameObj& g)`).
    - Deducts AP **only** when the handler returns `true`. If the handler returns `false`, 0 AP is deducted.
 
 ## Signature
 
 ```cpp
-bool commandname(const command_t& argv, GameObj& g);
+bool commandname(CommandArgs args, GameObj& g);
 ```
 
-- `argv[0]` is the command name; `argv[1..]` are user arguments (omit the `argv` name if the command takes no arguments).
+- `args` is the `CommandArgs` cursor over user arguments (past the command name; omit the `args` name if the command takes no arguments).
 - `g` is the `GameObj` execution context (player, governor, scope, output stream, EntityManager).
 - Returns `true` on success (commits state and AP deduction).
 - Returns `false` on domain error (aborts action, 0 AP deducted).
@@ -51,7 +51,7 @@ module commands;
 
 namespace GB::commands {
 
-bool commandname(const command_t& argv, GameObj& g) {
+bool commandname(CommandArgs args, GameObj& g) {
   // 1. Argument parsing & domain validation (early return false on failure)
   // 2. Entity access via g.entity_manager (peek_* or with_*)
   // 3. Game logic / state mutation via monadic mutate_* pattern
@@ -102,7 +102,7 @@ export constexpr CommandDescriptor commandname_cmd{
 ## Anti-Patterns
 
 - ❌ Suffixing handlers with `_impl` or writing redundant forwarding stubs — use direct `bool commandname(...)`.
-- ❌ Using `[[maybe_unused]]` for unused parameters — omit the parameter name instead (`const command_t&`).
+- ❌ Using `[[maybe_unused]]` for unused parameters — omit the parameter name instead (`CommandArgs`).
 - ❌ Writing procedural permission or scope checks inside the handler — declare them in `CommandDescriptor`.
 - ❌ Direct console I/O (`printf`, `std::cout`, `std::print`) or inline `std::stringstream` / `tabulate` in commands.
 - ❌ Repository or `getstar()`/`putship()` calls — go through `g.entity_manager`.

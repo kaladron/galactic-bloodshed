@@ -166,8 +166,7 @@ bool fix_ship(GB::commands::CommandArgs& args, GameObj& g) {
 namespace GB::commands {
 
 /** Deity fix-it utilities */
-bool fix(const command_t& argv, GameObj& g) {
-  CommandArgs args{argv};
+bool fix(CommandArgs args, GameObj& g) {
   if (args.accept("planet")) {
     return fix_planet(args, g);
   }

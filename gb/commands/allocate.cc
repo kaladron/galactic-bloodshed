@@ -11,8 +11,7 @@ import gb.services;
 import std;
 
 namespace GB::commands {
-bool allocate(const command_t& argv, GameObj& g) {
-  CommandArgs args(argv);
+bool allocate(CommandArgs args, GameObj& g) {
   const ap_t alloc = args.positive<ap_t>("action points");
 
   const auto star_id = g.enclosing_star();

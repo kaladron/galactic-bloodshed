@@ -50,8 +50,7 @@ tally_votes(GameObj& g, GB::presentation::VoteViewerRole role) {
 
 namespace GB::commands {
 
-bool vote(const command_t& argv, GameObj& g) {
-  CommandArgs args{argv};
+bool vote(CommandArgs args, GameObj& g) {
   const auto viewer_role = [&]() {
     if (g.god()) {
       return GB::presentation::VoteViewerRole::God;

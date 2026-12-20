@@ -90,7 +90,7 @@ private:
 
 }  // namespace
 
-bool help(const command_t& argv, GameObj& g) {
+bool help(CommandArgs args, GameObj& g) {
   std::string_view help_dir_override;
   if (help_dir_override_for_dispatch.has_value()) {
     help_dir_override = *help_dir_override_for_dispatch;
@@ -98,8 +98,9 @@ bool help(const command_t& argv, GameObj& g) {
     help_dir_override = env_help;
   }
 
-  const bool is_index = (argv.size() == 1);
-  const std::string_view topic = is_index ? "help" : std::string_view{argv[1]};
+  const auto topic_arg = args.next();
+  const bool is_index = !topic_arg.has_value();
+  const std::string_view topic = topic_arg.value_or("help");
   auto content = load_help_topic(topic, help_dir_override);
   if (!content) {
     g.out << (is_index ? "Help file not found.\n"

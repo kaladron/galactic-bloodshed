@@ -14,14 +14,15 @@ module commands;
 
 namespace GB::commands {
 
-bool capital(const command_t& argv, GameObj& g) {
+bool capital(CommandArgs args, GameObj& g) {
   constexpr ap_t CAPITAL_AP_COST = 50;
 
+  const auto target_arg = args.next();
   std::optional<shipnum_t> shipno;
-  if (argv.size() != 2) {
+  if (!target_arg) {
     shipno = g.race->gov_ship();
   } else {
-    shipno = string_to_shipnum(argv[1]);
+    shipno = string_to_shipnum(*target_arg);
     if (!shipno) {
       g.out << "Specify a valid ship number.\n";
       return false;
@@ -35,7 +36,7 @@ bool capital(const command_t& argv, GameObj& g) {
 
   try {
     return g.entity_manager.with_ship(*shipno, [&](const Ship& s) {
-      if (argv.size() == 2) {
+      if (target_arg) {
         if (!g.check_commandable(s)) {
           g.out << "You can't do that!\n";
           return false;

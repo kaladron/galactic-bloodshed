@@ -83,10 +83,10 @@ resolve_scope_coords(const Place& place, EntityManager& em, GameObj& g) {
   }
 }
 
-bool distance(const command_t& argv, GameObj& g) {
-  const auto from_res = resolve_distance_place(g, argv[1]);
+bool distance(CommandArgs args, GameObj& g) {
+  const auto from_res = resolve_distance_place(g, args.word("from"));
   if (!from_res) return false;
-  const auto to_res = resolve_distance_place(g, argv[2]);
+  const auto to_res = resolve_distance_place(g, args.word("to"));
   if (!to_res) return false;
 
   const auto from_coords = resolve_scope_coords(*from_res, g.entity_manager, g);

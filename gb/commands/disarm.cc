@@ -15,8 +15,7 @@ module commands;
 
 namespace GB::commands {
 
-bool disarm(const command_t& argv, GameObj& g) {
-  CommandArgs args{argv};
+bool disarm(CommandArgs args, GameObj& g) {
   const auto coords_opt = Coordinates::parse(args.word("sector"));
   if (!coords_opt) {
     g.out << "Bad format for sector.\n";

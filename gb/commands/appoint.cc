@@ -14,9 +14,8 @@ module commands;
 
 namespace GB::commands {
 
-bool appoint(const command_t& argv, GameObj& g) {
+bool appoint(CommandArgs args, GameObj& g) {
   const player_t Playernum = g.player();
-  CommandArgs args{argv};
 
   if (args.remaining() == 1) {
     const std::string_view password = args.word("password");

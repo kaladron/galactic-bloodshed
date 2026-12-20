@@ -32,8 +32,9 @@ bool in_star_or_planet_scope(const GameObj& g) noexcept {
 }  // namespace
 
 namespace GB::commands {
-bool center(const command_t& argv, GameObj& g) {
-  if (argv.size() == 1) {
+bool center(CommandArgs args, GameObj& g) {
+  const auto target_opt = args.next();
+  if (!target_opt) {
     if (in_star_or_planet_scope(g)) {
       center_on_place(g, Place(g.level(), g.snum(), g.pnum()));
     } else {
@@ -43,16 +44,17 @@ bool center(const command_t& argv, GameObj& g) {
     return true;
   }
 
+  const std::string_view target = *target_opt;
   auto where =
-      Place::resolve(g.entity_manager, g.scope_context(), argv[1], true);
+      Place::resolve(g.entity_manager, g.scope_context(), target, true);
 
   if (!where && in_star_or_planet_scope(g) &&
-      argv[1].find('/') == std::string_view::npos) {
+      target.find('/') == std::string_view::npos) {
     const auto& current_star = *g.entity_manager.peek_star(g.snum());
-    if (argv[1] == current_star.get_name()) {
+    if (target == current_star.get_name()) {
       where = Place(ScopeLevel::LEVEL_STAR, g.snum(), 0);
     } else if (g.level() == ScopeLevel::LEVEL_PLAN &&
-               argv[1] == current_star.get_planet_name(g.pnum())) {
+               target == current_star.get_planet_name(g.pnum())) {
       where = Place(ScopeLevel::LEVEL_PLAN, g.snum(), g.pnum());
     }
   }

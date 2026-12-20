@@ -11,8 +11,7 @@ import gb.services;
 import std;
 
 namespace GB::commands {
-bool victory(const command_t& argv, GameObj& g) {
-  CommandArgs args(argv);
+bool victory(CommandArgs args, GameObj& g) {
   const std::optional<int> requested_count =
       args.exhausted() ? std::nullopt
                        : std::optional<int>{args.positive<int>("count")};

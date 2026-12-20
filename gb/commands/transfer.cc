@@ -13,8 +13,7 @@ import std;
 module commands;
 
 namespace GB::commands {
-bool transfer(const command_t& argv, GameObj& g) {
-  CommandArgs args(argv);
+bool transfer(CommandArgs args, GameObj& g) {
   const player_t player = require_active_player(g, args.word("player"));
   const std::string_view commod_arg = args.word("commodity");
   const auto give = args.positive<resource_t>("amount");

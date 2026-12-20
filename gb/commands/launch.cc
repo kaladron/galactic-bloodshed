@@ -15,11 +15,11 @@ module commands;
 
 namespace GB::commands {
 
-bool launch(const command_t& argv, GameObj& g) {
+bool launch(CommandArgs args, GameObj& g) {
   bool any_launched = false;
 
   for (auto ship_handle :
-       ScopedCommandableShips(g, argv[1], /*require_active=*/true)) {
+       ScopedCommandableShips(g, args.word("ship"), /*require_active=*/true)) {
     auto res =
         launch_single_ship(g.entity_manager, *ship_handle, g.player(), g.god());
     if (!res) {

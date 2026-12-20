@@ -100,8 +100,10 @@ export struct APCost {
   }
 };
 
+export class CommandArgs;
+
 /// Unified command function signature across all commands
-export using CommandFn = bool (*)(const command_t& argv, GameObj& g);
+export using CommandFn = bool (*)(CommandArgs args, GameObj& g);
 
 export struct CommandDescriptor {
   std::string_view name;

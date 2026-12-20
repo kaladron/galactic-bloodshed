@@ -99,8 +99,7 @@ bool page_player(GB::commands::CommandArgs& args, std::string_view target,
 
 namespace GB::commands {
 
-bool page(const command_t& argv, GameObj& g) {
-  CommandArgs args{argv};
+bool page(CommandArgs args, GameObj& g) {
   if (args.accept("block")) {
     args.expect_end();
     return page_alliance_block(g);

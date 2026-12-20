@@ -58,23 +58,23 @@ void tech_report_star(TechStatusViewModel& vm, GameObj& g, const Star& star,
 }  // namespace
 
 namespace GB::commands {
-bool tech_status(const command_t& argv, GameObj& g) {
+bool tech_status(CommandArgs args, GameObj& g) {
   const player_t Playernum = g.player();
   TechStatusViewModel vm{};
 
-  if (argv.size() == 1) {
+  if (args.exhausted()) {
     for (const Star& star : StarList::readonly(g.entity_manager)) {
       tech_report_star(vm, g, star, star.star_id());
     }
   } else { /* Several arguments */
-    for (std::size_t k = 1; k < argv.size(); k++) {
-      auto where = Place::resolve(g.entity_manager, g.scope_context(), argv[k]);
+    for (const std::string_view arg : args.rest()) {
+      auto where = Place::resolve(g.entity_manager, g.scope_context(), arg);
       if (!where) {
         vm.errors.push_back(format_place_error(where.error()));
       }
       if (!where || where->level == ScopeLevel::LEVEL_UNIV ||
           where->level == ScopeLevel::LEVEL_SHIP) {
-        vm.errors.push_back(std::format("Bad location `{}`.\n", argv[k]));
+        vm.errors.push_back(std::format("Bad location `{}`.\n", arg));
         continue;
       } /* ok, a proper location */
       starnum_t star = where->snum;

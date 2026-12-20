@@ -14,13 +14,14 @@ module commands;
 
 namespace GB::commands {
 
-bool read_messages(const command_t& argv, GameObj& g) {
-  if (argv.size() == 1 || argv[1] == "telegram") {
+bool read_messages(CommandArgs args, GameObj& g) {
+  const auto kind = args.next();
+  if (!kind || *kind == "telegram") {
     g.present(GB::presentation::make_telegram_read_result(
         teleg_read(g.entity_manager, g.player(), g.governor())));
     return true;
   }
-  if (argv[1] == "news") {
+  if (*kind == "news") {
     auto& em = g.entity_manager;
     const auto player = g.player();
     const auto governor = g.governor();

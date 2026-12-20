@@ -65,14 +65,14 @@ void notify_walk_result(GameObj& g, const WalkResult& res) {
 
 namespace GB::commands {
 
-bool walk(const command_t& argv, GameObj& g) {
-  const auto shipno = string_to_shipnum(argv[1]);
+bool walk(CommandArgs args, GameObj& g) {
+  const auto shipno = string_to_shipnum(args.word("ship"));
   if (!shipno || *shipno <= 0) {
     g.out << "Bad ship number.\n";
     return false;
   }
 
-  const char direction = first_char(argv[2]);
+  const char direction = first_char(args.word("direction"));
   auto res = execute_afv_walk(g.entity_manager, *shipno, direction, g.player(),
                               g.governor(), g.god());
   if (!res) {

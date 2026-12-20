@@ -13,9 +13,8 @@ import gb.services;
 module commands;
 
 namespace GB::commands {
-bool declare(const command_t& argv, GameObj& g) {
+bool declare(CommandArgs args, GameObj& g) {
   const player_t Playernum = g.player();
-  CommandArgs args{argv};
   const player_t n = require_active_player(g, args.word("race"));
   const std::string_view rel = args.word("relation");
 

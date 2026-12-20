@@ -19,11 +19,11 @@ static std::string allied(const Race& r, const player_t p) {
 }
 
 namespace GB::commands {
-bool relation(const command_t& argv, GameObj& g) {
+bool relation(CommandArgs args, GameObj& g) {
   const player_t Playernum = g.player();
   player_t q = Playernum;
-  if (argv.size() > 1) {
-    q = get_player(g.entity_manager, argv[1]);
+  if (const auto target_arg = args.next()) {
+    q = get_player(g.entity_manager, *target_arg);
     if (q == player_t{0}) {
       g.out << "No such player.\n";
       return false;

@@ -160,8 +160,7 @@ bool dispatch_cargo_transfer(Ship& s, char commod, std::int64_t amt,
   return true;
 }
 
-bool load(const command_t& argv, GameObj& g) {
-  CommandArgs args{argv};
+bool load(CommandArgs args, GameObj& g) {
   const std::string_view ship_selector = args.word("ship");
   const std::string_view commod_arg = args.word("commodity");
   if (commod_arg.empty()) {

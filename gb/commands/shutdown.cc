@@ -14,7 +14,7 @@ module commands;
 
 namespace GB::commands {
 
-bool shutdown(const command_t&, GameObj& g) {
+bool shutdown(CommandArgs, GameObj& g) {
   g.set_shutdown_requested(true);
   g.present(GB::presentation::make_output_message("Doing shutdown.\n"));
   return true;

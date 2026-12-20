@@ -14,10 +14,10 @@ module commands;
 
 namespace GB::commands {
 
-bool personal(const command_t& argv, GameObj& g) {
+bool personal(CommandArgs args, GameObj& g) {
   const player_t playernum = g.player();
-  auto message = argv | std::views::drop(1) | std::views::join_with(' ') |
-                 std::ranges::to<std::string>();
+  auto message =
+      args.rest() | std::views::join_with(' ') | std::ranges::to<std::string>();
 
   g.entity_manager.mutate_race(playernum,
                                [&](Race& race) { race.set_info(message); });

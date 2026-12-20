@@ -14,8 +14,7 @@ module commands;
 
 namespace GB::commands {
 
-bool technology(const command_t& argv, GameObj& g) {
-  CommandArgs args(argv);
+bool technology(CommandArgs args, GameObj& g) {
   const std::optional<money_t> invest =
       args.exhausted()
           ? std::nullopt

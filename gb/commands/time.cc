@@ -11,7 +11,7 @@ import gb.services;
 import std;
 
 namespace GB::commands {
-bool time(const command_t&, GameObj& g) {
+bool time(CommandArgs, GameObj& g) {
   std::time_t clk = std::time(nullptr);
   const auto* state = g.entity_manager.peek_server_state();
   if (!state) {
@@ -28,7 +28,7 @@ bool time(const command_t&, GameObj& g) {
   return true;
 }
 
-bool schedule(const command_t&, GameObj& g) {
+bool schedule(CommandArgs, GameObj& g) {
   std::time_t clk = std::time(nullptr);
   const auto* state = g.entity_manager.peek_server_state();
   if (!state) {

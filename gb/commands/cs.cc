@@ -159,8 +159,7 @@ bool change_default_home_scope(GameObj& g, std::string_view target_arg) {
 
 namespace GB::commands {
 
-bool cs(const command_t& argv, GameObj& g) {
-  CommandArgs args{argv};
+bool cs(CommandArgs args, GameObj& g) {
   if (args.exhausted()) {
     return change_to_default_scope(g);
   }

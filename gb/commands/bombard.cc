@@ -69,8 +69,7 @@ void notify_bombard_result(GameObj& g, const BombardShipResult& res) {
 namespace GB::commands {
 
 /*! Ship vs planet */
-bool bombard(const command_t& argv, GameObj& g) {
-  CommandArgs args{argv};
+bool bombard(CommandArgs args, GameObj& g) {
   const std::string_view ship_selector = args.word("ship");
   const std::optional<std::string_view> coords_arg = args.next();
   std::optional<weapon_power_t> requested_strength;

@@ -16,11 +16,11 @@ The **commands** module (`gb/commands/`) implements all player-facing commands i
 All commands follow this pattern:
 
 ```cpp
-bool commandname(const command_t& argv, GameObj& g);
+bool commandname(CommandArgs args, GameObj& g);
 ```
 
 **Parameters:**
-- `argv` - Command arguments (`argv[0]` is command name, `argv[1+]` are arguments; omit `argv` parameter name if unused)
+- `args` - Parsed command arguments cursor (past the command name; omit parameter name if unused)
 - `g` - Game object (`g.entity_manager`, `g.present(...)`, `g.print(...)`, `g.out`)
 
 ---

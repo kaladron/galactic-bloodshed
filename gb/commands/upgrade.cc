@@ -15,8 +15,7 @@ module commands;
 
 namespace GB::commands {
 
-bool upgrade(const command_t& argv, GameObj& g) {
-  CommandArgs args{argv};
+bool upgrade(CommandArgs args, GameObj& g) {
   const ShipSpecChange change = parse_ship_spec_change(args);
 
   bool ok = false;

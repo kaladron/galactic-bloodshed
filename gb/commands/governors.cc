@@ -14,10 +14,9 @@ module commands;
 
 namespace GB::commands {
 
-bool governors(const command_t& argv, GameObj& g) {
+bool governors(CommandArgs args, GameObj& g) {
   const player_t Playernum = g.player();
   const governor_t Governor = g.governor();
-  CommandArgs args{argv};
 
   if (!args.exhausted()) {
     const governor_t gov{args.positive<governor_t::value_type>("governor")};

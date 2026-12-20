@@ -14,8 +14,7 @@ module commands;
 
 namespace GB::commands {
 
-bool tax(const command_t& argv, GameObj& g) {
-  CommandArgs args(argv);
+bool tax(CommandArgs args, GameObj& g) {
   const std::optional<Percentage> new_tax =
       args.exhausted() ? std::nullopt
                        : std::optional<Percentage>{args.percentage("rate")};

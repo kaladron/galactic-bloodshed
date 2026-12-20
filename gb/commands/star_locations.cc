@@ -13,8 +13,7 @@ import std;
 module commands;
 
 namespace GB::commands {
-bool star_locations(const command_t& argv, GameObj& g) {
-  CommandArgs args{argv};
+bool star_locations(CommandArgs args, GameObj& g) {
   const int max_dist =
       args.exhausted() ? 999999 : args.non_negative<int>("radius");
 

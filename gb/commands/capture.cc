@@ -66,8 +66,7 @@ void notify_capture_result(GameObj& g, const LandedBoardingResult& res) {
 
 namespace GB::commands {
 
-bool capture(const command_t& argv, GameObj& g) {
-  CommandArgs args{argv};
+bool capture(CommandArgs args, GameObj& g) {
   const auto target_shipno = string_to_shipnum(args.word("ship"));
   if (!target_shipno) {
     g.out << "Illegal ship value.\n";

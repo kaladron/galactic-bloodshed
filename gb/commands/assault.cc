@@ -68,8 +68,7 @@ void notify_boarding_outcome(GameObj& g, const BoardingOutcomeReport& b) {
 
 }  // namespace
 
-bool assault(const command_t& argv, GameObj& g) {
-  CommandArgs args{argv};
+bool assault(CommandArgs args, GameObj& g) {
   const std::string_view ship_selector = args.word("ship");
   const auto target_id = string_to_shipnum(args.word("target ship"));
   if (!target_id) {

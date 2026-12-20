@@ -16,7 +16,7 @@ namespace GB::commands {
 
 namespace {
 
-bool present_who_list(const command_t&, GameObj& g, bool show_cowards) {
+bool present_who_list(GameObj& g, bool show_cowards) {
   const std::time_t now = std::time(nullptr);
   const auto steady_now = std::chrono::steady_clock::now();
   const bool is_god = g.god();
@@ -66,18 +66,18 @@ bool present_who_list(const command_t&, GameObj& g, bool show_cowards) {
   return true;
 }
 
-bool who_hide_cowards_handler(const command_t& argv, GameObj& g) {
-  return present_who_list(argv, g, false);
+bool who_hide_cowards_handler(CommandArgs, GameObj& g) {
+  return present_who_list(g, false);
 }
 
-bool who_show_cowards_handler(const command_t& argv, GameObj& g) {
-  return present_who_list(argv, g, true);
+bool who_show_cowards_handler(CommandArgs, GameObj& g) {
+  return present_who_list(g, true);
 }
 
 }  // namespace
 
-bool who(const command_t& argv, GameObj& g) {
-  return present_who_list(argv, g, SHOW_COWARDS);
+bool who(CommandArgs, GameObj& g) {
+  return present_who_list(g, SHOW_COWARDS);
 }
 
 const CommandDescriptor who_cmd{

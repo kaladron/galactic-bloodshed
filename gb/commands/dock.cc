@@ -15,15 +15,16 @@ module commands;
 
 namespace GB::commands {
 
-bool dock(const command_t& argv, GameObj& g) {
-  const auto target_id = string_to_shipnum(argv[2]);
+bool dock(CommandArgs args, GameObj& g) {
+  const std::string_view ship_selector = args.word("ship");
+  const auto target_id = string_to_shipnum(args.word("target"));
   if (!target_id) {
     g.out << "Invalid ship number.\n";
     return false;
   }
 
   bool any_docked = false;
-  for (auto ship_handle : ScopedCommandableShips(g, argv[1])) {
+  for (auto ship_handle : ScopedCommandableShips(g, ship_selector)) {
     auto res = dock_single_ship(g.entity_manager, *ship_handle, *target_id,
                                 g.player(), g.governor(), g.god());
     if (!res) {

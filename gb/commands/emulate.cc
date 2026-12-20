@@ -14,8 +14,7 @@ module commands;
 
 namespace GB::commands {
 
-bool emulate(const command_t& argv, GameObj& g) {
-  CommandArgs args{argv};
+bool emulate(CommandArgs args, GameObj& g) {
   const player_t new_player{args.positive<player_t::value_type>("player")};
   const governor_t new_gov{args.positive<governor_t::value_type>("governor")};
 

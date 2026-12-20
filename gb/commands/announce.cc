@@ -15,14 +15,14 @@ module commands;
 namespace {
 
 bool emit_communication(GB::presentation::AnnounceMode mode,
-                        const command_t& argv, GameObj& g) {
+                        GB::commands::CommandArgs args, GameObj& g) {
   const auto playernum = g.player();
   const auto governor = g.governor();
   const GB::presentation::AnnounceResult result{
       .mode = mode,
       .sender =
           GB::presentation::format_sender_tag(*g.race, playernum, governor),
-      .message = argv | std::views::drop(1) | std::views::join_with(' ') |
+      .message = args.rest() | std::views::join_with(' ') |
                  std::ranges::to<std::string>(),
   };
   const auto msg = GB::presentation::render_announce_dispatch_message(result);
@@ -48,16 +48,16 @@ bool emit_communication(GB::presentation::AnnounceMode mode,
   return true;
 }
 
-bool broadcast_message(const command_t& argv, GameObj& g) {
-  return emit_communication(GB::presentation::AnnounceMode::Broadcast, argv, g);
+bool broadcast_message(GB::commands::CommandArgs args, GameObj& g) {
+  return emit_communication(GB::presentation::AnnounceMode::Broadcast, args, g);
 }
 
-bool shout_message(const command_t& argv, GameObj& g) {
-  return emit_communication(GB::presentation::AnnounceMode::Shout, argv, g);
+bool shout_message(GB::commands::CommandArgs args, GameObj& g) {
+  return emit_communication(GB::presentation::AnnounceMode::Shout, args, g);
 }
 
-bool think_message(const command_t& argv, GameObj& g) {
-  return emit_communication(GB::presentation::AnnounceMode::Think, argv, g);
+bool think_message(GB::commands::CommandArgs args, GameObj& g) {
+  return emit_communication(GB::presentation::AnnounceMode::Think, args, g);
 }
 
 constexpr std::string_view announce_aliases[] = {":"};
@@ -69,10 +69,10 @@ constexpr std::string_view think_aliases[] = {";"};
 
 namespace GB::commands {
 
-bool announce(const command_t& argv, GameObj& g) {
+bool announce(CommandArgs args, GameObj& g) {
   const auto star_id = g.enclosing_star();
   if (!star_id) {
-    return emit_communication(GB::presentation::AnnounceMode::Broadcast, argv,
+    return emit_communication(GB::presentation::AnnounceMode::Broadcast, args,
                               g);
   }
   const auto& star = *g.entity_manager.peek_star(*star_id);
@@ -80,7 +80,7 @@ bool announce(const command_t& argv, GameObj& g) {
     throw AccessDeniedError(
         "You do not inhabit this system or have deity privileges.\n");
   }
-  return emit_communication(GB::presentation::AnnounceMode::Announce, argv, g);
+  return emit_communication(GB::presentation::AnnounceMode::Announce, args, g);
 }
 
 const CommandDescriptor announce_cmd{

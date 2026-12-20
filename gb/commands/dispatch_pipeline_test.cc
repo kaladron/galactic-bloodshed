@@ -13,12 +13,12 @@ import std;
 
 namespace {
 
-bool mock_success_handler(const command_t&, GameObj& g) {
+bool mock_success_handler(GB::commands::CommandArgs, GameObj& g) {
   g.out << "handler executed successfully\n";
   return true;
 }
 
-bool mock_failure_handler(const command_t&, GameObj& g) {
+bool mock_failure_handler(GB::commands::CommandArgs, GameObj& g) {
   g.out << "handler failed\n";
   return false;
 }
@@ -281,7 +281,7 @@ void test_argument_validation() {
       .min_args = 2,
       .max_args = 3,
       .syntax = "mock_bounded <arg1> [<arg2>]",
-      .handler = [](const command_t&, GameObj& game) -> bool {
+      .handler = [](GB::commands::CommandArgs, GameObj& game) -> bool {
         ++bounded_calls;
         game.out << "bounded ok\n";
         return true;
@@ -373,7 +373,7 @@ void test_fixed_star_ap_transactions() {
       .name = "mock_drain",
       .scopes = GB::commands::AllowedScopes::any(),
       .ap = GB::commands::APCost::fixed_star(5),
-      .handler = [](const command_t&, GameObj& game) -> bool {
+      .handler = [](GB::commands::CommandArgs, GameObj& game) -> bool {
         game.out << "Tentative output.\n";
         return game.deduct_ap(starnum_t{1}, 5);
       },
@@ -518,7 +518,7 @@ void test_edge_cases_and_socket_outbox() {
   GB::commands::CommandDescriptor fail_outbox_desc{
       .name = "mock_fail_outbox",
       .scopes = GB::commands::AllowedScopes::any(),
-      .handler = [](const command_t&, GameObj& game) -> bool {
+      .handler = [](GB::commands::CommandArgs, GameObj& game) -> bool {
         d_broadcast(game.session_registry, game.entity_manager, 4, 1,
                     "Leaked broadcast!\n");
         warn_player(game.session_registry, game.entity_manager, 3, 1,
@@ -538,7 +538,7 @@ void test_edge_cases_and_socket_outbox() {
   GB::commands::CommandDescriptor throw_txn_desc{
       .name = "mock_throw_txn",
       .scopes = GB::commands::AllowedScopes::any(),
-      .handler = [](const command_t&, GameObj& game) -> bool {
+      .handler = [](GB::commands::CommandArgs, GameObj& game) -> bool {
         warn_player(game.session_registry, game.entity_manager, 3, 1,
                     "Leaked on exception!\n");
         throw std::runtime_error("boom");
@@ -552,7 +552,7 @@ void test_edge_cases_and_socket_outbox() {
   GB::commands::CommandDescriptor throw_nontxn_desc{
       .name = "mock_throw_nontxn",
       .scopes = GB::commands::AllowedScopes::any(),
-      .handler = [](const command_t&, GameObj&) -> bool {
+      .handler = [](GB::commands::CommandArgs, GameObj&) -> bool {
         throw std::runtime_error("nontxn boom");
       },
       .transactional = false,
@@ -566,7 +566,7 @@ void test_edge_cases_and_socket_outbox() {
   GB::commands::CommandDescriptor commit_outbox_desc{
       .name = "mock_commit_outbox",
       .scopes = GB::commands::AllowedScopes::any(),
-      .handler = [](const command_t&, GameObj& game) -> bool {
+      .handler = [](GB::commands::CommandArgs, GameObj& game) -> bool {
         warn_player(game.session_registry, game.entity_manager, 4, 1,
                     "Delivered live!\n");
         warn_player(game.session_registry, game.entity_manager, 3, 1,
@@ -599,7 +599,7 @@ void test_json_dirty_entity_auto_emission() {
   GB::commands::CommandDescriptor ascii_cmd{
       .name = "ascii_cmd",
       .scopes = GB::commands::AllowedScopes::any(),
-      .handler = [](const command_t&, GameObj& game) -> bool {
+      .handler = [](GB::commands::CommandArgs, GameObj& game) -> bool {
         game.entity_manager.mutate_star(1, [](Star& s) { s.set_gravity(2.0); });
         return true;
       },
@@ -623,7 +623,9 @@ void test_json_dirty_entity_auto_emission() {
   GB::commands::CommandDescriptor noop_cmd{
       .name = "noop_cmd",
       .scopes = GB::commands::AllowedScopes::any(),
-      .handler = [](const command_t&, GameObj&) -> bool { return true; },
+      .handler = [](GB::commands::CommandArgs, GameObj&) -> bool {
+        return true;
+      },
   };
   g.out.clear();
   test::expect_true(GB::commands::dispatch_command(g, noop_cmd, {"noop_cmd"}));
@@ -633,7 +635,7 @@ void test_json_dirty_entity_auto_emission() {
   GB::commands::CommandDescriptor fail_cmd{
       .name = "fail_cmd",
       .scopes = GB::commands::AllowedScopes::any(),
-      .handler = [](const command_t&, GameObj& game) -> bool {
+      .handler = [](GB::commands::CommandArgs, GameObj& game) -> bool {
         game.entity_manager.mutate_star(1, [](Star& s) { s.set_gravity(3.0); });
         return false;
       },
@@ -647,7 +649,7 @@ void test_json_dirty_entity_auto_emission() {
   GB::commands::CommandDescriptor throw_json_cmd{
       .name = "throw_json",
       .scopes = GB::commands::AllowedScopes::any(),
-      .handler = [](const command_t&, GameObj& game) -> bool {
+      .handler = [](GB::commands::CommandArgs, GameObj& game) -> bool {
         game.entity_manager.mutate_star(1, [](Star& s) { s.set_gravity(4.0); });
         throw std::runtime_error("json boom");
       },
@@ -676,7 +678,7 @@ void test_json_dirty_entity_auto_emission() {
   GB::commands::CommandDescriptor star_planet_cmd{
       .name = "star_planet_cmd",
       .scopes = GB::commands::AllowedScopes::any(),
-      .handler = [](const command_t&, GameObj& game) -> bool {
+      .handler = [](GB::commands::CommandArgs, GameObj& game) -> bool {
         // Star 1 (explored) and Star 2 (unexplored)
         game.entity_manager.mutate_star(1, [](Star& s) { s.set_gravity(1.1); });
         game.entity_manager.mutate_star(2, [](Star& s) { s.set_gravity(1.2); });
@@ -703,7 +705,7 @@ void test_json_dirty_entity_auto_emission() {
   GB::commands::CommandDescriptor sector_cmd{
       .name = "sector_cmd",
       .scopes = GB::commands::AllowedScopes::any(),
-      .handler = [](const command_t&, GameObj& game) -> bool {
+      .handler = [](GB::commands::CommandArgs, GameObj& game) -> bool {
         // Sector on explored star/planet (1, 1)
         game.entity_manager.mutate_sectormap(
             1, 1, [](SectorMap& sm) { sm.get({0, 0}).set_fert(80); });
@@ -740,7 +742,7 @@ void test_json_dirty_entity_auto_emission() {
   GB::commands::CommandDescriptor ship_cmd{
       .name = "ship_cmd",
       .scopes = GB::commands::AllowedScopes::any(),
-      .handler = [](const command_t&, GameObj& game) -> bool {
+      .handler = [](GB::commands::CommandArgs, GameObj& game) -> bool {
         // Mutate visible ship
         game.entity_manager.mutate_ship(g_vis_sid,
                                         [](Ship& s) { s.add_fuel(10.0); });
@@ -768,7 +770,7 @@ void test_json_dirty_entity_auto_emission() {
   GB::commands::CommandDescriptor race_cmd{
       .name = "race_cmd",
       .scopes = GB::commands::AllowedScopes::any(),
-      .handler = [](const command_t&, GameObj& game) -> bool {
+      .handler = [](GB::commands::CommandArgs, GameObj& game) -> bool {
         game.entity_manager.mutate_race(4, [](Race& r) { r.set_morale(50); });
         game.entity_manager.mutate_race(3, [](Race& r) { r.set_morale(60); });
         return true;
@@ -786,7 +788,7 @@ void test_json_dirty_entity_auto_emission() {
   GB::commands::CommandDescriptor block_cmd{
       .name = "block_cmd",
       .scopes = GB::commands::AllowedScopes::any(),
-      .handler = [](const command_t&, GameObj& game) -> bool {
+      .handler = [](GB::commands::CommandArgs, GameObj& game) -> bool {
         game.entity_manager.mutate_block(
             4, [](Block& b) { b.set_name("AlliedForces"); });
         return true;
@@ -823,7 +825,7 @@ void test_json_dirty_entity_auto_emission() {
   GB::commands::CommandDescriptor commod_star_cmd{
       .name = "commod_star",
       .scopes = GB::commands::AllowedScopes::any(),
-      .handler = [](const command_t&, GameObj& game) -> bool {
+      .handler = [](GB::commands::CommandArgs, GameObj& game) -> bool {
         game.entity_manager.mutate_commod(g_c1_id, [&](Commod& c) {
           c.place_bid(MarketBid{game.player(), 1, 550, PlanetTarget{1, 1}});
         });
@@ -845,7 +847,7 @@ void test_json_dirty_entity_auto_emission() {
   GB::commands::CommandDescriptor commod_plan_cmd{
       .name = "commod_plan",
       .scopes = GB::commands::AllowedScopes::any(),
-      .handler = [](const command_t&, GameObj& game) -> bool {
+      .handler = [](GB::commands::CommandArgs, GameObj& game) -> bool {
         game.entity_manager.mutate_commod(g_c1_id, [&](Commod& c) {
           c.place_bid(MarketBid{game.player(), 1, 610, PlanetTarget{1, 1}});
         });
@@ -869,7 +871,7 @@ void test_json_dirty_entity_auto_emission() {
   GB::commands::CommandDescriptor commod_ship_cmd{
       .name = "commod_ship",
       .scopes = GB::commands::AllowedScopes::any(),
-      .handler = [](const command_t&, GameObj& game) -> bool {
+      .handler = [](GB::commands::CommandArgs, GameObj& game) -> bool {
         game.entity_manager.mutate_commod(g_c1_id, [&](Commod& c) {
           c.place_bid(MarketBid{game.player(), 1, 680, PlanetTarget{1, 1}});
         });
@@ -888,7 +890,7 @@ void test_json_dirty_entity_auto_emission() {
   GB::commands::CommandDescriptor commod_univ_cmd{
       .name = "commod_univ",
       .scopes = GB::commands::AllowedScopes::any(),
-      .handler = [](const command_t&, GameObj& game) -> bool {
+      .handler = [](GB::commands::CommandArgs, GameObj& game) -> bool {
         game.entity_manager.mutate_commod(g_c1_id, [&](Commod& c) {
           c.place_bid(MarketBid{game.player(), 1, 750, PlanetTarget{1, 1}});
         });
@@ -913,7 +915,9 @@ void test_json_dirty_entity_auto_emission() {
       .name = "ap_cmd",
       .scopes = GB::commands::AllowedScopes::any(),
       .ap = GB::commands::APCost::fixed_star(5),
-      .handler = [](const command_t&, GameObj&) -> bool { return true; },
+      .handler = [](GB::commands::CommandArgs, GameObj&) -> bool {
+        return true;
+      },
   };
   g.out.clear();
   test::expect_true(GB::commands::dispatch_command(g, ap_cmd, {"ap_cmd"}));
@@ -1007,7 +1011,7 @@ void test_guest_read_only_scope_enforcement() {
       .name = "guest_fixed_ap",
       .scopes = GB::commands::AllowedScopes::any(),
       .ap = GB::commands::APCost::fixed_star(2),
-      .handler = [](const command_t&, GameObj& game) -> bool {
+      .handler = [](GB::commands::CommandArgs, GameObj& game) -> bool {
         game.session_registry.notify_race(3, "leaked");
         return true;
       },
@@ -1036,7 +1040,7 @@ void test_guest_read_only_scope_enforcement() {
   GB::commands::CommandDescriptor buggy_ro_cmd{
       .name = "buggy_ro",
       .scopes = GB::commands::AllowedScopes::any(),
-      .handler = [](const command_t&, GameObj& game) -> bool {
+      .handler = [](GB::commands::CommandArgs, GameObj& game) -> bool {
         auto guard = game.entity_manager.create_read_only_scope();
         game.entity_manager.mutate_star(1, [](Star& s) { s.set_AP(2, 99); });
         return true;
@@ -1116,8 +1120,7 @@ void test_usage_error_and_command_args() {
       .scopes = GB::commands::AllowedScopes::any(),
       .min_args = 1,
       .syntax = "mock_args_reader <target> <delta> <count> <limit> <rate>",
-      .handler = [](const command_t& argv, GameObj& game) -> bool {
-        GB::commands::CommandArgs args(argv);
+      .handler = [](GB::commands::CommandArgs args, GameObj& game) -> bool {
         const auto target = args.word("target");
         const int delta = args.integer<int>("delta");
         const int count = args.positive<int>("count");
@@ -1162,8 +1165,7 @@ void test_usage_error_and_command_args() {
   GB::commands::CommandDescriptor no_syntax_cmd{
       .name = "mock_no_syntax",
       .scopes = GB::commands::AllowedScopes::any(),
-      .handler = [](const command_t& argv, GameObj&) -> bool {
-        GB::commands::CommandArgs args(argv);
+      .handler = [](GB::commands::CommandArgs args, GameObj&) -> bool {
         std::ignore = args.word("item");
         return true;
       },
@@ -1179,11 +1181,10 @@ void test_usage_error_and_command_args() {
       .scopes = GB::commands::AllowedScopes::any(),
       .ap = GB::commands::APCost::fixed_star(2),
       .syntax = "mock_rollback <amount>",
-      .handler = [](const command_t& argv, GameObj& game) -> bool {
+      .handler = [](GB::commands::CommandArgs args, GameObj& game) -> bool {
         game.out << "partial header";
         game.entity_manager.mutate_star(1, [](Star& s) { s.set_gravity(9.5); });
         game.session_registry.notify_race(3, "leaked");
-        GB::commands::CommandArgs args(argv);
         std::ignore = args.positive<int>("amount");
         return true;
       },
@@ -1214,7 +1215,7 @@ void test_usage_error_and_command_args() {
   GB::commands::CommandDescriptor corrupt_cmd{
       .name = "mock_corrupt",
       .scopes = GB::commands::AllowedScopes::any(),
-      .handler = [](const command_t&, GameObj& game) -> bool {
+      .handler = [](GB::commands::CommandArgs, GameObj& game) -> bool {
         std::ignore = game.entity_manager.peek_star(999);
         return true;
       },

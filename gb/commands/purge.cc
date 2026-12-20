@@ -14,7 +14,7 @@ module commands;
 
 namespace GB::commands {
 
-bool purge(const command_t&, GameObj& g) {
+bool purge(CommandArgs, GameObj& g) {
   ::purge(g.entity_manager);
   g.present(GB::presentation::make_output_message("Purged all news.\n"));
   return true;

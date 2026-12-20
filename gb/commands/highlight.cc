@@ -13,8 +13,8 @@ module commands;
 
 namespace GB::commands {
 
-bool highlight(const command_t& argv, GameObj& g) {
-  const player_t n = get_player(g.entity_manager, argv[1]);
+bool highlight(CommandArgs args, GameObj& g) {
+  const player_t n = get_player(g.entity_manager, args.word("player"));
   if (n == 0) {
     g.out << "No such player.\n";
     return false;

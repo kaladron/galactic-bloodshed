@@ -14,8 +14,7 @@ module commands;
 
 namespace GB::commands {
 
-bool pay(const command_t& argv, GameObj& g) {
-  CommandArgs args(argv);
+bool pay(CommandArgs args, GameObj& g) {
   const player_t who = require_active_player(g, args.word("race"));
   const auto amount = args.positive<money_t>("amount");
   const player_t Playernum = g.player();

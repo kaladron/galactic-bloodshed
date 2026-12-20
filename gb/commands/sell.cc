@@ -14,8 +14,7 @@ module commands;
 
 namespace GB::commands {
 
-bool sell(const command_t& argv, GameObj& g) {
-  CommandArgs args(argv);
+bool sell(CommandArgs args, GameObj& g) {
   const char commod = first_char(args.word("commodity"));
   auto amount = args.positive<resource_t>("amount");
 

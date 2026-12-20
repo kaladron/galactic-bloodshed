@@ -17,9 +17,8 @@ namespace {
 /**
  * @brief Join command tokens from `start` into a space-delimited message body.
  */
-std::string join_message_tokens(const command_t& argv, std::size_t start) {
-  return argv | std::views::drop(start) | std::views::join_with(' ') |
-         std::ranges::to<std::string>();
+std::string join_message_tokens(std::span<const std::string> tokens) {
+  return tokens | std::views::join_with(' ') | std::ranges::to<std::string>();
 }
 
 /**
@@ -52,22 +51,22 @@ void increment_translation_skill(EntityManager& em, player_t recipient,
 }
 
 struct PlayerMessageRoute {
-  std::optional<governor_t> target_gov{std::nullopt};
-  std::size_t body_start{2};
+  std::optional<governor_t> target_gov;
 };
 
 std::optional<PlayerMessageRoute>
-parse_player_message_route(const command_t& argv, const Race& alien,
+parse_player_message_route(GB::commands::CommandArgs& args, const Race& alien,
                            GameObj& g) {
-  if (argv[2].empty() ||
-      !std::isdigit(static_cast<unsigned char>(first_char(argv[2])))) {
+  const std::string_view first = args.peek().value_or(std::string_view{});
+  if (first.empty() || !std::isdigit(static_cast<unsigned char>(first[0]))) {
     return PlayerMessageRoute{};
   }
-  if (argv.size() < 4) {
+  if (args.remaining() < 2) {
     g.out << "Syntax: send <race> [<governor>] <message>\n";
     return std::nullopt;
   }
-  auto parsed_gov = parse_int<governor_t::value_type>(argv[2]);
+  const std::string_view gov_tok = args.word("governor");
+  auto parsed_gov = parse_int<governor_t::value_type>(gov_tok);
   if (!parsed_gov || *parsed_gov < 1 ||
       !alien.has_governor(governor_t{*parsed_gov})) {
     g.out << "No such governor.\n";
@@ -75,19 +74,18 @@ parse_player_message_route(const command_t& argv, const Race& alien,
   }
   return PlayerMessageRoute{
       .target_gov = governor_t{*parsed_gov},
-      .body_start = 3,
   };
 }
 
 /**
  * @brief Handle `send block <block> <message>`.
  */
-bool send_to_alliance_block(const command_t& argv, GameObj& g) {
-  if (argv.size() < 4) {
+bool send_to_alliance_block(GB::commands::CommandArgs args, GameObj& g) {
+  if (args.remaining() < 2) {
     g.out << "Syntax: send block <block> <message>\n";
     return false;
   }
-  const auto who = get_player(g.entity_manager, argv[2]);
+  const auto who = get_player(g.entity_manager, args.word("block"));
   if (who == player_t{0}) {
     g.out << "No such alliance block.\n";
     return false;
@@ -105,7 +103,7 @@ bool send_to_alliance_block(const command_t& argv, GameObj& g) {
       GB::presentation::format_sender_tag(*g.race, playernum, g.governor());
   const auto msg =
       std::format("{} to {} [{}]: {}", sender_tag, block_target.name(), who,
-                  join_message_tokens(argv, 3));
+                  join_message_tokens(args.rest()));
   const auto notice = std::format(
       "{} has sent you a telegram. Use `read' to read it.\n", sender_tag);
   const auto block_msg =
@@ -131,13 +129,13 @@ bool send_to_alliance_block(const command_t& argv, GameObj& g) {
 /**
  * @brief Handle `send star <star> <message>`.
  */
-bool send_to_star_system(const command_t& argv, GameObj& g) {
-  if (argv.size() < 4) {
+bool send_to_star_system(GB::commands::CommandArgs args, GameObj& g) {
+  if (args.remaining() < 2) {
     g.out << "Syntax: send star <star> <message>\n";
     return false;
   }
-  auto where =
-      Place::resolve(g.entity_manager, g.scope_context(), argv[2], true);
+  auto where = Place::resolve(g.entity_manager, g.scope_context(),
+                              args.word("star"), true);
   if (!where) {
     g.out << format_place_error(where.error());
     g.out << "No such star.\n";
@@ -159,7 +157,7 @@ bool send_to_star_system(const command_t& argv, GameObj& g) {
       GB::presentation::format_sender_tag(*g.race, playernum, g.governor());
   const auto msg =
       std::format("{} to inhabitants of {}: {}", sender_tag,
-                  star_ref.get_name(), join_message_tokens(argv, 3));
+                  star_ref.get_name(), join_message_tokens(args.rest()));
   const auto notice = std::format(
       "{} has sent you a telegram. Use `read' to read it.\n", sender_tag);
   const auto star_msg = std::format("{} sends a message to {}.\n", sender_tag,
@@ -184,14 +182,14 @@ bool send_to_star_system(const command_t& argv, GameObj& g) {
 /**
  * @brief Handle `send <race> [<governor>] <message>`.
  */
-bool send_to_player(const command_t& argv, GameObj& g) {
-  const auto who = get_player(g.entity_manager, argv[1]);
+bool send_to_player(GB::commands::CommandArgs args, GameObj& g) {
+  const auto who = get_player(g.entity_manager, args.word("race"));
   if (who == player_t{0}) {
     g.out << "No such player.\n";
     return false;
   }
   const auto& alien = *g.entity_manager.peek_race(who);
-  const auto route = parse_player_message_route(argv, alien, g);
+  const auto route = parse_player_message_route(args, alien, g);
   if (!route) {
     return false;
   }
@@ -204,8 +202,8 @@ bool send_to_player(const command_t& argv, GameObj& g) {
 
   const auto sender_tag =
       GB::presentation::format_sender_tag(*g.race, playernum, g.governor());
-  const auto msg = std::format("{}: {}", sender_tag,
-                               join_message_tokens(argv, route->body_start));
+  const auto msg =
+      std::format("{}: {}", sender_tag, join_message_tokens(args.rest()));
   const auto notice = std::format(
       "{} has sent you a telegram. Use `read' to read it.\n", sender_tag);
 
@@ -230,14 +228,14 @@ bool send_to_player(const command_t& argv, GameObj& g) {
 
 namespace GB::commands {
 
-bool send_message(const command_t& argv, GameObj& g) {
-  if (argv[1] == "block") {
-    return send_to_alliance_block(argv, g);
+bool send_message(CommandArgs args, GameObj& g) {
+  if (args.accept("block")) {
+    return send_to_alliance_block(args, g);
   }
-  if (argv[1] == "star") {
-    return send_to_star_system(argv, g);
+  if (args.accept("star")) {
+    return send_to_star_system(args, g);
   }
-  return send_to_player(argv, g);
+  return send_to_player(args, g);
 }
 
 const CommandDescriptor send_cmd{

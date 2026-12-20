@@ -14,8 +14,7 @@ module commands;
 
 namespace GB::commands {
 /* declare that you wish to withdraw from the alliance block */
-bool unpledge(const command_t& argv, GameObj& g) {
-  CommandArgs args(argv);
+bool unpledge(CommandArgs args, GameObj& g) {
   const player_t n = require_active_player(g, args.word("race"));
   const player_t Playernum = g.player();
   if (n == Playernum) {

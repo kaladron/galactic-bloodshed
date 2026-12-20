@@ -39,8 +39,9 @@ constexpr std::array<ToggleSpec, 7> toggle_specs{{
 
 namespace GB::commands {
 
-bool toggle(const command_t& argv, GameObj& g) {
-  if (argv.size() == 1) {
+bool toggle(CommandArgs args, GameObj& g) {
+  const auto opt = args.next();
+  if (!opt) {
     g.entity_manager.with_race(g.player(), [&](const Race& race) {
       g.present(GB::presentation::ToggleStatusViewModel{
           .toggles = race.governor(g.governor()).toggle,
@@ -50,7 +51,7 @@ bool toggle(const command_t& argv, GameObj& g) {
     return true;
   }
 
-  if (argv[1] == "color" || argv[1] == "colour") {
+  if (*opt == "color" || *opt == "colour") {
     g.set_color(!g.color());
     g.present(GB::presentation::ToggleChangedResult{
         .option = GB::presentation::ToggleOption::Color,
@@ -59,9 +60,9 @@ bool toggle(const command_t& argv, GameObj& g) {
     return true;
   }
 
-  const auto it = std::ranges::find(toggle_specs, argv[1], &ToggleSpec::arg);
+  const auto it = std::ranges::find(toggle_specs, *opt, &ToggleSpec::arg);
   if (it == toggle_specs.end()) {
-    g.out << std::format("No such option '{}'\n", argv[1]);
+    g.out << std::format("No such option '{}'\n", *opt);
     return false;
   }
 

@@ -130,7 +130,7 @@ export extern const CommandDescriptor whois_cmd;
 export extern const CommandDescriptor zoom_cmd;
 
 [[nodiscard]] ShipSpecChange parse_ship_spec_change(CommandArgs& args);
-bool present_orbit_map(const command_t& argv, GameObj& g);
+bool present_orbit_map(CommandArgs args, GameObj& g);
 void notify_reactor_overload(EntityManager& em,
                              const ReactorOverloadEvent& event);
 void notify_ship_combat_exchange(GameObj& g, const ShipCombatExchange& exchange,
@@ -139,6 +139,6 @@ void notify_ship_combat_exchange(GameObj& g, const ShipCombatExchange& exchange,
 bool dispatch_cargo_transfer(Ship& s, char commod, std::int64_t amt,
                              bool default_to_lower_limit, GameObj& g,
                              bool& should_return_early);
-bool dispatch_planet_sector_movement(const command_t& argv, GameObj& g,
+bool dispatch_planet_sector_movement(CommandArgs args, GameObj& g,
                                      PopulationType what);
 }  // namespace GB::commands

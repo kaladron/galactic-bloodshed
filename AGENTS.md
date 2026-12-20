@@ -73,8 +73,8 @@ Specialized development skills are located in `.github/skills/` and provide comp
 - **TODO and disabled test retention**: You are encouraged to resolve and implement TODOs when performing the work they describe (re-enabling the associated test cases and assertions). However, **NEVER** silently delete, strip, or "clean up" TODO comments, future migration markers (e.g., `// TODO: Re-enable ... after kill_ship() migrated to EntityManager (Phase 3.7)`), or commented-out test blocks without actually implementing the fix or feature they track.
 - **Cross-reference manual pages**: When defining `CommandDescriptor` metadata (scopes, min_args, AP costs, syntax strings), always check `help/<command>.md` and `help/` manual pages to ensure exact fidelity with canonical game rules.
 - **Comment placement**: Explanatory comments belong at the **top of a code stanza**, not trailing at the end of statements.
-- **Unused parameters**: In modern C++, if a function parameter is intentionally unused in the implementation (e.g., `argv` for no-arg commands), **omit the parameter name entirely** (`bool quit(const command_t&, GameObj& g)`) rather than annotating it with `[[maybe_unused]]`.
-- **No `_impl` suffixes or forwarding wrappers**: Domain handlers in `GB::commands` are named directly after the command (`bool bless(const command_t&, GameObj&)`) and assigned directly to `.handler = &bless`. Do not create `_impl` suffixes or redundant `void bless(...)` forwarding wrappers.
+- **Unused parameters**: In modern C++, if a function parameter is intentionally unused in the implementation (e.g., `args` for no-arg commands), **omit the parameter name entirely** (`bool quit(CommandArgs, GameObj& g)`) rather than annotating it with `[[maybe_unused]]`.
+- **No `_impl` suffixes or forwarding wrappers**: Domain handlers in `GB::commands` are named directly after the command (`bool bless(CommandArgs, GameObj&)`) and assigned directly to `.handler = &bless`. Do not create `_impl` suffixes or redundant `void bless(...)` forwarding wrappers.
 - **Clean numeric literals**: `ID<"brand", T>` allows implicit conversion from raw integer literals where the target brand is unambiguous (e.g., `race.Playernum = 1;`, `planet.colony(2)`). Keep explicit typed IDs (`player_t{2}`, `governor_t{1}`, `starnum_t{1}`, `planetnum_t{1}`, `shipnum_t{3}`) when passing a sequence of numeric arguments to an interface (to keep argument roles clear and guard against accidentally swapped arguments) and in deduced template assertions like `test::expect_eq(res.victim, player_t{2})` (so the compiler verifies the ID brand as well as the value). Avoid unrelated literal-style churn on untouched lines.
 - **No Hungarian / `k` prefixes**: Use standard snake_case naming for constants and descriptors (e.g. `capital_cmd`, not `kCapitalCmd`).
 - **No migration comments**: Never leave temporary migration commentary in production code (e.g. state preconditions cleanly rather than documenting past refactors).
@@ -216,7 +216,7 @@ import std;  // Prefer std over std.compat for new code
 module commands;  // or appropriate module partition
 
 namespace GB::commands {
-bool example(const command_t& argv, GameObj& g) {
+bool example(CommandArgs args, GameObj& g) {
     // Implementation
     return true;
 }
@@ -226,15 +226,15 @@ bool example(const command_t& argv, GameObj& g) {
 ### Core Patterns
 
 #### Command Implementation Pattern
-Commands use declarative metadata (`CommandDescriptor`) paired with a thin domain handler (`bool (*)(const command_t&, GameObj&)`). Preconditions, scopes, transactional `DeferredWriteScope` and `SessionRegistry` outbox boundaries, and fixed AP pre-checks/deductions are handled automatically by `dispatch_command()`.
+Commands use declarative metadata (`CommandDescriptor`) paired with a thin domain handler (`bool (*)(CommandArgs, GameObj&)`). Preconditions, scopes, transactional `DeferredWriteScope` and `SessionRegistry` outbox boundaries, and fixed AP pre-checks/deductions are handled automatically by `dispatch_command()`.
 
 ```cpp
 namespace GB::commands {
 
 /// Handler returns true on success (triggers AP deduction), false on domain error (0 AP deducted).
-bool commandname(const command_t& argv, GameObj& g) {
+bool commandname(CommandArgs args, GameObj& g) {
     // 1. Domain argument parsing and validation
-    auto target = parse_target(argv[1]);
+    auto target = parse_target(args.word("target"));
     if (!target) {
         g.print("Invalid target specified.\n");
         return false;
@@ -606,7 +606,7 @@ module commands;
 
 ### Command Signature
 ```cpp
-bool commandname(const command_t& argv, GameObj& g)
+bool commandname(CommandArgs args, GameObj& g)
 ```
 
 ### Output Examples

@@ -76,8 +76,7 @@ void notify_ship_combat_exchange(GameObj& g, const ShipCombatExchange& df,
   }
 }
 
-bool fire(const command_t& argv, GameObj& g) {
-  CommandArgs args{argv};
+bool fire(CommandArgs args, GameObj& g) {
   const std::string_view ship_selector = args.word("ship");
   const auto toshiptmp = string_to_shipnum(args.word("target"));
   if (!toshiptmp) {

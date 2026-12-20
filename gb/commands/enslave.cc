@@ -12,11 +12,11 @@ import std;
 
 namespace GB::commands {
 
-bool enslave(const command_t& argv, GameObj& g) {
+bool enslave(CommandArgs args, GameObj& g) {
   const player_t Playernum = g.player();
   constexpr ap_t AP_COUNT = 2;
 
-  auto shipno = string_to_shipnum(argv[1]);
+  auto shipno = string_to_shipnum(args.word("ship"));
   if (!shipno) {
     g.out << "Specify a valid ship number.\n";
     return false;

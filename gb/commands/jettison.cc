@@ -12,8 +12,7 @@ import gb.services;
 import std;
 
 namespace GB::commands {
-bool jettison(const command_t& argv, GameObj& g) {
-  CommandArgs args{argv};
+bool jettison(CommandArgs args, GameObj& g) {
   const std::string_view ship_selector = args.word("ship");
   const char commod = first_char(args.word("commodity"));
 

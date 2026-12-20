@@ -12,7 +12,7 @@ import std;
 
 namespace {
 
-bool dummy_handler(const command_t&, GameObj&) {
+bool dummy_handler(GB::commands::CommandArgs, GameObj&) {
   return true;
 }
 

@@ -14,9 +14,9 @@ import std;
 module commands;
 
 namespace GB::commands {
-bool map(const command_t& argv, GameObj& g) {
+bool map(CommandArgs args, GameObj& g) {
   auto where = Place::resolve(g.entity_manager, g.scope_context(),
-                              argv.size() > 1 ? argv[1] : std::string_view{});
+                              args.peek().value_or(std::string_view{}));
   if (!where) {
     g.out << format_place_error(where.error());
     return false;
@@ -51,7 +51,7 @@ bool map(const command_t& argv, GameObj& g) {
       return true;
     }
     default:
-      return present_orbit_map(argv, g); /* make orbit map instead */
+      return present_orbit_map(args, g); /* make orbit map instead */
   }
 }
 

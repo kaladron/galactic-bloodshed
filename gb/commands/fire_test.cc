@@ -61,7 +61,7 @@ void test_fire_happy_paths() {
   g.set_scope_star(1);
 
   // 1. Execute fire command: Ship #1 attacks Ship #2 with strength 10
-  ctx.assert_dispatch_success(g, {"fire", "#1", "#2", "10"}, 1);
+  ctx.assert_dispatch_success(g, "fire #1 #2 10", 1);
 
   const auto* ship1 = ctx.em.peek_ship(1);
   test::expect_true(ship1 != nullptr);
@@ -75,14 +75,14 @@ void test_fire_happy_paths() {
   // 2. Execute fire command in JSON mode and with clamped gun strength
   g.set_ui_mode(GB::presentation::UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"fire", "#1", "#2", "999"}, 1);
+  ctx.assert_dispatch_success(g, "fire #1 #2 999", 1);
   test::expect_contains(g.out.str(), R"("type":"combat_event")");
   test::expect_contains(g.out.str(), R"("kind":"fire_ship")");
   g.set_ui_mode(GB::presentation::UiMode::ASCII);
 
   // 3. Clamped gun strength in ASCII mode
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"fire", "#1", "#2", "999"}, 1);
+  ctx.assert_dispatch_success(g, "fire #1 #2 999", 1);
   test::expect_contains(g.out.str(), "Guns set to");
 
   ctx.verify_universe_invariants();
@@ -100,7 +100,7 @@ void test_fire_universe_ap_and_god_exemption() {
   // 1. Firing from Universe command scope with ships in Star 1 orbit succeeds
   // and deducts 1 Star AP from Star 1.
   const ap_t star_ap_before = ctx.em.peek_star(1)->AP(attacker);
-  bool ok = ctx.dispatch(g, {"fire", "#1", "#2", "10"});
+  bool ok = ctx.dispatch(g, "fire #1 #2 10");
   test::expect_true(ok);
   test::expect_eq(ctx.em.peek_star(1)->AP(attacker), star_ap_before - 1);
 
@@ -108,7 +108,7 @@ void test_fire_universe_ap_and_god_exemption() {
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(attacker, 0); });
   g.set_god(true);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"fire", "#1", "#2", "1"}, 0);
+  ctx.assert_dispatch_success(g, "fire #1 #2 1", 0);
   g.set_god(false);
 
   // 3. A ship in deep space (LEVEL_UNIV) checks Universe AP first, and is
@@ -116,12 +116,12 @@ void test_fire_universe_ap_and_god_exemption() {
   ctx.em.mutate_ship(1, [](Ship& s1) { s1.enter_deep_space(); });
   ctx.em.mutate_universe([](Universe& u) { u.set_AP(attacker, 0); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"fire", "#1", "#2", "10"});
+  ctx.assert_dispatch_rejected(g, "fire #1 #2 10");
   test::expect_contains(g.out.str(), "You need 1 universe action points.");
 
   ctx.em.mutate_universe([](Universe& u) { u.set_AP(attacker, 50); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"fire", "#1", "#2", "10"});
+  ctx.assert_dispatch_rejected(g, "fire #1 #2 10");
   test::expect_contains(g.out.str(), "Illegal attack.");
   test::expect_eq(ctx.em.peek_universe()->get_AP(attacker), 50);
 
@@ -143,14 +143,14 @@ void test_fire_universe_ap_and_god_exemption() {
   g.set_scope_ship(carrier_id);
   ctx.em.mutate_universe([](Universe& u) { u.set_AP(attacker, 0); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"fire", std::format("#{}", berthed_id.value), "#2", "5"});
+  ctx.assert_dispatch_rejected(g,
+                               std::format("fire #{} #2 5", berthed_id.value));
   test::expect_contains(g.out.str(), "You need 1 universe action points.");
 
   ctx.em.mutate_universe([](Universe& u) { u.set_AP(attacker, 50); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"fire", std::format("#{}", berthed_id.value), "#2", "5"});
+  ctx.assert_dispatch_rejected(g,
+                               std::format("fire #{} #2 5", berthed_id.value));
   test::expect_contains(g.out.str(), "Illegal attack.");
   test::expect_eq(ctx.em.peek_universe()->get_AP(attacker), 50);
 
@@ -168,7 +168,7 @@ void test_fire_insufficient_ap() {
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_star(1);
 
-  ctx.assert_dispatch_rejected(g, {"fire", "#1", "#2", "10"});
+  ctx.assert_dispatch_rejected(g, "fire #1 #2 10");
   test::expect_contains(g.out.str(), "action points");
 
   ctx.verify_universe_invariants();
@@ -187,7 +187,7 @@ void test_fire_role_and_guest_rejections() {
   ctx.setup_game_obj(g, guest_player, 1);
   g.set_scope_star(1);
 
-  ctx.assert_dispatch_rejected(g, {"fire", "#1", "#2", "10"});
+  ctx.assert_dispatch_rejected(g, "fire #1 #2 10");
   test::expect_contains(g.out.str(), "Guest races cannot use this command.");
 
   ctx.verify_universe_invariants();
@@ -203,25 +203,24 @@ void test_fire_domain_errors_and_surface_geometry() {
   g.set_scope_star(1);
 
   // 1. Min args check (< 3 args) and max args check (> 4 args) via dispatch
-  ctx.assert_dispatch_rejected(g, {"fire", "#1"});
+  ctx.assert_dispatch_rejected(g, "fire #1");
   test::expect_contains(g.out.str(),
                         "Syntax: fire <ship> <target> [<strength>]");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"fire", "#1", "#2", "10", "extra"});
+  ctx.assert_dispatch_rejected(g, "fire #1 #2 10 extra");
   test::expect_contains(g.out.str(),
                         "Syntax: fire <ship> <target> [<strength>]");
 
   // 2. Bad target ship number, non-numeric strength, zero strength, missing
   // target
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"fire", "#1", "invalid"});
+  ctx.assert_dispatch_rejected(g, "fire #1 invalid");
   test::expect_contains(g.out.str(), "Bad ship number.");
 
   for (const std::string_view bad_strength : {"notanumber", "0", "-5"}) {
     g.out.str("");
-    ctx.assert_dispatch_rejected(
-        g, {"fire", "#1", "#2", std::string{bad_strength}});
+    ctx.assert_dispatch_rejected(g, std::format("fire #1 #2 {}", bad_strength));
     test::expect_contains(g.out.str(),
                           "Invalid strength: expected a positive integer.");
     test::expect_contains(g.out.str(),
@@ -229,18 +228,18 @@ void test_fire_domain_errors_and_surface_geometry() {
   }
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"fire", "#1", "#999", "10"});
+  ctx.assert_dispatch_rejected(g, "fire #1 #999 10");
 
   // 3. Target self
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"fire", "#1", "#1", "10"});
+  ctx.assert_dispatch_rejected(g, "fire #1 #1 10");
   test::expect_contains(g.out.str(), "Get real.");
 
   // 4. Inactive ship (tested via star-scope wildcard so fire_single_ship's
   // ShipIrradiated branch is exercised directly)
   ctx.em.mutate_ship(1, [](Ship& s) { s.set_active(false); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"fire", "*", "#2", "10"});
+  ctx.assert_dispatch_rejected(g, "fire * #2 10");
   test::expect_contains(g.out.str(), "is irradiated and inactive.");
   ctx.em.mutate_ship(1, [](Ship& s) { s.set_active(true); });
 
@@ -254,8 +253,7 @@ void test_fire_domain_errors_and_surface_geometry() {
                           .with_crew(5, 5)
                           .build();
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"fire", std::format("#{}", afv_id.value), "#2"});
+  ctx.assert_dispatch_rejected(g, std::format("fire #{} #2", afv_id.value));
   test::expect_contains(g.out.str(), "isn't landed on a planet!");
 
   // Land AFV at (0, 0) and target #2 in orbit -> rejected
@@ -264,8 +262,7 @@ void test_fire_domain_errors_and_surface_geometry() {
     s.set_land_coords({0, 0});
   });
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"fire", std::format("#{}", afv_id.value), "#2"});
+  ctx.assert_dispatch_rejected(g, std::format("fire #{} #2", afv_id.value));
   test::expect_contains(g.out.str(), "isn't landed on a planet!");
 
   // Land target #2 on a DIFFERENT planet (Star 2, Planet 1, and Star 1,
@@ -276,8 +273,7 @@ void test_fire_domain_errors_and_surface_geometry() {
     s.set_land_coords({0, 0});
   });
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"fire", std::format("#{}", afv_id.value), "#2"});
+  ctx.assert_dispatch_rejected(g, std::format("fire #{} #2", afv_id.value));
   test::expect_contains(
       g.out.str(),
       "Landed ships can only attack other landed ships if they are on the same "
@@ -289,8 +285,7 @@ void test_fire_domain_errors_and_surface_geometry() {
     s.set_land_coords({0, 0});
   });
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"fire", std::format("#{}", afv_id.value), "#2"});
+  ctx.assert_dispatch_rejected(g, std::format("fire #{} #2", afv_id.value));
   test::expect_contains(
       g.out.str(),
       "Landed ships can only attack other landed ships if they are on the same "
@@ -303,15 +298,13 @@ void test_fire_domain_errors_and_surface_geometry() {
     s.set_land_coords({5, 5});
   });
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"fire", std::format("#{}", afv_id.value), "#2"});
+  ctx.assert_dispatch_rejected(g, std::format("fire #{} #2", afv_id.value));
   test::expect_contains(g.out.str(), "You are not adjacent to your target!");
 
   // Land target #2 on adjacent sector (0, 1) -> succeeds!
   ctx.em.mutate_ship(2, [](Ship& s) { s.set_land_coords({0, 1}); });
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"fire", std::format("#{}", afv_id.value), "#2"}, 1);
+  ctx.assert_dispatch_success(g, std::format("fire #{} #2", afv_id.value), 1);
 
   // 6. Target self-retaliation (protect().retaliate) and laser fire clamping
   g.set_scope_star(1);
@@ -328,7 +321,7 @@ void test_fire_domain_errors_and_surface_geometry() {
     s.set_auto_retaliate(true);
   });
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"fire", "#1", "#2", "999"}, 1);
+  ctx.assert_dispatch_success(g, "fire #1 #2 999", 1);
   test::expect_contains(g.out.str(), "Laser strength set to");
   test::expect_lt(ctx.em.peek_ship(2)->destruct(), 50);
 
@@ -376,7 +369,7 @@ void test_protecting_ship_retaliation() {
   g.set_scope_star(1);
 
   // 1. Live protecting ship retaliates when target takes damage
-  ctx.assert_dispatch_success(g, {"fire", "#1", "#2", "10"}, 1);
+  ctx.assert_dispatch_success(g, "fire #1 #2 10", 1);
 
   const auto* escort = ctx.em.peek_ship(3);
   test::expect_true(escort != nullptr);
@@ -391,7 +384,7 @@ void test_protecting_ship_retaliation() {
   ctx.em.mutate_ship(3, [&](Ship& s) { ctx.em.destroy_ship(s); });
   const auto attacker_damage_before = ctx.em.peek_ship(1)->damage();
 
-  ctx.assert_dispatch_success(g, {"fire", "#1", "#2", "10"}, 1);
+  ctx.assert_dispatch_success(g, "fire #1 #2 10", 1);
   test::expect_eq(ctx.em.peek_ship(1)->damage(), attacker_damage_before);
 
   ctx.verify_universe_invariants();
@@ -444,7 +437,7 @@ void test_fire_crystal_overload_burnout_and_explosion() {
     ctx.em.mutate_star(1, [](Star& s) { s.set_AP(attacker, 10); });
     g.out.str("");
     ctx.assert_dispatch_success(
-        g, {"fire", std::format("#{}", burnout_ship.value), "#2", "1"}, 1);
+        g, std::format("fire #{} #2 1", burnout_ship.value), 1);
     const auto* s = ctx.em.peek_ship(burnout_ship);
     test::expect_true(s != nullptr && s->alive());
     if (!s->mounted()) {
@@ -475,8 +468,7 @@ void test_fire_crystal_overload_burnout_and_explosion() {
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(attacker, 5); });
   g.out.str("");
   ctx.assert_dispatch_success(
-      g, {"fire", std::format("#{}", star_explode_ship.value), "#2", "10000"},
-      1);
+      g, std::format("fire #{} #2 10000", star_explode_ship.value), 1);
   test::expect_contains(g.out.str(), "No attack.");
   test::expect_eq(ctx.em.peek_star(1)->AP(attacker), 4);
   test::expect_throws<EntityNotFoundError>(

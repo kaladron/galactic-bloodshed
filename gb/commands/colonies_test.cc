@@ -50,32 +50,31 @@ void test_colonies_dispatch() {
 
   // 1. Colonization report all stars (covers explored colony + alien co-owner,
   //    uncolonized explored planet on Vega, and unexplored planet on Antares)
-  ctx.assert_dispatch_success(g, {"colonies"});
+  ctx.assert_dispatch_success(g, "colonies");
   test::expect_contains(g.out.str(), "Colonization Report");
   test::expect_contains(g.out.str(), "Sol");
   test::expect_contains(g.out.str(), "Eart*");
 
   // 2. Colonization report for specific star & non-controlling governor
-  ctx.assert_dispatch_success(g, {"colonies", "/Sol"});
+  ctx.assert_dispatch_success(g, "colonies /Sol");
   test::expect_contains(g.out.str(), "Sol");
   ctx.em.mutate_race(p1, [](Race& r) { r.appoint_governor(2); });
   g.set_governor(governor_t{2});
-  ctx.assert_dispatch_success(g, {"colonies", "/Sol"});
+  ctx.assert_dispatch_success(g, "colonies /Sol");
   test::expect_false(g.out.str().contains("Earth"));
   g.set_governor(governor_t{1});
 
   // 3. Unexplored star and invalid/universe/ship locations
   ctx.em.mutate_star(3, [](Star& s) { s.clear_explored_by(p1); });
-  ctx.assert_dispatch_success(g, {"colonies"});
-  ctx.assert_dispatch_success(
-      g, {"colonies", "/Antares", "/NoSuchStar", "/", "#1"});
+  ctx.assert_dispatch_success(g, "colonies");
+  ctx.assert_dispatch_success(g, "colonies /Antares /NoSuchStar / #1");
   test::expect_contains(g.out.str(), "Bad location `/NoSuchStar'.");
   test::expect_contains(g.out.str(), "Bad location `/'.");
   test::expect_contains(g.out.str(), "Bad location `#1'.");
 
   // 4. JSON mode (including multi-target error stanzas)
   g.set_ui_mode(UiMode::JSON);
-  ctx.assert_dispatch_success(g, {"colonies", "/Sol", "/NoSuchStar"});
+  ctx.assert_dispatch_success(g, "colonies /Sol /NoSuchStar");
   test::expect_contains(g.out.str(), R"("type":"error")");
   test::expect_contains(g.out.str(), R"("code":"bad_location")");
   test::expect_contains(g.out.str(), R"("type":"planet")");

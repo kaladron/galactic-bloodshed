@@ -23,27 +23,27 @@ void test_governors_list() {
   GameObj g(ctx.em, registry);
 
   ctx.setup_game_obj(g, 1, 1);
-  ctx.assert_dispatch_success(g, {"governors"});
+  ctx.assert_dispatch_success(g, "governors");
   test::expect_contains(g.out.str(), "Password");
   test::expect_contains(g.out.str(), "leadpass");
   test::expect_contains(g.out.str(), format_timestamp(1'000'000));
 
   g.out.str("");
   ctx.setup_game_obj(g, 1, 2);
-  ctx.assert_dispatch_success(g, {"governors"});
+  ctx.assert_dispatch_success(g, "governors");
   test::expect_false(g.out.str().contains("Password"));
   test::expect_false(g.out.str().contains("leadpass"));
 
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
   ctx.setup_game_obj(g, 1, 1);
-  ctx.assert_dispatch_success(g, {"governors"});
+  ctx.assert_dispatch_success(g, "governors");
   test::expect_contains(g.out.str(), R"("type":"race")");
   test::expect_contains(g.out.str(), R"("name":"GovOne")");
 
   g.out.str("");
   ctx.setup_game_obj(g, 1, 2);
-  ctx.assert_dispatch_success(g, {"governors"});
+  ctx.assert_dispatch_success(g, "governors");
   test::expect_contains(g.out.str(), R"("type":"race")");
   test::expect_contains(g.out.str(), R"("name":"GovOne")");
 }
@@ -62,7 +62,7 @@ void test_password_change_validation_and_modes() {
   for (const std::string_view bad_gov : {"abc", "0"}) {
     g.out.str("");
     ctx.assert_dispatch_rejected(
-        g, {"governors", std::string{bad_gov}, "password", "newpass"});
+        g, std::format("governors {} password newpass", bad_gov));
     test::expect_contains(g.out.str(),
                           "Invalid governor: expected a positive integer.");
     test::expect_contains(g.out.str(),
@@ -70,48 +70,48 @@ void test_password_change_validation_and_modes() {
   }
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"governors", "2"});
+  ctx.assert_dispatch_rejected(g, "governors 2");
   test::expect_contains(g.out.str(), "Expected 'password'.");
   test::expect_contains(g.out.str(),
                         "Syntax: governors [<gov> password <password>]");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"governors", "2", "bogus", "newpass"});
+  ctx.assert_dispatch_rejected(g, "governors 2 bogus newpass");
   test::expect_contains(g.out.str(), "Expected 'password'.");
   test::expect_contains(g.out.str(),
                         "Syntax: governors [<gov> password <password>]");
 
   g.out.str("");
   const auto before_inactive = ctx.db.total_changes();
-  ctx.assert_dispatch_rejected(g, {"governors", "9", "password", "newpass"});
+  ctx.assert_dispatch_rejected(g, "governors 9 password newpass");
   test::expect_contains(g.out.str(), "That governor is inactive");
   test::expect_eq(ctx.db.total_changes(), before_inactive);
 
   g.out.str("");
   ctx.setup_game_obj(g, 1, 2);
-  ctx.assert_dispatch_rejected(g, {"governors", "1", "password", "hacked"});
+  ctx.assert_dispatch_rejected(g, "governors 1 password hacked");
   test::expect_contains(g.out.str(), "You can only change your own password");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"governors", "2", "password"});
+  ctx.assert_dispatch_rejected(g, "governors 2 password");
   test::expect_contains(g.out.str(), "Missing password.");
   test::expect_contains(g.out.str(),
                         "Syntax: governors [<gov> password <password>]");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"governors", "2", "password", "foo", "bar"});
+  ctx.assert_dispatch_rejected(g, "governors 2 password foo bar");
   test::expect_contains(g.out.str(),
                         "Syntax: governors [<gov> password <password>]");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"governors", "2", "password", "selfpass"});
+  ctx.assert_dispatch_success(g, "governors 2 password selfpass");
   test::expect_contains(g.out.str(), "Password changed.");
   test::expect_eq(ctx.em.peek_race(1)->governor(2).password, "selfpass");
 
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
   ctx.setup_game_obj(g, 1, 1);
-  ctx.assert_dispatch_success(g, {"governors", "2", "password", "newpass"});
+  ctx.assert_dispatch_success(g, "governors 2 password newpass");
   test::expect_eq(ctx.em.peek_race(1)->governor(2).password, "newpass");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), "Password changed.");
@@ -121,7 +121,7 @@ void test_password_change_validation_and_modes() {
   ctx.em.mutate_race(1, [](Race& r) { r.set_role(RaceRole::Guest); });
   g.out.str("");
   const auto before_guest = ctx.db.total_changes();
-  ctx.assert_dispatch_rejected(g, {"governors", "2", "password", "evennewer"});
+  ctx.assert_dispatch_rejected(g, "governors 2 password evennewer");
   test::expect_contains(g.out.str(), "Guest races cannot change passwords");
   test::expect_eq(ctx.db.total_changes(), before_guest);
 }

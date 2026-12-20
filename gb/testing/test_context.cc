@@ -50,21 +50,23 @@ void TestContext::setup_game_obj(GameObj& g, player_t player, governor_t gov) {
 
 bool TestContext::dispatch(GameObj& g,
                            const GB::commands::CommandDescriptor& desc,
-                           const command_t& argv) {
+                           std::string_view command) {
   g.out.clear();
-  return GB::commands::dispatch_command(g, desc, join_argv(argv));
+  return GB::commands::dispatch_command(g, desc, command);
 }
 
-bool TestContext::dispatch(GameObj& g, const command_t& argv) {
-  if (argv.empty()) return false;
-  const auto* desc = GB::commands::find_command_descriptor(argv[0]);
+bool TestContext::dispatch(GameObj& g, std::string_view command) {
+  GB::commands::ArgCursor cursor(command);
+  const auto cmd_name = cursor.next();
+  if (!cmd_name) return false;
+  const auto* desc = GB::commands::find_command_descriptor(*cmd_name);
   if (!desc) return false;
-  return dispatch(g, *desc, argv);
+  return dispatch(g, *desc, command);
 }
 
 void TestContext::assert_dispatch_success(
     GameObj& g, const GB::commands::CommandDescriptor& desc,
-    const command_t& argv, ap_t expected_star_ap_deducted,
+    std::string_view command, ap_t expected_star_ap_deducted,
     ap_t expected_univ_ap_deducted) {
   ap_t initial_star_ap = 0;
   starnum_t snum = g.snum();
@@ -86,7 +88,7 @@ void TestContext::assert_dispatch_success(
     initial_univ_ap = 0;
   }
 
-  bool ok = dispatch(g, desc, argv);
+  bool ok = dispatch(g, desc, command);
   test::expect_true(
       ok, std::format("Expected command dispatch to succeed, output was: {}",
                       g.out.str()));
@@ -108,20 +110,30 @@ void TestContext::assert_dispatch_success(
   }
 }
 
+void TestContext::assert_dispatch_success_line(GameObj& g,
+                                               std::string_view command,
+                                               ap_t expected_star_ap_deducted,
+                                               ap_t expected_univ_ap_deducted) {
+  GB::commands::ArgCursor cursor(command);
+  const std::string_view cmd_name =
+      test::require_value(cursor.next(), "command must not be empty");
+  const auto* desc = GB::commands::find_command_descriptor(cmd_name);
+  test::expect_true(desc != nullptr,
+                    "Command descriptor must exist for dispatch");
+  assert_dispatch_success(g, *desc, command, expected_star_ap_deducted,
+                          expected_univ_ap_deducted);
+}
+
 void TestContext::assert_dispatch_success(GameObj& g, const command_t& argv,
                                           ap_t expected_star_ap_deducted,
                                           ap_t expected_univ_ap_deducted) {
-  test::expect_false(argv.empty(), "argv must not be empty");
-  const auto* desc = GB::commands::find_command_descriptor(argv[0]);
-  test::expect_true(desc != nullptr,
-                    "Command descriptor must exist for dispatch");
-  assert_dispatch_success(g, *desc, argv, expected_star_ap_deducted,
-                          expected_univ_ap_deducted);
+  assert_dispatch_success_line(g, join_argv(argv), expected_star_ap_deducted,
+                               expected_univ_ap_deducted);
 }
 
 void TestContext::assert_dispatch_rejected(
     GameObj& g, const GB::commands::CommandDescriptor& desc,
-    const command_t& argv) {
+    std::string_view command) {
   ap_t initial_star_ap = 0;
   starnum_t snum = g.snum();
   bool has_star = false;
@@ -143,7 +155,7 @@ void TestContext::assert_dispatch_rejected(
   } catch (const EntityNotFoundError&) {
   }
 
-  bool ok = dispatch(g, desc, argv);
+  bool ok = dispatch(g, desc, command);
   test::expect_false(
       ok,
       std::format("Expected command dispatch to be rejected, output was: {}",
@@ -176,12 +188,19 @@ void TestContext::assert_dispatch_rejected(
   }
 }
 
-void TestContext::assert_dispatch_rejected(GameObj& g, const command_t& argv) {
-  test::expect_false(argv.empty(), "argv must not be empty");
-  const auto* desc = GB::commands::find_command_descriptor(argv[0]);
+void TestContext::assert_dispatch_rejected_line(GameObj& g,
+                                                std::string_view command) {
+  GB::commands::ArgCursor cursor(command);
+  const std::string_view cmd_name =
+      test::require_value(cursor.next(), "command must not be empty");
+  const auto* desc = GB::commands::find_command_descriptor(cmd_name);
   test::expect_true(desc != nullptr,
                     "Command descriptor must exist for dispatch");
-  assert_dispatch_rejected(g, *desc, argv);
+  assert_dispatch_rejected(g, *desc, command);
+}
+
+void TestContext::assert_dispatch_rejected(GameObj& g, const command_t& argv) {
+  assert_dispatch_rejected_line(g, join_argv(argv));
 }
 
 void TestContext::verify_universe_invariants(std::source_location loc) {

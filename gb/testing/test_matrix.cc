@@ -110,14 +110,26 @@ TestCommandMatrix::TestCommandMatrix(TestContext& ctx,
                                      std::string_view cmd_name)
     : ctx_(ctx), desc_(*GB::commands::find_command_descriptor(cmd_name)) {}
 
-TestCommandMatrix& TestCommandMatrix::with_valid_argv(command_t argv) {
-  valid_argv_ = std::move(argv);
+TestCommandMatrix&
+TestCommandMatrix::with_valid_command(std::string_view command) {
+  valid_command_ = std::string{command};
   return *this;
 }
 
-TestCommandMatrix& TestCommandMatrix::with_invalid_argv(command_t argv) {
-  invalid_argv_ = std::move(argv);
+TestCommandMatrix&
+TestCommandMatrix::with_invalid_command(std::string_view command) {
+  invalid_command_ = std::string{command};
   return *this;
+}
+
+TestCommandMatrix& TestCommandMatrix::with_valid_argv(const command_t& argv) {
+  return with_valid_command(argv | std::views::join_with(' ') |
+                            std::ranges::to<std::string>());
+}
+
+TestCommandMatrix& TestCommandMatrix::with_invalid_argv(const command_t& argv) {
+  return with_invalid_command(argv | std::views::join_with(' ') |
+                              std::ranges::to<std::string>());
 }
 
 TestCommandMatrix&
@@ -137,7 +149,7 @@ TestCommandMatrix& TestCommandMatrix::with_expected_univ_ap(ap_t ap) {
 }
 
 void TestCommandMatrix::run_happy_path(GameObj& g) const {
-  ctx_.assert_dispatch_success(g, desc_, valid_argv_, expected_star_ap_,
+  ctx_.assert_dispatch_success(g, desc_, valid_command_, expected_star_ap_,
                                expected_univ_ap_);
 }
 
@@ -165,7 +177,7 @@ void TestCommandMatrix::run_insufficient_ap_check(GameObj& g) const {
     });
   }
 
-  ctx_.assert_dispatch_rejected(g, desc_, valid_argv_);
+  ctx_.assert_dispatch_rejected(g, desc_, valid_command_);
 
   if (expected_star_ap_ > 0) {
     try {
@@ -185,7 +197,7 @@ void TestCommandMatrix::run_scope_checks(GameObj& g) const {
   const auto saved = SavedGameObjState::capture(g);
   for (const Place& place : invalid_scopes_) {
     g.set_scope(place);
-    ctx_.assert_dispatch_rejected(g, desc_, valid_argv_);
+    ctx_.assert_dispatch_rejected(g, desc_, valid_command_);
     saved.restore(ctx_.em, g);
   }
 }
@@ -197,7 +209,7 @@ bool TestCommandMatrix::run_json_mode_check(GameObj& g) const {
 
   g.set_ui_mode(UiMode::JSON);
   const auto before_changes = ctx_.db.total_changes();
-  ctx_.assert_dispatch_success(g, desc_, valid_argv_, expected_star_ap_,
+  ctx_.assert_dispatch_success(g, desc_, valid_command_, expected_star_ap_,
                                expected_univ_ap_);
   const bool mutated_db = (ctx_.db.total_changes() > before_changes);
   validate_ndjson_output(g.out.view(), desc_.name);
@@ -223,9 +235,9 @@ void TestCommandMatrix::run_guest_check(GameObj& g,
 
   const auto guest_before = ctx_.db.total_changes();
   if (expect_rejected) {
-    ctx_.assert_dispatch_rejected(g, desc_, valid_argv_);
+    ctx_.assert_dispatch_rejected(g, desc_, valid_command_);
   } else {
-    ctx_.assert_dispatch_success(g, desc_, valid_argv_, 0, 0);
+    ctx_.assert_dispatch_success(g, desc_, valid_command_, 0, 0);
   }
   test::expect_eq(ctx_.db.total_changes(), guest_before,
                   "Guest execution must never modify SQLite");
@@ -246,9 +258,9 @@ void TestCommandMatrix::run_guest_check(GameObj& g) const {
 }
 
 void TestCommandMatrix::run_domain_error_check(GameObj& g) const {
-  if (invalid_argv_.empty()) return;
+  if (invalid_command_.empty()) return;
   const auto saved = SavedGameObjState::capture(g);
-  ctx_.assert_dispatch_rejected(g, desc_, invalid_argv_);
+  ctx_.assert_dispatch_rejected(g, desc_, invalid_command_);
   saved.restore(ctx_.em, g);
 }
 

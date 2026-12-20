@@ -39,7 +39,7 @@ void test_emulate_matrix() {
   ctx.em.mutate_planet(3, 1, [](Planet& p) { p.clear_explored_by(2); });
   ctx.setup_game_obj(g, 1, 1);
   g.set_god(true);
-  ctx.assert_dispatch_success(g, {"cs", std::format("#{}", deity_ship)});
+  ctx.assert_dispatch_success(g, std::format("cs #{}", deity_ship));
   g.out.str("");
 
   test::expect_true(GB::commands::dispatch_command(g, GB::commands::emulate_cmd,
@@ -105,21 +105,20 @@ void test_emulate_matrix() {
   test::expect_contains(g.out.str(), "Governor 3 is not active.");
 
   // Trailing garbage, bad governor number, and extra arguments
-  ctx.assert_dispatch_rejected(g, {"emulate", "2abc", "1"});
+  ctx.assert_dispatch_rejected(g, "emulate 2abc 1");
   test::expect_contains(g.out.str(),
                         "Invalid player: expected a positive integer.");
-  for (const command_t& bad : std::initializer_list<command_t>{
-           {"emulate", "2", "1xyz"}, {"emulate", "2", "bad"}}) {
+  for (const std::string_view bad : {"emulate 2 1xyz", "emulate 2 bad"}) {
     ctx.assert_dispatch_rejected(g, bad);
     test::expect_contains(g.out.str(),
                           "Invalid governor: expected a positive integer.");
   }
-  ctx.assert_dispatch_rejected(g, {"emulate", "2", "1", "extra"});
+  ctx.assert_dispatch_rejected(g, "emulate 2 1 extra");
   test::expect_contains(g.out.str(), "Syntax: emulate <player> <governor>");
 
   // JSON mode
   g.set_ui_mode(UiMode::JSON);
-  ctx.assert_dispatch_success(g, {"emulate", "2", "2"});
+  ctx.assert_dispatch_success(g, "emulate 2 2");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(),
                         R"(Emulating Klingons \"Governor2\" [2,2])");
@@ -130,7 +129,7 @@ void test_emulate_matrix() {
   // Revoking the emulated governor restores native Deity identity cleanly
   ctx.em.mutate_race(2, [](Race& r) { (void)r.revoke_governor(2, 1); });
   g.set_ui_mode(UiMode::ASCII);
-  ctx.assert_dispatch_rejected(g, {"treasury"});
+  ctx.assert_dispatch_rejected(g, "treasury");
   test::expect_contains(
       g.out.str(),
       "Emulated session ended; restored DeityRace \"Supreme\" [1,1].");
@@ -141,7 +140,7 @@ void test_emulate_matrix() {
 
   // Cannot emulate a dissolved empire
   ctx.em.mutate_race(2, [](Race& r) { r.set_dissolved(true); });
-  ctx.assert_dispatch_rejected(g, {"emulate", "2", "1"});
+  ctx.assert_dispatch_rejected(g, "emulate 2 1");
   test::expect_contains(g.out.str(), "Player 2 has dissolved.");
   ctx.em.mutate_race(2, [](Race& r) { r.set_dissolved(false); });
 
@@ -150,10 +149,10 @@ void test_emulate_matrix() {
   ctx.em.mutate_race(1, [](Race& r) { r.appoint_governor(2, {.name = "D2"}); });
   ctx.setup_game_obj(g, 1, 2);
   g.set_god(true);
-  ctx.assert_dispatch_success(g, {"emulate", "2", "1"});
+  ctx.assert_dispatch_success(g, "emulate 2 1");
   ctx.em.mutate_race(2, [](Race& r) { r.set_dissolved(true); });
   ctx.em.mutate_race(1, [](Race& r) { (void)r.revoke_governor(2, 1); });
-  ctx.assert_dispatch_rejected(g, {"treasury"});
+  ctx.assert_dispatch_rejected(g, "treasury");
   test::expect_true(g.disconnect_requested());
   test::expect_contains(g.out.str(), "Your session is no longer active.");
 
@@ -161,10 +160,10 @@ void test_emulate_matrix() {
   ctx.setup_game_obj(g, 1, 1);
   g.set_god(true);
   ctx.em.mutate_race(2, [](Race& r) { r.set_dissolved(false); });
-  ctx.assert_dispatch_success(g, {"emulate", "2", "1"});
+  ctx.assert_dispatch_success(g, "emulate 2 1");
   ctx.em.mutate_race(2, [](Race& r) { r.set_dissolved(true); });
   ctx.em.mutate_race(1, [](Race& r) { r.set_dissolved(true); });
-  ctx.assert_dispatch_rejected(g, {"treasury"});
+  ctx.assert_dispatch_rejected(g, "treasury");
   test::expect_true(g.disconnect_requested());
 }
 

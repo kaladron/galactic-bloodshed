@@ -25,7 +25,7 @@ void test_highlight_database_persistence() {
   // TEST 1: Set highlight to player 2
   std::println(std::cout, "  Testing: Set highlight to player 2");
   {
-    ctx.assert_dispatch_success(g, {"highlight", "2"});
+    ctx.assert_dispatch_success(g, "highlight 2");
 
     // Verify database: highlight should be set to 2
     ctx.em.clear_cache();
@@ -38,8 +38,7 @@ void test_highlight_database_persistence() {
   // TEST 2: Change highlight to self
   std::println(std::cout, "  Testing: Change highlight to self");
   {
-    ctx.assert_dispatch_success(
-        g, {"highlight", std::format("{}", self_id.value)});
+    ctx.assert_dispatch_success(g, std::format("highlight {}", self_id.value));
 
     ctx.em.clear_cache();
     const auto* saved = ctx.em.peek_race(self_id);
@@ -51,7 +50,7 @@ void test_highlight_database_persistence() {
   // TEST 3: Change back to player 2
   std::println(std::cout, "  Testing: Change back to player 2");
   {
-    ctx.assert_dispatch_success(g, {"highlight", "2"});
+    ctx.assert_dispatch_success(g, "highlight 2");
 
     ctx.em.clear_cache();
     const auto* saved = ctx.em.peek_race(self_id);
@@ -63,7 +62,7 @@ void test_highlight_database_persistence() {
   // TEST 4: Invalid player number
   std::println(std::cout, "  Testing: Invalid player number");
   {
-    ctx.assert_dispatch_rejected(g, {"highlight", "999"});
+    ctx.assert_dispatch_rejected(g, "highlight 999");
 
     std::string out_str = g.out.str();
     test::expect_contains(out_str, "No such player");
@@ -78,11 +77,10 @@ void test_highlight_database_persistence() {
   }
 
   // TEST 5: Extra arguments rejected and JSON output mode
-  ctx.assert_dispatch_rejected(g, {"highlight", "2", "extra"});
+  ctx.assert_dispatch_rejected(g, "highlight 2 extra");
   test::expect_contains(g.out.str(), "Syntax: highlight <player>");
   g.set_ui_mode(UiMode::JSON);
-  ctx.assert_dispatch_success(g,
-                              {"highlight", std::format("{}", self_id.value)});
+  ctx.assert_dispatch_success(g, std::format("highlight {}", self_id.value));
   test::expect_eq(ctx.em.peek_race(self_id)->leader().toggle.highlight,
                   self_id);
   test::expect_contains(g.out.str(), R"("type":"race")");

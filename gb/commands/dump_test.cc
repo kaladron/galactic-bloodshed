@@ -51,7 +51,7 @@ void test_dump_happy_paths() {
   g.set_scope_star(1);
 
   // 1. Dump exploration data (10 AP deducted via FixedStar)
-  ctx.assert_dispatch_success(g, {"dump", "Klingons"}, 10);
+  ctx.assert_dispatch_success(g, "dump Klingons", 10);
   test::expect_contains(g.out.str(), "Exploration Data transferred");
 
   const auto* p_after = ctx.em.peek_planet(1, 1);
@@ -68,7 +68,7 @@ void test_dump_happy_paths() {
     s.clear_explored_by(recipient);
   });
   g.set_god(true);
-  ctx.assert_dispatch_success(g, {"dump", "Klingons"}, 0);
+  ctx.assert_dispatch_success(g, "dump Klingons", 0);
   test::expect_true(ctx.em.peek_star(3)->is_explored_by(recipient));
   g.set_god(false);
 
@@ -91,7 +91,7 @@ void test_dump_insufficient_ap() {
   ctx.setup_game_obj(g, donor, 1);
   g.set_scope_star(1);
 
-  ctx.assert_dispatch_rejected(g, {"dump", "Klingons"});
+  ctx.assert_dispatch_rejected(g, "dump Klingons");
   test::expect_contains(g.out.str(), "You don't have 10 action points there.");
 }
 
@@ -108,7 +108,7 @@ void test_dump_role_rejections() {
     ctx.setup_game_obj(g, recipient, 1);
     g.set_scope_star(1);
 
-    ctx.assert_dispatch_rejected(g, {"dump", "Federation"});
+    ctx.assert_dispatch_rejected(g, "dump Federation");
     test::expect_contains(g.out.str(), "Guest races cannot use this command.");
   }
 
@@ -119,7 +119,7 @@ void test_dump_role_rejections() {
     ctx.setup_game_obj(g, donor, 2);
     g.set_scope_star(1);
 
-    ctx.assert_dispatch_rejected(g, {"dump", "Klingons"});
+    ctx.assert_dispatch_rejected(g, "dump Klingons");
     test::expect_contains(g.out.str(),
                           "Only the leader (Governor 1) may use this command.");
   }
@@ -135,12 +135,12 @@ void test_dump_domain_errors() {
   g.set_scope_star(1);
 
   // 1. Min args check (< 2 args)
-  ctx.assert_dispatch_rejected(g, {"dump"});
+  ctx.assert_dispatch_rejected(g, "dump");
   test::expect_contains(g.out.str(), "Syntax: dump <player> [<place> ...]");
 
   // 2. Invalid player name
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"dump", "NonExistentPlayer"});
+  ctx.assert_dispatch_rejected(g, "dump NonExistentPlayer");
   test::expect_contains(g.out.str(), "No such player");
 }
 
@@ -158,7 +158,7 @@ void test_dump_specific_places() {
   ctx.em.mutate_star(1, [](Star& s) { s.clear_explored_by(recipient); });
 
   // 1. Dump specific star (/Sol)
-  ctx.assert_dispatch_success(g, {"dump", "Klingons", "/Sol"}, 10);
+  ctx.assert_dispatch_success(g, "dump Klingons /Sol", 10);
   test::expect_contains(g.out.str(), "Exploration Data transferred");
   test::expect_true(ctx.em.peek_planet(1, 1)->is_explored_by(recipient));
   test::expect_true(ctx.em.peek_star(1)->is_explored_by(recipient));
@@ -169,7 +169,7 @@ void test_dump_specific_places() {
 
   // 2. Dump specific planet (/Sol/Earth)
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"dump", "Klingons", "/Sol/Earth"}, 10);
+  ctx.assert_dispatch_success(g, "dump Klingons /Sol/Earth", 10);
   test::expect_contains(g.out.str(), "Exploration Data transferred");
   test::expect_true(ctx.em.peek_planet(1, 1)->is_explored_by(recipient));
 
@@ -179,13 +179,12 @@ void test_dump_specific_places() {
       .in_deep_space()
       .build();
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"dump", "Klingons", "/", "#1", "/NonExistentStar"}, 10);
+  ctx.assert_dispatch_success(g, "dump Klingons / #1 /NonExistentStar", 10);
   test::expect_contains(g.out.str(), "Exploration Data transferred");
 
   // 4. JSON mode
   g.set_ui_mode(UiMode::JSON);
-  ctx.assert_dispatch_success(g, {"dump", "Klingons", "/Sol"}, 10);
+  ctx.assert_dispatch_success(g, "dump Klingons /Sol", 10);
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), "Exploration Data transferred");
 }
@@ -200,8 +199,8 @@ void test_dump_matrix() {
   g.set_scope_star(1);
 
   TestCommandMatrix(ctx, "dump")
-      .with_valid_argv({"dump", "Klingons"})
-      .with_invalid_argv({"dump", "NonExistentPlayer"})
+      .with_valid_command("dump Klingons")
+      .with_invalid_command("dump NonExistentPlayer")
       .with_expected_star_ap(10)
       .run_matrix(g);
 }

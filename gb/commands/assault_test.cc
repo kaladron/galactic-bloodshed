@@ -83,7 +83,7 @@ void test_assault_happy_path_and_json_presentation() {
   g.set_scope_star(1);
 
   // 1. Successful assault (1 AP deducted via dynamic AP)
-  ctx.assert_dispatch_success(g, {"assault", "#1", "#3"}, 1);
+  ctx.assert_dispatch_success(g, "assault #1 #3", 1);
   test::expect_contains(g.out.str(), "Damage taken:  You:");
   test::expect_true(g.out.str().contains("VICTORY") ||
                     g.out.str().contains("CAPTURED"));
@@ -101,7 +101,7 @@ void test_assault_happy_path_and_json_presentation() {
   });
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"assault", "#1", "#3"}, 1);
+  ctx.assert_dispatch_success(g, "assault #1 #3", 1);
   test::expect_contains(g.out.str(), R"("type":"combat_event")");
   test::expect_contains(g.out.str(), R"("kind":"assault")");
 
@@ -120,7 +120,7 @@ void test_assault_insufficient_ap_and_guest_rejection() {
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_star(1);
 
-  ctx.assert_dispatch_rejected(g, {"assault", "#1", "#3"});
+  ctx.assert_dispatch_rejected(g, "assault #1 #3");
   test::expect_contains(g.out.str(), "action points");
 
   // Guest race rejection
@@ -129,7 +129,7 @@ void test_assault_insufficient_ap_and_guest_rejection() {
   ctx.setup_game_obj(g2, defender, 1);
   g2.set_scope_star(1);
 
-  ctx.assert_dispatch_rejected(g2, {"assault", "#3", "#1"});
+  ctx.assert_dispatch_rejected(g2, "assault #3 #1");
   test::expect_contains(g2.out.str(), "Guest races cannot use this command.");
 
   ctx.verify_universe_invariants();
@@ -149,35 +149,35 @@ void test_assault_validation_and_ap_invariants() {
 
   // 0. Min args check and max args check via dispatcher
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"assault"});
+  ctx.assert_dispatch_rejected(g, "assault");
   test::expect_contains(g.out.str(), "Syntax: assault ");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"assault", "#1", "#3", "5", "mil", "extra"});
+  ctx.assert_dispatch_rejected(g, "assault #1 #3 5 mil extra");
   test::expect_contains(g.out.str(), "Syntax: assault ");
 
   // 1. Invalid population type ("aliens"), reversed args, and invalid boarders
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"assault", "#1", "#3", "5", "aliens"});
+  ctx.assert_dispatch_rejected(g, "assault #1 #3 5 aliens");
   test::expect_contains(g.out.str(), "Assault with what?");
-  ctx.assert_dispatch_rejected(g, {"assault", "#1", "#3", "civ", "5"});
+  ctx.assert_dispatch_rejected(g, "assault #1 #3 civ 5");
   test::expect_contains(g.out.str(), "Too many arguments.");
   test::expect_contains(g.out.str(), "Syntax: assault ");
-  ctx.assert_dispatch_rejected(g, {"assault", "#1", "#3", "0"});
+  ctx.assert_dispatch_rejected(g, "assault #1 #3 0");
   test::expect_contains(g.out.str(),
                         "Invalid boarders: expected a positive integer.");
   test::expect_contains(g.out.str(), "Syntax: assault ");
-  ctx.assert_dispatch_rejected(g, {"assault", "#1", "#3", "aliens"});
+  ctx.assert_dispatch_rejected(g, "assault #1 #3 aliens");
   test::expect_contains(g.out.str(),
                         "Invalid boarders: expected a positive integer.");
   test::expect_contains(g.out.str(), "Syntax: assault ");
-  ctx.assert_dispatch_rejected(g, {"assault", "#1", "#3", "civ"});
+  ctx.assert_dispatch_rejected(g, "assault #1 #3 civ");
   test::expect_contains(g.out.str(),
                         "You have no crew on this ship to assault with.");
   test::expect_eq(ctx.em.peek_star(1)->AP(attacker), 5);
 
   // Hoisted target parsing fails even when source ship selector matches none
-  ctx.assert_dispatch_rejected(g, {"assault", "#999", "badnum"});
+  ctx.assert_dispatch_rejected(g, "assault #999 badnum");
   test::expect_contains(g.out.str(), "Invalid ship number.");
 
   // 2. Pods cannot assault
@@ -189,14 +189,13 @@ void test_assault_validation_and_ap_invariants() {
                          .with_fuel(100.0)
                          .build();
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"assault", std::format("#{}", pod_id.value), "#3"});
+  ctx.assert_dispatch_rejected(g, std::format("assault #{} #3", pod_id.value));
   test::expect_contains(g.out.str(), "Sorry. Pods cannot be used to assault.");
   test::expect_eq(ctx.em.peek_star(1)->AP(attacker), 5);
 
   // 3. No civilians on ship when assaulting with "civ"
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"assault", "#1", "#3", "5", "civ"});
+  ctx.assert_dispatch_rejected(g, "assault #1 #3 5 civ");
   test::expect_contains(g.out.str(),
                         "You have no crew on this ship to assault with.");
   test::expect_eq(ctx.em.peek_star(1)->AP(attacker), 5);
@@ -204,10 +203,10 @@ void test_assault_validation_and_ap_invariants() {
   // 4. No troops on ship when assaulting with "mil" (4-arg and 5-arg forms)
   ctx.em.mutate_ship(1, [](Ship& s) { s.admin_override_troops(0); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"assault", "#1", "#3", "mil"});
+  ctx.assert_dispatch_rejected(g, "assault #1 #3 mil");
   test::expect_contains(g.out.str(),
                         "You have no troops on this ship to assault with.");
-  ctx.assert_dispatch_rejected(g, {"assault", "#1", "#3", "5", "mil"});
+  ctx.assert_dispatch_rejected(g, "assault #1 #3 5 mil");
   test::expect_contains(g.out.str(),
                         "You have no troops on this ship to assault with.");
   test::expect_eq(ctx.em.peek_star(1)->AP(attacker), 5);
@@ -220,19 +219,18 @@ void test_assault_validation_and_ap_invariants() {
                         .in_star_orbit(1, 100.0, 200.0)
                         .build();
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"assault", "#1", std::format("#{}", vn_id.value)});
+  ctx.assert_dispatch_rejected(g, std::format("assault #1 #{}", vn_id.value));
   test::expect_contains(g.out.str(), "You can't assault Von Neumann machines.");
   test::expect_eq(ctx.em.peek_star(1)->AP(attacker), 5);
 
   // 6. Cannot use a docked ship or hangar-berthed ship to assault
   ctx.em.mutate_ship(1, [](Ship& s) { s.dock_with_ship(2); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"assault", "#1", "#3"});
+  ctx.assert_dispatch_rejected(g, "assault #1 #3");
   test::expect_contains(g.out.str(), "Your ship is already docked.");
   ctx.em.mutate_ship(1, [](Ship& s) { s.dock_into_carrier(2); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"assault", "#1", "#3"});
+  ctx.assert_dispatch_rejected(g, "assault #1 #3");
   test::expect_contains(g.out.str(), "Your ship is landed on another ship.");
   ctx.em.mutate_ship(1, [](Ship& s) { s.enter_star_orbit(1); });
   test::expect_eq(ctx.em.peek_star(1)->AP(attacker), 5);
@@ -244,7 +242,7 @@ void test_assault_validation_and_ap_invariants() {
     s.admin_override_radiation(85);
   });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"assault", "#1", "#3"});
+  ctx.assert_dispatch_rejected(g, "assault #1 #3");
   test::expect_contains(g.out.str(), "is irradiated 85% and inactive.");
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.set_active(true);
@@ -252,24 +250,24 @@ void test_assault_validation_and_ap_invariants() {
   });
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"assault", "#1", "#1"});
+  ctx.assert_dispatch_rejected(g, "assault #1 #1");
   test::expect_contains(g.out.str(), "You can't dock with yourself!");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"assault", "#1", "#9999"});
+  ctx.assert_dispatch_rejected(g, "assault #1 #9999");
   test::expect_contains(g.out.str(), "The ship wasn't found.");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"assault", "#1", "badnum"});
+  ctx.assert_dispatch_rejected(g, "assault #1 badnum");
   test::expect_contains(g.out.str(), "Invalid ship number.");
 
   ctx.em.mutate_ship(3, [](Ship& s) { s.enter_deep_space(); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"assault", "#1", "#3"});
+  ctx.assert_dispatch_rejected(g, "assault #1 #3");
   test::expect_contains(g.out.str(), "Those ships are not in the same scope.");
   // Cross-star orbit (same LEVEL_STAR, different storbits) and dead target
   ctx.em.mutate_ship(3, [](Ship& s) { s.enter_star_orbit(2); });
-  ctx.assert_dispatch_rejected(g, {"assault", "#1", "#3"});
+  ctx.assert_dispatch_rejected(g, "assault #1 #3");
   test::expect_contains(g.out.str(), "Those ships are not in the same scope.");
   {
     auto dws = ctx.em.create_deferred_write_scope();
@@ -277,19 +275,19 @@ void test_assault_validation_and_ap_invariants() {
       s.enter_star_orbit(1);
       s.mark_destroyed();
     });
-    ctx.assert_dispatch_rejected(g, {"assault", "#1", "#3"});
+    ctx.assert_dispatch_rejected(g, "assault #1 #3");
     test::expect_contains(g.out.str(), "The ship wasn't found.");
     dws.rollback();
   }
   ctx.em.mutate_ship(3, [](Ship& s) { s.enter_star_orbit(1); });
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"assault", "#1", "#4"});
+  ctx.assert_dispatch_rejected(g, "assault #1 #4");
   test::expect_contains(g.out.str(), "10.00 or closer");
 
   ctx.em.mutate_ship(1, [](Ship& s) { s.admin_override_fuel(0.0); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"assault", "#1", "#3"});
+  ctx.assert_dispatch_rejected(g, "assault #1 #3");
   test::expect_contains(g.out.str(), "Not enough fuel.");
   ctx.em.mutate_ship(1, [](Ship& s) { s.admin_override_fuel(100.0); });
 
@@ -313,7 +311,7 @@ void test_assault_combat_boobytrap_and_unmooring() {
     s.admin_override_crew(0, 3);
   });
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"assault", "#1", "#3", "1", "military"}, 1);
+  ctx.assert_dispatch_success(g, "assault #1 #3 1 military", 1);
   test::expect_contains(g.out.str(), "The boarding was repulsed; try again.");
   test::expect_eq(ctx.em.peek_ship(3)->owner(), defender);
 
@@ -329,7 +327,7 @@ void test_assault_combat_boobytrap_and_unmooring() {
                             .build();
   g.out.str("");
   ctx.assert_dispatch_success(
-      g, {"assault", std::format("#{}", doomed_id.value), "#3", "2", "mil"}, 1);
+      g, std::format("assault #{} #3 2 mil", doomed_id.value), 1);
   test::expect_contains(g.out.str(),
                         "The assault was too much for your bucket of bolts.");
 
@@ -351,7 +349,7 @@ void test_assault_combat_boobytrap_and_unmooring() {
   });
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"assault", "#1", "#3", "5", "mil"}, 1);
+  ctx.assert_dispatch_success(g, "assault #1 #3 5 mil", 1);
   test::expect_contains(g.out.str(), "Hyper-drive deactivated.");
   test::expect_contains(g.out.str(), "VICTORY! the ship is yours!");
   test::expect_eq(ctx.em.peek_ship(3)->owner(), attacker);
@@ -371,8 +369,8 @@ void test_assault_combat_boobytrap_and_unmooring() {
                           .with_destruct(5)
                           .build();
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"assault", "#1", std::format("#{}", mine_id.value)}, 1);
+  ctx.assert_dispatch_success(g, std::format("assault #1 #{}", mine_id.value),
+                              1);
   test::expect_contains(g.out.str(), "Their boobytrap gave you");
   test::expect_contains(g.out.str(), "VICTORY! the ship is yours!");
 
@@ -391,13 +389,13 @@ void test_assault_combat_boobytrap_and_unmooring() {
                                .build();
   g.out.str("");
   ctx.assert_dispatch_rejected(
-      g, {"assault", "#1", std::format("#{}", safe_mine_id.value), "aliens"});
+      g, std::format("assault #1 #{} aliens", safe_mine_id.value));
   test::expect_contains(g.out.str(),
                         "Invalid boarders: expected a positive integer.");
   test::expect_eq(ctx.em.peek_ship(safe_mine_id)->owner(), defender);
   g.out.str("");
   ctx.assert_dispatch_success(
-      g, {"assault", "#1", std::format("#{}", safe_mine_id.value), "5"}, 1);
+      g, std::format("assault #1 #{} 5", safe_mine_id.value), 1);
   test::expect_contains(g.out.str(), "VICTORY! the ship is yours!");
   (void)ctx.em.unmoor_ships(safe_mine_id);
 
@@ -417,13 +415,13 @@ void test_assault_combat_boobytrap_and_unmooring() {
   ctx.em.mutate_universe([](Universe& u) { u.set_AP(attacker, 0); });
   g.out.str("");
   ctx.assert_dispatch_rejected(
-      g, {"assault", "#1", std::format("#{}", univ_target.value)});
+      g, std::format("assault #1 #{}", univ_target.value));
   test::expect_contains(g.out.str(), "You need 1 universe action point.");
 
   ctx.em.mutate_universe([](Universe& u) { u.set_AP(attacker, 5); });
   g.out.str("");
   ctx.assert_dispatch_success(
-      g, {"assault", "#1", std::format("#{}", univ_target.value)}, 0);
+      g, std::format("assault #1 #{}", univ_target.value), 0);
   test::expect_eq(ctx.em.peek_universe()->get_AP(attacker), 4);
 
   // 5. Civilian boarding assault (victory with civilian boarders)
@@ -443,8 +441,7 @@ void test_assault_combat_boobytrap_and_unmooring() {
                              .build();
   g.out.str("");
   ctx.assert_dispatch_success(
-      g, {"assault", "#1", std::format("#{}", civ_target.value), "20", "civ"},
-      1);
+      g, std::format("assault #1 #{} 20 civ", civ_target.value), 1);
   test::expect_contains(g.out.str(), "VICTORY! the ship is yours!");
   test::expect_eq(ctx.em.peek_ship(civ_target)->owner(), attacker);
   test::expect_eq(ctx.em.peek_ship(civ_target)->popn(), 20);
@@ -463,12 +460,12 @@ void test_assault_combat_boobytrap_and_unmooring() {
                               .build();
   g.out.str("");
   ctx.assert_dispatch_rejected(
-      g, {"assault", "#1", std::format("#{}", zero_target.value), "0", "mil"});
+      g, std::format("assault #1 #{} 0 mil", zero_target.value));
   test::expect_contains(g.out.str(),
                         "Invalid boarders: expected a positive integer.");
   g.out.str("");
   ctx.assert_dispatch_rejected(
-      g, {"assault", "#1", std::format("#{}", zero_target.value), "-1", "mil"});
+      g, std::format("assault #1 #{} -1 mil", zero_target.value));
   test::expect_contains(g.out.str(),
                         "Invalid boarders: expected a positive integer.");
   ctx.em.mutate_ship(1, [&](Ship& s) {
@@ -491,8 +488,7 @@ void test_assault_combat_boobytrap_and_unmooring() {
   });
   g.out.str("");
   ctx.assert_dispatch_success(
-      g, {"assault", "#1", std::format("#{}", zero_target.value), "20", "mil"},
-      1);
+      g, std::format("assault #1 #{} 20 mil", zero_target.value), 1);
   test::expect_contains(g.out.str(),
                         "Their ship DESTROYED!!!  Boarders are dead.");
   test::expect_eq(ctx.em.peek_ship(1)->troops(), 0);
@@ -510,7 +506,7 @@ void test_assault_combat_boobytrap_and_unmooring() {
                                 .build();
   g.out.str("");
   ctx.assert_dispatch_rejected(
-      g, {"assault", "#1", std::format("#{}", landed_target.value)});
+      g, std::format("assault #1 #{}", landed_target.value));
   test::expect_contains(g.out.str(), "is already docked.");
 
   ctx.verify_universe_invariants();
@@ -552,9 +548,9 @@ void test_assault_defensive_fire_and_escort_retaliation() {
 
   g.out.str("");
   ctx.assert_dispatch_success(g,
-                              {"assault",
-                               std::format("#{}", fragile_attacker.value),
-                               std::format("#{}", gun_defender.value)},
+                              std::format("assault #{} #{}",
+                                          fragile_attacker.value,
+                                          gun_defender.value),
                               1);
   test::expect_throws<EntityNotFoundError>(
       [&]() { ctx.em.peek_ship(fragile_attacker); });
@@ -601,9 +597,9 @@ void test_assault_defensive_fire_and_escort_retaliation() {
 
   g.out.str("");
   ctx.assert_dispatch_success(g,
-                              {"assault",
-                               std::format("#{}", heavy_attacker.value),
-                               std::format("#{}", glass_defender.value)},
+                              std::format("assault #{} #{}",
+                                          heavy_attacker.value,
+                                          glass_defender.value),
                               1);
   test::expect_true(ctx.em.peek_ship(heavy_attacker)->alive());
   test::expect_throws<EntityNotFoundError>(
@@ -648,11 +644,10 @@ void test_assault_defensive_fire_and_escort_retaliation() {
   ctx.em.mutate_ship(escort_target, [](Ship& s) { s.set_tech(100000.0); });
 
   g.out.str("");
-  ctx.assert_dispatch_success(g,
-                              {"assault",
-                               std::format("#{}", heavy_attacker.value),
-                               std::format("#{}", escort_target.value)},
-                              1);
+  ctx.assert_dispatch_success(
+      g,
+      std::format("assault #{} #{}", heavy_attacker.value, escort_target.value),
+      1);
   test::expect_throws<EntityNotFoundError>(
       [&]() { ctx.em.peek_ship(escort_target); });
   test::expect_eq(ctx.em.peek_star(1)->AP(attacker), 7);
@@ -724,9 +719,9 @@ void test_assault_defensive_fire_and_escort_retaliation() {
   g.set_scope_planet(1, 1);
   g.out.str("");
   ctx.assert_dispatch_success(g,
-                              {"assault",
-                               std::format("#{}", heavy_attacker.value),
-                               std::format("#{}", laser_defender.value)},
+                              std::format("assault #{} #{}",
+                                          heavy_attacker.value,
+                                          laser_defender.value),
                               1);
   test::expect_contains(g.out.str(), "Distance to");
 
@@ -755,9 +750,9 @@ void test_assault_defensive_fire_and_escort_retaliation() {
 
   g.out.str("");
   ctx.assert_dispatch_success(g,
-                              {"assault",
-                               std::format("#{}", heavy_attacker.value),
-                               std::format("#{}", overload_defender.value)},
+                              std::format("assault #{} #{}",
+                                          heavy_attacker.value,
+                                          overload_defender.value),
                               1);
   test::expect_contains(g.out.str(), "Distance to");
 

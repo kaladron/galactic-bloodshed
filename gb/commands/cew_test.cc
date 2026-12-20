@@ -59,7 +59,7 @@ void test_cew_happy_path_and_json() {
   g.set_scope_star(1);
 
   // 1. Fire CEW in ASCII mode
-  ctx.assert_dispatch_success(g, {"cew", "#1", "#2"}, 1);
+  ctx.assert_dispatch_success(g, "cew #1 #2", 1);
   test::expect_contains(g.out.str(), "CEW strength 10.");
 
   const auto* ship1 = ctx.em.peek_ship(1);
@@ -69,7 +69,7 @@ void test_cew_happy_path_and_json() {
   // 2. Fire CEW in JSON mode
   g.set_ui_mode(GB::presentation::UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"cew", "#1", "#2"}, 1);
+  ctx.assert_dispatch_success(g, "cew #1 #2", 1);
   test::expect_contains(g.out.str(), R"("type":"combat_event")");
   test::expect_contains(g.out.str(), R"("kind":"fire_ship")");
   test::expect_contains(g.out.str(), R"("cew_strength":10)");
@@ -91,7 +91,7 @@ void test_cew_syntax_and_target_validation() {
   // 1. Guest rejection
   ctx.setup_game_obj(g, guest_player, 1);
   g.set_scope_star(1);
-  ctx.assert_dispatch_rejected(g, {"cew", "#1", "#2"});
+  ctx.assert_dispatch_rejected(g, "cew #1 #2");
   test::expect_contains(g.out.str(), "Guest races cannot use this command.");
 
   // Switch back to attacker
@@ -100,19 +100,19 @@ void test_cew_syntax_and_target_validation() {
 
   // 2. Too few or too many arguments via dispatcher
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"cew", "#1"});
+  ctx.assert_dispatch_rejected(g, "cew #1");
   test::expect_contains(g.out.str(), "Syntax: cew ");
-  ctx.assert_dispatch_rejected(g, {"cew", "#1", "#2", "extra"});
+  ctx.assert_dispatch_rejected(g, "cew #1 #2 extra");
   test::expect_contains(g.out.str(), "Syntax: cew <ship> <target>");
 
   // 3. Invalid target ship number
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"cew", "#1", "#0"});
+  ctx.assert_dispatch_rejected(g, "cew #1 #0");
   test::expect_contains(g.out.str(), "Bad ship number.");
 
   // 4. Non-existent target ship
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"cew", "#1", "#999"});
+  ctx.assert_dispatch_rejected(g, "cew #1 #999");
 
   // 5. Destroyed target ship
   const shipnum_t temp_target =
@@ -123,12 +123,11 @@ void test_cew_syntax_and_target_validation() {
           .build();
   ctx.em.mutate_ship(temp_target, [&](Ship& s) { ctx.em.destroy_ship(s); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"cew", "#1", std::format("#{}", temp_target.value)});
+  ctx.assert_dispatch_rejected(g, std::format("cew #1 #{}", temp_target.value));
 
   // 6. Self-targeting
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"cew", "#1", "#1"});
+  ctx.assert_dispatch_rejected(g, "cew #1 #1");
   test::expect_contains(g.out.str(), "Get real.");
 
   ctx.verify_universe_invariants();
@@ -151,14 +150,14 @@ void test_cew_equipment_and_state_validation() {
   // cew_single_ship's ShipIrradiated branch is reached directly)
   ctx.em.mutate_ship(1, [](Ship& s1) { s1.set_active(false); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"cew", "*", "#2"});
+  ctx.assert_dispatch_rejected(g, "cew * #2");
   test::expect_contains(g.out.str(), "is irradiated and inactive.");
   ctx.em.mutate_ship(1, [](Ship& s1) { s1.set_active(true); });
 
   // 2. Ship not equipped for CEWs (including Factory with blueprint CEW)
   ctx.em.mutate_ship(1, [](Ship& s1) { s1.set_cew_strength(0); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"cew", "#1", "#2"});
+  ctx.assert_dispatch_rejected(g, "cew #1 #2");
   test::expect_contains(g.out.str(), "That ship is not equipped to fire CEWs.");
   ctx.em.mutate_ship(1, [](Ship& s1) { s1.set_cew_strength(10); });
 
@@ -169,13 +168,13 @@ void test_cew_equipment_and_state_validation() {
                           .build();
   ctx.em.mutate_ship(
       fac_id, [](Ship& f) { f.as<FactoryShip>()->set_blueprint_cew(20, 0); });
-  ctx.assert_dispatch_rejected(g, {"cew", std::format("#{}", fac_id), "#2"});
+  ctx.assert_dispatch_rejected(g, std::format("cew #{} #2", fac_id));
   test::expect_contains(g.out.str(), "That ship is not equipped to fire CEWs.");
 
   // 3. No crystal mounted
   ctx.em.mutate_ship(1, [](Ship& s1) { s1.dismount_crystal(); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"cew", "#1", "#2"});
+  ctx.assert_dispatch_rejected(g, "cew #1 #2");
   test::expect_contains(g.out.str(),
                         "You need to have a crystal mounted to fire CEWs.");
   ctx.em.mutate_ship(1, [](Ship& s1) { s1.mount_crystal(); });
@@ -183,7 +182,7 @@ void test_cew_equipment_and_state_validation() {
   // 4. Insufficient fuel
   ctx.em.mutate_ship(1, [](Ship& s1) { s1.admin_override_fuel(5.0); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"cew", "#1", "#2"});
+  ctx.assert_dispatch_rejected(g, "cew #1 #2");
   test::expect_contains(g.out.str(), "You need 10 fuel to fire CEWs.");
   ctx.em.mutate_ship(1, [](Ship& s1) { s1.admin_override_fuel(100.0); });
 
@@ -191,7 +190,7 @@ void test_cew_equipment_and_state_validation() {
   ctx.em.mutate_ship(
       1, [](Ship& s1) { s1.land_on_planet(1, 1, Coordinates{0, 0}); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"cew", "#1", "#2"});
+  ctx.assert_dispatch_rejected(g, "cew #1 #2");
   test::expect_contains(
       g.out.str(),
       "CEWs cannot originate from or targeted to ships landed on planets.");
@@ -204,7 +203,7 @@ void test_cew_equipment_and_state_validation() {
   ctx.em.mutate_ship(
       2, [](Ship& s2) { s2.land_on_planet(1, 1, Coordinates{0, 0}); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"cew", "#1", "#2"});
+  ctx.assert_dispatch_rejected(g, "cew #1 #2");
   test::expect_contains(
       g.out.str(),
       "CEWs cannot originate from or targeted to ships landed on planets.");
@@ -216,7 +215,7 @@ void test_cew_equipment_and_state_validation() {
   // 7. CEW power 1 produces initial_strength = 1 / 2 == 0 -> "No attack."
   ctx.em.mutate_ship(1, [](Ship& s1) { s1.set_cew_strength(1); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"cew", "#1", "#2"});
+  ctx.assert_dispatch_rejected(g, "cew #1 #2");
   test::expect_contains(g.out.str(), "No attack.");
   ctx.em.mutate_ship(1, [](Ship& s1) { s1.set_cew_strength(10); });
 
@@ -225,14 +224,14 @@ void test_cew_equipment_and_state_validation() {
     s2.set_coordinates(star_coords + SystemCoordinates{50000.0, 50000.0});
   });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"cew", "#1", "#2"});
+  ctx.assert_dispatch_rejected(g, "cew #1 #2");
   test::expect_contains(g.out.str(), "Illegal attack.");
   ctx.em.mutate_ship(2, [&](Ship& s2) { s2.set_coordinates(orig_s2_coords); });
 
   // 9. Insufficient Star AP
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(attacker, 0); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"cew", "#1", "#2"});
+  ctx.assert_dispatch_rejected(g, "cew #1 #2");
   test::expect_contains(g.out.str(), "You don't have 1 action points there.");
 
   ctx.verify_universe_invariants();
@@ -256,7 +255,7 @@ void test_cew_overload_explosion() {
     s1.admin_override_fuel(30000.0);
   });
 
-  ctx.assert_dispatch_success(g, {"cew", "#1", "#2"}, 1);
+  ctx.assert_dispatch_success(g, "cew #1 #2", 1);
   test::expect_contains(g.out.str(), "No attack.");
   test::expect_throws<EntityNotFoundError>([&]() { ctx.em.peek_ship(1); });
 

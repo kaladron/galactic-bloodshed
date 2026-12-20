@@ -79,7 +79,7 @@ void test_capture_happy_path() {
   g.set_scope_planet(1, 1);
 
   // Execute capture command - capture #1 50 military
-  ctx.assert_dispatch_success(g, {"capture", "#1", "50", "military"}, 1);
+  ctx.assert_dispatch_success(g, "capture #1 50 military", 1);
 
   // Verify changes persisted
   const auto* final_smap = ctx.em.peek_sectormap(1, 1);
@@ -111,7 +111,7 @@ void test_capture_insufficient_ap() {
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_planet(1, 1);
 
-  ctx.assert_dispatch_rejected(g, {"capture", "#1", "50", "military"});
+  ctx.assert_dispatch_rejected(g, "capture #1 50 military");
   test::expect_contains(g.out.str(), "action points");
 
   ctx.verify_universe_invariants();
@@ -127,7 +127,7 @@ void test_capture_role_and_scope_rejections() {
   // 1. Scope rejection (LEVEL_UNIV)
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_univ();
-  ctx.assert_dispatch_rejected(g, {"capture", "#1"});
+  ctx.assert_dispatch_rejected(g, "capture #1");
   test::expect_contains(g.out.str(), "Invalid scope for this command.");
 
   // 2. Star control rejection (Star governed by Gov 1, tested by Gov 2)
@@ -136,7 +136,7 @@ void test_capture_role_and_scope_rejections() {
   });
   ctx.setup_game_obj(g, attacker, 2);  // Attacker, Gov 2
   g.set_scope_planet(1, 1);
-  ctx.assert_dispatch_rejected(g, {"capture", "#1"});
+  ctx.assert_dispatch_rejected(g, "capture #1");
   test::expect_contains(g.out.str(), "not authorized");
 
   ctx.verify_universe_invariants();
@@ -152,26 +152,26 @@ void test_capture_domain_errors() {
   g.set_scope_planet(1, 1);
 
   // 1. Min args check (< 2 args) and max args check (> 4 args)
-  ctx.assert_dispatch_rejected(g, {"capture"});
+  ctx.assert_dispatch_rejected(g, "capture");
   test::expect_contains(
       g.out.str(), "Syntax: capture <ship> [<number>] [civilians|military]");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"capture", "#1", "50", "military", "extra"});
+  ctx.assert_dispatch_rejected(g, "capture #1 50 military extra");
   test::expect_contains(
       g.out.str(), "Syntax: capture <ship> [<number>] [civilians|military]");
 
   // 2. Enslaved planet check
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.enslave_to(defender); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"capture", "#1"});
+  ctx.assert_dispatch_rejected(g, "capture #1");
   test::expect_contains(g.out.str(), "enslaved");
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.free_slaves(); });
 
   // 3. Ship not landed
   ctx.em.mutate_ship(1, [](Ship& s) { s.launch_to_orbit(); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"capture", "#1"});
+  ctx.assert_dispatch_rejected(g, "capture #1");
   test::expect_contains(g.out.str(), "not landed");
   ctx.em.mutate_ship(1, [](Ship& s) { s.land_on_planet(); });
 
@@ -181,7 +181,7 @@ void test_capture_domain_errors() {
                         .landed_on(1, 1, Coordinates(5, 5))
                         .build();
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"capture", std::format("#{}", vn_id.value)});
+  ctx.assert_dispatch_rejected(g, std::format("capture #{}", vn_id.value));
   test::expect_contains(g.out.str(), "Von Neumann");
 
   // 5. Unowned landing sector (must preserve Star AP)
@@ -194,19 +194,19 @@ void test_capture_domain_errors() {
                                      .build();
   g.out.str("");
   ctx.assert_dispatch_rejected(
-      g, {"capture", std::format("#{}", unowned_sect_ship.value)});
+      g, std::format("capture #{}", unowned_sect_ship.value));
   test::expect_contains(g.out.str(), "don't own the sector");
   test::expect_eq(ctx.em.peek_star(1)->AP(attacker), initial_ap);
 
   // 6. Invalid population type, reversed order, zero/non-numeric boarders,
   // and zero available troops in sector
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"capture", "#1", "10", "lasers"});
+  ctx.assert_dispatch_rejected(g, "capture #1 10 lasers");
   test::expect_contains(g.out.str(), "Capture with what?");
   test::expect_eq(ctx.em.peek_star(1)->AP(attacker), initial_ap);
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"capture", "#1", "civ", "5"});
+  ctx.assert_dispatch_rejected(g, "capture #1 civ 5");
   test::expect_contains(g.out.str(), "Too many arguments.");
   test::expect_contains(
       g.out.str(), "Syntax: capture <ship> [<number>] [civilians|military]");
@@ -214,7 +214,7 @@ void test_capture_domain_errors() {
 
   for (const std::string_view bad_count : {"0", "abc"}) {
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"capture", "#1", std::string{bad_count}});
+    ctx.assert_dispatch_rejected(g, std::format("capture #1 {}", bad_count));
     test::expect_contains(g.out.str(),
                           "Invalid boarders: expected a positive integer.");
     test::expect_contains(
@@ -230,7 +230,7 @@ void test_capture_domain_errors() {
     p.sync_demographics(*ctx.em.peek_sectormap(1, 1));
   });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"capture", "#1", "mil"});
+  ctx.assert_dispatch_rejected(g, "capture #1 mil");
   test::expect_contains(g.out.str(), "Illegal number of boarders");
   test::expect_eq(ctx.em.peek_star(1)->AP(attacker), initial_ap);
   ctx.em.mutate_sectormap(1, 1, [&](SectorMap& smap) {
@@ -243,14 +243,14 @@ void test_capture_domain_errors() {
   // 7. Illegal ship values, non-existent ship, self-owned ship, and wrong
   // planet/star
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"capture", "notaship"});
+  ctx.assert_dispatch_rejected(g, "capture notaship");
   test::expect_contains(g.out.str(), "Illegal ship value");
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"capture", "#0"});
+  ctx.assert_dispatch_rejected(g, "capture #0");
   test::expect_contains(g.out.str(), "Illegal ship value");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"capture", "#9999"});
+  ctx.assert_dispatch_rejected(g, "capture #9999");
   test::expect_contains(g.out.str(), "No such ship");
 
   const auto own_ship = TestShipBuilder(ctx.em, ShipType::STYPE_CARGO)
@@ -258,8 +258,7 @@ void test_capture_domain_errors() {
                             .landed_on(1, 1, Coordinates(5, 5))
                             .build();
   g.out.str("");
-  ctx.assert_dispatch_rejected(g,
-                               {"capture", std::format("#{}", own_ship.value)});
+  ctx.assert_dispatch_rejected(g, std::format("capture #{}", own_ship.value));
   test::expect_contains(g.out.str(), "already own");
 
   const auto other_star_ship = TestShipBuilder(ctx.em, ShipType::STYPE_CARGO)
@@ -268,7 +267,7 @@ void test_capture_domain_errors() {
                                    .build();
   g.out.str("");
   ctx.assert_dispatch_rejected(
-      g, {"capture", std::format("#{}", other_star_ship.value)});
+      g, std::format("capture #{}", other_star_ship.value));
   test::expect_contains(g.out.str(), "not landed on this planet");
 
   const auto other_planet_ship = TestShipBuilder(ctx.em, ShipType::STYPE_CARGO)
@@ -277,7 +276,7 @@ void test_capture_domain_errors() {
                                      .build();
   g.out.str("");
   ctx.assert_dispatch_rejected(
-      g, {"capture", std::format("#{}", other_planet_ship.value)});
+      g, std::format("capture #{}", other_planet_ship.value));
   test::expect_contains(g.out.str(), "not landed on this planet");
 
   ctx.verify_universe_invariants();
@@ -302,7 +301,7 @@ void test_capture_civilian_victory() {
 
   // Capture with civilians
   ctx.assert_dispatch_success(
-      g, {"capture", std::format("#{}", target_ship.value), "20", "civilians"});
+      g, std::format("capture #{} 20 civilians", target_ship.value));
   test::expect_contains(g.out.str(), "VICTORY! The ship is yours!");
 
   const auto victim_teles = ctx.em.get_telegrams(defender, 1);
@@ -328,7 +327,7 @@ void test_capture_civilian_victory() {
                                     .with_destruct(0)
                                     .build();
   ctx.assert_dispatch_success(
-      g, {"capture", std::format("#{}", civ_prefix_target.value), "civ"}, 1);
+      g, std::format("capture #{} civ", civ_prefix_target.value), 1);
   test::expect_eq(ctx.em.peek_ship(civ_prefix_target)->owner(), attacker);
 
   shipnum_t count_only_target = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
@@ -338,7 +337,7 @@ void test_capture_civilian_victory() {
                                     .with_destruct(0)
                                     .build();
   ctx.assert_dispatch_success(
-      g, {"capture", std::format("#{}", count_only_target.value), "5"}, 1);
+      g, std::format("capture #{} 5", count_only_target.value), 1);
   test::expect_eq(ctx.em.peek_ship(count_only_target)->owner(), attacker);
   test::expect_eq(ctx.em.peek_ship(count_only_target)->popn(), 5);
 
@@ -350,7 +349,7 @@ void test_capture_civilian_victory() {
                              .with_destruct(0)
                              .build();
   ctx.assert_dispatch_success(
-      g, {"capture", std::format("#{}", mil_target.value), "military"}, 1);
+      g, std::format("capture #{} military", mil_target.value), 1);
   test::expect_eq(ctx.em.peek_ship(mil_target)->owner(), attacker);
   test::expect_gt(ctx.em.peek_ship(mil_target)->troops(), 0);
 
@@ -376,8 +375,7 @@ void test_capture_civilian_victory() {
         s.admin_override_popn(1);
       });
       ctx.assert_dispatch_success(
-          g,
-          {"capture", std::format("#{}", manned_id.value), "2", "civilians"});
+          g, std::format("capture #{} 2 civilians", manned_id.value));
     }
     test::expect_eq(ctx.em.peek_ship(manned_id)->owner(), attacker);
   }
@@ -417,8 +415,7 @@ void test_capture_default_boarders_and_allied_ship() {
   g.set_scope_planet(1, 1);
 
   // Capture without specifying count or type (defaults to all available civs)
-  ctx.assert_dispatch_success(
-      g, {"capture", std::format("#{}", target_ship.value)});
+  ctx.assert_dispatch_success(g, std::format("capture #{}", target_ship.value));
   test::expect_contains(g.out.str(), "Boarding the ship of your ally");
   test::expect_contains(g.out.str(), "VICTORY! The ship is yours!");
 
@@ -436,7 +433,7 @@ void test_capture_default_boarders_and_allied_ship() {
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
   ctx.assert_dispatch_success(
-      g, {"capture", std::format("#{}", json_target.value), "5", "mil"});
+      g, std::format("capture #{} 5 mil", json_target.value));
   test::expect_contains(g.out.str(), R"("type":"combat_event")");
   test::expect_contains(g.out.str(), R"("kind":"capture")");
   test::expect_contains(g.out.str(), R"("captured":true)");
@@ -462,7 +459,7 @@ void test_capture_booby_trap_robot_ship() {
   g.set_scope_planet(1, 1);
 
   ctx.assert_dispatch_success(
-      g, {"capture", std::format("#{}", target_ship.value), "10", "military"});
+      g, std::format("capture #{} 10 military", target_ship.value));
   test::expect_true(g.out.str().contains("Booby trap triggered") ||
                     g.out.str().contains("VICTORY") ||
                     g.out.str().contains("DESTROYED"));
@@ -524,7 +521,7 @@ void test_capture_boarders_wiped_and_ship_destroyed() {
 
   // Send 1 civilian against dreadnought -> wiped out
   ctx.assert_dispatch_success(
-      g, {"capture", std::format("#{}", dreadnought.value), "1", "civilians"});
+      g, std::format("capture #{} 1 civilians", dreadnought.value));
   test::expect_contains(g.out.str(), "Attack strength:");
   test::expect_contains(g.out.str(), "killed your party to the last man");
 
@@ -547,8 +544,8 @@ void test_capture_command_matrix() {
   g.set_scope_planet(1, 1);
 
   TestCommandMatrix(ctx, "capture")
-      .with_valid_argv({"capture", "#1", "5", "military"})
-      .with_invalid_argv({"capture"})
+      .with_valid_command("capture #1 5 military")
+      .with_invalid_command("capture")
       .run_matrix(g);
 
   ctx.verify_universe_invariants();

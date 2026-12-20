@@ -73,12 +73,12 @@ int main() {
   std::println(std::cout,
                "List all commodities at UNIV, STAR, and orbiting SHIP scopes");
   {
-    ctx.assert_dispatch_success(g, {"bid"});
+    ctx.assert_dispatch_success(g, "bid");
     test::expect_contains(g.out.str(), "Galactic Bloodshed Commodities Market");
     test::expect_contains(g.out.str(), "*");
 
     g.set_scope_star(1);
-    ctx.assert_dispatch_success(g, {"bid"});
+    ctx.assert_dispatch_success(g, "bid");
     test::expect_contains(g.out.str(), "Galactic Bloodshed Commodities Market");
 
     const shipnum_t orbiter = TestShipBuilder(ctx.em, ShipType::STYPE_POD)
@@ -86,20 +86,20 @@ int main() {
                                   .in_star_orbit(1)
                                   .build();
     g.set_scope_ship(orbiter);
-    ctx.assert_dispatch_success(g, {"bid"});
+    ctx.assert_dispatch_success(g, "bid");
     test::expect_contains(g.out.str(), "Galactic Bloodshed Commodities Market");
     g.set_scope_star(1);
 
-    ctx.assert_dispatch_rejected(g, {"bid", "1", "1000"});
+    ctx.assert_dispatch_rejected(g, "bid 1 1000");
     test::expect_contains(g.out.str(),
                           "You have to be in a planet scope to buy.");
 
     for (const char* t : {"r", "d", "f", "x"}) {
-      ctx.assert_dispatch_success(g, {"bid", t});
+      ctx.assert_dispatch_success(g, std::format("bid {}", t));
       test::expect_contains(g.out.str(),
                             "Galactic Bloodshed Commodities Market");
     }
-    ctx.assert_dispatch_rejected(g, {"bid", "z"});
+    ctx.assert_dispatch_rejected(g, "bid z");
     test::expect_contains(g.out.str(), "No such type of commodity.");
   }
 
@@ -107,7 +107,7 @@ int main() {
 
   std::println(std::cout, "Place initial bid on commodity and list in JSON");
   {
-    ctx.assert_dispatch_success(g, {"bid", "1", "1000"});
+    ctx.assert_dispatch_success(g, "bid 1 1000");
     test::expect_contains(g.out.str(), "Bid accepted.");
 
     ctx.em.clear_cache();
@@ -121,17 +121,17 @@ int main() {
     ctx.em.mutate_commod(3, [](Commod& c) {
       c.place_bid(MarketBid{seller, 1, 200, PlanetTarget{1, 2}});
     });
-    ctx.assert_dispatch_success(g, {"bid"});
+    ctx.assert_dispatch_success(g, "bid");
     test::expect_contains(g.out.str(), "Sol /Eart");
     test::expect_false(g.out.str().contains("Sol /Mars"));
     GameObj god_g(ctx.em, registry);
     ctx.setup_game_obj(god_g, 1, 1);
     god_g.set_scope_planet(1, 1);
-    ctx.assert_dispatch_success(god_g, {"bid"});
+    ctx.assert_dispatch_success(god_g, "bid");
     test::expect_contains(god_g.out.str(), "Sol /Mars");
 
     g.set_ui_mode(UiMode::JSON);
-    ctx.assert_dispatch_success(g, {"bid", "r"});
+    ctx.assert_dispatch_success(g, "bid r");
     test::expect_contains(g.out.str(), R"("type":"market_lot")");
     g.set_ui_mode(UiMode::ASCII);
   }
@@ -144,7 +144,7 @@ int main() {
     const money_t new_bid = min_next.value_or(0) + 10;
 
     g.set_ui_mode(UiMode::JSON);
-    ctx.assert_dispatch_success(g, {"bid", "1", std::to_string(new_bid)});
+    ctx.assert_dispatch_success(g, std::format("bid 1 {}", new_bid));
     test::expect_contains(g.out.str(), R"("type":"message")");
     test::expect_contains(g.out.str(), "Bid accepted.");
     test::expect_contains(g.out.str(), R"("type":"market_lot")");
@@ -162,46 +162,46 @@ int main() {
   std::println(std::cout, "Validation and error branches");
   {
     // Invalid lot / bid parsing and bounds
-    ctx.assert_dispatch_rejected(g, {"bid", "abc", "1000"});
+    ctx.assert_dispatch_rejected(g, "bid abc 1000");
     test::expect_contains(g.out.str(),
                           "Invalid lot: expected a positive integer.");
     test::expect_contains(g.out.str(), "Syntax: bid ");
-    ctx.assert_dispatch_rejected(g, {"bid", "1", "abc"});
+    ctx.assert_dispatch_rejected(g, "bid 1 abc");
     test::expect_contains(g.out.str(),
                           "Invalid bid: expected a positive integer.");
     test::expect_contains(g.out.str(), "Syntax: bid ");
-    ctx.assert_dispatch_rejected(g, {"bid", "0", "1000"});
+    ctx.assert_dispatch_rejected(g, "bid 0 1000");
     test::expect_contains(g.out.str(),
                           "Invalid lot: expected a positive integer.");
     test::expect_contains(g.out.str(), "Syntax: bid ");
-    ctx.assert_dispatch_rejected(g, {"bid", "999", "1000"});
+    ctx.assert_dispatch_rejected(g, "bid 999 1000");
     test::expect_contains(g.out.str(), "Illegal lot number.");
-    ctx.assert_dispatch_rejected(g, {"bid", "5000000000", "1000"});
+    ctx.assert_dispatch_rejected(g, "bid 5000000000 1000");
     test::expect_contains(g.out.str(), "Illegal lot number.");
-    ctx.assert_dispatch_rejected(g, {"bid", "1", "1000", "extra"});
+    ctx.assert_dispatch_rejected(g, "bid 1 1000 extra");
     test::expect_contains(g.out.str(), "Syntax: bid ");
 
     // Non-existent lot (id 5 within 1..max_commod_id)
-    ctx.assert_dispatch_rejected(g, {"bid", "5", "1000"});
+    ctx.assert_dispatch_rejected(g, "bid 5 1000");
     test::expect_contains(g.out.str(), "No such lot for sale.");
 
     // Non-positive bids rejected at parse time, low bid on an existing bid,
     // low-price (1..9) same-bid rejection, and INT64_MAX unoutbiddable lot
     // rejection
-    ctx.assert_dispatch_rejected(g, {"bid", "2", "0"});
+    ctx.assert_dispatch_rejected(g, "bid 2 0");
     test::expect_contains(g.out.str(),
                           "Invalid bid: expected a positive integer.");
     test::expect_contains(g.out.str(), "Syntax: bid ");
-    ctx.assert_dispatch_rejected(g, {"bid", "2", "-5"});
+    ctx.assert_dispatch_rejected(g, "bid 2 -5");
     test::expect_contains(g.out.str(),
                           "Invalid bid: expected a positive integer.");
     test::expect_contains(g.out.str(), "Syntax: bid ");
-    ctx.assert_dispatch_rejected(g, {"bid", "1", "100"});
+    ctx.assert_dispatch_rejected(g, "bid 1 100");
     test::expect_contains(g.out.str(), "You must bid at least");
-    ctx.assert_dispatch_success(g, {"bid", "4", "5"});
-    ctx.assert_dispatch_rejected(g, {"bid", "4", "5"});
+    ctx.assert_dispatch_success(g, "bid 4 5");
+    ctx.assert_dispatch_rejected(g, "bid 4 5");
     test::expect_contains(g.out.str(), "You must bid at least 6.");
-    ctx.assert_dispatch_success(g, {"bid", "4", "6"});
+    ctx.assert_dispatch_success(g, "bid 4 6");
     const commodnum_t max_lot =
         ctx.em
             .create_commod(seller, 1, CommodType::CRYSTAL, 1,
@@ -212,20 +212,20 @@ int main() {
                             PlanetTarget{1, 1}});
     });
     ctx.assert_dispatch_rejected(
-        g, {"bid", std::format("{}", max_lot),
-            std::format("{}", std::numeric_limits<money_t>::max())});
+        g,
+        std::format("bid {} {}", max_lot, std::numeric_limits<money_t>::max()));
     test::expect_contains(g.out.str(),
                           "This lot is already at the maximum bid.");
 
     // Seller setting minimum price from same vs different planet/star
-    ctx.assert_dispatch_success(g, {"bid", "2", "200"});
+    ctx.assert_dispatch_success(g, "bid 2 200");
     const commodnum_t other_planet_lot =
         ctx.em
             .create_commod(buyer, 1, CommodType::DESTRUCT, 50,
                            PlanetTarget{1, 2})
             ->id();
-    ctx.assert_dispatch_rejected(
-        g, {"bid", std::format("{}", other_planet_lot), "300"});
+    ctx.assert_dispatch_rejected(g,
+                                 std::format("bid {} 300", other_planet_lot));
     test::expect_contains(
         g.out.str(),
         "You can only set a minimum price for your lot from the location");
@@ -234,14 +234,13 @@ int main() {
             .create_commod(buyer, 1, CommodType::DESTRUCT, 50,
                            PlanetTarget{2, 1})
             ->id();
-    ctx.assert_dispatch_rejected(
-        g, {"bid", std::format("{}", other_star_lot), "300"});
+    ctx.assert_dispatch_rejected(g, std::format("bid {} 300", other_star_lot));
     test::expect_contains(
         g.out.str(),
         "You can only set a minimum price for your lot from the location");
 
     // Insufficient funds (buying on credit)
-    ctx.assert_dispatch_rejected(g, {"bid", "4", "999999"});
+    ctx.assert_dispatch_rejected(g, "bid 4 999999");
     test::expect_contains(g.out.str(), "Sorry, no buying on credit allowed.");
 
     // Damaged starport, rival starport, unlanded ground-only starport, and
@@ -251,7 +250,7 @@ int main() {
                                      .landed_on(1, 1, {1, 0})
                                      .build();
     ctx.em.mutate_ship(port_ship, [](Ship& s) { s.admin_override_damage(50); });
-    ctx.assert_dispatch_rejected(g, {"bid", "4", "500"});
+    ctx.assert_dispatch_rejected(g, "bid 4 500");
     test::expect_contains(
         g.out.str(),
         "You don't have an undamaged space port or government center here.");
@@ -260,7 +259,7 @@ int main() {
       s.admin_override_damage(0);
       s.launch_to_orbit(ScopeLevel::LEVEL_PLAN);
     });
-    ctx.assert_dispatch_rejected(g, {"bid", "4", "500"});
+    ctx.assert_dispatch_rejected(g, "bid 4 500");
     test::expect_contains(
         g.out.str(),
         "You don't have an undamaged space port or government center here.");
@@ -268,21 +267,21 @@ int main() {
                                   .owned_by(buyer, 1)
                                   .in_planet_orbit(1, 1)
                                   .build();
-    ctx.assert_dispatch_success(g, {"bid", "4", "150"});
+    ctx.assert_dispatch_success(g, "bid 4 150");
     ctx.em.mutate_ship(orb_hab, [&](Ship& s) { ctx.em.destroy_ship(s); });
     ctx.em.mutate_ship(port_ship,
                        [](Ship& s) { s.land_on_planet(1, 1, {0, 0}); });
 
     // Enslaved planet
     ctx.em.mutate_planet(1, 1, [](Planet& p) { p.enslave_to(seller); });
-    ctx.assert_dispatch_rejected(g, {"bid", "4", "500"});
+    ctx.assert_dispatch_rejected(g, "bid 4 500");
     test::expect_contains(g.out.str(), "This planet is enslaved to player 3.");
     ctx.em.mutate_planet(1, 1, [](Planet& p) { p.free_slaves(); });
 
     // Unauthorized governor in star system
     ctx.em.mutate_race(buyer, [](Race& r) { r.appoint_governor(2); });
     g.set_governor(2);
-    ctx.assert_dispatch_rejected(g, {"bid", "4", "500"});
+    ctx.assert_dispatch_rejected(g, "bid 4 500");
     test::expect_contains(g.out.str(),
                           "You are not authorized to do that in this system.");
     g.set_governor(1);
@@ -294,10 +293,10 @@ int main() {
       CommodRepository(store).save(Commod{wide_lot, seller, 1, CommodType::FUEL,
                                           25, PlanetTarget{1, 1}});
     }
-    ctx.assert_dispatch_success(g, {"bid", "5000000000", "250"});
+    ctx.assert_dispatch_success(g, "bid 5000000000 250");
     test::expect_contains(g.out.str(), "Bid accepted.");
     test::expect_eq(ctx.em.peek_commod(wide_lot)->bid(), 250);
-    ctx.assert_dispatch_success(g, {"bid"});
+    ctx.assert_dispatch_success(g, "bid");
     test::expect_contains(g.out.str(), "5000000000");
 
     // Guest race cannot bid
@@ -305,7 +304,7 @@ int main() {
     GameObj g2(ctx.em, registry);
     ctx.setup_game_obj(g2, buyer, 1);
     g2.set_scope_planet(1, 1);
-    ctx.assert_dispatch_rejected(g2, {"bid", "4", "500"});
+    ctx.assert_dispatch_rejected(g2, "bid 4 500");
     test::expect_contains(g2.out.str(), "Guest races cannot use this command.");
   }
 

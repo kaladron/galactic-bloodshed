@@ -25,16 +25,16 @@ int main() {
   // 1. Scope rejection at universe level and deep-space ship scope (snum == 0)
   g.set_scope_univ();
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"allocate", "10"});
+  ctx.assert_dispatch_rejected(g, "allocate 10");
   test::expect_contains(g.out.str(), "Invalid scope for this command.");
 
   const shipnum_t deep_ship = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
                                   .owned_by(1, 1)
                                   .in_deep_space()
                                   .build();
-  ctx.assert_dispatch_success(g, {"cs", std::format("#{}", deep_ship)});
+  ctx.assert_dispatch_success(g, std::format("cs #{}", deep_ship));
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"allocate", "10"});
+  ctx.assert_dispatch_rejected(g, "allocate 10");
   test::expect_contains(g.out.str(), "Invalid scope for this command.");
   std::println(std::cout, "    ✓ Scope rejection at universe level verified");
 
@@ -43,10 +43,10 @@ int main() {
 
   // 2. Syntax / argument rejection
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"allocate"});
+  ctx.assert_dispatch_rejected(g, "allocate");
   test::expect_contains(g.out.str(), "Syntax: allocate <action points>");
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"allocate", "10", "extra"});
+  ctx.assert_dispatch_rejected(g, "allocate 10 extra");
   test::expect_contains(g.out.str(), "Syntax: allocate <action points>");
   std::println(std::cout,
                "    ✓ Missing and extra argument syntax errors verified");
@@ -54,7 +54,7 @@ int main() {
   // 3. Non-positive and non-numeric allocation rejection
   for (const std::string_view bad : {"0", "-5", "abc", "15abc"}) {
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"allocate", std::string{bad}});
+    ctx.assert_dispatch_rejected(g, std::format("allocate {}", bad));
     test::expect_contains(
         g.out.str(), "Invalid action points: expected a positive integer.");
     test::expect_contains(g.out.str(), "Syntax: allocate <action points>");
@@ -63,13 +63,13 @@ int main() {
 
   // 4. Over-allocation rejection (more than universe has)
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"allocate", "100"});
+  ctx.assert_dispatch_rejected(g, "allocate 100");
   test::expect_contains(g.out.str(), "Illegal value (100) - maximum = 50");
   std::println(std::cout, "    ✓ Over-allocation rejected");
 
   // 5. Successful allocation
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"allocate", "15"});
+  ctx.assert_dispatch_success(g, "allocate 15");
   test::expect_contains(g.out.str(), "Allocated");
   {
     ctx.em.clear_cache();
@@ -83,7 +83,7 @@ int main() {
   // 6. JSON UI mode allocation
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"allocate", "5"});
+  ctx.assert_dispatch_success(g, "allocate 5");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), R"("message":"Allocated\n")");
   test::expect_contains(g.out.str(), R"("type":"star")");
@@ -93,7 +93,7 @@ int main() {
   // 6b. Deity-blessed star AP above LIMIT_APs yields maximum = 0 (not negative)
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(1, LIMIT_APs + 45); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"allocate", "10"});
+  ctx.assert_dispatch_rejected(g, "allocate 10");
   test::expect_contains(g.out.str(), "Illegal value (10) - maximum = 0");
   test::expect_eq(ctx.em.peek_star(1)->AP(1), LIMIT_APs + 45);
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(1, 40); });
@@ -102,7 +102,7 @@ int main() {
   ctx.em.mutate_race(1, [](Race& r) { r.set_role(RaceRole::Guest); });
   ctx.setup_game_obj(g, player_t{1}, governor_t{1});
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"allocate", "5"});
+  ctx.assert_dispatch_rejected(g, "allocate 5");
   test::expect_contains(g.out.str(), "Guest races cannot use this command.");
   std::println(std::cout, "    ✓ Guest race rejection verified");
 

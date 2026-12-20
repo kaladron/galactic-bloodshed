@@ -34,7 +34,7 @@ void test_dismount_with_hyperdrive_and_laser() {
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_ship(ship_id);
 
-  ctx.assert_dispatch_success(g, {"dismount", std::format("#{}", ship_id)});
+  ctx.assert_dispatch_success(g, std::format("dismount #{}", ship_id));
 
   const auto* final_ship = ctx.em.peek_ship(ship_id);
   test::expect_ne(final_ship, nullptr);
@@ -85,10 +85,10 @@ void test_dismount_without_charge_or_active_laser() {
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_star(1);
 
-  ctx.assert_dispatch_success(g, {"dismount", std::format("#{}", ship1_id)});
+  ctx.assert_dispatch_success(g, std::format("dismount #{}", ship1_id));
   test::expect_eq(g.out.str(), std::string("Dismounted.\n"));
 
-  ctx.assert_dispatch_success(g, {"dismount", std::format("#{}", ship2_id)});
+  ctx.assert_dispatch_success(g, std::format("dismount #{}", ship2_id));
   test::expect_eq(g.out.str(), std::string("Dismounted.\n"));
 
   std::println(std::cout, "✓ dismount without charge or active laser passed");
@@ -135,28 +135,28 @@ void test_dismount_errors() {
   g.set_scope_star(1);
 
   // 1. Min/max args check (< 2 or > 2 args)
-  ctx.assert_dispatch_rejected(g, {"dismount"});
+  ctx.assert_dispatch_rejected(g, "dismount");
   test::expect_contains(g.out.str(), "Syntax: dismount <ship>");
-  ctx.assert_dispatch_rejected(g, {"dismount", "#1", "extra"});
+  ctx.assert_dispatch_rejected(g, "dismount #1 extra");
   test::expect_contains(g.out.str(), "Syntax: dismount <ship>");
 
   // 2. Max crystals already on board
-  ctx.assert_dispatch_rejected(g, {"dismount", std::format("#{}", ship1_id)});
+  ctx.assert_dispatch_rejected(g, std::format("dismount #{}", ship1_id));
   test::expect_contains(
       g.out.str(),
       "You can't dismount the crystal. Max allowed already on board.");
 
   // 3. Not mounted
-  ctx.assert_dispatch_rejected(g, {"dismount", std::format("#{}", ship2_id)});
+  ctx.assert_dispatch_rejected(g, std::format("dismount #{}", ship2_id));
   test::expect_contains(g.out.str(), "You don't have a crystal mounted.");
 
   // 4. Ship not equipped with crystal mount
-  ctx.assert_dispatch_rejected(g, {"dismount", std::format("#{}", ship3_id)});
+  ctx.assert_dispatch_rejected(g, std::format("dismount #{}", ship3_id));
   test::expect_contains(g.out.str(),
                         "This ship is not equipped with a crystal mount.");
 
   // 5. Explicit foreign ship rejected
-  ctx.assert_dispatch_rejected(g, {"dismount", std::format("#{}", ship4_id)});
+  ctx.assert_dispatch_rejected(g, std::format("dismount #{}", ship4_id));
   test::expect_contains(g.out.str(),
                         std::format("You don't own ship #{}.", ship4_id));
 
@@ -187,7 +187,7 @@ void test_dismount_json_mode() {
   g.set_scope_ship(ship_id);
   g.set_ui_mode(GB::presentation::UiMode::JSON);
 
-  ctx.assert_dispatch_success(g, {"dismount", std::format("#{}", ship_id)});
+  ctx.assert_dispatch_success(g, std::format("dismount #{}", ship_id));
 
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), "Dismounted.");

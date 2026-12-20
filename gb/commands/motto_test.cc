@@ -30,7 +30,7 @@ void test_motto_database_persistence() {
   // TEST 1: Set a motto
   std::println(std::cout, "  Testing: Set motto");
   {
-    ctx.assert_dispatch_success(g, {"motto", "For", "the", "Empire!"});
+    ctx.assert_dispatch_success(g, "motto For the Empire!");
 
     // Verify output message
     std::string out_str = g.out.str();
@@ -49,7 +49,7 @@ void test_motto_database_persistence() {
   std::println(std::cout, "  Testing: Change motto");
   {
     g.set_ui_mode(UiMode::JSON);
-    ctx.assert_dispatch_success(g, {"motto", "Victory", "or", "Death"});
+    ctx.assert_dispatch_success(g, "motto Victory or Death");
     test::expect_contains(g.out.str(), R"("type":"message")");
     test::expect_contains(g.out.str(), "Done.");
     test::expect_contains(g.out.str(), R"("type":"block")");
@@ -85,7 +85,7 @@ void test_motto_database_persistence() {
   {
     ctx.em.mutate_race(1, [](Race& r) { r.appoint_governor(2); });
     g.set_governor(2);  // Change to non-leader governor
-    ctx.assert_dispatch_rejected(g, {"motto", "Should", "Fail"});
+    ctx.assert_dispatch_rejected(g, "motto Should Fail");
 
     test::expect_contains(g.out.str(), "Only the leader");
     std::println(std::cout, "    ✓ Authorization check works");

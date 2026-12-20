@@ -22,8 +22,8 @@ void test_center_matrix() {
   g.set_scope_univ();
 
   TestCommandMatrix(ctx, "center")
-      .with_valid_argv({"center", "/Sol"})
-      .with_invalid_argv({"center", "/NonexistentStar"})
+      .with_valid_command("center /Sol")
+      .with_invalid_command("center /NonexistentStar")
       .with_expected_star_ap(0)
       .run_matrix(g);
 }
@@ -38,15 +38,15 @@ void test_center_happy_path() {
   g.set_scope_univ();
 
   // 1. Center on Sol at (0, 0)
-  ctx.assert_dispatch_success(g, {"center", "/Sol"});
+  ctx.assert_dispatch_success(g, "center /Sol");
   test::expect_eq(g.universe_center(), UniverseCoordinates(0.0, 0.0));
 
   // 2. Center on Vega at (300, 400)
-  ctx.assert_dispatch_success(g, {"center", "/Vega"});
+  ctx.assert_dispatch_success(g, "center /Vega");
   test::expect_eq(g.universe_center(), UniverseCoordinates(300.0, 400.0));
 
   // 3. Center on Antares at (-300, -400)
-  ctx.assert_dispatch_success(g, {"center", "/Antares"});
+  ctx.assert_dispatch_success(g, "center /Antares");
   test::expect_eq(g.universe_center(), UniverseCoordinates(-300.0, -400.0));
 
   // 4. Planet path centers both universe_center on host star and system_center
@@ -58,13 +58,13 @@ void test_center_happy_path() {
       ctx.em.peek_planet(1, 2)->system_coordinates();
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"center", "/Sol/Earth"});
+  ctx.assert_dispatch_success(g, "center /Sol/Earth");
   test::expect_eq(g.universe_center(), UniverseCoordinates(0.0, 0.0));
   test::expect_eq(g.system_center(), earth_coords);
   test::expect_eq(g.out.str(), "");
 
   // 5. Star target resets system_center back to (0, 0)
-  ctx.assert_dispatch_success(g, {"center", "/Sol"});
+  ctx.assert_dispatch_success(g, "center /Sol");
   test::expect_eq(g.universe_center(), UniverseCoordinates(0.0, 0.0));
   test::expect_eq(g.system_center(), SystemCoordinates(0.0, 0.0));
 
@@ -73,28 +73,28 @@ void test_center_happy_path() {
                   &GB::commands::center_cmd);
   g.set_ui_mode(UiMode::ASCII);
   g.set_scope_star(1);
-  ctx.assert_dispatch_success(g, {"center", "Mars"});
+  ctx.assert_dispatch_success(g, "center Mars");
   test::expect_eq(g.universe_center(), UniverseCoordinates(0.0, 0.0));
   test::expect_eq(g.system_center(), mars_coords);
 
-  ctx.assert_dispatch_success(g, {"centre", "Earth"});
+  ctx.assert_dispatch_success(g, "centre Earth");
   test::expect_eq(g.system_center(), earth_coords);
 
-  ctx.assert_dispatch_success(g, {"centre", "/Sol"});
+  ctx.assert_dispatch_success(g, "centre /Sol");
   test::expect_eq(g.system_center(), SystemCoordinates(0.0, 0.0));
 
   // 7. Bare current-star name inside star and planet scopes
   g.set_scope_star(1);
-  ctx.assert_dispatch_success(g, {"center", "/Sol/Earth"});
+  ctx.assert_dispatch_success(g, "center /Sol/Earth");
   test::expect_eq(g.system_center(), earth_coords);
-  ctx.assert_dispatch_success(g, {"center", "Sol"});
+  ctx.assert_dispatch_success(g, "center Sol");
   test::expect_eq(g.universe_center(), UniverseCoordinates(0.0, 0.0));
   test::expect_eq(g.system_center(), SystemCoordinates(0.0, 0.0));
 
   g.set_scope_planet(1, 1);
-  ctx.assert_dispatch_success(g, {"center", "Earth"});
+  ctx.assert_dispatch_success(g, "center Earth");
   test::expect_eq(g.system_center(), earth_coords);
-  ctx.assert_dispatch_success(g, {"center", "Sol"});
+  ctx.assert_dispatch_success(g, "center Sol");
   test::expect_eq(g.universe_center(), UniverseCoordinates(0.0, 0.0));
   test::expect_eq(g.system_center(), SystemCoordinates(0.0, 0.0));
 
@@ -102,32 +102,32 @@ void test_center_happy_path() {
   g.set_scope_planet(1, 1);
   g.set_universe_center({99.0, 99.0});
   g.set_system_center({88.0, 88.0});
-  ctx.assert_dispatch_success(g, {"center"});
+  ctx.assert_dispatch_success(g, "center");
   test::expect_eq(g.universe_center(), UniverseCoordinates(0.0, 0.0));
   test::expect_eq(g.system_center(), earth_coords);
 
   g.set_scope_star(2);
-  ctx.assert_dispatch_success(g, {"center"});
+  ctx.assert_dispatch_success(g, "center");
   test::expect_eq(g.universe_center(), UniverseCoordinates(300.0, 400.0));
   test::expect_eq(g.system_center(), SystemCoordinates(0.0, 0.0));
 
   g.set_scope_univ();
-  ctx.assert_dispatch_success(g, {"center"});
+  ctx.assert_dispatch_success(g, "center");
   test::expect_eq(g.universe_center(), UniverseCoordinates(0.0, 0.0));
   test::expect_eq(g.system_center(), SystemCoordinates(0.0, 0.0));
 
   g.set_scope_ship(races.empire_gov_ship);
   g.set_universe_center({10.0, 20.0});
   g.set_system_center({30.0, 40.0});
-  ctx.assert_dispatch_success(g, {"center"});
+  ctx.assert_dispatch_success(g, "center");
   test::expect_eq(g.universe_center(), UniverseCoordinates(0.0, 0.0));
   test::expect_eq(g.system_center(), SystemCoordinates(0.0, 0.0));
 
   g.set_scope_planet(1, 1);
   g.set_system_center({0.0, 0.0});
-  ctx.assert_dispatch_success(g, {"center", "."});
+  ctx.assert_dispatch_success(g, "center .");
   test::expect_eq(g.system_center(), earth_coords);
-  ctx.assert_dispatch_success(g, {"center", ".."});
+  ctx.assert_dispatch_success(g, "center ..");
   test::expect_eq(g.system_center(), SystemCoordinates(0.0, 0.0));
 }
 
@@ -142,47 +142,47 @@ void test_center_domain_errors() {
 
   // 1. Extra args check (> 2 args)
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"center", "/Sol", "extra"});
+  ctx.assert_dispatch_rejected(g, "center /Sol extra");
   test::expect_contains(g.out.str(), "Syntax: center [<star|planet>]");
 
   // 2. Ship scope rejection (Imperium Government Center)
   g.out.str("");
   ctx.assert_dispatch_rejected(
-      g, {"center", std::format("#{}", races.empire_gov_ship)});
+      g, std::format("center #{}", races.empire_gov_ship));
   test::expect_contains(g.out.str(), "CHEATER!!!");
 
   // 3. Universe scope rejection
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"center", "/"});
+  ctx.assert_dispatch_rejected(g, "center /");
   test::expect_contains(g.out.str(), "center: bad scope.");
 
   // 4. Non-existent star
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"center", "/NonexistentStar"});
+  ctx.assert_dispatch_rejected(g, "center /NonexistentStar");
   test::expect_contains(g.out.str(), "center: bad scope.");
 
   // 5. Bare foreign star name and '..' from star scope are rejected
   g.set_scope_star(1);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"center", "Vega"});
+  ctx.assert_dispatch_rejected(g, "center Vega");
   test::expect_contains(g.out.str(), "center: bad scope.");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"center", "/NonexistentFromStar"});
+  ctx.assert_dispatch_rejected(g, "center /NonexistentFromStar");
   test::expect_contains(g.out.str(), "center: bad scope.");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"center", ".."});
+  ctx.assert_dispatch_rejected(g, "center ..");
   test::expect_contains(g.out.str(), "center: bad scope.");
 
   g.set_scope_planet(1, 1);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"center", "Vega"});
+  ctx.assert_dispatch_rejected(g, "center Vega");
   test::expect_contains(g.out.str(), "center: bad scope.");
 
   g.set_scope_ship(races.empire_gov_ship);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"center", "Sol"});
+  ctx.assert_dispatch_rejected(g, "center Sol");
   test::expect_contains(g.out.str(), "center: bad scope.");
 }
 

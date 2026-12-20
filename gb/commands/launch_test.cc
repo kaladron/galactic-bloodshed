@@ -48,7 +48,7 @@ void test_launch_happy_paths() {
   g.set_scope_planet(1, 1);
 
   // 1. Launch landed ship from planet (costs 1 Star AP)
-  ctx.assert_dispatch_success(g, {"launch", "#1"}, 1);
+  ctx.assert_dispatch_success(g, "launch #1", 1);
   test::expect_contains(g.out.str(), "launched from planet");
 
   // Verify ship is no longer docked and has fuel consumed
@@ -70,7 +70,7 @@ void test_launch_happy_paths() {
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.dock_with_ship(1);  // Mock target
   });
-  ctx.assert_dispatch_success(g, {"undock", "#1"}, 0);
+  ctx.assert_dispatch_success(g, "undock #1", 0);
   test::expect_contains(g.out.str(), "undocked");
 
   ctx.verify_universe_invariants();
@@ -88,7 +88,7 @@ void test_launch_insufficient_ap() {
   ctx.setup_game_obj(g, pilot_player, 1);
   g.set_scope_planet(1, 1);
 
-  ctx.assert_dispatch_rejected(g, {"launch", "#1"});
+  ctx.assert_dispatch_rejected(g, "launch #1");
   test::expect_contains(g.out.str(), "action points");
 
   ctx.verify_universe_invariants();
@@ -104,15 +104,15 @@ void test_launch_domain_errors() {
   g.set_scope_planet(1, 1);
 
   // 1. Min/max args check (< 2 or > 2 args)
-  ctx.assert_dispatch_rejected(g, {"launch"});
+  ctx.assert_dispatch_rejected(g, "launch");
   test::expect_contains(g.out.str(), "Syntax: launch <ship>");
-  ctx.assert_dispatch_rejected(g, {"launch", "#1", "extra"});
+  ctx.assert_dispatch_rejected(g, "launch #1 extra");
   test::expect_contains(g.out.str(), "Syntax: launch <ship>");
 
   // 2. Launch non-docked/non-landed ship
   ctx.em.mutate_ship(
       1, [](Ship& s) { s.launch_to_orbit(ScopeLevel::LEVEL_PLAN); });
-  ctx.assert_dispatch_rejected(g, {"launch", "#1"});
+  ctx.assert_dispatch_rejected(g, "launch #1");
   test::expect_contains(g.out.str(), "is not landed or docked");
 
   ctx.verify_universe_invariants();
@@ -139,8 +139,7 @@ void test_launch_canister_ships() {
                              .with_fuel(1000.0)
                              .build();
 
-  ctx.assert_dispatch_success(
-      g, {"launch", std::format("#{}", canist_id.value)}, 1);
+  ctx.assert_dispatch_success(g, std::format("launch #{}", canist_id.value), 1);
   test::expect_contains(g.out.str(), "A cloud of dust envelopes your planet.");
 
   ctx.em.clear_cache();
@@ -168,8 +167,7 @@ void test_launch_canister_ships() {
                             .with_fuel(1000.0)
                             .build();
   g.set_scope_ship(green_id);
-  ctx.assert_dispatch_success(g, {"launch", std::format("#{}", green_id.value)},
-                              1);
+  ctx.assert_dispatch_success(g, std::format("launch #{}", green_id.value), 1);
   test::expect_contains(g.out.str(), "Greenhouse gases surround the planet.");
   test::expect_eq(g.level(), ScopeLevel::LEVEL_PLAN);
   ctx.em.clear_cache();
@@ -203,8 +201,8 @@ void test_launch_canister_ships() {
   g.set_scope_ship(carrier_id);
 
   // 3a. Landed carrier deploys canister onto planet surface without dispersing
-  ctx.assert_dispatch_success(
-      g, {"launch", std::format("#{}", landed_can.value)}, 0);
+  ctx.assert_dispatch_success(g, std::format("launch #{}", landed_can.value),
+                              0);
   test::expect_contains(g.out.str(), "Landed on Sol/Earth.");
   test::expect_true(ctx.em.peek_ship(landed_can)->is_landed());
   test::expect_eq(ctx.em.peek_planet(1, 1)->atmospheric_effects().size(), 2U);
@@ -213,8 +211,7 @@ void test_launch_canister_ships() {
   ctx.em.mutate_ship(carrier_id, [](Ship& c) { c.enter_star_orbit(1); });
   ctx.em.sync_carrier_descendants(*ctx.em.peek_ship(carrier_id));
   const auto hangar_before = ctx.em.peek_ship(carrier_id)->hangar();
-  ctx.assert_dispatch_rejected(g,
-                               {"launch", std::format("#{}", orb_green.value)});
+  ctx.assert_dispatch_rejected(g, std::format("launch #{}", orb_green.value));
   test::expect_contains(g.out.str(),
                         "Canisters can only be launched in planetary orbit.");
   test::expect_eq(ctx.em.peek_ship(carrier_id)->hangar(), hangar_before);
@@ -223,20 +220,17 @@ void test_launch_canister_ships() {
 
   ctx.em.mutate_ship(carrier_id, [](Ship& c) { c.enter_deep_space(); });
   ctx.em.sync_carrier_descendants(*ctx.em.peek_ship(carrier_id));
-  ctx.assert_dispatch_rejected(g,
-                               {"launch", std::format("#{}", orb_green.value)});
+  ctx.assert_dispatch_rejected(g, std::format("launch #{}", orb_green.value));
   test::expect_contains(g.out.str(),
                         "Canisters can only be launched in planetary orbit.");
 
   // 3c. Orbiting carrier in LEVEL_PLAN disperses & destroys canisters cleanly
   ctx.em.mutate_ship(carrier_id, [](Ship& c) { c.enter_planet_orbit(1, 1); });
   ctx.em.sync_carrier_descendants(*ctx.em.peek_ship(carrier_id));
-  ctx.assert_dispatch_success(
-      g, {"launch", std::format("#{}", orb_green.value)}, 0);
+  ctx.assert_dispatch_success(g, std::format("launch #{}", orb_green.value), 0);
   test::expect_contains(g.out.str(), "Orbiting Sol/Earth.");
   test::expect_contains(g.out.str(), "Greenhouse gases surround the planet.");
-  ctx.assert_dispatch_success(g, {"launch", std::format("#{}", orb_can.value)},
-                              0);
+  ctx.assert_dispatch_success(g, std::format("launch #{}", orb_can.value), 0);
   test::expect_contains(g.out.str(), "A cloud of dust envelopes your planet.");
 
   ctx.em.clear_cache();
@@ -268,15 +262,15 @@ void test_canister_relaunch_no_ghost_ships() {
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_planet(1, 1);
 
-  ctx.assert_dispatch_success(g, {"build", "h", "0,0"});
-  ctx.assert_dispatch_success(g, {"load", "h", "f"});
-  ctx.assert_dispatch_success(g, {"launch", "h"});
+  ctx.assert_dispatch_success(g, "build h 0,0");
+  ctx.assert_dispatch_success(g, "load h f");
+  ctx.assert_dispatch_success(g, "launch h");
   test::expect_contains(g.out.str(), "Greenhouse gases surround the planet.");
 
   // Rebuilding and fueling a second greenhouse canister must not hit a ghost
   // ship from the first launch
-  ctx.assert_dispatch_success(g, {"build", "h", "0,0"});
-  ctx.assert_dispatch_success(g, {"load", "h", "f", "1"});
+  ctx.assert_dispatch_success(g, "build h 0,0");
+  ctx.assert_dispatch_success(g, "load h f 1");
   test::expect_false(g.out.str().contains("not landed"));
 
   const auto summary =
@@ -308,7 +302,7 @@ void test_launch_from_carrier_all_scopes() {
                           .with_on(true)
                           .build();
   ctx.em.mutate_ship(fac_id, [&](Ship& f) { f.dock_into_carrier(carrier_id); });
-  ctx.assert_dispatch_rejected(g, {"launch", std::format("#{}", fac_id.value)});
+  ctx.assert_dispatch_rejected(g, std::format("launch #{}", fac_id.value));
   test::expect_contains(g.out.str(),
                         "Factories cannot be launched once turned on.");
 
@@ -322,7 +316,7 @@ void test_launch_from_carrier_all_scopes() {
     c.set_coordinates({200.0, 300.0});
     c.land_on_planet(2, 1, {7, 8});
   });
-  ctx.assert_dispatch_success(g, {"launch", "#1"}, 0);
+  ctx.assert_dispatch_success(g, "launch #1", 0);
   test::expect_contains(g.out.str(), "Landed on Vega/Vega-Prime.");
   const auto* deployed = ctx.em.peek_ship(1);
   test::expect_true(deployed->is_landed());
@@ -346,7 +340,7 @@ void test_launch_from_carrier_all_scopes() {
     c.set_coordinates({210.0, 310.0});
     c.load_docked_craft(10, 10.0);
   });
-  ctx.assert_dispatch_success(g, {"launch", "#1"}, 0);
+  ctx.assert_dispatch_success(g, "launch #1", 0);
   test::expect_contains(g.out.str(), "Orbiting Vega/Vega-Prime.");
   const auto* orbiter = ctx.em.peek_ship(1);
   test::expect_eq(orbiter->whatorbits(), ScopeLevel::LEVEL_PLAN);
@@ -365,7 +359,7 @@ void test_launch_from_carrier_all_scopes() {
   ctx.em.mutate_ship(1, [&](Ship& s) { s.dock_into_carrier(carrier_id); });
   ctx.em.mutate_ship(carrier_id,
                      [](Ship& c) { c.load_docked_craft(10, 10.0); });
-  ctx.assert_dispatch_success(g, {"launch", "#1"}, 0);
+  ctx.assert_dispatch_success(g, "launch #1", 0);
   test::expect_contains(g.out.str(), "Orbiting Sol.");
   test::expect_eq(ctx.em.peek_ship(1)->whatorbits(), ScopeLevel::LEVEL_STAR);
 
@@ -375,7 +369,7 @@ void test_launch_from_carrier_all_scopes() {
   ctx.em.mutate_ship(1, [&](Ship& s) { s.dock_into_carrier(carrier_id); });
   ctx.em.mutate_ship(carrier_id,
                      [](Ship& c) { c.load_docked_craft(10, 10.0); });
-  ctx.assert_dispatch_success(g, {"launch", "#1"}, 0);
+  ctx.assert_dispatch_success(g, "launch #1", 0);
   test::expect_contains(g.out.str(), "Universe level.");
   test::expect_eq(ctx.em.peek_ship(1)->whatorbits(), ScopeLevel::LEVEL_UNIV);
 
@@ -387,7 +381,7 @@ void test_launch_from_carrier_all_scopes() {
   ctx.em.mutate_ship(carrier_id,
                      [&](Ship& c) { c.dock_into_carrier(super_id); });
   ctx.em.mutate_ship(1, [&](Ship& s) { s.dock_into_carrier(carrier_id); });
-  ctx.assert_dispatch_rejected(g, {"launch", "#1"});
+  ctx.assert_dispatch_rejected(g, "launch #1");
   test::expect_contains(
       g.out.str(), "mothership is currently berthed inside another vessel");
 }
@@ -410,8 +404,7 @@ void test_launch_planet_fuel_precheck_preserves_ap_and_coords() {
                      [](Ship& s) { s.set_coordinates({42.0, 42.0}); });
 
   const ap_t ap_before = ctx.em.peek_star(1)->AP(pilot_player);
-  ctx.assert_dispatch_rejected(
-      g, {"launch", std::format("#{}", no_fuel_id.value)});
+  ctx.assert_dispatch_rejected(g, std::format("launch #{}", no_fuel_id.value));
   test::expect_contains(g.out.str(), "does not have enough fuel");
 
   // Verify AP was NOT deducted and landed coordinates were NOT corrupted
@@ -424,7 +417,7 @@ void test_launch_planet_fuel_precheck_preserves_ap_and_coords() {
     s.add_fuel(1000.0);
     s.add_resource(s.max_resource_capacity() + 50);
   });
-  ctx.assert_dispatch_rejected(g, {"launch", "#1"});
+  ctx.assert_dispatch_rejected(g, "launch #1");
   test::expect_contains(g.out.str(), "too overloaded to launch");
 
   const auto zero_speed_id = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
@@ -432,8 +425,8 @@ void test_launch_planet_fuel_precheck_preserves_ap_and_coords() {
                                  .landed_on(1, 1, {5, 5})
                                  .with_max_speed(0)
                                  .build();
-  ctx.assert_dispatch_rejected(
-      g, {"launch", std::format("#{}", zero_speed_id.value)});
+  ctx.assert_dispatch_rejected(g,
+                               std::format("launch #{}", zero_speed_id.value));
   test::expect_contains(g.out.str(), "not designed to be launched");
 }
 
@@ -461,8 +454,8 @@ void test_launch_mcdc_undock_observers_and_json() {
                               .build();
   ctx.em.mutate_ship(off_fac_id,
                      [&](Ship& f) { f.dock_into_carrier(carrier_id); });
-  ctx.assert_dispatch_success(
-      g, {"launch", std::format("#{}", off_fac_id.value)}, 0);
+  ctx.assert_dispatch_success(g, std::format("launch #{}", off_fac_id.value),
+                              0);
   test::expect_contains(g.out.str(), "Landed on Sol/Earth.");
 
   // 2. Undocking a moored ship in LEVEL_UNIV (insufficient Univ AP, then
@@ -483,8 +476,7 @@ void test_launch_mcdc_undock_observers_and_json() {
   });
 
   ctx.em.mutate_universe([](Universe& u) { u.set_AP(pilot_player, 0); });
-  ctx.assert_dispatch_rejected(g,
-                               {"undock", std::format("#{}", univ_s1.value)});
+  ctx.assert_dispatch_rejected(g, std::format("undock #{}", univ_s1.value));
   test::expect_contains(g.out.str(), "You need 1 universe action point.");
 
   // Deity bypasses Universe AP requirement when undocking in LEVEL_UNIV
@@ -492,15 +484,15 @@ void test_launch_mcdc_undock_observers_and_json() {
   GameObj god_g(ctx.em, registry);
   ctx.setup_game_obj(god_g, 1, 1);
   god_g.set_scope_univ();
-  ctx.assert_dispatch_success(
-      god_g, {"undock", std::format("#{}", univ_s1.value)}, 0, 0);
+  ctx.assert_dispatch_success(god_g, std::format("undock #{}", univ_s1.value),
+                              0, 0);
   ctx.em.mutate_ship(univ_s1, [&](Ship& s1) {
     ctx.em.mutate_ship(univ_s2, [&](Ship& s2) { s1.moor_together(s2); });
   });
 
   ctx.em.mutate_universe([](Universe& u) { u.set_AP(pilot_player, 5); });
-  ctx.assert_dispatch_success(g, {"undock", std::format("#{}", univ_s1.value)},
-                              0, 1);
+  ctx.assert_dispatch_success(g, std::format("undock #{}", univ_s1.value), 0,
+                              1);
   test::expect_contains(g.out.str(), "undocked from");
 
   // Insufficient Star AP when undocking moored ship in LEVEL_PLAN (and Deity
@@ -518,16 +510,16 @@ void test_launch_mcdc_undock_observers_and_json() {
     st.set_AP(pilot_player, 0);
     st.set_AP(1, 0);
   });
-  ctx.assert_dispatch_rejected(g, {"undock", "#1"});
+  ctx.assert_dispatch_rejected(g, "undock #1");
   test::expect_contains(g.out.str(), "You don't have 1 action points there.");
 
   god_g.set_scope_planet(1, 1);
-  ctx.assert_dispatch_success(god_g, {"undock", "#1"}, 0, 0);
+  ctx.assert_dispatch_success(god_g, "undock #1", 0, 0);
   ctx.em.mutate_ship(1, [](Ship& s1) {
     s1.land_on_planet(1, 1, {5, 5});
     s1.add_fuel(100.0);
   });
-  ctx.assert_dispatch_success(god_g, {"launch", "#1"}, 0, 0);
+  ctx.assert_dispatch_success(god_g, "launch #1", 0, 0);
 
   // 3. Foreign player with sectors on planet receives launch observation
   // telegram, and UiMode::JSON renders canonical message and dirty ship stanzas
@@ -541,7 +533,7 @@ void test_launch_mcdc_undock_observers_and_json() {
   });
 
   g.set_ui_mode(UiMode::JSON);
-  ctx.assert_dispatch_success(g, {"launch", "#1"}, 1);
+  ctx.assert_dispatch_success(g, "launch #1", 1);
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), R"("type":"ship")");
   test::expect_contains(g.out.str(), "launched from planet");
@@ -589,11 +581,9 @@ void test_launch_mcdc_undock_observers_and_json() {
   ctx.em.mutate_ship(landed_mothership,
                      [](Ship& m) { m.admin_override_hangar(15); });
   g.set_scope_ship(landed_mothership);
-  ctx.assert_dispatch_rejected(
-      g, {"launch", std::format("#{}", station_id.value)});
+  ctx.assert_dispatch_rejected(g, std::format("launch #{}", station_id.value));
   test::expect_contains(g.out.str(), "not designed to be launched");
-  ctx.assert_dispatch_success(g, {"launch", std::format("#{}", afv_id.value)},
-                              0);
+  ctx.assert_dispatch_success(g, std::format("launch #{}", afv_id.value), 0);
   test::expect_true(ctx.em.peek_ship(afv_id)->is_landed());
 
   // 7. Orbiting carrier rejects launching speed-0 ground installations/AFVs
@@ -613,9 +603,9 @@ void test_launch_mcdc_undock_observers_and_json() {
   ctx.em.sync_carrier_descendants(*ctx.em.peek_ship(landed_mothership));
   const hangar_t orb_hangar_before =
       ctx.em.peek_ship(landed_mothership)->hangar();
-  ctx.assert_dispatch_rejected(g, {"launch", std::format("#{}", pdn_id.value)});
+  ctx.assert_dispatch_rejected(g, std::format("launch #{}", pdn_id.value));
   test::expect_contains(g.out.str(), "not designed to be launched");
-  ctx.assert_dispatch_rejected(g, {"launch", std::format("#{}", afv_id.value)});
+  ctx.assert_dispatch_rejected(g, std::format("launch #{}", afv_id.value));
   test::expect_contains(g.out.str(), "not designed to be launched");
   test::expect_eq(ctx.em.peek_ship(landed_mothership)->hangar(),
                   orb_hangar_before);
@@ -623,8 +613,7 @@ void test_launch_mcdc_undock_observers_and_json() {
                   ScopeLevel::LEVEL_SHIP);
   ctx.em.mutate_ship(landed_mothership,
                      [](Ship& m) { m.land_on_planet(1, 1, {5, 5}); });
-  ctx.assert_dispatch_success(g, {"launch", std::format("#{}", pdn_id.value)},
-                              0);
+  ctx.assert_dispatch_success(g, std::format("launch #{}", pdn_id.value), 0);
   test::expect_true(ctx.em.peek_ship(pdn_id)->is_landed());
 
   const auto orb_ftr = TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
@@ -633,13 +622,11 @@ void test_launch_mcdc_undock_observers_and_json() {
                            .with_fuel(50.0)
                            .build();
   g.set_scope_planet(1, 1);
-  ctx.assert_dispatch_rejected(g,
-                               {"land", std::format("#{}", orb_ftr.value),
-                                std::format("#{}", landed_mothership.value)});
+  ctx.assert_dispatch_rejected(
+      g, std::format("land #{} #{}", orb_ftr.value, landed_mothership.value));
   ctx.em.mutate_ship(orb_ftr, [](Ship& s) { s.set_active(false); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"land", std::format("#{}", orb_ftr.value), "5,5"});
+  ctx.assert_dispatch_rejected(g, std::format("land #{} 5,5", orb_ftr.value));
   test::expect_contains(g.out.str(), "irradiated");
 }
 

@@ -119,8 +119,7 @@ void test_dissolve_happy_path() {
 
   std::println(std::cout, "Dissolve race with correct passwords and waste");
   {
-    ctx.assert_dispatch_success(g,
-                                {"dissolve", "testpass", "govpass", "waste"});
+    ctx.assert_dispatch_success(g, "dissolve testpass govpass waste");
     test::expect_contains(
         g.out.str(), std::format("Ship #{}, self-destruct enabled", ship1));
     test::expect_true(g.disconnect_requested());
@@ -213,7 +212,7 @@ void test_dissolve_role_rejections() {
   // 1. Guest race rejection
   ctx.setup_game_obj(g, guest_player, 1);
   g.set_scope_univ();
-  ctx.assert_dispatch_rejected(g, {"dissolve", "guestpass", "guestgov"});
+  ctx.assert_dispatch_rejected(g, "dissolve guestpass guestgov");
   test::expect_contains(g.out.str(), "Guest races cannot use this command.");
 
   // 2. Leader-only rejection (Governor 2 via dispatcher)
@@ -221,7 +220,7 @@ void test_dissolve_role_rejections() {
   g.out.str("");
   ctx.setup_game_obj(g, p1, 2);
   g.set_scope_univ();
-  ctx.assert_dispatch_rejected(g, {"dissolve", "testpass", "subpass"});
+  ctx.assert_dispatch_rejected(g, "dissolve testpass subpass");
   test::expect_contains(g.out.str(), "leader (Governor 1)");
 }
 
@@ -243,39 +242,38 @@ void test_dissolve_domain_errors() {
 
   // 1. Min args (< 3 args), max args (> 4 args), and invalid option via
   // dispatcher
-  ctx.assert_dispatch_rejected(g, {"dissolve", "testpass"});
+  ctx.assert_dispatch_rejected(g, "dissolve testpass");
   test::expect_contains(
       g.out.str(),
       "Syntax: dissolve <race password> <leader password> [waste]");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"dissolve", "testpass", "govpass", "waste", "extra"});
+  ctx.assert_dispatch_rejected(g, "dissolve testpass govpass waste extra");
   test::expect_contains(g.out.str(), "Syntax: dissolve ");
   test::expect_false(ctx.em.peek_race(p1)->dissolved());
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"dissolve", "testpass", "govpass", "keep"});
+  ctx.assert_dispatch_rejected(g, "dissolve testpass govpass keep");
   test::expect_contains(g.out.str(), "Invalid option: expected 'waste'.");
   test::expect_contains(g.out.str(), "Syntax: dissolve ");
   test::expect_false(ctx.em.peek_race(p1)->dissolved());
 
   // 2. Password mismatch (non-existent credentials)
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"dissolve", "wrongpass", "wronggov"});
+  ctx.assert_dispatch_rejected(g, "dissolve wrongpass wronggov");
   test::expect_contains(g.out.str(), "Password mismatch");
 
   // 3. Cross-player password rejection (p1 supplying p2's valid leader
   // credentials must be rejected!)
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"dissolve", "otherpass", "othergov"});
+  ctx.assert_dispatch_rejected(g, "dissolve otherpass othergov");
   test::expect_contains(g.out.str(), "Password mismatch");
   test::expect_false(ctx.em.peek_race(p1)->dissolved());
 
   // 4. Subordinate governor password rejection (p1 supplying their own
   // Governor 2 password instead of Governor 1 leader password)
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"dissolve", "testpass", "subpass"});
+  ctx.assert_dispatch_rejected(g, "dissolve testpass subpass");
   test::expect_contains(g.out.str(), "Password mismatch");
   test::expect_false(ctx.em.peek_race(p1)->dissolved());
 }
@@ -293,7 +291,7 @@ void test_dissolve_without_waste_and_json() {
 
     const auto orig_cond =
         ctx.em.peek_sectormap(1, 1)->get({0, 0}).get_condition();
-    ctx.assert_dispatch_success(g, {"dissolve", "testpass", "govpass"});
+    ctx.assert_dispatch_success(g, "dissolve testpass govpass");
     ctx.em.clear_cache();
     test::expect_true(ctx.em.peek_race(p1)->dissolved());
     test::expect_eq(ctx.em.peek_sectormap(1, 1)->get({0, 0}).get_condition(),
@@ -323,7 +321,7 @@ void test_dissolve_without_waste_and_json() {
     g.set_scope_univ();
     g.set_ui_mode(UiMode::JSON);
 
-    ctx.assert_dispatch_success(g, {"dissolve", "testpass", "govpass"});
+    ctx.assert_dispatch_success(g, "dissolve testpass govpass");
     test::expect_contains(g.out.str(), R"("type":"message")");
     test::expect_contains(g.out.str(), "Ship #1, self-destruct enabled");
     test::expect_contains(g.out.str(), R"("type":"race")");

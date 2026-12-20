@@ -139,19 +139,19 @@ void test_test_context_dispatch_helpers() {
   };
 
   // 1. Success dispatch with star AP verification (20 -> 15)
-  ctx.assert_dispatch_success(g, star_cost_cmd, {"star_cost"},
+  ctx.assert_dispatch_success(g, star_cost_cmd, "star_cost",
                               /*expected_star_ap_deducted=*/5);
   test::expect_eq(ctx.em.peek_star(1)->AP(player_t{1}), 15);
   test::expect_contains(g.out.str(), "mock success");
 
   // 2. Success dispatch with universe AP verification (30 -> 20)
-  ctx.assert_dispatch_success(g, univ_cost_cmd, {"univ_cost"},
+  ctx.assert_dispatch_success(g, univ_cost_cmd, "univ_cost",
                               /*expected_star_ap_deducted=*/0,
                               /*expected_univ_ap_deducted=*/10);
   test::expect_eq(ctx.em.peek_universe()->get_AP(1), 20);
 
   // 3. Rejected dispatch due to handler returning false (AP remains 15)
-  ctx.assert_dispatch_rejected(g, fail_cmd, {"fail_cmd"});
+  ctx.assert_dispatch_rejected(g, fail_cmd, "fail_cmd");
   test::expect_eq(ctx.em.peek_star(1)->AP(player_t{1}), 15);
 
   // 4. Rejected dispatch due to insufficient AP (have 15, need 50 -> remains
@@ -162,7 +162,7 @@ void test_test_context_dispatch_helpers() {
       .ap = GB::commands::APCost::fixed_star(50),
       .handler = &mock_success_cmd,
   };
-  ctx.assert_dispatch_rejected(g, expensive_cmd, {"expensive_cmd"});
+  ctx.assert_dispatch_rejected(g, expensive_cmd, "expensive_cmd");
   test::expect_eq(ctx.em.peek_star(1)->AP(player_t{1}), 15);
 }
 
@@ -595,8 +595,8 @@ void test_test_command_matrix() {
   };
 
   TestCommandMatrix(ctx, matrix_cmd)
-      .with_valid_argv({"matrix_test_cmd", "good"})
-      .with_invalid_argv({"matrix_test_cmd", "bad"})
+      .with_valid_command("matrix_test_cmd good")
+      .with_invalid_command("matrix_test_cmd bad")
       .with_invalid_scopes(
           {Place::universe(), Place::star(1), Place::ship(ship_id)})
       .with_expected_star_ap(5)
@@ -613,8 +613,8 @@ void test_test_command_matrix() {
       .handler = matrix_cmd_handler,
   };
   TestCommandMatrix(ctx, ro_matrix_cmd)
-      .with_valid_argv({"matrix_ro_cmd", "good"})
-      .with_invalid_argv({"matrix_ro_cmd", "bad"})
+      .with_valid_command("matrix_ro_cmd good")
+      .with_invalid_command("matrix_ro_cmd bad")
       .run_matrix(g);
 
   // Mutating command without .no_guests is rejected as Guest via ReadOnlyScope
@@ -630,7 +630,7 @@ void test_test_command_matrix() {
           },
   };
   TestCommandMatrix(ctx, mut_matrix_cmd)
-      .with_valid_argv({"matrix_mut_cmd"})
+      .with_valid_command("matrix_mut_cmd")
       .run_matrix(g);
   test::expect_eq(ctx.em.peek_block(races.empire)->motto(), "Mutated");
   std::println(std::cout, "  ✓ TestCommandMatrix verified successfully");

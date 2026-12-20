@@ -27,7 +27,7 @@ void test_declare_dispatch() {
   g.set_scope_univ();
 
   // 1. Declare alliance without modifier (default 30)
-  ctx.assert_dispatch_success(g, {"declare", "3", "alliance"});
+  ctx.assert_dispatch_success(g, "declare 3 alliance");
   const auto* saved_race1 = ctx.em.peek_race(races.empire);
   const auto* saved_race2 = ctx.em.peek_race(races.nomad);
   test::expect_ne(saved_race1, nullptr);
@@ -39,35 +39,34 @@ void test_declare_dispatch() {
 
   // 2. Declare alliance with explicit modifier (50, 30, 100) and reject
   // non-numeric / out-of-range (< 30 or > 100) modifiers without spending AP
-  ctx.assert_dispatch_success(g, {"declare", "3", "alliance", "50"});
+  ctx.assert_dispatch_success(g, "declare 3 alliance 50");
   saved_race2 = ctx.em.peek_race(races.nomad);
   test::expect_ge(saved_race2->translation_for(races.empire), 50);
 
   const ap_t ap_before_bad = ctx.em.peek_universe()->get_AP(races.empire);
   for (std::string_view bad : {"invalid", "29", "-5", "101"}) {
     g.out.str("");
-    ctx.assert_dispatch_rejected(
-        g, {"declare", "3", "alliance", std::string(bad)});
+    ctx.assert_dispatch_rejected(g, std::format("declare 3 alliance {}", bad));
     test::expect_contains(
         g.out.str(),
         "Alliance translation modifier must be an integer between 30 and 100.");
   }
   test::expect_eq(ctx.em.peek_universe()->get_AP(races.empire), ap_before_bad);
 
-  ctx.assert_dispatch_success(g, {"declare", "3", "alliance", "30"});
-  ctx.assert_dispatch_success(g, {"declare", "3", "alliance", "100"});
+  ctx.assert_dispatch_success(g, "declare 3 alliance 30");
+  ctx.assert_dispatch_success(g, "declare 3 alliance 100");
   std::println(std::cout,
                "    ✓ Alliance declared with explicit translation modifier");
 
   // 3. Declare war
-  ctx.assert_dispatch_success(g, {"declare", "3", "war"});
+  ctx.assert_dispatch_success(g, "declare 3 war");
   saved_race1 = ctx.em.peek_race(races.empire);
   test::expect_true(saved_race1->is_at_war_with(races.nomad));
   test::expect_false(saved_race1->is_allied_with(races.nomad));
   std::println(std::cout, "    ✓ War declared successfully");
 
   // 4. Declare neutrality
-  ctx.assert_dispatch_success(g, {"declare", "3", "neutrality"});
+  ctx.assert_dispatch_success(g, "declare 3 neutrality");
   saved_race1 = ctx.em.peek_race(races.empire);
   test::expect_false(saved_race1->is_at_war_with(races.nomad));
   test::expect_false(saved_race1->is_allied_with(races.nomad));
@@ -76,7 +75,7 @@ void test_declare_dispatch() {
   // 5. Declare in UiMode::JSON
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"declare", "3", "alliance", "40"});
+  ctx.assert_dispatch_success(g, "declare 3 alliance 40");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), "Good for you.");
   test::expect_contains(g.out.str(), R"("type":"race")");
@@ -112,34 +111,34 @@ void test_declare_dispatch() {
 
   // 7. Self-declaration rejection
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"declare", "4", "war"});
+  ctx.assert_dispatch_rejected(g, "declare 4 war");
   test::expect_contains(g.out.str(), "You cannot declare against yourself.");
   std::println(std::cout, "    ✓ Self-declaration rejected cleanly");
 
   // 8. Invalid target player
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"declare", "99", "war"});
+  ctx.assert_dispatch_rejected(g, "declare 99 war");
   test::expect_contains(g.out.str(), "No such player.");
   std::println(std::cout, "    ✓ Invalid player rejection verified");
 
   // 9. Unrecognized relation status and modal extra-arg rejections
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"declare", "3", "bogus"});
+  ctx.assert_dispatch_rejected(g, "declare 3 bogus");
   test::expect_contains(g.out.str(), "I don't understand.");
 
   const ap_t ap_before_extra = ctx.em.peek_universe()->get_AP(races.empire);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"declare", "3", "war", "50"});
+  ctx.assert_dispatch_rejected(g, "declare 3 war 50");
   test::expect_contains(g.out.str(), "Too many arguments.");
   test::expect_contains(g.out.str(), "Syntax: declare ");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"declare", "3", "neutrality", "50"});
+  ctx.assert_dispatch_rejected(g, "declare 3 neutrality 50");
   test::expect_contains(g.out.str(), "Too many arguments.");
   test::expect_contains(g.out.str(), "Syntax: declare ");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"declare", "3", "alliance", "50", "extra"});
+  ctx.assert_dispatch_rejected(g, "declare 3 alliance 50 extra");
   test::expect_contains(
       g.out.str(),
       "Syntax: declare <race> <alliance|neutral|war> [<modifier>]");
@@ -149,8 +148,8 @@ void test_declare_dispatch() {
 
   // 10. Command matrix validation (roles, guests, governor, scopes)
   TestCommandMatrix(ctx, "declare")
-      .with_valid_argv({"declare", "3", "war"})
-      .with_invalid_argv({"declare", "99", "war"})
+      .with_valid_command("declare 3 war")
+      .with_invalid_command("declare 99 war")
       .with_expected_univ_ap(1)
       .run_matrix(g);
 

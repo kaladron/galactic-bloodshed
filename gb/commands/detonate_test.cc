@@ -62,7 +62,7 @@ void test_detonate_happy_path() {
   g.set_scope_star(1);
 
   // Execute detonate command: detonate #1
-  ctx.assert_dispatch_success(g, {"detonate", "#1"});
+  ctx.assert_dispatch_success(g, "detonate #1");
 
   std::println(std::cout, "Command output: {}", g.out.str());
   test::expect_contains(g.out.str(), "detonated at");
@@ -94,7 +94,7 @@ void test_detonate_role_rejection() {
   ctx.setup_game_obj(g, guest_player, 1);
   g.set_scope_star(1);
 
-  ctx.assert_dispatch_rejected(g, {"detonate", "#1"});
+  ctx.assert_dispatch_rejected(g, "detonate #1");
   test::expect_contains(g.out.str(), "Guest races cannot use this command.");
 
   ctx.verify_universe_invariants();
@@ -110,14 +110,14 @@ void test_detonate_domain_errors() {
   g.set_scope_star(1);
 
   // 1. Min/max args check (< 2 or > 2 args)
-  ctx.assert_dispatch_rejected(g, {"detonate"});
+  ctx.assert_dispatch_rejected(g, "detonate");
   test::expect_contains(g.out.str(), "Syntax: detonate <mine>");
-  ctx.assert_dispatch_rejected(g, {"detonate", "#1", "extra"});
+  ctx.assert_dispatch_rejected(g, "detonate #1 extra");
   test::expect_contains(g.out.str(), "Syntax: detonate <mine>");
 
   // 2. Explicit foreign ship (#2 is owned by p2)
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"detonate", "#2"});
+  ctx.assert_dispatch_rejected(g, "detonate #2");
   test::expect_contains(g.out.str(), "You don't own ship #2.");
 
   // 2b. Owned ship is not a mine
@@ -125,13 +125,12 @@ void test_detonate_domain_errors() {
                                .owned_by(p1, 1)
                                .in_star_orbit(1)
                                .build();
-  ctx.assert_dispatch_rejected(g,
-                               {"detonate", std::format("#{}", non_mine_id)});
+  ctx.assert_dispatch_rejected(g, std::format("detonate #{}", non_mine_id));
 
   // 3. Mine is not activated (on = false)
   ctx.em.mutate_ship(1, [](Ship& s) { s.power_off(); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"detonate", "#1"});
+  ctx.assert_dispatch_rejected(g, "detonate #1");
   test::expect_contains(g.out.str(), "not activated");
 
   // 4. Mine is docked (docked() == true)
@@ -139,7 +138,7 @@ void test_detonate_domain_errors() {
     s.power_on();
     s.dock_with_ship(2);
   });
-  ctx.assert_dispatch_rejected(g, {"detonate", "#1"});
+  ctx.assert_dispatch_rejected(g, "detonate #1");
   test::expect_contains(g.out.str(), "The mine is docked or landed.");
 
   // 4b. Active, undocked mine in deep space cannot detonate and emits explicit
@@ -152,8 +151,8 @@ void test_detonate_domain_errors() {
                                 .build();
   g.set_scope_univ();
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"detonate", std::format("#{}", deep_mine_id.value)});
+  ctx.assert_dispatch_rejected(g,
+                               std::format("detonate #{}", deep_mine_id.value));
   test::expect_contains(g.out.str(),
                         "Mines cannot be detonated in deep space.");
   test::expect_true(ctx.em.peek_ship(deep_mine_id)->alive());
@@ -165,7 +164,7 @@ void test_detonate_domain_errors() {
     s.set_max_destruct(30);
     s.admin_override_destruct(30);
   });
-  ctx.assert_dispatch_success(g, {"detonate", "#1"});
+  ctx.assert_dispatch_success(g, "detonate #1");
   test::expect_contains(g.out.str(), "detonated at");
 
   ctx.verify_universe_invariants();

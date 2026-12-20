@@ -181,7 +181,7 @@ void test_fix_command_dispatch() {
 
   // 1. Mortal rejection (Player 2 is non-deity in standard universe)
   ctx.setup_game_obj(g, 2, 1);
-  ctx.assert_dispatch_rejected(g, {"fix", "planet", "temperature", "100"});
+  ctx.assert_dispatch_rejected(g, "fix planet temperature 100");
   test::expect_contains(g.out.str(), "Only deity can use this command");
 
   // 2. Deity happy path - planet fix and read-only inspection
@@ -189,155 +189,154 @@ void test_fix_command_dispatch() {
   g.set_god(true);
   g.set_scope_planet(1, 1);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"fix", "planet", "temperature", "100"});
+  ctx.assert_dispatch_success(g, "fix planet temperature 100");
   test::expect_contains(g.out.str(), "temperature = 100");
-  ctx.assert_dispatch_success(g, {"fix", "planet", "temperature"});
+  ctx.assert_dispatch_success(g, "fix planet temperature");
   test::expect_contains(g.out.str(), "temperature = 100");
 
   // 3. Deity happy path - ship fix and read-only inspection
   g.set_scope_ship(ship1_id);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"fix", "ship", "fuel", "200"});
+  ctx.assert_dispatch_success(g, "fix ship fuel 200");
   test::expect_contains(g.out.str(), "fuel = 200");
-  ctx.assert_dispatch_success(g, {"fix", "ship", "fuel"});
+  ctx.assert_dispatch_success(g, "fix ship fuel");
   test::expect_contains(g.out.str(), "fuel = 200");
 
   // 4. Min args check (< 3 args)
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"fix", "planet"});
+  ctx.assert_dispatch_rejected(g, "fix planet");
   test::expect_contains(g.out.str(),
                         "Syntax: fix <planet|ship> <property> [<value>]");
 
   // 5. Unknown target ("Fix what?")
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"fix", "star", "temperature"});
+  ctx.assert_dispatch_rejected(g, "fix star temperature");
   test::expect_contains(g.out.str(), "Fix what?");
 
   // 6. Planet scope error & invalid numeric value & all condition options
   g.set_scope_univ();
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"fix", "planet", "temperature", "100"});
+  ctx.assert_dispatch_rejected(g, "fix planet temperature 100");
   test::expect_contains(g.out.str(), "Change scope to the planet first.");
 
   g.set_scope_planet(1, 1);
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"fix", "planet", "temperature", "abc"});
+  ctx.assert_dispatch_rejected(g, "fix planet temperature abc");
   test::expect_contains(g.out.str(), "Invalid value: expected an integer.");
   test::expect_contains(g.out.str(), "Syntax: fix ");
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"fix", "planet", "temperature", "100", "extra"});
+  ctx.assert_dispatch_rejected(g, "fix planet temperature 100 extra");
   test::expect_contains(g.out.str(), "Syntax: fix ");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"fix", "planet", "nonexistent", "10"});
+  ctx.assert_dispatch_rejected(g, "fix planet nonexistent 10");
   test::expect_contains(g.out.str(), "No such option for 'fix planet'.");
 
   // Exercise xpos, ypos, rtemp, toxic (both set and read-only)
-  ctx.assert_dispatch_success(g, {"fix", "planet", "xpos", "250"});
+  ctx.assert_dispatch_success(g, "fix planet xpos 250");
   test::expect_contains(g.out.str(), "xpos = 250");
-  ctx.assert_dispatch_success(g, {"fix", "planet", "xpos"});
+  ctx.assert_dispatch_success(g, "fix planet xpos");
   test::expect_contains(g.out.str(), "xpos = 250");
 
-  ctx.assert_dispatch_success(g, {"fix", "planet", "ypos", "-125"});
+  ctx.assert_dispatch_success(g, "fix planet ypos -125");
   test::expect_contains(g.out.str(), "ypos = -125");
-  ctx.assert_dispatch_success(g, {"fix", "planet", "ypos"});
+  ctx.assert_dispatch_success(g, "fix planet ypos");
   test::expect_contains(g.out.str(), "ypos = -125");
 
-  ctx.assert_dispatch_success(g, {"fix", "planet", "rtemp", "42"});
+  ctx.assert_dispatch_success(g, "fix planet rtemp 42");
   test::expect_contains(g.out.str(), "rtemp = 42");
-  ctx.assert_dispatch_success(g, {"fix", "planet", "rtemp"});
+  ctx.assert_dispatch_success(g, "fix planet rtemp");
   test::expect_contains(g.out.str(), "rtemp = 42");
 
-  ctx.assert_dispatch_success(g, {"fix", "planet", "toxic", "35"});
+  ctx.assert_dispatch_success(g, "fix planet toxic 35");
   test::expect_contains(g.out.str(), "toxic = 35");
-  ctx.assert_dispatch_success(g, {"fix", "planet", "toxic"});
+  ctx.assert_dispatch_success(g, "fix planet toxic");
   test::expect_contains(g.out.str(), "toxic = 35");
-  ctx.assert_dispatch_success(g, {"fix", "planet", "toxic", "150"});
+  ctx.assert_dispatch_success(g, "fix planet toxic 150");
   test::expect_contains(g.out.str(), "toxic = 100");
-  ctx.assert_dispatch_success(g, {"fix", "planet", "toxic", "-10"});
+  ctx.assert_dispatch_success(g, "fix planet toxic -10");
   test::expect_contains(g.out.str(), "toxic = 0");
-  ctx.assert_dispatch_success(g, {"fix", "planet", "oxygen", "150"});
+  ctx.assert_dispatch_success(g, "fix planet oxygen 150");
   test::expect_contains(g.out.str(), "oxygen = 100");
-  ctx.assert_dispatch_success(g, {"fix", "planet", "oxygen", "-10"});
+  ctx.assert_dispatch_success(g, "fix planet oxygen -10");
   test::expect_contains(g.out.str(), "oxygen = 0");
 
   for (AtmosphereConditions cond : all_atmosphere_conditions) {
     const std::string opt{to_string(cond)};
     const int val = static_cast<int>(cond) + 10;
     g.out.str("");
-    ctx.assert_dispatch_success(g, {"fix", "planet", opt, std::to_string(val)});
+    ctx.assert_dispatch_success(g, std::format("fix planet {} {}", opt, val));
     test::expect_contains(g.out.str(), std::format("{} = {}", cond, val));
 
     // Read-only inspection without value argument
     g.out.str("");
-    ctx.assert_dispatch_success(g, {"fix", "planet", opt});
+    ctx.assert_dispatch_success(g, std::format("fix planet {}", opt));
     test::expect_contains(g.out.str(), std::format("{} = {}", cond, val));
   }
 
   // 7. Ship scope error, invalid numeric value, and all ship options
   g.set_scope_planet(1, 1);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"fix", "ship", "fuel", "100"});
+  ctx.assert_dispatch_rejected(g, "fix ship fuel 100");
   test::expect_contains(g.out.str(),
                         "Change scope to the ship you wish to fix.");
 
   g.set_scope_ship(1);
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"fix", "ship", "fuel", "notanumber"});
+  ctx.assert_dispatch_rejected(g, "fix ship fuel notanumber");
   test::expect_contains(g.out.str(), "Invalid value: expected an integer.");
   test::expect_contains(g.out.str(), "Syntax: fix ");
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"fix", "ship", "fuel", "200", "extra"});
+  ctx.assert_dispatch_rejected(g, "fix ship fuel 200 extra");
   test::expect_contains(g.out.str(), "Syntax: fix ");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"fix", "ship", "shields", "10"});
+  ctx.assert_dispatch_rejected(g, "fix ship shields 10");
   test::expect_contains(g.out.str(), "No such option for 'fix ship'.");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"fix", "ship", "max_fuel", "350"});
+  ctx.assert_dispatch_success(g, "fix ship max_fuel 350");
   test::expect_contains(g.out.str(), "fuel = 350");
-  ctx.assert_dispatch_success(g, {"fix", "ship", "max_fuel"});
+  ctx.assert_dispatch_success(g, "fix ship max_fuel");
   test::expect_contains(g.out.str(), "fuel = 350");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"fix", "ship", "destruct", "2"});
+  ctx.assert_dispatch_success(g, "fix ship destruct 2");
   test::expect_contains(g.out.str(), "destruct = 2");
-  ctx.assert_dispatch_success(g, {"fix", "ship", "destruct"});
+  ctx.assert_dispatch_success(g, "fix ship destruct");
   test::expect_contains(g.out.str(), "destruct = 2");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"fix", "ship", "resource", "20"});
+  ctx.assert_dispatch_success(g, "fix ship resource 20");
   test::expect_contains(g.out.str(), "resource = 20");
-  ctx.assert_dispatch_success(g, {"fix", "ship", "resource"});
+  ctx.assert_dispatch_success(g, "fix ship resource");
   test::expect_contains(g.out.str(), "resource = 20");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"fix", "ship", "damage", "35"});
+  ctx.assert_dispatch_success(g, "fix ship damage 35");
   test::expect_contains(g.out.str(), "damage = 35");
-  ctx.assert_dispatch_success(g, {"fix", "ship", "damage"});
+  ctx.assert_dispatch_success(g, "fix ship damage");
   test::expect_contains(g.out.str(), "damage = 35");
 
   // 8. JSON mode for property inspection and ship destruction
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"fix", "ship", "damage", "10"});
+  ctx.assert_dispatch_success(g, "fix ship damage 10");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), R"(damage = 10)");
   test::expect_contains(g.out.str(), R"("type":"ship")");
   test::expect_contains(g.out.str(), R"("damage":10)");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"fix", "ship", "dead", "1"});
+  ctx.assert_dispatch_rejected(g, "fix ship dead 1");
   test::expect_contains(g.out.str(), "Too many arguments.");
   test::expect_contains(g.out.str(), "Syntax: fix ");
   test::expect_true(ctx.em.peek_ship(ship1_id)->alive());
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"fix", "ship", "dead"});
+  ctx.assert_dispatch_success(g, "fix ship dead");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), R"(destroyed)");
   test::expect_contains(g.out.str(), R"("type":"ship")");
@@ -359,7 +358,7 @@ void test_fix_command_dispatch() {
                             .build();
   g.set_scope_ship(ship2_id);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"fix", "ship", "dead"});
+  ctx.assert_dispatch_success(g, "fix ship dead");
   test::expect_contains(g.out.str(), "destroyed");
   test::expect_eq(ctx.em.peek_race(1)->morale(), p1_morale);
   test::expect_eq(ctx.em.peek_race(2)->morale(), p2_morale);

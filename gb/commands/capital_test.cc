@@ -60,30 +60,29 @@ void test_capital_matrix() {
 
   // 0. Error paths before designation
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"capital"});
+  ctx.assert_dispatch_rejected(g, "capital");
   test::expect_contains(g.out.str(), "Change the capital to be what ship?");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"capital", "invalid"});
+  ctx.assert_dispatch_rejected(g, "capital invalid");
   test::expect_contains(g.out.str(), "Specify a valid ship number.");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"capital", "999"});
+  ctx.assert_dispatch_rejected(g, "capital 999");
   test::expect_contains(g.out.str(), "Change the capital to be what ship?");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"capital", std::to_string(enemy_gov.value)});
+  ctx.assert_dispatch_rejected(g, std::format("capital {}", enemy_gov.value));
   test::expect_contains(g.out.str(), "You can't do that!");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g,
-                               {"capital", std::to_string(landed_pod.value)});
+  ctx.assert_dispatch_rejected(g, std::format("capital {}", landed_pod.value));
   test::expect_contains(g.out.str(), "That ship is not a");
 
   // 1. 4-Way Command Matrix runner on capital designation
   TestCommandMatrix(ctx, "capital")
-      .with_valid_argv({"capital", std::to_string(landed_gov.value)})
-      .with_invalid_argv({"capital", std::to_string(orbit_gov.value)})
+      .with_valid_command(std::format("capital {}", landed_gov.value))
+      .with_invalid_command(std::format("capital {}", orbit_gov.value))
       .with_expected_star_ap(50)
       .run_matrix(g);
 
@@ -92,13 +91,13 @@ void test_capital_matrix() {
 
   // 2. Query mode: Free inquiry (0 AP) in ASCII and JSON
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"capital"}, /*expected_star_ap_deducted=*/0);
+  ctx.assert_dispatch_success(g, "capital", /*expected_star_ap_deducted=*/0);
   test::expect_contains(g.out.str(), "Efficiency of governmental center:");
   test::expect_eq(ctx.em.peek_star(1)->AP(p1), 50);
 
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"capital"}, /*expected_star_ap_deducted=*/0);
+  ctx.assert_dispatch_success(g, "capital", /*expected_star_ap_deducted=*/0);
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), "Efficiency of governmental center:");
   g.set_ui_mode(UiMode::ASCII);
@@ -106,8 +105,7 @@ void test_capital_matrix() {
   // 3. Role Rejection: Governor 2 cannot designate capital
   ctx.setup_game_obj(g, p1, 2);
   g.set_scope_star(1);
-  ctx.assert_dispatch_rejected(g,
-                               {"capital", std::to_string(landed_gov.value)});
+  ctx.assert_dispatch_rejected(g, std::format("capital {}", landed_gov.value));
   test::expect_contains(g.out.str(),
                         "Only the leader (Governor 1) may use this command.");
 
@@ -127,7 +125,7 @@ void test_capital_matrix() {
                                 .docked_to(star_hab, 1)
                                 .with_crew(10, 0)
                                 .build();
-  ctx.assert_dispatch_success(g, {"capital", std::format("#{}", hab_gov.value)},
+  ctx.assert_dispatch_success(g, std::format("capital #{}", hab_gov.value),
                               /*expected_star_ap_deducted=*/50);
   test::expect_eq(ctx.em.peek_race(p1)->gov_ship(), hab_gov);
 
@@ -146,8 +144,7 @@ void test_capital_matrix() {
     s.dock_into_carrier(*ctx.em.peek_ship(deep_hab));
   });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g,
-                               {"capital", std::format("#{}", deep_gov.value)});
+  ctx.assert_dispatch_rejected(g, std::format("capital #{}", deep_gov.value));
   test::expect_contains(g.out.str(), "Try landing this ship first!");
 
   // Non-Habitat carrier is rejected; Habitat in planetary orbit succeeds
@@ -163,8 +160,8 @@ void test_capital_matrix() {
                                     .with_crew(10, 0)
                                     .build();
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"capital", std::format("#{}", non_hab_gov.value)});
+  ctx.assert_dispatch_rejected(g,
+                               std::format("capital #{}", non_hab_gov.value));
   test::expect_contains(g.out.str(), "Try landing this ship first!");
 
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(p1, 100); });
@@ -179,11 +176,11 @@ void test_capital_matrix() {
                                  .docked_to(plan_hab, 1)
                                  .with_crew(10, 0)
                                  .build();
-  ctx.assert_dispatch_success(
-      g, {"capital", std::format("#{}", plan_gov.value)}, 50);
+  ctx.assert_dispatch_success(g, std::format("capital #{}", plan_gov.value),
+                              50);
   test::expect_eq(ctx.em.peek_race(p1)->gov_ship(), plan_gov);
 
-  ctx.assert_dispatch_rejected(g, {"capital", "#1", "extra"});
+  ctx.assert_dispatch_rejected(g, "capital #1 extra");
   test::expect_contains(g.out.str(), "Syntax: capital [<ship>]");
 
   ctx.verify_universe_invariants();

@@ -113,7 +113,7 @@ void test_map_dispatch() {
 
   // 1. Happy path: Map at planet scope (stable star, ASCII mode)
   g.set_scope_planet(1, 1);
-  ctx.assert_dispatch_success(g, {"map"});
+  ctx.assert_dispatch_success(g, "map");
   test::expect_contains(g.out.str(), "     TestPlanet\n");
   test::expect_contains(g.out.str(), "   01234\n");
   test::expect_contains(g.out.str(), "00 1****\n");
@@ -125,7 +125,7 @@ void test_map_dispatch() {
   // 1b. JSON mode at planet scope
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"map"});
+  ctx.assert_dispatch_success(g, "map");
   test::expect_contains(g.out.str(), R"("type":"planet")");
   test::expect_contains(g.out.str(), R"("name":"TestPlanet")");
   test::expect_contains(g.out.str(), R"("type":"sectors")");
@@ -136,7 +136,7 @@ void test_map_dispatch() {
     p.admin_override_colony_demographics(1, {.numsectsowned = 0});
   });
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"map"});
+  ctx.assert_dispatch_success(g, "map");
   test::expect_contains(g.out.str(), R"("type":"planet")");
   test::expect_false(g.out.str().contains(R"("type":"sectors")"));
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
@@ -150,17 +150,17 @@ void test_map_dispatch() {
   // TECH_SEE_STABILITY or Deity)
   g.set_scope_planet(2, 1);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"map"});
+  ctx.assert_dispatch_success(g, "map");
   test::expect_contains(g.out.str(),
                         "WARNING! This planet's primary is unstable.");
   ctx.em.mutate_race(1, [](Race& r) { r.set_tech(0.0); });
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"map"});
+  ctx.assert_dispatch_success(g, "map");
   test::expect_false(
       g.out.str().contains("WARNING! This planet's primary is unstable."));
   g.set_god(true);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"map"});
+  ctx.assert_dispatch_success(g, "map");
   test::expect_contains(g.out.str(),
                         "WARNING! This planet's primary is unstable.");
   g.set_god(false);
@@ -170,7 +170,7 @@ void test_map_dispatch() {
   // 3. Happy path: Map at universe level falls back to orbit
   g.set_scope_univ();
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"map"});
+  ctx.assert_dispatch_success(g, "map");
   std::println(std::cout, "    ✓ Map at universe level fell back to orbit");
 
   // 4. Bad scope: Map at ship level
@@ -180,26 +180,26 @@ void test_map_dispatch() {
                             .build();
   g.set_scope_ship(probe_id);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"map"});
+  ctx.assert_dispatch_rejected(g, "map");
   test::expect_contains(g.out.str(), "Bad scope");
   std::println(std::cout, "    ✓ Map rejected at ship scope");
 
   // 5. Explicit planet path argument and invalid path error reporting
   g.set_scope_univ();
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"map", "/TestStar/TestPlanet"});
+  ctx.assert_dispatch_success(g, "map /TestStar/TestPlanet");
   test::expect_contains(g.out.str(), "TestPlanet");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"map", "/TestStar/NoSuchPlanet"});
+  ctx.assert_dispatch_rejected(g, "map /TestStar/NoSuchPlanet");
   test::expect_contains(g.out.str(), "No such planet NoSuchPlanet.");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"map", "/NoSuchStar"});
+  ctx.assert_dispatch_rejected(g, "map /NoSuchStar");
   test::expect_contains(g.out.str(), "No such star NoSuchStar.");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"map", "/TestStar/TestPlanet", "extra"});
+  ctx.assert_dispatch_rejected(g, "map /TestStar/TestPlanet extra");
   test::expect_contains(g.out.str(), "Syntax: map [<path>]");
 }
 

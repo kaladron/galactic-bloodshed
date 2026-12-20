@@ -79,7 +79,7 @@ void test_block_dispatch() {
   g.set_scope_univ();
 
   // 1. List all alliance blocks
-  ctx.assert_dispatch_success(g, {"block"});
+  ctx.assert_dispatch_success(g, "block");
   std::string output = g.out.str();
   test::expect_contains(output, "ZeroVPBlock");
   test::expect_contains(output, "HasVPsBlock");
@@ -88,7 +88,7 @@ void test_block_dispatch() {
 
   // 2. Query player block membership (member, invited-only, pledged-only)
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"block", "player", "1"});
+  ctx.assert_dispatch_success(g, "block player 1");
   test::expect_contains(g.out.str(), "TestRace1");
   test::expect_contains(g.out.str(), "has been invited to join  2");
   test::expect_contains(g.out.str(), "has pledged  3");
@@ -96,43 +96,43 @@ void test_block_dispatch() {
 
   // 3. Query specific block power report and modal/arity rejections
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"block", "1"});
+  ctx.assert_dispatch_success(g, "block 1");
   test::expect_contains(g.out.str(), "ZeroVPBlock");
   test::expect_contains(g.out.str(), "TestRace1");
   test::expect_false(g.out.str().contains("TestRace3"));
   std::println(std::cout, "    ✓ Specific block report query succeeded");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"block", "1", "extra"});
+  ctx.assert_dispatch_rejected(g, "block 1 extra");
   test::expect_contains(g.out.str(), "Too many arguments.");
   test::expect_contains(g.out.str(),
                         "Syntax: block [<player>|player <player>]");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"block", "player"});
+  ctx.assert_dispatch_rejected(g, "block player");
   test::expect_contains(g.out.str(), "Missing player.");
   test::expect_contains(g.out.str(),
                         "Syntax: block [<player>|player <player>]");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"block", "player", "1", "extra"});
+  ctx.assert_dispatch_rejected(g, "block player 1 extra");
   test::expect_contains(g.out.str(),
                         "Syntax: block [<player>|player <player>]");
 
   // 4. Error paths and JSON mode
-  ctx.assert_dispatch_rejected(g, {"block", "player", "99"});
-  ctx.assert_dispatch_rejected(g, {"block", "99"});
+  ctx.assert_dispatch_rejected(g, "block player 99");
+  ctx.assert_dispatch_rejected(g, "block 99");
 
   g.set_ui_mode(UiMode::JSON);
-  ctx.assert_dispatch_success(g, {"block"});
+  ctx.assert_dispatch_success(g, "block");
   test::expect_contains(g.out.str(), R"("type":"block")");
   test::expect_contains(g.out.str(), R"("name":"ZeroVPBlock")");
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"block", "player", "1"});
+  ctx.assert_dispatch_success(g, "block player 1");
   test::expect_contains(g.out.str(), R"("type":"race")");
   test::expect_contains(g.out.str(), R"("name":"TestRace1")");
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"block", "1"});
+  ctx.assert_dispatch_success(g, "block 1");
   test::expect_contains(g.out.str(), R"("type":"block")");
   test::expect_contains(g.out.str(), R"("name":"ZeroVPBlock")");
   test::expect_contains(g.out.str(), R"("type":"race")");
@@ -143,7 +143,7 @@ void test_block_dispatch() {
     const auto suppress = ctx.suppress_auto_invariants();
     races.save(make_test_race({.player = 4, .name = "NoBlockRace"}));
     powers.save(Power{player_t{4}});
-    ctx.assert_dispatch_rejected(g, {"block", "4"});
+    ctx.assert_dispatch_rejected(g, "block 4");
   }
 }
 

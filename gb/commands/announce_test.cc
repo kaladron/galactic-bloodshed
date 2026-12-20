@@ -38,7 +38,7 @@ void test_announce_dispatch() {
 
   // 1. Announce in inhabited star system (separator ':')
   registry.clear_notifications();
-  ctx.assert_dispatch_success(g, {"announce", "Hello", "System"});
+  ctx.assert_dispatch_success(g, "announce Hello System");
   test::expect_false(registry.notifications.empty());
   test::expect_contains(registry.notifications.back().message,
                         ": Hello System\n");
@@ -47,7 +47,7 @@ void test_announce_dispatch() {
   // broadcast (separator '>')
   g.set_scope_univ();
   registry.clear_notifications();
-  ctx.assert_dispatch_success(g, {":", "Galaxy", "Wide"});
+  ctx.assert_dispatch_success(g, ": Galaxy Wide");
   test::expect_false(registry.notifications.empty());
   test::expect_contains(registry.notifications.back().message,
                         "> Galaxy Wide\n");
@@ -56,9 +56,9 @@ void test_announce_dispatch() {
                                    .owned_by(races.empire, 1)
                                    .in_deep_space()
                                    .build();
-  ctx.assert_dispatch_success(g, {"cs", std::format("#{}", deep_probe)});
+  ctx.assert_dispatch_success(g, std::format("cs #{}", deep_probe));
   registry.clear_notifications();
-  ctx.assert_dispatch_success(g, {"announce", "Deep", "Space"});
+  ctx.assert_dispatch_success(g, "announce Deep Space");
   test::expect_false(registry.notifications.empty());
   test::expect_contains(registry.notifications.back().message,
                         "> Deep Space\n");
@@ -66,19 +66,19 @@ void test_announce_dispatch() {
   // 3. Announce in uninhabited star rejected for mortal, allowed for deity
   g.set_scope_star(4);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"announce", "Trespass"});
+  ctx.assert_dispatch_rejected(g, "announce Trespass");
   test::expect_contains(g.out.str(), "You do not inhabit this system");
 
   // Broadcast/think at snum=99 succeed without touching peek_star
   g.set_scope_star(99);
   registry.clear_notifications();
-  ctx.assert_dispatch_success(g, {";", "Internal", "Memo"});
+  ctx.assert_dispatch_success(g, "; Internal Memo");
   test::expect_false(registry.notifications.empty());
   test::expect_contains(registry.notifications.back().message,
                         "= Internal Memo\n");
 
   registry.clear_notifications();
-  ctx.assert_dispatch_success(g, {"'", "Quick", "Message"});
+  ctx.assert_dispatch_success(g, "' Quick Message");
   test::expect_false(registry.notifications.empty());
   test::expect_contains(registry.notifications.back().message,
                         "> Quick Message\n");
@@ -86,7 +86,7 @@ void test_announce_dispatch() {
   // 4. Shout rejected for mortal
   g.set_scope_star(4);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"shout", "Deity", "Announcement"});
+  ctx.assert_dispatch_rejected(g, "shout Deity Announcement");
   test::expect_contains(g.out.str(), "Only deity can use this command.");
 
   // 5. Deity can announce in uninhabited system & shout in JSON mode
@@ -94,7 +94,7 @@ void test_announce_dispatch() {
   ctx.setup_game_obj(god_g, races.deity, 1);
   god_g.set_scope_star(4);
   registry.clear_notifications();
-  ctx.assert_dispatch_success(god_g, {"announce", "Deity", "Visit"});
+  ctx.assert_dispatch_success(god_g, "announce Deity Visit");
   test::expect_false(registry.notifications.empty());
   test::expect_contains(registry.notifications.back().message,
                         ": Deity Visit\n");
@@ -102,7 +102,7 @@ void test_announce_dispatch() {
   god_g.set_ui_mode(UiMode::JSON);
   god_g.out.str("");
   registry.clear_notifications();
-  ctx.assert_dispatch_success(god_g, {"!", "Deity", "Announcement"});
+  ctx.assert_dispatch_success(god_g, "! Deity Announcement");
   test::expect_contains(registry.notifications.back().message,
                         "! Deity Announcement\n");
   test::expect_contains(god_g.out.str(), R"("type":"message")");

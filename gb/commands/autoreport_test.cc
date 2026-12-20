@@ -25,7 +25,7 @@ void test_autoreport_dispatch() {
   // 1. Happy path: toggle autoreport ON at planet scope without args
   g.set_scope_planet(1, 1);
 
-  ctx.assert_dispatch_success(g, {"autoreport"});
+  ctx.assert_dispatch_success(g, "autoreport");
   test::expect_contains(g.out.str(), "has been set");
 
   // Verify persistence in DB
@@ -37,7 +37,7 @@ void test_autoreport_dispatch() {
 
   // 2. Happy path: toggle autoreport OFF at planet scope without args
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"autoreport"});
+  ctx.assert_dispatch_success(g, "autoreport");
   test::expect_contains(g.out.str(), "has been unset");
 
   ctx.em.clear_cache();
@@ -50,7 +50,7 @@ void test_autoreport_dispatch() {
   // scope
   g.set_scope_star(1);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"autoreport", "Earth"});
+  ctx.assert_dispatch_success(g, "autoreport Earth");
   test::expect_contains(g.out.str(), "has been set");
 
   ctx.em.clear_cache();
@@ -63,19 +63,19 @@ void test_autoreport_dispatch() {
   // 4. Star scope without args rejected
   g.set_scope_star(1);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"autoreport"});
+  ctx.assert_dispatch_rejected(g, "autoreport");
   test::expect_contains(g.out.str(), "Scope must be a planet.");
   std::println(std::cout, "    ✓ Star scope without planet argument rejected");
 
   // 5. Explicit argument resolving to non-planet rejected
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"autoreport", "/Sol"});
+  ctx.assert_dispatch_rejected(g, "autoreport /Sol");
   test::expect_contains(g.out.str(), "Scope must be a planet.");
   std::println(std::cout, "    ✓ Non-planet target argument rejected");
 
   // 6. Invalid number of arguments (> 2) rejected
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"autoreport", "1", "extra_arg"});
+  ctx.assert_dispatch_rejected(g, "autoreport 1 extra_arg");
   test::expect_contains(g.out.str(), "Syntax: autoreport [<planet>]");
   std::println(std::cout, "    ✓ Extra arguments rejected");
 
@@ -87,7 +87,7 @@ void test_autoreport_dispatch() {
   });
   g.set_scope_star(1);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"autoreport", "Earth"});
+  ctx.assert_dispatch_rejected(g, "autoreport Earth");
   test::expect_contains(g.out.str(), "You have not explored Earth yet.");
   test::expect_eq(ctx.em.peek_planet(1, 1)->colony(races.empire).autorep(), 0);
   ctx.em.mutate_planet(1, 1,
@@ -102,7 +102,7 @@ void test_autoreport_dispatch() {
   g.set_governor(2);
   g.set_scope_star(1);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"autoreport", "/Vega/Vega-Prime"});
+  ctx.assert_dispatch_rejected(g, "autoreport /Vega/Vega-Prime");
   test::expect_contains(g.out.str(),
                         "You are not authorized to do that in this system.");
   test::expect_eq(ctx.em.peek_planet(2, 1)->colony(races.empire).autorep(), 0);
@@ -110,11 +110,11 @@ void test_autoreport_dispatch() {
   // but CAN target controlled /Sol/Earth explicitly
   g.set_scope_planet(2, 1);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"autoreport"});
+  ctx.assert_dispatch_rejected(g, "autoreport");
   test::expect_contains(g.out.str(),
                         "You are not authorized to do that in this system.");
-  ctx.assert_dispatch_success(g, {"autoreport", "/Sol/Earth"});
-  ctx.assert_dispatch_success(g, {"autoreport", "/Sol/Earth"});
+  ctx.assert_dispatch_success(g, "autoreport /Sol/Earth");
+  ctx.assert_dispatch_success(g, "autoreport /Sol/Earth");
   ctx.em.mutate_star(
       1, [&](Star& s) { s.set_governor(races.empire, Race::leader_id); });
   ctx.em.mutate_race(races.empire, [](Race& r) { r.revoke_governor(2); });
@@ -124,7 +124,7 @@ void test_autoreport_dispatch() {
   g.set_ui_mode(UiMode::JSON);
   g.set_scope_planet(1, 1);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"autoreport"});
+  ctx.assert_dispatch_success(g, "autoreport");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(),
                         R"("message":"Autoreport on Earth has been set.\n")");
@@ -132,7 +132,7 @@ void test_autoreport_dispatch() {
   test::expect_contains(g.out.str(), R"("autoreport":true)");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"autoreport"});
+  ctx.assert_dispatch_success(g, "autoreport");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(),
                         R"("message":"Autoreport on Earth has been unset.\n")");
@@ -142,8 +142,8 @@ void test_autoreport_dispatch() {
 
   // 10. Command matrix validation (roles, guests, governor, scopes)
   TestCommandMatrix(ctx, "autoreport")
-      .with_valid_argv({"autoreport"})
-      .with_invalid_argv({"autoreport", "1", "extra"})
+      .with_valid_command("autoreport")
+      .with_invalid_command("autoreport 1 extra")
       .run_matrix(g);
 
   ctx.verify_universe_invariants();

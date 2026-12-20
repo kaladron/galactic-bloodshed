@@ -62,7 +62,7 @@ void test_enslave_happy_path() {
   g.set_scope_univ();
 
   // Enslave victim race
-  ctx.assert_dispatch_success(g, {"enslave", "1"});
+  ctx.assert_dispatch_success(g, "enslave 1");
   test::expect_contains(g.out.str(), "Enslavement successful");
   test::expect_contains(g.out.str(), "0.1% the population");
 
@@ -96,7 +96,7 @@ void test_enslave_repulsed_and_json() {
   ctx.setup_game_obj(g, enslaver, 1);
   g.set_scope_univ();
 
-  ctx.assert_dispatch_success(g, {"enslave", "1"});
+  ctx.assert_dispatch_success(g, "enslave 1");
   test::expect_contains(g.out.str(), "Enslavement repulsed.");
   test::expect_eq(ctx.em.peek_planet(1, 1)->slaved_to(), std::nullopt);
 
@@ -107,7 +107,7 @@ void test_enslave_repulsed_and_json() {
   });
   g.set_ui_mode(GB::presentation::UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"enslave", "1"});
+  ctx.assert_dispatch_success(g, "enslave 1");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), R"(Enslavement successful.)");
   test::expect_contains(g.out.str(), R"("type":"planet")");
@@ -129,7 +129,7 @@ void test_enslave_insufficient_ap() {
   ctx.setup_game_obj(g, enslaver, 1);
   g.set_scope_univ();
 
-  ctx.assert_dispatch_rejected(g, {"enslave", "1"});
+  ctx.assert_dispatch_rejected(g, "enslave 1");
   test::expect_contains(g.out.str(), "action points");
 
   ctx.verify_universe_invariants();
@@ -147,7 +147,7 @@ void test_enslave_role_rejection() {
   ctx.setup_game_obj(g, guest_player, 1);
   g.set_scope_univ();
 
-  ctx.assert_dispatch_rejected(g, {"enslave", "1"});
+  ctx.assert_dispatch_rejected(g, "enslave 1");
   test::expect_contains(g.out.str(), "Guest races cannot use this command.");
 
   ctx.verify_universe_invariants();
@@ -163,18 +163,18 @@ void test_enslave_domain_errors() {
   g.set_scope_univ();
 
   // 1. Min/max args check (< 2 or > 2 args)
-  ctx.assert_dispatch_rejected(g, {"enslave"});
+  ctx.assert_dispatch_rejected(g, "enslave");
   test::expect_contains(g.out.str(), "Syntax: enslave <ship>");
-  ctx.assert_dispatch_rejected(g, {"enslave", "#1", "extra"});
+  ctx.assert_dispatch_rejected(g, "enslave #1 extra");
   test::expect_contains(g.out.str(), "Syntax: enslave <ship>");
 
   // 2. Invalid ship string & non-existent ship
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"enslave", "invalid"});
+  ctx.assert_dispatch_rejected(g, "enslave invalid");
   test::expect_contains(g.out.str(), "Specify a valid ship number.");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"enslave", "999"});
+  ctx.assert_dispatch_rejected(g, "enslave 999");
   test::expect_contains(g.out.str(), "Ship not found.");
 
   // 3. No aliens on planet
@@ -182,7 +182,7 @@ void test_enslave_domain_errors() {
     p.admin_override_colony_demographics(victim, {.numsectsowned = 0});
   });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"enslave", "1"});
+  ctx.assert_dispatch_rejected(g, "enslave 1");
   test::expect_contains(g.out.str(),
                         "There is no one else on this planet to enslave!");
 
@@ -191,14 +191,14 @@ void test_enslave_domain_errors() {
     p.admin_override_colony_demographics(enslaver, {.numsectsowned = 0});
   });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"enslave", "1"});
+  ctx.assert_dispatch_rejected(g, "enslave 1");
   test::expect_contains(g.out.str(),
                         "You don't have a garrison on the planet.");
 
   // 5. Ship not orbiting a planet
   ctx.em.mutate_ship(1, [](Ship& s) { s.enter_star_orbit(1); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"enslave", "1"});
+  ctx.assert_dispatch_rejected(g, "enslave 1");
   test::expect_contains(g.out.str(), "doesn't orbit a planet.");
 
   // 6. Ship not an OAP
@@ -207,14 +207,13 @@ void test_enslave_domain_errors() {
                             .in_planet_orbit(1, 1)
                             .build();
   g.out.str("");
-  ctx.assert_dispatch_rejected(g,
-                               {"enslave", std::format("{}", cargo_id.value)});
+  ctx.assert_dispatch_rejected(g, std::format("enslave {}", cargo_id.value));
   test::expect_contains(g.out.str(), "not an Ob Asst Pltfrm");
 
   // 7. Ship owned by another player
   ctx.em.mutate_ship(1, [](Ship& s) { s.set_owner(victim); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"enslave", "1"});
+  ctx.assert_dispatch_rejected(g, "enslave 1");
 
   ctx.verify_universe_invariants();
 }
@@ -252,7 +251,7 @@ void test_enslave_maxplayers_boundary() {
   ctx.setup_game_obj(g, 1, 1);
   g.set_scope_univ();
 
-  ctx.assert_dispatch_success(g, {"enslave", "1"});
+  ctx.assert_dispatch_success(g, "enslave 1");
   test::expect_contains(g.out.str(), "Enslavement successful");
 
   const auto* planet = ctx.em.peek_planet(1, 1);

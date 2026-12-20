@@ -61,7 +61,7 @@ void test_move_popn_happy_paths() {
   g.set_scope_planet(1, 1);
 
   // 1. Test move command - 'k' moves south (y+1)
-  ctx.assert_dispatch_success(g, {"move", "5,5", "k", "500"});
+  ctx.assert_dispatch_success(g, "move 5,5 k 500");
 
   // Verify population moved
   ctx.em.clear_cache();
@@ -77,7 +77,7 @@ void test_move_popn_happy_paths() {
   // 2. Test move command in UiMode::JSON
   g.out.str("");
   g.set_ui_mode(UiMode::JSON);
-  ctx.assert_dispatch_success(g, {"move", "5,5", "k", "200"});
+  ctx.assert_dispatch_success(g, "move 5,5 k 200");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), R"(200 population moved.)");
   test::expect_contains(g.out.str(), R"("type":"sectors")");
@@ -99,14 +99,14 @@ void test_move_popn_insufficient_ap() {
   ctx.setup_game_obj(g, p1, 1);
   g.set_scope_planet(1, 1);
 
-  ctx.assert_dispatch_rejected(g, {"move", "5,5", "k", "500"});
+  ctx.assert_dispatch_rejected(g, "move 5,5 k 500");
   test::expect_contains(g.out.str(), "action points");
 
   // Deity bypasses Star AP check even when AP is 0
   g.set_god(true);
   g.set_scope_planet(1, 1);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"move", "5,5", "k", "100"});
+  ctx.assert_dispatch_success(g, "move 5,5 k 100");
   test::expect_eq(ctx.em.peek_star(1)->AP(p1), 0u);
 
   ctx.verify_universe_invariants();
@@ -123,7 +123,7 @@ void test_move_popn_role_and_scope_rejections() {
   ctx.setup_game_obj(g, p1, 1);
   g.set_scope_univ();
 
-  ctx.assert_dispatch_rejected(g, {"move", "5,5", "k", "500"});
+  ctx.assert_dispatch_rejected(g, "move 5,5 k 500");
   test::expect_contains(g.out.str(), "Invalid scope for this command.");
 
   // 2. Star control rejection (Star governed by Gov 1, tested by Gov 2)
@@ -134,7 +134,7 @@ void test_move_popn_role_and_scope_rejections() {
   ctx.setup_game_obj(g, p1, 2);  // Gov 2
   g.set_scope_planet(1, 1);
 
-  ctx.assert_dispatch_rejected(g, {"move", "5,5", "k", "500"});
+  ctx.assert_dispatch_rejected(g, "move 5,5 k 500");
   test::expect_contains(g.out.str(), "not authorized");
 
   ctx.verify_universe_invariants();
@@ -150,37 +150,37 @@ void test_move_popn_domain_errors() {
   g.set_scope_planet(1, 1);
 
   // 1. Min args check (< 3 args) and max args check (> 4 args)
-  ctx.assert_dispatch_rejected(g, {"move", "5,5"});
+  ctx.assert_dispatch_rejected(g, "move 5,5");
   test::expect_contains(g.out.str(),
                         "Syntax: move <from_sector> <path> [<amount>]");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"move", "5,5", "k", "10", "extra"});
+  ctx.assert_dispatch_rejected(g, "move 5,5 k 10 extra");
   test::expect_contains(g.out.str(),
                         "Syntax: move <from_sector> <path> [<amount>]");
 
   // 2. Origin coordinates illegal
-  ctx.assert_dispatch_rejected(g, {"move", "99,99", "k"});
+  ctx.assert_dispatch_rejected(g, "move 99,99 k");
   test::expect_contains(g.out.str(), "illegal");
 
   // 3. Bad value - more people than available in sector
-  ctx.assert_dispatch_rejected(g, {"move", "5,5", "k", "99999"});
+  ctx.assert_dispatch_rejected(g, "move 5,5 k 99999");
   test::expect_contains(g.out.str(), "Bad value");
 
   // 4. Bad value for military deployment
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"deploy", "5,5", "k", "99999"});
+  ctx.assert_dispatch_rejected(g, "deploy 5,5 k 99999");
   test::expect_contains(g.out.str(), "troops in");
 
   // 5. Non-numeric and zero amount strings
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"move", "5,5", "k", "not_a_number"});
+  ctx.assert_dispatch_rejected(g, "move 5,5 k not_a_number");
   test::expect_contains(g.out.str(), "Invalid amount: expected an integer.");
   test::expect_contains(g.out.str(),
                         "Syntax: move <from_sector> <path> [<amount>]");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"move", "5,5", "k", "0"});
+  ctx.assert_dispatch_rejected(g, "move 5,5 k 0");
   test::expect_contains(g.out.str(), "Bad value");
 
   // 6. Illegal coordinates (moving north from y=0 off grid edge)
@@ -192,7 +192,7 @@ void test_move_popn_domain_errors() {
     p.sync_demographics(*ctx.em.peek_sectormap(1, 1));
   });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"move", "5,0", "j", "10"});
+  ctx.assert_dispatch_rejected(g, "move 5,0 j 10");
   test::expect_contains(g.out.str(), "Illegal coordinates");
 
   ctx.verify_universe_invariants();
@@ -229,11 +229,11 @@ void test_move_popn_assault_and_unowned() {
 
   // 1. Move into unowned sector (owner == 0) -> does not trigger assault
   ctx.em.mutate_star(1, [](Star& s) { s.clear_all_ground_assaults(); });
-  ctx.assert_dispatch_success(g, {"move", "5,5", "k", "100"});
+  ctx.assert_dispatch_success(g, "move 5,5 k 100");
   test::expect_eq(ctx.em.peek_star(1)->ground_assault_count(p1, p2), 0U);
 
   // 2. Move into enemy sector (owner == p2) -> triggers assault
-  ctx.assert_dispatch_success(g, {"move", "5,6", "k", "50"});
+  ctx.assert_dispatch_success(g, "move 5,6 k 50");
   test::expect_ge(ctx.em.peek_star(1)->ground_assault_count(p1, p2), 1U);
 
   // Clean up
@@ -251,7 +251,7 @@ void test_move_popn_negative_and_default_counts() {
   g.set_scope_planet(1, 1);
 
   // 1. Move with default count (all 1000 civs)
-  ctx.assert_dispatch_success(g, {"move", "5,5", "k"});
+  ctx.assert_dispatch_success(g, "move 5,5 k");
   test::expect_contains(g.out.str(), "1000 population moved");
 
   ctx.em.clear_cache();
@@ -261,7 +261,7 @@ void test_move_popn_negative_and_default_counts() {
 
   // 2. Move with negative count: -200 moves all but 200 (1000 - 200 = 800) back
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"move", "5,6", "j", "-200"});
+  ctx.assert_dispatch_success(g, "move 5,6 j -200");
   test::expect_contains(g.out.str(), "800 population moved");
 
   ctx.em.clear_cache();
@@ -271,12 +271,12 @@ void test_move_popn_negative_and_default_counts() {
 
   // 3. Deploy with default count (all 500 troops)
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"deploy", "5,5", "k"});
+  ctx.assert_dispatch_success(g, "deploy 5,5 k");
   test::expect_contains(g.out.str(), "500 troops moved");
 
   // 4. Deploy with negative count: -100 moves all but 100 (500 - 100 = 400)
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"deploy", "5,6", "j", "-100"});
+  ctx.assert_dispatch_success(g, "deploy 5,6 j -100");
   test::expect_contains(g.out.str(), "400 troops moved");
 
   ctx.verify_universe_invariants();
@@ -301,7 +301,7 @@ void test_move_popn_multistep_path() {
   g.set_scope_planet(1, 1);
 
   // Multi-step move: 'kk' moves south twice (5,5 -> 5,6 -> 5,7)
-  ctx.assert_dispatch_success(g, {"move", "5,5", "kk", "300"});
+  ctx.assert_dispatch_success(g, "move 5,5 kk 300");
 
   ctx.em.clear_cache();
   const auto* smap = ctx.em.peek_sectormap(1, 1);
@@ -322,7 +322,7 @@ void test_move_popn_enslaved_and_origin_validations() {
 
   // 1. Enslaved planet check
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.enslave_to(p2); });
-  ctx.assert_dispatch_rejected(g, {"move", "5,5", "k", "100"});
+  ctx.assert_dispatch_rejected(g, "move 5,5 k 100");
   test::expect_contains(g.out.str(), "enslaved");
 
   // Restore slaved_to
@@ -330,17 +330,17 @@ void test_move_popn_enslaved_and_origin_validations() {
 
   // 2. Bad sector format
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"move", "bad_coords", "k", "100"});
+  ctx.assert_dispatch_rejected(g, "move bad_coords k 100");
   test::expect_contains(g.out.str(), "Bad format for sector");
 
   // 3. Unowned origin sector
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"move", "0,0", "k", "100"});
+  ctx.assert_dispatch_rejected(g, "move 0,0 k 100");
   test::expect_contains(g.out.str(), "don't own sector");
 
   // 4. Unknown direction terminates move
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"move", "5,5", "x", "100"});
+  ctx.assert_dispatch_rejected(g, "move 5,5 x 100");
   test::expect_contains(g.out.str(), "Finished");
 
   ctx.verify_universe_invariants();
@@ -389,7 +389,7 @@ void test_move_popn_assault_metamorph_and_wiped() {
   g.set_scope_planet(1, 1);
 
   // Assault and conquer with metamorph attacker
-  ctx.assert_dispatch_success(g, {"move", "5,5", "k", "500"});
+  ctx.assert_dispatch_success(g, "move 5,5 k 500");
   test::expect_contains(g.out.str(), "VICTORY");
 
   ctx.em.clear_cache();
@@ -420,7 +420,7 @@ void test_move_popn_assault_metamorph_and_wiped() {
 
   g.out.str("");
   // Send 1 civilian to attack 1000 civ + 500 troops with max tech
-  ctx.assert_dispatch_success(g, {"move", "5,6", "k", "1"});
+  ctx.assert_dispatch_success(g, "move 5,6 k 1");
   test::expect_contains(g.out.str(), "killed your party to the last man");
 
   // Defending AFV in mech_defend: 0 Star AP aborts BEFORE firing AFV ammo, and
@@ -436,14 +436,14 @@ void test_move_popn_assault_metamorph_and_wiped() {
           .with_armor(20)
           .build();
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(p1, 0); });
-  ctx.assert_dispatch_rejected(g, {"move", "5,6", "k", "50"});
+  ctx.assert_dispatch_rejected(g, "move 5,6 k 50");
   test::expect_eq(ctx.em.peek_ship(afv_id)->destruct(), 10);
 
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(p1, 20); });
   const population_t before_planet_pop = ctx.em.peek_planet(1, 1)->popn();
   const population_t before_origin_pop =
       ctx.em.peek_sectormap(1, 1)->get({5, 6}).get_popn();
-  ctx.assert_dispatch_success(g, {"move", "5,6", "k", "10"}, 4);
+  ctx.assert_dispatch_success(g, "move 5,6 k 10", 4);
   test::expect_contains(g.out.str(), "Attack aborted");
   test::expect_eq(ctx.em.peek_sectormap(1, 1)->get({5, 6}).get_popn(),
                   before_origin_pop - 10);
@@ -462,8 +462,8 @@ void test_move_popn_command_matrix() {
   g.set_scope_planet(1, 1);
 
   TestCommandMatrix(ctx, "move")
-      .with_valid_argv({"move", "5,5", "k", "10"})
-      .with_invalid_argv({"move", "5,5"})
+      .with_valid_command("move 5,5 k 10")
+      .with_invalid_command("move 5,5")
       .run_matrix(g);
 
   ctx.verify_universe_invariants();

@@ -55,13 +55,13 @@ void test_god_privilege_propagation() {
 
   // 1. Session with god = true executes god_cmd
   g.set_god(true);
-  ctx.assert_dispatch_success(g, god_cmd, {"mock_god"});
+  ctx.assert_dispatch_success(g, god_cmd, "mock_god");
   test::expect_contains(g.out.str(), "God command executed.");
 
   // 2. Session with god = false is rejected
   g.out.str("");
   g.set_god(false);
-  ctx.assert_dispatch_rejected(g, god_cmd, {"mock_god"});
+  ctx.assert_dispatch_rejected(g, god_cmd, "mock_god");
   test::expect_contains(g.out.str(), "Only deity can use this command.");
 }
 
@@ -82,14 +82,14 @@ void test_emulation_privilege_drop_and_guest_restrictions() {
   // 1. Guest race cannot execute commands restricted with no_guests = true
   ctx.setup_game_obj(g, 2, 1);
   g.set_god(false);
-  ctx.assert_dispatch_rejected(g, no_guest_cmd, {"mock_no_guest"});
+  ctx.assert_dispatch_rejected(g, no_guest_cmd, "mock_no_guest");
   test::expect_contains(g.out.str(), "Guest races cannot use this command.");
 
   // 2. Normal non-guest race executes standard command successfully
   g.out.str("");
   ctx.setup_game_obj(g, 3, 1);
   g.set_god(false);
-  ctx.assert_dispatch_success(g, no_guest_cmd, {"mock_no_guest"});
+  ctx.assert_dispatch_success(g, no_guest_cmd, "mock_no_guest");
   test::expect_contains(g.out.str(), "Mortal command executed.");
 }
 
@@ -104,7 +104,7 @@ void test_server_boundary_dispatch_lifecycle() {
   ctx.setup_game_obj(g);
 
   // Normal player executes standard command
-  ctx.assert_dispatch_success(g, no_guest_cmd, {"mock_no_guest"});
+  ctx.assert_dispatch_success(g, no_guest_cmd, "mock_no_guest");
   test::expect_contains(g.out.str(), "Mortal command executed.");
 }
 

@@ -68,7 +68,7 @@ void test_bombard_happy_paths() {
 
   // Execute bombard command on sector 5,5 with strength 10 (deducts 1 Star AP
   // dynamically)
-  ctx.assert_dispatch_success(g, {"bombard", "#1", "5,5", "10"}, 1);
+  ctx.assert_dispatch_success(g, "bombard #1 5,5 10", 1);
 
   // Verify ship and planet still exist in database (persisted via
   // EntityManager)
@@ -86,7 +86,7 @@ void test_bombard_happy_paths() {
 
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"bombard", "#1", "5,5", "10"}, 1);
+  ctx.assert_dispatch_success(g, "bombard #1 5,5 10", 1);
   test::expect_contains(g.out.str(), R"("type":"combat_event")");
   test::expect_contains(g.out.str(), R"("kind":"bombard")");
   test::expect_contains(g.out.str(), R"("sectors_destroyed":)");
@@ -106,7 +106,7 @@ void test_bombard_insufficient_ap() {
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_planet(1, 1);
 
-  ctx.assert_dispatch_rejected(g, {"bombard", "#1", "5,5", "10"});
+  ctx.assert_dispatch_rejected(g, "bombard #1 5,5 10");
   test::expect_contains(g.out.str(), "action points");
 
   ctx.verify_universe_invariants();
@@ -127,14 +127,14 @@ void test_bombard_role_and_scope_rejections() {
   ctx.setup_game_obj(g, guest_player, 1);
   g.set_scope_planet(1, 1);
 
-  ctx.assert_dispatch_rejected(g, {"bombard", "#1", "5,5", "10"});
+  ctx.assert_dispatch_rejected(g, "bombard #1 5,5 10");
   test::expect_contains(g.out.str(), "Guest races cannot use this command.");
 
   // 2. Scope rejection (LEVEL_UNIV is not allowed for bombard)
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_univ();
 
-  ctx.assert_dispatch_rejected(g, {"bombard", "#1", "5,5", "10"});
+  ctx.assert_dispatch_rejected(g, "bombard #1 5,5 10");
   test::expect_contains(g.out.str(), "Invalid scope for this command.");
 
   ctx.verify_universe_invariants();
@@ -150,17 +150,17 @@ void test_bombard_domain_errors() {
   g.set_scope_planet(1, 1);
 
   // 1. Min args check (< 2 args) and max args check (> 4 args)
-  ctx.assert_dispatch_rejected(g, {"bombard"});
+  ctx.assert_dispatch_rejected(g, "bombard");
   test::expect_contains(g.out.str(),
                         "Syntax: bombard <ship> [<x,y> [<strength>]]");
 
-  ctx.assert_dispatch_rejected(g, {"bombard", "#1", "5,5", "10", "extra"});
+  ctx.assert_dispatch_rejected(g, "bombard #1 5,5 10 extra");
   test::expect_contains(g.out.str(),
                         "Syntax: bombard <ship> [<x,y> [<strength>]]");
 
   // 2. Inactive ship
   ctx.em.mutate_ship(1, [](Ship& s) { s.set_active(false); });
-  ctx.assert_dispatch_rejected(g, {"bombard", "#1", "5,5", "10"});
+  ctx.assert_dispatch_rejected(g, "bombard #1 5,5 10");
   test::expect_contains(g.out.str(), "inactive");
 
   ctx.verify_universe_invariants();
@@ -178,11 +178,11 @@ void test_bombard_preconditions_afv_and_retaliation() {
   const ap_t ap_before = ctx.em.peek_star(1)->AP(attacker);
 
   // 1. Invalid sector format and out-of-bounds sector do NOT deduct Star AP
-  ctx.assert_dispatch_rejected(g, {"bombard", "#1", "bad_coords", "10"});
+  ctx.assert_dispatch_rejected(g, "bombard #1 bad_coords 10");
   test::expect_contains(g.out.str(), "Invalid sector format.");
   test::expect_eq(ctx.em.peek_star(1)->AP(attacker), ap_before);
 
-  ctx.assert_dispatch_rejected(g, {"bombard", "#1", "99,99", "10"});
+  ctx.assert_dispatch_rejected(g, "bombard #1 99,99 10");
   test::expect_contains(g.out.str(), "Illegal sector.");
   test::expect_eq(ctx.em.peek_star(1)->AP(attacker), ap_before);
 
@@ -190,7 +190,7 @@ void test_bombard_preconditions_afv_and_retaliation() {
   for (const std::string_view bad_strength : {"abc", "0", "-5"}) {
     g.out.str("");
     ctx.assert_dispatch_rejected(
-        g, {"bombard", "#1", "5,5", std::string{bad_strength}});
+        g, std::format("bombard #1 5,5 {}", bad_strength));
     test::expect_contains(g.out.str(),
                           "Invalid strength: expected a positive integer.");
     test::expect_contains(g.out.str(),
@@ -201,7 +201,7 @@ void test_bombard_preconditions_afv_and_retaliation() {
   const auto saved_destruct = ctx.em.peek_ship(1)->destruct();
   ctx.em.mutate_ship(1, [](Ship& s) { s.admin_override_destruct(0); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"bombard", "#1", "5,5"});
+  ctx.assert_dispatch_rejected(g, "bombard #1 5,5");
   test::expect_contains(g.out.str(), "No attack.");
   test::expect_eq(ctx.em.peek_star(1)->AP(attacker), ap_before);
   ctx.em.mutate_ship(1, [&](Ship& s) {
@@ -220,8 +220,7 @@ void test_bombard_preconditions_afv_and_retaliation() {
                           .with_destruct(20)
                           .with_crew(5, 5)
                           .build();
-  ctx.assert_dispatch_rejected(
-      g, {"bombard", std::format("#{}", afv_id.value), "5,5"});
+  ctx.assert_dispatch_rejected(g, std::format("bombard #{} 5,5", afv_id.value));
   test::expect_contains(g.out.str(), "This ship is not landed on the planet.");
 
   // 4. Landed AFV must be adjacent to target sector; adjacent sector succeeds
@@ -230,8 +229,7 @@ void test_bombard_preconditions_afv_and_retaliation() {
     s.land_on_planet();
     s.set_land_coords({0, 0});
   });
-  ctx.assert_dispatch_rejected(
-      g, {"bombard", std::format("#{}", afv_id.value), "5,5"});
+  ctx.assert_dispatch_rejected(g, std::format("bombard #{} 5,5", afv_id.value));
   test::expect_contains(g.out.str(), "You are not adjacent to that sector.");
 
   ctx.em.mutate_sectormap(1, 1, [](SectorMap& smap) {
@@ -241,8 +239,8 @@ void test_bombard_preconditions_afv_and_retaliation() {
     adj.set_owner(defender);
     adj.set_popn_exact(100);
   });
-  ctx.assert_dispatch_success(
-      g, {"bombard", std::format("#{}", afv_id.value), "0,1", "5"}, 1);
+  ctx.assert_dispatch_success(g, std::format("bombard #{} 0,1 5", afv_id.value),
+                              1);
   ctx.em.mutate_star(1,
                      [ap_before](Star& s) { s.set_AP(attacker, ap_before); });
 
@@ -254,7 +252,7 @@ void test_bombard_preconditions_afv_and_retaliation() {
                            .with_destruct(20)
                            .with_crew(5, 5)
                            .build();
-  ctx.assert_dispatch_rejected(g, {"bombard", "#1", "5,5", "10"});
+  ctx.assert_dispatch_rejected(g, "bombard #1 5,5 10");
   test::expect_contains(g.out.str(), "Target has planetary defense networks.");
   test::expect_eq(ctx.em.peek_star(1)->AP(attacker), ap_before);
 
@@ -316,7 +314,7 @@ void test_bombard_preconditions_afv_and_retaliation() {
   });
 
   // Bombard with excessive strength (clamped to maxstrength) on (5,5)
-  ctx.assert_dispatch_success(g, {"bombard", "#1", "5,5", "999"}, 1);
+  ctx.assert_dispatch_success(g, "bombard #1 5,5 999", 1);
   test::expect_contains(g.out.str(), "Laser strength set to");
   test::expect_lt(ctx.em.peek_planet(1, 1)->colony(defender).commodity(
                       CommodType::DESTRUCT),
@@ -324,7 +322,7 @@ void test_bombard_preconditions_afv_and_retaliation() {
   test::expect_lt(ctx.em.peek_ship(protector_id)->destruct(), 50);
 
   // Bombard with omitted coordinates (random sector selection)
-  ctx.assert_dispatch_success(g, {"bombard", "#1"}, 1);
+  ctx.assert_dispatch_success(g, "bombard #1", 1);
 }
 
 void test_bombard_crystal_overload_burnout_and_explosion() {
@@ -344,7 +342,7 @@ void test_bombard_crystal_overload_burnout_and_explosion() {
                                  .with_destruct(20)
                                  .with_crew(5, 5)
                                  .build();
-  ctx.assert_dispatch_success(g, {"bombard", "#1", "5,5", "1"}, 1);
+  ctx.assert_dispatch_success(g, "bombard #1 5,5 1", 1);
   ctx.em.mutate_ship(friendly_pdef, [&](Ship& s) { ctx.em.destroy_ship(s); });
 
   // 2. Non-lethal crystal burnout during laser bombardment commits and deducts
@@ -369,8 +367,7 @@ void test_bombard_crystal_overload_burnout_and_explosion() {
     ctx.em.mutate_star(1, [](Star& s) { s.set_AP(attacker, 10); });
     g.out.str("");
     ctx.assert_dispatch_success(
-        g, {"bombard", std::format("#{}", burnout_bomber.value), "5,5", "1"},
-        1);
+        g, std::format("bombard #{} 5,5 1", burnout_bomber.value), 1);
     const auto* s = ctx.em.peek_ship(burnout_bomber);
     test::expect_true(s != nullptr && s->alive());
     if (!s->mounted()) {
@@ -401,8 +398,7 @@ void test_bombard_crystal_overload_burnout_and_explosion() {
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(attacker, 5); });
   g.out.str("");
   ctx.assert_dispatch_success(
-      g, {"bombard", std::format("#{}", explode_bomber.value), "5,5", "10000"},
-      1);
+      g, std::format("bombard #{} 5,5 10000", explode_bomber.value), 1);
   test::expect_contains(g.out.str(), "No attack.");
   test::expect_eq(ctx.em.peek_star(1)->AP(attacker), 4);
   test::expect_throws<EntityNotFoundError>(

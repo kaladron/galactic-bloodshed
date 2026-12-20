@@ -27,7 +27,7 @@ void test_mount_persistence() {
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_ship(ship_id);
 
-  ctx.assert_dispatch_success(g, {"mount", std::format("#{}", ship_id)});
+  ctx.assert_dispatch_success(g, std::format("mount #{}", ship_id));
 
   const auto* final_ship = ctx.em.peek_ship(ship_id);
   test::expect_ne(final_ship, nullptr);
@@ -72,17 +72,17 @@ void test_mount_errors() {
   g.set_scope_star(1);
 
   // 1. Min/max args check (< 2 or > 2 args)
-  ctx.assert_dispatch_rejected(g, {"mount"});
+  ctx.assert_dispatch_rejected(g, "mount");
   test::expect_contains(g.out.str(), "Syntax: mount <ship>");
-  ctx.assert_dispatch_rejected(g, {"mount", "#1", "extra"});
+  ctx.assert_dispatch_rejected(g, "mount #1 extra");
   test::expect_contains(g.out.str(), "Syntax: mount <ship>");
 
   // 2. No crystals on board
-  ctx.assert_dispatch_rejected(g, {"mount", std::format("#{}", ship1_id)});
+  ctx.assert_dispatch_rejected(g, std::format("mount #{}", ship1_id));
   test::expect_contains(g.out.str(), "You have no crystals on board.");
 
   // 3. Ship not equipped with crystal mount
-  ctx.assert_dispatch_rejected(g, {"mount", std::format("#{}", ship2_id)});
+  ctx.assert_dispatch_rejected(g, std::format("mount #{}", ship2_id));
   test::expect_contains(g.out.str(),
                         "This ship is not equipped with a crystal mount.");
 
@@ -91,11 +91,11 @@ void test_mount_errors() {
     s.mount_crystal();
     s.add_crystals(1);
   });
-  ctx.assert_dispatch_rejected(g, {"mount", std::format("#{}", ship1_id)});
+  ctx.assert_dispatch_rejected(g, std::format("mount #{}", ship1_id));
   test::expect_contains(g.out.str(), "You already have a crystal mounted.");
 
   // 5. Explicit foreign ship and Factory with blueprint mount rejected
-  ctx.assert_dispatch_rejected(g, {"mount", std::format("#{}", ship3_id)});
+  ctx.assert_dispatch_rejected(g, std::format("mount #{}", ship3_id));
   test::expect_contains(g.out.str(),
                         std::format("You don't own ship #{}.", ship3_id));
 
@@ -105,7 +105,7 @@ void test_mount_errors() {
                           .with_build_type(ShipType::STYPE_BATTLE)
                           .with_crystals(2)
                           .build();
-  ctx.assert_dispatch_rejected(g, {"mount", std::format("#{}", fac_id)});
+  ctx.assert_dispatch_rejected(g, std::format("mount #{}", fac_id));
   test::expect_contains(g.out.str(),
                         "This ship is not equipped with a crystal mount.");
 
@@ -129,7 +129,7 @@ void test_mount_json_mode() {
   g.set_scope_ship(ship_id);
   g.set_ui_mode(GB::presentation::UiMode::JSON);
 
-  ctx.assert_dispatch_success(g, {"mount", std::format("#{}", ship_id)});
+  ctx.assert_dispatch_success(g, std::format("mount #{}", ship_id));
 
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), "Mounted.");

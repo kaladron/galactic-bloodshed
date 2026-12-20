@@ -130,8 +130,7 @@ int main() {
 
   std::println(std::cout, "Basic analysis (all sectors)");
   {
-    command_t argv = {"analysis"};
-    ctx.assert_dispatch_success(g, argv);
+    ctx.assert_dispatch_success(g, "analysis");
 
     std::string output = g.out.str();
     std::println(std::cout, "\n--- Output ---");
@@ -221,8 +220,7 @@ int main() {
   std::println(std::cout, "\n========================================\n");
   std::println(std::cout, "Analysis with bottom 5 mode");
   {
-    command_t argv = {"analysis", "-"};
-    ctx.assert_dispatch_success(g, argv);
+    ctx.assert_dispatch_success(g, "analysis -");
 
     std::string output = g.out.str();
     std::println(std::cout, "\n--- Output ---");
@@ -332,8 +330,7 @@ int main() {
   std::println(std::cout, "\n========================================\n");
   std::println(std::cout, "Analysis filtered to ocean sectors only");
   {
-    command_t argv = {"analysis", "."};  // . is sea
-    ctx.assert_dispatch_success(g, argv);
+    ctx.assert_dispatch_success(g, "analysis .");  // . is sea
 
     std::string output = g.out.str();
     std::println(std::cout, "\n--- Output ---");
@@ -349,8 +346,7 @@ int main() {
   std::println(std::cout, "\n========================================\n");
   std::println(std::cout, "Analysis filtered to land sectors only");
   {
-    command_t argv = {"analysis", "*"};  // * is land
-    ctx.assert_dispatch_success(g, argv);
+    ctx.assert_dispatch_success(g, "analysis *");  // * is land
 
     std::string output = g.out.str();
     std::println(std::cout, "\n--- Output ---");
@@ -369,8 +365,7 @@ int main() {
   std::println(std::cout, "\n========================================\n");
   std::println(std::cout, "Analysis filtered to mountain sectors only");
   {
-    command_t argv = {"analysis", "^"};  // ^ is mountain
-    ctx.assert_dispatch_success(g, argv);
+    ctx.assert_dispatch_success(g, "analysis ^");  // ^ is mountain
 
     std::string output = g.out.str();
     std::println(std::cout, "\n--- Output ---");
@@ -386,8 +381,8 @@ int main() {
   std::println(std::cout, "\n========================================\n");
   std::println(std::cout, "Analysis filtered to desert sectors (special 'd')");
   {
-    command_t argv = {"analysis", "d"};  // 'd' is desert (special case)
-    ctx.assert_dispatch_success(g, argv);
+    ctx.assert_dispatch_success(g,
+                                "analysis d");  // 'd' is desert (special case)
 
     std::string output = g.out.str();
     std::println(std::cout, "\n--- Output ---");
@@ -402,8 +397,7 @@ int main() {
   std::println(std::cout, "\n========================================\n");
   std::println(std::cout, "Analysis with player filter");
   {
-    command_t argv = {"analysis", "1"};  // Filter to player 1
-    ctx.assert_dispatch_success(g, argv);
+    ctx.assert_dispatch_success(g, "analysis 1");  // Filter to player 1
 
     std::string output = g.out.str();
     std::println(std::cout, "\n--- Output ---");
@@ -419,8 +413,8 @@ int main() {
   std::println(std::cout, "\n========================================\n");
   std::println(std::cout, "Combined sector type and player filter");
   {
-    command_t argv = {"analysis", "*", "1"};  // Land sectors owned by player 1
-    ctx.assert_dispatch_success(g, argv);
+    ctx.assert_dispatch_success(
+        g, "analysis * 1");  // Land sectors owned by player 1
 
     std::string output = g.out.str();
     std::println(std::cout, "\n--- Output ---");
@@ -446,8 +440,7 @@ int main() {
   // Test AllPlayers mode (default, no player filter)
   {
     std::println(std::cout, "Test: Default filter matches all owners");
-    command_t argv = {"analysis"};
-    ctx.assert_dispatch_success(g, argv);
+    ctx.assert_dispatch_success(g, "analysis");
 
     std::string output = g.out.str();
     // Should see stats for all players (1, 2, and 0 for unoccupied)
@@ -463,8 +456,7 @@ int main() {
   // Test Unoccupied mode (player 0)
   {
     std::println(std::cout, "Test: Player 0 filter matches only unoccupied");
-    command_t argv = {"analysis", "0"};
-    ctx.assert_dispatch_success(g, argv);
+    ctx.assert_dispatch_success(g, "analysis 0");
 
     std::string output = g.out.str();
     test::expect_contains(output, "unoccupied",
@@ -478,8 +470,7 @@ int main() {
   {
     std::println(std::cout,
                  "Test: Specific player filter matches only that player");
-    command_t argv = {"analysis", "1"};
-    ctx.assert_dispatch_success(g, argv);
+    ctx.assert_dispatch_success(g, "analysis 1");
 
     std::string output = g.out.str();
     test::expect_contains(output, "owned by 1",
@@ -489,8 +480,8 @@ int main() {
 
     // Try player 2: foreign sector mobilization (30, 25) is hidden from mortal
     // viewer 1 and visible to Deity
-    command_t argv2 = {"analysis", "2"};
-    ctx.assert_dispatch_success(g, argv2);
+    constexpr std::string_view cmd2 = "analysis 2";
+    ctx.assert_dispatch_success(g, cmd2);
 
     output = g.out.str();
     test::expect_contains(output, "owned by 2",
@@ -498,7 +489,7 @@ int main() {
     test::expect_false(output.contains("30.("));
     g.set_god(true);
     g.out.str("");
-    ctx.assert_dispatch_success(g, argv2);
+    ctx.assert_dispatch_success(g, cmd2);
     test::expect_contains(g.out.str(), "30.(");
     g.set_god(false);
 
@@ -512,28 +503,27 @@ int main() {
     GameObj g_p2(ctx.em, registry);
     ctx.setup_game_obj(g_p2, player_t{2}, governor_t{1});
     g_p2.set_scope_planet(1, 1);
-    ctx.assert_dispatch_success(g_p2, {"analysis", "/TestStar"});
+    ctx.assert_dispatch_success(g_p2, "analysis /TestStar");
     test::expect_contains(g_p2.out.str(), "Analysis of /TestStar/TestPlanet:");
 
-    ctx.assert_dispatch_rejected(g, {"analysis", "99"});
+    ctx.assert_dispatch_rejected(g, "analysis 99");
     test::expect_contains(g.out.str(), "No such player #");
 
     // Overflowing, trailing-garbage, and high-bit player numbers reject
     // cleanly without throwing std::out_of_range or signed-char UB
-    ctx.assert_dispatch_rejected(g, {"analysis", "99999999999999999999"});
+    ctx.assert_dispatch_rejected(g, "analysis 99999999999999999999");
     test::expect_contains(g.out.str(), "Unrecognized argument");
-    ctx.assert_dispatch_rejected(g, {"analysis", "1abc"});
+    ctx.assert_dispatch_rejected(g, "analysis 1abc");
     test::expect_contains(g.out.str(), "Unrecognized argument");
-    ctx.assert_dispatch_rejected(g, {"analysis", "\xff"});
+    ctx.assert_dispatch_rejected(g, "analysis \xff");
 
-    ctx.assert_dispatch_rejected(g, {"analysis", "q"});
+    ctx.assert_dispatch_rejected(g, "analysis q");
     test::expect_contains(g.out.str(), "Unrecognized argument: q");
 
     // All four optional filters accepted together; 5th optional arg rejected
-    ctx.assert_dispatch_success(g, {"analysis", "-", "*", "1", "/TestStar"});
+    ctx.assert_dispatch_success(g, "analysis - * 1 /TestStar");
     test::expect_contains(g.out.str(), "Lowest 5 Land sectors owned by 1.");
-    ctx.assert_dispatch_rejected(
-        g, {"analysis", "-", "*", "1", "/TestStar", "extra"});
+    ctx.assert_dispatch_rejected(g, "analysis - * 1 /TestStar extra");
     test::expect_contains(g.out.str(), "Syntax: analysis ");
 
     const auto ship_scope_id = TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)
@@ -541,12 +531,12 @@ int main() {
                                    .in_planet_orbit(1, 1)
                                    .build();
     g.set_scope_ship(ship_scope_id);
-    ctx.assert_dispatch_rejected(g, {"analysis"});
+    ctx.assert_dispatch_rejected(g, "analysis");
     test::expect_contains(g.out.str(), "You can only analyze planets");
 
     g.set_scope_planet(1, 1);
     g.set_ui_mode(UiMode::JSON);
-    ctx.assert_dispatch_success(g, {"analysis"});
+    ctx.assert_dispatch_success(g, "analysis");
     test::expect_contains(g.out.str(), R"("type":"message")");
     test::expect_contains(g.out.str(), "Analysis of /TestStar/TestPlanet:");
   }

@@ -55,30 +55,30 @@ void test_fuel_matrix() {
 
   // 1. 4-Way Command Matrix runner on fuel projection
   TestCommandMatrix(ctx, "fuel")
-      .with_valid_argv({"fuel", std::format("#{}", ship_num.value), "/Vega"})
-      .with_invalid_argv({"fuel", "#999", "/Vega"})
+      .with_valid_command(std::format("fuel #{} /Vega", ship_num.value))
+      .with_invalid_command("fuel #999 /Vega")
       .with_expected_star_ap(0)
       .run_matrix(g);
 
   test::expect_contains(g.out.str(), "FUEL ESTIMATES");
 
   // 2. Min args check (< 2 args)
-  ctx.assert_dispatch_rejected(g, {"fuel"});
+  ctx.assert_dispatch_rejected(g, "fuel");
   test::expect_contains(g.out.str(), "Syntax: fuel <#ship> [<destination>]");
 
   // 3. Bad argument format (not starting with #) and too many args
-  ctx.assert_dispatch_rejected(g, {"fuel", "1", "/Vega"});
+  ctx.assert_dispatch_rejected(g, "fuel 1 /Vega");
   test::expect_contains(g.out.str(), "Invalid first option");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"fuel", "#1", "/Vega", "extra"});
+  ctx.assert_dispatch_rejected(g, "fuel #1 /Vega extra");
   test::expect_contains(g.out.str(), "Syntax: fuel <#ship> [<destination>]");
 
   // 4. Non-numeric #ship, #0, trailing garbage, and integer overflow
   g.out.str("");
   for (const auto& bad :
        {"#abc", "#0", "#12abc", "#99999999999999999999", "#"}) {
-    ctx.assert_dispatch_rejected(g, {"fuel", bad, "/Vega"});
+    ctx.assert_dispatch_rejected(g, std::format("fuel {} /Vega", bad));
     test::expect_contains(g.out.str(), "fuel: no such ship");
   }
 
@@ -89,8 +89,8 @@ void test_fuel_matrix() {
                              .with_speed(2)
                              .build();
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"fuel", std::format("#{}", enemy_ship.value), "/Vega"});
+  ctx.assert_dispatch_rejected(g,
+                               std::format("fuel #{} /Vega", enemy_ship.value));
   test::expect_contains(g.out.str(), "You do not own this ship.");
 
   shipnum_t landed_ship = TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
@@ -100,8 +100,7 @@ void test_fuel_matrix() {
                               .with_fuel(200.0)
                               .build();
   g.out.str("");
-  ctx.assert_dispatch_rejected(g,
-                               {"fuel", std::format("#{}", landed_ship.value)});
+  ctx.assert_dispatch_rejected(g, std::format("fuel #{}", landed_ship.value));
   test::expect_contains(
       g.out.str(),
       "You must specify a destination for landed or docked ships...");
@@ -110,7 +109,7 @@ void test_fuel_matrix() {
   ctx.em.mutate_star(2, [](Star& s) { s.mark_explored_by(pilot_player); });
   g.out.str("");
   ctx.assert_dispatch_success(
-      g, {"fuel", std::format("#{}", landed_ship.value), "/Vega/Vega-Prime"});
+      g, std::format("fuel #{} /Vega/Vega-Prime", landed_ship.value));
   test::expect_contains(g.out.str(), "FUEL ESTIMATES");
 
   // Docked ship (is_landed() == true, whatorbits() == LEVEL_SHIP) & same-star
@@ -122,7 +121,7 @@ void test_fuel_matrix() {
                               .with_fuel(100.0)
                               .build();
   ctx.assert_dispatch_success(
-      g, {"fuel", std::format("#{}", docked_ship.value), "/Sol/Earth"});
+      g, std::format("fuel #{} /Sol/Earth", docked_ship.value));
   test::expect_contains(g.out.str(), "FUEL ESTIMATES");
 
   shipnum_t stopped_ship = TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
@@ -132,7 +131,7 @@ void test_fuel_matrix() {
                                .build();
   g.out.str("");
   ctx.assert_dispatch_rejected(
-      g, {"fuel", std::format("#{}", stopped_ship.value), "/Vega"});
+      g, std::format("fuel #{} /Vega", stopped_ship.value));
   test::expect_contains(g.out.str(), "That ship is not moving!");
 
   shipnum_t factory_ship = TestShipBuilder(ctx.em, ShipType::OTYPE_FACTORY)
@@ -142,37 +141,35 @@ void test_fuel_matrix() {
                                .build();
   g.out.str("");
   ctx.assert_dispatch_rejected(
-      g, {"fuel", std::format("#{}", factory_ship.value), "/Vega"});
+      g, std::format("fuel #{} /Vega", factory_ship.value));
   test::expect_contains(g.out.str(),
                         "That ship does not have a speed rating...");
 
   // 6. Destination resolution errors: no destination orders, explicit '/',
   // bad scope, within 10.0 units, and unexplored system
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"fuel", std::format("#{}", ship_num.value)});
+  ctx.assert_dispatch_rejected(g, std::format("fuel #{}", ship_num.value));
   test::expect_contains(g.out.str(),
                         "That ship currently has no destination orders...");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"fuel", std::format("#{}", ship_num.value), "/"});
+  ctx.assert_dispatch_rejected(g, std::format("fuel #{} /", ship_num.value));
   test::expect_contains(g.out.str(), "Invalid ship destination.");
 
   g.out.str("");
   ctx.assert_dispatch_rejected(
-      g, {"fuel", std::format("#{}", ship_num.value), "/NoSuchStar"});
+      g, std::format("fuel #{} /NoSuchStar", ship_num.value));
   test::expect_contains(g.out.str(), "fuel:  bad scope.");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"fuel", std::format("#{}", ship_num.value), "/Sol"});
+  ctx.assert_dispatch_rejected(g, std::format("fuel #{} /Sol", ship_num.value));
   test::expect_contains(g.out.str(),
                         "That ship is within 10.0 units of the destination.");
 
   ctx.em.mutate_star(2, [](Star& s) { s.clear_all_explored(); });
   g.out.str("");
   ctx.assert_dispatch_rejected(
-      g, {"fuel", std::format("#{}", ship_num.value), "/Vega/Vega-Prime"});
+      g, std::format("fuel #{} /Vega/Vega-Prime", ship_num.value));
   test::expect_contains(g.out.str(),
                         "You haven't explored the destination system.");
 
@@ -182,16 +179,16 @@ void test_fuel_matrix() {
                               .owned_by(pilot_player, 1)
                               .in_star_orbit(1, SystemCoordinates{50.0, 0.0})
                               .build();
-  ctx.assert_dispatch_success(g, {"fuel", std::format("#{}", ship_num.value),
-                                  std::format("#{}", near_target.value)});
+  ctx.assert_dispatch_success(
+      g, std::format("fuel #{} #{}", ship_num.value, near_target.value));
 
-  ctx.assert_dispatch_rejected(g, {"fuel", std::format("#{}", ship_num.value),
-                                   std::format("#{}", docked_ship.value)});
+  ctx.assert_dispatch_rejected(
+      g, std::format("fuel #{} #{}", ship_num.value, docked_ship.value));
   test::expect_contains(g.out.str(), "The ship's destination is out of range.");
 
   ctx.em.mutate_ship(ship_num,
                      [&](Ship& s) { s.set_ship_destination(enemy_ship); });
-  ctx.assert_dispatch_rejected(g, {"fuel", std::format("#{}", ship_num.value)});
+  ctx.assert_dispatch_rejected(g, std::format("fuel #{}", ship_num.value));
   test::expect_contains(g.out.str(), "Nice try.");
   // Out-of-range foreign ship also returns "Nice try." (no range oracle)
   shipnum_t far_enemy =
@@ -199,13 +196,13 @@ void test_fuel_matrix() {
           .owned_by(enemy_player, 1)
           .in_deep_space(UniverseCoordinates{99999.0, 99999.0})
           .build();
-  ctx.assert_dispatch_rejected(g, {"fuel", std::format("#{}", ship_num.value),
-                                   std::format("#{}", far_enemy.value)});
+  ctx.assert_dispatch_rejected(
+      g, std::format("fuel #{} #{}", ship_num.value, far_enemy.value));
   test::expect_contains(g.out.str(), "Nice try.");
   // Unexplored planet (/Sol/Mars) in an explored star is rejected for mortals,
   // allowed for Deity
   ctx.assert_dispatch_rejected(
-      g, {"fuel", std::format("#{}", ship_num.value), "/Sol/Mars"});
+      g, std::format("fuel #{} /Sol/Mars", ship_num.value));
   test::expect_contains(g.out.str(), "You have not explored Mars yet.");
   const shipnum_t deity_ship =
       TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
@@ -218,7 +215,7 @@ void test_fuel_matrix() {
   ctx.setup_game_obj(god_g, deity_player, 1);
   god_g.set_scope_star(1);
   ctx.assert_dispatch_success(
-      god_g, {"fuel", std::format("#{}", deity_ship.value), "/Sol/Mars"});
+      god_g, std::format("fuel #{} /Sol/Mars", deity_ship.value));
   ctx.em.mutate_ship(ship_num,
                      [&](Ship& s) { s.set_ship_destination(near_target); });
 
@@ -229,15 +226,13 @@ void test_fuel_matrix() {
                                .with_fuel(0.0)
                                .with_max_fuel(0.0)
                                .build();
-  ctx.assert_dispatch_success(g,
-                              {"fuel", std::format("#{}", no_fuel_ship.value),
-                               std::format("#{}", near_target.value)});
+  ctx.assert_dispatch_success(
+      g, std::format("fuel #{} #{}", no_fuel_ship.value, near_target.value));
   test::expect_contains(g.out.str(),
                         "The ship will not be able to complete the trip.");
 
   g.set_ui_mode(UiMode::JSON);
-  ctx.assert_dispatch_success(
-      g, {"fuel", std::format("#{}", ship_num.value), "/Vega"});
+  ctx.assert_dispatch_success(g, std::format("fuel #{} /Vega", ship_num.value));
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), "FUEL ESTIMATES");
   g.set_ui_mode(UiMode::ASCII);
@@ -251,10 +246,9 @@ void test_fuel_matrix() {
                               .with_fuel(100.0)
                               .build();
   ctx.em.mutate_ship(stopped_ship, [&](Ship& s) { ctx.em.destroy_ship(s); });
-  ctx.assert_dispatch_success(g, {"fuel", std::format("#{}", sparse_ship),
-                                  std::format("#{}", near_target)});
-  ctx.assert_dispatch_rejected(
-      g, {"fuel", std::format("#{}", stopped_ship), "/Vega"});
+  ctx.assert_dispatch_success(
+      g, std::format("fuel #{} #{}", sparse_ship, near_target));
+  ctx.assert_dispatch_rejected(g, std::format("fuel #{} /Vega", stopped_ship));
   test::expect_contains(g.out.str(), "Ship not found.");
 
   // 9. Issue #59: Space Probe (:) and auto-spawned Toxic Waste Container (w)
@@ -290,8 +284,7 @@ void test_fuel_matrix() {
   // verify `fuel #<id> /Sol` succeeds for both.
   ctx.em.mutate_star(2, [](Star& s) { s.mark_explored_by(pilot_player); });
   ctx.em.mutate_ship(toxwc_ship_id, [](Ship& s) { s.add_fuel(19.54); });
-  ctx.assert_dispatch_success(
-      g, {"fuel", std::format("#{}", toxwc_ship_id), "/Vega"});
+  ctx.assert_dispatch_success(g, std::format("fuel #{} /Vega", toxwc_ship_id));
   test::expect_contains(g.out.str(), "FUEL ESTIMATES");
 
   ctx.em.mutate_ship(toxwc_ship_id, [&](Ship& s) {
@@ -299,13 +292,11 @@ void test_fuel_matrix() {
     const auto star_coords = ctx.em.peek_star(1)->coordinates();
     s.set_coordinates(star_coords + SystemCoordinates{514.11, 0.0});
   });
-  ctx.assert_dispatch_success(g,
-                              {"fuel", std::format("#{}", probe_id), "/Sol"});
+  ctx.assert_dispatch_success(g, std::format("fuel #{} /Sol", probe_id));
   test::expect_contains(g.out.str(), "At Current Fuel Cargo");
   test::expect_contains(g.out.str(), "At Optimum Fuel Level");
 
-  ctx.assert_dispatch_success(
-      g, {"fuel", std::format("#{}", toxwc_ship_id), "/Sol"});
+  ctx.assert_dispatch_success(g, std::format("fuel #{} /Sol", toxwc_ship_id));
   test::expect_contains(g.out.str(), "At Current Fuel Cargo");
   test::expect_contains(g.out.str(), "At Optimum Fuel Level");
 
@@ -520,11 +511,10 @@ void test_fuel_output_and_do_trip_branches() {
                        [](Race& r) { r.set_role(RaceRole::Guest); });
     ctx.setup_game_obj(guest_g, pilot_player, 1);
     guest_g.set_scope_ship(loaded_carrier_id);
-    ctx.assert_dispatch_success(guest_g,
-                                {"fuel",
-                                 std::format("#{}", loaded_carrier_id.value),
-                                 std::format("#{}", target_id.value)},
-                                0);
+    ctx.assert_dispatch_success(
+        guest_g,
+        std::format("fuel #{} #{}", loaded_carrier_id.value, target_id.value),
+        0);
     ctx.em.mutate_race(pilot_player,
                        [](Race& r) { r.set_role(RaceRole::Mortal); });
   }

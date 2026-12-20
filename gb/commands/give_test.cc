@@ -62,7 +62,7 @@ void test_give_dispatch() {
 
   // 1. Happy path: give ship in planet orbit to mutual ally
   ctx.assert_dispatch_success(
-      g, {"give", "Klingons", std::format("#{}", ship_plan.value)});
+      g, std::format("give Klingons #{}", ship_plan.value));
   test::expect_contains(g.out.str(), "Owner changed.");
 
   // Verify ownership changed
@@ -84,14 +84,14 @@ void test_give_dispatch() {
   // 2. Happy path: give ship in star orbit
   g.out.str("");
   ctx.assert_dispatch_success(
-      g, {"give", "Klingons", std::format("#{}", ship_star.value)});
+      g, std::format("give Klingons #{}", ship_star.value));
   test::expect_contains(g.out.str(), "Owner changed.");
   std::println(std::cout, "    ✓ Ship in star orbit given to ally");
 
   // 3. Happy path: give ship in universe space
   g.out.str("");
   ctx.assert_dispatch_success(
-      g, {"give", "Klingons", std::format("#{}", ship_univ.value)});
+      g, std::format("give Klingons #{}", ship_univ.value));
   test::expect_contains(g.out.str(), "Owner changed.");
   std::println(std::cout, "    ✓ Ship in universe space given to ally");
 
@@ -103,7 +103,7 @@ void test_give_dispatch() {
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(donor, 0); });
   g.out.str("");
   ctx.assert_dispatch_rejected(
-      g, {"give", "Klingons", std::format("#{}", ship_no_ap.value)});
+      g, std::format("give Klingons #{}", ship_no_ap.value));
   test::expect_contains(g.out.str(), "You don't have 5 action points there.");
 
   // 5. Insufficient AP in universe
@@ -112,7 +112,7 @@ void test_give_dispatch() {
   ctx.em.mutate_universe([](Universe& u) { u.set_AP(donor, 0); });
   g.out.str("");
   ctx.assert_dispatch_rejected(
-      g, {"give", "Klingons", std::format("#{}", ship_no_uap.value)});
+      g, std::format("give Klingons #{}", ship_no_uap.value));
   test::expect_contains(g.out.str(), "You need 5 universe action points.");
 
   // Restore AP for subsequent tests
@@ -121,18 +121,18 @@ void test_give_dispatch() {
 
   // 6. Non-existent recipient & extra-arg syntax rejection
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"give", "NonExistent", "#1"});
+  ctx.assert_dispatch_rejected(g, "give NonExistent #1");
   test::expect_contains(g.out.str(), "No such player.");
   test::expect_false(g.out.str().contains("Syntax:"));
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"give", "Klingons", "#1", "extra"});
+  ctx.assert_dispatch_rejected(g, "give Klingons #1 extra");
   test::expect_contains(g.out.str(), "Syntax: give <race> <#ship>");
 
   // 7. Recipient is a guest
   ctx.em.mutate_race(recipient, [](Race& r) { r.set_role(RaceRole::Guest); });
   g.out.str("");
   ctx.assert_dispatch_rejected(
-      g, {"give", "Klingons", std::format("#{}", ship_no_ap.value)});
+      g, std::format("give Klingons #{}", ship_no_ap.value));
   test::expect_contains(g.out.str(), "You can't give this player anything.");
   ctx.em.mutate_race(recipient, [](Race& r) { r.set_role(RaceRole::Mortal); });
 
@@ -141,7 +141,7 @@ void test_give_dispatch() {
                      [](Race& r) { r.rescind_alliance_with(donor); });
   g.out.str("");
   ctx.assert_dispatch_rejected(
-      g, {"give", "Klingons", std::format("#{}", ship_no_ap.value)});
+      g, std::format("give Klingons #{}", ship_no_ap.value));
   test::expect_contains(g.out.str(), "You two are not mutually allied.");
   ctx.em.mutate_race(recipient,
                      [](Race& r) { r.declare_alliance_with(donor); });
@@ -150,19 +150,19 @@ void test_give_dispatch() {
                      [](Race& r) { r.rescind_alliance_with(recipient); });
   g.out.str("");
   ctx.assert_dispatch_rejected(
-      g, {"give", "Klingons", std::format("#{}", ship_no_ap.value)});
+      g, std::format("give Klingons #{}", ship_no_ap.value));
   test::expect_contains(g.out.str(), "You two are not mutually allied.");
   ctx.em.mutate_race(donor,
                      [](Race& r) { r.declare_alliance_with(recipient); });
 
   // 9. Illegal ship number format
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"give", "Klingons", "bad_ship"});
+  ctx.assert_dispatch_rejected(g, "give Klingons bad_ship");
   test::expect_contains(g.out.str(), "Illegal ship number.");
 
   // 10. Missing ship in database
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"give", "Klingons", "#9999"});
+  ctx.assert_dispatch_rejected(g, "give Klingons #9999");
   test::expect_contains(g.out.str(), "No such ship.");
 
   // 11. Ship not owned by donor
@@ -171,8 +171,8 @@ void test_give_dispatch() {
                                 .in_star_orbit(1)
                                 .build();
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"give", "Klingons", std::format("#{}", ship_p2.value)});
+  ctx.assert_dispatch_rejected(g,
+                               std::format("give Klingons #{}", ship_p2.value));
   test::expect_contains(g.out.str(),
                         std::format("You don't own ship #{}.", ship_p2));
   test::expect_true(ctx.em.get_telegrams(donor, 1).empty());
@@ -183,8 +183,8 @@ void test_give_dispatch() {
                                .in_star_orbit(1)
                                .build();
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"give", "Klingons", std::format("#{}", pod_id.value)});
+  ctx.assert_dispatch_rejected(g,
+                               std::format("give Klingons #{}", pod_id.value));
   test::expect_contains(g.out.str(),
                         "You cannot change the ownership of spore pods.");
 
@@ -196,7 +196,7 @@ void test_give_dispatch() {
                                   .build();
   g.out.str("");
   ctx.assert_dispatch_rejected(
-      g, {"give", "Klingons", std::format("#{}", crewed_id.value)});
+      g, std::format("give Klingons #{}", crewed_id.value));
   test::expect_contains(g.out.str(), "crew/mil on board");
 
   // 14. Carrier with loaded ships & docked ship scope rejection
@@ -210,12 +210,12 @@ void test_give_dispatch() {
                                    .build();
   g.out.str("");
   ctx.assert_dispatch_rejected(
-      g, {"give", "Klingons", std::format("#{}", carrier_id.value)});
+      g, std::format("give Klingons #{}", carrier_id.value));
   test::expect_contains(g.out.str(), "loaded on it");
 
   g.out.str("");
   ctx.assert_dispatch_rejected(
-      g, {"give", "Klingons", std::format("#{}", fighter_id.value)});
+      g, std::format("give Klingons #{}", fighter_id.value));
   test::expect_contains(g.out.str(), "Something wrong with this ship's scope.");
 
   // 15. Deity bypasses guest, alliance, crew, and loaded carrier restrictions
@@ -229,14 +229,14 @@ void test_give_dispatch() {
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
   ctx.assert_dispatch_success(
-      g, {"give", "Klingons", std::format("#{}", crewed_id.value)});
+      g, std::format("give Klingons #{}", crewed_id.value));
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), R"("type":"ship")");
   test::expect_contains(g.out.str(), "Owner changed.");
 
   g.out.str("");
   ctx.assert_dispatch_success(
-      g, {"give", "Klingons", std::format("#{}", carrier_id.value)});
+      g, std::format("give Klingons #{}", carrier_id.value));
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), R"("type":"ship")");
   test::expect_contains(g.out.str(), "Owner changed.");
@@ -261,8 +261,8 @@ void test_give_dispatch() {
     s.clear_explored_by(recipient);
     s.clear_inhabited_by(recipient);
   });
-  ctx.assert_dispatch_success(
-      g, {"give", "Klingons", std::format("#{}", can_id.value)});
+  ctx.assert_dispatch_success(g,
+                              std::format("give Klingons #{}", can_id.value));
   test::expect_false(ctx.em.peek_star(2)->is_explored_by(recipient));
   test::expect_false(ctx.em.peek_star(2)->is_inhabited_by(recipient));
 
@@ -272,17 +272,16 @@ void test_give_dispatch() {
                                .build();
   ctx.em.mutate_race(donor, [&](Race& r) { r.set_gov_ship(gov_id); });
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(donor, 10); });
-  ctx.assert_dispatch_success(
-      g, {"give", "Klingons", std::format("#{}", gov_id.value)});
+  ctx.assert_dispatch_success(g,
+                              std::format("give Klingons #{}", gov_id.value));
   test::expect_eq(ctx.em.peek_race(donor)->gov_ship(), std::nullopt);
   ctx.em.mutate_ship(gov_id, [&](Ship& s) { ctx.em.destroy_ship(s); });
   ctx.verify_universe_invariants();
 
   // 17. Command matrix validation (roles, guests, governor, scopes)
   TestCommandMatrix(ctx, "give")
-      .with_valid_argv(
-          {"give", "Klingons", std::format("#{}", ship_no_ap.value)})
-      .with_invalid_argv({"give", "NonExistent", "#1"})
+      .with_valid_command(std::format("give Klingons #{}", ship_no_ap.value))
+      .with_invalid_command("give NonExistent #1")
       .run_matrix(g);
 }
 

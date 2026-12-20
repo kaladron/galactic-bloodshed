@@ -58,7 +58,7 @@ void test_arm_command() {
   // 1. Scope rejection at UNIV scope
   g.set_scope_univ();
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"arm", "5,5", "100"});
+  ctx.assert_dispatch_rejected(g, "arm 5,5 100");
   test::expect_contains(g.out.str(), "Invalid scope for this command.");
 
   // 2. Guest rejection
@@ -66,7 +66,7 @@ void test_arm_command() {
   ctx.setup_game_obj(g, p1, 1);
   g.set_scope_planet(1, 1);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"arm", "5,5", "100"});
+  ctx.assert_dispatch_rejected(g, "arm 5,5 100");
   test::expect_contains(g.out.str(), "Guest races cannot use this command.");
 
   ctx.em.mutate_race(p1, [](Race& r) { r.set_role(RaceRole::Mortal); });
@@ -74,46 +74,46 @@ void test_arm_command() {
 
   // 3. Bad sector format, out-of-bounds coordinates, unowned sector
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"arm", "bad_coords", "10"});
+  ctx.assert_dispatch_rejected(g, "arm bad_coords 10");
   test::expect_contains(g.out.str(), "Bad format for sector.");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"arm", "99,99", "10"});
+  ctx.assert_dispatch_rejected(g, "arm 99,99 10");
   test::expect_contains(g.out.str(), "Illegal coordinates.");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"arm", "1,1", "10"});
+  ctx.assert_dispatch_rejected(g, "arm 1,1 10");
   test::expect_contains(g.out.str(), "You don't own that sector.");
 
   // 4. Enslaved planet rejection
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.enslave_to(p2); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"arm", "5,5", "10"});
+  ctx.assert_dispatch_rejected(g, "arm 5,5 10");
   test::expect_contains(g.out.str(), "That planet has been enslaved!");
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.free_slaves(); });
 
   // 5. Invalid count argument (non-numeric and non-positive) and extra args
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"arm", "5,5", "abc"});
+  ctx.assert_dispatch_rejected(g, "arm 5,5 abc");
   test::expect_contains(g.out.str(),
                         "Invalid civilians: expected a positive integer.");
   test::expect_contains(g.out.str(), "Syntax: arm <sector x,y> [<# of civs>]");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"arm", "5,5", "0"});
+  ctx.assert_dispatch_rejected(g, "arm 5,5 0");
   test::expect_contains(g.out.str(),
                         "Invalid civilians: expected a positive integer.");
   test::expect_contains(g.out.str(), "Syntax: arm <sector x,y> [<# of civs>]");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"arm", "5,5", "100", "extra"});
+  ctx.assert_dispatch_rejected(g, "arm 5,5 100 extra");
   test::expect_contains(g.out.str(), "Syntax: arm <sector x,y> [<# of civs>]");
 
   // 6. Zero destruct / zero civs -> cannot arm
   ctx.em.mutate_planet(
       1, 1, [](Planet& p) { p.ensure_colony(p1).drain_stockpile(); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"arm", "5,5", "10"});
+  ctx.assert_dispatch_rejected(g, "arm 5,5 10");
   test::expect_contains(g.out.str(), "You can't arm any civilians now.");
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     p.ensure_colony(p1).deposit(CommodType::DESTRUCT, 1000);
@@ -121,13 +121,13 @@ void test_arm_command() {
 
   // 7. Insufficient money
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"arm", "5,5", "500"});
+  ctx.assert_dispatch_rejected(g, "arm 5,5 500");
   test::expect_contains(g.out.str(),
                         "You need 50000 money to enlist 500 troops.");
 
   // 8. Arm command success in ASCII mode
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"arm", "5,5", "100"});
+  ctx.assert_dispatch_success(g, "arm 5,5 100");
   test::expect_contains(g.out.str(), "100 population armed at a cost of 50");
   test::expect_contains(g.out.str(), "This mobilization cost 10000 money.");
 
@@ -143,7 +143,7 @@ void test_arm_command() {
   g.set_scope_planet(1, 1);
   g.set_ui_mode(GB::presentation::UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"arm", "5,5"});
+  ctx.assert_dispatch_success(g, "arm 5,5");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), R"(900 population armed)");
   test::expect_contains(g.out.str(), R"("type":"sectors")");

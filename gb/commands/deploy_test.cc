@@ -57,7 +57,7 @@ void test_deploy_happy_paths_and_json() {
   ctx.setup_game_obj(g, p1, 1);
   g.set_scope_planet(1, 1);
 
-  ctx.assert_dispatch_success(g, {"deploy", "5,5", "k", "200"});
+  ctx.assert_dispatch_success(g, "deploy 5,5 k 200");
 
   ctx.em.clear_cache();
   const auto* smap = ctx.em.peek_sectormap(1, 1);
@@ -67,7 +67,7 @@ void test_deploy_happy_paths_and_json() {
 
   g.out.str("");
   g.set_ui_mode(UiMode::JSON);
-  ctx.assert_dispatch_success(g, {"deploy", "5,5", "k", "100"});
+  ctx.assert_dispatch_success(g, "deploy 5,5 k 100");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), R"(100 troops moved.)");
   test::expect_contains(g.out.str(), R"("type":"sectors")");
@@ -116,7 +116,7 @@ void test_deploy_military_assault() {
   ctx.setup_game_obj(g, p1, 1);
   g.set_scope_planet(1, 1);
 
-  ctx.assert_dispatch_success(g, {"deploy", "5,5", "k", "200"});
+  ctx.assert_dispatch_success(g, "deploy 5,5 k 200");
   test::expect_contains(g.out.str(), "VICTORY");
   test::expect_contains(g.out.str(), "mil assault");
 
@@ -146,17 +146,17 @@ void test_deploy_military_assault() {
   });
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"deploy", "5,6", "k", "10"});
+  ctx.assert_dispatch_success(g, "deploy 5,6 k 10");
   test::expect_contains(g.out.str(), "repulsed");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"deploy", "5,5", "k", "10", "extra"});
+  ctx.assert_dispatch_rejected(g, "deploy 5,5 k 10 extra");
   test::expect_contains(g.out.str(),
                         "Syntax: deploy <from_sector> <path> [<amount>]");
 
   TestCommandMatrix(ctx, "deploy")
-      .with_valid_argv({"deploy", "5,5", "k", "10"})
-      .with_invalid_argv({"deploy", "5,5"})
+      .with_valid_command("deploy 5,5 k 10")
+      .with_invalid_command("deploy 5,5")
       .run_matrix(g);
 
   ctx.verify_universe_invariants();

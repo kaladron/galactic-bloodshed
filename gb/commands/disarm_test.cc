@@ -47,47 +47,47 @@ void test_disarm_command() {
   // 1. Scope rejection at STAR scope
   g.set_scope_star(1);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"disarm", "5,5", "50"});
+  ctx.assert_dispatch_rejected(g, "disarm 5,5 50");
   test::expect_contains(g.out.str(), "Invalid scope for this command.");
 
   // 2. Bad sector format, illegal coordinates, unowned sector
   g.set_scope_planet(1, 1);
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"disarm", "bad_coords", "10"});
+  ctx.assert_dispatch_rejected(g, "disarm bad_coords 10");
   test::expect_contains(g.out.str(), "Bad format for sector.");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"disarm", "99,99", "10"});
+  ctx.assert_dispatch_rejected(g, "disarm 99,99 10");
   test::expect_contains(g.out.str(), "Illegal coordinates.");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"disarm", "1,1", "10"});
+  ctx.assert_dispatch_rejected(g, "disarm 1,1 10");
   test::expect_contains(g.out.str(), "You don't own that sector.");
 
   // 3. Invalid count argument (non-numeric and non-positive) and extra args
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"disarm", "5,5", "abc"});
+  ctx.assert_dispatch_rejected(g, "disarm 5,5 abc");
   test::expect_contains(g.out.str(),
                         "Invalid troops: expected a positive integer.");
   test::expect_contains(g.out.str(),
                         "Syntax: disarm <sector x,y> [<# of troops>]");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"disarm", "5,5", "-5"});
+  ctx.assert_dispatch_rejected(g, "disarm 5,5 -5");
   test::expect_contains(g.out.str(),
                         "Invalid troops: expected a positive integer.");
   test::expect_contains(g.out.str(),
                         "Syntax: disarm <sector x,y> [<# of troops>]");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"disarm", "5,5", "40", "extra"});
+  ctx.assert_dispatch_rejected(g, "disarm 5,5 40 extra");
   test::expect_contains(g.out.str(),
                         "Syntax: disarm <sector x,y> [<# of troops>]");
 
   // 4. Disarm partial troops in ASCII mode
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"disarm", "5,5", "40"});
+  ctx.assert_dispatch_success(g, "disarm 5,5 40");
   test::expect_contains(g.out.str(),
                         "40 troops disarmed (now 940 civilians, 60 military)");
 
@@ -99,7 +99,7 @@ void test_disarm_command() {
   // 5. Disarm remaining troops (2-arg default) in JSON mode
   g.set_ui_mode(GB::presentation::UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"disarm", "5,5"});
+  ctx.assert_dispatch_success(g, "disarm 5,5");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), R"(60 troops disarmed)");
   test::expect_contains(g.out.str(), R"("type":"sectors")");

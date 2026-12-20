@@ -623,7 +623,7 @@ export struct TestRaces {
 /// auto& registry = get_test_session_registry();
 /// GameObj g(ctx.em, registry);
 /// ctx.setup_game_obj(g);
-/// ctx.assert_dispatch_success(g, some_cmd, {"some", "arg"}, 1);
+/// ctx.assert_dispatch_success(g, some_cmd, "some arg", 1);
 /// ```
 export class TestContext {
 public:
@@ -639,20 +639,29 @@ public:
   /// Dispatch a command using an explicit CommandDescriptor.
   /// Automatically clears g.out buffer before executing.
   bool dispatch(GameObj& g, const GB::commands::CommandDescriptor& desc,
-                const command_t& argv);
+                std::string_view command);
 
   /// Dispatch a command by resolving its name from the command registry.
   /// Automatically clears g.out buffer before executing.
-  bool dispatch(GameObj& g, const command_t& argv);
+  bool dispatch(GameObj& g, std::string_view command);
 
   /// Helper to assert successful dispatch and verify expected AP deductions.
   void assert_dispatch_success(GameObj& g,
                                const GB::commands::CommandDescriptor& desc,
-                               const command_t& argv,
+                               std::string_view command,
                                ap_t expected_star_ap_deducted = 0,
                                ap_t expected_univ_ap_deducted = 0);
 
   /// Helper to assert successful dispatch for registered commands.
+  template <typename S>
+    requires std::convertible_to<const S&, std::string_view>
+  void assert_dispatch_success(GameObj& g, const S& command,
+                               ap_t expected_star_ap_deducted = 0,
+                               ap_t expected_univ_ap_deducted = 0) {
+    assert_dispatch_success_line(g, std::string_view{command},
+                                 expected_star_ap_deducted,
+                                 expected_univ_ap_deducted);
+  }
   void assert_dispatch_success(GameObj& g, const command_t& argv,
                                ap_t expected_star_ap_deducted = 0,
                                ap_t expected_univ_ap_deducted = 0);
@@ -660,9 +669,14 @@ public:
   /// Helper to assert rejected dispatch and verify 0 AP was deducted.
   void assert_dispatch_rejected(GameObj& g,
                                 const GB::commands::CommandDescriptor& desc,
-                                const command_t& argv);
+                                std::string_view command);
 
   /// Helper to assert rejected dispatch for registered commands.
+  template <typename S>
+    requires std::convertible_to<const S&, std::string_view>
+  void assert_dispatch_rejected(GameObj& g, const S& command) {
+    assert_dispatch_rejected_line(g, std::string_view{command});
+  }
   void assert_dispatch_rejected(GameObj& g, const command_t& argv);
 
   /// RAII guard suspending automatic post-dispatch invariant verification on
@@ -739,6 +753,10 @@ public:
       const std::optional<GB::creator::UniverseConfig>& config = std::nullopt);
 
 private:
+  void assert_dispatch_success_line(GameObj& g, std::string_view command,
+                                    ap_t expected_star_ap_deducted,
+                                    ap_t expected_univ_ap_deducted);
+  void assert_dispatch_rejected_line(GameObj& g, std::string_view command);
   bool auto_verify_invariants_{true};
 };
 
@@ -755,13 +773,15 @@ public:
 
   TestCommandMatrix(TestContext& ctx, std::string_view cmd_name);
 
-  TestCommandMatrix& with_valid_argv(command_t argv);
-  TestCommandMatrix& with_invalid_argv(command_t argv);
+  TestCommandMatrix& with_valid_command(std::string_view command);
+  TestCommandMatrix& with_invalid_command(std::string_view command);
+  TestCommandMatrix& with_valid_argv(const command_t& argv);
+  TestCommandMatrix& with_invalid_argv(const command_t& argv);
   TestCommandMatrix& with_invalid_scopes(std::vector<Place> scopes);
   TestCommandMatrix& with_expected_star_ap(ap_t ap);
   TestCommandMatrix& with_expected_univ_ap(ap_t ap);
 
-  /// Run Happy Path: executes valid_argv in g's configured scope and asserts
+  /// Run Happy Path: executes valid_command in g's configured scope and asserts
   /// exact AP deduction.
   void run_happy_path(GameObj& g) const;
 
@@ -779,11 +799,12 @@ public:
   void run_guest_check(GameObj& g) const;
 
   /// Run UiMode::JSON check: snapshots and restores the database while
-  /// executing valid_argv in JSON mode, asserting valid NDJSON envelopes and at
-  /// most one "session" stanza. Returns true if valid_argv modified the DB.
+  /// executing valid_command in JSON mode, asserting valid NDJSON envelopes and
+  /// at most one "session" stanza. Returns true if valid_command modified the
+  /// DB.
   bool run_json_mode_check(GameObj& g) const;
 
-  /// Run Domain Error check: executes invalid_argv and asserts rejection + 0
+  /// Run Domain Error check: executes invalid_command and asserts rejection + 0
   /// AP deduction.
   void run_domain_error_check(GameObj& g) const;
 
@@ -794,8 +815,8 @@ private:
   void run_guest_check(GameObj& g, bool expect_rejected) const;
   TestContext& ctx_;
   const GB::commands::CommandDescriptor& desc_;
-  command_t valid_argv_;
-  command_t invalid_argv_;
+  std::string valid_command_;
+  std::string invalid_command_;
   std::vector<Place> invalid_scopes_;
   ap_t expected_star_ap_{0};
   ap_t expected_univ_ap_{0};

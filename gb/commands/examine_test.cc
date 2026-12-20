@@ -50,34 +50,33 @@ void test_examine_dispatch() {
   g.set_scope_star(1);
 
   // 1. Min/max args check: missing, extra, and invalid ship string
-  ctx.assert_dispatch_rejected(g, {"examine"});
+  ctx.assert_dispatch_rejected(g, "examine");
   test::expect_contains(g.out.str(), "Syntax: examine <#shipnum>");
-  ctx.assert_dispatch_rejected(g, {"examine", "#1", "extra"});
+  ctx.assert_dispatch_rejected(g, "examine #1 extra");
   test::expect_contains(g.out.str(), "Syntax: examine <#shipnum>");
-  ctx.assert_dispatch_rejected(g, {"examine", "abc"});
+  ctx.assert_dispatch_rejected(g, "examine abc");
   std::println(std::cout, "    ✓ examine rejected with insufficient arguments");
 
   // 2. Happy path: examine shuttle (first and second time when already
   // examined)
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"examine", shuttle_arg});
+  ctx.assert_dispatch_success(g, std::format("examine {}", shuttle_arg));
   test::expect_contains(
       g.out.str(),
       "Shuttle: SQLite stored short-range spacecraft description.");
-  ctx.assert_dispatch_success(g, {"examine", shuttle_arg});
+  ctx.assert_dispatch_success(g, std::format("examine {}", shuttle_arg));
   std::println(std::cout, "    ✓ examine #1 succeeded with description");
 
   // 3. Domain errors: non-existent, deep-space, uninhabited star
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"examine", "#999"});
+  ctx.assert_dispatch_rejected(g, "examine #999");
   test::expect_contains(g.out.str(), "Ship not found.");
 
   shipnum_t univ_ship = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
                             .owned_by(races.empire)
                             .in_deep_space()
                             .build();
-  ctx.assert_dispatch_rejected(
-      g, {"examine", std::format("#{}", univ_ship.value)});
+  ctx.assert_dispatch_rejected(g, std::format("examine #{}", univ_ship.value));
   test::expect_contains(g.out.str(), "That ship is not visible to you.");
 
   shipnum_t deep_carrier = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
@@ -90,8 +89,8 @@ void test_examine_dispatch() {
                                .build();
   test::expect_true(
       ctx.em.dock_carrier(berthed_deep, deep_carrier).has_value());
-  ctx.assert_dispatch_rejected(
-      g, {"examine", std::format("#{}", berthed_deep.value)});
+  ctx.assert_dispatch_rejected(g,
+                               std::format("examine #{}", berthed_deep.value));
   test::expect_contains(g.out.str(), "That ship is not visible to you.");
 
   ctx.em.mutate_star(2, [&](Star& s) { s.clear_inhabited_by(races.empire); });
@@ -99,8 +98,7 @@ void test_examine_dispatch() {
                              .owned_by(races.empire)
                              .in_star_orbit(starnum_t{2})
                              .build();
-  ctx.assert_dispatch_rejected(
-      g, {"examine", std::format("#{}", unvis_ship.value)});
+  ctx.assert_dispatch_rejected(g, std::format("examine #{}", unvis_ship.value));
   test::expect_contains(g.out.str(), "That ship is not visible to you.");
 
   // Foreign stealthed orbital mine in an inhabited star is hidden from mortals,
@@ -109,14 +107,11 @@ void test_examine_dispatch() {
                              .owned_by(races.newcomer)
                              .in_star_orbit(starnum_t{1})
                              .build();
-  ctx.assert_dispatch_rejected(
-      g, {"examine", std::format("#{}", enemy_mine.value)});
+  ctx.assert_dispatch_rejected(g, std::format("examine #{}", enemy_mine.value));
   test::expect_contains(g.out.str(), "That ship is not visible to you.");
   g.set_god(true);
-  ctx.assert_dispatch_success(
-      g, {"examine", std::format("#{}", enemy_mine.value)});
-  ctx.assert_dispatch_success(g,
-                              {"examine", std::format("#{}", univ_ship.value)});
+  ctx.assert_dispatch_success(g, std::format("examine #{}", enemy_mine.value));
+  ctx.assert_dispatch_success(g, std::format("examine #{}", univ_ship.value));
   g.set_god(false);
 
   // 4. Switch, irradiated (!active), empty/newline descriptions, and JSON mode
@@ -125,8 +120,7 @@ void test_examine_dispatch() {
                            .in_star_orbit(starnum_t{1})
                            .with_active(false)
                            .build();
-  ctx.assert_dispatch_success(g,
-                              {"examine", std::format("#{}", fac_ship.value)});
+  ctx.assert_dispatch_success(g, std::format("examine #{}", fac_ship.value));
   test::expect_contains(g.out.str(), "on/off switch");
   test::expect_contains(g.out.str(), "irradiated");
 
@@ -135,10 +129,10 @@ void test_examine_dispatch() {
                                   .in_star_orbit(starnum_t{1})
                                   .build();
   ctx.assert_dispatch_success(
-      g, {"examine", std::format("#{}", empty_desc_ship.value)});
+      g, std::format("examine #{}", empty_desc_ship.value));
 
   g.set_ui_mode(UiMode::JSON);
-  ctx.assert_dispatch_success(g, {"examine", shuttle_arg});
+  ctx.assert_dispatch_success(g, std::format("examine {}", shuttle_arg));
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(
       g.out.str(),
@@ -177,8 +171,7 @@ void test_examine_seeded_catalog_alignment() {
                                  .in_star_orbit(starnum_t{1})
                                  .build();
     g.out.str("");
-    ctx.assert_dispatch_success(g,
-                                {"examine", std::format("#{}", shipno.value)});
+    ctx.assert_dispatch_success(g, std::format("examine #{}", shipno.value));
     test::expect_contains(g.out.str(), expected_heading);
   }
   std::println(std::cout,

@@ -51,17 +51,17 @@ void test_build_happy_paths() {
 
   // 1. Build info queries (0 AP, zero DB writes including peek_ship_exam)
   const auto before_info = ctx.db.total_changes();
-  ctx.assert_dispatch_success(g, {"build", "?"}, 0);
+  ctx.assert_dispatch_success(g, "build ?", 0);
   test::expect_contains(g.out.str(), "Default ship parameters");
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"build", "?", ":"}, 0);
+  ctx.assert_dispatch_success(g, "build ? :", 0);
   test::expect_contains(g.out.str(), "Space Probe");
   test::expect_eq(ctx.db.total_changes(), before_info);
 
   // 2. Test: Build a probe on planet (1 AP deducted dynamically)
   g.out.str("");
   // ":" = Probe
-  ctx.assert_dispatch_success(g, {"build", ":", "5,5", "1"}, 1);
+  ctx.assert_dispatch_success(g, "build : 5,5 1", 1);
   test::expect_contains(g.out.str(), "built at a cost of");
   test::expect_contains(g.out.str(), "is on sector 5,5.");
   test::expect_true(ctx.em.get_telegrams(builder_player, 1).empty());
@@ -97,7 +97,7 @@ void test_build_insufficient_ap() {
   ctx.setup_game_obj(g, builder_player, 1);
   g.set_scope_planet(1, 1);
 
-  ctx.assert_dispatch_rejected(g, {"build", ":", "5,5", "1"});
+  ctx.assert_dispatch_rejected(g, "build : 5,5 1");
   test::expect_contains(g.out.str(), "action points");
 }
 
@@ -111,18 +111,18 @@ void test_build_domain_errors() {
   g.set_scope_planet(1, 1);
 
   // 1. Missing type argument at planet scope
-  ctx.assert_dispatch_rejected(g, {"build"});
+  ctx.assert_dispatch_rejected(g, "build");
   test::expect_contains(g.out.str(), "Build what?");
 
   // 2. Missing coordinates argument at planet scope
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"build", ":"});
+  ctx.assert_dispatch_rejected(g, "build :");
   test::expect_contains(g.out.str(), "Build where?");
 
   // 3. Test: Build on enslaved planet rejected with diagnostic in g.out
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.enslave_to(rival_player); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"build", ":", "5,5", "1"});
+  ctx.assert_dispatch_rejected(g, "build : 5,5 1");
   test::expect_contains(g.out.str(), "This planet is enslaved by player 3.");
   test::expect_true(ctx.em.get_telegrams(builder_player, 1).empty());
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.free_slaves(); });
@@ -134,17 +134,17 @@ void test_build_domain_errors() {
   });
   g.out.str("");
   // Try to build probe with no resources
-  ctx.assert_dispatch_rejected(g, {"build", ":", "5,5", "1"});
+  ctx.assert_dispatch_rejected(g, "build : 5,5 1");
   test::expect_contains(g.out.str(), "You need");
 
   // Unprogrammed ship type rejected on planet for mortal
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"build", "-", "5,5", "1"});
+  ctx.assert_dispatch_rejected(g, "build - 5,5 1");
   test::expect_contains(g.out.str(), "This ship type has not been programmed.");
 
   // 5. Surplus trailing argument rejected at dispatch level
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"build", ":", "5,5", "1", "extra"});
+  ctx.assert_dispatch_rejected(g, "build : 5,5 1 extra");
   test::expect_contains(g.out.str(), "Syntax: build ");
 }
 
@@ -158,23 +158,23 @@ void test_build_info_queries() {
 
   // Specific ship type query (":" = Space Probe)
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"build", "?", ":"}, 0);
+  ctx.assert_dispatch_success(g, "build ? :", 0);
   test::expect_contains(g.out.str(), "Space Probe");
   test::expect_contains(g.out.str(), "Can be constructed on planet.");
 
   // Invalid ship type query and trailing extra token
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"build", "?", "9"});
+  ctx.assert_dispatch_rejected(g, "build ? 9");
   test::expect_contains(g.out.str(), "No such ship type.");
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"build", "?", ":", "extra"});
+  ctx.assert_dispatch_rejected(g, "build ? : extra");
   test::expect_contains(g.out.str(), "Too many arguments.");
   test::expect_contains(g.out.str(), "Syntax: build ");
 
   // Exact "?" token required for info query
   g.set_scope_planet(1, 1);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"build", "?foo"});
+  ctx.assert_dispatch_rejected(g, "build ?foo");
   test::expect_contains(g.out.str(), "No such ship type.");
 }
 
@@ -202,23 +202,23 @@ void test_build_from_ships() {
 
   // "build" with no arguments in factory scope builds 1 ship
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"build"}, 1);
+  ctx.assert_dispatch_success(g, "build", 1);
   test::expect_eq(ctx.em.num_ships(), shipnum_t{initial_ships.value + 2});
 
   // "build 2" in factory scope builds 2 ships
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"build", "2"}, 2);
+  ctx.assert_dispatch_success(g, "build 2", 2);
   test::expect_eq(ctx.em.num_ships(), shipnum_t{initial_ships.value + 4});
 
   // Invalid/surplus factory build tokens rejected cleanly without building
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"build", "foo"});
+  ctx.assert_dispatch_rejected(g, "build foo");
   test::expect_contains(g.out.str(),
                         "Invalid count: expected a positive integer.");
   test::expect_contains(g.out.str(), "Syntax: build ");
   test::expect_eq(ctx.em.num_ships(), shipnum_t{initial_ships.value + 4});
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"build", "1", "extra"});
+  ctx.assert_dispatch_rejected(g, "build 1 extra");
   test::expect_contains(g.out.str(), "Too many arguments.");
   test::expect_contains(g.out.str(), "Syntax: build ");
 
@@ -232,7 +232,7 @@ void test_build_from_ships() {
 
   g.set_scope_ship(shuttle_id);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"build", "H", "1"}, 1);
+  ctx.assert_dispatch_success(g, "build H 1", 1);
   test::expect_eq(ctx.em.num_ships(), shipnum_t{initial_ships.value + 6});
 
   // 3. Habitat building inside hangar in universe orbit
@@ -247,10 +247,10 @@ void test_build_from_ships() {
 
   g.set_scope_ship(hab_id);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"build", ":", "1"}, 0, 1);
+  ctx.assert_dispatch_success(g, "build : 1", 0, 1);
   test::expect_eq(ctx.em.num_ships(), shipnum_t{initial_ships.value + 8});
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"build", ":", "1", "extra"});
+  ctx.assert_dispatch_rejected(g, "build : 1 extra");
   test::expect_contains(g.out.str(), "Too many arguments.");
   test::expect_contains(g.out.str(), "Syntax: build ");
 }
@@ -272,7 +272,7 @@ void test_factory_all_classes_and_toxic_waste() {
 
   // 1. Planetary `build w` preserves extracted 20% toxic payload on new ship
   g.set_scope_planet(1, 1);
-  ctx.assert_dispatch_success(g, {"build", "w", "5,5", "1"}, 1);
+  ctx.assert_dispatch_success(g, "build w 5,5 1", 1);
   test::expect_eq(static_cast<int>(ctx.em.peek_planet(1, 1)->toxic()), 30);
   const auto* waste_ship = ctx.em.peek_ship(1)->as<ToxicWasteShip>();
   test::expect_ne(waste_ship, nullptr);
@@ -300,7 +300,7 @@ void test_factory_all_classes_and_toxic_waste() {
                                  .with_crew(20, 0)
                                  .build();
     g.set_scope_ship(fac_id);
-    ctx.assert_dispatch_success(g, {"make", std::string(1, tmpl.letter)});
+    ctx.assert_dispatch_success(g, std::format("make {}", tmpl.letter));
     if (tmpl.type == ShipType::STYPE_CRUISER) {
       ctx.em.mutate_ship(fac_id, [](Ship& f) {
         auto* fac = f.as<FactoryShip>();
@@ -308,10 +308,9 @@ void test_factory_all_classes_and_toxic_waste() {
         fac->set_blueprint_primary_battery(GunBattery{});
       });
     }
-    ctx.assert_dispatch_success(
-        g, {"order", std::format("#{}", fac_id.value), "on"});
+    ctx.assert_dispatch_success(g, std::format("order #{} on", fac_id.value));
     const shipnum_t next_id = ctx.em.next_available_ship_number();
-    ctx.assert_dispatch_success(g, {"build"}, 1);
+    ctx.assert_dispatch_success(g, "build", 1);
 
     const auto* built = ctx.em.peek_ship(next_id);
     test::expect_ne(built, nullptr);

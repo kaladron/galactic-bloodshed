@@ -62,40 +62,40 @@ void test_distance_dispatch() {
   g.set_scope_univ();
 
   // 1. Min args check: rejected when fewer than 3 args
-  ctx.assert_dispatch_rejected(g, {"distance"});
+  ctx.assert_dispatch_rejected(g, "distance");
   test::expect_contains(g.out.str(), "Syntax: distance <from> <to>");
   std::println(std::cout,
                "    ✓ distance rejected with insufficient arguments");
 
   // 2. Happy path: distance between two stars (0,0) and (300,400) -> 500
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"distance", "/Sol", "/Vega"});
+  ctx.assert_dispatch_success(g, "distance /Sol /Vega");
   test::expect_contains(g.out.str(), "Distance = 500");
   std::println(std::cout, "    ✓ distance between stars calculated accurately");
 
   // 3. Happy path: alias dist
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"dist", "/Sol", "/Vega"});
+  ctx.assert_dispatch_success(g, "dist /Sol /Vega");
   test::expect_contains(g.out.str(), "Distance = 500");
   std::println(std::cout, "    ✓ dist alias succeeded");
 
   // 4. Happy path: distance between two ships (0,0) and (30,40) -> 50
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"distance", s1_arg, s2_arg});
+  ctx.assert_dispatch_success(g, std::format("distance {} {}", s1_arg, s2_arg));
   test::expect_contains(g.out.str(), "Distance = 50");
   std::println(std::cout, "    ✓ distance between ships calculated accurately");
 
   // 5. Happy path: distance from planet to its host star (60,80) to (0,0) ->
   // 100
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"distance", "/Sol/Earth", "/Sol"});
+  ctx.assert_dispatch_success(g, "distance /Sol/Earth /Sol");
   test::expect_contains(g.out.str(), "Distance = 100");
   std::println(std::cout,
                "    ✓ distance from planet to host star calculated accurately");
 
   // 6. Happy path: distance from planet to ship (60,80) to (0,0) -> 100
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"distance", "/Sol/Earth", s1_arg});
+  ctx.assert_dispatch_success(g, std::format("distance /Sol/Earth {}", s1_arg));
   test::expect_contains(g.out.str(), "Distance = 100");
   std::println(std::cout,
                "    ✓ distance from planet to ship calculated accurately");
@@ -103,7 +103,7 @@ void test_distance_dispatch() {
   // 7. Happy path: distance from planet to another star (60,80) to (300,400) ->
   // 400
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"distance", "/Sol/Earth", "/Vega"});
+  ctx.assert_dispatch_success(g, "distance /Sol/Earth /Vega");
   test::expect_contains(g.out.str(), "Distance = 400");
   std::println(
       std::cout,
@@ -111,14 +111,15 @@ void test_distance_dispatch() {
 
   // 8. Happy path: distance from ship to planet (30,40) to (60,80) -> 50
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"distance", s2_arg, "/Sol/Earth"});
+  ctx.assert_dispatch_success(g, std::format("distance {} /Sol/Earth", s2_arg));
   test::expect_contains(g.out.str(), "Distance = 50");
   std::println(std::cout,
                "    ✓ distance from ship to planet calculated accurately");
 
   // 9. Domain error: Foreign ship probe rejected when foreign ship is <to>
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"distance", s1_arg, s3_arg});
+  ctx.assert_dispatch_rejected(g,
+                               std::format("distance {} {}", s1_arg, s3_arg));
   test::expect_contains(g.out.str(), "Nice try");
   std::println(
       std::cout,
@@ -126,21 +127,22 @@ void test_distance_dispatch() {
 
   // 10. Domain error: Foreign ship probe rejected when foreign ship is <from>
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"distance", s3_arg, s1_arg});
+  ctx.assert_dispatch_rejected(g,
+                               std::format("distance {} {}", s3_arg, s1_arg));
   test::expect_contains(g.out.str(), "Nice try");
   std::println(std::cout,
                "    ✓ distance rejected query when foreign ship is origin");
 
   // 11. Domain error: Bad origin scope
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"distance", "/NonExistentStar", "/Sol"});
+  ctx.assert_dispatch_rejected(g, "distance /NonExistentStar /Sol");
   test::expect_true(g.out.str().contains("Bad scope") ||
                     g.out.str().contains("No such star"));
   std::println(std::cout, "    ✓ distance rejected invalid origin scope");
 
   // 12. Domain error: Bad destination scope
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"distance", "/Sol", "/NonExistentStar"});
+  ctx.assert_dispatch_rejected(g, "distance /Sol /NonExistentStar");
   test::expect_true(g.out.str().contains("Bad scope") ||
                     g.out.str().contains("No such star"));
   std::println(std::cout, "    ✓ distance rejected invalid destination scope");
@@ -149,13 +151,12 @@ void test_distance_dispatch() {
   // (-300,-400) -> 1000 (even when Antares is unexplored, while unexplored
   // planets do not leak coordinates or planet names to mortals)
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"distance", "/Vega", "/Antares"});
+  ctx.assert_dispatch_success(g, "distance /Vega /Antares");
   test::expect_contains(g.out.str(), "Distance = 1000");
-  ctx.assert_dispatch_rejected(
-      g, {"distance", "/Vega", "/Antares/GuessPlanetName"});
+  ctx.assert_dispatch_rejected(g, "distance /Vega /Antares/GuessPlanetName");
   test::expect_contains(g.out.str(), "You have not explored Antares yet.");
   g.set_god(true);
-  ctx.assert_dispatch_success(g, {"distance", s1_arg, s3_arg});
+  ctx.assert_dispatch_success(g, std::format("distance {} {}", s1_arg, s3_arg));
   g.set_god(false);
   std::println(
       std::cout,
@@ -163,15 +164,15 @@ void test_distance_dispatch() {
 
   // 14. Domain error: Universe root scope has no spatial coordinates
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"distance", "/", "/Sol"});
+  ctx.assert_dispatch_rejected(g, "distance / /Sol");
   test::expect_contains(g.out.str(), "Scope has no spatial coordinates.");
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"distance", "/Sol", "/"});
+  ctx.assert_dispatch_rejected(g, "distance /Sol /");
   test::expect_contains(g.out.str(), "Scope has no spatial coordinates.");
 
   // 15. Domain error: Extra trailing arguments and deleted current ship scope
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"distance", "/Sol", "/Vega", "extra"});
+  ctx.assert_dispatch_rejected(g, "distance /Sol /Vega extra");
   test::expect_contains(g.out.str(), "Syntax: distance <from> <to>");
 
   const auto doomed_ship = TestShipBuilder(ctx.em, ShipType::STYPE_POD)
@@ -187,7 +188,7 @@ void test_distance_dispatch() {
   test::expect_false(up_res.has_value());
   test::expect_eq(up_res.error().kind, PlaceErrorKind::ShipNotFound);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"distance", ".", "/Sol"});
+  ctx.assert_dispatch_rejected(g, "distance . /Sol");
   test::expect_contains(
       g.out.str(),
       std::format("Ship #{} no longer exists; scope reset", doomed_ship));
@@ -196,7 +197,7 @@ void test_distance_dispatch() {
   g.set_scope_univ();
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"distance", "/Sol", "/Vega"});
+  ctx.assert_dispatch_success(g, "distance /Sol /Vega");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), R"(Distance = 500)");
 }
@@ -211,8 +212,8 @@ void test_distance_matrix() {
   g.set_scope_univ();
 
   TestCommandMatrix(ctx, "distance")
-      .with_valid_argv({"distance", "/Sol", "/Vega"})
-      .with_invalid_argv({"distance", "/NonExistentStar", "/Sol"})
+      .with_valid_command("distance /Sol /Vega")
+      .with_invalid_command("distance /NonExistentStar /Sol")
       .with_expected_star_ap(0)
       .run_matrix(g);
 }

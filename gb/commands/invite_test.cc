@@ -40,7 +40,7 @@ int main() {
   ctx.em.mutate_race(p1, [](Race& r) { r.set_role(RaceRole::Guest); });
   ctx.setup_game_obj(g, p1, 1);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"invite", "Klingons"});
+  ctx.assert_dispatch_rejected(g, "invite Klingons");
   test::expect_contains(g.out.str(), "Guest races cannot use this command.");
   std::println(std::cout, "    ✓ Guest rejection verified");
 
@@ -50,7 +50,7 @@ int main() {
   // 2. Non-leader (governor != 1) rejection
   ctx.setup_game_obj(g, p1, 2);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"invite", "Klingons"});
+  ctx.assert_dispatch_rejected(g, "invite Klingons");
   test::expect_contains(g.out.str(),
                         "Only the leader (Governor 1) may use this command.");
   std::println(std::cout, "    ✓ Governor rejection verified");
@@ -59,17 +59,17 @@ int main() {
 
   // 3. Self-invite rejection
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"invite", "Federation"});
+  ctx.assert_dispatch_rejected(g, "invite Federation");
   test::expect_contains(g.out.str(), "Not needed, you are the leader.");
   std::println(std::cout, "    ✓ Self-invite rejection verified");
 
   // 4. Unknown player and extra-arg rejection
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"invite", "Nobody"});
+  ctx.assert_dispatch_rejected(g, "invite Nobody");
   test::expect_contains(g.out.str(), "No such player.");
   test::expect_false(g.out.str().contains("Syntax:"));
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"invite", "Klingons", "extra"});
+  ctx.assert_dispatch_rejected(g, "invite Klingons extra");
   test::expect_contains(g.out.str(), "Syntax: invite <player>");
   std::println(std::cout,
                "    ✓ Unknown player and extra-arg rejection verified");
@@ -78,7 +78,7 @@ int main() {
   ctx.em.mutate_server_state(
       [](ServerState& state) { state.last_update_time = 1700001234; });
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"invite", "Klingons"});
+  ctx.assert_dispatch_success(g, "invite Klingons");
   ctx.em.clear_cache();
   test::expect_eq(ctx.em.peek_server_state()->last_update_time, 1700001234);
   const auto* b_invited = ctx.em.peek_block(p1);
@@ -93,7 +93,7 @@ int main() {
   // 6. Successful invite in UiMode::JSON
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"invite", "Klingons"});
+  ctx.assert_dispatch_success(g, "invite Klingons");
   test::expect_contains(g.out.str(), R"("type":"block")");
   test::expect_contains(g.out.str(), R"("name":"TheAlliance")");
   g.set_ui_mode(UiMode::ASCII);

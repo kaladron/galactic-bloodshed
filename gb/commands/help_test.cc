@@ -40,8 +40,8 @@ void test_help_matrix() {
   ctx.setup_game_obj(g, races.empire, 1);
 
   TestCommandMatrix(ctx, "help")
-      .with_valid_argv({"help"})
-      .with_invalid_argv({"help", "this_topic_does_not_exist"})
+      .with_valid_command("help")
+      .with_invalid_command("help this_topic_does_not_exist")
       .with_expected_star_ap(0)
       .run_matrix(g);
 }
@@ -55,84 +55,84 @@ void test_help_command_dispatch() {
   ctx.setup_game_obj(g, races.empire, 1);
 
   // 1. Happy Path: General help success
-  ctx.assert_dispatch_success(g, {"help"});
+  ctx.assert_dispatch_success(g, "help");
   test::expect_false(g.out.str().empty());
 
   // 2. Happy Path: Topic and alias help success
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"help", "build"});
+  ctx.assert_dispatch_success(g, "help build");
   test::expect_contains(g.out.str(), "Finished.");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"help", "dist"});
+  ctx.assert_dispatch_success(g, "help dist");
   test::expect_contains(g.out.str(), "# DISTANCE");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"help", "relations"});
+  ctx.assert_dispatch_success(g, "help relations");
   test::expect_contains(g.out.str(), "# RELATIONS");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"help", "relation"});
+  ctx.assert_dispatch_success(g, "help relation");
   test::expect_contains(g.out.str(), "# RELATIONS");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"help", ":"});
+  ctx.assert_dispatch_success(g, "help :");
   test::expect_contains(g.out.str(), "# ANNOUNCE");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"help", "@@next"});
+  ctx.assert_dispatch_success(g, "help @@next");
   test::expect_contains(g.out.str(), "# NEXT");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"help", "@@segment"});
+  ctx.assert_dispatch_success(g, "help @@segment");
   test::expect_contains(g.out.str(), "# SEGMENT");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"help", "@@shutdown"});
+  ctx.assert_dispatch_success(g, "help @@shutdown");
   test::expect_contains(g.out.str(), "# SHUTDOWN");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"help", "!"});
+  ctx.assert_dispatch_success(g, "help !");
   test::expect_contains(g.out.str(), "# SHOUT");
 
   // Every registered command and alias in CommandRegistry resolves via help
   for (const auto [name, desc] : GB::commands::get_command_registry()) {
     g.out.str("");
-    ctx.assert_dispatch_success(g, {"help", std::string{name}});
+    ctx.assert_dispatch_success(g, std::format("help {}", name));
     test::expect_false(g.out.str().empty());
   }
 
   // 3. Domain Error: Non-existent and empty topics
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"help", "this_topic_does_not_exist"});
+  ctx.assert_dispatch_rejected(g, "help this_topic_does_not_exist");
   test::expect_contains(g.out.str(), "Help on that subject unavailable.");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"help", "@@"});
+  ctx.assert_dispatch_rejected(g, "help @@");
   test::expect_contains(g.out.str(), "Help on that subject unavailable.");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"help", "@@../help"});
+  ctx.assert_dispatch_rejected(g, "help @@../help");
   test::expect_contains(g.out.str(), "Help on that subject unavailable.");
 
   // 4. Domain Error: Path traversal and extra trailing arguments rejected
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"help", "../help"});
+  ctx.assert_dispatch_rejected(g, "help ../help");
   test::expect_contains(g.out.str(), "Help on that subject unavailable.");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"help", "build", "extra"});
+  ctx.assert_dispatch_rejected(g, "help build extra");
   test::expect_contains(g.out.str(), "Syntax: help [<topic>]");
 
   // 5. UiMode::JSON rendering for index and topic help
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"help"});
+  ctx.assert_dispatch_success(g, "help");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), R"("topic":"help")");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"help", "build"});
+  ctx.assert_dispatch_success(g, "help build");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), R"("topic":"build")");
 

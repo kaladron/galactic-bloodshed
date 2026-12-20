@@ -61,7 +61,7 @@ void test_land_on_planet() {
   });
 
   // Land on planet coordinates (1 AP deducted via dynamic AP)
-  ctx.assert_dispatch_success(g, {"land", "#1", "5,5"}, 1);
+  ctx.assert_dispatch_success(g, "land #1 5,5", 1);
   test::expect_contains(g.out.str(), "landed on planet");
 
   const auto* s = ctx.em.peek_ship(1);
@@ -95,14 +95,14 @@ void test_cannot_land_docked_ship() {
   g.set_scope_planet(1, 1);
 
   // First land the ship so it is docked
-  ctx.assert_dispatch_success(g, {"land", "#1", "5,5"}, 1);
+  ctx.assert_dispatch_success(g, "land #1 5,5", 1);
 
   // Ship is already docked from first landing
   const auto* s_before = ctx.em.peek_ship(1);
   bool was_docked = s_before->docked();
 
   // Try to land again on different coordinates
-  ctx.assert_dispatch_rejected(g, {"land", "#1", "3,3"});
+  ctx.assert_dispatch_rejected(g, "land #1 3,3");
 
   // Should still be at original location
   const auto* s_after = ctx.em.peek_ship(1);
@@ -129,13 +129,13 @@ void test_land_on_friendly_carrier() {
   g.set_scope_planet(1, 1);
 
   // Spaceborne shuttle in orbit cannot teleport onto a landed mothership
-  ctx.assert_dispatch_rejected(g, {"land", "#1", "#2"});
+  ctx.assert_dispatch_rejected(g, "land #1 #2");
   test::expect_contains(g.out.str(), "not in the same scope");
 
   // Land shuttle at (5, 5), power down, and load onto the landed mothership
-  ctx.assert_dispatch_success(g, {"land", "#1", "5,5"}, 1);
-  ctx.assert_dispatch_success(g, {"order", "#1", "off"}, 0);
-  ctx.assert_dispatch_success(g, {"land", "#1", "#2"}, 0);
+  ctx.assert_dispatch_success(g, "land #1 5,5", 1);
+  ctx.assert_dispatch_success(g, "order #1 off", 0);
+  ctx.assert_dispatch_success(g, "land #1 #2", 0);
   test::expect_contains(g.out.str(), "loaded onto");
 
   const auto* shuttle_after = ctx.em.peek_ship(1);
@@ -159,7 +159,7 @@ void test_land_insufficient_ap() {
   ctx.setup_game_obj(g, pilot_player, 1);
   g.set_scope_planet(1, 1);
 
-  ctx.assert_dispatch_rejected(g, {"land", "#1", "5,5"});
+  ctx.assert_dispatch_rejected(g, "land #1 5,5");
   test::expect_contains(g.out.str(), "action points");
 
   ctx.verify_universe_invariants();
@@ -176,13 +176,13 @@ void test_land_domain_errors() {
   g.set_scope_planet(1, 1);
 
   // 1. Min/max args check (< 3 or > 3 args)
-  ctx.assert_dispatch_rejected(g, {"land", "#1"});
+  ctx.assert_dispatch_rejected(g, "land #1");
   test::expect_contains(g.out.str(), "Syntax: land <ship> <#mothership | x,y>");
-  ctx.assert_dispatch_rejected(g, {"land", "#1", "5,5", "extra"});
+  ctx.assert_dispatch_rejected(g, "land #1 5,5 extra");
   test::expect_contains(g.out.str(), "Syntax: land <ship> <#mothership | x,y>");
 
   // 2. Invalid coordinates format
-  ctx.assert_dispatch_rejected(g, {"land", "#1", "bad_coords"});
+  ctx.assert_dispatch_rejected(g, "land #1 bad_coords");
   test::expect_contains(g.out.str(), "Invalid coordinates format");
 
   ctx.verify_universe_invariants();
@@ -206,11 +206,11 @@ void test_land_spaceborne_on_carrier_and_edge_cases() {
                               .build();
 
   // 1. Non-existent target ship
-  ctx.assert_dispatch_rejected(g, {"land", "#1", "#999"});
+  ctx.assert_dispatch_rejected(g, "land #1 #999");
   test::expect_contains(g.out.str(), "wasn't found");
 
   // 2. Invalid ship string
-  ctx.assert_dispatch_rejected(g, {"land", "#1", "#abc"});
+  ctx.assert_dispatch_rejected(g, "land #1 #abc");
   test::expect_contains(g.out.str(), "wasn't found");
 
   // 3. Factory target rejected
@@ -218,8 +218,7 @@ void test_land_spaceborne_on_carrier_and_edge_cases() {
                               .owned_by(pilot_player, 1)
                               .in_planet_orbit(1, 1)
                               .build();
-  ctx.assert_dispatch_rejected(
-      g, {"land", "#1", std::format("#{}", factory_id.value)});
+  ctx.assert_dispatch_rejected(g, std::format("land #1 #{}", factory_id.value));
   test::expect_contains(g.out.str(), "Can't land on factories.");
 
   // 4. Foreign carrier rejected
@@ -227,29 +226,26 @@ void test_land_spaceborne_on_carrier_and_edge_cases() {
                                  .owned_by(rival_player, 1)
                                  .in_planet_orbit(1, 1)
                                  .build();
-  ctx.assert_dispatch_rejected(
-      g, {"land", "#1", std::format("#{}", enemy_carrier.value)});
+  ctx.assert_dispatch_rejected(g,
+                               std::format("land #1 #{}", enemy_carrier.value));
   test::expect_contains(g.out.str(), "Illegal format.");
 
   // 5. Different scope rejected
   ctx.em.mutate_ship(carrier_id, [](Ship& c) { c.enter_star_orbit(1); });
-  ctx.assert_dispatch_rejected(
-      g, {"land", "#1", std::format("#{}", carrier_id.value)});
+  ctx.assert_dispatch_rejected(g, std::format("land #1 #{}", carrier_id.value));
   test::expect_contains(g.out.str(), "not in the same scope");
 
   // 5b. Same scope (star / planet) but different star or planet rejected
   ctx.em.mutate_ship(1, [](Ship& s) { s.enter_star_orbit(1); });
   ctx.em.mutate_ship(carrier_id, [](Ship& c) { c.enter_star_orbit(2); });
   g.set_scope_star(1);
-  ctx.assert_dispatch_rejected(
-      g, {"land", "#1", std::format("#{}", carrier_id.value)});
+  ctx.assert_dispatch_rejected(g, std::format("land #1 #{}", carrier_id.value));
   test::expect_contains(g.out.str(), "not in the same star system");
 
   ctx.em.mutate_ship(1, [](Ship& s) { s.enter_planet_orbit(1, 1); });
   ctx.em.mutate_ship(carrier_id, [](Ship& c) { c.enter_planet_orbit(1, 2); });
   g.set_scope_planet(1, 1);
-  ctx.assert_dispatch_rejected(
-      g, {"land", "#1", std::format("#{}", carrier_id.value)});
+  ctx.assert_dispatch_rejected(g, std::format("land #1 #{}", carrier_id.value));
   test::expect_contains(g.out.str(), "not landed on the same planet");
 
   // 6. Powered-on spaceborne ship (armed mine) rejected without losing fuel;
@@ -271,14 +267,14 @@ void test_land_spaceborne_on_carrier_and_edge_cases() {
     c.set_coordinates({11.0, 20.0});
   });
   const double mine_fuel_before = ctx.em.peek_ship(mine_id)->fuel();
-  ctx.assert_dispatch_rejected(g, {"land", std::format("#{}", mine_id.value),
-                                   std::format("#{}", carrier_id.value)});
+  ctx.assert_dispatch_rejected(
+      g, std::format("land #{} #{}", mine_id.value, carrier_id.value));
   test::expect_contains(g.out.str(), "must be turned off before loading");
   test::expect_eq(ctx.em.peek_ship(mine_id)->fuel(), mine_fuel_before);
 
   const double fuel_before = ctx.em.peek_ship(1)->fuel();
-  ctx.assert_dispatch_success(
-      g, {"land", "#1", std::format("#{}", carrier_id.value)}, 0);
+  ctx.assert_dispatch_success(g, std::format("land #1 #{}", carrier_id.value),
+                              0);
   test::expect_contains(g.out.str(), "landed on");
   test::expect_eq(ctx.em.peek_ship(1)->whatorbits(), ScopeLevel::LEVEL_SHIP);
   test::expect_eq(ctx.em.peek_ship(1)->destshipno(), carrier_id);
@@ -296,24 +292,21 @@ void test_land_spaceborne_on_carrier_and_edge_cases() {
     c.enter_planet_orbit(1, 1);
     c.set_coordinates({50.0, 0.0});
   });
-  ctx.assert_dispatch_rejected(
-      g, {"land", "#1", std::format("#{}", carrier_id.value)});
+  ctx.assert_dispatch_rejected(g, std::format("land #1 #{}", carrier_id.value));
   test::expect_contains(g.out.str(), "or closer to");
 
   // Move carrier close, test insufficient fuel
   ctx.em.mutate_ship(carrier_id,
                      [](Ship& c) { c.set_coordinates({1.0, 0.0}); });
   ctx.em.mutate_ship(1, [](Ship& s) { s.consume_fuel(s.fuel()); });
-  ctx.assert_dispatch_rejected(
-      g, {"land", "#1", std::format("#{}", carrier_id.value)});
+  ctx.assert_dispatch_rejected(g, std::format("land #1 #{}", carrier_id.value));
   test::expect_contains(g.out.str(), "Not enough fuel.");
 
   // Restore fuel, test insufficient hangar space
   ctx.em.mutate_ship(1, [](Ship& s) { s.add_fuel(20.0); });
   ctx.em.mutate_ship(carrier_id,
                      [](Ship& c) { c.admin_override_max_hangar(0); });
-  ctx.assert_dispatch_rejected(
-      g, {"land", "#1", std::format("#{}", carrier_id.value)});
+  ctx.assert_dispatch_rejected(g, std::format("land #1 #{}", carrier_id.value));
   test::expect_contains(g.out.str(), "hangar space");
 
   // Restore hangar space, arm hyperdrive, and succeed
@@ -323,8 +316,8 @@ void test_land_spaceborne_on_carrier_and_edge_cases() {
     s.install_hyperdrive();
     test::expect_true(s.engage_hyperdrive());
   });
-  ctx.assert_dispatch_success(
-      g, {"land", "#1", std::format("#{}", carrier_id.value)}, 0);
+  ctx.assert_dispatch_success(g, std::format("land #1 #{}", carrier_id.value),
+                              0);
   test::expect_contains(g.out.str(), "landed on");
   test::expect_eq(ctx.em.peek_ship(1)->whatorbits(), ScopeLevel::LEVEL_SHIP);
   test::expect_eq(ctx.em.peek_ship(1)->whatdest(), ScopeLevel::LEVEL_SHIP);
@@ -342,7 +335,7 @@ void test_land_mothership_loading_edge_cases() {
   g.set_scope_planet(1, 1);
 
   // Land shuttle #1 at (5, 5)
-  ctx.assert_dispatch_success(g, {"land", "#1", "5,5"}, 1);
+  ctx.assert_dispatch_success(g, "land #1 5,5", 1);
 
   const auto carrier_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
                               .owned_by(pilot_player, 1)
@@ -352,8 +345,7 @@ void test_land_mothership_loading_edge_cases() {
                               .build();
 
   // 1. Mothership not landed
-  ctx.assert_dispatch_rejected(
-      g, {"land", "#1", std::format("#{}", carrier_id.value)});
+  ctx.assert_dispatch_rejected(g, std::format("land #1 #{}", carrier_id.value));
   test::expect_contains(g.out.str(), "is not landed on a planet");
 
   // 2. Different star system
@@ -362,8 +354,7 @@ void test_land_mothership_loading_edge_cases() {
     c.land_on_planet();
     c.set_land_coords({5, 5});
   });
-  ctx.assert_dispatch_rejected(
-      g, {"land", "#1", std::format("#{}", carrier_id.value)});
+  ctx.assert_dispatch_rejected(g, std::format("land #1 #{}", carrier_id.value));
   test::expect_contains(g.out.str(), "not in the same star system");
 
   // 3. Different planet (/Sol/Mars already exists at (1, 2) in with_galaxy)
@@ -371,8 +362,7 @@ void test_land_mothership_loading_edge_cases() {
     c.enter_planet_orbit(1, 2);
     c.land_on_planet();
   });
-  ctx.assert_dispatch_rejected(
-      g, {"land", "#1", std::format("#{}", carrier_id.value)});
+  ctx.assert_dispatch_rejected(g, std::format("land #1 #{}", carrier_id.value));
   test::expect_contains(g.out.str(), "not landed on the same planet");
 
   // 4. Different sector
@@ -381,38 +371,34 @@ void test_land_mothership_loading_edge_cases() {
     c.land_on_planet();
     c.set_land_coords({4, 4});
   });
-  ctx.assert_dispatch_rejected(
-      g, {"land", "#1", std::format("#{}", carrier_id.value)});
+  ctx.assert_dispatch_rejected(g, std::format("land #1 #{}", carrier_id.value));
   test::expect_contains(g.out.str(), "not in the same sector");
 
   // 5. Powered-on ship rejected
   ctx.em.mutate_ship(carrier_id, [](Ship& c) { c.set_land_coords({5, 5}); });
   ctx.em.mutate_ship(1, [](Ship& s) { s.power_on(); });
-  ctx.assert_dispatch_rejected(
-      g, {"land", "#1", std::format("#{}", carrier_id.value)});
+  ctx.assert_dispatch_rejected(g, std::format("land #1 #{}", carrier_id.value));
   test::expect_contains(g.out.str(), "must be turned off before loading");
 
   // 6. Insufficient hangar space
   ctx.em.mutate_ship(1, [](Ship& s) { s.power_off(); });
   ctx.em.mutate_ship(carrier_id,
                      [](Ship& c) { c.admin_override_max_hangar(0); });
-  ctx.assert_dispatch_rejected(
-      g, {"land", "#1", std::format("#{}", carrier_id.value)});
+  ctx.assert_dispatch_rejected(g, std::format("land #1 #{}", carrier_id.value));
   test::expect_contains(g.out.str(), "hangar space");
 
   // 7. Overloaded, Quarry, and Ship-to-Ship Docked rejections in land()
   ctx.em.mutate_ship(
       1, [](Ship& s) { s.add_resource(s.max_resource_capacity() + 100); });
-  ctx.assert_dispatch_rejected(
-      g, {"land", "#1", std::format("#{}", carrier_id.value)});
+  ctx.assert_dispatch_rejected(g, std::format("land #1 #{}", carrier_id.value));
   test::expect_contains(g.out.str(), "too overloaded to land");
 
   const auto quarry_id = TestShipBuilder(ctx.em, ShipType::OTYPE_QUARRY)
                              .owned_by(pilot_player, 1)
                              .landed_on(1, 1, {5, 5})
                              .build();
-  ctx.assert_dispatch_rejected(g, {"land", std::format("#{}", quarry_id.value),
-                                   std::format("#{}", carrier_id.value)});
+  ctx.assert_dispatch_rejected(
+      g, std::format("land #{} #{}", quarry_id.value, carrier_id.value));
   test::expect_contains(g.out.str(), "can't load quarries");
 }
 
@@ -427,13 +413,13 @@ void test_land_planet_preconditions_and_crashes() {
 
   // 1. Out-of-bounds coordinates do NOT deduct Star AP
   const ap_t ap_before = ctx.em.peek_star(1)->AP(pilot_player);
-  ctx.assert_dispatch_rejected(g, {"land", "#1", "99,99"});
+  ctx.assert_dispatch_rejected(g, "land #1 99,99");
   test::expect_contains(g.out.str(), "Illegal coordinates.");
   test::expect_eq(ctx.em.peek_star(1)->AP(pilot_player), ap_before);
 
   // 2. Distance > DIST_TO_LAND does NOT deduct Star AP
   ctx.em.mutate_ship(1, [](Ship& s) { s.set_coordinates({500.0, 500.0}); });
-  ctx.assert_dispatch_rejected(g, {"land", "#1", "5,5"});
+  ctx.assert_dispatch_rejected(g, "land #1 5,5");
   test::expect_contains(g.out.str(), "or closer to the planet");
   test::expect_eq(ctx.em.peek_star(1)->AP(pilot_player), ap_before);
 
@@ -449,7 +435,7 @@ void test_land_planet_preconditions_and_crashes() {
     wasted.set_mobilization(0);
     smap.get({3, 3}).set_owner(rival_player);
   });
-  ctx.assert_dispatch_success(g, {"land", "#1", "2,2"}, 1);
+  ctx.assert_dispatch_success(g, "land #1 2,2", 1);
   test::expect_contains(g.out.str(), "Warning: That sector is a wasteland!");
 
   // Reset to orbit and land on alien sector (3, 3) (not allied)
@@ -461,7 +447,7 @@ void test_land_planet_preconditions_and_crashes() {
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     p.admin_override_colony_demographics(rival_player, {.numsectsowned = 1});
   });
-  ctx.assert_dispatch_success(g, {"land", "#1", "3,3"}, 1);
+  ctx.assert_dispatch_success(g, "land #1 3,3", 1);
   test::expect_contains(g.out.str(), "You have landed on an alien sector");
 
   // Reset to orbit and land on allied sector (3, 3) (mutual alliance)
@@ -475,7 +461,7 @@ void test_land_planet_preconditions_and_crashes() {
   ctx.em.mutate_race(rival_player,
                      [](Race& r) { r.declare_alliance_with(pilot_player); });
   g.race = ctx.em.peek_race(pilot_player);
-  ctx.assert_dispatch_success(g, {"land", "#1", "3,3"}, 1);
+  ctx.assert_dispatch_success(g, "land #1 3,3", 1);
   test::expect_contains(g.out.str(), "You have landed on allied sector");
 
   // Trigger planetary defense fire when at war
@@ -493,7 +479,7 @@ void test_land_planet_preconditions_and_crashes() {
     col.drain_stockpile();
     col.deposit(CommodType::DESTRUCT, 5);
   });
-  ctx.assert_dispatch_success(g, {"land", "#1", "3,3"}, 1);
+  ctx.assert_dispatch_success(g, "land #1 3,3", 1);
   test::expect_eq(ctx.em.peek_planet(1, 1)
                       ->colony(rival_player)
                       .commodity(CommodType::DESTRUCT),
@@ -515,7 +501,7 @@ void test_land_planet_preconditions_and_crashes() {
   ctx.em.mutate_ship(crash_fuel_id,
                      [&](Ship& s) { s.set_coordinates(planet_coords); });
   ctx.assert_dispatch_success(
-      god_g, {"land", std::format("#{}", crash_fuel_id.value), "5,5"}, 0);
+      god_g, std::format("land #{} 5,5", crash_fuel_id.value), 0);
   test::expect_contains(god_g.out.str(), "while the landing required");
   test::expect_throws<EntityNotFoundError>(
       [&]() { ctx.em.peek_ship(crash_fuel_id); });
@@ -533,7 +519,7 @@ void test_land_planet_preconditions_and_crashes() {
     s.set_max_destruct(30);
   });
   ctx.assert_dispatch_success(
-      g, {"land", std::format("#{}", crash_dmg_id.value), "5,5"}, 1);
+      g, std::format("land #{} 5,5", crash_dmg_id.value), 1);
   test::expect_contains(g.out.str(), "Ship damage 100%");
   test::expect_throws<EntityNotFoundError>(
       [&]() { ctx.em.peek_ship(crash_dmg_id); });
@@ -564,32 +550,31 @@ void test_land_json_and_remaining_conditions() {
 
   // Self-landing rejected in spaceborne mode without consuming fuel
   const double carrier_fuel_before = ctx.em.peek_ship(carrier_id)->fuel();
-  ctx.assert_dispatch_rejected(g, {"land", std::format("#{}", carrier_id.value),
-                                   std::format("#{}", carrier_id.value)});
+  ctx.assert_dispatch_rejected(
+      g, std::format("land #{} #{}", carrier_id.value, carrier_id.value));
   test::expect_contains(g.out.str(), "Cannot dock a ship into its own");
   test::expect_eq(ctx.em.peek_ship(carrier_id)->fuel(), carrier_fuel_before);
 
   const double carrier_base_mass = ctx.em.peek_ship(carrier_id)->mass();
-  ctx.assert_dispatch_success(
-      g, {"land", "#1", std::format("#{}", carrier_id.value)}, 0);
+  ctx.assert_dispatch_success(g, std::format("land #1 #{}", carrier_id.value),
+                              0);
   const double shuttle_post_land_mass = ctx.em.peek_ship(1)->mass();
   test::expect_true(std::abs(ctx.em.peek_ship(carrier_id)->mass() -
                              (carrier_base_mass + shuttle_post_land_mass)) <
                     1e-6);
 
   // Already docked to carrier rejected
-  ctx.assert_dispatch_rejected(
-      g, {"land", "#1", std::format("#{}", carrier_id.value)});
+  ctx.assert_dispatch_rejected(g, std::format("land #1 #{}", carrier_id.value));
   test::expect_contains(g.out.str(), "That ship is docked to another ship.");
 
   // Launch back out and verify carrier mass returns to exact base mass
-  ctx.assert_dispatch_success(g, {"launch", "#1"}, 0);
+  ctx.assert_dispatch_success(g, "launch #1", 0);
   test::expect_true(std::abs(ctx.em.peek_ship(carrier_id)->mass() -
                              carrier_base_mass) < 1e-6);
 
   // 2. Planetary landing preconditions: not orbiting planet, not equipped,
   // wrong scope (star & planet), not rated for maneuvering
-  ctx.assert_dispatch_rejected(g, {"land", "#1", "5,5"});
+  ctx.assert_dispatch_rejected(g, "land #1 5,5");
   test::expect_contains(g.out.str(), "doesn't orbit a planet");
 
   const auto hab_id = TestShipBuilder(ctx.em, ShipType::STYPE_HABITAT)
@@ -597,22 +582,21 @@ void test_land_json_and_remaining_conditions() {
                           .in_planet_orbit(1, 1)
                           .build();
   g.set_scope_planet(1, 1);
-  ctx.assert_dispatch_rejected(
-      g, {"land", std::format("#{}", hab_id.value), "5,5"});
+  ctx.assert_dispatch_rejected(g, std::format("land #{} 5,5", hab_id.value));
   test::expect_contains(g.out.str(), "This ship is not equipped to land.");
 
   ctx.em.mutate_ship(1, [](Ship& s) { s.enter_planet_orbit(1, 1); });
   g.set_scope_univ();
-  ctx.assert_dispatch_rejected(g, {"land", "#1", "5,5"});
+  ctx.assert_dispatch_rejected(g, "land #1 5,5");
   test::expect_contains(g.out.str(), "You have to cs to the planet it orbits.");
 
   g.set_scope_star(1);
-  ctx.assert_dispatch_rejected(g, {"land", "#1", "5,5"});
+  ctx.assert_dispatch_rejected(g, "land #1 5,5");
   test::expect_contains(g.out.str(), "You have to cs to the planet it orbits.");
 
   g.set_scope_planet(1, 1);
   ctx.em.mutate_ship(1, [](Ship& s) { s.set_max_speed(0); });
-  ctx.assert_dispatch_rejected(g, {"land", "#1", "5,5"});
+  ctx.assert_dispatch_rejected(g, "land #1 5,5");
   test::expect_contains(g.out.str(), "This ship is not rated for maneuvering.");
   ctx.em.mutate_ship(1, [](Ship& s) { s.set_max_speed(4); });
 
@@ -639,7 +623,7 @@ void test_land_json_and_remaining_conditions() {
 
   // Land on one-way allied sector (pilot allied with rival, but rival not
   // allied with pilot)
-  ctx.assert_dispatch_success(g, {"land", "#1", "3,3"}, 1);
+  ctx.assert_dispatch_success(g, "land #1 3,3", 1);
   test::expect_contains(g.out.str(), "You have landed on an alien sector");
 
   // Self-landing rejected when landed
@@ -647,8 +631,8 @@ void test_land_json_and_remaining_conditions() {
     c.land_on_planet(1, 1, {3, 3});
     c.power_off();
   });
-  ctx.assert_dispatch_rejected(g, {"land", std::format("#{}", carrier_id.value),
-                                   std::format("#{}", carrier_id.value)});
+  ctx.assert_dispatch_rejected(
+      g, std::format("land #{} #{}", carrier_id.value, carrier_id.value));
   test::expect_contains(g.out.str(), "Cannot dock a ship into its own");
 
   // Relaunch and land on own sector (1, 1) in JSON mode
@@ -658,7 +642,7 @@ void test_land_json_and_remaining_conditions() {
     s.add_fuel(50.0);
   });
   g.set_ui_mode(UiMode::JSON);
-  ctx.assert_dispatch_success(g, {"land", "#1", "1,1"}, 1);
+  ctx.assert_dispatch_success(g, "land #1 1,1", 1);
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), R"("type":"ship")");
   test::expect_contains(g.out.str(), "landed on planet");
@@ -683,8 +667,8 @@ void test_land_json_and_remaining_conditions() {
     col.drain_stockpile();
     col.deposit(CommodType::DESTRUCT, 50);
   });
-  ctx.assert_dispatch_success(
-      g, {"land", std::format("#{}", doomed_id.value), "1,1"}, 1);
+  ctx.assert_dispatch_success(g, std::format("land #{} 1,1", doomed_id.value),
+                              1);
   test::expect_throws<EntityNotFoundError>(
       [&]() { ctx.em.peek_ship(doomed_id); });
 

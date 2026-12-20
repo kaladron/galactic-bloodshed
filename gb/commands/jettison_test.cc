@@ -46,7 +46,7 @@ void test_jettison_happy_path() {
     test::expect_ne(s_before, nullptr);
     const resource_t initial_crystals = s_before->crystals();
 
-    ctx.assert_dispatch_success(g, {"jettison", "#1", "x", "3"});
+    ctx.assert_dispatch_success(g, "jettison #1 x 3");
 
     const auto* s_after = ctx.em.peek_ship(1);
     test::expect_ne(s_after, nullptr);
@@ -61,7 +61,7 @@ void test_jettison_happy_path() {
     const population_t initial_popn = s_before->popn();
     double initial_mass = s_before->mass();
 
-    ctx.assert_dispatch_success(g, {"jettison", "#1", "c", "5"});
+    ctx.assert_dispatch_success(g, "jettison #1 c 5");
 
     const auto* s_after = ctx.em.peek_ship(1);
     test::expect_ne(s_after, nullptr);
@@ -77,7 +77,7 @@ void test_jettison_happy_path() {
     const population_t initial_troops = s_before->troops();
     double initial_mass = s_before->mass();
 
-    ctx.assert_dispatch_success(g, {"jettison", "#1", "m", "4"});
+    ctx.assert_dispatch_success(g, "jettison #1 m 4");
 
     const auto* s_after = ctx.em.peek_ship(1);
     test::expect_ne(s_after, nullptr);
@@ -92,7 +92,7 @@ void test_jettison_happy_path() {
     test::expect_ne(s_before, nullptr);
     const resource_t initial_destruct = s_before->destruct();
 
-    ctx.assert_dispatch_success(g, {"jettison", "#1", "d", "10"});
+    ctx.assert_dispatch_success(g, "jettison #1 d 10");
 
     const auto* s_after = ctx.em.peek_ship(1);
     test::expect_ne(s_after, nullptr);
@@ -106,7 +106,7 @@ void test_jettison_happy_path() {
     test::expect_ne(s_before, nullptr);
     double initial_fuel = s_before->fuel();
 
-    ctx.assert_dispatch_success(g, {"jettison", "#1", "f", "25"});
+    ctx.assert_dispatch_success(g, "jettison #1 f 25");
 
     const auto* s_after = ctx.em.peek_ship(1);
     test::expect_ne(s_after, nullptr);
@@ -120,7 +120,7 @@ void test_jettison_happy_path() {
     test::expect_ne(s_before, nullptr);
     const resource_t initial_resource = s_before->resource();
 
-    ctx.assert_dispatch_success(g, {"jettison", "#1", "r", "30"});
+    ctx.assert_dispatch_success(g, "jettison #1 r 30");
 
     const auto* s_after = ctx.em.peek_ship(1);
     test::expect_ne(s_after, nullptr);
@@ -132,7 +132,7 @@ void test_jettison_happy_path() {
   {
     g.set_ui_mode(UiMode::JSON);
     g.out.str("");
-    ctx.assert_dispatch_success(g, {"jettison", "#1", "r", "5"});
+    ctx.assert_dispatch_success(g, "jettison #1 r 5");
     test::expect_contains(g.out.str(), R"("type":"message")");
     test::expect_contains(g.out.str(), R"("type":"ship")");
     test::expect_contains(g.out.str(), "resources jettisoned");
@@ -146,7 +146,7 @@ void test_jettison_happy_path() {
       s.admin_override_resource(4'000'000'000LL);
     });
     g.out.str("");
-    ctx.assert_dispatch_success(g, {"jettison", "#1", "r", "3000000000"});
+    ctx.assert_dispatch_success(g, "jettison #1 r 3000000000");
     test::expect_eq(ctx.em.peek_ship(1)->resource(), 1'000'000'000LL);
     test::expect_contains(g.out.str(), "3000000000 resources jettisoned");
 
@@ -177,24 +177,24 @@ void test_jettison_domain_errors() {
   g.set_scope_star(1);
 
   // 1. Min args check (< 3 args) and max args check (> 4 args)
-  ctx.assert_dispatch_rejected(g, {"jettison"});
+  ctx.assert_dispatch_rejected(g, "jettison");
   test::expect_contains(g.out.str(),
                         "Syntax: jettison <ship> <commodity> [<amount>]");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"jettison", "#1", "r", "10", "extra"});
+  ctx.assert_dispatch_rejected(g, "jettison #1 r 10 extra");
   test::expect_contains(g.out.str(),
                         "Syntax: jettison <ship> <commodity> [<amount>]");
 
   // 2. Unknown commodity
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"jettison", "#1", "z", "10"});
+  ctx.assert_dispatch_rejected(g, "jettison #1 z 10");
   test::expect_contains(g.out.str(), "No such commodity valid");
 
   // 3. Jettison when landed
   ctx.em.mutate_ship(1, [](Ship& s) { s.land_on_planet(1, 1); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"jettison", "#1", "r", "10"});
+  ctx.assert_dispatch_rejected(g, "jettison #1 r 10");
   test::expect_contains(g.out.str(), "Ship is landed, cannot jettison");
 
   // 4. Jettison when irradiated (!active())
@@ -202,7 +202,7 @@ void test_jettison_domain_errors() {
     s.enter_star_orbit(1);
     s.set_active(false);
   });
-  ctx.assert_dispatch_rejected(g, {"jettison", "#1", "r", "10"});
+  ctx.assert_dispatch_rejected(g, "jettison #1 r 10");
   test::expect_contains(g.out.str(), "is irradiated and inactive.");
 
   // Restore active
@@ -210,14 +210,14 @@ void test_jettison_domain_errors() {
 
   // 5. Negative amount ("Nice try.") and exceeding available ("You can jettison
   // at most")
-  ctx.assert_dispatch_rejected(g, {"jettison", "#1", "r", "-5"});
+  ctx.assert_dispatch_rejected(g, "jettison #1 r -5");
   test::expect_contains(g.out.str(), "Nice try.");
 
-  ctx.assert_dispatch_rejected(g, {"jettison", "#1", "r", "999"});
+  ctx.assert_dispatch_rejected(g, "jettison #1 r 999");
   test::expect_contains(g.out.str(), "You can jettison at most 50");
 
   // 6. Non-numeric amount
-  ctx.assert_dispatch_rejected(g, {"jettison", "#1", "r", "abc"});
+  ctx.assert_dispatch_rejected(g, "jettison #1 r abc");
   test::expect_contains(g.out.str(), "Invalid amount: expected an integer.");
   test::expect_contains(g.out.str(),
                         "Syntax: jettison <ship> <commodity> [<amount>]");
@@ -232,20 +232,17 @@ void test_jettison_domain_errors() {
                             .build();
   ctx.em.mutate_ship(ship2_id, [](Ship& s) { s.set_max_crew(0); });
 
-  ctx.assert_dispatch_success(
-      g, {"jettison", std::format("#{}", ship2_id), "d", "4"});
+  ctx.assert_dispatch_success(g, std::format("jettison #{} d 4", ship2_id));
   test::expect_contains(g.out.str(), "still boobytrapped.");
 
-  ctx.assert_dispatch_success(g,
-                              {"jettison", std::format("#{}", ship2_id), "d"});
+  ctx.assert_dispatch_success(g, std::format("jettison #{} d", ship2_id));
   test::expect_contains(g.out.str(), "no longer boobytrapped.");
 
   // 8. Jettison when available amount is 0 (NothingToJettison)
-  ctx.assert_dispatch_rejected(g,
-                               {"jettison", std::format("#{}", ship2_id), "d"});
+  ctx.assert_dispatch_rejected(g, std::format("jettison #{} d", ship2_id));
 
   // 9. Explicit unowned/non-existent ship reports diagnostic
-  ctx.assert_dispatch_rejected(g, {"jettison", "#999", "r"});
+  ctx.assert_dispatch_rejected(g, "jettison #999 r");
   test::expect_contains(g.out.str(), "You don't own ship #999.");
 }
 

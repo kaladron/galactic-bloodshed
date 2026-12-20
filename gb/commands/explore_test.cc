@@ -76,7 +76,7 @@ void test_explore_dispatch() {
   g.set_scope_univ();
 
   // 1. Happy path: explore without arguments (all explored stars, high tech)
-  ctx.assert_dispatch_success(g, {"explore"});
+  ctx.assert_dispatch_success(g, "explore");
   std::string output = g.out.str();
   test::expect_contains(output, "Exploration Report");
   test::expect_contains(output, "Sol (45)[20]");
@@ -92,19 +92,19 @@ void test_explore_dispatch() {
   ctx.em.mutate_race(player_t{1}, [](Race& race) { race.set_tech(10.0); });
   ctx.setup_game_obj(g, 1, 1);
   g.set_scope_univ();
-  ctx.assert_dispatch_success(g, {"explore", "/Sol"});
+  ctx.assert_dispatch_success(g, "explore /Sol");
   output = g.out.str();
   test::expect_contains(output, "Sol (/?/?)[20]");
   test::expect_contains(output, "Earth");
   g.set_god(true);
-  ctx.assert_dispatch_success(g, {"explore"});
+  ctx.assert_dispatch_success(g, "explore");
   test::expect_contains(g.out.str(), "Centauri (20)");
   g.set_god(false);
   std::println(std::cout, "    ✓ explore /Sol low-tech stability succeeded");
 
   // 3. JSON mode rendering
   g.set_ui_mode(UiMode::JSON);
-  ctx.assert_dispatch_success(g, {"explore", "/Sol"});
+  ctx.assert_dispatch_success(g, "explore /Sol");
   output = g.out.str();
   test::expect_contains(output, R"("type":"star")");
   test::expect_contains(output, R"("name":"Sol")");
@@ -114,17 +114,17 @@ void test_explore_dispatch() {
   std::println(std::cout, "    ✓ explore JSON mode succeeded");
 
   // 4. Bad scope rejection (non-existent star, universe scope '/', ship '#1')
-  ctx.assert_dispatch_rejected(g, {"explore", "/NonExistentStar"});
+  ctx.assert_dispatch_rejected(g, "explore /NonExistentStar");
   test::expect_true(g.out.str().contains("bad scope") ||
                     g.out.str().contains("No such star"));
 
-  ctx.assert_dispatch_rejected(g, {"explore", "/"});
+  ctx.assert_dispatch_rejected(g, "explore /");
   test::expect_contains(g.out.str(), "Bad scope '/'");
 
-  ctx.assert_dispatch_rejected(g, {"explore", std::format("#{}", ship_id)});
+  ctx.assert_dispatch_rejected(g, std::format("explore #{}", ship_id));
   test::expect_contains(g.out.str(), std::format("Bad scope '#{}'", ship_id));
 
-  ctx.assert_dispatch_rejected(g, {"explore", "/Sol", "extra"});
+  ctx.assert_dispatch_rejected(g, "explore /Sol extra");
   test::expect_contains(g.out.str(), "Syntax: explore [<where>]");
   std::println(std::cout, "    ✓ explore rejected invalid scopes");
 }

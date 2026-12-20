@@ -73,7 +73,7 @@ void test_dock_happy_paths_and_json_presentation() {
   g.set_scope_star(1);
 
   // 1. Successful dock (0 AP)
-  ctx.assert_dispatch_success(g, {"dock", "#1", "#2"}, 0);
+  ctx.assert_dispatch_success(g, "dock #1 #2", 0);
   test::expect_contains(g.out.str(), "docked with");
 
   const auto* s1 = ctx.em.peek_ship(1);
@@ -96,7 +96,7 @@ void test_dock_happy_paths_and_json_presentation() {
   ctx.em.mutate_ship(2, [](Ship& s) { s.undock_from_ship(); });
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"dock", "#1", "#2"}, 0);
+  ctx.assert_dispatch_success(g, "dock #1 #2", 0);
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), R"("type":"ship")");
   test::expect_contains(g.out.str(), "docked with");
@@ -114,51 +114,51 @@ void test_dock_domain_errors() {
   g.set_scope_star(1);
 
   // 1. Min/max args violation (< 3 or > 3 args)
-  ctx.assert_dispatch_rejected(g, {"dock", "#1"});
+  ctx.assert_dispatch_rejected(g, "dock #1");
   test::expect_contains(g.out.str(), "Syntax: dock <ship> <target_ship>");
-  ctx.assert_dispatch_rejected(g, {"dock", "#1", "#2", "extra"});
+  ctx.assert_dispatch_rejected(g, "dock #1 #2 extra");
   test::expect_contains(g.out.str(), "Syntax: dock <ship> <target_ship>");
 
   // 2. Docking with self
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"dock", "#1", "#1"});
+  ctx.assert_dispatch_rejected(g, "dock #1 #1");
   test::expect_contains(g.out.str(), "You can't dock with yourself!");
 
   // 3. Out of range docking
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"dock", "#1", "#4"});
+  ctx.assert_dispatch_rejected(g, "dock #1 #4");
   test::expect_contains(g.out.str(), "10.00 or closer");
 
   // 4. Docking with enemy-owned ship (unauthorized)
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"dock", "#1", "#3"});
+  ctx.assert_dispatch_rejected(g, "dock #1 #3");
   test::expect_contains(g.out.str(), "You are not authorized to do this.");
 
   // 5. Non-existent target ship
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"dock", "#1", "#9999"});
+  ctx.assert_dispatch_rejected(g, "dock #1 #9999");
   test::expect_contains(g.out.str(), "The ship wasn't found.");
 
   // 6. Invalid target ship number string (rejected even when source ship
   // pattern matches zero ships)
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"dock", "#1", "invalid"});
+  ctx.assert_dispatch_rejected(g, "dock #1 invalid");
   test::expect_contains(g.out.str(), "Invalid ship number.");
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"dock", "#9999", "invalid"});
+  ctx.assert_dispatch_rejected(g, "dock #9999 invalid");
   test::expect_contains(g.out.str(), "Invalid ship number.");
 
   // 7. Ships in different scopes
   ctx.em.mutate_ship(2, [](Ship& s) { s.enter_deep_space(); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"dock", "#1", "#2"});
+  ctx.assert_dispatch_rejected(g, "dock #1 #2");
   test::expect_contains(g.out.str(), "Those ships are not in the same scope.");
   ctx.em.mutate_ship(2, [](Ship& s) { s.enter_star_orbit(1); });
 
   // 8. Insufficient fuel
   ctx.em.mutate_ship(1, [](Ship& s) { s.admin_override_fuel(0.0); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"dock", "#1", "#2"});
+  ctx.assert_dispatch_rejected(g, "dock #1 #2");
   test::expect_contains(g.out.str(), "Not enough fuel.");
   ctx.em.mutate_ship(1, [](Ship& s) { s.admin_override_fuel(100.0); });
 
@@ -168,7 +168,7 @@ void test_dock_domain_errors() {
     s.admin_override_radiation(100);
   });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"dock", "#1", "#2"});
+  ctx.assert_dispatch_rejected(g, "dock #1 #2");
   test::expect_contains(g.out.str(), "is irradiated 100% and inactive.");
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.set_active(true);
@@ -178,7 +178,7 @@ void test_dock_domain_errors() {
   // 10. Subordinate governor (gov 2) cannot dock a ship assigned to governor 1
   g.set_governor(2);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"dock", "#1", "#2"});
+  ctx.assert_dispatch_rejected(g, "dock #1 #2");
   g.set_governor(1);
 
   // 11. Hyper-drive deactivation on dock
@@ -187,13 +187,13 @@ void test_dock_domain_errors() {
     test::expect_true(s.engage_hyperdrive());
   });
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"dock", "#1", "#2"}, 0);
+  ctx.assert_dispatch_success(g, "dock #1 #2", 0);
   test::expect_contains(g.out.str(), "Hyper-drive deactivated.");
   test::expect_eq(ctx.em.peek_ship(1)->hyper_drive().on, 0);
 
   // 12. Already docked ship cannot dock again
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"dock", "#1", "#2"});
+  ctx.assert_dispatch_rejected(g, "dock #1 #2");
   test::expect_contains(g.out.str(), "is already docked.");
 
   // 13. Another undocked ship attempting to dock with already-docked target #2
@@ -204,8 +204,7 @@ void test_dock_domain_errors() {
                              .with_fuel(100.0)
                              .build();
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"dock", std::format("#{}", pod_docker.value), "#2"});
+  ctx.assert_dispatch_rejected(g, std::format("dock #{} #2", pod_docker.value));
   test::expect_contains(g.out.str(), "is already docked.");
 
   // 14. God mode (Deity player 1) allows docking foreign ships together
@@ -214,7 +213,7 @@ void test_dock_domain_errors() {
   GameObj god_g(ctx.em, registry);
   ctx.setup_game_obj(god_g, 1, 1);
   god_g.set_scope_star(1);
-  ctx.assert_dispatch_success(god_g, {"dock", "#3", "#2"}, 0);
+  ctx.assert_dispatch_success(god_g, "dock #3 #2", 0);
   test::expect_contains(god_g.out.str(), "docked with");
 
   // 15. Multi-ship filter ('f'): first fighter (#1) is too far away (continues
@@ -239,7 +238,7 @@ void test_dock_domain_errors() {
       .with_fuel(100.0)
       .build();
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"dock", "f", "#2"}, 0);
+  ctx.assert_dispatch_success(g, "dock f #2", 0);
   test::expect_contains(g.out.str(), "10.00 or closer");
   test::expect_contains(g.out.str(), "docked with");
   test::expect_contains(g.out.str(), "is already docked.");
@@ -255,7 +254,7 @@ void test_dock_domain_errors() {
     s.enter_star_orbit(2);
     s.set_coordinates({100.0, 200.0});
   });
-  ctx.assert_dispatch_rejected(g, {"dock", "#1", "#2"});
+  ctx.assert_dispatch_rejected(g, "dock #1 #2");
   test::expect_contains(g.out.str(), "not in the same scope");
   ctx.em.mutate_ship(2, [](Ship& s) { s.enter_star_orbit(1); });
 

@@ -788,6 +788,39 @@ int main() {
     test::expect_false(parse_int<std::int32_t>("-2147483649").has_value());
   }
 
+  // --- Scoped domain enums with fixed underlying type ---
+  // Keep out-of-range values representable without UB so fail-fast validators
+  // throw and terminate predictably instead of triggering undefined behavior.
+  {
+    static_assert(!std::is_convertible_v<PlanetType, int>);
+    static_assert(!std::is_convertible_v<SectorType, int>);
+    static_assert(!std::is_convertible_v<AtmosphereConditions, int>);
+    static_assert(std::is_same_v<std::underlying_type_t<PlanetType>, int>);
+    static_assert(std::is_same_v<std::underlying_type_t<SectorType>, int>);
+    static_assert(
+        std::is_same_v<std::underlying_type_t<AtmosphereConditions>, int>);
+    static_assert(std::to_underlying(static_cast<PlanetType>(99)) == 99);
+    static_assert(std::to_underlying(static_cast<PlanetType>(-1)) == -1);
+    static_assert(std::to_underlying(static_cast<SectorType>(99)) == 99);
+    static_assert(std::to_underlying(static_cast<SectorType>(-1)) == -1);
+    static_assert(std::to_underlying(static_cast<AtmosphereConditions>(99)) ==
+                  99);
+    static_assert(std::to_underlying(static_cast<AtmosphereConditions>(-1)) ==
+                  -1);
+
+    const PlanetValues<int> pv{};
+    test::expect_throws<std::out_of_range>(
+        [&] { (void)pv[static_cast<PlanetType>(99)]; });
+    test::expect_throws<std::out_of_range>(
+        [&] { (void)pv[static_cast<PlanetType>(-1)]; });
+
+    const SectorValues<int> sv{};
+    test::expect_throws<std::out_of_range>(
+        [&] { (void)sv[static_cast<SectorType>(99)]; });
+    test::expect_throws<std::out_of_range>(
+        [&] { (void)sv[static_cast<SectorType>(-1)]; });
+  }
+
   std::println(std::cout, "✓ All Coordinates & API Integration tests passed!");
   return 0;
 }

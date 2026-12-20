@@ -423,7 +423,7 @@ struct AnalysisStatsRow {
   double avg_mob{0.0};
   resource_t res{0};
   int crystals{0};
-  std::array<int, SectorType::SEC_WASTED + 1> by_type{};
+  std::array<int, all_sector_types.size()> by_type{};
 };
 
 /// Planetary report entry in an `analysis` view model.

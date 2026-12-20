@@ -118,21 +118,25 @@ void test_fix_planet_temp_persistence() {
 void test_fix_planet_oxygen_persistence() {
   TestContext ctx;
   ctx.with_galaxy();
-  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.set_condition(OXYGEN, 10); });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) {
+    p.set_condition(AtmosphereConditions::OXYGEN, 10);
+  });
 
   ctx.em.clear_cache();
   {
     const auto* p = ctx.em.peek_planet(1, 1);
     test::expect_ne(p, nullptr);
-    test::expect_eq(p->conditions(OXYGEN), 10);
+    test::expect_eq(p->conditions(AtmosphereConditions::OXYGEN), 10);
   }
 
-  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.set_condition(OXYGEN, 50); });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) {
+    p.set_condition(AtmosphereConditions::OXYGEN, 50);
+  });
 
   ctx.em.clear_cache();
   const auto* final_planet = ctx.em.peek_planet(1, 1);
   test::expect_ne(final_planet, nullptr);
-  test::expect_eq(final_planet->conditions(OXYGEN), 50);
+  test::expect_eq(final_planet->conditions(AtmosphereConditions::OXYGEN), 50);
 
   std::println(std::cout, "✓ fix planet oxygen persistence test passed");
 }

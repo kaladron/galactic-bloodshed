@@ -1321,10 +1321,11 @@ void test_do_ap_and_god() {
   });
   const auto* p_after = ctx.em.peek_planet(1, 1);
   test::expect_eq(p_after->temp(), -50);
-  test::expect_gt(p_after->conditions(METHANE), 10);
+  test::expect_gt(p_after->conditions(AtmosphereConditions::METHANE), 10);
 
   // 2b. Uncrewed AP does not burn fuel or modify planetary atmosphere
-  const auto methane_before_uncrewed = p_after->conditions(METHANE);
+  const auto methane_before_uncrewed =
+      p_after->conditions(AtmosphereConditions::METHANE);
   ctx.em.mutate_ship(ap_ship_id, [&](Ship& ap_ship) {
     ap_ship.admin_override_popn(0);
     ap_ship.admin_override_fuel(10.0);
@@ -1332,8 +1333,9 @@ void test_do_ap_and_god() {
     expect_near(ap_ship.fuel(), 10.0);
     test::expect_true(ap_ship.on());
   });
-  test::expect_eq(ctx.em.peek_planet(1, 1)->conditions(METHANE),
-                  methane_before_uncrewed);
+  test::expect_eq(
+      ctx.em.peek_planet(1, 1)->conditions(AtmosphereConditions::METHANE),
+      methane_before_uncrewed);
 
   // 2c. Crewed AP within FUEL_EPSILON of ATMOSPHERE_PROCESSOR_FUEL_USE runs
   // and drains cleanly to 0; subsequent already-notified OOF still turns off

@@ -116,7 +116,7 @@ struct PlayerSectorStats {
   int res = 0;
   int t_sect = 0;
   int wasted_sect = 0;
-  std::array<int, SectorType::SEC_WASTED + 1> sect{};
+  std::array<int, all_sector_types.size()> sect{};
 };
 
 struct SectorStats {
@@ -126,7 +126,7 @@ struct SectorStats {
   int total_mob = 0;
   int total_eff = 0;
   int total_res = 0;
-  std::array<int, SectorType::SEC_WASTED + 1> sect{};
+  std::array<int, all_sector_types.size()> sect{};
   PlayerSectorStats unowned{};
   std::flat_map<player_t, PlayerSectorStats> players;
 };
@@ -149,14 +149,16 @@ SectorStats accumulate_statistics(GameObj& g, const SectorMap& smap) {
     ps.res += sect.get_resource();
     ps.popn += sect.get_popn();
     ps.troops += sect.get_troops();
-    ps.sect[sect.get_condition()]++;
+    const auto cond_index =
+        static_cast<std::size_t>(std::to_underlying(sect.get_condition()));
+    ps.sect.at(cond_index)++;
     ps.t_sect++;
     stats.total_eff += sect.get_eff();
     stats.total_mob += visible_mob;
     stats.total_res += sect.get_resource();
     stats.total_popn += sect.get_popn();
     stats.total_troops += sect.get_troops();
-    stats.sect[sect.get_condition()]++;
+    stats.sect.at(cond_index)++;
 
     if (sect.is_wasted()) {
       ps.wasted_sect++;

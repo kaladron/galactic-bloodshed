@@ -80,14 +80,14 @@ int main() {
   test::expect_eq(retrieved2.planet_order(), 1);
   test::expect_eq(retrieved2.rtemp(), 45);
   test::expect_eq(retrieved2.temp(), 50);
-  test::expect_eq(retrieved2.conditions(OXYGEN), 20);
-  test::expect_eq(retrieved2.conditions(CO2), 5);
-  test::expect_eq(retrieved2.conditions(HYDROGEN), 10);
-  test::expect_eq(retrieved2.conditions(NITROGEN), 15);
-  test::expect_eq(retrieved2.conditions(SULFUR), 2);
-  test::expect_eq(retrieved2.conditions(HELIUM), 8);
-  test::expect_eq(retrieved2.conditions(OTHER), 3);
-  test::expect_eq(retrieved2.conditions(METHANE), 1);
+  test::expect_eq(retrieved2.conditions(AtmosphereConditions::OXYGEN), 20);
+  test::expect_eq(retrieved2.conditions(AtmosphereConditions::CO2), 5);
+  test::expect_eq(retrieved2.conditions(AtmosphereConditions::HYDROGEN), 10);
+  test::expect_eq(retrieved2.conditions(AtmosphereConditions::NITROGEN), 15);
+  test::expect_eq(retrieved2.conditions(AtmosphereConditions::SULFUR), 2);
+  test::expect_eq(retrieved2.conditions(AtmosphereConditions::HELIUM), 8);
+  test::expect_eq(retrieved2.conditions(AtmosphereConditions::OTHER), 3);
+  test::expect_eq(retrieved2.conditions(AtmosphereConditions::METHANE), 1);
   test::expect_eq(retrieved2.toxic(), 25);
   std::println(std::cout, "✓ Atmospheric conditions preserved correctly");
 

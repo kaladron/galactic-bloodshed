@@ -38,7 +38,7 @@ static_assert(std::to_underlying(ScopeLevel::LEVEL_UNIV) == 0 &&
               std::to_underlying(ScopeLevel::LEVEL_PLAN) == 2 &&
               std::to_underlying(ScopeLevel::LEVEL_SHIP) == 3);
 
-export enum PlanetType {
+export enum class PlanetType : int {
   EARTH = 0,
   ASTEROID = 1,
   MARS = 2,
@@ -309,7 +309,7 @@ export struct TelegramItem {
   std::int64_t timestamp{0};
 };
 
-export enum SectorType {
+export enum class SectorType : int {
   SEC_SEA = 0,
   SEC_LAND = 1,
   SEC_MOUNT = 2,
@@ -425,7 +425,8 @@ struct SectorValues {
 export using SectorCompatibilities = SectorValues<double, 1.0>;
 
 export constexpr std::optional<SectorType> to_sector_type(int val) noexcept {
-  if (val >= SectorType::SEC_SEA && val <= SectorType::SEC_WASTED) {
+  if (val >= std::to_underlying(SectorType::SEC_SEA) &&
+      val <= std::to_underlying(SectorType::SEC_WASTED)) {
     return static_cast<SectorType>(val);
   }
   return std::nullopt;
@@ -566,7 +567,7 @@ struct std::formatter<CommodType> : std::formatter<std::string_view> {
   }
 };
 
-export enum AtmosphereConditions {
+export enum class AtmosphereConditions : int {
   METHANE = 0, /* %age of gases for terraforming */
   OXYGEN = 1,
   CO2 = 2,

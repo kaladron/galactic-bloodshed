@@ -167,50 +167,51 @@ std::string render_profile_self(const ProfileSelfViewModel& vm) {
   race_table.add_row({"Fert:", std::format("{}%", vm.fertilize), "",
                       "Temp:", std::format("{}", vm.temp), "", "", "", ""});
   race_table.add_row(
-      {"Rate:", std::format("{:.2f}", vm.birthrate), "",
-       "methane:", std::format("{}%", vm.conditions[METHANE]), "",
+      {"Rate:", std::format("{:.2f}", vm.birthrate), "", "methane:",
+       std::format("{}%", vm.conditions[AtmosphereConditions::METHANE]), "",
        sector_type_name(SectorType::SEC_SEA), std::format("{}", CHAR_SEA),
        std::format("{:.0f}", fraction_to_percent(
                                  vm.sector_compat[SectorType::SEC_SEA]))});
   race_table.add_row(
-      {"Mass:", std::format("{:.3f}", vm.mass), "",
-       "oxygen:", std::format("{}%", vm.conditions[OXYGEN]), "",
+      {"Mass:", std::format("{:.3f}", vm.mass), "", "oxygen:",
+       std::format("{}%", vm.conditions[AtmosphereConditions::OXYGEN]), "",
        sector_type_name(SectorType::SEC_GAS), std::format("{}", CHAR_GAS),
        std::format("{:.0f}", fraction_to_percent(
                                  vm.sector_compat[SectorType::SEC_GAS]))});
   race_table.add_row(
-      {"Fight:", std::format("{}", vm.fighters), "",
-       "helium:", std::format("{}%", vm.conditions[HELIUM]), "",
+      {"Fight:", std::format("{}", vm.fighters), "", "helium:",
+       std::format("{}%", vm.conditions[AtmosphereConditions::HELIUM]), "",
        sector_type_name(SectorType::SEC_ICE), std::format("{}", CHAR_ICE),
        std::format("{:.0f}", fraction_to_percent(
                                  vm.sector_compat[SectorType::SEC_ICE]))});
   race_table.add_row(
-      {"Metab:", std::format("{:.2f}", vm.metabolism), "",
-       "nitrogen:", std::format("{}%", vm.conditions[NITROGEN]), "",
+      {"Metab:", std::format("{:.2f}", vm.metabolism), "", "nitrogen:",
+       std::format("{}%", vm.conditions[AtmosphereConditions::NITROGEN]), "",
        sector_type_name(SectorType::SEC_MOUNT), std::format("{}", CHAR_MOUNT),
        std::format("{:.0f}", fraction_to_percent(
                                  vm.sector_compat[SectorType::SEC_MOUNT]))});
   race_table.add_row(
       {"Sexes:", std::format("{}", vm.number_sexes), "",
-       "CO2:", std::format("{}%", vm.conditions[CO2]), "",
+       "CO2:", std::format("{}%", vm.conditions[AtmosphereConditions::CO2]), "",
        sector_type_name(SectorType::SEC_LAND), std::format("{}", CHAR_LAND),
        std::format("{:.0f}", fraction_to_percent(
                                  vm.sector_compat[SectorType::SEC_LAND]))});
   race_table.add_row(
       {"Explore:", std::format("{:.0f}%", fraction_to_percent(vm.adventurism)),
-       "", "hydrogen:", std::format("{}%", vm.conditions[HYDROGEN]), "",
+       "", "hydrogen:",
+       std::format("{}%", vm.conditions[AtmosphereConditions::HYDROGEN]), "",
        sector_type_name(SectorType::SEC_DESERT), std::format("{}", CHAR_DESERT),
        std::format("{:.0f}", fraction_to_percent(
                                  vm.sector_compat[SectorType::SEC_DESERT]))});
   race_table.add_row(
-      {"Avg Int:", std::format("{}", vm.iq), "",
-       "sulfur:", std::format("{}%", vm.conditions[SULFUR]), "",
+      {"Avg Int:", std::format("{}", vm.iq), "", "sulfur:",
+       std::format("{}%", vm.conditions[AtmosphereConditions::SULFUR]), "",
        sector_type_name(SectorType::SEC_FOREST), std::format("{}", CHAR_FOREST),
        std::format("{:.0f}", fraction_to_percent(
                                  vm.sector_compat[SectorType::SEC_FOREST]))});
   race_table.add_row(
-      {"Tech:", std::format("{:.2f}", vm.tech), "",
-       "other:", std::format("{}%", vm.conditions[OTHER]), "",
+      {"Tech:", std::format("{:.2f}", vm.tech), "", "other:",
+       std::format("{}%", vm.conditions[AtmosphereConditions::OTHER]), "",
        sector_type_name(SectorType::SEC_PLATED), std::format("{}", CHAR_PLATED),
        std::format("{:.0f}", fraction_to_percent(
                                  vm.sector_compat[SectorType::SEC_PLATED]))});

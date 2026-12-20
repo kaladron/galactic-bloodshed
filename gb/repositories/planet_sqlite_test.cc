@@ -133,17 +133,22 @@ int main() {
   // Verify conditions
   test::expect_eq(retrieved.rtemp(), test_planet.rtemp());
   test::expect_eq(retrieved.temp(), test_planet.temp());
-  test::expect_eq(retrieved.conditions(OXYGEN), test_planet.conditions(OXYGEN));
-  test::expect_eq(retrieved.conditions(CO2), test_planet.conditions(CO2));
-  test::expect_eq(retrieved.conditions(HYDROGEN),
-                  test_planet.conditions(HYDROGEN));
-  test::expect_eq(retrieved.conditions(NITROGEN),
-                  test_planet.conditions(NITROGEN));
-  test::expect_eq(retrieved.conditions(SULFUR), test_planet.conditions(SULFUR));
-  test::expect_eq(retrieved.conditions(HELIUM), test_planet.conditions(HELIUM));
-  test::expect_eq(retrieved.conditions(OTHER), test_planet.conditions(OTHER));
-  test::expect_eq(retrieved.conditions(METHANE),
-                  test_planet.conditions(METHANE));
+  test::expect_eq(retrieved.conditions(AtmosphereConditions::OXYGEN),
+                  test_planet.conditions(AtmosphereConditions::OXYGEN));
+  test::expect_eq(retrieved.conditions(AtmosphereConditions::CO2),
+                  test_planet.conditions(AtmosphereConditions::CO2));
+  test::expect_eq(retrieved.conditions(AtmosphereConditions::HYDROGEN),
+                  test_planet.conditions(AtmosphereConditions::HYDROGEN));
+  test::expect_eq(retrieved.conditions(AtmosphereConditions::NITROGEN),
+                  test_planet.conditions(AtmosphereConditions::NITROGEN));
+  test::expect_eq(retrieved.conditions(AtmosphereConditions::SULFUR),
+                  test_planet.conditions(AtmosphereConditions::SULFUR));
+  test::expect_eq(retrieved.conditions(AtmosphereConditions::HELIUM),
+                  test_planet.conditions(AtmosphereConditions::HELIUM));
+  test::expect_eq(retrieved.conditions(AtmosphereConditions::OTHER),
+                  test_planet.conditions(AtmosphereConditions::OTHER));
+  test::expect_eq(retrieved.conditions(AtmosphereConditions::METHANE),
+                  test_planet.conditions(AtmosphereConditions::METHANE));
   test::expect_eq(retrieved.toxic(), test_planet.toxic());
 
   // Verify Colony for player 1

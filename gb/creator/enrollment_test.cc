@@ -206,7 +206,7 @@ void test_enroll_first_race_mortal_success() {
     test::expect_eq(race->gov_ship(), result.gov_ship);
     test::expect_eq(race->number_sexes(), 2u);
     test::expect_eq(race->temp(), 20);
-    test::expect_eq(race->conditions(OXYGEN), 21);
+    test::expect_eq(race->conditions(AtmosphereConditions::OXYGEN), 21);
     test::expect_eq(race->likesbest(), SectorType::SEC_LAND);
     test::expect_eq(race->sector_compatibility(SectorType::SEC_LAND), 1.0);
     test::expect_eq(race->leader().homesystem, starnum_t{1});
@@ -384,7 +384,7 @@ void test_enroll_gas_giant_cold_success() {
   test::expect_true(race != nullptr);
   if (race) {
     test::expect_eq(race->temp(), -80);
-    test::expect_eq(race->conditions(METHANE), 90);
+    test::expect_eq(race->conditions(AtmosphereConditions::METHANE), 90);
     test::expect_eq(race->likesbest(), SectorType::SEC_GAS);
   }
 

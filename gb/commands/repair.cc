@@ -17,7 +17,7 @@ bool repair(CommandArgs args, GameObj& g) {
   Place where = g.place();
   std::optional<std::string_view> coords_arg;
   if (const auto target = args.next()) {
-    if (std::isdigit(static_cast<unsigned char>(first_char(*target))) &&
+    if (std::isdigit(static_cast<unsigned char>(target->front())) &&
         target->contains(',')) {
       coords_arg = *target;
     } else {

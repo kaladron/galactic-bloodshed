@@ -1345,11 +1345,6 @@ struct std::formatter<UniverseCoordinates, CharT> {
   }
 };
 
-/// \brief Safely returns the leading character of a token, or '\0' if empty.
-export [[nodiscard]] constexpr char first_char(std::string_view s) noexcept {
-  return s.empty() ? '\0' : s.front();
-}
-
 namespace detail {
 [[nodiscard]] constexpr std::optional<std::pair<int, int>>
 parse_axis_range(std::string_view part) noexcept {

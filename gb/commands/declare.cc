@@ -32,7 +32,7 @@ bool declare(CommandArgs args, GameObj& g) {
       .target_name = alien.name(),
   };
 
-  switch (first_char(rel)) {
+  switch (rel.front()) {
     case 'a':
       result.relation = GB::presentation::DiplomaticRelation::Alliance;
       result.rare_quip = success(5);

@@ -35,10 +35,6 @@ bool governors(CommandArgs args, GameObj& g) {
       g.out << "That governor is inactive.\n";
       return false;
     }
-    if (!Race::is_valid_password(new_password)) {
-      g.out << "Password must be non-empty and contain no whitespace.\n";
-      return false;
-    }
     g.entity_manager.mutate_race(Playernum, [&](Race& race) {
       race.governor(gov).password = std::string{new_password};
     });

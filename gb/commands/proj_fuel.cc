@@ -35,7 +35,7 @@ struct FuelSimulationResult {
  */
 const Ship* validate_fuel_ship(std::string_view ship_arg, bool has_dest,
                                GameObj& g) {
-  if (first_char(ship_arg) != '#') {
+  if (ship_arg.front() != '#') {
     g.out << "Invalid first option.\n\"fuel #<shipnumber> [destination]\"...\n";
     return nullptr;
   }

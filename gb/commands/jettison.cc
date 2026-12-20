@@ -14,7 +14,7 @@ import std;
 namespace GB::commands {
 bool jettison(CommandArgs args, GameObj& g) {
   const std::string_view ship_selector = args.word("ship");
-  const char commod = first_char(args.word("commodity"));
+  const char commod = args.word("commodity").front();
 
   std::int64_t requested_amount = 0;
   if (!args.exhausted()) {

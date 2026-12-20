@@ -49,7 +49,7 @@ bool make(CommandArgs args, GameObj& g) {
   g.entity_manager.mutate_ship(g.shipno(), [&](Ship& dirship) {
     auto res =
         configure_factory_blueprint(*dirship.as<FactoryShip>(), *g.race,
-                                    g.shipno(), first_char(*type_arg), carrier);
+                                    g.shipno(), type_arg->front(), carrier);
     if (!res) {
       g.out << GB::presentation::format_factory_make_error(res.error());
       return;

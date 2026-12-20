@@ -25,14 +25,14 @@ struct SurveyRequest {
 std::optional<SurveyRequest>
 parse_survey_location(GB::commands::CommandArgs args, GameObj& g) {
   const auto target = args.next();
-  if (!target || target->empty()) {
+  if (!target) {
     // No args - use current scope
     return SurveyRequest{
         .where = g.place(),
     };
   }
 
-  const char c = first_char(*target);
+  const char c = target->front();
   const bool is_range =
       std::isdigit(static_cast<unsigned char>(c)) && target->contains(',');
   const bool is_all = c == '-';

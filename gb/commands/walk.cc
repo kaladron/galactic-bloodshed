@@ -72,7 +72,7 @@ bool walk(CommandArgs args, GameObj& g) {
     return false;
   }
 
-  const char direction = first_char(args.word("direction"));
+  const char direction = args.word("direction").front();
   auto res = execute_afv_walk(g.entity_manager, *shipno, direction, g.player(),
                               g.governor(), g.god());
   if (!res) {

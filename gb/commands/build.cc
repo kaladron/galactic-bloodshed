@@ -22,7 +22,7 @@ bool handle_build_info_query(GB::commands::CommandArgs& args, GameObj& g) {
   }
   const std::string_view type_tok = args.word("ship type");
   args.expect_end();
-  const auto ship_type = get_build_type(type_tok);
+  const auto ship_type = get_build_type(type_tok.front());
   if (!ship_type) {
     g.out << "No such ship type.\n";
     return false;
@@ -64,7 +64,7 @@ validate_planet_build(GB::commands::CommandArgs& args, GameObj& g,
     g.out << "Build what?\n";
     return std::nullopt;
   }
-  auto what = get_build_type(*what_tok);
+  auto what = get_build_type(what_tok->front());
   if (!what) {
     g.out << "No such ship type.\n";
     return std::nullopt;
@@ -257,7 +257,7 @@ validate_non_factory_ship_build(GB::commands::CommandArgs& args, GameObj& g,
     g.out << "Build what?\n";
     return std::nullopt;
   }
-  auto what = get_build_type(*what_tok);
+  auto what = get_build_type(what_tok->front());
   if (!what) {
     g.out << "No such ship type.\n";
     return std::nullopt;

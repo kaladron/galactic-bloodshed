@@ -163,17 +163,13 @@ bool dispatch_cargo_transfer(Ship& s, char commod, std::int64_t amt,
 bool load(CommandArgs args, GameObj& g) {
   const std::string_view ship_selector = args.word("ship");
   const std::string_view commod_arg = args.word("commodity");
-  if (commod_arg.empty()) {
-    g.out << "Load what?\n";
-    return false;
-  }
 
   std::int64_t requested_amt = 0;
   if (!args.exhausted()) {
     requested_amt = args.integer<std::int64_t>("amount");
   }
 
-  const char commod = first_char(commod_arg);
+  const char commod = commod_arg.front();
   bool success = false;
   for (auto ship_handle : ScopedCommandableShips(g, ship_selector)) {
     bool should_return_early = false;

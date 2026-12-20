@@ -51,22 +51,22 @@ void test_page_dispatch() {
   g.set_god(false);
 
   // 1. Page p2 (costs 1 AP) and specific governor 2 (costs 1 AP)
-  ctx.assert_dispatch_success(g, {"page", "3"}, 1);
+  ctx.assert_dispatch_success(g, "page 3", 1);
   test::expect_eq(g.out.str(), "Request sent.\n");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"page", "3", "2"}, 1);
+  ctx.assert_dispatch_success(g, "page 3 2", 1);
   test::expect_eq(g.out.str(), "Request sent.\n");
 
   // 2. Page alliance block (costs 1 AP)
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"page", "block"}, 1);
+  ctx.assert_dispatch_success(g, "page block", 1);
   test::expect_eq(g.out.str(), "Paging alliance block.\nRequest sent.\n");
 
   // 3. Invalid governor arguments rejected without throwing or deducting AP
   for (const std::string_view bad_gov : {"abc", "0"}) {
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"page", "3", std::string{bad_gov}});
+    ctx.assert_dispatch_rejected(g, std::format("page 3 {}", bad_gov));
     test::expect_contains(g.out.str(),
                           "Invalid governor: expected a positive integer.");
     test::expect_contains(g.out.str(),
@@ -74,34 +74,34 @@ void test_page_dispatch() {
   }
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"page", "3", "99"});
+  ctx.assert_dispatch_rejected(g, "page 3 99");
   test::expect_eq(g.out.str(), "No such governor.\n");
 
   // Extra arguments rejected without deducting AP
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"page", "block", "2"});
+  ctx.assert_dispatch_rejected(g, "page block 2");
   test::expect_contains(g.out.str(), "Too many arguments.");
   test::expect_contains(g.out.str(), "Syntax: page <race|block> [<governor>]");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"page", "3", "2", "extra"});
+  ctx.assert_dispatch_rejected(g, "page 3 2 extra");
   test::expect_contains(g.out.str(), "Syntax: page <race|block> [<governor>]");
   test::expect_eq(ctx.em.peek_star(1)->AP(p1), 2);
 
   // 4. Scope, missing player, and dissolved player checks
   g.set_scope_univ();
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"page", "3"});
+  ctx.assert_dispatch_rejected(g, "page 3");
   test::expect_contains(g.out.str(), "Invalid scope for this command.");
 
   g.set_scope_star(1);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"page", "99"});
+  ctx.assert_dispatch_rejected(g, "page 99");
   test::expect_eq(g.out.str(), "No such player.\n");
 
   ctx.em.mutate_race(p2, [](Race& r) { r.set_dissolved(true); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"page", "3"});
+  ctx.assert_dispatch_rejected(g, "page 3");
   test::expect_contains(g.out.str(), "That player has dissolved.");
   test::expect_false(g.out.str().contains("Syntax:"));
   ctx.em.mutate_race(p2, [](Race& r) { r.set_dissolved(false); });
@@ -109,29 +109,29 @@ void test_page_dispatch() {
   // 5. Paging a deity race costs 0 AP
   ctx.em.mutate_race(p2, [](Race& r) { r.set_role(RaceRole::God); });
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"page", "3"}, 0);
+  ctx.assert_dispatch_success(g, "page 3", 0);
   ctx.em.mutate_race(p2, [](Race& r) { r.set_role(RaceRole::Mortal); });
 
   // 6. Insufficient AP rejected cleanly without spurious "Paging alliance..."
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(p1, 0); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"page", "block"});
+  ctx.assert_dispatch_rejected(g, "page block");
   test::expect_eq(g.out.str(), "You don't have 1 action points there.\n");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"page", "3"});
+  ctx.assert_dispatch_rejected(g, "page 3");
   test::expect_eq(g.out.str(), "You don't have 1 action points there.\n");
 
   // 7. Deity paging in JSON mode costs 0 AP
   g.set_god(true);
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"page", "3"}, 0);
+  ctx.assert_dispatch_success(g, "page 3", 0);
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), "Request sent.\\n");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"page", "block"}, 0);
+  ctx.assert_dispatch_success(g, "page block", 0);
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(),
                         "Paging alliance block.\\nRequest sent.\\n");
@@ -150,11 +150,11 @@ void test_page_universe_scope_deity_messaging() {
   g.set_god(false);
 
   // 1. Mortal paging another mortal at LEVEL_UNIV (costs 1 AP): rejected
-  ctx.assert_dispatch_rejected(g, {"page", "3"});
+  ctx.assert_dispatch_rejected(g, "page 3");
   test::expect_eq(g.out.str(), "Invalid scope for this command.\n");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"page", "block"});
+  ctx.assert_dispatch_rejected(g, "page block");
   test::expect_eq(g.out.str(), "Invalid scope for this command.\n");
 
   // 2. Mortal paging a Deity from LEVEL_UNIV or deep-space LEVEL_SHIP
@@ -164,22 +164,22 @@ void test_page_universe_scope_deity_messaging() {
                                   .owned_by(p1, 1)
                                   .in_deep_space()
                                   .build();
-  ctx.assert_dispatch_success(g, {"cs", std::format("#{}", deep_ship)});
+  ctx.assert_dispatch_success(g, std::format("cs #{}", deep_ship));
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"page", "3"});
+  ctx.assert_dispatch_rejected(g, "page 3");
   test::expect_eq(g.out.str(), "Invalid scope for this command.\n");
 
   ctx.em.mutate_race(p2, [](Race& r) { r.set_role(RaceRole::God); });
   registry.clear_notifications();
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"page", "3"}, 0);
+  ctx.assert_dispatch_success(g, "page 3", 0);
   test::expect_contains(registry.messages_for(p2).at(0),
                         "page(s) you from the universe star system.");
 
   g.set_scope_univ();
   registry.clear_notifications();
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"page", "3"}, 0);
+  ctx.assert_dispatch_success(g, "page 3", 0);
   test::expect_eq(g.out.str(), "Request sent.\n");
   auto msgs = registry.messages_for(p2);
   test::expect_eq(msgs.size(), 1u);
@@ -193,7 +193,7 @@ void test_page_universe_scope_deity_messaging() {
   // Deity pages mortal
   registry.clear_notifications();
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"page", "3"}, 0);
+  ctx.assert_dispatch_success(g, "page 3", 0);
   test::expect_eq(g.out.str(), "Request sent.\n");
   msgs = registry.messages_for(p2);
   test::expect_eq(msgs.size(), 1u);
@@ -202,7 +202,7 @@ void test_page_universe_scope_deity_messaging() {
   // Deity pages alliance block
   registry.clear_notifications();
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"page", "block"}, 0);
+  ctx.assert_dispatch_success(g, "page block", 0);
   test::expect_eq(g.out.str(), "Paging alliance block.\nRequest sent.\n");
   msgs = registry.messages_for(p2);
   test::expect_eq(msgs.size(), 1u);

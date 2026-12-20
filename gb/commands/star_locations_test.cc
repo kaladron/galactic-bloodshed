@@ -27,7 +27,7 @@ void test_stars_dispatch() {
   g.set_universe_center({0.0, 0.0});
 
   // 1. Happy path: stars without distance argument (lists all stars)
-  ctx.assert_dispatch_success(g, {"stars"});
+  ctx.assert_dispatch_success(g, "stars");
   std::string output = g.out.str();
   test::expect_contains(output, "Sol");
   test::expect_contains(output, "Vega");
@@ -35,7 +35,7 @@ void test_stars_dispatch() {
 
   // 2. Happy path: stars with radius filter (should only include Sol)
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"stars", "100"});
+  ctx.assert_dispatch_success(g, "stars 100");
   output = g.out.str();
   test::expect_contains(output, "Sol");
   test::expect_false(output.contains("Vega"));
@@ -44,7 +44,7 @@ void test_stars_dispatch() {
   // 3. Radius filter matching no stars if player is far away
   g.set_universe_center({10000.0, 10000.0});
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"stars", "10"});
+  ctx.assert_dispatch_success(g, "stars 10");
   test::expect_contains(g.out.str(),
                         "No stars found within specified distance.");
 
@@ -52,27 +52,27 @@ void test_stars_dispatch() {
   g.set_universe_center({0.0, 0.0});
   for (std::string bad : {"abc", "100abc", "-5"}) {
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"stars", bad});
+    ctx.assert_dispatch_rejected(g, std::format("stars {}", bad));
     test::expect_contains(g.out.str(),
                           "Invalid radius: expected a non-negative integer.");
   }
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"stars", "100", "extra"});
+  ctx.assert_dispatch_rejected(g, "stars 100 extra");
   test::expect_contains(g.out.str(), "Syntax: stars [<radius>]");
 
   // 5. UiMode::JSON output
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"stars", "100"});
+  ctx.assert_dispatch_success(g, "stars 100");
   test::expect_contains(g.out.str(), R"("type":"star")");
   test::expect_contains(g.out.str(), R"("name":"Sol")");
   g.set_ui_mode(UiMode::ASCII);
 
   // 6. Matrix runner
   TestCommandMatrix(ctx, "stars")
-      .with_valid_argv({"stars"})
-      .with_invalid_argv({"stars", "abc"})
+      .with_valid_command("stars")
+      .with_invalid_command("stars abc")
       .run_matrix(g);
 }
 

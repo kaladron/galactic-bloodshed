@@ -45,7 +45,7 @@ void test_unpledge_dispatch() {
   ctx.setup_game_obj(g, p1, 1);
 
   // 1. Unpledge from block 3
-  ctx.assert_dispatch_success(g, {"unpledge", "3"});
+  ctx.assert_dispatch_success(g, "unpledge 3");
   const auto* saved_block = ctx.em.peek_block(p2);
   test::expect_ne(saved_block, nullptr);
   test::expect_false(saved_block->is_pledged(p1));
@@ -57,7 +57,7 @@ void test_unpledge_dispatch() {
   // 2. Unpledge in UiMode::JSON
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"unpledge", "3"});
+  ctx.assert_dispatch_success(g, "unpledge 3");
   test::expect_contains(g.out.str(), R"("type":"block")");
   test::expect_contains(g.out.str(), R"("name":"LeaderBlock")");
   g.set_ui_mode(UiMode::ASCII);
@@ -80,7 +80,7 @@ void test_unpledge_dispatch() {
 
   // 4. Self unpledge rejection
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"unpledge", "2"});
+  ctx.assert_dispatch_rejected(g, "unpledge 2");
   test::expect_contains(g.out.str(), "Not needed, you are the leader.");
   std::println(std::cout, "    ✓ Self unpledge rejection verified");
 
@@ -88,7 +88,7 @@ void test_unpledge_dispatch() {
   ctx.em.mutate_race(p1, [](Race& r) { r.appoint_governor(2); });
   g.set_governor(2);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"unpledge", "3"});
+  ctx.assert_dispatch_rejected(g, "unpledge 3");
   test::expect_contains(g.out.str(),
                         "Only the leader (Governor 1) may use this command.");
   std::println(std::cout, "    ✓ Sub-governor rejection verified for unpledge");
@@ -96,11 +96,11 @@ void test_unpledge_dispatch() {
   // 6. Invalid target player and extra-arg rejection
   g.set_governor(1);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"unpledge", "99"});
+  ctx.assert_dispatch_rejected(g, "unpledge 99");
   test::expect_contains(g.out.str(), "No such player.");
   test::expect_false(g.out.str().contains("Syntax:"));
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"unpledge", "2", "extra"});
+  ctx.assert_dispatch_rejected(g, "unpledge 2 extra");
   test::expect_contains(g.out.str(), "Syntax: unpledge <race>");
   std::println(std::cout,
                "    ✓ Invalid player and extra-arg rejection verified");

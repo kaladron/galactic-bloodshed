@@ -27,7 +27,7 @@ Player-facing actions are declarative `CommandDescriptor` instances paired with 
 bool commandname(CommandArgs args, GameObj& g);
 ```
 
-- `args` is the `CommandArgs` cursor over user arguments (past the command name; omit the `args` name if the command takes no arguments).
+- `args` is the zero-allocation `CommandArgs` cursor over user arguments on the raw `std::string_view` wire line (past the command name, yielding guaranteed non-empty tokens; omit the `args` name if the command takes no arguments).
 - `g` is the `GameObj` execution context (player, governor, scope, output stream, EntityManager).
 - Returns `true` on success (commits state and AP deduction).
 - Returns `false` on domain error (aborts action, 0 AP deducted).

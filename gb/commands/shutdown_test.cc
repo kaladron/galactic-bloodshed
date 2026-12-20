@@ -25,14 +25,14 @@ void test_shutdown_as_god() {
   g.set_god(true);
 
   // 1. Happy Path: Deity triggers shutdown in ASCII and JSON modes
-  ctx.assert_dispatch_rejected(g, {"@@shutdown", "extra"});
+  ctx.assert_dispatch_rejected(g, "@@shutdown extra");
   test::expect_contains(g.out.str(), "Syntax: @@shutdown");
-  ctx.assert_dispatch_success(g, {"@@shutdown"});
+  ctx.assert_dispatch_success(g, "@@shutdown");
   test::expect_true(g.shutdown_requested());
   test::expect_contains(g.out.str(), "Doing shutdown.");
   g.set_shutdown_requested(false);
   g.set_ui_mode(UiMode::JSON);
-  ctx.assert_dispatch_success(g, {"@@shutdown"});
+  ctx.assert_dispatch_success(g, "@@shutdown");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), R"("message":"Doing shutdown.\n")");
   test::expect_true(g.shutdown_requested());
@@ -50,7 +50,7 @@ void test_shutdown_as_mortal() {
   g.set_god(false);
 
   // 2. Role Rejection: Mortal player is rejected
-  ctx.assert_dispatch_rejected(g, {"@@shutdown"});
+  ctx.assert_dispatch_rejected(g, "@@shutdown");
   test::expect_false(g.shutdown_requested());
   test::expect_contains(g.out.str(), "Only deity can use this command.");
 }

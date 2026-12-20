@@ -78,9 +78,9 @@ void test_scrap_happy_paths() {
   g.set_scope_star(1);
 
   // 1. Scrap docked fighter (1 AP deducted via dynamic AP) and reject extra
-  ctx.assert_dispatch_rejected(g, {"scrap", "#2", "extra"});
+  ctx.assert_dispatch_rejected(g, "scrap #2 extra");
   test::expect_contains(g.out.str(), "Syntax: scrap <ship>");
-  ctx.assert_dispatch_success(g, {"scrap", "#2"}, 1);
+  ctx.assert_dispatch_success(g, "scrap #2", 1);
 
   ctx.em.clear_cache();
   test::expect_throws<EntityNotFoundError>([&]() { ctx.em.peek_ship(2); });
@@ -149,8 +149,7 @@ void test_scrap_docked_capacity_clamping() {
   ctx.setup_game_obj(g, scrap_player, 1);
   g.set_scope_star(1);
 
-  ctx.assert_dispatch_success(g, {"scrap", std::format("#{}", scrap_id.value)},
-                              1);
+  ctx.assert_dispatch_success(g, std::format("scrap #{}", scrap_id.value), 1);
 
   test::expect_contains(g.out.str(), "scrap value(with stockpile) : 80 rp's.");
   test::expect_contains(g.out.str(), "(There is only room for 40 resources.)");
@@ -195,8 +194,7 @@ void test_scrap_docked_capacity_clamping() {
   });
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"scrap", std::format("#{}", pod_id.value)},
-                              1);
+  ctx.assert_dispatch_success(g, std::format("scrap #{}", pod_id.value), 1);
   test::expect_eq(ctx.em.peek_ship(shuttle_id)->resource(), 175);
 
   // Carrier hangar docking (LEVEL_SHIP) -> reclaims resources into carrier
@@ -217,8 +215,8 @@ void test_scrap_docked_capacity_clamping() {
   });
   ctx.em.flush_all();
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"scrap", std::format("#{}", hangar_fighter.value)}, 1);
+  ctx.assert_dispatch_success(g, std::format("scrap #{}", hangar_fighter.value),
+                              1);
   test::expect_eq(ctx.em.peek_ship(carrier_id)->resource(), 140);
 
   ctx.verify_universe_invariants();
@@ -247,8 +245,7 @@ void test_scrap_landed_sectors_and_spaceborne() {
                         .build();
   ctx.em.mutate_ship(owned_ship, [](Ship& s) { s.set_build_cost(40); });
 
-  ctx.assert_dispatch_success(
-      g, {"scrap", std::format("#{}", owned_ship.value)}, 1);
+  ctx.assert_dispatch_success(g, std::format("scrap #{}", owned_ship.value), 1);
   test::expect_contains(g.out.str(), "Population/Troops recovery: 6/4.");
   test::expect_contains(g.out.str(), "Crystal recovery: 2.");
   test::expect_contains(g.out.str(), "Scrapped.");
@@ -262,8 +259,7 @@ void test_scrap_landed_sectors_and_spaceborne() {
                       .with_resource(10)
                       .build();
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"scrap", std::format("#{}", col_ship.value)},
-                              1);
+  ctx.assert_dispatch_success(g, std::format("scrap #{}", col_ship.value), 1);
   test::expect_contains(g.out.str(), "Sector 2,2 Colonized.");
   ctx.verify_universe_invariants();
 
@@ -277,8 +273,8 @@ void test_scrap_landed_sectors_and_spaceborne() {
                          .build();
   ctx.em.mutate_ship(canister_id, [](Ship& s) { s.set_max_crew(0); });
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"scrap", std::format("#{}", canister_id.value)}, 1);
+  ctx.assert_dispatch_success(g, std::format("scrap #{}", canister_id.value),
+                              1);
   test::expect_eq(
       ctx.em.peek_sectormap(1, 1)->get(Coordinates{3, 3}).get_owner(),
       player_t{0});
@@ -300,7 +296,7 @@ void test_scrap_landed_sectors_and_spaceborne() {
                                .build();
   g.out.str("");
   ctx.assert_dispatch_success(
-      g, {"scrap", std::format("#{}", foreign_sect_ship.value)}, 1);
+      g, std::format("scrap #{}", foreign_sect_ship.value), 1);
   test::expect_contains(g.out.str(),
                         "You don't own this sector; no crew can be recovered.");
   test::expect_contains(
@@ -316,8 +312,7 @@ void test_scrap_landed_sectors_and_spaceborne() {
                         .with_crew(2, 0)
                         .build();
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"scrap", std::format("#{}", space_ship.value)}, 1);
+  ctx.assert_dispatch_success(g, std::format("scrap #{}", space_ship.value), 1);
   test::expect_contains(g.out.str(), "is not landed or docked.");
   test::expect_contains(g.out.str(), "No resources can be reclaimed.");
   test::expect_contains(g.out.str(), "Destroyed.");
@@ -336,7 +331,7 @@ void test_scrap_insufficient_ap() {
   ctx.setup_game_obj(g, scrap_player, 1);
   g.set_scope_star(1);
 
-  ctx.assert_dispatch_rejected(g, {"scrap", "#2"});
+  ctx.assert_dispatch_rejected(g, "scrap #2");
   test::expect_contains(g.out.str(), "action points");
 }
 
@@ -350,13 +345,13 @@ void test_scrap_domain_errors() {
   g.set_scope_star(1);
 
   // 1. Min args check (< 2 args)
-  ctx.assert_dispatch_rejected(g, {"scrap"});
+  ctx.assert_dispatch_rejected(g, "scrap");
   test::expect_contains(g.out.str(), "Syntax: scrap <ship>");
 
   // 2. Uncrewed ship rejection
   ctx.em.mutate_ship(2, [](Ship& s) { s.admin_override_popn(0); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"scrap", "#2"});
+  ctx.assert_dispatch_rejected(g, "scrap #2");
   test::expect_contains(g.out.str(), "no crew");
 
   // Restore crew, break reciprocal docking on carrier #1 -> OtherShipNotDocked
@@ -365,11 +360,11 @@ void test_scrap_domain_errors() {
   ctx.em.mutate_ship(2, [](Ship& s) { s.admin_override_popn(5); });
   ctx.em.mutate_ship(1, [](Ship& s) { s.dock_with_ship(shipnum_t{1}); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"scrap", "#2"});
+  ctx.assert_dispatch_rejected(g, "scrap #2");
   test::expect_contains(g.out.str(), "Warning, other ship not docked..");
   ctx.em.mutate_ship(1, [](Ship& s) { s.undock_from_ship(); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"scrap", "#2"});
+  ctx.assert_dispatch_rejected(g, "scrap #2");
   test::expect_contains(g.out.str(), "Warning, other ship not docked..");
   test::expect_eq(ctx.em.peek_star(1)->AP(scrap_player), ap_before);
 
@@ -382,15 +377,13 @@ void test_scrap_domain_errors() {
   g.set_scope_univ();
   ctx.em.mutate_universe([](Universe& u) { u.set_AP(scrap_player, 0); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g,
-                               {"scrap", std::format("#{}", deep_ship.value)});
+  ctx.assert_dispatch_rejected(g, std::format("scrap #{}", deep_ship.value));
   test::expect_contains(g.out.str(), "You need 1 universe action point.");
 
   ctx.em.mutate_universe([](Universe& u) { u.set_AP(scrap_player, 2); });
   g.out.str("");
   g.set_ui_mode(GB::presentation::UiMode::JSON);
-  ctx.assert_dispatch_success(g,
-                              {"scrap", std::format("#{}", deep_ship.value)});
+  ctx.assert_dispatch_success(g, std::format("scrap #{}", deep_ship.value));
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), R"("type":"ship")");
   test::expect_contains(g.out.str(), R"("alive":false)");
@@ -415,8 +408,7 @@ void test_scrap_toxic_waste_warning() {
                     .with_special(WasteData{.toxic = 25})
                     .build();
 
-  ctx.assert_dispatch_success(g, {"scrap", std::format("#{}", tox_id.value)},
-                              1);
+  ctx.assert_dispatch_success(g, std::format("scrap #{}", tox_id.value), 1);
   test::expect_contains(g.out.str(),
                         "WARNING: This will release 25 toxin points");
 
@@ -443,8 +435,8 @@ void test_scrap_toxic_waste_warning() {
 
   g.set_scope_ship(landed_carrier);
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"scrap", std::format("#{}", berthed_tox.value)}, 1);
+  ctx.assert_dispatch_success(g, std::format("scrap #{}", berthed_tox.value),
+                              1);
   test::expect_contains(g.out.str(),
                         "WARNING: This will release 20 toxin points");
   test::expect_eq(static_cast<int>(ctx.em.peek_planet(1, 1)->toxic()), 45);
@@ -464,8 +456,7 @@ void test_scrap_toxic_waste_warning() {
                             .build();
   g.set_scope_ship(star_carrier);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"scrap", std::format("#{}", star_tox.value)},
-                              1);
+  ctx.assert_dispatch_success(g, std::format("scrap #{}", star_tox.value), 1);
   test::expect_false(g.out.str().contains("WARNING"));
   test::expect_eq(static_cast<int>(ctx.em.peek_planet(1, 1)->toxic()), 45);
 
@@ -497,9 +488,9 @@ void test_scrap_query_and_scope_reconciliation() {
                               .with_fuel(50.0)
                               .build();
   test::expect_eq(shuttle_id, shipnum_t{1});
-  ctx.assert_dispatch_success(g, {"build", "F", "5,5"});
-  ctx.assert_dispatch_success(g, {"build", "T", "5,5"});
-  ctx.assert_dispatch_success(g, {"build", "w", "5,5"});
+  ctx.assert_dispatch_success(g, "build F 5,5");
+  ctx.assert_dispatch_success(g, "build T 5,5");
+  ctx.assert_dispatch_success(g, "build w 5,5");
   const auto carrier_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
                               .owned_by(scrap_player, 1)
                               .in_star_orbit(1, {50.0, 0.0})
@@ -513,35 +504,35 @@ void test_scrap_query_and_scope_reconciliation() {
   ctx.em.mutate_ship(3, [](Ship& s) { s.admin_override_popn(5); });
 
   // Issue #58 workflow: scrap #3 (Terraformer), then query 'ship 3' & 'ship #3'
-  ctx.assert_dispatch_success(g, {"scrap", "#3"});
+  ctx.assert_dispatch_success(g, "scrap #3");
   for (const auto* arg : {"3", "#3"}) {
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"ship", arg});
+    ctx.assert_dispatch_rejected(g, std::format("ship {}", arg));
     test::expect_contains(g.out.str(), "no such ship");
   }
   // Scrap #2 (Factory) while scoped directly to #2 (cs #2 -> scrap #2)
-  ctx.assert_dispatch_success(g, {"cs", "#2"});
+  ctx.assert_dispatch_success(g, "cs #2");
   test::expect_eq(g.level(), ScopeLevel::LEVEL_SHIP);
   test::expect_eq(g.shipno(), shipnum_t{2});
-  ctx.assert_dispatch_success(g, {"scrap", "#2"});
+  ctx.assert_dispatch_success(g, "scrap #2");
   test::expect_eq(g.level(), ScopeLevel::LEVEL_PLAN);
   test::expect_eq(g.shipno(), shipnum_t{0});
   test::expect_contains(GB::presentation::do_prompt(g), "/Sol/Earth");
 
   for (const auto* arg : {"2", "#2"}) {
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"ship", arg});
+    ctx.assert_dispatch_rejected(g, std::format("ship {}", arg));
     test::expect_contains(g.out.str(), "no such ship");
   }
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"ship"});
+  ctx.assert_dispatch_success(g, "ship");
   test::expect_contains(g.out.str(), "Shuttle");
   test::expect_contains(g.out.str(), "Tox Waste Canistr");
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"ship", "1"});
+  ctx.assert_dispatch_success(g, "ship 1");
   test::expect_contains(g.out.str(), "Shuttle");
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"ship", "#1"});
+  ctx.assert_dispatch_success(g, "ship #1");
   test::expect_contains(g.out.str(), "Shuttle");
 
   // Nested carrier -> star-orbit -> deep-space scope reconciliation, plus
@@ -551,13 +542,13 @@ void test_scrap_query_and_scope_reconciliation() {
                             .docked_to(carrier_id, 1)
                             .with_crew(2, 0)
                             .build();
-  ctx.assert_dispatch_success(g, {"cs", std::format("#{}", child_id)});
-  ctx.assert_dispatch_success(g, {"scrap", std::format("#{}", child_id)});
+  ctx.assert_dispatch_success(g, std::format("cs #{}", child_id));
+  ctx.assert_dispatch_success(g, std::format("scrap #{}", child_id));
   test::expect_eq(g.level(), ScopeLevel::LEVEL_SHIP);
   test::expect_eq(g.shipno(), carrier_id);
   test::expect_contains(GB::presentation::do_prompt(g), "/Sol/#5");
 
-  ctx.assert_dispatch_success(g, {"scrap", "#5"});
+  ctx.assert_dispatch_success(g, "scrap #5");
   test::expect_eq(g.level(), ScopeLevel::LEVEL_STAR);
   test::expect_contains(GB::presentation::do_prompt(g), "/Sol");
 
@@ -566,12 +557,12 @@ void test_scrap_query_and_scope_reconciliation() {
                            .landed_on(1, 1, {5, 5})
                            .with_crew(2, 0)
                            .build();
-  ctx.assert_dispatch_success(g, {"cs", std::format("#{}", roam_id)});
+  ctx.assert_dispatch_success(g, std::format("cs #{}", roam_id));
   ctx.em.mutate_ship(roam_id, [](Ship& s) { s.enter_star_orbit(2); });
   test::expect_true(g.reconcile_ship_scope() == ShipScopeStatus::Valid);
   ctx.em.mutate_ship(roam_id, [&](Ship& s) { ctx.em.destroy_ship(s); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"report"});
+  ctx.assert_dispatch_rejected(g, "report");
   test::expect_contains(g.out.str(), "scope reset to /Vega");
   test::expect_eq(g.level(), ScopeLevel::LEVEL_STAR);
   test::expect_eq(g.snum(), starnum_t{2});
@@ -584,10 +575,10 @@ void test_scrap_query_and_scope_reconciliation() {
                                .in_planet_orbit(1, 1)
                                .with_crew(2, 0)
                                .build();
-  ctx.assert_dispatch_success(g, {"cs", std::format("#{}", captured_id)});
+  ctx.assert_dispatch_success(g, std::format("cs #{}", captured_id));
   ctx.em.mutate_ship(captured_id, [](Ship& s) { s.set_owner(rival_player); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"report"});
+  ctx.assert_dispatch_rejected(g, "report");
   test::expect_contains(
       g.out.str(),
       std::format("You don't own ship #{}. Scope reset to /Sol/Earth",
@@ -606,12 +597,12 @@ void test_scrap_query_and_scope_reconciliation() {
                                  .build();
   test::expect_true(
       ctx.em.dock_carrier(guest_fighter, allied_carrier).has_value());
-  ctx.assert_dispatch_success(g, {"cs", std::format("#{}", guest_fighter)});
+  ctx.assert_dispatch_success(g, std::format("cs #{}", guest_fighter));
   {
     auto defer = ctx.em.create_deferred_write_scope();
     ctx.em.mutate_ship(guest_fighter, [&](Ship& s) { ctx.em.destroy_ship(s); });
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"report"});
+    ctx.assert_dispatch_rejected(g, "report");
     test::expect_contains(
         g.out.str(),
         std::format("Ship #{} no longer exists; scope reset to /Sol",
@@ -642,8 +633,8 @@ void test_scrap_query_and_scope_reconciliation() {
                            .with_crew(2, 0)
                            .build();
   ctx.em.mutate_universe([](Universe& u) { u.set_AP(scrap_player, 5); });
-  ctx.assert_dispatch_success(g, {"cs", std::format("#{}", deep_id)});
-  ctx.assert_dispatch_success(g, {"scrap", std::format("#{}", deep_id)});
+  ctx.assert_dispatch_success(g, std::format("cs #{}", deep_id));
+  ctx.assert_dispatch_success(g, std::format("scrap #{}", deep_id));
   test::expect_eq(g.level(), ScopeLevel::LEVEL_UNIV);
 
   // Stale LEVEL_SHIP pre-dispatch guard & ':' Place::resolve safety
@@ -659,10 +650,8 @@ void test_scrap_query_and_scope_reconciliation() {
     test::expect_eq(colon_res.error().kind, PlaceErrorKind::ShipNotFound);
   }
 
-  for (const command_t& cmd :
-       {command_t{"fuel", "#1", ":"}, command_t{"build", ":", "1"},
-        command_t{"make", "f"}, command_t{"modify", "armor", "5"},
-        command_t{"upgrade", "speed", "4"}}) {
+  for (const std::string_view cmd : {"fuel #1 :", "build : 1", "make f",
+                                     "modify armor 5", "upgrade speed 4"}) {
     const auto gone = TestShipBuilder(ctx.em, ShipType::STYPE_POD)
                           .owned_by(scrap_player, 1)
                           .in_planet_orbit(1, 1)
@@ -685,7 +674,7 @@ void test_scrap_query_and_scope_reconciliation() {
                             .build();
   god_g.set_scope_ship(god_gone);
   ctx.em.mutate_ship(god_gone, [&](Ship& s) { ctx.em.destroy_ship(s); });
-  ctx.assert_dispatch_rejected(god_g, {"fix", "ship", "fuel", "10"});
+  ctx.assert_dispatch_rejected(god_g, "fix ship fuel 10");
   test::expect_contains(
       god_g.out.str(),
       std::format("Ship #{} no longer exists; scope reset to /Sol/Earth",
@@ -712,10 +701,10 @@ void test_scrap_query_and_scope_reconciliation() {
   test::expect_true(ctx.em.dock_carrier(deep_shuttle, deep_hab).has_value());
   ctx.em.mutate_universe([](Universe& u) { u.set_AP(scrap_player, 5); });
   g.set_scope_ship(deep_hab);
-  ctx.assert_dispatch_success(
-      g, {"scrap", std::format("#{}", deep_shuttle.value)}, 0);
+  ctx.assert_dispatch_success(g, std::format("scrap #{}", deep_shuttle.value),
+                              0);
   test::expect_eq(ctx.em.peek_universe()->get_AP(scrap_player), 4);
-  ctx.assert_dispatch_rejected(g, {"scrap", ":"});
+  ctx.assert_dispatch_rejected(g, "scrap :");
   test::expect_true(ctx.em.peek_ship(distant_probe)->alive());
 
   ctx.verify_universe_invariants();

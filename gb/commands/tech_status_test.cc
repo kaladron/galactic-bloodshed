@@ -54,7 +54,7 @@ void test_status_dispatch() {
 
   // 1. Happy path: status without arguments (covers explored colony on Sol,
   //    uncolonized explored planet on Vega, and unexplored planet on Antares)
-  ctx.assert_dispatch_success(g, {"status"});
+  ctx.assert_dispatch_success(g, "status");
   std::string output = g.out.str();
   test::expect_contains(output, "Technology Report");
   test::expect_contains(output, "Sol/Earth*");
@@ -64,28 +64,27 @@ void test_status_dispatch() {
 
   // 2. Happy path: status with star location argument & non-controlling gov
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"status", "/Sol"});
+  ctx.assert_dispatch_success(g, "status /Sol");
   output = g.out.str();
   test::expect_contains(output, "Technology Report");
   test::expect_contains(output, "Sol/Earth*");
   ctx.em.mutate_race(p1, [](Race& r) { r.appoint_governor(2); });
   g.set_governor(governor_t{2});
-  ctx.assert_dispatch_success(g, {"status", "/Sol"});
+  ctx.assert_dispatch_success(g, "status /Sol");
   test::expect_false(g.out.str().contains("Sol/Earth*"));
   g.set_governor(governor_t{1});
   std::println(std::cout, "    ✓ status with /Sol filter succeeded");
 
   // 3. Unexplored star, invalid/universe/ship locations, missing power, & JSON
   ctx.em.mutate_star(3, [](Star& s) { s.clear_explored_by(p1); });
-  ctx.assert_dispatch_success(g, {"status"});
-  ctx.assert_dispatch_success(g,
-                              {"status", "/Antares", "/NoSuchStar", "/", "#1"});
+  ctx.assert_dispatch_success(g, "status");
+  ctx.assert_dispatch_success(g, "status /Antares /NoSuchStar / #1");
   test::expect_contains(g.out.str(), "Bad location `/NoSuchStar`.");
   test::expect_contains(g.out.str(), "Bad location `/`.");
   test::expect_contains(g.out.str(), "Bad location `#1`.");
 
   g.set_ui_mode(UiMode::JSON);
-  ctx.assert_dispatch_success(g, {"status", "/Sol", "/NoSuchStar"});
+  ctx.assert_dispatch_success(g, "status /Sol /NoSuchStar");
   test::expect_contains(g.out.str(), R"("type":"error")");
   test::expect_contains(g.out.str(), R"("code":"bad_location")");
   test::expect_contains(g.out.str(), R"("type":"planet")");

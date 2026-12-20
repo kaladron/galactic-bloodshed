@@ -33,7 +33,7 @@ void test_next_cadence_and_matrix() {
   // 1. Multi-segment cadence cycle: Segment 2/3 -> Segment 3/3 -> Update 1 ->
   // Segment 2/3, re-anchoring both timers and persisting to SQLite.
   const std::time_t before = std::time(nullptr);
-  ctx.assert_dispatch_success(g, {"@@next"});
+  ctx.assert_dispatch_success(g, "@@next");
   test::expect_contains(g.out.str(), "Starting segment movement...");
   test::expect_contains(g.out.str(), "Segment 2/3 completed.");
   ctx.em.clear_cache();
@@ -46,7 +46,7 @@ void test_next_cadence_and_matrix() {
     test::expect_lt(st->next_segment_time, st->next_update_time);
   }
 
-  ctx.assert_dispatch_success(g, {"@@next"});
+  ctx.assert_dispatch_success(g, "@@next");
   test::expect_contains(g.out.str(), "Segment 3/3 completed.");
   {
     const auto* st = ctx.em.peek_server_state();
@@ -55,7 +55,7 @@ void test_next_cadence_and_matrix() {
     test::expect_eq(st->next_segment_time, st->next_update_time);
   }
 
-  ctx.assert_dispatch_success(g, {"@@next"});
+  ctx.assert_dispatch_success(g, "@@next");
   test::expect_contains(g.out.str(), "Starting update...");
   test::expect_contains(g.out.str(), "Update 1 completed.");
   ctx.em.clear_cache();
@@ -66,15 +66,15 @@ void test_next_cadence_and_matrix() {
     test::expect_lt(st->next_segment_time, st->next_update_time);
   }
 
-  ctx.assert_dispatch_success(g, {"@@next"});
+  ctx.assert_dispatch_success(g, "@@next");
   test::expect_contains(g.out.str(), "Segment 2/3 completed.");
   test::expect_eq(ctx.em.peek_server_state()->nsegments_done, 2);
 
   // 2. Excess @@segment clamps at segments; the next @@next runs an update.
-  ctx.assert_dispatch_success(g, {"@@segment"});
-  ctx.assert_dispatch_success(g, {"@@segment"});
+  ctx.assert_dispatch_success(g, "@@segment");
+  ctx.assert_dispatch_success(g, "@@segment");
   test::expect_eq(ctx.em.peek_server_state()->nsegments_done, 3);
-  ctx.assert_dispatch_success(g, {"@@next"});
+  ctx.assert_dispatch_success(g, "@@next");
   test::expect_contains(g.out.str(), "Update 2 completed.");
   test::expect_eq(ctx.em.peek_server_state()->nupdates_done, 2);
   test::expect_eq(ctx.em.peek_server_state()->nsegments_done, 1);
@@ -84,19 +84,19 @@ void test_next_cadence_and_matrix() {
     state.segments = 1;
     state.nsegments_done = 0;
   });
-  ctx.assert_dispatch_success(g, {"@@next"});
+  ctx.assert_dispatch_success(g, "@@next");
   test::expect_contains(g.out.str(), "Update 3 completed.");
   test::expect_eq(ctx.em.peek_server_state()->nupdates_done, 3);
   test::expect_eq(ctx.em.peek_server_state()->nsegments_done, 1);
 
   // 4. Role rejection (mortal cannot run @@next) and extra-arg syntax error.
   ctx.setup_game_obj(g, races.empire, 1);
-  ctx.assert_dispatch_rejected(g, {"@@next"});
+  ctx.assert_dispatch_rejected(g, "@@next");
   test::expect_contains(g.out.str(), "Only deity can use this command.");
   test::expect_eq(ctx.em.peek_server_state()->nupdates_done, 3);
 
   ctx.setup_game_obj(g, races.deity, 1);
-  ctx.assert_dispatch_rejected(g, {"@@next", "extra"});
+  ctx.assert_dispatch_rejected(g, "@@next extra");
   test::expect_contains(g.out.str(), "Syntax: @@next");
   test::expect_eq(ctx.em.peek_server_state()->nupdates_done, 3);
 
@@ -112,12 +112,12 @@ void test_next_cadence_and_matrix() {
   for (const Place& place : {Place::universe(), Place::star(1),
                              Place::planet(1, 1), Place::ship(probe_id)}) {
     g.set_scope(place);
-    ctx.assert_dispatch_success(g, {"@@next"});
+    ctx.assert_dispatch_success(g, "@@next");
   }
 
   g.set_scope_univ();
   g.set_ui_mode(UiMode::JSON);
-  ctx.assert_dispatch_success(g, {"@@next"});
+  ctx.assert_dispatch_success(g, "@@next");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), "completed.");
   const std::string prompt = GB::presentation::do_prompt(g);

@@ -33,8 +33,8 @@ void test_read_command_matrix() {
   ctx.setup_game_obj(g, races.empire, 1);
 
   TestCommandMatrix(ctx, "read")
-      .with_valid_argv({"read"})
-      .with_invalid_argv({"read", "unrecognized_target"})
+      .with_valid_command("read")
+      .with_invalid_command("read unrecognized_target")
       .run_matrix(g);
 
   ctx.verify_universe_invariants();
@@ -52,12 +52,12 @@ void test_read_telegrams() {
   check_for_telegrams(g);
   test::expect_true(g.out.str().empty());
 
-  ctx.assert_dispatch_success(g, {"read"});
+  ctx.assert_dispatch_success(g, "read");
   test::expect_contains(g.out.str(), "Telegrams:\n None.\n");
   g.out.str("");
 
   // 'read telegram' subcommand is equivalent to 'read'
-  ctx.assert_dispatch_success(g, {"read", "telegram"});
+  ctx.assert_dispatch_success(g, "read telegram");
   test::expect_contains(g.out.str(), "Telegrams:\n None.\n");
   g.out.str("");
 
@@ -72,7 +72,7 @@ void test_read_telegrams() {
   g.out.str("");
 
   // Read telegrams
-  ctx.assert_dispatch_success(g, {"read"});
+  ctx.assert_dispatch_success(g, "read");
   std::string output = g.out.str();
   test::expect_contains(output, "Telegrams:\n");
   test::expect_contains(output, "First telegram with newline");
@@ -82,7 +82,7 @@ void test_read_telegrams() {
   // Verify delete-on-read behavior
   test::expect_false(ctx.em.has_telegrams(races.empire, 1));
 
-  ctx.assert_dispatch_success(g, {"read"});
+  ctx.assert_dispatch_success(g, "read");
   test::expect_contains(g.out.str(), "Telegrams:\n None.\n");
   g.out.str("");
 
@@ -114,7 +114,7 @@ void test_read_telegrams_governor_isolation() {
   test::expect_true(ctx.em.has_telegrams(races.empire, 2));
 
   // Governor 1 reads messages
-  ctx.assert_dispatch_success(g1, {"read"});
+  ctx.assert_dispatch_success(g1, "read");
   test::expect_contains(g1.out.str(), "Confidential for Governor 1");
   test::expect_false(g1.out.str().contains("Confidential for Governor 2"));
 
@@ -123,7 +123,7 @@ void test_read_telegrams_governor_isolation() {
   test::expect_true(ctx.em.has_telegrams(races.empire, 2));
 
   // Governor 2 reads messages
-  ctx.assert_dispatch_success(g2, {"read"});
+  ctx.assert_dispatch_success(g2, "read");
   test::expect_contains(g2.out.str(), "Confidential for Governor 2");
   test::expect_false(g2.out.str().contains("Confidential for Governor 1"));
 
@@ -141,7 +141,7 @@ void test_read_news() {
   ctx.setup_game_obj(g, races.empire, 1);
 
   // Initially empty news feed
-  ctx.assert_dispatch_success(g, {"read", "news"});
+  ctx.assert_dispatch_success(g, "read news");
   std::string empty_news = g.out.str();
   test::expect_contains(empty_news, CUTE_MESSAGE);
   test::expect_contains(empty_news, "Declarations");
@@ -158,7 +158,7 @@ void test_read_news() {
   post(ctx.em, "Server reboot announced without newline", NewsType::ANNOUNCE);
 
   // Read news
-  ctx.assert_dispatch_success(g, {"read", "news"});
+  ctx.assert_dispatch_success(g, "read news");
   std::string full_news = g.out.str();
   test::expect_contains(full_news, CUTE_MESSAGE);
   test::expect_contains(full_news,
@@ -185,7 +185,7 @@ void test_read_news() {
   });
 
   // Reading again immediately produces no new articles
-  ctx.assert_dispatch_success(g, {"read", "news"});
+  ctx.assert_dispatch_success(g, "read news");
   std::string repeat_news = g.out.str();
   test::expect_false(repeat_news.contains("Alliance treaty signed"));
   test::expect_false(repeat_news.contains("Battle of Vega Prime"));
@@ -200,15 +200,15 @@ void test_read_news() {
   GameObj guest_g(ctx.em, registry);
   ctx.setup_game_obj(guest_g, races.nomad, 1);
   const auto before_guest_read = ctx.db.total_changes();
-  ctx.assert_dispatch_success(guest_g, {"read", "news"});
+  ctx.assert_dispatch_success(guest_g, "read news");
   test::expect_contains(guest_g.out.str(), "Second clash reported at Sol");
   guest_g.out.str("");
-  ctx.assert_dispatch_success(guest_g, {"read"});
+  ctx.assert_dispatch_success(guest_g, "read");
   test::expect_contains(guest_g.out.str(), "Guest welcome notice");
   test::expect_eq(ctx.db.total_changes(), before_guest_read);
   test::expect_true(ctx.em.has_telegrams(races.nomad, 1));
 
-  ctx.assert_dispatch_success(g, {"read", "news"});
+  ctx.assert_dispatch_success(g, "read news");
   std::string updated_news = g.out.str();
   test::expect_contains(updated_news, "Second clash reported at Sol");
   test::expect_false(updated_news.contains("Battle of Vega Prime ended"));
@@ -232,11 +232,11 @@ void test_read_invalid_arguments() {
   GameObj g(ctx.em, registry);
   ctx.setup_game_obj(g, races.empire, 1);
 
-  ctx.assert_dispatch_rejected(g, {"read", "invalid_topic"});
+  ctx.assert_dispatch_rejected(g, "read invalid_topic");
   test::expect_contains(g.out.str(), "Read what?\n");
   g.out.str("");
 
-  ctx.assert_dispatch_rejected(g, {"read", "news", "extra_arg"});
+  ctx.assert_dispatch_rejected(g, "read news extra_arg");
   test::expect_contains(g.out.str(), "Syntax: read [telegram|news]\n");
   g.out.str("");
 
@@ -256,13 +256,13 @@ void test_read_json_mode() {
   post(ctx.em, "War declared", NewsType::DECLARATION);
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"read"});
+  ctx.assert_dispatch_success(g, "read");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), R"("message":"Structured alert")");
   test::expect_false(ctx.em.has_telegrams(races.empire, 1));
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"read", "news"});
+  ctx.assert_dispatch_success(g, "read news");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), R"("message":"War declared")");
 

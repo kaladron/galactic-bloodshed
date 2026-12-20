@@ -32,12 +32,12 @@ void test_post_bulletin_ascii_and_json() {
   g.set_scope_star(1);
 
   // Missing message argument rejected by min_args
-  ctx.assert_dispatch_rejected(g, {"post"});
+  ctx.assert_dispatch_rejected(g, "post");
   test::expect_contains(g.out.str(), "Syntax: post <message>");
 
   // Post from star scope (0 AP, recorded in NewsType::ANNOUNCE)
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"post", "Galactic", "news", "bulletin"}, 0);
+  ctx.assert_dispatch_success(g, "post Galactic news bulletin", 0);
   test::expect_eq(g.out.str(), "");
 
   const auto items = ctx.em.get_news_since(NewsType::ANNOUNCE, 0);
@@ -50,14 +50,14 @@ void test_post_bulletin_ascii_and_json() {
   g.set_scope_univ();
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"post", "Universe", "bulletin"}, 0);
+  ctx.assert_dispatch_success(g, "post Universe bulletin", 0);
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), R"("message":"Universe bulletin")");
 
   g.set_ui_mode(UiMode::ASCII);
   TestCommandMatrix(ctx, "post")
-      .with_valid_argv({"post", "Hello"})
-      .with_invalid_argv({"post"})
+      .with_valid_command("post Hello")
+      .with_invalid_command("post")
       .run_matrix(g);
 
   ctx.verify_universe_invariants();

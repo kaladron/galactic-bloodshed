@@ -28,7 +28,7 @@ void test_survey_no_args_planet_scope() {
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_planet(1, 1);
 
-  ctx.assert_dispatch_success(g, {"survey"});
+  ctx.assert_dispatch_success(g, "survey");
 
   std::string out_str = g.out.str();
   test::expect_contains(out_str, "======== Planetary conditions: ========");
@@ -48,7 +48,7 @@ void test_survey_sector_range_with_header() {
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_planet(1, 1);
 
-  ctx.assert_dispatch_success(g, {"survey", "0:2,0:2"});
+  ctx.assert_dispatch_success(g, "survey 0:2,0:2");
 
   std::string out_str = g.out.str();
   test::expect_contains(out_str, "x,y");
@@ -70,7 +70,7 @@ void test_survey_star_scope() {
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_star(2);
 
-  ctx.assert_dispatch_success(g, {"survey"});
+  ctx.assert_dispatch_success(g, "survey");
 
   std::string out_str = g.out.str();
   test::expect_contains(out_str, "Star Vega");
@@ -93,7 +93,7 @@ void test_survey_universe_scope() {
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_univ();
 
-  ctx.assert_dispatch_success(g, {"survey"});
+  ctx.assert_dispatch_success(g, "survey");
   test::expect_contains(g.out.str(), "It's just _there_, you know?");
   std::println(std::cout, "    ✓ Universe scope survey succeeded");
 }
@@ -123,7 +123,7 @@ void test_survey_sectors_json_and_landed_ships() {
   g.set_scope_planet(2, 2);
 
   // Sector survey in JSON mode with coordinate range
-  ctx.assert_dispatch_success(g, {"survey", "0:0,0:0"});
+  ctx.assert_dispatch_success(g, "survey 0:0,0:0");
   std::string range_json = g.out.str();
   test::expect_contains(range_json, R"("type":"planet")");
   test::expect_contains(range_json, R"("type":"sectors")");
@@ -134,7 +134,7 @@ void test_survey_sectors_json_and_landed_ships() {
   g.out.str("");
   g.out.clear();
   g.set_governor(1);
-  ctx.assert_dispatch_success(g, {"survey", "-"});
+  ctx.assert_dispatch_success(g, "survey -");
   std::string all_json = g.out.str();
   test::expect_contains(all_json, R"("type":"planet")");
   test::expect_contains(all_json, R"("type":"sectors")");
@@ -157,7 +157,7 @@ void test_survey_planet_star_and_universe_json() {
 
   // Planet overview in JSON mode
   g.set_scope_planet(1, 1);
-  ctx.assert_dispatch_success(g, {"survey"});
+  ctx.assert_dispatch_success(g, "survey");
   std::string planet_json = g.out.str();
   test::expect_contains(planet_json, R"("type":"planet")");
   test::expect_contains(planet_json, R"("name":"Earth")");
@@ -167,7 +167,7 @@ void test_survey_planet_star_and_universe_json() {
   g.out.str("");
   g.out.clear();
   g.set_scope_star(2);
-  ctx.assert_dispatch_success(g, {"survey"});
+  ctx.assert_dispatch_success(g, "survey");
   std::string star_json = g.out.str();
   test::expect_contains(star_json, R"("type":"star")");
   test::expect_contains(star_json, R"("name":"Vega")");
@@ -177,7 +177,7 @@ void test_survey_planet_star_and_universe_json() {
   g.out.str("");
   g.out.clear();
   g.set_scope_univ();
-  ctx.assert_dispatch_success(g, {"survey"});
+  ctx.assert_dispatch_success(g, "survey");
   std::string univ_json = g.out.str();
   test::expect_contains(univ_json, R"("type":"message")");
   test::expect_contains(univ_json, "It's just _there_, you know?");
@@ -204,61 +204,61 @@ void test_survey_location_and_scope_errors() {
 
   // No-arg survey at universe scope
   g.set_scope_univ();
-  ctx.assert_dispatch_success(g, {"survey"});
+  ctx.assert_dispatch_success(g, "survey");
   test::expect_contains(g.out.str(), "It's just _there_, you know?");
 
   // Sector range or '-' outside planet scope fails
   g.out.str("");
   g.out.clear();
   g.set_scope_star(1);
-  ctx.assert_dispatch_rejected(g, {"survey", "-"});
+  ctx.assert_dispatch_rejected(g, "survey -");
   test::expect_contains(g.out.str(), "There are no sectors here.");
 
   // Argument starting with digit but no comma is parsed as a named place
   g.out.str("");
   g.out.clear();
-  ctx.assert_dispatch_rejected(g, {"survey", "1invalid"});
+  ctx.assert_dispatch_rejected(g, "survey 1invalid");
 
   // High-bit unsigned byte in place argument does not cause UB in isdigit
   g.out.str("");
   g.out.clear();
-  ctx.assert_dispatch_rejected(g, {"survey", "\x80"});
+  ctx.assert_dispatch_rejected(g, "survey \x80");
 
   // Explicit ship place is rejected
   g.out.str("");
   g.out.clear();
-  ctx.assert_dispatch_rejected(g, {"survey", std::format("#{}", probe_id)});
+  ctx.assert_dispatch_rejected(g, std::format("survey #{}", probe_id));
 
   // No-arg survey while scoped to a ship hits default Illegal scope branch
   g.out.str("");
   g.out.clear();
   g.set_scope_ship(probe_id);
-  ctx.assert_dispatch_rejected(g, {"survey"});
+  ctx.assert_dispatch_rejected(g, "survey");
   test::expect_contains(g.out.str(), "Illegal scope.");
 
   // Named star and planet locations succeed from universe scope
   g.out.str("");
   g.out.clear();
   g.set_scope_univ();
-  ctx.assert_dispatch_success(g, {"survey", "/Sol"});
+  ctx.assert_dispatch_success(g, "survey /Sol");
   test::expect_contains(g.out.str(), "Star Sol");
 
   g.out.str("");
   g.out.clear();
-  ctx.assert_dispatch_success(g, {"survey", "/Sol/Earth"});
+  ctx.assert_dispatch_success(g, "survey /Sol/Earth");
   test::expect_contains(g.out.str(), "Earth:");
 
   // Invalid coordinate range format at planet scope
   g.out.str("");
   g.out.clear();
   g.set_scope_planet(1, 1);
-  ctx.assert_dispatch_success(g, {"survey", "0,bad"});
+  ctx.assert_dispatch_success(g, "survey 0,bad");
   test::expect_contains(g.out.str(), "Invalid coordinate format.");
 
   // Surplus trailing arguments rejected by max_args
   g.out.str("");
   g.out.clear();
-  ctx.assert_dispatch_rejected(g, {"survey", "/Sol", "extra"});
+  ctx.assert_dispatch_rejected(g, "survey /Sol extra");
   test::expect_contains(g.out.str(),
                         "Syntax: survey [<coords>|<range>|<place>]");
   std::println(std::cout, "    ✓ Location and scope error branches verified");
@@ -293,7 +293,7 @@ void test_survey_sector_presence_crystals_and_cloaking() {
   // nullopt grid
   ctx.em.mutate_planet(2, 2,
                        [&](Planet& p) { p.clear_explored_by(races.empire); });
-  ctx.assert_dispatch_success(g, {"survey", "0:0,0:0"});
+  ctx.assert_dispatch_success(g, "survey 0:0,0:0");
   test::expect_contains(g.out.str(), R"("type":"planet")");
   test::expect_false(g.out.str().contains(R"("type":"sectors")"));
 
@@ -301,7 +301,7 @@ void test_survey_sector_presence_crystals_and_cloaking() {
   ctx.em.mutate_planet(2, 2,
                        [&](Planet& p) { p.mark_explored_by(races.empire); });
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"survey", "0:0,0:0"});
+  ctx.assert_dispatch_success(g, "survey 0:0,0:0");
   test::expect_contains(g.out.str(), R"("type":"planet")");
   test::expect_contains(g.out.str(), R"("type":"sectors")");
 
@@ -337,14 +337,14 @@ void test_survey_sector_presence_crystals_and_cloaking() {
 
   g.out.str("");
   g.out.clear();
-  ctx.assert_dispatch_success(g, {"survey"});
+  ctx.assert_dispatch_success(g, "survey");
   test::expect_contains(g.out.str(), "Crystal sectors: 0");
   test::expect_contains(g.out.str(), "biomass");
   test::expect_contains(g.out.str(), "This planet ENSLAVED to player 2!");
 
   g.out.str("");
   g.out.clear();
-  ctx.assert_dispatch_success(g, {"survey", "0:0,0:0"});
+  ctx.assert_dispatch_success(g, "survey 0:0,0:0");
   test::expect_false(g.out.str().contains("yes"));
 
   // Enable crystal discovery -> crystals shown in overview and sector table
@@ -353,12 +353,12 @@ void test_survey_sector_presence_crystals_and_cloaking() {
   });
   g.out.str("");
   g.out.clear();
-  ctx.assert_dispatch_success(g, {"survey"});
+  ctx.assert_dispatch_success(g, "survey");
   test::expect_contains(g.out.str(), "Crystal sectors: 1");
 
   g.out.str("");
   g.out.clear();
-  ctx.assert_dispatch_success(g, {"survey", "0:0,0:0"});
+  ctx.assert_dispatch_success(g, "survey 0:0,0:0");
   test::expect_contains(g.out.str(), "yes");
 
   // God without crystal discovery also sees crystals, and all 11 ships on (2,
@@ -369,19 +369,19 @@ void test_survey_sector_presence_crystals_and_cloaking() {
   g.set_god(true);
   g.out.str("");
   g.out.clear();
-  ctx.assert_dispatch_success(g, {"survey"});
+  ctx.assert_dispatch_success(g, "survey");
   test::expect_contains(g.out.str(), "Crystal sectors: 1");
 
   g.out.str("");
   g.out.clear();
-  ctx.assert_dispatch_success(g, {"survey", "0:0,0:0"});
+  ctx.assert_dispatch_success(g, "survey 0:0,0:0");
   test::expect_contains(g.out.str(), "yes");
 
   g.set_scope_planet(2, 2);
   g.set_ui_mode(GB::presentation::UiMode::JSON);
   g.out.str("");
   g.out.clear();
-  ctx.assert_dispatch_success(g, {"survey", "0:0,0:0"});
+  ctx.assert_dispatch_success(g, "survey 0:0,0:0");
   test::expect_contains(g.out.str(), std::format(R"("id":{})", last_probe_id));
 
   // Foreign sector mobilization is redacted for mortals and visible to Deity
@@ -393,11 +393,11 @@ void test_survey_sector_presence_crystals_and_cloaking() {
   g.set_scope_planet(1, 1);
   g.set_ui_mode(GB::presentation::UiMode::ASCII);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"survey", "1:1,0:0"});
+  ctx.assert_dispatch_success(g, "survey 1:1,0:0");
   test::expect_false(g.out.str().contains("77"));
   g.set_god(true);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"survey", "1:1,0:0"});
+  ctx.assert_dispatch_success(g, "survey 1:1,0:0");
   test::expect_contains(g.out.str(), "77");
 
   // Cloaked sector rendering branch in render_survey_sectors
@@ -423,7 +423,7 @@ void test_survey_star_stability_and_god_branches() {
 
   // Low tech and non-God cannot determine stability
   ctx.em.mutate_race(races.empire, [](Race& r) { r.set_tech(0.0); });
-  ctx.assert_dispatch_success(g, {"survey"});
+  ctx.assert_dispatch_success(g, "survey");
   test::expect_contains(g.out.str(), "(cannot determine)");
 
   // Low tech with God sees stability and quoted planet names
@@ -440,7 +440,7 @@ void test_survey_star_stability_and_god_branches() {
     ctx.em.mutate_star(2, [stab](Star& s) { s.set_stability(stab); });
     g.out.str("");
     g.out.clear();
-    ctx.assert_dispatch_success(g, {"survey"});
+    ctx.assert_dispatch_success(g, "survey");
     test::expect_contains(g.out.str(), label);
     test::expect_contains(g.out.str(), "\"Vega-Prime\"");
   }
@@ -460,11 +460,11 @@ void test_survey_atmospheric_effects_ascii_and_json() {
   g.set_scope_planet(1, 1);
 
   // 1. No active atmospheric effects -> omitted in both ASCII and JSON
-  ctx.assert_dispatch_success(g, {"survey"});
+  ctx.assert_dispatch_success(g, "survey");
   test::expect_false(g.out.str().contains("Atmospheric effects"));
   g.set_ui_mode(GB::presentation::UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"survey"});
+  ctx.assert_dispatch_success(g, "survey");
   test::expect_false(g.out.str().contains("atmospheric_effects"));
   g.set_ui_mode(GB::presentation::UiMode::ASCII);
 
@@ -474,7 +474,7 @@ void test_survey_atmospheric_effects_ascii_and_json() {
     p.add_atmospheric_effect(AtmosphericEffectKind::Dust);
   });
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"survey"});
+  ctx.assert_dispatch_success(g, "survey");
   test::expect_contains(g.out.str(),
                         "          Atmospheric effects: 2 dust (-20 temp)\n"
                         "                     Toxicity:");
@@ -485,7 +485,7 @@ void test_survey_atmospheric_effects_ascii_and_json() {
     p.add_atmospheric_effect(AtmosphericEffectKind::Greenhouse);
   });
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"survey"});
+  ctx.assert_dispatch_success(g, "survey");
   test::expect_contains(
       g.out.str(),
       "          Atmospheric effects: 2 dust, 2 greenhouse (0 temp)\n"
@@ -499,14 +499,14 @@ void test_survey_atmospheric_effects_ascii_and_json() {
   });
   g.set_scope_planet(2, 1);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"survey"});
+  ctx.assert_dispatch_success(g, "survey");
   test::expect_contains(
       g.out.str(), "          Atmospheric effects: 3 greenhouse (+30 temp)\n"
                    "                     Toxicity:");
 
   g.set_ui_mode(GB::presentation::UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"survey"});
+  ctx.assert_dispatch_success(g, "survey");
   test::expect_contains(
       g.out.str(),
       R"("atmospheric_effects":{"dust_count":0,"greenhouse_count":3,"temp_modifier":30})");
@@ -518,7 +518,7 @@ void test_survey_atmospheric_effects_ascii_and_json() {
   g.set_ui_mode(GB::presentation::UiMode::JSON);
   g.set_scope_planet(2, 1);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"survey"});
+  ctx.assert_dispatch_success(g, "survey");
   test::expect_false(g.out.str().contains("atmospheric_effects"));
 
   std::println(std::cout, "    ✓ Atmospheric effects survey output verified");

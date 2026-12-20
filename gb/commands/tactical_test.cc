@@ -118,7 +118,7 @@ void test_tactical_planet_scope() {
   ctx.setup_game_obj(g_tactical, ships.owner, 1);
   g_tactical.set_scope_planet(1, 1);
 
-  ctx.assert_dispatch_success(g_tactical, {"tactical"});
+  ctx.assert_dispatch_success(g_tactical, "tactical");
   std::string tactical_output = g_tactical.out.str();
 
   test::expect_false(tactical_output.empty(),
@@ -155,7 +155,7 @@ void test_tactical_ship_scope() {
   ctx.setup_game_obj(g_tactical, ships.owner, 1);
   g_tactical.set_scope_ship(ships.destroyer);
 
-  ctx.assert_dispatch_success(g_tactical, {"tactical"});
+  ctx.assert_dispatch_success(g_tactical, "tactical");
   std::string tactical_output = g_tactical.out.str();
 
   test::expect_false(tactical_output.empty(),
@@ -190,7 +190,7 @@ void test_tactical_star_scope() {
   ctx.setup_game_obj(g_tactical, ships.owner, 1);
   g_tactical.set_scope_star(1);
 
-  ctx.assert_dispatch_success(g_tactical, {"tactical"});
+  ctx.assert_dispatch_success(g_tactical, "tactical");
   std::string tactical_output = g_tactical.out.str();
 
   test::expect_false(tactical_output.empty(),
@@ -217,30 +217,31 @@ void test_tactical_explicit_ship_and_filters() {
 
   // Explicit ship + player filter: tactical #<destroyer> <enemy>
   const auto destroyer_arg = std::format("#{}", ships.destroyer);
-  ctx.assert_dispatch_success(g, {"tactical", destroyer_arg, enemy_str});
+  ctx.assert_dispatch_success(
+      g, std::format("tactical {} {}", destroyer_arg, enemy_str));
   test::expect_contains(g.out.str(), "Destroyer1");
   test::expect_contains(g.out.str(), "EnemyCruiser");
 
   // Ship type filter + player filter: tactical C <enemy> (only Cruisers owned
   // by enemy)
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"tactical", "C", enemy_str});
+  ctx.assert_dispatch_success(g, std::format("tactical C {}", enemy_str));
   test::expect_contains(g.out.str(), "EnemyCruiser");
   test::expect_false(g.out.str().contains("EnemyTank"),
                      "Ship type filter 'C' should exclude AFVs");
 
   // Non-existent ship number: tactical #999
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"tactical", "#999"});
+  ctx.assert_dispatch_rejected(g, "tactical #999");
   test::expect_contains(g.out.str(), "no such ship");
 
   // Malformed, trailing-garbage, #0, and overflowing ship numbers
   for (const auto& bad : {"#abc", "#12abc", "#99999999999999999999", "#"}) {
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"tactical", bad});
+    ctx.assert_dispatch_rejected(g, std::format("tactical {}", bad));
     test::expect_contains(g.out.str(), "invalid ship argument");
   }
-  ctx.assert_dispatch_rejected(g, {"tactical", "#0"});
+  ctx.assert_dispatch_rejected(g, "tactical #0");
   test::expect_contains(g.out.str(), "no such ship");
 
   // Sparse ship table: scope to factory before it is destroyed, verify #factory
@@ -254,10 +255,9 @@ void test_tactical_explicit_ship_and_filters() {
                              .with_crew(10, 0)
                              .build();
   ctx.em.mutate_ship(ships.factory, [&](Ship& s) { ctx.em.destroy_ship(s); });
-  ctx.assert_dispatch_rejected(g,
-                               {"tactical", std::format("#{}", ships.factory)});
+  ctx.assert_dispatch_rejected(g, std::format("tactical #{}", ships.factory));
   test::expect_contains(g.out.str(), "no such ship");
-  ctx.assert_dispatch_success(g, {"tactical", std::format("#{}", high_ship)});
+  ctx.assert_dispatch_success(g, std::format("tactical #{}", high_ship));
   test::expect_contains(g.out.str(), "HighIdShip");
 
   // Destroyed scoped ship resets scope on dispatch
@@ -267,14 +267,15 @@ void test_tactical_explicit_ship_and_filters() {
                                .build();
   g.set_scope_ship(doomed_ship);
   ctx.em.mutate_ship(doomed_ship, [&](Ship& s) { ctx.em.destroy_ship(s); });
-  ctx.assert_dispatch_rejected(g, {"tactical"});
+  ctx.assert_dispatch_rejected(g, "tactical");
   test::expect_contains(g.out.str(), "no longer exists; scope reset");
   g.set_scope_planet(1, 1);
 
   // JSON mode output
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"tactical", destroyer_arg, enemy_str});
+  ctx.assert_dispatch_success(
+      g, std::format("tactical {} {}", destroyer_arg, enemy_str));
   test::expect_contains(g.out.str(), R"("type":"ship")");
   test::expect_contains(g.out.str(), R"("type":"planet")");
   test::expect_contains(g.out.str(), R"("name":"Destroyer1")");
@@ -295,7 +296,7 @@ void test_tactical_scope_rejection() {
   ctx.setup_game_obj(g_tactical, ships.owner, 1);
   g_tactical.set_scope_univ();
 
-  ctx.assert_dispatch_rejected(g_tactical, {"tactical"});
+  ctx.assert_dispatch_rejected(g_tactical, "tactical");
   test::expect_contains(g_tactical.out.str(), "Invalid scope for this command");
 
   std::println(std::cout, "  ✓ Tactical rejected at universe level");
@@ -442,7 +443,7 @@ void test_tactical_combat_params_and_target_filtering() {
   ctx.setup_game_obj(g, player_t{2}, governor_t{2});
   g.set_scope_planet(1, 1);
 
-  ctx.assert_dispatch_success(g, {"tactical"});
+  ctx.assert_dispatch_success(g, "tactical");
   const std::string out = g.out.str();
 
   test::expect_contains(out, "UnfocusedFirer");
@@ -494,55 +495,55 @@ void test_tactical_orbits_and_argument_edge_cases() {
   g.set_scope_planet(1, 1);
 
   // Numeric ship argument without '#' prefix
-  ctx.assert_dispatch_success(g,
-                              {"tactical", std::format("{}", ships.destroyer)});
+  ctx.assert_dispatch_success(g, std::format("tactical {}", ships.destroyer));
   test::expect_contains(g.out.str(), "Destroyer1");
 
   // Multiple explicit ship arguments (star orbit + deep space)
-  ctx.assert_dispatch_success(
-      g, {"tactical", std::format("#{}", s6_id), std::format("#{}", s7_id)});
+  ctx.assert_dispatch_success(g, std::format("tactical #{} #{}", s6_id, s7_id));
   test::expect_contains(g.out.str(), "StarOrbitShip");
   test::expect_contains(g.out.str(), "DeepSpaceShip");
   test::expect_contains(g.out.str(), "Mars");
 
   // Explicit ship + ship-type filter in argv[2]
   const auto destroyer_arg = std::format("#{}", ships.destroyer);
-  ctx.assert_dispatch_success(g, {"tactical", destroyer_arg, "C"});
+  ctx.assert_dispatch_success(g, std::format("tactical {} C", destroyer_arg));
   test::expect_contains(g.out.str(), "EnemyCruiser");
   test::expect_false(g.out.str().contains("EnemyTank"));
 
   // Multiple explicit ship arguments remain variadic (3+ ships and trailing
   // non-ship rejection)
-  ctx.assert_dispatch_success(g, {"tactical", std::format("#{}", s6_id),
-                                  std::format("#{}", s7_id), destroyer_arg});
+  ctx.assert_dispatch_success(
+      g, std::format("tactical #{} #{} {}", s6_id, s7_id, destroyer_arg));
   test::expect_contains(g.out.str(), "StarOrbitShip");
   test::expect_contains(g.out.str(), "DeepSpaceShip");
   test::expect_contains(g.out.str(), "Destroyer1");
-  ctx.assert_dispatch_rejected(g, {"tactical", std::format("#{}", s6_id),
-                                   std::format("#{}", s7_id), "extra"});
+  ctx.assert_dispatch_rejected(
+      g, std::format("tactical #{} #{} extra", s6_id, s7_id));
   test::expect_contains(g.out.str(), "invalid ship argument");
 
   // Single ship-type filter argument (argv.size() == 2) and extra-arg
   // rejection (> 3 args in shiptype mode)
-  ctx.assert_dispatch_success(g, {"tactical", "C"});
+  ctx.assert_dispatch_success(g, "tactical C");
   test::expect_contains(g.out.str(), "EnemyCruiser");
   test::expect_false(g.out.str().contains("EnemyTank"));
   ctx.assert_dispatch_rejected(
-      g, {"tactical", "C", std::format("{}", ships.enemy.value), "extra"});
+      g, std::format("tactical C {} extra", ships.enemy.value));
   test::expect_contains(g.out.str(), "Too many arguments.");
   test::expect_contains(g.out.str(),
                         "Syntax: tactical [<#ship|shiptype>] [<race>]");
 
   // Malformed player filter strings and missing second explicit ship
-  ctx.assert_dispatch_rejected(g, {"tactical", destroyer_arg, "#99999"});
+  ctx.assert_dispatch_rejected(
+      g, std::format("tactical {} #99999", destroyer_arg));
   test::expect_contains(g.out.str(), "no such ship");
   for (const auto& bad_player : {"0", "2abc", "99999999999999999999"}) {
-    ctx.assert_dispatch_rejected(g, {"tactical", "C", bad_player});
+    ctx.assert_dispatch_rejected(g, std::format("tactical C {}", bad_player));
     test::expect_contains(g.out.str(), "No such player.");
-    ctx.assert_dispatch_rejected(g, {"tactical", destroyer_arg, bad_player});
+    ctx.assert_dispatch_rejected(
+        g, std::format("tactical {} {}", destroyer_arg, bad_player));
     test::expect_contains(g.out.str(), "No such player.");
   }
-  ctx.assert_dispatch_rejected(g, {"tactical", "#0"});
+  ctx.assert_dispatch_rejected(g, "tactical #0");
 
   // Unexplored star at LEVEL_STAR: empty for mortal, populated for Deity;
   // stealthed orbital enemy mines and hangar craft are hidden from mortals,
@@ -553,20 +554,20 @@ void test_tactical_orbits_and_argument_edge_cases() {
       .in_planet_orbit(1, 1)
       .build();
   g.set_scope_planet(1, 1);
-  ctx.assert_dispatch_success(g, {"tactical"});
+  ctx.assert_dispatch_success(g, "tactical");
   test::expect_false(g.out.str().contains("StealthMine"));
   ctx.assert_dispatch_rejected(
-      g, {"tactical", std::format("#{}", ships.enemy_cruiser)});
+      g, std::format("tactical #{}", ships.enemy_cruiser));
   test::expect_contains(g.out.str(), "no such ship");
 
   g.set_scope_star(2);
-  ctx.assert_dispatch_success(g, {"tactical"});
+  ctx.assert_dispatch_success(g, "tactical");
   test::expect_true(g.out.str().empty());
   g.set_god(true);
-  ctx.assert_dispatch_success(g, {"tactical"});
+  ctx.assert_dispatch_success(g, "tactical");
   test::expect_contains(g.out.str(), "Vega-Prime");
   g.set_scope_planet(1, 1);
-  ctx.assert_dispatch_success(g, {"tactical"});
+  ctx.assert_dispatch_success(g, "tactical");
   test::expect_contains(g.out.str(), "StealthMine");
   g.set_god(false);
 

@@ -28,14 +28,13 @@ void test_personal_dispatch() {
   ctx.setup_game_obj(g, 1, 1);
 
   // 1. Leader (governor 1) sets personal info without trailing space
-  ctx.assert_dispatch_success(
-      g, {"personal", "Peaceful", "explorers", "of", "the", "galaxy"});
+  ctx.assert_dispatch_success(g, "personal Peaceful explorers of the galaxy");
   test::expect_contains(g.out.str(), "Personal information updated.");
   const auto* updated_race = ctx.em.peek_race(1);
   test::expect_ne(updated_race, nullptr);
   test::expect_eq(updated_race->info(), "Peaceful explorers of the galaxy");
   g.set_ui_mode(UiMode::JSON);
-  ctx.assert_dispatch_success(g, {"personal", "Bold", "pioneers"});
+  ctx.assert_dispatch_success(g, "personal Bold pioneers");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), "Personal information updated.");
   test::expect_contains(g.out.str(), R"("type":"race")");
@@ -48,7 +47,7 @@ void test_personal_dispatch() {
   ctx.em.mutate_race(1, [](Race& r) { r.appoint_governor(2); });
   g.set_governor(2);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"personal", "Unauthorized", "update"});
+  ctx.assert_dispatch_rejected(g, "personal Unauthorized update");
   test::expect_true(g.out.str().contains("Only the leader") ||
                     g.out.str().contains("Governor 1"));
   std::println(std::cout,

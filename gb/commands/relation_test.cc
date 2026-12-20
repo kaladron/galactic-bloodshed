@@ -20,8 +20,8 @@ void test_relations_matrix() {
   ctx.setup_game_obj(g, races.empire, 1);
 
   TestCommandMatrix(ctx, "relations")
-      .with_valid_argv({"relations"})
-      .with_invalid_argv({"relations", "99"})
+      .with_valid_command("relations")
+      .with_invalid_command("relations 99")
       .with_expected_star_ap(0)
       .run_matrix(g);
 }
@@ -63,7 +63,7 @@ void test_relation_dispatch() {
 
   // 1. View own relations report via primary `relations` command (covers
   // ALLIED, WAR, neutral, Morph known vs unknown)
-  ctx.assert_dispatch_success(g, {"relations"});
+  ctx.assert_dispatch_success(g, "relations");
   std::string out = g.out.str();
   test::expect_contains(out, "Racial Relations Report for Federation");
   test::expect_contains(out, "Klingons");
@@ -76,7 +76,7 @@ void test_relation_dispatch() {
 
   // 2. View relations for another player (Playernum != q suppresses Morph tag)
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"relations", "2"});
+  ctx.assert_dispatch_success(g, "relations 2");
   out = g.out.str();
   test::expect_contains(out, "Racial Relations Report for Klingons");
   test::expect_contains(out, "Federation");
@@ -85,14 +85,14 @@ void test_relation_dispatch() {
 
   // 3. Singular `relation` alias dispatches identically
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"relation", "2"});
+  ctx.assert_dispatch_success(g, "relation 2");
   test::expect_contains(g.out.str(), "Racial Relations Report for Klingons");
   std::println(std::cout, "    ✓ Singular `relation` alias verified");
 
   // 4. JSON mode rendering
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"relations"});
+  ctx.assert_dispatch_success(g, "relations");
   out = g.out.str();
   test::expect_contains(out, R"("type":"race")");
   test::expect_contains(out, R"("name":"Klingons")");
@@ -101,11 +101,11 @@ void test_relation_dispatch() {
 
   // 5. Invalid player argument and extra args
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"relations", "99"});
+  ctx.assert_dispatch_rejected(g, "relations 99");
   test::expect_contains(g.out.str(), "No such player.");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"relations", "2", "extra"});
+  ctx.assert_dispatch_rejected(g, "relations 2 extra");
   test::expect_contains(g.out.str(), "Syntax: relations [<race>]");
   std::println(std::cout, "    ✓ Invalid player rejection verified");
 }

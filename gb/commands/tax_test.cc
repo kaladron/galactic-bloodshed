@@ -27,24 +27,24 @@ void test_tax_happy_paths() {
   g.set_scope_planet(1, 1);
 
   // 1. Query current tax rate
-  ctx.assert_dispatch_success(g, {"tax"});
+  ctx.assert_dispatch_success(g, "tax");
   test::expect_contains(g.out.str(), "Current tax rate: 10%");
   test::expect_contains(g.out.str(), "Target: 10%");
 
   // 2. Set new tax rate to 25%
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"tax", "25"});
+  ctx.assert_dispatch_success(g, "tax 25");
   test::expect_contains(g.out.str(), "Set.");
   test::expect_eq(ctx.em.peek_planet(1, 1)->colony(races.empire).newtax(), 25);
 
   // 3. Set new tax rate to 100% (max)
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"tax", "100"});
+  ctx.assert_dispatch_success(g, "tax 100");
   test::expect_eq(ctx.em.peek_planet(1, 1)->colony(races.empire).newtax(), 100);
 
   // 4. Set new tax rate to 0% (min)
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"tax", "0"});
+  ctx.assert_dispatch_success(g, "tax 0");
   test::expect_eq(ctx.em.peek_planet(1, 1)->colony(races.empire).newtax(), 0);
 
   ctx.verify_universe_invariants();
@@ -72,7 +72,7 @@ void test_tax_role_and_scope_rejections() {
   // 1. Guest race rejection
   ctx.setup_game_obj(g, races.nomad, 1);
   g.set_scope_planet(1, 1);
-  ctx.assert_dispatch_rejected(g, {"tax", "20"});
+  ctx.assert_dispatch_rejected(g, "tax 20");
   test::expect_contains(g.out.str(), "Guest races cannot use this command.");
 
   // 2. Star control rejection (Governor 2 on star assigned to Governor 1)
@@ -81,7 +81,7 @@ void test_tax_role_and_scope_rejections() {
   });
   g.out.str("");
   ctx.setup_game_obj(g, races.empire, 2);  // Empire, Governor 2
-  ctx.assert_dispatch_rejected(g, {"tax", "20"});
+  ctx.assert_dispatch_rejected(g, "tax 20");
   test::expect_contains(g.out.str(),
                         "You are not authorized to do that in this system.");
 
@@ -89,7 +89,7 @@ void test_tax_role_and_scope_rejections() {
   g.out.str("");
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_univ();
-  ctx.assert_dispatch_rejected(g, {"tax", "20"});
+  ctx.assert_dispatch_rejected(g, "tax 20");
   test::expect_contains(g.out.str(), "Invalid scope for this command.");
 
   ctx.verify_universe_invariants();
@@ -113,7 +113,7 @@ void test_tax_domain_errors() {
   g.set_scope_planet(1, 1);
 
   // 1. Domain error: No government center active
-  ctx.assert_dispatch_rejected(g, {"tax", "20"});
+  ctx.assert_dispatch_rejected(g, "tax 20");
   test::expect_contains(g.out.str(), "You have no government center active.");
 
   // 2. Domain error: Illegal value (>100 or <0)
@@ -121,7 +121,7 @@ void test_tax_domain_errors() {
                      [&](Race& r) { r.set_gov_ship(races.empire_gov_ship); });
   for (const std::string_view bad : {"150", "-10", "abc"}) {
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"tax", std::string{bad}});
+    ctx.assert_dispatch_rejected(g, std::format("tax {}", bad));
     test::expect_contains(g.out.str(),
                           "Invalid rate: expected a percentage from 0 to 100.");
     test::expect_contains(g.out.str(), "Syntax: tax [<rate>]");
@@ -129,20 +129,20 @@ void test_tax_domain_errors() {
                     10);
   }
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"tax", "20", "extra"});
+  ctx.assert_dispatch_rejected(g, "tax 20 extra");
   test::expect_contains(g.out.str(), "Syntax: tax [<rate>]");
   test::expect_eq(ctx.em.peek_planet(1, 1)->colony(races.empire).newtax(), 10);
 
   // 3. JSON UI mode for status and set
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"tax"});
+  ctx.assert_dispatch_success(g, "tax");
   test::expect_contains(g.out.str(), R"("type":"planet")");
   test::expect_contains(g.out.str(), R"("tax":10)");
   test::expect_contains(g.out.str(), R"("target_tax":10)");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"tax", "35"});
+  ctx.assert_dispatch_success(g, "tax 35");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), R"("message":"Set.\n")");
   test::expect_contains(g.out.str(), R"("type":"planet")");

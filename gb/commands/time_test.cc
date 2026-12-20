@@ -32,10 +32,10 @@ int main() {
   g.set_scope_univ();
 
   // 1. Test time command in ASCII mode and reject extra args
-  ctx.assert_dispatch_rejected(g, {"time", "extra"});
+  ctx.assert_dispatch_rejected(g, "time extra");
   test::expect_contains(g.out.str(), "Syntax: time");
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"time"});
+  ctx.assert_dispatch_success(g, "time");
   std::string out = g.out.str();
   test::expect_contains(out, "Server started  :");
   test::expect_contains(out, "Last Update   2 :");
@@ -45,15 +45,15 @@ int main() {
   // 2. Test time command in JSON mode: emits no duplicate session stanza inside
   // dispatch_command because Server::process_command appends do_prompt(g)
   g.set_ui_mode(UiMode::JSON);
-  ctx.assert_dispatch_success(g, {"time"});
+  ctx.assert_dispatch_success(g, "time");
   test::expect_eq(g.out.str(), "");
   g.set_ui_mode(UiMode::ASCII);
 
   // 3. Test schedule command when nsegments_done < segments and reject extra
   // args
-  ctx.assert_dispatch_rejected(g, {"schedule", "extra"});
+  ctx.assert_dispatch_rejected(g, "schedule extra");
   test::expect_contains(g.out.str(), "Syntax: schedule");
-  ctx.assert_dispatch_success(g, {"schedule"});
+  ctx.assert_dispatch_success(g, "schedule");
   out = g.out.str();
   test::expect_contains(out, "60 minute update intervals");
   test::expect_contains(out, "4 movement segments per update");
@@ -64,12 +64,12 @@ int main() {
   // JSON mode
   ctx.em.mutate_server_state(
       [](ServerState& state) { state.nsegments_done = state.segments; });
-  ctx.assert_dispatch_success(g, {"schedule"});
+  ctx.assert_dispatch_success(g, "schedule");
   out = g.out.str();
   test::expect_contains(out, "Next Segment  1 :");
 
   g.set_ui_mode(UiMode::JSON);
-  ctx.assert_dispatch_success(g, {"schedule"});
+  ctx.assert_dispatch_success(g, "schedule");
   test::expect_eq(g.out.str(), "");
   g.set_ui_mode(UiMode::ASCII);
 

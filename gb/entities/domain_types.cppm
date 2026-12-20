@@ -26,8 +26,6 @@ parse_int(std::string_view s) noexcept {
   return value;
 }
 
-export using command_t = std::vector<std::string>;
-
 // Persisted as whatorbits / whatdest in tbl_ship (checked against 0..3 in SQL).
 export enum class ScopeLevel {
   LEVEL_UNIV = 0,

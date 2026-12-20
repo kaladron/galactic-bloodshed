@@ -43,7 +43,7 @@ void test_victory_dispatch() {
 
   // 1. Victory standings (no args - shows all players)
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"victory"});
+  ctx.assert_dispatch_success(g, "victory");
   std::string out = g.out.str();
   test::expect_contains(out, "PLAYER RANKINGS");
   test::expect_true(out.contains("Martians") && out.contains("Terrans"));
@@ -52,7 +52,7 @@ void test_victory_dispatch() {
 
   // 2. Victory top count (victory 1 - top 1 player)
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"victory", "1"});
+  ctx.assert_dispatch_success(g, "victory 1");
   out = g.out.str();
   test::expect_contains(out, "PLAYER RANKINGS");
   test::expect_contains(out, "Martians");
@@ -62,20 +62,20 @@ void test_victory_dispatch() {
   // 3. Error case: invalid count and extra argument
   for (const std::string_view bad : {"0", "abc", "1abc"}) {
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"victory", std::string{bad}});
+    ctx.assert_dispatch_rejected(g, std::format("victory {}", bad));
     test::expect_contains(g.out.str(),
                           "Invalid count: expected a positive integer.");
     test::expect_contains(g.out.str(), "Syntax: victory [<count>]");
   }
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"victory", "5", "extra"});
+  ctx.assert_dispatch_rejected(g, "victory 5 extra");
   test::expect_contains(g.out.str(), "Syntax: victory [<count>]");
   std::println(std::cout, "    ✓ victory rejected invalid and extra counts");
 
   // 4. God mode includes passwords
   g.set_god(true);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"victory"});
+  ctx.assert_dispatch_success(g, "victory");
   out = g.out.str();
   test::expect_true(out.contains("Password") && out.contains("Gov Pass"));
   test::expect_true(out.contains("secret1") && out.contains("secret2"));
@@ -85,7 +85,7 @@ void test_victory_dispatch() {
   // 5. JSON mode
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"victory", "2"});
+  ctx.assert_dispatch_success(g, "victory 2");
   out = g.out.str();
   test::expect_contains(out, R"("type":"race")");
   test::expect_contains(out, R"("name":"Terrans")");
@@ -129,21 +129,21 @@ void test_victory_sparse_player_ids() {
 
   // 1. victory (all players) - both Terrans (1) and Vulcans (4) present
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"victory"});
+  ctx.assert_dispatch_success(g, "victory");
   std::string out = g.out.str();
   test::expect_contains(out, "PLAYER RANKINGS");
   test::expect_true(out.contains("Terrans") && out.contains("Vulcans"));
 
   // 2. victory 1 - only top rank (Vulcans)
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"victory", "1"});
+  ctx.assert_dispatch_success(g, "victory 1");
   out = g.out.str();
   test::expect_contains(out, "Vulcans");
   test::expect_false(out.contains("Terrans"));
 
   // 3. victory 10 - clamped to total (2), both present
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"victory", "10"});
+  ctx.assert_dispatch_success(g, "victory 10");
   out = g.out.str();
   test::expect_true(out.contains("Terrans") && out.contains("Vulcans"));
 

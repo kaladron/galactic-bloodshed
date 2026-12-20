@@ -28,7 +28,7 @@ void test_name_ship_persistence() {
 
   std::println(std::cout, "  Testing: Rename ship to 'USS Enterprise'");
   {
-    ctx.assert_dispatch_success(g, {"name", "ship", "USS", "Enterprise"});
+    ctx.assert_dispatch_success(g, "name ship USS Enterprise");
     test::expect_contains(g.out.str(), "Name set.");
     std::println(std::cout, "    ✓ Output message correct");
 
@@ -56,7 +56,7 @@ void test_name_race_persistence() {
 
   std::println(std::cout, "  Testing: Rename race to 'Klingons'");
   {
-    ctx.assert_dispatch_success(g, {"name", "race", "Klingons"});
+    ctx.assert_dispatch_success(g, "name race Klingons");
 
     ctx.em.clear_cache();
     const auto* saved = ctx.em.peek_race(races.empire);
@@ -81,7 +81,7 @@ void test_name_star_persistence() {
 
   std::println(std::cout, "  Testing: Rename star to 'Alpha-Centauri'");
   {
-    ctx.assert_dispatch_success(g, {"name", "star", "Alpha-Centauri"});
+    ctx.assert_dispatch_success(g, "name star Alpha-Centauri");
 
     ctx.em.clear_cache();
     const auto* saved = ctx.em.peek_star(1);
@@ -91,7 +91,7 @@ void test_name_star_persistence() {
                  saved->get_name());
 
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"name", "star", "Alpha", "Centauri"});
+    ctx.assert_dispatch_rejected(g, "name star Alpha Centauri");
     test::expect_contains(g.out.str(),
                           "Spaces are not allowed in star, planet, or race "
                           "names.");
@@ -113,7 +113,7 @@ void test_name_planet_persistence() {
 
   std::println(std::cout, "  Testing: Rename planet to 'New-Earth'");
   {
-    ctx.assert_dispatch_success(g, {"name", "planet", "New-Earth"});
+    ctx.assert_dispatch_success(g, "name planet New-Earth");
 
     ctx.em.clear_cache();
     const auto* saved = ctx.em.peek_star(1);
@@ -123,15 +123,15 @@ void test_name_planet_persistence() {
                  saved->get_planet_name(1));
 
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"name", "planet", "New", "Earth"});
+    ctx.assert_dispatch_rejected(g, "name planet New Earth");
     test::expect_contains(g.out.str(),
                           "Spaces are not allowed in star, planet, or race "
                           "names.");
 
-    ctx.assert_dispatch_success(g, {"name", "planet", "Chi'ih-yu"});
+    ctx.assert_dispatch_success(g, "name planet Chi'ih-yu");
     test::expect_eq(ctx.em.peek_star(1)->get_planet_name(1), "Chi'ih-yu");
 
-    ctx.assert_dispatch_success(g, {"name", "planet", "Gil-galad"});
+    ctx.assert_dispatch_success(g, "name planet Gil-galad");
     test::expect_eq(ctx.em.peek_star(1)->get_planet_name(1), "Gil-galad");
   }
 
@@ -151,7 +151,7 @@ void test_name_invalid_formats() {
   // TEST: Less than 3 non-whitespace tokens (including trailing whitespace)
   {
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"name", "ship"});
+    ctx.assert_dispatch_rejected(g, "name ship");
     g.out.str("");
     test::expect_false(GB::commands::dispatch_command(g, GB::commands::name_cmd,
                                                       "name ship   "));
@@ -161,7 +161,7 @@ void test_name_invalid_formats() {
   // TEST: First char of name not alphanumeric -> "Illegal name format."
   {
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"name", "ship", "!invalid"});
+    ctx.assert_dispatch_rejected(g, "name ship !invalid");
     test::expect_contains(g.out.str(), "Illegal name format.");
   }
 
@@ -169,15 +169,15 @@ void test_name_invalid_formats() {
   // form."
   {
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"name", "race", "Val/halla"});
+    ctx.assert_dispatch_rejected(g, "name race Val/halla");
     test::expect_contains(g.out.str(), "Illegal name form.");
 
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"name", "race", "Bad_Name"});
+    ctx.assert_dispatch_rejected(g, "name race Bad_Name");
     test::expect_contains(g.out.str(), "Illegal name form.");
 
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"name", "race", "Star", "Empire"});
+    ctx.assert_dispatch_rejected(g, "name race Star Empire");
     test::expect_contains(g.out.str(),
                           "Spaces are not allowed in star, planet, or race "
                           "names.");
@@ -187,13 +187,13 @@ void test_name_invalid_formats() {
   // hyphens, apostrophes, periods, and exact 19-char boundary succeed.
   {
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"name", "race", "-HyphenStart"});
+    ctx.assert_dispatch_rejected(g, "name race -HyphenStart");
     test::expect_contains(g.out.str(), "Illegal name format.");
 
     g.set_governor(1);
-    ctx.assert_dispatch_success(g, {"name", "race", "1234567890123456789"});
+    ctx.assert_dispatch_success(g, "name race 1234567890123456789");
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"name", "race", "12345678901234567890"});
+    ctx.assert_dispatch_rejected(g, "name race 12345678901234567890");
     test::expect_contains(g.out.str(),
                           "Name too long (maximum 19 characters).");
   }
@@ -215,7 +215,7 @@ void test_name_governor() {
   // TEST: Rename governor 1 to 'Grand Moff'
   {
     g.out.str("");
-    ctx.assert_dispatch_success(g, {"name", "governor", "Grand", "Moff"});
+    ctx.assert_dispatch_success(g, "name governor Grand Moff");
     test::expect_contains(g.out.str(), "Name changed to `Grand Moff'.");
 
     ctx.em.clear_cache();
@@ -242,7 +242,7 @@ void test_name_block() {
   {
     g.set_governor(1);
     g.out.str("");
-    ctx.assert_dispatch_success(g, {"name", "block", "United", "Federation"});
+    ctx.assert_dispatch_success(g, "name block United Federation");
     test::expect_contains(g.out.str(), "Done.");
 
     const auto* saved = ctx.em.peek_block(races.empire);
@@ -271,7 +271,7 @@ void test_name_block() {
     ctx.em.mutate_race(races.empire, [](Race& r) { r.appoint_governor(2); });
     g.set_governor(2);
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"name", "block", "Rebel", "Alliance"});
+    ctx.assert_dispatch_rejected(g, "name block Rebel Alliance");
     test::expect_contains(g.out.str(),
                           "Only the leader (Governor 1) may use this command.");
   }
@@ -305,7 +305,7 @@ void test_name_factory_class() {
   {
     g.set_scope_ship(fac_id);
     g.out.str("");
-    ctx.assert_dispatch_success(g, {"name", "class", "Battleship"});
+    ctx.assert_dispatch_success(g, "name class Battleship");
     test::expect_contains(g.out.str(), "Class set.");
 
     ctx.em.clear_cache();
@@ -320,7 +320,7 @@ void test_name_factory_class() {
     ctx.em.mutate_ship(fac_id, [](Ship& f) { f.power_on(); });
     g.set_scope_ship(fac_id);
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"name", "class", "Cruiser"});
+    ctx.assert_dispatch_rejected(g, "name class Cruiser");
     test::expect_contains(g.out.str(), "This factory is already on line.");
   }
 
@@ -328,7 +328,7 @@ void test_name_factory_class() {
   {
     g.set_scope_ship(non_fac_id);
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"name", "class", "Destroyer"});
+    ctx.assert_dispatch_rejected(g, "name class Destroyer");
     test::expect_contains(g.out.str(), "You are not at a factory!");
   }
 
@@ -336,7 +336,7 @@ void test_name_factory_class() {
   {
     g.set_scope_univ();
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"name", "class", "Destroyer"});
+    ctx.assert_dispatch_rejected(g, "name class Destroyer");
     test::expect_contains(
         g.out.str(), "You have to 'cs' to a factory to name the ship class.");
   }
@@ -363,7 +363,7 @@ void test_name_permissions_scope_and_json() {
   {
     g.set_scope_star(1);
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"name", "star", "Forbidden"});
+    ctx.assert_dispatch_rejected(g, "name star Forbidden");
     test::expect_contains(g.out.str(), "Only deity can use this command.");
   }
 
@@ -371,7 +371,7 @@ void test_name_permissions_scope_and_json() {
   {
     g.set_scope_univ();
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"name", "star", "Forbidden"});
+    ctx.assert_dispatch_rejected(g, "name star Forbidden");
     test::expect_contains(g.out.str(),
                           "You have to 'cs' to a star to name it.");
   }
@@ -380,7 +380,7 @@ void test_name_permissions_scope_and_json() {
   {
     g.set_scope_planet(1, 1);
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"name", "planet", "Forbidden"});
+    ctx.assert_dispatch_rejected(g, "name planet Forbidden");
     test::expect_contains(g.out.str(), "Only deity can use this command.");
   }
 
@@ -388,7 +388,7 @@ void test_name_permissions_scope_and_json() {
   {
     g.set_scope_univ();
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"name", "planet", "Forbidden"});
+    ctx.assert_dispatch_rejected(g, "name planet Forbidden");
     test::expect_contains(g.out.str(),
                           "You have to 'cs' to a planet to name it.");
   }
@@ -398,7 +398,7 @@ void test_name_permissions_scope_and_json() {
     ctx.em.mutate_race(races.empire, [](Race& r) { r.appoint_governor(2); });
     g.set_governor(2);
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"name", "race", "Forbidden"});
+    ctx.assert_dispatch_rejected(g, "name race Forbidden");
     test::expect_contains(g.out.str(),
                           "Only the leader (Governor 1) may use this command.");
     g.set_governor(1);
@@ -408,7 +408,7 @@ void test_name_permissions_scope_and_json() {
   {
     g.set_scope_univ();
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"name", "ship", "Enterprise"});
+    ctx.assert_dispatch_rejected(g, "name ship Enterprise");
     test::expect_contains(g.out.str(),
                           "You have to 'cs' to a ship to name it.");
   }
@@ -416,7 +416,7 @@ void test_name_permissions_scope_and_json() {
   // TEST: Unknown target -> "I don't know what you mean."
   {
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"name", "sector", "Alpha"});
+    ctx.assert_dispatch_rejected(g, "name sector Alpha");
     test::expect_contains(g.out.str(), "I don't know what you mean.");
   }
 
@@ -431,11 +431,11 @@ void test_name_permissions_scope_and_json() {
     g.set_scope_ship(enemy_fac);
     const auto before_rejects = ctx.db.total_changes();
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"name", "ship", "Hijacked"});
+    ctx.assert_dispatch_rejected(g, "name ship Hijacked");
     test::expect_contains(g.out.str(), "You don't own ship #");
     g.set_scope_ship(enemy_fac);
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"name", "class", "HijackedClass"});
+    ctx.assert_dispatch_rejected(g, "name class HijackedClass");
     test::expect_contains(g.out.str(), "You don't own ship #");
     test::expect_eq(ctx.em.peek_ship(enemy_fac)->name(), "EnemyHull");
 
@@ -443,7 +443,7 @@ void test_name_permissions_scope_and_json() {
     g.set_scope_ship(ship_id);
     g.set_governor(2);
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"name", "ship", "WrongGov"});
+    ctx.assert_dispatch_rejected(g, "name ship WrongGov");
     test::expect_contains(g.out.str(), "You don't own ship #");
     test::expect_eq(ctx.db.total_changes(), before_rejects);
     g.set_governor(1);
@@ -456,7 +456,7 @@ void test_name_permissions_scope_and_json() {
     ctx.em.mutate_ship(ghost_ship, [&](Ship& s) { ctx.em.destroy_ship(s); });
     const auto before_ghost = ctx.db.total_changes();
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"name", "ship", "Ghost"});
+    ctx.assert_dispatch_rejected(g, "name ship Ghost");
     test::expect_contains(
         g.out.str(),
         std::format("Ship #{} no longer exists; scope reset", ghost_ship));
@@ -466,7 +466,7 @@ void test_name_permissions_scope_and_json() {
     g.set_god(true);
     g.set_scope_ship(enemy_fac);
     g.out.str("");
-    ctx.assert_dispatch_success(g, {"name", "ship", "DeityNamed"});
+    ctx.assert_dispatch_success(g, "name ship DeityNamed");
     test::expect_eq(ctx.em.peek_ship(enemy_fac)->name(), "DeityNamed");
     g.set_god(false);
   }
@@ -476,7 +476,7 @@ void test_name_permissions_scope_and_json() {
     g.set_ui_mode(UiMode::JSON);
     g.set_scope_ship(ship_id);
     g.out.str("");
-    ctx.assert_dispatch_success(g, {"name", "ship", "Defiant"});
+    ctx.assert_dispatch_success(g, "name ship Defiant");
     test::expect_contains(g.out.str(), R"("type":"message")");
     test::expect_contains(g.out.str(), R"(Name set.)");
     test::expect_contains(g.out.str(), R"("type":"ship")");

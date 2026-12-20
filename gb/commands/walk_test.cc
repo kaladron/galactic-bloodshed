@@ -69,7 +69,7 @@ void test_walk_role_and_domain_errors() {
   ctx.em.mutate_race(p1, [](Race& r) { r.set_role(RaceRole::Guest); });
   ctx.setup_game_obj(g, p1, 1);
   g.set_scope_univ();
-  ctx.assert_dispatch_rejected(g, {"walk", "1", "k"});
+  ctx.assert_dispatch_rejected(g, "walk 1 k");
   test::expect_contains(g.out.str(), "Guest races cannot use this command.");
 
   // Restore non-guest race
@@ -79,13 +79,13 @@ void test_walk_role_and_domain_errors() {
 
   // 2. Invalid ship number, extra args, & non-existent ship rejection
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"walk", "#1", "e", "extra"});
+  ctx.assert_dispatch_rejected(g, "walk #1 e extra");
   test::expect_contains(g.out.str(), "Syntax: walk <ship> <direction>");
-  ctx.assert_dispatch_rejected(g, {"walk", "0", "k"});
+  ctx.assert_dispatch_rejected(g, "walk 0 k");
   test::expect_contains(g.out.str(), "Bad ship number.");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"walk", "999", "k"});
+  ctx.assert_dispatch_rejected(g, "walk 999 k");
   test::expect_contains(g.out.str(), "No such ship.");
 
   // 3. Unowned ship rejection
@@ -96,8 +96,7 @@ void test_walk_role_and_domain_errors() {
                             .with_fuel(100.0)
                             .build();
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"walk", std::format("{}", enemy_afv.value), "k"});
+  ctx.assert_dispatch_rejected(g, std::format("walk {} k", enemy_afv.value));
   test::expect_contains(g.out.str(), "You do not control this ship.");
 
   // 4. Non-AFV ship rejection
@@ -108,8 +107,7 @@ void test_walk_role_and_domain_errors() {
                            .with_fuel(100.0)
                            .build();
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"walk", std::format("{}", pod_ship.value), "k"});
+  ctx.assert_dispatch_rejected(g, std::format("walk {} k", pod_ship.value));
   test::expect_contains(g.out.str(), "This ship doesn't walk!");
 
   // 5. Unlanded AFV rejection
@@ -120,8 +118,7 @@ void test_walk_role_and_domain_errors() {
                                .with_fuel(100.0)
                                .build();
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"walk", std::format("{}", orbiting_afv.value), "k"});
+  ctx.assert_dispatch_rejected(g, std::format("walk {} k", orbiting_afv.value));
   test::expect_contains(g.out.str(), "This ship is not landed on a planet.");
 
   // 6. Crewless AFV rejection
@@ -132,8 +129,7 @@ void test_walk_role_and_domain_errors() {
                                .with_fuel(100.0)
                                .build();
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"walk", std::format("{}", crewless_afv.value), "k"});
+  ctx.assert_dispatch_rejected(g, std::format("walk {} k", crewless_afv.value));
   test::expect_contains(g.out.str(), "No crew.");
 
   // 7. Insufficient fuel rejection
@@ -144,20 +140,20 @@ void test_walk_role_and_domain_errors() {
                                  .with_fuel(0.0)
                                  .build();
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"walk", std::format("{}", empty_fuel_afv.value), "k"});
+  ctx.assert_dispatch_rejected(g,
+                               std::format("walk {} k", empty_fuel_afv.value));
   test::expect_contains(g.out.str(), "You don't have 1.0 fuel to move it.");
 
   // 8. Illegal move direction & disliked sector condition
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"walk", "1", "5"});
+  ctx.assert_dispatch_rejected(g, "walk 1 5");
   test::expect_contains(g.out.str(), "Illegal move.");
 
   ctx.em.mutate_race(p1,
                      [](Race& r) { r.set_like(SectorType::SEC_MOUNT, 0.0); });
   ctx.setup_game_obj(g, p1, 1);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"walk", "1", "k"});
+  ctx.assert_dispatch_rejected(g, "walk 1 k");
   test::expect_contains(g.out.str(),
                         "Your ships cannot walk into that sector type!");
 
@@ -167,7 +163,7 @@ void test_walk_role_and_domain_errors() {
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(p1, 0); });
   ctx.setup_game_obj(g, p1, 1);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"walk", "1", "k"});
+  ctx.assert_dispatch_rejected(g, "walk 1 k");
   test::expect_contains(g.out.str(), "You don't have 1 action points there.");
 
   // 10. Deity bypasses Star AP check and walks into unowned sector while
@@ -180,7 +176,7 @@ void test_walk_role_and_domain_errors() {
   });
   g.set_god(true);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"walk", "1", "k"});
+  ctx.assert_dispatch_success(g, "walk 1 k");
   test::expect_eq(ctx.em.peek_ship(1)->land_coords(), Coordinates(5, 6));
 
   ctx.verify_universe_invariants();
@@ -196,7 +192,7 @@ void test_walk_happy_path() {
   g.set_scope_univ();
 
   // 3. Test walk command success - move south (k or '2')
-  ctx.assert_dispatch_success(g, {"walk", "1", "k"});
+  ctx.assert_dispatch_success(g, "walk 1 k");
 
   // Verify AFV moved and AP deducted
   ctx.em.clear_cache();
@@ -211,7 +207,7 @@ void test_walk_happy_path() {
 
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"walk", "1", "8"});
+  ctx.assert_dispatch_success(g, "walk 1 8");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), R"("type":"ship")");
   test::expect_contains(g.out.str(), R"("type":"star")");
@@ -262,8 +258,7 @@ void test_walk_afv_and_sector_combat() {
   g.set_scope_planet(1, 1);
 
   // Execute walk into hostile sector (5, 6)
-  ctx.assert_dispatch_success(
-      g, {"walk", std::format("{}", armed_afv.value), "k"});
+  ctx.assert_dispatch_success(g, std::format("walk {} k", armed_afv.value));
   test::expect_lt(ctx.em.peek_ship(enemy_afv)->destruct(), 1);
   test::expect_lt(ctx.em.peek_ship(armed_afv)->destruct(), 50);
 
@@ -286,13 +281,11 @@ void test_walk_afv_and_sector_combat() {
     p.sync_demographics(smap);
   });
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"walk", std::format("{}", unarmed_afv.value), "8"});
+  ctx.assert_dispatch_rejected(g, std::format("walk {} 8", unarmed_afv.value));
   test::expect_contains(g.out.str(), "Illegal coordinates");
 
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"walk", std::format("{}", unarmed_afv.value), "k"});
+  ctx.assert_dispatch_success(g, std::format("walk {} k", unarmed_afv.value));
   test::expect_contains(g.out.str(), "You have nothing to attack with!");
   test::expect_eq(ctx.em.peek_ship(unarmed_afv)->land_coords(),
                   Coordinates(2, 0));
@@ -324,8 +317,7 @@ void test_walk_afv_and_sector_combat() {
   ctx.em.mutate_sectormap(1, 1, [](SectorMap& smap) {
     smap.get(Coordinates{3, 1}).set_condition(SectorType::SEC_MOUNT);
   });
-  ctx.assert_dispatch_success(
-      g, {"walk", std::format("{}", doomed_afv.value), "k"});
+  ctx.assert_dispatch_success(g, std::format("walk {} k", doomed_afv.value));
   test::expect_throws<EntityNotFoundError>(
       [&] { (void)ctx.em.peek_ship(doomed_afv); });
 
@@ -373,8 +365,8 @@ void test_walk_afv_and_sector_combat() {
       p.sync_demographics(smap);
     });
     ctx.em.mutate_star(1, [](Star& s) { s.set_AP(p1, 50); });
-    ctx.assert_dispatch_success(
-        g, {"walk", std::format("{}", garrison_afv.value), "k"});
+    ctx.assert_dispatch_success(g,
+                                std::format("walk {} k", garrison_afv.value));
     const auto* s = ctx.em.peek_ship(garrison_afv);
     test::expect_true(s->alive());
     if (s->popn() == 0) {

@@ -61,7 +61,7 @@ void test_orbit_happy_path() {
   {
     g.set_scope_star(1);
 
-    ctx.assert_dispatch_success(g, {"orbit"});
+    ctx.assert_dispatch_success(g, "orbit");
 
     // Verify ships remain unchanged
     const auto* saved_ship = ctx.em.peek_ship(1);
@@ -78,7 +78,7 @@ void test_orbit_happy_path() {
     g.set_scope_star(1);
 
     g.out.str("");
-    ctx.assert_dispatch_success(g, {"orbit", "-1", "/TestStar"});
+    ctx.assert_dispatch_success(g, "orbit -1 /TestStar");
     // Planet 1 (TestPlanet) and Ship #1 (f #1) must both be suppressed
     // when -1 is passed (verifies suppress_id is not decremented to 0).
     test::expect_false(g.out.str().contains("TestPlanet"));
@@ -93,7 +93,7 @@ void test_orbit_happy_path() {
     g.set_scope_planet(1, 1);
 
     g.out.str("");
-    ctx.assert_dispatch_success(g, {"orbit"});
+    ctx.assert_dispatch_success(g, "orbit");
 
     std::string out = g.out.str();
     test::expect_contains(out, "TestPlanet");
@@ -107,20 +107,20 @@ void test_orbit_happy_path() {
     g.set_scope_star(1);
 
     g.out.str("");
-    ctx.assert_dispatch_success(g, {"orbit", "-s"});
+    ctx.assert_dispatch_success(g, "orbit -s");
     std::string out_no_ships = g.out.str();
     test::expect_contains(out_no_ships, "TestStar");
     test::expect_contains(out_no_ships, "TestPlanet");
     test::expect_false(out_no_ships.contains("f #1"));
 
     g.out.str("");
-    ctx.assert_dispatch_success(g, {"orbit", "-p"});
+    ctx.assert_dispatch_success(g, "orbit -p");
     std::string out_no_planet_names = g.out.str();
     test::expect_contains(out_no_planet_names, "TestStar");
     test::expect_false(out_no_planet_names.contains("TestPlanet"));
 
     g.out.str("");
-    ctx.assert_dispatch_success(g, {"orbit", "-S"});
+    ctx.assert_dispatch_success(g, "orbit -S");
     std::string out_no_star_names = g.out.str();
     test::expect_false(out_no_star_names.contains("TestStar"));
     test::expect_contains(out_no_star_names, "TestPlanet");
@@ -140,14 +140,14 @@ void test_orbit_happy_path() {
     g.race = ctx.em.peek_race(1);
 
     g.out.str("");
-    ctx.assert_dispatch_success(g, {"orbit"});
+    ctx.assert_dispatch_success(g, "orbit");
     std::string inv_out = g.out.str();
     test::expect_contains(inv_out, "\x1b[7m*\x1b[27m");
     test::expect_contains(inv_out, "\x1b[7mf #1\x1b[27m");
 
     g.set_ui_mode(UiMode::JSON);
     g.out.str("");
-    ctx.assert_dispatch_success(g, {"orbit"});
+    ctx.assert_dispatch_success(g, "orbit");
     std::string json_out = g.out.str();
     test::expect_contains(json_out, R"("type":"star")");
     test::expect_contains(json_out, R"("name":"TestStar")");
@@ -165,7 +165,7 @@ void test_orbit_happy_path() {
   {
     g.set_scope_univ();
 
-    ctx.assert_dispatch_success(g, {"orbit"});
+    ctx.assert_dispatch_success(g, "orbit");
 
     const auto* saved_ship = ctx.em.peek_ship(1);
     test::expect_ne(saved_ship, nullptr);
@@ -191,18 +191,18 @@ void test_orbit_domain_errors() {
   g.set_scope_star(1);
 
   // 1. Invalid option number format (non-numeric and trailing garbage)
-  ctx.assert_dispatch_rejected(g, {"orbit", "-abc"});
+  ctx.assert_dispatch_rejected(g, "orbit -abc");
   test::expect_contains(g.out.str(), "Bad number");
-  ctx.assert_dispatch_rejected(g, {"orbit", "-1abc"});
+  ctx.assert_dispatch_rejected(g, "orbit -1abc");
   test::expect_contains(g.out.str(), "Bad number");
 
   // 2. Invalid target scope path
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"orbit", "nonexistent/star"});
+  ctx.assert_dispatch_rejected(g, "orbit nonexistent/star");
   test::expect_contains(g.out.str(), "orbit: error in args.");
   // 3. Ship scope is rejected with "Bad scope."
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"orbit", "#1"});
+  ctx.assert_dispatch_rejected(g, "orbit #1");
   test::expect_contains(g.out.str(), "Bad scope.");
 }
 
@@ -277,7 +277,7 @@ void test_orbit_visibility_and_filtering() {
   ctx.em.mutate_race(1, [](Race& r) { r.governor(1).toggle.compat = true; });
   g.set_scope_star(1);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"orbit"});
+  ctx.assert_dispatch_success(g, "orbit");
   std::string star_out = g.out.str();
   test::expect_contains(star_out, "? HiddenWorld");
   test::expect_contains(star_out, std::format("+ #{}", mine1_id));
@@ -291,14 +291,14 @@ void test_orbit_visibility_and_filtering() {
   // god.
   ctx.em.mutate_ship(1, [](Ship& s) { s.admin_override_popn(0); });
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"orbit"});
+  ctx.assert_dispatch_success(g, "orbit");
   test::expect_false(g.out.str().contains(std::format("f #{}", fighter_id)));
 
   // God mode restores sight in star system without crewed ships and reveals
   // enemy space mines + unexplored planet types
   g.set_god(true);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"orbit"});
+  ctx.assert_dispatch_success(g, "orbit");
   test::expect_contains(g.out.str(), std::format("f #{}", fighter_id));
   test::expect_contains(g.out.str(), std::format("+ #{}", mine2_id));
   test::expect_false(g.out.str().contains("? HiddenWorld"));
@@ -309,7 +309,7 @@ void test_orbit_visibility_and_filtering() {
   // hidden when #3 has no crew, and -s / -3 flags work.
   g.set_scope_planet(1, 1);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"orbit"});
+  ctx.assert_dispatch_success(g, "orbit");
   test::expect_contains(g.out.str(), "s #3");
   test::expect_contains(g.out.str(), std::format("f #{}", plan_id));
   test::expect_false(g.out.str().contains(std::format("#{}", plan_mine_id)));
@@ -317,7 +317,7 @@ void test_orbit_visibility_and_filtering() {
 
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"orbit"});
+  ctx.assert_dispatch_success(g, "orbit");
   test::expect_false(
       g.out.str().contains(std::format(R"("id":{})", plan_mine_id)));
   g.set_ui_mode(UiMode::ASCII);
@@ -325,44 +325,44 @@ void test_orbit_visibility_and_filtering() {
   // Deity at planet scope sees the enemy orbital mine without needing #3 crew
   g.set_god(true);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"orbit"});
+  ctx.assert_dispatch_success(g, "orbit");
   test::expect_contains(g.out.str(), std::format("+ #{}", plan_mine_id));
   g.set_god(false);
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"orbit", "-3"});
+  ctx.assert_dispatch_success(g, "orbit -3");
   test::expect_false(g.out.str().contains("s #3"));
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"orbit", "-s"});
+  ctx.assert_dispatch_success(g, "orbit -s");
   test::expect_false(g.out.str().contains("s #3"));
 
   ctx.em.mutate_ship(3, [](Ship& s) { s.admin_override_popn(0); });
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"orbit"});
+  ctx.assert_dispatch_success(g, "orbit");
   test::expect_false(g.out.str().contains(std::format("f #{}", plan_id)));
 
   // 4. Universe scope: enemy deep-space ship hidden unless god; -1 and
   // -s flags filter universe stars and ships.
   g.set_scope_univ();
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"orbit"});
+  ctx.assert_dispatch_success(g, "orbit");
   test::expect_contains(g.out.str(), "C #2");
   test::expect_false(g.out.str().contains(std::format("#{}", deep_id)));
 
   g.set_god(true);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"orbit"});
+  ctx.assert_dispatch_success(g, "orbit");
   test::expect_contains(g.out.str(), std::format("C #{}", deep_id));
   g.set_god(false);
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"orbit", "-1", "-s"});
+  ctx.assert_dispatch_success(g, "orbit -1 -s");
   test::expect_false(g.out.str().contains("TestStar"));
   test::expect_false(g.out.str().contains("C #2"));
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"orbit", "-2"});
+  ctx.assert_dispatch_success(g, "orbit -2");
   test::expect_false(g.out.str().contains("C #2"));
 
   std::println(std::cout,
@@ -424,14 +424,14 @@ void test_orbit_space_mirror_aiming() {
   g.set_scope_star(1);
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"orbit"});
+  ctx.assert_dispatch_success(g, "orbit");
   test::expect_contains(g.out.str(), "M #4 (aim: 3)");
 
   // 4. Extreme zoom at universe scope clamps distant coordinates safely
-  ctx.assert_dispatch_success(g, {"zoom", "1e-6"});
+  ctx.assert_dispatch_success(g, "zoom 1e-6");
   g.set_scope_univ();
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"orbit"});
+  ctx.assert_dispatch_success(g, "orbit");
   test::expect_contains(g.out.str(), "TestStar");
 
   std::println(std::cout, "    ✓ Space mirror targeting, direction heading, "

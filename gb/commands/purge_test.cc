@@ -28,12 +28,12 @@ void test_purge_as_god() {
   g.set_god(true);
 
   // 1. Happy Path: Deity successfully purges news in ASCII and JSON modes
-  ctx.assert_dispatch_success(g, {"purge"});
+  ctx.assert_dispatch_success(g, "purge");
   test::expect_contains(g.out.str(), "Purged all news.");
-  ctx.assert_dispatch_rejected(g, {"purge", "extra"});
+  ctx.assert_dispatch_rejected(g, "purge extra");
   test::expect_contains(g.out.str(), "Syntax: purge");
   g.set_ui_mode(UiMode::JSON);
-  ctx.assert_dispatch_success(g, {"purge"});
+  ctx.assert_dispatch_success(g, "purge");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), R"("message":"Purged all news.\n")");
 }
@@ -50,7 +50,7 @@ void test_purge_as_mortal() {
   g.set_god(false);
 
   // 2. Role Rejection: Mortal player is rejected
-  ctx.assert_dispatch_rejected(g, {"purge"});
+  ctx.assert_dispatch_rejected(g, "purge");
   test::expect_contains(g.out.str(), "Only deity can use this command.");
 }
 

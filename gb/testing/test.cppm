@@ -653,16 +653,7 @@ public:
                                ap_t expected_univ_ap_deducted = 0);
 
   /// Helper to assert successful dispatch for registered commands.
-  template <typename S>
-    requires std::convertible_to<const S&, std::string_view>
-  void assert_dispatch_success(GameObj& g, const S& command,
-                               ap_t expected_star_ap_deducted = 0,
-                               ap_t expected_univ_ap_deducted = 0) {
-    assert_dispatch_success_line(g, std::string_view{command},
-                                 expected_star_ap_deducted,
-                                 expected_univ_ap_deducted);
-  }
-  void assert_dispatch_success(GameObj& g, const command_t& argv,
+  void assert_dispatch_success(GameObj& g, std::string_view command,
                                ap_t expected_star_ap_deducted = 0,
                                ap_t expected_univ_ap_deducted = 0);
 
@@ -672,12 +663,7 @@ public:
                                 std::string_view command);
 
   /// Helper to assert rejected dispatch for registered commands.
-  template <typename S>
-    requires std::convertible_to<const S&, std::string_view>
-  void assert_dispatch_rejected(GameObj& g, const S& command) {
-    assert_dispatch_rejected_line(g, std::string_view{command});
-  }
-  void assert_dispatch_rejected(GameObj& g, const command_t& argv);
+  void assert_dispatch_rejected(GameObj& g, std::string_view command);
 
   /// RAII guard suspending automatic post-dispatch invariant verification on
   /// this TestContext (e.g. for intentional degraded-table tests).
@@ -753,10 +739,6 @@ public:
       const std::optional<GB::creator::UniverseConfig>& config = std::nullopt);
 
 private:
-  void assert_dispatch_success_line(GameObj& g, std::string_view command,
-                                    ap_t expected_star_ap_deducted,
-                                    ap_t expected_univ_ap_deducted);
-  void assert_dispatch_rejected_line(GameObj& g, std::string_view command);
   bool auto_verify_invariants_{true};
 };
 
@@ -775,8 +757,6 @@ public:
 
   TestCommandMatrix& with_valid_command(std::string_view command);
   TestCommandMatrix& with_invalid_command(std::string_view command);
-  TestCommandMatrix& with_valid_argv(const command_t& argv);
-  TestCommandMatrix& with_invalid_argv(const command_t& argv);
   TestCommandMatrix& with_invalid_scopes(std::vector<Place> scopes);
   TestCommandMatrix& with_expected_star_ap(ap_t ap);
   TestCommandMatrix& with_expected_univ_ap(ap_t ap);

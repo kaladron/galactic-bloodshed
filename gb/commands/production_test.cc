@@ -51,7 +51,7 @@ void test_production_dispatch() {
   ctx.setup_game_obj(g, p1, 1);
 
   // 1. Production report for all stars (no args)
-  ctx.assert_dispatch_success(g, {"production"});
+  ctx.assert_dispatch_success(g, "production");
   test::expect_contains(g.out.str(), "Production Report");
   test::expect_contains(g.out.str(), "Sol/Eart");
 
@@ -60,26 +60,26 @@ void test_production_dispatch() {
   ctx.em.mutate_planet(1, 2,
                        [](Planet& planet) { planet.mark_explored_by(p1); });
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"production", "/Sol/Earth"});
+  ctx.assert_dispatch_success(g, "production /Sol/Earth");
   test::expect_contains(g.out.str(), "Sol/Eart");
   test::expect_false(g.out.str().contains("Sol/Mars"));
 
   // Star-scoped argument includes all colonies under that star
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"production", "/Sol"});
+  ctx.assert_dispatch_success(g, "production /Sol");
   test::expect_contains(g.out.str(), "Sol/Eart");
 
   // Non-controlling governor filters out colonies
   ctx.em.mutate_race(p1, [](Race& r) { r.appoint_governor(2); });
   g.set_governor(governor_t{2});
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"production", "/Sol"});
+  ctx.assert_dispatch_success(g, "production /Sol");
   test::expect_false(g.out.str().contains("Sol/Eart"));
   g.set_governor(governor_t{1});
 
   // 3. Bad location warnings (no duplicate PlaceError text) and ship places
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"production", "/InvalidStar", "/", "#1"});
+  ctx.assert_dispatch_success(g, "production /InvalidStar / #1");
   test::expect_contains(g.out.str(), "Bad location `/InvalidStar`.");
   test::expect_contains(g.out.str(), "Bad location `/`.");
   test::expect_contains(g.out.str(), "Bad location `#1`.");
@@ -88,16 +88,16 @@ void test_production_dispatch() {
   // 4. Unexplored star handling (all stars and specific planet via god)
   ctx.em.mutate_star(3, [](Star& s) { s.clear_explored_by(p1); });
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"production"});
+  ctx.assert_dispatch_success(g, "production");
   g.set_god(true);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"production", "/Antares/Antares-Prime"});
+  ctx.assert_dispatch_success(g, "production /Antares/Antares-Prime");
   g.set_god(false);
 
   // 5. UiMode::JSON output (including bad_locations error stanzas)
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"production", "/Sol/Earth", "/InvalidStar"});
+  ctx.assert_dispatch_success(g, "production /Sol/Earth /InvalidStar");
   test::expect_contains(g.out.str(), R"("type":"error")");
   test::expect_contains(g.out.str(), R"("code":"bad_location")");
   test::expect_contains(g.out.str(), R"("type":"planet")");

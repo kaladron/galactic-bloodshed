@@ -51,7 +51,7 @@ void test_segment_matrix() {
   test::expect_contains(out, "Segment completed.");
   const std::time_t anchored_update =
       ctx.em.peek_server_state()->next_update_time;
-  ctx.assert_dispatch_success(g, {"@@segment", "0"});
+  ctx.assert_dispatch_success(g, "@@segment 0");
   test::expect_eq(ctx.em.peek_server_state()->next_update_time,
                   anchored_update);
 
@@ -68,14 +68,14 @@ void test_segment_matrix() {
   ctx.setup_game_obj(g, 1, 1);
   g.set_god(true);
   for (std::string_view bad : {"invalid", "2abc", "-1"}) {
-    ctx.assert_dispatch_rejected(g, {"@@segment", std::string(bad)});
+    ctx.assert_dispatch_rejected(g, std::format("@@segment {}", bad));
     test::expect_contains(
         g.out.str(),
         "Invalid segment number: expected a non-negative integer.");
   }
-  ctx.assert_dispatch_rejected(g, {"@@segment", "5"});
+  ctx.assert_dispatch_rejected(g, "@@segment 5");
   test::expect_contains(g.out.str(), "Invalid segment number.");
-  ctx.assert_dispatch_rejected(g, {"@@segment", "1", "extra"});
+  ctx.assert_dispatch_rejected(g, "@@segment 1 extra");
   test::expect_contains(g.out.str(), "Syntax: @@segment [seg_num]");
 
   // --- Case 4: Scope Testing and JSON mode ---
@@ -92,7 +92,7 @@ void test_segment_matrix() {
   }
   test::expect_eq(ctx.em.peek_server_state()->nsegments_done, 4U);
   g.set_ui_mode(UiMode::JSON);
-  ctx.assert_dispatch_success(g, {"@@segment", "2"});
+  ctx.assert_dispatch_success(g, "@@segment 2");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(),
                         "Starting segment movement...\\nSegment completed.\\n");

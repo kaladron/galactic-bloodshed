@@ -42,7 +42,7 @@ int main() {
   ctx.em.mutate_race(p1, [](Race& r) { r.set_role(RaceRole::Guest); });
   ctx.setup_game_obj(g, p1, 1);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"uninvite", "Klingons"});
+  ctx.assert_dispatch_rejected(g, "uninvite Klingons");
   test::expect_contains(g.out.str(), "Guest races cannot use this command.");
   std::println(std::cout, "    ✓ Guest rejection verified");
 
@@ -52,7 +52,7 @@ int main() {
   // 2. Non-leader (governor != 1) rejection
   ctx.setup_game_obj(g, p1, 2);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"uninvite", "Klingons"});
+  ctx.assert_dispatch_rejected(g, "uninvite Klingons");
   test::expect_contains(g.out.str(),
                         "Only the leader (Governor 1) may use this command.");
   std::println(std::cout, "    ✓ Governor rejection verified");
@@ -61,24 +61,24 @@ int main() {
 
   // 3. Self-uninvite rejection
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"uninvite", "Federation"});
+  ctx.assert_dispatch_rejected(g, "uninvite Federation");
   test::expect_contains(g.out.str(), "Not needed, you are the leader.");
   std::println(std::cout, "    ✓ Self-uninvite rejection verified");
 
   // 4. Unknown player and extra-arg rejection
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"uninvite", "Nobody"});
+  ctx.assert_dispatch_rejected(g, "uninvite Nobody");
   test::expect_contains(g.out.str(), "No such player.");
   test::expect_false(g.out.str().contains("Syntax:"));
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"uninvite", "Klingons", "extra"});
+  ctx.assert_dispatch_rejected(g, "uninvite Klingons extra");
   test::expect_contains(g.out.str(), "Syntax: uninvite <player>");
   std::println(std::cout,
                "    ✓ Unknown player and extra-arg rejection verified");
 
   // 5. Successful uninvite (ASCII mode)
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"uninvite", "Klingons"});
+  ctx.assert_dispatch_success(g, "uninvite Klingons");
   ctx.em.clear_cache();
   const auto* b_uninvited = ctx.em.peek_block(p1);
   test::expect_ne(b_uninvited, nullptr);
@@ -93,7 +93,7 @@ int main() {
   // 6. Successful uninvite in UiMode::JSON
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"uninvite", "Klingons"});
+  ctx.assert_dispatch_success(g, "uninvite Klingons");
   test::expect_contains(g.out.str(), R"("type":"block")");
   test::expect_contains(g.out.str(), R"("name":"TheAlliance")");
   g.set_ui_mode(UiMode::ASCII);

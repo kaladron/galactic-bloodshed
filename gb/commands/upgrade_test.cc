@@ -38,14 +38,14 @@ void test_upgrade_command() {
   // 1. Scope rejection at UNIV scope
   g.set_scope_univ();
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "armor", "2"});
+  ctx.assert_dispatch_rejected(g, "upgrade armor 2");
   test::expect_contains(g.out.str(), "Invalid scope for this command.");
   std::println(std::cout, "    ✓ Scope rejection at universe level verified");
 
   // 2. Scope rejection at STAR scope
   g.set_scope_star(1);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "armor", "2"});
+  ctx.assert_dispatch_rejected(g, "upgrade armor 2");
   test::expect_contains(g.out.str(), "Invalid scope for this command.");
   std::println(std::cout, "    ✓ Scope rejection at star level verified");
 
@@ -55,7 +55,7 @@ void test_upgrade_command() {
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_ship(ship_id);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "armor", "2"});
+  ctx.assert_dispatch_rejected(g, "upgrade armor 2");
   test::expect_contains(g.out.str(), "Guest races cannot use this command.");
   std::println(std::cout, "    ✓ Guest rejection verified");
 
@@ -83,7 +83,7 @@ void test_upgrade_command() {
 
     // upgrade armor target_armor
     ctx.assert_dispatch_success(
-        g, {"upgrade", "armor", std::to_string(target_armor)}, 1);
+        g, std::format("upgrade armor {}", target_armor), 1);
 
     // Clear cache to force reload from database
     ctx.em.clear_cache();
@@ -123,7 +123,7 @@ void test_upgrade_command() {
 
     // upgrade speed target_speed
     ctx.assert_dispatch_success(
-        g, {"upgrade", "speed", std::to_string(target_speed)}, 1);
+        g, std::format("upgrade speed {}", target_speed), 1);
 
     ctx.em.clear_cache();
 
@@ -191,13 +191,13 @@ void test_upgrade_numeric_attributes_and_validations() {
 
   // Negative value rejected
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "armor", "-1"});
+  ctx.assert_dispatch_rejected(g, "upgrade armor -1");
   test::expect_contains(g.out.str(),
                         "Invalid value: expected a non-negative integer.");
 
   // Unknown characteristic rejected
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "shields", "10"});
+  ctx.assert_dispatch_rejected(g, "upgrade shields 10");
   test::expect_contains(g.out.str(), "Unknown characteristic.");
 
   // Downgrade rejected when build_cost exceeds candidate cost
@@ -205,8 +205,8 @@ void test_upgrade_numeric_attributes_and_validations() {
                      [](Ship& s) { s.set_build_cost(s.build_cost() + 500); });
   const auto cur_armor = ctx.em.peek_ship(ship_id)->armor();
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"upgrade", "armor", std::to_string(cur_armor + 1)});
+  ctx.assert_dispatch_rejected(g,
+                               std::format("upgrade armor {}", cur_armor + 1));
   test::expect_contains(g.out.str(), "You cannot downgrade ships!");
   ctx.em.mutate_ship(ship_id, [](Ship& s) {
     s.set_build_cost(static_cast<resource_t>(cost(s)));
@@ -214,29 +214,28 @@ void test_upgrade_numeric_attributes_and_validations() {
 
   // Upgrade crew, cargo, hangar, fuel, destruct
   const auto target_crew = ctx.em.peek_ship(ship_id)->max_crew() + 10;
-  ctx.assert_dispatch_success(
-      g, {"upgrade", "crew", std::to_string(target_crew)}, 1);
+  ctx.assert_dispatch_success(g, std::format("upgrade crew {}", target_crew),
+                              1);
   test::expect_eq(ctx.em.peek_ship(ship_id)->max_crew(), target_crew);
 
   const auto target_cargo = ctx.em.peek_ship(ship_id)->max_resource() + 20;
-  ctx.assert_dispatch_success(
-      g, {"upgrade", "cargo", std::to_string(target_cargo)}, 1);
+  ctx.assert_dispatch_success(g, std::format("upgrade cargo {}", target_cargo),
+                              1);
   test::expect_eq(ctx.em.peek_ship(ship_id)->max_resource(), target_cargo);
 
   const auto target_hangar = ctx.em.peek_ship(ship_id)->max_hangar() + 5;
   ctx.assert_dispatch_success(
-      g, {"upgrade", "hangar", std::to_string(target_hangar)}, 1);
+      g, std::format("upgrade hangar {}", target_hangar), 1);
   test::expect_eq(ctx.em.peek_ship(ship_id)->max_hangar(), target_hangar);
 
   const auto target_fuel = ctx.em.peek_ship(ship_id)->max_fuel() + 25;
   ctx.assert_dispatch_success(
-      g, {"upgrade", "fuel", std::format("{}", static_cast<int>(target_fuel))},
-      1);
+      g, std::format("upgrade fuel {}", static_cast<int>(target_fuel)), 1);
   test::expect_eq(ctx.em.peek_ship(ship_id)->max_fuel(), target_fuel);
 
   const auto target_destruct = ctx.em.peek_ship(ship_id)->max_destruct() + 15;
   ctx.assert_dispatch_success(
-      g, {"upgrade", "destruct", std::to_string(target_destruct)}, 1);
+      g, std::format("upgrade destruct {}", target_destruct), 1);
   test::expect_eq(ctx.em.peek_ship(ship_id)->max_destruct(), target_destruct);
 
   std::println(std::cout,
@@ -275,67 +274,65 @@ void test_upgrade_weapons_and_systems() {
 
   // Primary battery validation & upgrades
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "primary"});
+  ctx.assert_dispatch_rejected(g, "upgrade primary");
   test::expect_contains(g.out.str(), "Missing gun characteristic.");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "primary", "strength"});
+  ctx.assert_dispatch_rejected(g, "upgrade primary strength");
   test::expect_contains(g.out.str(), "Missing strength.");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "primary", "strength", "-3"});
+  ctx.assert_dispatch_rejected(g, "upgrade primary strength -3");
   test::expect_contains(g.out.str(),
                         "Invalid strength: expected a non-negative integer.");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "primary", "caliber"});
+  ctx.assert_dispatch_rejected(g, "upgrade primary caliber");
   test::expect_contains(g.out.str(), "Missing caliber.");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "primary", "caliber", "super"});
+  ctx.assert_dispatch_rejected(g, "upgrade primary caliber super");
   test::expect_contains(g.out.str(),
                         "Invalid caliber: expected light, medium, or heavy.");
 
   // Upgrade primary caliber from light -> medium -> heavy, and strength -> 4
-  ctx.assert_dispatch_success(g, {"upgrade", "primary", "caliber", "medium"},
-                              1);
+  ctx.assert_dispatch_success(g, "upgrade primary caliber medium", 1);
   test::expect_eq(ctx.em.peek_ship(ship_id)->primary_battery().caliber(),
                   guntype_t::MEDIUM);
 
-  ctx.assert_dispatch_success(g, {"upgrade", "primary", "caliber", "heavy"}, 1);
+  ctx.assert_dispatch_success(g, "upgrade primary caliber heavy", 1);
   test::expect_eq(ctx.em.peek_ship(ship_id)->primary_battery().caliber(),
                   guntype_t::HEAVY);
 
-  ctx.assert_dispatch_success(g, {"upgrade", "primary", "strength", "4"}, 1);
+  ctx.assert_dispatch_success(g, "upgrade primary strength 4", 1);
   test::expect_eq(ctx.em.peek_ship(ship_id)->primary_battery().count(), 4U);
 
   // Secondary battery upgrades
-  ctx.assert_dispatch_success(g, {"upgrade", "secondary", "caliber", "medium"},
-                              1);
+  ctx.assert_dispatch_success(g, "upgrade secondary caliber medium", 1);
   test::expect_eq(ctx.em.peek_ship(ship_id)->secondary_battery().caliber(),
                   guntype_t::MEDIUM);
 
-  ctx.assert_dispatch_success(g, {"upgrade", "secondary", "strength", "3"}, 1);
+  ctx.assert_dispatch_success(g, "upgrade secondary strength 3", 1);
   test::expect_eq(ctx.em.peek_ship(ship_id)->secondary_battery().count(), 3U);
 
   // Boolean systems & CEW before tech discoveries
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "mount"});
+  ctx.assert_dispatch_rejected(g, "upgrade mount");
   test::expect_contains(
       g.out.str(), "Your race does not now how to utilize crystal power yet.");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "hyperdrive"});
+  ctx.assert_dispatch_rejected(g, "upgrade hyperdrive");
   test::expect_contains(
       g.out.str(),
       "That characteristic either doesn't exist or can't be modified.");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "laser"});
+  ctx.assert_dispatch_rejected(g, "upgrade laser");
   test::expect_contains(g.out.str(), "Your race cannot build lasers.");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "cew", "strength", "50"});
+  ctx.assert_dispatch_rejected(g, "upgrade cew strength 50");
   test::expect_contains(g.out.str(),
                         "Your race cannot build confined energy weapons.");
 
@@ -351,25 +348,25 @@ void test_upgrade_weapons_and_systems() {
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_ship(ship_id);
 
-  ctx.assert_dispatch_success(g, {"upgrade", "mount"}, 1);
+  ctx.assert_dispatch_success(g, "upgrade mount", 1);
   test::expect_true(ctx.em.peek_ship(ship_id)->mount());
 
-  ctx.assert_dispatch_success(g, {"upgrade", "hyperdrive"}, 1);
+  ctx.assert_dispatch_success(g, "upgrade hyperdrive", 1);
   test::expect_true(ctx.em.peek_ship(ship_id)->hyper_drive().has);
 
-  ctx.assert_dispatch_success(g, {"upgrade", "laser"}, 1);
+  ctx.assert_dispatch_success(g, "upgrade laser", 1);
   test::expect_true(ctx.em.peek_ship(ship_id)->laser());
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "laser"});
+  ctx.assert_dispatch_rejected(g, "upgrade laser");
   test::expect_contains(
       g.out.str(),
       "That characteristic either doesn't exist or can't be modified.");
 
-  ctx.assert_dispatch_success(g, {"upgrade", "cew", "strength", "50"}, 1);
+  ctx.assert_dispatch_success(g, "upgrade cew strength 50", 1);
   test::expect_eq(ctx.em.peek_ship(ship_id)->cew(), 50);
 
-  ctx.assert_dispatch_success(g, {"upgrade", "cew", "range", "100"}, 1);
+  ctx.assert_dispatch_success(g, "upgrade cew range 100", 1);
   test::expect_eq(ctx.em.peek_ship(ship_id)->cew_range(), 100);
 
   std::println(std::cout,
@@ -437,13 +434,13 @@ void test_upgrade_preconditions_and_carrier_hangar() {
   // Factory rejection
   g.set_scope_ship(factory_id);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "armor", "5"});
+  ctx.assert_dispatch_rejected(g, "upgrade armor 5");
   test::expect_contains(g.out.str(), "You can't upgrade factories.");
 
   // Pod rejection
   g.set_scope_ship(pod_id);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "armor", "5"});
+  ctx.assert_dispatch_rejected(g, "upgrade armor 5");
   test::expect_contains(g.out.str(), "This ship cannot be upgraded.");
 
   // Damaged ship rejection
@@ -452,19 +449,19 @@ void test_upgrade_preconditions_and_carrier_hangar() {
   });
   g.set_scope_ship(cruiser_id);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "armor", "10"});
+  ctx.assert_dispatch_rejected(g, "upgrade armor 10");
   test::expect_contains(g.out.str(), "You cannot upgrade damaged ships.");
   ctx.em.mutate_ship(cruiser_id, [](Ship& s) { s.repair_damage(10); });
 
   // Carrier hangar overflow rejection when expanding hangar by +50
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "hangar", "80"});
+  ctx.assert_dispatch_rejected(g, "upgrade hangar 80");
   test::expect_contains(g.out.str(), "Not enough free hangar space on");
 
   // Expand carrier max_hangar and verify docked cruiser upgrade updates carrier
   ctx.em.mutate_ship(carrier_id,
                      [](Ship& c) { c.admin_override_max_hangar(500); });
-  ctx.assert_dispatch_success(g, {"upgrade", "hangar", "80"}, 1);
+  ctx.assert_dispatch_success(g, "upgrade hangar 80", 1);
   const auto new_cruiser_size = ctx.em.peek_ship(cruiser_id)->size();
   test::expect_gt(new_cruiser_size, initial_cruiser_size);
   test::expect_eq(ctx.em.peek_ship(carrier_id)->hangar(), new_cruiser_size);
@@ -474,7 +471,7 @@ void test_upgrade_preconditions_and_carrier_hangar() {
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_ship(cruiser_id);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "armor", "20"});
+  ctx.assert_dispatch_rejected(g, "upgrade armor 20");
   test::expect_contains(g.out.str(),
                         "This upgrade requires an engineering technology of");
 
@@ -485,7 +482,7 @@ void test_upgrade_preconditions_and_carrier_hangar() {
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_ship(cruiser_id);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "armor", "20"});
+  ctx.assert_dispatch_rejected(g, "upgrade armor 20");
   test::expect_contains(g.out.str(),
                         "resources on board to make this modification.");
 
@@ -536,13 +533,13 @@ void test_upgrade_json_god_mode_and_edge_cases() {
   // Rejected at non-SHIP scope
   g.set_scope_star(1);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "armor", "5"});
+  ctx.assert_dispatch_rejected(g, "upgrade armor 5");
   test::expect_contains(g.out.str(), "Invalid scope for this command.");
 
   // Non-commandable ship rejection (owned by Nomads)
   g.set_scope_ship(ship2_id);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "armor", "5"});
+  ctx.assert_dispatch_rejected(g, "upgrade armor 5");
   test::expect_contains(g.out.str(),
                         std::format("You don't own ship #{}.", ship2_id));
 
@@ -551,36 +548,36 @@ void test_upgrade_json_god_mode_and_edge_cases() {
 
   // 1. NoCaliberDefined when upgrading battery strength with NONE caliber
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "primary", "strength", "2"});
+  ctx.assert_dispatch_rejected(g, "upgrade primary strength 2");
   test::expect_contains(g.out.str(), "No caliber defined.");
 
   // 2. InvalidGunCharacteristic when 3rd arg is unknown
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "primary", "range", "5"});
+  ctx.assert_dispatch_rejected(g, "upgrade primary range 5");
   test::expect_contains(
       g.out.str(), "Invalid gun characteristic: expected strength or caliber.");
 
   // 3. CEW option validation, surplus trailing token rejection, and missing
   // args
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "cew"});
+  ctx.assert_dispatch_rejected(g, "upgrade cew");
   test::expect_contains(g.out.str(), "Missing CEW option.");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "cew", "strength"});
+  ctx.assert_dispatch_rejected(g, "upgrade cew strength");
   test::expect_contains(g.out.str(), "Missing strength.");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "cew", "range"});
+  ctx.assert_dispatch_rejected(g, "upgrade cew range");
   test::expect_contains(g.out.str(), "Missing range.");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "cew", "caliber", "10"});
+  ctx.assert_dispatch_rejected(g, "upgrade cew caliber 10");
   test::expect_contains(g.out.str(),
                         "Invalid CEW option: expected strength or range.");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "cew", "strength", "-5"});
+  ctx.assert_dispatch_rejected(g, "upgrade cew strength -5");
   test::expect_contains(g.out.str(),
                         "Invalid strength: expected a non-negative integer.");
 
@@ -591,9 +588,8 @@ void test_upgrade_json_god_mode_and_edge_cases() {
     s.set_active_battery(ActiveBattery::NONE);
     s.set_build_cost(static_cast<resource_t>(cost(s)));
   });
-  ctx.assert_dispatch_success(g, {"upgrade", "secondary", "caliber", "medium"},
-                              1);
-  ctx.assert_dispatch_success(g, {"upgrade", "secondary", "strength", "2"}, 1);
+  ctx.assert_dispatch_success(g, "upgrade secondary caliber medium", 1);
+  ctx.assert_dispatch_success(g, "upgrade secondary strength 2", 1);
   test::expect_eq(ctx.em.peek_ship(ship1_id)->active_battery(),
                   ActiveBattery::SECONDARY);
 
@@ -606,9 +602,8 @@ void test_upgrade_json_god_mode_and_edge_cases() {
     s.recalculate_hull_stats();
   });
   const double base_mass_before = ctx.em.peek_ship(ship1_id)->base_mass();
-  ctx.assert_dispatch_success(g, {"upgrade", "primary", "caliber", "medium"},
-                              1);
-  ctx.assert_dispatch_success(g, {"upgrade", "primary", "strength", "2"}, 1);
+  ctx.assert_dispatch_success(g, "upgrade primary caliber medium", 1);
+  ctx.assert_dispatch_success(g, "upgrade primary strength 2", 1);
   test::expect_eq(ctx.em.peek_ship(ship1_id)->active_battery(),
                   ActiveBattery::PRIMARY);
   test::expect_gt(ctx.em.peek_ship(ship1_id)->base_mass(), base_mass_before);
@@ -618,11 +613,11 @@ void test_upgrade_json_god_mode_and_edge_cases() {
   // rejections (0r, 0 AP)
   const auto cur_res_cap = ctx.em.peek_ship(ship1_id)->max_resource();
   ctx.assert_dispatch_success(
-      g, {"upgrade", "resource", std::to_string(cur_res_cap + 1)}, 1);
+      g, std::format("upgrade resource {}", cur_res_cap + 1), 1);
   test::expect_eq(ctx.em.peek_ship(ship1_id)->max_resource(), cur_res_cap + 1);
   g.out.str("");
   ctx.assert_dispatch_success(
-      g, {"upgrade", "resource", std::to_string(cur_res_cap + 2)}, 1);
+      g, std::format("upgrade resource {}", cur_res_cap + 2), 1);
   test::expect_eq(ctx.em.peek_ship(ship1_id)->max_resource(), cur_res_cap + 2);
   test::expect_contains(g.out.str(),
                         "Characteristic modified at a cost of 1 resources.");
@@ -631,43 +626,41 @@ void test_upgrade_json_god_mode_and_edge_cases() {
   const auto ap_before_reject = ctx.em.peek_star(1)->AP(races.empire);
   const auto cur_armor = ctx.em.peek_ship(ship1_id)->armor();
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "armor"});
+  ctx.assert_dispatch_rejected(g, "upgrade armor");
   test::expect_contains(g.out.str(), "Missing value.");
 
   // Surplus trailing tokens rejected per mode with 0 AP and 0 resources spent
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "mount", "extra"});
+  ctx.assert_dispatch_rejected(g, "upgrade mount extra");
   test::expect_contains(g.out.str(), "Too many arguments.");
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "armor", "20", "extra"});
+  ctx.assert_dispatch_rejected(g, "upgrade armor 20 extra");
   test::expect_contains(g.out.str(), "Too many arguments.");
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"upgrade", "primary", "strength", "4", "extra"});
+  ctx.assert_dispatch_rejected(g, "upgrade primary strength 4 extra");
   test::expect_contains(g.out.str(), "Syntax: upgrade");
   test::expect_eq(ctx.em.peek_ship(ship1_id)->resource(), res_before_reject);
   test::expect_eq(ctx.em.peek_star(1)->AP(races.empire), ap_before_reject);
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"upgrade", "armor", std::to_string(cur_armor - 1)});
-  test::expect_contains(g.out.str(), "You cannot downgrade ships!");
-
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "primary", "strength", "1"});
-  test::expect_contains(g.out.str(), "You cannot downgrade ships!");
-
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "primary", "caliber", "light"});
-  test::expect_contains(g.out.str(), "You cannot downgrade ships!");
-
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "speed", "0"});
-  test::expect_contains(g.out.str(), "You cannot downgrade ships!");
-
-  g.out.str("");
   ctx.assert_dispatch_rejected(g,
-                               {"upgrade", "armor", std::to_string(cur_armor)});
+                               std::format("upgrade armor {}", cur_armor - 1));
+  test::expect_contains(g.out.str(), "You cannot downgrade ships!");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, "upgrade primary strength 1");
+  test::expect_contains(g.out.str(), "You cannot downgrade ships!");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, "upgrade primary caliber light");
+  test::expect_contains(g.out.str(), "You cannot downgrade ships!");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, "upgrade speed 0");
+  test::expect_contains(g.out.str(), "You cannot downgrade ships!");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, std::format("upgrade armor {}", cur_armor));
   test::expect_contains(g.out.str(), "No change;");
   test::expect_eq(ctx.em.peek_ship(ship1_id)->resource(), res_before_reject);
   test::expect_eq(ctx.em.peek_star(1)->AP(races.empire), ap_before_reject);
@@ -687,7 +680,7 @@ void test_upgrade_json_god_mode_and_edge_cases() {
   god_g.set_scope_ship(deity_ship_id);
   god_g.set_ui_mode(UiMode::JSON);
   const auto res_before_god = ctx.em.peek_ship(deity_ship_id)->resource();
-  ctx.assert_dispatch_success(god_g, {"upgrade", "armor", "50"}, 0);
+  ctx.assert_dispatch_success(god_g, "upgrade armor 50", 0);
   test::expect_contains(god_g.out.str(), R"("type":"message")");
   test::expect_contains(god_g.out.str(),
                         "Characteristic modified at a cost of 0 resources.");
@@ -717,9 +710,9 @@ void test_upgrade_json_god_mode_and_edge_cases() {
                                    .build();
   g.set_scope_ship(landed_ftr);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "cargo", "10"});
+  ctx.assert_dispatch_rejected(g, "upgrade cargo 10");
   test::expect_contains(g.out.str(), "doesn't exist or can't be modified");
-  ctx.assert_dispatch_success(g, {"upgrade", "armor", "5"}, 1);
+  ctx.assert_dispatch_success(g, "upgrade armor 5", 1);
   test::expect_eq(ctx.em.peek_ship(landed_ftr)->armor(), 5);
   test::expect_lt(ctx.em.peek_planet(1, 1)
                       ->colony(races.empire)
@@ -744,7 +737,7 @@ void test_upgrade_json_god_mode_and_edge_cases() {
     c.load_docked_craft(*ctx.em.peek_ship(berthed_ftr));
   });
   g.set_scope_ship(berthed_ftr);
-  ctx.assert_dispatch_success(g, {"upgrade", "armor", "5"}, 1);
+  ctx.assert_dispatch_success(g, "upgrade armor 5", 1);
   test::expect_eq(ctx.em.peek_ship(berthed_ftr)->armor(), 5);
   test::expect_lt(ctx.em.peek_ship(carrier)->resource(), 300);
 
@@ -752,7 +745,7 @@ void test_upgrade_json_god_mode_and_edge_cases() {
   // stockpile
   ctx.em.mutate_ship(carrier, [&](Ship& c) { c.set_owner(races.nomad); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "armor", "6"});
+  ctx.assert_dispatch_rejected(g, "upgrade armor 6");
   test::expect_contains(g.out.str(), "resources on board");
 
   const shipnum_t gr_id = TestShipBuilder(ctx.em, ShipType::OTYPE_GR)
@@ -763,20 +756,20 @@ void test_upgrade_json_god_mode_and_edge_cases() {
                               .build();
   g.set_scope_ship(gr_id);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "cew", "strength", "5"});
+  ctx.assert_dispatch_rejected(g, "upgrade cew strength 5");
   test::expect_contains(g.out.str(), "doesn't exist or can't be modified");
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "secondary", "strength", "5"});
+  ctx.assert_dispatch_rejected(g, "upgrade secondary strength 5");
   test::expect_contains(g.out.str(), "doesn't exist or can't be modified");
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "secondary", "caliber", "light"});
+  ctx.assert_dispatch_rejected(g, "upgrade secondary caliber light");
   test::expect_contains(g.out.str(), "doesn't exist or can't be modified");
 
   // In-system 0 Star AP rejected cleanly before mutating the ship
   ctx.em.mutate_star(1, [&](Star& s) { s.set_AP(races.empire, 0); });
   g.set_scope_ship(gr_id);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "armor", "5"});
+  ctx.assert_dispatch_rejected(g, "upgrade armor 5");
   test::expect_contains(g.out.str(), "You don't have 1 action points there.");
   ctx.em.mutate_star(1, [&](Star& s) { s.set_AP(races.empire, 50); });
 
@@ -788,13 +781,13 @@ void test_upgrade_json_god_mode_and_edge_cases() {
                                   .with_resource(200)
                                   .build();
   ctx.em.mutate_universe([&](Universe& u) { u.set_AP(races.empire, 0); });
-  ctx.assert_dispatch_success(g, {"cs", std::format("#{}", deep_ship)});
+  ctx.assert_dispatch_success(g, std::format("cs #{}", deep_ship));
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"upgrade", "armor", "6"});
+  ctx.assert_dispatch_rejected(g, "upgrade armor 6");
   test::expect_contains(g.out.str(), "You need 1 universe action point.");
 
   ctx.em.mutate_universe([&](Universe& u) { u.set_AP(races.empire, 5); });
-  ctx.assert_dispatch_success(g, {"upgrade", "armor", "6"}, 0, 1);
+  ctx.assert_dispatch_success(g, "upgrade armor 6", 0, 1);
   test::expect_eq(ctx.em.peek_ship(deep_ship)->armor(), 6);
   test::expect_eq(ctx.em.peek_universe()->get_AP(races.empire), 4);
 
@@ -806,7 +799,7 @@ void test_upgrade_json_god_mode_and_edge_cases() {
           .build();
   god_g.set_ui_mode(UiMode::ASCII);
   god_g.set_scope_ship(deity_deep_ship);
-  ctx.assert_dispatch_success(god_g, {"upgrade", "armor", "6"}, 0, 0);
+  ctx.assert_dispatch_success(god_g, "upgrade armor 6", 0, 0);
   test::expect_eq(ctx.em.peek_ship(deity_deep_ship)->armor(), 6);
 
   std::println(std::cout,

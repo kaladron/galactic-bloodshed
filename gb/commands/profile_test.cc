@@ -49,7 +49,7 @@ void test_profile_dispatch() {
   g.set_scope_planet(1, 1);
 
   // 1. Profile for self (default baseline: capital, normal race, mortal)
-  ctx.assert_dispatch_success(g, {"profile"});
+  ctx.assert_dispatch_success(g, "profile");
   std::string out = g.out.str();
   test::expect_contains(out, "Racial profile for Federation");
   test::expect_contains(out, "Default Scope: /Sol/Earth");
@@ -79,7 +79,7 @@ void test_profile_dispatch() {
   });
   g.set_god(true);
 
-  ctx.assert_dispatch_success(g, {"profile"});
+  ctx.assert_dispatch_success(g, "profile");
   out = g.out.str();
   test::expect_contains(out, "*** Diety Status ***");
   test::expect_contains(out, "NO DESIGNATED CAPITAL!!");
@@ -111,10 +111,10 @@ void test_profile_dispatch() {
     r.set_mass(0.75);
   });
 
-  ctx.assert_dispatch_success(g, {"profile", "Klingons"});
+  ctx.assert_dispatch_success(g, "profile Klingons");
   out = g.out.str();
 
-  ctx.assert_dispatch_rejected(g, {"profile", "2", "extra"});
+  ctx.assert_dispatch_rejected(g, "profile 2 extra");
   test::expect_contains(g.out.str(), "Syntax: profile [<race name>]");
   test::expect_contains(out, "Race report on Klingons");
   test::expect_contains(out, "Personal: Warrior empire");
@@ -130,7 +130,7 @@ void test_profile_dispatch() {
   ctx.em.mutate_race(p1,
                      [](Race& r) { r.set_translation(p2, Percentage{30}); });
 
-  ctx.assert_dispatch_success(g, {"profile", "3"});
+  ctx.assert_dispatch_success(g, "profile 3");
   out = g.out.str();
   test::expect_contains(out, "Race report on Klingons");
   test::expect_contains(out, "Unknown Race");
@@ -147,7 +147,7 @@ void test_profile_dispatch() {
     r.set_metamorph(true);
   });
 
-  ctx.assert_dispatch_success(g, {"profile", "3"});
+  ctx.assert_dispatch_success(g, "profile 3");
   out = g.out.str();
   test::expect_false(out.contains("*** Deity Status ***"));
   test::expect_contains(out, "Metamorphic Race");
@@ -158,7 +158,7 @@ void test_profile_dispatch() {
   // r.god())
   ctx.em.mutate_race(p2, [](Race& r) { r.set_role(RaceRole::God); });
 
-  ctx.assert_dispatch_success(g, {"profile", "3"});
+  ctx.assert_dispatch_success(g, "profile 3");
   out = g.out.str();
   test::expect_contains(out, "*** Deity Status ***");
   std::println(std::cout, "    ✓ Mutual deity status verified");
@@ -166,26 +166,26 @@ void test_profile_dispatch() {
   // 7. JSON mode rendering for both self and other profile
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"profile"});
+  ctx.assert_dispatch_success(g, "profile");
   test::expect_contains(g.out.str(), R"("type":"race")");
   test::expect_contains(g.out.str(), R"("name":"Federation")");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"profile", "3"});
+  ctx.assert_dispatch_success(g, "profile 3");
   test::expect_contains(g.out.str(), R"("type":"race")");
   test::expect_contains(g.out.str(), R"("name":"Klingons")");
   g.set_ui_mode(UiMode::ASCII);
   std::println(std::cout, "    ✓ JSON mode profile rendering verified");
 
   // 8. Error case: non-existent player
-  ctx.assert_dispatch_rejected(g, {"profile", "99"});
+  ctx.assert_dispatch_rejected(g, "profile 99");
   test::expect_contains(g.out.str(), "Player does not exist");
   std::println(std::cout, "    ✓ Non-existent player rejected");
 
   // 9. Command matrix validation (roles, guests, governor, scopes)
   TestCommandMatrix(ctx, "profile")
-      .with_valid_argv({"profile"})
-      .with_invalid_argv({"profile", "99"})
+      .with_valid_command("profile")
+      .with_invalid_command("profile 99")
       .run_matrix(g);
 }
 
@@ -201,7 +201,7 @@ void test_profile_disembodied_race() {
   ctx.setup_game_obj(g, 1, 1);
   g.set_scope_univ();
 
-  ctx.assert_dispatch_success(g, {"profile"});
+  ctx.assert_dispatch_success(g, "profile");
   const std::string out = g.out.str();
   test::expect_contains(out, "*** Diety Status ***");
   test::expect_contains(out, "Default Scope: /None/None");
@@ -215,7 +215,7 @@ void test_profile_disembodied_race() {
     r.governor(Race::leader_id).homeplanetnum = 1;
   });
   ctx.setup_game_obj(g, 1, 1);
-  ctx.assert_dispatch_success(g, {"profile"});
+  ctx.assert_dispatch_success(g, "profile");
   test::expect_contains(g.out.str(), "Default Scope: /VoidStar/None");
 
   // homeplanetnum = 0 on populated star reports /Sol/None; out-of-bounds
@@ -225,13 +225,13 @@ void test_profile_disembodied_race() {
     r.governor(Race::leader_id).homeplanetnum = 0;
   });
   ctx.setup_game_obj(g, 1, 1);
-  ctx.assert_dispatch_success(g, {"profile"});
+  ctx.assert_dispatch_success(g, "profile");
   test::expect_contains(g.out.str(), "Default Scope: /Sol/None");
 
   ctx.em.mutate_race(
       1, [](Race& r) { r.governor(Race::leader_id).homesystem = 99; });
   ctx.setup_game_obj(g, 1, 1);
-  ctx.assert_dispatch_success(g, {"profile"});
+  ctx.assert_dispatch_success(g, "profile");
   test::expect_contains(g.out.str(), "Default Scope: /None/None");
 }
 

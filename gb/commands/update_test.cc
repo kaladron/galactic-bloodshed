@@ -51,7 +51,7 @@ void test_update_matrix() {
   // --- Case 3: Scope Testing and JSON mode ---
   ctx.setup_game_obj(g, 1, 1);
   g.set_god(true);
-  ctx.assert_dispatch_rejected(g, {"@@update", "extra"});
+  ctx.assert_dispatch_rejected(g, "@@update extra");
   test::expect_contains(g.out.str(), "Syntax: @@update");
   const auto probe_id = TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)
                             .owned_by(1, 1)
@@ -65,7 +65,7 @@ void test_update_matrix() {
         g, GB::commands::update_cmd, "@@update"));
   }
   g.set_ui_mode(UiMode::JSON);
-  ctx.assert_dispatch_success(g, {"@@update"});
+  ctx.assert_dispatch_success(g, "@@update");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(),
                         "Starting update...\\nUpdate completed.\\n");

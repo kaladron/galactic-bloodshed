@@ -461,11 +461,11 @@ The application layer handles player interaction, input parsing, command dispatc
    - **Role & Privilege Rules**: Restricts execution based on player roles (e.g. deity-only, prohibiting guest races, leader-only Governor 1, or star system control).
    - **Allowed Scopes**: Restricts execution to valid game scopes (Universe, Star, Planet, Ship, or combinations).
    - **Action Point (AP) Costs**: Specifies whether a command is free, costs fixed AP (deducted from Star or Universe), or computes dynamic costs per action.
-   - **Syntax & Argument Requirements**: Defines minimum argument counts and usage syntax strings.
+   - **Syntax & Argument Requirements**: Defines minimum/maximum argument counts and usage syntax strings.
 
 2. **Centralized Dispatch, Atomic Transactions, & `SocketOutbox`**:
    The dispatch pipeline (`dispatch_command()`) centralizes all preconditions and transaction boundaries around the command handler:
-   - Verifies permissions, valid scope, and minimum arguments.
+   - Verifies permissions, valid scope, and argument count bounds (zero-allocation token count over the raw wire line).
    - Pre-checks that the player has sufficient AP to pay the command's fixed cost.
    - Opens an `EntityManager::Transaction` (`BEGIN IMMEDIATE`) and `SessionRegistry::begin_outbox()`.
    - For non-deity `Guest` sessions (`g.race->Guest && !g.god()`), activates `EntityManager::ReadOnlyScope` (backed by the connection-wide `Database::ReadOnlyScope` counter) so any mutable handle acquisition, entity creation/deletion, or SQLite write throws `ReadOnlyError` fail-closed, rolling back the transaction and `SocketOutbox` and reporting `"Guest races cannot modify game state."` (while non-Guest `ReadOnlyError` violations rethrow fail-fast).
@@ -478,7 +478,7 @@ The application layer handles player interaction, input parsing, command dispatc
 
 ```mermaid
 flowchart TD
-    Cmd["Player Inputs Command String"] --> Parse["Server Parses argv"]
+    Cmd["Player Inputs Command String"] --> Parse["ArgCursor Tokenizes Wire Line"]
     Parse --> Lookup["Registry Resolves CommandDescriptor"]
     Lookup --> Roles{"Role Check"}
     Roles -- Fail --> ErrRole["Present Permission Error"]
@@ -894,10 +894,10 @@ ctx.setup_game_obj(g, races.empire, 1);
 g.set_scope_planet(1, 1);
 
 // Happy Path: Executes and verifies AP deduction
-ctx.assert_dispatch_success(g, tax_cmd, {"tax", "15"}, /*expected_star_ap_deducted=*/1);
+ctx.assert_dispatch_success(g, tax_cmd, "tax 15", /*expected_star_ap_deducted=*/1);
 
 // Insufficient AP / Role Rejection: Rejected with 0 AP deducted
-ctx.assert_dispatch_rejected(g, tax_cmd, {"tax", "15"});
+ctx.assert_dispatch_rejected(g, tax_cmd, "tax 15");
 ```
 
 ---

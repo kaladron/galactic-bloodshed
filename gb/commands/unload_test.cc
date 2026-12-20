@@ -60,36 +60,30 @@ void test_unload_happy_path() {
     return ctx.em.peek_planet(1, 1)->colony(trader_player).commodity(type);
   };
 
-  ctx.assert_dispatch_success(
-      g, {"unload", std::format("#{}", ship_id.value), "r", "50"});
+  ctx.assert_dispatch_success(g, std::format("unload #{} r 50", ship_id.value));
   test::expect_eq(ctx.em.peek_ship(ship_id)->resource(), 150);
   test::expect_eq(trader_commodity(CommodType::RESOURCE), 550);
 
   // Default full unload when amount is omitted (amt == 0 -> lim.lolim)
-  ctx.assert_dispatch_success(
-      g, {"unload", std::format("#{}", ship_id.value), "r"});
+  ctx.assert_dispatch_success(g, std::format("unload #{} r", ship_id.value));
   test::expect_eq(ctx.em.peek_ship(ship_id)->resource(), 0);
   test::expect_eq(trader_commodity(CommodType::RESOURCE), 700);
 
-  ctx.assert_dispatch_success(
-      g, {"unload", std::format("#{}", ship_id.value), "f", "40"});
+  ctx.assert_dispatch_success(g, std::format("unload #{} f 40", ship_id.value));
   test::expect_eq(ctx.em.peek_ship(ship_id)->fuel(), 60.0);
   test::expect_eq(trader_commodity(CommodType::FUEL), 1040);
 
-  ctx.assert_dispatch_success(
-      g, {"unload", std::format("#{}", ship_id.value), "d", "20"});
+  ctx.assert_dispatch_success(g, std::format("unload #{} d 20", ship_id.value));
   test::expect_eq(ctx.em.peek_ship(ship_id)->destruct(), 30);
   test::expect_eq(trader_commodity(CommodType::DESTRUCT), 220);
 
-  ctx.assert_dispatch_success(
-      g, {"unload", std::format("#{}", ship_id.value), "x", "4"});
+  ctx.assert_dispatch_success(g, std::format("unload #{} x 4", ship_id.value));
   test::expect_eq(ctx.em.peek_ship(ship_id)->crystals(), 6);
   test::expect_eq(trader_commodity(CommodType::CRYSTAL), 54);
 
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"unload", std::format("#{}", ship_id.value), "x", "2"});
+  ctx.assert_dispatch_success(g, std::format("unload #{} x 2", ship_id.value));
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), R"("type":"ship")");
   test::expect_contains(g.out.str(), "transferred");
@@ -132,12 +126,12 @@ void test_unload_syntax_and_errors() {
   g.set_scope_planet(1, 1);
 
   // 1. Min args check (< 3 args) and max args check (> 4 args)
-  ctx.assert_dispatch_rejected(g, {"unload", "#1"});
+  ctx.assert_dispatch_rejected(g, "unload #1");
   test::expect_contains(g.out.str(),
                         "Syntax: unload <ship> <commodity> [<amount>]");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"unload", "#1", "r", "10", "extra"});
+  ctx.assert_dispatch_rejected(g, "unload #1 r 10 extra");
   test::expect_contains(g.out.str(),
                         "Syntax: unload <ship> <commodity> [<amount>]");
 
@@ -145,58 +139,53 @@ void test_unload_syntax_and_errors() {
   for (const auto& bad_amt : {"notanumber", "50abc", "-9223372036854775808"}) {
     g.out.str("");
     ctx.assert_dispatch_rejected(
-        g, {"unload", std::format("#{}", ship_id.value), "r", bad_amt});
+        g, std::format("unload #{} r {}", ship_id.value, bad_amt));
     test::expect_contains(g.out.str(), "Invalid amount");
   }
 
   // 4. Unknown commodity
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"unload", std::format("#{}", ship_id.value), "z", "10"});
+  ctx.assert_dispatch_rejected(g,
+                               std::format("unload #{} z 10", ship_id.value));
   test::expect_contains(g.out.str(), "No such commodity");
 
   // 5. Out-of-bounds unload amount (amt < lim.lolim) and negative unload amount
   // (amt > lim.uplim)
   g.out.str("");
   ctx.assert_dispatch_rejected(
-      g, {"unload", std::format("#{}", ship_id.value), "r", "999999"});
+      g, std::format("unload #{} r 999999", ship_id.value));
   test::expect_contains(g.out.str(), "you can only transfer between");
 
   g.out.str("");
   ctx.assert_dispatch_rejected(
-      g, {"unload", std::format("#{}", ship_id.value), "r", "-999999"});
+      g, std::format("unload #{} r -999999", ship_id.value));
   test::expect_contains(g.out.str(), "you can only transfer between");
 
   // 6. Von Neumann machine unload rejection (explicit and default amount)
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"unload", std::format("#{}", vn_id.value), "r", "10"});
+  ctx.assert_dispatch_rejected(g, std::format("unload #{} r 10", vn_id.value));
   test::expect_contains(g.out.str(), "You can't unload VNs");
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"unload", std::format("#{}", vn_id.value), "r"});
+  ctx.assert_dispatch_rejected(g, std::format("unload #{} r", vn_id.value));
   test::expect_contains(g.out.str(), "You can't unload VNs");
 
   // 7. Boobytrap transitions when unloading destruct from robot ship:
   // partial unload (10->6) reports still boobytrapped, full unload (6->0)
   // reports disarmed, and 0->0 stays silent.
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"unload", std::format("#{}", robot_id.value), "d", "4"});
+  ctx.assert_dispatch_success(g, std::format("unload #{} d 4", robot_id.value));
   test::expect_contains(g.out.str(),
                         std::format("+{} MineShip [{}] still boobytrapped.",
                                     robot_id.value, trader_player));
 
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"unload", std::format("#{}", robot_id.value), "d", "6"});
+  ctx.assert_dispatch_success(g, std::format("unload #{} d 6", robot_id.value));
   test::expect_contains(g.out.str(),
                         std::format("+{} MineShip [{}] no longer boobytrapped.",
                                     robot_id.value, trader_player));
 
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"unload", std::format("#{}", robot_id.value), "d"});
+  ctx.assert_dispatch_success(g, std::format("unload #{} d", robot_id.value));
   test::expect_contains(g.out.str(), "0 destruct transferred.");
   test::expect_false(g.out.str().contains("boobytrapped"));
 
@@ -243,33 +232,27 @@ void test_unload_ship_to_ship_and_alien_telegrams() {
   ctx.setup_game_obj(g, trader_player, 1);
   g.set_scope_star(1);
 
-  ctx.assert_dispatch_success(
-      g, {"unload", std::format("#{}", s1_id.value), "r", "40"});
+  ctx.assert_dispatch_success(g, std::format("unload #{} r 40", s1_id.value));
   test::expect_eq(ctx.em.peek_ship(s1_id)->resource(), 60);
   test::expect_eq(ctx.em.peek_ship(s2_id)->resource(), 140);
 
-  ctx.assert_dispatch_success(
-      g, {"unload", std::format("#{}", s1_id.value), "f", "20"});
+  ctx.assert_dispatch_success(g, std::format("unload #{} f 20", s1_id.value));
   test::expect_eq(ctx.em.peek_ship(s1_id)->fuel(), 60.0);
   test::expect_eq(ctx.em.peek_ship(s2_id)->fuel(), 120.0);
 
-  ctx.assert_dispatch_success(
-      g, {"unload", std::format("#{}", s1_id.value), "d", "15"});
+  ctx.assert_dispatch_success(g, std::format("unload #{} d 15", s1_id.value));
   test::expect_eq(ctx.em.peek_ship(s1_id)->destruct(), 15);
   test::expect_eq(ctx.em.peek_ship(s2_id)->destruct(), 65);
 
-  ctx.assert_dispatch_success(
-      g, {"unload", std::format("#{}", s1_id.value), "x", "5"});
+  ctx.assert_dispatch_success(g, std::format("unload #{} x 5", s1_id.value));
   test::expect_eq(ctx.em.peek_ship(s1_id)->crystals(), 10);
   test::expect_eq(ctx.em.peek_ship(s2_id)->crystals(), 15);
 
-  ctx.assert_dispatch_success(
-      g, {"unload", std::format("#{}", s1_id.value), "c", "3"});
+  ctx.assert_dispatch_success(g, std::format("unload #{} c 3", s1_id.value));
   test::expect_eq(ctx.em.peek_ship(s1_id)->popn(), 6);
   test::expect_eq(ctx.em.peek_ship(s2_id)->popn(), 13);
 
-  ctx.assert_dispatch_success(
-      g, {"unload", std::format("#{}", s1_id.value), "m", "1"});
+  ctx.assert_dispatch_success(g, std::format("unload #{} m 1", s1_id.value));
   test::expect_eq(ctx.em.peek_ship(s1_id)->troops(), 3);
   test::expect_eq(ctx.em.peek_ship(s2_id)->troops(), 6);
 
@@ -290,12 +273,9 @@ void test_unload_ship_to_ship_and_alien_telegrams() {
   ctx.em.mutate_ship(alien_id,
                      [&](Ship& alien) { alien.dock_with_ship(s1_id); });
 
-  ctx.assert_dispatch_success(
-      g, {"unload", std::format("#{}", s1_id.value), "r", "10"});
-  ctx.assert_dispatch_success(
-      g, {"unload", std::format("#{}", s1_id.value), "f", "10"});
-  ctx.assert_dispatch_success(
-      g, {"unload", std::format("#{}", s1_id.value), "d", "5"});
+  ctx.assert_dispatch_success(g, std::format("unload #{} r 10", s1_id.value));
+  ctx.assert_dispatch_success(g, std::format("unload #{} f 10", s1_id.value));
+  ctx.assert_dispatch_success(g, std::format("unload #{} d 5", s1_id.value));
   test::expect_eq(ctx.em.peek_ship(alien_id)->resource(), 110);
   test::expect_eq(ctx.em.peek_ship(alien_id)->fuel(), 20.0);
   test::expect_eq(ctx.em.peek_ship(alien_id)->destruct(), 15);
@@ -369,7 +349,7 @@ void test_unload_onto_alien_sector() {
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(trader_player, 0); });
   g.out.str("");
   ctx.assert_dispatch_rejected(
-      g, {"unload", std::format("#{}", assault_id.value), "m", "50"});
+      g, std::format("unload #{} m 50", assault_id.value));
   test::expect_contains(g.out.str(), "You don't have 1 action points there.");
   test::expect_eq(
       ctx.em.peek_race(trader_player)->translation_for(alien_player), 0);
@@ -379,7 +359,7 @@ void test_unload_onto_alien_sector() {
   // 1. Victory assault with troops (and metamorph body absorption)
   g.out.str("");
   ctx.assert_dispatch_success(
-      g, {"unload", std::format("#{}", assault_id.value), "m", "50"}, 1);
+      g, std::format("unload #{} m 50", assault_id.value), 1);
   test::expect_contains(g.out.str(),
                         "That sector is already occupied by another player!");
   test::expect_contains(g.out.str(), "VICTORY! The sector is yours!");
@@ -408,7 +388,7 @@ void test_unload_onto_alien_sector() {
 
   g.out.str("");
   ctx.assert_dispatch_success(
-      g, {"unload", std::format("#{}", assault_id.value), "m", "5"}, 1);
+      g, std::format("unload #{} m 5", assault_id.value), 1);
   test::expect_contains(g.out.str(), "DEFEAT!  Your assault was repulsed.");
   test::expect_contains(g.out.str(), "Metamorphs have absorbed");
   test::expect_eq(ctx.em.peek_sectormap(1, 1)->get({2, 2}).get_owner(),
@@ -417,7 +397,7 @@ void test_unload_onto_alien_sector() {
 
   g.out.str("");
   ctx.assert_dispatch_success(
-      g, {"unload", std::format("#{}", assault_id.value), "c", "5"}, 1);
+      g, std::format("unload #{} c 5", assault_id.value), 1);
   test::expect_contains(g.out.str(), "DEFEAT!  Your assault was repulsed.");
   ctx.verify_universe_invariants();
 
@@ -439,7 +419,7 @@ void test_unload_onto_alien_sector() {
   });
   g.out.str("");
   ctx.assert_dispatch_success(
-      g, {"unload", std::format("#{}", assault_id.value), "c", "50"}, 1);
+      g, std::format("unload #{} c 50", assault_id.value), 1);
   test::expect_contains(g.out.str(), "VICTORY! The sector is yours!");
   test::expect_eq(ctx.em.peek_sectormap(1, 1)->get({2, 2}).get_owner(),
                   trader_player);
@@ -451,8 +431,8 @@ void test_unload_onto_alien_sector() {
   });
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(trader_player, 0); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"unload", std::format("#{}", assault_id.value), "m", "5"});
+  ctx.assert_dispatch_rejected(g,
+                               std::format("unload #{} m 5", assault_id.value));
   test::expect_contains(g.out.str(), "You don't have 1 action points there.");
   ctx.verify_universe_invariants();
   std::println(std::cout, "✓ Amphibious alien sector assaults verified");

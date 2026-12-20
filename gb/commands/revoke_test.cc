@@ -27,57 +27,57 @@ void test_revoke_validation_and_transfers() {
   GameObj g(ctx.em, registry);
   ctx.setup_game_obj(g, 1, 1);
 
-  ctx.assert_dispatch_rejected(g, {"revoke", "2"});
+  ctx.assert_dispatch_rejected(g, "revoke 2");
   test::expect_contains(g.out.str(),
                         "Syntax: revoke <gov> <password> [<target>]");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"revoke", "2", "secret123", "3", "extra"});
+  ctx.assert_dispatch_rejected(g, "revoke 2 secret123 3 extra");
   test::expect_contains(g.out.str(),
                         "Syntax: revoke <gov> <password> [<target>]");
 
   for (const std::string_view bad_gov : {"abc", "0"}) {
     g.out.str("");
     ctx.assert_dispatch_rejected(g,
-                                 {"revoke", std::string{bad_gov}, "secret123"});
+                                 std::format("revoke {} secret123", bad_gov));
     test::expect_contains(g.out.str(),
                           "Invalid governor: expected a positive integer.");
     test::expect_contains(g.out.str(), "Syntax: revoke ");
   }
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"revoke", "1", "leadpass"});
+  ctx.assert_dispatch_rejected(g, "revoke 1 leadpass");
   test::expect_contains(g.out.str(), "You can't revoke your leadership!");
 
   for (const std::string_view bad_target : {"abc", "0"}) {
     g.out.str("");
     ctx.assert_dispatch_rejected(
-        g, {"revoke", "2", "secret123", std::string{bad_target}});
+        g, std::format("revoke 2 secret123 {}", bad_target));
     test::expect_contains(
         g.out.str(), "Invalid target governor: expected a positive integer.");
     test::expect_contains(g.out.str(), "Syntax: revoke ");
   }
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"revoke", "9", "secret123"});
+  ctx.assert_dispatch_rejected(g, "revoke 9 secret123");
   test::expect_contains(g.out.str(), "That governor is not active");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"revoke", "2", "wrongpass"});
+  ctx.assert_dispatch_rejected(g, "revoke 2 wrongpass");
   test::expect_contains(g.out.str(), "Incorrect password");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"revoke", "2", "secret123", "9"});
+  ctx.assert_dispatch_rejected(g, "revoke 2 secret123 9");
   test::expect_contains(g.out.str(), "Bad target governor");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"revoke", "2", "secret123", "2"});
+  ctx.assert_dispatch_rejected(g, "revoke 2 secret123 2");
   test::expect_contains(g.out.str(), "Bad target governor");
   test::expect_true(registry.is_connected(1, 2));
 
   g.out.str("");
   ctx.setup_game_obj(g, 1, 2);
-  ctx.assert_dispatch_rejected(g, {"revoke", "3", "secret789"});
+  ctx.assert_dispatch_rejected(g, "revoke 3 secret789");
   test::expect_contains(g.out.str(),
                         "Only the leader (Governor 1) may use this command");
 
@@ -113,7 +113,7 @@ void test_revoke_validation_and_transfers() {
 
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"revoke", "2", "secret123", "3"});
+  ctx.assert_dispatch_success(g, "revoke 2 secret123 3");
   test::expect_false(ctx.em.peek_race(1)->has_governor(2));
   test::expect_eq(ctx.em.peek_race(1)->governor(3).money(), money_t{550});
   test::expect_eq(ctx.em.peek_star(1)->governor(1), governor_t{3});
@@ -132,14 +132,14 @@ void test_revoke_validation_and_transfers() {
 
   g.set_ui_mode(UiMode::ASCII);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"revoke", "3", "secret789"});
+  ctx.assert_dispatch_success(g, "revoke 3 secret789");
   test::expect_contains(g.out.str(), "Done.");
   test::expect_false(ctx.em.peek_race(1)->has_governor(3));
   test::expect_eq(ctx.em.peek_race(1)->leader().money(), money_t{550});
 
   ctx.em.mutate_race(1, [](Race& r) { r.set_role(RaceRole::Guest); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"revoke", "2", "secret123"});
+  ctx.assert_dispatch_rejected(g, "revoke 2 secret123");
   test::expect_contains(g.out.str(), "Guest races cannot use this command");
 }
 

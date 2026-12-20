@@ -122,16 +122,6 @@ TestCommandMatrix::with_invalid_command(std::string_view command) {
   return *this;
 }
 
-TestCommandMatrix& TestCommandMatrix::with_valid_argv(const command_t& argv) {
-  return with_valid_command(argv | std::views::join_with(' ') |
-                            std::ranges::to<std::string>());
-}
-
-TestCommandMatrix& TestCommandMatrix::with_invalid_argv(const command_t& argv) {
-  return with_invalid_command(argv | std::views::join_with(' ') |
-                              std::ranges::to<std::string>());
-}
-
 TestCommandMatrix&
 TestCommandMatrix::with_invalid_scopes(std::vector<Place> scopes) {
   invalid_scopes_ = std::move(scopes);

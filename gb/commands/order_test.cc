@@ -70,7 +70,7 @@ void test_order_happy_path() {
 
   std::println(std::cout, "Set ship defense order");
   {
-    ctx.assert_dispatch_success(g, {"order", "#1", "defense", "on"});
+    ctx.assert_dispatch_success(g, "order #1 defense on");
     ctx.em.clear_cache();
     const auto* saved_ship = ctx.em.peek_ship(1);
     test::expect_ne(saved_ship, nullptr);
@@ -81,7 +81,7 @@ void test_order_happy_path() {
   std::println(std::cout, "\nTest 2: Turn defense order off");
   {
     g.out.str("");
-    ctx.assert_dispatch_success(g, {"order", "#1", "defense", "off"});
+    ctx.assert_dispatch_success(g, "order #1 defense off");
     ctx.em.clear_cache();
     const auto* saved_ship = ctx.em.peek_ship(1);
     test::expect_ne(saved_ship, nullptr);
@@ -91,7 +91,7 @@ void test_order_happy_path() {
   std::println(std::cout, "\nTest 3: Set navigation order");
   {
     g.out.str("");
-    ctx.assert_dispatch_success(g, {"order", "#1", "navigate", "270", "4"});
+    ctx.assert_dispatch_success(g, "order #1 navigate 270 4");
     ctx.em.clear_cache();
     const auto* saved_ship = ctx.em.peek_ship(1);
     test::expect_true(saved_ship->navigate().on);
@@ -102,7 +102,7 @@ void test_order_happy_path() {
 
   std::println(std::cout, "\nTest 4: Turn navigation order off");
   {
-    ctx.assert_dispatch_success(g, {"order", "#1", "navigate", "off"});
+    ctx.assert_dispatch_success(g, "order #1 navigate off");
     ctx.em.clear_cache();
     const auto* saved_ship = ctx.em.peek_ship(1);
     test::expect_false(saved_ship->navigate().on);
@@ -110,25 +110,25 @@ void test_order_happy_path() {
 
   std::println(std::cout, "\nTest 5: Set evasion order");
   {
-    ctx.assert_dispatch_success(g, {"order", "#1", "evade", "on"});
+    ctx.assert_dispatch_success(g, "order #1 evade on");
     ctx.em.clear_cache();
     test::expect_true(ctx.em.peek_ship(1)->protect().evade);
 
-    ctx.assert_dispatch_success(g, {"order", "#1", "evade", "off"});
+    ctx.assert_dispatch_success(g, "order #1 evade off");
     ctx.em.clear_cache();
     test::expect_false(ctx.em.peek_ship(1)->protect().evade);
   }
 
   std::println(std::cout, "\nTest 6: Set retaliation and bombard orders");
   {
-    ctx.assert_dispatch_success(g, {"order", "#1", "retaliate", "on"});
-    ctx.assert_dispatch_success(g, {"order", "#1", "bombard", "on"});
+    ctx.assert_dispatch_success(g, "order #1 retaliate on");
+    ctx.assert_dispatch_success(g, "order #1 bombard on");
     ctx.em.clear_cache();
     test::expect_true(ctx.em.peek_ship(1)->protect().retaliate);
     test::expect_eq(ctx.em.peek_ship(1)->bombard(), 1);
 
-    ctx.assert_dispatch_success(g, {"order", "#1", "retaliate", "off"});
-    ctx.assert_dispatch_success(g, {"order", "#1", "bombard", "off"});
+    ctx.assert_dispatch_success(g, "order #1 retaliate off");
+    ctx.assert_dispatch_success(g, "order #1 bombard off");
     ctx.em.clear_cache();
     test::expect_false(ctx.em.peek_ship(1)->protect().retaliate);
     test::expect_eq(ctx.em.peek_ship(1)->bombard(), 0);
@@ -138,12 +138,12 @@ void test_order_happy_path() {
   {
     g.out.str("");
     const auto before_changes = ctx.db.total_changes();
-    ctx.assert_dispatch_success(g, {"order"});
+    ctx.assert_dispatch_success(g, "order");
     test::expect_eq(ctx.db.total_changes(), before_changes);
     test::expect_contains(g.out.str(), "TestShip");
 
     g.out.str("");
-    ctx.assert_dispatch_success(g, {"order", "#1"});
+    ctx.assert_dispatch_success(g, "order #1");
     test::expect_eq(ctx.db.total_changes(), before_changes);
     test::expect_contains(g.out.str(), "TestShip");
   }
@@ -159,12 +159,12 @@ void test_order_combat_and_movement_options() {
   g.set_scope_planet(1, 1);
 
   // Speed, primary, secondary, salvo, laser, focus, merchant
-  ctx.assert_dispatch_success(g, {"order", "#1", "speed", "7"});
-  ctx.assert_dispatch_success(g, {"order", "#1", "primary", "3"});
-  ctx.assert_dispatch_success(g, {"order", "#1", "salvo", "2"});
-  ctx.assert_dispatch_success(g, {"order", "#1", "laser", "on", "5"});
-  ctx.assert_dispatch_success(g, {"order", "#1", "focus", "on"});
-  ctx.assert_dispatch_success(g, {"order", "#1", "merchant", "2"});
+  ctx.assert_dispatch_success(g, "order #1 speed 7");
+  ctx.assert_dispatch_success(g, "order #1 primary 3");
+  ctx.assert_dispatch_success(g, "order #1 salvo 2");
+  ctx.assert_dispatch_success(g, "order #1 laser on 5");
+  ctx.assert_dispatch_success(g, "order #1 focus on");
+  ctx.assert_dispatch_success(g, "order #1 merchant 2");
 
   ctx.em.clear_cache();
   const auto* s1 = ctx.em.peek_ship(1);
@@ -176,21 +176,21 @@ void test_order_combat_and_movement_options() {
   test::expect_eq(s1->merchant(), std::optional<int>{2});
 
   // Secondary battery without explicit gun count
-  ctx.assert_dispatch_success(g, {"order", "#1", "secondary"});
+  ctx.assert_dispatch_success(g, "order #1 secondary");
   ctx.em.clear_cache();
   test::expect_eq(ctx.em.peek_ship(1)->guns(), SECONDARY);
 
   // Destination and hyperdrive jump
-  ctx.assert_dispatch_success(g, {"order", "#1", "destination", "/Vega"});
+  ctx.assert_dispatch_success(g, "order #1 destination /Vega");
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", "#1", "jump", "on"});
+  ctx.assert_dispatch_success(g, "order #1 jump on");
   test::expect_contains(g.out.str(), "/jump ready");
   test::expect_contains(g.out.str(), "jump will cost");
 
-  ctx.assert_dispatch_success(g, {"order", "#1", "jump", "off"});
-  ctx.assert_dispatch_success(g, {"order", "#1", "laser", "off"});
-  ctx.assert_dispatch_success(g, {"order", "#1", "focus", "off"});
-  ctx.assert_dispatch_success(g, {"order", "#1", "merchant", "off"});
+  ctx.assert_dispatch_success(g, "order #1 jump off");
+  ctx.assert_dispatch_success(g, "order #1 laser off");
+  ctx.assert_dispatch_success(g, "order #1 focus off");
+  ctx.assert_dispatch_success(g, "order #1 merchant off");
 
   // Protect another ship vs self-protect rejection
   const auto s2_id = TestShipBuilder(ctx.em, ShipType::STYPE_DESTROYER)
@@ -200,21 +200,20 @@ void test_order_combat_and_movement_options() {
                          .with_crew(20, 0)
                          .with_speed(5)
                          .build();
-  ctx.assert_dispatch_success(
-      g, {"order", "#1", "protect", std::format("#{}", s2_id)});
+  ctx.assert_dispatch_success(g, std::format("order #1 protect #{}", s2_id));
   ctx.em.clear_cache();
   test::expect_true(ctx.em.peek_ship(1)->protect().on);
   test::expect_eq(ctx.em.peek_ship(1)->protect().ship, s2_id);
 
   // Follow ship destination, then redirect to a star or planet and verify
   // destshipno is cleared
-  ctx.assert_dispatch_success(
-      g, {"order", "#1", "destination", std::format("#{}", s2_id)});
+  ctx.assert_dispatch_success(g,
+                              std::format("order #1 destination #{}", s2_id));
   ctx.em.clear_cache();
   test::expect_eq(ctx.em.peek_ship(1)->whatdest(), ScopeLevel::LEVEL_SHIP);
   test::expect_eq(ctx.em.peek_ship(1)->destshipno(), s2_id);
 
-  ctx.assert_dispatch_success(g, {"order", "#1", "destination", "/Sol/Earth"});
+  ctx.assert_dispatch_success(g, "order #1 destination /Sol/Earth");
   ctx.em.clear_cache();
   test::expect_eq(ctx.em.peek_ship(1)->whatdest(), ScopeLevel::LEVEL_PLAN);
   test::expect_eq(ctx.em.peek_ship(1)->deststar(), starnum_t{1});
@@ -223,17 +222,17 @@ void test_order_combat_and_movement_options() {
 
   // Enable jump toward /Vega, then switch destination to follow #2 and
   // verify jump is deactivated
-  ctx.assert_dispatch_success(g, {"order", "#1", "destination", "/Vega"});
-  ctx.assert_dispatch_success(g, {"order", "#1", "jump", "on"});
+  ctx.assert_dispatch_success(g, "order #1 destination /Vega");
+  ctx.assert_dispatch_success(g, "order #1 jump on");
   test::expect_true(ctx.em.peek_ship(1)->hyper_drive().on);
-  ctx.assert_dispatch_success(
-      g, {"order", "#1", "destination", std::format("#{}", s2_id)});
+  ctx.assert_dispatch_success(g,
+                              std::format("order #1 destination #{}", s2_id));
   ctx.em.clear_cache();
   test::expect_eq(ctx.em.peek_ship(1)->whatdest(), ScopeLevel::LEVEL_SHIP);
   test::expect_eq(ctx.em.peek_ship(1)->destshipno(), s2_id);
   test::expect_false(ctx.em.peek_ship(1)->hyper_drive().on);
 
-  ctx.assert_dispatch_success(g, {"order", "#1", "destination", "/Vega"});
+  ctx.assert_dispatch_success(g, "order #1 destination /Vega");
   ctx.em.clear_cache();
   test::expect_eq(ctx.em.peek_ship(1)->whatdest(), ScopeLevel::LEVEL_STAR);
   test::expect_eq(ctx.em.peek_ship(1)->deststar(), starnum_t{2});
@@ -242,27 +241,27 @@ void test_order_combat_and_movement_options() {
 
   // Enable jump toward /Vega, then clear destination ("-") and verify jump is
   // deactivated and display_orders does not look up star 0
-  ctx.assert_dispatch_success(g, {"order", "#1", "jump", "on"});
+  ctx.assert_dispatch_success(g, "order #1 jump on");
   test::expect_true(ctx.em.peek_ship(1)->hyper_drive().on);
-  ctx.assert_dispatch_success(g, {"order", "#1", "destination", "-"});
+  ctx.assert_dispatch_success(g, "order #1 destination -");
   ctx.em.clear_cache();
   test::expect_eq(ctx.em.peek_ship(1)->whatdest(), ScopeLevel::LEVEL_UNIV);
   test::expect_false(ctx.em.peek_ship(1)->hyper_drive().on);
 
   // Self-protect, nonexistent/dead, and invalid target ship rejection
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", "#1", "protect", "#1"});
+  ctx.assert_dispatch_success(g, "order #1 protect #1");
   test::expect_contains(g.out.str(), "You can't do that");
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", "#1", "protect", "#9999"});
+  ctx.assert_dispatch_success(g, "order #1 protect #9999");
   test::expect_contains(g.out.str(), "No such ship.");
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"order", "#1", "protect", "bad"});
+  ctx.assert_dispatch_rejected(g, "order #1 protect bad");
   test::expect_contains(g.out.str(), "Invalid target ship.");
   test::expect_eq(ctx.em.peek_ship(1)->protect().ship, s2_id);
 
   // Clear protect
-  ctx.assert_dispatch_success(g, {"order", "#1", "protect"});
+  ctx.assert_dispatch_success(g, "order #1 protect");
   ctx.em.clear_cache();
   test::expect_false(ctx.em.peek_ship(1)->protect().on);
   test::expect_eq(ctx.em.peek_ship(1)->protect().ship, std::nullopt);
@@ -288,7 +287,7 @@ void test_order_specialty_ships() {
                               .build();
 
   ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", missile_id.value), "impact", "12,34"});
+      g, std::format("order #{} impact 12,34", missile_id.value));
   ctx.em.clear_cache();
   const auto* missile = ctx.em.peek_ship(missile_id)->as<MissileShip>();
   test::expect_ne(missile, nullptr);
@@ -296,19 +295,18 @@ void test_order_specialty_ships() {
   test::expect_false(missile->is_scatter());
 
   ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", missile_id.value), "scatter"});
+      g, std::format("order #{} scatter", missile_id.value));
   g.out.str("");
   ctx.assert_dispatch_rejected(
-      g,
-      {"order", std::format("#{}", missile_id.value), "impact", "badcoords"});
+      g, std::format("order #{} impact badcoords", missile_id.value));
   test::expect_contains(g.out.str(), "Usage: order <ship> impact <x>,<y>");
   test::expect_contains(g.out.str(), "Syntax: order ");
   g.out.str("");
   ctx.assert_dispatch_rejected(
-      g, {"order", std::format("#{}", missile_id.value), "impact"});
+      g, std::format("order #{} impact", missile_id.value));
   test::expect_contains(g.out.str(), "Usage: order <ship> impact <x>,<y>");
   ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", missile_id.value), "evade", "on"});
+      g, std::format("order #{} evade on", missile_id.value));
   ctx.em.clear_cache();
   missile = ctx.em.peek_ship(missile_id)->as<MissileShip>();
   test::expect_ne(missile, nullptr);
@@ -323,11 +321,11 @@ void test_order_specialty_ships() {
                            .build();
 
   ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", mine_id.value), "trigger", "15"});
+      g, std::format("order #{} trigger 15", mine_id.value));
   ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", mine_id.value), "radiative"});
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", mine_id.value), "switch"});
+      g, std::format("order #{} radiative", mine_id.value));
+  ctx.assert_dispatch_success(g,
+                              std::format("order #{} switch", mine_id.value));
   ctx.em.clear_cache();
   const auto* mine = ctx.em.peek_ship(mine_id)->as<MineShip>();
   test::expect_ne(mine, nullptr);
@@ -336,9 +334,9 @@ void test_order_specialty_ships() {
   test::expect_eq(mine->on(), 1);
 
   ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", mine_id.value), "explosive"});
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", mine_id.value), "switch"});
+      g, std::format("order #{} explosive", mine_id.value));
+  ctx.assert_dispatch_success(g,
+                              std::format("order #{} switch", mine_id.value));
   ctx.em.clear_cache();
   mine = ctx.em.peek_ship(mine_id)->as<MineShip>();
   test::expect_false(mine->is_radiative());
@@ -352,18 +350,18 @@ void test_order_specialty_ships() {
                             .build();
 
   ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", trans_id.value), "transport", "1"});
+      g, std::format("order #{} transport 1", trans_id.value));
   ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", trans_id.value), "transport", "#1"});
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", trans_id.value), "switch"});
+      g, std::format("order #{} transport #1", trans_id.value));
+  ctx.assert_dispatch_success(g,
+                              std::format("order #{} switch", trans_id.value));
   ctx.em.clear_cache();
   const auto* trans = ctx.em.peek_ship(trans_id)->as<TransporterShip>();
   test::expect_eq(trans->target_ship(), shipnum_t{1});
 
   g.out.str("");
   ctx.assert_dispatch_rejected(
-      g, {"order", std::format("#{}", trans_id.value), "transport", "bad"});
+      g, std::format("order #{} transport bad", trans_id.value));
   test::expect_contains(g.out.str(), "Invalid target ship.");
   ctx.em.clear_cache();
   test::expect_eq(
@@ -371,9 +369,8 @@ void test_order_specialty_ships() {
       shipnum_t{1});
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", std::format("#{}", trans_id.value),
-                                  "transport",
-                                  std::format("#{}", trans_id.value)});
+  ctx.assert_dispatch_success(g, std::format("order #{} transport #{}",
+                                             trans_id.value, trans_id.value));
   test::expect_contains(g.out.str(), "cannot transport to itself");
   ctx.em.clear_cache();
   test::expect_eq(
@@ -382,7 +379,7 @@ void test_order_specialty_ships() {
 
   g.out.str("");
   ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", trans_id.value), "transport", "#9999"});
+      g, std::format("order #{} transport #9999", trans_id.value));
   test::expect_contains(g.out.str(), "No such ship.");
   test::expect_eq(
       ctx.em.peek_ship(trans_id)->as<TransporterShip>()->target_ship(),
@@ -405,14 +402,14 @@ void test_order_specialty_ships() {
     ctx.em.mutate_ship(dead_id, [](Ship& s) { s.mark_destroyed(); });
     g.out.str("");
     ctx.assert_dispatch_success(
-        g, {"order", "#1", "protect", std::format("#{}", dead_id.value)});
+        g, std::format("order #1 protect #{}", dead_id.value));
     test::expect_contains(g.out.str(), "No such ship.");
     GameObj god_g(ctx.em, registry);
     ctx.setup_game_obj(god_g, 1, 1);
     god_g.set_scope_planet(1, 1);
-    ctx.assert_dispatch_success(
-        god_g, {"order", std::format("#{}", deity_cmd_ship.value),
-                "destination", std::format("#{}", dead_id.value)});
+    ctx.assert_dispatch_success(god_g, std::format("order #{} destination #{}",
+                                                   deity_cmd_ship.value,
+                                                   dead_id.value));
     test::expect_contains(god_g.out.str(), "You don't own ship");
     scope.rollback();
   }
@@ -427,9 +424,9 @@ void test_order_specialty_ships() {
                              .build();
 
   ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", mirror_id.value), "aim", "/Sol/Earth"});
+      g, std::format("order #{} aim /Sol/Earth", mirror_id.value));
   ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", mirror_id.value), "intensity", "85"});
+      g, std::format("order #{} intensity 85", mirror_id.value));
   ctx.em.clear_cache();
   const auto* mirror = ctx.em.peek_ship(mirror_id)->as<SpaceMirrorShip>();
   test::expect_eq(mirror->intensity(), 85);
@@ -438,8 +435,8 @@ void test_order_specialty_ships() {
   test::expect_eq(mirror->aimed_planet(), planetnum_t{1});
   test::expect_eq(mirror->aimed_ship(), std::nullopt);
 
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", mirror_id.value), "aim", "#1"});
+  ctx.assert_dispatch_success(g,
+                              std::format("order #{} aim #1", mirror_id.value));
   ctx.em.clear_cache();
   const auto* mirror_ship_aim =
       ctx.em.peek_ship(mirror_id)->as<SpaceMirrorShip>();
@@ -457,18 +454,17 @@ void test_order_specialty_ships() {
                            .with_tech(200.0)
                            .build();
   ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", tele_id.value), "aim", "/Sol/Earth"});
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", tele_id.value), "aim", "/Sol"});
+      g, std::format("order #{} aim /Sol/Earth", tele_id.value));
+  ctx.assert_dispatch_success(g,
+                              std::format("order #{} aim /Sol", tele_id.value));
   // Aim telescope at ship and universe while in UNIV scope (snum == 0)
   g.set_scope_univ();
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", tele_id.value), "aim", "#1"});
+  ctx.assert_dispatch_success(g,
+                              std::format("order #{} aim #1", tele_id.value));
   test::expect_contains(g.out.str(), "You can't see anything of use there.");
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", tele_id.value), "aim", "/"});
+  ctx.assert_dispatch_success(g, std::format("order #{} aim /", tele_id.value));
   test::expect_contains(g.out.str(), "There is nothing out here to aim at.");
   g.set_scope_planet(1, 1);
 
@@ -481,14 +477,14 @@ void test_order_specialty_ships() {
                             .build();
 
   ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", terra_id.value), "move", "1234c"});
+      g, std::format("order #{} move 1234c", terra_id.value));
   ctx.em.clear_cache();
   const auto* terra = ctx.em.peek_ship(terra_id)->as<TerraformerShip>();
   test::expect_eq(terra->shipclass(), "1234c");
   test::expect_eq(terra->index(), 0U);
 
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", terra_id.value), "move", "s"});
+  ctx.assert_dispatch_success(g,
+                              std::format("order #{} move s", terra_id.value));
   ctx.em.clear_cache();
   test::expect_eq(
       ctx.em.peek_ship(terra_id)->as<TerraformerShip>()->shipclass(), "s");
@@ -496,22 +492,22 @@ void test_order_specialty_ships() {
   // Move truncation after 'c' and invalid move characters
   g.out.str("");
   ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", terra_id.value), "move", "12c34"});
+      g, std::format("order #{} move 12c34", terra_id.value));
   test::expect_contains(g.out.str(), "should be the last character");
 
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", terra_id.value), "move", "c"});
+  ctx.assert_dispatch_success(g,
+                              std::format("order #{} move c", terra_id.value));
   test::expect_contains(g.out.str(), "Cycling move orders can not be empty");
 
   g.out.str("");
   ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", terra_id.value), "move", "12x"});
+      g, std::format("order #{} move 12x", terra_id.value));
   test::expect_contains(g.out.str(), "is not a valid move direction");
 
   g.out.str("");
   ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", terra_id.value), "move", "120"});
+      g, std::format("order #{} move 120", terra_id.value));
   test::expect_contains(g.out.str(), "is not a valid move direction");
 
   std::println(std::cout, "    ✓ Specialty ship orders verified");
@@ -542,7 +538,7 @@ void test_order_factory_activation_and_errors() {
   f1.save();
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", f1_arg, "on"});
+  ctx.assert_dispatch_success(g, std::format("order {} on", f1_arg));
   test::expect_contains(g.out.str(),
                         "No ship type specified. Use 'make' first.");
   test::expect_eq(ctx.em.peek_ship(f1_id)->on(), 0);
@@ -553,7 +549,7 @@ void test_order_factory_activation_and_errors() {
     fac->set_blueprint_build_cost(50);
   });
 
-  ctx.assert_dispatch_success(g, {"order", f1_arg, "off"});
+  ctx.assert_dispatch_success(g, std::format("order {} off", f1_arg));
 
   const auto initial_res = ctx.em.peek_planet(1, 1)
                                ->colony(fleet_player)
@@ -565,7 +561,7 @@ void test_order_factory_activation_and_errors() {
     col.deposit(CommodType::RESOURCE, expected_plan_cost - 1);
   });
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", f1_arg, "on"});
+  ctx.assert_dispatch_success(g, std::format("order {} on", f1_arg));
   test::expect_contains(g.out.str(),
                         std::format("You don't have {} resources on the planet",
                                     expected_plan_cost));
@@ -577,7 +573,7 @@ void test_order_factory_activation_and_errors() {
     col.deposit(CommodType::RESOURCE, initial_res);
   });
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", f1_arg, "on"});
+  ctx.assert_dispatch_success(g, std::format("order {} on", f1_arg));
   test::expect_contains(
       g.out.str(), std::format("Factory activated at a cost of {} resources",
                                expected_plan_cost));
@@ -604,7 +600,7 @@ void test_order_factory_activation_and_errors() {
   uncol_fact.save();
   g.set_scope_planet(1, 2);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", uncol_arg, "on"});
+  ctx.assert_dispatch_success(g, std::format("order {} on", uncol_arg));
   test::expect_contains(g.out.str(),
                         std::format("You don't have {} resources on the planet",
                                     expected_plan_cost));
@@ -613,7 +609,7 @@ void test_order_factory_activation_and_errors() {
 
   // Cannot turn off an online factory
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", f1_arg, "off"});
+  ctx.assert_dispatch_success(g, std::format("order {} off", f1_arg));
   test::expect_contains(g.out.str(),
                         "You can't deactivate a factory once it's online");
 
@@ -642,7 +638,7 @@ void test_order_factory_activation_and_errors() {
 
   g.set_scope_ship(hab);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", std::format("#{}", f2_id), "on"});
+  ctx.assert_dispatch_success(g, std::format("order #{} on", f2_id));
   test::expect_contains(g.out.str(), "Factory activated");
   ctx.em.clear_cache();
   test::expect_eq(ctx.em.peek_ship(f2_id)->on(), 1);
@@ -659,11 +655,10 @@ void test_order_factory_activation_and_errors() {
                           .build();
   g.set_scope_planet(1, 1);
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", rad_id), "evade", "on"});
+  ctx.assert_dispatch_success(g, std::format("order #{} evade on", rad_id));
   test::expect_contains(g.out.str(), "is irradiated");
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order"});
+  ctx.assert_dispatch_success(g, "order");
   test::expect_contains(g.out.str(), "RadShip");
 
   // 4. Crewless ship (non-robotic) cannot be given orders
@@ -674,32 +669,32 @@ void test_order_factory_activation_and_errors() {
                             .with_crew(0, 0)
                             .build();
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", ghost_id), "evade", "on"});
+  ctx.assert_dispatch_success(g, std::format("order #{} evade on", ghost_id));
   test::expect_contains(g.out.str(), "has no crew");
 
   // 5. Capability & validation rejection paths on a Factory
-  ctx.assert_dispatch_success(g, {"order", f1_arg, "defense", "on"});
-  ctx.assert_dispatch_success(g, {"order", f1_arg, "scatter"});
-  ctx.assert_dispatch_success(g, {"order", f1_arg, "impact", "1,1"});
-  ctx.assert_dispatch_success(g, {"order", f1_arg, "jump", "on"});
-  ctx.assert_dispatch_success(g, {"order", f1_arg, "protect", "#1"});
-  ctx.assert_dispatch_success(g, {"order", f1_arg, "switch"});
-  ctx.assert_dispatch_success(g, {"order", f1_arg, "destination", "/Sol"});
-  ctx.assert_dispatch_success(g, {"order", f1_arg, "bombard", "on"});
-  ctx.assert_dispatch_success(g, {"order", f1_arg, "retaliate", "on"});
-  ctx.assert_dispatch_success(g, {"order", f1_arg, "focus", "on"});
-  ctx.assert_dispatch_success(g, {"order", f1_arg, "laser", "on", "5"});
+  ctx.assert_dispatch_success(g, std::format("order {} defense on", f1_arg));
+  ctx.assert_dispatch_success(g, std::format("order {} scatter", f1_arg));
+  ctx.assert_dispatch_success(g, std::format("order {} impact 1,1", f1_arg));
+  ctx.assert_dispatch_success(g, std::format("order {} jump on", f1_arg));
+  ctx.assert_dispatch_success(g, std::format("order {} protect #1", f1_arg));
+  ctx.assert_dispatch_success(g, std::format("order {} switch", f1_arg));
+  ctx.assert_dispatch_success(g,
+                              std::format("order {} destination /Sol", f1_arg));
+  ctx.assert_dispatch_success(g, std::format("order {} bombard on", f1_arg));
+  ctx.assert_dispatch_success(g, std::format("order {} retaliate on", f1_arg));
+  ctx.assert_dispatch_success(g, std::format("order {} focus on", f1_arg));
+  ctx.assert_dispatch_success(g, std::format("order {} laser on 5", f1_arg));
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"order", "#1", "merchant"});
+  ctx.assert_dispatch_rejected(g, "order #1 merchant");
   test::expect_contains(g.out.str(), "Bad route number");
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"order", "#1", "merchant", "0"});
+  ctx.assert_dispatch_rejected(g, "order #1 merchant 0");
   test::expect_contains(g.out.str(), "Bad route number");
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"order", "#1", "merchant", "99"});
-  ctx.assert_dispatch_rejected(g, {"order", "#1", "merchant", "-1"});
-  ctx.assert_dispatch_rejected(g, {"order", "#1", "merchant", "bad"});
+  ctx.assert_dispatch_rejected(g, "order #1 merchant 99");
+  ctx.assert_dispatch_rejected(g, "order #1 merchant -1");
+  ctx.assert_dispatch_rejected(g, "order #1 merchant bad");
 
   // Orbital-only hulls (!can_land()) reject merchant orders
   const auto carrier_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
@@ -708,24 +703,25 @@ void test_order_factory_activation_and_errors() {
                               .with_crew(10, 0)
                               .build();
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", carrier_id), "merchant", "1"});
+  ctx.assert_dispatch_success(g,
+                              std::format("order #{} merchant 1", carrier_id));
   test::expect_contains(g.out.str(), "This ship is not equipped to land.");
   test::expect_eq(ctx.em.peek_ship(carrier_id)->merchant(), std::nullopt);
-  ctx.assert_dispatch_success(g, {"order", f1_arg, "speed", "5"});
-  ctx.assert_dispatch_rejected(g, {"order", "#1", "speed", "abc"});
-  ctx.assert_dispatch_success(g, {"order", f1_arg, "salvo", "1"});
-  ctx.assert_dispatch_rejected(g, {"order", "#1", "salvo", "abc"});
-  ctx.assert_dispatch_success(g, {"order", f1_arg, "primary"});
-  ctx.assert_dispatch_rejected(g, {"order", "#1", "primary", "abc"});
-  ctx.assert_dispatch_success(g, {"order", f1_arg, "move", "12"});
-  ctx.assert_dispatch_success(g, {"order", f1_arg, "trigger", "5"});
-  ctx.assert_dispatch_success(g, {"order", f1_arg, "transport", "1"});
-  ctx.assert_dispatch_success(g, {"order", f1_arg, "aim", "/Sol"});
-  ctx.assert_dispatch_success(g, {"order", f1_arg, "evade", "on"});
+  ctx.assert_dispatch_success(g, std::format("order {} speed 5", f1_arg));
+  ctx.assert_dispatch_rejected(g, "order #1 speed abc");
+  ctx.assert_dispatch_success(g, std::format("order {} salvo 1", f1_arg));
+  ctx.assert_dispatch_rejected(g, "order #1 salvo abc");
+  ctx.assert_dispatch_success(g, std::format("order {} primary", f1_arg));
+  ctx.assert_dispatch_rejected(g, "order #1 primary abc");
+  ctx.assert_dispatch_success(g, std::format("order {} move 12", f1_arg));
+  ctx.assert_dispatch_success(g, std::format("order {} trigger 5", f1_arg));
+  ctx.assert_dispatch_success(g, std::format("order {} transport 1", f1_arg));
+  ctx.assert_dispatch_success(g, std::format("order {} aim /Sol", f1_arg));
+  ctx.assert_dispatch_success(g, std::format("order {} evade on", f1_arg));
   for (const char* bad_ship : {"bad", "2bad", "0"}) {
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"order", "#1", "protect", bad_ship});
+    ctx.assert_dispatch_rejected(g,
+                                 std::format("order #1 protect {}", bad_ship));
     test::expect_contains(g.out.str(), "Invalid target ship.");
     test::expect_contains(g.out.str(), "Syntax: order ");
   }
@@ -738,12 +734,10 @@ void test_order_factory_activation_and_errors() {
                            .with_fuel(50.0)
                            .with_tech(200.0)
                            .build();
+  ctx.assert_dispatch_success(g, std::format("order #{} aim #1", tele_id));
+  ctx.assert_dispatch_success(g, std::format("order #{} aim /Vega", tele_id));
   ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", tele_id), "aim", "#1"});
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", tele_id), "aim", "/Vega"});
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", tele_id), "aim", "/Vega/Vega-Prime"});
+      g, std::format("order #{} aim /Vega/Vega-Prime", tele_id));
 
   std::println(std::cout,
                "    ✓ Factory activation and error conditions verified");
@@ -766,23 +760,23 @@ void test_navigation_and_combat_order_mcdc_and_json() {
   // 1. Navigate with turns == 0, 'off', or omitted args disables navigation;
   // invalid bearing/turns reject cleanly without clearing an active course;
   // bearings >= 360 and negative bearings wrap modulo 360
-  ctx.assert_dispatch_success(g, {"order", "#1", "navigate", "450", "3"});
+  ctx.assert_dispatch_success(g, "order #1 navigate 450 3");
   ctx.em.clear_cache();
   test::expect_true(ctx.em.peek_ship(1)->navigate().on);
   test::expect_eq(ctx.em.peek_ship(1)->navigate().bearing, bearing_t{90});
   test::expect_eq(ctx.em.peek_ship(1)->navigate().turns, 3U);
 
-  ctx.assert_dispatch_success(g, {"order", "#1", "navigate", "-90", "2"});
+  ctx.assert_dispatch_success(g, "order #1 navigate -90 2");
   ctx.em.clear_cache();
   test::expect_true(ctx.em.peek_ship(1)->navigate().on);
   test::expect_eq(ctx.em.peek_ship(1)->navigate().bearing, bearing_t{270});
   test::expect_eq(ctx.em.peek_ship(1)->navigate().turns, 2U);
 
-  for (const command_t& bad_nav : {
-           command_t{"order", "#1", "navigate", "bad", "3"},
-           command_t{"order", "#1", "navigate", "90", "bad"},
-           command_t{"order", "#1", "navigate", "90"},
-           command_t{"order", "#1", "navigate", "90", "-1"},
+  for (const std::string_view bad_nav : {
+           "order #1 navigate bad 3",
+           "order #1 navigate 90 bad",
+           "order #1 navigate 90",
+           "order #1 navigate 90 -1",
        }) {
     ctx.assert_dispatch_rejected(g, bad_nav);
     ctx.em.clear_cache();
@@ -790,14 +784,14 @@ void test_navigation_and_combat_order_mcdc_and_json() {
     test::expect_eq(ctx.em.peek_ship(1)->navigate().turns, 2U);
   }
 
-  ctx.assert_dispatch_success(g, {"order", "#1", "navigate", "90", "0"});
+  ctx.assert_dispatch_success(g, "order #1 navigate 90 0");
   ctx.em.clear_cache();
   test::expect_false(ctx.em.peek_ship(1)->navigate().on);
   test::expect_eq(ctx.em.peek_ship(1)->navigate().turns, 0U);
 
-  ctx.assert_dispatch_success(g, {"order", "#1", "navigate", "90", "2"});
+  ctx.assert_dispatch_success(g, "order #1 navigate 90 2");
   test::expect_true(ctx.em.peek_ship(1)->navigate().on);
-  ctx.assert_dispatch_success(g, {"order", "#1", "navigate"});
+  ctx.assert_dispatch_success(g, "order #1 navigate");
   ctx.em.clear_cache();
   test::expect_false(ctx.em.peek_ship(1)->navigate().on);
 
@@ -825,29 +819,27 @@ void test_navigation_and_combat_order_mcdc_and_json() {
                             .build();
 
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", port_id), "navigate", "90", "3"});
+  ctx.assert_dispatch_success(g,
+                              std::format("order #{} navigate 90 3", port_id));
   test::expect_contains(g.out.str(),
                         "That ship cannot be assigned those orders.");
   test::expect_false(ctx.em.peek_ship(port_id)->navigate().on);
 
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", vn_id), "navigate", "90", "3"});
+  ctx.assert_dispatch_success(g, std::format("order #{} navigate 90 3", vn_id));
   test::expect_contains(g.out.str(),
                         "That ship cannot be assigned those orders.");
   test::expect_false(ctx.em.peek_ship(vn_id)->navigate().on);
 
   g.out.str("");
   ctx.assert_dispatch_success(
-      g,
-      {"order", std::format("#{}", landed_cruiser_id), "navigate", "90", "3"});
+      g, std::format("order #{} navigate 90 3", landed_cruiser_id));
   test::expect_contains(g.out.str(),
                         "That ship is docked; use undock or launch first.");
   test::expect_false(ctx.em.peek_ship(landed_cruiser_id)->navigate().on);
 
   ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", terra_id), "navigate", "180", "2"});
+      g, std::format("order #{} navigate 180 2", terra_id));
   test::expect_true(ctx.em.peek_ship(terra_id)->navigate().on);
   test::expect_eq(ctx.em.peek_ship(terra_id)->navigate().bearing,
                   bearing_t{180});
@@ -855,16 +847,14 @@ void test_navigation_and_combat_order_mcdc_and_json() {
 
   // 2. Destination edge cases: explored vs unexplored foreign system planet,
   // invalid place, out-of-range target ship, docked ship, missing arg
-  ctx.assert_dispatch_success(
-      g, {"order", "#1", "destination", "/Vega/Vega-Prime"});
+  ctx.assert_dispatch_success(g, "order #1 destination /Vega/Vega-Prime");
   ctx.em.mutate_star(2, [](Star& vega) { vega.clear_all_explored(); });
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"order", "#1", "destination", "/Vega/Vega-Prime"});
+  ctx.assert_dispatch_success(g, "order #1 destination /Vega/Vega-Prime");
   test::expect_contains(g.out.str(), "You haven't explored this system.");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", "#1", "destination", "/NoSuchStar"});
+  ctx.assert_dispatch_success(g, "order #1 destination /NoSuchStar");
   test::expect_contains(g.out.str(), "No such star");
 
   const auto far_enemy_id = TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
@@ -876,11 +866,11 @@ void test_navigation_and_combat_order_mcdc_and_json() {
                      [](Ship& s) { s.set_coordinates({999999.0, 999999.0}); });
   g.out.str("");
   ctx.assert_dispatch_success(
-      g, {"order", "#1", "destination", std::format("#{}", far_enemy_id)});
+      g, std::format("order #1 destination #{}", far_enemy_id));
   test::expect_contains(g.out.str(), "Warning: that ship is out of range.");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"order", "#1", "destination"});
+  ctx.assert_dispatch_rejected(g, "order #1 destination");
   test::expect_contains(g.out.str(), "Missing destination.");
   test::expect_contains(g.out.str(), "Syntax: order ");
 
@@ -894,21 +884,20 @@ void test_navigation_and_combat_order_mcdc_and_json() {
                             .with_speed(3)
                             .build();
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", no_hd_id), "jump", "on"});
+  ctx.assert_dispatch_success(g, std::format("order #{} jump on", no_hd_id));
   test::expect_contains(g.out.str(),
                         "This ship does not have hyper drive capability.");
 
-  ctx.assert_dispatch_success(g, {"order", "#1", "destination", "-"});
+  ctx.assert_dispatch_success(g, "order #1 destination -");
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", "#1", "jump", "on"});
+  ctx.assert_dispatch_success(g, "order #1 jump on");
   test::expect_contains(g.out.str(), "Destination must be star or planet.");
 
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.set_coordinates({50000.0, 0.0});
     s.set_star_destination(2);
   });
-  ctx.assert_dispatch_success(g, {"order", "#1", "jump"});
+  ctx.assert_dispatch_success(g, "order #1 jump");
 
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.dismount_crystal();
@@ -917,7 +906,7 @@ void test_navigation_and_combat_order_mcdc_and_json() {
     s.set_star_destination(2);
   });
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", "#1", "jump", "on"});
+  ctx.assert_dispatch_success(g, "order #1 jump on");
   test::expect_contains(g.out.str(), "/jump charging 0");
   test::expect_contains(g.out.str(),
                         "Your ship cannot carry enough fuel to do this jump.");
@@ -931,51 +920,51 @@ void test_navigation_and_combat_order_mcdc_and_json() {
   // guns missing, speed/salvo missing arg, and OMCL bombard/retaliate no-op
   ctx.em.mutate_ship(1, [](Ship& s) { s.dismount_crystal(); });
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", "#1", "laser", "on", "5"});
+  ctx.assert_dispatch_success(g, "order #1 laser on 5");
   test::expect_contains(g.out.str(), "You do not have a crystal mounted.");
   ctx.em.mutate_ship(1, [](Ship& s) { s.mount_crystal(); });
-  ctx.assert_dispatch_success(g, {"order", "#1", "laser", "on"});
-  ctx.assert_dispatch_rejected(g, {"order", "#1", "laser", "on", "bad"});
+  ctx.assert_dispatch_success(g, "order #1 laser on");
+  ctx.assert_dispatch_rejected(g, "order #1 laser on bad");
   test::expect_contains(g.out.str(),
                         "Invalid laser strength: expected a positive integer.");
   test::expect_contains(g.out.str(), "Syntax: order ");
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"order", "#1", "laser"});
+  ctx.assert_dispatch_rejected(g, "order #1 laser");
   test::expect_contains(g.out.str(), "Missing setting.");
   test::expect_contains(g.out.str(), "Syntax: order ");
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"order", "#1", "laser", "banana"});
+  ctx.assert_dispatch_rejected(g, "order #1 laser banana");
   test::expect_contains(g.out.str(),
                         "Invalid setting: expected 'on' or 'off'.");
   test::expect_contains(g.out.str(), "Syntax: order ");
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"order", "#1", "laser", "off", "5"});
+  ctx.assert_dispatch_rejected(g, "order #1 laser off 5");
   test::expect_contains(g.out.str(), "Too many arguments.");
   test::expect_contains(g.out.str(), "Syntax: order ");
-  ctx.assert_dispatch_success(g, {"order", "#1", "focus"});
-  ctx.assert_dispatch_success(g, {"order", "#1", "defense"});
-  ctx.assert_dispatch_rejected(g, {"order", "#1", "evade"});
+  ctx.assert_dispatch_success(g, "order #1 focus");
+  ctx.assert_dispatch_success(g, "order #1 defense");
+  ctx.assert_dispatch_rejected(g, "order #1 evade");
   test::expect_contains(g.out.str(),
                         "Missing setting: expected 'on' or 'off'.");
   test::expect_contains(g.out.str(), "Syntax: order ");
   for (const char* req : {"bombard", "retaliate"}) {
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"order", "#1", req});
+    ctx.assert_dispatch_rejected(g, std::format("order #1 {}", req));
     test::expect_contains(g.out.str(),
                           "Missing setting: expected 'on' or 'off'.");
     test::expect_contains(g.out.str(), "Syntax: order ");
   }
   for (const char* toggle : {"evade", "defense", "jump", "focus"}) {
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"order", "#1", toggle, "banana"});
+    ctx.assert_dispatch_rejected(g, std::format("order #1 {} banana", toggle));
     test::expect_contains(g.out.str(),
                           "Invalid setting: expected 'on' or 'off'.");
     test::expect_contains(g.out.str(), "Syntax: order ");
   }
-  for (const command_t& extra : {
-           command_t{"order", "#1", "defense", "on", "extra"},
-           command_t{"order", "#1", "on", "extra"},
-           command_t{"order", "#1", "scatter", "extra"},
+  for (const std::string_view extra : {
+           "order #1 defense on extra",
+           "order #1 on extra",
+           "order #1 scatter extra",
        }) {
     g.out.str("");
     ctx.assert_dispatch_rejected(g, extra);
@@ -984,36 +973,35 @@ void test_navigation_and_combat_order_mcdc_and_json() {
   }
 
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", no_hd_id), "secondary"});
+  ctx.assert_dispatch_success(g, std::format("order #{} secondary", no_hd_id));
   test::expect_contains(g.out.str(), "This ship does not have secondary guns.");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"order", "#1", "speed"});
+  ctx.assert_dispatch_rejected(g, "order #1 speed");
   test::expect_contains(g.out.str(),
                         "Specify a speed between 0 and 9 (or 'max').");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"order", "#1", "speed", "-1"});
+  ctx.assert_dispatch_rejected(g, "order #1 speed -1");
   test::expect_contains(g.out.str(),
                         "Specify a speed between 0 and 9 (or 'max').");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"order", "#1", "salvo"});
+  ctx.assert_dispatch_rejected(g, "order #1 salvo");
   test::expect_contains(g.out.str(),
                         "Specify a nonnegative number of guns (or 'max').");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"order", "#1", "salvo", "-5"});
+  ctx.assert_dispatch_rejected(g, "order #1 salvo -5");
   test::expect_contains(g.out.str(),
                         "Specify a nonnegative number of guns (or 'max').");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"order", "#1", "primary", "-2"});
+  ctx.assert_dispatch_rejected(g, "order #1 primary -2");
   test::expect_contains(g.out.str(),
                         "Specify a nonnegative number of guns (or 'max').");
 
-  ctx.assert_dispatch_rejected(g, {"order", "#1", "laser", "on", "-5"});
+  ctx.assert_dispatch_rejected(g, "order #1 laser on -5");
   ctx.em.clear_cache();
   test::expect_eq(ctx.em.peek_ship(1)->fire_laser(), 0);
 
@@ -1022,16 +1010,15 @@ void test_navigation_and_combat_order_mcdc_and_json() {
                            .in_planet_orbit(1, 1)
                            .with_crew(10, 0)
                            .build();
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", omcl_id), "bombard", "on"});
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", omcl_id), "retaliate", "on"});
+  ctx.assert_dispatch_success(g, std::format("order #{} bombard on", omcl_id));
+  ctx.assert_dispatch_success(g,
+                              std::format("order #{} retaliate on", omcl_id));
 
   // 5. UiMode::JSON rendering of order query (zero DB writes)
   g.out.str("");
   g.set_ui_mode(UiMode::JSON);
   const auto json_before_changes = ctx.db.total_changes();
-  ctx.assert_dispatch_success(g, {"order", "#1"});
+  ctx.assert_dispatch_success(g, "order #1");
   test::expect_eq(ctx.db.total_changes(), json_before_changes);
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), R"(TestShip)");
@@ -1062,10 +1049,10 @@ void test_special_ship_order_mcdc_and_notices() {
                              .with_crew(10, 0)
                              .with_fuel(50.0)
                              .build();
+  ctx.assert_dispatch_success(g,
+                              std::format("order #{} intensity 75", mirror_id));
   ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", mirror_id), "intensity", "75"});
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", mirror_id), "aim", "/Sol/Earth"});
+      g, std::format("order #{} aim /Sol/Earth", mirror_id));
   ctx.em.clear_cache();
   test::expect_eq(
       ctx.em.peek_ship(mirror_id)->as<SpaceMirrorShip>()->intensity(), 75);
@@ -1073,8 +1060,8 @@ void test_special_ship_order_mcdc_and_notices() {
   // Intensity rejects missing/invalid args and non-mirror ships without
   // overwriting the mirror's existing intensity
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"order", std::format("#{}", mirror_id), "intensity"});
+  ctx.assert_dispatch_rejected(g,
+                               std::format("order #{} intensity", mirror_id));
   test::expect_contains(g.out.str(),
                         "Specify an intensity between 0 and 100.\n");
   ctx.em.clear_cache();
@@ -1082,30 +1069,28 @@ void test_special_ship_order_mcdc_and_notices() {
       ctx.em.peek_ship(mirror_id)->as<SpaceMirrorShip>()->intensity(), 75);
   g.out.str("");
   ctx.assert_dispatch_rejected(
-      g, {"order", std::format("#{}", mirror_id), "intensity", "bad"});
+      g, std::format("order #{} intensity bad", mirror_id));
   test::expect_contains(g.out.str(),
                         "Specify an intensity between 0 and 100.\n");
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", "#1", "intensity", "50"});
+  ctx.assert_dispatch_success(g, "order #1 intensity 50");
   test::expect_contains(g.out.str(), "This ship is not a space mirror.\n");
 
   // Aim errors: missing arg, invalid place, docked mirror, insufficient fuel
   g.out.str("");
-  ctx.assert_dispatch_rejected(g,
-                               {"order", std::format("#{}", mirror_id), "aim"});
+  ctx.assert_dispatch_rejected(g, std::format("order #{} aim", mirror_id));
   test::expect_contains(g.out.str(), "Error in destination.");
   test::expect_contains(g.out.str(), "Syntax: order ");
 
   g.out.str("");
   ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", mirror_id), "aim", "/NoSuchStar"});
+      g, std::format("order #{} aim /NoSuchStar", mirror_id));
   test::expect_contains(g.out.str(), "Error in destination.");
 
   ctx.em.mutate_ship(mirror_id,
                      [](Ship& s) { s.land_on_planet(1, 1, {0, 0}); });
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", mirror_id), "aim", "/Sol"});
+  ctx.assert_dispatch_success(g, std::format("order #{} aim /Sol", mirror_id));
   test::expect_contains(g.out.str(), "docked; use undock or launch first.");
 
   ctx.em.mutate_ship(mirror_id, [](Ship& s) {
@@ -1113,8 +1098,7 @@ void test_special_ship_order_mcdc_and_notices() {
     s.consume_fuel(s.fuel());
   });
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", mirror_id), "aim", "/Sol"});
+  ctx.assert_dispatch_success(g, std::format("order #{} aim /Sol", mirror_id));
   test::expect_contains(g.out.str(), "Not enough maneuvering fuel");
 
   // Ground telescope (OTYPE_GTELE) and Tractor (OTYPE_TRACT) aim without fuel
@@ -1126,7 +1110,7 @@ void test_special_ship_order_mcdc_and_notices() {
                             .with_tech(200.0)
                             .build();
   ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", gtele_id), "aim", "/Sol/Earth"});
+      g, std::format("order #{} aim /Sol/Earth", gtele_id));
 
   const auto tract_id = TestShipBuilder(ctx.em, ShipType::OTYPE_TRACT)
                             .owned_by(fleet_player, 1)
@@ -1134,15 +1118,14 @@ void test_special_ship_order_mcdc_and_notices() {
                             .with_crew(5, 0)
                             .with_fuel(0.0)
                             .build();
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", tract_id), "aim", "#1"});
+  ctx.assert_dispatch_success(g, std::format("order #{} aim #1", tract_id));
 
   // 2. Failed orders preserve ship.notified(), valid orders clear notified()=0
   ctx.em.mutate_ship(1, [](Ship& s) { s.set_notified(true); });
-  ctx.assert_dispatch_success(g, {"order", "#1", "scatter"});
+  ctx.assert_dispatch_success(g, "order #1 scatter");
   ctx.em.clear_cache();
   test::expect_eq(ctx.em.peek_ship(1)->notified(), 1);
-  ctx.assert_dispatch_success(g, {"order", "#1", "evade", "on"});
+  ctx.assert_dispatch_success(g, "order #1 evade on");
   ctx.em.clear_cache();
   test::expect_eq(ctx.em.peek_ship(1)->notified(), 0);
 
@@ -1153,12 +1136,10 @@ void test_special_ship_order_mcdc_and_notices() {
                          .with_crew(5, 0)
                          .build();
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", gr_id), "radiative"});
+  ctx.assert_dispatch_success(g, std::format("order #{} radiative", gr_id));
   test::expect_contains(g.out.str(), "/radiate");
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", gr_id), "explosive"});
+  ctx.assert_dispatch_success(g, std::format("order #{} explosive", gr_id));
   test::expect_contains(g.out.str(), "/explode");
 
   // 4. Terraformer move sequence length truncation, default move, and cycling
@@ -1169,33 +1150,31 @@ void test_special_ship_order_mcdc_and_notices() {
                             .with_crew(10, 0)
                             .build();
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", std::format("#{}", terra_id), "move",
-                                  "12345678912345678912"});
+  ctx.assert_dispatch_success(
+      g, std::format("order #{} move 12345678912345678912", terra_id));
   test::expect_contains(g.out.str(), "These move orders have been truncated.");
 
-  ctx.assert_dispatch_success(g,
-                              {"order", std::format("#{}", terra_id), "move"});
+  ctx.assert_dispatch_success(g, std::format("order #{} move", terra_id));
   ctx.em.clear_cache();
   test::expect_eq(
       ctx.em.peek_ship(terra_id)->as<TerraformerShip>()->shipclass(), "5");
 
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", terra_id), "move", "1234c"});
+  ctx.assert_dispatch_success(g, std::format("order #{} move 1234c", terra_id));
   ctx.em.mutate_ship(terra_id,
                      [](Ship& s) { s.as<TerraformerShip>()->set_index(2); });
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", std::format("#{}", terra_id)});
+  ctx.assert_dispatch_success(g, std::format("order #{}", terra_id));
   test::expect_contains(g.out.str(), "/move 34c12c");
 
   // 5. Switch & on/off edge cases: no switch, transported ship, transporter
   // toggle off, damaged ship activation, already active ship, and factory
   // habitat/planet resource/hangar errors
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", "#1", "switch"});
+  ctx.assert_dispatch_success(g, "order #1 switch");
   test::expect_contains(g.out.str(),
                         "That ship does not have an on/off setting.");
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", "#1", "on"});
+  ctx.assert_dispatch_success(g, "order #1 on");
   test::expect_contains(g.out.str(),
                         "This ship does not have an on/off setting.");
 
@@ -1205,13 +1184,10 @@ void test_special_ship_order_mcdc_and_notices() {
                             .with_on(true)
                             .build();
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", trans_id), "switch"});
+  ctx.assert_dispatch_success(g, std::format("order #{} switch", trans_id));
   test::expect_contains(g.out.str(), "No longer receiving.");
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", trans_id), "transport"});
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", trans_id), "evade", "on"});
+  ctx.assert_dispatch_success(g, std::format("order #{} transport", trans_id));
+  ctx.assert_dispatch_success(g, std::format("order #{} evade on", trans_id));
 
   const auto mine_id = TestShipBuilder(ctx.em, ShipType::STYPE_MINE)
                            .owned_by(fleet_player, 1)
@@ -1220,45 +1196,40 @@ void test_special_ship_order_mcdc_and_notices() {
                            .with_on(false)
                            .build();
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", std::format("#{}", mine_id), "on"});
+  ctx.assert_dispatch_success(g, std::format("order #{} on", mine_id));
   test::expect_contains(g.out.str(), "Damaged ships cannot be activated.");
   g.out.str("");
-  ctx.assert_dispatch_success(g,
-                              {"order", std::format("#{}", mine_id), "switch"});
+  ctx.assert_dispatch_success(g, std::format("order #{} switch", mine_id));
   test::expect_contains(g.out.str(), "Damaged ships cannot be activated.");
   test::expect_eq(ctx.em.peek_ship(mine_id)->on(), 0);
 
   ctx.em.mutate_ship(mine_id, [](Ship& s) { s.repair_damage(20); });
-  ctx.assert_dispatch_success(g, {"order", std::format("#{}", mine_id), "on"});
+  ctx.assert_dispatch_success(g, std::format("order #{} on", mine_id));
   // Damaged active ship can still be toggled off via switch
   ctx.em.mutate_ship(mine_id, [](Ship& s) { s.admin_override_damage(10); });
-  ctx.assert_dispatch_success(g,
-                              {"order", std::format("#{}", mine_id), "switch"});
+  ctx.assert_dispatch_success(g, std::format("order #{} switch", mine_id));
   test::expect_eq(ctx.em.peek_ship(mine_id)->on(), 0);
   ctx.em.mutate_ship(mine_id, [](Ship& s) { s.repair_damage(10); });
-  ctx.assert_dispatch_success(g, {"order", std::format("#{}", mine_id), "on"});
+  ctx.assert_dispatch_success(g, std::format("order #{} on", mine_id));
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", std::format("#{}", mine_id), "on"});
+  ctx.assert_dispatch_success(g, std::format("order #{} on", mine_id));
   test::expect_contains(g.out.str(), "This ship is already activated.");
-  ctx.assert_dispatch_success(g, {"order", std::format("#{}", mine_id), "off"});
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", mine_id), "trigger"});
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", mine_id), "trigger", "0"});
+  ctx.assert_dispatch_success(g, std::format("order #{} off", mine_id));
+  ctx.assert_dispatch_success(g, std::format("order #{} trigger", mine_id));
+  ctx.assert_dispatch_success(g, std::format("order #{} trigger 0", mine_id));
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"order", std::format("#{}", mine_id), "trigger", "bad"});
+  ctx.assert_dispatch_rejected(g,
+                               std::format("order #{} trigger bad", mine_id));
   test::expect_contains(
       g.out.str(), "Invalid trigger radius: expected a non-negative integer.");
   test::expect_contains(g.out.str(), "Syntax: order ");
   g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, {"order", std::format("#{}", mine_id), "trigger", "-1"});
+  ctx.assert_dispatch_rejected(g, std::format("order #{} trigger -1", mine_id));
   test::expect_contains(
       g.out.str(), "Invalid trigger radius: expected a non-negative integer.");
   g.out.str("");
   ctx.assert_dispatch_rejected(
-      g, {"order", std::format("#{}", mine_id), "trigger", "5", "extra"});
+      g, std::format("order #{} trigger 5 extra", mine_id));
   test::expect_contains(g.out.str(), "Too many arguments.");
   test::expect_contains(g.out.str(), "Syntax: order ");
 
@@ -1266,8 +1237,7 @@ void test_special_ship_order_mcdc_and_notices() {
   ctx.em.mutate_ship(mine_id, [](Ship& s) { s.dock_into_carrier(1); });
   g.set_scope_ship(1);
   g.out.str("");
-  ctx.assert_dispatch_success(g,
-                              {"order", std::format("#{}", mine_id), "switch"});
+  ctx.assert_dispatch_success(g, std::format("order #{} switch", mine_id));
   test::expect_contains(g.out.str(), "That ship is being transported.");
 
   // Factory activation errors: transported inside non-Habitat, Habitat lacking
@@ -1287,7 +1257,7 @@ void test_special_ship_order_mcdc_and_notices() {
   const std::string f_err_arg = std::format("#{}", f_err_id);
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", f_err_arg, "on"});
+  ctx.assert_dispatch_success(g, std::format("order {} on", f_err_arg));
   test::expect_contains(g.out.str(),
                         "The factory is currently being transported.");
 
@@ -1307,7 +1277,7 @@ void test_special_ship_order_mcdc_and_notices() {
     s.as<FactoryShip>()->configure_blueprint(ShipType::OTYPE_AFV);
   });
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", f_err_arg, "on"});
+  ctx.assert_dispatch_success(g, std::format("order {} on", f_err_arg));
   test::expect_contains(g.out.str(),
                         "Ground-only units cannot be produced inside a "
                         "Habitat.");
@@ -1324,8 +1294,7 @@ void test_special_ship_order_mcdc_and_notices() {
                                   .with_on(false)
                                   .build();
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", berthed_hab_id), "on"});
+  ctx.assert_dispatch_success(g, std::format("order #{} on", berthed_hab_id));
   test::expect_contains(g.out.str(), "That ship is being transported.");
   test::expect_false(ctx.em.peek_ship(berthed_hab_id)->on());
   ctx.em.mutate_ship(f_err_id, [](Ship& s) {
@@ -1335,19 +1304,19 @@ void test_special_ship_order_mcdc_and_notices() {
   });
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", f_err_arg, "on"});
+  ctx.assert_dispatch_success(g, std::format("order {} on", f_err_arg));
   test::expect_contains(g.out.str(), "You don't have");
 
   ctx.em.mutate_ship(hab_id, [](Ship& s) { s.admin_override_resource(1000); });
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", f_err_arg, "on"});
+  ctx.assert_dispatch_success(g, std::format("order {} on", f_err_arg));
   test::expect_contains(g.out.str(), "Not enough hangar space free on Habitat");
 
   // Activating FactoryShip inside Habitat updates physical Factory & Habitat
   // mass, while blueprint drive/laser/guns never leak onto FactoryShip orders
   ctx.em.mutate_ship(hab_id, [](Ship& s) { s.admin_override_max_hangar(200); });
   const double fac_mass_before = ctx.em.peek_ship(f_err_id)->mass();
-  ctx.assert_dispatch_success(g, {"order", f_err_arg, "on"});
+  ctx.assert_dispatch_success(g, std::format("order {} on", f_err_arg));
   test::expect_gt(ctx.em.peek_ship(f_err_id)->mass(), fac_mass_before);
   ctx.em.mutate_ship(f_err_id, [](Ship& s) {
     s.power_off();
@@ -1357,14 +1326,14 @@ void test_special_ship_order_mcdc_and_notices() {
 
   g.set_scope_planet(1, 1);
   ctx.em.mutate_ship(f_err_id, [](Ship& s) { s.enter_planet_orbit(1, 1); });
-  ctx.assert_dispatch_success(g, {"order", f_err_arg, "jump"});
+  ctx.assert_dispatch_success(g, std::format("order {} jump", f_err_arg));
   test::expect_contains(g.out.str(), "does not have hyper drive capability");
-  ctx.assert_dispatch_success(g, {"order", f_err_arg, "laser", "on", "5"});
+  ctx.assert_dispatch_success(g, std::format("order {} laser on 5", f_err_arg));
   test::expect_contains(g.out.str(), "not equipped with combat lasers");
-  ctx.assert_dispatch_success(g, {"order", f_err_arg, "primary"});
+  ctx.assert_dispatch_success(g, std::format("order {} primary", f_err_arg));
   test::expect_contains(g.out.str(), "does not have primary guns");
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", f_err_arg, "on"});
+  ctx.assert_dispatch_success(g, std::format("order {} on", f_err_arg));
   test::expect_contains(g.out.str(), "You cannot activate the factory here.");
 
   ctx.em.mutate_ship(f_err_id, [](Ship& s) { s.land_on_planet(1, 1, {0, 0}); });
@@ -1375,14 +1344,14 @@ void test_special_ship_order_mcdc_and_notices() {
     p.enslave_to(rival_player);
   });
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", f_err_arg, "on"});
+  ctx.assert_dispatch_success(g, std::format("order {} on", f_err_arg));
   test::expect_contains(g.out.str(), "This planet is enslaved to player 3.");
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     p.free_slaves();
     p.ensure_colony(fleet_player).drain_stockpile();
   });
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", f_err_arg, "on"});
+  ctx.assert_dispatch_success(g, std::format("order {} on", f_err_arg));
   test::expect_contains(g.out.str(),
                         "resources on the planet to activate this factory");
 
@@ -1392,7 +1361,7 @@ void test_special_ship_order_mcdc_and_notices() {
   });
   g.out.str("");
   g.set_ui_mode(UiMode::JSON);
-  ctx.assert_dispatch_success(g, {"order", f_err_arg, "on"});
+  ctx.assert_dispatch_success(g, std::format("order {} on", f_err_arg));
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(),
                         R"(Factory activated at a cost of 100 resources.)");
@@ -1402,25 +1371,25 @@ void test_special_ship_order_mcdc_and_notices() {
 
   // 7. Trailing garbage on numeric/targeting orders and unknown subcommands
   // reject cleanly
-  ctx.assert_dispatch_rejected(g, {"order", "#1", "speed", "3abc"});
+  ctx.assert_dispatch_rejected(g, "order #1 speed 3abc");
   test::expect_contains(g.out.str(),
                         "Specify a speed between 0 and 9 (or 'max').");
-  for (const command_t& extra : {
-           command_t{"order", "#1", "speed", "5", "extra"},
-           command_t{"order", "#1", "salvo", "2", "extra"},
-           command_t{"order", "#1", "primary", "2", "extra"},
-           command_t{"order", "#1", "intensity", "50", "extra"},
-           command_t{"order", "#1", "laser", "on", "5", "extra"},
-           command_t{"order", "#1", "impact", "1,1", "extra"},
-           command_t{"order", "#1", "protect", "#1", "extra"},
-           command_t{"order", "#1", "navigate", "90", "3", "extra"},
-           command_t{"order", "#1", "navigate", "off", "extra"},
-           command_t{"order", "#1", "destination", "/Sol", "extra"},
-           command_t{"order", "#1", "merchant", "1", "extra"},
-           command_t{"order", "#1", "merchant", "off", "extra"},
-           command_t{"order", "#1", "move", "12", "extra"},
-           command_t{"order", "#1", "transport", "#1", "extra"},
-           command_t{"order", "#1", "aim", "/Sol", "extra"},
+  for (const std::string_view extra : {
+           "order #1 speed 5 extra",
+           "order #1 salvo 2 extra",
+           "order #1 primary 2 extra",
+           "order #1 intensity 50 extra",
+           "order #1 laser on 5 extra",
+           "order #1 impact 1,1 extra",
+           "order #1 protect #1 extra",
+           "order #1 navigate 90 3 extra",
+           "order #1 navigate off extra",
+           "order #1 destination /Sol extra",
+           "order #1 merchant 1 extra",
+           "order #1 merchant off extra",
+           "order #1 move 12 extra",
+           "order #1 transport #1 extra",
+           "order #1 aim /Sol extra",
        }) {
     g.out.str("");
     ctx.assert_dispatch_rejected(g, extra);
@@ -1428,14 +1397,14 @@ void test_special_ship_order_mcdc_and_notices() {
     test::expect_contains(g.out.str(), "Syntax: order ");
   }
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"order", "#1", "merchant", "1abc"});
+  ctx.assert_dispatch_rejected(g, "order #1 merchant 1abc");
   test::expect_contains(g.out.str(), "Bad route number");
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"order", "#1", "online"});
+  ctx.assert_dispatch_rejected(g, "order #1 online");
   test::expect_contains(g.out.str(), "Unknown order 'online'.");
   test::expect_contains(g.out.str(), "Syntax: order ");
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"order", "#1", "designate", "1,1"});
+  ctx.assert_dispatch_rejected(g, "order #1 designate 1,1");
   test::expect_contains(g.out.str(), "Unknown order 'designate'.");
 
   std::println(std::cout,
@@ -1468,8 +1437,8 @@ void test_order_speed_validation_clamping_and_max() {
 
   // 1. Stationary ship rejects even 'max' with NoSpeedRating.
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", factory_id), "speed", "max"});
+  ctx.assert_dispatch_success(g,
+                              std::format("order #{} speed max", factory_id));
   test::expect_contains(g.out.str(), "This ship does not have a speed rating.");
 
   // 2. Out-of-range (> 9, < 0), uppercase, and non-keyword args hard-reject
@@ -1478,7 +1447,8 @@ void test_order_speed_validation_clamping_and_max() {
   for (const char* bad_arg :
        {"-1", "10", "11", "abc", "3abc", "MAX", "Max", "ma", "maximum"}) {
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"order", shuttle_arg, "speed", bad_arg});
+    ctx.assert_dispatch_rejected(
+        g, std::format("order {} speed {}", shuttle_arg, bad_arg));
     test::expect_contains(g.out.str(),
                           "Specify a speed between 0 and 9 (or 'max').\n");
     ctx.em.clear_cache();
@@ -1489,14 +1459,14 @@ void test_order_speed_validation_clamping_and_max() {
 
   // 3. Valid in-range speeds (0 and exact max_speed) emit no warning.
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", shuttle_arg, "speed", "0"});
+  ctx.assert_dispatch_success(g, std::format("order {} speed 0", shuttle_arg));
   test::expect_not_contains(g.out.str(), "Warning:");
   ctx.em.clear_cache();
   test::expect_eq(ctx.em.peek_ship(shuttle_id)->speed(), speed_t{0});
   test::expect_eq(ctx.em.peek_ship(shuttle_id)->notified(), 0);
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", shuttle_arg, "speed", "4"});
+  ctx.assert_dispatch_success(g, std::format("order {} speed 4", shuttle_arg));
   test::expect_not_contains(g.out.str(), "Warning:");
   ctx.em.clear_cache();
   test::expect_eq(ctx.em.peek_ship(shuttle_id)->speed(), speed_t{4});
@@ -1504,7 +1474,7 @@ void test_order_speed_validation_clamping_and_max() {
   // 4. Per-ship clamping (max_speed < requested <= 9) clamps and warns in
   // both ASCII and JSON modes.
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", shuttle_arg, "speed", "9"});
+  ctx.assert_dispatch_success(g, std::format("order {} speed 9", shuttle_arg));
   test::expect_contains(g.out.str(),
                         "max speed is 4 (requested 9); speed set to 4.\n");
   ctx.em.clear_cache();
@@ -1512,7 +1482,7 @@ void test_order_speed_validation_clamping_and_max() {
 
   g.out.str("");
   g.set_ui_mode(UiMode::JSON);
-  ctx.assert_dispatch_success(g, {"order", shuttle_arg, "speed", "7"});
+  ctx.assert_dispatch_success(g, std::format("order {} speed 7", shuttle_arg));
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(),
                         "max speed is 4 (requested 7); speed set to 4.");
@@ -1522,14 +1492,15 @@ void test_order_speed_validation_clamping_and_max() {
   // mixed-fleet 'order * speed 9' still clamps the slower ship cleanly.
   ctx.em.mutate_ship(shuttle_id, [](Ship& s) { s.set_speed(speed_t{1}); });
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", shuttle_arg, "speed", "max"});
+  ctx.assert_dispatch_success(g,
+                              std::format("order {} speed max", shuttle_arg));
   test::expect_not_contains(g.out.str(), "Warning:");
   test::expect_eq(ctx.em.peek_ship(shuttle_id)->speed(), speed_t{4});
 
   ctx.em.mutate_ship(1, [](Ship& s) { s.set_speed(speed_t{1}); });
   ctx.em.mutate_ship(shuttle_id, [](Ship& s) { s.set_speed(speed_t{1}); });
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", "Bs", "speed", "max"});
+  ctx.assert_dispatch_success(g, "order Bs speed max");
   test::expect_not_contains(g.out.str(), "Warning:");
   ctx.em.clear_cache();
   test::expect_eq(ctx.em.peek_ship(1)->speed(), speed_t{9});
@@ -1538,7 +1509,7 @@ void test_order_speed_validation_clamping_and_max() {
   ctx.em.mutate_ship(1, [](Ship& s) { s.set_speed(speed_t{1}); });
   ctx.em.mutate_ship(shuttle_id, [](Ship& s) { s.set_speed(speed_t{1}); });
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", "Bs", "speed", "9"});
+  ctx.assert_dispatch_success(g, "order Bs speed 9");
   test::expect_contains(g.out.str(),
                         "max speed is 4 (requested 9); speed set to 4.\n");
   test::expect_not_contains(g.out.str(), "TestShip max speed");
@@ -1579,44 +1550,45 @@ void test_order_salvo_battery_and_intensity_validation() {
   // 1. order salvo: excess clamps with warning (including active_guns == 0),
   // exact/zero/'max' emit no warning, mixed fleet clamps only smaller ship.
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", "#1", "salvo", "10"});
+  ctx.assert_dispatch_success(g, "order #1 salvo 10");
   test::expect_contains(g.out.str(),
                         "max salvo is 4 (requested 10); salvo set to 4.\n");
   ctx.em.clear_cache();
   test::expect_eq(ctx.em.peek_ship(1)->retaliate(), 4);
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", disarmed_arg, "salvo", "3"});
+  ctx.assert_dispatch_success(g, std::format("order {} salvo 3", disarmed_arg));
   test::expect_contains(g.out.str(),
                         "max salvo is 0 (requested 3); salvo set to 0.\n");
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", disarmed_arg, "salvo", "0"});
-  ctx.assert_dispatch_success(g, {"order", disarmed_arg, "salvo", "max"});
+  ctx.assert_dispatch_success(g, std::format("order {} salvo 0", disarmed_arg));
+  ctx.assert_dispatch_success(g,
+                              std::format("order {} salvo max", disarmed_arg));
   test::expect_not_contains(g.out.str(), "Warning:");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", "Bd", "salvo", "max"});
+  ctx.assert_dispatch_success(g, "order Bd salvo max");
   test::expect_not_contains(g.out.str(), "Warning:");
   ctx.em.clear_cache();
   test::expect_eq(ctx.em.peek_ship(1)->retaliate(), 4);
   test::expect_eq(ctx.em.peek_ship(dd_id)->retaliate(), 2);
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"order", "#1", "salvo", "MAX"});
+  ctx.assert_dispatch_rejected(g, "order #1 salvo MAX");
   test::expect_contains(g.out.str(),
                         "Specify a nonnegative number of guns (or 'max').\n");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", "Bd", "salvo", "4"});
+  ctx.assert_dispatch_success(g, "order Bd salvo 4");
   test::expect_contains(g.out.str(),
                         "max salvo is 2 (requested 4); salvo set to 2.\n");
   test::expect_not_contains(g.out.str(), "TestShip max salvo");
 
   // 2. order primary/secondary: implicit clamp when switching to smaller
   // battery, explicit clamp in JSON mode, 'max', and error preserves battery.
-  ctx.assert_dispatch_success(g, {"order", "#1", "primary", "max"});
+  ctx.assert_dispatch_success(g, "order #1 primary max");
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", "#1", "secondary"});
+  ctx.assert_dispatch_success(g, "order #1 secondary");
   test::expect_contains(g.out.str(),
                         "max salvo is 2 (requested 4); salvo set to 2.\n");
   ctx.em.clear_cache();
@@ -1625,14 +1597,14 @@ void test_order_salvo_battery_and_intensity_validation() {
 
   g.out.str("");
   g.set_ui_mode(UiMode::JSON);
-  ctx.assert_dispatch_success(g, {"order", "#1", "secondary", "5"});
+  ctx.assert_dispatch_success(g, "order #1 secondary 5");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(),
                         "max salvo is 2 (requested 5); salvo set to 2.");
   g.set_ui_mode(UiMode::ASCII);
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"order", "#1", "primary", "max"});
+  ctx.assert_dispatch_success(g, "order #1 primary max");
   test::expect_not_contains(g.out.str(), "Warning:");
   test::expect_eq(ctx.em.peek_ship(1)->guns(), PRIMARY);
   test::expect_eq(ctx.em.peek_ship(1)->retaliate(), 4);
@@ -1640,7 +1612,7 @@ void test_order_salvo_battery_and_intensity_validation() {
   ctx.em.mutate_ship(1, [](Ship& s) { s.set_notified(true); });
   for (const char* bad : {"bad", "Max"}) {
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"order", "#1", "secondary", bad});
+    ctx.assert_dispatch_rejected(g, std::format("order #1 secondary {}", bad));
     test::expect_contains(g.out.str(),
                           "Specify a nonnegative number of guns (or 'max').\n");
     test::expect_eq(ctx.em.peek_ship(1)->guns(), PRIMARY);
@@ -1661,10 +1633,12 @@ void test_order_salvo_battery_and_intensity_validation() {
                            .build();
   const std::string mirror_arg = std::format("#{}", mirror_id);
 
-  ctx.assert_dispatch_success(g, {"order", mirror_arg, "intensity", "0"});
+  ctx.assert_dispatch_success(g,
+                              std::format("order {} intensity 0", mirror_arg));
   test::expect_eq(
       ctx.em.peek_ship(mirror_id)->as<SpaceMirrorShip>()->intensity(), 0);
-  ctx.assert_dispatch_success(g, {"order", mirror_arg, "intensity", "100"});
+  ctx.assert_dispatch_success(
+      g, std::format("order {} intensity 100", mirror_arg));
   ctx.em.clear_cache();
   test::expect_eq(
       ctx.em.peek_ship(mirror_id)->as<SpaceMirrorShip>()->intensity(), 100);
@@ -1672,7 +1646,8 @@ void test_order_salvo_battery_and_intensity_validation() {
   ctx.em.mutate_ship(mirror_id, [](Ship& s) { s.set_notified(true); });
   for (const char* bad : {"-1", "101", "abc", "50x", "max"}) {
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"order", mirror_arg, "intensity", bad});
+    ctx.assert_dispatch_rejected(
+        g, std::format("order {} intensity {}", mirror_arg, bad));
     test::expect_contains(g.out.str(),
                           "Specify an intensity between 0 and 100.\n");
     ctx.em.clear_cache();
@@ -1683,8 +1658,8 @@ void test_order_salvo_battery_and_intensity_validation() {
 
   ctx.em.mutate_ship(tele_id, [](Ship& s) { s.set_notified(true); });
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", tele_id), "intensity", "50"});
+  ctx.assert_dispatch_success(g,
+                              std::format("order #{} intensity 50", tele_id));
   test::expect_contains(g.out.str(), "This ship is not a space mirror.\n");
   test::expect_eq(ctx.em.peek_ship(tele_id)->as<SpaceMirrorShip>()->intensity(),
                   0);
@@ -1698,7 +1673,7 @@ void test_order_salvo_battery_and_intensity_validation() {
                             .landed_on(1, 1, {0, 0})
                             .build();
     g.out.str("");
-    ctx.assert_dispatch_success(g, {"order", std::format("#{}", can_id), "on"});
+    ctx.assert_dispatch_success(g, std::format("order #{} on", can_id));
     test::expect_contains(g.out.str(),
                           "This ship does not have an on/off setting.\n");
     test::expect_false(ctx.em.peek_ship(can_id)->on());

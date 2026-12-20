@@ -60,7 +60,7 @@ void test_repair_happy_path() {
   ctx.setup_game_obj(g, 1, 1);
   g.set_scope_planet(1, 1);
 
-  ctx.assert_dispatch_success(g, {"repair", "3:5,3:5"});
+  ctx.assert_dispatch_success(g, "repair 3:5,3:5");
   test::expect_contains(g.out.str(), "3 sectors repaired at a cost of");
 
   // Verify sectors were repaired and foreign sector remained wasted
@@ -107,7 +107,7 @@ void test_repair_whole_planet_and_json() {
   g.set_ui_mode(GB::presentation::UiMode::JSON);
   g.set_scope_planet(1, 1);
 
-  ctx.assert_dispatch_success(g, {"repair"});
+  ctx.assert_dispatch_success(g, "repair");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(),
                         R"(2 sectors repaired at a cost of 20 resources.)");
@@ -121,7 +121,7 @@ void test_repair_whole_planet_and_json() {
     col.deposit(CommodType::RESOURCE, 100);
   });
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"repair", "/TestStar/TestPlanet"});
+  ctx.assert_dispatch_success(g, "repair /TestStar/TestPlanet");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(),
                         R"(1 sectors repaired at a cost of 10 resources.)");
@@ -139,28 +139,28 @@ void test_repair_scope_and_domain_errors() {
 
   // 1. Scope rejection at UNIV level
   g.set_scope_univ();
-  ctx.assert_dispatch_rejected(g, {"repair"});
+  ctx.assert_dispatch_rejected(g, "repair");
   test::expect_contains(g.out.str(), "Invalid scope for this command");
 
   // 2. Place resolution errors at PLAN level
   g.set_scope_planet(1, 1);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"repair", "/NoSuchStar"});
+  ctx.assert_dispatch_rejected(g, "repair /NoSuchStar");
   test::expect_false(g.out.str().empty());
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"repair", "123"});
+  ctx.assert_dispatch_rejected(g, "repair 123");
   test::expect_false(g.out.str().empty());
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"repair", "/"});
+  ctx.assert_dispatch_rejected(g, "repair /");
   test::expect_contains(g.out.str(), "Scope must be a planet.");
 
   // 3. Invalid coordinate format and extra args
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"repair", "3,bad"});
+  ctx.assert_dispatch_rejected(g, "repair 3,bad");
   test::expect_contains(g.out.str(), "Invalid coordinate format");
-  ctx.assert_dispatch_rejected(g, {"repair", "1,1", "extra"});
+  ctx.assert_dispatch_rejected(g, "repair 1,1 extra");
   test::expect_contains(g.out.str(), "Syntax: repair [<coords>]");
 
   // 4. Domain error: no sectors owned on planet, enslaved planet, and
@@ -169,20 +169,20 @@ void test_repair_scope_and_domain_errors() {
     p.admin_override_colony_demographics(1, {.numsectsowned = 0});
   });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"repair", "3:5,3:5"});
+  ctx.assert_dispatch_rejected(g, "repair 3:5,3:5");
   test::expect_contains(g.out.str(),
                         "You don't own any sectors on this planet");
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     p.admin_override_colony_demographics(1, {.numsectsowned = 5});
     p.enslave_to(player_t{2});
   });
-  ctx.assert_dispatch_rejected(g, {"repair"});
+  ctx.assert_dispatch_rejected(g, "repair");
   test::expect_contains(g.out.str(), "enslaved to player 2");
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.free_slaves(); });
   ctx.em.mutate_race(1, [](Race& r) { r.appoint_governor(2); });
   ctx.setup_game_obj(g, 1, 2);
   g.set_scope_planet(1, 1);
-  ctx.assert_dispatch_rejected(g, {"repair"});
+  ctx.assert_dispatch_rejected(g, "repair");
   test::expect_contains(g.out.str(), "not authorized");
 }
 

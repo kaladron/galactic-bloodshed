@@ -70,7 +70,7 @@ void test_power_dispatch() {
 
   // 1. All players report (covers dissolved + low-knowledge filtering)
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"power"});
+  ctx.assert_dispatch_success(g, "power");
   std::string out = g.out.str();
   test::expect_contains(out, "Galactic Bloodshed Power Report");
   test::expect_true(out.contains("Federation") && out.contains("Klingons"));
@@ -80,7 +80,7 @@ void test_power_dispatch() {
 
   // 2. Specific player filter
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"power", "3"});
+  ctx.assert_dispatch_success(g, "power 3");
   out = g.out.str();
   test::expect_contains(out, "Galactic Bloodshed Power Report");
   test::expect_contains(out, "Klingons");
@@ -88,24 +88,24 @@ void test_power_dispatch() {
 
   // 3. Error case: invalid/dissolved player & extra-arg, plus God/JSON mode
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"power", "99"});
+  ctx.assert_dispatch_rejected(g, "power 99");
   test::expect_contains(g.out.str(), "No such player.");
   test::expect_false(g.out.str().contains("Syntax:"));
-  ctx.assert_dispatch_rejected(g, {"power", "5"});
+  ctx.assert_dispatch_rejected(g, "power 5");
   test::expect_contains(g.out.str(), "That player has dissolved.");
   test::expect_false(g.out.str().contains("Syntax:"));
-  ctx.assert_dispatch_rejected(g, {"power", "2", "extra"});
+  ctx.assert_dispatch_rejected(g, "power 2 extra");
   test::expect_contains(g.out.str(), "Syntax: power [<player>]");
   std::println(std::cout, "    ✓ power rejected non-existent/dissolved/extra");
 
   ctx.em.mutate_race(p1, [](Race& r) { r.set_role(RaceRole::God); });
   ctx.setup_game_obj(g, p1, 1);
-  ctx.assert_dispatch_success(g, {"power"});
+  ctx.assert_dispatch_success(g, "power");
   test::expect_contains(g.out.str(), "VNs");
 
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"power"});
+  ctx.assert_dispatch_success(g, "power");
   test::expect_contains(g.out.str(), R"("type":"race")");
 
   ctx.verify_universe_invariants();
@@ -116,7 +116,7 @@ void test_power_dispatch() {
     powers.remove(p3);
     ctx.em.clear_cache();
     g.set_ui_mode(UiMode::ASCII);
-    ctx.assert_dispatch_success(g, {"power", "4"});
+    ctx.assert_dispatch_success(g, "power 4");
     test::expect_false(g.out.str().contains("Romulans"));
   }
 }

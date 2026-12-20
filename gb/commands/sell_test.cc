@@ -51,7 +51,7 @@ void test_sell_happy_paths() {
   g.set_scope_planet(1, 1);
 
   // 1. Sell resources (min(20, 100) = 20 AP deducted)
-  ctx.assert_dispatch_success(g, {"sell", "r", "100"}, 20);
+  ctx.assert_dispatch_success(g, "sell r 100", 20);
   test::expect_contains(g.out.str(), "Lot #1 - 100 units of resources.");
   const auto* p1 = ctx.em.peek_planet(1, 1);
   test::expect_eq(p1->colony(seller).commodity(CommodType::RESOURCE), 900);
@@ -61,18 +61,18 @@ void test_sell_happy_paths() {
   test::expect_false(lot1->active_bid().has_value());
 
   // 2. Sell fuel (min(20, 50) = 20 AP)
-  ctx.assert_dispatch_success(g, {"sell", "f", "50"}, 20);
+  ctx.assert_dispatch_success(g, "sell f 50", 20);
   const auto* p2 = ctx.em.peek_planet(1, 1);
   test::expect_eq(p2->colony(seller).commodity(CommodType::FUEL), 450);
 
   // 3. Sell destruct (min(20, 25) = 20 AP)
-  ctx.assert_dispatch_success(g, {"sell", "d", "25"}, 20);
+  ctx.assert_dispatch_success(g, "sell d 25", 20);
   const auto* p3 = ctx.em.peek_planet(1, 1);
   test::expect_eq(p3->colony(seller).commodity(CommodType::DESTRUCT), 175);
 
   // 4. Sell crystals in JSON mode (min(20, 10) = 10 AP)
   g.set_ui_mode(UiMode::JSON);
-  ctx.assert_dispatch_success(g, {"sell", "x", "10"}, 10);
+  ctx.assert_dispatch_success(g, "sell x 10", 10);
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), "Lot #4 - 10 units of crystals.");
   test::expect_contains(g.out.str(), R"("type":"planet")");
@@ -88,7 +88,7 @@ void test_sell_happy_paths() {
     col.drain_stockpile();
     col.deposit(CommodType::RESOURCE, 5'000'000'000LL);
   });
-  ctx.assert_dispatch_success(g, {"sell", "r", "4294967296"}, 20);
+  ctx.assert_dispatch_success(g, "sell r 4294967296", 20);
   test::expect_eq(ctx.em.peek_commod(5)->amount(), 4'294'967'296LL);
 }
 
@@ -104,7 +104,7 @@ void test_sell_insufficient_ap() {
   ctx.setup_game_obj(g, seller, 1);
   g.set_scope_planet(1, 1);
 
-  ctx.assert_dispatch_rejected(g, {"sell", "r", "100"});
+  ctx.assert_dispatch_rejected(g, "sell r 100");
   test::expect_contains(g.out.str(), "action points");
 }
 
@@ -119,7 +119,7 @@ void test_sell_role_rejections() {
     ctx.setup_game_obj(g, guest_rival, 1);
     g.set_scope_planet(1, 1);
 
-    ctx.assert_dispatch_rejected(g, {"sell", "r", "100"});
+    ctx.assert_dispatch_rejected(g, "sell r 100");
     test::expect_contains(g.out.str(), "Guest races cannot use this command.");
   }
 
@@ -130,7 +130,7 @@ void test_sell_role_rejections() {
     ctx.setup_game_obj(g, seller, 2);  // Governor 2
     g.set_scope_planet(1, 1);
 
-    ctx.assert_dispatch_rejected(g, {"sell", "r", "100"});
+    ctx.assert_dispatch_rejected(g, "sell r 100");
     test::expect_contains(g.out.str(),
                           "You are not authorized to do that in this system.");
   }
@@ -146,29 +146,29 @@ void test_sell_domain_errors() {
   g.set_scope_planet(1, 1);
 
   // 1. Arity checks (< 3 args and > 3 args)
-  ctx.assert_dispatch_rejected(g, {"sell", "r"});
+  ctx.assert_dispatch_rejected(g, "sell r");
   test::expect_contains(g.out.str(), "Syntax: sell <r|d|f|x> <amount>");
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"sell", "r", "10", "extra"});
+  ctx.assert_dispatch_rejected(g, "sell r 10 extra");
   test::expect_contains(g.out.str(), "Syntax: sell <r|d|f|x> <amount>");
 
   // 2. Non-positive or non-numeric amount
   for (const std::string_view bad : {"0", "-10", "abc"}) {
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"sell", "r", std::string{bad}});
+    ctx.assert_dispatch_rejected(g, std::format("sell r {}", bad));
     test::expect_contains(g.out.str(),
                           "Invalid amount: expected a positive integer.");
     test::expect_contains(g.out.str(), "Syntax: sell <r|d|f|x> <amount>");
   }
 
   // 3. Invalid commodity
-  ctx.assert_dispatch_rejected(g, {"sell", "z", "100"});
+  ctx.assert_dispatch_rejected(g, "sell z 100");
   test::expect_contains(g.out.str(),
                         "Permitted commodities are r, d, f, and x");
 
   // 4. Enslaved planet
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.enslave_to(guest_rival); });
-  ctx.assert_dispatch_rejected(g, {"sell", "r", "100"});
+  ctx.assert_dispatch_rejected(g, "sell r 100");
   test::expect_contains(g.out.str(), "This planet is enslaved to player 3.");
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.free_slaves(); });
 
@@ -182,7 +182,7 @@ void test_sell_domain_errors() {
       .in_planet_orbit(1, 1)
       .build();
   ctx.em.mutate_ship(port_ship, [](Ship& s) { s.admin_override_damage(50); });
-  ctx.assert_dispatch_rejected(g, {"sell", "r", "100"});
+  ctx.assert_dispatch_rejected(g, "sell r 100");
   test::expect_contains(
       g.out.str(),
       "You don't have an undamaged space port or government center here.");
@@ -190,7 +190,7 @@ void test_sell_domain_errors() {
     s.admin_override_damage(0);
     s.launch_to_orbit(ScopeLevel::LEVEL_PLAN);
   });
-  ctx.assert_dispatch_rejected(g, {"sell", "r", "100"});
+  ctx.assert_dispatch_rejected(g, "sell r 100");
   test::expect_contains(
       g.out.str(),
       "You don't have an undamaged space port or government center here.");
@@ -198,7 +198,7 @@ void test_sell_domain_errors() {
                                     .owned_by(seller, 1)
                                     .in_planet_orbit(1, 1)
                                     .build();
-  ctx.assert_dispatch_success(g, {"sell", "r", "1"}, 1);
+  ctx.assert_dispatch_success(g, "sell r 1", 1);
   ctx.em.mutate_ship(orb_station, [&](Ship& s) { ctx.em.destroy_ship(s); });
   ctx.em.mutate_ship(port_ship,
                      [](Ship& s) { s.land_on_planet(1, 1, {0, 0}); });
@@ -206,21 +206,21 @@ void test_sell_domain_errors() {
   // 6. Zero stockpile for r, d, f, x
   ctx.em.mutate_planet(
       1, 1, [](Planet& p) { p.ensure_colony(seller).drain_stockpile(); });
-  ctx.assert_dispatch_rejected(g, {"sell", "r", "10"});
+  ctx.assert_dispatch_rejected(g, "sell r 10");
   test::expect_contains(g.out.str(),
                         "You don't have any resources here to sell!");
-  ctx.assert_dispatch_rejected(g, {"sell", "d", "10"});
+  ctx.assert_dispatch_rejected(g, "sell d 10");
   test::expect_contains(g.out.str(),
                         "You don't have any destruct here to sell!");
-  ctx.assert_dispatch_rejected(g, {"sell", "f", "10"});
+  ctx.assert_dispatch_rejected(g, "sell f 10");
   test::expect_contains(g.out.str(), "You don't have any fuel here to sell!");
-  ctx.assert_dispatch_rejected(g, {"sell", "x", "10"});
+  ctx.assert_dispatch_rejected(g, "sell x 10");
   test::expect_contains(g.out.str(),
                         "You don't have any crystals here to sell!");
 
   // 7. Invalid scope (universe level)
   g.set_scope_univ();
-  ctx.assert_dispatch_rejected(g, {"sell", "r", "100"});
+  ctx.assert_dispatch_rejected(g, "sell r 100");
   test::expect_contains(g.out.str(), "Invalid scope");
 }
 

@@ -34,9 +34,9 @@ void test_treasury_dispatch() {
 
   // Test treasury output at universe level and reject extra args
   g.set_scope_univ();
-  ctx.assert_dispatch_rejected(g, {"treasury", "extra"});
+  ctx.assert_dispatch_rejected(g, "treasury extra");
   test::expect_contains(g.out.str(), "Syntax: treasury");
-  ctx.assert_dispatch_success(g, {"treasury"});
+  ctx.assert_dispatch_success(g, "treasury");
   test::expect_contains(g.out.str(), "Income");
   test::expect_contains(g.out.str(), "Costs");
   test::expect_contains(g.out.str(), "1250");  // Total income: 1000 + 250
@@ -45,7 +45,7 @@ void test_treasury_dispatch() {
 
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"treasury"});
+  ctx.assert_dispatch_success(g, "treasury");
   test::expect_contains(g.out.str(), R"("type":"race")");
   test::expect_contains(g.out.str(), R"("name":"Bankers")");
   g.set_ui_mode(UiMode::ASCII);
@@ -61,7 +61,7 @@ void test_treasury_dispatch() {
     r.leader().record_market_cost(50);
   });
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"treasury"});
+  ctx.assert_dispatch_success(g, "treasury");
   test::expect_contains(g.out.str(), std::format("{}", max_money));
 
   ctx.verify_universe_invariants();

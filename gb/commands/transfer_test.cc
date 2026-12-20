@@ -49,14 +49,14 @@ int main() {
   // 1. Scope rejection at UNIV level
   g.set_scope_univ();
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"transfer", "Receiver", "r", "100"});
+  ctx.assert_dispatch_rejected(g, "transfer Receiver r 100");
   test::expect_contains(g.out.str(), "Invalid scope for this command.");
   std::println(std::cout, "    ✓ Scope rejection at universe level verified");
 
   // 2. Scope rejection at STAR level
   g.set_scope_star(1);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"transfer", "Receiver", "r", "100"});
+  ctx.assert_dispatch_rejected(g, "transfer Receiver r 100");
   test::expect_contains(g.out.str(), "Invalid scope for this command.");
   std::println(std::cout, "    ✓ Scope rejection at star level verified");
 
@@ -65,7 +65,7 @@ int main() {
   ctx.setup_game_obj(g);
   g.set_scope_planet(1, 1);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"transfer", "Receiver", "r", "100"});
+  ctx.assert_dispatch_rejected(g, "transfer Receiver r 100");
   test::expect_contains(g.out.str(), "Guest races cannot use this command.");
   std::println(std::cout, "    ✓ Guest rejection verified");
 
@@ -82,7 +82,7 @@ int main() {
     resource_t p2_resource_before =
         p_before->colony(2).commodity(CommodType::RESOURCE);
 
-    ctx.assert_dispatch_success(g, {"transfer", "Receiver", "r", "100"}, 1);
+    ctx.assert_dispatch_success(g, "transfer Receiver r 100", 1);
 
     ctx.em.clear_cache();
     const auto* p_after = ctx.em.peek_planet(1, 1);
@@ -99,7 +99,7 @@ int main() {
     resource_t p1_fuel_before = p_before->colony(1).commodity(CommodType::FUEL);
     resource_t p2_fuel_before = p_before->colony(2).commodity(CommodType::FUEL);
 
-    ctx.assert_dispatch_success(g, {"transfer", "Receiver", "f", "75"}, 1);
+    ctx.assert_dispatch_success(g, "transfer Receiver f 75", 1);
 
     ctx.em.clear_cache();
     const auto* p_after = ctx.em.peek_planet(1, 1);
@@ -118,7 +118,7 @@ int main() {
     resource_t p2_destruct_before =
         p_before->colony(2).commodity(CommodType::DESTRUCT);
 
-    ctx.assert_dispatch_success(g, {"transfer", "Receiver", "d", "50"}, 1);
+    ctx.assert_dispatch_success(g, "transfer Receiver d 50", 1);
 
     ctx.em.clear_cache();
     const auto* p_after = ctx.em.peek_planet(1, 1);
@@ -137,10 +137,10 @@ int main() {
     resource_t p2_crystals_before =
         p_before->colony(2).commodity(CommodType::CRYSTAL);
 
-    ctx.assert_dispatch_success(g, {"transfer", "Receiver", "x", "10"}, 1);
+    ctx.assert_dispatch_success(g, "transfer Receiver x 10", 1);
     g.set_ui_mode(UiMode::JSON);
     g.out.str("");
-    ctx.assert_dispatch_success(g, {"transfer", "Receiver", "x", "5"}, 1);
+    ctx.assert_dispatch_success(g, "transfer Receiver x 5", 1);
     test::expect_contains(g.out.str(), R"("type":"message")");
     test::expect_contains(
         g.out.str(), R"(5 crystal(s) transferred from player 1 to player #2)");
@@ -167,26 +167,25 @@ int main() {
     resource_t p2_resource_before =
         p_before->colony(2).commodity(CommodType::RESOURCE);
 
-    ctx.assert_dispatch_rejected(g, {"transfer", "Receiver", "r", "10000"});
-    ctx.assert_dispatch_rejected(g, {"transfer", "Receiver", "f", "10000"});
-    ctx.assert_dispatch_rejected(g, {"transfer", "Receiver", "d", "10000"});
-    ctx.assert_dispatch_rejected(g, {"transfer", "Receiver", "x", "10000"});
-    ctx.assert_dispatch_rejected(g, {"transfer", "NoSuchRace", "r", "10"});
-    ctx.assert_dispatch_rejected(g, {"transfer", "Receiver", "rockets", "10"});
-    ctx.assert_dispatch_rejected(g, {"transfer", "Receiver", "&", "5"});
-    ctx.assert_dispatch_rejected(g, {"transfer", "Receiver", "z", "10"});
+    ctx.assert_dispatch_rejected(g, "transfer Receiver r 10000");
+    ctx.assert_dispatch_rejected(g, "transfer Receiver f 10000");
+    ctx.assert_dispatch_rejected(g, "transfer Receiver d 10000");
+    ctx.assert_dispatch_rejected(g, "transfer Receiver x 10000");
+    ctx.assert_dispatch_rejected(g, "transfer NoSuchRace r 10");
+    ctx.assert_dispatch_rejected(g, "transfer Receiver rockets 10");
+    ctx.assert_dispatch_rejected(g, "transfer Receiver & 5");
+    ctx.assert_dispatch_rejected(g, "transfer Receiver z 10");
     for (const std::string_view bad : {"-10", "0", "abc", "10abc"}) {
       g.out.str("");
-      ctx.assert_dispatch_rejected(
-          g, {"transfer", "Receiver", "r", std::string{bad}});
+      ctx.assert_dispatch_rejected(g,
+                                   std::format("transfer Receiver r {}", bad));
       test::expect_contains(g.out.str(),
                             "Invalid amount: expected a positive integer.");
       test::expect_contains(g.out.str(),
                             "Syntax: transfer <player> <commodity> <amount>");
     }
     g.out.str("");
-    ctx.assert_dispatch_rejected(g,
-                                 {"transfer", "Receiver", "r", "10", "extra"});
+    ctx.assert_dispatch_rejected(g, "transfer Receiver r 10 extra");
     test::expect_contains(g.out.str(),
                           "Syntax: transfer <player> <commodity> <amount>");
 
@@ -194,12 +193,12 @@ int main() {
     ctx.em.mutate_race(1, [](Race& r) { r.appoint_governor(2); });
     ctx.setup_game_obj(g, 1, 2);
     g.set_scope_planet(1, 1);
-    ctx.assert_dispatch_rejected(g, {"transfer", "Receiver", "r", "10"});
+    ctx.assert_dispatch_rejected(g, "transfer Receiver r 10");
     test::expect_contains(g.out.str(), "not authorized");
     ctx.setup_game_obj(g, 1, 1);
     g.set_scope_planet(1, 1);
     ctx.em.mutate_planet(1, 1, [](Planet& p) { p.enslave_to(player_t{2}); });
-    ctx.assert_dispatch_rejected(g, {"transfer", "Receiver", "r", "10"});
+    ctx.assert_dispatch_rejected(g, "transfer Receiver r 10");
     test::expect_contains(g.out.str(), "enslaved to player 2");
     ctx.em.mutate_planet(1, 1, [](Planet& p) { p.free_slaves(); });
 
@@ -209,7 +208,7 @@ int main() {
     ctx.em.mutate_star(1, [](Star& s) { s.set_AP(3, 10); });
     ctx.setup_game_obj(g, 3, 1);
     g.set_scope_planet(1, 1);
-    ctx.assert_dispatch_rejected(g, {"transfer", "Receiver", "r", "10"});
+    ctx.assert_dispatch_rejected(g, "transfer Receiver r 10");
     test::expect_false(ctx.em.peek_planet(1, 1)->has_colony(3));
     ctx.setup_game_obj(g, 1, 1);
     g.set_scope_planet(1, 1);

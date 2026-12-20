@@ -49,7 +49,7 @@ void test_command_matrix() {
   });
 
   // --- Case 1: Happy Path ---
-  assert(GB::commands::dispatch_command(g, GB::commands::example_cmd, {"example", "arg"}));
+  assert(GB::commands::dispatch_command(g, GB::commands::example_cmd, "example arg"));
   assert(ctx.em.peek_star(1)->AP(races.empire) == 19); // 1 AP deducted
 
   // --- Case 2: Insufficient AP ---
@@ -57,7 +57,7 @@ void test_command_matrix() {
     star.AP(races.empire) = 0;
   });
   g.out.clear();
-  assert(!GB::commands::dispatch_command(g, GB::commands::example_cmd, {"example", "arg"}));
+  assert(!GB::commands::dispatch_command(g, GB::commands::example_cmd, "example arg"));
   assert(ctx.em.peek_star(1)->AP(races.empire) == 0); // 0 AP deducted
 
   // Reset AP for subsequent tests
@@ -68,13 +68,13 @@ void test_command_matrix() {
   // --- Case 3: Invalid Scope / Role ---
   g.set_scope_univ();
   g.out.clear();
-  assert(!GB::commands::dispatch_command(g, GB::commands::example_cmd, {"example", "arg"}));
+  assert(!GB::commands::dispatch_command(g, GB::commands::example_cmd, "example arg"));
   assert(ctx.em.peek_star(1)->AP(races.empire) == 20); // 0 AP deducted
   g.set_scope_planet(1, 1);
 
   // --- Case 4: Domain Error / Bad Arguments ---
   g.out.clear();
-  assert(!GB::commands::dispatch_command(g, GB::commands::example_cmd, {"example", "invalid_arg"}));
+  assert(!GB::commands::dispatch_command(g, GB::commands::example_cmd, "example invalid_arg"));
   assert(ctx.em.peek_star(1)->AP(races.empire) == 20); // 0 AP deducted
 }
 

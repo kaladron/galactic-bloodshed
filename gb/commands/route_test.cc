@@ -108,7 +108,7 @@ void test_route_command_dispatch() {
 
   // 1. Scope rejection at UNIV scope
   g.set_scope_univ();
-  ctx.assert_dispatch_rejected(g, {"route"});
+  ctx.assert_dispatch_rejected(g, "route");
   test::expect_contains(g.out.str(), "Invalid scope for this command");
 
   // 2. Command dispatch happy paths at PLAN scope
@@ -116,12 +116,12 @@ void test_route_command_dispatch() {
 
   // Viewing all routes when none are active emits Done without a table
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"route"});
+  ctx.assert_dispatch_success(g, "route");
   test::expect_eq(g.out.str(), std::string_view{"Done.\n"});
 
   // Activate route 1
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"route", "1", "activate"});
+  ctx.assert_dispatch_success(g, "route 1 activate");
   {
     const auto rt1 =
         ctx.em.peek_planet(1, 1)->colony(races.empire).find_route(1);
@@ -133,74 +133,74 @@ void test_route_command_dispatch() {
 
   // Viewing an active route before a destination is configured displays ???/???
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"route"});
+  ctx.assert_dispatch_success(g, "route");
   test::expect_contains(g.out.str(), R"(???/???)");
 
   // Set destination
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"route", "1", "/Vega/Vega-Prime"});
+  ctx.assert_dispatch_success(g, "route 1 /Vega/Vega-Prime");
   test::expect_contains(g.out.str(), "Set");
 
   // Set land coords
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"route", "1", "land", "3,3"});
+  ctx.assert_dispatch_success(g, "route 1 land 3,3");
   test::expect_contains(g.out.str(), "Set");
 
   // Set load commodities
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"route", "1", "load", "fr"});
+  ctx.assert_dispatch_success(g, "route 1 load fr");
   test::expect_contains(g.out.str(), "Set");
 
   // View routes
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"route"});
+  ctx.assert_dispatch_success(g, "route");
   test::expect_contains(g.out.str(), "Done");
 
   // 3. Domain error: Bad route number (below 1, above MAX_ROUTES, non-numeric)
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"route", "0"});
+  ctx.assert_dispatch_rejected(g, "route 0");
   test::expect_contains(g.out.str(), "Bad route number");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"route", "99"});
+  ctx.assert_dispatch_rejected(g, "route 99");
   test::expect_contains(g.out.str(), "Bad route number");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"route", "abc"});
+  ctx.assert_dispatch_rejected(g, "route abc");
   test::expect_contains(g.out.str(), "Bad route number");
 
   // 4. Domain error: Bad coordinates (unparseable and out-of-bounds)
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"route", "1", "land", "invalid"});
+  ctx.assert_dispatch_rejected(g, "route 1 land invalid");
   test::expect_contains(g.out.str(), "Bad sector coordinates");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"route", "1", "land", "99,99"});
+  ctx.assert_dispatch_rejected(g, "route 1 land 99,99");
   test::expect_contains(g.out.str(), "Bad sector coordinates");
 
   // 5. Unload commodities and single route inspection
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"route", "1", "unload", "fdx"});
+  ctx.assert_dispatch_success(g, "route 1 unload fdx");
   test::expect_contains(g.out.str(), "Set");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"route", "1", "load", "fdrx"});
+  ctx.assert_dispatch_success(g, "route 1 load fdrx");
   test::expect_contains(g.out.str(), "Set");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"route", "1"});
+  ctx.assert_dispatch_success(g, "route 1");
   test::expect_contains(g.out.str(), "load: fdrx");
   test::expect_contains(g.out.str(), "unload: fdx");
   test::expect_contains(g.out.str(), "Done");
 
   // Inspecting an inactive route prints Done without route details
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"route", "2"});
+  ctx.assert_dispatch_success(g, "route 2");
   test::expect_eq(g.out.str(), std::string_view{"Done.\n"});
 
   // 6. Deactivate route and verify
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"route", "1", "deactivate"});
+  ctx.assert_dispatch_success(g, "route 1 deactivate");
   test::expect_contains(g.out.str(), "Set");
   {
     const auto rt1 =
@@ -213,41 +213,41 @@ void test_route_command_dispatch() {
 
   // Inactive configured route is not displayed
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"route"});
+  ctx.assert_dispatch_success(g, "route");
   test::expect_eq(g.out.str(), std::string_view{"Done.\n"});
 
   // Multiple active routes with single-route filter (exercises non-matching
   // route branch); deactivating an otherwise unconfigured route prunes it
-  ctx.assert_dispatch_success(g, {"route", "1", "activate"});
-  ctx.assert_dispatch_success(g, {"route", "2", "activate"});
+  ctx.assert_dispatch_success(g, "route 1 activate");
+  ctx.assert_dispatch_success(g, "route 2 activate");
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"route", "1"});
+  ctx.assert_dispatch_success(g, "route 1");
   test::expect_contains(g.out.str(), "Done");
-  ctx.assert_dispatch_success(g, {"route", "1", "deactivate"});
-  ctx.assert_dispatch_success(g, {"route", "2", "deactivate"});
+  ctx.assert_dispatch_success(g, "route 1 deactivate");
+  ctx.assert_dispatch_success(g, "route 2 deactivate");
   test::expect_false(
       ctx.em.peek_planet(1, 1)->colony(races.empire).has_route(2));
 
   // Deactivating a non-existent route slot is a non-inserting no-op
-  ctx.assert_dispatch_success(g, {"route", "3", "deactivate"});
+  ctx.assert_dispatch_success(g, "route 3 deactivate");
   test::expect_false(
       ctx.em.peek_planet(1, 1)->colony(races.empire).has_route(3));
 
   // 7. Destination validation errors, unknown 4-arg subcommand, and >4 args
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"route", "1", "/NoSuchStar"});
+  ctx.assert_dispatch_rejected(g, "route 1 /NoSuchStar");
   test::expect_contains(g.out.str(), "Illegal destination");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"route", "1", "/Vega"});
+  ctx.assert_dispatch_rejected(g, "route 1 /Vega");
   test::expect_contains(g.out.str(), "You have to designate a planet");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"route", "1", "bogus", "fr"});
+  ctx.assert_dispatch_rejected(g, "route 1 bogus fr");
   test::expect_contains(g.out.str(), "What are you trying to do?");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"route", "1", "load", "f", "r"});
+  ctx.assert_dispatch_rejected(g, "route 1 load f r");
   test::expect_contains(g.out.str(), "Syntax: route ");
 
   // 8. Unexplored planet route view & deactivate safety (no null optional
@@ -255,37 +255,37 @@ void test_route_command_dispatch() {
   g.set_scope_planet(1, 2);
   test::expect_false(ctx.em.peek_planet(1, 2)->has_colony(races.empire));
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"route"});
+  ctx.assert_dispatch_success(g, "route");
   test::expect_eq(g.out.str(),
                   std::string_view{"You have not explored Mars yet.\n"});
   test::expect_false(ctx.em.peek_planet(1, 2)->has_colony(races.empire));
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"route", "1", "deactivate"});
+  ctx.assert_dispatch_success(g, "route 1 deactivate");
   test::expect_false(ctx.em.peek_planet(1, 2)->has_colony(races.empire));
 
   // 9. Fog-of-war exploration checks prevent unexplored star/planet probing,
   // while Deity retains omniscient targeting
   g.set_scope_planet(1, 1);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"route", "1", "/Antares/Antares-Prime"});
+  ctx.assert_dispatch_rejected(g, "route 1 /Antares/Antares-Prime");
   const std::string unexp_real = g.out.str();
   test::expect_contains(unexp_real, "You have not explored Antares yet.");
   test::expect_contains(unexp_real, "Illegal destination");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"route", "1", "/Antares/NoSuchPlanet"});
+  ctx.assert_dispatch_rejected(g, "route 1 /Antares/NoSuchPlanet");
   test::expect_eq(g.out.str(), unexp_real);
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"route", "1", "/Sol/Mars"});
+  ctx.assert_dispatch_rejected(g, "route 1 /Sol/Mars");
   test::expect_contains(g.out.str(), "You have not explored Mars yet.");
   test::expect_contains(g.out.str(), "Illegal destination");
 
   ctx.setup_game_obj(g, races.deity, 1);
   g.set_scope_planet(1, 1);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"route", "1", "/Antares/Antares-Prime"});
+  ctx.assert_dispatch_success(g, "route 1 /Antares/Antares-Prime");
   {
     const auto god_rt =
         ctx.em.peek_planet(1, 1)->colony(races.deity).find_route(1);
@@ -308,12 +308,12 @@ void test_route_json_mode() {
   g.set_ui_mode(UiMode::JSON);
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"route"});
+  ctx.assert_dispatch_success(g, "route");
   test::expect_contains(g.out.str(), R"("type":"planet")");
   test::expect_contains(g.out.str(), R"("routes":[])");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"route", "2", "activate"});
+  ctx.assert_dispatch_success(g, "route 2 activate");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), R"("message":"Set.\n")");
   test::expect_contains(g.out.str(), R"("type":"planet")");
@@ -321,19 +321,19 @@ void test_route_json_mode() {
   test::expect_contains(g.out.str(), R"("active":true)");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"route", "2", "/Vega/Vega-Prime"});
+  ctx.assert_dispatch_success(g, "route 2 /Vega/Vega-Prime");
   test::expect_contains(g.out.str(), R"("type":"planet")");
   test::expect_contains(g.out.str(), R"("destination":{"star":2,"planet":1})");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"route", "2", "land", "2,4"});
+  ctx.assert_dispatch_success(g, "route 2 land 2,4");
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"route", "2", "load", "fr"});
+  ctx.assert_dispatch_success(g, "route 2 load fr");
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"route", "2", "unload", "d"});
+  ctx.assert_dispatch_success(g, "route 2 unload d");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"route", "2"});
+  ctx.assert_dispatch_success(g, "route 2");
   test::expect_contains(g.out.str(), R"("type":"planet")");
   test::expect_contains(g.out.str(), R"("landing_coords":{"x":2,"y":4})");
   test::expect_contains(g.out.str(), R"("fuel":true)");
@@ -348,8 +348,8 @@ void test_route_json_mode() {
   ctx.em.mutate_race(races.empire, [](Race& r) { r.appoint_governor(2); });
   ctx.setup_game_obj(g, races.empire, 2);
   g.set_scope_planet(1, 1);
-  ctx.assert_dispatch_success(g, {"route", "2"});
-  ctx.assert_dispatch_rejected(g, {"route", "2", "deactivate"});
+  ctx.assert_dispatch_success(g, "route 2");
+  ctx.assert_dispatch_rejected(g, "route 2 deactivate");
   test::expect_contains(g.out.str(), "not authorized");
 }
 

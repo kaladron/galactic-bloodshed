@@ -30,7 +30,7 @@ void test_schedule_display() {
   // Test schedule command at universe scope
   g.set_scope_univ();
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"schedule"});
+  ctx.assert_dispatch_success(g, "schedule");
   std::string out = g.out.str();
   test::expect_contains(out, "30 minute update intervals");
   test::expect_contains(out, "5 movement segments per update");

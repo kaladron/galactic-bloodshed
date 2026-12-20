@@ -20,7 +20,7 @@ bool commandname(CommandArgs args, GameObj& g);
 ```
 
 **Parameters:**
-- `args` - Parsed command arguments cursor (past the command name; omit parameter name if unused)
+- `args` - Zero-allocation `CommandArgs` cursor tokenizing the raw `std::string_view` wire line (past the command name, yielding guaranteed non-empty tokens; omit parameter name if unused)
 - `g` - Game object (`g.entity_manager`, `g.present(...)`, `g.print(...)`, `g.out`)
 
 ---
@@ -84,8 +84,8 @@ void test_commandname_matrix() {
 
   // 3. 4-Way Command Matrix runner
   TestCommandMatrix(ctx, "commandname")
-      .with_valid_argv({"commandname", std::format("#{}", ship_id.value)})
-      .with_invalid_argv({"commandname", "#999"})
+      .with_valid_command(std::format("commandname #{}", ship_id.value))
+      .with_invalid_command("commandname #999")
       .with_expected_star_ap(1)
       .run_matrix(g);
 

@@ -66,28 +66,28 @@ void test_rst_dispatch() {
   g.set_scope_star(1);
 
   // 1. report command: summary of ships
-  ctx.assert_dispatch_success(g, {"report"});
+  ctx.assert_dispatch_success(g, "report");
   std::string output = g.out.str();
   test::expect_true(output.contains("Hermes") && output.contains("Forge"));
   std::println(std::cout, "    ✓ report command succeeded");
 
   // 2. ship command: full report
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"ship"});
+  ctx.assert_dispatch_success(g, "ship");
   output = g.out.str();
   test::expect_contains(output, "Hermes");
   std::println(std::cout, "    ✓ ship command succeeded");
 
   // 3. stats command: stats report
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"stats"});
+  ctx.assert_dispatch_success(g, "stats");
   output = g.out.str();
   test::expect_contains(output, "Hermes");
   std::println(std::cout, "    ✓ stats command succeeded");
 
   // 4. stock command: cargo and inventory report
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"stock"});
+  ctx.assert_dispatch_success(g, "stock");
   output = g.out.str();
   test::expect_true(output.contains("res") && output.contains("fuel"));
   test::expect_contains(output, "hangar");
@@ -95,7 +95,7 @@ void test_rst_dispatch() {
 
   // 5. weapons command: weapons report
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"weapons"});
+  ctx.assert_dispatch_success(g, "weapons");
   output = g.out.str();
   test::expect_true(output.contains("guns") && output.contains("Hermes"));
   std::println(std::cout, "    ✓ weapons command succeeded");
@@ -103,7 +103,7 @@ void test_rst_dispatch() {
   // 6. factories command: factory report
   g.out.str("");
   g.set_scope_planet(1, 1);
-  ctx.assert_dispatch_success(g, {"factories"});
+  ctx.assert_dispatch_success(g, "factories");
   output = g.out.str();
   test::expect_true(output.contains("Cost") && output.contains("Weapons") &&
                     output.contains("100"));
@@ -111,53 +111,53 @@ void test_rst_dispatch() {
 
   // 7. Specific ship target: report #1 and numeric "1"
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"report", "#1"});
+  ctx.assert_dispatch_success(g, "report #1");
   test::expect_contains(g.out.str(), "Hermes");
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"report", "1"});
+  ctx.assert_dispatch_success(g, "report 1");
   test::expect_contains(g.out.str(), "Hermes");
   std::println(std::cout, "    ✓ report specific ship #1 succeeded");
 
   // 8. Specific ship letter filter: report s (shuttle)
   g.out.str("");
   g.set_scope_star(1);
-  ctx.assert_dispatch_success(g, {"report", "s"});
+  ctx.assert_dispatch_success(g, "report s");
   test::expect_contains(g.out.str(), "Hermes");
   std::println(std::cout, "    ✓ report shiptype filter succeeded");
 
   // 9. Error cases: non-existent ship number, #0, invalid scan, invalid letter
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"report", "#999"});
+  ctx.assert_dispatch_rejected(g, "report #999");
   test::expect_contains(g.out.str(), "no such ship");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"report", "#0"});
+  ctx.assert_dispatch_rejected(g, "report #0");
   test::expect_contains(g.out.str(), "no such ship");
 
   for (const auto& bad : {"#abc", "#12abc", "#99999999999999999999", "#"}) {
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"report", bad});
+    ctx.assert_dispatch_rejected(g, std::format("report {}", bad));
     test::expect_contains(g.out.str(), "invalid ship argument");
   }
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"report", "?"});
+  ctx.assert_dispatch_rejected(g, "report ?");
   test::expect_contains(g.out.str(), "no valid ship letters found");
 
   // Variadic explicit ship list succeeds while shiptype-letter mode rejects
   // surplus trailing tokens.
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"report", "#1", "#2"});
+  ctx.assert_dispatch_success(g, "report #1 #2");
   test::expect_contains(g.out.str(), "Hermes");
   test::expect_contains(g.out.str(), "Forge");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"report", "s", "extra"});
+  ctx.assert_dispatch_rejected(g, "report s extra");
   test::expect_contains(g.out.str(), "Too many arguments.");
   test::expect_contains(g.out.str(), "Syntax: report ");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"stock", "s", "extra"});
+  ctx.assert_dispatch_rejected(g, "stock s extra");
   test::expect_contains(g.out.str(), "Too many arguments.");
   test::expect_contains(g.out.str(), "Syntax: stock ");
   std::println(std::cout, "    ✓ report error cases rejected");
@@ -172,14 +172,14 @@ void test_rst_dispatch() {
                           .with_pod(88)
                           .build();
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"stats", std::format("#{}", pod_id)});
+  ctx.assert_dispatch_success(g, std::format("stats #{}", pod_id));
   test::expect_contains(g.out.str(), "10 (88)");
 
   g.set_scope_ship(2);
   ctx.em.mutate_ship(2, [&](Ship& s) { ctx.em.destroy_ship(s); });
-  ctx.assert_dispatch_rejected(g, {"report"});
+  ctx.assert_dispatch_rejected(g, "report");
   test::expect_contains(g.out.str(), "Ship #2 no longer exists; scope reset");
-  ctx.assert_dispatch_rejected(g, {"report", "#2"});
+  ctx.assert_dispatch_rejected(g, "report #2");
   test::expect_contains(g.out.str(), "no such ship");
   std::println(std::cout, "    ✓ pod temperature suffix displayed");
 }
@@ -247,7 +247,7 @@ void test_rst_filters_scopes_and_json() {
   // Universe scope report for governor 1 (skips EnemyShip; includes
   // Terraformer, LandedCan, INACTIVE(50)).
   g.set_scope_univ();
-  ctx.assert_dispatch_success(g, {"report"});
+  ctx.assert_dispatch_success(g, "report");
   const std::string univ_out = g.out.str();
   test::expect_contains(univ_out, "Terraformer");
   test::expect_contains(univ_out, "LandedCan");
@@ -259,19 +259,19 @@ void test_rst_filters_scopes_and_json() {
   ctx.em.mutate_race(1, [](Race& r) { r.appoint_governor(2); });
   g.out.str("");
   g.set_governor(2);
-  ctx.assert_dispatch_success(g, {"report", std::format("#{}", other_gov_id)});
+  ctx.assert_dispatch_success(g, std::format("report #{}", other_gov_id));
   test::expect_true(!g.out.str().contains("OtherGovShip"));
   g.set_governor(1);
 
   // Weapons and factories on Terra, Plow, and unconfigured factories
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"weapons", std::format("#{}", terra_id),
-                                  std::format("#{}", plow_id)});
+  ctx.assert_dispatch_success(
+      g, std::format("weapons #{} #{}", terra_id, plow_id));
   test::expect_contains(g.out.str(), "Standard");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"factories", std::format("#{}", fac1_id),
-                                  std::format("#{}", fac2_id)});
+  ctx.assert_dispatch_success(
+      g, std::format("factories #{} #{}", fac1_id, fac2_id));
   test::expect_contains(g.out.str(), "(No ship type specified yet)");
 
   // Ship scope: destroyed ship resets scope; scoped to #1 reports #1 + #10
@@ -282,12 +282,12 @@ void test_rst_filters_scopes_and_json() {
   g.set_scope_ship(doomed_ship);
   ctx.em.mutate_ship(doomed_ship, [&](Ship& s) { ctx.em.destroy_ship(s); });
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"report"});
+  ctx.assert_dispatch_rejected(g, "report");
   test::expect_contains(g.out.str(), "no longer exists; scope reset");
 
   g.out.str("");
   g.set_scope_ship(1);
-  ctx.assert_dispatch_success(g, {"report"});
+  ctx.assert_dispatch_success(g, "report");
   test::expect_contains(g.out.str(), "Hermes");
   test::expect_contains(g.out.str(), "DockedGreen");
 
@@ -302,20 +302,18 @@ void test_rst_filters_scopes_and_json() {
   const auto carrier_ref =
       ShipFactory::create_from_template(ShipType::STYPE_CARRIER, 1);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"stock", std::format("#{}", carrier_fac_id)});
+  ctx.assert_dispatch_success(g, std::format("stock #{}", carrier_fac_id));
   test::expect_contains(g.out.str(), "0:0");
   test::expect_not_contains(g.out.str(), "0:200");
 
   g.out.str("");
-  ctx.assert_dispatch_success(
-      g, {"factories", std::format("#{}", carrier_fac_id)});
+  ctx.assert_dispatch_success(g, std::format("factories #{}", carrier_fac_id));
   test::expect_contains(g.out.str(), std::format("{}", carrier_ref->size()));
   test::expect_contains(g.out.str(), "200");
 
   g.out.str("");
   g.set_ui_mode(UiMode::JSON);
-  ctx.assert_dispatch_success(
-      g, {"report", "#1", std::format("#{}", carrier_fac_id)});
+  ctx.assert_dispatch_success(g, std::format("report #1 #{}", carrier_fac_id));
   const std::string json_out = g.out.str();
   test::expect_contains(json_out, R"("type":"ship")");
   test::expect_contains(json_out, R"("name":"Hermes")");
@@ -325,11 +323,11 @@ void test_rst_filters_scopes_and_json() {
   g.set_ui_mode(UiMode::ASCII);
 
   // Command-specific diagnostic prefixes (not hardcoded "rst:")
-  ctx.assert_dispatch_rejected(g, {"report", "#9999"});
+  ctx.assert_dispatch_rejected(g, "report #9999");
   test::expect_contains(g.out.str(), "report: no such ship #9999");
-  ctx.assert_dispatch_rejected(g, {"stock", "#bad"});
+  ctx.assert_dispatch_rejected(g, "stock #bad");
   test::expect_contains(g.out.str(), "stock: invalid ship argument #bad");
-  ctx.assert_dispatch_rejected(g, {"factories", "#9999"});
+  ctx.assert_dispatch_rejected(g, "factories #9999");
   test::expect_contains(g.out.str(), "factories: no such ship #9999");
 
   // Foreign ship explicit ID is rejected identically to non-existent ship for
@@ -341,11 +339,11 @@ void test_rst_filters_scopes_and_json() {
                             .in_star_orbit(1)
                             .build();
   g.set_scope_univ();
-  ctx.assert_dispatch_rejected(g, {"report", std::format("#{}", enemy_id)});
+  ctx.assert_dispatch_rejected(g, std::format("report #{}", enemy_id));
   test::expect_contains(g.out.str(),
                         std::format("report: no such ship #{}", enemy_id));
   g.set_god(true);
-  ctx.assert_dispatch_success(g, {"report", std::format("#{}", enemy_id)});
+  ctx.assert_dispatch_success(g, std::format("report #{}", enemy_id));
   test::expect_contains(g.out.str(), "SecretRival");
   g.set_god(false);
 
@@ -358,7 +356,7 @@ void test_rst_filters_scopes_and_json() {
       .landed_on(2, 1, {1, 1})
       .build();
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"report"});
+  ctx.assert_dispatch_success(g, "report");
   test::expect_contains(g.out.str(), "UnexploredPod");
 }
 

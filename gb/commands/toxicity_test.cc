@@ -28,7 +28,7 @@ void test_toxicity_dispatch() {
   g.set_scope_planet(1, 1);
 
   // 1. Valid threshold update
-  ctx.assert_dispatch_success(g, {"toxicity", "75"});
+  ctx.assert_dispatch_success(g, "toxicity 75");
   test::expect_contains(g.out.str(), "New threshold is: 75");
   auto saved = ctx.em.peek_planet(1, 1);
   test::expect_ne(saved, nullptr);
@@ -38,7 +38,7 @@ void test_toxicity_dispatch() {
 
   // Reset threshold to 0 (disabled)
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"toxicity", "0"});
+  ctx.assert_dispatch_success(g, "toxicity 0");
   test::expect_contains(g.out.str(), "New threshold is: 0");
   saved = ctx.em.peek_planet(1, 1);
   test::expect_eq(saved->colony(player_t{1}).tox_thresh(), std::nullopt);
@@ -48,7 +48,7 @@ void test_toxicity_dispatch() {
   // 2. Reject illegal values (>100, <0, non-numeric)
   for (const std::string_view bad : {"150", "-10", "abc", "50abc"}) {
     g.out.str("");
-    ctx.assert_dispatch_rejected(g, {"toxicity", std::string{bad}});
+    ctx.assert_dispatch_rejected(g, std::format("toxicity {}", bad));
     test::expect_contains(
         g.out.str(), "Invalid threshold: expected a percentage from 0 to 100.");
     test::expect_contains(g.out.str(), "Syntax: toxicity <threshold>");
@@ -58,7 +58,7 @@ void test_toxicity_dispatch() {
   // 3. JSON UI mode
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"toxicity", "60"});
+  ctx.assert_dispatch_success(g, "toxicity 60");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), R"("message":" New threshold is: 60\n")");
   test::expect_contains(g.out.str(), R"("type":"planet")");
@@ -67,22 +67,22 @@ void test_toxicity_dispatch() {
 
   // 4. Reject missing and extra arguments
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"toxicity"});
+  ctx.assert_dispatch_rejected(g, "toxicity");
   test::expect_contains(g.out.str(), "Syntax: toxicity <threshold>");
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"toxicity", "50", "extra"});
+  ctx.assert_dispatch_rejected(g, "toxicity 50 extra");
   test::expect_contains(g.out.str(), "Syntax: toxicity <threshold>");
   std::println(std::cout, "    ✓ Argument arity bounds rejected by descriptor");
 
   // 5. Reject invalid scope (universal level) and unauthorized subordinate gov
   g.set_scope_univ();
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"toxicity", "50"});
+  ctx.assert_dispatch_rejected(g, "toxicity 50");
   test::expect_contains(g.out.str(), "Invalid scope");
   ctx.em.mutate_race(1, [](Race& r) { r.appoint_governor(2); });
   ctx.setup_game_obj(g, 1, 2);
   g.set_scope_planet(1, 1);
-  ctx.assert_dispatch_rejected(g, {"toxicity", "50"});
+  ctx.assert_dispatch_rejected(g, "toxicity 50");
   test::expect_contains(g.out.str(), "not authorized");
   std::println(std::cout, "    ✓ Invalid scope rejected");
 }

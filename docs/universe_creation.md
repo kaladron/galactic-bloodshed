@@ -181,3 +181,4 @@ Before prompting for universe parameters, `makeuniv` checks whether the target d
 - [Planets and Biomes Guide](planets.md) — Comprehensive technical reference on planetary environments, sector types, and habitability formulas.
 - [Stellar Astronomy Guide](stars.md) — Mechanics of star system orbits, stellar gravity, and interstellar navigation.
 - [Race Generation and Imperial Onboarding Guide](race_generation.md) — Player registration, racial archetypes, genetic customization, and homeworld allocation.
+- [Server Administration and Operations](server_administration.md) — Starting `GB`, logging, `SIGHUP` rotation, session limits, and deity administration commands.

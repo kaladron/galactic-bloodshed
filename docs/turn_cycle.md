@@ -179,3 +179,4 @@ An empire **controls** a non-asteroid planet when it owns strictly more than $50
 - [Starships, Orbital Hierarchies, and Naval Mechanics](ships.md)
 - [Stellar Mechanics, Spectral Classes, and Nova Lifecycles](stars.md)
 - [Autonomous Machine AI, Von Neumann Probes, and Berserker Warships](von_neumann.md)
+- [Server Administration and Operations](server_administration.md)

@@ -19,7 +19,7 @@ flowchart TD
     Root --> Bio["Species & Genetics\nrace_generation.md, races.md"]
     Root --> Soc["Society & Economy\neconomy.md, governance.md,\ndiplomacy.md, covert_ops.md"]
     Root --> Fleet["Fleet Operations & Warfare\nships.md, ship_types.md,\nnavigation.md, combat.md"]
-    Root --> Turn["Autonomous AI & Turn Cycle\nvon_neumann.md, turn_cycle.md"]
+    Root --> Turn["Turn Cycle & Server Operations\nvon_neumann.md, turn_cycle.md,\nserver_administration.md"]
 ```
 
 ---
@@ -74,12 +74,13 @@ flowchart TD
 
 ---
 
-### 6. Autonomous Machine AI & Turn Lifecycle
+### 6. Autonomous Machine AI, Turn Lifecycle & Server Operations
 
 | Guide | Scope & Key Mechanics |
 | :--- | :--- |
 | **[Autonomous Machine AI, Von Neumann Probes, and Berserker Warships](von_neumann.md)** | Automated self-replicating machine life cycles, automated resource harvesting, factory replication loops, Berserker combat doctrine, and planetary infestation containment. |
 | **[Turn Simulation Lifecycle and Scheduling](turn_cycle.md)** | Architecture of the simulation loop: macro-economic turn updates vs tactical movement segments, subsystem execution ordering, technological discovery thresholds, and victory point determination. |
+| **[Server Administration and Operations](server_administration.md)** | Running `GB`, startup options and turn cadence, `journald` and plain-text `--log-file` logging, opt-in command auditing (`--log-commands` and `log`), `SIGHUP` / `logrotate` rotation, session limits, and deity administration commands. |
 
 ---
 
@@ -88,3 +89,4 @@ flowchart TD
 - **New Commanders**: Start with [Species Creation](race_generation.md) $\to$ [Planetary Mechanics](planets.md) $\to$ [Imperial Economy](economy.md) $\to$ [Starships](ships.md).
 - **Fleet Navigators & Tacticians**: Consult [Navigation & Propulsion](navigation.md) $\to$ [Tactical Combat](combat.md) $\to$ [Ship Construction Catalog](ship_types.md).
 - **Empire Administrators**: Study [Governance](governance.md) $\to$ [Planetary Simulation Engine](planetary_simulation.md) $\to$ [Geoengineering](geoengineering.md) $\to$ [Diplomacy](diplomacy.md).
+- **Server Operators & Deities**: Read [Universe Creation](universe_creation.md) $\to$ [Server Administration and Operations](server_administration.md) $\to$ [Turn Simulation Lifecycle](turn_cycle.md).

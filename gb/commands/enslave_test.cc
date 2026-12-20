@@ -224,7 +224,7 @@ void test_enslave_maxplayers_boundary() {
   TestWorldBuilder(ctx)
       .add_race("Enslavers", 100.0, false, player_t{1})
       .add_race("VictimMax", 100.0, false, player_t{100})
-      .add_star("Test Star", 100, starnum_t{1})
+      .add_star("TestStar", 100, starnum_t{1})
       .add_planet(1, PlanetType::EARTH);
 
   ctx.em.mutate_planet(1, 1, [](Planet& planet) {

@@ -34,15 +34,37 @@ export [[nodiscard]] constexpr bool is_ascii_alnum(char ch) noexcept {
          (ch >= '0' && ch <= '9');
 }
 
-/// Returns true for characters allowed in star, planet, ship, and race names.
+/// Returns true for characters allowed in single-token addressable entity
+/// names (`star`, `planet`, `race`). Spaces are excluded so paths and player
+/// names remain unambiguous on the wire.
 export [[nodiscard]] constexpr bool
-is_valid_entity_name_char(char ch) noexcept {
-  return is_ascii_alnum(ch) || ch == ' ' || ch == '.' || ch == '-' ||
-         ch == '\'';
+is_valid_addressable_name_char(char ch) noexcept {
+  return is_ascii_alnum(ch) || ch == '.' || ch == '-' || ch == '\'';
 }
 
-/// Validates non-empty entity names up to `MAX_ENTITY_NAME_LEN` chars starting
-/// with an ASCII alphanumeric character.
+/// Returns true for characters allowed in display-only entity names (`ship`,
+/// `class`, `block`, `governor`), which may contain spaces.
+export [[nodiscard]] constexpr bool
+is_valid_entity_name_char(char ch) noexcept {
+  return is_valid_addressable_name_char(ch) || ch == ' ';
+}
+
+/// Validates non-empty single-token addressable names (`star`, `planet`,
+/// `race`) up to `MAX_ENTITY_NAME_LEN` chars starting with ASCII alphanumeric.
+export [[nodiscard]] constexpr bool
+is_valid_addressable_name(std::string_view name) noexcept {
+  if (name.empty() || name.size() > MAX_ENTITY_NAME_LEN) {
+    return false;
+  }
+  if (!is_ascii_alnum(name.front())) {
+    return false;
+  }
+  return std::ranges::all_of(name, is_valid_addressable_name_char);
+}
+
+/// Validates non-empty display entity names (`ship`, `class`, `block`,
+/// `governor`) up to `MAX_ENTITY_NAME_LEN` chars starting with ASCII
+/// alphanumeric.
 export [[nodiscard]] constexpr bool
 is_valid_entity_name(std::string_view name) noexcept {
   if (name.empty() || name.size() > MAX_ENTITY_NAME_LEN) {

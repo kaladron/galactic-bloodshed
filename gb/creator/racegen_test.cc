@@ -208,12 +208,28 @@ void test_validation_rules() {
       "should reject gas compatibility on non-Jovian planet");
   spec.sector_compatibilities.gas = 0.0;
 
-  // 5. Rigorous: empty name
+  // 5. Name rules: empty (rigorous), spaces, and overlong (>19)
   spec.name = "";
   errors = engine.validate(spec, true, true);
   test::expect_true(!errors.empty() &&
                         errors[0].contains("Use a non-empty name"),
                     "should reject empty name in rigorous mode");
+  spec.name = "Star Empire";
+  errors = engine.validate(spec, true, false);
+  test::expect_true(std::ranges::any_of(errors,
+                                        [](const std::string& e) {
+                                          return e.contains(
+                                              "contain no whitespace");
+                                        }),
+                    "should reject spaces in race name in non-rigorous mode");
+  spec.name = "12345678901234567890";
+  errors = engine.validate(spec, true, true);
+  test::expect_true(std::ranges::any_of(errors,
+                                        [](const std::string& e) {
+                                          return e.contains(
+                                              "contain no whitespace");
+                                        }),
+                    "should reject overlong race name in rigorous mode");
   spec.name = "Terrans";
 
   // 6. Rigorous: short/empty/whitespace passwords

@@ -195,7 +195,7 @@ void test_universe_generator_partial_planetless_and_name_cap() {
     out << "[";
     for (int i = 1; i <= 1005; ++i) {
       if (i > 1) out << ",";
-      out << "\"StarName " << i << "\"";
+      out << "\"StarName-" << i << "\"";
     }
     out << "]";
   }
@@ -218,7 +218,8 @@ void test_universe_generator_partial_planetless_and_name_cap() {
   test::expect_eq(result.num_stars, 5);
   EntityManager em(db);
   for (starnum_t snum = 1; snum <= 5; ++snum) {
-    test::expect_true(is_valid_entity_name(em.peek_star(snum)->get_name()));
+    test::expect_true(
+        is_valid_addressable_name(em.peek_star(snum)->get_name()));
   }
 
   std::filesystem::remove(tmp_names);
@@ -271,6 +272,7 @@ void test_universe_generator_json_catalogs_and_validation() {
   expect_invalid_name_catalog("too_long", R"(["12345678901234567890"])");
   expect_invalid_name_catalog("bad_char", R"(["Star_One"])");
   expect_invalid_name_catalog("bad_lead", R"(["-Star"])");
+  expect_invalid_name_catalog("space", R"(["Star One"])");
 
   // 3. Invalid planet catalog path throws too
   {

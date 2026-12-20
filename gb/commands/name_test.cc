@@ -79,16 +79,22 @@ void test_name_star_persistence() {
   ctx.setup_game_obj(g, 1, 1);
   g.set_scope_star(1);
 
-  std::println(std::cout, "  Testing: Rename star to 'Alpha Centauri'");
+  std::println(std::cout, "  Testing: Rename star to 'Alpha-Centauri'");
   {
-    ctx.assert_dispatch_success(g, {"name", "star", "Alpha", "Centauri"});
+    ctx.assert_dispatch_success(g, {"name", "star", "Alpha-Centauri"});
 
     ctx.em.clear_cache();
     const auto* saved = ctx.em.peek_star(1);
     test::expect_ne(saved, nullptr);
-    test::expect_eq(saved->get_name(), "Alpha Centauri");
+    test::expect_eq(saved->get_name(), "Alpha-Centauri");
     std::println(std::cout, "    ✓ Database: star name = '{}'",
                  saved->get_name());
+
+    g.out.str("");
+    ctx.assert_dispatch_rejected(g, {"name", "star", "Alpha", "Centauri"});
+    test::expect_contains(g.out.str(),
+                          "Spaces are not allowed in star, planet, or race "
+                          "names.");
   }
 
   std::println(std::cout, "  ✅ Star naming test passed!");
@@ -105,16 +111,22 @@ void test_name_planet_persistence() {
   ctx.setup_game_obj(g, 1, 1);
   g.set_scope_planet(1, 1);
 
-  std::println(std::cout, "  Testing: Rename planet to 'New Earth'");
+  std::println(std::cout, "  Testing: Rename planet to 'New-Earth'");
   {
-    ctx.assert_dispatch_success(g, {"name", "planet", "New", "Earth"});
+    ctx.assert_dispatch_success(g, {"name", "planet", "New-Earth"});
 
     ctx.em.clear_cache();
     const auto* saved = ctx.em.peek_star(1);
     test::expect_ne(saved, nullptr);
-    test::expect_eq(saved->get_planet_name(1), "New Earth");
+    test::expect_eq(saved->get_planet_name(1), "New-Earth");
     std::println(std::cout, "    ✓ Database: planet name = '{}'",
                  saved->get_planet_name(1));
+
+    g.out.str("");
+    ctx.assert_dispatch_rejected(g, {"name", "planet", "New", "Earth"});
+    test::expect_contains(g.out.str(),
+                          "Spaces are not allowed in star, planet, or race "
+                          "names.");
 
     ctx.assert_dispatch_success(g, {"name", "planet", "Chi'ih-yu"});
     test::expect_eq(ctx.em.peek_star(1)->get_planet_name(1), "Chi'ih-yu");
@@ -166,6 +178,12 @@ void test_name_invalid_formats() {
     g.out.str("");
     ctx.assert_dispatch_rejected(g, {"name", "race", "Bad_Name"});
     test::expect_contains(g.out.str(), "Illegal name form.");
+
+    g.out.str("");
+    ctx.assert_dispatch_rejected(g, {"name", "race", "Star", "Empire"});
+    test::expect_contains(g.out.str(),
+                          "Spaces are not allowed in star, planet, or race "
+                          "names.");
   }
 
   // TEST: Leading hyphen rejected ("Illegal name format."), while internal

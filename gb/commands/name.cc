@@ -55,6 +55,13 @@ bool name(CommandArgs args, GameObj& g) {
     return false;
   }
 
+  const bool addressable =
+      (target == "star") || (target == "planet") || (target == "race");
+  if (addressable && formatted_name.contains(' ')) {
+    g.out << "Spaces are not allowed in star, planet, or race names.\n";
+    return false;
+  }
+
   if (target == "ship") {
     if (g.level() == ScopeLevel::LEVEL_SHIP) {
       if (!resolve_owned_scoped_ship(g)) {

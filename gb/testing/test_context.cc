@@ -215,12 +215,12 @@ TestContext& TestContext::with_galaxy() {
       .with_temperature(40)
       .build();
   create_planet(2, PlanetType::EARTH, Coordinates{10, 10}, 1)
-      .named("Vega Prime")
+      .named("Vega-Prime")
       .with_position(SystemCoordinates{100.0, 0.0})
       .with_all_sectors(SectorType::SEC_LAND)
       .build();
   create_planet(2, PlanetType::DESERT, Coordinates{10, 10}, 2)
-      .named("Vega II")
+      .named("Vega-II")
       .with_position(SystemCoordinates{200.0, 0.0})
       .with_all_sectors(SectorType::SEC_DESERT)
       .build();
@@ -233,12 +233,12 @@ TestContext& TestContext::with_galaxy() {
       .with_temperature(60)
       .build();
   create_planet(3, PlanetType::EARTH, Coordinates{10, 10}, 1)
-      .named("Antares Prime")
+      .named("Antares-Prime")
       .with_position(SystemCoordinates{100.0, 0.0})
       .with_all_sectors(SectorType::SEC_LAND)
       .build();
   create_planet(3, PlanetType::ICEBALL, Coordinates{10, 10}, 2)
-      .named("Antares II")
+      .named("Antares-II")
       .with_position(SystemCoordinates{200.0, 0.0})
       .with_all_sectors(SectorType::SEC_ICE)
       .build();
@@ -255,7 +255,7 @@ TestRaces TestContext::with_races() {
   GB::creator::EnrollmentService enrollment(em);
   TestRaces out{};
 
-  // 1. Player 2: Newly enrolled mortal empire on /Antares/Antares Prime
+  // 1. Player 2: Newly enrolled mortal empire on /Antares/Antares-Prime
   const auto enroll_res =
       enrollment.enroll_player(GB::creator::RaceEnrollmentSpec{
           .name = "Newcomers",

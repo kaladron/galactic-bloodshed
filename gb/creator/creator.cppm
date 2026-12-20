@@ -91,6 +91,7 @@ export struct RaceEnrollmentSpec;
 /// Preset racial archetype for quick-start player enrollment.
 export struct RaceArchetype {
   std::string_view name;
+  std::string_view default_race_name;
   PlanetType default_planet{PlanetType::EARTH};
   bool is_metamorphic{false};
   mass_t base_mass{0.5};
@@ -148,6 +149,7 @@ export struct RaceArchetype {
 export constexpr std::array<RaceArchetype, 11> race_archetypes = {{
     // 1: Metamorphic predators
     {.name = "Metamorphic Predator",
+     .default_race_name = "Predators",
      .default_planet = PlanetType::FOREST,
      .is_metamorphic = true,
      .base_mass = 0.30,
@@ -161,6 +163,7 @@ export constexpr std::array<RaceArchetype, 11> race_archetypes = {{
      .base_metabolism = 1.00},
     // 2: Metamorphic heavyweights
     {.name = "Metamorphic Heavyweight",
+     .default_race_name = "Heavyweights",
      .default_planet = PlanetType::DESERT,
      .is_metamorphic = true,
      .base_mass = 1.60,
@@ -174,6 +177,7 @@ export constexpr std::array<RaceArchetype, 11> race_archetypes = {{
      .base_metabolism = 1.15},
     // 3: Metamorphic colossi
     {.name = "Metamorphic Colossus",
+     .default_race_name = "Colossi",
      .default_planet = PlanetType::MARS,
      .is_metamorphic = true,
      .base_mass = 2.50,
@@ -187,6 +191,7 @@ export constexpr std::array<RaceArchetype, 11> race_archetypes = {{
      .base_metabolism = 1.20},
     // 4: High intelligence, low combat
     {.name = "Cerebral Researcher",
+     .default_race_name = "Researchers",
      .default_planet = PlanetType::EARTH,
      .is_metamorphic = false,
      .base_mass = 0.50,
@@ -200,6 +205,7 @@ export constexpr std::array<RaceArchetype, 11> race_archetypes = {{
      .base_metabolism = 1.00},
     // 5
     {.name = "High IQ Scholar",
+     .default_race_name = "Scholars",
      .default_planet = PlanetType::WATER,
      .is_metamorphic = false,
      .base_mass = 0.65,
@@ -213,6 +219,7 @@ export constexpr std::array<RaceArchetype, 11> race_archetypes = {{
      .base_metabolism = 1.05},
     // 6
     {.name = "Progressive Technocrat",
+     .default_race_name = "Technocrats",
      .default_planet = PlanetType::EARTH,
      .is_metamorphic = false,
      .base_mass = 0.75,
@@ -226,6 +233,7 @@ export constexpr std::array<RaceArchetype, 11> race_archetypes = {{
      .base_metabolism = 1.10},
     // 7
     {.name = "Balanced Expansionist",
+     .default_race_name = "Expansionists",
      .default_planet = PlanetType::EARTH,
      .is_metamorphic = false,
      .base_mass = 0.85,
@@ -239,6 +247,7 @@ export constexpr std::array<RaceArchetype, 11> race_archetypes = {{
      .base_metabolism = 1.20},
     // 8
     {.name = "Adaptive Explorer",
+     .default_race_name = "Explorers",
      .default_planet = PlanetType::ICEBALL,
      .is_metamorphic = false,
      .base_mass = 0.75,
@@ -252,6 +261,7 @@ export constexpr std::array<RaceArchetype, 11> race_archetypes = {{
      .base_metabolism = 1.40},
     // 9
     {.name = "Aggressive Colonizer",
+     .default_race_name = "Colonizers",
      .default_planet = PlanetType::FOREST,
      .is_metamorphic = false,
      .base_mass = 0.85,
@@ -265,6 +275,7 @@ export constexpr std::array<RaceArchetype, 11> race_archetypes = {{
      .base_metabolism = 1.15},
     // 10: Balanced military
     {.name = "Militaristic Legionnaire",
+     .default_race_name = "Legionnaires",
      .default_planet = PlanetType::MARS,
      .is_metamorphic = false,
      .base_mass = 1.20,
@@ -278,6 +289,7 @@ export constexpr std::array<RaceArchetype, 11> race_archetypes = {{
      .base_metabolism = 1.20},
     // 11: Jovian gas giant dweller
     {.name = "Jovian Gas Floater",
+     .default_race_name = "Floaters",
      .default_planet = PlanetType::GASGIANT,
      .is_metamorphic = false,
      .base_mass = 0.40,
@@ -290,6 +302,10 @@ export constexpr std::array<RaceArchetype, 11> race_archetypes = {{
      .max_sexes = 2,
      .base_metabolism = 1.00},
 }};
+
+static_assert(std::ranges::all_of(race_archetypes, [](const RaceArchetype& a) {
+  return is_valid_addressable_name(a.default_race_name);
+}));
 
 /// Renders a formatted ASCII table summarizing all preset racial archetypes.
 export [[nodiscard]] std::string create_archetypes_table();

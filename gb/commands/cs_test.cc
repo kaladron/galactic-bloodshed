@@ -63,7 +63,7 @@ void test_cs_happy_paths() {
 
   // 6. Default cs to star and planet scopes updates universe_center and zeroes
   // child coordinates
-  ctx.assert_dispatch_success(g, {"cs", "-d", "/Vega/Vega Prime"}, 0);
+  ctx.assert_dispatch_success(g, {"cs", "-d", "/Vega/Vega-Prime"}, 0);
   ctx.setup_game_obj(g, p, 1);
   ctx.assert_dispatch_success(g, {"cs"}, 0);
   test::expect_eq(g.level(), ScopeLevel::LEVEL_PLAN);
@@ -276,7 +276,7 @@ void test_cs_viewport_coordinates() {
 
   ctx.assert_dispatch_success(g, {"cs", std::format("#{}", ship_plan)});
   g.set_system_center({50.0, 50.0});
-  ctx.assert_dispatch_success(g, {"cs", "/Vega/Vega Prime"});
+  ctx.assert_dispatch_success(g, {"cs", "/Vega/Vega-Prime"});
   test::expect_eq(g.system_center(), SystemCoordinates(0.0, 0.0));
 
   // 4. Docked ship resets system_center to 0
@@ -337,9 +337,9 @@ void test_cs_json_mode() {
   test::expect_eq(g.out.str(), "");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"cs", "-d", "/Vega/Vega Prime"}, 0);
+  ctx.assert_dispatch_success(g, {"cs", "-d", "/Vega/Vega-Prime"}, 0);
   test::expect_contains(g.out.str(), R"("type":"message")");
-  test::expect_contains(g.out.str(), R"(New home system is /Vega/Vega Prime)");
+  test::expect_contains(g.out.str(), R"(New home system is /Vega/Vega-Prime)");
   test::expect_contains(g.out.str(), R"("type":"race")");
   test::expect_contains(g.out.str(), R"("default_star":2)");
   test::expect_contains(g.out.str(), R"("default_planet":1)");

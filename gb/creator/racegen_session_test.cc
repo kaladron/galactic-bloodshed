@@ -82,9 +82,11 @@ void test_modify_metadata() {
   std::ostringstream out;
   GB::creator::RacegenSession session(in, out);
 
-  test::expect_true(session.execute_command("modify name Terran Republic"));
-  test::expect_eq(session.spec().name, "Terran Republic",
-                  "name with spaces must be preserved");
+  test::expect_false(session.modify_field("name", "Terran Republic"));
+  test::expect_true(session.spec().name.empty());
+  test::expect_true(session.execute_command("modify name Terran-Republic"));
+  test::expect_eq(session.spec().name, "Terran-Republic",
+                  "valid single-token race name must be preserved");
 
   test::expect_true(session.execute_command("modify password securepass"));
   test::expect_eq(session.spec().password, "securepass");
@@ -575,8 +577,19 @@ void test_archetype_lookup_and_command() {
   test::expect_true(GB::creator::find_archetype("3x") == nullptr,
                     "trailing non-digits in numeric index must return nullptr");
   test::expect_true(session.execute_command("archetype 3 rand"));
-  test::expect_eq(session.spec().name, "Metamorphic Colossus",
+  test::expect_eq(session.spec().name, "Colossi",
                   "empty default name must be replaced by archetype name");
+
+  // 2.6. Invalid race names (spaces / bad chars / overlong) are rejected
+  test::expect_false(session.modify_field("name", "Star Empire"));
+  out.str("");
+  test::expect_true(session.execute_command("modify name Star Empire"));
+  test::expect_true(out.str().contains("contain no whitespace"),
+                    "modify name must reject spaces in race name");
+  test::expect_eq(session.spec().name, "Colossi",
+                  "rejected modify name must preserve existing name");
+  test::expect_true(session.execute_command("modify name Star-Empire"));
+  test::expect_eq(session.spec().name, "Star-Empire");
 
   // 3. Preserve customized identity/credentials when loading an archetype
   session.execute_command("modify name CustomEmpire");

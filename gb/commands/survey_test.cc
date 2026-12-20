@@ -442,7 +442,7 @@ void test_survey_star_stability_and_god_branches() {
     g.out.clear();
     ctx.assert_dispatch_success(g, {"survey"});
     test::expect_contains(g.out.str(), label);
-    test::expect_contains(g.out.str(), "\"Vega Prime\"");
+    test::expect_contains(g.out.str(), "\"Vega-Prime\"");
   }
   std::println(std::cout, "    ✓ Star stability thresholds and God verified");
 }

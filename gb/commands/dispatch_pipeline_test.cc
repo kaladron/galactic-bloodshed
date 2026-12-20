@@ -699,7 +699,7 @@ void test_json_dirty_entity_auto_emission() {
   test::expect_false(out.contains(R"("name":"Vega")"));
   test::expect_contains(out, R"("type":"planet")");
   test::expect_contains(out, R"("name":"Earth")");
-  test::expect_false(out.contains(R"("name":"Vega Prime")"));
+  test::expect_false(out.contains(R"("name":"Vega-Prime")"));
 
   // 7. Explored vs Unexplored Sectors
   GB::commands::CommandDescriptor sector_cmd{
@@ -1100,7 +1100,7 @@ void test_access_denied_truncates_partial_output() {
       g, {"load", std::format("#{}", deity_shuttle), "r", "5"}));
   g.set_scope_star(1);
   test::expect_true(
-      GB::commands::dispatch_command(g, {"autoreport", "/Vega/Vega Prime"}));
+      GB::commands::dispatch_command(g, {"autoreport", "/Vega/Vega-Prime"}));
 
   ctx.verify_universe_invariants();
 }

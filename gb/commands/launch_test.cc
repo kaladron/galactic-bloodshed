@@ -323,7 +323,7 @@ void test_launch_from_carrier_all_scopes() {
     c.land_on_planet(2, 1, {7, 8});
   });
   ctx.assert_dispatch_success(g, {"launch", "#1"}, 0);
-  test::expect_contains(g.out.str(), "Landed on Vega/Vega Prime.");
+  test::expect_contains(g.out.str(), "Landed on Vega/Vega-Prime.");
   const auto* deployed = ctx.em.peek_ship(1);
   test::expect_true(deployed->is_landed());
   test::expect_eq(deployed->whatorbits(), ScopeLevel::LEVEL_PLAN);
@@ -337,7 +337,7 @@ void test_launch_from_carrier_all_scopes() {
   test::expect_eq(deployed->coordinates(), (UniverseCoordinates{200.0, 300.0}));
 
   // 3. Dock shuttle #1 at (1, 1), move carrier to LEVEL_PLAN orbit at Star 2
-  // Planet 1 (Vega/Vega Prime) -> shuttle launches into LEVEL_PLAN at (2, 1)
+  // Planet 1 (Vega/Vega-Prime) -> shuttle launches into LEVEL_PLAN at (2, 1)
   ctx.em.mutate_ship(carrier_id, [](Ship& c) { c.enter_planet_orbit(1, 1); });
   ctx.em.mutate_ship(
       1, [&](Ship& s) { s.dock_into_carrier(*ctx.em.peek_ship(carrier_id)); });
@@ -347,7 +347,7 @@ void test_launch_from_carrier_all_scopes() {
     c.load_docked_craft(10, 10.0);
   });
   ctx.assert_dispatch_success(g, {"launch", "#1"}, 0);
-  test::expect_contains(g.out.str(), "Orbiting Vega/Vega Prime.");
+  test::expect_contains(g.out.str(), "Orbiting Vega/Vega-Prime.");
   const auto* orbiter = ctx.em.peek_ship(1);
   test::expect_eq(orbiter->whatorbits(), ScopeLevel::LEVEL_PLAN);
   test::expect_eq(orbiter->storbits(), starnum_t{2});

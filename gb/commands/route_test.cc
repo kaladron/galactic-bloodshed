@@ -138,7 +138,7 @@ void test_route_command_dispatch() {
 
   // Set destination
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"route", "1", "/Vega/Vega Prime"});
+  ctx.assert_dispatch_success(g, {"route", "1", "/Vega/Vega-Prime"});
   test::expect_contains(g.out.str(), "Set");
 
   // Set land coords
@@ -268,7 +268,7 @@ void test_route_command_dispatch() {
   // while Deity retains omniscient targeting
   g.set_scope_planet(1, 1);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"route", "1", "/Antares/Antares Prime"});
+  ctx.assert_dispatch_rejected(g, {"route", "1", "/Antares/Antares-Prime"});
   const std::string unexp_real = g.out.str();
   test::expect_contains(unexp_real, "You have not explored Antares yet.");
   test::expect_contains(unexp_real, "Illegal destination");
@@ -285,7 +285,7 @@ void test_route_command_dispatch() {
   ctx.setup_game_obj(g, races.deity, 1);
   g.set_scope_planet(1, 1);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"route", "1", "/Antares/Antares Prime"});
+  ctx.assert_dispatch_success(g, {"route", "1", "/Antares/Antares-Prime"});
   {
     const auto god_rt =
         ctx.em.peek_planet(1, 1)->colony(races.deity).find_route(1);
@@ -321,7 +321,7 @@ void test_route_json_mode() {
   test::expect_contains(g.out.str(), R"("active":true)");
 
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"route", "2", "/Vega/Vega Prime"});
+  ctx.assert_dispatch_success(g, {"route", "2", "/Vega/Vega-Prime"});
   test::expect_contains(g.out.str(), R"("type":"planet")");
   test::expect_contains(g.out.str(), R"("destination":{"star":2,"planet":1})");
 
@@ -340,7 +340,7 @@ void test_route_json_mode() {
   test::expect_contains(g.out.str(), R"("resources":true)");
   test::expect_contains(g.out.str(), R"("destruct":true)");
   test::expect_contains(g.out.str(), R"("dest_star_name":"Vega")");
-  test::expect_contains(g.out.str(), R"("dest_planet_name":"Vega Prime")");
+  test::expect_contains(g.out.str(), R"("dest_planet_name":"Vega-Prime")");
 
   // Subordinate governor without star control can view routes, but cannot
   // mutate routes

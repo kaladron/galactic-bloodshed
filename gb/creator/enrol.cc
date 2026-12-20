@@ -138,11 +138,24 @@ int main(int argc, char* argv[]) {
   }
   const auto& archetype = race_archetypes[chosen_idx - 1];
 
-  std::print("Enter the name of this race [{}]: ", archetype.name);
   std::string race_name;
-  std::getline(std::cin, race_name);
-  if (race_name.empty()) {
-    race_name = std::string(archetype.name);
+  while (true) {
+    std::print("Enter the name of this race [{}]: ",
+               archetype.default_race_name);
+    if (!std::getline(std::cin, race_name)) {
+      return -1;
+    }
+    if (race_name.empty()) {
+      race_name = std::string(archetype.default_race_name);
+    }
+    if (is_valid_addressable_name(race_name)) {
+      break;
+    }
+    std::println(
+        std::cout,
+        "Race name must be 1..{} characters starting with alphanumeric and "
+        "contain no spaces (allowed: letters, digits, '.', '-', '\\'').",
+        MAX_ENTITY_NAME_LEN);
   }
 
   std::string race_password;

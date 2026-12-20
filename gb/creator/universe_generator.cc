@@ -74,11 +74,11 @@ void load_name_list_json(const std::filesystem::path& path,
         "UniverseGenerator: name list '{}' must not be empty", path.string()));
   }
   for (const auto& entry : parsed) {
-    if (!is_valid_entity_name(entry)) {
+    if (!is_valid_addressable_name(entry)) {
       throw std::runtime_error(std::format(
           "UniverseGenerator: invalid entity name '{}' in '{}' (must be "
           "1..{} characters starting with alphanumeric and using only "
-          "alphanumerics, spaces, '.', '-', or '\\'')",
+          "alphanumerics, '.', '-', or '\\'')",
           entry, path.string(), MAX_ENTITY_NAME_LEN));
     }
   }

@@ -604,7 +604,7 @@ export class TestPlanetBuilder;
 /// Named player and ship handles created by `TestContext::with_races()`.
 export struct TestRaces {
   player_t deity{1};     ///< Player 1: Disembodied Deity at /
-  player_t newcomer{2};  ///< Player 2: Newly enrolled on Antares Prime
+  player_t newcomer{2};  ///< Player 2: Newly enrolled on Antares-Prime
   shipnum_t newcomer_gov_ship{0};  ///< Landed OTYPE_GOV capital of newcomer
   player_t nomad{3};               ///< Player 3: Fleet-only race (0 colonies)
   shipnum_t nomad_cruiser{0};      ///< Nomad cruiser in Sol star orbit
@@ -706,12 +706,12 @@ public:
 
   /// Populates `with_galaxy()` (if not yet initialized) with three distinct
   /// mortal race archetypes alongside Player 1 (`Deity`):
-  /// - `newcomer` (Player 2): freshly enrolled on `/Antares/Antares Prime`
+  /// - `newcomer` (Player 2): freshly enrolled on `/Antares/Antares-Prime`
   ///   (`tech = 0`, 1 sector, landed `OTYPE_GOV`, 5 Star AP, fog-of-war intact)
   /// - `nomad` (Player 3): fleet-only race with 0 colonies, a cruiser in `/Sol`
   ///   orbit, and a shuttle in deep space
   /// - `empire` (Player 4): established 2-system empire across `/Sol/Earth` and
-  ///   `/Vega/Vega Prime` (`tech = 100`, 100 AP, 1000 stockpiles, capital +
+  ///   `/Vega/Vega-Prime` (`tech = 100`, 100 AP, 1000 stockpiles, capital +
   ///   orbital cruiser)
   TestRaces with_races();
 

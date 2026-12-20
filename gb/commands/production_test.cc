@@ -91,7 +91,7 @@ void test_production_dispatch() {
   ctx.assert_dispatch_success(g, {"production"});
   g.set_god(true);
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"production", "/Antares/Antares Prime"});
+  ctx.assert_dispatch_success(g, {"production", "/Antares/Antares-Prime"});
   g.set_god(false);
 
   // 5. UiMode::JSON output (including bad_locations error stanzas)

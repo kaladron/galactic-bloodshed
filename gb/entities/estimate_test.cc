@@ -35,7 +35,7 @@ void test_ship_visibility_helpers() {
   test::expect_true(has_system_sight(ctx.em, 2, viewer, false));
   test::expect_false(has_system_sight(ctx.em, 2, foreign, false));
 
-  // Add a foreign cruiser in planet orbit around Vega/Vega Prime (2, 1)
+  // Add a foreign cruiser in planet orbit around Vega/Vega-Prime (2, 1)
   const shipnum_t p2_cruiser = TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
                                    .owned_by(foreign, 1)
                                    .in_planet_orbit(2, 1)

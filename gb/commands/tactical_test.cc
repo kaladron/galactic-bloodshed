@@ -564,7 +564,7 @@ void test_tactical_orbits_and_argument_edge_cases() {
   test::expect_true(g.out.str().empty());
   g.set_god(true);
   ctx.assert_dispatch_success(g, {"tactical"});
-  test::expect_contains(g.out.str(), "Vega Prime");
+  test::expect_contains(g.out.str(), "Vega-Prime");
   g.set_scope_planet(1, 1);
   ctx.assert_dispatch_success(g, {"tactical"});
   test::expect_contains(g.out.str(), "StealthMine");

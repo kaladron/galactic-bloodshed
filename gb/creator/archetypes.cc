@@ -20,7 +20,7 @@ RaceArchetype::to_enrollment_spec(std::optional<PlanetType> planet_override,
   auto [pref, compat] = default_sector_compatibilities_for_planet(ptype);
 
   RaceEnrollmentSpec spec{};
-  spec.name = std::string(name);
+  spec.name = std::string(default_race_name);
   spec.home_planet_type = ptype;
   spec.preferred_sector = pref;
   spec.sector_compatibilities = compat;

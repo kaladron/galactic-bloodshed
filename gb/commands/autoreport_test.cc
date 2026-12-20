@@ -102,11 +102,11 @@ void test_autoreport_dispatch() {
   g.set_governor(2);
   g.set_scope_star(1);
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, {"autoreport", "/Vega/Vega Prime"});
+  ctx.assert_dispatch_rejected(g, {"autoreport", "/Vega/Vega-Prime"});
   test::expect_contains(g.out.str(),
                         "You are not authorized to do that in this system.");
   test::expect_eq(ctx.em.peek_planet(2, 1)->colony(races.empire).autorep(), 0);
-  // Governor standing in uncontrolled Vega cannot toggle Vega Prime directly,
+  // Governor standing in uncontrolled Vega cannot toggle Vega-Prime directly,
   // but CAN target controlled /Sol/Earth explicitly
   g.set_scope_planet(2, 1);
   g.out.str("");

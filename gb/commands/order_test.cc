@@ -743,7 +743,7 @@ void test_order_factory_activation_and_errors() {
   ctx.assert_dispatch_success(
       g, {"order", std::format("#{}", tele_id), "aim", "/Vega"});
   ctx.assert_dispatch_success(
-      g, {"order", std::format("#{}", tele_id), "aim", "/Vega/Vega Prime"});
+      g, {"order", std::format("#{}", tele_id), "aim", "/Vega/Vega-Prime"});
 
   std::println(std::cout,
                "    ✓ Factory activation and error conditions verified");
@@ -856,11 +856,11 @@ void test_navigation_and_combat_order_mcdc_and_json() {
   // 2. Destination edge cases: explored vs unexplored foreign system planet,
   // invalid place, out-of-range target ship, docked ship, missing arg
   ctx.assert_dispatch_success(
-      g, {"order", "#1", "destination", "/Vega/Vega Prime"});
+      g, {"order", "#1", "destination", "/Vega/Vega-Prime"});
   ctx.em.mutate_star(2, [](Star& vega) { vega.clear_all_explored(); });
   g.out.str("");
   ctx.assert_dispatch_success(
-      g, {"order", "#1", "destination", "/Vega/Vega Prime"});
+      g, {"order", "#1", "destination", "/Vega/Vega-Prime"});
   test::expect_contains(g.out.str(), "You haven't explored this system.");
 
   g.out.str("");

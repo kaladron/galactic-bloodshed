@@ -182,7 +182,7 @@ void test_dissolve_happy_path() {
     const auto* star0 = ctx.em.peek_star(1);
     test::expect_false(star0->is_inhabited_by(p1));
 
-    // Verify Vega Prime (p2 colony) remains intact with zero p1 entry
+    // Verify Vega-Prime (p2 colony) remains intact with zero p1 entry
     const auto* vega_pl = ctx.em.peek_planet(2, 1);
     test::expect_eq(vega_pl->popn(), 1000);
     test::expect_true(vega_pl->has_colony(p2));

@@ -440,6 +440,13 @@ bool RacegenSession::modify_field(std::string_view field_name,
       spec_.preferred_sector = std::nullopt;
     }
   } else if (field == "name") {
+    if (!is_valid_addressable_name(val_trimmed)) {
+      std::println(out_,
+                   "Error: Race name must be 1..{} characters starting with "
+                   "alphanumeric and contain no whitespace.",
+                   MAX_ENTITY_NAME_LEN);
+      return false;
+    }
     spec_.name = std::string(val_trimmed);
   } else if (field.starts_with("pass")) {
     if (!Race::is_valid_password(val_trimmed)) {

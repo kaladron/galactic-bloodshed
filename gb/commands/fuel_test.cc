@@ -110,7 +110,7 @@ void test_fuel_matrix() {
   ctx.em.mutate_star(2, [](Star& s) { s.mark_explored_by(pilot_player); });
   g.out.str("");
   ctx.assert_dispatch_success(
-      g, {"fuel", std::format("#{}", landed_ship.value), "/Vega/Vega Prime"});
+      g, {"fuel", std::format("#{}", landed_ship.value), "/Vega/Vega-Prime"});
   test::expect_contains(g.out.str(), "FUEL ESTIMATES");
 
   // Docked ship (is_landed() == true, whatorbits() == LEVEL_SHIP) & same-star
@@ -172,7 +172,7 @@ void test_fuel_matrix() {
   ctx.em.mutate_star(2, [](Star& s) { s.clear_all_explored(); });
   g.out.str("");
   ctx.assert_dispatch_rejected(
-      g, {"fuel", std::format("#{}", ship_num.value), "/Vega/Vega Prime"});
+      g, {"fuel", std::format("#{}", ship_num.value), "/Vega/Vega-Prime"});
   test::expect_contains(g.out.str(),
                         "You haven't explored the destination system.");
 

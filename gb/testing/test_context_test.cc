@@ -478,7 +478,7 @@ void test_test_planet_builder() {
                            .with_governor(races.empire, 2)
                            .with_explored(races.empire, true)
                            .with_inhabited(races.newcomer, true)
-                           .with_planet_names({"Sirius A", "Sirius B"})
+                           .with_planet_names({"Sirius-A", "Sirius-B"})
                            .build_and_peek();
   test::expect_true(sirius != nullptr, "Sirius must exist");
   test::expect_eq(sirius->star_id(), starnum_t{4});
@@ -493,15 +493,15 @@ void test_test_planet_builder() {
   test::expect_true(sirius->is_explored_by(races.empire));
   test::expect_true(sirius->is_inhabited_by(races.newcomer));
   test::expect_eq(sirius->numplanets(), 2);
-  test::expect_eq(sirius->get_planet_name(1), "Sirius A");
-  test::expect_eq(sirius->get_planet_name(2), "Sirius B");
+  test::expect_eq(sirius->get_planet_name(1), "Sirius-A");
+  test::expect_eq(sirius->get_planet_name(2), "Sirius-B");
 
   // Create planets for Sirius so universe invariants pass
   ctx.create_planet(4, PlanetType::GASGIANT, Coordinates{4, 4}, 1)
-      .named("Sirius A")
+      .named("Sirius-A")
       .build();
   ctx.create_planet(4, PlanetType::ICEBALL, Coordinates{4, 4}, 2)
-      .named("Sirius B")
+      .named("Sirius-B")
       .with_colony(races.newcomer, 100)
       .build();
 
@@ -774,7 +774,7 @@ void test_galaxy_and_archetype_races_fixture() {
       test::expect_ne(ctx.em.peek_power(pid), nullptr);
     }
 
-    // Newcomer (Player 2): freshly enrolled on /Antares/Antares Prime, tech 0,
+    // Newcomer (Player 2): freshly enrolled on /Antares/Antares-Prime, tech 0,
     // 1 sector, landed Gov_ship, fog-of-war intact (Sol/Vega unexplored)
     const auto* newcomer = ctx.em.peek_race(races.newcomer);
     test::expect_true(newcomer->is_active_mortal());

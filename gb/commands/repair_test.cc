@@ -17,8 +17,8 @@ void setup_test_world(TestContext& ctx) {
   TestWorldBuilder(ctx)
       .add_race("Testers")
       .add_race("Foreigners")
-      .add_star("Test Star", 10)
-      .add_planet(1, PlanetType::EARTH, "Test Planet");
+      .add_star("TestStar", 10)
+      .add_planet(1, PlanetType::EARTH, "TestPlanet");
 
   ctx.em.mutate_planet(1, 1, [](Planet& planet) {
     planet.admin_override_colony_demographics(1, {.numsectsowned = 5});
@@ -121,7 +121,7 @@ void test_repair_whole_planet_and_json() {
     col.deposit(CommodType::RESOURCE, 100);
   });
   g.out.str("");
-  ctx.assert_dispatch_success(g, {"repair", "/Test Star/Test Planet"});
+  ctx.assert_dispatch_success(g, {"repair", "/TestStar/TestPlanet"});
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(),
                         R"(1 sectors repaired at a cost of 10 resources.)");

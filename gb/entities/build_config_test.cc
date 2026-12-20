@@ -18,6 +18,15 @@ static_assert(!is_valid_entity_name(""));
 static_assert(!is_valid_entity_name("-Hyphen"));
 static_assert(!is_valid_entity_name("Bad_Name"));
 static_assert(!is_valid_entity_name("12345678901234567890"));
+static_assert(is_valid_addressable_name("Chi'ih-yu"));
+static_assert(is_valid_addressable_name("Vega-Prime"));
+static_assert(is_valid_addressable_name("St.Jude"));
+static_assert(is_valid_addressable_name("1234567890123456789"));
+static_assert(!is_valid_addressable_name(""));
+static_assert(!is_valid_addressable_name("-Hyphen"));
+static_assert(!is_valid_addressable_name("Vega Prime"));
+static_assert(!is_valid_addressable_name("Bad_Name"));
+static_assert(!is_valid_addressable_name("12345678901234567890"));
 
 extern "C" {
 int setenv(const char* name, const char* value, int overwrite) noexcept;
@@ -112,12 +121,29 @@ void test_entity_name_validation_mcdc() {
   test::expect_true(is_valid_entity_name_char('\''));
   test::expect_false(is_valid_entity_name_char('_'));
 
+  test::expect_true(is_valid_addressable_name_char('.'));
+  test::expect_true(is_valid_addressable_name_char('-'));
+  test::expect_true(is_valid_addressable_name_char('\''));
+  test::expect_false(is_valid_addressable_name_char(' '));
+  test::expect_false(is_valid_addressable_name_char('_'));
+
   test::expect_false(is_valid_entity_name(""));
   test::expect_false(is_valid_entity_name("12345678901234567890"));
   test::expect_false(is_valid_entity_name("-LeadingHyphen"));
   test::expect_false(is_valid_entity_name("Bad_Char"));
   test::expect_true(is_valid_entity_name("Chi'ih-yu"));
+  test::expect_true(is_valid_entity_name("St. Jude 2"));
   test::expect_true(is_valid_entity_name("1234567890123456789"));
+
+  test::expect_false(is_valid_addressable_name(""));
+  test::expect_false(is_valid_addressable_name("12345678901234567890"));
+  test::expect_false(is_valid_addressable_name("-LeadingHyphen"));
+  test::expect_false(is_valid_addressable_name("Vega Prime"));
+  test::expect_false(is_valid_addressable_name("Bad_Char"));
+  test::expect_true(is_valid_addressable_name("Chi'ih-yu"));
+  test::expect_true(is_valid_addressable_name("Vega-Prime"));
+  test::expect_true(is_valid_addressable_name("St.Jude"));
+  test::expect_true(is_valid_addressable_name("1234567890123456789"));
 }
 
 }  // namespace

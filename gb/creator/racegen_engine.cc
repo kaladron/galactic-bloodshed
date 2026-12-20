@@ -471,6 +471,13 @@ std::vector<std::string> RacegenEngine::validate(const RaceEnrollmentSpec& spec,
         "Preferred sector must be a natural habitable terrain type.");
   }
 
+  if (!spec.name.empty() && !is_valid_addressable_name(spec.name)) {
+    errors.push_back(std::format(
+        "Race name must be 1..{} characters starting with alphanumeric and "
+        "contain no whitespace.",
+        MAX_ENTITY_NAME_LEN));
+  }
+
   if ((!spec.password.empty() && !Race::is_valid_password(spec.password)) ||
       (!spec.governor_password.empty() &&
        !Race::is_valid_password(spec.governor_password))) {

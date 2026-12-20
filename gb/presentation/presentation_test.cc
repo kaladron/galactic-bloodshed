@@ -793,13 +793,13 @@ void test_canonical_star_planet_sector_projectors() {
   test::expect_contains(sv_json_exp, R"("explored":true)");
 
   // 2. project_planet_view
-  // Unseen planet for mortal (Vega Prime = star 2, planet 1)
+  // Unseen planet for mortal (Vega-Prime = star 2, planet 1)
   const auto pv_blind =
       GB::presentation::project_planet_view(ctx.em, viewer1, 2, 1);
   test::expect_eq(pv_blind.snum, 2);
   test::expect_eq(pv_blind.pnum, 1);
   test::expect_eq(pv_blind.star_name, "Vega");
-  test::expect_eq(pv_blind.name, "Vega Prime");
+  test::expect_eq(pv_blind.name, "Vega-Prime");
   test::expect_false(pv_blind.explored);
   test::expect_false(pv_blind.environment.has_value());
   test::expect_false(pv_blind.colony.has_value());
@@ -808,8 +808,8 @@ void test_canonical_star_planet_sector_projectors() {
   test::expect_contains(pv_json_blind, R"("type":"planet")");
   test::expect_contains(pv_json_blind, R"("explored":false)");
 
-  // Orbiting ship sight on unexplored planet (place ship in orbit of Vega
-  // Prime)
+  // Orbiting ship sight on unexplored planet (place ship in orbit of
+  // Vega-Prime)
   ctx.em.mutate_race(viewer_id,
                      [](Race& r) { r.set_tech(5.0); });  // < TECH_EXPLORE
   TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
@@ -827,13 +827,13 @@ void test_canonical_star_planet_sector_projectors() {
   test::expect_false(pv_orbit.colony.has_value());
   test::expect_contains(
       GB::presentation::render_mobilize_status({.planet = pv_orbit}),
-      "You have not explored Vega Prime yet.");
+      "You have not explored Vega-Prime yet.");
   test::expect_contains(
       GB::presentation::render_tax_status({.planet = pv_orbit}),
-      "You have not explored Vega Prime yet.");
+      "You have not explored Vega-Prime yet.");
   test::expect_contains(
       GB::presentation::render_route_list({.planet = pv_orbit}),
-      "You have not explored Vega Prime yet.");
+      "You have not explored Vega-Prime yet.");
 
   // Orbiting ship sight on unexplored planet with high tech (reveals aliens)
   ctx.em.mutate_race(viewer_id,
@@ -928,7 +928,7 @@ void test_canonical_star_planet_sector_projectors() {
         GB::presentation::RouteDestinationView{.star = 2, .planet = 1}};
     test::expect_eq(col_view.routes[0].destination, expected_dest);
     test::expect_eq(col_view.routes[0].dest_star_name, "Vega");
-    test::expect_eq(col_view.routes[0].dest_planet_name, "Vega Prime");
+    test::expect_eq(col_view.routes[0].dest_planet_name, "Vega-Prime");
     test::expect_eq(col_view.routes[0].landing_coords, Coordinates{3, 4});
     test::expect_true(col_view.routes[0].load.fuel);
     test::expect_true(col_view.routes[0].load.resources);

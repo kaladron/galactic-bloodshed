@@ -316,7 +316,7 @@ void test_deferred_write_spatial_and_ownership_cache_overlay() {
     auto scope = ctx.em.create_deferred_write_scope();
 
     // 1. Mid-turn spatial move: nomad cruiser moves from /Sol star orbit to
-    // /Vega/Vega Prime planet orbit without flushing SQLite.
+    // /Vega/Vega-Prime planet orbit without flushing SQLite.
     ctx.em.mutate_ship(races.nomad_cruiser,
                        [](Ship& s) { s.enter_planet_orbit(2, 1); });
     test::expect_false(

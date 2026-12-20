@@ -78,6 +78,7 @@ int main(int argc, char** argv) {
     // Start server using Asio-based Server class
     asio::io_context io;
     Server server(io, config.port, entity_manager);
+    server.set_command_log_policy(config.command_log_policy);
     post(entity_manager, "Server started\n", NewsType::ANNOUNCE);
     try {
       server.run();

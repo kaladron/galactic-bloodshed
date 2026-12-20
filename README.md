@@ -65,6 +65,7 @@ Starts the Galactic Bloodshed server.
 ```
 * `-p, --port <port>`: Port to listen on (default: `2010`).
 * `-d, --database, --db <path>`: Path to SQLite database.
+* `--log-commands <spec>`: Log authenticated player commands: `off`, `all`, or comma-separated 1-based player IDs such as `2,4` (default: `off`).
 * `-v, --version`: Display version information and exit.
 * `-h, --help`: Display help message and exit.
 

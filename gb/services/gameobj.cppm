@@ -428,6 +428,19 @@ public:
   /// Emits the diagnostic message for a CommandableError on `ship` to `out`.
   void report_commandable_error(const Ship& ship, CommandableError error);
 
+  /// Native Deity identity saved while emulating another empire.
+  struct EmulatedIdentity {
+    player_t player;
+    governor_t governor;
+  };
+
+  /// Returns the native Deity identity if this session is currently emulating
+  /// another empire, or `std::nullopt` otherwise.
+  [[nodiscard]] std::optional<EmulatedIdentity>
+  emulated_deity() const noexcept {
+    return emulated_deity_;
+  }
+
   /// Switches this session to emulate `(target_player, target_governor)` as a
   /// mortal while preserving the native Deity identity for restoration if the
   /// emulated target is later revoked or dissolved.
@@ -477,11 +490,6 @@ public:
   }
 
 private:
-  struct EmulatedIdentity {
-    player_t player;
-    governor_t governor;
-  };
-
   [[nodiscard]] bool is_valid_ship_scope(const Ship& ship) const noexcept;
   void sync_celestial_coords_from_ship(const Ship& root) noexcept;
   void step_up_from_ship_scope();

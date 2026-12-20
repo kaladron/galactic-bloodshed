@@ -20,6 +20,7 @@ void test_parse_server_args_default() {
   test::expect_eq(config.port, GB_PORT);
   test::expect_eq(config.update_time, DEFAULT_UPDATE_TIME);
   test::expect_eq(config.segments, MOVES_PER_UPDATE);
+  test::expect_eq(config.command_log_policy, CommandLogPolicy::off());
 }
 
 void test_parse_server_args_custom_port() {
@@ -124,6 +125,102 @@ void test_parse_server_args_errors() {
     ServerConfig config = parse_server_args(2, argv);
     test::expect_true(config.has_error);
   }
+}
+
+void test_parse_server_args_log_commands() {
+  {
+    const char* argv[] = {"GB", "--log-commands", "off"};
+    ServerConfig config = parse_server_args(3, argv);
+    test::expect_false(config.has_error);
+    test::expect_eq(config.command_log_policy, CommandLogPolicy::off());
+  }
+  {
+    const char* argv[] = {"GB", "--log-commands", "all"};
+    ServerConfig config = parse_server_args(3, argv);
+    test::expect_false(config.has_error);
+    test::expect_eq(config.command_log_policy, CommandLogPolicy::all());
+  }
+  {
+    const char* argv[] = {"GB", "--log-commands", "2"};
+    ServerConfig config = parse_server_args(3, argv);
+    test::expect_false(config.has_error);
+    test::expect_eq(config.command_log_policy,
+                    CommandLogPolicy::for_players({player_t{2}}));
+  }
+  {
+    const char* argv[] = {"GB", "--log-commands", "4,2,4"};
+    ServerConfig config = parse_server_args(3, argv);
+    test::expect_false(config.has_error);
+    test::expect_eq(config.command_log_policy,
+                    CommandLogPolicy::for_players({player_t{2}, player_t{4}}));
+  }
+  {
+    const char* argv[] = {"GB", "--log-commands=3,5"};
+    ServerConfig config = parse_server_args(2, argv);
+    test::expect_false(config.has_error);
+    test::expect_eq(config.command_log_policy,
+                    CommandLogPolicy::for_players({player_t{3}, player_t{5}}));
+  }
+
+  // Missing argument and malformed player lists fail fast
+  {
+    const char* argv[] = {"GB", "--log-commands"};
+    ServerConfig config = parse_server_args(2, argv);
+    test::expect_true(config.has_error);
+  }
+  for (const char* bad : {"", "0", "-1", "abc", "2,", ",2", "2,,3", " 2",
+                          "99999999999999999999"}) {
+    const char* argv[] = {"GB", "--log-commands", bad};
+    ServerConfig config = parse_server_args(3, argv);
+    test::expect_true(config.has_error);
+
+    const std::string eq_arg = std::format("--log-commands={}", bad);
+    const char* eq_argv[] = {"GB", eq_arg.c_str()};
+    ServerConfig eq_config = parse_server_args(2, eq_argv);
+    test::expect_true(eq_config.has_error);
+  }
+}
+
+void test_command_log_policy_invariants() {
+  CommandLogPolicy policy = CommandLogPolicy::for_players({});
+  test::expect_eq(policy.scope(), CommandLogScope::Off);
+  test::expect_true(policy.players().empty());
+  test::expect_false(policy.matches(player_t{1}));
+
+  bool threw = false;
+  try {
+    (void)CommandLogPolicy::for_players({player_t{0}});
+  } catch (const std::invalid_argument&) {
+    threw = true;
+  }
+  test::expect_true(threw);
+
+  test::expect_false(policy.add_player(player_t{0}));
+  test::expect_false(policy.remove_player(player_t{1}));
+
+  test::expect_true(policy.add_player(player_t{2}));
+  test::expect_false(policy.add_player(player_t{2}));
+  test::expect_true(policy.add_player(player_t{4}));
+  test::expect_eq(policy.scope(), CommandLogScope::Selected);
+  test::expect_true(policy.matches(player_t{2}));
+  test::expect_false(policy.matches(player_t{3}));
+
+  test::expect_false(policy.remove_player(player_t{3}));
+  test::expect_true(policy.remove_player(player_t{2}));
+  test::expect_eq(policy.scope(), CommandLogScope::Selected);
+  test::expect_true(policy.remove_player(player_t{4}));
+  test::expect_eq(policy.scope(), CommandLogScope::Off);
+  test::expect_true(policy.players().empty());
+
+  policy.set_all();
+  test::expect_eq(policy.scope(), CommandLogScope::All);
+  test::expect_true(policy.matches(player_t{99}));
+  test::expect_false(policy.add_player(player_t{2}));
+  test::expect_false(policy.remove_player(player_t{2}));
+
+  policy.set_off();
+  test::expect_eq(policy.scope(), CommandLogScope::Off);
+  test::expect_false(policy.matches(player_t{1}));
 }
 
 void test_initialize_schedule_state_first_run() {
@@ -281,6 +378,8 @@ int main() {
   test_parse_server_args_help();
   test_parse_server_args_version();
   test_parse_server_args_errors();
+  test_parse_server_args_log_commands();
+  test_command_log_policy_invariants();
   test_initialize_schedule_state_first_run();
   test_initialize_schedule_state_single_segment();
   test_initialize_schedule_state_clamps_segments();

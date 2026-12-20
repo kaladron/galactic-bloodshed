@@ -18,6 +18,7 @@ export struct ServerConfig {
   int port{GB_PORT};
   std::chrono::minutes update_time{DEFAULT_UPDATE_TIME};
   int segments{MOVES_PER_UPDATE};
+  CommandLogPolicy command_log_policy{};
   bool show_help{false};
   bool show_version{false};
   bool has_error{false};

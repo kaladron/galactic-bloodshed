@@ -885,6 +885,114 @@ void test_server_fail_fast_boundaries() {
   }
 }
 
+void test_server_command_logging() {
+  TestContext ctx;
+  setup_test_universe(ctx);
+  ctx.em.mutate_star(1, [](Star& s) { s.mark_explored_by(2); });
+
+  asio::io_context io;
+  Server server(io, 0, ctx.em);
+  server.start();
+
+  test::expect_eq(server.command_log_policy(), CommandLogPolicy::off());
+
+  auto connect_login = [&](std::string_view creds) {
+    asio::ip::tcp::socket sock(io);
+    sock.connect(asio::ip::tcp::endpoint(asio::ip::address_v6::loopback(),
+                                         server.port()));
+    // Disable Nagle so a command sent right after a silent blank line is not
+    // delayed behind the server's deferred TCP ACK.
+    sock.set_option(asio::ip::tcp::no_delay(true));
+    io.poll();
+    (void)drain_socket(sock);
+    const std::string line = std::format("{}\n", creds);
+    sock.write_some(asio::buffer(line));
+    io.poll();
+    server.process_commands();
+    io.poll();
+    (void)drain_socket(sock);
+    return sock;
+  };
+
+  auto send_line = [&](asio::ip::tcp::socket& sock, std::string_view line) {
+    const std::string wire = std::format("{}\n", line);
+    sock.write_some(asio::buffer(wire));
+    io.poll();
+    server.process_commands();
+    io.poll();
+    (void)drain_socket_available(sock);
+  };
+
+  // Even under All, login handshakes and the initial synthetic `cs` are not
+  // recorded as player commands.
+  server.set_command_log_policy(CommandLogPolicy::all());
+  std::ostringstream login_logs;
+  asio::ip::tcp::socket deity(io);
+  asio::ip::tcp::socket mortal(io);
+  {
+    GB::log::ScopedSink sink{login_logs};
+    deity = connect_login("raceword govword");
+    mortal = connect_login("mortalpass mortalword");
+  }
+  test::expect_true(server.is_connected(1, 1));
+  test::expect_true(server.is_connected(2, 1));
+  test::expect_not_contains(login_logs.str(), "CMD ");
+
+  // Off policy emits no CMD lines.
+  server.set_command_log_policy(CommandLogPolicy::off());
+  {
+    std::ostringstream logs;
+    GB::log::ScopedSink sink{logs};
+    send_line(mortal, "who");
+    test::expect_not_contains(logs.str(), "CMD ");
+  }
+
+  // All policy logs commands with scope, skips whitespace-only lines, and
+  // escapes embedded control characters.
+  server.set_command_log_policy(CommandLogPolicy::all());
+  {
+    std::ostringstream logs;
+    GB::log::ScopedSink sink{logs};
+    send_line(mortal, "   \t  ");
+    send_line(mortal, "who\r\x1b[31m");
+    test::expect_contains(
+        logs.str(), "[INFO] CMD [2,1] scope=STAR(snum=1) who\\r\\x1b[31m\n");
+    test::expect_not_contains(logs.str(), "   \\t  ");
+  }
+
+  // Selected policy logs only matching players, and tags emulated commands
+  // whether the emulated player or the originating Deity is selected.
+  server.set_command_log_policy(CommandLogPolicy::for_players({player_t{2}}));
+  {
+    std::ostringstream logs;
+    GB::log::ScopedSink sink{logs};
+    send_line(deity, "who");
+    send_line(mortal, "who");
+    send_line(deity, "emulate 2 1");
+    send_line(deity, "who");
+    test::expect_not_contains(logs.str(), "CMD [1,1]");
+    test::expect_contains(logs.str(),
+                          "[INFO] CMD [2,1] scope=STAR(snum=1) who\n");
+    test::expect_contains(logs.str(),
+                          "[INFO] CMD [2,1] emulated_by=[1,1] scope=UNIV "
+                          "who\n");
+  }
+
+  server.set_command_log_policy(CommandLogPolicy::for_players({player_t{1}}));
+  {
+    std::ostringstream logs;
+    GB::log::ScopedSink sink{logs};
+    send_line(mortal, "who");
+    send_line(deity, "who");
+    test::expect_not_contains(logs.str(), "CMD [2,1] scope=");
+    test::expect_contains(logs.str(),
+                          "[INFO] CMD [2,1] emulated_by=[1,1] scope=UNIV "
+                          "who\n");
+  }
+
+  server.shutdown();
+}
+
 }  // namespace
 
 int main() {
@@ -895,6 +1003,7 @@ int main() {
   test_server_deity_departure_broadcast();
   test_server_json_mode_single_session_stanza();
   test_server_fail_fast_boundaries();
+  test_server_command_logging();
 
   std::println(std::cout, "✓ server_test passed!");
   return 0;

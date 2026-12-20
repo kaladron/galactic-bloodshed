@@ -43,6 +43,25 @@ std::string_view turn_phase_name(const ServerState* state) noexcept {
   return state->has_remaining_segments() ? "segment" : "update";
 }
 
+// Record authenticated, non-blank commands matching the active policy,
+// including commands executed while a Deity is emulating another empire.
+void maybe_log_player_command(const CommandLogPolicy& policy, const GameObj& g,
+                              std::string_view comm) {
+  if (!GB::commands::ArgCursor{comm}.peek()) return;
+  const auto origin = g.emulated_deity();
+  const bool log_active = policy.matches(g.player());
+  const bool log_origin = origin.has_value() && policy.matches(origin->player);
+  if (!log_active && !log_origin) return;
+  if (origin.has_value()) {
+    GB::log::info("CMD [{},{}] emulated_by=[{},{}] {} {}", g.player(),
+                  g.governor(), origin->player, origin->governor,
+                  format_scope_context(g), comm);
+    return;
+  }
+  GB::log::info("CMD [{},{}] {} {}", g.player(), g.governor(),
+                format_scope_context(g), comm);
+}
+
 }  // namespace
 
 Server::Server(asio::io_context& io, int port, EntityManager& em)
@@ -401,6 +420,7 @@ bool Server::do_command(Session& session, std::string_view comm) {
   }
 
   g.out.clear();
+  maybe_log_player_command(command_log_policy(), g, comm);
   process_command(g, comm);
 
   if (g.shutdown_requested()) {

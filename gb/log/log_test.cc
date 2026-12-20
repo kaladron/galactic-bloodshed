@@ -49,6 +49,24 @@ void test_format_record_iso8601_utc_and_newline_normalization() {
       "<2>2023-11-14T22:13:20Z [FATAL] Database corrupted\n");
 }
 
+void test_format_record_escapes_control_characters() {
+  const std::chrono::sys_seconds ts{std::chrono::seconds{1700000000}};
+
+  // Single trailing newline is stripped; embedded control bytes are escaped so
+  // untrusted input cannot forge extra log lines or terminal sequences.
+  using std::string_view_literals::operator""sv;
+  const std::string_view payload =
+      "line1\n<6>forged\rcol\t\x1b[31m\0\x07\x7f\n"sv;
+  test::expect_eq(GB::log::format_record(GB::log::Level::Info, ts, payload),
+                  "<6>2023-11-14T22:13:20Z [INFO] "
+                  "line1\\n<6>forged\\rcol\\t\\x1b[31m\\x00\\x07\\x7f\n");
+
+  // A second trailing newline stays escaped rather than creating a blank line.
+  test::expect_eq(
+      GB::log::format_record(GB::log::Level::Info, ts, "double\n\n"),
+      "<6>2023-11-14T22:13:20Z [INFO] double\\n\n");
+}
+
 void test_scoped_sink_and_convenience_helpers() {
   std::ostringstream outer_buf;
   {
@@ -104,6 +122,7 @@ int main() {
 
   test_level_prefixes_and_labels();
   test_format_record_iso8601_utc_and_newline_normalization();
+  test_format_record_escapes_control_characters();
   test_scoped_sink_and_convenience_helpers();
   test_default_sink_writes_to_std_cerr();
 

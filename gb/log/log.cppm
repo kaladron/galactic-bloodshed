@@ -48,18 +48,34 @@ enum class Level : std::uint8_t {
   return "[FATAL]";
 }
 
-/// Format a complete newline-terminated log record for an explicit UTC time.
-[[nodiscard]] inline std::string
-format_record(Level level, std::chrono::sys_seconds timestamp,
-              std::string_view message) {
-  if (message.ends_with('\n')) {
-    message.remove_suffix(1);
-  }
-  return std::format("{}{:%FT%TZ} {} {}\n", journald_prefix(level), timestamp,
-                     level_label(level), message);
+namespace detail {
+
+[[nodiscard]] inline bool is_control_byte(char ch) noexcept {
+  const auto byte = static_cast<unsigned char>(ch);
+  return byte < 0x20U || byte == 0x7FU;
 }
 
-namespace detail {
+// Escape ASCII control bytes so untrusted text cannot forge extra log lines or
+// emit terminal escape sequences.
+[[nodiscard]] inline std::string escape_control_bytes(std::string_view text) {
+  std::string out;
+  out.reserve(text.size());
+  for (const char ch : text) {
+    if (ch == '\n') {
+      out += "\\n";
+    } else if (ch == '\r') {
+      out += "\\r";
+    } else if (ch == '\t') {
+      out += "\\t";
+    } else if (is_control_byte(ch)) {
+      std::format_to(std::back_inserter(out), "\\x{:02x}",
+                     static_cast<unsigned char>(ch));
+    } else {
+      out.push_back(ch);
+    }
+  }
+  return out;
+}
 
 inline std::ostream*& active_sink() noexcept {
   static thread_local std::ostream* sink = &std::cerr;
@@ -67,6 +83,23 @@ inline std::ostream*& active_sink() noexcept {
 }
 
 }  // namespace detail
+
+/// Format a complete newline-terminated log record for an explicit UTC time,
+/// escaping any embedded ASCII control characters.
+[[nodiscard]] inline std::string
+format_record(Level level, std::chrono::sys_seconds timestamp,
+              std::string_view message) {
+  if (message.ends_with('\n')) {
+    message.remove_suffix(1);
+  }
+  if (std::ranges::any_of(message, detail::is_control_byte)) {
+    return std::format("{}{:%FT%TZ} {} {}\n", journald_prefix(level), timestamp,
+                       level_label(level),
+                       detail::escape_control_bytes(message));
+  }
+  return std::format("{}{:%FT%TZ} {} {}\n", journald_prefix(level), timestamp,
+                     level_label(level), message);
+}
 
 /// RAII guard temporarily redirecting current-thread log output to a stream.
 class ScopedSink {

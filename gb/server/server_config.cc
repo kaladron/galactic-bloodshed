@@ -26,6 +26,39 @@ bool parse_port_option(ServerConfig& config, std::string_view val) {
   return true;
 }
 
+bool reject_log_commands_option(ServerConfig& config, std::string_view val) {
+  GB::log::error("Invalid --log-commands value \"{}\"; expected off, all, or "
+                 "comma-separated player IDs.",
+                 val);
+  config.has_error = true;
+  return false;
+}
+
+bool parse_log_commands_option(ServerConfig& config, std::string_view val) {
+  if (val == "off") {
+    config.command_log_policy = CommandLogPolicy::off();
+    return true;
+  }
+  if (val == "all") {
+    config.command_log_policy = CommandLogPolicy::all();
+    return true;
+  }
+  if (val.empty()) {
+    return reject_log_commands_option(config, val);
+  }
+  std::flat_set<player_t> players;
+  for (auto part : val | std::views::split(',')) {
+    const std::string_view token{part};
+    const auto parsed = parse_int<player_t::value_type>(token);
+    if (!parsed || *parsed < 1) {
+      return reject_log_commands_option(config, val);
+    }
+    players.insert(player_t{*parsed});
+  }
+  config.command_log_policy = CommandLogPolicy::for_players(std::move(players));
+  return true;
+}
+
 bool handle_positional_arg(ServerConfig& config, int& positional_index,
                            std::string_view arg) {
   if (positional_index >= 3) {
@@ -89,6 +122,18 @@ ServerConfig parse_server_args(int argc, const char* const* argv) {
       config.db_path = arg.substr(std::string_view("--database=").size());
     } else if (arg.starts_with("--db=")) {
       config.db_path = arg.substr(std::string_view("--db=").size());
+    } else if (arg == "--log-commands") {
+      if (i + 1 >= argc) {
+        GB::log::error("Option \"{}\" requires an argument.", arg);
+        config.has_error = true;
+        return config;
+      }
+      if (!parse_log_commands_option(config, argv[++i])) return config;
+    } else if (arg.starts_with("--log-commands=")) {
+      if (!parse_log_commands_option(
+              config, arg.substr(std::string_view("--log-commands=").size()))) {
+        return config;
+      }
     } else if (arg.starts_with("-")) {
       GB::log::error("Unknown option \"{}\".", arg);
       config.has_error = true;
@@ -114,6 +159,10 @@ void print_server_usage(const char* prog_name) {
                "  -d, --database, --db <path> Path to SQLite database "
                "(default: {})",
                default_db_path().string());
+  std::println(
+      std::cout,
+      "      --log-commands <spec>   Log player commands: off, all, or "
+      "comma-separated player IDs (default: off)");
   std::println(std::cout,
                "  -v, --version               Display version information and "
                "exit");

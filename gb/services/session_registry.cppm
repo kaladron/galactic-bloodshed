@@ -37,6 +37,101 @@ export struct StagedNotification {
   bool disconnect{false};
 };
 
+/// Selection mode for in-memory player command logging.
+export enum class CommandLogScope : std::uint8_t {
+  Off,       ///< Do not log player commands
+  Selected,  ///< Log commands only for players in `players()`
+  All,       ///< Log commands for all players
+};
+
+/// In-memory policy governing which authenticated players' commands are logged.
+/// Maintains the invariant that `players()` is non-empty iff `scope() ==
+/// CommandLogScope::Selected` and contains only valid 1-based player IDs.
+export class CommandLogPolicy {
+public:
+  [[nodiscard]] static CommandLogPolicy off() noexcept {
+    return {};
+  }
+
+  [[nodiscard]] static CommandLogPolicy all() noexcept {
+    CommandLogPolicy policy;
+    policy.scope_ = CommandLogScope::All;
+    return policy;
+  }
+
+  [[nodiscard]] static CommandLogPolicy
+  for_players(std::flat_set<player_t> players) {
+    if (std::ranges::any_of(players, [](player_t id) { return id < 1; })) {
+      throw std::invalid_argument("CommandLogPolicy player IDs must be >= 1");
+    }
+    CommandLogPolicy policy;
+    if (!players.empty()) {
+      policy.scope_ = CommandLogScope::Selected;
+      policy.players_ = std::move(players);
+    }
+    return policy;
+  }
+
+  [[nodiscard]] CommandLogScope scope() const noexcept {
+    return scope_;
+  }
+
+  [[nodiscard]] const std::flat_set<player_t>& players() const noexcept {
+    return players_;
+  }
+
+  [[nodiscard]] bool matches(player_t player) const noexcept {
+    switch (scope_) {
+      case CommandLogScope::Off:
+        return false;
+      case CommandLogScope::All:
+        return true;
+      case CommandLogScope::Selected:
+        return players_.contains(player);
+    }
+    return false;
+  }
+
+  void set_off() noexcept {
+    scope_ = CommandLogScope::Off;
+    players_.clear();
+  }
+
+  void set_all() noexcept {
+    scope_ = CommandLogScope::All;
+    players_.clear();
+  }
+
+  /// Adds `player` to the logged set (switching `Off` to `Selected`). Returns
+  /// false if `player < 1`, already present, or `scope() == All`.
+  bool add_player(player_t player) {
+    if (player < 1 || scope_ == CommandLogScope::All) {
+      return false;
+    }
+    scope_ = CommandLogScope::Selected;
+    return players_.insert(player).second;
+  }
+
+  /// Removes `player` from the logged set, returning to `Off` when empty.
+  /// Returns false if `scope() != Selected` or `player` was not present.
+  bool remove_player(player_t player) {
+    if (scope_ != CommandLogScope::Selected) {
+      return false;
+    }
+    const bool removed = players_.erase(player) > 0;
+    if (players_.empty()) {
+      scope_ = CommandLogScope::Off;
+    }
+    return removed;
+  }
+
+  [[nodiscard]] bool operator==(const CommandLogPolicy&) const = default;
+
+private:
+  CommandLogScope scope_{CommandLogScope::Off};
+  std::flat_set<player_t> players_;
+};
+
 /// Abstract interface for session management (cross-cutting concern)
 /// Provides notification primitives that don't require game state knowledge.
 /// Implementations are in the application layer (Server class).
@@ -185,6 +280,23 @@ public:
     // Default implementation does nothing
   }
 
+  // --- In-memory command logging policy ---
+
+  /// Returns the current in-memory player command logging policy.
+  [[nodiscard]] const CommandLogPolicy& command_log_policy() const noexcept {
+    return command_log_policy_;
+  }
+
+  /// Replaces the current in-memory player command logging policy.
+  void set_command_log_policy(CommandLogPolicy policy) noexcept {
+    command_log_policy_ = std::move(policy);
+  }
+
+  /// Returns mutable access to the in-memory player command logging policy.
+  [[nodiscard]] CommandLogPolicy& mutable_command_log_policy() noexcept {
+    return command_log_policy_;
+  }
+
 protected:
   bool stage_race_notification(player_t race, const std::string& message) {
     if (!outbox_active_) return false;
@@ -237,6 +349,7 @@ protected:
 private:
   bool outbox_active_{false};
   std::vector<StagedNotification> outbox_;
+  CommandLogPolicy command_log_policy_;
 };
 
 /// Null implementation of SessionRegistry for tests (does nothing)

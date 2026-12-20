@@ -82,10 +82,10 @@ else()
 endif()
 
 set(CMAKE_CXX_FLAGS_DEBUG
-    "${CMAKE_CXX_FLAGS_DEBUG} -fsanitize=undefined,address -fno-omit-frame-pointer"
+    "${CMAKE_CXX_FLAGS_DEBUG} -fsanitize=undefined,address -fno-sanitize-recover=undefined -fno-omit-frame-pointer"
 )
-set(CMAKE_LINKER_FLAGS_DEBUG
-    "${CMAKE_LINKER_FLAGS_DEBUG} -fsanitize=undefined,address")
+set(CMAKE_EXE_LINKER_FLAGS_DEBUG
+    "${CMAKE_EXE_LINKER_FLAGS_DEBUG} -fsanitize=undefined,address")
 
 # Compiler options
 string(JOIN " " GB_WARNING_FLAGS

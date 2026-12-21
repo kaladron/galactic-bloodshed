@@ -837,7 +837,8 @@ std::string render_governors(const GovernorsViewModel& vm) {
 
   for (const auto& r : vm.rows) {
     tabulate::Table::Row_t row = {std::format("{}", r.governor), r.name,
-                                  std::format("{}", r.money), r.last_login};
+                                  r.money ? std::format("{}", *r.money) : "",
+                                  r.last_login.value_or("")};
     if (vm.is_leader) {
       row.emplace_back(r.password.value_or(""));
     }
@@ -1747,22 +1748,26 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
         .vote_update_go = target_race.votes(),
     };
     for (auto [gov_id, gov] : target_race.active_governors()) {
-      self.governors.push_back(GovernorSummaryView{
+      GovernorSummaryView summary{
           .id = gov_id,
           .name = gov.name,
-          .money = gov.money(),
-          .income = gov.income(),
-          .maintain = gov.maintain(),
-          .cost_tech = gov.cost_tech(),
-          .cost_market = gov.cost_market(),
-          .profit_market = gov.profit_market(),
-          .last_login = gov.login,
-          .default_level = gov.default_level(),
-          .default_star = gov.default_star(),
-          .default_planet = gov.default_planet(),
           .home_star = gov.homesystem,
           .home_planet = gov.homeplanetnum,
-      });
+      };
+      if (viewer.can_see(
+              mortal_can_see_governor_finances(viewer.governor, gov_id))) {
+        summary.money = gov.money();
+        summary.income = gov.income();
+        summary.maintain = gov.maintain();
+        summary.cost_tech = gov.cost_tech();
+        summary.cost_market = gov.cost_market();
+        summary.profit_market = gov.profit_market();
+        summary.last_login = gov.login;
+        summary.default_level = gov.default_level();
+        summary.default_star = gov.default_star();
+        summary.default_planet = gov.default_planet();
+      }
+      self.governors.push_back(std::move(summary));
     }
     self_view = std::move(self);
   }

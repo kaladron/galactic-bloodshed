@@ -1854,6 +1854,109 @@ void test_project_block_view_sparse_player_ids() {
   test::expect_eq(block1_view.pledged, (std::vector<player_t>{1, 4}));
 }
 
+void test_project_race_view_governor_privacy() {
+  TestContext ctx;
+  const auto races = ctx.with_races();
+  const player_t target = races.empire;
+
+  ctx.em.mutate_race(target, [](Race& r) {
+    r.leader().name = "Prime";
+    r.leader().login = 1001;
+    r.leader().set_money(1100);
+    r.leader().record_tax_income(111);
+    r.leader().record_maintenance(112);
+    r.leader().record_tech_cost(113);
+    r.leader().record_market_cost(114);
+    r.leader().record_market_profit(115);
+    r.leader().set_default_scope_planet(1, 1);
+
+    r.appoint_governor(2, {.name = "SubTwo", .password = "pw2"});
+    auto& g2 = r.governor(2);
+    g2.login = 2002;
+    g2.set_money(2200);
+    g2.record_tax_income(221);
+    g2.record_maintenance(222);
+    g2.record_tech_cost(223);
+    g2.record_market_cost(224);
+    g2.record_market_profit(225);
+    g2.set_default_scope_star(2);
+
+    r.appoint_governor(3, {.name = "SubThree", .password = "pw3"});
+    auto& g3 = r.governor(3);
+    g3.login = 3003;
+    g3.set_money(3300);
+    g3.record_tax_income(331);
+    g3.record_maintenance(332);
+    g3.record_tech_cost(333);
+    g3.record_market_cost(334);
+    g3.record_market_profit(335);
+    g3.set_default_scope_univ();
+  });
+
+  const auto expect_private_present =
+      [](const GB::presentation::GovernorSummaryView& gv, bool present) {
+        test::expect_eq(gv.money.has_value(), present);
+        test::expect_eq(gv.income.has_value(), present);
+        test::expect_eq(gv.maintain.has_value(), present);
+        test::expect_eq(gv.cost_tech.has_value(), present);
+        test::expect_eq(gv.cost_market.has_value(), present);
+        test::expect_eq(gv.profit_market.has_value(), present);
+        test::expect_eq(gv.last_login.has_value(), present);
+        test::expect_eq(gv.default_level.has_value(), present);
+        test::expect_eq(gv.default_star.has_value(), present);
+        test::expect_eq(gv.default_planet.has_value(), present);
+      };
+
+  // Leader sees all 3 governors' private fields
+  const ScopeContext leader{.player = target, .governor = 1, .god = false};
+  const auto leader_view =
+      GB::presentation::project_race_view(ctx.em, leader, target);
+  const auto& leader_govs = test::require_value(leader_view.self).governors;
+  test::expect_eq(leader_govs.size(), 3U);
+  for (const auto& gv : leader_govs) {
+    expect_private_present(gv, true);
+  }
+
+  // Subordinate governor 2 sees only its own private fields; id/name/home stay
+  const ScopeContext sub2{.player = target, .governor = 2, .god = false};
+  const auto sub2_view =
+      GB::presentation::project_race_view(ctx.em, sub2, target);
+  const auto& sub2_govs = test::require_value(sub2_view.self).governors;
+  test::expect_eq(sub2_govs.size(), 3U);
+  for (const auto& gv : sub2_govs) {
+    test::expect_false(gv.name.empty());
+    test::expect_gt(gv.home_star, 0);
+    test::expect_gt(gv.home_planet, 0);
+    expect_private_present(gv, gv.id == governor_t{2});
+  }
+  const std::string sub2_json =
+      GB::presentation::render_json_race_view(sub2_view);
+  test::expect_contains(sub2_json, R"("cost_tech":223)");
+  test::expect_contains(sub2_json, R"("profit_market":225)");
+  for (const std::string_view hidden :
+       {R"("maintain":112)", R"("cost_market":114)", R"("maintain":332)",
+        R"("cost_tech":333)", R"("last_login":1001)", R"("last_login":3003)"}) {
+    test::expect_not_contains(sub2_json, hidden);
+  }
+
+  // Foreign mortal sees no self section at all
+  const ScopeContext foreign{
+      .player = races.nomad, .governor = 1, .god = false};
+  test::expect_false(
+      GB::presentation::project_race_view(ctx.em, foreign, target)
+          .self.has_value());
+
+  // Deity (even with governor != 1) sees all governors of the foreign race
+  const ScopeContext deity{.player = races.deity, .governor = 2, .god = true};
+  const auto deity_view =
+      GB::presentation::project_race_view(ctx.em, deity, target);
+  const auto& deity_govs = test::require_value(deity_view.self).governors;
+  test::expect_eq(deity_govs.size(), 3U);
+  for (const auto& gv : deity_govs) {
+    expect_private_present(gv, true);
+  }
+}
+
 void test_render_ascii_orbit_map_coordinate_bounds() {
   const GB::presentation::OrbitViewModel bounds_vm{
       .stars =
@@ -1918,6 +2021,7 @@ int main() {
   test_sector_grid_landed_ship_visibility();
   test_canonical_ship_view_projectors();
   test_canonical_race_block_market_combat_views();
+  test_project_race_view_governor_privacy();
   test_project_block_view_sparse_player_ids();
   test_render_ascii_orbit_map_coordinate_bounds();
   test_render_json_envelope_escapes_control_chars();

@@ -62,20 +62,32 @@ struct RacePowerStandingsView {
   std::optional<std::int64_t> destruct{std::nullopt};
 };
 
+/// Returns true when a mortal governor `viewer_gov` may inspect `target_gov`'s
+/// private financial, login, and default-scope fields (leader or matching
+/// governor). Kept `ScopeContext`-free so callers route through
+/// `ScopeContext::can_see(...)`.
+[[nodiscard]] constexpr bool
+mortal_can_see_governor_finances(governor_t viewer_gov,
+                                 governor_t target_gov) noexcept {
+  return Race::is_leader(viewer_gov) || viewer_gov == target_gov;
+}
+
 /// Active governor summary visible to the owning empire (or deity).
+/// Financial, login, and default-scope fields are populated only when
+/// `viewer.can_see(mortal_can_see_governor_finances(viewer.governor, id))`.
 struct GovernorSummaryView {
   governor_t id{0};
   std::string name;
-  money_t money{0};
-  money_t income{0};
-  money_t maintain{0};
-  money_t cost_tech{0};
-  money_t cost_market{0};
-  money_t profit_market{0};
-  std::time_t last_login{0};
-  ScopeLevel default_level{ScopeLevel::LEVEL_UNIV};
-  starnum_t default_star{0};
-  planetnum_t default_planet{0};
+  std::optional<money_t> money{std::nullopt};
+  std::optional<money_t> income{std::nullopt};
+  std::optional<money_t> maintain{std::nullopt};
+  std::optional<money_t> cost_tech{std::nullopt};
+  std::optional<money_t> cost_market{std::nullopt};
+  std::optional<money_t> profit_market{std::nullopt};
+  std::optional<std::time_t> last_login{std::nullopt};
+  std::optional<ScopeLevel> default_level{std::nullopt};
+  std::optional<starnum_t> default_star{std::nullopt};
+  std::optional<planetnum_t> default_planet{std::nullopt};
   starnum_t home_star{0};
   planetnum_t home_planet{0};
 };
@@ -717,8 +729,8 @@ render_pay_recipient_telegram(std::string_view payer_name, player_t payer_id,
 struct GovernorRow {
   governor_t governor{0};
   std::string name;
-  money_t money{0};
-  std::string last_login;
+  std::optional<money_t> money{std::nullopt};
+  std::optional<std::string> last_login{std::nullopt};
   std::optional<std::string> password{std::nullopt};
 };
 

@@ -42,18 +42,25 @@ bool governors(CommandArgs args, GameObj& g) {
     return true;
   }
 
+  const auto viewer = g.scope_context();
   GB::presentation::GovernorsViewModel vm{
       .is_leader = g.is_leader(),
-      .race = GB::presentation::project_race_view(g.entity_manager,
-                                                  g.scope_context(), Playernum),
+      .race = GB::presentation::project_race_view(g.entity_manager, viewer,
+                                                  Playernum),
   };
   g.entity_manager.with_race(Playernum, [&](const Race& race) {
     for (auto [i, g_entry] : race.active_governors()) {
+      const bool can_see_private = viewer.can_see(
+          GB::presentation::mortal_can_see_governor_finances(Governor, i));
       vm.rows.push_back(GB::presentation::GovernorRow{
           .governor = i,
           .name = std::string(g_entry.name),
-          .money = g_entry.money(),
-          .last_login = format_timestamp(g_entry.login),
+          .money = can_see_private ? std::optional<money_t>{g_entry.money()}
+                                   : std::nullopt,
+          .last_login =
+              can_see_private
+                  ? std::optional<std::string>{format_timestamp(g_entry.login)}
+                  : std::nullopt,
           .password = g.is_leader()
                           ? std::optional<std::string>{g_entry.password}
                           : std::nullopt,

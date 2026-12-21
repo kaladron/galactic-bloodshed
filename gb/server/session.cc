@@ -34,6 +34,14 @@ void Session::start() {
   do_read();
 }
 
+void Session::request_terminal_type() {
+  if (ui_mode() == UiMode::JSON || disconnected_ || ttype_do_sent_) {
+    return;
+  }
+  ttype_do_sent_ = true;
+  out_buffer_.append("\xff\xfd\x18", 3);
+}
+
 void Session::send(std::string_view message) {
   if (ui_mode() != UiMode::JSON) {
     out_buffer_.append(message);
@@ -123,7 +131,10 @@ void Session::process_telnet_byte(unsigned char byte, std::string& clean) {
       handle_telnet_iac(byte, clean);
       return;
     case TelnetState::IacOption:
-      if (telnet_command_ == telnet_will && byte == telnet_opt_ttype) {
+      if (telnet_command_ == telnet_will && byte == telnet_opt_ttype &&
+          ui_mode() != UiMode::JSON && !ttype_send_sent_) {
+        ttype_send_sent_ = true;
+        ttype_do_sent_ = true;
         queue_for_write(std::string("\xff\xfa\x18\x01\xff\xf0", 6));
       }
       telnet_command_ = 0;
@@ -196,6 +207,7 @@ void Session::finish_telnet_subnegotiation() {
     terminal_capabilities_ =
         GB::presentation::detect_terminal_capabilities(terminal_type_);
     game_obj_.set_color(terminal_capabilities_.color);
+    ttype_do_sent_ = true;
   }
   telnet_subneg_buffer_.clear();
   telnet_subneg_overflow_ = false;

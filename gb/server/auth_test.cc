@@ -168,8 +168,10 @@ void test_check_connect_success_and_clamping() {
   test::expect_true(updated_race != nullptr);
   test::expect_gt(updated_race->leader().login, 1000000);
 
-  // Verify login output
+  // Verify login output (including RFC 1091 IAC DO TTYPE for ASCII sessions)
+  using namespace std::string_view_literals;
   std::string_view output = session->pending_output();
+  test::expect_contains(output, "\xff\xfd\x18"sv);
   test::expect_contains(
       output,
       std::format("TestRace \"Gov1\" [{},1] logged on.", races.empire.value));
@@ -245,8 +247,11 @@ void test_check_connect_json_mode() {
   session->send("Broadcast alert\n");
 
   // check_connect() itself emits only the initial RaceView snapshot (no ASCII
-  // login banner/time text and no premature session stanza before 'cs' runs)
+  // login banner/time text, no Telnet IAC bytes, and no premature session
+  // stanza before 'cs' runs)
+  using namespace std::string_view_literals;
   std::string_view output = session->pending_output();
+  test::expect_not_contains(output, "\xff"sv);
   test::expect_count(output, R"("type":"session")", 0);
   test::expect_not_contains(output, "logged on.");
   test::expect_not_contains(output, "Last login");

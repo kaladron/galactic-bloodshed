@@ -120,6 +120,7 @@ void check_connect(Session& session, std::string_view message) {
   auto& g = session.game_obj();
   g.race = session.entity_manager().peek_race(Playernum);
   if (session.ui_mode() != UiMode::JSON) {
+    session.request_terminal_type();
     session.send(GB::presentation::render_login_banner(login_vm));
     g.out.clear();
     GB::commands::dispatch_command(g, "time");

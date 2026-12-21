@@ -899,6 +899,64 @@ int main() {
       send_bytes("\xff\xfa\x18\x00vt100\xff\xf0"sv);
       test::expect_eq(session->terminal_type(), "vt100");
       test::expect_false(session->color());
+
+      // Duplicate IAC WILL TTYPE and post-negotiation request_terminal_type()
+      // do not emit redundant Telnet traffic
+      send_bytes("\xff\xfb\x18"sv);
+      test::expect_eq(client.available(), 0U);
+      session->request_terminal_type();
+      test::expect_eq(session->pending_output(), ""sv);
+    }
+
+    // request_terminal_type() emits IAC DO TTYPE once for connected ASCII
+    // sessions and stays silent for JSON, disconnected, and pre-negotiated ones
+    {
+      using namespace std::string_view_literals;
+      asio::io_context io;
+      MockSessionRegistry registry;
+
+      auto [ascii_client, ascii_session] = make_pair(io, registry);
+      ascii_session->request_terminal_type();
+      ascii_session->request_terminal_type();
+      test::expect_eq(ascii_session->pending_output(), "\xff\xfd\x18"sv);
+      ascii_session->flush_to_network();
+      io.poll();
+      std::array<char, 3> do_buf{};
+      std::size_t got = 0;
+      while (got < do_buf.size()) {
+        got += ascii_client.read_some(
+            asio::buffer(do_buf.data() + got, do_buf.size() - got));
+      }
+      test::expect_eq(std::string_view(do_buf.data(), do_buf.size()),
+                      "\xff\xfd\x18"sv);
+
+      // Client replies WILL TTYPE, server replies TTYPE SEND, client sends IS
+      send_chunk(io, ascii_client, "\xff\xfb\x18"sv);
+      std::array<char, 6> send_buf{};
+      got = 0;
+      while (got < send_buf.size()) {
+        got += ascii_client.read_some(
+            asio::buffer(send_buf.data() + got, send_buf.size() - got));
+      }
+      test::expect_eq(std::string_view(send_buf.data(), send_buf.size()),
+                      "\xff\xfa\x18\x01\xff\xf0"sv);
+      send_chunk(io, ascii_client, "\xff\xfa\x18\x00xterm-256color\xff\xf0"sv);
+      test::expect_true(ascii_session->color());
+
+      // Disconnected session ignores request_terminal_type()
+      auto [disc_client, disc_session] = make_pair(io, registry);
+      disc_session->disconnect();
+      disc_session->request_terminal_type();
+      test::expect_eq(disc_session->pending_output(), ""sv);
+
+      // JSON session suppresses both IAC DO TTYPE and IAC SB TTYPE SEND
+      auto [json_client, json_session] = make_pair(io, registry);
+      json_session->set_ui_mode(UiMode::JSON);
+      json_session->request_terminal_type();
+      test::expect_eq(json_session->pending_output(), ""sv);
+      send_chunk(io, json_client, "\xff\xfb\x18"sv);
+      test::expect_eq(json_client.available(), 0U);
+      test::expect_eq(json_session->write_queue_size(), 0U);
     }
 
     std::println(std::cout,

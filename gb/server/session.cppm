@@ -67,6 +67,11 @@ public:
   /// Get total size of write queue
   std::size_t write_queue_size() const;
 
+  /// Buffer RFC 1091 `IAC DO TTYPE` into pending output once for non-JSON
+  /// sessions (no-op if disconnected, already requested, or already
+  /// negotiated).
+  void request_terminal_type();
+
   /// Flush output buffer to network (called by Server after commands)
   /// Disconnects client if write queue exceeds MAX_WRITE_QUEUE_SIZE (slow
   /// client)
@@ -218,6 +223,8 @@ private:
   TelnetState telnet_state_ = TelnetState::Data;
   unsigned char telnet_command_ = 0;
   bool telnet_subneg_overflow_ = false;
+  bool ttype_do_sent_ = false;
+  bool ttype_send_sent_ = false;
   std::string out_buffer_;               // Where send() writes go
   std::deque<std::string> write_queue_;  // Pending async writes (internal)
   std::deque<std::string> input_queue_;

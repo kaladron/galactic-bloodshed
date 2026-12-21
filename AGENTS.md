@@ -44,8 +44,8 @@ Specialized development skills are located in `.github/skills/` and provide comp
 ### 2. In-Commit Testing (Never Defer Tests)
 - **Every commit** that introduces new features, refactors, helper methods, or command descriptors **MUST include its unit tests in the exact same commit**.
 - Never separate implementation into one commit and tests into a later commit.
-- **Test Fidelity & Completeness**: Preserve all distinct test cases, assertions, and edge scenarios (e.g. multi-step sequences like friendly boarding, rejection of already-docked ships, edge-case validations). Never drop, truncate, or over-consolidate existing test cases during modernization. Preserve realistic entity state and domain setup fields (e.g., `race.mass`, `race.metabolism`, distinct player IDs for role rejection tests such as Player 1 for deity and Player 2 for mortal).
-- **Preserve domain formulas & template lookups in tests**: When initializing test entities (races, ships, planets), preserve baseline template lookups and domain calculations (e.g., `Shipdata[type][ABIL_BUILD]`, `Shipnames[type]`, `race.mass`, `race.metabolism`) instead of replacing them with arbitrary hardcoded magic numbers (e.g., replacing template size calculations with `100`).
+- **Test Fidelity & Completeness**: Preserve all distinct test cases, assertions, and edge scenarios (e.g. multi-step sequences like friendly boarding, rejection of already-docked ships, edge-case validations). Never drop, truncate, or over-consolidate existing test cases during modernization. Preserve realistic entity state and domain setup fields (e.g., `race.mass()`, `race.metabolism()`, distinct player IDs for role rejection tests such as Player 1 for deity and Player 2 for mortal).
+- **Preserve domain formulas & template lookups in tests**: When initializing test entities (races, ships, planets), preserve baseline template lookups and domain calculations (e.g., `ship_template(type)` fields such as `build_cost` and `name`, `race.mass()`, `race.metabolism()`) instead of replacing them with arbitrary hardcoded magic numbers (e.g., replacing template size calculations with `100`).
 - **MC/DC Coverage**: Strive to maintain 100% Modified Condition/Decision Coverage (MC/DC) across all new and modified boolean decisions. Keep compound conditionals simple and write unit tests that independently toggle each condition.
 
 ### 3. Plain English Architecture Documentation
@@ -75,10 +75,10 @@ Specialized development skills are located in `.github/skills/` and provide comp
 - **Comment placement**: Explanatory comments belong at the **top of a code stanza**, not trailing at the end of statements.
 - **Unused parameters**: In modern C++, if a function parameter is intentionally unused in the implementation (e.g., `args` for no-arg commands), **omit the parameter name entirely** (`bool quit(CommandArgs, GameObj& g)`) rather than annotating it with `[[maybe_unused]]`.
 - **No `_impl` suffixes or forwarding wrappers**: Domain handlers in `GB::commands` are named directly after the command (`bool bless(CommandArgs, GameObj&)`) and assigned directly to `.handler = &bless`. Do not create `_impl` suffixes or redundant `void bless(...)` forwarding wrappers.
-- **Clean numeric literals**: `ID<"brand", T>` allows implicit conversion from raw integer literals where the target brand is unambiguous (e.g., `race.Playernum = 1;`, `planet.colony(2)`). Keep explicit typed IDs (`player_t{2}`, `governor_t{1}`, `starnum_t{1}`, `planetnum_t{1}`, `shipnum_t{3}`) when passing a sequence of numeric arguments to an interface (to keep argument roles clear and guard against accidentally swapped arguments) and in deduced template assertions like `test::expect_eq(res.victim, player_t{2})` (so the compiler verifies the ID brand as well as the value). Avoid unrelated literal-style churn on untouched lines.
+- **Clean numeric literals**: `ID<"brand", T>` allows implicit conversion from raw integer literals where the target brand is unambiguous (e.g., `race.set_player_id(1);`, `planet.colony(2)`). Keep explicit typed IDs (`player_t{2}`, `governor_t{1}`, `starnum_t{1}`, `planetnum_t{1}`, `shipnum_t{3}`) when passing a sequence of numeric arguments to an interface (to keep argument roles clear and guard against accidentally swapped arguments) and in deduced template assertions like `test::expect_eq(res.victim, player_t{2})` (so the compiler verifies the ID brand as well as the value). Avoid unrelated literal-style churn on untouched lines.
 - **No Hungarian / `k` prefixes**: Use standard snake_case naming for constants and descriptors (e.g. `capital_cmd`, not `kCapitalCmd`).
 - **No migration comments**: Never leave temporary migration commentary in production code (e.g. state preconditions cleanly rather than documenting past refactors).
-- **Fail-fast on database corruption and relational constraint violations (no defensive try/catch)**: `peek_star()`, `peek_planet()`, and `peek_sectormap()` throw `EntityNotFoundError`, and `JsonStore` / `Database` operations throw `SqliteError` (`SQLITE_CONSTRAINT_FOREIGNKEY`, `SQLITE_CONSTRAINT_CHECK`, etc.) to indicate programming bugs or data corruption. Never wrap internal/validated ID lookups (`g.snum()`, `where.snum`, `Place` parsed values) or entity persistence/deletion calls (`mutate_*`, `destroy_ship`, `kill_ship`, `delete_ship`) in defensive `try/catch` blocks that silence errors; let the exceptions propagate (and roll back active transactions) so the server fails fast. Wrap in `try/catch` **strictly** when looking up untrusted user-supplied raw IDs (e.g. arbitrary command argument strings like `#123`).
+- **Fail-fast on database corruption and relational constraint violations (no defensive try/catch)**: Every `peek_*()` lookup (except `peek_server_state()` and `peek_ship_exam()`, which return cached defaults) throws `EntityNotFoundError` when missing — none return `nullptr` — and `with_*()` forwards directly to `peek_*()` without swallowing exceptions or returning `std::optional`. Likewise, `JsonStore` / `Database` operations throw `SqliteError` (`SQLITE_CONSTRAINT_FOREIGNKEY`, `SQLITE_CONSTRAINT_CHECK`, etc.) to indicate programming bugs or data corruption. Never wrap internal/validated ID lookups (`g.snum()`, `where.snum`, `Place` parsed values) or entity persistence/deletion calls (`mutate_*`, `destroy_ship`, `kill_ship`, `delete_ship`) in defensive `try/catch` blocks that silence errors; let the exceptions propagate (and roll back active transactions) so the server fails fast. Wrap in `try/catch` **strictly** when looking up untrusted user-supplied raw IDs (e.g. arbitrary command argument strings like `#123`).
 - **Code formatting scope**: Run `clang-format -i` strictly on C++ files (`.cc`, `.cppm`, `.h`, `.hpp`). **NEVER** run `clang-format` on CMake files (`CMakeLists.txt`, `*.cmake`) or JSON data files.
 
 ### 8. Pair Programming Discipline & Mandatory Technical Critique
@@ -123,7 +123,7 @@ cmake --build build
 cmake --build build --target GB           # Main game server
 cmake --build build --target makeuniv     # Universe generator
 cmake --build build --target enrol        # Player enrollment
-cmake --build build --target race_sqlite_test  # Database test
+cmake --build build --target race_repository_test  # Repository test
 
 # Using ninja directly (from workspace root)
 ninja -C build                            # Build all
@@ -139,7 +139,7 @@ cmake --build build --clean-first
 ```
 
 ### Common Build Commands for AI Agents
-**Always execute from `/workspaces/galactic-bloodshed` (workspace root):**
+**Always execute from the workspace root:**
 
 - **Full build**: `cmake --build build` or `ninja -C build`
 - **Incremental build**: `cmake --build build` or `ninja -C build`
@@ -161,7 +161,7 @@ cmake --build build --clean-first
 
 ### Directory Structure
 ```
-/workspaces/galactic-bloodshed/
+<workspace-root>/
 ├── gb/                     # Core game implementation
 │   ├── log/              # Tier 1 structured stderr/journald logger (gb.log)
 │   ├── dal/              # Data Access Layer (dallib)
@@ -173,14 +173,17 @@ cmake --build build --clean-first
 │   ├── turn/             # Turn simulation engine & passes (gb.turn)
 │   ├── server/           # Asio server, session, auth, notification (gb.server)
 │   ├── commands/         # Player command implementations (commands)
-│   ├── creator/          # Universe generation tools (makeuniv)
+│   ├── creator/          # Universe generation tools (makeuniv, enrol, racegen)
 │   ├── testing/          # Test framework & invariant verification (test)
-│   ├── third_party/      # Third-party module wrappers (asio, scnlib, glaze)
+│   ├── third_party/      # Third-party wrapper smoke tests (asio_test, scnlib_test)
 │   └── CMakeLists.txt    # Build configuration
+├── third_party/           # Third-party module wrappers (asio, scnlib, glaze, strong_id)
 ├── client/                # Python client implementation
 ├── docs/                  # Documentation
+├── help/                  # In-game command manual pages
 ├── cmake/                 # CMake configuration
 ├── data/                  # Game data files
+├── tools/                 # Developer scripts (e.g., tidy-changed.sh)
 └── CMakeLists.txt        # Root build file
 ```
 
@@ -192,7 +195,7 @@ The codebase uses a 7-Tier C++26 Module DAG with the following structure:
 - **`gb.repositories`** (Tier 2): Repository DAL adapters (`RaceRepository`, `ShipRepository`, `PlanetRepository`, `StarRepository`, `SectorRepository`, `NewsRepository`, `TelegramRepository`, etc.)
 - **`gb.services`** (Tier 3): Core game services (`EntityManager`, `GameObj` with `OutputBuffer` and `UiMode`, `Place`, `EntityLists`, `SessionRegistry` with transactional `SocketOutbox`, `DeferredWriteScope`)
 - **`gb.mechanics`** (Tier 4): Shared stateless multi-entity game rules (`:navigation`, `:combat`, `:construction`, `:visibility`, `:victory`)
-- **`gb.presentation`** (Tier 5): Dual-mode (`UiMode::ASCII` and `UiMode::JSON`) view models and presentation rendering (`:core`, `:session` with `do_prompt`, `:navigation`, `:galaxy`, `:planet`, `:ship`, `:diplomacy`, `:empire`)
+- **`gb.presentation`** (Tier 5): Dual-mode (`UiMode::ASCII` and `UiMode::JSON`) view models and presentation rendering, re-exporting submodules `gb.presentation.core`, `gb.presentation.session` (with `do_prompt`), `gb.presentation.navigation`, `gb.presentation.construction`, `gb.presentation.combat`, `gb.presentation.planet_views`, `gb.presentation.ship_ops`, and `gb.presentation.empire_views`
 - **`gb.turn`** (Tier 5): Turn simulation engine (`TurnStats`, `doplanet`, `doship`, `dosector`, `do_VN`, `doturncmd`, `do_update`, `do_segment`)
 - **`commands` & `gb.creator`** (Tier 6): Player command implementations (`GB::commands`) and universe generation/enrollment (`gb.creator`)
 - **`gb.server`** (Tier 7): Server networking, session management, authentication, and notifications
@@ -236,7 +239,7 @@ bool commandname(CommandArgs args, GameObj& g) {
     // 1. Domain argument parsing and validation
     auto target = parse_target(args.word("target"));
     if (!target) {
-        g.print("Invalid target specified.\n");
+        g.out << "Invalid target specified.\n";
         return false;
     }
     
@@ -248,12 +251,14 @@ bool commandname(CommandArgs args, GameObj& g) {
         planet.adjust_toxicity(5);
     });
     
-    // 4. Player output through ViewModels (g.present) or formatted text (g.print)
-    g.present(GB::presentation::PlanetUpdateReport{.star = star.get_name(), .popn_added = 1000});
+    // 4. Player output through ViewModels (g.present) or plain text via g.out
+    g.present(GB::presentation::make_output_message(
+        std::format("Updated {}.\n", star.get_name())));
     return true;
 }
 
-export constexpr CommandDescriptor commandname_cmd{
+// Declared `export extern const CommandDescriptor commandname_cmd;` in commands.cppm.
+const CommandDescriptor commandname_cmd{
     .name = "commandname",
     .roles = {.no_guests = true},
     .scopes = AllowedScopes::planet_only(),
@@ -283,15 +288,17 @@ g.entity_manager.mutate_planet(g.snum(), g.pnum(), [](Planet& planet) {
 #### Error Handling
 - Use early returns with clear error messages
 - Use `std::optional` for maybe-values and always check `.has_value()` before dereferencing
-- `EntityNotFoundError` exceptions from `peek_star()`, `peek_planet()`, and `peek_sectormap()`, as well as `SqliteError` exceptions from relational constraint violations (`SQLITE_CONSTRAINT_FOREIGNKEY`, `SQLITE_CONSTRAINT_CHECK`), indicate programming errors or data corruption and must propagate without being caught or silenced in domain/command code
+- `EntityNotFoundError` exceptions from `peek_*()` / `with_*()` lookups (except `peek_server_state()` and `peek_ship_exam()`, which return defaults), as well as `SqliteError` exceptions from relational constraint violations (`SQLITE_CONSTRAINT_FOREIGNKEY`, `SQLITE_CONSTRAINT_CHECK`), indicate programming errors or data corruption and must propagate without being caught or silenced in domain/command code
 
 #### Output Formatting & ViewModels (`gb.presentation`)
 ```cpp
 // Structured command output uses ViewModels in gb.presentation via g.present():
-g.present(GB::presentation::build_ship_report(*ship));
+g.present(GB::presentation::build_ship_specs_table_vm(*g.race));
 
-// Simple diagnostic or error messages use g.print() (or g.out.append()):
-g.print("Player {} has {} ships\n", player_id, ship_count);
+// Plain-text messages use make_output_message() (for JSON-safe messages) or g.out:
+g.present(GB::presentation::make_output_message(
+    std::format("Player {} has {} ships\n", player_id, ship_count)));
+g.out << std::format("Player {} has {} ships\n", player_id, ship_count);
 
 // Tabular output in ASCII mode is built inside gb.presentation using tabulate
 // (never use third-party tabulate or raw std::stringstream in commands or turn passes).
@@ -299,7 +306,7 @@ g.print("Player {} has {} ships\n", player_id, ship_count);
 
 ##### Fog-of-War View Projection Pattern (`ScopeContext::can_see`)
 When projecting canonical ViewModels (`StarView`, `PlanetView`, `SectorGridView`, `ShipView`, `RaceView`, `MarketLotView`), never scatter `if (viewer.god)` checks across projector functions or helper predicates:
-- **Use `viewer.can_see(bool mortal_visible)`**: Gate all visibility tiers through `ScopeContext::can_see(bool)` (e.g., `if (viewer.can_see(race.tech >= TECH_SEE_STABILITY))`, `if (viewer.can_see(ship.owner() == viewer.player))`). Because deity viewers always unlock the same data tier as an authorized mortal, centralizing `if (god) return true;` inside `ScopeContext::can_see` guarantees deity visibility everywhere without per-projector `god` branches or redundant god-mode test cases for each view.
+- **Use `viewer.can_see(bool mortal_visible)`**: Gate all visibility tiers through `ScopeContext::can_see(bool)` (e.g., `if (viewer.can_see(race.tech() >= TECH_SEE_STABILITY))`, `if (viewer.can_see(ship.owner() == viewer.player))`). Because deity viewers always unlock the same data tier as an authorized mortal, centralizing `if (god) return true;` inside `ScopeContext::can_see` guarantees deity visibility everywhere without per-projector `god` branches or redundant god-mode test cases for each view.
 - **Keep mortal helpers `ScopeContext`-free**: Multi-condition mortal visibility helpers (e.g., `mortal_can_see_planet`, `mortal_can_see_aliens`) must accept only domain types (`player_t`, `const Planet&`, `const Race&`, `const Colony&`) and **never** `ScopeContext`, making it a compile error to bypass `viewer.can_see(...)`.
 - **Use raw string literals in JSON tests**: Prefer raw string literals (`R"("type":"sectors")"` instead of `"\"type\":\"sectors\""`) when asserting JSON substrings in unit tests.
 
@@ -319,15 +326,14 @@ When projecting canonical ViewModels (`StarView`, `PlanetView`, `SectorGridView`
    PRIVATE commands/newcommand.cc
    ```
 
-4. **Register in `gb/server/GB_server.cc::getCommands()`**:
+4. **Register in `gb/commands/registry.cc` (`build_registry()`)** (declare any aliases via `.aliases` on the `CommandDescriptor`):
    ```cpp
-   {"newcommand", &GB::commands::newcommand_cmd},
-   {"nc", &GB::commands::newcommand_cmd},  // Optional alias
+   reg(newcommand_cmd);
    ```
 
 ### Accessing Game Data
 
-**IMPORTANT:** The codebase is migrating from global arrays and direct file I/O to an EntityManager-based architecture. Use the new patterns below for all new code.
+All persistent game data is accessed through `EntityManager` (`gb.services`). Use the patterns below for all new code.
 
 #### Entity List Iteration Pattern
 
@@ -335,13 +341,13 @@ Use entity list helpers when scanning collections managed by `EntityManager`:
 
 ```cpp
 // Read-only iteration: prefer ::readonly(...)
-for (const Race* race : RaceList::readonly(g.entity_manager)) {
-  g.print("{}\n", race->name);
+for (const Race& race : RaceList::readonly(g.entity_manager)) {
+  g.out << std::format("{}\n", race.name());
 }
 
 // Mutable iteration: use the writable list form
 for (auto race_handle : RaceList(g.entity_manager)) {
-  race_handle->tech += 1.0;
+  race_handle->adjust_tech(1.0);
 }
 ```
 
@@ -382,7 +388,7 @@ Rules:
 #### Sparse Per-Player Containers (`std::flat_map` / `std::flat_set`) & Nullable Foreign Keys (`std::optional<ID>`)
 
 - **Strong `player_t` Indexing**: Use `std::flat_map<player_t, V>` and `std::flat_set<player_t>` for multi-player simulation metrics (`TurnStats`, colony maps, power tallies, block memberships) to ensure type-safe `player_t` keys, no fixed upper player cap, and Glaze JSON serialization support without raw C-arrays.
-- **Nullable Foreign Keys (`std::optional<ID>`)**: Because all entity and governor IDs (`player_t`, `governor_t`, `starnum_t`, `planetnum_t`, `shipnum_t`, `commodnum_t`) are strictly 1-based (`>= 1`), every optional/nullable foreign key reference on an entity or sub-struct (e.g. `Sector::owner`, `Commod::bidder`, `Commod::star_to`, `Commod::planet_to`, `plroute::dest_star`, `plroute::dest_planet`, `AimedAtData::snum`, `AimedAtData::pnum`, `AimedAtData::shipno`, `Ship::destshipno`) MUST be typed as `std::optional<ID>` so that absent references serialize as JSON `null` / SQL `NULL` rather than a magic `0` sentinel.
+- **Nullable Foreign Keys (`std::optional<ID>`)**: Because all entity and governor IDs (`player_t`, `governor_t`, `starnum_t`, `planetnum_t`, `shipnum_t`, `commodnum_t`) are strictly 1-based (`>= 1`), every optional/nullable foreign key reference on an entity or sub-struct (e.g. `Sector::owner`, `Commod::bidder()`, `Planet::slaved_to()`, `Race::gov_ship()`, `ShippingRoute` destinations, `AimedAtData::shipno`, `Ship::destshipno()`) MUST be typed as `std::optional<ID>` so that absent references serialize as JSON `null` / SQL `NULL` rather than a magic `0` sentinel.
 
 #### Domain Documentation in `docs/`
 
@@ -394,13 +400,9 @@ The `EntityManager` provides centralized, RAII-based entity lifecycle management
 
 **Read-Only Access (peek methods - no auto-save):**
 ```cpp
-// Read race data (no modifications, no auto-save)
-const auto* race = g.entity_manager.peek_race(g.player());
-if (!race) {
-    g.print("Race not found.\n");
-    return;
-}
-g.print("Race: {}\n", race->name);
+// Read race data (no modifications, no auto-save) - throws EntityNotFoundError if not found
+const auto& race = *g.entity_manager.peek_race(g.player());
+g.out << std::format("Race: {}\n", race.name());
 
 // Read star data - throws EntityNotFoundError if not found
 const auto& star = *g.entity_manager.peek_star(star_id);
@@ -412,7 +414,7 @@ const auto& planet = *g.entity_manager.peek_planet(star_id, planet_num);
 const auto* smap = g.entity_manager.peek_sectormap(star_id, planet_num);
 ```
 
-**IMPORTANT:** `peek_star()`, `peek_planet()`, and `peek_sectormap()` throw `EntityNotFoundError` instead of returning nullptr. Star and planet primary keys are 1-based and contiguous (1 to N), so by the time code has a valid star/planet number, the entity must exist or data is corrupt. These exceptions represent programming errors or data corruption, not expected conditions.
+**IMPORTANT:** Every `peek_*()` method — except `peek_server_state()` and `peek_ship_exam()`, which return cached defaults — throws `EntityNotFoundError` instead of returning `nullptr` (none return `nullptr`). Likewise, `with_*()` simply forwards to `peek_*()` and invokes `fn(*ptr)`; it does not return `std::optional` or swallow `EntityNotFoundError`. For validated internal IDs, missing entities represent programming errors or data corruption, not expected conditions.
 
 **Read-Write Access (monadic mutate methods - automatic persistence):**
 
@@ -420,7 +422,7 @@ For **validated/internal IDs** (e.g., `g.player()`), no try/catch is needed:
 ```cpp
 // Validated ID path: g.player() is always valid
 g.entity_manager.mutate_race(g.player(), [](Race& race) {
-  race.tech += 10.5;  // Guaranteed valid, no null check
+  race.adjust_tech(10.5);  // Guaranteed valid, no null check
 });
 // Auto-saves when lambda completes
 ```
@@ -431,10 +433,10 @@ For **user-input IDs**, wrap in try/catch:
 player_t target_player{user_input};
 try {
   g.entity_manager.mutate_race(target_player, [](Race& race) {
-    race.tech += 10.5;
+    race.adjust_tech(10.5);
   });
 } catch (const EntityNotFoundError&) {
-  g.print("Player not found.\n");
+  g.out << "Player not found.\n";
   return;
 }
 ```
@@ -443,7 +445,7 @@ try {
 - **Races**: `peek_race(id)`, `with_race(id, fn)`, `mutate_race(id, fn)`
 - **Ships**: `peek_ship(id)`, `with_ship(id, fn)`, `mutate_ship(id, fn)`, `num_ships()`
 - **Stars**: `peek_star(id)`, `with_star(id, fn)`, `mutate_star(id, fn)`
-- **Planets**: `peek_planet(star_id, planet_num)`, `with_planet(star_id, planet_num, fn)`, `mutate_planet(star_id, planet_num, fn)`
+- **Planets**: `peek_planet(star_id, planet_num)`, `with_planet(star_id, planet_num, fn)`, `with_planet_and_sectors(star_id, planet_num, fn)`, `mutate_planet(star_id, planet_num, fn)`
 - **SectorMaps**: `peek_sectormap(star_id, planet_num)`, `with_sectormap(star_id, planet_num, fn)`, `mutate_sectormap(star_id, planet_num, fn)`
 - **Commodities**: `peek_commod(id)`, `with_commod(id, fn)`, `mutate_commod(id, fn)`, `num_commods()`
 - **Blocks**: `peek_block(id)`, `with_block(id, fn)`, `mutate_block(id, fn)`
@@ -457,7 +459,7 @@ try {
 - **Encapsulated Handles**: Internal `get_*()` handles are private, preventing dangling references or premature saves
 - **Caching**: Entities loaded once, reused across multiple accesses
 - **Type-safe**: Compile-time checking of entity types
-- **No manual persistence**: No need to call `put*()` or manual `.save()` functions
+- **No manual persistence**: Mutations auto-save on lambda exit with no manual `.save()` calls
 
 ### Working with GameObj Context
 
@@ -470,17 +472,17 @@ The `GameObj& g` parameter provides:
 - `g.pnum()` - Current planet number (`planetnum_t`, 1-indexed)
 - `g.shipno()` - Current ship number (`shipnum_t`, 1-indexed)
 - `g.ui_mode()` - Current session rendering mode (`UiMode::ASCII` or `UiMode::JSON`)
-- `g.present(view_model)` - Renders a `gb.presentation` ViewModel to `g.out` according to `g.ui_mode()` and `g.color_enabled()`
-- `g.print(fmt, args...)` - Appends formatted plain text to `g.out`
-- `g.out` - Per-command `OutputBuffer` (lightweight `std::string` wrapper with `.str()`, `.view()`, `.clear()`, `.append()`)
+- `g.color()` - Whether ANSI color is enabled on the session
+- `g.present(view_model)` - Renders a `gb.presentation` ViewModel to `g.out` according to `g.ui_mode()` (use `GB::presentation::make_output_message(...)` for JSON-safe plain-text messages)
+- `g.out` - Per-command `OutputBuffer` (lightweight `std::string` wrapper with `operator<<`, `.str()`, `.view()`, `.clear()`, `.append()`)
 - `g.entity_manager` - Centralized entity access service
 - `g.session_registry` - Cross-session notification and transactional `SocketOutbox` registry
 
 **Key Pattern**: `g.race` is pre-populated before any command executes in production:
-- For **read-only** access to current player's race: Use `g.race->field` directly.
+- For **read-only** access to current player's race: Use `g.race->accessor()` directly (e.g., `g.race->name()`, `g.race->tech()`).
 - For **modifications** to current player's race: Use `g.entity_manager.mutate_race(g.player(), [](Race& race) { ... })`.
 - For **other entities with validated IDs**: No try/catch needed; IDs are pre-validated by game logic.
-- For **user-input IDs**: Wrap in try/catch to handle `EntityNotFoundError` or use `with_*`.
+- For **user-input IDs**: Wrap in try/catch to handle `EntityNotFoundError` (`with_*()` forwards to `peek_*()` and does not catch it).
 - **In tests**: Use `ctx.setup_game_obj(g, player, gov)` after creating `GameObj` to match production behavior.
 
 ### Writing Unit & Integration Tests
@@ -513,10 +515,10 @@ void test_something() {
 
 Key features of `TestContext`:
 - **In-memory DB & Schema**: Automatically sets up `db(":memory:")` and runs `initialize_schema(db)`.
-- **Galaxy & Race Archetype Fixtures**: `ctx.with_galaxy()` provisions a 3-star, 6-planet galaxy (`Sol`, `Vega`, `Antares`) with Player 1 seeded as the disembodied `Deity` (`God = true`) and zero omniscient mortal exploration cheats; `ctx.with_races()` adds three mortal archetypes (`races.newcomer` = 2, `races.nomad` = 3, `races.empire` = 4) satisfying all domain invariants.
+- **Galaxy & Race Archetype Fixtures**: `ctx.with_galaxy()` provisions a 3-star, 6-planet galaxy (`Sol`, `Vega`, `Antares`) with Player 1 seeded as the disembodied `Deity` (`RaceRole::God`) and zero omniscient mortal exploration cheats; `ctx.with_races()` adds three mortal archetypes (`races.newcomer` = 2, `races.nomad` = 3, `races.empire` = 4) satisfying all domain invariants.
 - **Populated Planets**: `ctx.with_populated_planet(snum, pnum, owner, popn)` colonizes and aligns planet and sectormap populations.
 - **TestShipBuilder**: Fluent builder populated with canonical template defaults (`ShipTemplate`), preventing magic numbers.
-- **Automatic GameObj Setup**: `ctx.setup_game_obj(g, player, gov)` configures scope, IDs, `g.race`, and syncs `g.god()` from `g.race->God`.
+- **Automatic GameObj Setup**: `ctx.setup_game_obj(g, player, gov)` configures scope, IDs, `g.race`, and syncs `g.god()` from `g.race->god()`.
 - **Invariant Verification**: `ctx.verify_universe_invariants()` verifies cross-entity referential and semantic integrity.
 
 See [`.github/skills/database-test-pattern/SKILL.md`](.github/skills/database-test-pattern/SKILL.md) and [`.github/skills/command-test-matrix/SKILL.md`](.github/skills/command-test-matrix/SKILL.md) for full test setup guides, entity creation through repositories, and cache-clear persistence verification.
@@ -532,20 +534,20 @@ See [`.github/skills/database-test-pattern/SKILL.md`](.github/skills/database-te
 - ❌ Hardcode file paths or magic numbers
 - ❌ Create global state variables
 - ❌ Bypass `EntityManager` (`gb.services`) for data persistence
-- ❌ Check for null pointers from `peek_star()`, `peek_planet()`, or `peek_sectormap()` - these throw exceptions instead
+- ❌ Check for null pointers from any `peek_*()` method — none return `nullptr` (all throw `EntityNotFoundError` when missing, except `peek_server_state()` and `peek_ship_exam()` which return cached defaults)
 - ❌ Catch or suppress `EntityNotFoundError` on internal/validated IDs (e.g., `g.snum()`, `where.snum`) - let it fail fast on data corruption
 - ❌ Drop, shorten, or consolidate away existing test cases, assertions, or explanatory comments during modernization
 
 ### ALWAYS:
 - ✅ Use fine-grained module imports (`import gb.entities;`, `import gb.services;`, `import gb.mechanics;`, `import gb.presentation;`, etc.) and prefer `import std;` over `import std.compat;`
 - ✅ For tests, also add `import test;` and `import dallib;`
-- ✅ Emit structured command output via `g.present(view_model)` and simple diagnostic messages via `g.print(...)`
+- ✅ Emit structured command output via `g.present(view_model)` and plain-text messages via `g.present(GB::presentation::make_output_message(...))` or `g.out << ...`
 - ✅ Check `std::optional` values before use
 - ✅ Use early returns with clear error messages
-- ✅ Use `std::format` / `g.print` for string formatting
+- ✅ Use `std::format` for string formatting
 - ✅ End output lines with `\n`
 - ✅ Use existing constants from `gb.entities` (`tweakables.cppm`)
-- ✅ Dereference `peek_star()`, `peek_planet()`, and `peek_sectormap()` results directly - they throw on not-found
+- ✅ Dereference `peek_*()` results directly — none return `nullptr`
 - ✅ Wrap in `try/catch` only when looking up untrusted user-supplied raw IDs (e.g. parsed strings)
 - ✅ Retain all docstrings, stanza comments, inline explanatory comments, and test setup explanations verbatim
 - ✅ Use interactive rebase (`git rebase -i`) to amend stacked commits in-place when addressing review feedback
@@ -567,12 +569,12 @@ See [`.github/skills/database-test-pattern/SKILL.md`](.github/skills/database-te
 - **Sector**: Grid cell on a planet surface
 
 ### Ship Types & Capabilities
-Ships have various abilities defined in `Shipdata` arrays:
-- `ABIL_CARGO` - Cargo capacity
-- `ABIL_GUNS` - Weapon systems
-- `ABIL_TECH` - Required technology level
-- `ABIL_COST` - Build cost
-- etc.
+Ships have strongly typed baseline specifications defined in `ShipTemplate` via `ship_template(type)` (`gb/entities/ship/ship_templates.cppm`), including:
+- `max_resource` / `max_fuel` / `max_destruct` / `max_hangar` - Cargo and bay capacities
+- `max_guns` / `max_primary_caliber` / `max_secondary_caliber` - Weapon systems
+- `base_tech` - Required technology level
+- `build_cost` - Base construction cost in resources
+- `buildable_at` / `constructs` - Construction venue and capability flags
 
 ## 📋 Checklist for Code Changes
 
@@ -580,15 +582,15 @@ Before submitting any code:
 
 - [ ] File starts with `// SPDX-License-Identifier: Apache-2.0`
 - [ ] Uses module imports, not `#include` headers
-- [ ] All player output goes through `g.present(...)` or `g.print(...)` (`g.out`)
+- [ ] All player output goes through `g.present(...)` or `g.out`
 - [ ] Error handling uses early returns
 - [ ] `std::optional` values are checked before use
-- [ ] String formatting uses `std::format` / `g.print`
+- [ ] String formatting uses `std::format`
 - [ ] No hardcoded paths or magic numbers
-- [ ] Command is registered in `GB_server.cc` if applicable
+- [ ] Command is registered in `gb/commands/registry.cc` (`build_registry()`) via `reg(...)` if applicable
 - [ ] File is added to `CMakeLists.txt` if new
 - [ ] Code follows the established patterns exactly
-- [ ] No null checks for `peek_star()`, `peek_planet()`, or `peek_sectormap()` - these throw exceptions
+- [ ] No null checks for `peek_*()` (none return `nullptr`; missing lookups throw `EntityNotFoundError`, except `peek_server_state()` and `peek_ship_exam()` which return defaults)
 
 ## 🔍 Quick Reference
 
@@ -611,16 +613,16 @@ bool commandname(CommandArgs args, GameObj& g)
 
 ### Output Examples
 ```cpp
-g.print("Simple message\n");
-g.print("Formatted: {} at {}\n", value, location);
-g.present(GB::presentation::build_ship_report(*ship));
+g.out << "Simple message\n";
+g.out << std::format("Formatted: {} at {}\n", value, location);
+g.present(GB::presentation::make_output_message(
+    std::format("Formatted: {} at {}\n", value, location)));
+g.present(GB::presentation::build_ship_specs_table_vm(*g.race));
 ```
 
-### File Path Constants
-Use these from `gb/entities/files.h`:
-- `EXAM_FL` - Ship examination data
-- `DATA_DIR` - Data directory path
-- Others as defined
+### Runtime & State Paths
+- Default database path: `default_db_path()` (`gb.entities:build_config`)
+- Test/runtime environment overrides: `GB_DATADIR`, `GB_HELPDIR`, `GB_STATEDIR` (configured automatically by `gb_add_test` in `gb/CMakeLists.txt`)
 
 ## 🐛 Debugging Tips
 
@@ -631,11 +633,11 @@ Use these from `gb/entities/files.h`:
 2. **Module Errors**: Check module import order and partition syntax
 3. **Runtime Errors**: Look for unchecked `std::optional` access
 4. **Output Issues**: Verify all output goes through `g.out`
-5. **Persistence Issues**: Ensure proper `put*` calls after modifications
+5. **Persistence Issues**: Ensure mutations execute inside `EntityManager::mutate_*()` (or RAII entity handles) so changes auto-save on exit
 6. **Test Failures**: 
-   - Use `ctest` or `ctest --verbose` to run tests from `build/` directory
-   - Individual test executables can be run directly: `./gb/race_sqlite_test`
-   - Always ensure tests use `Database db(":memory:");` before `initialize_schema(db)`
+   - Use `(cd build && ctest)` or `(cd build && ctest -R <name> --verbose)` to run tests
+   - Individual test executables can be run directly: `LLVM_PROFILE_FILE=/dev/null ./build/gb/race_repository_test` (avoids dropping `default.profraw` when `ENABLE_COVERAGE=ON`)
+   - Always ensure tests use `TestContext` (or `Database db(":memory:");` before `initialize_schema(db)`)
 
 ## 🖥️ Python Client
 

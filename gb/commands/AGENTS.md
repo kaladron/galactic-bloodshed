@@ -21,7 +21,7 @@ bool commandname(CommandArgs args, GameObj& g);
 
 **Parameters:**
 - `args` - Zero-allocation `CommandArgs` cursor tokenizing the raw `std::string_view` wire line (past the command name, yielding guaranteed non-empty tokens; omit parameter name if unused)
-- `g` - Game object (`g.entity_manager`, `g.present(...)`, `g.print(...)`, `g.out`)
+- `g` - Game object (`g.entity_manager`, `g.present(...)`, `g.out`)
 
 ---
 
@@ -133,13 +133,13 @@ int main() {
 
 ## CMakeLists.txt Integration
 
-Each test file needs a target in `gb/CMakeLists.txt`:
+Each test file is registered in `gb/CMakeLists.txt` via `gb_add_test`:
 
 ```cmake
-add_executable(commandname_test commands/commandname_test.cc)
-target_link_libraries(commandname_test PRIVATE dallib gb_entities gb_services gb_presentation commands test SQLite::SQLite3 glaze::glaze)
-add_test(NAME commandname_test COMMAND commandname_test)
+gb_add_test(commandname_test SOURCES commands/commandname_test.cc)
 ```
+
+`gb_add_test` links the standard game modules and `test_module`, registers the CTest target `GB_commandname_test`, and configures `GB_HELPDIR`, `GB_DATADIR`, `GB_STATEDIR`, and `LLVM_PROFILE_FILE`.
 
 ---
 
@@ -196,7 +196,6 @@ See existing tests for reference:
 ## Questions?
 
 Refer to:
-- **Main Project Guide**: `/workspaces/galactic-bloodshed/AGENTS.md`
-- **Architecture Doc**: `/workspaces/galactic-bloodshed/ARCHITECTURE.md`
-- **Database Plan**: `/workspaces/galactic-bloodshed/plan-database.md`
+- **Main Project Guide**: [`AGENTS.md`](../../AGENTS.md)
+- **Architecture Doc**: [`ARCHITECTURE.md`](../../ARCHITECTURE.md)
 - **Existing Tests**: Look at `*_test.cc` files in this directory

@@ -94,6 +94,25 @@ int main() {
                   std::numeric_limits<std::int64_t>::max());
   test::expect_eq(round_rand<std::int64_t>(-1e30),
                   std::numeric_limits<std::int64_t>::min());
+  test::expect_eq(round_rand<std::int64_t>(0x1p63),
+                  std::numeric_limits<std::int64_t>::max());
+  const double below_i64_max = std::nextafter(0x1p63, 0.0);
+  test::expect_eq(round_rand<std::int64_t>(below_i64_max),
+                  static_cast<std::int64_t>(below_i64_max));
+  test::expect_eq(round_rand<std::int64_t>(-0x1p63),
+                  std::numeric_limits<std::int64_t>::min());
+  test::expect_eq(round_rand<std::int64_t>(std::nextafter(
+                      -0x1p63, -std::numeric_limits<double>::infinity())),
+                  std::numeric_limits<std::int64_t>::min());
+  test::expect_eq(round_rand<std::uint64_t>(0x1p64),
+                  std::numeric_limits<std::uint64_t>::max());
+  test::expect_eq(round_rand<std::int64_t>(std::numeric_limits<double>::max()),
+                  std::numeric_limits<std::int64_t>::max());
+  constexpr auto can_round_rand = []<typename T>() consteval {
+    return requires(double v) { round_rand<T>(v); };
+  };
+  static_assert(!can_round_rand.template operator()<bool>());
+  static_assert(!can_round_rand.template operator()<char>());
   for (int i = 0; i < 50; ++i) {
     int r = round_rand(2.4);
     test::expect_true(r == 2 || r == 3, "round_rand(2.4) must be 2 or 3");

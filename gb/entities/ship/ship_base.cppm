@@ -45,11 +45,7 @@ sanitize_non_negative_double(double value) noexcept {
 }
 
 [[nodiscard]] constexpr weapon_power_t clamp_weapon_power(double raw) noexcept {
-  if (!(raw > 0.0)) return 0;
-  constexpr auto max_val =
-      static_cast<double>(std::numeric_limits<weapon_power_t>::max());
-  if (raw >= max_val) return std::numeric_limits<weapon_power_t>::max();
-  return static_cast<weapon_power_t>(raw);
+  return raw > 0.0 ? saturate_trunc<weapon_power_t>(raw) : 0;
 }
 
 /// \brief Computes physical hull volume from gun counts and capacity limits.
@@ -2143,13 +2139,13 @@ public:
 
   /// Returns the current fuel level truncated to integer cargo units.
   [[nodiscard]] resource_t fuel_units() const noexcept {
-    return data_.fuel > 0.0 ? static_cast<resource_t>(data_.fuel) : 0;
+    return data_.fuel > 0.0 ? saturate_trunc<resource_t>(data_.fuel) : 0;
   }
 
   /// Returns remaining fuel capacity in integer cargo units.
   [[nodiscard]] resource_t available_fuel_capacity() const noexcept {
     const double diff = max_fuel_capacity() - data_.fuel;
-    return diff > 0.0 ? static_cast<resource_t>(diff) : 0;
+    return diff > 0.0 ? saturate_trunc<resource_t>(diff) : 0;
   }
 
   /// \brief Adds resources clamped to max resource capacity unless the ship can

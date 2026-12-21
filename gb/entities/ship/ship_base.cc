@@ -594,13 +594,7 @@ resource_t Ship::produce_ordnance(double owner_tech, resource_t max_output) {
     return 0;
   }
   const auto clamp_batches = [](double x) noexcept -> resource_t {
-    if (!(x > 0.0)) {
-      return 0;
-    }
-    constexpr auto max_d =
-        static_cast<double>(std::numeric_limits<resource_t>::max());
-    return (x >= max_d) ? std::numeric_limits<resource_t>::max()
-                        : static_cast<resource_t>(std::floor(x));
+    return x > 0.0 ? saturate_trunc<resource_t>(x) : 0;
   };
   const resource_t max_by_tech = clamp_batches(owner_tech / 2.0);
   const resource_t max_by_res = resource() / RES_COST_WPLANT;

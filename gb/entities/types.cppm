@@ -94,6 +94,27 @@ template <NumericIntegral To>
   }
 }
 
+template <NumericIntegral To>
+[[nodiscard]] constexpr To saturate_whole(double whole) noexcept {
+  constexpr auto min_d = static_cast<double>(std::numeric_limits<To>::min());
+  if (whole <= min_d) {
+    return std::numeric_limits<To>::min();
+  }
+  if (exceeds_integral_max<To>(whole)) {
+    return std::numeric_limits<To>::max();
+  }
+  return static_cast<To>(whole);
+}
+
+template <NumericIntegral To>
+[[nodiscard]] constexpr To checked_whole(double whole) {
+  constexpr auto min_d = static_cast<double>(std::numeric_limits<To>::min());
+  if (whole < min_d || exceeds_integral_max<To>(whole)) {
+    throw std::out_of_range("Floating-point value out of integer range");
+  }
+  return static_cast<To>(whole);
+}
+
 }  // namespace numeric_detail
 
 /// \brief Truncates a floating-point value toward zero and saturates it into
@@ -103,15 +124,7 @@ export template <numeric_detail::NumericIntegral To>
   if (std::isnan(value)) {
     throw std::invalid_argument("Cannot convert NaN to integer");
   }
-  const double whole = std::trunc(value);
-  constexpr auto min_d = static_cast<double>(std::numeric_limits<To>::min());
-  if (whole <= min_d) {
-    return std::numeric_limits<To>::min();
-  }
-  if (numeric_detail::exceeds_integral_max<To>(whole)) {
-    return std::numeric_limits<To>::max();
-  }
-  return static_cast<To>(whole);
+  return numeric_detail::saturate_whole<To>(std::trunc(value));
 }
 
 /// \brief Truncates a floating-point value toward zero into `To`, throwing
@@ -121,10 +134,27 @@ export template <numeric_detail::NumericIntegral To>
   if (std::isnan(value)) {
     throw std::invalid_argument("Cannot convert NaN to integer");
   }
-  const double whole = std::trunc(value);
-  constexpr auto min_d = static_cast<double>(std::numeric_limits<To>::min());
-  if (whole < min_d || numeric_detail::exceeds_integral_max<To>(whole)) {
-    throw std::out_of_range("Floating-point value out of integer range");
+  return numeric_detail::checked_whole<To>(std::trunc(value));
+}
+
+/// \brief Rounds a floating-point value to nearest (halfway away from zero) and
+/// saturates it into `[min, max]` of `To`. Throws `std::invalid_argument` on
+/// NaN.
+export template <numeric_detail::NumericIntegral To>
+[[nodiscard]] constexpr To saturate_round(double value) {
+  if (std::isnan(value)) {
+    throw std::invalid_argument("Cannot convert NaN to integer");
   }
-  return static_cast<To>(whole);
+  return numeric_detail::saturate_whole<To>(std::round(value));
+}
+
+/// \brief Rounds a floating-point value to nearest (halfway away from zero)
+/// into `To`, throwing `std::invalid_argument` on NaN and `std::out_of_range`
+/// if out of bounds.
+export template <numeric_detail::NumericIntegral To>
+[[nodiscard]] constexpr To checked_round(double value) {
+  if (std::isnan(value)) {
+    throw std::invalid_argument("Cannot convert NaN to integer");
+  }
+  return numeric_detail::checked_whole<To>(std::round(value));
 }

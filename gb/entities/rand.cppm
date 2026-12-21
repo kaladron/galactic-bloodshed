@@ -4,6 +4,7 @@
 
 export module gb.entities:rand;
 
+import types;
 import std;
 
 export void seed_rand(unsigned int seed);
@@ -89,25 +90,16 @@ IntType binomial_rand(IntType trials, double p) {
 }
 
 export template <std::integral Result = int>
+  requires requires(Result v) { std::saturate_cast<Result>(v); }
 Result round_rand(std::floating_point auto x) {
   const auto d = static_cast<double>(x);
   if (!std::isfinite(d)) {
     return Result{0};
   }
-  constexpr auto min_bound =
-      static_cast<double>(std::numeric_limits<Result>::min());
-  constexpr auto max_bound =
-      static_cast<double>(std::numeric_limits<Result>::max());
-  if (d <= min_bound) {
-    return std::numeric_limits<Result>::min();
-  }
-  if (d >= max_bound) {
-    return std::numeric_limits<Result>::max();
-  }
   const double floor_x = std::floor(d);
   const double frac = d - floor_x;
   const double rounded = (uniform_rand() < frac) ? (floor_x + 1.0) : floor_x;
-  return static_cast<Result>(rounded);
+  return saturate_trunc<Result>(rounded);
 }
 
 export template <typename Result = void, std::integral Num, std::integral Denom>

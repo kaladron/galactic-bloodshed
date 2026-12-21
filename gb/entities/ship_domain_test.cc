@@ -3603,8 +3603,23 @@ void test_ship_directed_energy_and_cloak_lockdown() {
   test::expect_true(std::isfinite(raw_cost(*cruiser)));
   test::expect_gt(cost(*cruiser), resource_t{0});
 
+  const double prev_fuel = cruiser->fuel();
   cruiser->set_max_fuel(std::numeric_limits<double>::max());
   test::expect_eq(cost(*cruiser), std::numeric_limits<resource_t>::max());
+  test::expect_eq(cruiser->available_fuel_capacity(),
+                  std::numeric_limits<resource_t>::max());
+  cruiser->add_fuel(std::numeric_limits<double>::max());
+  test::expect_eq(cruiser->fuel_units(),
+                  std::numeric_limits<resource_t>::max());
+  test::expect_eq(cruiser->available_fuel_capacity(), 0);
+  cruiser->consume_fuel(std::numeric_limits<double>::max());
+  cruiser->add_fuel(12.9);
+  test::expect_eq(cruiser->fuel_units(), 12);
+  cruiser->set_max_fuel(0.0);
+  test::expect_eq(cruiser->available_fuel_capacity(), 0);
+  cruiser->consume_fuel(12.9);
+  cruiser->set_max_fuel(ship_template(ShipType::STYPE_CRUISER).max_fuel);
+  cruiser->add_fuel(prev_fuel);
 
   constexpr auto can_saturate = []<typename T>() consteval {
     return requires(double v) { saturate_trunc<T>(v); };
@@ -3656,6 +3671,45 @@ void test_ship_directed_energy_and_cloak_lockdown() {
   });
   test::expect_throws<std::invalid_argument>([] {
     (void)checked_trunc<std::int64_t>(std::numeric_limits<double>::quiet_NaN());
+  });
+
+  // saturate_round / checked_round round halfway away from zero and share the
+  // same bool/char, NaN, and 2^63 / 2^64 boundary guarantees.
+  constexpr auto can_saturate_round = []<typename T>() consteval {
+    return requires(double v) { saturate_round<T>(v); };
+  };
+  constexpr auto can_check_round = []<typename T>() consteval {
+    return requires(double v) { checked_round<T>(v); };
+  };
+  static_assert(!can_saturate_round.operator()<bool>());
+  static_assert(!can_check_round.operator()<char>());
+  test::expect_eq(saturate_round<std::int32_t>(0.5), 1);
+  test::expect_eq(saturate_round<std::int32_t>(0.49), 0);
+  test::expect_eq(saturate_round<std::int32_t>(-0.5), -1);
+  test::expect_eq(checked_round<std::uint32_t>(-0.49), 0u);
+  test::expect_eq(saturate_round<std::uint32_t>(-0.5), 0u);
+  test::expect_throws<std::out_of_range>(
+      [] { (void)checked_round<std::uint32_t>(-0.5); });
+  test::expect_eq(saturate_round<std::int32_t>(2147483647.5),
+                  std::numeric_limits<std::int32_t>::max());
+  test::expect_throws<std::out_of_range>(
+      [] { (void)checked_round<std::int32_t>(2147483647.5); });
+  test::expect_eq(saturate_round<std::int64_t>(0x1p63),
+                  std::numeric_limits<std::int64_t>::max());
+  test::expect_throws<std::out_of_range>(
+      [] { (void)checked_round<std::int64_t>(0x1p63); });
+  test::expect_eq(checked_round<std::int64_t>(below_i64_max),
+                  static_cast<std::int64_t>(below_i64_max));
+  test::expect_eq(saturate_round<std::uint64_t>(0x1p64),
+                  std::numeric_limits<std::uint64_t>::max());
+  test::expect_throws<std::out_of_range>(
+      [] { (void)checked_round<std::uint64_t>(0x1p64); });
+  test::expect_throws<std::invalid_argument>([] {
+    (void)saturate_round<std::int64_t>(
+        std::numeric_limits<double>::quiet_NaN());
+  });
+  test::expect_throws<std::invalid_argument>([] {
+    (void)checked_round<std::int64_t>(std::numeric_limits<double>::quiet_NaN());
   });
 
   cruiser->set_max_fuel(ship_template(ShipType::STYPE_CRUISER).max_fuel);

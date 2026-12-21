@@ -197,11 +197,7 @@ shoot_ship_to_planet(EntityManager& em, const Ship& ship, Planet& pl,
       const player_t sector_owner = s.get_owner();
       if (sector_owner != 0) {
         const auto clamp_to_popn = [](double x) noexcept -> population_t {
-          if (!(x > 0.0)) return 0;
-          constexpr auto max_pop =
-              static_cast<double>(std::numeric_limits<population_t>::max());
-          return (x >= max_pop) ? std::numeric_limits<population_t>::max()
-                                : static_cast<population_t>(std::floor(x));
+          return x > 0.0 ? saturate_trunc<population_t>(x) : 0;
         };
         if (s.get_popn()) {
           const population_t max_civ_kills =
@@ -467,13 +463,9 @@ hit_odds(double range, double tech, damage_t fdam, bool fev, bool tev,
   const double raw_factor =
       (a * b / static_cast<double>(gun_caliber(caliber))) *
       fdam.complement().as_fraction();
-  constexpr auto max_range_val =
-      static_cast<double>(std::numeric_limits<weapon_range_t>::max());
-  const weapon_range_t factor =
-      !(raw_factor > 0.0) ? 0
-      : (raw_factor >= max_range_val)
-          ? std::numeric_limits<weapon_range_t>::max()
-          : static_cast<weapon_range_t>(raw_factor); /* 50% hit range */
+  const weapon_range_t factor = raw_factor > 0.0
+                                    ? saturate_trunc<weapon_range_t>(raw_factor)
+                                    : 0; /* 50% hit range */
   hit_odds_t odds = 0;
   if (factor > 0) {
     const double raw_odds =

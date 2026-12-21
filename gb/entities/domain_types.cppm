@@ -806,12 +806,10 @@ public:
       value_ = ABSOLUTE_ZERO_CELSIUS;
       return;
     }
-    constexpr auto min_c = static_cast<double>(ABSOLUTE_ZERO_CELSIUS);
-    constexpr auto max_c = static_cast<double>(std::numeric_limits<int>::max());
-    const double rounded = std::round(static_cast<double>(v));
-    const int clamped = static_cast<int>(std::clamp(rounded, min_c, max_c));
+    const auto d = static_cast<double>(v);
+    const int clamped = std::max(saturate_round<int>(d), ABSOLUTE_ZERO_CELSIUS);
     if !consteval {
-      if (rounded < min_c || rounded > max_c) {
+      if (std::round(d) != static_cast<double>(clamped)) {
         log_invariant_violation("Temperature", "celsius", v, clamped, loc);
       }
     }

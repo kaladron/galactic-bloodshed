@@ -347,11 +347,8 @@ std::tuple<money_t, double> shipping_cost(EntityManager& em, const starnum_t to,
 
   const double quantized_dist = std::floor(dist / 10000.0) * 10000.0;
   const double factor = -std::expm1(-quantized_dist / MERCHANT_LENGTH);
-  const double raw_cost = std::round(factor * static_cast<double>(value));
-  const money_t fcost =
-      raw_cost >= static_cast<double>(std::numeric_limits<money_t>::max())
-          ? std::numeric_limits<money_t>::max()
-          : static_cast<money_t>(raw_cost);
+  const auto fcost =
+      saturate_round<money_t>(factor * static_cast<double>(value));
   return {fcost, dist};
 }
 

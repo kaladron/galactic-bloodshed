@@ -140,7 +140,7 @@ double Colony::invest_tech(Race::gov& gov, Race& race) noexcept {
 void Colony::update_combat_readiness(std::uint32_t total_mob_points) noexcept {
   mob_points_ = total_mob_points;
   if (numsectsowned_ > 0) {
-    comread_ = total_mob_points / numsectsowned_;
+    comread_ = Percentage::clamped(total_mob_points / numsectsowned_);
   } else {
     comread_ = 0;
   }
@@ -211,7 +211,7 @@ void Planet::adjust_sector_population(Sector& sect, player_t player,
   if (!sect.is_owned() && player != 0 && (civ_delta > 0 || mil_delta > 0)) {
     sect.claim(player);
     colonies_[player].numsectsowned_ += 1;
-    colonies_[player].mob_points_ += sect.get_mobilization();
+    colonies_[player].mob_points_ += sect.get_mobilization().value();
   }
 
   const player_t owner = sect.get_owner();
@@ -285,7 +285,7 @@ void Planet::sync_demographics(const SectorMap& smap) noexcept {
       colonies_[owner].popn_ += s.get_popn();
       colonies_[owner].troops_ += s.get_troops();
       colonies_[owner].numsectsowned_ += 1;
-      colonies_[owner].mob_points_ += s.get_mobilization();
+      colonies_[owner].mob_points_ += s.get_mobilization().value();
     }
   }
 }

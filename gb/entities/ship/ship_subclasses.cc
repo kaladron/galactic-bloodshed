@@ -47,9 +47,9 @@ bool Ship::can_aim() const noexcept {
 DamageResult SpaceMirrorShip::strike_ship(Ship& target) const {
   const double range = coordinates().distance_to(target.coordinates());
   const auto body = std::max<ship_size_t>(1, target.shipbody());
-  const auto max_dmg = round_rand((2.0 / static_cast<double>(body)) *
-                                  static_cast<double>(intensity()) /
-                                  (range / PLORBITSIZE + 1.0));
+  const auto max_dmg =
+      round_rand((2.0 / static_cast<double>(body)) * intensity().as_double() /
+                 (range / PLORBITSIZE + 1.0));
   return target.apply_damage(uniform_rand(0, max_dmg));
 }
 
@@ -57,8 +57,9 @@ int SpaceMirrorShip::heat_planet_delta(
     UniverseCoordinates planet_coords) const {
   const double range = coordinates().distance_to(planet_coords);
   const int temp_increase =
-      range > PLORBITSIZE ? static_cast<int>(PLORBITSIZE * intensity() / range)
-                          : static_cast<int>(intensity());
+      range > PLORBITSIZE
+          ? static_cast<int>(PLORBITSIZE * intensity().as_double() / range)
+          : intensity().value();
   return round_rand(hull_efficiency() * static_cast<double>(temp_increase));
 }
 

@@ -105,11 +105,8 @@ private:
 /// \brief Strictly parses an integer percentage in `[0, 100]`.
 export [[nodiscard]] constexpr std::optional<Percentage>
 parse_percentage(std::string_view s) noexcept {
-  const auto parsed = parse_int<int>(s);
-  if (!parsed || *parsed < 0 || *parsed > 100) {
-    return std::nullopt;
-  }
-  return Percentage{*parsed};
+  return parse_int<int>(s).and_then(
+      [](int v) { return Percentage::try_from(v); });
 }
 
 /// \brief Strictly parses a strictly positive integer (`> 0`) of type `T`.

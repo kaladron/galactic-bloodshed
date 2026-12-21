@@ -144,7 +144,7 @@ SectorStats accumulate_statistics(GameObj& g, const SectorMap& smap) {
                                 ? sect.get_mobilization().value()
                                 : 0;
 
-    ps.eff += sect.get_eff();
+    ps.eff += sect.get_eff().value();
     ps.mob += visible_mob;
     ps.res += sect.get_resource();
     ps.popn += sect.get_popn();
@@ -153,7 +153,7 @@ SectorStats accumulate_statistics(GameObj& g, const SectorMap& smap) {
         static_cast<std::size_t>(std::to_underlying(sect.get_condition()));
     ps.sect.at(cond_index)++;
     ps.t_sect++;
-    stats.total_eff += sect.get_eff();
+    stats.total_eff += sect.get_eff().value();
     stats.total_mob += visible_mob;
     stats.total_res += sect.get_resource();
     stats.total_popn += sect.get_popn();
@@ -196,16 +196,18 @@ TopSectorLists find_top_sectors(GameObj& g, const SectorMap& smap,
         const auto cond = sect.get_condition();
         insert(mode, tops.res,
                {.coords = coords, .des = cond, .value = sect.get_resource()});
-        insert(mode, tops.eff,
-               {.coords = coords, .des = cond, .value = sect.get_eff()});
+        insert(
+            mode, tops.eff,
+            {.coords = coords, .des = cond, .value = sect.get_eff().value()});
         if (viewer.can_see_sector_details(sect)) {
           insert(mode, tops.mob,
                  {.coords = coords,
                   .des = cond,
-                  .value = sect.get_mobilization()});
+                  .value = sect.get_mobilization().value()});
         }
-        insert(mode, tops.frt,
-               {.coords = coords, .des = cond, .value = sect.get_fert()});
+        insert(
+            mode, tops.frt,
+            {.coords = coords, .des = cond, .value = sect.get_fert().value()});
         insert(mode, tops.popn,
                {.coords = coords, .des = cond, .value = sect.get_popn()});
         insert(mode, tops.troops,

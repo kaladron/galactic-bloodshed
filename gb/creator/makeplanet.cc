@@ -132,23 +132,23 @@ void MakeEarthAtmosphere(Planet& planet, const int chance) {
 
   if (uniform_rand(0, 99) >= chance) {
     /* oxygen-reducing atmosphere */
-    atmos -= (conds.oxygen = uniform_rand(10, 25));
-    atmos -= (conds.nitrogen = uniform_rand(20, atmos - 20));
-    atmos -= (conds.co2 = uniform_rand(10, atmos / 2));
-    atmos -= (conds.helium = uniform_rand(2, (atmos / 8) + 1));
-    atmos -= (conds.methane = uniform_rand(0, 1));
-    atmos -= (conds.sulfur = 0);
-    atmos -= (conds.hydrogen = 0);
+    atmos -= (conds.oxygen = uniform_rand(10, 25)).value();
+    atmos -= (conds.nitrogen = uniform_rand(20, atmos - 20)).value();
+    atmos -= (conds.co2 = uniform_rand(10, atmos / 2)).value();
+    atmos -= (conds.helium = uniform_rand(2, (atmos / 8) + 1)).value();
+    atmos -= (conds.methane = uniform_rand(0, 1)).value();
+    atmos -= (conds.sulfur = 0).value();
+    atmos -= (conds.hydrogen = 0).value();
     conds.other = atmos;
   } else {
     /* methane atmosphere */
-    atmos -= (conds.methane = uniform_rand(70, 80));
-    atmos -= (conds.hydrogen = uniform_rand(1, atmos / 2));
-    atmos -= (conds.helium = 1 + uniform_rand(0, 1));
-    atmos -= (conds.oxygen = 0);
-    atmos -= (conds.co2 = 1 + uniform_rand(0, 1));
-    atmos -= (conds.sulfur = uniform_rand(0, 1));
-    atmos -= (conds.nitrogen = uniform_rand(1, atmos / 2));
+    atmos -= (conds.methane = uniform_rand(70, 80)).value();
+    atmos -= (conds.hydrogen = uniform_rand(1, atmos / 2)).value();
+    atmos -= (conds.helium = 1 + uniform_rand(0, 1)).value();
+    atmos -= (conds.oxygen = 0).value();
+    atmos -= (conds.co2 = 1 + uniform_rand(0, 1)).value();
+    atmos -= (conds.sulfur = uniform_rand(0, 1)).value();
+    atmos -= (conds.nitrogen = uniform_rand(1, atmos / 2)).value();
     conds.other = atmos;
   }
   planet.set_conditions(conds);
@@ -209,7 +209,7 @@ int SectTemp(const Planet& p, const int y) {
   // Temperature factor.
   const int TFAC = 10;
 
-  int temp = p.temp();
+  int temp = p.temp().value();
   const int mid = std::midpoint(0, p.dimensions().y - 1);
   int dy = std::abs(y - mid);
 
@@ -312,23 +312,24 @@ Planet makeplanet(double dist, short stemp, PlanetType type, starnum_t star_id,
       ConditionValues conds{};
       /* either lots of meth or not too much */
       if (uniform_rand(0, 1)) { /* methane planet */
-        auto atmos = 100 - (conds.methane = uniform_rand(70, 80));
-        atmos -= (conds.hydrogen = uniform_rand(1, atmos / 2));
-        atmos -= (conds.helium = 1);
-        atmos -= (conds.oxygen = 0);
-        atmos -= (conds.co2 = 1);
-        atmos -= (conds.nitrogen = uniform_rand(1, atmos / 2));
-        atmos -= (conds.sulfur = 0);
+        auto atmos = 100 - (conds.methane = uniform_rand(70, 80)).value();
+        atmos -= (conds.hydrogen = uniform_rand(1, atmos / 2)).value();
+        atmos -= (conds.helium = 1).value();
+        atmos -= (conds.oxygen = 0).value();
+        atmos -= (conds.co2 = 1).value();
+        atmos -= (conds.nitrogen = uniform_rand(1, atmos / 2)).value();
+        atmos -= (conds.sulfur = 0).value();
         conds.other = atmos;
       } else {
-        auto atmos = 100 - (conds.hydrogen = uniform_rand(30, 75));
+        auto atmos = 100 - (conds.hydrogen = uniform_rand(30, 75)).value();
         atmos -=
-            (conds.helium = uniform_rand(std::min(20, atmos / 2), atmos / 2));
-        atmos -= (conds.methane = uniform_rand(0, 1));
-        atmos -= (conds.oxygen = 0);
-        atmos -= (conds.co2 = uniform_rand(0, 1));
-        atmos -= (conds.nitrogen = uniform_rand(1, atmos / 2));
-        atmos -= (conds.sulfur = 0);
+            (conds.helium = uniform_rand(std::min(20, atmos / 2), atmos / 2))
+                .value();
+        atmos -= (conds.methane = uniform_rand(0, 1)).value();
+        atmos -= (conds.oxygen = 0).value();
+        atmos -= (conds.co2 = uniform_rand(0, 1)).value();
+        atmos -= (conds.nitrogen = uniform_rand(1, atmos / 2)).value();
+        atmos -= (conds.sulfur = 0).value();
         conds.other = atmos;
       }
       planet.set_conditions(conds);
@@ -337,12 +338,13 @@ Planet makeplanet(double dist, short stemp, PlanetType type, starnum_t star_id,
     case PlanetType::MARS: {
       ConditionValues conds{};
       if (uniform_rand(0, 1)) { /* some have an atmosphere, some don't */
-        auto atmos = 100 - (conds.co2 = uniform_rand(30, 45));
-        atmos -= (conds.nitrogen = uniform_rand(10, atmos / 2));
+        auto atmos = 100 - (conds.co2 = uniform_rand(30, 45)).value();
+        atmos -= (conds.nitrogen = uniform_rand(10, atmos / 2)).value();
         atmos -= (conds.sulfur =
                       uniform_rand(0, 1)
                           ? 0
-                          : uniform_rand(std::min(20, atmos / 2), atmos / 2));
+                          : uniform_rand(std::min(20, atmos / 2), atmos / 2))
+                     .value();
         conds.other = atmos;
       }
       planet.set_conditions(conds);
@@ -369,12 +371,13 @@ Planet makeplanet(double dist, short stemp, PlanetType type, starnum_t star_id,
       // Bodies with > 20 sectors are guaranteed to retain an atmosphere, while
       // smaller bodies have a probability proportional to their sector count.
       if (planet.num_sectors() > uniform_rand(0, 20)) {
-        auto atmos = 100 - (conds.co2 = uniform_rand(30, 45));
-        atmos -= (conds.nitrogen = uniform_rand(10, atmos / 2));
+        auto atmos = 100 - (conds.co2 = uniform_rand(30, 45)).value();
+        atmos -= (conds.nitrogen = uniform_rand(10, atmos / 2)).value();
         atmos -= (conds.sulfur =
                       uniform_rand(0, 1)
                           ? 0
-                          : uniform_rand(std::min(20, atmos / 2), atmos / 2));
+                          : uniform_rand(std::min(20, atmos / 2), atmos / 2))
+                     .value();
         conds.other = atmos;
       }
       planet.set_conditions(conds);

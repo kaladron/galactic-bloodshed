@@ -239,7 +239,7 @@ std::expected<OrderUpdate, OrderError> order_switch(Ship& ship) {
         .reason = OrderErrorReason::ShipBeingTransported,
     });
   }
-  if (!ship.on() && ship.damage()) {
+  if (!ship.on() && ship.damage() > 0) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::DamagedShipsCannotBeActivated,
     });
@@ -729,7 +729,7 @@ std::expected<OrderUpdate, OrderError> order_on(EntityManager& em,
     });
   }
   auto* factory = ship.as<FactoryShip>();
-  if (ship.damage() && !factory) {
+  if (ship.damage() > 0 && !factory) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::DamagedShipsCannotBeActivated,
     });

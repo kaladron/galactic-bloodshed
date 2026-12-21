@@ -63,7 +63,7 @@ int main() {
       ships.save(ship);
     }
 
-    int damage_before = ship.damage();
+    const damage_t damage_before = ship.damage();
     const resource_t resources_before = ship.resource();
 
     TurnStats stats;
@@ -116,7 +116,7 @@ int main() {
       ships.save(ship);
     }
 
-    int damage_before = ship.damage();
+    const damage_t damage_before = ship.damage();
     const resource_t resources_before = ship.resource();
 
     TurnStats stats;
@@ -219,7 +219,7 @@ int main() {
       ships.save(ship);
     }
 
-    int damage_before = ship.damage();
+    const damage_t damage_before = ship.damage();
     const resource_t resources_before = ship.resource();
 
     TurnStats stats;

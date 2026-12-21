@@ -164,7 +164,7 @@ bool survey_planet_overview(GameObj& g, const Place& where) {
   int total_fert = 0;
   resource_t total_resource = 0;
   for (const auto& s : *smap) {
-    total_fert += s.get_fert();
+    total_fert += s.get_fert().value();
     total_resource += s.get_resource();
     if (viewer.can_see(race.discoveries().crystal) && s.get_crystals() > 0) {
       ++crystal_count;

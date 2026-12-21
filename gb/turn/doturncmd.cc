@@ -463,7 +463,8 @@ void advance_race_technology(Race& race, const TurnStats& stats,
 }
 
 void update_victory_progress(Race& race, int planet_count) {
-  const int threshold = std::max(1, planet_count * VICTORY_PERCENT / 100);
+  const int threshold =
+      std::max(1, planet_count * VICTORY_PERCENT.value() / 100);
   race.update_victory_progress(threshold);
 }
 
@@ -473,7 +474,8 @@ bool check_language_translation_unlock(player_t player, int controlled_planets,
   if (controlled_planets <= 0) {
     return false;
   }
-  const int threshold = std::max(1, planet_count * VICTORY_PERCENT / 200);
+  const int threshold =
+      std::max(1, planet_count * VICTORY_PERCENT.value() / 200);
   if (controlled_planets >= threshold) {
     for (auto other_race : RaceList(entity_manager)) {
       if (other_race->player_id() != player) {
@@ -625,7 +627,8 @@ VictoryResult handle_victory(EntityManager& em, bool victory_enabled) {
 
   for (const Race& race : RaceList::readonly(em)) {
     const player_t player = race.player_id();
-    const int threshold = std::max(1, planet_count * VICTORY_PERCENT / 100);
+    const int threshold =
+        std::max(1, planet_count * VICTORY_PERCENT.value() / 100);
     if (race.victory_turns() >= VICTORY_UPDATES) {
       result.game_over = true;
       big_winners.insert(player);

@@ -784,6 +784,20 @@ public:
     return *this;
   }
 
+  template <domain_numeric_detail::NumericIntegral T>
+  [[nodiscard]] friend constexpr Percentage operator+(Percentage lhs,
+                                                      T delta) noexcept {
+    lhs += std::saturate_cast<int>(delta);
+    return lhs;
+  }
+
+  template <domain_numeric_detail::NumericIntegral T>
+  [[nodiscard]] friend constexpr Percentage operator-(Percentage lhs,
+                                                      T delta) noexcept {
+    lhs -= std::saturate_cast<int>(delta);
+    return lhs;
+  }
+
   constexpr Percentage& operator++() noexcept {
     return adjust(1);
   }

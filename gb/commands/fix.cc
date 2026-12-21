@@ -57,23 +57,23 @@ bool fix_planet(GB::commands::CommandArgs& args, GameObj& g) {
       return;
     }
     if (prop == "rtemp") {
-      if (opt_val) p.set_rtemp(*opt_val);
-      make_res("rtemp", p.rtemp());
+      if (opt_val) p.set_rtemp(Temperature::clamped(*opt_val));
+      make_res("rtemp", p.rtemp().as_double());
       return;
     }
     if (prop == "temperature") {
-      if (opt_val) p.set_temp(*opt_val);
-      make_res("temperature", p.temp());
+      if (opt_val) p.set_temp(Temperature::clamped(*opt_val));
+      make_res("temperature", p.temp().as_double());
       return;
     }
     if (prop == "toxic") {
       if (opt_val) p.set_toxic(Percentage::clamped(*opt_val));
-      make_res("toxic", p.toxic());
+      make_res("toxic", p.toxic().as_double());
       return;
     }
     if (const auto cond = parse_condition(prop)) {
       if (opt_val) p.set_condition(*cond, Percentage::clamped(*opt_val));
-      make_res(to_string(*cond), p.conditions(*cond));
+      make_res(to_string(*cond), p.conditions(*cond).as_double());
       return;
     }
 
@@ -131,7 +131,7 @@ bool fix_ship(GB::commands::CommandArgs& args, GameObj& g) {
       make_res("resource", "resource", s.resource());
     } else if (prop == "damage") {
       if (opt_val) s.admin_override_damage(*opt_val);
-      make_res("damage", "damage", s.damage());
+      make_res("damage", "damage", s.damage().as_double());
     } else if (prop == "dead") {
       const std::string label = std::format("{}", s);
       s.admin_destroy();

@@ -416,7 +416,7 @@ public:
   /// for the owning race (`metabolism * eff^2 / 200`).
   [[nodiscard]] constexpr double
   estimated_production(const Race& race) const noexcept {
-    const auto eff = static_cast<double>(data_.eff.value());
+    const double eff = data_.eff.as_double();
     return race.metabolism() * eff * eff / 200.0;
   }
 
@@ -1414,7 +1414,7 @@ export constexpr population_t maxsupport(const Race& r, const Sector& s,
                                          const double compat,
                                          const Percentage toxic) {
   if (!r.tolerates_sector(s)) return 0;
-  const int productivity = (s.get_eff() + 1) * s.get_fert();
+  const int productivity = (s.get_eff().value() + 1) * s.get_fert().value();
   return std::lround(productivity * percent_to_fraction(compat) *
                      toxic.complement().as_fraction());
 }

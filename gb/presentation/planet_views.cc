@@ -1156,7 +1156,7 @@ PlanetView project_planet_view(EntityManager& em, const ScopeContext& viewer,
     resource_t total_resource = 0;
     int crystal_count = 0;
     for (const auto& s : *smap) {
-      total_fert += s.get_fert();
+      total_fert += s.get_fert().value();
       total_resource += s.get_resource();
       if (s.get_crystals() > 0) {
         ++crystal_count;

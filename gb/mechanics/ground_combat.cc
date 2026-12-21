@@ -317,7 +317,7 @@ arm_sector_militia(EntityManager& em, starnum_t snum, planetnum_t pnum,
       std::min(sect_peek.get_popn(),
                static_cast<population_t>(
                    planet_peek.colony(player).commodity(CommodType::DESTRUCT) *
-                   (sect_peek.get_mobilization() + 1)));
+                   (sect_peek.get_mobilization().value() + 1)));
   const population_t amount =
       std::min(requested_amount.value_or(max_allowed), max_allowed);
   if (amount <= 0) {
@@ -338,8 +338,8 @@ arm_sector_militia(EntityManager& em, starnum_t snum, planetnum_t pnum,
     std::ignore = race_mut.governor(governor).try_spend_money(enlist_cost);
   });
 
-  const resource_t cost =
-      std::max<resource_t>(1, amount / (sect_peek.get_mobilization() + 1));
+  const resource_t cost = std::max<resource_t>(
+      1, amount / (sect_peek.get_mobilization().value() + 1));
   population_t final_popn = 0;
   population_t final_troops = 0;
 

@@ -425,7 +425,7 @@ void append_factory_table(std::string& out,
         "{}{}", row.has_hyperdrive ? (row.has_mount ? "+" : "*") : " ",
         row.max_speed);
     std::string damage_status = std::format("{}%", row.damage);
-    if (row.damage && !row.on) {
+    if (row.damage > 0 && !row.on) {
       damage_status += "*";
     }
 

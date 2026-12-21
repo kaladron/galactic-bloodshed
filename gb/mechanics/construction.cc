@@ -161,7 +161,7 @@ build_at_ship(const player_t playernum, const governor_t governor,
   if (builder.is_docked() && !berthed_factory) {
     return std::unexpected(ShipBuildError::ShipDocked);
   }
-  if (builder.damage()) {
+  if (builder.damage() > 0) {
     return std::unexpected(ShipBuildError::ShipDamaged);
   }
   if (builder.type() == ShipType::OTYPE_FACTORY) {
@@ -258,7 +258,7 @@ CreatedShipSummary create_ship_by_planet(EntityManager& entity_manager,
   std::optional<Percentage> new_tox{std::nullopt};
   if (auto* waste_ship = newship.as<ToxicWasteShip>()) {
     prev_tox = planet.toxic();
-    waste_ship->set_toxic_level(planet.extract_toxic_waste());
+    waste_ship->set_toxic_level(planet.extract_toxic_waste().value());
     new_tox = planet.toxic();
   }
 
@@ -395,7 +395,7 @@ scrap_single_ship(EntityManager& em, Ship& s, const Race& race) {
 
   if (const auto* tox = s.as<ToxicWasteShip>()) {
     if (resolve_ship_planet_orbit(em, s).has_value()) {
-      result.toxin_released = tox->toxic_level();
+      result.toxin_released = tox->toxic_level().value();
     }
   }
 
@@ -1120,7 +1120,7 @@ void commit_ship_upgrade(EntityManager& entity_manager, Ship& dirship,
 std::expected<UpgradeShipResult, UpgradeError>
 upgrade_single_ship(EntityManager& entity_manager, Ship& dirship,
                     const Race& race, const ShipSpecChange& change) {
-  if (dirship.damage()) {
+  if (dirship.damage() > 0) {
     return std::unexpected(
         UpgradeError{.reason = UpgradeErrorReason::ShipDamaged});
   }

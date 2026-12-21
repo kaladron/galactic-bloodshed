@@ -75,7 +75,7 @@ bool insurgency(CommandArgs args, GameObj& g) {
     }
 
     const population_t target_planet_pop = p.colony(who).popn();
-    const int target_tax_rate = p.colony(who).tax();
+    const int target_tax_rate = p.colony(who).tax().value();
     double x = INSURG_FACTOR * static_cast<double>(amount) *
                static_cast<double>(target_tax_rate) /
                static_cast<double>(target_planet_pop);

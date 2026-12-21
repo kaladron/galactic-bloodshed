@@ -1399,7 +1399,7 @@ execute_transporter_transfer(EntityManager& em, TransporterShip& s,
   if (s.storbits() != snum || s.pnumorbits() != pnum) {
     return std::unexpected(TransporterError::WrongPlanetScope);
   }
-  if (s.damage()) {
+  if (s.damage() > 0) {
     return std::unexpected(TransporterError::OriginDamaged);
   }
   if (!s.target_ship()) {
@@ -1417,7 +1417,7 @@ execute_transporter_transfer(EntityManager& em, TransporterShip& s,
       outcome = std::unexpected(TransporterError::TargetNotLanded);
       return;
     }
-    if (s2.damage()) {
+    if (s2.damage() > 0) {
       outcome = std::unexpected(TransporterError::TargetDamaged);
       return;
     }

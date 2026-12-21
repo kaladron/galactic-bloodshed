@@ -571,7 +571,7 @@ bool RacegenSession::modify_field(std::string_view field_name,
         std::println(out_, "Error: Fertilize must be between 0% and 100%.");
         return false;
       }
-      spec_.fertilize = fertilize_t{static_cast<int>(std::lround(f))};
+      spec_.fertilize = fertilize_t{f};
     } else {
       std::println(out_, "Error: Invalid number '{}' for fertilize.",
                    val_trimmed);

@@ -133,7 +133,7 @@ PlanetMapViewModel build_planet_map(EntityManager& em, const starnum_t snum,
   const bool aliens_unknown =
       !viewer.can_see(p.explored() || race.tech() >= TECH_EXPLORE);
   const population_t effective_maxpopn = static_cast<population_t>(
-      std::lround(0.01 * (100.0 - p.toxic()) * p.maxpopn()));
+      std::lround(p.toxic().complement().as_fraction() * p.maxpopn()));
 
   return PlanetMapViewModel{
       .planet_name = star.get_planet_name(pnum),

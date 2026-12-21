@@ -1444,7 +1444,7 @@ public:
   /// damage penalties, and 1 / segments.
   [[nodiscard]] constexpr double
   sublight_move_factor(segments_t segments) const {
-    return SHIP_MOVE_SCALE * (1.0 - 0.01 * static_cast<double>(data_.rad)) *
+    return SHIP_MOVE_SCALE * data_.rad.complement().as_fraction() *
            hull_efficiency() * speed_multiplier() * scope_move_distance() /
            static_cast<double>(segments);
   }
@@ -1648,7 +1648,7 @@ public:
 
   /// Effective armor accounting for structural damage.
   [[nodiscard]] constexpr armor_t effective_armor() const noexcept {
-    return (data_.armor * data_.damage.complement()) / 100;
+    return (data_.armor * data_.damage.complement().value()) / 100;
   }
 
   /// Active weapon battery strength based on selected gun mode.
@@ -2060,6 +2060,11 @@ public:
         .new_damage = data_.damage,
         .destroyed = (data_.damage >= 100),
     };
+  }
+
+  /// \overload
+  [[nodiscard]] DamageResult apply_damage(Percentage amt) noexcept {
+    return apply_damage(amt.value());
   }
 
   /// \brief Increases hull damage by a floating-point amount, rounding and

@@ -1229,6 +1229,12 @@ int main() {
         "[WARN] [INVARIANT] Percentage::value: attempted 175, clamped to 100");
     test::expect_contains(invariant_logs.str(),
                           "[WARN] [INVARIANT] Temperature::celsius:");
+    static_assert(Percentage{100} + 1 == 100);
+    static_assert(Percentage{0} - 1 == 0);
+    static_assert(Percentage{50} + std::numeric_limits<std::uint64_t>::max() ==
+                  100);
+    static_assert(Percentage{50} - std::numeric_limits<std::uint64_t>::max() ==
+                  0);
 
     // Sector constexpr construction/getters and maxsupport typing/scaling
     constexpr Sector csect{Coordinates{2, 3},
@@ -1251,7 +1257,8 @@ int main() {
     static_assert(csect.get_popn() == 1000);
     static_assert(csect.get_troops() == 50);
     static_assert(csect.get_type() == SectorType::SEC_LAND);
-    static_assert((csect.get_eff() + 1) * csect.get_fert() == 4000);
+    static_assert((csect.get_eff().value() + 1) * csect.get_fert().value() ==
+                  4000);
 
     Race support_race{};
     support_race.set_like(SectorType::SEC_LAND, 1.0);

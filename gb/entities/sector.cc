@@ -22,6 +22,15 @@ template <typename T>
   }
   return val;
 }
+
+[[nodiscard]] Percentage clamp_percentage(int val,
+                                          std::string_view field) noexcept {
+  const Percentage clamped = Percentage::clamped(val);
+  if (val != clamped.value()) {
+    log_invariant_violation("Sector", field, val, clamped.value());
+  }
+  return clamped;
+}
 }  // namespace
 
 void Sector::set_popn_exact(population_t val) noexcept {
@@ -139,7 +148,7 @@ void Sector::adjust_mobilization(int delta) noexcept {
 }
 
 void Sector::set_mobilization_bounded(int val) noexcept {
-  data_.mobilization = Percentage{val};
+  data_.mobilization = clamp_percentage(val, "mobilization");
 }
 
 // Resource operation implementations
@@ -185,11 +194,11 @@ resource_t Sector::deplete_resource(resource_t amount) noexcept {
 
 // Efficiency and fertility operation implementations (0-100 bounds)
 void Sector::set_fert(int val) noexcept {
-  data_.fert = Percentage{val};
+  data_.fert = clamp_percentage(val, "fert");
 }
 
 void Sector::set_efficiency_bounded(int eff) noexcept {
-  data_.eff = Percentage{eff};
+  data_.eff = clamp_percentage(eff, "eff");
 }
 
 void Sector::improve_efficiency(int delta) noexcept {
@@ -278,13 +287,12 @@ void Sector::update_efficiency(const Race& race,
 }
 
 Stockpile Sector::produce_resources(const Race& race) noexcept {
-  if (!is_owned() || data_.resource <= 0 ||
-      !success(static_cast<int>(data_.eff))) {
+  if (!is_owned() || data_.resource <= 0 || !success(data_.eff)) {
     return {};
   }
 
   const double eff_scale =
-      uniform_rand(1.0, std::max(1.0, static_cast<double>(data_.eff)));
+      uniform_rand(1.0, std::max(1.0, data_.eff.as_double()));
   auto prod = round_rand<resource_t>(race.metabolism() * eff_scale);
   prod = std::clamp(prod, resource_t{0}, data_.resource);
   if (prod == 0) return {};

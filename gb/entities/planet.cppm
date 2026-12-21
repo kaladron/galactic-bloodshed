@@ -1672,8 +1672,8 @@ double Planet::gravity() const {
 
 double Planet::compatibility(const Race& race) const {
   /* make an adjustment for planetary temperature */
-  const double temp_diff = std::abs(static_cast<double>(temp().value()) -
-                                    static_cast<double>(race.temp().value()));
+  const double temp_diff =
+      std::abs(temp().as_double() - race.temp().as_double());
   double sum = 1.0 - 0.001 * temp_diff;
   if (sum <= 0.0) {
     return 0.0;
@@ -1688,7 +1688,7 @@ double Planet::compatibility(const Race& race) const {
         return acc * (1.0 - static_cast<double>(gas_diff) / 100.0);
       });
   sum *= atmosphere;
-  sum *= static_cast<double>(toxic().complement().value());
+  sum *= toxic().complement().as_double();
   return sum;
 }
 

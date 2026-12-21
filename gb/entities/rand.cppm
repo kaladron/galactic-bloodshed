@@ -4,11 +4,15 @@
 
 export module gb.entities:rand;
 
+import :types;
 import types;
 import std;
 
 export void seed_rand(unsigned int seed);
 export bool success(int x);
+export inline bool success(Percentage p) {
+  return success(p.value());
+}
 export bool bool_rand(double p = 0.5);
 export std::mt19937_64& game_rng();
 

@@ -66,7 +66,8 @@ bool capital(CommandArgs args, GameObj& g) {
             g.player(), [&](Race& race) { race.set_gov_ship(shipno); });
       }
 
-      const double efficiency = s.crew_ratio() * s.damage().complement();
+      const double efficiency =
+          s.crew_ratio() * s.damage().complement().as_double();
       g.present(GB::presentation::make_output_message(std::format(
           "Efficiency of governmental center: {:.0f}%.\n", efficiency)));
       return true;

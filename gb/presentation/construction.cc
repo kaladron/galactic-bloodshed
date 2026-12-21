@@ -121,7 +121,7 @@ render_initialized_ship_report(const InitializedShipReport& report) {
     default:
       break;
   }
-  if (report.damage) {
+  if (report.damage > 0) {
     std::format_to(
         std::back_inserter(out),
         "Warning: This ship is constructed with a {}% damage level.\n",

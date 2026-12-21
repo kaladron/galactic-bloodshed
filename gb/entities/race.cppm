@@ -973,11 +973,16 @@ public:
    * translation is 10% or lower.
    */
   template <typename T>
-    requires((std::integral<T> || std::convertible_to<T, int>) &&
+    requires((std::integral<T> || std::convertible_to<T, int> ||
+              std::same_as<T, Percentage> || std::same_as<T, Temperature>) &&
              !std::floating_point<T>)
   [[nodiscard]] std::optional<std::int64_t>
   estimate_value(const T data, const player_t target) const noexcept {
-    return estimate_int64(static_cast<std::int64_t>(data), target);
+    if constexpr (std::same_as<T, Percentage> || std::same_as<T, Temperature>) {
+      return estimate_int64(data.value(), target);
+    } else {
+      return estimate_int64(static_cast<std::int64_t>(data), target);
+    }
   }
 
   template <std::floating_point T>
@@ -987,7 +992,8 @@ public:
   }
 
   template <typename T>
-    requires(std::is_arithmetic_v<T> || std::convertible_to<T, int>)
+    requires(std::is_arithmetic_v<T> || std::convertible_to<T, int> ||
+             std::same_as<T, Percentage> || std::same_as<T, Temperature>)
   [[nodiscard]] auto estimate_value(const T data,
                                     const Race& target) const noexcept {
     return estimate_value(data, target.Playernum_);
@@ -1000,14 +1006,20 @@ public:
    * suffixes for readability.
    */
   template <typename T>
-    requires(std::is_arithmetic_v<T> || std::convertible_to<T, int>)
+    requires(std::is_arithmetic_v<T> || std::convertible_to<T, int> ||
+             std::same_as<T, Percentage> || std::same_as<T, Temperature>)
   [[nodiscard]] std::string estimate(const T data,
                                      const player_t target) const {
-    return format_estimate_int64(static_cast<std::int64_t>(data), target);
+    if constexpr (std::same_as<T, Percentage> || std::same_as<T, Temperature>) {
+      return format_estimate_int64(data.value(), target);
+    } else {
+      return format_estimate_int64(static_cast<std::int64_t>(data), target);
+    }
   }
 
   template <typename T>
-    requires(std::is_arithmetic_v<T> || std::convertible_to<T, int>)
+    requires(std::is_arithmetic_v<T> || std::convertible_to<T, int> ||
+             std::same_as<T, Percentage> || std::same_as<T, Temperature>)
   [[nodiscard]] std::string estimate(const T data, const Race& target) const {
     return estimate(data, target.Playernum_);
   }
@@ -1016,7 +1028,7 @@ private:
   [[nodiscard]] std::optional<std::int64_t>
   estimate_int64(const std::int64_t data,
                  const player_t target) const noexcept {
-    const int trans = translation_for(target);
+    const int trans = translation_for(target).value();
     if (trans <= 10) {
       return std::nullopt;
     }
@@ -1026,7 +1038,7 @@ private:
 
   [[nodiscard]] std::optional<double>
   estimate_double(const double data, const player_t target) const noexcept {
-    const int trans = translation_for(target);
+    const int trans = translation_for(target).value();
     if (trans <= 10) {
       return std::nullopt;
     }

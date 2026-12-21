@@ -205,7 +205,7 @@ public:
     return aim().intensity;
   }
   void set_intensity(int intensity) noexcept {
-    aim().intensity = Percentage{std::clamp(intensity, 0, 100)};
+    aim().intensity = Percentage::clamped(intensity);
   }
   [[nodiscard]] std::optional<starnum_t> aimed_star() const noexcept {
     return aim().snum;
@@ -549,7 +549,7 @@ public:
     return waste().toxic;
   }
   void set_toxic_level(int toxic) noexcept {
-    waste().toxic = Percentage{std::clamp(toxic, 0, 100)};
+    waste().toxic = Percentage::clamped(toxic);
   }
 };
 

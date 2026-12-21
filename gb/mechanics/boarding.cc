@@ -135,11 +135,12 @@ void finalize_boarding_ownership_and_morale(EntityManager& em, Ship& s,
   race.increase_translation(report.old_defender_owner);
 
   if (!report.surviving_boarders && !defender_wiped_out) {
-    alien.increase_translation(attacker_player, BOARDING_TRANSLATION_GAIN);
+    alien.increase_translation(attacker_player,
+                               BOARDING_TRANSLATION_GAIN.value());
   }
   if (report.captured) {
     race.increase_translation(report.old_defender_owner,
-                              BOARDING_TRANSLATION_GAIN);
+                              BOARDING_TRANSLATION_GAIN.value());
   }
 }
 

@@ -11,7 +11,7 @@ import std;
 module gb.turn;
 
 void do_repair(Ship& ship, EntityManager& entity_manager) {
-  if (!ship.damage()) {
+  if (ship.damage() == 0) {
     return;
   }
   const auto& state = *entity_manager.peek_server_state();
@@ -343,7 +343,7 @@ void dispatch_ship_subsystems(Ship& ship, bool update,
   /* repair ship by the amount of crew it has */
   /* industrial complexes can repair (robot ships
      and offline factories can't repair) */
-  if (ship.damage() && ship.repair_capacity()) {
+  if (ship.damage() > 0 && ship.repair_capacity()) {
     do_repair(ship, entity_manager);
   }
 

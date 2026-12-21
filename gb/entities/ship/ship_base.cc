@@ -417,7 +417,7 @@ void Ship::initialize_constructed_state(const Race& race, governor_t gov,
   data_.alive = true;
   data_.active = true;
   data_.protect.retaliate = active_guns() > 0;
-  admin_override_damage(race.god() ? damage_t{0} : get_template().base_damage);
+  admin_override_damage(race.god() ? 0 : get_template().base_damage.value());
   data_.retaliate = active_guns();
   sync_crew_mass(race.mass());
   data_.carried_mass = 0.0;
@@ -515,7 +515,7 @@ double Ship::refuel_from_gas_giant(const Planet& planet) {
 }
 
 bool Ship::process_radiation(bool update, double race_mass) {
-  if (!rad()) {
+  if (rad() == 0) {
     return true;
   }
   bool is_mobile = true;
@@ -558,7 +558,7 @@ bool Ship::prepare_for_flight(bool update, double race_mass) {
 }
 
 int Ship::repair_hull(segments_t segments, bool docked_at_station) noexcept {
-  if (!damage() || segments <= 0) {
+  if (damage() == 0 || segments <= 0) {
     return 0;
   }
   double maxrep = REPAIR_RATE / static_cast<double>(segments);

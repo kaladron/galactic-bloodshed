@@ -197,6 +197,8 @@ void test_fix_command_dispatch() {
   test::expect_contains(g.out.str(), "temperature = 100");
   ctx.assert_dispatch_success(g, "fix planet temperature");
   test::expect_contains(g.out.str(), "temperature = 100");
+  ctx.assert_dispatch_success(g, "fix planet temperature -500");
+  test::expect_contains(g.out.str(), "temperature = -273");
 
   // 3. Deity happy path - ship fix and read-only inspection
   g.set_scope_ship(ship1_id);
@@ -252,6 +254,8 @@ void test_fix_command_dispatch() {
   test::expect_contains(g.out.str(), "rtemp = 42");
   ctx.assert_dispatch_success(g, "fix planet rtemp");
   test::expect_contains(g.out.str(), "rtemp = 42");
+  ctx.assert_dispatch_success(g, "fix planet rtemp -500");
+  test::expect_contains(g.out.str(), "rtemp = -273");
 
   ctx.assert_dispatch_success(g, "fix planet toxic 35");
   test::expect_contains(g.out.str(), "toxic = 35");

@@ -417,7 +417,7 @@ void process_planetary_ships(EntityManager& entity_manager, Planet& planet,
   for (auto ship_handle : ShipList::on_planet(entity_manager, planet.star_id(),
                                               planet.planet_order())) {
     auto& ship = *ship_handle;
-    if (!ship.rad()) {
+    if (ship.rad() == 0) {
       /* planet level functions - do these here because they use the sector map
               or affect planet production */
       switch (ship.type()) {
@@ -522,7 +522,7 @@ build_automated_waste_can(EntityManager& entity_manager, const Star& star,
   ship.set_coordinates(coords);
   ship.set_build_cost(build_cost);
   if (auto* waste = ship.as<ToxicWasteShip>()) {
-    waste->set_toxic_level(extracted_toxic);
+    waste->set_toxic_level(extracted_toxic.value());
   }
   ship.land_on_planet(starnum, planetnum, smap.get_random().coords());
   ship.set_name(std::format("Scum{:04d}", ship.number()));

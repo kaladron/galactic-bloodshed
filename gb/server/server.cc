@@ -62,6 +62,25 @@ void maybe_log_player_command(const CommandLogPolicy& policy, const GameObj& g,
                 format_scope_context(g), comm);
 }
 
+// Keeps reaping deferred across a session-iteration pass, restoring the prior
+// state even if a command unwinds via an exception.
+class ReapDeferGuard {
+public:
+  explicit ReapDeferGuard(bool& flag) noexcept
+      : flag_(flag), previous_(std::exchange(flag, true)) {}
+  ~ReapDeferGuard() noexcept {
+    flag_ = previous_;
+  }
+  ReapDeferGuard(const ReapDeferGuard&) = delete;
+  ReapDeferGuard& operator=(const ReapDeferGuard&) = delete;
+  ReapDeferGuard(ReapDeferGuard&&) = delete;
+  ReapDeferGuard& operator=(ReapDeferGuard&&) = delete;
+
+private:
+  bool& flag_;
+  bool previous_;
+};
+
 }  // namespace
 
 Server::Server(asio::io_context& io, int port, EntityManager& em)
@@ -237,17 +256,24 @@ void Server::check_turn_events(std::time_t current_time) {
 void Server::process_commands() {
   reap_disconnected_sessions();
 
-  // Execute pending commands for all sessions
-  for (auto& session : sessions_) {
-    while (!session->is_disconnected() && session->quota() > 0 &&
-           session->has_pending_input()) {
-      std::string command = session->pop_input();
-      session->use_quota();
-      session->touch();
+  // Snapshot sessions and defer reaping because commands such as @@next,
+  // @@update, and @@segment call flush_all() -> reap_disconnected_sessions()
+  // mid-loop, which would erase from the flat_set and invalidate iterators.
+  {
+    const ReapDeferGuard defer_reap(processing_commands_);
+    const std::vector<std::shared_ptr<Session>> snapshot(sessions_.begin(),
+                                                         sessions_.end());
+    for (const auto& session : snapshot) {
+      while (!session->is_disconnected() && session->quota() > 0 &&
+             session->has_pending_input()) {
+        std::string command = session->pop_input();
+        session->use_quota();
+        session->touch();
 
-      if (!do_command(*session, command)) {
-        session->disconnect();
-        break;
+        if (!do_command(*session, command)) {
+          session->disconnect();
+          break;
+        }
       }
     }
   }
@@ -375,6 +401,13 @@ std::vector<SessionInfo> Server::get_connected_sessions() const {
 }
 
 void Server::reap_disconnected_sessions() {
+  // Defer erasure while iterating sessions in process_commands(), except during
+  // shutdown (e.g. fail_fast() unwinding out of a command) so sessions_ is
+  // still emptied immediately; process_commands() iterates a snapshot.
+  if (processing_commands_ && !shutdown_flag_) {
+    return;
+  }
+
   std::vector<std::pair<player_t, governor_t>> departing_deities;
 
   std::erase_if(sessions_, [&](const auto& session) {

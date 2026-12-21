@@ -750,6 +750,7 @@ void test_server_fail_fast_boundaries() {
     test::expect_true(server.is_shutdown());
     test::expect_true(server.has_fatal_error());
     test::expect_true(io.stopped());
+    test::expect_eq(server.session_count(), 0u);
     test::expect_contains(
         log_buf.str(),
         "[FATAL] Unhandled exception during login handshake: player=0 "
@@ -1027,6 +1028,186 @@ void test_server_sighup_handler() {
   test::expect_eq(calls, 2);
 }
 
+void test_server_process_commands_defers_reaping_during_flush() {
+  auto connect_raw = [](asio::io_context& io, Server& server) {
+    asio::ip::tcp::socket sock(io);
+    sock.connect(asio::ip::tcp::endpoint(asio::ip::address_v6::loopback(),
+                                         server.port()));
+    sock.set_option(asio::ip::tcp::no_delay(true));
+    io.poll();
+    (void)drain_socket(sock);
+    return sock;
+  };
+
+  auto connect_login = [&](asio::io_context& io, Server& server,
+                           std::string_view creds) {
+    auto sock = connect_raw(io, server);
+    const std::string line = std::format("{}\n", creds);
+    sock.write_some(asio::buffer(line));
+    io.poll();
+    server.process_commands();
+    io.poll();
+    (void)drain_socket(sock);
+    return sock;
+  };
+
+  auto wait_for_contains = [](asio::io_context& io, asio::ip::tcp::socket& sock,
+                              std::string_view needle) {
+    std::string buf;
+    const auto deadline =
+        std::chrono::steady_clock::now() + std::chrono::seconds{2};
+    while (!buf.contains(needle) &&
+           std::chrono::steady_clock::now() < deadline) {
+      io.poll();
+      buf += drain_socket_available(sock);
+      if (!buf.contains(needle)) {
+        io.run_one_for(std::chrono::milliseconds{10});
+      }
+    }
+    return buf;
+  };
+
+  // 1. Slow-client overflow triggered by @@next -> flush_all() mid-tick:
+  //    order-independent because flush_all() disconnects slow_client whenever
+  //    deity executes @@next. Verify reaping waits until after all sessions'
+  //    commands finish and neither deity nor observer is skipped.
+  {
+    TestContext ctx;
+    setup_test_universe(ctx);
+
+    asio::io_context io;
+    Server server(io, 0, ctx.em);
+    server.start();
+
+    auto slow_client = connect_login(io, server, "mortalpass mortalword");
+    auto deity = connect_login(io, server, "raceword govword");
+    auto observer = connect_login(io, server, "raceword govword2");
+    io.poll();
+    (void)drain_socket_available(slow_client);
+    (void)drain_socket_available(deity);
+    (void)drain_socket_available(observer);
+    test::expect_eq(server.session_count(), 3u);
+
+    // Queue commands into server input queues before priming slow_client's
+    // unread write queue so io.poll() does not drain the overflow payload.
+    const std::string next_cmd = "@@next\n";
+    const std::string who_cmd = "who\n";
+    deity.write_some(asio::buffer(next_cmd));
+    observer.write_some(asio::buffer(who_cmd));
+    io.poll();
+
+    server.notify_player(2, 1, std::string(MAX_WRITE_QUEUE_SIZE + 1, 'Z'));
+    server.flush_all();
+    server.notify_player(2, 1, "trigger overflow during next\n");
+    test::expect_eq(server.session_count(), 3u);
+
+    server.set_command_log_policy(CommandLogPolicy::all());
+    std::ostringstream logs;
+    {
+      GB::log::ScopedSink sink{logs};
+      server.process_commands();
+    }
+
+    test::expect_eq(server.session_count(), 2u);
+    test::expect_false(server.is_connected(2, 1));
+    test::expect_true(server.is_connected(1, 1));
+    test::expect_true(server.is_connected(1, 2));
+
+    const std::string log_text = logs.str();
+    const auto next_pos = log_text.find("[INFO] CMD [1,1] scope=UNIV @@next\n");
+    const auto who_pos = log_text.find("[INFO] CMD [1,2] scope=UNIV who\n");
+    const auto overflow_pos =
+        log_text.find("Disconnecting slow client (queue overflow)");
+    const auto reap_pos = log_text.find("DISCONNECT Race=2 Governor=1");
+    test::expect_true(next_pos != std::string::npos);
+    test::expect_true(who_pos != std::string::npos);
+    test::expect_true(overflow_pos != std::string::npos);
+    test::expect_true(reap_pos != std::string::npos);
+    test::expect_true(overflow_pos < reap_pos);
+    test::expect_true(reap_pos > std::max(next_pos, who_pos));
+
+    test::expect_contains(
+        wait_for_contains(io, deity, "Segment 1/3 completed."),
+        "Segment 1/3 completed.");
+    test::expect_contains(wait_for_contains(io, observer, "ServerTestRace"),
+                          "ServerTestRace");
+    server.shutdown();
+  }
+
+  // 2. Same-tick failed login and deity quit alongside @@next and who:
+  //    reaping runs once after the snapshot loop, every surviving session runs,
+  //    and the departing deity broadcast is still delivered.
+  {
+    TestContext ctx;
+    setup_test_universe(ctx);
+    ctx.em.mutate_star(1, [](Star& s) { s.mark_explored_by(2); });
+
+    asio::io_context io;
+    Server server(io, 0, ctx.em);
+    server.start();
+
+    auto bad_client = connect_raw(io, server);
+    auto departing_deity = connect_login(io, server, "raceword govword2");
+    auto deity = connect_login(io, server, "raceword govword");
+    auto observer = connect_login(io, server, "mortalpass mortalword");
+    io.poll();
+    (void)drain_socket_available(departing_deity);
+    (void)drain_socket_available(deity);
+    (void)drain_socket_available(observer);
+    test::expect_eq(server.session_count(), 4u);
+
+    const std::string bad_creds = "wrong bad\n";
+    const std::string quit_cmd = "quit\n";
+    const std::string next_cmd = "@@next\n";
+    const std::string who_cmd = "who\n";
+    bad_client.write_some(asio::buffer(bad_creds));
+    departing_deity.write_some(asio::buffer(quit_cmd));
+    deity.write_some(asio::buffer(next_cmd));
+    observer.write_some(asio::buffer(who_cmd));
+    io.poll();
+
+    server.set_command_log_policy(CommandLogPolicy::all());
+    std::ostringstream logs;
+    {
+      GB::log::ScopedSink sink{logs};
+      server.process_commands();
+    }
+
+    test::expect_eq(server.session_count(), 2u);
+    test::expect_true(server.is_connected(1, 1));
+    test::expect_true(server.is_connected(2, 1));
+    test::expect_false(server.is_connected(1, 2));
+
+    const std::string log_text = logs.str();
+    const auto quit_pos = log_text.find("[INFO] CMD [1,2] scope=UNIV quit\n");
+    const auto next_pos = log_text.find("[INFO] CMD [1,1] scope=UNIV @@next\n");
+    const auto who_pos =
+        log_text.find("[INFO] CMD [2,1] scope=STAR(snum=1) who\n");
+    const auto last_cmd_pos = std::max({quit_pos, next_pos, who_pos});
+    const auto reap_deity_pos = log_text.find("DISCONNECT Race=1 Governor=2");
+    const auto reap_bad_pos = log_text.find("DISCONNECT never connected");
+    test::expect_true(quit_pos != std::string::npos);
+    test::expect_true(next_pos != std::string::npos);
+    test::expect_true(who_pos != std::string::npos);
+    test::expect_true(reap_deity_pos != std::string::npos);
+    test::expect_true(reap_bad_pos != std::string::npos);
+    test::expect_true(reap_deity_pos > last_cmd_pos);
+    test::expect_true(reap_bad_pos > last_cmd_pos);
+
+    test::expect_contains(drain_socket(bad_client), "Connection refused.");
+    test::expect_contains(wait_for_contains(io, departing_deity, "Goodbye!\n"),
+                          "Goodbye!\n");
+    test::expect_contains(
+        wait_for_contains(io, deity, "Segment 1/3 completed."),
+        "Segment 1/3 completed.");
+    const std::string observer_out =
+        wait_for_contains(io, observer, "has departed the universe");
+    test::expect_contains(observer_out, "MortalRace");
+    test::expect_contains(observer_out, "has departed the universe");
+    server.shutdown();
+  }
+}
+
 }  // namespace
 
 int main() {
@@ -1039,6 +1220,7 @@ int main() {
   test_server_fail_fast_boundaries();
   test_server_command_logging();
   test_server_sighup_handler();
+  test_server_process_commands_defers_reaping_during_flush();
 
   std::println(std::cout, "✓ server_test passed!");
   return 0;

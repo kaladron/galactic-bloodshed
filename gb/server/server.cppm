@@ -107,6 +107,7 @@ private:
   bool fatal_error_ = false;
   bool update_flag_ = false;
   bool pending_turn_ = false;
+  bool processing_commands_ = false;
 
   std::time_t go_time_ = 0;
   std::chrono::steady_clock::time_point last_quota_update_;

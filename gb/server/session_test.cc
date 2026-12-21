@@ -463,8 +463,8 @@ int main() {
     test::expect_eq(std::string(read_buf.data(), bytes),
                     "Server reply line\nSecond reply line\n");
 
-    // Buffered output at disconnect is drained synchronously before socket
-    // close
+    // Buffered output at disconnect is flushed best-effort (non-blocking)
+    // before socket close
     session->send("Final goodbye\n");
     test::expect_true(session->has_pending_output());
 
@@ -957,6 +957,47 @@ int main() {
       send_chunk(io, json_client, "\xff\xfb\x18"sv);
       test::expect_eq(json_client.available(), 0U);
       test::expect_eq(json_session->write_queue_size(), 0U);
+    }
+
+    // disconnect() performs a single non-blocking flush and does not stall when
+    // the peer stops reading and the socket send buffer is full
+    {
+      asio::io_context io;
+      asio::ip::tcp::acceptor acceptor(
+          io, asio::ip::tcp::endpoint(asio::ip::address_v6::loopback(), 0));
+      acceptor.set_option(asio::socket_base::send_buffer_size(4096));
+      asio::ip::tcp::socket client(io);
+      client.open(asio::ip::tcp::v6());
+      client.set_option(asio::socket_base::receive_buffer_size(4096));
+      client.connect(acceptor.local_endpoint());
+      asio::ip::tcp::socket server_sock = acceptor.accept();
+      server_sock.set_option(asio::socket_base::send_buffer_size(4096));
+
+      MockSessionRegistry registry;
+      auto session = Session::create(std::move(server_sock), em, registry);
+      constexpr std::size_t payload_size = 1024U * 1024U;
+      session->send(std::string(payload_size, 'Z'));
+
+      const auto start = std::chrono::steady_clock::now();
+      session->disconnect();
+      const auto elapsed = std::chrono::steady_clock::now() - start;
+
+      test::expect_true(session->is_disconnected());
+      test::expect_false(session->has_pending_output());
+      test::expect_true(elapsed < std::chrono::seconds{1});
+
+      // Drain what fit into the kernel buffer to confirm backpressure dropped
+      // the remainder rather than blocking for the full 1 MiB.
+      std::array<char, 8192> buf{};
+      std::size_t received = 0;
+      asio::error_code ec;
+      while (!ec) {
+        const std::size_t n = client.read_some(asio::buffer(buf), ec);
+        received += n;
+        if (n == 0) break;
+      }
+      test::expect_gt(received, 0U);
+      test::expect_lt(received, payload_size);
     }
 
     std::println(std::cout,

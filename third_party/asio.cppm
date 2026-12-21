@@ -84,11 +84,19 @@ using boost::asio::async_write;
 // Error handling
 using boost::system::error_code;
 using boost::system::system_error;
+namespace error {
+using boost::asio::error::make_error_code;
+using boost::asio::error::operation_aborted;
+using boost::asio::error::try_again;
+using boost::asio::error::would_block;
+}  // namespace error
 
 // Socket options
 namespace socket_base {
 using reuse_address = boost::asio::socket_base::reuse_address;
 using keep_alive = boost::asio::socket_base::keep_alive;
+using receive_buffer_size = boost::asio::socket_base::receive_buffer_size;
+using send_buffer_size = boost::asio::socket_base::send_buffer_size;
 }  // namespace socket_base
 
 // Signal handling

@@ -15,9 +15,18 @@ import notification;
 import session;
 import std;
 
+/// Returns true when an `async_accept` error should be retried after a short
+/// backoff (transient errors while the server is not shutting down).
+export [[nodiscard]] bool
+should_retry_accept(bool shutdown_requested,
+                    const asio::error_code& ec) noexcept {
+  return !shutdown_requested && ec != asio::error::operation_aborted;
+}
+
 export class Server : public SessionRegistry {
 public:
-  Server(asio::io_context& io, int port, EntityManager& em);
+  Server(asio::io_context& io, int port, EntityManager& em,
+         std::size_t max_sessions = MAX_SESSIONS);
 
   void start();
   void run();
@@ -85,6 +94,7 @@ public:
 
 private:
   void do_accept();
+  void schedule_accept_retry();
   void schedule_next_event();
   void schedule_sighup();
   void evict_matching_sessions(player_t race, std::optional<governor_t> gov,
@@ -96,12 +106,14 @@ private:
   asio::io_context& io_;
   asio::ip::tcp::acceptor acceptor_;
   asio::steady_timer timer_;
+  asio::steady_timer accept_retry_timer_;
   asio::signal_set signals_;  // For graceful shutdown on SIGINT/SIGTERM
   asio::signal_set sighup_signal_;
   std::function<void()> sighup_handler_;
   EntityManager& entity_manager_;
 
   std::flat_set<std::shared_ptr<Session>> sessions_;
+  std::size_t max_sessions_;
   bool started_ = false;
   bool shutdown_flag_ = false;
   bool fatal_error_ = false;

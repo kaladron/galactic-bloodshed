@@ -79,8 +79,12 @@ export constexpr std::size_t MAX_WRITE_QUEUE_SIZE =
     1024UL * 1024UL;  // 1MB - disconnect slow clients
 export constexpr std::size_t MAX_INPUT_QUEUE_SIZE =
     1000;  // Maximum queued commands
+export constexpr std::size_t MAX_SESSIONS =
+    256;  // Maximum concurrent client sessions (authenticated + pre-auth)
 
 using namespace std::chrono_literals;
+export constexpr auto LOGIN_TIMEOUT =
+    60s;  // Disconnect unauthenticated sessions after 60s
 export constexpr auto IDLE_TIMEOUT = 1h;  // Disconnect idle sessions after 1h
 export constexpr auto DEFAULT_UPDATE_TIME = 30min;  // update time (minutes!)
 export constexpr auto DEFAULT_RANDOM_UPDATE_RANGE = 0min;  // again, in minutes.

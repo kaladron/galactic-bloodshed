@@ -1208,6 +1208,107 @@ void test_server_process_commands_defers_reaping_during_flush() {
   }
 }
 
+void test_server_session_cap_login_timeout_and_accept_retry() {
+  // MC/DC on accept-error retry predicate
+  const auto transient_ec =
+      asio::error::make_error_code(asio::error::try_again);
+  const auto aborted_ec =
+      asio::error::make_error_code(asio::error::operation_aborted);
+  test::expect_true(should_retry_accept(false, transient_ec));
+  test::expect_false(should_retry_accept(true, transient_ec));
+  test::expect_false(should_retry_accept(false, aborted_ec));
+  test::expect_false(should_retry_accept(true, aborted_ec));
+
+  TestContext ctx;
+  setup_test_universe(ctx);
+
+  asio::io_context io;
+  Server server(io, 0, ctx.em, 2);
+  server.start();
+  const auto endpoint =
+      asio::ip::tcp::endpoint(asio::ip::address_v6::loopback(), server.port());
+
+  auto connect_client = [&]() {
+    asio::ip::tcp::socket client(io);
+    client.connect(endpoint);
+    io.run_one();
+    io.poll();
+    return client;
+  };
+
+  auto c1 = connect_client();
+  auto c2 = connect_client();
+  const auto accepted_at = std::chrono::steady_clock::now();
+  test::expect_contains(drain_socket(c1), "Welcome to Galactic Bloodshed");
+  test::expect_contains(drain_socket(c2), "Welcome to Galactic Bloodshed");
+  test::expect_eq(server.session_count(), 2U);
+
+  // Authenticate c1 while leaving c2 unauthenticated
+  const std::string creds = "raceword govword\n";
+  c1.write_some(asio::buffer(creds));
+  io.run_one();
+  io.poll();
+  server.process_commands();
+  io.poll();
+  (void)drain_socket(c1);
+  test::expect_true(server.is_connected(1, 1));
+
+  // Third connection hits the cap, receives busy notice, and closes cleanly
+  auto c3 = connect_client();
+  test::expect_contains(drain_socket(c3),
+                        "Server is full. Please try again later.\n");
+  std::array<char, 16> eof_buf{};
+  asio::error_code eof_ec;
+  test::expect_eq(c3.read_some(asio::buffer(eof_buf), eof_ec), 0U);
+  test::expect_true(static_cast<bool>(eof_ec));
+  test::expect_eq(server.session_count(), 2U);
+
+  // Below LOGIN_TIMEOUT, c2 stays open; pre-auth `protocol json` does not reset
+  // its login deadline, so it still times out past LOGIN_TIMEOUT while c1 stays
+  server.check_idle_sessions(accepted_at + LOGIN_TIMEOUT -
+                             std::chrono::seconds{5});
+  test::expect_eq(server.session_count(), 2U);
+
+  const std::string proto = "protocol json\n";
+  c2.write_some(asio::buffer(proto));
+  io.run_one();
+  io.poll();
+  server.process_commands();
+  io.poll();
+  server.check_idle_sessions(accepted_at + LOGIN_TIMEOUT +
+                             std::chrono::seconds{5});
+  test::expect_contains(drain_socket(c2),
+                        "Connection timed out due to inactivity.");
+  test::expect_eq(server.session_count(), 1U);
+  test::expect_true(server.is_connected(1, 1));
+
+  // Acceptor remained armed after rejecting c3 and accepts c4 once a slot frees
+  auto c4 = connect_client();
+  test::expect_contains(drain_socket(c4), "Welcome to Galactic Bloodshed");
+  test::expect_eq(server.session_count(), 2U);
+
+  // Disconnected c4 is reaped on accept before checking max_sessions
+  c4.close();
+  io.run_one();
+  io.poll();
+  auto c5 = connect_client();
+  test::expect_contains(drain_socket(c5), "Welcome to Galactic Bloodshed");
+  test::expect_eq(server.session_count(), 2U);
+
+  // Already-disconnected c5 is skipped and reaped by check_idle_sessions()
+  c5.close();
+  io.run_one();
+  io.poll();
+  server.check_idle_sessions(accepted_at + LOGIN_TIMEOUT +
+                             std::chrono::seconds{10});
+  test::expect_eq(server.session_count(), 1U);
+
+  // Shutdown cancels timers/acceptor so io.run() exits promptly
+  server.shutdown();
+  test::expect_eq(server.session_count(), 0U);
+  io.run();
+}
+
 }  // namespace
 
 int main() {
@@ -1221,6 +1322,7 @@ int main() {
   test_server_command_logging();
   test_server_sighup_handler();
   test_server_process_commands_defers_reaping_during_flush();
+  test_server_session_cap_login_timeout_and_accept_retry();
 
   std::println(std::cout, "✓ server_test passed!");
   return 0;

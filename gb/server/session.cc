@@ -328,12 +328,11 @@ void Session::disconnect() {
   if (socket_.is_open()) {
     asio::error_code ec;
     if (has_pending_output()) {
-      std::string remaining = std::exchange(out_buffer_, {});
-      std::size_t offset = 0;
-      while (offset < remaining.size() && !ec) {
-        offset += socket_.write_some(
-            asio::buffer(remaining.data() + offset, remaining.size() - offset),
-            ec);
+      const std::string remaining = std::exchange(out_buffer_, {});
+      // Best-effort single non-blocking flush so a stalled peer with a full
+      // socket buffer cannot block io_context on disconnect.
+      if (!socket_.non_blocking(true, ec)) {
+        (void)socket_.write_some(asio::buffer(remaining), ec);
       }
     }
     // Errors during disconnect are ignored - socket may already be closed

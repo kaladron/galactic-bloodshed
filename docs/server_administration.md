@@ -143,8 +143,10 @@ If you run `GB` under `systemd` and prefer centralized logging in `journald`, om
 
 ## 4. Networking, Session Limits, and Failure Handling
 
-- **Listening socket**: `GB` binds an IPv6 TCP socket with address reuse and TCP keep-alive enabled.
-- **Per-session limits**:
+- **Listening socket**: `GB` binds an IPv6 TCP socket with address reuse and TCP keep-alive enabled. Transient accept errors (such as descriptor exhaustion) are logged and retried after `100 ms`.
+- **Connection and per-session limits**:
+  - Maximum concurrent sessions (authenticated and pre-auth combined): `256` (additional connections receive a busy message and are closed).
+  - Login timeout: unauthenticated sessions that do not complete login within `60` seconds are disconnected.
   - Maximum single command length: `512` bytes (clients exceeding this are disconnected).
   - Maximum queued inbound commands: `1000` (flooding clients are disconnected).
   - Maximum queued outbound write buffer: `1 MiB` (slow clients are disconnected).

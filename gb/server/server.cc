@@ -81,13 +81,24 @@ private:
   bool previous_;
 };
 
+void reject_socket_nonblocking(asio::ip::tcp::socket& socket,
+                               std::string_view message) noexcept {
+  asio::error_code ec;
+  if (!socket.non_blocking(true, ec)) {
+    (void)socket.write_some(asio::buffer(message), ec);
+  }
+  (void)socket.shutdown(asio::ip::tcp::socket::shutdown_both, ec);
+  (void)socket.close(ec);
+}
+
 }  // namespace
 
-Server::Server(asio::io_context& io, int port, EntityManager& em)
+Server::Server(asio::io_context& io, int port, EntityManager& em,
+               std::size_t max_sessions)
     : io_(io),
       acceptor_(io, asio::ip::tcp::endpoint(asio::ip::tcp::v6(), port)),
-      timer_(io), signals_(io, SIGINT, SIGTERM), sighup_signal_(io),
-      entity_manager_(em),
+      timer_(io), accept_retry_timer_(io), signals_(io, SIGINT, SIGTERM),
+      sighup_signal_(io), entity_manager_(em), max_sessions_(max_sessions),
       last_quota_update_(std::chrono::steady_clock::now()) {
   // Set socket options (equivalent to old setsockopt calls)
   acceptor_.set_option(asio::socket_base::reuse_address(true));
@@ -120,6 +131,7 @@ void Server::shutdown() {
   sighup_signal_.cancel();
   sighup_signal_.clear();
   timer_.cancel();
+  accept_retry_timer_.cancel();
   acceptor_.close();
   for (auto& session : sessions_) {
     session->disconnect();
@@ -159,14 +171,28 @@ void Server::do_accept() {
   acceptor_.async_accept([this](asio::error_code ec,
                                 asio::ip::tcp::socket socket) {
     if (ec) {
-      if (!shutdown_flag_) {
-        GB::log::error("Accept error: {}", ec.message());
+      if (should_retry_accept(shutdown_flag_, ec)) {
+        GB::log::error("Accept error (retrying): {}", ec.message());
+        schedule_accept_retry();
       }
       return;
     }
 
     try {
+      reap_disconnected_sessions();
+      if (sessions_.size() >= max_sessions_) {
+        GB::log::warn("Rejecting connection: MAX_SESSIONS ({}) reached",
+                      max_sessions_);
+        reject_socket_nonblocking(socket,
+                                  "Server is full. Please try again later.\n");
+        do_accept();
+        return;
+      }
+
       auto session = Session::create(std::move(socket), entity_manager_, *this);
+      // Seed the login timeout deadline from acceptance (Session::last_time()
+      // defaults to epoch 0 until touched).
+      session->touch();
       sessions_.insert(session);
       welcome_user(*session, entity_manager_);
       session->start();
@@ -177,6 +203,16 @@ void Server::do_accept() {
                      e.what());
       fail_fast();
       throw;
+    }
+  });
+}
+
+void Server::schedule_accept_retry() {
+  constexpr auto accept_retry_delay = std::chrono::milliseconds{100};
+  accept_retry_timer_.expires_after(accept_retry_delay);
+  accept_retry_timer_.async_wait([this](asio::error_code ec) {
+    if (!ec && !shutdown_flag_ && acceptor_.is_open()) {
+      do_accept();
     }
   });
 }
@@ -213,9 +249,13 @@ void Server::update_quotas(std::chrono::steady_clock::time_point now) {
 
 void Server::check_idle_sessions(std::chrono::steady_clock::time_point now) {
   for (auto& session : sessions_) {
-    if (!session->is_disconnected() && session->connected() &&
-        (now - session->last_time()) > IDLE_TIMEOUT) {
-      GB::log::info("Disconnecting idle session (timeout)");
+    if (session->is_disconnected()) continue;
+    const std::chrono::seconds timeout =
+        session->connected() ? std::chrono::seconds{IDLE_TIMEOUT}
+                             : LOGIN_TIMEOUT;
+    if ((now - session->last_time()) > timeout) {
+      GB::log::info("Disconnecting idle {} session (timeout)",
+                    session->connected() ? "connected" : "unauthenticated");
       session->send("Connection timed out due to inactivity.\n");
       session->disconnect();
     }
@@ -268,7 +308,11 @@ void Server::process_commands() {
              session->has_pending_input()) {
         std::string command = session->pop_input();
         session->use_quota();
-        session->touch();
+        // Do not extend the login timeout on pre-auth commands such as
+        // `protocol json`; refresh last_time() once authenticated.
+        if (session->connected()) {
+          session->touch();
+        }
 
         if (!do_command(*session, command)) {
           session->disconnect();
@@ -462,6 +506,7 @@ bool Server::do_command(Session& session, std::string_view comm) {
         session.send("Goodbye!\n");
         return false;
       }
+      session.touch();
       g.out.clear();
       check_for_telegrams(g);
     } catch (const std::exception& e) {

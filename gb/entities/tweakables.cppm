@@ -82,6 +82,17 @@ export constexpr std::size_t MAX_INPUT_QUEUE_SIZE =
 export constexpr std::size_t MAX_SESSIONS =
     256;  // Maximum concurrent client sessions (authenticated + pre-auth)
 
+// Governor roster limits (Governor 1 is always the leader; subordinates occupy
+// sparse IDs in [2, MAX_GOVERNOR_ID], capped at MAX_GOVERNORS total).
+// MAX_GOVERNOR_ID <= 99 matches the 2-character ID column in render_governors.
+export constexpr governor_t::value_type MAX_GOVERNOR_ID = 99;
+export constexpr std::size_t MAX_GOVERNORS = 64;
+static_assert(MAX_GOVERNOR_ID >= 2);
+static_assert(MAX_GOVERNOR_ID <
+              std::numeric_limits<governor_t::value_type>::max());
+static_assert(MAX_GOVERNORS >= 2 &&
+              std::cmp_less_equal(MAX_GOVERNORS, MAX_GOVERNOR_ID));
+
 using namespace std::chrono_literals;
 export constexpr auto LOGIN_TIMEOUT =
     60s;  // Disconnect unauthenticated sessions after 60s

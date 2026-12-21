@@ -999,6 +999,12 @@ int main() {
     // Invalid appointments and revocations throw appropriate exceptions
     test::expect_throws<std::out_of_range>(
         [&]() { (void)race.appoint_governor(0); });
+    test::expect_throws<std::out_of_range>(
+        [&]() { (void)race.appoint_governor(MAX_GOVERNOR_ID + 1); });
+    test::expect_throws<std::out_of_range>([&]() {
+      (void)race.appoint_governor(
+          std::numeric_limits<governor_t::value_type>::max());
+    });
     test::expect_throws<std::invalid_argument>(
         [&]() { (void)race.appoint_governor(Race::leader_id); });
     test::expect_throws<std::invalid_argument>(
@@ -1017,6 +1023,33 @@ int main() {
     test::expect_throws<std::out_of_range>([&]() {
       RacePersistence::restore_governors(restored, std::move(bad_govs));
     });
+
+    // Auto-assignment avoids INT_MAX overflow on legacy persisted IDs, reuses
+    // lowest unused ID >= 2, and enforces MAX_GOVERNORS without blocking
+    // updates to an already-appointed slot
+    Race capped{};
+    std::flat_map<governor_t, Race::gov> legacy_govs;
+    legacy_govs[Race::leader_id] = Race::gov{};
+    legacy_govs[governor_t{2}] = Race::gov{};
+    legacy_govs[governor_t{2}].name = "KeepGov2";
+    legacy_govs[governor_t{
+        std::numeric_limits<governor_t::value_type>::max()}] = Race::gov{};
+    RacePersistence::restore_governors(capped, std::move(legacy_govs));
+    test::expect_eq(capped.appoint_governor(), governor_t{3});
+    test::expect_eq(capped.governor(2).name, "KeepGov2");
+    capped.revoke_governor(2);
+    test::expect_eq(capped.appoint_governor(), governor_t{2});
+    while (capped.active_governors().size() < MAX_GOVERNORS) {
+      (void)capped.appoint_governor();
+    }
+    test::expect_false(capped.next_available_governor_id().has_value());
+    test::expect_throws<std::out_of_range>(
+        [&]() { (void)capped.appoint_governor(); });
+    test::expect_throws<std::out_of_range>(
+        [&]() { (void)capped.appoint_governor(MAX_GOVERNOR_ID); });
+    capped.appoint_governor(2, {.name = "ReplacedGov2"});
+    test::expect_eq(capped.governor(2).name, "ReplacedGov2");
+    test::expect_eq(capped.active_governors().size(), MAX_GOVERNORS);
     std::println(std::cout, "  ✓ Race governor encapsulation methods verified");
   }
 

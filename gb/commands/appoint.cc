@@ -19,12 +19,17 @@ bool appoint(CommandArgs args, GameObj& g) {
 
   if (!args.has_at_least(2)) {
     const std::string_view password = args.word("password");
-    governor_t gov{0};
+    const auto next_id =
+        g.entity_manager.peek_race(Playernum)->next_available_governor_id();
+    if (!next_id) {
+      throw CommandRejected(std::format(
+          "Maximum number of governors ({}) reached.\n", MAX_GOVERNORS));
+    }
     g.entity_manager.mutate_race(Playernum, [&](Race& race) {
-      gov = race.appoint_governor({.password = std::string{password}});
+      race.appoint_governor(*next_id, {.password = std::string{password}});
     });
     g.present(GB::presentation::GovernorAppointedResult{
-        .governor = gov,
+        .governor = *next_id,
         .auto_assigned = true,
     });
     return true;
@@ -33,22 +38,28 @@ bool appoint(CommandArgs args, GameObj& g) {
   const governor_t gov{args.positive<governor_t::value_type>("governor")};
   const std::string_view password = args.word("password");
 
-  bool success = false;
-  g.entity_manager.mutate_race(Playernum, [&](Race& race) {
-    if (Race::is_leader(gov) || race.has_governor(gov)) {
-      g.out << "That governor is already appointed.\n";
-      return;
-    }
-    race.appoint_governor(gov, {.password = std::string{password}});
-    success = true;
-  });
-  if (success) {
-    g.present(GB::presentation::GovernorAppointedResult{
-        .governor = gov,
-        .auto_assigned = false,
-    });
+  if (gov.value > MAX_GOVERNOR_ID) {
+    throw UsageError(std::format("Governor ID must be between 2 and {}.\n",
+                                 MAX_GOVERNOR_ID));
   }
-  return success;
+
+  const auto& current_race = *g.entity_manager.peek_race(Playernum);
+  if (Race::is_leader(gov) || current_race.has_governor(gov)) {
+    throw CommandRejected("That governor is already appointed.\n");
+  }
+  if (current_race.active_governors().size() >= MAX_GOVERNORS) {
+    throw CommandRejected(std::format(
+        "Maximum number of governors ({}) reached.\n", MAX_GOVERNORS));
+  }
+
+  g.entity_manager.mutate_race(Playernum, [&](Race& race) {
+    race.appoint_governor(gov, {.password = std::string{password}});
+  });
+  g.present(GB::presentation::GovernorAppointedResult{
+      .governor = gov,
+      .auto_assigned = false,
+  });
+  return true;
 }
 
 const CommandDescriptor appoint_cmd{

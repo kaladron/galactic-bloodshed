@@ -779,41 +779,72 @@ public:
     std::optional<toggletype> toggle{std::nullopt};
   };
 
-  /// \brief Appoints a new governor at the next available ID (>= 2) with
-  /// default settings, returning the assigned governor ID.
+  /// \brief Returns the lowest unassigned subordinate governor ID in
+  /// `[2, MAX_GOVERNOR_ID]`, or `std::nullopt` if the race is already at
+  /// `MAX_GOVERNORS` or no ID in that range is free.
+  [[nodiscard]] std::optional<governor_t>
+  next_available_governor_id() const noexcept {
+    if (governors_.size() >= MAX_GOVERNORS) {
+      return std::nullopt;
+    }
+    for (governor_t::value_type candidate = leader_id.value + 1;
+         candidate <= MAX_GOVERNOR_ID; ++candidate) {
+      const governor_t id{candidate};
+      if (!governors_.contains(id)) {
+        return id;
+      }
+    }
+    return std::nullopt;
+  }
+
+  /// \brief Appoints a new governor at the lowest available ID in
+  /// `[2, MAX_GOVERNOR_ID]` with default settings, returning the assigned ID.
+  /// Throws `std::out_of_range` if the race is already at `MAX_GOVERNORS` or
+  /// no ID is free.
   governor_t appoint_governor() {
     return appoint_governor(GovernorSpec{});
   }
 
-  /// \brief Appoints a new governor at the next available ID (>= 2),
-  /// inheriting default home scope from the race leader, and returns the
-  /// assigned governor ID.
+  /// \brief Appoints a new governor at the lowest available ID in
+  /// `[2, MAX_GOVERNOR_ID]`, inheriting default home scope from the race
+  /// leader, and returns the assigned governor ID.
+  /// Throws `std::out_of_range` if the race is already at `MAX_GOVERNORS` or
+  /// no ID is free.
   governor_t appoint_governor(GovernorSpec spec) {
-    const governor_t next_id{
-        std::max(leader_id.value + 1, governors_.rbegin()->first.value + 1)};
-    appoint_governor(next_id, std::move(spec));
-    return next_id;
+    const auto next_id = next_available_governor_id();
+    if (!next_id) {
+      throw std::out_of_range(
+          std::format("Cannot exceed maximum of {} governors", MAX_GOVERNORS));
+    }
+    appoint_governor(*next_id, std::move(spec));
+    return *next_id;
   }
 
   /// \brief Appoints and activates a governor slot with default settings,
   /// inheriting default home scope from the race leader.
-  /// Throws `std::out_of_range` if `id < 1` or `std::invalid_argument` if
-  /// `is_leader(id)`.
+  /// Throws `std::out_of_range` if `id` is outside `[1, MAX_GOVERNOR_ID]` or
+  /// inserting a new governor would exceed `MAX_GOVERNORS`, or
+  /// `std::invalid_argument` if `is_leader(id)`.
   gov& appoint_governor(governor_t id) {
     return appoint_governor(id, GovernorSpec{});
   }
 
   /// \brief Appoints and activates a governor slot, inheriting default and home
   /// scope from the race leader.
-  /// Throws `std::out_of_range` if `id < 1` or `std::invalid_argument` if
-  /// `is_leader(id)`.
+  /// Throws `std::out_of_range` if `id` is outside `[1, MAX_GOVERNOR_ID]` or
+  /// inserting a new governor would exceed `MAX_GOVERNORS`, or
+  /// `std::invalid_argument` if `is_leader(id)` or `spec.money < 0`.
   gov& appoint_governor(governor_t id, GovernorSpec spec) {
-    if (id.value < 1) {
+    if (id.value < 1 || id.value > MAX_GOVERNOR_ID) {
       throw std::out_of_range(
           std::format("Governor ID {} out of range", id.value));
     }
     if (is_leader(id)) {
       throw std::invalid_argument("Cannot appoint the race leader slot");
+    }
+    if (!governors_.contains(id) && governors_.size() >= MAX_GOVERNORS) {
+      throw std::out_of_range(
+          std::format("Cannot exceed maximum of {} governors", MAX_GOVERNORS));
     }
     if (spec.money < 0) {
       throw std::invalid_argument(

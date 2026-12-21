@@ -8,10 +8,11 @@
 
 ## Description
     This command initializes and assigns a password for a new governor for
-your race. If a governor number (>= 2) is omitted, the lowest available
-unassigned governor number is automatically selected. Use the governors
-command to check the status of your appointed governors. If a governor slot
-is currently appointed and you wish to reuse that number, use the revoke
+your race. If a governor number (2..99) is omitted, the lowest available
+unassigned governor number in that range is automatically selected. A race may
+have at most 64 active governors at once (including Governor 1). Use the
+governors command to check the status of your appointed governors. If a governor
+slot is currently appointed and you wish to reuse that number, use the revoke
 command to remove the governor first.
 
 ## Example

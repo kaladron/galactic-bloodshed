@@ -766,6 +766,146 @@ int main() {
         "✓ Telnet escaped IAC, lone IAC, and unterminated SB verified");
   }
 
+  // Unterminated line bounds, exact MAX_COMMAND_LEN boundaries, and pipelining
+  {
+    auto make_pair = [&](asio::io_context& io, MockSessionRegistry& registry) {
+      asio::ip::tcp::acceptor acceptor(
+          io, asio::ip::tcp::endpoint(asio::ip::address_v6::loopback(), 0));
+      asio::ip::tcp::socket client(io);
+      client.connect(acceptor.local_endpoint());
+      client.set_option(asio::ip::tcp::no_delay(true));
+      auto session = Session::create(acceptor.accept(), em, registry);
+      session->start();
+      return std::pair{std::move(client), std::move(session)};
+    };
+    auto send_chunk = [](asio::io_context& io, asio::ip::tcp::socket& client,
+                         std::string_view data) {
+      io.poll();
+      while (!data.empty()) {
+        data.remove_prefix(client.write_some(asio::buffer(data)));
+      }
+      io.run_one();
+      io.poll();
+    };
+
+    const std::string max_a(MAX_COMMAND_LEN, 'A');
+    const std::string max_b(MAX_COMMAND_LEN, 'B');
+
+    // Exact MAX_COMMAND_LEN with \n, split \r\n, and pipelined reads succeed
+    {
+      asio::io_context io;
+      MockSessionRegistry registry;
+      auto [client, session] = make_pair(io, registry);
+
+      send_chunk(io, client, max_a + "\n");
+      test::expect_false(session->is_disconnected());
+      test::expect_eq(session->pop_input(), max_a);
+
+      // Split across 3 reads: MAX_COMMAND_LEN, trailing '\r', then '\n'
+      send_chunk(io, client, max_b);
+      test::expect_false(session->is_disconnected());
+      send_chunk(io, client, "\r");
+      test::expect_false(session->is_disconnected());
+      send_chunk(io, client, "\n");
+      test::expect_false(session->is_disconnected());
+      test::expect_eq(session->pop_input(), max_b);
+
+      // Multiple pipelined exact-max lines in a single read (> MAX_COMMAND_LEN
+      // total chunk size) all enqueue cleanly
+      send_chunk(io, client, max_a + "\n" + max_b + "\r\nthird\n");
+      test::expect_false(session->is_disconnected());
+      test::expect_eq(session->pop_input(), max_a);
+      test::expect_eq(session->pop_input(), max_b);
+      test::expect_eq(session->pop_input(), "third");
+      test::expect_false(session->has_pending_input());
+    }
+
+    // Unterminated MAX_COMMAND_LEN + 1 non-'\r' disconnects promptly
+    {
+      asio::io_context io;
+      MockSessionRegistry registry;
+      auto [client, session] = make_pair(io, registry);
+
+      send_chunk(io, client, max_a);
+      test::expect_false(session->is_disconnected());
+      send_chunk(io, client, "X");
+      test::expect_true(session->is_disconnected());
+      test::expect_false(session->has_pending_input());
+    }
+
+    // Unterminated MAX_COMMAND_LEN + '\r' + extra byte disconnects promptly
+    {
+      asio::io_context io;
+      MockSessionRegistry registry;
+      auto [client, session] = make_pair(io, registry);
+
+      send_chunk(io, client, max_a + "\r");
+      test::expect_false(session->is_disconnected());
+      send_chunk(io, client, "\r");
+      test::expect_true(session->is_disconnected());
+      test::expect_false(session->has_pending_input());
+    }
+
+    // Stateful Telnet parsing split byte-by-byte across TCP reads, plus
+    // oversized subnegotiation discard and recovery
+    {
+      asio::io_context io;
+      MockSessionRegistry registry;
+      auto [client, session] = make_pair(io, registry);
+      auto send_bytes = [&](std::string_view bytes) {
+        for (char ch : bytes) {
+          send_chunk(io, client, std::string_view(&ch, 1));
+        }
+      };
+
+      // Split escaped IAC, WILL TTYPE (only one expecting a reply), WILL SGA,
+      // DO TTYPE, WONT/DONT, and TTYPE IS across single-byte reads
+      using namespace std::string_view_literals;
+      send_bytes("hi\xff\xff!"sv);
+      send_bytes(
+          "\xff\xfb\x18\xff\xfb\x03\xff\xfd\x18\xff\xfc\x01\xff\xfe\x01"sv);
+      send_bytes("\xff\xfa\x18\x00xterm-256color\xff\xf0\r\n"sv);
+
+      test::expect_false(session->is_disconnected());
+      test::expect_eq(session->pop_input(), "hi\xff!"sv);
+      test::expect_eq(session->terminal_type(), "xterm-256color");
+      test::expect_true(session->color());
+
+      std::array<char, 6> reply{};
+      std::size_t got = 0;
+      while (got < reply.size()) {
+        got += client.read_some(
+            asio::buffer(reply.data() + got, reply.size() - got));
+      }
+      test::expect_eq(std::string_view(reply.data(), reply.size()),
+                      "\xff\xfa\x18\x01\xff\xf0"sv);
+      io.poll();
+      test::expect_eq(client.available(), 0U);
+
+      // Empty, non-TTYPE, non-IS, and oversized SB..SE sequences (including
+      // escaped IAC IAC followed by SE and an embedded IAC NOP) leave TTYPE
+      // untouched without leaking bytes; a later valid TTYPE still applies
+      send_bytes(
+          "\xff\xfa\xff\xf0\xff\xfa\x01\x00x\xff\xf0\xff\xfa\x18\x01\xff\xf0"sv);
+      send_bytes("\xff\xfa\x18\x00vt\xff\xff\xf0"sv);
+      send_chunk(io, client, std::string(256, 'z'));
+      send_bytes("\xff\xf1\xff\xf0"
+                 "after\n"sv);
+
+      test::expect_false(session->is_disconnected());
+      test::expect_eq(session->terminal_type(), "xterm-256color");
+      test::expect_eq(session->pop_input(), "after");
+
+      send_bytes("\xff\xfa\x18\x00vt100\xff\xf0"sv);
+      test::expect_eq(session->terminal_type(), "vt100");
+      test::expect_false(session->color());
+    }
+
+    std::println(std::cout,
+                 "✓ Unterminated line bounds and byte-split Telnet state "
+                 "machine verified");
+  }
+
   std::println(std::cout, "\n✅ All session module tests passed!");
   return 0;
 }

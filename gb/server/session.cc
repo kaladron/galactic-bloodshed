@@ -79,108 +79,130 @@ void Session::send(const OutputBuffer& buffer) {
 }
 
 namespace {
-struct ByteReader {
-  std::string_view rem;
+constexpr unsigned char telnet_se = 0xF0;
+constexpr unsigned char telnet_sb = 0xFA;
+constexpr unsigned char telnet_will = 0xFB;
+constexpr unsigned char telnet_wont = 0xFC;
+constexpr unsigned char telnet_do = 0xFD;
+constexpr unsigned char telnet_dont = 0xFE;
+constexpr unsigned char telnet_iac = 0xFF;
+constexpr unsigned char telnet_opt_ttype = 0x18;
+constexpr unsigned char telnet_ttype_is = 0x00;
 
-  [[nodiscard]] bool empty() const noexcept {
-    return rem.empty();
-  }
-  [[nodiscard]] std::size_t size() const noexcept {
-    return rem.size();
-  }
-
-  [[nodiscard]] unsigned char at(std::size_t offset) const {
-    return static_cast<unsigned char>(rem.at(offset));
-  }
-
-  void consume(std::size_t count = 1) noexcept {
-    rem.remove_prefix(std::min(count, rem.size()));
-  }
-};
+[[nodiscard]] constexpr bool is_telnet_option_cmd(unsigned char cmd) noexcept {
+  return cmd == telnet_will || cmd == telnet_wont || cmd == telnet_do ||
+         cmd == telnet_dont;
+}
 }  // namespace
 
 std::string Session::process_telnet_sequences(std::string_view raw) {
-  static constexpr unsigned char TELNET_IAC = 0xFF;
-  static constexpr unsigned char TELNET_SB = 0xFA;
-  static constexpr unsigned char TELNET_WILL = 0xFB;
-  static constexpr unsigned char TELNET_WONT = 0xFC;
-  static constexpr unsigned char TELNET_DO = 0xFD;
-  static constexpr unsigned char TELNET_DONT = 0xFE;
-  static constexpr unsigned char TELNET_OPT_TTYPE = 0x18;
-  static constexpr unsigned char TELNET_TTYPE_IS = 0x00;
-
-  if (raw.find(static_cast<char>(TELNET_IAC)) == std::string_view::npos) {
+  // Fast path only when not already inside a split Telnet sequence.
+  if (telnet_state_ == TelnetState::Data &&
+      raw.find(static_cast<char>(telnet_iac)) == std::string_view::npos) {
     return std::string(raw);
   }
 
   std::string clean;
   clean.reserve(raw.size());
-  ByteReader reader{raw};
-
-  while (!reader.empty()) {
-    const auto byte = reader.at(0);
-    if (byte != TELNET_IAC) {
-      clean.push_back(static_cast<char>(byte));
-      reader.consume(1);
-      continue;
-    }
-
-    if (reader.size() < 2) {
-      // Trailing lone IAC
-      reader.consume(1);
-      break;
-    }
-
-    const auto cmd = reader.at(1);
-    if (cmd == TELNET_IAC) {
-      clean.push_back(static_cast<char>(TELNET_IAC));
-      reader.consume(2);
-      continue;
-    }
-
-    if (cmd == TELNET_WILL || cmd == TELNET_WONT || cmd == TELNET_DO ||
-        cmd == TELNET_DONT) {
-      if (reader.size() >= 3) {
-        const auto opt = reader.at(2);
-        if (cmd == TELNET_WILL && opt == TELNET_OPT_TTYPE) {
-          queue_for_write(std::string("\xff\xfa\x18\x01\xff\xf0", 6));
-        }
-        reader.consume(3);
-      } else {
-        reader.consume(reader.size());
-      }
-      continue;
-    }
-
-    if (cmd == TELNET_SB) {
-      constexpr std::string_view iac_se{"\xff\xf0", 2};
-      const auto se_pos = reader.rem.find(iac_se);
-      if (se_pos == std::string_view::npos) {
-        // Unterminated IAC SB: consume remaining bytes without updating
-        // terminal type
-        reader.consume(reader.size());
-        continue;
-      }
-
-      if (se_pos >= 4 && reader.at(2) == TELNET_OPT_TTYPE &&
-          reader.at(3) == TELNET_TTYPE_IS) {
-        terminal_type_.assign(reader.rem.substr(4, se_pos - 4));
-        terminal_capabilities_ =
-            GB::presentation::detect_terminal_capabilities(terminal_type_);
-        game_obj_.set_color(terminal_capabilities_.color);
-      }
-
-      reader.consume(se_pos + iac_se.size());
-      continue;
-    }
-
-    reader.consume(2);
+  for (char ch : raw) {
+    process_telnet_byte(static_cast<unsigned char>(ch), clean);
   }
-
   return clean;
 }
 
+void Session::process_telnet_byte(unsigned char byte, std::string& clean) {
+  switch (telnet_state_) {
+    case TelnetState::Data:
+      if (byte == telnet_iac) {
+        telnet_state_ = TelnetState::Iac;
+      } else {
+        clean.push_back(static_cast<char>(byte));
+      }
+      return;
+    case TelnetState::Iac:
+      handle_telnet_iac(byte, clean);
+      return;
+    case TelnetState::IacOption:
+      if (telnet_command_ == telnet_will && byte == telnet_opt_ttype) {
+        queue_for_write(std::string("\xff\xfa\x18\x01\xff\xf0", 6));
+      }
+      telnet_command_ = 0;
+      telnet_state_ = TelnetState::Data;
+      return;
+    case TelnetState::Subnegotiation:
+      if (byte == telnet_iac) {
+        telnet_state_ = TelnetState::SubnegotiationIac;
+      } else {
+        handle_telnet_subneg_byte(byte);
+      }
+      return;
+    case TelnetState::SubnegotiationIac:
+      handle_telnet_subneg_iac(byte);
+      return;
+  }
+}
+
+void Session::handle_telnet_iac(unsigned char byte, std::string& clean) {
+  if (byte == telnet_iac) {
+    clean.push_back(static_cast<char>(telnet_iac));
+    telnet_state_ = TelnetState::Data;
+    return;
+  }
+  if (is_telnet_option_cmd(byte)) {
+    telnet_command_ = byte;
+    telnet_state_ = TelnetState::IacOption;
+    return;
+  }
+  if (byte == telnet_sb) {
+    telnet_subneg_buffer_.clear();
+    telnet_subneg_overflow_ = false;
+    telnet_state_ = TelnetState::Subnegotiation;
+    return;
+  }
+  // Two-byte Telnet command (e.g. NOP, GA, AYT): consume and return to data.
+  telnet_state_ = TelnetState::Data;
+}
+
+void Session::handle_telnet_subneg_byte(unsigned char byte) {
+  if (telnet_subneg_buffer_.size() < max_telnet_subneg_len) {
+    telnet_subneg_buffer_.push_back(static_cast<char>(byte));
+  } else {
+    telnet_subneg_overflow_ = true;
+  }
+}
+
+void Session::handle_telnet_subneg_iac(unsigned char byte) {
+  if (byte == telnet_se) {
+    finish_telnet_subnegotiation();
+    telnet_state_ = TelnetState::Data;
+    return;
+  }
+  if (byte == telnet_iac) {
+    handle_telnet_subneg_byte(telnet_iac);
+    telnet_state_ = TelnetState::Subnegotiation;
+    return;
+  }
+  // Ignore embedded two-byte Telnet command inside subnegotiation (RFC 854).
+  telnet_state_ = TelnetState::Subnegotiation;
+}
+
+void Session::finish_telnet_subnegotiation() {
+  if (!telnet_subneg_overflow_ && telnet_subneg_buffer_.size() >= 2 &&
+      static_cast<unsigned char>(telnet_subneg_buffer_[0]) ==
+          telnet_opt_ttype &&
+      static_cast<unsigned char>(telnet_subneg_buffer_[1]) == telnet_ttype_is) {
+    terminal_type_.assign(telnet_subneg_buffer_.data() + 2,
+                          telnet_subneg_buffer_.size() - 2);
+    terminal_capabilities_ =
+        GB::presentation::detect_terminal_capabilities(terminal_type_);
+    game_obj_.set_color(terminal_capabilities_.color);
+  }
+  telnet_subneg_buffer_.clear();
+  telnet_subneg_overflow_ = false;
+}
+
 bool Session::enqueue_complete_lines() {
+  constexpr auto max_command_len = static_cast<std::size_t>(MAX_COMMAND_LEN);
   for (auto newline_pos = line_buffer_.find('\n');
        newline_pos != std::string::npos;
        newline_pos = line_buffer_.find('\n')) {
@@ -196,7 +218,7 @@ bool Session::enqueue_complete_lines() {
     if (!line.empty() && line.back() == '\r') {
       line.pop_back();
     }
-    if (line.size() > MAX_COMMAND_LEN) {
+    if (line.size() > max_command_len) {
       GB::log::warn("Disconnecting client (command exceeds MAX_COMMAND_LEN)");
       disconnect();
       return false;
@@ -204,6 +226,17 @@ bool Session::enqueue_complete_lines() {
     if (!line.empty()) {
       input_queue_.push_back(std::move(line));
     }
+  }
+
+  // Allow one extra trailing '\r' in an unterminated line so a split '\r\n'
+  // terminating an exact MAX_COMMAND_LEN command stays buffered.
+  const std::size_t max_unterminated =
+      max_command_len + (line_buffer_.ends_with('\r') ? 1U : 0U);
+  if (line_buffer_.size() > max_unterminated) {
+    GB::log::warn("Disconnecting client (command exceeds MAX_COMMAND_LEN)");
+    line_buffer_.clear();
+    disconnect();
+    return false;
   }
   return true;
 }

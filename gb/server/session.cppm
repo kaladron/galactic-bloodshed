@@ -185,17 +185,39 @@ public:
   }
 
 private:
+  enum class TelnetState : std::uint8_t {
+    Data,
+    Iac,
+    IacOption,
+    Subnegotiation,
+    SubnegotiationIac,
+  };
+
   void do_read();
   void do_write();
   void queue_for_write(std::string content);  // Internal: add to write queue
   std::string process_telnet_sequences(std::string_view raw);
+  void process_telnet_byte(unsigned char byte, std::string& clean);
+  void handle_telnet_iac(unsigned char byte, std::string& clean);
+  void handle_telnet_subneg_byte(unsigned char byte);
+  void handle_telnet_subneg_iac(unsigned char byte);
+  void finish_telnet_subnegotiation();
   bool enqueue_complete_lines();
 
-  static constexpr std::size_t read_chunk_buffer_size = MAX_COMMAND_LEN * 16;
+  static constexpr std::size_t read_chunk_buffer_size =
+      static_cast<std::size_t>(MAX_COMMAND_LEN) * 16;
+  // RFC 1091 caps TTYPE names at 40 bytes; 128 bytes comfortably covers the
+  // option/subcommand prefix and any real terminal name without unbounded
+  // buffering on malformed subnegotiations.
+  static constexpr std::size_t max_telnet_subneg_len = 128;
 
   asio::ip::tcp::socket socket_;
   std::array<char, read_chunk_buffer_size> read_chunk_{};
   std::string line_buffer_;
+  std::string telnet_subneg_buffer_;
+  TelnetState telnet_state_ = TelnetState::Data;
+  unsigned char telnet_command_ = 0;
+  bool telnet_subneg_overflow_ = false;
   std::string out_buffer_;               // Where send() writes go
   std::deque<std::string> write_queue_;  // Pending async writes (internal)
   std::deque<std::string> input_queue_;

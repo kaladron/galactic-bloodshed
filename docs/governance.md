@@ -160,7 +160,7 @@ Interstellar communication in Galactic Bloodshed is divided into private telegra
   3. **Business**: Interstellar commodity transfers, market sales, and commerce.
   4. **Bulletins**: General announcements, server updates, and player notices.
 - **Independent Read Watermarks**: Each governor independently tracks their last-read article ID across all four categories. Reading news updates the governor's watermark to the latest article ID, preventing redundant repeats during subsequent reads.
-- **Message Formatting Delimiters**: In public broadcasts, semicolons (`;`) are automatically converted into line breaks (`\n`) and vertical pipes (`|`) into tabular tab stops (`\t`).
+- **Literal Bulletin Text**: Public news bulletins posted with `post` are stored verbatim; semicolons (`;`) and vertical pipes (`|`) are preserved literally rather than converted into line breaks or tabs.
 
 ---
 

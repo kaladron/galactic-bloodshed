@@ -57,6 +57,12 @@ struct JsonEnvelope {
   const T* data{nullptr};
 };
 
+/// Glaze serialization options for wire-protocol JSON envelopes, escaping C0
+/// control characters (`0x00`–`0x1F`) to valid RFC 8259 sequences.
+struct JsonEnvelopeOpts : glz::opts {
+  bool escape_control_characters = true;
+};
+
 /// Serializes `data` into a newline-delimited JSON envelope:
 /// `{"type":"<type>","data":<json>}\n`.
 /// Uses a single named return variable (`out`) for guaranteed NRVO.
@@ -65,7 +71,7 @@ template <typename T>
                                                const T& data) {
   std::string out;
   const JsonEnvelope<T> envelope{.type = type, .data = &data};
-  if (const auto ec = glz::write_json(envelope, out); !ec) {
+  if (const auto ec = glz::write<JsonEnvelopeOpts{}>(envelope, out); !ec) {
     out.push_back('\n');
   }
   return out;

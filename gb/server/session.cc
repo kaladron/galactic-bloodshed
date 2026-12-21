@@ -101,6 +101,85 @@ constexpr unsigned char telnet_ttype_is = 0x00;
   return cmd == telnet_will || cmd == telnet_wont || cmd == telnet_do ||
          cmd == telnet_dont;
 }
+
+[[nodiscard]] constexpr bool in_range(unsigned char byte, unsigned char lo,
+                                      unsigned char hi) noexcept {
+  return byte >= lo && byte <= hi;
+}
+
+[[nodiscard]] constexpr bool is_utf8_cont(unsigned char byte) noexcept {
+  return (byte & 0xC0U) == 0x80U;
+}
+
+[[nodiscard]] constexpr bool is_valid_utf8_2(std::string_view text) noexcept {
+  return text.size() >= 2U && is_utf8_cont(static_cast<unsigned char>(text[1]));
+}
+
+[[nodiscard]] constexpr bool is_valid_utf8_3(std::string_view text) noexcept {
+  if (text.size() < 3U) return false;
+  const auto b0 = static_cast<unsigned char>(text[0]);
+  const auto b1 = static_cast<unsigned char>(text[1]);
+  const auto b2 = static_cast<unsigned char>(text[2]);
+  const unsigned char lo = (b0 == 0xE0U) ? 0xA0U : 0x80U;
+  const unsigned char hi = (b0 == 0xEDU) ? 0x9FU : 0xBFU;
+  return in_range(b1, lo, hi) && is_utf8_cont(b2);
+}
+
+[[nodiscard]] constexpr bool is_valid_utf8_4(std::string_view text) noexcept {
+  if (text.size() < 4U) return false;
+  const auto b0 = static_cast<unsigned char>(text[0]);
+  const auto b1 = static_cast<unsigned char>(text[1]);
+  const auto b2 = static_cast<unsigned char>(text[2]);
+  const auto b3 = static_cast<unsigned char>(text[3]);
+  const unsigned char lo = (b0 == 0xF0U) ? 0x90U : 0x80U;
+  const unsigned char hi = (b0 == 0xF4U) ? 0x8FU : 0xBFU;
+  return in_range(b1, lo, hi) && is_utf8_cont(b2) && is_utf8_cont(b3);
+}
+
+// Returns the byte length of a valid RFC 3629 UTF-8 scalar value at the start
+// of a non-empty view, or 0 if the leading sequence is malformed or truncated.
+[[nodiscard]] constexpr std::size_t
+utf8_sequence_length(std::string_view text) noexcept {
+  const auto lead = static_cast<unsigned char>(text[0]);
+  if (lead < 0x80U) return 1U;
+  if (in_range(lead, 0xC2U, 0xDFU)) return is_valid_utf8_2(text) ? 2U : 0U;
+  if (in_range(lead, 0xE0U, 0xEFU)) return is_valid_utf8_3(text) ? 3U : 0U;
+  if (in_range(lead, 0xF0U, 0xF4U)) return is_valid_utf8_4(text) ? 4U : 0U;
+  return 0U;
+}
+
+// Matches C0 (U+0000..U+001F), DEL (U+007F), and C1 (U+0080..U+009F) controls.
+[[nodiscard]] constexpr bool is_control_scalar(std::string_view seq,
+                                               std::size_t len) noexcept {
+  if (len == 1U) {
+    return !in_range(static_cast<unsigned char>(seq[0]), 0x20U, 0x7EU);
+  }
+  if (len == 2U) {
+    return static_cast<unsigned char>(seq[0]) == 0xC2U &&
+           static_cast<unsigned char>(seq[1]) <= 0x9FU;
+  }
+  return false;
+}
+
+[[nodiscard]] std::string sanitize_wire_line(std::string_view raw) {
+  std::string clean;
+  clean.reserve(raw.size());
+  std::size_t pos = 0;
+  while (pos < raw.size()) {
+    const std::string_view rest = raw.substr(pos);
+    const std::size_t len = utf8_sequence_length(rest);
+    if (len == 0U) {
+      // Drop malformed bytes one at a time so adjacent valid text survives.
+      ++pos;
+      continue;
+    }
+    if (!is_control_scalar(rest, len)) {
+      clean.append(rest.substr(0, len));
+    }
+    pos += len;
+  }
+  return clean;
+}
 }  // namespace
 
 std::string Session::process_telnet_sequences(std::string_view raw) {
@@ -224,17 +303,22 @@ bool Session::enqueue_complete_lines() {
       return false;
     }
 
-    std::string line = line_buffer_.substr(0, newline_pos);
-    line_buffer_.erase(0, newline_pos + 1);
-
-    if (!line.empty() && line.back() == '\r') {
-      line.pop_back();
+    std::string_view raw =
+        std::string_view(line_buffer_).substr(0, newline_pos);
+    if (raw.ends_with('\r')) {
+      raw.remove_suffix(1);
     }
-    if (line.size() > max_command_len) {
+    // Enforce MAX_COMMAND_LEN before stripping so oversized control-byte lines
+    // still disconnect instead of shrinking to empty.
+    if (raw.size() > max_command_len) {
       GB::log::warn("Disconnecting client (command exceeds MAX_COMMAND_LEN)");
+      line_buffer_.erase(0, newline_pos + 1);
       disconnect();
       return false;
     }
+
+    std::string line = sanitize_wire_line(raw);
+    line_buffer_.erase(0, newline_pos + 1);
     if (!line.empty()) {
       input_queue_.push_back(std::move(line));
     }

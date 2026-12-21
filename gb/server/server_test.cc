@@ -951,16 +951,18 @@ void test_server_command_logging() {
   }
 
   // All policy logs commands with scope, skips whitespace-only lines, and
-  // escapes embedded control characters.
+  // records wire lines after Session strips embedded control characters
+  // (GB::log escaping itself is tested directly in log_test).
   server.set_command_log_policy(CommandLogPolicy::all());
   {
     std::ostringstream logs;
     GB::log::ScopedSink sink{logs};
     send_line(mortal, "   \t  ");
     send_line(mortal, "who\r\x1b[31m");
-    test::expect_contains(
-        logs.str(), "[INFO] CMD [2,1] scope=STAR(snum=1) who\\r\\x1b[31m\n");
-    test::expect_not_contains(logs.str(), "   \\t  ");
+    test::expect_contains(logs.str(),
+                          "[INFO] CMD [2,1] scope=STAR(snum=1) who[31m\n");
+    test::expect_not_contains(logs.str(), "     ");
+    test::expect_eq(std::ranges::count(logs.str(), '\n'), 1);
   }
 
   // Selected policy logs only matching players, and tags emulated commands

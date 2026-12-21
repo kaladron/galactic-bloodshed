@@ -79,14 +79,12 @@ int main() {
   test::expect_true(all_declaration.empty());
   std::println(std::cout, "All news purged successfully");
 
-  // Test post() function (high-level API)
+  // Test post() stores ';' and '|' verbatim without delimiter rewriting
   post(em, "Test message;with special|chars", NewsType::ANNOUNCE);
   auto final_items = news_repo.get_since(NewsType::ANNOUNCE);
   test::expect_eq(final_items.size(), 1);
-  // Check that special chars were replaced (';' -> '\n', '|' -> '\t')
-  test::expect_contains(final_items[0].message, "\n");
-  test::expect_contains(final_items[0].message, "\t");
-  std::println(std::cout, "Special character replacement working correctly");
+  test::expect_eq(final_items[0].message, "Test message;with special|chars");
+  std::println(std::cout, "post() preserves literal punctuation correctly");
 
   std::println(std::cout, "\nAll news repository tests passed! ✅");
   return 0;

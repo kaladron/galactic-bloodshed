@@ -5,6 +5,7 @@
 /// dispatch, and entity std::formatter specializations.
 
 import dallib;
+import glaze.json;
 import gb.entities;
 import gb.mechanics;
 import gb.services;
@@ -23,6 +24,11 @@ struct SampleCommandResult {
   Temperature temperature{22};
   Coordinates sector{4, 7};
   std::string status{"launched"};
+};
+
+struct DecodedMessageEnvelope {
+  std::string type;
+  GB::presentation::MessageView data;
 };
 
 namespace {
@@ -1783,6 +1789,38 @@ void test_render_ascii_orbit_map_coordinate_bounds() {
   test::expect_eq(std::ranges::count(bounds_map, '*'), 4);
 }
 
+void test_render_json_envelope_escapes_control_chars() {
+  std::string all_controls;
+  all_controls.reserve(32);
+  for (unsigned char ch = 0; ch < 0x20U; ++ch) {
+    all_controls.push_back(static_cast<char>(ch));
+  }
+  const std::string long_payload = "prefix:" + all_controls + ":suffix";
+  const std::array<std::string_view, 3> cases = {
+      std::string_view{"\x1b", 1},
+      all_controls,
+      long_payload,
+  };
+
+  for (const std::string_view payload : cases) {
+    const std::string wire = GB::presentation::render_json_message(
+        GB::presentation::make_output_message(std::string(payload)));
+    test::expect_false(wire.empty());
+    test::expect_eq(wire.back(), '\n');
+    const std::string json_body = wire.substr(0, wire.size() - 1U);
+    const bool has_raw_control = std::ranges::any_of(json_body, [](char ch) {
+      return static_cast<unsigned char>(ch) < 0x20U;
+    });
+    test::expect_false(has_raw_control);
+
+    DecodedMessageEnvelope decoded{};
+    const auto ec = glz::read_json(decoded, json_body);
+    test::expect_false(static_cast<bool>(ec));
+    test::expect_eq(decoded.type, "message");
+    test::expect_eq(decoded.data.message, payload);
+  }
+}
+
 }  // namespace
 
 int main() {
@@ -1799,5 +1837,6 @@ int main() {
   test_canonical_race_block_market_combat_views();
   test_project_block_view_sparse_player_ids();
   test_render_ascii_orbit_map_coordinate_bounds();
+  test_render_json_envelope_escapes_control_chars();
   return 0;
 }

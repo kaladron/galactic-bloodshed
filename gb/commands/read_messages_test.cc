@@ -151,11 +151,11 @@ void test_read_news() {
   g.out.str("");
 
   // Post news items in all four categories using post() API
-  post(ctx.em, "Alliance treaty signed;peace declared|official",
+  post(ctx.em, "Alliance treaty signed\npeace declared\tofficial",
        NewsType::DECLARATION);
   post(ctx.em, "Battle of Vega Prime ended\n", NewsType::COMBAT);
   post(ctx.em, "Ship sale concluded\n", NewsType::TRANSFER);
-  post(ctx.em, "Server reboot announced without newline", NewsType::ANNOUNCE);
+  post(ctx.em, "Server reboot announced;details|pending", NewsType::ANNOUNCE);
 
   // Read news
   ctx.assert_dispatch_success(g, "read news");
@@ -165,7 +165,7 @@ void test_read_news() {
                         "Alliance treaty signed\npeace declared\tofficial");
   test::expect_contains(full_news, "Battle of Vega Prime ended");
   test::expect_contains(full_news, "Ship sale concluded");
-  test::expect_contains(full_news, "Server reboot announced without newline\n");
+  test::expect_contains(full_news, "Server reboot announced;details|pending\n");
   g.out.str("");
 
   // Governor's newspos array in database should have advanced to latest IDs

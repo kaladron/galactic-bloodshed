@@ -32,19 +32,15 @@ void purge(EntityManager& em) {
 }
 
 /**
- * \brief Does the actual posting of messages to the news database
+ * \brief Posts a message verbatim to the news database without delimiter
+ * rewriting.
  *
  * \param em EntityManager for news operations
  * \param msg Message to send
  * \param type Type of message.  Valid types are DECLARATION, TRANSFER, COMBAT
  * and ANNOUNCE.
  */
-void post(EntityManager& em, std::string msg, NewsType type) {
-  // msg is intentionally a copy as we fix it up in here
-  // look for special symbols
-  std::ranges::replace(msg, ';', '\n');
-  std::ranges::replace(msg, '|', '\t');
-
+void post(EntityManager& em, std::string_view msg, NewsType type) {
   em.post_news(type, msg);
 }
 

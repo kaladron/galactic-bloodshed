@@ -60,6 +60,14 @@ void test_post_bulletin_ascii_and_json() {
       .with_invalid_command("post")
       .run_matrix(g);
 
+  // Semicolons and pipes stay literal so players cannot forge extra news lines
+  ctx.assert_dispatch_success(g, "post foo;bar|baz", 0);
+  ctx.em.clear_cache();
+  const auto persisted = ctx.em.get_news_since(NewsType::ANNOUNCE, 0);
+  test::expect_false(persisted.empty());
+  test::expect_eq(persisted.back().message,
+                  "Federation \"TestGovernor\" [2,1]: foo;bar|baz\n");
+
   ctx.verify_universe_invariants();
 }
 

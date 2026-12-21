@@ -737,12 +737,13 @@ int main() {
     auto session = Session::create(std::move(server_socket), em, registry);
     session->start();
 
-    // 1. Escaped IAC (0xFF 0xFF -> 0xFF) inside a command line
+    // 1. Escaped IAC (0xFF 0xFF -> 0xFF) does not consume 'w' as a Telnet
+    // command; the resulting 0xFF byte is then stripped as invalid UTF-8.
     using namespace std::string_literals;
     client_socket.write_some(asio::buffer("hello\xff\xffworld\r\n"s));
     io.poll();
     test::expect_true(session->has_pending_input());
-    test::expect_eq(session->pop_input(), "hello\xffworld"s);
+    test::expect_eq(session->pop_input(), "helloworld"s);
 
     // 2. Trailing lone IAC is consumed safely without out-of-bounds access
     client_socket.write_some(asio::buffer("hello\xff\r\n"s));
@@ -867,7 +868,7 @@ int main() {
       send_bytes("\xff\xfa\x18\x00xterm-256color\xff\xf0\r\n"sv);
 
       test::expect_false(session->is_disconnected());
-      test::expect_eq(session->pop_input(), "hi\xff!"sv);
+      test::expect_eq(session->pop_input(), "hi!"sv);
       test::expect_eq(session->terminal_type(), "xterm-256color");
       test::expect_true(session->color());
 
@@ -998,6 +999,75 @@ int main() {
       }
       test::expect_gt(received, 0U);
       test::expect_lt(received, payload_size);
+    }
+
+    // Wire sanitization strips C0, DEL, C1 controls, and invalid UTF-8 while
+    // preserving valid UTF-8 and enforcing MAX_COMMAND_LEN before stripping
+    {
+      using namespace std::string_view_literals;
+      asio::io_context io;
+      MockSessionRegistry registry;
+      auto [client, session] = make_pair(io, registry);
+
+      // C0 controls (NUL, BEL, BS, TAB, embedded CR, ESC, US) and DEL
+      send_chunk(io, client,
+                 " ~a\x00"
+                 "b\x07"
+                 "c\x08"
+                 "d\te\rf\x1b[31mg\x1f"
+                 "h\x7f"
+                 "i\r\n"sv);
+      test::expect_eq(session->pop_input(), " ~abcdef[31mghi");
+
+      // C1 controls (U+0080, U+009B CSI, U+009F) stripped; valid 2-, 3-, and
+      // 4-byte UTF-8 boundaries preserved (U+00A0, À, é, U+0800, U+D7FF, €,
+      // U+10000, 🚀, U+10FFFF)
+      send_chunk(io, client,
+                 "\xc2\x80\xc2\x9b"
+                 "2J\xc2\x9f"
+                 "\xc2\xa0\xc3\x80\xc3\xa9\xe0\xa0\x80\xed\x9f\xbf"
+                 "\xe2\x82\xac\xf0\x90\x80\x80\xf0\x9f\x9a\x80"
+                 "\xf4\x8f\xbf\xbf\n"sv);
+      test::expect_eq(session->pop_input(),
+                      "2J\xc2\xa0\xc3\x80\xc3\xa9\xe0\xa0\x80\xed\x9f\xbf"
+                      "\xe2\x82\xac\xf0\x90\x80\x80\xf0\x9f\x9a\x80"
+                      "\xf4\x8f\xbf\xbf"sv);
+
+      // Invalid UTF-8 (lone continuation, overlong 2/3/4-byte, surrogate,
+      // above U+10FFFF, 0xF5 lead, bad continuation bytes) dropped one byte at
+      // a time so adjacent valid ASCII/UTF-8 survives
+      send_chunk(io, client,
+                 "1\x80"
+                 "2\xc0\xaf"
+                 "3\xc1\xbf"
+                 "4\xe0\x9f\x80"
+                 "5\xed\xa0\x80"
+                 "6\xf0\x8f\x80\x80"
+                 "7\xf4\x90\x80\x80"
+                 "8\xf5\x80\x80\x80"
+                 "9\xc3"
+                 "a\xe2\x82"
+                 "b\xf0\x9f"
+                 "c\x80\xf0\x9f\x9a"
+                 "d\xe2\xc3\xa9\n"sv);
+      test::expect_eq(session->pop_input(), "123456789abcd\xc3\xa9"sv);
+
+      // Truncated 2-, 3-, and 4-byte sequences at end of line
+      send_chunk(io, client, "t2\xc3\nt3\xe2\x82\nt4\xf0\x9f\x9a\n"sv);
+      test::expect_eq(session->pop_input(), "t2");
+      test::expect_eq(session->pop_input(), "t3");
+      test::expect_eq(session->pop_input(), "t4");
+
+      // All-control lines within MAX_COMMAND_LEN stay connected and enqueue
+      // nothing; MAX_COMMAND_LEN + 1 disconnects before stripping
+      send_chunk(io, client, "\x1b\x07\x00\x7f\xc2\x9b\n"sv);
+      send_chunk(io, client, std::string(MAX_COMMAND_LEN, '\x1b') + "\n");
+      test::expect_false(session->is_disconnected());
+      test::expect_false(session->has_pending_input());
+
+      send_chunk(io, client, std::string(MAX_COMMAND_LEN + 1, '\x1b') + "\n");
+      test::expect_true(session->is_disconnected());
+      test::expect_false(session->has_pending_input());
     }
 
     std::println(std::cout,

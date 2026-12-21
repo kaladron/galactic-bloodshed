@@ -8,7 +8,7 @@ The current implementation is centered on a repository-backed `EntityManager` se
 
 ## Persistence API Guarantees
 
-These are the architectural guarantees the project is converging toward. Some are already true in code today; the remaining cleanup work is tracked in [plan-database.md](plan-database.md).
+These are the architectural guarantees the project is converging toward. Most are enforced in code today; active migration plans live in the conversation artifact directory (see `AGENTS.md`).
 
 1. **SQLite details stay in the DAL.** Raw `sqlite3_*` calls, pragmas, SQL statements, and connection lifecycle belong in `dallib` only.
 2. **Repositories own serialization and table-specific persistence.** A repository may know how a `Race`, `Ship`, or `Planet` maps to storage, but it must not contain game rules.
@@ -110,20 +110,22 @@ Galactic Bloodshed uses **C++26 modules** to enforce architectural boundaries. S
 
 - **Tier 3: `gb.services`** (Service Layer) - `gb/services/services.cppm` (`gb_services` target)
   - `EntityManager`: Central entity lifecycle, caching, relational foreign-key cleanup (`destroy_ship`), and monadic transaction coordinator (`entity_manager.cppm`), using `struct EntityManager::Storage` PIMPL so `gb.repositories` is never exported in `gb.services`'s public interface
-  - `GameObj`: Per-command execution context, `UiMode` (`ASCII` or `JSON`), zero-locale `OutputBuffer` (`g.out`, `g.present()`, `g.print()`), session/emulation and full-hierarchy scope reconciliation (`reconcile_session`, `reconcile_scope`, `reconcile_ship_scope`, `emulate`), `check_commandable(const Ship&)`, and AP deduction helpers (`gameobj.cppm`)
+  - `GameObj`: Per-command execution context, `UiMode` (`ASCII` or `JSON`), zero-locale `OutputBuffer` (`g.out`, `g.present()`), session/emulation and full-hierarchy scope reconciliation (`reconcile_session`, `reconcile_scope`, `reconcile_ship_scope`, `emulate`), `check_commandable(const Ship&)`, and AP deduction helpers (`gameobj.cppm`)
   - `Place`: Hierarchical scope path parser and formatter (`place.cppm`)
   - `RaceList`, `StarList`, `PlanetList`, `ShipList`, `CommodList`, `BlockList`: RAII and readonly collection views (`entitylists.cppm`)
   - `SessionRegistry` (with transactional `SocketOutbox` staging live cross-player messages and governor/empire disconnects until `EntityManager::Transaction::commit()`, plus the in-memory `CommandLogPolicy` controlling per-player command logging) & Notification routing (`session_registry.cppm`, `notification.cppm`, `tele.cppm`)
 
-- **Tier 4: `gb.mechanics` & `gb.presentation`** (Shared Game Rules & Dual-Mode Presentation)
-  - **`gb.mechanics`** (`gb/mechanics/mechanics.cppm`, `gb_mechanics` target): Multi-entity stateless rules returning structured domain results without formatting strings or touching player output:
-    - `:navigation`: `moveship`, `do_merchant`, `followable`, `msg_OOF`, `autonav`, `dock`, `land`, `launch`, `fuel`, `order`, `load`/`unload` cargo transfers
-    - `:combat`: `shoot_ship_to_ship`, `shoot_planet_to_ship`, `shoot_ship_to_planet`, `kill_ship` (morale, Von Neumann vengeance tracking, and toxic fallout delegating retirement to `EntityManager::destroy_ship`), `execute_ship_boarding`, `execute_landed_ship_boarding`, `execute_sector_ground_assault`, `execute_afv_walk`, `domine`, `trigger_mine`
-    - `:construction`: `can_build_at_planet`, `can_build_on_ship`, `create_new_ship`, `configure_factory_blueprint`, `modify_factory_attribute`, `upgrade_single_ship`
-    - `:visibility`: `in_range`, `can_see_ship`, `optical_range`, `ships_at_star`, `get4args`
+- **Tier 4: `gb.mechanics`** (Shared Game Rules) - `gb/mechanics/mechanics.cppm` (`gb_mechanics` target)
+  - Multi-entity stateless rules returning structured domain results without touching player output *(target invariant: no `std::format` in `gb.mechanics`; legacy `std::format` calls remain across `gb/mechanics/` and are tracked for removal in Phase 6)*:
+    - `:navigation`: `moveship`, `followable`, `msg_OOF`, `do_trip`, `compute_trip_estimate`, `compute_hyperjump_fuel`, `query_ship_order`, `compute_ship_transfer_limits`, `land_single_ship`, `launch_single_ship`, fuel/order/cargo transfer helpers
+    - `:combat`: `shoot_ship_to_ship`, `shoot_planet_to_ship`, `shoot_ship_to_planet`, `fire_single_ship`, `cew_single_ship`, `bombard_planet`, `kill_ship` (morale, Von Neumann vengeance tracking, and toxic fallout delegating retirement to `EntityManager::destroy_ship`), `dock_single_ship`, `assault_single_ship`, `capture_landed_ship`, `execute_landed_ship_boarding`, `execute_sector_ground_assault`, `execute_planet_sector_movement`, `execute_afv_walk`, `domine`, `check_mine_proximity_trigger`
+    - `:construction`: `can_build_at_planet`, `can_build_on_ship`, `can_build_this`, `getship`, `getfactship`, `create_ship_by_planet`, `create_ship_by_ship`, `configure_factory_blueprint`, `modify_factory_attribute`, `upgrade_single_ship`
+    - `:visibility`: `desshow`, `build_planet_map`, `has_system_sight`, `has_planet_sight`, `is_ship_visible_to`
     - `:victory`: `create_victory_list`, `compute_power_blocks`
-  - **`gb.presentation`** (`gb/presentation/presentation.cppm`, `gb_presentation` target): Dual-mode (`UiMode::ASCII` via `std::format`/`tabulate` and `UiMode::JSON` via `glaze`) view models, result renderers, and telegram/news bulletin formatters:
-    - `gb.presentation.core`: `UiMode`, `OutputBuffer`, `present_to`, `render_json_envelope`, ANSI color/inverse terminal helpers
+
+- **Tier 5: `gb.presentation`** (Dual-Mode Presentation) - `gb/presentation/presentation.cppm` (`gb_presentation` target)
+  - Dual-mode (`UiMode::ASCII` via `std::format`/`tabulate` and `UiMode::JSON` via `glaze`) view models, result renderers, and telegram/news bulletin formatters, re-exporting 8 submodules:
+    - `gb.presentation.core`: `UiMode`, `MessageView`, `ErrorView`, `make_output_message`, `present_to`, `render_json_envelope`, ANSI color/inverse terminal helpers
     - `gb.presentation.session`: `SessionView`, `PromptViewModel`, and `do_prompt` (canonical single emitter of `"session"` stanzas and ASCII prompts)
     - `gb.presentation.planet_views`: Planetary maps (`map`), orbital maps (`orbit`), surveys, sector analysis, production, routes, and planetary turn bulletins
     - `gb.presentation.navigation`: Navigation reports, course/order results, docking/landing/launching, cargo transfer summaries, and scope changes
@@ -131,10 +133,9 @@ Galactic Bloodshed uses **C++26 modules** to enforce architectural boundaries. S
     - `gb.presentation.ship_ops`: Ship rosters (`report`, `ship`, `stats`, `stock`, `weapons`, `factories`), crystal mounting, jettison, and scrapping
     - `gb.presentation.combat`: Tactical sweeps, ship/planet gunnery, boarding/ground combat reports, mine detonations, and combat/autonomous turn bulletins
     - `gb.presentation.empire_views`: Power/block standings, colonies, governors, market (`bid`/`sell`), diplomacy, communications (`read`/`send`/`post`), and victory announcements
-    - `gb.presentation.production`: Stockpile and production summaries
 
 - **Tier 5: `gb.turn`** (Turn Simulation Engine) - `gb/turn/turn.cppm` (`gb_turn` target)
-  - Multi-pass simulation pipeline (`:turnstats`, `:bombard`, `:doplanet`, `:dosector`, `:doship`, `:vn`, `:doturncmd`), delegating all bulletin formatting to `gb.presentation` (zero `std::stringstream` or `tabulate` imports)
+  - Multi-pass simulation pipeline (`:turnstats`, `:bombard`, `:doplanet`, `:dosector`, `:doship`, `:vn`, `:doturncmd`), delegating bulletin formatting to `gb.presentation` (zero `std::stringstream` or `tabulate` imports in production code; avoiding direct `push_telegram()` calls is the target invariant, with legacy calls tracked for removal in Phase 6)
 
 - **Tier 6: `commands` & `gb.creator`** (Application & Onboarding Layers)
   - **`commands`** (`gb/commands/commands.cppm`): Individual player command implementations authored with declarative `CommandDescriptor`s (`command_spec.cppm`), delegating domain rules to `gb.mechanics` and rendering all output through `g.present(...)` (`gb.presentation`)
@@ -154,16 +155,16 @@ Every game function must reside in the lowest tier capable of expressing its inp
 ### Module Dependencies (Strict Acyclic DAG)
 
 ```
-gb.server       --> commands, gb.turn, gb.presentation, gb.mechanics, gb.services, gb.entities, dallib, asio
-commands        --> gb.turn, gb.presentation, gb.mechanics, gb.services, gb.entities, scnlib
-gb.creator      --> gb.services, gb.repositories, gb.entities, dallib, tabulate
-gb.turn         --> gb.presentation, gb.mechanics, gb.services, gb.entities, dallib
-gb.presentation --> gb.mechanics, gb.services, gb.entities, tabulate, glaze
-gb.mechanics    --> gb.services, gb.entities, scnlib
+gb.server       --> commands, gb.turn, gb.presentation, gb.services, gb.entities, asio
+commands        --> gb.presentation, gb.turn, gb.mechanics, gb.services, gb.entities, scnlib
+gb.creator      --> PUBLIC: gb.entities, gb.services, gb.repositories.glaze, dallib, glaze | PRIVATE: tabulate
+gb.turn         --> gb.presentation, gb.mechanics, gb.services, gb.entities, strong_id, types_module
+gb.presentation --> PUBLIC: gb.mechanics, gb.services, gb.entities, gb.repositories.glaze, glaze, strong_id | PRIVATE: tabulate
+gb.mechanics    --> gb.services, gb.entities
 gb.services     --> PUBLIC: gb.entities, dallib | PRIVATE: gb.repositories
-gb.repositories --> gb.entities, dallib, glaze
-gb.entities     --> gb.log, strong_id, types_module, scnlib (zero DB, zero Glaze, zero services)
-dallib          --> SQLite3, types_module, gb.log
+gb.repositories --> PUBLIC: gb.entities, dallib, strong_id | PRIVATE: gb.repositories.glaze
+gb.entities     --> gb.log, strong_id, types_module (zero DB, zero Glaze, zero services)
+dallib          --> PUBLIC: types_module, gb.log | PRIVATE: SQLite3
 gb.log          --> std (zero external dependencies)
 ```
 
@@ -317,7 +318,7 @@ Each rich domain entity wraps a pure default-constructible C++ aggregate (`ship_
 
 ### Layer 3: Service Layer
 **Location**: `gb/services/`  
-**Module**: `gb.services` - Core game services (`EntityManager`, `GameObj`, `Place`, `EntityLists`, `SessionRegistry`, `notification`, `tele`, `prompt`)
+**Module**: `gb.services` - Core game services (`EntityManager`, `GameObj`, `Place`, `EntityLists`, `SessionRegistry`, `notification`, `tele`)
 
 Services coordinate persistence, transactions, caching, and cross-session notification routing across multiple repositories.
 
@@ -358,22 +359,29 @@ public:
   template <typename Fn>
   decltype(auto) mutate_ship_exam(ShipType ship_type, Fn&& fn);
 
-  // Direct read-only access (throws EntityNotFoundError when missing)
-  [[nodiscard]] const Race* peek_race(player_t player);
-  [[nodiscard]] const Ship* peek_ship(shipnum_t num);
-  [[nodiscard]] const Planet* peek_planet(starnum_t star, planetnum_t pnum);
-  [[nodiscard]] const Star* peek_star(starnum_t num);
-  [[nodiscard]] const SectorMap* peek_sectormap(starnum_t star, planetnum_t pnum);
+  // Direct read-only access (none return nullptr; throws EntityNotFoundError
+  // when missing, except peek_server_state() and peek_ship_exam() which return
+  // cached defaults)
+  const Race* peek_race(player_t player);
+  const Ship* peek_ship(shipnum_t num);
+  const Planet* peek_planet(starnum_t star, planetnum_t pnum);
+  const Star* peek_star(starnum_t num);
+  const SectorMap* peek_sectormap(starnum_t star, planetnum_t pnum);
+  // ... plus peek_commod, peek_block, peek_power, peek_universe,
+  //     peek_server_state, peek_ship_exam
 
-  // Monadic scoped peeks (safe inspection with zero-cost lambda execution)
+  // Monadic scoped peeks (forwards directly to peek_* and invokes fn(*ptr);
+  // does not return std::optional or swallow EntityNotFoundError)
   template <typename Fn>
-  auto with_race(player_t player, Fn&& fn) -> std::optional<decltype(fn(std::declval<const Race&>()))>;
+  decltype(auto) with_race(player_t player, Fn&& fn);
   template <typename Fn>
-  auto with_ship(shipnum_t num, Fn&& fn) -> std::optional<decltype(fn(std::declval<const Ship&>()))>;
+  decltype(auto) with_ship(shipnum_t num, Fn&& fn);
   template <typename Fn>
-  auto with_planet(starnum_t star, planetnum_t pnum, Fn&& fn);
+  decltype(auto) with_planet(starnum_t star, planetnum_t pnum, Fn&& fn);
   template <typename Fn>
-  auto with_star(starnum_t num, Fn&& fn);
+  decltype(auto) with_planet_and_sectors(starnum_t star, planetnum_t pnum, Fn&& fn);
+  template <typename Fn>
+  decltype(auto) with_star(starnum_t num, Fn&& fn);
 
   // Batch persistence / cache lifecycle
   void flush_all();
@@ -397,19 +405,19 @@ private:
 
 ```cpp
 g.entity_manager.mutate_ship(shipno, [](Ship& ship) {
-  ship.fuel() += 10.0;
+  ship.add_fuel(10.0);
 });
 // Auto-save happens automatically when the mutation lambda completes
 ```
 
 #### Read-Only & Monadic Scoped Access
 
-Read-only inspection supports two complementary patterns:
+Read-only inspection supports two complementary patterns (neither returns `nullptr` or `std::optional` — every `peek_*()` except `peek_server_state()` and `peek_ship_exam()`, which return cached defaults, throws `EntityNotFoundError` when missing):
 
-1. **Monadic Scoped Peeks (`with_*`)**: Safely inspects an entity inside a scoped lambda without pointer ceremony or lifetime leaks, returning an `std::optional<Result>`:
+1. **Monadic Scoped Peeks (`with_*`)**: Forwards directly to `peek_*()` and invokes `fn(*ptr)` inside a scoped lambda without pointer ceremony (returning `fn`'s result via `decltype(auto)`). It does **not** return `std::optional` or catch `EntityNotFoundError`; wrap untrusted user-supplied IDs in `try/catch (const EntityNotFoundError&)`:
 ```cpp
-// Inspect ship safely; lambda only executes if the ship exists
-auto name = g.entity_manager.with_ship(target_ship_no, [](const Ship& ship) {
+// Inspect ship; throws EntityNotFoundError if the ship does not exist
+auto name = g.entity_manager.with_ship(ship_no, [](const Ship& ship) {
   return ship.name();
 });
 ```
@@ -421,16 +429,16 @@ const auto& star = *g.entity_manager.peek_star(g.snum());
 
 #### Transactional `SocketOutbox` & Offline Notification Fallback
 - **`SessionRegistry` Outbox**: Live cross-player notifications (`notify_race`, `notify_star`, `warn_player`, `warn_race`) are staged in `SessionRegistry`'s transactional `SocketOutbox` (`begin_outbox()`, `commit_outbox()`, `rollback_outbox()`). If a command transaction rolls back, staged socket notifications are discarded without ever reaching connected clients; on commit, staged notifications are flushed after the SQLite transaction commits.
-- **Offline Telegram Fallback**: `warn_player(em, reg, player, governor, msg)` checks whether `(player, governor)` currently has an active connected session. If online, it delivers a live socket notification; if offline, it persists a `TelegramItem` in `tbl_telegram` so tactical alerts, boarding reports, and market outbid notices are never dropped.
+- **Offline Telegram Fallback**: `warn_player(reg, em, player, governor, msg)` checks whether `(player, governor)` currently has an active connected session. If online, it delivers a live socket notification; if offline, it persists a `TelegramItem` in `tbl_telegram` so tactical alerts, boarding reports, and market outbid notices are never dropped.
 
 ---
 
 ### Layer 4: Presentation Layer (`gb.presentation`) & Dual-Mode Rendering
 **Location**: `gb/presentation/`  
-**Module**: `gb.presentation` (`gb.presentation.core`, `gb.presentation.session`, `gb.presentation.planet_views`, `gb.presentation.navigation`, `gb.presentation.construction`, `gb.presentation.ship_ops`, `gb.presentation.combat`, `gb.presentation.empire_views`, `gb.presentation.production`)
+**Module**: `gb.presentation` (`gb.presentation.core`, `gb.presentation.session`, `gb.presentation.planet_views`, `gb.presentation.navigation`, `gb.presentation.construction`, `gb.presentation.ship_ops`, `gb.presentation.combat`, `gb.presentation.empire_views`)
 
 All player-facing output formatting—including 2D ASCII maps (`map`, `orbit`), `tabulate` tables, ANSI color/reverse-video sequences, canonical JSON stanzas, and telegram/news bulletins—is isolated in `gb.presentation`:
-- **Zero Stream Coupling**: `GameObj::out` is a zero-locale `std::string`-backed `OutputBuffer` (`gb.presentation.core`). Neither `gb.mechanics`, `gb.turn`, nor `commands` imports `tabulate` or formats `std::stringstream` output.
+- **Zero Stream Coupling**: `GameObj::out` is a zero-locale `std::string`-backed `OutputBuffer` (`gb.services`, `gameobj.cppm`). None of `gb.mechanics`, `gb.turn`, or `commands` import `tabulate` or format `std::stringstream` output in production code *(legacy `std::format` calls in `gb.mechanics` remain tracked for removal in Phase 6)*.
 - **Dual-Mode Dispatch (`UiMode::ASCII` & `UiMode::JSON`)**: Command handlers construct strongly typed ViewModel or Result structs and pass them to `g.present(view_model)`. `present_to(out, g.ui_mode(), view_model)` dispatches via ADL to `render_for_mode(mode, view_model)`, emitting human-readable ASCII/ANSI text in `UiMode::ASCII` or canonical JSON wire stanzas in `UiMode::JSON`.
 - **Canonical Multi-Stanza JSON Wire Protocol**: Rather than bespoke, fragmented per-command envelopes, `UiMode::JSON` streams top-level typed JSON objects (`{"type":"<stanza_type>","data":{...}}\n`). Canonical stanzas include:
   - `"session"`: Current player session state, prompt scope, viewport, server clock, action points, and active toggles (`SessionView`), emitted once per command by `do_prompt()`.
@@ -450,7 +458,7 @@ All player-facing output formatting—including 2D ASCII maps (`map`, `orbit`), 
 
 ### Layer 5: Application Layer (Commands)
 **Location**: `gb/commands/`  
-**Module**: `commands` (standalone module with `:spec` partition)
+**Module**: `commands` (standalone module with `:spec` and `:arg_parser` partitions)
 
 The application layer handles player interaction, input parsing, command dispatch, and delegating output to `gb.presentation`.
 
@@ -468,7 +476,7 @@ The application layer handles player interaction, input parsing, command dispatc
    - Verifies permissions, valid scope, and argument count bounds (zero-allocation token count over the raw wire line).
    - Pre-checks that the player has sufficient AP to pay the command's fixed cost.
    - Opens an `EntityManager::Transaction` (`BEGIN IMMEDIATE`) and `SessionRegistry::begin_outbox()`.
-   - For non-deity `Guest` sessions (`g.race->Guest && !g.god()`), activates `EntityManager::ReadOnlyScope` (backed by the connection-wide `Database::ReadOnlyScope` counter) so any mutable handle acquisition, entity creation/deletion, or SQLite write throws `ReadOnlyError` fail-closed, rolling back the transaction and `SocketOutbox` and reporting `"Guest races cannot modify game state."` (while non-Guest `ReadOnlyError` violations rethrow fail-fast).
+   - For non-deity `Guest` sessions (`g.race != nullptr && g.race->guest() && !g.god()`), activates `EntityManager::ReadOnlyScope` (backed by the connection-wide `Database::ReadOnlyScope` counter) so any mutable handle acquisition, entity creation/deletion, or SQLite write throws `ReadOnlyError` fail-closed, rolling back the transaction and `SocketOutbox` and reporting `"Guest races cannot modify game state."` (while non-Guest `ReadOnlyError` violations rethrow fail-fast).
    - Starts mutation tracking on `EntityManager` when operating in `UiMode::JSON`.
    - Invokes the command handler (`bool (*)(CommandArgs args, GameObj& g)`).
    - Deducts fixed AP **only** when the handler returns `true`, commits the SQLite transaction, and flushes `SessionRegistry::commit_outbox()`. If the handler returns `false` or throws an exception, the transaction and `SocketOutbox` are rolled back with 0 AP deducted.
@@ -513,24 +521,41 @@ Command handlers validate arguments, invoke `gb.mechanics` or `EntityManager`, a
 namespace GB::commands {
 
 bool tax(CommandArgs args, GameObj& g) {
-  const auto& star = *g.entity_manager.peek_star(g.snum());
-  if (!star.control(g.player(), g.governor())) {
-    g.present(GB::presentation::CommandError{"You are not authorized to do that here."});
+  const std::optional<Percentage> new_tax =
+      args.exhausted() ? std::nullopt
+                       : std::optional<Percentage>{args.percentage("rate")};
+
+  if (!g.race->has_government_center()) {
+    g.out << "You have no government center active.\n";
     return false;
   }
-  // Mutate and present structured result via gb.presentation
-  g.present(GB::presentation::TaxResult{...});
+
+  if (!new_tax) {
+    g.present(GB::presentation::TaxStatusViewModel{
+        .planet = GB::presentation::project_planet_view(
+            g.entity_manager, g.scope_context(), g.snum(), g.pnum())});
+    return true;
+  }
+
+  const player_t Playernum = g.player();
+  g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& planet) {
+    planet.ensure_colony(Playernum).set_newtax(*new_tax);
+  });
+  g.present(GB::presentation::make_output_message("Set.\n"));
   return true;
 }
 
-export constexpr CommandDescriptor tax_cmd{
+// Declared `export extern const CommandDescriptor tax_cmd;` in commands.cppm
+// and registered via `reg(tax_cmd)` in `gb/commands/registry.cc`.
+const CommandDescriptor tax_cmd{
     .name = "tax",
-    .roles = {.no_guests = true},
+    .roles = {.no_guests = true, .star_control = true},
     .scopes = AllowedScopes::planet_only(),
     .ap = APCost::free(),
     .min_args = 1,
+    .max_args = 2,
     .syntax = "tax [<rate>]",
-    .description = "Inspect or set planetary tax rate",
+    .description = "Query or set planetary tax rate",
     .handler = &tax,
 };
 
@@ -571,7 +596,7 @@ flowchart TD
 ### Core Design Patterns in Turn Simulation
 
 1. **Decoupled Simulation and Presentation**:
-   Simulation passes never call `push_telegram()` directly. Instead, passes return structured event records (`RecoveryReport`, `EnslavementResult`, `IslandDiscovery`, `std::optional<Coordinates>`), which presentation helpers format into ASCII bulletins.
+   Target invariant: simulation passes avoid calling `push_telegram()` directly and instead return structured event records (`RecoveryReport`, `EnslavementResult`, `IslandDiscovery`, `std::optional<Coordinates>`), which presentation helpers format into ASCII bulletins *(legacy `push_telegram()` calls still remain across `gb/turn/` and are tracked for removal in Phase 6)*.
 2. **Point-of-Action State Consistency**:
    Domain mutating methods (`Sector::devastate()`, `Sector::terraform()`, `Planet::free_slaves()`, `Colony::collect_tax()`) leave entities in an invariant-satisfying state atomically at the point of action, eliminating end-of-loop cleanup sweeps.
 3. **Sparse Per-Player Containers (`std::flat_map<player_t, V>`)**:
@@ -653,7 +678,7 @@ Database (SQLite)
 
 ```
 Command (build.cc)
-  ↓ create_new_ship(...) -> ShipFactory::create_from_template(type, owner)
+  ↓ getship(...) / getfactship(...) -> ShipFactory::create_from_template(type, owner)
   ↓ g.entity_manager.create_ship(std::move(proto))
 Service (EntityManager)
   ↓ ships.next_ship_number()
@@ -682,13 +707,13 @@ graph TD
 
     subgraph AppLayer ["Tier 6: Application & Onboarding"]
         Commands["commands (Player Commands)"]
-        Spec["commands:spec (CommandDescriptor & Dispatch)"]
+        Spec["commands:spec & commands:arg_parser"]
         Creator["gb.creator (UniverseGenerator, Enrollment, Racegen)"]
         Commands --> Spec
     end
 
     subgraph PresentationLayer ["Tier 5: Presentation Layer (gb.presentation)"]
-        Presentation["gb.presentation (:core, :navigation, :galaxy, :planet, :ship, :diplomacy, :empire, :session)"]
+        Presentation["gb.presentation (core, session, navigation, construction, combat, planet_views, ship_ops, empire_views)"]
     end
 
     subgraph TurnLayer ["Tier 5: Turn Simulation Engine (gb.turn)"]
@@ -735,7 +760,7 @@ graph TD
     Presentation --> Entities
 
     Creator --> ServicesLayer
-    Creator --> Repos
+    Creator --> GlazeSchemas
 
     Turn --> Mechanics
     Turn --> ServicesLayer
@@ -857,7 +882,7 @@ JsonStore store(db);
 ShipRepository repo(store);
 
 auto ship = ShipFactory::create_from_template(ShipType::STYPE_CRUISER, 1);
-ship->number() = 1;
+ship->set_number(1);
 repo.save(*ship);
 
 auto retrieved = repo.find_ship(1);
@@ -871,9 +896,8 @@ Database db(":memory:");
 initialize_schema(db);
 EntityManager em(db);
 
-// Test service-layer behavior
-const auto* result = em.peek_ship(123);
-assert(result == nullptr || result->number() == 123);
+// peek_* throws EntityNotFoundError when missing (none return nullptr)
+test::expect_throws<EntityNotFoundError>([&] { (void)em.peek_ship(123); });
 ```
 
 **Command Tests: The 4-Way Test Matrix**
@@ -894,7 +918,7 @@ ctx.setup_game_obj(g, races.empire, 1);
 g.set_scope_planet(1, 1);
 
 // Happy Path: Executes and verifies AP deduction
-ctx.assert_dispatch_success(g, tax_cmd, "tax 15", /*expected_star_ap_deducted=*/1);
+ctx.assert_dispatch_success(g, tax_cmd, "tax 15", /*expected_star_ap_deducted=*/0);
 
 // Insufficient AP / Role Rejection: Rejected with 0 AP deducted
 ctx.assert_dispatch_rejected(g, tax_cmd, "tax 15");
@@ -973,8 +997,10 @@ void command(CommandArgs args, GameObj& g) {
 }
 
 // GOOD: Command uses service
-void command(CommandArgs args, GameObj& g) {
+bool command(CommandArgs args, GameObj& g) {
   const auto* ship = g.entity_manager.peek_ship(shipnum);  // YES!
+  // ...
+  return true;
 }
 ```
 
@@ -983,14 +1009,14 @@ void command(CommandArgs args, GameObj& g) {
 // BAD: Repository contains game rules
 class ShipRepository {
   bool can_build_ship(const Race& race) {  // NO!
-    return race.tech >= 10;
+    return race.tech() >= 10;
   }
 };
 
-// GOOD: Service contains game rules
+// GOOD: Service/mechanics contains game rules
 class EntityPolicyService {
   bool can_build_ship(const Race& race) {  // YES!
-    return race.tech >= 10;
+    return race.tech() >= 10;
   }
 };
 
@@ -1022,10 +1048,11 @@ void command(CommandArgs args, GameObj& g) {
 }
 
 // GOOD: Separated concerns
-void command(CommandArgs args, GameObj& g) {
-  const auto* ship = g.entity_manager.peek_ship(num);     // Data access
-  bool can_do = check_rules(*ship);                       // Business logic
-  g.present(GB::presentation::build_ship_report(*ship));  // Presentation
+bool command(CommandArgs args, GameObj& g) {
+  const auto& ship = *g.entity_manager.peek_ship(num);     // Data access
+  bool can_do = check_rules(ship);                         // Business logic
+  g.present(GB::presentation::make_output_message(...));   // Presentation
+  return can_do;
 }
 ```
 
@@ -1039,13 +1066,13 @@ The persistence API uses two distinct iteration modes:
 ### Target Patterns
 
 ```cpp
-for (const Race* race : RaceList::readonly(entity_manager)) {
+for (const Race& race : RaceList::readonly(entity_manager)) {
   // Read-only traversal
-  g.print("Race: {}\n", race->name);
+  g.out << std::format("Race: {}\n", race.name());
 }
 
 for (auto race_handle : RaceList{entity_manager}) {
-  race_handle->tech += 1.0;
+  race_handle->adjust_tech(1.0);
 }
 ```
 
@@ -1068,6 +1095,9 @@ This architecture is not trying to become a generic ORM.
 
 ```
 gb/
+├── log/                         # Tier-1 Structured Logger (gb.log)
+│   └── log.cppm                # Priority-prefixed / plain UTC stderr logger
+│
 ├── dal/                         # Data Access Layer (dallib)
 │   ├── dallib.cppm             # DAL module interface
 │   ├── database.cc             # SQLite3 connection & transaction management
@@ -1106,6 +1136,7 @@ gb/
 │   ├── place.cppm / .cc        # Hierarchical scope path parser & formatter
 │   ├── session_registry.cppm   # Cross-cutting notification & transactional SocketOutbox interface
 │   ├── notification.cppm / .cc # Broadcast & player notification routing (with offline telegram fallback)
+│   ├── tele.cppm / .cc         # Telegram and news helpers
 │   └── *_test.cc               # Service unit tests
 │
 ├── mechanics/                   # Tier-4 Shared Stateless Game Rules (gb.mechanics)
@@ -1117,15 +1148,15 @@ gb/
 │   └── victory.cppm / .cc      # Victory rankings & alliance power block calculation
 │
 ├── presentation/                # Tier-5 Presentation & View-Model Layer (gb.presentation)
-│   ├── presentation.cppm       # Presentation module aggregator
-│   ├── core.cppm               # ViewModel concept, AnsiColor, JSON serializer
+│   ├── presentation.cppm       # Presentation module aggregator (re-exports 8 submodules)
+│   ├── core.cppm / .cc         # MessageChannel, MessageView, ErrorView, present_to, JSON envelope
 │   ├── session.cppm / .cc      # SessionView, PromptViewModel, & canonical do_prompt
-│   ├── navigation.cppm / .cc   # Scope, orbit, walk, launch, land, dock, radar views
-│   ├── galaxy.cppm / .cc       # Star, survey, map,tech, victory, power, block views
-│   ├── planet.cppm / .cc       # Planet map, production, toxicity, sector, route views
-│   ├── ship.cppm / .cc         # Ship status, tactical, build, order, weapon views
-│   ├── diplomacy.cppm / .cc    # Diplomatic relations,insurgency, declaration views
-│   ├── empire.cppm / .cc       # Profile, treasury, governor, market, AP views
+│   ├── navigation.cppm / .cc   # Scope, course/order, walk, launch, land, dock, cargo views
+│   ├── construction.cppm / .cc # Ship specs, build, factory make/modify, upgrade views
+│   ├── combat.cppm / .cc       # Tactical, gunnery, boarding, ground combat, mine & VN bulletins
+│   ├── planet_views.cppm / .cc # Planet map, orbit, survey, analysis, production, route views
+│   ├── ship_ops.cppm / .cc     # Ship status/rosters, crystal mount/dismount, jettison, scrap views
+│   ├── empire_views.cppm / .cc # Power, block, colonies, profile, governors, market, diplomacy views
 │   └── *_test.cc               # Presentation view-model & dual-mode unit tests
 │
 ├── turn/                        # Tier-5 Turn Simulation Engine (gb.turn)
@@ -1150,8 +1181,11 @@ gb/
 │   └── *_test.cc               # Server unit tests
 │
 ├── commands/                    # Tier-6 Player Commands (commands)
-│   ├── commands.cppm           # Commands module interface
-│   ├── command_spec.cppm       # CommandDescriptor specification & transactional dispatch
+│   ├── commands.cppm           # Commands module interface (`export extern const` descriptors)
+│   ├── command_spec.cppm       # CommandDescriptor specification (`:spec` partition)
+│   ├── arg_parser.cppm         # Zero-allocation CommandArgs / ArgCursor (`:arg_parser` partition)
+│   ├── dispatch.cc             # Centralized transactional dispatch pipeline
+│   ├── registry.cc             # Command registry (`build_registry()` / `reg(...)`)
 │   ├── *.cc                    # Individual player command translation units
 │   └── *_test.cc               # 4-way command unit test matrix
 │
@@ -1175,10 +1209,9 @@ gb/
 │   ├── test_builders.cc        # Entity test builders
 │   └── universe_invariants.cc  # Domain invariant assertions
 │
-└── third_party/                 # Third-Party C++ Module Wrappers
-    ├── asio.cppm               # Boost.Asio networking
-    ├── scnlib.cppm             # scnlib parsing
-    └── glaze_json.cppm         # Glaze JSON serialization
+└── third_party/                 # Third-party wrapper smoke tests (asio_test.cc, scnlib_test.cc)
+                                 # Module wrappers live in repo-root third_party/
+                                 # (asio.cppm, scnlib.cppm, glaze_json.cppm, glaze_toml.cppm, strong_id.cppm)
 ```
 
 ---

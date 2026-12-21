@@ -1094,18 +1094,21 @@ void test_damage_and_radiation_subsystem() {
   }
   test::expect_eq(rad_logs.str(), "");
 
-  // Direct out-of-range radiation_t construction clamps and logs an invariant
-  // violation while preserving peak-dose semantics
+  // Direct out-of-range radiation_t construction fails fast; clamped()
+  // preserves peak-dose semantics without logging
   std::ostringstream rad_violation_logs;
   {
     GB::log::ScopedSink sink{rad_violation_logs};
     ship.admin_override_radiation(40);
-    ship.apply_radiation(-10);
+    test::expect_throws<std::out_of_range>([&] { ship.apply_radiation(-10); });
+    test::expect_throws<std::out_of_range>([&] { ship.apply_radiation(150); });
     test::expect_eq(ship.rad(), 40);
-    ship.apply_radiation(150);
+    ship.apply_radiation(radiation_t::clamped(-10));
+    test::expect_eq(ship.rad(), 40);
+    ship.apply_radiation(radiation_t::clamped(150));
     test::expect_eq(ship.rad(), 100);
   }
-  test::expect_contains(rad_violation_logs.str(), "Percentage");
+  test::expect_eq(rad_violation_logs.str(), "");
 }
 
 void test_dock_state_transitions() {

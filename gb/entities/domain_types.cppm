@@ -664,50 +664,21 @@ template <int Min, int Max, std::floating_point T>
 
 /// \brief Strongly-typed integer percentage in `[0, 100]`.
 ///
-/// Logs an invariant violation via `log_invariant_violation` and clamps to
-/// `[0, 100]` if constructed or assigned with a value outside `[0, 100]`.
+/// Direct construction fails fast (`std::out_of_range` outside `[0, 100]`,
+/// `std::invalid_argument` on `NaN`); `try_from()` returns `std::nullopt` and
+/// `clamped()` saturates to `[0, 100]` (still throwing `std::invalid_argument`
+/// on `NaN`). Floating-point inputs round to nearest (halfway away from zero).
 /// Meaningless binary arithmetic between two `Percentage` instances
-/// (`Percentage + Percentage`, `Percentage * Percentage`, etc.) is deleted,
-/// while conversions and comparisons with primitive integers/floats preserve
-/// exact game formulas.
+/// (`Percentage + Percentage`, `Percentage * Percentage`, etc.) is deleted.
 export class Percentage {
 public:
   constexpr Percentage() noexcept = default;
 
-  template <typename T>
-    requires requires(T v) { std::saturate_cast<int>(v); }
-  constexpr Percentage(T v, std::source_location loc =
-                                std::source_location::current()) noexcept {
-    const int sat = std::saturate_cast<int>(v);
-    const int clamped = std::clamp(sat, 0, 100);
-    if !consteval {
-      if (sat < 0 || sat > 100) {
-        log_invariant_violation("Percentage", "value", v, clamped, loc);
-      }
-    }
-    value_ = clamped;
-  }
+  template <domain_numeric_detail::NumericIntegral T>
+  constexpr Percentage(T v) : value_(checked_value(v)) {}
 
   template <std::floating_point T>
-  explicit constexpr Percentage(
-      T v,
-      std::source_location loc = std::source_location::current()) noexcept {
-    if (std::isnan(v)) {
-      if !consteval {
-        log_invariant_violation("Percentage", "value", v, 0, loc);
-      }
-      value_ = 0;
-      return;
-    }
-    const double rounded = std::round(static_cast<double>(v));
-    const int clamped = static_cast<int>(std::clamp(rounded, 0.0, 100.0));
-    if !consteval {
-      if (rounded < 0.0 || rounded > 100.0) {
-        log_invariant_violation("Percentage", "value", v, clamped, loc);
-      }
-    }
-    value_ = clamped;
-  }
+  explicit constexpr Percentage(T v) : value_(checked_value(v)) {}
 
   [[nodiscard]] constexpr int value() const noexcept {
     return value_;
@@ -754,7 +725,7 @@ public:
     return p;
   }
 
-  [[nodiscard]] constexpr operator int() const noexcept {
+  [[nodiscard]] explicit constexpr operator int() const noexcept {
     return value_;
   }
 
@@ -765,7 +736,9 @@ public:
 
   /// \brief Returns the complementary percentage `100 - value()`.
   [[nodiscard]] constexpr Percentage complement() const noexcept {
-    return Percentage{100 - value_};
+    Percentage p;
+    p.value_ = 100 - value_;
+    return p;
   }
 
   /// \brief Adjusts the percentage by a signed delta, saturating smoothly at
@@ -853,6 +826,20 @@ public:
   }
 
 private:
+  template <domain_numeric_detail::Numeric T>
+  [[nodiscard]] static constexpr int checked_value(T v) {
+    if constexpr (std::floating_point<T>) {
+      if (std::isnan(v)) {
+        throw std::invalid_argument("Percentage: value must not be NaN");
+      }
+    }
+    const auto parsed = try_from(v);
+    if (!parsed) {
+      throw std::out_of_range("Percentage: value out of range [0, 100]");
+    }
+    return parsed->value_;
+  }
+
   int value_{0};
 };
 
@@ -873,11 +860,14 @@ struct std::formatter<Percentage, char> : std::formatter<int, char> {
 /// \brief Planetary and racial temperature in degrees Celsius (`>= -273` °C).
 ///
 /// Models temperature as a 1D affine space over `temp_delta_t` (`int`):
-/// - Direct construction or assignment clamps at absolute zero (`-273` °C) and
-///   logs an invariant violation if a sub-absolute-zero value is supplied.
+/// - Direct construction fails fast (`std::out_of_range` outside
+///   `[ABSOLUTE_ZERO_CELSIUS, INT_MAX]`, `std::invalid_argument` on `NaN`);
+///   `try_from()` returns `std::nullopt` and `clamped()` saturates to
+///   `[ABSOLUTE_ZERO_CELSIUS, INT_MAX]` (still throwing `std::invalid_argument`
+///   on `NaN`). Floating-point inputs round to nearest (halfway away from
+///   zero).
 /// - Relative thermal adjustments (`adjust(delta)`, `+=`, `-=`) saturate
-///   smoothly at `-273` °C without logging an invariant violation (e.g., during
-///   nuclear winter bombardment).
+///   smoothly at `-273` °C (e.g., during nuclear winter bombardment).
 /// - Subtracting two `Temperature` values yields a `temp_delta_t` (`int`),
 ///   while adding or multiplying two `Temperature` values is deleted.
 export class Temperature {
@@ -886,41 +876,11 @@ public:
 
   constexpr Temperature() noexcept = default;
 
-  template <std::signed_integral T>
-    requires requires(T v) { std::saturate_cast<int>(v); }
-  constexpr Temperature(T v, std::source_location loc =
-                                 std::source_location::current()) noexcept {
-    const int sat = std::saturate_cast<int>(v);
-    const int clamped = std::max(sat, ABSOLUTE_ZERO_CELSIUS);
-    if !consteval {
-      if (sat < ABSOLUTE_ZERO_CELSIUS) {
-        log_invariant_violation("Temperature", "celsius", v, clamped, loc);
-      }
-    }
-    value_ = clamped;
-  }
+  template <domain_numeric_detail::SignedNumericIntegral T>
+  constexpr Temperature(T v) : value_(checked_value(v)) {}
 
   template <std::floating_point T>
-  explicit constexpr Temperature(
-      T v,
-      std::source_location loc = std::source_location::current()) noexcept {
-    if (std::isnan(v)) {
-      if !consteval {
-        log_invariant_violation("Temperature", "celsius", v,
-                                ABSOLUTE_ZERO_CELSIUS, loc);
-      }
-      value_ = ABSOLUTE_ZERO_CELSIUS;
-      return;
-    }
-    const auto d = static_cast<double>(v);
-    const int clamped = std::max(saturate_round<int>(d), ABSOLUTE_ZERO_CELSIUS);
-    if !consteval {
-      if (std::round(d) != static_cast<double>(clamped)) {
-        log_invariant_violation("Temperature", "celsius", v, clamped, loc);
-      }
-    }
-    value_ = clamped;
-  }
+  explicit constexpr Temperature(T v) : value_(checked_value(v)) {}
 
   [[nodiscard]] constexpr int value() const noexcept {
     return value_;
@@ -976,7 +936,7 @@ public:
     return t;
   }
 
-  [[nodiscard]] constexpr operator int() const noexcept {
+  [[nodiscard]] explicit constexpr operator int() const noexcept {
     return value_;
   }
 
@@ -1045,6 +1005,20 @@ public:
   }
 
 private:
+  template <domain_numeric_detail::SignedOrFloat T>
+  [[nodiscard]] static constexpr int checked_value(T v) {
+    if constexpr (std::floating_point<T>) {
+      if (std::isnan(v)) {
+        throw std::invalid_argument("Temperature: value must not be NaN");
+      }
+    }
+    const auto parsed = try_from(v);
+    if (!parsed) {
+      throw std::out_of_range("Temperature: value out of range");
+    }
+    return parsed->value_;
+  }
+
   int value_{0};
 };
 

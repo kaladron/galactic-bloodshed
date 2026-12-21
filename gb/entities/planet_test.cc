@@ -1201,40 +1201,52 @@ int main() {
     test::expect_true(Percentage{50} < 50.5);
     test::expect_false(Percentage{0} == nan_d);
 
-    // Direct Percentage & Temperature construction clamps finite/non-finite
-    // values without FP-to-int UB and logs invariant violations
-    std::ostringstream invariant_logs;
-    {
-      GB::log::ScopedSink sink{invariant_logs};
-      test::expect_eq(Percentage{-15}, 0);
-      test::expect_eq(Percentage{175}, 100);
-      test::expect_eq(Percentage{42.6}, 43);
-      test::expect_eq(Percentage{-5.0}, 0);
-      test::expect_eq(Percentage{1e30}, 100);
-      test::expect_eq(Percentage{std::numeric_limits<double>::quiet_NaN()}, 0);
-      test::expect_eq(Temperature{24.6}, 25);
-      test::expect_eq(Temperature{-500.0}, Temperature::ABSOLUTE_ZERO_CELSIUS);
-      test::expect_eq(Temperature{1e30}, std::numeric_limits<int>::max());
-      test::expect_eq(
-          Temperature{static_cast<float>(std::numeric_limits<int>::max())},
-          std::numeric_limits<int>::max());
-      test::expect_eq(Temperature{std::numeric_limits<double>::quiet_NaN()},
-                      Temperature::ABSOLUTE_ZERO_CELSIUS);
-    }
-    test::expect_contains(
-        invariant_logs.str(),
-        "[WARN] [INVARIANT] Percentage::value: attempted -15, clamped to 0");
-    test::expect_contains(
-        invariant_logs.str(),
-        "[WARN] [INVARIANT] Percentage::value: attempted 175, clamped to 100");
-    test::expect_contains(invariant_logs.str(),
-                          "[WARN] [INVARIANT] Temperature::celsius:");
+    // Direct Percentage & Temperature construction fails fast on out-of-range
+    // values and NaN, and rounds in-range floating-point inputs to nearest
+    test::expect_eq(Percentage{42.6}, 43);
+    test::expect_eq(Temperature{24.6}, 25);
+    test::expect_throws<std::out_of_range>(
+        [] { std::ignore = Percentage{-15}; });
+    test::expect_throws<std::out_of_range>(
+        [] { std::ignore = Percentage{175}; });
+    test::expect_throws<std::out_of_range>(
+        [] { std::ignore = Percentage{-5.0}; });
+    test::expect_throws<std::out_of_range>(
+        [] { std::ignore = Percentage{1e30}; });
+    test::expect_throws<std::invalid_argument>(
+        [&] { std::ignore = Percentage{nan_d}; });
+    test::expect_throws<std::out_of_range>(
+        [] { std::ignore = Temperature{-500}; });
+    test::expect_throws<std::out_of_range>(
+        [] { std::ignore = Temperature{std::int64_t{3'000'000'000LL}}; });
+    test::expect_throws<std::out_of_range>(
+        [] { std::ignore = Temperature{-500.0}; });
+    test::expect_throws<std::out_of_range>(
+        [] { std::ignore = Temperature{1e30}; });
+    test::expect_throws<std::out_of_range>([] {
+      std::ignore =
+          Temperature{static_cast<float>(std::numeric_limits<int>::max())};
+    });
+    test::expect_throws<std::invalid_argument>(
+        [&] { std::ignore = Temperature{nan_d}; });
     static_assert(Percentage{100} + 1 == 100);
     static_assert(Percentage{0} - 1 == 0);
     static_assert(Percentage{50} + std::numeric_limits<std::uint64_t>::max() ==
                   100);
     static_assert(Percentage{50} - std::numeric_limits<std::uint64_t>::max() ==
                   0);
+    []<typename P = Percentage, typename T = Temperature>() consteval {
+      static_assert(!std::convertible_to<P, int>);
+      static_assert(!std::convertible_to<P, bool>);
+      static_assert(!std::convertible_to<P, double>);
+      static_assert(!std::convertible_to<T, int>);
+      static_assert(!std::convertible_to<T, bool>);
+      static_assert(!std::convertible_to<T, double>);
+      static_assert(!requires(P pct) { pct == true; });
+      static_assert(!requires(P pct) { pct + 'a'; });
+      static_assert(!requires(T tmp) { tmp == true; });
+      static_assert(!requires(T tmp) { tmp == 'a'; });
+    }();
 
     // Sector constexpr construction/getters and maxsupport typing/scaling
     constexpr Sector csect{Coordinates{2, 3},
@@ -1714,8 +1726,10 @@ int main() {
     planet.adjust_temp(-50);
     test::expect_eq(planet.temp().value(), Temperature::ABSOLUTE_ZERO_CELSIUS);
 
-    // Direct assignment below absolute zero clamps at -273 C
-    planet.set_rtemp(-500);
+    // Direct assignment below absolute zero fails fast; clamped() saturates at
+    // -273 C
+    test::expect_throws<std::out_of_range>([&] { planet.set_rtemp(-500); });
+    planet.set_rtemp(Temperature::clamped(-500));
     test::expect_eq(planet.rtemp().value(), Temperature::ABSOLUTE_ZERO_CELSIUS);
 
     // Difference of two Temperature values yields temp_delta_t

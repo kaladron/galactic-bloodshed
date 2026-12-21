@@ -824,14 +824,21 @@ int main() {
     }
     trait_race.set_temp(25);
     test::expect_eq(trait_race.temp(), 25);
-    trait_race.set_temp(-500);
+    test::expect_throws<std::out_of_range>([&] { trait_race.set_temp(-500); });
+    trait_race.set_temp(Temperature::clamped(-500));
     test::expect_eq(trait_race.temp(), Temperature::ABSOLUTE_ZERO_CELSIUS);
 
     trait_race.set_condition(AtmosphereConditions::OXYGEN, 21);
     test::expect_eq(trait_race.conditions(AtmosphereConditions::OXYGEN), 21);
-    trait_race.set_condition(AtmosphereConditions::METHANE, -10);
+    test::expect_throws<std::out_of_range>(
+        [&] { trait_race.set_condition(AtmosphereConditions::METHANE, -10); });
+    trait_race.set_condition(AtmosphereConditions::METHANE,
+                             Percentage::clamped(-10));
     test::expect_eq(trait_race.conditions(AtmosphereConditions::METHANE), 0);
-    trait_race.set_condition(AtmosphereConditions::CO2, 150);
+    test::expect_throws<std::out_of_range>(
+        [&] { trait_race.set_condition(AtmosphereConditions::CO2, 150); });
+    trait_race.set_condition(AtmosphereConditions::CO2,
+                             Percentage::clamped(150));
     test::expect_eq(trait_race.conditions(AtmosphereConditions::CO2), 100);
 
     const ConditionValues target_conditions{

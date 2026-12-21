@@ -1105,8 +1105,101 @@ int main() {
       test::expect_eq(Percentage::clamped(100), 100);
       test::expect_eq(Percentage::clamped(175), 100);
       test::expect_eq(Percentage::clamped(300U), 100);
+      test::expect_eq(Percentage::clamped(42.6), 43);
+      test::expect_eq(Percentage::clamped(-5.0), 0);
+      test::expect_eq(Percentage::clamped(1e30), 100);
+      test::expect_eq(Percentage::clamped(1e4000L), 100);
+      test::expect_eq(Temperature::clamped(-500),
+                      Temperature::ABSOLUTE_ZERO_CELSIUS);
+      test::expect_eq(Temperature::clamped(std::int64_t{3'000'000'000LL}),
+                      std::numeric_limits<int>::max());
+      test::expect_eq(Temperature::clamped(24.6), 25);
+      test::expect_eq(Temperature::clamped(-500.0),
+                      Temperature::ABSOLUTE_ZERO_CELSIUS);
+      test::expect_eq(Temperature::clamped(
+                          static_cast<float>(std::numeric_limits<int>::max())),
+                      std::numeric_limits<int>::max());
+      test::expect_eq(Temperature::clamped(1e4000L),
+                      std::numeric_limits<int>::max());
     }
     test::expect_eq(clamped_logs.str(), "");
+
+    // try_from(), as_double(), NaN rejection, and bool/char/unsigned guards
+    constexpr double nan_d = std::numeric_limits<double>::quiet_NaN();
+    constexpr double inf_d = std::numeric_limits<double>::infinity();
+    constexpr auto can_pct_try = []<typename T>() consteval {
+      return requires(T v) { Percentage::try_from(v); };
+    };
+    constexpr auto can_temp_try = []<typename T>() consteval {
+      return requires(T v) { Temperature::try_from(v); };
+    };
+    static_assert(!can_pct_try.template operator()<bool>());
+    static_assert(!can_pct_try.template operator()<char>());
+    static_assert(!can_temp_try.template operator()<bool>());
+    static_assert(!can_temp_try.template operator()<char>());
+    static_assert(!can_temp_try.template operator()<unsigned int>());
+    static_assert(can_pct_try.template operator()<unsigned int>());
+    static_assert(Percentage{42}.as_double() == 42.0);
+    static_assert(Temperature{-15}.as_double() == -15.0);
+
+    const auto expect_some_val = [](const auto& opt, int expected) {
+      test::expect_true(opt.has_value());
+      if (opt.has_value()) {
+        test::expect_eq(opt->value(), expected);
+      }
+    };
+    expect_some_val(Percentage::try_from(0), 0);
+    expect_some_val(Percentage::try_from(100U), 100);
+    expect_some_val(Percentage::try_from(42.6), 43);
+    expect_some_val(Percentage::try_from(-0.4), 0);
+    expect_some_val(Percentage::try_from(100.4), 100);
+    expect_some_val(Percentage::try_from(42.6L), 43);
+    test::expect_false(Percentage::try_from(-1).has_value());
+    test::expect_false(Percentage::try_from(101U).has_value());
+    test::expect_false(
+        Percentage::try_from(std::numeric_limits<std::uint64_t>::max())
+            .has_value());
+    test::expect_false(Percentage::try_from(-0.5).has_value());
+    test::expect_false(Percentage::try_from(100.5).has_value());
+    test::expect_false(Percentage::try_from(inf_d).has_value());
+    test::expect_false(Percentage::try_from(nan_d).has_value());
+    test::expect_false(Percentage::try_from(1e4000L).has_value());
+    test::expect_throws<std::invalid_argument>(
+        [] { (void)Percentage::clamped(nan_d); });
+
+    expect_some_val(Temperature::try_from(Temperature::ABSOLUTE_ZERO_CELSIUS),
+                    Temperature::ABSOLUTE_ZERO_CELSIUS);
+    expect_some_val(Temperature::try_from(std::numeric_limits<int>::max()),
+                    std::numeric_limits<int>::max());
+    expect_some_val(Temperature::try_from(-273.49), -273);
+    expect_some_val(Temperature::try_from(24.6L), 25);
+    test::expect_false(Temperature::try_from(-274).has_value());
+    test::expect_false(
+        Temperature::try_from(std::int64_t{3'000'000'000LL}).has_value());
+    test::expect_false(Temperature::try_from(-273.5).has_value());
+    test::expect_false(Temperature::try_from(
+                           static_cast<float>(std::numeric_limits<int>::max()))
+                           .has_value());
+    test::expect_false(Temperature::try_from(nan_d).has_value());
+    test::expect_false(Temperature::try_from(1e4000L).has_value());
+    test::expect_throws<std::invalid_argument>(
+        [] { (void)Temperature::clamped(nan_d); });
+
+    // Exact heterogeneous comparisons without narrowing or sign distortion
+    test::expect_false(Temperature{300} == std::int8_t{44});
+    test::expect_true(Temperature{300} > std::int8_t{44});
+    test::expect_false(Temperature{-1} ==
+                       std::numeric_limits<std::uint32_t>::max());
+    test::expect_true(Temperature{-1} < 0U);
+    test::expect_true(Temperature{std::numeric_limits<int>::max()} <
+                      static_cast<float>(std::numeric_limits<int>::max()));
+    test::expect_false(Temperature{std::numeric_limits<int>::max()} ==
+                       static_cast<float>(std::numeric_limits<int>::max()));
+    test::expect_true(Percentage{50} > -1);
+    test::expect_true(Percentage{50} <
+                      std::numeric_limits<std::uint64_t>::max());
+    test::expect_true(Percentage{50} < 50.5);
+    test::expect_false(Percentage{0} == nan_d);
 
     // Direct Percentage & Temperature construction clamps finite/non-finite
     // values without FP-to-int UB and logs invariant violations

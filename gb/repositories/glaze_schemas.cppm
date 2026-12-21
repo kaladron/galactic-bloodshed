@@ -60,6 +60,7 @@ struct from<JSON, Percentage> {
   static void op(Percentage& p, is_context auto&& ctx, auto&& it, auto&& end) {
     int val{};
     parse<JSON>::op<Opts>(val, ctx, it, end);
+    if (bool(ctx.error)) return;
     p = Percentage{val};
   }
 };
@@ -80,6 +81,7 @@ struct from<JSON, Temperature> {
   static void op(Temperature& t, is_context auto&& ctx, auto&& it, auto&& end) {
     int val{};
     parse<JSON>::op<Opts>(val, ctx, it, end);
+    if (bool(ctx.error)) return;
     t = Temperature{val};
   }
 };

@@ -599,6 +599,69 @@ void log_invariant_violation(
   }
 }
 
+namespace domain_numeric_detail {
+
+template <typename T>
+concept NumericIntegral =
+    std::integral<T> && requires(T v) { std::saturate_cast<int>(v); };
+
+template <typename T>
+concept Numeric = NumericIntegral<T> || std::floating_point<T>;
+
+template <typename T>
+concept SignedNumericIntegral = std::signed_integral<T> && NumericIntegral<T>;
+
+template <typename T>
+concept SignedOrFloat = SignedNumericIntegral<T> || std::floating_point<T>;
+
+template <Numeric T>
+[[nodiscard]] constexpr auto cmp_int_numeric(int a, T b) noexcept {
+  if constexpr (NumericIntegral<T>) {
+    if (std::cmp_less(a, b)) return std::strong_ordering::less;
+    if (std::cmp_greater(a, b)) return std::strong_ordering::greater;
+    return std::strong_ordering::equal;
+  } else {
+    static_assert(std::numeric_limits<int>::digits <=
+                  std::numeric_limits<double>::digits);
+    using Wide = std::conditional_t<sizeof(T) >= sizeof(double), T, double>;
+    return static_cast<Wide>(a) <=> static_cast<Wide>(b);
+  }
+}
+
+template <int Min, int Max, std::floating_point T>
+[[nodiscard]] constexpr std::optional<int> try_round_in_range(T v) noexcept {
+  if (std::isnan(v)) return std::nullopt;
+  if constexpr (sizeof(T) > sizeof(double)) {
+    const T rounded = std::round(v);
+    if (rounded < static_cast<T>(Min) || rounded > static_cast<T>(Max)) {
+      return std::nullopt;
+    }
+    return static_cast<int>(rounded);
+  } else {
+    const auto d = static_cast<double>(v);
+    const int clamped = std::clamp(saturate_round<int>(d), Min, Max);
+    if (std::round(d) != static_cast<double>(clamped)) return std::nullopt;
+    return clamped;
+  }
+}
+
+template <int Min, int Max, std::floating_point T>
+[[nodiscard]] constexpr int clamp_round_in_range(T v) {
+  if (std::isnan(v)) {
+    throw std::invalid_argument("Cannot convert NaN to integer");
+  }
+  if constexpr (sizeof(T) > sizeof(double)) {
+    const T rounded = std::round(v);
+    if (rounded <= static_cast<T>(Min)) return Min;
+    if (rounded >= static_cast<T>(Max)) return Max;
+    return static_cast<int>(rounded);
+  } else {
+    return std::clamp(saturate_round<int>(static_cast<double>(v)), Min, Max);
+  }
+}
+
+}  // namespace domain_numeric_detail
+
 /// \brief Strongly-typed integer percentage in `[0, 100]`.
 ///
 /// Logs an invariant violation via `log_invariant_violation` and clamps to
@@ -650,13 +713,44 @@ public:
     return value_;
   }
 
-  /// \brief Constructs a `Percentage` saturated into `[0, 100]` without logging
-  /// an invariant violation (for formulas whose natural domain math saturates).
-  template <typename T>
-    requires requires(T v) { std::saturate_cast<int>(v); }
-  [[nodiscard]] static constexpr Percentage clamped(T v) noexcept {
+  /// \brief Returns the percentage as a `double` in `[0.0, 100.0]`.
+  [[nodiscard]] constexpr double as_double() const noexcept {
+    return static_cast<double>(value_);
+  }
+
+  /// \brief Constructs a `Percentage` if `v` lies in `[0, 100]` (rounding
+  /// floating-point inputs to nearest, halfway away from zero), or returns
+  /// `std::nullopt` if out of range or `NaN`.
+  template <domain_numeric_detail::Numeric T>
+  [[nodiscard]] static constexpr std::optional<Percentage>
+  try_from(T v) noexcept {
     Percentage p;
-    p.value_ = std::clamp(std::saturate_cast<int>(v), 0, 100);
+    if constexpr (domain_numeric_detail::NumericIntegral<T>) {
+      if (std::cmp_less(v, 0) || std::cmp_greater(v, 100)) {
+        return std::nullopt;
+      }
+      p.value_ = static_cast<int>(v);
+      return p;
+    } else {
+      const auto rounded = domain_numeric_detail::try_round_in_range<0, 100>(v);
+      if (!rounded) return std::nullopt;
+      p.value_ = *rounded;
+      return p;
+    }
+  }
+
+  /// \brief Constructs a `Percentage` saturated into `[0, 100]` without logging
+  /// an invariant violation (rounding floating-point inputs to nearest, halfway
+  /// away from zero; throws `std::invalid_argument` on `NaN`).
+  template <domain_numeric_detail::Numeric T>
+  [[nodiscard]] static constexpr Percentage
+  clamped(T v) noexcept(!std::floating_point<T>) {
+    Percentage p;
+    if constexpr (domain_numeric_detail::NumericIntegral<T>) {
+      p.value_ = std::clamp(std::saturate_cast<int>(v), 0, 100);
+    } else {
+      p.value_ = domain_numeric_detail::clamp_round_in_range<0, 100>(v);
+    }
     return p;
   }
 
@@ -733,17 +827,15 @@ public:
     return lhs.value_ <=> rhs.value_;
   }
 
-  template <typename T>
-    requires(std::integral<T> || std::floating_point<T>)
+  template <domain_numeric_detail::Numeric T>
   [[nodiscard]] friend constexpr bool operator==(Percentage lhs,
                                                  T rhs) noexcept {
-    return static_cast<T>(lhs.value_) == rhs;
+    return domain_numeric_detail::cmp_int_numeric(lhs.value_, rhs) == 0;
   }
-  template <typename T>
-    requires(std::integral<T> || std::floating_point<T>)
+  template <domain_numeric_detail::Numeric T>
   [[nodiscard]] friend constexpr auto operator<=>(Percentage lhs,
                                                   T rhs) noexcept {
-    return static_cast<T>(lhs.value_) <=> rhs;
+    return domain_numeric_detail::cmp_int_numeric(lhs.value_, rhs);
   }
 
 private:
@@ -820,6 +912,56 @@ public:
     return value_;
   }
 
+  /// \brief Returns the temperature in degrees Celsius as a `double`.
+  [[nodiscard]] constexpr double as_double() const noexcept {
+    return static_cast<double>(value_);
+  }
+
+  /// \brief Constructs a `Temperature` if `v` lies in
+  /// `[ABSOLUTE_ZERO_CELSIUS, INT_MAX]` (rounding floating-point inputs to
+  /// nearest, halfway away from zero), or returns `std::nullopt` if out of
+  /// range or `NaN`.
+  template <domain_numeric_detail::SignedOrFloat T>
+  [[nodiscard]] static constexpr std::optional<Temperature>
+  try_from(T v) noexcept {
+    Temperature t;
+    constexpr int max_celsius = std::numeric_limits<int>::max();
+    if constexpr (std::signed_integral<T>) {
+      if (std::cmp_less(v, ABSOLUTE_ZERO_CELSIUS) ||
+          std::cmp_greater(v, max_celsius)) {
+        return std::nullopt;
+      }
+      t.value_ = static_cast<int>(v);
+      return t;
+    } else {
+      const auto rounded =
+          domain_numeric_detail::try_round_in_range<ABSOLUTE_ZERO_CELSIUS,
+                                                    max_celsius>(v);
+      if (!rounded) return std::nullopt;
+      t.value_ = *rounded;
+      return t;
+    }
+  }
+
+  /// \brief Constructs a `Temperature` saturated into
+  /// `[ABSOLUTE_ZERO_CELSIUS, INT_MAX]` without logging an invariant violation
+  /// (rounding floating-point inputs to nearest, halfway away from zero; throws
+  /// `std::invalid_argument` on `NaN`).
+  template <domain_numeric_detail::SignedOrFloat T>
+  [[nodiscard]] static constexpr Temperature
+  clamped(T v) noexcept(!std::floating_point<T>) {
+    Temperature t;
+    constexpr int max_celsius = std::numeric_limits<int>::max();
+    if constexpr (std::signed_integral<T>) {
+      t.value_ = std::max(std::saturate_cast<int>(v), ABSOLUTE_ZERO_CELSIUS);
+    } else {
+      t.value_ =
+          domain_numeric_detail::clamp_round_in_range<ABSOLUTE_ZERO_CELSIUS,
+                                                      max_celsius>(v);
+    }
+    return t;
+  }
+
   [[nodiscard]] constexpr operator int() const noexcept {
     return value_;
   }
@@ -877,17 +1019,15 @@ public:
     return lhs.value_ <=> rhs.value_;
   }
 
-  template <typename T>
-    requires(std::integral<T> || std::floating_point<T>)
+  template <domain_numeric_detail::Numeric T>
   [[nodiscard]] friend constexpr bool operator==(Temperature lhs,
                                                  T rhs) noexcept {
-    return static_cast<T>(lhs.value_) == rhs;
+    return domain_numeric_detail::cmp_int_numeric(lhs.value_, rhs) == 0;
   }
-  template <typename T>
-    requires(std::integral<T> || std::floating_point<T>)
+  template <domain_numeric_detail::Numeric T>
   [[nodiscard]] friend constexpr auto operator<=>(Temperature lhs,
                                                   T rhs) noexcept {
-    return static_cast<T>(lhs.value_) <=> rhs;
+    return domain_numeric_detail::cmp_int_numeric(lhs.value_, rhs);
   }
 
 private:

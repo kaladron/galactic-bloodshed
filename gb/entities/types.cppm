@@ -72,3 +72,59 @@ export using mass_t = double;         ///< Biological mass per colonist unit
 export using metabolism_t = double;   ///< Resource and food consumption rate
 export using adventurism_t =
     double;  ///< Planetary colonization expansion drive
+
+namespace numeric_detail {
+
+template <typename T>
+concept NumericIntegral =
+    std::integral<T> && requires(T v) { std::saturate_cast<T>(v); };
+
+template <NumericIntegral To>
+[[nodiscard]] constexpr bool exceeds_integral_max(double whole) noexcept {
+  static_assert(std::numeric_limits<double>::is_iec559 &&
+                std::numeric_limits<double>::radix == 2);
+  constexpr auto max_d = static_cast<double>(std::numeric_limits<To>::max());
+  // When To has more value bits than double (e.g. int64_t: 63 > 53),
+  // static_cast<double>(max()) rounds up to 2^digits, which is outside To.
+  if constexpr (std::numeric_limits<To>::digits >
+                std::numeric_limits<double>::digits) {
+    return whole >= max_d;
+  } else {
+    return whole > max_d;
+  }
+}
+
+}  // namespace numeric_detail
+
+/// \brief Truncates a floating-point value toward zero and saturates it into
+/// `[min, max]` of `To`. Throws `std::invalid_argument` on NaN.
+export template <numeric_detail::NumericIntegral To>
+[[nodiscard]] constexpr To saturate_trunc(double value) {
+  if (std::isnan(value)) {
+    throw std::invalid_argument("Cannot convert NaN to integer");
+  }
+  const double whole = std::trunc(value);
+  constexpr auto min_d = static_cast<double>(std::numeric_limits<To>::min());
+  if (whole <= min_d) {
+    return std::numeric_limits<To>::min();
+  }
+  if (numeric_detail::exceeds_integral_max<To>(whole)) {
+    return std::numeric_limits<To>::max();
+  }
+  return static_cast<To>(whole);
+}
+
+/// \brief Truncates a floating-point value toward zero into `To`, throwing
+/// `std::invalid_argument` on NaN and `std::out_of_range` if out of bounds.
+export template <numeric_detail::NumericIntegral To>
+[[nodiscard]] constexpr To checked_trunc(double value) {
+  if (std::isnan(value)) {
+    throw std::invalid_argument("Cannot convert NaN to integer");
+  }
+  const double whole = std::trunc(value);
+  constexpr auto min_d = static_cast<double>(std::numeric_limits<To>::min());
+  if (whole < min_d || numeric_detail::exceeds_integral_max<To>(whole)) {
+    throw std::out_of_range("Floating-point value out of integer range");
+  }
+  return static_cast<To>(whole);
+}

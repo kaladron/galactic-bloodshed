@@ -528,6 +528,9 @@ namespace {
 constexpr double MAX_FACTORY_SHIP_COST = 65535.0;
 constexpr armor_t MAX_FACTORY_ARMOR = 100;
 constexpr int MAX_FACTORY_CAPACITY = 10000;
+constexpr weapon_power_t MAX_FACTORY_CEW_STRENGTH = MAX_FACTORY_CAPACITY;
+constexpr weapon_range_t MAX_FACTORY_CEW_RANGE = MAX_FACTORY_CAPACITY;
+constexpr gun_count_t MAX_FACTORY_GUNS = MAX_FACTORY_CAPACITY;
 constexpr speed_t MIN_FACTORY_SPEED = 1;
 constexpr speed_t MAX_FACTORY_SPEED = 9;
 
@@ -612,7 +615,7 @@ modify_battery_strength(FactoryBlueprint& bp, const ShipTemplate& btmpl,
   }
   auto& bat = change.slot == BatterySlot::Primary ? bp.primary_battery
                                                   : bp.secondary_battery;
-  bat.set(change.strength, bat.caliber());
+  bat.set(std::min(change.strength, MAX_FACTORY_GUNS), bat.caliber());
   return {};
 }
 
@@ -641,10 +644,10 @@ modify_cew(FactoryBlueprint& bp, const Race& race, const ShipTemplate& btmpl,
   }
   switch (change.attr) {
     case CewAttr::Strength:
-      bp.cew = change.value;
+      bp.cew = std::min(change.value, MAX_FACTORY_CEW_STRENGTH);
       return {};
     case CewAttr::Range:
-      bp.cew_range = change.value;
+      bp.cew_range = std::min(change.value, MAX_FACTORY_CEW_RANGE);
       return {};
   }
   std::unreachable();
@@ -693,8 +696,10 @@ std::optional<FactoryDesignStats>
 finalize_factory_design_stats(FactoryShip& dirship, const Race& race,
                               const FactoryBlueprint& original_bp) {
   auto proto = dirship.instantiate_blueprint();
-  const double cost0 = cost(*proto);
-  if (cost0 > MAX_FACTORY_SHIP_COST) {
+  // Compare raw_cost directly (avoiding double -> int -> double truncation);
+  // the negated range check also rejects NaN and infinities.
+  const double cost0 = raw_cost(*proto);
+  if (!(cost0 >= 0.0 && cost0 <= MAX_FACTORY_SHIP_COST)) {
     dirship.restore_blueprint(original_bp);
     return std::nullopt;
   }
@@ -850,8 +855,7 @@ upgrade_battery_strength(Ship& ship, const Ship& dirship,
         UpgradeError{.reason = UpgradeErrorReason::NoCaliberDefined});
   }
   const auto count = checked_upgrade_value<gun_count_t>(
-      current_battery.count(), change.strength,
-      std::numeric_limits<gun_count_t>::max());
+      current_battery.count(), change.strength, MAX_FACTORY_GUNS);
   if (!count) {
     return std::unexpected(count.error());
   }
@@ -904,13 +908,11 @@ upgrade_cew(Ship& ship, const Ship& dirship, const Race& race,
   switch (change.attr) {
     case CewAttr::Strength:
       return apply_checked_upgrade<weapon_power_t>(
-          dirship.cew(), change.value,
-          std::numeric_limits<weapon_power_t>::max(),
+          dirship.cew(), change.value, MAX_FACTORY_CEW_STRENGTH,
           [&](weapon_power_t target) { ship.set_cew_strength(target); });
     case CewAttr::Range:
       return apply_checked_upgrade<weapon_range_t>(
-          dirship.cew_range(), change.value,
-          std::numeric_limits<weapon_range_t>::max(),
+          dirship.cew_range(), change.value, MAX_FACTORY_CEW_RANGE,
           [&](weapon_range_t target) { ship.set_cew_range(target); });
   }
   std::unreachable();
@@ -1157,8 +1159,7 @@ upgrade_single_ship(EntityManager& entity_manager, Ship& dirship,
     return std::unexpected(hangar_ok.error());
   }
 
-  const resource_t newcost =
-      race.god() ? 0 : static_cast<resource_t>(cost(candidate));
+  const resource_t newcost = race.god() ? 0 : cost(candidate);
   const resource_t oldcost = race.god() ? 0 : dirship.build_cost();
   if (newcost < oldcost) {
     return std::unexpected(
@@ -1166,7 +1167,9 @@ upgrade_single_ship(EntityManager& entity_manager, Ship& dirship,
   }
 
   resource_t netcost =
-      race.god() ? 0 : SHIP_MODIFICATION_COST_MULTIPLIER * (newcost - oldcost);
+      race.god() ? 0
+                 : std::mul_sat<resource_t>(SHIP_MODIFICATION_COST_MULTIPLIER,
+                                            newcost - oldcost);
   if (!race.god() && netcost == 0) {
     netcost = 1;
   }

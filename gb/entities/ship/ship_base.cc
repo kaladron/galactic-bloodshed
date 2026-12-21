@@ -221,22 +221,33 @@ void Ship::recalculate_hull_stats(bool free_build) noexcept {
   data_.complexity = ::complexity(*this);
 }
 
-resource_t cost(const Ship& s) {
+namespace {
+
+// Widens each factor to double before multiplying so integer operands (such as
+// cew * cew_range) cannot overflow in a narrower type regardless of ordering.
+template <typename... Factors>
+[[nodiscard]] constexpr double scale_cost(double weight,
+                                          Factors... factors) noexcept {
+  return weight * (static_cast<double>(factors) * ...);
+}
+
+}  // namespace
+
+double raw_cost(const Ship& s) {
   /* compute how much it costs to build this ship */
-  double factor = 0.0;
-  factor += static_cast<double>(ship_template(s.build_type()).build_cost);
-  factor += GUN_COST * static_cast<double>(s.primary_battery().count());
-  factor += GUN_COST * static_cast<double>(s.secondary_battery().count());
-  factor += CREW_COST * static_cast<double>(s.max_crew());
-  factor += CARGO_COST * static_cast<double>(s.max_resource());
-  factor += FUEL_COST * static_cast<double>(s.max_fuel());
-  factor += AMMO_COST * static_cast<double>(s.max_destruct());
-  factor += SPEED_COST * static_cast<double>(s.max_speed()) *
-            std::sqrt(static_cast<double>(s.max_speed()));
-  factor += HANGAR_COST * static_cast<double>(s.max_hangar());
-  factor += ARMOR_COST * static_cast<double>(s.armor()) *
-            std::sqrt(static_cast<double>(s.armor()));
-  factor += CEW_COST * static_cast<double>(s.cew() * s.cew_range());
+  auto factor = static_cast<double>(ship_template(s.build_type()).build_cost);
+  factor += scale_cost(GUN_COST, s.primary_battery().count());
+  factor += scale_cost(GUN_COST, s.secondary_battery().count());
+  factor += scale_cost(CREW_COST, s.max_crew());
+  factor += scale_cost(CARGO_COST, s.max_resource());
+  factor += scale_cost(FUEL_COST, s.max_fuel());
+  factor += scale_cost(AMMO_COST, s.max_destruct());
+  const double max_speed = s.max_speed().get();
+  factor += SPEED_COST * max_speed * std::sqrt(max_speed);
+  factor += scale_cost(HANGAR_COST, s.max_hangar());
+  const double armor = s.armor();
+  factor += ARMOR_COST * armor * std::sqrt(armor);
+  factor += scale_cost(CEW_COST, s.cew(), s.cew_range());
   /* additional advantages/disadvantages */
 
   double advantage = 0.0;
@@ -245,8 +256,11 @@ resource_t cost(const Ship& s) {
   advantage += 0.5 * !!s.cloak();
   advantage += 0.5 * !!s.mount();
 
-  factor *= std::sqrt(1.0 + advantage);
-  return static_cast<resource_t>(factor);
+  return factor * std::sqrt(1.0 + advantage);
+}
+
+resource_t cost(const Ship& s) {
+  return saturate_trunc<resource_t>(raw_cost(s));
 }
 
 namespace {

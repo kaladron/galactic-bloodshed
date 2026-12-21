@@ -276,11 +276,38 @@ void test_modify_attributes_and_batteries() {
   ctx.assert_dispatch_rejected(g, "modify unknown 10");
   test::expect_contains(g.out.str(), "Unknown characteristic.");
 
-  // 8. Cost limit check (> 65535.0) restores full ship state
+  // 8. Cost limit check (> 65535.0) restores full ship state, and CEW/battery
+  //    strength/range clamp at 10000 without 32-bit overflow.
   ctx.assert_dispatch_success(g, "modify cew strength 10000");
   ctx.assert_dispatch_rejected(g, "modify cew range 60000");
   test::expect_contains(g.out.str(), "The max cost allowed is 65535");
   test::expect_eq(bp_of().cew_range, 200);
+
+  ctx.assert_dispatch_success(g, "modify cew range 0");
+  ctx.assert_dispatch_success(g, "modify cew strength 50000");
+  test::expect_eq(bp_of().cew, 10000);
+  ctx.assert_dispatch_rejected(g, "modify cew range 50000");
+  test::expect_contains(g.out.str(), "The max cost allowed is 65535");
+  test::expect_eq(bp_of().cew_range, 0);
+
+  ctx.assert_dispatch_success(g, "modify cew strength 0");
+  ctx.assert_dispatch_success(
+      g, std::format("modify cew range {}", std::numeric_limits<int>::max()));
+  test::expect_eq(bp_of().cew_range, 10000);
+  ctx.assert_dispatch_rejected(g, std::format("modify cew strength {}",
+                                              std::numeric_limits<int>::max()));
+  test::expect_contains(g.out.str(), "The max cost allowed is 65535");
+  test::expect_eq(bp_of().cew, 0);
+  test::expect_ge(bp_of().build_cost, resource_t{0});
+
+  ctx.assert_dispatch_success(g, "modify primary strength 50000");
+  test::expect_eq(bp_of().primary_battery.count(), 10000);
+
+  ctx.em.clear_cache();
+  test::expect_eq(bp_of().cew, 0);
+  test::expect_eq(bp_of().cew_range, 10000);
+  test::expect_eq(bp_of().primary_battery.count(), 10000);
+  ctx.verify_universe_invariants();
 
   // 9. UiMode::JSON verification
   g.set_ui_mode(GB::presentation::UiMode::JSON);

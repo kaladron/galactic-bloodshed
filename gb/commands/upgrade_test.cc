@@ -369,6 +369,26 @@ void test_upgrade_weapons_and_systems() {
   ctx.assert_dispatch_success(g, "upgrade cew range 100", 1);
   test::expect_eq(ctx.em.peek_ship(ship_id)->cew_range(), 100);
 
+  // CEW and battery strength upgrades clamp at 10000 (matching modify)
+  ctx.em.mutate_race(races.empire, [](Race& r) { r.set_tech(1.0e12); });
+  ctx.em.mutate_ship(ship_id, [](Ship& s) {
+    s.set_max_resource(10'000'000);
+    s.add_resource(5'000'000);
+  });
+  ctx.setup_game_obj(g, races.empire, 1);
+  g.set_scope_ship(ship_id);
+  ctx.assert_dispatch_success(g, "upgrade cew strength 50000", 1);
+  test::expect_eq(ctx.em.peek_ship(ship_id)->cew(), 10000);
+  ctx.assert_dispatch_rejected(g, "upgrade cew strength 60000");
+  ctx.assert_dispatch_success(g, "upgrade cew range 50000", 1);
+  test::expect_eq(ctx.em.peek_ship(ship_id)->cew_range(), 10000);
+  ctx.assert_dispatch_success(g, "upgrade primary strength 50000", 1);
+  test::expect_eq(ctx.em.peek_ship(ship_id)->primary_battery().count(), 10000);
+  ctx.em.clear_cache();
+  test::expect_eq(ctx.em.peek_ship(ship_id)->cew(), 10000);
+  test::expect_eq(ctx.em.peek_ship(ship_id)->cew_range(), 10000);
+  ctx.verify_universe_invariants();
+
   std::println(std::cout,
                "    ✓ Batteries, CEW, mount, hyperdrive, and laser verified");
 }

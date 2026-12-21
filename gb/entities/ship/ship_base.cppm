@@ -2373,6 +2373,7 @@ const Derived* Ship::as() const noexcept {
   return nullptr;
 }
 
+export double raw_cost(const Ship&);
 export resource_t cost(const Ship&);
 export double complexity(const Ship&);
 export double tele_range(ShipType tech_level, double base_range);

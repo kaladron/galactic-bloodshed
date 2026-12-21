@@ -3588,6 +3588,77 @@ void test_ship_directed_energy_and_cloak_lockdown() {
   cruiser->set_cew_range(200);
   test::expect_eq(cruiser->cew(), 15);
   test::expect_eq(cruiser->cew_range(), 200);
+
+  // Large CEW values must widen before multiplying (no 32-bit signed overflow),
+  // and saturate_trunc / checked_trunc must handle NaN, Inf, and 2^63 cleanly.
+  cruiser->set_cew_strength(50000);
+  cruiser->set_cew_range(50000);
+  test::expect_gt(raw_cost(*cruiser), 7'500'000.0);
+  test::expect_gt(cost(*cruiser), resource_t{7'500'000});
+
+  constexpr auto max_power = std::numeric_limits<weapon_power_t>::max();
+  constexpr auto max_range = std::numeric_limits<weapon_range_t>::max();
+  cruiser->set_cew_strength(max_power);
+  cruiser->set_cew_range(max_range);
+  test::expect_true(std::isfinite(raw_cost(*cruiser)));
+  test::expect_gt(cost(*cruiser), resource_t{0});
+
+  cruiser->set_max_fuel(std::numeric_limits<double>::max());
+  test::expect_eq(cost(*cruiser), std::numeric_limits<resource_t>::max());
+
+  constexpr auto can_saturate = []<typename T>() consteval {
+    return requires(double v) { saturate_trunc<T>(v); };
+  };
+  constexpr auto can_check = []<typename T>() consteval {
+    return requires(double v) { checked_trunc<T>(v); };
+  };
+  static_assert(!can_saturate.operator()<bool>());
+  static_assert(!can_check.operator()<char>());
+  test::expect_eq(saturate_trunc<std::int32_t>(0.0), 0);
+  test::expect_eq(saturate_trunc<std::int32_t>(-0.9), 0);
+  test::expect_eq(checked_trunc<std::uint32_t>(-0.9), 0u);
+  test::expect_eq(checked_trunc<std::int32_t>(2147483647.0),
+                  std::numeric_limits<std::int32_t>::max());
+  test::expect_eq(saturate_trunc<std::int32_t>(2147483648.0),
+                  std::numeric_limits<std::int32_t>::max());
+  test::expect_throws<std::out_of_range>(
+      [] { (void)checked_trunc<std::int32_t>(2147483648.0); });
+  test::expect_throws<std::out_of_range>(
+      [] { (void)checked_trunc<std::uint32_t>(-1.0); });
+  test::expect_eq(saturate_trunc<std::int64_t>(0x1p63),
+                  std::numeric_limits<std::int64_t>::max());
+  test::expect_throws<std::out_of_range>(
+      [] { (void)checked_trunc<std::int64_t>(0x1p63); });
+  const double below_i64_max = std::nextafter(0x1p63, 0.0);
+  test::expect_eq(checked_trunc<std::int64_t>(below_i64_max),
+                  static_cast<std::int64_t>(below_i64_max));
+  test::expect_eq(checked_trunc<std::int64_t>(-0x1p63),
+                  std::numeric_limits<std::int64_t>::min());
+  const double below_i64_min =
+      std::nextafter(-0x1p63, -std::numeric_limits<double>::infinity());
+  test::expect_eq(saturate_trunc<std::int64_t>(below_i64_min),
+                  std::numeric_limits<std::int64_t>::min());
+  test::expect_throws<std::out_of_range>(
+      [below_i64_min] { (void)checked_trunc<std::int64_t>(below_i64_min); });
+  test::expect_eq(saturate_trunc<std::uint64_t>(0x1p64),
+                  std::numeric_limits<std::uint64_t>::max());
+  test::expect_throws<std::out_of_range>(
+      [] { (void)checked_trunc<std::uint64_t>(0x1p64); });
+  test::expect_eq(
+      saturate_trunc<std::int64_t>(std::numeric_limits<double>::infinity()),
+      std::numeric_limits<std::int64_t>::max());
+  test::expect_eq(
+      saturate_trunc<std::int64_t>(-std::numeric_limits<double>::infinity()),
+      std::numeric_limits<std::int64_t>::min());
+  test::expect_throws<std::invalid_argument>([] {
+    (void)saturate_trunc<std::int64_t>(
+        std::numeric_limits<double>::quiet_NaN());
+  });
+  test::expect_throws<std::invalid_argument>([] {
+    (void)checked_trunc<std::int64_t>(std::numeric_limits<double>::quiet_NaN());
+  });
+
+  cruiser->set_max_fuel(ship_template(ShipType::STYPE_CRUISER).max_fuel);
   cruiser->destroy_cew();
   test::expect_eq(cruiser->cew(), 0);
   test::expect_eq(cruiser->cew_range(), 0);

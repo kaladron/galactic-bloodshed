@@ -9,6 +9,56 @@ import test;
 import commands;
 import std;
 
+namespace {
+
+void test_transfer_dead_drop_to_unexplored_race() {
+  TestContext ctx;
+  const auto races = ctx.with_races();
+  const player_t sender_id = races.empire;
+  const player_t recipient_id = races.newcomer;
+  const std::string recipient_name =
+      std::string(ctx.em.peek_race(recipient_id)->name());
+
+  // Confirm recipient has neither explored Sol/Earth nor owns a colony record
+  test::expect_false(ctx.em.peek_star(1)->is_explored_by(recipient_id));
+  test::expect_false(ctx.em.peek_star(1)->is_inhabited_by(recipient_id));
+  test::expect_false(ctx.em.peek_planet(1, 1)->has_colony(recipient_id));
+  test::expect_false(ctx.em.peek_planet(1, 1)->is_explored_by(recipient_id));
+  const resource_t sender_before =
+      ctx.em.peek_planet(1, 1)->colony(sender_id).commodity(
+          CommodType::RESOURCE);
+
+  auto& registry = get_test_session_registry();
+  GameObj g(ctx.em, registry);
+  ctx.setup_game_obj(g, sender_id, 1);
+  g.set_scope_planet(1, 1);
+
+  ctx.assert_dispatch_success(
+      g, std::format("transfer {} r 125", recipient_name), 1);
+
+  ctx.em.clear_cache();
+  const auto& star_after = *ctx.em.peek_star(1);
+  const auto& planet_after = *ctx.em.peek_planet(1, 1);
+  test::expect_eq(
+      planet_after.colony(sender_id).commodity(CommodType::RESOURCE),
+      sender_before - 125);
+  test::expect_true(planet_after.has_colony(recipient_id));
+  test::expect_false(planet_after.is_explored_by(recipient_id));
+  test::expect_false(star_after.is_explored_by(recipient_id));
+  test::expect_false(star_after.is_inhabited_by(recipient_id));
+
+  const auto& drop = planet_after.colony(recipient_id);
+  test::expect_false(drop.has_sectors());
+  test::expect_eq(drop.sectors_owned(), 0);
+  test::expect_eq(drop.commodity(CommodType::RESOURCE), 125);
+  test::expect_false(ctx.em.get_telegrams(recipient_id, 1).empty());
+
+  ctx.verify_universe_invariants();
+  std::println(std::cout, "✓ Dead-drop transfer to unexplored race verified");
+}
+
+}  // namespace
+
 int main() {
   TestContext ctx;
 
@@ -222,6 +272,8 @@ int main() {
                     p2_resource_before);
     std::println(std::cout, "✓ Transfer prevented when insufficient resources");
   }
+
+  test_transfer_dead_drop_to_unexplored_race();
 
   std::println(std::cout, "All transfer tests passed!");
   return 0;

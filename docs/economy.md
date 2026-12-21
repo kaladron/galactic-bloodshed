@@ -163,6 +163,11 @@ $$\text{Freight Fee} = \operatorname{round}\left(\left(1 - e^{-r_{\text{dist}} /
 
 The winning bidder pays the agreed lot price directly from their governor's treasury (transferred to the seller's governor), while the freight fee is charged through governor maintenance accounting (so any freight shortfall beyond remaining cash incurs the standard $1$-morale-per-$10$-deficit maintenance penalty).
 
+### Direct Planetary Transfers (`transfer`)
+Governors controlling a star system can also move supplies directly between planetary stockpiles on the same world using `transfer <player> <commodity> <amount>` (costing $1\text{ Star AP}$ at planetary scope; unavailable to guests or on planets enslaved by another empire). Valid commodity codes are resources (`r`), fuel (`f`), destruct (`d`), and crystals (`x`), and the amount must be a positive integer within the sender's current stockpile on that planet.
+
+- **Dead-Drop Semantics**: Supplies may be transferred to any active race even if the recipient owns no sectors on the planet and has not explored the planet or its star system. The recipient is notified (live or via telegram) and the deposited supplies remain stored on that planet until retrieved, without marking the star or planet explored or inhabited. If the sender lacks the requested quantity, the command fails without deducting supplies or creating a stockpile entry for the recipient.
+
 ---
 
 ## 6. Central Authority and Imperial Anarchy

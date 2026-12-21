@@ -47,6 +47,11 @@ bool transfer(CommandArgs args, GameObj& g) {
                            type);
       return;
     }
+    // Intentional cross-player colony-record creation (classic dead-drop
+    // semantics per upstream:src/load.c:705-808): supplies may be deposited for
+    // any active race without requiring or granting exploration or sector
+    // ownership. Do not use `sender` after this call because ensure_colony()
+    // may reallocate the colony map.
     planet.ensure_colony(player).deposit(type, give);
     ok = true;
   });

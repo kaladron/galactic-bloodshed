@@ -26,6 +26,7 @@ bool mock_failure_handler(GB::commands::CommandArgs, GameObj& g) {
 shipnum_t g_vis_sid{0};
 shipnum_t g_invis_sid{0};
 shipnum_t g_del_sid{0};
+shipnum_t g_del_invis_sid{0};
 commodnum_t g_c1_id{0};
 commodnum_t g_c2_id{0};
 
@@ -731,6 +732,11 @@ void test_json_dirty_entity_auto_emission() {
                   .in_planet_orbit(1, 1)
                   .build();
 
+  g_del_invis_sid = TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)
+                        .owned_by(races.nomad)
+                        .in_deep_space()
+                        .build();
+
   GB::commands::CommandDescriptor ship_cmd{
       .name = "ship_cmd",
       .scopes = GB::commands::AllowedScopes::any(),
@@ -745,6 +751,7 @@ void test_json_dirty_entity_auto_emission() {
         {
           auto barrier = game.entity_manager.create_deletion_barrier();
           game.entity_manager.delete_ship(g_del_sid);
+          game.entity_manager.delete_ship(g_del_invis_sid);
         }
         return true;
       },
@@ -757,6 +764,8 @@ void test_json_dirty_entity_auto_emission() {
       out.contains(std::format(R"("id":{})", g_invis_sid.value)));
   test::expect_contains(
       out, std::format(R"("id":{},"alive":false)", g_del_sid.value));
+  test::expect_false(
+      out.contains(std::format(R"("id":{})", g_del_invis_sid.value)));
 
   // 9. Races: self vs foreign
   GB::commands::CommandDescriptor race_cmd{

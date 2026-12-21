@@ -340,12 +340,20 @@ void EntityManager::release_ship(shipnum_t num) {
     ship_cache.erase(num);
     if (!is_deferred_write()) {
       pending_ship_deletions_.erase(it);
-      storage_->ships.delete_ship(num);
-      if (tracking_mutations_) {
-        dirty_entities_.ships.erase(num);
-        dirty_entities_.deleted_ships.insert(num);
-      }
+      commit_ship_deletion(num);
     }
+  }
+}
+
+void EntityManager::commit_ship_deletion(shipnum_t num) {
+  storage_->ships.delete_ship(num);
+  const auto node = pending_deleted_ships_.extract(num);
+  if (!tracking_mutations_) {
+    return;
+  }
+  dirty_entities_.ships.erase(num);
+  if (!node.empty()) {
+    dirty_entities_.deleted_ships.insert_or_assign(num, node.mapped());
   }
 }
 
@@ -362,6 +370,7 @@ EntityHandle<Ship> EntityManager::create_ship(std::unique_ptr<Ship> ship) {
   // Save immediately to database before mutating in-memory caches
   storage_->ships.save(*ship);
   std::erase(pending_ship_deletions_, num);
+  pending_deleted_ships_.erase(num);
   if (tracking_mutations_) {
     dirty_entities_.deleted_ships.erase(num);
     dirty_entities_.ships.insert(num);
@@ -377,6 +386,18 @@ EntityHandle<Ship> EntityManager::create_ship(ShipType type, player_t owner) {
 
 void EntityManager::delete_ship(shipnum_t num) {
   queue_deletion_impl(*this, pending_ship_deletions_, num, "delete_ship");
+  if (!tracking_mutations_ || pending_deleted_ships_.contains(num)) {
+    return;
+  }
+  // Read without populating ship_cache so active DeletionBarrier peeks stay
+  // pointer-stable.
+  if (const auto it = ship_cache.find(num); it != ship_cache.end()) {
+    pending_deleted_ships_.emplace(num,
+                                   ShipContactSnapshot::from_ship(*it->second));
+  } else if (const auto loaded = storage_->ships.find_ship(num)) {
+    pending_deleted_ships_.emplace(num,
+                                   ShipContactSnapshot::from_ship(*loaded));
+  }
 }
 
 void EntityManager::delete_commod(commodnum_t id) {
@@ -977,7 +998,7 @@ void EntityManager::flush_all() {
     ship_refcount.erase(num);
     storage_->ships.delete_ship(num);
   }
-  pending_ship_deletions_.clear();
+  clear_pending_ship_deletions();
 
   for (commodnum_t id : pending_commod_deletions_) {
     commod_cache.erase(id);
@@ -1087,6 +1108,10 @@ void EntityManager::destroy_ship(Ship& ship) {
   if (ship.number() != 0 &&
       !std::ranges::contains(pending_ship_deletions_, ship.number())) {
     pending_ship_deletions_.push_back(ship.number());
+    if (tracking_mutations_) {
+      pending_deleted_ships_.try_emplace(ship.number(),
+                                         ShipContactSnapshot::from_ship(ship));
+    }
   }
 
   if (ship.owner() != 0 && ship.number() != 0 &&
@@ -1479,7 +1504,7 @@ void EntityManager::Transaction::commit() {
 void EntityManager::Transaction::rollback() {
   if (active_) {
     em_->storage_->db.rollback();
-    em_->pending_ship_deletions_.clear();
+    em_->clear_pending_ship_deletions();
     em_->pending_commod_deletions_.clear();
     em_->clear_cache();
     active_ = false;
@@ -1544,7 +1569,7 @@ void EntityManager::DeferredWriteScope::commit() {
         em_->storage_->db.rollback();
       } catch (...) {
       }
-      em_->pending_ship_deletions_.clear();
+      em_->clear_pending_ship_deletions();
       em_->pending_commod_deletions_.clear();
       em_->clear_cache();
       throw;
@@ -1556,7 +1581,7 @@ void EntityManager::DeferredWriteScope::commit() {
 void EntityManager::DeferredWriteScope::rollback() {
   if (!committed_) {
     em_->deferred_write_depth_--;
-    em_->pending_ship_deletions_.clear();
+    em_->clear_pending_ship_deletions();
     em_->pending_commod_deletions_.clear();
     em_->clear_cache();
     committed_ = true;
@@ -1577,15 +1602,11 @@ void EntityManager::drain_pending_deletions() {
     ship_cache.erase(num);
     ship_refcount.erase(num);
     if (!is_deferred_write()) {
-      storage_->ships.delete_ship(num);
-      if (tracking_mutations_) {
-        dirty_entities_.ships.erase(num);
-        dirty_entities_.deleted_ships.insert(num);
-      }
+      commit_ship_deletion(num);
     }
   }
   if (!is_deferred_write()) {
-    pending_ship_deletions_.clear();
+    clear_pending_ship_deletions();
   }
 
   for (commodnum_t id : pending_commod_deletions_) {
@@ -1625,7 +1646,7 @@ EntityManager::DeletionBarrier::~DeletionBarrier() noexcept(false) {
   if (em_) {
     em_->deletion_barrier_active_ = false;
     if (std::uncaught_exceptions() > 0) {
-      em_->pending_ship_deletions_.clear();
+      em_->clear_pending_ship_deletions();
       em_->pending_commod_deletions_.clear();
     } else {
       em_->drain_pending_deletions();
@@ -1646,7 +1667,7 @@ EntityManager::DeletionBarrier::operator=(DeletionBarrier&& other) noexcept {
         if (std::uncaught_exceptions() == 0) {
           em_->drain_pending_deletions();
         } else {
-          em_->pending_ship_deletions_.clear();
+          em_->clear_pending_ship_deletions();
           em_->pending_commod_deletions_.clear();
         }
       } catch (...) {

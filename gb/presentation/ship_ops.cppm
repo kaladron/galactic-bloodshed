@@ -217,7 +217,8 @@ struct ShipView {
   shipnum_t id{0};
   bool alive{true};
   player_t owner{0};
-  governor_t governor{0};
+  /// Populated only for the owning race or deity; omitted in JSON otherwise.
+  std::optional<governor_t> governor{std::nullopt};
   std::string name;
   std::string shipclass;
   ShipType type{ShipType::STYPE_POD};
@@ -229,6 +230,14 @@ struct ShipView {
   std::optional<ShipLocationView> location{std::nullopt};
   std::optional<ShipInternalView> internal{std::nullopt};
 };
+
+/// Returns true if mortal `player` can observe the ship contact described by
+/// `contact` using cached star/planet sight lookups (ignoring `alive()` so
+/// deleted-ship tombstones share live-ship fog-of-war rules).
+[[nodiscard]] bool
+mortal_can_see_ship_contact(EntityManager& em,
+                            const ShipContactSnapshot& contact, player_t player,
+                            SightContext& sight);
 
 /// Projects canonical ShipView under viewer scope and fog-of-war rules.
 /// Returns std::nullopt if ship contact is hidden by fog-of-war.

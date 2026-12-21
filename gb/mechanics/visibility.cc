@@ -203,16 +203,24 @@ bool has_planet_sight(EntityManager& em, const starnum_t snum,
   return false;
 }
 
-bool is_ship_visible_to(const Ship& ship, const player_t viewer, const bool god,
-                        const bool has_sight_at_location) noexcept {
-  if (!ship.alive()) return false;
-  if (ship.owner() == viewer || god) return true;
-  if (ship.type() == ShipType::STYPE_MINE && !ship.is_landed()) {
+bool is_ship_contact_visible_to(const ShipContactSnapshot& contact,
+                                const player_t viewer,
+                                const bool has_sight_at_location) noexcept {
+  if (contact.owner == viewer) return true;
+  if (contact.type == ShipType::STYPE_MINE && !contact.landed) {
     return false;
   }
-  if (ship.whatorbits() == ScopeLevel::LEVEL_UNIV ||
-      ship.whatorbits() == ScopeLevel::LEVEL_SHIP) {
+  if (contact.level == ScopeLevel::LEVEL_UNIV ||
+      contact.level == ScopeLevel::LEVEL_SHIP) {
     return false;
   }
   return has_sight_at_location;
+}
+
+bool is_ship_visible_to(const Ship& ship, const player_t viewer, const bool god,
+                        const bool has_sight_at_location) noexcept {
+  if (!ship.alive()) return false;
+  if (god) return true;
+  return is_ship_contact_visible_to(ShipContactSnapshot::from_ship(ship),
+                                    viewer, has_sight_at_location);
 }

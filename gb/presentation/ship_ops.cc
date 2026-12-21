@@ -557,25 +557,13 @@ bool SightContext::has_planet_sight(EntityManager& em, player_t player,
 
 namespace {
 
-bool resolve_local_sight(EntityManager& em, const Ship& ship, player_t player,
-                         SightContext& sight) {
-  if (ship.whatorbits() == ScopeLevel::LEVEL_PLAN) {
-    return sight.has_planet_sight(em, player, ship.storbits(),
-                                  ship.pnumorbits());
+bool resolve_contact_sight(EntityManager& em,
+                           const ShipContactSnapshot& contact, player_t player,
+                           SightContext& sight) {
+  if (contact.level == ScopeLevel::LEVEL_PLAN) {
+    return sight.has_planet_sight(em, player, contact.snum, contact.pnum);
   }
-  return sight.has_star_sight(em, player, ship.storbits());
-}
-
-bool mortal_can_see_ship(EntityManager& em, const Ship& ship, player_t player,
-                         SightContext& sight) {
-  if (ship.owner() == player) {
-    return true;
-  }
-  if (ship.whatorbits() == ScopeLevel::LEVEL_UNIV) {
-    return false;
-  }
-  const bool local_sight = resolve_local_sight(em, ship, player, sight);
-  return is_ship_visible_to(ship, player, false, local_sight);
+  return sight.has_star_sight(em, player, contact.snum);
 }
 
 ShipFactoryBlueprintView project_factory_blueprint(const FactoryShip& ship) {
@@ -617,6 +605,20 @@ ShipFactoryBlueprintView project_factory_blueprint(const FactoryShip& ship) {
 
 }  // namespace
 
+bool mortal_can_see_ship_contact(EntityManager& em,
+                                 const ShipContactSnapshot& contact,
+                                 player_t player, SightContext& sight) {
+  if (contact.owner == player) {
+    return true;
+  }
+  if (contact.level == ScopeLevel::LEVEL_UNIV ||
+      contact.level == ScopeLevel::LEVEL_SHIP) {
+    return false;
+  }
+  const bool local_sight = resolve_contact_sight(em, contact, player, sight);
+  return is_ship_contact_visible_to(contact, player, local_sight);
+}
+
 ShipView project_deleted_ship_view(shipnum_t id) {
   return ShipView{.id = id, .alive = false};
 }
@@ -625,20 +627,16 @@ std::optional<ShipView> project_ship_view(EntityManager& em,
                                           const ScopeContext& viewer,
                                           const Ship& ship,
                                           SightContext* sight) {
-  if (!ship.alive()) {
-    return project_deleted_ship_view(ship.number());
-  }
-
   SightContext local_sight{};
-  SightContext* active_sight = sight;
-  if (active_sight == nullptr) {
-    active_sight = &local_sight;
-  }
+  SightContext* active_sight = (sight != nullptr) ? sight : &local_sight;
 
-  const bool mortal_visible =
-      mortal_can_see_ship(em, ship, viewer.player, *active_sight);
+  const bool mortal_visible = mortal_can_see_ship_contact(
+      em, ShipContactSnapshot::from_ship(ship), viewer.player, *active_sight);
   if (!viewer.can_see(mortal_visible)) {
     return std::nullopt;
+  }
+  if (!ship.alive()) {
+    return project_deleted_ship_view(ship.number());
   }
 
   const ScopeLevel level = ship.whatorbits();
@@ -758,7 +756,9 @@ std::optional<ShipView> project_ship_view(EntityManager& em,
       .id = ship.number(),
       .alive = true,
       .owner = ship.owner(),
-      .governor = ship.governor(),
+      .governor = viewer.can_see(is_owner)
+                      ? std::optional<governor_t>{ship.governor()}
+                      : std::nullopt,
       .name = ship.name(),
       .shipclass = ship.shipclass(),
       .type = ship.type(),

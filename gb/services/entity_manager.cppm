@@ -195,13 +195,44 @@ struct EntityListTraits;
 export class CommodList;
 export class ShipList;
 
+/// Last-known contact fields captured from a ship before deletion so JSON delta
+/// rendering can filter deleted-ship tombstones under the same fog-of-war rules
+/// used for live ships.
+export struct ShipContactSnapshot {
+  player_t owner{0};
+  ScopeLevel level{ScopeLevel::LEVEL_UNIV};
+  starnum_t snum{0};
+  planetnum_t pnum{0};
+  ShipType type{ShipType::STYPE_POD};
+  bool landed{false};
+
+  [[nodiscard]] static ShipContactSnapshot
+  from_ship(const Ship& ship) noexcept {
+    const ScopeLevel orbit_level = ship.whatorbits();
+    const bool has_star = (orbit_level == ScopeLevel::LEVEL_STAR ||
+                           orbit_level == ScopeLevel::LEVEL_PLAN);
+    return ShipContactSnapshot{
+        .owner = ship.owner(),
+        .level = orbit_level,
+        .snum = has_star ? ship.storbits() : starnum_t{0},
+        .pnum = (orbit_level == ScopeLevel::LEVEL_PLAN) ? ship.pnumorbits()
+                                                        : planetnum_t{0},
+        .type = ship.type(),
+        .landed = ship.is_landed(),
+    };
+  }
+
+  constexpr bool
+  operator==(const ShipContactSnapshot&) const noexcept = default;
+};
+
 export struct DirtyEntitySet {
   std::flat_set<starnum_t> stars;
   std::flat_set<std::pair<starnum_t, planetnum_t>> planets;
   std::flat_map<std::pair<starnum_t, planetnum_t>, std::flat_set<Coordinates>>
       sectors;
   std::flat_set<shipnum_t> ships;
-  std::flat_set<shipnum_t> deleted_ships;
+  std::flat_map<shipnum_t, ShipContactSnapshot> deleted_ships;
   std::flat_set<player_t> races;
   std::flat_set<player_t> blocks;
   std::flat_set<commodnum_t> commods;
@@ -266,6 +297,7 @@ export class EntityManager {
   int deferred_write_depth_ = 0;
   bool deletion_barrier_active_ = false;
   std::vector<shipnum_t> pending_ship_deletions_;
+  std::unordered_map<shipnum_t, ShipContactSnapshot> pending_deleted_ships_;
   std::vector<commodnum_t> pending_commod_deletions_;
   bool tracking_mutations_{false};
   DirtyEntitySet dirty_entities_;
@@ -702,5 +734,10 @@ private:
   template <typename Pred>
   [[nodiscard]] std::vector<shipnum_t>
   reconcile_ship_query(std::vector<shipnum_t> ids, Pred&& matches) const;
+  void commit_ship_deletion(shipnum_t num);
+  void clear_pending_ship_deletions() noexcept {
+    pending_ship_deletions_.clear();
+    pending_deleted_ships_.clear();
+  }
   void drain_pending_deletions();
 };

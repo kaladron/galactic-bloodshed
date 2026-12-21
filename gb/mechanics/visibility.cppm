@@ -80,6 +80,13 @@ export [[nodiscard]] bool has_planet_sight(EntityManager& em, starnum_t snum,
                                            planetnum_t pnum, player_t player,
                                            bool god = false);
 
+/// Returns true if a live or deleted ship described by `contact` is visible to
+/// mortal `viewer` (given `has_sight_at_location` for its star or planet
+/// scope). Callers gate deity visibility via `viewer.can_see(...)`.
+export [[nodiscard]] bool
+is_ship_contact_visible_to(const ShipContactSnapshot& contact, player_t viewer,
+                           bool has_sight_at_location) noexcept;
+
 /// Returns true if `ship` is visible to `viewer` (given `god` privilege and
 /// `has_sight_at_location` for the ship's current star or planet scope).
 export [[nodiscard]] bool

@@ -1193,14 +1193,21 @@ void test_entity_manager_mutation_tracking() {
   test::expect_true(pre_del.ships.contains(ship_id));
   test::expect_true(pre_del.commods.contains(commod_id));
 
-  // Now delete them under DeletionBarrier
-  em.mutate_ship(ship_id, [](Ship& s) { s.set_name("MutatedShip3"); });
+  // Now delete them under DeletionBarrier (evict ship_id first to exercise
+  // uncached snapshot capture, duplicate delete_ship, and missing ship ID).
+  em.mutate_ship(ship_id, [](Ship& s) {
+    s.set_name("MutatedShip3");
+    s.enter_planet_orbit(1, 1);
+  });
   em.mutate_commod(commod_id, [](Commod& c) {
     c.place_bid(MarketBid{1, 1, 400, PlanetTarget{1, 1}});
   });
+  em.clear_cache();
   {
     auto barrier = em.create_deletion_barrier();
     em.delete_ship(ship_id);
+    em.delete_ship(ship_id);
+    em.delete_ship(shipnum_t{9999});
     em.delete_commod(commod_id);
   }
   // After barrier drain, deleted_ships / deleted_commods are populated and
@@ -1208,6 +1215,14 @@ void test_entity_manager_mutation_tracking() {
   DirtyEntitySet post_del = em.take_dirty_entities();
   test::expect_false(post_del.ships.contains(ship_id));
   test::expect_true(post_del.deleted_ships.contains(ship_id));
+  test::expect_eq(post_del.deleted_ships.at(ship_id),
+                  (ShipContactSnapshot{.owner = 1,
+                                       .level = ScopeLevel::LEVEL_PLAN,
+                                       .snum = 1,
+                                       .pnum = 1,
+                                       .type = ShipType::STYPE_SHUTTLE,
+                                       .landed = false}));
+  test::expect_false(post_del.deleted_ships.contains(shipnum_t{9999}));
   test::expect_false(post_del.commods.contains(commod_id));
   test::expect_true(post_del.deleted_commods.contains(commod_id));
 
@@ -1226,6 +1241,7 @@ void test_entity_manager_mutation_tracking() {
   DirtyEntitySet post_kill = em.take_dirty_entities();
   test::expect_false(post_kill.ships.contains(ship2_id));
   test::expect_true(post_kill.deleted_ships.contains(ship2_id));
+  test::expect_eq(post_kill.deleted_ships.at(ship2_id).owner, player_t{1});
 
   // 4. Test clear_dirty_entities()
   em.mutate_star(1, [](Star& s) { s.set_name("Sol Clear"); });

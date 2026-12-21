@@ -1206,18 +1206,38 @@ void test_canonical_ship_view_projectors() {
   const auto deleted_view = GB::presentation::project_deleted_ship_view(99);
   test::expect_eq(deleted_view.id, 99);
   test::expect_false(deleted_view.alive);
+  test::expect_false(deleted_view.governor.has_value());
   test::expect_false(deleted_view.location.has_value());
   test::expect_false(deleted_view.internal.has_value());
 
-  // 3. Dead ship returns deleted_view
+  // 3. Dead ship returns deleted_view only when visible to the viewer
   const auto dead_ship = TestShipBuilder(ShipType::STYPE_SHUTTLE)
                              .numbered(99)
+                             .owned_by(viewer_id)
                              .with_alive(false)
                              .build_in_memory();
   const auto dead_view = test::require_value(
       GB::presentation::project_ship_view(ctx.em, viewer1, *dead_ship));
   test::expect_false(dead_view.alive);
   test::expect_eq(dead_view.id, 99);
+  test::expect_false(dead_view.governor.has_value());
+
+  const auto hidden_dead_ship = TestShipBuilder(ShipType::STYPE_SHUTTLE)
+                                    .numbered(98)
+                                    .owned_by(foreign_id)
+                                    .in_deep_space()
+                                    .with_alive(false)
+                                    .build_in_memory();
+  test::expect_false(
+      GB::presentation::project_ship_view(ctx.em, viewer1, *hidden_dead_ship)
+          .has_value());
+  const ScopeContext dead_deity{
+      .player = races.deity, .governor = 2, .god = true};
+  test::expect_eq(
+      test::require_value(GB::presentation::project_ship_view(
+                              ctx.em, dead_deity, *hidden_dead_ship))
+          .id,
+      98);
 
   // 4. Contact visibility:
   const auto s1_id = TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
@@ -1455,6 +1475,146 @@ void test_canonical_ship_view_projectors() {
       GB::presentation::render_json_ship_view(deleted_view);
   test::expect_contains(json_deleted, R"("type":"ship")");
   test::expect_contains(json_deleted, R"("alive":false)");
+  test::expect_not_contains(json_deleted, R"("governor")");
+}
+
+void test_deleted_ship_delta_and_governor_visibility() {
+  TestContext ctx;
+  const auto races = ctx.with_races();
+  const player_t viewer_id = races.newcomer;
+  const player_t foreign_id = races.empire;
+  for (const player_t pid : {viewer_id, foreign_id}) {
+    ctx.em.mutate_race(pid, [](Race& r) {
+      if (!r.has_governor(2)) {
+        r.appoint_governor(2, {.name = "Sub", .password = "pw"});
+      }
+    });
+  }
+
+  const ScopeContext mortal{.player = viewer_id, .governor = 1, .god = false};
+  const ScopeContext deity{.player = races.deity, .governor = 2, .god = true};
+
+  // Viewer holds sight in star 1 orbit and planet (1, 1) orbit only
+  (void)TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)
+      .owned_by(viewer_id, 1)
+      .in_star_orbit(1)
+      .build();
+  (void)TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)
+      .owned_by(viewer_id, 1)
+      .in_planet_orbit(1, 1)
+      .build();
+
+  // ShipView.governor: omitted for visible foreign ships, kept for own & deity
+  const auto own_gov_ship = TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
+                                .owned_by(viewer_id, 2)
+                                .in_star_orbit(1)
+                                .build();
+  const auto foreign_star_seen =
+      TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
+          .owned_by(foreign_id, 2)
+          .in_star_orbit(1)
+          .build();
+  const auto foreign_view =
+      test::require_value(GB::presentation::project_ship_view(
+          ctx.em, mortal, *ctx.em.peek_ship(foreign_star_seen)));
+  test::expect_false(foreign_view.governor.has_value());
+  test::expect_not_contains(
+      GB::presentation::render_json_ship_view(foreign_view), R"("governor")");
+
+  const auto own_view = test::require_value(GB::presentation::project_ship_view(
+      ctx.em, mortal, *ctx.em.peek_ship(own_gov_ship)));
+  test::expect_eq(own_view.governor, governor_t{2});
+  test::expect_contains(GB::presentation::render_json_ship_view(own_view),
+                        R"("governor":2)");
+
+  const auto deity_view =
+      test::require_value(GB::presentation::project_ship_view(
+          ctx.em, deity, *ctx.em.peek_ship(foreign_star_seen)));
+  test::expect_eq(deity_view.governor, governor_t{2});
+  test::expect_contains(GB::presentation::render_json_ship_view(deity_view),
+                        R"("governor":2)");
+
+  // Deleted-ship JSON deltas across scope, sight, mine, carrier, and ownership
+  const auto foreign_star_unseen =
+      TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
+          .owned_by(foreign_id, 1)
+          .in_star_orbit(2)
+          .build();
+  const auto foreign_planet_seen =
+      TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
+          .owned_by(foreign_id, 1)
+          .in_planet_orbit(1, 1)
+          .build();
+  const auto foreign_planet_unseen =
+      TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
+          .owned_by(foreign_id, 1)
+          .in_planet_orbit(1, 2)
+          .build();
+  const auto foreign_mine_unlanded =
+      TestShipBuilder(ctx.em, ShipType::STYPE_MINE)
+          .owned_by(foreign_id, 1)
+          .in_planet_orbit(1, 1)
+          .build();
+  const auto foreign_mine_landed = TestShipBuilder(ctx.em, ShipType::STYPE_MINE)
+                                       .owned_by(foreign_id, 1)
+                                       .landed_on(1, 1, Coordinates{0, 0})
+                                       .build();
+  const auto foreign_deep_space =
+      TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
+          .owned_by(foreign_id, 1)
+          .in_deep_space()
+          .build();
+  const auto foreign_carrier = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
+                                   .owned_by(foreign_id, 1)
+                                   .in_star_orbit(1)
+                                   .with_max_hangar(100)
+                                   .build();
+  const auto foreign_hangar = TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
+                                  .owned_by(foreign_id, 1)
+                                  .in_star_orbit(1)
+                                  .build();
+  test::expect_true(
+      ctx.em.dock_carrier(foreign_hangar, foreign_carrier).has_value());
+  // Viewer's sole ship in star 2: own tombstone stays visible, foreign stays
+  // hidden once no surviving sighted ship remains in star 2.
+  const auto own_sole_star2 = TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)
+                                  .owned_by(viewer_id, 1)
+                                  .in_star_orbit(2)
+                                  .build();
+
+  ctx.em.begin_mutation_tracking();
+  for (const shipnum_t id :
+       {foreign_star_seen, foreign_star_unseen, foreign_planet_seen,
+        foreign_planet_unseen, foreign_mine_unlanded, foreign_mine_landed,
+        foreign_deep_space, foreign_carrier, own_sole_star2}) {
+    ctx.em.mutate_ship(id, [&](Ship& s) { ctx.em.destroy_ship(s); });
+  }
+  ctx.em.stop_mutation_tracking();
+
+  const DirtyEntitySet dirty = ctx.em.take_dirty_entities();
+  test::expect_true(dirty.ships.empty());
+  const std::string mortal_delta =
+      GB::presentation::render_dirty_entities_json(ctx.em, mortal, dirty);
+  const std::string deity_delta =
+      GB::presentation::render_dirty_entities_json(ctx.em, deity, dirty);
+  test::expect_not_contains(mortal_delta, R"("governor")");
+  test::expect_not_contains(deity_delta, R"("governor")");
+
+  for (const shipnum_t id :
+       {foreign_star_seen, foreign_planet_seen, foreign_mine_landed,
+        foreign_carrier, own_sole_star2}) {
+    const std::string token = std::format(R"("id":{},"alive":false)", id.value);
+    test::expect_contains(mortal_delta, token);
+    test::expect_contains(deity_delta, token);
+  }
+  for (const shipnum_t id :
+       {foreign_star_unseen, foreign_planet_unseen, foreign_mine_unlanded,
+        foreign_deep_space, foreign_hangar}) {
+    const std::string token = std::format(R"("id":{},"alive":false)", id.value);
+    test::expect_not_contains(mortal_delta, token);
+    test::expect_contains(deity_delta, token);
+  }
+  ctx.verify_universe_invariants();
 }
 
 void test_canonical_race_block_market_combat_views() {
@@ -2020,6 +2180,7 @@ int main() {
   test_canonical_star_planet_sector_projectors();
   test_sector_grid_landed_ship_visibility();
   test_canonical_ship_view_projectors();
+  test_deleted_ship_delta_and_governor_visibility();
   test_canonical_race_block_market_combat_views();
   test_project_race_view_governor_privacy();
   test_project_block_view_sparse_player_ids();

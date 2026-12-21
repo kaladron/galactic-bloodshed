@@ -1939,8 +1939,11 @@ std::string render_dirty_entities_json(EntityManager& em,
       out += render_json_ship_view(*ship_opt);
     }
   }
-  for (shipnum_t ship_id : dirty.deleted_ships) {
-    out += render_json_ship_view(project_deleted_ship_view(ship_id));
+  for (const auto [ship_id, contact] : dirty.deleted_ships) {
+    if (viewer.can_see(
+            mortal_can_see_ship_contact(em, contact, viewer.player, sight))) {
+      out += render_json_ship_view(project_deleted_ship_view(ship_id));
+    }
   }
 
   for (player_t race_id : dirty.races) {

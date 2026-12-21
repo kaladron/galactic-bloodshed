@@ -250,9 +250,22 @@ public:
     // Default implementation does nothing
   }
 
-  /// Check if a player/governor is currently connected
+  /// Check if a player/governor is currently connected (by real authenticated
+  /// identity, ignoring any Deity emulating them).
   [[nodiscard]] virtual bool is_connected(player_t, governor_t) const {
     return false;  // Default: nobody is connected
+  }
+
+  /// Check if a connected Deity session is currently emulating `(race, gov)`.
+  [[nodiscard]] virtual bool is_emulated(player_t, governor_t) const {
+    return false;
+  }
+
+  /// End emulation for any Deity session currently emulating `(race, gov)`,
+  /// restoring its native identity (or disconnecting it if inactive) and
+  /// sending `reason` ahead of the restoration notice.
+  virtual void restore_emulators(player_t, governor_t, std::string_view) {
+    // Default implementation does nothing
   }
 
   /// Get list of connected sessions (for 'who' command)

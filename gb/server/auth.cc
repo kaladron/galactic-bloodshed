@@ -112,6 +112,13 @@ void check_connect(Session& session, std::string_view message) {
   }
   if (!authenticated) return;
 
+  // End any deity emulation of this governor so two live sessions cannot
+  // mutate the same identity concurrently.
+  session.registry().restore_emulators(
+      Playernum, Governor,
+      std::format("Player {} governor {} has logged in.\n", Playernum,
+                  Governor));
+
   // Update login time
   session.entity_manager().mutate_race(Playernum, [&](Race& race_mut) {
     race_mut.governor(Governor).login = std::time(nullptr);

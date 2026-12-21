@@ -434,6 +434,20 @@ public:
     governor_t governor;
   };
 
+  /// Returns the authenticated player ID (the originating Deity while
+  /// emulating, or `player()` otherwise).
+  [[nodiscard]] player_t real_player() const noexcept {
+    return emulated_deity_ ? emulated_deity_->player : player_;
+  }
+  /// Returns the authenticated governor ID (the originating Deity governor
+  /// while emulating, or `governor()` otherwise).
+  [[nodiscard]] governor_t real_governor() const noexcept {
+    return emulated_deity_ ? emulated_deity_->governor : governor_;
+  }
+  /// Returns true if this session is currently emulating another empire.
+  [[nodiscard]] bool is_emulating() const noexcept {
+    return emulated_deity_.has_value();
+  }
   /// Returns the native Deity identity if this session is currently emulating
   /// another empire, or `std::nullopt` otherwise.
   [[nodiscard]] std::optional<EmulatedIdentity>
@@ -442,9 +456,14 @@ public:
   }
 
   /// Switches this session to emulate `(target_player, target_governor)` as a
-  /// mortal while preserving the native Deity identity for restoration if the
-  /// emulated target is later revoked or dissolved.
+  /// mortal while preserving the native Deity identity for restoration. Throws
+  /// `std::logic_error` if already emulating another empire.
   void emulate(player_t target_player, governor_t target_governor);
+
+  /// Ends active emulation and restores the saved native identity (or marks
+  /// `disconnect_requested()` if that identity is no longer active). Throws
+  /// `std::logic_error` if not currently emulating.
+  [[nodiscard]] SessionStatus end_emulation();
 
   /// Updates `god()` from the bound race's `God` flag (unless currently
   /// emulating another empire as a mortal) and reconciles the active scope.

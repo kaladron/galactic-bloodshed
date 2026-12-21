@@ -863,7 +863,7 @@ void test_server_fail_fast_boundaries() {
     server.sync_race_god(2, true);
     test::expect_true(std::ranges::any_of(
         server.get_connected_sessions(),
-        [](const SessionInfo& s) { return s.player == 2 && !s.god; }));
+        [](const SessionInfo& s) { return s.player == 1 && !s.god; }));
     server.sync_race_god(2, false);
 
     // Outbox-staged disconnect_race evicts all sessions of race 2 cleanly
@@ -1311,6 +1311,134 @@ void test_server_session_cap_login_timeout_and_accept_retry() {
   io.run();
 }
 
+void test_server_emulation_identity_isolation() {
+  TestContext ctx;
+  setup_test_universe(ctx);
+  ctx.em.mutate_race(1, [](Race& r) {
+    r.appoint_governor({.name = "Gov3", .password = "govword3"});
+  });
+  ctx.em.mutate_race(2, [](Race& r) {
+    r.appoint_governor({.name = "MortalGov2", .password = "mortalword2"});
+  });
+
+  asio::io_context io;
+  Server server(io, 0, ctx.em);
+  server.start();
+
+  // GameObj enforces single-level emulation and active-emulation exit
+  {
+    GameObj g(ctx.em, server);
+    ctx.setup_game_obj(g, 1, 1);
+    test::expect_throws<std::logic_error>([&]() { (void)g.end_emulation(); });
+    g.emulate(2, 1);
+    test::expect_eq(g.real_player(), player_t{1});
+    test::expect_eq(g.real_governor(), governor_t{1});
+    test::expect_throws<std::logic_error>([&]() { g.emulate(2, 2); });
+    test::expect_eq(g.end_emulation(), SessionStatus::EmulationRestored);
+    test::expect_eq(g.player(), player_t{1});
+    test::expect_true(g.god());
+  }
+
+  auto connect_and_send = [&](std::string_view line) {
+    asio::ip::tcp::socket sock(io);
+    sock.connect(asio::ip::tcp::endpoint(asio::ip::address_v6::loopback(),
+                                         server.port()));
+    sock.set_option(asio::ip::tcp::no_delay(true));
+    io.poll();
+    (void)drain_socket(sock);
+    const std::string wire = std::format("{}\n", line);
+    sock.write_some(asio::buffer(wire));
+    io.poll();
+    server.process_commands();
+    io.poll();
+    return sock;
+  };
+  auto send_cmd = [&](asio::ip::tcp::socket& sock, std::string_view cmd) {
+    const std::string wire = std::format("{}\n", cmd);
+    sock.write_some(asio::buffer(wire));
+    io.poll();
+    server.process_commands();
+    io.poll();
+    return drain_socket(sock);
+  };
+
+  auto deity1 = connect_and_send("raceword govword");
+  (void)drain_socket(deity1);
+  test::expect_contains(send_cmd(deity1, "emulate 2 1"), "Emulating");
+
+  // Routing and connection status follow real identity, not emulated target
+  test::expect_true(server.is_connected(1, 1));
+  test::expect_false(server.is_connected(2, 1));
+  test::expect_true(server.is_emulated(2, 1));
+  test::expect_false(server.is_emulated(1, 1));
+  const auto infos = server.get_connected_sessions();
+  test::expect_eq(infos.size(), 1U);
+  test::expect_eq(infos[0].player, player_t{1});
+  test::expect_false(infos[0].god);
+
+  // Duplicate login as the real deity is still refused while emulating
+  auto dup_deity = connect_and_send("raceword govword");
+  test::expect_contains(drain_socket(dup_deity), "Connection refused.");
+
+  // Target notifications fall back to telegrams; real deity gets its own
+  warn_player(server, ctx.em, 2, 1, "Target alert\n");
+  warn_player(server, ctx.em, 1, 1, "Deity ping\n");
+  server.notify_race(2, "Race 2 notice\n");
+  server.notify_race(1, "Race 1 notice\n");
+  server.flush_all();
+  io.poll();
+  const std::string d1_msgs = drain_socket(deity1);
+  test::expect_not_contains(d1_msgs, "Target alert");
+  test::expect_not_contains(d1_msgs, "Race 2 notice");
+  test::expect_contains(d1_msgs, "Deity ping");
+  test::expect_contains(d1_msgs, "Race 1 notice");
+  test::expect_eq(ctx.em.get_telegrams(2, 1).size(), 1U);
+  test::expect_true(ctx.em.get_telegrams(1, 1).empty());
+
+  // Real target login succeeds and cleanly restores the emulating deity
+  auto mortal = connect_and_send("mortalpass mortalword");
+  const std::string mortal_welcome = drain_socket(mortal);
+  test::expect_not_contains(mortal_welcome, "Connection refused.");
+  test::expect_true(server.is_connected(2, 1));
+  test::expect_false(server.is_emulated(2, 1));
+  const std::string restored = drain_socket(deity1);
+  test::expect_contains(restored, "Player 2 governor 1 has logged in.");
+  test::expect_contains(restored, "Emulated session ended; restored");
+
+  // Revoking an emulating subordinate deity evicts it and logs its real ID
+  auto deity2 = connect_and_send("raceword govword2");
+  (void)drain_socket(deity2);
+  (void)send_cmd(deity2, "emulate 2 2");
+  test::expect_true(server.is_emulated(2, 2));
+  {
+    std::ostringstream logs;
+    GB::log::ScopedSink sink{logs};
+    (void)send_cmd(deity1, "revoke 2 govword2");
+    test::expect_contains(logs.str(), "DISCONNECT Race=1 Governor=2\n");
+  }
+  test::expect_false(server.is_connected(1, 2));
+  test::expect_false(server.is_emulated(2, 2));
+  test::expect_contains(drain_socket(deity2),
+                        "Your governorship has been revoked.");
+
+  // Disconnecting mid-emulation logs real identity and broadcasts departure
+  auto deity3 = connect_and_send("raceword govword3");
+  (void)drain_socket(deity3);
+  (void)send_cmd(deity3, "emulate 2 2");
+  (void)drain_socket(mortal);
+  {
+    std::ostringstream logs;
+    GB::log::ScopedSink sink{logs};
+    (void)send_cmd(deity3, "quit");
+    test::expect_contains(logs.str(),
+                          "DISCONNECT Race=1 Governor=3 (emulating [2,2])\n");
+  }
+  test::expect_contains(drain_socket(mortal),
+                        "Deity ServerTestRace \"Gov3\" [1,3] has departed");
+
+  server.shutdown();
+}
+
 }  // namespace
 
 int main() {
@@ -1325,6 +1453,7 @@ int main() {
   test_server_sighup_handler();
   test_server_process_commands_defers_reaping_during_flush();
   test_server_session_cap_login_timeout_and_accept_retry();
+  test_server_emulation_identity_isolation();
 
   std::println(std::cout, "✓ server_test passed!");
   return 0;

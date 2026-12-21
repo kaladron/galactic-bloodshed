@@ -340,7 +340,7 @@ void Server::notify_race(player_t race, const std::string& message) {
   if (stage_race_notification(race, message)) return;
   for (auto& session : sessions_) {
     if (!session->is_disconnected() && session->connected() &&
-        session->player() == race) {
+        session->real_player() == race) {
       session->send(message);
     }
   }
@@ -354,7 +354,7 @@ bool Server::notify_player(player_t race, governor_t gov,
   bool delivered = false;
   for (auto& session : sessions_) {
     if (!session->is_disconnected() && session->connected() &&
-        session->player() == race && session->governor() == gov) {
+        session->real_player() == race && session->real_governor() == gov) {
       session->send(message);
       delivered = true;
     }
@@ -376,14 +376,20 @@ void Server::disconnect_race(player_t race, const std::string& message) {
 void Server::evict_matching_sessions(player_t race,
                                      std::optional<governor_t> gov,
                                      const std::string& message) {
+  auto matches = [&](player_t p, governor_t g) noexcept {
+    return p == race && (!gov.has_value() || g == *gov);
+  };
   for (auto& session : sessions_) {
     if (session->is_disconnected()) continue;
-    if (session->player() != race) continue;
-    if (gov.has_value() && session->governor() != *gov) continue;
+    if (!matches(session->real_player(), session->real_governor()) &&
+        !matches(session->player(), session->governor())) {
+      continue;
+    }
 
     auto& sg = session->game_obj();
     if (sg.disconnect_requested()) continue;
     if (sg.reconcile_session() == SessionStatus::EmulationRestored) {
+      session->clear_pending_input();
       session->send(sg.format_emulation_restored_message());
       continue;
     }
@@ -412,9 +418,8 @@ void Server::reconcile_connected_scopes() {
 
 void Server::sync_race_god(player_t race, bool god) {
   for (auto& session : sessions_) {
-    if (session->is_disconnected()) continue;
-    if (!session->connected()) continue;
-    if (session->player() != race) continue;
+    if (session->is_disconnected() || !session->connected()) continue;
+    if (session->real_player() != race) continue;
     session->game_obj().sync_god_from_race(god);
   }
 }
@@ -422,19 +427,52 @@ void Server::sync_race_god(player_t race, bool god) {
 bool Server::is_connected(player_t race, governor_t gov) const {
   for (const auto& session : sessions_) {
     if (!session->is_disconnected() && session->connected() &&
-        session->player() == race && session->governor() == gov) {
+        session->real_player() == race && session->real_governor() == gov) {
       return true;
     }
   }
   return false;
 }
 
+bool Server::is_emulated(player_t race, governor_t gov) const {
+  for (const auto& session : sessions_) {
+    if (!session->is_disconnected() && session->connected() &&
+        session->is_emulating() && session->player() == race &&
+        session->governor() == gov) {
+      return true;
+    }
+  }
+  return false;
+}
+
+void Server::restore_emulators(player_t race, governor_t gov,
+                               std::string_view reason) {
+  for (auto& session : sessions_) {
+    if (session->is_disconnected() || !session->connected() ||
+        !session->is_emulating()) {
+      continue;
+    }
+    if (session->player() != race || session->governor() != gov) continue;
+    auto& sg = session->game_obj();
+    if (sg.end_emulation() == SessionStatus::EmulationRestored) {
+      // Discard commands queued while emulating so they cannot run with
+      // restored deity privileges in the same tick.
+      session->clear_pending_input();
+      session->send(
+          std::format("{}{}", reason, sg.format_emulation_restored_message()));
+    } else {
+      session->send("Your session is no longer active.\n");
+      session->disconnect();
+    }
+  }
+}
+
 std::vector<SessionInfo> Server::get_connected_sessions() const {
   std::vector<SessionInfo> result;
   for (const auto& session : sessions_) {
     if (!session->is_disconnected() && session->connected()) {
-      result.push_back({.player = session->player(),
-                        .governor = session->governor(),
+      result.push_back({.player = session->real_player(),
+                        .governor = session->real_governor(),
                         .snum = session->snum(),
                         .connected = true,
                         .god = session->god(),
@@ -457,10 +495,16 @@ void Server::reap_disconnected_sessions() {
   std::erase_if(sessions_, [&](const auto& session) {
     if (!session->is_disconnected()) return false;
     if (session->connected()) {
-      GB::log::info("DISCONNECT Race={} Governor={}", session->player(),
-                    session->governor());
-      if (session->god() && !shutdown_flag_) {
-        departing_deities.emplace_back(session->player(), session->governor());
+      const player_t real_p = session->real_player();
+      const governor_t real_g = session->real_governor();
+      if (session->is_emulating()) {
+        GB::log::info("DISCONNECT Race={} Governor={} (emulating [{},{}])",
+                      real_p, real_g, session->player(), session->governor());
+      } else {
+        GB::log::info("DISCONNECT Race={} Governor={}", real_p, real_g);
+      }
+      if ((session->god() || session->is_emulating()) && !shutdown_flag_) {
+        departing_deities.emplace_back(real_p, real_g);
       }
     } else {
       GB::log::info("DISCONNECT never connected");

@@ -115,6 +115,10 @@ bool GameObj::check_commandable(const Ship& ship) {
 }
 
 void GameObj::emulate(player_t target_player, governor_t target_governor) {
+  if (emulated_deity_.has_value()) {
+    throw std::logic_error(
+        "GameObj::emulate called while already emulating another empire");
+  }
   emulated_deity_ = EmulatedIdentity{
       .player = player_,
       .governor = governor_,
@@ -124,6 +128,29 @@ void GameObj::emulate(player_t target_player, governor_t target_governor) {
   god_ = false;
   race = entity_manager.peek_race(target_player);
   reconcile_scope();
+}
+
+SessionStatus GameObj::end_emulation() {
+  const auto origin_opt = std::exchange(emulated_deity_, std::nullopt);
+  if (!origin_opt) {
+    throw std::logic_error("GameObj::end_emulation called when not emulating");
+  }
+  const auto origin = *origin_opt;
+  // Restore authenticated player/governor even on invalidation so disconnect
+  // logging reports the real session rather than the emulated target.
+  player_ = origin.player;
+  governor_ = origin.governor;
+  const Race* deity_race = entity_manager.peek_race(origin.player);
+  if (!deity_race->dissolved() && deity_race->has_governor(origin.governor)) {
+    god_ = deity_race->god();
+    race = deity_race;
+    reconcile_scope();
+    return SessionStatus::EmulationRestored;
+  }
+  god_ = false;
+  race = nullptr;
+  disconnect_requested_ = true;
+  return SessionStatus::Invalidated;
 }
 
 void GameObj::sync_god_from_race(bool race_god) {
@@ -139,22 +166,20 @@ SessionStatus GameObj::reconcile_session() {
     race = nullptr;
     return SessionStatus::Active;
   }
+  if (emulated_deity_.has_value()) {
+    const auto origin = *emulated_deity_;
+    const Race* deity_race = entity_manager.peek_race(origin.player);
+    if (deity_race->dissolved() || !deity_race->has_governor(origin.governor)) {
+      return end_emulation();
+    }
+  }
   const Race* current = entity_manager.peek_race(player_);
   if (!current->dissolved() && current->has_governor(governor_)) {
     race = current;
     return SessionStatus::Active;
   }
-  if (const auto origin_opt = std::exchange(emulated_deity_, std::nullopt);
-      origin_opt.has_value()) {
-    const auto origin = *origin_opt;
-    const Race* deity_race = entity_manager.peek_race(origin.player);
-    if (!deity_race->dissolved() && deity_race->has_governor(origin.governor)) {
-      player_ = origin.player;
-      governor_ = origin.governor;
-      god_ = deity_race->god();
-      race = deity_race;
-      return SessionStatus::EmulationRestored;
-    }
+  if (emulated_deity_.has_value()) {
+    return end_emulation();
   }
   race = nullptr;
   disconnect_requested_ = true;

@@ -99,6 +99,15 @@ public:
   governor_t governor() const {
     return game_obj_.governor();
   }
+  [[nodiscard]] player_t real_player() const noexcept {
+    return game_obj_.real_player();
+  }
+  [[nodiscard]] governor_t real_governor() const noexcept {
+    return game_obj_.real_governor();
+  }
+  [[nodiscard]] bool is_emulating() const noexcept {
+    return game_obj_.is_emulating();
+  }
   bool god() const {
     return game_obj_.god();
   }
@@ -178,6 +187,9 @@ public:
     return !input_queue_.empty();
   }
   std::string pop_input();
+  void clear_pending_input() noexcept {
+    input_queue_.clear();
+  }
 
   // Last activity time (monotonic steady_clock)
   [[nodiscard]] std::chrono::steady_clock::time_point

@@ -62,7 +62,8 @@ bool production(CommandArgs args, GameObj& g) {
     }
   } else {
     while (const auto arg = args.next()) {
-      auto where = Place::resolve(g.entity_manager, g.scope_context(), *arg);
+      auto where =
+          Place::resolve_visible(g.entity_manager, g.scope_context(), *arg);
       if (!where || where->level == ScopeLevel::LEVEL_UNIV ||
           where->level == ScopeLevel::LEVEL_SHIP) {
         vm.bad_locations.emplace_back(*arg);

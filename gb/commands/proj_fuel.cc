@@ -95,8 +95,8 @@ resolve_fuel_trip_target(std::optional<std::string_view> dest_arg, GameObj& g,
   Place tmpdest{ship.whatdest(), ship.deststar(), ship.destpnum(),
                 ship.destshipno().value_or(0)};
   if (dest_arg) {
-    auto resolved =
-        Place::resolve(g.entity_manager, g.scope_context(), *dest_arg, true);
+    auto resolved = Place::resolve_any_target(g.entity_manager,
+                                              g.scope_context(), *dest_arg);
     if (!resolved) {
       g.out << format_place_error(resolved.error());
       g.out << "fuel:  bad scope.\n";

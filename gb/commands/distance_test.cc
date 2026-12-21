@@ -181,10 +181,10 @@ void test_distance_dispatch() {
                                .build();
   g.set_scope_ship(doomed_ship);
   ctx.em.mutate_ship(doomed_ship, [&](Ship& s) { ctx.em.destroy_ship(s); });
-  const auto dot_res = Place::resolve(ctx.em, g.scope_context(), ".");
+  const auto dot_res = Place::resolve_visible(ctx.em, g.scope_context(), ".");
   test::expect_false(dot_res.has_value());
   test::expect_eq(dot_res.error().kind, PlaceErrorKind::ShipNotFound);
-  const auto up_res = Place::resolve(ctx.em, g.scope_context(), "..");
+  const auto up_res = Place::resolve_visible(ctx.em, g.scope_context(), "..");
   test::expect_false(up_res.has_value());
   test::expect_eq(up_res.error().kind, PlaceErrorKind::ShipNotFound);
   g.out.str("");

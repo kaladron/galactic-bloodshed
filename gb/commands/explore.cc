@@ -18,7 +18,8 @@ bool explore(CommandArgs args, GameObj& g) {
   std::optional<starnum_t> target_star{std::nullopt};
 
   if (const auto loc = args.next()) {
-    auto where = Place::resolve(g.entity_manager, g.scope_context(), *loc);
+    auto where =
+        Place::resolve_visible(g.entity_manager, g.scope_context(), *loc);
     if (!where) {
       g.out << format_place_error(where.error());
       g.out << "explore: bad scope.\n";

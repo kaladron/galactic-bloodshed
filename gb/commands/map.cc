@@ -15,8 +15,8 @@ module commands;
 
 namespace GB::commands {
 bool map(CommandArgs args, GameObj& g) {
-  auto where = Place::resolve(g.entity_manager, g.scope_context(),
-                              args.peek().value_or(std::string_view{}));
+  auto where = Place::resolve_visible(g.entity_manager, g.scope_context(),
+                                      args.peek().value_or(std::string_view{}));
   if (!where) {
     g.out << format_place_error(where.error());
     return false;

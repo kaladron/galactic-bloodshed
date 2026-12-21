@@ -127,8 +127,8 @@ bool send_to_star_system(GB::commands::CommandArgs args, GameObj& g) {
     g.out << "Syntax: send star <star> <message>\n";
     return false;
   }
-  auto where = Place::resolve(g.entity_manager, g.scope_context(),
-                              args.word("star"), true);
+  auto where = Place::resolve_any_target(g.entity_manager, g.scope_context(),
+                                         args.word("star"));
   if (!where) {
     g.out << format_place_error(where.error());
     g.out << "No such star.\n";

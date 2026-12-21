@@ -92,9 +92,24 @@ public:
     return (snum > 0) ? std::optional<starnum_t>{snum} : std::nullopt;
   }
 
+  /// Resolves `string` enforcing both exploration visibility and ship ownership
+  /// (deity contexts bypass both).
   [[nodiscard]] static std::expected<Place, PlaceError>
-  resolve(EntityManager& em, const ScopeContext& ctx, std::string_view string,
-          bool ignore_explore = false);
+  resolve_visible(EntityManager& em, const ScopeContext& ctx,
+                  std::string_view string);
+
+  /// Resolves `string` allowing unexplored stars and planets while still
+  /// enforcing ship ownership (deity contexts bypass both).
+  [[nodiscard]] static std::expected<Place, PlaceError>
+  resolve_star_or_destination(EntityManager& em, const ScopeContext& ctx,
+                              std::string_view string);
+
+  /// Resolves `string` allowing both unexplored celestial bodies and live
+  /// foreign ships, strictly for callers that immediately apply their own
+  /// range, ownership, or visibility checks (deity contexts bypass both).
+  [[nodiscard]] static std::expected<Place, PlaceError>
+  resolve_any_target(EntityManager& em, const ScopeContext& ctx,
+                     std::string_view string);
 
   ScopeLevel level{ScopeLevel::LEVEL_UNIV};
   starnum_t snum{0};
@@ -103,38 +118,59 @@ public:
   [[nodiscard]] std::string to_string(EntityManager& em) const;
 
 private:
+  enum class Exploration : std::uint8_t {
+    RequireExplored,
+    AllowUnexplored,
+  };
+
+  enum class ShipAccess : std::uint8_t {
+    RequireOwned,
+    AllowForeign,
+  };
+
+  struct Policy {
+    Exploration exploration;
+    ShipAccess ship_access;
+  };
+
+  [[nodiscard]] static constexpr bool
+  should_check_exploration(const ScopeContext& ctx, Policy policy) noexcept {
+    return !ctx.god && policy.exploration == Exploration::RequireExplored;
+  }
+
+  [[nodiscard]] static std::expected<void, PlaceError>
+  validate_ship_access(const Ship& ship, const ScopeContext& ctx,
+                       Policy policy);
+
+  [[nodiscard]] static std::expected<Place, PlaceError>
+  resolve_with(EntityManager& em, const ScopeContext& ctx,
+               std::string_view string, Policy policy);
+
   std::expected<void, PlaceError> resolve_ship_place(EntityManager& em,
                                                      const ScopeContext& ctx,
                                                      std::string_view string,
-                                                     bool ignore_explore);
+                                                     Policy policy);
   std::expected<void, PlaceError> ascend_parent_scope(EntityManager& em,
                                                       const ScopeContext& ctx,
                                                       std::string_view string,
-                                                      bool ignore_explore);
+                                                      Policy policy);
   std::expected<void, PlaceError>
   descend_from_universe(EntityManager& em, const ScopeContext& ctx,
                         std::string_view star_name, std::string_view remaining,
-                        bool ignore_explore);
+                        Policy policy);
   std::expected<void, PlaceError>
   descend_from_star(EntityManager& em, const ScopeContext& ctx,
                     std::string_view planet_name, std::string_view remaining,
-                    bool ignore_explore);
+                    Policy policy);
   std::expected<void, PlaceError> getplace2(EntityManager& em,
                                             const ScopeContext& ctx,
                                             std::string_view string,
-                                            bool ignoreexpl);
+                                            Policy policy);
 };
 
-[[nodiscard]] constexpr bool
-should_check_exploration(const ScopeContext& ctx,
-                         bool ignore_explore) noexcept {
-  if (ctx.god) return false;
-  return !ignore_explore;
-}
-
-[[nodiscard]] std::expected<void, PlaceError>
-validate_ship_place_access(const Ship& ship, const ScopeContext& ctx,
-                           bool ignore_explore) {
+std::expected<void, PlaceError>
+Place::validate_ship_access(const Ship& ship, const ScopeContext& ctx,
+                            const Policy policy) {
   if (!ship.alive()) {
     return std::unexpected(PlaceError{
         .kind = PlaceErrorKind::DontOwnShip,
@@ -142,7 +178,8 @@ validate_ship_place_access(const Ship& ship, const ScopeContext& ctx,
     });
   }
   if (ctx.god) return {};
-  if (!ignore_explore && ship.owner() != ctx.player) {
+  if (policy.ship_access == ShipAccess::RequireOwned &&
+      ship.owner() != ctx.player) {
     return std::unexpected(PlaceError{
         .kind = PlaceErrorKind::DontOwnShip,
         .target = std::format("{}", ship.number()),
@@ -153,8 +190,7 @@ validate_ship_place_access(const Ship& ship, const ScopeContext& ctx,
 
 std::expected<void, PlaceError>
 Place::ascend_parent_scope(EntityManager& em, const ScopeContext& ctx,
-                           std::string_view remaining,
-                           const bool ignore_explore) {
+                           std::string_view remaining, const Policy policy) {
   switch (level) {
     case ScopeLevel::LEVEL_UNIV:
       return std::unexpected(
@@ -166,9 +202,7 @@ Place::ascend_parent_scope(EntityManager& em, const ScopeContext& ctx,
         if (level == ScopeLevel::LEVEL_SHIP) {
           shipno = ship->destshipno().value_or(0);
           const auto* parent = em.peek_ship(shipno);
-          if (const auto ok =
-                  validate_ship_place_access(*parent, ctx, ignore_explore);
-              !ok) {
+          if (const auto ok = validate_ship_access(*parent, ctx, policy); !ok) {
             return std::unexpected(ok.error());
           }
           snum = parent->storbits();
@@ -177,7 +211,7 @@ Place::ascend_parent_scope(EntityManager& em, const ScopeContext& ctx,
           snum = ship->storbits();
           pnum = ship->pnumorbits();
           shipno = 0;
-          if (should_check_exploration(ctx, ignore_explore)) {
+          if (should_check_exploration(ctx, policy)) {
             if (level == ScopeLevel::LEVEL_PLAN) {
               const auto& star = *em.peek_star(snum);
               const auto& planet = *em.peek_planet(snum, pnum);
@@ -217,17 +251,18 @@ Place::ascend_parent_scope(EntityManager& em, const ScopeContext& ctx,
   while (remaining.starts_with('/')) {
     remaining.remove_prefix(1);
   }
-  return getplace2(em, ctx, remaining, ignore_explore);
+  return getplace2(em, ctx, remaining, policy);
 }
 
-std::expected<void, PlaceError> Place::descend_from_universe(
-    EntityManager& em, const ScopeContext& ctx, std::string_view star_name,
-    std::string_view remaining, const bool ignore_explore) {
+std::expected<void, PlaceError>
+Place::descend_from_universe(EntityManager& em, const ScopeContext& ctx,
+                             std::string_view star_name,
+                             std::string_view remaining, const Policy policy) {
   for (const Star& star : StarList::readonly(em)) {
     if (star_name != star.get_name()) continue;
     level = ScopeLevel::LEVEL_STAR;
     snum = star.star_id();
-    if (should_check_exploration(ctx, ignore_explore)) {
+    if (should_check_exploration(ctx, policy)) {
       if (!star.is_explored_by(ctx.player)) {
         return std::unexpected(PlaceError{
             .kind = PlaceErrorKind::StarUnexplored,
@@ -236,7 +271,7 @@ std::expected<void, PlaceError> Place::descend_from_universe(
       }
     }
     if (remaining.starts_with('/')) remaining.remove_prefix(1);
-    return getplace2(em, ctx, remaining, ignore_explore);
+    return getplace2(em, ctx, remaining, policy);
   }
   return std::unexpected(PlaceError{
       .kind = PlaceErrorKind::NoSuchStar,
@@ -244,16 +279,17 @@ std::expected<void, PlaceError> Place::descend_from_universe(
   });
 }
 
-std::expected<void, PlaceError> Place::descend_from_star(
-    EntityManager& em, const ScopeContext& ctx, std::string_view planet_name,
-    std::string_view remaining, const bool ignore_explore) {
+std::expected<void, PlaceError>
+Place::descend_from_star(EntityManager& em, const ScopeContext& ctx,
+                         std::string_view planet_name,
+                         std::string_view remaining, const Policy policy) {
   const auto& star = *em.peek_star(snum);
   for (const Planet& planet : PlanetList::readonly(em, snum, star)) {
     const planetnum_t i = planet.planet_order();
     if (planet_name != star.get_planet_name(i)) continue;
     level = ScopeLevel::LEVEL_PLAN;
     pnum = i;
-    if (should_check_exploration(ctx, ignore_explore)) {
+    if (should_check_exploration(ctx, policy)) {
       if (!planet.is_explored_by(ctx.player)) {
         return std::unexpected(PlaceError{
             .kind = PlaceErrorKind::PlanetUnexplored,
@@ -262,7 +298,7 @@ std::expected<void, PlaceError> Place::descend_from_star(
       }
     }
     if (remaining.starts_with('/')) remaining.remove_prefix(1);
-    return getplace2(em, ctx, remaining, ignore_explore);
+    return getplace2(em, ctx, remaining, policy);
   }
   return std::unexpected(PlaceError{
       .kind = PlaceErrorKind::NoSuchPlanet,
@@ -273,7 +309,7 @@ std::expected<void, PlaceError> Place::descend_from_star(
 std::expected<void, PlaceError> Place::getplace2(EntityManager& em,
                                                  const ScopeContext& ctx,
                                                  std::string_view string,
-                                                 const bool ignoreexpl) {
+                                                 const Policy policy) {
   if (string.empty()) return {};
 
   // Extract path component up to the next '/'
@@ -301,18 +337,18 @@ std::expected<void, PlaceError> Place::getplace2(EntityManager& em,
         });
       }
     }
-    return getplace2(em, ctx, remaining, ignoreexpl);
+    return getplace2(em, ctx, remaining, policy);
   }
 
   if (substr == "..") {
-    return ascend_parent_scope(em, ctx, remaining, ignoreexpl);
+    return ascend_parent_scope(em, ctx, remaining, policy);
   }
 
   switch (level) {
     case ScopeLevel::LEVEL_UNIV:
-      return descend_from_universe(em, ctx, substr, remaining, ignoreexpl);
+      return descend_from_universe(em, ctx, substr, remaining, policy);
     case ScopeLevel::LEVEL_STAR:
-      return descend_from_star(em, ctx, substr, remaining, ignoreexpl);
+      return descend_from_star(em, ctx, substr, remaining, policy);
     default:
       return std::unexpected(PlaceError{
           .kind = PlaceErrorKind::CantDescend,
@@ -347,7 +383,7 @@ std::string Place::to_string(EntityManager& em) const {
 
 std::expected<void, PlaceError>
 Place::resolve_ship_place(EntityManager& em, const ScopeContext& ctx,
-                          std::string_view string, const bool ignore_explore) {
+                          std::string_view string, const Policy policy) {
   const auto shipnum = string_to_shipnum(string);
   if (!shipnum) {
     const std::string_view raw_target =
@@ -366,8 +402,7 @@ Place::resolve_ship_place(EntityManager& em, const ScopeContext& ctx,
         .target = std::format("{}", *shipnum),
     });
   }
-  if (const auto ok = validate_ship_place_access(*ship, ctx, ignore_explore);
-      !ok) {
+  if (const auto ok = validate_ship_access(*ship, ctx, policy); !ok) {
     return std::unexpected(ok.error());
   }
   level = ScopeLevel::LEVEL_SHIP;
@@ -377,10 +412,40 @@ Place::resolve_ship_place(EntityManager& em, const ScopeContext& ctx,
   return {};
 }
 
-std::expected<Place, PlaceError> Place::resolve(EntityManager& em,
-                                                const ScopeContext& ctx,
-                                                std::string_view string,
-                                                const bool ignore_explore) {
+std::expected<Place, PlaceError> Place::resolve_visible(EntityManager& em,
+                                                        const ScopeContext& ctx,
+                                                        std::string_view str) {
+  return resolve_with(em, ctx, str,
+                      Policy{
+                          .exploration = Exploration::RequireExplored,
+                          .ship_access = ShipAccess::RequireOwned,
+                      });
+}
+
+std::expected<Place, PlaceError>
+Place::resolve_star_or_destination(EntityManager& em, const ScopeContext& ctx,
+                                   std::string_view str) {
+  return resolve_with(em, ctx, str,
+                      Policy{
+                          .exploration = Exploration::AllowUnexplored,
+                          .ship_access = ShipAccess::RequireOwned,
+                      });
+}
+
+std::expected<Place, PlaceError>
+Place::resolve_any_target(EntityManager& em, const ScopeContext& ctx,
+                          std::string_view str) {
+  return resolve_with(em, ctx, str,
+                      Policy{
+                          .exploration = Exploration::AllowUnexplored,
+                          .ship_access = ShipAccess::AllowForeign,
+                      });
+}
+
+std::expected<Place, PlaceError> Place::resolve_with(EntityManager& em,
+                                                     const ScopeContext& ctx,
+                                                     std::string_view string,
+                                                     const Policy policy) {
   Place place(ctx.level, ctx.snum, ctx.pnum, ctx.shipno);
 
   if (string.empty()) {
@@ -414,10 +479,10 @@ std::expected<Place, PlaceError> Place::resolve(EntityManager& em,
       while (string.starts_with('/')) {
         string.remove_prefix(1);
       }
-      step = place.getplace2(em, ctx, string, ignore_explore);
+      step = place.getplace2(em, ctx, string, policy);
       break;
     case '#':
-      step = place.resolve_ship_place(em, ctx, string, ignore_explore);
+      step = place.resolve_ship_place(em, ctx, string, policy);
       break;
     case '-':
       place.level = ScopeLevel::LEVEL_UNIV;
@@ -426,7 +491,7 @@ std::expected<Place, PlaceError> Place::resolve(EntityManager& em,
       place.shipno = 0;
       break;
     default:
-      step = place.getplace2(em, ctx, string, ignore_explore);
+      step = place.getplace2(em, ctx, string, policy);
       break;
   }
 

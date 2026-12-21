@@ -637,7 +637,7 @@ void test_scrap_query_and_scope_reconciliation() {
   ctx.assert_dispatch_success(g, std::format("scrap #{}", deep_id));
   test::expect_eq(g.level(), ScopeLevel::LEVEL_UNIV);
 
-  // Stale LEVEL_SHIP pre-dispatch guard & ':' Place::resolve safety
+  // Stale LEVEL_SHIP pre-dispatch guard & ':' Place::resolve_visible safety
   {
     const auto gone = TestShipBuilder(ctx.em, ShipType::STYPE_POD)
                           .owned_by(scrap_player, 1)
@@ -645,7 +645,8 @@ void test_scrap_query_and_scope_reconciliation() {
                           .build();
     g.set_scope_ship(gone);
     ctx.em.mutate_ship(gone, [&](Ship& s) { ctx.em.destroy_ship(s); });
-    const auto colon_res = Place::resolve(ctx.em, g.scope_context(), ":");
+    const auto colon_res =
+        Place::resolve_visible(ctx.em, g.scope_context(), ":");
     test::expect_false(colon_res.has_value());
     test::expect_eq(colon_res.error().kind, PlaceErrorKind::ShipNotFound);
   }

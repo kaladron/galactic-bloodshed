@@ -17,7 +17,7 @@ namespace GB::commands {
 static std::optional<Place> resolve_distance_place(GameObj& g,
                                                    std::string_view arg) {
   const auto viewer = g.scope_context();
-  auto res = Place::resolve(g.entity_manager, viewer, arg, false);
+  auto res = Place::resolve_visible(g.entity_manager, viewer, arg);
   if (res) {
     return *res;
   }
@@ -33,7 +33,8 @@ static std::optional<Place> resolve_distance_place(GameObj& g,
       }
     }
   } else if (res.error().kind == PlaceErrorKind::StarUnexplored) {
-    if (auto star_only = Place::resolve(g.entity_manager, viewer, arg, true);
+    if (auto star_only =
+            Place::resolve_star_or_destination(g.entity_manager, viewer, arg);
         star_only && star_only->level == ScopeLevel::LEVEL_STAR) {
       return *star_only;
     }

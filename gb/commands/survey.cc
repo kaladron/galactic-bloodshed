@@ -50,7 +50,8 @@ parse_survey_location(GB::commands::CommandArgs args, GameObj& g) {
   }
 
   // Survey a named location
-  auto where = Place::resolve(g.entity_manager, g.scope_context(), *target);
+  auto where =
+      Place::resolve_visible(g.entity_manager, g.scope_context(), *target);
   if (!where) {
     g.out << format_place_error(where.error());
     return std::nullopt;

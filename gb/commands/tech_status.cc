@@ -68,7 +68,8 @@ bool tech_status(CommandArgs args, GameObj& g) {
     }
   } else { /* Several arguments */
     while (const auto arg = args.next()) {
-      auto where = Place::resolve(g.entity_manager, g.scope_context(), *arg);
+      auto where =
+          Place::resolve_visible(g.entity_manager, g.scope_context(), *arg);
       if (!where) {
         vm.errors.push_back(format_place_error(where.error()));
       }

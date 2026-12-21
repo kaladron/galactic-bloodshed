@@ -395,7 +395,8 @@ bool analysis(CommandArgs args, GameObj& g) {
     }
 
     // Scope
-    auto maybe_where = Place::resolve(g.entity_manager, g.scope_context(), arg);
+    auto maybe_where =
+        Place::resolve_visible(g.entity_manager, g.scope_context(), arg);
     if (maybe_where) {
       where = *maybe_where;
       continue;

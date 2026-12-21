@@ -120,7 +120,7 @@ void update_viewport_center(GameObj& g, const Place& where) {
  */
 bool change_default_home_scope(GameObj& g, std::string_view target_arg) {
   const auto where =
-      Place::resolve(g.entity_manager, g.scope_context(), target_arg);
+      Place::resolve_visible(g.entity_manager, g.scope_context(), target_arg);
   if (!where) {
     g.out << format_place_error(where.error());
     g.out << "cs: bad home system.\n";
@@ -174,7 +174,7 @@ bool cs(CommandArgs args, GameObj& g) {
   args.expect_end();
 
   const auto where =
-      Place::resolve(g.entity_manager, g.scope_context(), target);
+      Place::resolve_visible(g.entity_manager, g.scope_context(), target);
   if (!where) {
     g.out << format_place_error(where.error());
     g.out << "cs: bad scope.\n";

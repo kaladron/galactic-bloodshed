@@ -180,8 +180,8 @@ bool present_orbit_map(CommandArgs args, GameObj& g) {
   const auto opts = parse_orbit_options(args, g);
   if (!opts) return false;
 
-  const auto resolved = Place::resolve(g.entity_manager, g.scope_context(),
-                                       opts->path_arg.value_or(":"));
+  const auto resolved = Place::resolve_visible(
+      g.entity_manager, g.scope_context(), opts->path_arg.value_or(":"));
   if (!resolved) {
     g.out << format_place_error(resolved.error());
     g.out << "orbit: error in args.\n";

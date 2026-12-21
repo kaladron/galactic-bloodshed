@@ -46,7 +46,7 @@ bool center(CommandArgs args, GameObj& g) {
 
   const std::string_view target = *target_opt;
   auto where =
-      Place::resolve(g.entity_manager, g.scope_context(), target, true);
+      Place::resolve_any_target(g.entity_manager, g.scope_context(), target);
 
   if (!where && in_star_or_planet_scope(g) &&
       target.find('/') == std::string_view::npos) {

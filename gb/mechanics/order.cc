@@ -296,7 +296,7 @@ order_destination(EntityManager& em, const ScopeContext& scope_ctx,
         .reason = OrderErrorReason::ShipDockedUndockOrLaunchFirst,
     });
   }
-  auto where = Place::resolve(em, scope_ctx, order.target, true);
+  auto where = Place::resolve_any_target(em, scope_ctx, order.target);
   if (!where) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::InvalidPlace,
@@ -588,7 +588,7 @@ std::expected<OrderUpdate, OrderError> order_aim(EntityManager& em,
         .reason = OrderErrorReason::MirrorDocked,
     });
   }
-  auto pl = Place::resolve(em, scope_ctx, order.target, true);
+  auto pl = Place::resolve_any_target(em, scope_ctx, order.target);
   if (!pl) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::AimPlaceError,

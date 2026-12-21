@@ -22,7 +22,7 @@ bool repair(CommandArgs args, GameObj& g) {
       coords_arg = *target;
     } else {
       auto resolved =
-          Place::resolve(g.entity_manager, g.scope_context(), *target);
+          Place::resolve_visible(g.entity_manager, g.scope_context(), *target);
       if (!resolved) {
         g.out << format_place_error(resolved.error());
         return false;

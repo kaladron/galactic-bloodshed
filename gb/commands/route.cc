@@ -68,9 +68,9 @@ bool configure_route_target(GameObj& g, int route_num,
   }
 
   // Enforce star and planet exploration for mortals; Deity bypasses via
-  // ScopeContext::god inside Place::resolve.
+  // ScopeContext::god inside Place::resolve_visible.
   const auto where =
-      Place::resolve(g.entity_manager, g.scope_context(), target_arg);
+      Place::resolve_visible(g.entity_manager, g.scope_context(), target_arg);
   if (!where) {
     g.out << format_place_error(where.error());
     g.out << "Illegal destination.\n";

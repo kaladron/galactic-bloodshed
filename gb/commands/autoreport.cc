@@ -27,7 +27,8 @@ bool autoreport(CommandArgs args, GameObj& g) {
     snum = g.snum();
     pnum = g.pnum();
   } else {
-    auto place = Place::resolve(g.entity_manager, g.scope_context(), *loc);
+    auto place =
+        Place::resolve_visible(g.entity_manager, g.scope_context(), *loc);
     if (!place) {
       g.out << format_place_error(place.error());
       g.out << "Scope must be a planet.\n";

@@ -48,7 +48,7 @@ bool dump(CommandArgs args, GameObj& g) {
     }
   } else { /* list of places given */
     while (const auto place_arg = args.next()) {
-      auto where = Place::resolve(g.entity_manager, donor, *place_arg);
+      auto where = Place::resolve_visible(g.entity_manager, donor, *place_arg);
       if (!where) {
         vm.errors.push_back(format_place_error(where.error()));
       } else if (where->level != ScopeLevel::LEVEL_UNIV &&

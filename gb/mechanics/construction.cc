@@ -599,9 +599,9 @@ modify_scalar(FactoryBlueprint& bp, const ShipTemplate& btmpl,
           std::min<resource_t>(change.value, MAX_FACTORY_CAPACITY);
       return {};
     case ShipScalarAttr::Speed:
-      if (!btmpl.base_speed) break;
-      bp.max_speed = std::clamp<speed_t>(change.value, MIN_FACTORY_SPEED,
-                                         MAX_FACTORY_SPEED);
+      if (btmpl.base_speed == 0) break;
+      bp.max_speed = std::clamp(speed_t::clamped(change.value),
+                                MIN_FACTORY_SPEED, MAX_FACTORY_SPEED);
       return {};
   }
   return std::unexpected(FactoryModifyError::InvalidCharacteristic);
@@ -988,9 +988,9 @@ upgrade_scalar(Ship& ship, const Ship& dirship, const ShipTemplate& btmpl,
           dirship.max_destruct(), change.value, MAX_FACTORY_CAPACITY,
           [&](resource_t target) { ship.set_max_destruct(target); });
     case ShipScalarAttr::Speed:
-      if (!btmpl.base_speed) break;
+      if (btmpl.base_speed == 0) break;
       return apply_checked_upgrade<int>(
-          dirship.max_speed().get(), change.value, MAX_FACTORY_SPEED,
+          dirship.max_speed().value(), change.value, MAX_FACTORY_SPEED.value(),
           [&](int target) { ship.set_max_speed(speed_t{target}); });
   }
 

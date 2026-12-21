@@ -105,19 +105,6 @@ public:
   }
 };
 
-/**
- * @brief Extract the underlying value from a strong ID (or return primitive
- * as-is).
- */
-export template <typename T>
-constexpr auto to_underlying(T&& v) noexcept {
-  if constexpr (requires { v.value; }) {
-    return v.value;
-  } else {
-    return std::forward<T>(v);
-  }
-}
-
 export template <typename T>
 struct underlying_type {
   using type = T;
@@ -216,9 +203,11 @@ struct ConvertedBound {
  * @brief A strongly-typed wrapper guaranteeing numerical values stay within
  * [Min, Max].
  *
- * Floating-point conversions into integral `Bounded` types truncate toward
- * zero; `NaN` returns `std::nullopt` from `try_from()` and throws
- * `std::invalid_argument` from `clamped()` / `clamp_value()`.
+ * Direct construction fails fast (`std::out_of_range` outside `[Min, Max]`,
+ * `std::invalid_argument` on `NaN`); `try_from()` returns `std::nullopt` and
+ * `clamped()` saturates to `[Min, Max]` (still throwing `std::invalid_argument`
+ * on `NaN`). Floating-point conversions into integral `Bounded` types truncate
+ * toward zero.
  *
  * @tparam Tag A unique string literal identifier (e.g., "damage").
  * @tparam T The underlying numerical storage type (integral or floating-point).
@@ -235,7 +224,9 @@ class Bounded {
 
   friend struct std::numeric_limits<Bounded>;
 
-  constexpr Bounded(UncheckedTag, T v) noexcept : value(v) {}
+  T value_{Min};
+
+  constexpr Bounded(UncheckedTag, T v) noexcept : value_(v) {}
 
   [[nodiscard]] static constexpr Bounded unchecked(T v) noexcept {
     return Bounded{UncheckedTag{}, v};
@@ -245,7 +236,7 @@ class Bounded {
     requires std::floating_point<T>
   {
     if (!std::isnan(next)) {
-      value = std::clamp(next, Min, Max);
+      value_ = std::clamp(next, Min, Max);
     }
   }
 
@@ -290,39 +281,6 @@ class Bounded {
     }
   }
 
-  static constexpr Bounded add_magnitude(Bounded lhs,
-                                         std::uintmax_t mag) noexcept
-    requires strong_id_detail::NumericIntegral<T>
-  {
-    const std::uintmax_t headroom = static_cast<std::uintmax_t>(Max) -
-                                    static_cast<std::uintmax_t>(lhs.value);
-    if (mag >= headroom) return Bounded{UncheckedTag{}, Max};
-    return Bounded{
-        UncheckedTag{},
-        static_cast<T>(static_cast<std::uintmax_t>(lhs.value) + mag)};
-  }
-
-  static constexpr Bounded sub_magnitude(Bounded lhs,
-                                         std::uintmax_t mag) noexcept
-    requires strong_id_detail::NumericIntegral<T>
-  {
-    const std::uintmax_t room = static_cast<std::uintmax_t>(lhs.value) -
-                                static_cast<std::uintmax_t>(Min);
-    if (mag >= room) return Bounded{UncheckedTag{}, Min};
-    return Bounded{
-        UncheckedTag{},
-        static_cast<T>(static_cast<std::uintmax_t>(lhs.value) - mag)};
-  }
-
-public:
-  using value_type = T;
-  using difference_type = std::ptrdiff_t;
-
-  T value{Min};
-
-  // DEFAULT CONSTRUCTOR (Initializes to Min)
-  constexpr Bounded() noexcept = default;
-
   template <strong_id_detail::Numeric U>
   [[nodiscard]] static constexpr T
   clamp_value(U v) noexcept(!std::floating_point<U>) {
@@ -344,6 +302,53 @@ public:
     std::unreachable();
   }
 
+  template <strong_id_detail::Numeric U>
+  [[nodiscard]] static constexpr T checked_value(U v) {
+    using strong_id_detail::BoundStatus;
+    const auto converted = convert(v);
+    switch (converted.status) {
+      case BoundStatus::InRange:
+        return converted.value;
+      case BoundStatus::InvalidNaN:
+        throw std::invalid_argument("Bounded: value must not be NaN");
+      case BoundStatus::Below:
+      case BoundStatus::Above:
+        throw std::out_of_range("Bounded: value out of range");
+    }
+    std::unreachable();
+  }
+
+  static constexpr Bounded add_magnitude(Bounded lhs,
+                                         std::uintmax_t mag) noexcept
+    requires strong_id_detail::NumericIntegral<T>
+  {
+    const std::uintmax_t headroom = static_cast<std::uintmax_t>(Max) -
+                                    static_cast<std::uintmax_t>(lhs.value_);
+    if (mag >= headroom) return Bounded{UncheckedTag{}, Max};
+    return Bounded{
+        UncheckedTag{},
+        static_cast<T>(static_cast<std::uintmax_t>(lhs.value_) + mag)};
+  }
+
+  static constexpr Bounded sub_magnitude(Bounded lhs,
+                                         std::uintmax_t mag) noexcept
+    requires strong_id_detail::NumericIntegral<T>
+  {
+    const std::uintmax_t room = static_cast<std::uintmax_t>(lhs.value_) -
+                                static_cast<std::uintmax_t>(Min);
+    if (mag >= room) return Bounded{UncheckedTag{}, Min};
+    return Bounded{
+        UncheckedTag{},
+        static_cast<T>(static_cast<std::uintmax_t>(lhs.value_) - mag)};
+  }
+
+public:
+  using value_type = T;
+  using difference_type = std::ptrdiff_t;
+
+  // DEFAULT CONSTRUCTOR (Initializes to Min)
+  constexpr Bounded() noexcept = default;
+
   // FACTORIES
   template <strong_id_detail::Numeric U>
   [[nodiscard]] static constexpr std::optional<Bounded> try_from(U v) noexcept {
@@ -360,30 +365,30 @@ public:
     return Bounded{UncheckedTag{}, clamp_value(v)};
   }
 
-  // VALUE CONSTRUCTORS
+  // VALUE CONSTRUCTORS (Fail fast on out-of-range or NaN)
   template <strong_id_detail::NumericIntegral U>
-  constexpr Bounded(U v) noexcept : value(clamp_value(v)) {}
+  constexpr Bounded(U v) : value_(checked_value(v)) {}
 
   template <std::floating_point U>
     requires std::floating_point<T>
-  constexpr Bounded(U v) : value(clamp_value(v)) {}
+  constexpr Bounded(U v) : value_(checked_value(v)) {}
 
   template <std::floating_point U>
     requires strong_id_detail::NumericIntegral<T>
-  constexpr explicit Bounded(U v) : value(clamp_value(v)) {}
+  constexpr explicit Bounded(U v) : value_(checked_value(v)) {}
 
   // CONVERSIONS & ACCESSORS
-  [[nodiscard]] constexpr T get() const noexcept {
-    return value;
+  [[nodiscard]] constexpr T value() const noexcept {
+    return value_;
   }
   [[nodiscard]] constexpr double as_double() const noexcept {
-    return static_cast<double>(value);
+    return static_cast<double>(value_);
   }
-  [[nodiscard]] constexpr operator T() const noexcept {
-    return value;
+  [[nodiscard]] explicit constexpr operator T() const noexcept {
+    return value_;
   }
   [[nodiscard]] constexpr T operator*() const noexcept {
-    return value;
+    return value_;
   }
   [[nodiscard]] static constexpr T min() noexcept {
     return Min;
@@ -456,25 +461,25 @@ public:
   // MUTATING ARITHMETIC (WITH AUTOMATIC BOUNDS CLAMPING & OVERFLOW SAFETY)
   constexpr Bounded& operator+=(T delta) noexcept {
     if constexpr (strong_id_detail::NumericIntegral<T>) {
-      value = std::clamp(std::add_sat(value, delta), Min, Max);
+      value_ = std::clamp(std::add_sat(value_, delta), Min, Max);
     } else {
-      assign_float(static_cast<T>(value + delta));
+      assign_float(static_cast<T>(value_ + delta));
     }
     return *this;
   }
   constexpr Bounded& operator-=(T delta) noexcept {
     if constexpr (strong_id_detail::NumericIntegral<T>) {
-      value = std::clamp(std::sub_sat(value, delta), Min, Max);
+      value_ = std::clamp(std::sub_sat(value_, delta), Min, Max);
     } else {
-      assign_float(static_cast<T>(value - delta));
+      assign_float(static_cast<T>(value_ - delta));
     }
     return *this;
   }
   constexpr Bounded& operator*=(T factor) noexcept {
     if constexpr (strong_id_detail::NumericIntegral<T>) {
-      value = std::clamp(std::mul_sat(value, factor), Min, Max);
+      value_ = std::clamp(std::mul_sat(value_, factor), Min, Max);
     } else {
-      assign_float(static_cast<T>(value * factor));
+      assign_float(static_cast<T>(value_ * factor));
     }
     return *this;
   }
@@ -483,9 +488,9 @@ public:
       return *this;
     }
     if constexpr (strong_id_detail::NumericIntegral<T>) {
-      value = std::clamp(std::div_sat(value, divisor), Min, Max);
+      value_ = std::clamp(std::div_sat(value_, divisor), Min, Max);
     } else {
-      assign_float(static_cast<T>(value / divisor));
+      assign_float(static_cast<T>(value_ / divisor));
     }
     return *this;
   }
@@ -525,8 +530,8 @@ public:
   // INCREMENT / DECREMENT
   constexpr Bounded& operator++() noexcept {
     if constexpr (strong_id_detail::NumericIntegral<T>) {
-      if (value < Max) {
-        ++value;
+      if (value_ < Max) {
+        ++value_;
       }
     } else {
       *this += T{1};
@@ -540,8 +545,8 @@ public:
   }
   constexpr Bounded& operator--() noexcept {
     if constexpr (strong_id_detail::NumericIntegral<T>) {
-      if (value > Min) {
-        --value;
+      if (value_ > Min) {
+        --value_;
       }
     } else {
       *this -= T{1};
@@ -561,22 +566,22 @@ public:
   template <strong_id_detail::Numeric U>
   [[nodiscard]] friend constexpr auto operator<=>(const Bounded& b,
                                                   U v) noexcept {
-    return strong_id_detail::cmp_numeric(b.value, v);
+    return strong_id_detail::cmp_numeric(b.value_, v);
   }
   template <strong_id_detail::Numeric U>
   [[nodiscard]] friend constexpr bool operator==(const Bounded& b,
                                                  U v) noexcept {
-    return strong_id_detail::cmp_numeric(b.value, v) == 0;
+    return strong_id_detail::cmp_numeric(b.value_, v) == 0;
   }
 
   // ADL SWAP
   friend constexpr void swap(Bounded& lhs, Bounded& rhs) noexcept {
-    std::swap(lhs.value, rhs.value);
+    std::swap(lhs.value_, rhs.value_);
   }
 
   // STREAM OUTPUT
   friend std::ostream& operator<<(std::ostream& os, const Bounded& b) {
-    return os << b.value;
+    return os << b.value_;
   }
 };
 
@@ -605,6 +610,8 @@ export template <FixedString Tag, typename T, T Mod>
 class Modular {
   static_assert(Mod > 0, "Modular: Mod must be strictly positive");
 
+  T value_{0};
+
   static constexpr T normalize(T v) noexcept {
     if constexpr (std::unsigned_integral<T>) {
       return static_cast<T>(v % Mod);
@@ -618,26 +625,24 @@ public:
   using value_type = T;
   using difference_type = std::ptrdiff_t;
 
-  T value{0};
-
   // DEFAULT CONSTRUCTOR (Initializes to 0)
   constexpr Modular() noexcept = default;
 
   // VALUE CONSTRUCTOR
-  constexpr explicit Modular(T v) noexcept : value(normalize(v)) {}
+  constexpr explicit Modular(T v) noexcept : value_(normalize(v)) {}
 
   // CONVERSIONS & ACCESSORS
-  [[nodiscard]] constexpr T get() const noexcept {
-    return value;
+  [[nodiscard]] constexpr T value() const noexcept {
+    return value_;
   }
   [[nodiscard]] constexpr double as_double() const noexcept {
-    return static_cast<double>(value);
+    return static_cast<double>(value_);
   }
   [[nodiscard]] explicit constexpr operator T() const noexcept {
-    return value;
+    return value_;
   }
   [[nodiscard]] constexpr T operator*() const noexcept {
-    return value;
+    return value_;
   }
   [[nodiscard]] static constexpr T modulus() noexcept {
     return Mod;
@@ -647,14 +652,14 @@ public:
   constexpr Modular& operator+=(T delta) noexcept {
     const T d = normalize(delta);
     const auto gap = static_cast<T>(Mod - d);
-    value = (value >= gap) ? static_cast<T>(value - gap)
-                           : static_cast<T>(value + d);
+    value_ = (value_ >= gap) ? static_cast<T>(value_ - gap)
+                             : static_cast<T>(value_ + d);
     return *this;
   }
   constexpr Modular& operator-=(T delta) noexcept {
     const T d = normalize(delta);
-    value = (value >= d) ? static_cast<T>(value - d)
-                         : static_cast<T>(value + (Mod - d));
+    value_ = (value_ >= d) ? static_cast<T>(value_ - d)
+                           : static_cast<T>(value_ + (Mod - d));
     return *this;
   }
 
@@ -674,10 +679,10 @@ public:
 
   // INCREMENT / DECREMENT
   constexpr Modular& operator++() noexcept {
-    if (value == static_cast<T>(Mod - T{1})) {
-      value = T{0};
+    if (value_ == static_cast<T>(Mod - T{1})) {
+      value_ = T{0};
     } else {
-      ++value;
+      ++value_;
     }
     return *this;
   }
@@ -687,10 +692,10 @@ public:
     return temp;
   }
   constexpr Modular& operator--() noexcept {
-    if (value == T{0}) {
-      value = static_cast<T>(Mod - T{1});
+    if (value_ == T{0}) {
+      value_ = static_cast<T>(Mod - T{1});
     } else {
-      --value;
+      --value_;
     }
     return *this;
   }
@@ -706,21 +711,21 @@ public:
                                                  const Modular&) = default;
   [[nodiscard]] friend constexpr auto operator<=>(const Modular& m,
                                                   T v) noexcept {
-    return m.value <=> v;
+    return m.value_ <=> v;
   }
   [[nodiscard]] friend constexpr bool operator==(const Modular& m,
                                                  T v) noexcept {
-    return m.value == v;
+    return m.value_ == v;
   }
 
   // ADL SWAP
   friend constexpr void swap(Modular& lhs, Modular& rhs) noexcept {
-    std::swap(lhs.value, rhs.value);
+    std::swap(lhs.value_, rhs.value_);
   }
 
   // STREAM OUTPUT
   friend std::ostream& operator<<(std::ostream& os, const Modular& m) {
-    return os << m.value;
+    return os << m.value_;
   }
 };
 
@@ -728,6 +733,34 @@ export template <FixedString Tag, typename T, T Mod>
 struct underlying_type<Modular<Tag, T, Mod>> {
   using type = T;
 };
+
+namespace strong_id_detail {
+
+template <typename T>
+inline constexpr bool has_value_method_v = false;
+
+template <FixedString Tag, typename T, T Min, T Max>
+inline constexpr bool has_value_method_v<Bounded<Tag, T, Min, Max>> = true;
+
+template <FixedString Tag, typename T, T Mod>
+inline constexpr bool has_value_method_v<Modular<Tag, T, Mod>> = true;
+
+}  // namespace strong_id_detail
+
+/**
+ * @brief Extract the underlying value from a strong ID, Bounded, or Modular
+ * wrapper (or return other values as-is).
+ */
+export template <typename T>
+constexpr auto to_underlying(T&& v) noexcept {
+  if constexpr (strong_id_detail::has_value_method_v<std::remove_cvref_t<T>>) {
+    return v.value();
+  } else if constexpr (requires { v.value; }) {
+    return v.value;
+  } else {
+    return std::forward<T>(v);
+  }
+}
 
 // -----------------------------------------------------------------------------
 // 5. Standard Library Specializations
@@ -789,7 +822,7 @@ struct numeric_limits<ID<Tag, T>> : public numeric_limits<T> {
 template <FixedString Tag, typename T, T Min, T Max>
 struct hash<Bounded<Tag, T, Min, Max>> {
   size_t operator()(const Bounded<Tag, T, Min, Max>& b) const noexcept {
-    return std::hash<T>{}(b.value);
+    return std::hash<T>{}(b.value());
   }
 };
 
@@ -797,7 +830,7 @@ struct hash<Bounded<Tag, T, Min, Max>> {
 template <FixedString Tag, typename T, T Min, T Max>
 struct formatter<Bounded<Tag, T, Min, Max>> : formatter<T> {
   auto format(const Bounded<Tag, T, Min, Max>& b, auto& ctx) const {
-    return formatter<T>::format(b.value, ctx);
+    return formatter<T>::format(b.value(), ctx);
   }
 };
 
@@ -819,7 +852,7 @@ struct numeric_limits<Bounded<Tag, T, Min, Max>> : public numeric_limits<T> {
 template <FixedString Tag, typename T, T Mod>
 struct hash<Modular<Tag, T, Mod>> {
   size_t operator()(const Modular<Tag, T, Mod>& m) const noexcept {
-    return std::hash<T>{}(m.value);
+    return std::hash<T>{}(m.value());
   }
 };
 
@@ -827,7 +860,7 @@ struct hash<Modular<Tag, T, Mod>> {
 template <FixedString Tag, typename T, T Mod>
 struct formatter<Modular<Tag, T, Mod>> : formatter<T> {
   auto format(const Modular<Tag, T, Mod>& m, auto& ctx) const {
-    return formatter<T>::format(m.value, ctx);
+    return formatter<T>::format(m.value(), ctx);
   }
 };
 
@@ -855,12 +888,12 @@ static_assert(std::regular<test_bounded_t>);
 static_assert(std::is_trivially_copyable_v<test_bounded_t>);
 static_assert(std::is_standard_layout_v<test_bounded_t>);
 static_assert(sizeof(test_bounded_t) == sizeof(std::uint32_t));
-static_assert(test_bounded_t{}.value == 0u);
-static_assert(Bounded<"check_bounded_min", std::int32_t, 5, 10>{}.value == 5);
+static_assert(test_bounded_t{}.value() == 0u);
+static_assert(Bounded<"check_bounded_min", std::int32_t, 5, 10>{}.value() == 5);
 
 static_assert(std::regular<test_modular_t>);
 static_assert(std::is_trivially_copyable_v<test_modular_t>);
 static_assert(std::is_standard_layout_v<test_modular_t>);
 static_assert(sizeof(test_modular_t) == sizeof(std::uint32_t));
-static_assert(test_modular_t{}.value == 0u);
+static_assert(test_modular_t{}.value() == 0u);
 }  // namespace strong_id_traits_check

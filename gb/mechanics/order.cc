@@ -286,7 +286,7 @@ set_celestial_destination(EntityManager& em, Ship& ship, const Place& where) {
 std::expected<OrderUpdate, OrderError>
 order_destination(EntityManager& em, const ScopeContext& scope_ctx,
                   const DestinationOrder& order, Ship& ship) {
-  if (!ship.max_speed_capacity()) {
+  if (ship.max_speed_capacity() == 0) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::CannotBeLaunched,
     });
@@ -310,7 +310,7 @@ order_destination(EntityManager& em, const ScopeContext& scope_ctx,
 }
 
 std::expected<OrderUpdate, OrderError> order_evade(bool enabled, Ship& ship) {
-  if (!ship.max_crew_capacity() || !ship.max_speed_capacity()) {
+  if (!ship.max_crew_capacity() || ship.max_speed_capacity() == 0) {
     return OrderUpdate{.modified = false};
   }
   ship.set_evade(enabled);
@@ -389,7 +389,7 @@ order_merchant(const MerchantOrder& order, Ship& ship) {
 std::expected<OrderUpdate, OrderError> order_speed(const SpeedOrder& order,
                                                    Ship& ship) {
   const speed_t max_speed = ship.max_speed_capacity();
-  if (!max_speed) {
+  if (max_speed == 0) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::NoSpeedRating,
     });

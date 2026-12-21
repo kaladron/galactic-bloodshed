@@ -1416,7 +1416,7 @@ public:
   /// low throttle settings fuel-efficient for long cruises and high throttle
   /// settings expensive tactical sprints.
   [[nodiscard]] constexpr double speed_multiplier() const {
-    switch (data_.speed.value) {
+    switch (data_.speed.value()) {
       case 0:
         return 0.0;
       case 1:
@@ -1562,7 +1562,7 @@ public:
   /// programmed salvo limit, and stored destruct munitions.
   [[nodiscard]] weapon_power_t retal_strength() const noexcept {
     if (!alive()) return 0;
-    if (!get_template().base_speed && !is_landed()) return 0;
+    if (get_template().base_speed == 0 && !is_landed()) return 0;
     if (!popn() && type() != ShipType::OTYPE_BERS) return 0;
 
     const auto* battery = active_gun_battery();

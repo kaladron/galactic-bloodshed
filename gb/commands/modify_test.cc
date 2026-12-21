@@ -137,6 +137,14 @@ void test_modify_attributes_and_batteries() {
   test::expect_contains(g.out.str(), "Unknown characteristic.");
   ctx.assert_dispatch_success(g, "modify fuel 250");
   ctx.assert_dispatch_success(g, "modify destruct 120");
+  ctx.assert_dispatch_success(g, "modify speed 99");
+  test::expect_eq(
+      ctx.em.peek_ship(factory_id)->as<FactoryShip>()->blueprint().max_speed,
+      9);
+  ctx.assert_dispatch_success(g, "modify speed 0");
+  test::expect_eq(
+      ctx.em.peek_ship(factory_id)->as<FactoryShip>()->blueprint().max_speed,
+      1);
   ctx.assert_dispatch_success(g, "modify speed 6");
 
   const auto bp_of = [&]() -> const FactoryBlueprint& {

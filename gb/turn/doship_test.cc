@@ -646,14 +646,14 @@ void test_execute_missile_ship_strike() {
                             .with_tech(10.0)
                             .build();
 
-  // 1. Target out of strike range (dist = 500.0, strike_range = 10 * 5.5 * 1.0
-  // = 55.0)
+  // 1. Target out of strike range (dist = 500.0, strike_range = 9 * 5.5 * 1.0
+  // = 49.5)
   shipnum_t distant_missile_id =
       TestShipBuilder(ctx.em, ShipType::STYPE_MISSILE)
           .owned_by(races.empire)
           .in_star_orbit(1, SystemCoordinates{500.0, 0.0})
           .targeting_ship(target_id)
-          .with_speed(10)
+          .with_speed(9)
           .with_destruct(20)
           .with_on(true)
           .build();
@@ -665,13 +665,13 @@ void test_execute_missile_ship_strike() {
   const auto* target_before = ctx.em.peek_ship(target_id);
   test::expect_eq(target_before->damage(), 0);
 
-  // 2. Target within strike range (dist = 10.0 <= 55.0)
+  // 2. Target within strike range (dist = 10.0 <= 49.5)
   shipnum_t close_missile_id =
       TestShipBuilder(ctx.em, ShipType::STYPE_MISSILE)
           .owned_by(races.empire)
           .in_star_orbit(1, SystemCoordinates{10.0, 0.0})
           .targeting_ship(target_id)
-          .with_speed(10)
+          .with_speed(9)
           .with_destruct(20)
           .with_on(true)
           .build();
@@ -749,7 +749,7 @@ void test_domissile_integration() {
                         .owned_by(races.empire)
                         .in_planet_orbit(1, 1, SystemCoordinates{5.0, 0.0})
                         .targeting_ship(victim_id)
-                        .with_speed(10)
+                        .with_speed(9)
                         .with_destruct(20)
                         .with_on(true)
                         .build();

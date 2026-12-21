@@ -67,53 +67,57 @@ int main() {
     using signed_range_t = Bounded<"signed_range", std::int32_t, -50, 50>;
     using test_key_t = Bounded<"test_key", std::int32_t, 0, 100>;
 
-    // Construction clamping
+    // Construction (fail-fast) and explicit clamping
     test_pct_t d_normal{50};
     test_pct_t d_underflow{0};
-    test_pct_t d_negative{-10};
-    test_pct_t d_overflow{150};
+    test_pct_t d_negative = test_pct_t::clamped(-10);
+    test_pct_t d_overflow = test_pct_t::clamped(150);
 
-    test::expect_eq(d_normal.value, 50);
-    test::expect_eq(d_underflow.value, 0);
-    test::expect_eq(d_negative.value, 0);
-    test::expect_eq(d_overflow.value, 100);
+    test::expect_eq(d_normal.value(), 50);
+    test::expect_eq(d_underflow.value(), 0);
+    test::expect_eq(d_negative.value(), 0);
+    test::expect_eq(d_overflow.value(), 100);
+    test::expect_throws<std::out_of_range>([] { (void)test_pct_t{-10}; });
+    test::expect_throws<std::out_of_range>([] { (void)test_pct_t{150}; });
     test::expect_eq(test_pct_t::min(), 0);
     test::expect_eq(test_pct_t::max(), 100);
 
     // Signed bounded test (including negative lower bound)
     signed_range_t s_normal{-25};
-    signed_range_t s_below{-80};
-    signed_range_t s_over{120};
-    test::expect_eq(s_normal.value, -25);
-    test::expect_eq(s_below.value, -50);
-    test::expect_eq(s_over.value, 50);
+    signed_range_t s_below = signed_range_t::clamped(-80);
+    signed_range_t s_over = signed_range_t::clamped(120);
+    test::expect_eq(s_normal.value(), -25);
+    test::expect_eq(s_below.value(), -50);
+    test::expect_eq(s_over.value(), 50);
+    test::expect_throws<std::out_of_range>([] { (void)signed_range_t{-80}; });
+    test::expect_throws<std::out_of_range>([] { (void)signed_range_t{120}; });
 
     // Mutating arithmetic clamping
     test_pct_t d{90};
     d += 20;
-    test::expect_eq(d.value, 100);  // Clamped at 100
+    test::expect_eq(d.value(), 100);  // Clamped at 100
     d -= 150;
-    test::expect_eq(d.value, 0);  // Clamped at 0
+    test::expect_eq(d.value(), 0);  // Clamped at 0
     d += 10;
     d *= 5;
-    test::expect_eq(d.value, 50);
+    test::expect_eq(d.value(), 50);
     d /= 2;
-    test::expect_eq(d.value, 25);
+    test::expect_eq(d.value(), 25);
 
     // Increment / Decrement
     speed_t sp{8};
     ++sp;
-    test::expect_eq(sp.value, 9);
+    test::expect_eq(sp.value(), 9);
     ++sp;  // Saturated at Max (9)
-    test::expect_eq(sp.value, 9);
+    test::expect_eq(sp.value(), 9);
     --sp;
-    test::expect_eq(sp.value, 8);
+    test::expect_eq(sp.value(), 8);
 
     // Binary operators
     test_pct_t d2 = d + 30;
-    test::expect_eq(d2.value, 55);
+    test::expect_eq(d2.value(), 55);
     test_pct_t d3 = d - 100;
-    test::expect_eq(d3.value, 0);
+    test::expect_eq(d3.value(), 0);
 
     // Formatting & streaming
     std::string d_str = std::format("Bounded: {}", d2);
@@ -126,8 +130,8 @@ int main() {
     test::expect_eq(key_map[test_key_t{80}], "High");
 
     // Numeric limits
-    test::expect_eq(std::numeric_limits<test_pct_t>::min().value, 0);
-    test::expect_eq(std::numeric_limits<test_pct_t>::max().value, 100);
+    test::expect_eq(std::numeric_limits<test_pct_t>::min().value(), 0);
+    test::expect_eq(std::numeric_limits<test_pct_t>::max().value(), 100);
 
     // Bounded::values() range iteration
     static_assert(std::ranges::input_range<decltype(speed_t::values())>);
@@ -137,7 +141,7 @@ int main() {
       int expected = 0;
       for (const speed_t speed : speed_t::values()) {
         static_assert(std::same_as<decltype(speed), const speed_t>);
-        if (speed.value != expected++) return false;
+        if (speed.value() != expected++) return false;
         ++count;
       }
       return count == 10;
@@ -149,7 +153,7 @@ int main() {
     }
     test::expect_eq(speeds.size(), 10);
     for (int i = 0; i <= 9; ++i) {
-      test::expect_eq(speeds[i].value, i);
+      test::expect_eq(speeds[i].value(), i);
     }
 
     // Edge case: Max == numeric_limits<uint8_t>::max() terminates without
@@ -157,7 +161,7 @@ int main() {
     using u8max_t = Bounded<"u8max", std::uint8_t, 253, 255>;
     std::vector<std::uint8_t> u8_vals;
     for (const u8max_t val : u8max_t::values()) {
-      u8_vals.push_back(val.value);
+      u8_vals.push_back(val.value());
     }
     test::expect_eq(u8_vals.size(), 3);
     test::expect_eq(u8_vals[0], 253);
@@ -186,12 +190,12 @@ int main() {
     bearing_t b_neg{-10};
     bearing_t b_min{std::numeric_limits<std::int32_t>::min()};
 
-    test::expect_eq(b0.value, 0);
-    test::expect_eq(b180.value, 180);
-    test::expect_eq(b360.value, 0);     // 360 % 360 = 0
-    test::expect_eq(b725.value, 5);     // 725 % 360 = 5
-    test::expect_eq(b_neg.value, 350);  // (-10 + 360) % 360 = 350
-    test::expect_eq(b_min.value, 232);  // (-2147483648 mod 360) = 232
+    test::expect_eq(b0.value(), 0);
+    test::expect_eq(b180.value(), 180);
+    test::expect_eq(b360.value(), 0);     // 360 % 360 = 0
+    test::expect_eq(b725.value(), 5);     // 725 % 360 = 5
+    test::expect_eq(b_neg.value(), 350);  // (-10 + 360) % 360 = 350
+    test::expect_eq(b_min.value(), 232);  // (-2147483648 mod 360) = 232
     test::expect_eq(bearing_t::modulus(), 360);
 
     // 8-way compass octant wrapping (0..7)
@@ -204,16 +208,16 @@ int main() {
     // Mutating arithmetic wrapping
     bearing_t b{350};
     b += 20;
-    test::expect_eq(b.value, 10);  // (350 + 20) % 360 = 10
+    test::expect_eq(b.value(), 10);  // (350 + 20) % 360 = 10
     b -= 30;
-    test::expect_eq(b.value, 340);  // (10 - 30 + 360) % 360 = 340
+    test::expect_eq(b.value(), 340);  // (10 - 30 + 360) % 360 = 340
 
     // Increment / Decrement
     bearing_t b_edge{359};
     ++b_edge;
-    test::expect_eq(b_edge.value, 0);  // Wrapped from 359 to 0
+    test::expect_eq(b_edge.value(), 0);  // Wrapped from 359 to 0
     --b_edge;
-    test::expect_eq(b_edge.value, 359);  // Wrapped from 0 to 359
+    test::expect_eq(b_edge.value(), 359);  // Wrapped from 0 to 359
 
     // Formatting & streaming
     std::string b_str = std::format("Bearing: {} deg", b);
@@ -259,13 +263,43 @@ int main() {
     static_assert(can_try_from.template operator()<double>());
     static_assert(!std::constructible_from<offset_t, bool>);
     static_assert(!std::constructible_from<offset_t, char>);
-    static_assert(std::numeric_limits<unit_f_t>::min().value == 0.0f);
-    static_assert(std::numeric_limits<unit_f_t>::max().value == 1.0f);
+    static_assert(!std::convertible_to<speed_t, std::int32_t>);
+    static_assert(!std::convertible_to<speed_t, bool>);
+    static_assert(!std::convertible_to<speed_t, double>);
+    static_assert(static_cast<std::int32_t>(speed_t{3}) == 3);
+    []<typename B = offset_t, typename M = bearing_t>() consteval {
+      static_assert(!requires(B b) { b.get(); });
+      static_assert(!requires(M m) { m.get(); });
+      static_assert(!requires(B b) { (void)b.value; });
+      static_assert(!requires(M m) { (void)m.value; });
+      static_assert(!requires(B b) { b.value_; });
+      static_assert(!requires(M m) { m.value_; });
+      static_assert(!requires { B::clamp_value(1); });
+      static_assert(!requires(B b) { b == true; });
+      static_assert(!requires(B b) { b + 'a'; });
+    }();
+    static_assert(std::numeric_limits<unit_f_t>::min().value() == 0.0f);
+    static_assert(std::numeric_limits<unit_f_t>::max().value() == 1.0f);
+
+    // to_underlying handles lvalue, const lvalue, and rvalue wrappers without
+    // unwrapping unrelated .value() types like std::optional.
+    speed_t mut_speed{4};
+    const speed_t const_speed{5};
+    bearing_t mut_bearing{90};
+    const bearing_t const_bearing{180};
+    test::expect_eq(to_underlying(mut_speed), 4);
+    test::expect_eq(to_underlying(const_speed), 5);
+    test::expect_eq(to_underlying(speed_t{6}), 6);
+    test::expect_eq(to_underlying(mut_bearing), 90);
+    test::expect_eq(to_underlying(const_bearing), 180);
+    test::expect_eq(to_underlying(bearing_t{270}), 270);
+    static_assert(std::same_as<decltype(to_underlying(std::optional<int>{42})),
+                               std::optional<int>>);
 
     // Default construction initializes Bounded to Min and Modular to 0.
-    test::expect_eq(offset_t{}.value, -20);
-    test::expect_eq(speed_t{}.value, 0);
-    test::expect_eq(bearing_t{}.value, 0);
+    test::expect_eq(offset_t{}.value(), -20);
+    test::expect_eq(speed_t{}.value(), 0);
+    test::expect_eq(bearing_t{}.value(), 0);
 
     // try_from(), clamped(), and as_double() across integral boundaries.
     constexpr auto i32_min = std::numeric_limits<std::int32_t>::min();
@@ -281,15 +315,15 @@ int main() {
     const auto expect_some = [](const auto& opt, auto expected) {
       test::expect_true(opt.has_value());
       if (opt.has_value()) {
-        test::expect_eq(opt->value, expected);
+        test::expect_eq(opt->value(), expected);
       }
     };
     expect_some(offset_t::try_from(-20), -20);
     expect_some(offset_t::try_from(40u), 40);
-    test::expect_eq(offset_t::clamped(i64_min).value, -20);
-    test::expect_eq(offset_t::clamped(u64_max).value, 40);
-    test::expect_eq(u64_full_t::clamped(-1).value, 0u);
-    test::expect_eq(u64_full_t::clamped(i64_min).value, 0u);
+    test::expect_eq(offset_t::clamped(i64_min).value(), -20);
+    test::expect_eq(offset_t::clamped(u64_max).value(), 40);
+    test::expect_eq(u64_full_t::clamped(-1).value(), 0u);
+    test::expect_eq(u64_full_t::clamped(i64_min).value(), 0u);
     test::expect_false(u64_full_t::try_from(-1).has_value());
     test::expect_eq(offset_t{15}.as_double(), 15.0);
     test::expect_eq(bearing_t{270}.as_double(), 270.0);
@@ -305,65 +339,75 @@ int main() {
     test::expect_false(speed_t::try_from(10.0).has_value());
     expect_some(speed_t::try_from(-0.9), 0);
     expect_some(speed_t::try_from(9.9), 9);
-    test::expect_eq(speed_t::clamped(-inf_d).value, 0);
-    test::expect_eq(speed_t::clamped(inf_d).value, 9);
-    test::expect_eq(speed_t::clamped(1e300).value, 9);
-    test::expect_eq(speed_t::clamped(-1e300).value, 0);
+    test::expect_eq(speed_t::clamped(-inf_d).value(), 0);
+    test::expect_eq(speed_t::clamped(inf_d).value(), 9);
+    test::expect_eq(speed_t::clamped(1e300).value(), 9);
+    test::expect_eq(speed_t::clamped(-1e300).value(), 0);
     test::expect_throws<std::invalid_argument>(
         [] { (void)speed_t::clamped(nan_d); });
+    test::expect_throws<std::invalid_argument>([] { (void)speed_t{nan_d}; });
+    test::expect_throws<std::out_of_range>([] { (void)speed_t{-1.0}; });
+    test::expect_throws<std::out_of_range>([] { (void)speed_t{1e300}; });
+    test::expect_throws<std::out_of_range>([] { (void)speed_t{99}; });
+    test::expect_throws<std::out_of_range>([] { (void)i64_full_t{0x1p63}; });
+    test::expect_throws<std::out_of_range>([] { (void)u64_full_t{0x1p64}; });
+    test::expect_throws<std::out_of_range>([] { (void)full_f_t{1e300}; });
+    test::expect_throws<std::invalid_argument>(
+        [] { (void)unit_f_t{std::numeric_limits<float>::quiet_NaN()}; });
 
     test::expect_false(i64_full_t::try_from(0x1p63).has_value());
-    test::expect_eq(i64_full_t::clamped(0x1p63).value, i64_max);
+    test::expect_eq(i64_full_t::clamped(0x1p63).value(), i64_max);
     const double below_i64_cap = std::nextafter(0x1p63, 0.0);
     expect_some(i64_full_t::try_from(below_i64_cap),
                 static_cast<std::int64_t>(below_i64_cap));
     expect_some(i64_full_t::try_from(-0x1p63), i64_min);
     test::expect_false(
         i64_full_t::try_from(std::nextafter(-0x1p63, -inf_d)).has_value());
-    test::expect_eq(i64_full_t::clamped(std::nextafter(-0x1p63, -inf_d)).value,
-                    i64_min);
+    test::expect_eq(
+        i64_full_t::clamped(std::nextafter(-0x1p63, -inf_d)).value(), i64_min);
     test::expect_false(u64_full_t::try_from(0x1p64).has_value());
-    test::expect_eq(u64_full_t::clamped(0x1p64).value, u64_max);
+    test::expect_eq(u64_full_t::clamped(0x1p64).value(), u64_max);
 
     // Floating-point Bounded storage guards double -> float overflow and NaN.
     test::expect_false(full_f_t::try_from(1e300).has_value());
-    test::expect_eq(full_f_t::clamped(1e300).value,
+    test::expect_eq(full_f_t::clamped(1e300).value(),
                     std::numeric_limits<float>::max());
     test::expect_false(unit_f_t::try_from(nan_d).has_value());
     test::expect_false(unit_f_t::try_from(2).has_value());
-    test::expect_eq(unit_f_t::clamped(-5).value, 0.0f);
-    test::expect_eq(unit_f_t::clamped(5).value, 1.0f);
+    test::expect_eq(unit_f_t::clamped(-5).value(), 0.0f);
+    test::expect_eq(unit_f_t::clamped(5).value(), 1.0f);
     unit_f_t uf = unit_f_t::clamped(0.5f);
     uf += std::numeric_limits<float>::quiet_NaN();
-    test::expect_eq(uf.value, 0.5f);
+    test::expect_eq(uf.value(), 0.5f);
     ++uf;
-    test::expect_eq(uf.value, 1.0f);
+    test::expect_eq(uf.value(), 1.0f);
     --uf;
-    test::expect_eq(uf.value, 0.0f);
+    test::expect_eq(uf.value(), 0.0f);
 
     // Signed saturating arithmetic and INT_MIN / -1 / divisor == 0.
     i32_full_t sat{i32_max};
     sat += 1;
-    test::expect_eq(sat.value, i32_max);
+    test::expect_eq(sat.value(), i32_max);
     sat *= 2;
-    test::expect_eq(sat.value, i32_max);
+    test::expect_eq(sat.value(), i32_max);
     sat = i32_full_t{i32_min};
     sat -= 1;
-    test::expect_eq(sat.value, i32_min);
+    test::expect_eq(sat.value(), i32_min);
     sat /= 0;
-    test::expect_eq(sat.value, i32_min);
+    test::expect_eq(sat.value(), i32_min);
     sat /= -1;
-    test::expect_eq(sat.value, i32_max);
+    test::expect_eq(sat.value(), i32_max);
 
     // Binary + / - with INT_MIN, wider integers, and symmetric U + Bounded.
-    test::expect_eq((i64_full_t{0} - i64_min).value, i64_max);
-    test::expect_eq((i64_full_t{5} + i64_min).value, i64_min + 5);
-    test::expect_eq((i32_full_t{i32_min} + 3'000'000'000LL).value, 852'516'352);
-    test::expect_eq((speed_t{0} + (1LL << 32)).value, 9);
-    test::expect_eq((speed_t{9} - (1LL << 32)).value, 0);
-    test::expect_eq((100 + speed_t{5}).value, 9);
-    test::expect_eq((-2 + speed_t{5}).value, 3);
-    test::expect_eq((-100 + speed_t{5}).value, 0);
+    test::expect_eq((i64_full_t{0} - i64_min).value(), i64_max);
+    test::expect_eq((i64_full_t{5} + i64_min).value(), i64_min + 5);
+    test::expect_eq((i32_full_t{i32_min} + 3'000'000'000LL).value(),
+                    852'516'352);
+    test::expect_eq((speed_t{0} + (1LL << 32)).value(), 9);
+    test::expect_eq((speed_t{9} - (1LL << 32)).value(), 0);
+    test::expect_eq((100 + speed_t{5}).value(), 9);
+    test::expect_eq((-2 + speed_t{5}).value(), 3);
+    test::expect_eq((-100 + speed_t{5}).value(), 0);
 
     // Heterogeneous comparisons avoid narrowing and sign bugs.
     test::expect_false(wide_t{300} == std::int8_t{44});
@@ -388,34 +432,34 @@ int main() {
     using trivial_mod_t = Modular<"mod1", std::int32_t, 1>;
 
     big_signed_mod_t ms{i32_max - 1};
-    test::expect_eq(ms.value, i32_max - 1);
+    test::expect_eq(ms.value(), i32_max - 1);
     ++ms;
-    test::expect_eq(ms.value, 0);
+    test::expect_eq(ms.value(), 0);
     --ms;
-    test::expect_eq(ms.value, i32_max - 1);
+    test::expect_eq(ms.value(), i32_max - 1);
     ms += i32_max - 1;
-    test::expect_eq(ms.value, i32_max - 2);
+    test::expect_eq(ms.value(), i32_max - 2);
     ms = big_signed_mod_t{1};
     ms += i32_min;
-    test::expect_eq(ms.value, 0);
+    test::expect_eq(ms.value(), 0);
     ms -= i32_max - 1;
-    test::expect_eq(ms.value, 1);
-    test::expect_eq(big_signed_mod_t{i32_min}.value, i32_max - 1);
+    test::expect_eq(ms.value(), 1);
+    test::expect_eq(big_signed_mod_t{i32_min}.value(), i32_max - 1);
 
     big_unsigned_mod_t mu{u64_max - 1};
     mu += u64_max - 1;
-    test::expect_eq(mu.value, u64_max - 2);
+    test::expect_eq(mu.value(), u64_max - 2);
     mu -= u64_max - 1;
-    test::expect_eq(mu.value, u64_max - 1);
+    test::expect_eq(mu.value(), u64_max - 1);
     ++mu;
-    test::expect_eq(mu.value, 0u);
+    test::expect_eq(mu.value(), 0u);
 
     trivial_mod_t m1{i32_min};
-    test::expect_eq(m1.value, 0);
+    test::expect_eq(m1.value(), 0);
     ++m1;
-    test::expect_eq(m1.value, 0);
+    test::expect_eq(m1.value(), 0);
     --m1;
-    test::expect_eq(m1.value, 0);
+    test::expect_eq(m1.value(), 0);
   }
 
   // ---------------------------------------------------------------------------

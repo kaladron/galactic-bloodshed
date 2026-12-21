@@ -63,11 +63,11 @@ const Ship* validate_fuel_ship(std::string_view ship_arg, bool has_dest,
     g.out << "You must specify a destination for landed or docked ships...\n";
     return nullptr;
   }
-  if (!ship->speed()) {
+  if (ship->speed() == 0) {
     g.out << "That ship is not moving!\n";
     return nullptr;
   }
-  if (!ship->max_speed_capacity()) {
+  if (ship->max_speed_capacity() == 0) {
     g.out << "That ship does not have a speed rating...\n";
     return nullptr;
   }

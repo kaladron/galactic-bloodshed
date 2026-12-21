@@ -39,6 +39,7 @@ struct from<JSON, Bounded<Tag, T, Min, Max>> {
                  auto&& end) {
     T val{};
     parse<JSON>::op<Opts>(val, ctx, it, end);
+    if (bool(ctx.error)) return;
     b = Bounded<Tag, T, Min, Max>{val};
   }
 };
@@ -48,7 +49,8 @@ struct to<JSON, Bounded<Tag, T, Min, Max>> {
   template <auto Opts>
   static void op(const Bounded<Tag, T, Min, Max>& b, is_context auto&& ctx,
                  auto&& buf, auto&& ix) noexcept {
-    serialize<JSON>::op<Opts>(b.value, ctx, buf, ix);
+    const T val = b.value();
+    serialize<JSON>::op<Opts>(val, ctx, buf, ix);
   }
 };
 
@@ -99,6 +101,7 @@ struct from<JSON, Modular<Tag, T, Modulus>> {
                  auto&& end) {
     T val{};
     parse<JSON>::op<Opts>(val, ctx, it, end);
+    if (bool(ctx.error)) return;
     m = Modular<Tag, T, Modulus>{val};
   }
 };
@@ -108,7 +111,8 @@ struct to<JSON, Modular<Tag, T, Modulus>> {
   template <auto Opts>
   static void op(const Modular<Tag, T, Modulus>& m, is_context auto&& ctx,
                  auto&& buf, auto&& ix) noexcept {
-    serialize<JSON>::op<Opts>(m.value, ctx, buf, ix);
+    const T val = m.value();
+    serialize<JSON>::op<Opts>(val, ctx, buf, ix);
   }
 };
 

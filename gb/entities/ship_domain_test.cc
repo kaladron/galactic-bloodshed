@@ -2546,7 +2546,7 @@ void test_orbital_and_destination_transitions() {
   test::expect_eq(s.speed_multiplier(), 1.26);
   s.set_speed(speed_t{9});
   test::expect_eq(s.speed_multiplier(), 1.97);
-  s.set_speed(speed_t{99});
+  s.set_speed(speed_t::clamped(99));
   test::expect_eq(s.speed(), speed_t{9});
   test::expect_eq(s.speed_multiplier(), 1.97);
   test::expect_true(s.sublight_move_factor(1) > 0.0);

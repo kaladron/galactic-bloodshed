@@ -77,8 +77,7 @@ bool parse_on_off(GB::commands::CommandArgs& args,
   throw GB::commands::UsageError("Invalid setting: expected 'on' or 'off'.\n");
 }
 
-// Validate against global speed_t bounds before constructing speed_t so values
-// outside 0..9 hard-reject instead of silently clamping inside Bounded.
+// Parse via speed_t::try_from so values outside 0..9 report UsageError.
 ShipOrder parse_speed_order(GB::commands::CommandArgs& args) {
   const auto tok = args.next();
   if (!tok) {
@@ -89,12 +88,13 @@ ShipOrder parse_speed_order(GB::commands::CommandArgs& args) {
   if (*tok == "max") {
     return SpeedOrder{.target = MaxSpeed{}};
   }
-  const auto res = parse_int<speed_t::value_type>(*tok);
-  if (!res || *res < speed_t::min() || *res > speed_t::max()) {
+  const auto speed = parse_int<speed_t::value_type>(*tok).and_then(
+      [](speed_t::value_type v) { return speed_t::try_from(v); });
+  if (!speed) {
     throw GB::commands::UsageError(
         "Specify a speed between 0 and 9 (or 'max').\n");
   }
-  return SpeedOrder{.target = speed_t{*res}};
+  return SpeedOrder{.target = *speed};
 }
 
 GunOrderTarget parse_gun_count_target(std::string_view tok) {

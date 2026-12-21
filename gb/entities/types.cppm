@@ -35,7 +35,7 @@ export using armor_t =
     std::int32_t;  ///< Armor defense rating absorbing combat damage
 export using speed_t =
     Bounded<"speed", std::int32_t, 0,
-            9>;  ///< Clamped tactical engine speed throttle [0..9]
+            9>;  ///< Bounded tactical engine speed throttle [0..9]
 export using gun_count_t =
     std::int32_t;  ///< Number of gun mounts or battery power rating
 export using gun_caliber_t =

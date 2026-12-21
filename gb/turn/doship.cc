@@ -499,8 +499,8 @@ void execute_missile_ship_strike(Ship& missile, EntityManager& entity_manager) {
   entity_manager.mutate_ship(*target_num, [&](Ship& target) {
     if (!target.alive()) return;
     double dist = missile.coordinates().distance_to(target.coordinates());
-    double strike_range = static_cast<double>(missile.speed()) *
-                          STRIKE_DISTANCE_FACTOR * missile.hull_efficiency();
+    double strike_range = missile.speed().as_double() * STRIKE_DISTANCE_FACTOR *
+                          missile.hull_efficiency();
     if (dist <= strike_range) {
       /* do the attack */
       auto s2sresult = shoot_ship_to_ship(entity_manager, missile, target,

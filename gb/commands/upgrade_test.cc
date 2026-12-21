@@ -112,7 +112,7 @@ void test_upgrade_command() {
 
     const auto* ship_before = ctx.em.peek_ship(ship_id);
     test::expect_ne(ship_before, nullptr);
-    int initial_speed = ship_before->max_speed();
+    int initial_speed = ship_before->max_speed().value();
     int target_speed = initial_speed + 1;
     const resource_t initial_resource = ship_before->resource();
     const auto* star_before = ctx.em.peek_star(1);

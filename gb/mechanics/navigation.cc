@@ -422,7 +422,7 @@ void check_and_break_orbit(EntityManager& em, Ship& s) {
 
 void execute_navigation_step(EntityManager& em, Ship& s, double fuse,
                              double mfactor) {
-  const double heading = DEGREES_TO_RADIANS * s.navigate().bearing.get();
+  const double heading = DEGREES_TO_RADIANS * s.navigate().bearing.as_double();
   s.consume_fuel(fuse);
   const double sn = std::sin(heading);
   const double cs = std::cos(heading);
@@ -675,7 +675,7 @@ void execute_destination_step(EntityManager& em, Ship& s, double fuse,
 }
 
 [[nodiscard]] bool can_ship_move_sublight(const Ship& s) noexcept {
-  if (!s.speed() || s.docked() || !s.alive()) {
+  if (s.speed() == 0 || s.docked() || !s.alive()) {
     return false;
   }
   return s.whatdest() != ScopeLevel::LEVEL_UNIV || s.navigate().on;
@@ -703,8 +703,8 @@ void moveship(EntityManager& em, Ship& s, bool is_update, bool send_messages,
   // Normal sublight cruise burns 0.5x the fuel rate; evasive maneuvers
   // double fuel consumption to the full 1.0x rate.
   const double evade_multiplier = s.protect().evade ? 1.0 : 0.5;
-  const double fuse = evade_multiplier * s.speed() * s.mass() * FUEL_USE /
-                      static_cast<double>(state->segments);
+  const double fuse = evade_multiplier * s.speed().as_double() * s.mass() *
+                      FUEL_USE / static_cast<double>(state->segments);
   if (s.fuel() < fuse) {
     handle_sublight_out_of_fuel(em, s, send_messages);
     return;
@@ -1930,7 +1930,7 @@ land_on_planet_sector(EntityManager& em, Ship& s, std::string_view target_arg,
         .reason = LandErrorReason::WrongPlanetScope,
     });
   }
-  if (!s.max_speed_capacity()) {
+  if (s.max_speed_capacity() == 0) {
     return std::unexpected(LandError{
         .reason = LandErrorReason::NotRatedForManeuvering,
     });

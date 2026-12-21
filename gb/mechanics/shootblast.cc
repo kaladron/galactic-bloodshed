@@ -462,10 +462,8 @@ hit_odds(double range, double tech, damage_t fdam, bool fev, bool tev,
   const double tev_d = tev ? 1.0 : 0.0;
   const double a = std::log1p(std::max(0.0, tech)) * std::numbers::log10e *
                    80.0 * std::cbrt(static_cast<double>(body));
-  const double b =
-      72.0 /
-      ((2.0 + tev_d) * (2.0 + fev_d) *
-       (18.0 + static_cast<double>(tspeed) + static_cast<double>(fspeed)));
+  const double b = 72.0 / ((2.0 + tev_d) * (2.0 + fev_d) *
+                           (18.0 + tspeed.as_double() + fspeed.as_double()));
   const double raw_factor =
       (a * b / static_cast<double>(gun_caliber(caliber))) *
       fdam.complement().as_fraction();
@@ -526,9 +524,9 @@ static CriticalHitResult do_critical_hits(hit_count_t penetrate, Ship& ship,
     systems.hyper_drive_destroyed = true;
     ship.destroy_hyperdrive();
   }
-  if (ship.max_speed() && success(critdam)) {
+  if (ship.max_speed() > 0 && success(critdam)) {
     ship.set_speed(speed_t{0});
-    ship.set_max_speed(uniform_rand(0, ship.max_speed().get() - 1));
+    ship.set_max_speed(uniform_rand(0, ship.max_speed().value() - 1));
     systems.reduced_max_speed = ship.max_speed();
   }
   if (ship.armor() && success(critdam)) {

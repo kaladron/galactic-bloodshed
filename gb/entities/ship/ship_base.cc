@@ -242,7 +242,7 @@ double raw_cost(const Ship& s) {
   factor += scale_cost(CARGO_COST, s.max_resource());
   factor += scale_cost(FUEL_COST, s.max_fuel());
   factor += scale_cost(AMMO_COST, s.max_destruct());
-  const double max_speed = s.max_speed().get();
+  const double max_speed = s.max_speed().as_double();
   factor += SPEED_COST * max_speed * std::sqrt(max_speed);
   factor += scale_cost(HANGAR_COST, s.max_hangar());
   const double armor = s.armor();
@@ -376,7 +376,7 @@ double complexity(const Ship& s) {
   cost.add(s.max_resource(), tmpl.max_resource);
   cost.add(s.max_fuel(), tmpl.max_fuel);
   cost.add(s.max_destruct(), tmpl.max_destruct);
-  cost.add(s.max_speed(), tmpl.base_speed);
+  cost.add(s.max_speed().as_double(), tmpl.base_speed.as_double());
   cost.add(s.max_hangar(), tmpl.max_hangar);
   cost.add(s.armor(), tmpl.base_armor);
 

@@ -45,9 +45,9 @@ mechanism and any related infrastructure already in place.
 A few hard rules:
 
 1. **One step = one commit = one verification.** Each step must compile on its own and ideally pass tests. Don’t combine steps that the user must review separately.
-2. **Suggest the commit message inline.** The user runs `git`; the agent only proposes the message.
-3. **Mark completion in place.** When the user reports a step is committed, edit the plan: append `✅ COMPLETED` to the step title and a brief note (commit hash, date, surprises). Don’t delete the original instructions.
-4. **No git commands run by the agent.** Per the workspace `steps.md` instructions, the agent never runs `git add` or `git commit`.
+2. **Suggest the commit message inline.** Present the full diff and proposed commit message at the end of each step and stop for review (per `AGENTS.md` §9).
+3. **Mark completion in place.** When a step is committed, edit the plan: append `✅ COMPLETED` to the step title and a brief note (commit hash, date, surprises). Don’t delete the original instructions.
+4. **Two-stage commit gate (`AGENTS.md` §9).** Never run `git add`, `git commit`, or `git push` autonomously. Only commit after explicit human review and approval (or let the user run `git`).
 
 ## Per-Step Anatomy
 
@@ -56,7 +56,7 @@ A few hard rules:
 
 **Goal**: Replace filesystem flag check with ServerState.nogo.
 
-**File to modify**: `gb/doturncmd.cc`
+**File to modify**: `gb/turn/doturncmd.cc`
 
 **Location 1**: `do_update()` (around line 970)
 
@@ -103,7 +103,7 @@ For long-running plans, include a dated audit block at the top summarizing what 
 - ❌ Missing commit-message suggestions — forces the reviewer to invent one.
 - ❌ Editing-in-place to remove completed steps — history is lost.
 - ❌ Plans that describe code structure but skip the migration of call sites and tests.
-- ❌ Agent running git commands instead of returning the suggested message.
+- ❌ Running `git add`/`git commit`/`git push` before explicit human approval (bypassing the two-stage commit gate).
 
 ## Checklist
 
@@ -114,4 +114,4 @@ For long-running plans, include a dated audit block at the top summarizing what 
 - [ ] Each step is small enough to commit on its own
 - [ ] Before/After snippets used for non-trivial edits
 - [ ] Completion markers (`✅ COMPLETED`) added as work progresses
-- [ ] No section instructs the agent to run `git add`/`git commit`
+- [ ] Follows the two-stage commit gate (`AGENTS.md` §9; no autonomous `git add`/`git commit`/`git push`)

@@ -101,7 +101,7 @@ Tests using `Database(":memory:") + initialize_schema(...)` will then pick up th
 
 ## Wiring Into EntityManager
 
-If the entity is game-facing (loaded/cached/iterated), the repository becomes a private member of `EntityManager::Impl` and exposes `peek_*` / `with_*` / `mutate_*` methods. If it is a write-once log (`TelegramRepository`, `NewsRepository`), it is a private member of `EntityManager::Impl` with thin service methods (`post_telegram`, `get_telegrams`, `delete_telegrams`, `post_news`, `get_news_since`, `purge_news`) and no caching. Match the closest existing entity for guidance.
+If the entity is game-facing (loaded/cached/iterated), the repository becomes a private member of `EntityManager::Storage` and exposes `peek_*` / `with_*` / `mutate_*` methods. If it is a write-once log (`TelegramRepository`, `NewsRepository`), it is a private member of `EntityManager::Storage` with thin service methods (`post_telegram`, `get_telegrams`, `delete_telegrams`, `post_news`, `get_news_since`, `purge_news`) and no caching. Match the closest existing entity for guidance.
 
 The application/command layer must always go through `EntityManager`, never the repository directly.
 

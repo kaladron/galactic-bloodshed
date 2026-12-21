@@ -15,8 +15,6 @@ This codebase uses C++ Modules end-to-end. Every new translation unit follows a 
 
 module;                       // Global module fragment begins
 
-#include "gb/entities/files.h"  // (optional) legacy headers ONLY here
-
 import gb.entities;           // Domain entities module
 import gb.presentation;       // Presentation view-model module
 import gb.services;           // Service module
@@ -55,7 +53,7 @@ export void bar();
 Rules:
 
 - Single `export module ...` declaration per file.
-- Within a module, partitions are referenced as `:partition` (e.g. `:core`, `:galaxy` in `gb.presentation`).
+- Within a module, partitions are referenced as `:partition` (e.g. `:navigation`, `:combat` in `gb.mechanics`; `:spec`, `:arg_parser` in `commands`). Note that `gb.presentation` uses named submodules (`gb.presentation.core`, `gb.presentation.planet_views`, etc.) rather than partitions.
 - Mark every public symbol with `export`. Internal helpers stay unmarked.
 - No `#include` in interface partitions except inside `module;` if a legacy header is unavoidable.
 
@@ -85,11 +83,7 @@ int main() {
 
 ## When `#include` Is Allowed
 
-Only for legacy artifacts that have not yet been modularized:
-
-- `gb/entities/files.h` (path constants, file-name macros)
-- `gb/buffers.h` (legacy buffer macros)
-- `<cassert>` in tests
+Prefer `import std;` and project module imports everywhere (including `test::expect_*` instead of `assert` in tests). The only common `#include` remaining is `<cassert>` in older tests (since `assert` is a macro and not exported by `import std`). Legacy headers such as `gb/entities/files.h` and `gb/buffers.h` have been removed — use `default_db_path()` (`gb.entities:build_config`) and `OutputBuffer` (`gb.services`) instead.
 
 Anything else should be reached via fine-grained module imports (`import gb.entities`, `import gb.services`, `import gb.mechanics`, `import gb.presentation`, `import gb.turn`, `import dallib`, `import std`, or `import commands`).
 

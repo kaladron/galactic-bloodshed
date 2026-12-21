@@ -29,10 +29,10 @@ Derived conditions are computed dynamically on the entity from ground-truth stat
 ```cpp
 // ✅ Query computed states directly on the entity
 if (ship.is_docked()) {
-  g.print("Ship is currently docked.\n");
+  g.out << "Ship is currently docked.\n";
 }
 if (ship.hyper_drive().is_ready()) {
-  g.print("Hyperdrive ready for jump.\n");
+  g.out << "Hyperdrive ready for jump.\n";
 }
 ```
 

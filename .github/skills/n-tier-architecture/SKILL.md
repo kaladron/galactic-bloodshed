@@ -54,19 +54,19 @@ Owns stateless multi-entity game rules (`:navigation`, `:combat`, `:construction
 
 ### Presentation Layer (`gb/presentation/`, `gb.presentation`)
 
-Owns dual-mode (`UiMode::ASCII` and `UiMode::JSON`) view models (`ViewModel` concept), `AnsiColor` styling, `tabulate` tabular formatting (linked `PRIVATE`), and Glaze JSON serialization. **Must not** mutate game state.
+Owns dual-mode (`UiMode::ASCII` and `UiMode::JSON`) view models (`gb.presentation.*` submodules), ANSI/terminal capability helpers, `tabulate` tabular formatting (linked `PRIVATE`), and Glaze JSON serialization. **Must not** mutate game state.
 
 ### Application Layer (`gb/commands/`, `commands`)
 
-Owns `argv` parsing, `CommandDescriptor` metadata, domain validation, and command orchestration. Emits structured output via `g.present(view_model)` or diagnostic text via `g.print(...)`. **Must not** touch repositories or DAL types directly, and **must not** use inline `std::stringstream` or third-party `tabulate`.
+Owns `CommandArgs` parsing, `CommandDescriptor` metadata, domain validation, and command orchestration. Emits structured output via `g.present(view_model)` (or `make_output_message(...)`) and diagnostic text via `g.out`. **Must not** touch repositories or DAL types directly, and **must not** use inline `std::stringstream` or third-party `tabulate` in production code.
 
 ## Allowed Dependencies
 
 | From | May import | May not import |
 | --- | --- | --- |
-| Commands | `gb.presentation`, `gb.turn`, `gb.mechanics`, `gb.services`, `gb.entities`, `std` | `dallib`, `gb.repositories` |
-| Presentation | `gb.mechanics`, `gb.services`, `gb.entities`, `glaze`, `std` | `dallib`, `gb.repositories`, `commands`, `gb.turn` |
-| Turn | `gb.mechanics`, `gb.services`, `gb.entities`, `std` | `dallib`, `gb.repositories`, `gb.presentation`, `commands` |
+| Commands | `gb.presentation`, `gb.turn`, `gb.mechanics`, `gb.services`, `gb.entities`, `scnlib`, `std` | `dallib`, `gb.repositories` |
+| Presentation | `gb.mechanics`, `gb.services`, `gb.entities`, `gb.repositories.glaze`, `glaze`, `std` | `dallib`, `gb.repositories`, `commands`, `gb.turn` |
+| Turn | `gb.presentation`, `gb.mechanics`, `gb.services`, `gb.entities`, `std` | `dallib`, `gb.repositories`, `commands` |
 | Mechanics | `gb.services`, `gb.entities`, `std` | `dallib`, `gb.repositories`, `gb.presentation`, `gb.turn`, `commands` |
 | Services | `gb.repositories` (private `.cc` only), `gb.entities`, `dallib`, `std` | `gb.mechanics`, `gb.presentation`, `gb.turn`, `commands` |
 | Repositories | `dallib`, `gb.entities`, `glaze`, `std` | `gb.services`, `gb.mechanics`, `gb.presentation`, `commands` |
@@ -126,4 +126,4 @@ If a function does more than one of those, split it.
 - [ ] No game policy inside repositories
 - [ ] Commands talk to `EntityManager` / services and `gb.presentation`, not repositories
 - [ ] Services raise typed errors (`EntityNotFoundError`); commands translate untrusted user ID errors
-- [ ] View rendering happens through `gb.presentation` (`g.present`) or `g.print`
+- [ ] View rendering happens through `gb.presentation` (`g.present`) or `g.out`

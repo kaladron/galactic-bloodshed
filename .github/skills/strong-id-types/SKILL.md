@@ -88,7 +88,7 @@ Do not reach for `gov.value` to "make it compile" — if a comparison fails, you
 
 ```cpp
 // ✅ Unambiguous single-brand assignment or single-ID call: bare literal is fine
-race.Playernum = 1;
+race.set_player_id(1);
 const auto& col = planet.colony(2);
 
 // ✅ Multi-numeric calls & deduced template assertions: keep explicit typed IDs
@@ -98,7 +98,7 @@ auto* p = em.peek_planet(starnum_t{1}, planetnum_t{2});
 notify(player_t{2}, governor_t{1}, msg);
 test::expect_eq(result.victim, player_t{2});
 
-governor_t gov = governor_t::leader();
+governor_t gov = Race::leader_id;
 governor_t mixed = player_id;  // ❌ cannot cross ID brands
 ```
 
@@ -116,7 +116,7 @@ There is no fixed upper player cap (`MAXPLAYERS`). Per-player sets and maps use 
    ```cpp
    // ✅ Iterate over enrolled races via EntityManager
    for (const Race& race : RaceList::readonly(em)) {
-     scores[race.Playernum] = 100;
+     scores[race.player_id()] = 100;
    }
    ```
 

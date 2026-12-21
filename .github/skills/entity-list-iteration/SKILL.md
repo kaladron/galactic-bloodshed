@@ -12,20 +12,20 @@ There are **two modes** that match the two `EntityManager` access modes:
 
 | Mode | Construction | Yields | Use for |
 | --- | --- | --- | --- |
-| Read-only | `XxxList::readonly(em, ...)` | `const T*` | Inspect / report |
+| Read-only | `XxxList::readonly(em, ...)` | `const T&` | Inspect / report |
 | Mutable | `XxxList(em, ...)` | `EntityHandle<T>` | Modify, with auto-save |
 
 ## Read-Only Iteration
 
 ```cpp
-for (const Race* race : RaceList::readonly(em)) {
-  g.print("{}: tech {}\n", race->name, race->tech);
+for (const Race& race : RaceList::readonly(em)) {
+  g.out << std::format("{}: tech {}\n", race.name(), race.tech());
 }
 ```
 
 Behavior:
 
-- `::readonly(...)` returns `const Derived` — that constness is what makes range-for pick the const `begin()` and yield `const T*`. **Always store the factory result inline** (or use it directly in the for-range expression). Assigning to a non-const variable defeats the constness.
+- `::readonly(...)` returns a read-only view yielding `const T&`. **Always use it inline** in the range-for expression so constness is preserved.
 - No handles, no refcount churn, no auto-save.
 - Use this everywhere a loop only reads.
 
@@ -33,7 +33,7 @@ Behavior:
 
 ```cpp
 for (auto race_handle : RaceList(em)) {
-  race_handle->tech += 1.0;   // marks dirty; saved on next iteration
+  race_handle->adjust_tech(1.0);   // marks dirty; saved on next iteration
 }
 ```
 
@@ -45,11 +45,11 @@ Each iteration yields a fresh `EntityHandle<T>`. Modifications go through `handl
 
 ```cpp
 for (auto planet_handle : PlanetList(em, snum)) {
-  planet_handle->popn() += migrants;
+  planet_handle->adjust_toxicity(5);
 }
 // Read-only equivalent:
-for (const Planet* p : PlanetList::readonly(em, snum)) {
-  observe(*p);
+for (const Planet& p : PlanetList::readonly(em, snum)) {
+  observe(p);
 }
 ```
 
@@ -73,15 +73,15 @@ Read-only equivalent uses `ShipList::readonly(em, IterationType::AllAlive)`.
 
 ## When To Keep a Numeric Loop
 
-Use `for (starnum_t s{1}; s <= em.num_stars(); ++s)` only when the **index itself** is needed and cannot be read from `star.star_id()` or `planet->planet_order()`. If the loop body touches the entity, switch to `StarList` or `PlanetList`.
+Use `for (starnum_t s{1}; s <= em.num_stars(); ++s)` only when the **index itself** is needed and cannot be read from `star.star_id()` or `planet.planet_order()`. If the loop body touches the entity, switch to `StarList` or `PlanetList`.
 
 ## Migration Recipe
 
 To migrate a loop:
 
-1. Identify whether the body mutates (write to fields, call `put*`, mark dirty) or only reads.
+1. Identify whether the body mutates or only reads.
 2. Pick the matching list and mode.
-3. Drop the index variable unless it is referenced inside the body (note: `star.star_id()` and `planet->planet_order()` provide the 1-based ID directly on the entity).
+3. Drop the index variable unless it is referenced inside the body (note: `star.star_id()` and `planet.planet_order()` provide the 1-based ID directly on the entity).
 4. Remove manual `peek_xxx`/`get_xxx` calls — the list does the lookup.
 5. Build and run tests.
 

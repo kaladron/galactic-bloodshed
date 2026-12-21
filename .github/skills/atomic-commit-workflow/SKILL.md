@@ -23,13 +23,16 @@ Before creating a commit, always execute the following verification cycle:
 # 1. Format all modified C++ files
 clang-format -i path/to/file.cc path/to/file.cppm
 
-# 2. Build the project
+# 2. Run clang-tidy on changed files
+./tools/tidy-changed.sh
+
+# 3. Build the project
 ninja -C build
 
-# 3. Run all tests
+# 4. Run all tests
 (cd build && ctest)
 
-# 4. Check git diff and stat
+# 5. Check git diff and stat
 git status --short
 git diff --stat
 ```
@@ -39,10 +42,10 @@ git diff --stat
 - Ensure `git diff --stat` is approximately ~200 LOC.
 
 ## 3. Architecture Documentation Protocol
-- If the commit introduces a new architectural pattern or public convention, update [`ARCHITECTURE.md`](ARCHITECTURE.md) in the same commit.
+- If the commit introduces a new architectural pattern or public convention, update [`ARCHITECTURE.md`](../../../ARCHITECTURE.md) in the same commit.
 - Write documentation in **plain English** explaining concepts simply.
 - **Do not** dump large code structs or boilerplate code into `ARCHITECTURE.md`.
 
 ## 4. Context Refresh Protocol for Agents
 - Before beginning a new commit in a multi-stage migration, re-read the active plan document in the artifact directory and `ARCHITECTURE.md`.
-- Update the plan document upon completing and pushing each commit.
+- Update the plan document after each commit is approved and landed (hold off on pushing until all stacked commits in the task or phase are approved).

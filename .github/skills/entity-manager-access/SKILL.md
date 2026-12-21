@@ -12,8 +12,8 @@ user-invocable: false
 
 | Method | Purpose | Mechanism | Auto-saves? |
 | --- | --- | --- | --- |
-| `peek_*(id)` | Direct read-only pointer/reference | Immediate dereference or pointer | No |
-| `with_*(id, fn)` | Scoped read-only inspection | Executes `fn(const T&)` if entity exists | No |
+| `peek_*(id)` | Direct read-only pointer | Non-null `const T*` (throws `EntityNotFoundError` if missing, except `peek_server_state` / `peek_ship_exam`) | No |
+| `with_*(id, fn)` | Scoped read-only inspection | Forwards to `peek_*()` and invokes `fn(const T&)` | No |
 | `mutate_*(id, fn)` | Scoped mutating transaction | Executes `fn(T&)` and persists on exit | Yes, on lambda completion |
 
 ## 🛡️ Monadic Mutation Pattern (`mutate_*`)
@@ -23,7 +23,7 @@ All entity mutations MUST go through `EntityManager::mutate_*()` methods. Callin
 ```cpp
 // ✅ Scoped mutation with automatic persistence
 g.entity_manager.mutate_planet(snum, pnum, [](Planet& planet) {
-  planet.popn += 1000;  // Modifications happen here
+  planet.adjust_toxicity(5);  // Modifications happen here
 }); // Auto-save occurs when lambda exits
 ```
 
@@ -31,21 +31,23 @@ g.entity_manager.mutate_planet(snum, pnum, [](Planet& planet) {
 
 ## Scoped Inspection (`with_*`)
 
-When reading an entity that might not exist (e.g. looking up an arbitrary ship ID), `with_*` executes a lambda if found and returns `std::optional<Result>`:
+`with_*` forwards directly to `peek_*()` and invokes `fn(*ptr)` without pointer ceremony, returning `fn`'s result via `decltype(auto)`. It does **not** return `std::optional` or swallow `EntityNotFoundError` — wrap untrusted user-supplied IDs in `try/catch`:
 
 ```cpp
-auto ship_name = g.entity_manager.with_ship(target_ship_no, [](const Ship& ship) {
-  return ship.name();
-});
-if (!ship_name) {
-  g.print("Ship not found.\n");
+try {
+  auto ship_name = g.entity_manager.with_ship(target_ship_no, [](const Ship& ship) {
+    return ship.name();
+  });
+  g.out << std::format("Ship: {}\n", ship_name);
+} catch (const EntityNotFoundError&) {
+  g.out << "Ship not found.\n";
   return false;
 }
 ```
 
 ## EntityNotFoundError & Direct Peeks
 
-`peek_star`, `peek_planet`, and `peek_sectormap` throw `EntityNotFoundError` when the entity is missing. **Do not null-check** their results — dereference directly.
+Every `peek_*()` method — except `peek_server_state()` and `peek_ship_exam()`, which return cached defaults — throws `EntityNotFoundError` when the entity is missing. **None return `nullptr` — do not null-check** their results; dereference directly.
 
 ### Validated/internal IDs
 
@@ -54,21 +56,21 @@ When the ID came from game state (e.g. `g.player()`, `g.snum()`, an iteration in
 ```cpp
 const auto& star = *g.entity_manager.peek_star(g.snum());   // safe
 g.entity_manager.mutate_race(g.player(), [](Race& race) {   // safe
-  race.tech += 10.5;
+  race.adjust_tech(10.5);
 });
 ```
 
 ### User-input IDs
 
-When the ID came from untrusted user input (`argv`), wrap in `try/catch` or use `with_*`:
+When the ID came from untrusted user input (`CommandArgs`), wrap in `try/catch`:
 
 ```cpp
 try {
   g.entity_manager.mutate_ship(user_ship_id, [](Ship& ship) {
-    ship.fuel() += 10.0;
+    ship.add_fuel(10.0);
   });
 } catch (const EntityNotFoundError&) {
-  g.print("Ship not found.\n");
+  g.out << "Ship not found.\n";
   return false;
 }
 ```
@@ -78,7 +80,7 @@ try {
 - **Race**: `peek_race(player_t)`, `with_race(player_t, fn)`, `mutate_race(player_t, fn)`, `num_races()`
 - **Ship**: `peek_ship(shipnum_t)`, `with_ship(shipnum_t, fn)`, `mutate_ship(shipnum_t, fn)`, `num_ships()`
 - **Star**: `peek_star(starnum_t)`, `with_star(starnum_t, fn)`, `mutate_star(starnum_t, fn)`
-- **Planet**: `peek_planet(starnum_t, planetnum_t)`, `with_planet(starnum_t, planetnum_t, fn)`, `mutate_planet(starnum_t, planetnum_t, fn)`
+- **Planet**: `peek_planet(starnum_t, planetnum_t)`, `with_planet(starnum_t, planetnum_t, fn)`, `with_planet_and_sectors(starnum_t, planetnum_t, fn)`, `mutate_planet(starnum_t, planetnum_t, fn)`
 - **SectorMap**: `peek_sectormap(starnum_t, planetnum_t)`, `with_sectormap(starnum_t, planetnum_t, fn)`, `mutate_sectormap(starnum_t, planetnum_t, fn)`
 - **Commod**: `peek_commod(commodnum_t)`, `with_commod(commodnum_t, fn)`, `mutate_commod(commodnum_t, fn)`, `num_commods()`
 - **Block**: `peek_block(player_t)`, `with_block(player_t, fn)`, `mutate_block(player_t, fn)`
@@ -96,15 +98,15 @@ For batch simulation passes, wrap loops in `DeferredWriteScope` to accumulate mu
   DeferredWriteScope scope(g.entity_manager);
   // Multi-entity turn mutations accumulate in-memory
   for (auto race_handle : RaceList(g.entity_manager)) {
-    race_handle->tech += 1.0;
+    race_handle->adjust_tech(1.0);
   }
 } // All dirty entities write to SQLite atomically upon scope exit
 ```
 
 ## Anti-Patterns
 
-- ❌ Calling repositories or `getstar()`/`putstar()` etc. directly in new code.
-- ❌ `if (!em.peek_star(snum))` — `peek_star` throws, never returns null.
+- ❌ Calling repositories directly instead of going through `EntityManager`.
+- ❌ `if (!em.peek_race(player))` — no `peek_*()` ever returns `nullptr`.
 - ❌ Wrapping internal validated IDs in defensive try/catch or null checks — let corruption fail fast.
 - ❌ Storing references to entities across mutation calls.
 
@@ -112,6 +114,6 @@ For batch simulation passes, wrap loops in `DeferredWriteScope` to accumulate mu
 
 - [ ] Use `peek_*` or `with_*` for read-only access
 - [ ] Use `mutate_*` for state modifications
-- [ ] No null checks on `peek_star/peek_planet/peek_sectormap`
+- [ ] No null checks on `peek_*()` (none return `nullptr`)
 - [ ] try/catch only around untrusted user-supplied raw IDs
 - [ ] Tests use `DeferredWriteScope` or standard monadic mutation methods

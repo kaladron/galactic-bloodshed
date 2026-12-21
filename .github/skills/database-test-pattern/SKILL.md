@@ -37,7 +37,7 @@ void test_something() {
 
   // Exercise domain operations via monadic mutation
   ctx.em.mutate_ship(ship_id, [&](Ship& ship) {
-    ship.damage() = 25;
+    ship.admin_override_damage(25);
   });
 
   // Verify persistence via EntityManager peek
@@ -51,10 +51,10 @@ void test_something() {
 
 ### What `TestContext` Provides:
 - **Automatic DB & Schema**: Creates `Database db(":memory:")` and runs `initialize_schema(db)` automatically.
-- **Galaxy & Race Archetypes**: `ctx.with_galaxy()` provisions 3 two-planet star systems (`Sol`, `Vega`, `Antares`) with Player 1 seeded as the disembodied `Deity` (`God = true`) and zero mortal colonies or omniscient exploration cheats; `ctx.with_races()` populates three mortal archetypes (`races.newcomer` = 2, `races.nomad` = 3, `races.empire` = 4) constructed via `EnrollmentService` and persisted via `EntityManager::create_race()` (which auto-seeds matching `block` and `power` entries).
+- **Galaxy & Race Archetypes**: `ctx.with_galaxy()` provisions 3 two-planet star systems (`Sol`, `Vega`, `Antares`) with Player 1 seeded as the disembodied `Deity` (`RaceRole::God`) and zero mortal colonies or omniscient exploration cheats; `ctx.with_races()` populates three mortal archetypes (`races.newcomer` = 2, `races.nomad` = 3, `races.empire` = 4) constructed via `EnrollmentService` and persisted via `EntityManager::create_race()` (which auto-seeds matching `block` and `power` entries).
 - **Populated Planets**: `ctx.with_populated_planet(snum, pnum, owner, popn)` colonizes and seeds population on a planet sector while keeping planet and sectormap populations synchronized.
 - **`TestShipBuilder`**: Fluent builder with canonical `ShipTemplate` defaults (armor, crew capacity, cargo, weapons, speed), eliminating magic numbers in test setups.
-- **`ctx.setup_game_obj(g, player, gov)`**: Sets player, governor, assigns `g.race = ctx.em.peek_race(player)`, and syncs `g.god()` from `g.race->God`.
+- **`ctx.setup_game_obj(g, player, gov)`**: Sets player, governor, assigns `g.race = ctx.em.peek_race(player)`, and syncs `g.god()` from `g.race->god()`.
 - **Command Dispatch & AP Assertions**: `ctx.assert_dispatch_success(...)` and `ctx.assert_dispatch_rejected(...)` automatically verify action point deductions and rollbacks.
 
 ---
@@ -98,11 +98,11 @@ JsonStore store(db);
 RaceRepository races(store);
 
 Race race{};
-race.Playernum = player_t{1};
-race.name      = "TestRace";
-race.Guest     = false;
-race.governor[0].active = true;
-race.governor[0].money  = 1000;
+race.set_player_id(player_t{1});
+race.set_name("TestRace");
+race.set_role(RaceRole::Mortal);
+race.appoint_governor(Race::leader_id);
+race.leader().adjust_money(1000);
 races.save(race);
 ```
 
@@ -113,23 +113,22 @@ Then exercise the code under test through `EntityManager`.
 To prove a change actually persisted (vs only sitting in the cache):
 
 ```cpp
-// 1. Initial state — clear cache to force a DB read
+// 1. Initial state — clear cache to force a DB read (peek_race throws if missing)
 em.clear_cache();
 {
-  const auto* r = em.peek_race(player_t{1});
-  assert(r);
-  assert(r->governor[0].money == 1000);
+  const auto& r = *em.peek_race(player_t{1});
+  test::expect_eq(r.leader().money(), 1000);
 }
 
 // 2. Mutate via the production code path
 em.mutate_race(player_t{1}, [](Race& race) {
-  race.governor[0].money += 500;
+  race.leader().adjust_money(500);
 });  // auto-save fires on lambda exit
 
 // 3. Clear cache again and re-read from disk
 em.clear_cache();
-const auto* after = em.peek_race(player_t{1});
-assert(after->governor[0].money == 1500);
+const auto& after = *em.peek_race(player_t{1});
+test::expect_eq(after.leader().money(), 1500);
 ```
 
 Do this for any test claiming "persists changes". Pure in-memory assertions only prove the cache mutated.
@@ -148,7 +147,7 @@ ctx.setup_game_obj(g, races.empire, 1);  // Sets player 4, gov 1, g.race, and sy
 g.set_scope_planet(1, 1);
 
 // Dispatch through command descriptor or TestContext
-bool ok = ctx.dispatch(g, {"commandname", "arg1"});
+bool ok = ctx.dispatch(g, "commandname arg1");
 test::expect_true(ok);
 
 // Assert observable side effects via EntityManager
@@ -161,7 +160,7 @@ Forgetting to set `g.race` is a common bug when setting up `GameObj` manually �
 ## Standard Galaxy & Race Archetype Fixtures (`with_galaxy()` / `with_races()`)
 
 Use `ctx.with_galaxy()` (3 two-planet stars `Sol`, `Vega`, `Antares` + Player 1 `Deity` at `/`, zero mortal colonies or omniscient exploration cheats) paired with `const TestRaces races = ctx.with_races()` when testing fog-of-war, role checks, or realistic multi-empire states:
-- `races.deity` (`1`): Disembodied `Deity` (`God = true`, default scope `/`)
+- `races.deity` (`1`): Disembodied `Deity` (`RaceRole::God`, default scope `/`)
 - `races.newcomer` (`2`): Newly enrolled via `EnrollmentService::enroll_player` on `/Antares/Antares Prime` (`tech = 0`, 1 sector, landed `newcomer_gov_ship`, 5 Star AP, `Sol`/`Vega` unexplored)
 - `races.nomad` (`3`): Fleet-only race (`0` colonies, `nomad_cruiser` in `/Sol` orbit, `nomad_shuttle` in deep space)
 - `races.empire` (`4`): Established two-system empire across `/Sol/Earth` and `/Vega/Vega Prime` (`tech = 100`, 100 AP, 1000 stockpiles, `empire_gov_ship` + `empire_cruiser`)
@@ -186,13 +185,10 @@ Each test function should construct its own `TestContext` so cases stay isolated
 
 ## CMake / CTest Wiring
 
-Add to `gb/CMakeLists.txt`:
+Add to `gb/CMakeLists.txt` via `gb_add_test`:
 
 ```cmake
-add_executable(commandname_test commands/commandname_test.cc)
-target_link_libraries(commandname_test
-  PRIVATE dallib gb_entities gb_services gb_presentation commands test SQLite::SQLite3 glaze::glaze)
-add_test(NAME commandname_test COMMAND commandname_test)
+gb_add_test(commandname_test SOURCES commands/commandname_test.cc)
 ```
 
 Run from the workspace root:
@@ -210,7 +206,7 @@ ninja -C build commandname_test
 - ❌ Pointing `Database` at a real on-disk path in a test.
 - ❌ Skipping `em.clear_cache()` when claiming a persistence guarantee.
 - ❌ Building entities by directly manipulating `EntityManager` internals instead of going through repositories or `TestContext` builders.
-- ❌ Forgetting `g.race = em.peek_race(g.player);` after constructing `GameObj` (use `ctx.setup_game_obj(g, player, gov)`).
+- ❌ Forgetting `g.race = em.peek_race(g.player());` after constructing `GameObj` (use `ctx.setup_game_obj(g, player, gov)`).
 - ❌ Sharing one `Database` or `TestContext` across unrelated test cases.
 
 ## Checklist
@@ -222,6 +218,6 @@ ninja -C build commandname_test
 - [ ] Test entities created via repositories or fluent builders, not cache
 - [ ] `em.clear_cache()` between mutate and re-read for persistence assertions
 - [ ] `ctx.setup_game_obj(g)` used whenever a `GameObj` is built
-- [ ] Test executable wired in `gb/CMakeLists.txt` with `add_test(...)`
+- [ ] Test executable wired in `gb/CMakeLists.txt` with `gb_add_test(...)`
 - [ ] `ctest -R <name>` passes from a clean build
 

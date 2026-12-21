@@ -226,6 +226,199 @@ int main() {
   }
 
   // ---------------------------------------------------------------------------
+  // Bounded & Modular Overflow, Default-Init, Comparison, and Factory Tests
+  // ---------------------------------------------------------------------------
+  {
+    using i32_full_t = Bounded<"i32_full", std::int32_t,
+                               std::numeric_limits<std::int32_t>::min(),
+                               std::numeric_limits<std::int32_t>::max()>;
+    using i64_full_t = Bounded<"i64_full", std::int64_t,
+                               std::numeric_limits<std::int64_t>::min(),
+                               std::numeric_limits<std::int64_t>::max()>;
+    using u64_full_t = Bounded<"u64_full", std::uint64_t, 0,
+                               std::numeric_limits<std::uint64_t>::max()>;
+    using offset_t = Bounded<"offset", std::int32_t, -20, 40>;
+    using wide_t = Bounded<"wide", std::int32_t, 0, 1000>;
+    using unit_f_t = Bounded<"unit_f", float, 0.0f, 1.0f>;
+    using full_f_t =
+        Bounded<"full_f", float, -std::numeric_limits<float>::max(),
+                std::numeric_limits<float>::max()>;
+
+    // bool and character types are rejected as storage or operand types.
+    constexpr auto can_try_from = []<typename U>() consteval {
+      return requires(U v) { offset_t::try_from(v); };
+    };
+    constexpr auto can_clamped = []<typename U>() consteval {
+      return requires(U v) { offset_t::clamped(v); };
+    };
+    static_assert(!can_try_from.template operator()<bool>());
+    static_assert(!can_try_from.template operator()<char>());
+    static_assert(!can_clamped.template operator()<bool>());
+    static_assert(!can_clamped.template operator()<char>());
+    static_assert(can_try_from.template operator()<std::int8_t>());
+    static_assert(can_try_from.template operator()<double>());
+    static_assert(!std::constructible_from<offset_t, bool>);
+    static_assert(!std::constructible_from<offset_t, char>);
+    static_assert(std::numeric_limits<unit_f_t>::min().value == 0.0f);
+    static_assert(std::numeric_limits<unit_f_t>::max().value == 1.0f);
+
+    // Default construction initializes Bounded to Min and Modular to 0.
+    test::expect_eq(offset_t{}.value, -20);
+    test::expect_eq(speed_t{}.value, 0);
+    test::expect_eq(bearing_t{}.value, 0);
+
+    // try_from(), clamped(), and as_double() across integral boundaries.
+    constexpr auto i32_min = std::numeric_limits<std::int32_t>::min();
+    constexpr auto i32_max = std::numeric_limits<std::int32_t>::max();
+    constexpr auto i64_min = std::numeric_limits<std::int64_t>::min();
+    constexpr auto i64_max = std::numeric_limits<std::int64_t>::max();
+    constexpr auto u64_max = std::numeric_limits<std::uint64_t>::max();
+
+    test::expect_false(offset_t::try_from(-21).has_value());
+    test::expect_false(offset_t::try_from(41).has_value());
+    test::expect_false(offset_t::try_from(u64_max).has_value());
+    test::expect_false(offset_t::try_from(i64_min).has_value());
+    const auto expect_some = [](const auto& opt, auto expected) {
+      test::expect_true(opt.has_value());
+      if (opt.has_value()) {
+        test::expect_eq(opt->value, expected);
+      }
+    };
+    expect_some(offset_t::try_from(-20), -20);
+    expect_some(offset_t::try_from(40u), 40);
+    test::expect_eq(offset_t::clamped(i64_min).value, -20);
+    test::expect_eq(offset_t::clamped(u64_max).value, 40);
+    test::expect_eq(u64_full_t::clamped(-1).value, 0u);
+    test::expect_eq(u64_full_t::clamped(i64_min).value, 0u);
+    test::expect_false(u64_full_t::try_from(-1).has_value());
+    test::expect_eq(offset_t{15}.as_double(), 15.0);
+    test::expect_eq(bearing_t{270}.as_double(), 270.0);
+
+    // Floating-point conversion: truncate toward zero, reject NaN, and handle
+    // 2^63 / 2^64 rounding boundaries without cast-before-clamp UB.
+    constexpr double nan_d = std::numeric_limits<double>::quiet_NaN();
+    constexpr double inf_d = std::numeric_limits<double>::infinity();
+    test::expect_false(speed_t::try_from(nan_d).has_value());
+    test::expect_false(speed_t::try_from(inf_d).has_value());
+    test::expect_false(speed_t::try_from(-inf_d).has_value());
+    test::expect_false(speed_t::try_from(-1.0).has_value());
+    test::expect_false(speed_t::try_from(10.0).has_value());
+    expect_some(speed_t::try_from(-0.9), 0);
+    expect_some(speed_t::try_from(9.9), 9);
+    test::expect_eq(speed_t::clamped(-inf_d).value, 0);
+    test::expect_eq(speed_t::clamped(inf_d).value, 9);
+    test::expect_eq(speed_t::clamped(1e300).value, 9);
+    test::expect_eq(speed_t::clamped(-1e300).value, 0);
+    test::expect_throws<std::invalid_argument>(
+        [] { (void)speed_t::clamped(nan_d); });
+
+    test::expect_false(i64_full_t::try_from(0x1p63).has_value());
+    test::expect_eq(i64_full_t::clamped(0x1p63).value, i64_max);
+    const double below_i64_cap = std::nextafter(0x1p63, 0.0);
+    expect_some(i64_full_t::try_from(below_i64_cap),
+                static_cast<std::int64_t>(below_i64_cap));
+    expect_some(i64_full_t::try_from(-0x1p63), i64_min);
+    test::expect_false(
+        i64_full_t::try_from(std::nextafter(-0x1p63, -inf_d)).has_value());
+    test::expect_eq(i64_full_t::clamped(std::nextafter(-0x1p63, -inf_d)).value,
+                    i64_min);
+    test::expect_false(u64_full_t::try_from(0x1p64).has_value());
+    test::expect_eq(u64_full_t::clamped(0x1p64).value, u64_max);
+
+    // Floating-point Bounded storage guards double -> float overflow and NaN.
+    test::expect_false(full_f_t::try_from(1e300).has_value());
+    test::expect_eq(full_f_t::clamped(1e300).value,
+                    std::numeric_limits<float>::max());
+    test::expect_false(unit_f_t::try_from(nan_d).has_value());
+    test::expect_false(unit_f_t::try_from(2).has_value());
+    test::expect_eq(unit_f_t::clamped(-5).value, 0.0f);
+    test::expect_eq(unit_f_t::clamped(5).value, 1.0f);
+    unit_f_t uf = unit_f_t::clamped(0.5f);
+    uf += std::numeric_limits<float>::quiet_NaN();
+    test::expect_eq(uf.value, 0.5f);
+    ++uf;
+    test::expect_eq(uf.value, 1.0f);
+    --uf;
+    test::expect_eq(uf.value, 0.0f);
+
+    // Signed saturating arithmetic and INT_MIN / -1 / divisor == 0.
+    i32_full_t sat{i32_max};
+    sat += 1;
+    test::expect_eq(sat.value, i32_max);
+    sat *= 2;
+    test::expect_eq(sat.value, i32_max);
+    sat = i32_full_t{i32_min};
+    sat -= 1;
+    test::expect_eq(sat.value, i32_min);
+    sat /= 0;
+    test::expect_eq(sat.value, i32_min);
+    sat /= -1;
+    test::expect_eq(sat.value, i32_max);
+
+    // Binary + / - with INT_MIN, wider integers, and symmetric U + Bounded.
+    test::expect_eq((i64_full_t{0} - i64_min).value, i64_max);
+    test::expect_eq((i64_full_t{5} + i64_min).value, i64_min + 5);
+    test::expect_eq((i32_full_t{i32_min} + 3'000'000'000LL).value, 852'516'352);
+    test::expect_eq((speed_t{0} + (1LL << 32)).value, 9);
+    test::expect_eq((speed_t{9} - (1LL << 32)).value, 0);
+    test::expect_eq((100 + speed_t{5}).value, 9);
+    test::expect_eq((-2 + speed_t{5}).value, 3);
+    test::expect_eq((-100 + speed_t{5}).value, 0);
+
+    // Heterogeneous comparisons avoid narrowing and sign bugs.
+    test::expect_false(wide_t{300} == std::int8_t{44});
+    test::expect_true(wide_t{300} > std::int8_t{44});
+    test::expect_false(offset_t{-1} ==
+                       std::numeric_limits<std::uint32_t>::max());
+    test::expect_true(offset_t{-1} < 0u);
+    test::expect_true(wide_t{50} < u64_max);
+    test::expect_true(i64_full_t{i64_max} < 0x1p63);
+    test::expect_false(i64_full_t{i64_max} == 0x1p63);
+    test::expect_true(i64_full_t{i64_max} > below_i64_cap);
+    test::expect_true(speed_t{3} < 3.5);
+    test::expect_false(speed_t{3} == 3.5);
+    test::expect_true(speed_t{0} > -0.5);
+    test::expect_false(speed_t{0} == nan_d);
+    test::expect_false(unit_f_t::clamped(0.5f) == 0);
+    test::expect_true(unit_f_t::clamped(0.5f) > 0);
+
+    // Modular with Mod > max / 2, Mod == max, Mod == 1, and INT_MIN.
+    using big_signed_mod_t = Modular<"big_s", std::int32_t, i32_max>;
+    using big_unsigned_mod_t = Modular<"big_u", std::uint64_t, u64_max>;
+    using trivial_mod_t = Modular<"mod1", std::int32_t, 1>;
+
+    big_signed_mod_t ms{i32_max - 1};
+    test::expect_eq(ms.value, i32_max - 1);
+    ++ms;
+    test::expect_eq(ms.value, 0);
+    --ms;
+    test::expect_eq(ms.value, i32_max - 1);
+    ms += i32_max - 1;
+    test::expect_eq(ms.value, i32_max - 2);
+    ms = big_signed_mod_t{1};
+    ms += i32_min;
+    test::expect_eq(ms.value, 0);
+    ms -= i32_max - 1;
+    test::expect_eq(ms.value, 1);
+    test::expect_eq(big_signed_mod_t{i32_min}.value, i32_max - 1);
+
+    big_unsigned_mod_t mu{u64_max - 1};
+    mu += u64_max - 1;
+    test::expect_eq(mu.value, u64_max - 2);
+    mu -= u64_max - 1;
+    test::expect_eq(mu.value, u64_max - 1);
+    ++mu;
+    test::expect_eq(mu.value, 0u);
+
+    trivial_mod_t m1{i32_min};
+    test::expect_eq(m1.value, 0);
+    ++m1;
+    test::expect_eq(m1.value, 0);
+    --m1;
+    test::expect_eq(m1.value, 0);
+  }
+
+  // ---------------------------------------------------------------------------
   // Compile-Time Dimensional & Enum-Index = delete("reason") Guardrails
   // ---------------------------------------------------------------------------
   []<typename Pct = Percentage, typename Temp = Temperature,

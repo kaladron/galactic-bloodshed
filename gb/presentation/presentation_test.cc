@@ -1086,6 +1086,88 @@ void test_canonical_star_planet_sector_projectors() {
   test::expect_contains(grid_json, R"("sectors":)");
 }
 
+void test_sector_grid_landed_ship_visibility() {
+  TestContext ctx;
+  const auto races = ctx.with_races();
+  const player_t viewer_id = races.newcomer;
+  const player_t enemy_id = races.empire;
+  const ScopeContext mortal{.player = viewer_id, .governor = 1, .god = false};
+  const ScopeContext deity{.player = races.deity, .governor = 1, .god = true};
+  const Coordinates coord{0, 0};
+  const std::flat_set<Coordinates> filter{coord};
+
+  // Mark planet (1, 2) explored for viewer_id with zero owned sectors
+  ctx.em.mutate_star(1, [&](Star& s) { s.mark_explored_by(viewer_id); });
+  ctx.em.mutate_planet(1, 2, [&](Planet& p) { p.mark_explored_by(viewer_id); });
+
+  const auto enemy_ship = TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
+                              .owned_by(enemy_id, 1)
+                              .landed_on(1, 2, coord)
+                              .build();
+  const auto own_blind_ship = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
+                                  .owned_by(viewer_id, 1)
+                                  .landed_on(1, 2, coord)
+                                  .with_crew(0, 0)
+                                  .build();
+
+  // (a) & (c) No local sight: enemy landed ship omitted, own blind ship kept
+  const auto& grid_no_sight =
+      test::require_value(GB::presentation::project_sector_grid_view(
+          ctx.em, mortal, 1, 2, &filter));
+  test::expect_eq(grid_no_sight.sectors.size(), 1U);
+  test::expect_eq(grid_no_sight.sectors[0].ships.size(), 1U);
+  test::expect_eq(grid_no_sight.sectors[0].ships[0].id, own_blind_ship);
+  const std::string no_sight_json =
+      GB::presentation::render_json_sector_grid_view(grid_no_sight);
+  const std::string own_id_json =
+      std::format(R"("id":{},)", own_blind_ship.value);
+  const std::string enemy_id_json =
+      std::format(R"("id":{},)", enemy_ship.value);
+  test::expect_contains(no_sight_json, own_id_json);
+  test::expect_not_contains(no_sight_json, enemy_id_json);
+
+  // Dirty-entity sector deltas flow through the same sight filter
+  DirtyEntitySet dirty{};
+  dirty.sectors[{starnum_t{1}, planetnum_t{2}}].insert(coord);
+  const std::string mortal_delta =
+      GB::presentation::render_dirty_entities_json(ctx.em, mortal, dirty);
+  test::expect_contains(mortal_delta, R"("type":"sectors")");
+  test::expect_not_contains(mortal_delta, enemy_id_json);
+  test::expect_contains(mortal_delta, own_id_json);
+
+  // (d) Deity sees both landed ships without local sight
+  const auto& grid_deity = test::require_value(
+      GB::presentation::project_sector_grid_view(ctx.em, deity, 1, 2, &filter));
+  test::expect_eq(grid_deity.sectors[0].ships.size(), 2U);
+  const std::string deity_delta =
+      GB::presentation::render_dirty_entities_json(ctx.em, deity, dirty);
+  test::expect_contains(deity_delta, enemy_id_json);
+
+  // (b1) Local sight via orbiting probe reveals the enemy landed ship
+  (void)TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)
+      .owned_by(viewer_id, 1)
+      .in_planet_orbit(1, 2)
+      .build();
+  const auto& grid_probe_sight =
+      test::require_value(GB::presentation::project_sector_grid_view(
+          ctx.em, mortal, 1, 2, &filter));
+  test::expect_eq(grid_probe_sight.sectors[0].ships.size(), 2U);
+
+  // (b2) Local sight via owned sector alone (no ships) also reveals enemy ship
+  ctx.em.mutate_star(2, [&](Star& s) { s.mark_explored_by(viewer_id); });
+  ctx.with_populated_planet(2, 1, viewer_id, 50, Coordinates{1, 0});
+  ctx.em.mutate_planet(2, 1, [&](Planet& p) { p.mark_explored_by(viewer_id); });
+  const auto enemy_on_colony = TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
+                                   .owned_by(enemy_id, 1)
+                                   .landed_on(2, 1, coord)
+                                   .build();
+  const auto& grid_colony_sight =
+      test::require_value(GB::presentation::project_sector_grid_view(
+          ctx.em, mortal, 2, 1, &filter));
+  test::expect_eq(grid_colony_sight.sectors[0].ships.size(), 1U);
+  test::expect_eq(grid_colony_sight.sectors[0].ships[0].id, enemy_on_colony);
+}
+
 void test_canonical_ship_view_projectors() {
   TestContext ctx;
   const auto races = ctx.with_races();
@@ -1833,6 +1915,7 @@ int main() {
   test_detect_terminal_capabilities();
   test_canonical_session_message_error_views();
   test_canonical_star_planet_sector_projectors();
+  test_sector_grid_landed_ship_visibility();
   test_canonical_ship_view_projectors();
   test_canonical_race_block_market_combat_views();
   test_project_block_view_sparse_player_ids();

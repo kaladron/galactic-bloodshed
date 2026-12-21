@@ -111,16 +111,40 @@ void test_survey_sectors_json_and_landed_ships() {
     r.appoint_governor(2);
     r.appoint_governor(3);
   });
-  const auto probe_id = TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)
-                            .owned_by(races.empire, 3)
-                            .landed_on(2, 2, {0, 0})
-                            .build();
+  // Land an enemy ship on explored planet (2, 2) before Imperium has local
+  // sight: JSON survey and map must omit it until Imperium's probe arrives.
+  ctx.em.mutate_planet(2, 2,
+                       [&](Planet& p) { p.mark_explored_by(races.empire); });
+  const auto enemy_ship_id = TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
+                                 .owned_by(races.newcomer, 1)
+                                 .landed_on(2, 2, {0, 0})
+                                 .build();
+  const std::string enemy_id_json =
+      std::format(R"("id":{},)", enemy_ship_id.value);
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);
   ctx.setup_game_obj(g, races.empire, 2);
   g.set_ui_mode(GB::presentation::UiMode::JSON);
   g.set_scope_planet(2, 2);
+
+  ctx.assert_dispatch_success(g, "survey 0:0,0:0");
+  test::expect_contains(g.out.str(), R"("type":"sectors")");
+  test::expect_not_contains(g.out.str(), enemy_id_json);
+  g.out.str("");
+  ctx.assert_dispatch_success(g, "map");
+  test::expect_contains(g.out.str(), R"("type":"sectors")");
+  test::expect_not_contains(g.out.str(), enemy_id_json);
+  g.out.str("");
+
+  // Clear explored flag so ship sight alone still governs planetary presence
+  // for the remaining probe-based survey assertions.
+  ctx.em.mutate_planet(2, 2,
+                       [&](Planet& p) { p.clear_explored_by(races.empire); });
+  const auto probe_id = TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)
+                            .owned_by(races.empire, 3)
+                            .landed_on(2, 2, {0, 0})
+                            .build();
 
   // Sector survey in JSON mode with coordinate range
   ctx.assert_dispatch_success(g, "survey 0:0,0:0");
@@ -129,6 +153,12 @@ void test_survey_sectors_json_and_landed_ships() {
   test::expect_contains(range_json, R"("type":"sectors")");
   test::expect_contains(range_json, R"("partial":true)");
   test::expect_contains(range_json, std::format(R"("id":{})", probe_id));
+  test::expect_contains(range_json, enemy_id_json);
+
+  // Map in JSON mode also reveals the enemy ship once probe sight is present
+  g.out.str("");
+  ctx.assert_dispatch_success(g, "map");
+  test::expect_contains(g.out.str(), enemy_id_json);
 
   // Sector survey in JSON mode with all sectors ("-")
   g.out.str("");

@@ -1073,11 +1073,16 @@ std::string render_for_mode(UiMode mode, const TechnologyViewModel& vm) {
 
 namespace {
 
+bool mortal_has_planet_visual_sight(EntityManager& em, player_t player,
+                                    starnum_t snum, planetnum_t pnum,
+                                    const Colony& pinfo) {
+  return pinfo.has_sectors() || has_planet_sight(em, snum, pnum, player, false);
+}
+
 bool mortal_can_see_planet(EntityManager& em, player_t player, starnum_t snum,
                            planetnum_t pnum, const Colony& pinfo) {
-  if (pinfo.explored()) return true;
-  if (pinfo.has_sectors()) return true;
-  return has_planet_sight(em, snum, pnum, player, false);
+  return pinfo.explored() ||
+         mortal_has_planet_visual_sight(em, player, snum, pnum, pinfo);
 }
 
 bool mortal_can_see_aliens(const Planet& planet, const Race& race) noexcept {
@@ -1285,8 +1290,9 @@ project_sector_grid_view(EntityManager& em, const ScopeContext& viewer,
                          const std::flat_set<Coordinates>* coords_filter) {
   const auto& planet = *em.peek_planet(snum, pnum);
   const auto& pinfo = planet.colony(viewer.player);
-  if (!viewer.can_see(
-          mortal_can_see_planet(em, viewer.player, snum, pnum, pinfo))) {
+  const bool has_local_sight =
+      mortal_has_planet_visual_sight(em, viewer.player, snum, pnum, pinfo);
+  if (!viewer.can_see(pinfo.explored() || has_local_sight)) {
     return std::nullopt;
   }
 
@@ -1294,9 +1300,15 @@ project_sector_grid_view(EntityManager& em, const ScopeContext& viewer,
   const auto& race = *em.peek_race(viewer.player);
   const double compat = planet.compatibility(race);
 
+  // Gate each landed ship on local visual sight (matching ASCII map) while
+  // keeping a mortal's own landed ships visible via is_ship_visible_to().
   std::flat_map<Coordinates, std::vector<SectorLandedShipView>> landed_ships;
   for (const Ship& s : ShipList::readonly_on_planet(em, snum, pnum)) {
     if (!s.is_landed()) continue;
+    if (!viewer.can_see(
+            is_ship_visible_to(s, viewer.player, false, has_local_sight))) {
+      continue;
+    }
     landed_ships[s.land_coords()].push_back(SectorLandedShipView{
         .id = s.number(),
         .type_letter = s.type_letter(),

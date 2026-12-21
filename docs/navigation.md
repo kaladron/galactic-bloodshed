@@ -237,7 +237,7 @@ The `distance` command (`distance <from> <to>`) evaluates the Euclidean spatial 
 $$D = \sqrt{(X_{\text{to}} - X_{\text{from}})^2 + (Y_{\text{to}} - Y_{\text{from}})^2}$$
 
 ### Map Centering (`center`)
-The `center` command (`center <star>`) resets the commander's global navigational map viewport to center on the designated star system. Subsequent tactical displays and sector maps align with the targeted star's coordinates $`(X_s, Y_s)`$. Attempting to center the map viewport on a ship (`#ship`) or unscoped universe root is rejected.
+The `center` command (`center [<star|planet>]`) resets the commander's global navigational map viewport to center on the designated explored star system or planet (or the current scope when omitted). Subsequent tactical displays and sector maps align with the targeted coordinates $`(X_s, Y_s)`$ (and the planet's system coordinates when targeting a planet). Attempting to center the map viewport on an unexplored star or planet (for mortal empires), a ship (`#ship`), or the unscoped universe root is rejected without changing the current centerpoint.
 
 ---
 

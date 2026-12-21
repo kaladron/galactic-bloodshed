@@ -46,7 +46,7 @@ bool center(CommandArgs args, GameObj& g) {
 
   const std::string_view target = *target_opt;
   auto where =
-      Place::resolve_any_target(g.entity_manager, g.scope_context(), target);
+      Place::resolve_visible(g.entity_manager, g.scope_context(), target);
 
   if (!where && in_star_or_planet_scope(g) &&
       target.find('/') == std::string_view::npos) {
@@ -60,7 +60,15 @@ bool center(CommandArgs args, GameObj& g) {
   }
 
   if (!where) {
-    g.out << format_place_error(where.error());
+    // Suppress distinct star/planet exploration errors so unexplored targets
+    // fail identically to nonexistent ones without revealing names.
+    const auto kind = where.error().kind;
+    if (kind != PlaceErrorKind::StarUnexplored &&
+        kind != PlaceErrorKind::NoSuchStar &&
+        kind != PlaceErrorKind::PlanetUnexplored &&
+        kind != PlaceErrorKind::NoSuchPlanet) {
+      g.out << format_place_error(where.error());
+    }
     g.out << "center: bad scope.\n";
     return false;
   }

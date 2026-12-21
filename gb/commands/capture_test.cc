@@ -5,6 +5,7 @@
 
 import commands;
 import gb.entities;
+import gb.mechanics;
 import gb.presentation;
 import gb.services;
 import test;
@@ -168,11 +169,11 @@ void test_capture_domain_errors() {
   test::expect_contains(g.out.str(), "enslaved");
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.free_slaves(); });
 
-  // 3. Ship not landed
+  // 3. Foreign ship not landed reports uniform ShipNotFound (no type leak)
   ctx.em.mutate_ship(1, [](Ship& s) { s.launch_to_orbit(); });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "capture #1");
-  test::expect_contains(g.out.str(), "not landed");
+  test::expect_eq(g.out.str(), "No such ship.\n");
   ctx.em.mutate_ship(1, [](Ship& s) { s.land_on_planet(); });
 
   // 4. Von Neumann machine rejection
@@ -268,7 +269,7 @@ void test_capture_domain_errors() {
   g.out.str("");
   ctx.assert_dispatch_rejected(
       g, std::format("capture #{}", other_star_ship.value));
-  test::expect_contains(g.out.str(), "not landed on this planet");
+  test::expect_eq(g.out.str(), "No such ship.\n");
 
   const auto other_planet_ship = TestShipBuilder(ctx.em, ShipType::STYPE_CARGO)
                                      .owned_by(defender, 1)
@@ -277,7 +278,118 @@ void test_capture_domain_errors() {
   g.out.str("");
   ctx.assert_dispatch_rejected(
       g, std::format("capture #{}", other_planet_ship.value));
-  test::expect_contains(g.out.str(), "not landed on this planet");
+  test::expect_eq(g.out.str(), "No such ship.\n");
+
+  ctx.verify_universe_invariants();
+}
+
+void test_capture_hides_foreign_ship_types_and_locations() {
+  TestContext ctx;
+  setup_test_world(ctx);
+
+  auto& registry = get_test_session_registry();
+  GameObj g(ctx.em, registry);
+  ctx.setup_game_obj(g, attacker, 1);
+  g.set_scope_planet(1, 1);
+
+  const auto initial_ap = ctx.em.peek_star(1)->AP(attacker);
+  const auto dreadnought_type =
+      std::string(ship_template(ShipType::STYPE_DREADNT).name);
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, "capture #9999");
+  const std::string missing_output = g.out.str();
+  test::expect_eq(missing_output, "No such ship.\n");
+
+  const auto assert_matches_missing = [&](shipnum_t id) {
+    g.out.str("");
+    ctx.assert_dispatch_rejected(g, std::format("capture #{}", id.value));
+    test::expect_eq(g.out.str(), missing_output);
+    test::expect_not_contains(g.out.str(), dreadnought_type);
+    test::expect_not_contains(g.out.str(), "Von Neumann");
+    test::expect_eq(ctx.em.peek_star(1)->AP(attacker), initial_ap);
+  };
+
+  // Destroyed ship awaiting deletion barrier
+  {
+    auto barrier = ctx.em.create_deletion_barrier();
+    const auto dead_ship = TestShipBuilder(ctx.em, ShipType::STYPE_DREADNT)
+                               .owned_by(defender, 1)
+                               .landed_on(1, 1, Coordinates(5, 5))
+                               .build();
+    ctx.em.mutate_ship(dead_ship, [&](Ship& s) { ctx.em.destroy_ship(s); });
+    test::expect_false(ctx.em.peek_ship(dead_ship)->alive());
+    assert_matches_missing(dead_ship);
+  }
+
+  // In-orbit (same planet, same star), deep-space, other-planet, and other-star
+  // foreign ships all produce identical output with no ship type name
+  const auto same_planet_orbit =
+      TestShipBuilder(ctx.em, ShipType::STYPE_DREADNT)
+          .owned_by(defender, 1)
+          .in_planet_orbit(1, 1)
+          .build();
+  const auto same_star_orbit = TestShipBuilder(ctx.em, ShipType::STYPE_DREADNT)
+                                   .owned_by(defender, 1)
+                                   .in_star_orbit(1)
+                                   .build();
+  const auto deep_space = TestShipBuilder(ctx.em, ShipType::STYPE_DREADNT)
+                              .owned_by(defender, 1)
+                              .in_deep_space()
+                              .build();
+  const auto other_planet = TestShipBuilder(ctx.em, ShipType::STYPE_DREADNT)
+                                .owned_by(defender, 1)
+                                .landed_on(1, 2, Coordinates(0, 0))
+                                .build();
+  const auto other_planet_vn = TestShipBuilder(ctx.em, ShipType::OTYPE_VN)
+                                   .owned_by(defender, 1)
+                                   .landed_on(1, 2, Coordinates(1, 0))
+                                   .build();
+  const auto other_star = TestShipBuilder(ctx.em, ShipType::STYPE_DREADNT)
+                              .owned_by(defender, 1)
+                              .landed_on(2, 1, Coordinates(0, 0))
+                              .build();
+
+  for (shipnum_t id : {same_planet_orbit, same_star_orbit, deep_space,
+                       other_planet, other_planet_vn, other_star}) {
+    assert_matches_missing(id);
+  }
+
+  // On a planet where the caller owns no sectors and has only a blind ship
+  // (no sight), landed foreign ships and Von Neumann probes stay hidden
+  g.set_scope_planet(1, 2);
+  (void)TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
+      .owned_by(attacker, 1)
+      .in_planet_orbit(1, 2)
+      .with_crew(0, 0)
+      .build();
+  assert_matches_missing(other_planet);
+  assert_matches_missing(other_planet_vn);
+
+  // Deity bypasses sight for a landed ship, but still gets ShipNotFound for an
+  // orbiting foreign ship
+  const auto god_landed = capture_landed_ship(
+      ctx.em, starnum_t{1}, planetnum_t{2}, other_planet, std::nullopt,
+      PopulationType::CIV, attacker, governor_t{1}, /*god=*/true);
+  test::expect_false(god_landed.has_value());
+  test::expect_eq(god_landed.error().reason,
+                  CaptureErrorReason::SectorNotOwned);
+  const auto god_orbit = capture_landed_ship(
+      ctx.em, starnum_t{1}, planetnum_t{1}, same_planet_orbit, std::nullopt,
+      PopulationType::CIV, attacker, governor_t{1}, /*god=*/true);
+  test::expect_false(god_orbit.has_value());
+  test::expect_eq(god_orbit.error().reason, CaptureErrorReason::ShipNotFound);
+
+  // Adding a ship with sight on (1, 2) exposes the landed ship's sector error
+  (void)TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)
+      .owned_by(attacker, 1)
+      .in_planet_orbit(1, 2)
+      .build();
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g,
+                               std::format("capture #{}", other_planet.value));
+  test::expect_contains(g.out.str(), "don't own the sector");
+  test::expect_eq(ctx.em.peek_star(1)->AP(attacker), initial_ap);
 
   ctx.verify_universe_invariants();
 }
@@ -558,6 +670,7 @@ int main() {
   test_capture_insufficient_ap();
   test_capture_role_and_scope_rejections();
   test_capture_domain_errors();
+  test_capture_hides_foreign_ship_types_and_locations();
   test_capture_civilian_victory();
   test_capture_default_boarders_and_allied_ship();
   test_capture_booby_trap_robot_ship();

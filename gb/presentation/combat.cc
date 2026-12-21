@@ -980,12 +980,6 @@ std::string format_capture_error(const CaptureError& err) {
       return "No such ship.\n";
     case CaptureErrorReason::AlreadyOwned:
       return "You already own that ship!\n";
-    case CaptureErrorReason::NotLanded:
-      return std::format("{} #{} is not landed on a planet.\n",
-                         err.ship_type_name, err.ship_id);
-    case CaptureErrorReason::WrongPlanet:
-      return std::format("{} #{} is not landed on this planet.\n",
-                         err.ship_type_name, err.ship_id);
     case CaptureErrorReason::CannotCaptureVonNeumann:
       return "You can't capture Von Neumann machines.\n";
     case CaptureErrorReason::SectorNotOwned:

@@ -661,8 +661,9 @@ namespace {
 
 std::expected<const Ship*, CaptureError>
 validate_capture_ship(EntityManager& em, starnum_t snum, planetnum_t pnum,
-                      shipnum_t target_shipno, player_t player) {
-  if (em.peek_planet(snum, pnum)->is_enslaved_to_foreign(player)) {
+                      shipnum_t target_shipno, player_t player, bool god) {
+  const auto& planet = *em.peek_planet(snum, pnum);
+  if (planet.is_enslaved_to_foreign(player)) {
     return std::unexpected(
         CaptureError{.reason = CaptureErrorReason::PlanetEnslaved});
   }
@@ -683,20 +684,23 @@ validate_capture_ship(EntityManager& em, starnum_t snum, planetnum_t pnum,
     return std::unexpected(
         CaptureError{.reason = CaptureErrorReason::AlreadyOwned});
   }
-  if (!ship_peek->is_landed()) {
-    return std::unexpected(CaptureError{
-        .reason = CaptureErrorReason::NotLanded,
-        .ship_id = target_shipno,
-        .ship_type_name = std::string(ship_peek->type_name()),
-    });
+
+  // Collapse non-landed, other-planet, and unseen foreign ships into
+  // ShipNotFound so capture #N cannot enumerate foreign ship existence or type.
+  // Ship::validate_spatial_invariants() guarantees is_landed() implies
+  // LEVEL_PLAN.
+  if (!ship_peek->is_landed() || ship_peek->storbits() != snum ||
+      ship_peek->pnumorbits() != pnum) {
+    return std::unexpected(
+        CaptureError{.reason = CaptureErrorReason::ShipNotFound});
   }
-  if (ship_peek->storbits() != snum || ship_peek->pnumorbits() != pnum) {
-    return std::unexpected(CaptureError{
-        .reason = CaptureErrorReason::WrongPlanet,
-        .ship_id = target_shipno,
-        .ship_type_name = std::string(ship_peek->type_name()),
-    });
+  const bool has_sight = planet.colony(player).has_sectors() ||
+                         has_planet_sight(em, snum, pnum, player, god);
+  if (!is_ship_visible_to(*ship_peek, player, god, has_sight)) {
+    return std::unexpected(
+        CaptureError{.reason = CaptureErrorReason::ShipNotFound});
   }
+
   if (ship_peek->type() == ShipType::OTYPE_VN) {
     return std::unexpected(
         CaptureError{.reason = CaptureErrorReason::CannotCaptureVonNeumann});
@@ -731,7 +735,8 @@ std::expected<LandedBoardingResult, CaptureError> capture_landed_ship(
     EntityManager& em, starnum_t snum, planetnum_t pnum,
     shipnum_t target_shipno, std::optional<population_t> requested_boarders,
     PopulationType what, player_t player, governor_t governor, bool god) {
-  auto ship_res = validate_capture_ship(em, snum, pnum, target_shipno, player);
+  auto ship_res =
+      validate_capture_ship(em, snum, pnum, target_shipno, player, god);
   if (!ship_res) {
     return std::unexpected(ship_res.error());
   }

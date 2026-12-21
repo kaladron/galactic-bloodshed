@@ -420,8 +420,6 @@ export enum class CaptureErrorReason {
   PlanetEnslaved,
   ShipNotFound,
   AlreadyOwned,
-  NotLanded,
-  WrongPlanet,
   CannotCaptureVonNeumann,
   SectorNotOwned,
   IllegalBoarderCount,
@@ -430,8 +428,6 @@ export enum class CaptureErrorReason {
 
 export struct CaptureError {
   CaptureErrorReason reason{CaptureErrorReason::ShipNotFound};
-  shipnum_t ship_id{0};
-  std::string ship_type_name;
   player_t sector_owner{0};
   ap_t required_ap{0};
 };

@@ -158,7 +158,7 @@ If you run `GB` under `systemd` and prefer centralized logging in `journald`, om
 
 ## 5. Deity Administration Commands
 
-All administrative commands below require active deity privileges (0 AP). A deity currently emulating a mortal empire does not hold active deity privileges until emulation ends. Run `help <command>` in-game for full details.
+All administrative commands below require active deity privileges (0 AP). A deity currently emulating another empire has no deity powers while acting as that user: every command below (as well as `name star`/`planet`) is blocked, and all commands run under the target's normal mortal or guest read-only restrictions. The sole exception is running `emulate` with no arguments to exit emulation and restore your deity session. Run `help <command>` in-game for full details.
 
 | Command | Syntax | Scope | Purpose |
 | :--- | :--- | :--- | :--- |
@@ -167,7 +167,7 @@ All administrative commands below require active deity privileges (0 AP). A deit
 | `@@update` | `@@update` | Any | Trigger a full game update immediately. |
 | `@@shutdown` | `@@shutdown` | Any | Request an immediate graceful server shutdown. |
 | `bless` | `bless <player> <property> <amount>` | Planet | Modify racial flags/attributes, exploration metadata, or system commodities. |
-| `emulate` | `emulate <player> <governor>` | Any | Act as another active player and governor under mortal privileges. |
+| `emulate` | `emulate [<player> <governor>]` | Any | Act as another offline non-deity player and governor with no deity powers (under mortal or guest rules), or exit emulation when given no arguments. |
 | `fix` | `fix planet\|ship <option> [<value>]` | Planet / Ship | Inspect or override planet or ship fields (or destroy a ship with `fix ship dead`). |
 | `log` | `log [status \| all \| off \| add <player> \| remove <player>]` | Any | Inspect or adjust in-memory player command logging. |
 | `purge` | `purge` | Any | Delete all Galactic News articles across all categories. |

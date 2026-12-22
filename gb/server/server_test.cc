@@ -606,6 +606,13 @@ void test_server_json_mode_single_session_stanza() {
   test::expect_contains(emulate_reply, R"("race_name":"MortalRace")");
   test::expect_contains(emulate_reply, R"("governor_name":"MortalGov")");
 
+  const std::string unemulate_reply = send_cmd("emulate");
+  test::expect_count(unemulate_reply, R"("type":"session")", 1);
+  test::expect_count(unemulate_reply, R"("type":"message")", 1);
+  test::expect_contains(unemulate_reply, "Emulated session ended; restored");
+  test::expect_contains(unemulate_reply, R"("race_name":"ServerTestRace")");
+  test::expect_contains(unemulate_reply, R"("god":true)");
+
   server.shutdown();
 }
 
@@ -766,6 +773,7 @@ void test_server_fail_fast_boundaries() {
     setup_test_universe(ctx);
     ctx.em.mutate_race(2, [](Race& r) {
       r.appoint_governor(2, {.name = "SubMortal", .password = "subword"});
+      r.appoint_governor(3, {.name = "OfflineSub", .password = "subword3"});
     });
 
     asio::io_context io;
@@ -792,20 +800,23 @@ void test_server_fail_fast_boundaries() {
     auto mortal_leader = connect_login("mortalpass mortalword");
     auto mortal_sub = connect_login("mortalpass subword json");
 
-    // Deity 1 emulates Mortal [2,2]; Deity 1's second Deity governor [1,2] is
-    // revoked without crashing reap_disconnected_sessions; then Mortal Leader
-    // revokes [2,2], evicting mortal_sub while restoring deity1 to [1,1]!
-    const std::string d1_cmds = "revoke 2 govword2\nemulate 2 2\n";
+    // Deity 1 cannot emulate connected [2,2], emulates offline [2,3] instead;
+    // Deity 1's second Deity governor [1,2] is revoked without crashing
+    // reap_disconnected_sessions; then Mortal Leader revokes [2,2] and [2,3],
+    // evicting mortal_sub while restoring deity1 to [1,1]!
+    const std::string d1_cmds = "emulate 2 2\nrevoke 2 govword2\nemulate 2 3\n";
+    (void)drain_socket(deity1);
     deity1.write_some(asio::buffer(d1_cmds));
     io.poll();
     server.process_commands();
     io.poll();
-    (void)drain_socket(deity1);
+    test::expect_contains(drain_socket(deity1),
+                          "Player 2 governor 2 is currently connected.");
     test::expect_false(server.is_connected(1, 2));
     test::expect_contains(drain_socket(deity2),
                           "Your governorship has been revoked.");
 
-    const std::string m1_cmds = "revoke 2 subword\nwho\n";
+    const std::string m1_cmds = "revoke 2 subword\nrevoke 3 subword3\nwho\n";
     mortal_leader.write_some(asio::buffer(m1_cmds));
     io.poll();
     server.process_commands();
@@ -854,7 +865,10 @@ void test_server_fail_fast_boundaries() {
     const auto ml_god = std::ranges::find_if(
         infos_god, [](const SessionInfo& s) { return s.player == 2; });
     test::expect_true(ml_god != infos_god.end() && ml_god->god);
-    const std::string d1_emul = "emulate 2 1\n";
+    ctx.em.mutate_race(2, [](Race& r) {
+      r.appoint_governor(4, {.name = "OfflineSub4", .password = "subword4"});
+    });
+    const std::string d1_emul = "emulate 2 4\n";
     deity1.write_some(asio::buffer(d1_emul));
     io.poll();
     server.process_commands();
@@ -967,19 +981,22 @@ void test_server_command_logging() {
 
   // Selected policy logs only matching players, and tags emulated commands
   // whether the emulated player or the originating Deity is selected.
+  ctx.em.mutate_race(2, [](Race& r) {
+    r.appoint_governor(2, {.name = "OfflineSub", .password = "subword"});
+  });
   server.set_command_log_policy(CommandLogPolicy::for_players({player_t{2}}));
   {
     std::ostringstream logs;
     GB::log::ScopedSink sink{logs};
     send_line(deity, "who");
     send_line(mortal, "who");
-    send_line(deity, "emulate 2 1");
+    send_line(deity, "emulate 2 2");
     send_line(deity, "who");
     test::expect_not_contains(logs.str(), "CMD [1,1]");
     test::expect_contains(logs.str(),
                           "[INFO] CMD [2,1] scope=STAR(snum=1) who\n");
     test::expect_contains(logs.str(),
-                          "[INFO] CMD [2,1] emulated_by=[1,1] scope=UNIV "
+                          "[INFO] CMD [2,2] emulated_by=[1,1] scope=UNIV "
                           "who\n");
   }
 
@@ -991,7 +1008,7 @@ void test_server_command_logging() {
     send_line(deity, "who");
     test::expect_not_contains(logs.str(), "CMD [2,1] scope=");
     test::expect_contains(logs.str(),
-                          "[INFO] CMD [2,1] emulated_by=[1,1] scope=UNIV "
+                          "[INFO] CMD [2,2] emulated_by=[1,1] scope=UNIV "
                           "who\n");
   }
 
@@ -1410,6 +1427,8 @@ void test_server_emulation_identity_isolation() {
   (void)drain_socket(deity2);
   (void)send_cmd(deity2, "emulate 2 2");
   test::expect_true(server.is_emulated(2, 2));
+  test::expect_contains(send_cmd(deity1, "emulate 2 2"),
+                        "Player 2 governor 2 is already being emulated.");
   {
     std::ostringstream logs;
     GB::log::ScopedSink sink{logs};

@@ -41,7 +41,9 @@ void require_roles(const GameObj& g, const RoleRequirements& roles,
   auto deny = [&](std::string_view default_msg) -> std::string {
     return std::string{reason_override.empty() ? default_msg : reason_override};
   };
-  if (roles.god_only && !g.god()) {
+  const bool has_deity_role =
+      g.god() || (roles.allow_emulating_deity && g.is_emulating());
+  if (roles.god_only && !has_deity_role) {
     throw AccessDeniedError(deny("Only deity can use this command.\n"));
   }
   if (roles.no_guests && g.race && g.race->guest()) {
@@ -137,11 +139,13 @@ bool dispatch_command(GameObj& g, const CommandDescriptor& desc,
 
   // 1. Role & Scope Verification
   try {
-    require_roles(g, {
-                         .god_only = desc.roles.god_only,
-                         .no_guests = desc.roles.no_guests,
-                         .leader_only = desc.roles.leader_only,
-                     });
+    require_roles(g,
+                  {
+                      .god_only = desc.roles.god_only,
+                      .allow_emulating_deity = desc.roles.allow_emulating_deity,
+                      .no_guests = desc.roles.no_guests,
+                      .leader_only = desc.roles.leader_only,
+                  });
     if (!desc.scopes.allows(g.level())) {
       g.out << "Invalid scope for this command.\n";
       return false;

@@ -11,7 +11,9 @@ namespace GB::commands {
 
 /// Role and privilege requirements for a command
 export struct RoleRequirements {
-  bool god_only = false;      ///< Must have active deity/god privileges
+  bool god_only = false;  ///< Must have active deity/god privileges
+  bool allow_emulating_deity =
+      false;                  ///< Also permit a deity currently emulating
   bool no_guests = false;     ///< Guest races are prohibited
   bool leader_only = false;   ///< Only Governor 1 (leader)
   bool star_control = false;  ///< Must control the current star system

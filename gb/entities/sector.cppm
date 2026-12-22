@@ -6,6 +6,8 @@
 
 export module gb.entities:sector;
 
+import std;
+
 import :types;
 import :tweakables;
 import :planet;
@@ -80,6 +82,14 @@ constexpr Coordinates validate_coords(Coordinates c) {
   return c;
 }
 
+constexpr void validate_sector_type(SectorType type,
+                                    std::string_view field = "SectorType") {
+  if (!std::ranges::contains(all_sector_types, type)) {
+    throw std::invalid_argument(
+        std::format("Invalid {} ({})", field, std::to_underlying(type)));
+  }
+}
+
 constexpr void validate_sector_struct(const sector_struct& s) {
   (void)validate_coords(s.coords);
   entity_detail::require_non_negative(s.crystals, "Sector crystals");
@@ -87,6 +97,8 @@ constexpr void validate_sector_struct(const sector_struct& s) {
   entity_detail::require_non_negative(s.popn, "Sector population");
   entity_detail::require_non_negative(s.troops, "Sector troops");
   entity_detail::require_positive(s.owner, "Sector owner");
+  validate_sector_type(s.type, "Sector type");
+  validate_sector_type(s.condition, "Sector condition");
 }
 
 constexpr Coordinates validated_dimensions(Coordinates dims) {
@@ -290,10 +302,12 @@ public:
     }
     data_.owner = val;
   }
-  void set_type(SectorType val) noexcept {
+  constexpr void set_type(SectorType val) {
+    sector_detail::validate_sector_type(val, "Sector type");
     data_.type = val;
   }
-  constexpr void set_condition(SectorType val) noexcept {
+  constexpr void set_condition(SectorType val) {
+    sector_detail::validate_sector_type(val, "Sector condition");
     data_.condition = val;
   }
 
@@ -347,14 +361,14 @@ public:
   void plate() noexcept {
     set_efficiency_bounded(100);
     if (data_.condition != SectorType::SEC_GAS) {
-      set_condition(SectorType::SEC_PLATED);
+      data_.condition = SectorType::SEC_PLATED;
     }
   }
 
   /// \brief Repairs a wasted sector back to its underlying geological type and
   /// increases fertility by 20 (capped at 100).
   void repair() noexcept {
-    set_condition(data_.type);
+    data_.condition = data_.type;
     adjust_fertility(20);
   }
 
@@ -371,13 +385,13 @@ public:
   /// \brief Devastates a sector: resets condition to SEC_WASTED, and clears
   /// owner, population, troops, mobilization, and efficiency.
   constexpr void devastate() noexcept {
-    set_condition(SectorType::SEC_WASTED);
+    data_.condition = SectorType::SEC_WASTED;
     clear_colony();
   }
 
   /// \brief Terraforms sector to new condition, clearing efficiency,
   /// mobilization, population, troops, and owner.
-  constexpr void terraform(SectorType new_condition) noexcept {
+  constexpr void terraform(SectorType new_condition) {
     set_condition(new_condition);
     clear_colony();
   }
@@ -405,7 +419,7 @@ public:
 
   /// \brief Updates sector efficiency and converts fully developed sectors to
   /// plated condition.
-  void update_efficiency(const Race& race, const Planet& planet) noexcept;
+  void update_efficiency(const Race& race, const Planet& planet);
 
   /// \brief Extracts raw resources or fuel from a populated sector based on
   /// metabolism and efficiency.

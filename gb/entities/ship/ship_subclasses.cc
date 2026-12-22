@@ -154,6 +154,8 @@ void require_special(const SpecialData& special, std::string_view ship_name) {
 }  // namespace
 
 std::unique_ptr<Ship> ShipFactory::create(ship_struct data) {
+  validate_ship_type(data.type);
+  validate_ship_type(data.build_type, "Ship build_type");
   std::unique_ptr<Ship> ship;
   switch (data.type) {
     case ShipType::OTYPE_VN:
@@ -263,6 +265,7 @@ void ToxicWasteShip::validate_subclass_invariants() const {
 void FactoryShip::validate_subclass_invariants() const {
   require_special<FactoryBlueprint>(data_.special, "FactoryShip");
   const auto& bp = std::get<FactoryBlueprint>(data_.special);
+  validate_ship_type(bp.build_type, "Ship blueprint.build_type");
   for (const auto& [value, name] :
        std::array<std::pair<double, std::string_view>, 3>{
            {{bp.max_fuel, "blueprint.max_fuel"},
@@ -290,6 +293,7 @@ void FactoryShip::validate_subclass_invariants() const {
 
 void FactoryShip::configure_blueprint(ShipType build_type, const Race* race,
                                       std::string_view shipclass) {
+  validate_ship_type(build_type, "Ship blueprint.build_type");
   const auto& itmpl = ship_template(build_type);
   const bool can_crystal = !race || race->discoveries().crystal;
   const bool can_hyper = !race || race->discoveries().hyperdrive;
@@ -319,7 +323,8 @@ void FactoryShip::configure_blueprint(ShipType build_type, const Race* race,
   recalculate_blueprint_stats(free_build);
 }
 
-void FactoryShip::restore_blueprint(FactoryBlueprint bp) noexcept {
+void FactoryShip::restore_blueprint(FactoryBlueprint bp) {
+  validate_ship_type(bp.build_type, "Ship blueprint.build_type");
   bp.armor = std::max<armor_t>(0, bp.armor);
   bp.max_crew = std::max<population_t>(0, bp.max_crew);
   bp.max_resource = std::max<resource_t>(0, bp.max_resource);
@@ -442,6 +447,7 @@ std::unique_ptr<Ship> FactoryShip::instantiate_blueprint() const {
 
 std::unique_ptr<Ship> ShipFactory::create_from_template(ShipType type,
                                                         player_t owner) {
+  validate_ship_type(type);
   const auto& tmpl = ship_template(type);
   const auto primary =
       GunBattery::create(tmpl.max_guns, shipdata_primary(type));

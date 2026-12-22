@@ -4207,6 +4207,63 @@ void test_shuttle_and_nvi_invariants() {
         [&]() { (void)ShipPersistence::from_struct(bad); });
   }
 
+  // Invalid ShipType values throw descriptive std::invalid_argument instead of
+  // hitting std::unreachable() or silently falling back to a default template.
+  static_assert(is_valid_ship_type(ShipType::STYPE_POD));
+  static_assert(is_valid_ship_type(ShipType::STYPE_LANDER));
+  static_assert(!is_valid_ship_type(static_cast<ShipType>(-1)));
+  static_assert(!is_valid_ship_type(static_cast<ShipType>(NUMSTYPES)));
+  for (const int raw : {-1, NUMSTYPES, 99}) {
+    const auto bad_type = static_cast<ShipType>(raw);
+    const std::string needle = std::format("({})", raw);
+    const auto expect_names_raw = [&](auto&& fn) {
+      bool threw = false;
+      try {
+        fn();
+      } catch (const std::invalid_argument& e) {
+        threw = true;
+        test::expect_contains(e.what(), needle);
+      }
+      test::expect_true(threw);
+    };
+    expect_names_raw([&]() { (void)default_special_data(bad_type); });
+    expect_names_raw([&]() {
+      (void)holds_expected_special_data(bad_type, std::monostate{});
+    });
+    expect_names_raw([&]() {
+      (void)ShipPersistence::from_struct(ship_struct{.type = bad_type});
+    });
+    expect_names_raw([&]() {
+      (void)ShipPersistence::from_struct(
+          ship_struct{.special = PodData{}, .type = bad_type});
+    });
+    expect_names_raw([&]() {
+      (void)ShipPersistence::from_struct(
+          ship_struct{.build_type = bad_type, .type = ShipType::STYPE_CRUISER});
+    });
+    expect_names_raw([&]() {
+      (void)ShipPersistence::from_struct(
+          ship_struct{.special = FactoryBlueprint{.build_type = bad_type},
+                      .type = ShipType::OTYPE_FACTORY});
+    });
+    expect_names_raw([&]() {
+      (void)ShipFactory::create_from_template(bad_type, player_t{1});
+    });
+  }
+  auto factory_ptr =
+      ShipFactory::create_from_template(ShipType::OTYPE_FACTORY, player_t{1});
+  auto* factory = factory_ptr->as<FactoryShip>();
+  factory->set_blueprint_build_type(ShipType::STYPE_FIGHTER);
+  constexpr auto bad_ship_type = static_cast<ShipType>(99);
+  test::expect_throws<std::invalid_argument>(
+      [&]() { factory->set_blueprint_build_type(bad_ship_type); });
+  test::expect_throws<std::invalid_argument>(
+      [&]() { factory->configure_blueprint(bad_ship_type); });
+  test::expect_throws<std::invalid_argument>([&]() {
+    factory->restore_blueprint(FactoryBlueprint{.build_type = bad_ship_type});
+  });
+  test::expect_eq(factory->blueprint().build_type, ShipType::STYPE_FIGHTER);
+
   // Destination setters preserve carrier berth and unmoor space-moored ships
   shuttle->enter_star_orbit(1);
   shuttle->dock_with_ship(shipnum_t{77});

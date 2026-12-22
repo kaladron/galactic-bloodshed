@@ -678,8 +678,9 @@ int main() {
     Sector sea_sect = make_test_sector({.condition = SectorType::SEC_SEA});
     Sector wasted_sect =
         make_test_sector({.condition = SectorType::SEC_WASTED});
-    Sector invalid_sect =
-        make_test_sector({.condition = static_cast<SectorType>(99)});
+    constexpr auto invalid_sector_type = static_cast<SectorType>(99);
+    test::expect_throws<std::invalid_argument>(
+        []() { (void)make_test_sector({.condition = invalid_sector_type}); });
 
     test::expect_eq(race.sector_compatibility(SectorType::SEC_LAND), 1.0);
     test::expect_eq(race.sector_compatibility(land_sect), 1.0);
@@ -687,7 +688,7 @@ int main() {
     test::expect_eq(race.sector_compatibility(sea_sect), 0.0);
     test::expect_eq(race.sector_compatibility(wasted_sect), 0.0);
     test::expect_throws<std::out_of_range>(
-        [&]() { (void)race.sector_compatibility(invalid_sect); });
+        [&]() { (void)race.sector_compatibility(invalid_sector_type); });
 
     test::expect_true(race.tolerates_sector(SectorType::SEC_LAND));
     test::expect_true(race.tolerates_sector(land_sect));
@@ -695,13 +696,11 @@ int main() {
     test::expect_false(race.tolerates_sector(sea_sect));
     test::expect_false(race.tolerates_sector(wasted_sect));
     test::expect_throws<std::out_of_range>(
-        [&]() { (void)race.tolerates_sector(invalid_sect); });
+        [&]() { (void)race.tolerates_sector(invalid_sector_type); });
 
     test::expect_eq(race.sector_combat_factor(land_sect), 2.0);
     test::expect_eq(race.sector_combat_factor(forest_sect), 1.75);
     test::expect_eq(race.sector_combat_factor(sea_sect), 1.0);
-    test::expect_throws<std::out_of_range>(
-        [&]() { (void)race.sector_combat_factor(invalid_sect); });
 
     // Sector compatibility mutator validation and strong exception guarantee
     constexpr double nan_compat = std::numeric_limits<double>::quiet_NaN();

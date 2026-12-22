@@ -366,6 +366,22 @@ export enum ShipType : int {
 export inline constexpr int NUMSTYPES = (ShipType::STYPE_LANDER + 1);
 static_assert(NUMSTYPES == 47);
 
+/// Returns whether `type` is a valid ShipType enumerator (`0..NUMSTYPES - 1`).
+export [[nodiscard]] constexpr bool is_valid_ship_type(ShipType type) noexcept {
+  const auto raw = std::to_underlying(type);
+  return raw >= 0 && raw < NUMSTYPES;
+}
+
+/// Validates that `type` is a known ShipType, throwing `std::invalid_argument`
+/// naming the raw integer value otherwise.
+export constexpr void
+validate_ship_type(ShipType type, std::string_view context = "ShipType") {
+  if (!is_valid_ship_type(type)) {
+    throw std::invalid_argument(
+        std::format("Invalid {} ({})", context, std::to_underlying(type)));
+  }
+}
+
 export inline constexpr int SHIP_NAMESIZE = 18;
 
 export struct ShipExam {
@@ -504,7 +520,7 @@ export using SpecialData =
 /// ShipType and owner. Intentionally omits a `default:` label so the compiler
 /// enforces exhaustive coverage across all ShipType enumerators.
 export [[nodiscard]] constexpr SpecialData
-default_special_data(ShipType type, player_t owner = 1) noexcept {
+default_special_data(ShipType type, player_t owner = 1) {
   switch (type) {
     case ShipType::OTYPE_VN:
     case ShipType::OTYPE_BERS:
@@ -569,13 +585,13 @@ default_special_data(ShipType type, player_t owner = 1) noexcept {
     case ShipType::STYPE_LANDER:
       return std::monostate{};
   }
-  std::unreachable();
+  throw std::invalid_argument(
+      std::format("Invalid ShipType ({})", std::to_underlying(type)));
 }
 
 /// Returns true if `special` holds the expected variant alternative for `type`.
 export [[nodiscard]] constexpr bool
-holds_expected_special_data(ShipType type,
-                            const SpecialData& special) noexcept {
+holds_expected_special_data(ShipType type, const SpecialData& special) {
   return special.index() == default_special_data(type).index();
 }
 

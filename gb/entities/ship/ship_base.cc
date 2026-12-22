@@ -185,6 +185,8 @@ void Ship::validate_subclass_invariants() const {
 }
 
 void Ship::validate_invariants() const {
+  validate_ship_type(data_.type);
+  validate_ship_type(data_.build_type, "Ship build_type");
   validate_numeric_invariants();
   validate_equipment_invariants();
   validate_spatial_invariants();

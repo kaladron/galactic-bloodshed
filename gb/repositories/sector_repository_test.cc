@@ -360,6 +360,32 @@ int main() {
   std::println(std::cout,
                "  ✓ SectorMap dirty bitmask and partial save verified");
 
+  // Corrupt SectorType values are rejected during JSON hydration
+  {
+    const std::array<std::pair<std::string, KeyValue>, 4> key = {
+        {{"star_id", 5}, {"planet_order", 1}, {"xpos", 5}, {"ypos", 7}}};
+    const auto valid_json =
+        test::require_value(store.retrieve_multi("tbl_sector", key));
+    const int land_raw = std::to_underlying(SectorType::SEC_LAND);
+    for (const auto& [from, to] :
+         std::array<std::pair<std::string, std::string_view>, 3>{{
+             {std::format(R"("type":{})", land_raw), R"("type":99)"},
+             {std::format(R"("type":{})", land_raw), R"("type":-1)"},
+             {std::format(R"("condition":{})", land_raw), R"("condition":99)"},
+         }}) {
+      std::string bad_json = valid_json;
+      const auto pos = bad_json.find(from);
+      test::expect_ne(pos, std::string::npos);
+      bad_json.replace(pos, from.size(), to);
+      test::expect_true(store.store_multi("tbl_sector", key, bad_json));
+      test::expect_throws<std::invalid_argument>([&]() {
+        (void)repo.find_sector(test_planet.star_id(),
+                               test_planet.planet_order(), 5, 7);
+      });
+    }
+    test::expect_true(store.store_multi("tbl_sector", key, valid_json));
+  }
+
   std::println(std::cout, "\nAll SectorRepository tests passed!");
   return 0;
 }

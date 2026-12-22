@@ -581,16 +581,18 @@ public:
                                            data_.special);
     return std::get<FactoryBlueprint>(data_.special);
   }
-  /// \brief Replaces the stored blueprint while clamping numeric capacities
-  /// and weapon ratings to finite non-negative values.
-  void restore_blueprint(FactoryBlueprint bp) noexcept;
+  /// \brief Replaces the stored blueprint after validating `build_type`,
+  /// clamping numeric capacities and weapon ratings to finite non-negative
+  /// values.
+  void restore_blueprint(FactoryBlueprint bp);
 
   /// \brief Updates the manufactured ship class label on the blueprint.
   void set_blueprint_class(std::string_view shipclass) {
     blueprint_mut().shipclass = std::string(shipclass);
   }
   /// \brief Updates the designated target hull type on the blueprint.
-  void set_blueprint_build_type(ShipType build_type) noexcept {
+  void set_blueprint_build_type(ShipType build_type) {
+    validate_ship_type(build_type, "Ship blueprint.build_type");
     blueprint_mut().build_type = build_type;
   }
   /// \brief Sets CEW weapon power and range on the blueprint (`>= 0`).

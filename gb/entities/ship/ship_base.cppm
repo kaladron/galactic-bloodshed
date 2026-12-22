@@ -33,7 +33,7 @@ struct HullSpec {
 /// \brief Ensures `special` holds the active variant alternative required by
 /// `type` for `owner`.
 inline void ensure_valid_special_data(ShipType type, player_t owner,
-                                      SpecialData& special) noexcept {
+                                      SpecialData& special) {
   if (!holds_expected_special_data(type, special)) {
     special = default_special_data(type, owner);
   }
@@ -80,6 +80,8 @@ protected:
                                            data_.special);
   }
   explicit Ship(ship_struct in) : data_(std::move(in)) {
+    validate_ship_type(data_.type);
+    validate_ship_type(data_.build_type, "Ship build_type");
     if (std::holds_alternative<std::monostate>(data_.special)) {
       ship_detail::ensure_valid_special_data(data_.type, data_.owner,
                                              data_.special);

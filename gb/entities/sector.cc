@@ -267,8 +267,7 @@ void Sector::recover_fertility(const Race& race) noexcept {
   }
 }
 
-void Sector::update_efficiency(const Race& race,
-                               const Planet& planet) noexcept {
+void Sector::update_efficiency(const Race& race, const Planet& planet) {
   if (!data_.owner) return;
 
   if (data_.eff < 100) {

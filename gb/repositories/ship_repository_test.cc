@@ -711,9 +711,9 @@ int main() {
     std::println(std::cout,
                  "  ✓ Optional star/planet FKs JSON omission passed");
 
-    // Corrupt crew_mass and carried_mass JSON rejection
+    // Corrupt crew_mass, carried_mass, and ShipType JSON rejection
     if (const auto valid_json = store.retrieve("tbl_ship", 51)) {
-      auto corrupt_mass = [&](std::string_view from, std::string_view to) {
+      auto corrupt_field = [&](std::string_view from, std::string_view to) {
         std::string bad_json = *valid_json;
         const auto pos = bad_json.find(from);
         test::expect_ne(pos, std::string::npos);
@@ -722,8 +722,13 @@ int main() {
         test::expect_throws<std::invalid_argument>(
             [&]() { (void)repo.find_ship(51); });
       };
-      corrupt_mass(R"("crew_mass":0)", R"("crew_mass":-1.5)");
-      corrupt_mass(R"("carried_mass":0)", R"("carried_mass":-2.5)");
+      corrupt_field(R"("crew_mass":0)", R"("crew_mass":-1.5)");
+      corrupt_field(R"("carried_mass":0)", R"("carried_mass":-2.5)");
+      const int explorer_raw = std::to_underlying(ShipType::STYPE_EXPLORER);
+      corrupt_field(std::format(R"("type":{})", explorer_raw), R"("type":99)");
+      corrupt_field(std::format(R"("type":{})", explorer_raw), R"("type":-1)");
+      corrupt_field(std::format(R"("build_type":{})", explorer_raw),
+                    R"("build_type":99)");
       test::expect_true(store.store("tbl_ship", 51, *valid_json));
 
       auto unnumbered =

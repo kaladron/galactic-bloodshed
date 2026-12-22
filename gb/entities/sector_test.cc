@@ -624,6 +624,7 @@ void test_sector_update_efficiency() {
       .condition = SectorType::SEC_LAND,
   });
   seed_rand(42);
+  static_assert(!noexcept(developing.update_efficiency(race, planet)));
   developing.update_efficiency(race, planet);
   test::expect_true(developing.get_eff() > 20);
 
@@ -849,7 +850,6 @@ void test_sector_defense_bonus() {
   Sector forest = make_test_sector({.condition = SectorType::SEC_FOREST});
   Sector plated = make_test_sector({.condition = SectorType::SEC_PLATED});
   Sector wasted = make_test_sector({.condition = SectorType::SEC_WASTED});
-  Sector invalid = make_test_sector({.condition = static_cast<SectorType>(99)});
 
   test::expect_eq(sea.defense_bonus(), 1);
   test::expect_eq(land.defense_bonus(), 1);
@@ -859,15 +859,16 @@ void test_sector_defense_bonus() {
   test::expect_eq(plated.defense_bonus(), 4);
   test::expect_eq(wasted.defense_bonus(), 0);
   test::expect_throws<std::out_of_range>(
-      [&]() { (void)invalid.defense_bonus(); });
+      []() { (void)sector_defense_bonus[static_cast<SectorType>(99)]; });
 
   test::expect_eq(sea.combat_defense_factor(), 2.0);
   test::expect_eq(mount.combat_defense_factor(), 4.0);
   test::expect_eq(forest.combat_defense_factor(), 4.0);
   test::expect_eq(plated.combat_defense_factor(), 5.0);
   test::expect_eq(wasted.combat_defense_factor(), 1.0);
-  test::expect_throws<std::out_of_range>(
-      [&]() { (void)invalid.combat_defense_factor(); });
+  test::expect_throws<std::invalid_argument>([]() {
+    (void)make_test_sector({.condition = static_cast<SectorType>(99)});
+  });
 }
 
 void test_sector_type_and_condition_names() {
@@ -986,11 +987,44 @@ void test_sector_hydration_setters_and_helpers() {
     (void)Sector(Coordinates{0, 0}, 0, 0, 0, 0, -5, 0, 0, std::nullopt,
                  SectorType::SEC_LAND, SectorType::SEC_LAND);
   });
+  for (const int raw : {-1, 9, 99}) {
+    const auto bad = static_cast<SectorType>(raw);
+    test::expect_throws<std::invalid_argument>([bad]() {
+      (void)SectorPersistence::from_struct(sector_struct{.type = bad});
+    });
+    test::expect_throws<std::invalid_argument>([bad]() {
+      (void)SectorPersistence::from_struct(sector_struct{.condition = bad});
+    });
+    test::expect_throws<std::invalid_argument>([bad]() {
+      (void)Sector(Coordinates{0, 0}, 0, 0, 0, 0, 0, 0, 0, std::nullopt, bad,
+                   SectorType::SEC_LAND);
+    });
+    test::expect_throws<std::invalid_argument>([bad]() {
+      (void)Sector(Coordinates{0, 0}, 0, 0, 0, 0, 0, 0, 0, std::nullopt,
+                   SectorType::SEC_LAND, bad);
+    });
+  }
 
-  // 2. set_coords rejects negative coordinates
+  // 2. set_coords and SectorType mutators reject invalid values without
+  // mutating state
   Sector s{};
+  s.set_type(SectorType::SEC_MOUNT);
+  s.set_condition(SectorType::SEC_LAND);
+  s.colonize(player_t{2}, 50);
   test::expect_throws<std::invalid_argument>([&]() { s.set_coords({-1, 0}); });
   test::expect_throws<std::invalid_argument>([&]() { s.set_coords({0, -1}); });
+  constexpr auto bad_sector_type = static_cast<SectorType>(99);
+  test::expect_throws<std::invalid_argument>(
+      [&]() { s.set_type(bad_sector_type); });
+  test::expect_throws<std::invalid_argument>(
+      [&]() { s.set_condition(bad_sector_type); });
+  test::expect_throws<std::invalid_argument>(
+      [&]() { s.terraform(bad_sector_type); });
+  test::expect_eq(s.get_type(), SectorType::SEC_MOUNT);
+  test::expect_eq(s.get_condition(), SectorType::SEC_LAND);
+  test::expect_eq(s.owner(), player_t{2});
+  test::expect_eq(s.get_popn(), 50);
+  s.clear_colony();
 
   // 3. Negative setters and arithmetic guards clamp/ignore and log violations
   std::ostringstream inv_logs;

@@ -23,7 +23,7 @@ int main() {
 
   // Create and save a basic planet
   std::println(std::cout, "Save and retrieve basic planet...");
-  Planet planet1{1, 2, PlanetType::EARTH, Coordinates{20, 20}};
+  Planet planet1{1, 2, PlanetType::EARTH, Coordinates{20, 15}};
   planet1.set_system_coordinates({100.5, 200.7});
   planet1.admin_override_demographics({
       .popn = 100000,
@@ -44,7 +44,7 @@ int main() {
   test::expect_eq(retrieved1.planet_order(), 2);
   test::expect_eq(retrieved1.system_coordinates(),
                   SystemCoordinates{100.5, 200.7});
-  test::expect_eq(retrieved1.dimensions(), Coordinates(20, 20));
+  test::expect_eq(retrieved1.dimensions(), Coordinates(20, 15));
   test::expect_eq(retrieved1.popn(), 100000);
   test::expect_eq(retrieved1.troops(), 5000);
   test::expect_eq(retrieved1.maxpopn(), 150000);
@@ -93,7 +93,7 @@ int main() {
 
   // Save planet with player info
   std::println(std::cout, "\nTest 3: Save planet with player info...");
-  Planet planet3{3, 1, PlanetType::ASTEROID, Coordinates{25, 25}};
+  Planet planet3{3, 1, PlanetType::ASTEROID, Coordinates{25, 15}};
   planet3.set_system_coordinates({123.4, 567.8});
 
   // Initialize Colony for player 1
@@ -180,7 +180,7 @@ int main() {
 
   // Save planet with routes
   std::println(std::cout, "\nTest 4: Save planet with shipping routes...");
-  Planet planet4{4, 3, PlanetType::EARTH, Coordinates{30, 30}};
+  Planet planet4{4, 3, PlanetType::EARTH, Coordinates{30, 15}};
   planet4.set_system_coordinates({10.0, 20.0});
 
   // Initialize sparse shipping routes (channels 1 and 2) for player 1
@@ -189,7 +189,7 @@ int main() {
                               .active = true,
                               .destination = PlanetTarget{5, 3},
                               .load = CommodityManifest::parse("fdrx"),
-                              .landing_coords = {10, 20},
+                              .landing_coords = {10, 10},
                           });
   planet4.configure_route(1, 2,
                           {
@@ -197,7 +197,7 @@ int main() {
                               .destination = PlanetTarget{7, 2},
                               .load = CommodityManifest::parse("fd"),
                               .unload = CommodityManifest::parse("rx"),
-                              .landing_coords = {15, 25},
+                              .landing_coords = {15, 12},
                           });
 
   test::expect_true(repo.save(planet4));
@@ -253,8 +253,14 @@ int main() {
     };
     expect_corrupt_rejected(R"("popn":200000)", R"("popn":-1)");
     expect_corrupt_rejected(R"("type":2)", R"("type":99)");
-    expect_corrupt_rejected(R"("dimensions":{"x":20,"y":20})",
-                            R"("dimensions":{"x":-1,"y":20})");
+    expect_corrupt_rejected(R"("dimensions":{"x":20,"y":15})",
+                            R"("dimensions":{"x":-1,"y":15})");
+    expect_corrupt_rejected(
+        R"("dimensions":{"x":20,"y":15})",
+        std::format(R"("dimensions":{{"x":{},"y":15}})", MAX_X + 1));
+    expect_corrupt_rejected(
+        R"("dimensions":{"x":20,"y":15})",
+        std::format(R"("dimensions":{{"x":20,"y":{}}})", MAX_Y + 1));
     test::expect_true(repo.save(retrieved1));
   }
   std::println(std::cout, "✓ Planet update works correctly");
@@ -287,7 +293,7 @@ int main() {
 
   // Multiple players on same planet
   std::println(std::cout, "\nTest 8: Multiple players on same planet...");
-  Planet planet7{6, 1, PlanetType::EARTH, Coordinates{20, 20}};
+  Planet planet7{6, 1, PlanetType::EARTH, Coordinates{20, 15}};
   planet7.set_system_coordinates({111.1, 222.2});
 
   planet7.ensure_colony(1).deposit(CommodType::FUEL, 1000);

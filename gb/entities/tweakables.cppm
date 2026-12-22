@@ -112,6 +112,10 @@ export constexpr int MOVES_PER_UPDATE = 3;
 export constexpr double RATIOXY =
     3.70;  // map ratio between x and y. ranges of map sizes (x usually )
 
+// Maximum planet surface grid dimensions (columns x rows).
+export constexpr int MAX_X = 45;
+export constexpr int MAX_Y = 19;
+
 export constexpr int TOXMAX = 20;  // max a toxwc can hold
 
 export constexpr bool VICTORY = false;       // Use victory conditions

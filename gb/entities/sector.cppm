@@ -102,8 +102,7 @@ constexpr void validate_sector_struct(const sector_struct& s) {
 }
 
 constexpr Coordinates validated_dimensions(Coordinates dims) {
-  entity_detail::require_non_negative(dims.x, "SectorMap x dimension");
-  entity_detail::require_non_negative(dims.y, "SectorMap y dimension");
+  (void)planet_detail::validate_grid_dimensions(dims, "SectorMap dimensions");
   if (dims.x == 0 || dims.y == 0) {
     return Coordinates{0, 0};
   }

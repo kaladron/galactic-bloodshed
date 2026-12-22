@@ -71,11 +71,10 @@ bool SectorRepository::save_sector(const Sector& sector, starnum_t star_id,
 SectorMap SectorRepository::load_map(const Planet& planet) {
   SectorMap smap(planet);
 
-  for (const Coordinates coord : smap.coordinates()) {
-    if (auto sector = find_sector(planet.star_id(), planet.planet_order(),
-                                  coord.x, coord.y)) {
-      smap.set(coord, std::move(*sector));
-    }
+  for (auto& sector : find_where("star_id = ? AND planet_order = ?",
+                                 {planet.star_id(), planet.planet_order()})) {
+    const Coordinates coord = sector.coords();
+    smap.set(coord, std::move(sector));
   }
 
   smap.clear_dirty();

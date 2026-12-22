@@ -16,7 +16,7 @@ int main() {
   ctx.with_races();
 
   // Create a test Planet
-  Planet test_planet{1, 2, PlanetType::EARTH, Coordinates{20, 20}};
+  Planet test_planet{1, 2, PlanetType::EARTH, Coordinates{20, 19}};
 
   // Initialize scalar fields
   test_planet.set_system_coordinates({100.5, 200.7});

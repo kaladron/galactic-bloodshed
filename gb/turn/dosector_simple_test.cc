@@ -215,11 +215,11 @@ void test_race_creation() {
 
 // Test Planet data structure functionality
 void test_planet_creation() {
-  auto planet = createTestPlanet(15, 20);
+  auto planet = createTestPlanet(15, 12);
 
   // Test basic properties
   test::expect_eq(planet.dimensions().x, 15);
-  test::expect_eq(planet.dimensions().y, 20);
+  test::expect_eq(planet.dimensions().y, 12);
   test::expect_eq(planet.slaved_to(), std::nullopt);
   test::expect_eq(planet.toxic(), 0);
 
@@ -367,9 +367,13 @@ void test_edge_cases() {
   test::expect_eq(tiny_planet.dimensions().x, 1);
   test::expect_eq(tiny_planet.dimensions().y, 1);
 
-  auto large_planet = createTestPlanet(100, 100);
-  test::expect_eq(large_planet.dimensions().x, 100);
-  test::expect_eq(large_planet.dimensions().y, 100);
+  auto large_planet = createTestPlanet(MAX_X, MAX_Y);
+  test::expect_eq(large_planet.dimensions().x, MAX_X);
+  test::expect_eq(large_planet.dimensions().y, MAX_Y);
+  test::expect_throws<std::invalid_argument>(
+      []() { (void)createTestPlanet(MAX_X + 1, 1); });
+  test::expect_throws<std::invalid_argument>(
+      []() { (void)createTestPlanet(1, MAX_Y + 1); });
 }
 
 // Test data consistency and relationships
@@ -411,9 +415,9 @@ void test_data_consistency() {
 
   // Planet should fit within reasonable star system constraints
   test::expect_ge(planet.dimensions().x, 1);
-  test::expect_le(planet.dimensions().x, 100);
+  test::expect_le(planet.dimensions().x, MAX_X);
   test::expect_ge(planet.dimensions().y, 1);
-  test::expect_le(planet.dimensions().y, 100);
+  test::expect_le(planet.dimensions().y, MAX_Y);
   test::expect_eq(star.numplanets(), 1);
 }
 

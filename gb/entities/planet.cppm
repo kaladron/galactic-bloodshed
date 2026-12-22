@@ -719,10 +719,12 @@ namespace planet_detail {
 
 constexpr Coordinates validate_grid_dimensions(Coordinates dims,
                                                std::string_view context) {
-  if (dims.x < 0 || dims.y < 0 ||
-      std::int64_t{dims.x} * dims.y > std::numeric_limits<int>::max()) {
+  static_assert(MAX_X > 0 && MAX_Y > 0 &&
+                std::int64_t{MAX_X} * MAX_Y <= std::numeric_limits<int>::max());
+  if (dims.x < 0 || dims.y < 0 || dims.x > MAX_X || dims.y > MAX_Y) {
     throw std::invalid_argument(
-        std::format("Invalid {} ({}, {})", context, dims.x, dims.y));
+        std::format("Invalid {} ({}, {}): expected x in [0, {}], y in [0, {}]",
+                    context, dims.x, dims.y, MAX_X, MAX_Y));
   }
   return dims;
 }
@@ -813,7 +815,7 @@ public:
   [[nodiscard]] constexpr Coordinates dimensions() const noexcept {
     return data_.dimensions;
   }
-  /// \brief Resizes the planet grid (`x >= 0`, `y >= 0`, `x * y <= INT_MAX`),
+  /// \brief Resizes the planet grid (`x` in `[0, MAX_X]`, `y` in `[0, MAX_Y]`),
   /// rejecting dimensions that would leave existing colony shipping route
   /// landing coordinates out of bounds.
   constexpr void set_dimensions(Coordinates dims) {

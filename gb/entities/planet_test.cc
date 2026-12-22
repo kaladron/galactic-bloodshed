@@ -2215,11 +2215,17 @@ int main() {
         [&] { planet.set_dimensions({10, -1}); });
     test::expect_throws<std::invalid_argument>(
         [&] { planet.set_dimensions({50'000, 50'000}); });
+    test::expect_throws<std::invalid_argument>(
+        [&] { planet.set_dimensions({MAX_X + 1, 10}); });
+    test::expect_throws<std::invalid_argument>(
+        [&] { planet.set_dimensions({10, MAX_Y + 1}); });
     test::expect_throws<std::out_of_range>(
         [&] { planet.set_dimensions({4, 10}); });
     test::expect_throws<std::out_of_range>(
         [&] { planet.set_dimensions({10, 3}); });
     test::expect_eq(planet.dimensions(), Coordinates{10, 10});
+    planet.set_dimensions({MAX_X, MAX_Y});
+    test::expect_eq(planet.dimensions(), Coordinates{MAX_X, MAX_Y});
     planet.set_dimensions({5, 4});
     test::expect_eq(planet.dimensions(), Coordinates{5, 4});
 
@@ -2334,6 +2340,20 @@ int main() {
     test::expect_throws<std::invalid_argument>(
         [&] { (void)PlanetPersistence::from_struct(bad); });
     bad = make_valid();
+    bad.dimensions = {MAX_X + 1, 5};
+    test::expect_throws<std::invalid_argument>(
+        [&] { (void)PlanetPersistence::from_struct(bad); });
+    bad = make_valid();
+    bad.dimensions = {5, MAX_Y + 1};
+    test::expect_throws<std::invalid_argument>(
+        [&] { (void)PlanetPersistence::from_struct(bad); });
+    {
+      planet_struct max_valid = make_valid();
+      max_valid.dimensions = {MAX_X, MAX_Y};
+      const Planet hydrated_max = PlanetPersistence::from_struct(max_valid);
+      test::expect_eq(hydrated_max.dimensions(), Coordinates{MAX_X, MAX_Y});
+    }
+    bad = make_valid();
     bad.type = static_cast<PlanetType>(99);
     test::expect_throws<std::invalid_argument>(
         [&] { (void)PlanetPersistence::from_struct(bad); });
@@ -2370,6 +2390,12 @@ int main() {
         [] { (void)PlanetExplorationContext{Coordinates{5, -1}}; });
     test::expect_throws<std::invalid_argument>(
         [] { (void)PlanetExplorationContext{Coordinates{50'000, 50'000}}; });
+    test::expect_throws<std::invalid_argument>(
+        [] { (void)PlanetExplorationContext{Coordinates{MAX_X + 1, 5}}; });
+    test::expect_throws<std::invalid_argument>(
+        [] { (void)PlanetExplorationContext{Coordinates{5, MAX_Y + 1}}; });
+    const PlanetExplorationContext max_ctx{Coordinates{MAX_X, MAX_Y}};
+    test::expect_true(max_ctx.in_bounds(Coordinates{MAX_X - 1, MAX_Y - 1}));
   }
 
   std::println("Planet unit tests passed successfully!");

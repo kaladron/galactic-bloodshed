@@ -382,8 +382,46 @@ int main() {
         (void)repo.find_sector(test_planet.star_id(),
                                test_planet.planet_order(), 5, 7);
       });
+      test::expect_throws<std::invalid_argument>(
+          [&]() { (void)repo.load_map(test_planet); });
     }
     test::expect_true(store.store_multi("tbl_sector", key, valid_json));
+  }
+
+  // Batched load_map populates sparse persisted rows, isolates other planets,
+  // supports MAX_X x MAX_Y, and rejects out-of-bounds sector coordinates.
+  {
+    const SectorMap sparse_map = repo.load_map(test_planet);
+    test::expect_eq(sparse_map.dirty_count(), 0);
+    test::expect_eq(sparse_map.get(5, 7).get_owner(), 1);
+    test::expect_eq(sparse_map.get(5, 7).get_eff(), 90);
+    test::expect_eq(sparse_map.get(3, 4).get_eff(), 60);
+    test::expect_eq(sparse_map.get(8, 2).get_type(), SectorType::SEC_MOUNT);
+    test::expect_eq(sparse_map.get(4, 4).coords(), Coordinates{4, 4});
+    test::expect_eq(sparse_map.get(4, 4).owner(), std::nullopt);
+    test::expect_eq(sparse_map.get(4, 4).get_type(), SectorType::SEC_SEA);
+
+    const Sector oob_sector = make_test_sector({.coords = {10, 0}});
+    test::expect_true(repo.save_sector(oob_sector, test_planet.star_id(),
+                                       test_planet.planet_order(), 10, 0));
+    test::expect_throws<std::out_of_range>(
+        [&]() { (void)repo.load_map(test_planet); });
+    test::expect_true(repo.remove_where(
+        "star_id = ? AND planet_order = ? AND xpos = ? AND ypos = ?",
+        {test_planet.star_id(), test_planet.planet_order(), 10, 0}));
+
+    const Planet max_planet{10, 4, PlanetType::GASGIANT,
+                            Coordinates{MAX_X, MAX_Y}};
+    test::expect_true(planets.save(max_planet));
+    const Sector corner = make_test_sector(
+        {.coords = {MAX_X - 1, MAX_Y - 1}, .type = SectorType::SEC_GAS});
+    test::expect_true(repo.save_sector(corner, 10, 4, MAX_X - 1, MAX_Y - 1));
+    const SectorMap max_map = repo.load_map(max_planet);
+    test::expect_eq(max_map.dimensions(), Coordinates{MAX_X, MAX_Y});
+    test::expect_eq(max_map.num_sectors(), MAX_X * MAX_Y);
+    test::expect_eq(max_map.dirty_count(), 0);
+    test::expect_eq(max_map.get(MAX_X - 1, MAX_Y - 1).get_type(),
+                    SectorType::SEC_GAS);
   }
 
   std::println(std::cout, "\nAll SectorRepository tests passed!");

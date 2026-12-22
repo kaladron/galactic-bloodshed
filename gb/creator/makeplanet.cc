@@ -35,6 +35,20 @@ constexpr PlanetValues<int> xmax = {
     .desert = 20,
 };
 
+static_assert([]() consteval {
+  for (const PlanetType type : all_planet_types) {
+    // round_rand(f) <= f + 1; adding 1 and rounding even values up to odd
+    // yields at most xmax / RATIOXY + 3 latitude bands (also >= 3 for
+    // asteroids).
+    const double max_y_bound = (xmax[type] / RATIOXY) + 3.0;
+    if (xmin[type] < 1 || xmin[type] > xmax[type] || xmax[type] > MAX_X ||
+        max_y_bound > MAX_Y) {
+      return false;
+    }
+  }
+  return true;
+}());
+
 /*
  * Fmin, Fmax, rmin, rmax are now all based on the sector type as well
  * as the planet type (omitted terrain fields default to 0).

@@ -82,10 +82,19 @@ else()
 endif()
 
 set(CMAKE_CXX_FLAGS_DEBUG
-    "${CMAKE_CXX_FLAGS_DEBUG} -fsanitize=undefined,address -fno-sanitize-recover=undefined -fno-omit-frame-pointer"
+    "${CMAKE_CXX_FLAGS_DEBUG} -fsanitize=undefined,address,implicit-signed-integer-truncation -fno-sanitize-recover=undefined,implicit-signed-integer-truncation -fno-omit-frame-pointer"
 )
 set(CMAKE_EXE_LINKER_FLAGS_DEBUG
-    "${CMAKE_EXE_LINKER_FLAGS_DEBUG} -fsanitize=undefined,address")
+    "${CMAKE_EXE_LINKER_FLAGS_DEBUG} -fsanitize=undefined,address,implicit-signed-integer-truncation")
+
+# Convert unreachable paths, missing returns, signed integer overflow, and
+# float-cast overflow into deterministic traps in optimized builds without
+# linking the UBSan runtime library.
+set(_GB_RELEASE_TRAP_FLAGS
+    "-fsanitize=unreachable,return,signed-integer-overflow,float-cast-overflow -fsanitize-trap=all"
+)
+set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${_GB_RELEASE_TRAP_FLAGS}")
+set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "${CMAKE_CXX_FLAGS_RELWITHDEBINFO} ${_GB_RELEASE_TRAP_FLAGS}")
 
 # Compiler options
 string(JOIN " " GB_WARNING_FLAGS

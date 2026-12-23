@@ -75,8 +75,7 @@ namespace detail {
     } else if (ch == '\t') {
       out += "\\t";
     } else if (is_control_byte(ch)) {
-      std::format_to(std::back_inserter(out), "\\x{:02x}",
-                     static_cast<unsigned char>(ch));
+      out += std::format("\\x{:02x}", static_cast<unsigned char>(ch));
     } else {
       out.push_back(ch);
     }

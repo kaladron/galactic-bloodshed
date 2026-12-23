@@ -142,23 +142,21 @@ std::string render_scrap_error(ScrapError err) {
 std::string render_scrap_ship_result(const ScrapShipResult& res) {
   std::string out;
   if (res.toxin_released.has_value()) {
-    std::format_to(std::back_inserter(out),
-                   "WARNING: This will release {} toxin points back into the "
-                   "atmosphere!!\n",
-                   *res.toxin_released);
+    out +=
+        std::format("WARNING: This will release {} toxin points back into the "
+                    "atmosphere!!\n",
+                    *res.toxin_released);
   }
   if (!res.reclaimed) {
-    std::format_to(
-        std::back_inserter(out),
+    out += std::format(
         "{} is not landed or docked.\nNo resources can be reclaimed.\n",
         res.ship_display);
   } else {
-    std::format_to(std::back_inserter(out), "{}: original cost: {}\n",
-                   res.ship_display, res.original_cost);
-    std::format_to(std::back_inserter(out),
-                   "         scrap value{}: {} rp's.\n",
-                   res.has_resource_stockpile ? "(with stockpile) " : "",
-                   res.initial_scrap_value);
+    out += std::format("{}: original cost: {}\n", res.ship_display,
+                       res.original_cost);
+    out += std::format("         scrap value{}: {} rp's.\n",
+                       res.has_resource_stockpile ? "(with stockpile) " : "",
+                       res.initial_scrap_value);
     if (res.foreign_sector_blocks_crew) {
       out += "You don't own this sector; no crew can be recovered.\n";
     }
@@ -166,57 +164,46 @@ std::string render_scrap_ship_result(const ScrapShipResult& res) {
       out += "You don't own this sector; no crystals can be recovered.\n";
     }
     if (res.resource_room_limit.has_value()) {
-      std::format_to(std::back_inserter(out),
-                     "(There is only room for {} resources.)\n",
-                     *res.resource_room_limit);
+      out += std::format("(There is only room for {} resources.)\n",
+                         *res.resource_room_limit);
     }
     if (res.initial_fuel > 0.0) {
-      std::format_to(std::back_inserter(out), "Fuel recovery: {:.0f}.\n",
-                     res.initial_fuel);
+      out += std::format("Fuel recovery: {:.0f}.\n", res.initial_fuel);
       if (res.fuel_room_limit.has_value()) {
-        std::format_to(std::back_inserter(out),
-                       "(There is only room for {:.2f} fuel.)\n",
-                       *res.fuel_room_limit);
+        out += std::format("(There is only room for {:.2f} fuel.)\n",
+                           *res.fuel_room_limit);
       }
     }
     if (res.initial_destruct > 0) {
-      std::format_to(std::back_inserter(out), "Weapons recovery: {}.\n",
-                     res.initial_destruct);
+      out += std::format("Weapons recovery: {}.\n", res.initial_destruct);
       if (res.destruct_room_limit.has_value()) {
-        std::format_to(std::back_inserter(out),
-                       "(There is only room for {} destruct.)\n",
-                       *res.destruct_room_limit);
+        out += std::format("(There is only room for {} destruct.)\n",
+                           *res.destruct_room_limit);
       }
     }
     if (res.initial_popn + res.initial_troops > 0 &&
         !res.foreign_sector_blocks_crew) {
-      std::format_to(std::back_inserter(out),
-                     "Population/Troops recovery: {}/{}.\n", res.initial_popn,
-                     res.initial_troops);
+      out += std::format("Population/Troops recovery: {}/{}.\n",
+                         res.initial_popn, res.initial_troops);
       if (res.troops_room_limit.has_value()) {
-        std::format_to(std::back_inserter(out),
-                       "(There is only room for {} troops.)\n",
-                       *res.troops_room_limit);
+        out += std::format("(There is only room for {} troops.)\n",
+                           *res.troops_room_limit);
       }
       if (res.crew_room_limit.has_value()) {
-        std::format_to(std::back_inserter(out),
-                       "(There is only room for {} crew.)\n",
-                       *res.crew_room_limit);
+        out += std::format("(There is only room for {} crew.)\n",
+                           *res.crew_room_limit);
       }
     }
     if (res.initial_crystals > 0 && !res.foreign_sector_blocks_crystals) {
       if (res.crystals_room_limit.has_value()) {
-        std::format_to(std::back_inserter(out),
-                       "(There is only room for {} crystals.)\n",
-                       *res.crystals_room_limit);
+        out += std::format("(There is only room for {} crystals.)\n",
+                           *res.crystals_room_limit);
       }
-      std::format_to(std::back_inserter(out), "Crystal recovery: {}.\n",
-                     res.recovered_crystals);
+      out += std::format("Crystal recovery: {}.\n", res.recovered_crystals);
     }
   }
   if (res.colonized_sector.has_value()) {
-    std::format_to(std::back_inserter(out), "Sector {} Colonized.\n",
-                   *res.colonized_sector);
+    out += std::format("Sector {} Colonized.\n", *res.colonized_sector);
   }
   if (res.was_landed) {
     out += "\nScrapped.\n";
@@ -261,8 +248,8 @@ std::string render_peaceful_dock_result(const PeacefulDockResult& res) {
   if (res.hyperdrive_deactivated) {
     out += "Hyper-drive deactivated.\n";
   }
-  std::format_to(std::back_inserter(out), "{} docked with {}.\n",
-                 res.ship_display, res.target_display);
+  out +=
+      std::format("{} docked with {}.\n", res.ship_display, res.target_display);
   return out;
 }
 
@@ -340,7 +327,7 @@ void append_stock_table(std::string& out,
   }
 
   if (has_rows) {
-    std::format_to(std::back_inserter(out), "{}\n", table.str());
+    out += std::format("{}\n", table.str());
   }
 }
 
@@ -370,7 +357,7 @@ void append_status_table(std::string& out,
   }
 
   if (has_rows) {
-    std::format_to(std::back_inserter(out), "{}\n", table.str());
+    out += std::format("{}\n", table.str());
   }
 }
 
@@ -396,7 +383,7 @@ void append_weapons_table(std::string& out,
   }
 
   if (has_rows) {
-    std::format_to(std::back_inserter(out), "{}\n", table.str());
+    out += std::format("{}\n", table.str());
   }
 }
 
@@ -446,7 +433,7 @@ void append_factory_table(std::string& out,
   }
 
   if (has_rows) {
-    std::format_to(std::back_inserter(out), "{}\n", table.str());
+    out += std::format("{}\n", table.str());
   }
 }
 
@@ -491,7 +478,7 @@ void append_general_table(std::string& out,
   }
 
   if (has_rows) {
-    std::format_to(std::back_inserter(out), "{}\n", table.str());
+    out += std::format("{}\n", table.str());
   }
 }
 

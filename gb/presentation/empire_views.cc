@@ -22,10 +22,9 @@ std::string render_relation(const RelationViewModel& vm) {
       " -       ----             ---------       -----        ------\n",
       vm.subject_race_name);
   for (const auto& row : vm.rows) {
-    std::format_to(std::back_inserter(out),
-                   "{:2} {:5} ({:3d}%) {:>20.20} : {:>10}   {:>10}\n",
-                   row.player, row.is_known_morph ? "Morph" : "     ", row.know,
-                   row.race_name, row.yours, row.theirs);
+    out += std::format("{:2} {:5} ({:3d}%) {:>20.20} : {:>10}   {:>10}\n",
+                       row.player, row.is_known_morph ? "Morph" : "     ",
+                       row.know, row.race_name, row.yours, row.theirs);
   }
   return out;
 }
@@ -67,11 +66,11 @@ std::string render_who(const WhoViewModel& vm) {
                    flags_str});
   }
 
-  std::format_to(std::back_inserter(out), "{}\n", table.str());
+  out += std::format("{}\n", table.str());
 
   if (vm.show_cowards) {
-    std::format_to(std::back_inserter(out), "And {} coward{}.\n",
-                   vm.coward_count, (vm.coward_count == 1) ? "" : "s");
+    out += std::format("And {} coward{}.\n", vm.coward_count,
+                       (vm.coward_count == 1) ? "" : "s");
   } else {
     out += "Finished.\n";
   }
@@ -90,14 +89,13 @@ std::string render_whois(const WhoisViewModel& vm) {
   std::string out;
   for (const auto& entry : vm.entries) {
     if (entry.error) {
-      std::format_to(std::back_inserter(out), "{}\n", *entry.error);
+      out += std::format("{}\n", *entry.error);
     } else if (entry.governor && entry.governor_name) {
-      std::format_to(std::back_inserter(out), "[{:2d}, {}] {} \"{}\"\n",
-                     entry.player, *entry.governor, entry.race_name,
-                     *entry.governor_name);
+      out +=
+          std::format("[{:2d}, {}] {} \"{}\"\n", entry.player, *entry.governor,
+                      entry.race_name, *entry.governor_name);
     } else {
-      std::format_to(std::back_inserter(out), "[{:2d}] {}\n", entry.player,
-                     entry.race_name);
+      out += std::format("[{:2d}] {}\n", entry.player, entry.race_name);
     }
   }
   return out;
@@ -124,27 +122,24 @@ std::string render_profile_self(const ProfileSelfViewModel& vm) {
   if (vm.is_god) {
     out += "*** Diety Status ***\n";
   }
-  std::format_to(std::back_inserter(out),
-                 "Personal: {}\n"
-                 "Default Scope: /{}/{}\n",
-                 vm.personal_info, vm.home_star_name, vm.home_planet_name);
+  out += std::format("Personal: {}\n"
+                     "Default Scope: /{}/{}\n",
+                     vm.personal_info, vm.home_star_name, vm.home_planet_name);
   if (!vm.gov_ship) {
     out += "NO DESIGNATED CAPITAL!!\n";
   } else {
-    std::format_to(std::back_inserter(out), "Designated Capital: #{}\n",
-                   *vm.gov_ship);
+    out += std::format("Designated Capital: #{}\n", *vm.gov_ship);
   }
-  std::format_to(std::back_inserter(out),
-                 "Morale: {}\n"
-                 "Updates active: {}\n"
-                 "Ranges:\n"
-                 "  guns:   {:.2f}\n"
-                 "  space:  {:.2f}\n"
-                 "  ground: {:.2f}\n\n"
-                 "{}\n\n",
-                 vm.morale, vm.updates_active, vm.gun_range,
-                 vm.space_tele_range, vm.ground_tele_range,
-                 vm.is_metamorph ? "Metamorphic Race" : "Normal Race");
+  out += std::format("Morale: {}\n"
+                     "Updates active: {}\n"
+                     "Ranges:\n"
+                     "  guns:   {:.2f}\n"
+                     "  space:  {:.2f}\n"
+                     "  ground: {:.2f}\n\n"
+                     "{}\n\n",
+                     vm.morale, vm.updates_active, vm.gun_range,
+                     vm.space_tele_range, vm.ground_tele_range,
+                     vm.is_metamorph ? "Metamorphic Race" : "Normal Race");
 
   tabulate::Table race_table;
   race_table.format().hide_border().column_separator("  ");
@@ -216,8 +211,7 @@ std::string render_profile_self(const ProfileSelfViewModel& vm) {
        std::format("{:.0f}", fraction_to_percent(
                                  vm.sector_compat[SectorType::SEC_PLATED]))});
 
-  std::format_to(std::back_inserter(out),
-                 "{}\n\nDiscoveries:", race_table.str());
+  out += std::format("{}\n\nDiscoveries:", race_table.str());
   if (vm.discoveries.crystal) out += "  Crystals";
   if (vm.discoveries.hyperdrive) out += "  Hyper-drive";
   if (vm.discoveries.laser) out += "  Combat Lasers";
@@ -243,33 +237,31 @@ std::string render_profile_other(const ProfileOtherViewModel& vm) {
   if (vm.show_deity_status) {
     out += "*** Deity Status ***\n";
   }
-  std::format_to(std::back_inserter(out),
-                 "Personal: {}\n"
-                 "%Know:  {:3d}%\n",
-                 vm.personal_info, vm.know);
+  out += std::format("Personal: {}\n"
+                     "%Know:  {:3d}%\n",
+                     vm.personal_info, vm.know);
   if (vm.is_metamorph) {
-    std::format_to(std::back_inserter(out), "{}\t  Planet Conditions\n",
-                   *vm.is_metamorph ? "Metamorphic Race" : "Normal Race\t");
+    out += std::format("{}\t  Planet Conditions\n",
+                       *vm.is_metamorph ? "Metamorphic Race" : "Normal Race\t");
   } else {
     out += "Unknown Race\t\t  Planet Conditions\n";
   }
-  std::format_to(std::back_inserter(out),
-                 "Fert:    {}\t\t  Temp:\t{}\n"
-                 "Rate:    {}\t\t  methane  {:>4}%\t\tRanges:\n"
-                 "Mass:    {}\t\t  oxygen   {:>4}%\t\t  guns:   {:>6}\n"
-                 "Fight:   {}\t\t  helium   {:>4}%\t\t  space:  {:>6}\n"
-                 "Metab:   {}\t\t  nitrogen {:>4}%\t\t  ground: {:>6}\n"
-                 "Sexes:   {}\t\t  CO2      {:>4}%\n"
-                 "Explore: {}%\t\t  hydrogen {:>4}%\n"
-                 "Avg Int: {}\t\t  sulfer   {:>4}%\n"
-                 "Tech:    {}\t\t  other    {:>4}%\t\tMorale:   {:>6}\n"
-                 "Sector type preference : {}\n",
-                 vm.fertilize, vm.temp, vm.birthrate, vm.methane, vm.mass,
-                 vm.oxygen, vm.gun_range, vm.fighters, vm.helium,
-                 vm.space_tele_range, vm.metabolism, vm.nitrogen,
-                 vm.ground_tele_range, vm.number_sexes, vm.co2, vm.adventurism,
-                 vm.hydrogen, vm.iq, vm.sulfur, vm.tech, vm.other, vm.morale,
-                 vm.best_sector);
+  out += std::format("Fert:    {}\t\t  Temp:\t{}\n"
+                     "Rate:    {}\t\t  methane  {:>4}%\t\tRanges:\n"
+                     "Mass:    {}\t\t  oxygen   {:>4}%\t\t  guns:   {:>6}\n"
+                     "Fight:   {}\t\t  helium   {:>4}%\t\t  space:  {:>6}\n"
+                     "Metab:   {}\t\t  nitrogen {:>4}%\t\t  ground: {:>6}\n"
+                     "Sexes:   {}\t\t  CO2      {:>4}%\n"
+                     "Explore: {}%\t\t  hydrogen {:>4}%\n"
+                     "Avg Int: {}\t\t  sulfer   {:>4}%\n"
+                     "Tech:    {}\t\t  other    {:>4}%\t\tMorale:   {:>6}\n"
+                     "Sector type preference : {}\n",
+                     vm.fertilize, vm.temp, vm.birthrate, vm.methane, vm.mass,
+                     vm.oxygen, vm.gun_range, vm.fighters, vm.helium,
+                     vm.space_tele_range, vm.metabolism, vm.nitrogen,
+                     vm.ground_tele_range, vm.number_sexes, vm.co2,
+                     vm.adventurism, vm.hydrogen, vm.iq, vm.sulfur, vm.tech,
+                     vm.other, vm.morale, vm.best_sector);
   return out;
 }
 
@@ -285,15 +277,13 @@ std::string render_block(const BlockViewModel& vm) {
     const auto& pr = *vm.player_report;
     auto append_block_list = [&](std::string_view prefix,
                                  std::span<const player_t> blocks) {
-      std::format_to(std::back_inserter(out), "Race #{} [{}] {}", pr.player,
-                     pr.race_name, prefix);
+      out += std::format("Race #{} [{}] {}", pr.player, pr.race_name, prefix);
       if (blocks.empty()) {
         out += "no blocks\n";
         return;
       }
       for (std::size_t idx = 0; idx < blocks.size(); ++idx) {
-        std::format_to(std::back_inserter(out), "{}{}", idx > 0 ? ", " : " ",
-                       blocks[idx]);
+        out += std::format("{}{}", idx > 0 ? ", " : " ", blocks[idx]);
       }
       out.push_back('\n');
     };
@@ -305,10 +295,9 @@ std::string render_block(const BlockViewModel& vm) {
 
   if (vm.detail_report) {
     const auto& dr = *vm.detail_report;
-    std::format_to(std::back_inserter(out),
-                   "         ========== {} Power Report ==========\n"
-                   "                 {:<64.64}\n",
-                   dr.block_name, dr.motto);
+    out += std::format("         ========== {} Power Report ==========\n"
+                       "                 {:<64.64}\n",
+                       dr.block_name, dr.motto);
 
     tabulate::Table table;
     table.format().hide_border().column_separator("  ");
@@ -321,13 +310,12 @@ std::string render_block(const BlockViewModel& vm) {
                      m.money, m.ships, m.planets, m.resource, m.fuel,
                      m.destruct, std::format("{}%", m.know)});
     }
-    std::format_to(std::back_inserter(out), "{}\n", table.str());
+    out += std::format("{}\n", table.str());
   }
 
   if (vm.list_report) {
     const auto& lr = *vm.list_report;
-    std::format_to(
-        std::back_inserter(out),
+    out += std::format(
         "         ========== Global Alliance Block Report ==========\n"
         "                 (updated: {:<24.24})\n",
         lr.update_time);
@@ -344,7 +332,7 @@ std::string render_block(const BlockViewModel& vm) {
                      b.systems, b.resource, b.fuel, b.destruct, b.vps,
                      std::format("{}%", b.know)});
     }
-    std::format_to(std::back_inserter(out), "{}\n", table.str());
+    out += std::format("{}\n", table.str());
   }
 
   return out;
@@ -374,8 +362,7 @@ std::string render_colonies(const ColoniesViewModel& vm) {
   }
 
   for (const auto& row : vm.rows) {
-    std::format_to(
-        std::back_inserter(out),
+    out += std::format(
         " {:c} {:4.4}/{:<4.4}{:c}{:4d}{:3d}{:5d}{:8d}{:3d}{:6d}{:5d}{:6d} "
         "{:3d}/{:<3d}{:3.0f}/{:<3d}{:3d}/{:<3d}",
         row.type_symbol, row.star_name, row.planet_name,
@@ -384,7 +371,7 @@ std::string render_colonies(const ColoniesViewModel& vm) {
         row.fuel, row.tax, row.newtax, row.compatibility, row.toxicity,
         row.comread, row.mob_set);
     for (const player_t alien : row.alien_owners) {
-      std::format_to(std::back_inserter(out), " {}", alien);
+      out += std::format(" {}", alien);
     }
     out.push_back('\n');
   }
@@ -445,7 +432,7 @@ std::string render_power(const PowerViewModel& vm) {
                    row.know_or_vns});
   }
 
-  std::format_to(std::back_inserter(out), "{}\n", table.str());
+  out += std::format("{}\n", table.str());
   return out;
 }
 
@@ -485,12 +472,11 @@ std::string render_tech_status(const TechStatusViewModel& vm) {
                    std::format("{:.3f}", row.max_gain)});
   }
 
-  std::format_to(std::back_inserter(out), "{}\n", table.str());
+  out += std::format("{}\n", table.str());
 
-  std::format_to(std::back_inserter(out), "       Total Popn:  {:7}\n",
-                 vm.total_popn);
-  std::format_to(std::back_inserter(out), "Tech: {:31}{:8.3f}{:8.3f}\n",
-                 vm.total_invest, vm.total_gain, vm.total_max_gain);
+  out += std::format("       Total Popn:  {:7}\n", vm.total_popn);
+  out += std::format("Tech: {:31}{:8.3f}{:8.3f}\n", vm.total_invest,
+                     vm.total_gain, vm.total_max_gain);
   return out;
 }
 
@@ -515,7 +501,7 @@ std::string render_for_mode(UiMode mode, const TechStatusViewModel& vm) {
 std::string render_examine(const ExamineViewModel& vm) {
   std::string out;
   if (!vm.description.empty()) {
-    std::format_to(std::back_inserter(out), "\n{}", vm.description);
+    out += std::format("\n{}", vm.description);
     if (!vm.description.ends_with('\n')) {
       out.push_back('\n');
     }
@@ -614,7 +600,7 @@ std::string render_victory(const VictoryViewModel& vm) {
     table.add_row(row);
   }
 
-  std::format_to(std::back_inserter(out), "{}\n", table.str());
+  out += std::format("{}\n", table.str());
   return out;
 }
 
@@ -1039,17 +1025,16 @@ std::string render_vote(const VoteViewModel& vm) {
       out += "You are not allowed to vote, but, here is the count.\n";
       break;
     case VoteViewerRole::Mortal:
-      std::format_to(std::back_inserter(out), "Your vote on updates is {}\n",
-                     vm.own_vote_go ? "go" : "wait");
+      out += std::format("Your vote on updates is {}\n",
+                         vm.own_vote_go ? "go" : "wait");
       break;
   }
   for (const auto& entry : vm.details) {
-    std::format_to(std::back_inserter(out), "  {} voted {}.\n", entry.race_name,
-                   entry.vote_go ? "go" : "wait");
+    out += std::format("  {} voted {}.\n", entry.race_name,
+                       entry.vote_go ? "go" : "wait");
   }
-  std::format_to(std::back_inserter(out),
-                 "  Total votes = {}, Go = {}, Wait = {}.\n", vm.total_votes,
-                 vm.yays, vm.nays);
+  out += std::format("  Total votes = {}, Go = {}, Wait = {}.\n",
+                     vm.total_votes, vm.yays, vm.nays);
   return out;
 }
 
@@ -1069,8 +1054,7 @@ std::string render_dissolve_result(const DissolveResult& vm) {
                     "-------------------------------\n"
                     "Entering self destruct sequence!\n";
   for (const shipnum_t shipno : vm.destroyed_ships) {
-    std::format_to(std::back_inserter(out), "Ship #{}, self-destruct enabled\n",
-                   shipno);
+    out += std::format("Ship #{}, self-destruct enabled\n", shipno);
   }
   return out;
 }
@@ -1244,8 +1228,7 @@ void append_timestamped_messages(
   for (const auto& item : messages) {
     const auto tp =
         std::chrono::sys_seconds{std::chrono::seconds{item.timestamp}};
-    std::format_to(std::back_inserter(out), "{:%m/%d %H:%M:%S} {}", tp,
-                   item.message);
+    out += std::format("{:%m/%d %H:%M:%S} {}", tp, item.message);
     if (!item.message.ends_with('\n')) {
       out.push_back('\n');
     }
@@ -1557,17 +1540,17 @@ std::string
 render_victory_announcement(const VictoryAnnouncementViewModel& vm) {
   std::string out = "*** Attention ***\n"
                     "This game of Galactic Bloodshed is now *over*\n";
-  std::format_to(std::back_inserter(out), "The big winner{}\n",
-                 vm.big_winners.size() == 1 ? " is" : "s are");
+  out += std::format("The big winner{}\n",
+                     vm.big_winners.size() == 1 ? " is" : "s are");
   for (const auto& winner : vm.big_winners) {
-    std::format_to(std::back_inserter(out), "*** [{:2d}] {:<30.30s} ***\n",
-                   winner.player, winner.name);
+    out +=
+        std::format("*** [{:2d}] {:<30.30s} ***\n", winner.player, winner.name);
   }
   if (!vm.lesser_winners.empty()) {
     out += "Lesser winners:\n";
     for (const auto& winner : vm.lesser_winners) {
-      std::format_to(std::back_inserter(out), "+++ [{:2d}] {:<30.30s} +++\n",
-                     winner.player, winner.name);
+      out += std::format("+++ [{:2d}] {:<30.30s} +++\n", winner.player,
+                         winner.name);
     }
   }
   return out;

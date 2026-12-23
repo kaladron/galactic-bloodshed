@@ -30,13 +30,13 @@ std::string format_factory_guns(const FactorySpecsViewModel& vm) {
 
 std::string render_factory_design_stats(const FactoryDesignStats& stats) {
   std::string out;
-  std::format_to(std::back_inserter(out),
-                 "The current cost of the ship is {} resources.\n"
-                 "The current base mass of the ship is {:.1f} - size is {}.\n"
-                 "Ship complexity is {:.1f} (you have {:.1f} engineering "
-                 "technology).\n",
-                 stats.build_cost, stats.base_mass, stats.design_size,
-                 stats.complexity, stats.race_tech);
+  out +=
+      std::format("The current cost of the ship is {} resources.\n"
+                  "The current base mass of the ship is {:.1f} - size is {}.\n"
+                  "Ship complexity is {:.1f} (you have {:.1f} engineering "
+                  "technology).\n",
+                  stats.build_cost, stats.base_mass, stats.design_size,
+                  stats.complexity, stats.race_tech);
   return out;
 }
 
@@ -46,9 +46,8 @@ std::string format_planet_build_error(const PlanetBuildError& err) {
   std::string out;
   switch (err.reason) {
     case PlanetBuildErrorReason::EnslavedByForeignPlayer:
-      std::format_to(std::back_inserter(out),
-                     "This planet is enslaved by player {}.\n",
-                     err.enslaving_player);
+      out += std::format("This planet is enslaved by player {}.\n",
+                         err.enslaving_player);
       break;
     case PlanetBuildErrorReason::NotAuthorizedInSystem:
       out = "You are not authorized in this system.\n";
@@ -86,16 +85,15 @@ std::string format_ship_build_error(ShipBuildError err) {
 std::string render_created_ship_summary(const CreatedShipSummary& summary) {
   std::string out;
   if (summary.previous_toxicity && summary.updated_toxicity) {
-    std::format_to(std::back_inserter(out),
-                   "Toxin concentration on planet was {}%, now {}%.\n",
-                   *summary.previous_toxicity, *summary.updated_toxicity);
+    out += std::format("Toxin concentration on planet was {}%, now {}%.\n",
+                       *summary.previous_toxicity, *summary.updated_toxicity);
   }
-  std::format_to(std::back_inserter(out),
-                 "{} built at a cost of {} resources.\nTechnology {:.1f}.\n",
-                 summary.ship_display, summary.build_cost, summary.tech);
+  out +=
+      std::format("{} built at a cost of {} resources.\nTechnology {:.1f}.\n",
+                  summary.ship_display, summary.build_cost, summary.tech);
   if (summary.landed_sector) {
-    std::format_to(std::back_inserter(out), "{} is on sector {}.\n",
-                   summary.ship_display, *summary.landed_sector);
+    out += std::format("{} is on sector {}.\n", summary.ship_display,
+                       *summary.landed_sector);
   }
   return out;
 }
@@ -115,15 +113,13 @@ render_initialized_ship_report(const InitializedShipReport& report) {
       break;
     case ShipType::OTYPE_STELE:
     case ShipType::OTYPE_GTELE:
-      std::format_to(std::back_inserter(out), "Telescope range is {:.2f}.\n",
-                     report.tele_range);
+      out += std::format("Telescope range is {:.2f}.\n", report.tele_range);
       break;
     default:
       break;
   }
   if (report.damage > 0) {
-    std::format_to(
-        std::back_inserter(out),
+    out += std::format(
         "Warning: This ship is constructed with a {}% damage level.\n",
         report.damage);
     if (!report.can_repair && report.has_crew_capacity) {
@@ -140,9 +136,8 @@ render_initialized_ship_report(const InitializedShipReport& report) {
     out += "This ship is robotic, and may not repair itself.\n";
   }
 
-  std::format_to(std::back_inserter(out),
-                 "Loaded with {} crew and {:.1f} fuel.\n", report.loaded_crew,
-                 report.loaded_fuel);
+  out += std::format("Loaded with {} crew and {:.1f} fuel.\n",
+                     report.loaded_crew, report.loaded_fuel);
   return out;
 }
 
@@ -241,7 +236,7 @@ std::string render_factory_specs(const FactorySpecsViewModel& vm) {
        (vm.has_cew && vm.cew) ? std::format("   Energy:    {:4d}", vm.cew)
                               : ""});
 
-  std::format_to(std::back_inserter(out), "{}\n", table.str());
+  out += std::format("{}\n", table.str());
 
   if (vm.race_tech < vm.complexity) {
     out += "Your engineering capability is not "
@@ -253,10 +248,9 @@ std::string render_factory_specs(const FactorySpecsViewModel& vm) {
 
 std::string render_factory_make_result(const FactoryMakeResult& vm) {
   std::string out;
-  std::format_to(std::back_inserter(out),
-                 "Factory designated to produce {}s.\n"
-                 "Design complexity {:.1f} ({:.1f}).\n",
-                 vm.ship_name, vm.stats.complexity, vm.stats.race_tech);
+  out += std::format("Factory designated to produce {}s.\n"
+                     "Design complexity {:.1f} ({:.1f}).\n",
+                     vm.ship_name, vm.stats.complexity, vm.stats.race_tech);
   if (vm.stats.complexity > vm.stats.race_tech) {
     out += "You can't produce this design yet!\n";
   }
@@ -429,19 +423,18 @@ std::string render_ship_spec_detail(const ShipSpecDetailViewModel& vm) {
     for (std::size_t m = 0; m < n; ++m) {
       const std::size_t remaining = n - (m + 1);
       if (remaining > 1) {
-        std::format_to(std::back_inserter(out), "{}, ", vm.builder_letters[m]);
+        out += std::format("{}, ", vm.builder_letters[m]);
       } else if (remaining == 1) {
-        std::format_to(std::back_inserter(out), "{} and ",
-                       vm.builder_letters[m]);
+        out += std::format("{} and ", vm.builder_letters[m]);
       } else {
-        std::format_to(std::back_inserter(out), "{} ", vm.builder_letters[m]);
+        out += std::format("{} ", vm.builder_letters[m]);
       }
     }
     out += "type ships.\n";
   }
   auto table = create_ship_spec_table();
   add_ship_spec_row(table, vm.spec);
-  std::format_to(std::back_inserter(out), "{}\n", table.str());
+  out += std::format("{}\n", table.str());
   return out;
 }
 

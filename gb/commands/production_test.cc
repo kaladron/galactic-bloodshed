@@ -85,6 +85,16 @@ void test_production_dispatch() {
   test::expect_contains(g.out.str(), "Bad location `#1`.");
   test::expect_false(g.out.str().contains("No such star"));
 
+  // Regression for libc++ 22 __container_inserter_buffer 256-byte overflow on
+  // std::format_to(std::back_inserter(out), ...).
+  for (const std::size_t len : {256uz, 512uz}) {
+    const std::string long_loc(len, 'A');
+    g.out.str("");
+    ctx.assert_dispatch_success(g, std::format("production {}", long_loc));
+    test::expect_contains(g.out.str(),
+                          std::format("Bad location `{}`.", long_loc));
+  }
+
   // 4. Unexplored star handling (all stars and specific planet via god)
   ctx.em.mutate_star(3, [](Star& s) { s.clear_explored_by(p1); });
   g.out.str("");

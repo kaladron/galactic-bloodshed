@@ -87,12 +87,11 @@ std::string render_ship_shot_short(const ShipShotResult& res) {
 std::string render_ship_shot_long(const ShipShotResult& res) {
   std::string out = render_ship_shot_short(res);
   if (res.weapon == ShipShotWeaponKind::Radiation) {
-    std::format_to(std::back_inserter(out),
-                   "\tAttack: {} radiation\n"
-                   "\t  Hits: {}\n"
-                   "\t   Rad: {}% for a total of {}%\n",
-                   res.strength, res.hits, res.radiation_dosage,
-                   res.total_radiation);
+    out += std::format("\tAttack: {} radiation\n"
+                       "\t  Hits: {}\n"
+                       "\t   Rad: {}% for a total of {}%\n",
+                       res.strength, res.hits, res.radiation_dosage,
+                       res.total_radiation);
     return out;
   }
 
@@ -115,58 +114,52 @@ std::string render_ship_shot_long(const ShipShotResult& res) {
     }
   }();
 
-  std::format_to(std::back_inserter(out),
-                 "\tAttack: {} {} at a range of {:.0f}\n"
-                 "\t  Hits: {}  {}% probability\n",
-                 res.strength, weapon_label, res.range, res.hits,
-                 res.hit_probability);
+  out += std::format("\tAttack: {} {} at a range of {:.0f}\n"
+                     "\t  Hits: {}  {}% probability\n",
+                     res.strength, weapon_label, res.range, res.hits,
+                     res.hit_probability);
 
   if (res.armor_reduced_to) {
-    std::format_to(std::back_inserter(out), "\t\tArmor reduced to {}\n",
-                   *res.armor_reduced_to);
+    out += std::format("\t\tArmor reduced to {}\n", *res.armor_reduced_to);
   }
   if (res.penetrations > 0) {
-    std::format_to(std::back_inserter(out),
-                   "\t\t{} penetrations  eff armor={} defense={} prob={:.3f}\n",
-                   res.penetrations, res.effective_armor, res.defense,
-                   res.penetration_probability);
+    out += std::format(
+        "\t\t{} penetrations  eff armor={} defense={} prob={:.3f}\n",
+        res.penetrations, res.effective_armor, res.defense,
+        res.penetration_probability);
   }
   if (res.critical.count > 0) {
     const auto& sys = res.critical.systems;
-    std::format_to(std::back_inserter(out),
-                   "\t\t{} CRITICAL hits do {}% damage\n"
-                   "\t\tSpecial systems damage: ",
-                   res.critical.count, res.critical.damage);
+    out += std::format("\t\t{} CRITICAL hits do {}% damage\n"
+                       "\t\tSpecial systems damage: ",
+                       res.critical.count, res.critical.damage);
     if (sys.cew_destroyed) out += "CEW ";
     if (sys.laser_destroyed) out += "Laser ";
     if (sys.cloak_destroyed) out += "Cloak ";
     if (sys.hyper_drive_destroyed) out += "Hyper-drive ";
     if (sys.reduced_max_speed) {
-      std::format_to(std::back_inserter(out), "Speed={} ",
-                     *sys.reduced_max_speed);
+      out += std::format("Speed={} ", *sys.reduced_max_speed);
     }
     if (sys.reduced_armor) {
-      std::format_to(std::back_inserter(out), "Armor={} ", *sys.reduced_armor);
+      out += std::format("Armor={} ", *sys.reduced_armor);
     }
     out += '\n';
   }
   if (res.damage > 0) {
-    std::format_to(std::back_inserter(out),
-                   "\tDamage: {}% damage for a total of {}%\n", res.damage,
-                   res.total_damage);
+    out += std::format("\tDamage: {}% damage for a total of {}%\n", res.damage,
+                       res.total_damage);
   }
   if (res.collateral.primary_guns_lost > 0 ||
       res.collateral.secondary_guns_lost > 0) {
-    std::format_to(std::back_inserter(out),
-                   "\t Other: {} primary/{} secondary guns destroyed\n",
-                   res.collateral.primary_guns_lost,
-                   res.collateral.secondary_guns_lost);
+    out += std::format("\t Other: {} primary/{} secondary guns destroyed\n",
+                       res.collateral.primary_guns_lost,
+                       res.collateral.secondary_guns_lost);
   }
   if (res.collateral.civilian_casualties > 0 ||
       res.collateral.military_casualties > 0) {
-    std::format_to(
-        std::back_inserter(out), "\tKilled: {} civ + {} mil casualties\n",
-        res.collateral.civilian_casualties, res.collateral.military_casualties);
+    out += std::format("\tKilled: {} civ + {} mil casualties\n",
+                       res.collateral.civilian_casualties,
+                       res.collateral.military_casualties);
   }
   return out;
 }
@@ -192,8 +185,8 @@ render_mine_planet_strike_telegram(const MineDetonationReport& report) {
   std::string out = std::format("{} detonated at {}\n", report.ship_display,
                                 report.orbit_display);
   if (report.planet_strike && report.planet_strike->sectors_destroyed > 0) {
-    std::format_to(std::back_inserter(out), " - {} sectors destroyed.",
-                   report.planet_strike->sectors_destroyed);
+    out += std::format(" - {} sectors destroyed.",
+                       report.planet_strike->sectors_destroyed);
   }
   out += '\n';
   return out;
@@ -259,8 +252,8 @@ std::string render_boarding_defender_telegram(const BoardingOutcomeReport& b) {
                   b.target_display, b.attacker_display, b.target_orbit_display,
                   b.defender_damage, b.attacker_damage);
   if (b.boobytrap_triggered) {
-    std::format_to(std::back_inserter(telegram),
-                   "(Your boobytrap gave them {}% damage.)\n", b.booby_damage);
+    telegram +=
+        std::format("(Your boobytrap gave them {}% damage.)\n", b.booby_damage);
   }
   if (!b.attacker_alive) {
     telegram += "              Their ship DESTROYED!!!\n";
@@ -284,11 +277,10 @@ std::string render_boarding_defender_telegram(const BoardingOutcomeReport& b) {
   } else {
     telegram += "Your ship was weakened too much!\n";
   }
-  std::format_to(std::back_inserter(telegram),
-                 "Casualties: Yours: {} mil/{} civ    Theirs: {} {}\n",
-                 b.defender_mil_casualties, b.defender_civ_casualties,
-                 b.attacker_casualties,
-                 b.what == PopulationType::MIL ? "mil" : "civ");
+  telegram += std::format("Casualties: Yours: {} mil/{} civ    Theirs: {} {}\n",
+                          b.defender_mil_casualties, b.defender_civ_casualties,
+                          b.attacker_casualties,
+                          b.what == PopulationType::MIL ? "mil" : "civ");
   return telegram;
 }
 
@@ -326,16 +318,16 @@ std::string render_boarding_outcome(const BoardingOutcomeReport& b) {
     out += "Hyper-drive deactivated.\n";
   }
   if (b.boobytrap_triggered) {
-    std::format_to(std::back_inserter(out),
-                   "Their boobytrap gave you {}% damage!)\n", b.booby_damage);
+    out +=
+        std::format("Their boobytrap gave you {}% damage!)\n", b.booby_damage);
   }
-  std::format_to(std::back_inserter(out), "Damage taken:  You: {}% (now {}%)\n",
-                 b.attacker_damage, b.attacker_total_damage);
+  out += std::format("Damage taken:  You: {}% (now {}%)\n", b.attacker_damage,
+                     b.attacker_total_damage);
   if (!b.attacker_alive) {
     out += "              YOUR SHIP WAS DESTROYED!!!\n";
   }
-  std::format_to(std::back_inserter(out), "              Them: {}% (now {}%)\n",
-                 b.defender_damage, b.defender_total_damage);
+  out += std::format("              Them: {}% (now {}%)\n", b.defender_damage,
+                     b.defender_total_damage);
   if (!b.defender_alive) {
     out += "              Their ship DESTROYED!!!  Boarders are dead.\n";
   }
@@ -343,8 +335,7 @@ std::string render_boarding_outcome(const BoardingOutcomeReport& b) {
     if (b.captured) {
       out += "VICTORY! the ship is yours!\n";
       if (b.surviving_boarders > 0) {
-        std::format_to(std::back_inserter(out), "{} boarders move in.\n",
-                       b.surviving_boarders);
+        out += std::format("{} boarders move in.\n", b.surviving_boarders);
       }
       out += render_captured_ships_report(b.captured_ships);
     } else if (b.defender_has_remaining_crew) {
@@ -360,11 +351,10 @@ std::string render_boarding_outcome(const BoardingOutcomeReport& b) {
   } else {
     out += "The assault weakened their ship too much!\n";
   }
-  std::format_to(std::back_inserter(out),
-                 "Crew casualties: Yours: {} {}    Theirs: {} mil/{} civ\n",
-                 b.attacker_casualties,
-                 b.what == PopulationType::MIL ? "mil" : "civ",
-                 b.defender_mil_casualties, b.defender_civ_casualties);
+  out += std::format("Crew casualties: Yours: {} {}    Theirs: {} mil/{} civ\n",
+                     b.attacker_casualties,
+                     b.what == PopulationType::MIL ? "mil" : "civ",
+                     b.defender_mil_casualties, b.defender_civ_casualties);
   return out;
 }
 
@@ -425,13 +415,12 @@ std::string render_fire_error(const FireError& err) {
   std::string out;
   if (err.cew_strength > 0 &&
       err.reason != FireErrorReason::InsufficientCewFuel) {
-    std::format_to(std::back_inserter(out), "CEW strength {}.\n",
-                   err.cew_strength);
+    out += std::format("CEW strength {}.\n", err.cew_strength);
   }
   if (err.clamped_strength) {
-    std::format_to(std::back_inserter(out), "{} set to {}\n",
-                   err.clamped_is_laser ? "Laser strength" : "Guns",
-                   *err.clamped_strength);
+    out += std::format("{} set to {}\n",
+                       err.clamped_is_laser ? "Laser strength" : "Guns",
+                       *err.clamped_strength);
   }
   out += render_fire_error_reason(err);
   return out;
@@ -440,13 +429,12 @@ std::string render_fire_error(const FireError& err) {
 std::string render_fire_ship_result(const FireShipResult& res) {
   std::string out;
   if (res.cew_strength) {
-    std::format_to(std::back_inserter(out), "CEW strength {}.\n",
-                   *res.cew_strength);
+    out += std::format("CEW strength {}.\n", *res.cew_strength);
   }
   if (res.clamped_strength) {
-    std::format_to(std::back_inserter(out), "{} set to {}\n",
-                   res.clamped_is_laser ? "Laser strength" : "Guns",
-                   *res.clamped_strength);
+    out += std::format("{} set to {}\n",
+                       res.clamped_is_laser ? "Laser strength" : "Guns",
+                       *res.clamped_strength);
   }
   out += render_ship_combat_exchange(res.exchange);
   return out;
@@ -548,7 +536,7 @@ std::string render_tactical(const TacticalViewModel& vm) {
                             std::format("{}", h.fuel), "", "", "", ""});
     }
 
-    std::format_to(std::back_inserter(out), "\n{}\n", header_table.str());
+    out += std::format("\n{}\n", header_table.str());
 
     if (entry.targets.empty()) {
       continue;
@@ -584,7 +572,7 @@ std::string render_tactical(const TacticalViewModel& vm) {
       }
     }
 
-    std::format_to(std::back_inserter(out), "\n{}\n", tactical_table.str());
+    out += std::format("\n{}\n", tactical_table.str());
   }
   return out;
 }
@@ -655,20 +643,18 @@ std::string render_sector_ground_assault(const SectorGroundAssaultResult& res) {
       res.initial_defender_mil, res.attack_strength, res.defense_strength);
 
   if (res.attacker_absorbed_bodies) {
-    std::format_to(std::back_inserter(out), "{} alien bodies absorbed.\n",
-                   res.absorbed_bodies);
+    out += std::format("{} alien bodies absorbed.\n", res.absorbed_bodies);
   } else if (res.defender_absorbed_bodies) {
-    std::format_to(std::back_inserter(out),
-                   "Metamorphs have absorbed {} bodies!!!\n",
-                   res.absorbed_bodies);
+    out += std::format("Metamorphs have absorbed {} bodies!!!\n",
+                       res.absorbed_bodies);
   }
 
   if (res.attacker_won) {
     out += "VICTORY! The sector is yours!\n";
     if (res.surviving_attackers > 0) {
-      std::format_to(
-          std::back_inserter(out), "{} {} move in.\n", res.surviving_attackers,
-          res.attacker_type == PopulationType::CIV ? "civilians" : "troops");
+      out += std::format("{} {} move in.\n", res.surviving_attackers,
+                         res.attacker_type == PopulationType::CIV ? "civilians"
+                                                                  : "troops");
     }
   } else {
     out += "The invasion was repulsed; try again.\n";
@@ -678,10 +664,9 @@ std::string render_sector_ground_assault(const SectorGroundAssaultResult& res) {
     out += "Oh no! They killed your party to the last man!\n";
   }
 
-  std::format_to(std::back_inserter(out),
-                 "Casualties: You: {} {}, Them: {} civ/{} mil\n",
-                 res.attacker_casualties, unit_short,
-                 res.defender_civ_casualties, res.defender_mil_casualties);
+  out += std::format("Casualties: You: {} {}, Them: {} civ/{} mil\n",
+                     res.attacker_casualties, unit_short,
+                     res.defender_civ_casualties, res.defender_mil_casualties);
   return out;
 }
 
@@ -707,11 +692,11 @@ render_sector_ground_assault_telegram(const SectorGroundAssaultResult& res) {
   if (res.all_origin_forces_wiped) {
     telegram += "You killed all of them!\n";
   }
-  std::format_to(std::back_inserter(telegram),
-                 "Casualties: You: {} civ/{} mil, Them: {} {}\n",
-                 res.defender_civ_casualties, res.defender_mil_casualties,
-                 res.attacker_casualties,
-                 res.attacker_type == PopulationType::CIV ? "civ" : "mil");
+  telegram +=
+      std::format("Casualties: You: {} civ/{} mil, Them: {} {}\n",
+                  res.defender_civ_casualties, res.defender_mil_casualties,
+                  res.attacker_casualties,
+                  res.attacker_type == PopulationType::CIV ? "civ" : "mil");
   return telegram;
 }
 
@@ -732,8 +717,7 @@ std::string render_move_popn_result(const MovePopnResult& res) {
   const std::string_view moved_label =
       res.what == PopulationType::CIV ? "population" : "troops";
   for (const auto& step : res.steps) {
-    std::format_to(std::back_inserter(out), "{} {} moved.\n", step.moved_people,
-                   moved_label);
+    out += std::format("{} {} moved.\n", step.moved_people, moved_label);
     if (step.assault) {
       out += render_sector_ground_assault(*step.assault);
     }
@@ -745,29 +729,26 @@ std::string render_move_popn_result(const MovePopnResult& res) {
       out += "Finished.\n";
       break;
     case MovePopnStopReason::SectorNotOwned:
-      std::format_to(std::back_inserter(out), "You don't own sector {}!\n",
-                     res.stop_coords);
+      out += std::format("You don't own sector {}!\n", res.stop_coords);
       break;
     case MovePopnStopReason::IllegalTargetCoordinates:
-      std::format_to(std::back_inserter(out), "Illegal coordinates {}.\n",
-                     res.stop_coords);
+      out += std::format("Illegal coordinates {}.\n", res.stop_coords);
       break;
     case MovePopnStopReason::NonAdjacentMove:
       out += "Illegal move - to adjacent sectors only!\n";
       break;
     case MovePopnStopReason::InvalidPopulationCount:
-      std::format_to(std::back_inserter(out), "Bad value - {} {} in [{}]\n",
-                     res.available_popn,
-                     res.what == PopulationType::CIV ? "civilians" : "troops",
-                     res.stop_coords);
+      out +=
+          std::format("Bad value - {} {} in [{}]\n", res.available_popn,
+                      res.what == PopulationType::CIV ? "civilians" : "troops",
+                      res.stop_coords);
       break;
     case MovePopnStopReason::AttackAbortedByMechs:
       out += "Attack aborted.\n";
       break;
     case MovePopnStopReason::InsufficientAp:
-      std::format_to(std::back_inserter(out),
-                     "You don't have {} action points there.\n",
-                     res.required_ap);
+      out += std::format("You don't have {} action points there.\n",
+                         res.required_ap);
       break;
   }
   return out;
@@ -782,14 +763,13 @@ std::string render_for_mode(UiMode mode, const MovePopnResult& vm) {
 std::string format_bombard_error(const BombardError& err) {
   std::string out;
   if (err.clamped_strength) {
-    std::format_to(std::back_inserter(out), "{} set to {}\n",
-                   err.clamped_is_laser ? "Laser strength" : "Guns",
-                   *err.clamped_strength);
+    out += std::format("{} set to {}\n",
+                       err.clamped_is_laser ? "Laser strength" : "Guns",
+                       *err.clamped_strength);
   }
   switch (err.reason) {
     case BombardErrorReason::ShipIrradiated:
-      std::format_to(std::back_inserter(out),
-                     "{} is irradiated and inactive.\n", err.ship_display);
+      out += std::format("{} is irradiated and inactive.\n", err.ship_display);
       break;
     case BombardErrorReason::NotInPlanetOrbit:
       out += "You must be in orbit around a planet to bombard.\n";
@@ -826,9 +806,9 @@ std::string format_bombard_error(const BombardError& err) {
 std::string render_bombard_ship_result(const BombardShipResult& res) {
   std::string out;
   if (res.clamped_strength) {
-    std::format_to(std::back_inserter(out), "{} set to {}\n",
-                   res.clamped_is_laser ? "Laser strength" : "Guns",
-                   *res.clamped_strength);
+    out += std::format("{} set to {}\n",
+                       res.clamped_is_laser ? "Laser strength" : "Guns",
+                       *res.clamped_strength);
   }
   if (res.bomber_overload) {
     out += "No attack.\n";
@@ -1009,21 +989,18 @@ std::string render_capture_defender_telegram(const LandedBoardingResult& res) {
                   res.sector_owner);
 
   if (res.booby_damage > 0) {
-    std::format_to(std::back_inserter(telegram),
-                   "Booby trap triggered causing {}% damage.\n",
-                   res.booby_damage);
+    telegram += std::format("Booby trap triggered causing {}% damage.\n",
+                            res.booby_damage);
   }
   if (res.ship_damage > 0) {
-    std::format_to(std::back_inserter(telegram),
-                   "Total damage: {}% (now {}%)\n", res.ship_damage,
-                   res.ship_total_damage);
+    telegram += std::format("Total damage: {}% (now {}%)\n", res.ship_damage,
+                            res.ship_total_damage);
   }
   if (!res.ship_alive) {
     telegram += "              YOUR SHIP WAS DESTROYED!!!\n";
   }
   if (res.captured) {
-    std::format_to(std::back_inserter(telegram), "{} CAPTURED!\n",
-                   res.ship_display);
+    telegram += std::format("{} CAPTURED!\n", res.ship_display);
   } else if (res.defender_has_remaining_crew) {
     telegram += "You fought them off!\n";
   }
@@ -1032,11 +1009,11 @@ std::string render_capture_defender_telegram(const LandedBoardingResult& res) {
   }
   if (res.attacker_casualties || res.defender_civ_casualties ||
       res.defender_mil_casualties) {
-    std::format_to(std::back_inserter(telegram),
-                   "Casualties: Yours: {} civ/{} mil, Theirs: {} {}\n",
-                   res.defender_civ_casualties, res.defender_mil_casualties,
-                   res.attacker_casualties,
-                   res.what == PopulationType::CIV ? "civ" : "mil");
+    telegram +=
+        std::format("Casualties: Yours: {} civ/{} mil, Theirs: {} {}\n",
+                    res.defender_civ_casualties, res.defender_mil_casualties,
+                    res.attacker_casualties,
+                    res.what == PopulationType::CIV ? "civ" : "mil");
   }
   return telegram;
 }
@@ -1052,33 +1029,28 @@ std::string render_capture_news(const LandedBoardingResult& res) {
 std::string render_capture_result(const LandedBoardingResult& res) {
   std::string out;
   if (res.allied_warning) {
-    std::format_to(std::back_inserter(out),
-                   "Boarding the ship of your ally, {}\n",
-                   res.defender_race_name);
+    out += std::format("Boarding the ship of your ally, {}\n",
+                       res.defender_race_name);
   }
   if (res.had_defenders) {
-    std::format_to(std::back_inserter(out),
-                   "Attack strength: {:.2f}     Defense strength: {:.2f}\n",
-                   res.attack_strength, res.defense_strength);
+    out += std::format("Attack strength: {:.2f}     Defense strength: {:.2f}\n",
+                       res.attack_strength, res.defense_strength);
   }
   if (res.booby_damage > 0) {
-    std::format_to(std::back_inserter(out),
-                   "Booby trap triggered causing {}% damage.\n",
-                   res.booby_damage);
+    out += std::format("Booby trap triggered causing {}% damage.\n",
+                       res.booby_damage);
   }
   if (res.ship_damage > 0) {
-    std::format_to(std::back_inserter(out),
-                   "Damage inflicted:  Them: {}% (now {}%)\n", res.ship_damage,
-                   res.ship_total_damage);
+    out += std::format("Damage inflicted:  Them: {}% (now {}%)\n",
+                       res.ship_damage, res.ship_total_damage);
   }
   if (!res.ship_alive) {
     out += "              Their ship DESTROYED!!!\n";
   }
   if (res.captured) {
     out += "VICTORY! The ship is yours!\n";
-    std::format_to(std::back_inserter(out), "{} {} move in.\n",
-                   res.boarders_moved_in,
-                   res.what == PopulationType::CIV ? "boarders" : "troops");
+    out += std::format("{} {} move in.\n", res.boarders_moved_in,
+                       res.what == PopulationType::CIV ? "boarders" : "troops");
     out += render_captured_ships_report(res.captured_ships);
   } else if (res.defender_has_remaining_crew) {
     out += "The boarding was repulsed; try again.\n";
@@ -1092,11 +1064,11 @@ std::string render_capture_result(const LandedBoardingResult& res) {
   }
   if (res.attacker_casualties || res.defender_civ_casualties ||
       res.defender_mil_casualties) {
-    std::format_to(std::back_inserter(out),
-                   "Casualties: Yours: {} {}, Theirs: {} civ/{} mil\n",
-                   res.attacker_casualties,
-                   res.what == PopulationType::CIV ? "civ" : "mil",
-                   res.defender_civ_casualties, res.defender_mil_casualties);
+    out +=
+        std::format("Casualties: Yours: {} {}, Theirs: {} civ/{} mil\n",
+                    res.attacker_casualties,
+                    res.what == PopulationType::CIV ? "civ" : "mil",
+                    res.defender_civ_casualties, res.defender_mil_casualties);
   }
   return out;
 }
@@ -1137,12 +1109,10 @@ std::string render_mirror_ship_strike(const MirrorShipStrikeNotice& vm) {
   std::string out =
       std::format("{} aimed at {}\n", vm.mirror_display, vm.target_display);
   if (vm.damage_applied > 0) {
-    std::format_to(std::back_inserter(out), "{}% damage done.\n",
-                   vm.damage_applied);
+    out += std::format("{}% damage done.\n", vm.damage_applied);
   }
   if (vm.destroyed) {
-    std::format_to(std::back_inserter(out), "{} DESTROYED!!!\n",
-                   vm.target_display);
+    out += std::format("{} DESTROYED!!!\n", vm.target_display);
   }
   return out;
 }

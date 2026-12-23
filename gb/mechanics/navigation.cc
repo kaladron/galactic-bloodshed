@@ -112,8 +112,7 @@ namespace {
     return false;
   }
   s.set_land_coords(dest_coords);
-  std::format_to(std::back_inserter(telegram), "\t\tLanded on sector {}\n",
-                 s.land_coords());
+  telegram += std::format("\t\tLanded on sector {}\n", s.land_coords());
   const auto& star = *em.peek_star(s.storbits());
   s.set_coordinates(p.absolute_coordinates(star));
   s.consume_fuel(fuel);
@@ -131,25 +130,25 @@ void merchant_load_cargo(Ship& s, Colony& colony, const CommodityManifest& load,
     const resource_t amount =
         colony.withdraw_up_to(CommodType::FUEL, s.available_fuel_capacity());
     s.add_fuel(amount);
-    std::format_to(std::back_inserter(telegram), "{}f ", amount);
+    telegram += std::format("{}f ", amount);
   }
   if (load.resources) {
     const resource_t amount = colony.withdraw_up_to(
         CommodType::RESOURCE, s.available_resource_capacity());
     s.add_resource(amount);
-    std::format_to(std::back_inserter(telegram), "{}r ", amount);
+    telegram += std::format("{}r ", amount);
   }
   if (load.crystals) {
     const resource_t amount = colony.withdraw_up_to(
         CommodType::CRYSTAL, s.available_crystals_capacity());
     s.add_crystals(amount);
-    std::format_to(std::back_inserter(telegram), "{}x ", amount);
+    telegram += std::format("{}x ", amount);
   }
   if (load.destruct) {
     const resource_t amount = colony.withdraw_up_to(
         CommodType::DESTRUCT, s.available_destruct_capacity());
     s.add_destruct(amount);
-    std::format_to(std::back_inserter(telegram), "{}d ", amount);
+    telegram += std::format("{}d ", amount);
   }
   telegram += "loaded\n";
 }
@@ -163,25 +162,25 @@ void merchant_unload_cargo(Ship& s, Colony& colony,
   if (unload.fuel) {
     const resource_t amount = s.fuel_units();
     colony.deposit(CommodType::FUEL, amount);
-    std::format_to(std::back_inserter(telegram), "{}f ", amount);
+    telegram += std::format("{}f ", amount);
     s.consume_fuel(amount);
   }
   if (unload.resources) {
     const resource_t amount = s.resource();
     colony.deposit(CommodType::RESOURCE, amount);
-    std::format_to(std::back_inserter(telegram), "{}r ", amount);
+    telegram += std::format("{}r ", amount);
     s.consume_resource(amount);
   }
   if (unload.crystals) {
     const resource_t amount = s.crystals();
     colony.deposit(CommodType::CRYSTAL, amount);
-    std::format_to(std::back_inserter(telegram), "{}x ", amount);
+    telegram += std::format("{}x ", amount);
     s.consume_crystals(amount);
   }
   if (unload.destruct) {
     const resource_t amount = s.destruct();
     colony.deposit(CommodType::DESTRUCT, amount);
-    std::format_to(std::back_inserter(telegram), "{}d ", amount);
+    telegram += std::format("{}d ", amount);
     s.consume_destruct(amount);
   }
   telegram += "unloaded\n";
@@ -202,8 +201,8 @@ void merchant_launch_to_next_stop(EntityManager& em, Ship& s, const Planet& p,
   s.launch_to_orbit(ScopeLevel::LEVEL_PLAN);
   s.set_planet_destination(dest->star(), dest->planet());
   s.consume_fuel(fuel);
-  std::format_to(std::back_inserter(telegram), "\t\tDestination set to {}\n",
-                 format_ship_dest(em, s));
+  telegram +=
+      std::format("\t\tDestination set to {}\n", format_ship_dest(em, s));
   if (s.hyper_drive().has && s.storbits() != s.deststar()) {
     s.discharge_hyperdrive();
     s.engage_hyperdrive();
@@ -547,9 +546,8 @@ void explore_arrived_planet(EntityManager& em, const Ship& s,
 void handle_planet_landing_distance(EntityManager& em, Ship& s,
                                     starnum_t deststar, planetnum_t destpnum,
                                     bool checking_fuel, std::string& telegram) {
-  std::format_to(std::back_inserter(telegram),
-                 "{} within landing distance of {}.", s,
-                 prin_ship_orbits(em, s));
+  telegram += std::format("{} within landing distance of {}.", s,
+                          prin_ship_orbits(em, s));
   em.mutate_planet(deststar, destpnum, [&](Planet& dpl_planet) {
     const bool merch =
         checking_fuel ? false : do_merchant(em, s, dpl_planet, telegram);
@@ -579,8 +577,7 @@ void handle_planet_arrival(EntityManager& em, Ship& s, starnum_t deststar,
     handle_planet_landing_distance(em, s, deststar, destpnum, checking_fuel,
                                    telegram);
   } else {
-    std::format_to(std::back_inserter(telegram), "{} arriving at {}.", s,
-                   prin_ship_orbits(em, s));
+    telegram += std::format("{} arriving at {}.", s, prin_ship_orbits(em, s));
   }
   if (s.type() == ShipType::STYPE_OAP) {
     telegram += "\nEnslavement of the planet is now possible.";

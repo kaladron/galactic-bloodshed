@@ -17,15 +17,13 @@ namespace GB::presentation {
 std::string render_trip_estimate(const TripEstimate& est) {
   std::string out;
   if (est.launch_gravity_fuel > 0.00) {
-    std::format_to(
-        std::back_inserter(out),
+    out += std::format(
         "Total Distance = {:.2f}   Number of Segments = {}\nFuel = {:.2f} "
         "({:.2f} used to launch from {})\n  ",
         est.distance, est.segments, est.fuel_used, est.launch_gravity_fuel,
         est.launch_planet_name);
   } else {
-    std::format_to(
-        std::back_inserter(out),
+    out += std::format(
         "Total Distance = {:.2f}   Number of Segments = {}\nFuel = {:.2f}   ",
         est.distance, est.segments, est.fuel_used);
   }
@@ -39,8 +37,8 @@ std::string render_trip_estimate(const TripEstimate& est) {
              "discrepancy.\n";
       break;
     case ArrivalTimeStatus::Available: {
-      std::format_to(std::back_inserter(out), "ESTIMATED Arrival Time: {}\n",
-                     format_timestamp(est.estimated_arrival_time));
+      out += std::format("ESTIMATED Arrival Time: {}\n",
+                         format_timestamp(est.estimated_arrival_time));
       break;
     }
   }
@@ -50,8 +48,7 @@ std::string render_trip_estimate(const TripEstimate& est) {
 std::string render_captured_ships_report(const CapturedShipsReport& report) {
   std::string out;
   for (const auto& ship : report.captured_ships) {
-    std::format_to(std::back_inserter(out), "{} CAPTURED!\n",
-                   ship.ship_display);
+    out += std::format("{} CAPTURED!\n", ship.ship_display);
   }
   return out;
 }
@@ -187,18 +184,18 @@ std::string render_order_update(const OrderUpdate& update) {
     case OrderUpdateNotice::None:
       break;
     case OrderUpdateNotice::SpeedClamped:
-      std::format_to(std::back_inserter(out),
-                     "Warning: {} max speed is {} (requested {}); speed set to "
-                     "{}.\n",
-                     update.ship_display, update.effective_speed,
-                     update.requested_speed, update.effective_speed);
+      out += std::format(
+          "Warning: {} max speed is {} (requested {}); speed set to "
+          "{}.\n",
+          update.ship_display, update.effective_speed, update.requested_speed,
+          update.effective_speed);
       break;
     case OrderUpdateNotice::SalvoClamped:
-      std::format_to(std::back_inserter(out),
-                     "Warning: {} max salvo is {} (requested {}); salvo set to "
-                     "{}.\n",
-                     update.ship_display, update.effective_salvo,
-                     update.requested_salvo, update.effective_salvo);
+      out += std::format(
+          "Warning: {} max salvo is {} (requested {}); salvo set to "
+          "{}.\n",
+          update.ship_display, update.effective_salvo, update.requested_salvo,
+          update.effective_salvo);
       break;
     case OrderUpdateNotice::MineArmed:
       out += "Mine armed and ready.\n";
@@ -213,21 +210,18 @@ std::string render_order_update(const OrderUpdate& update) {
       out += "No longer receiving.\n";
       break;
     case OrderUpdateNotice::MoveTruncatedLength:
-      std::format_to(std::back_inserter(out),
-                     "Warning: that is more than {} moves.\n"
-                     "These move orders have been truncated.\n",
-                     update.max_moves);
+      out += std::format("Warning: that is more than {} moves.\n"
+                         "These move orders have been truncated.\n",
+                         update.max_moves);
       break;
     case OrderUpdateNotice::MoveTruncatedAfterModeChar:
-      std::format_to(
-          std::back_inserter(out),
+      out += std::format(
           "Warning: '{}' should be the last character in the move order.\n"
           "These move orders have been truncated.\n",
           update.truncated_after_char);
       break;
     case OrderUpdateNotice::TransportTargetSet:
-      std::format_to(std::back_inserter(out), "Target ship is {}.\n",
-                     update.target_ship);
+      out += std::format("Target ship is {}.\n", update.target_ship);
       break;
     case OrderUpdateNotice::Aimed:
       switch (update.survey_outcome) {
@@ -240,35 +234,29 @@ std::string render_order_update(const OrderUpdate& update) {
           out += "You can't see anything of use there.\n";
           break;
         case TelescopeSurveyOutcome::StarSurveyed:
-          std::format_to(std::back_inserter(out),
-                         "Star {}\nSurveyed, distance {}.\n", update.aim_target,
-                         update.survey_distance);
+          out += std::format("Star {}\nSurveyed, distance {}.\n",
+                             update.aim_target, update.survey_distance);
           break;
         case TelescopeSurveyOutcome::StarTooFar:
-          std::format_to(std::back_inserter(out),
-                         "Star {}\nToo far to see ({}, max {}).\n",
-                         update.aim_target, update.survey_distance,
-                         update.tele_range);
+          out += std::format("Star {}\nToo far to see ({}, max {}).\n",
+                             update.aim_target, update.survey_distance,
+                             update.tele_range);
           break;
         case TelescopeSurveyOutcome::PlanetSurveyed:
-          std::format_to(std::back_inserter(out),
-                         "Planet {}\nSurveyed, distance {}.\n",
-                         update.aim_target, update.survey_distance);
+          out += std::format("Planet {}\nSurveyed, distance {}.\n",
+                             update.aim_target, update.survey_distance);
           break;
         case TelescopeSurveyOutcome::PlanetTooFar:
-          std::format_to(std::back_inserter(out),
-                         "Planet {}\nToo far to see ({}, max {}).\n",
-                         update.aim_target, update.survey_distance,
-                         update.tele_range);
+          out += std::format("Planet {}\nToo far to see ({}, max {}).\n",
+                             update.aim_target, update.survey_distance,
+                             update.tele_range);
           break;
       }
-      std::format_to(std::back_inserter(out), "Aimed at {}\n",
-                     update.aim_target);
+      out += std::format("Aimed at {}\n", update.aim_target);
       break;
     case OrderUpdateNotice::FactoryActivated:
-      std::format_to(std::back_inserter(out),
-                     "Factory activated at a cost of {} resources.\n",
-                     update.factory_activation_cost);
+      out += std::format("Factory activated at a cost of {} resources.\n",
+                         update.factory_activation_cost);
       break;
   }
   return out;
@@ -286,9 +274,8 @@ std::string render_ship_order_status(const ShipOrderStatus& status) {
       status.navigation_options, status.specialty_options);
 
   if (status.has_hyperdrive_jump) {
-    std::format_to(std::back_inserter(out),
-                   "  *** distance {:.0f} - jump will cost {:.1f}f ***\n",
-                   status.jump_distance, status.jump_fuel_cost);
+    out += std::format("  *** distance {:.0f} - jump will cost {:.1f}f ***\n",
+                       status.jump_distance, status.jump_fuel_cost);
     if (status.insufficient_fuel_capacity) {
       out += "Your ship cannot carry enough fuel to do this jump.\n";
     }
@@ -348,8 +335,8 @@ std::string render_proj_fuel(const ProjFuelViewModel& vm) {
     out += render_trip_estimate(*vm.current_estimate);
   }
 
-  std::format_to(std::back_inserter(out), "At Optimum Fuel Level ({:.2f}f):\n",
-                 vm.optimum_fuel_level);
+  out +=
+      std::format("At Optimum Fuel Level ({:.2f}f):\n", vm.optimum_fuel_level);
   if (!vm.optimum_estimate) {
     out += "The ship will not be able to complete the trip.\n";
   } else {
@@ -374,48 +361,46 @@ render_alien_sector_assault(const AlienSectorAssaultResult& assault) {
 
   const std::string_view pop_label =
       (assault.attacker_type == PopulationType::CIV) ? "civ" : "mil";
-  std::format_to(std::back_inserter(out), "{} {} unloaded...\n",
-                 assault.unloaded_people, pop_label);
-  std::format_to(std::back_inserter(out), "Crew compliment {} civ  {} mil\n",
-                 assault.ship_civ_after_unload, assault.ship_mil_after_unload);
-  std::format_to(std::back_inserter(out), "{} {} assault {} civ/{} mil\n",
-                 assault.unloaded_people, pop_label,
-                 assault.initial_defender_civ, assault.initial_defender_mil);
-  std::format_to(std::back_inserter(out), "Attack: {:.2f}   Defense: {:.2f}.\n",
-                 assault.attack_strength, assault.defense_strength);
+  out += std::format("{} {} unloaded...\n", assault.unloaded_people, pop_label);
+  out +=
+      std::format("Crew compliment {} civ  {} mil\n",
+                  assault.ship_civ_after_unload, assault.ship_mil_after_unload);
+  out += std::format("{} {} assault {} civ/{} mil\n", assault.unloaded_people,
+                     pop_label, assault.initial_defender_civ,
+                     assault.initial_defender_mil);
+  out += std::format("Attack: {:.2f}   Defense: {:.2f}.\n",
+                     assault.attack_strength, assault.defense_strength);
 
   if (assault.defender_wiped_out) {
     if (assault.attacker_absorbed_bodies) {
-      std::format_to(std::back_inserter(out), "{} alien bodies absorbed.\n",
-                     assault.absorbed_bodies);
+      out +=
+          std::format("{} alien bodies absorbed.\n", assault.absorbed_bodies);
     }
   } else {
     if (assault.defender_absorbed_bodies) {
-      std::format_to(std::back_inserter(out),
-                     "Metamorphs have absorbed {} bodies!!!\n",
-                     assault.absorbed_bodies);
+      out += std::format("Metamorphs have absorbed {} bodies!!!\n",
+                         assault.absorbed_bodies);
     }
-    std::format_to(std::back_inserter(out), "Loading {} {}\n",
-                   assault.surviving_attackers, pop_label);
+    out +=
+        std::format("Loading {} {}\n", assault.surviving_attackers, pop_label);
   }
 
   if (assault.attacker_won) {
     out += "VICTORY! The sector is yours!\n";
     if (assault.surviving_attackers > 0) {
-      std::format_to(std::back_inserter(out), "{} {} move in.\n",
-                     assault.surviving_attackers,
-                     assault.attacker_type == PopulationType::CIV ? "civilians"
-                                                                  : "troops");
+      out +=
+          std::format("{} {} move in.\n", assault.surviving_attackers,
+                      assault.attacker_type == PopulationType::CIV ? "civilians"
+                                                                   : "troops");
     }
   } else {
     out += "DEFEAT!  Your assault was repulsed.\n";
   }
 
-  std::format_to(std::back_inserter(out),
-                 "Crew casualties: Yours: {} {}    Theirs: {} mil/{} civ\n",
-                 assault.attacker_casualties, pop_label,
-                 assault.defender_mil_casualties,
-                 assault.defender_civ_casualties);
+  out += std::format("Crew casualties: Yours: {} {}    Theirs: {} mil/{} civ\n",
+                     assault.attacker_casualties, pop_label,
+                     assault.defender_mil_casualties,
+                     assault.defender_civ_casualties);
   return out;
 }
 
@@ -471,16 +456,13 @@ void append_boobytrap_status(std::string& out, std::string_view ship_display,
     case BoobytrapStatus::Unchanged:
       break;
     case BoobytrapStatus::Armed:
-      std::format_to(std::back_inserter(out), "\n{} now boobytrapped.\n",
-                     ship_display);
+      out += std::format("\n{} now boobytrapped.\n", ship_display);
       break;
     case BoobytrapStatus::StillArmed:
-      std::format_to(std::back_inserter(out), "\n{} still boobytrapped.\n",
-                     ship_display);
+      out += std::format("\n{} still boobytrapped.\n", ship_display);
       break;
     case BoobytrapStatus::Disarmed:
-      std::format_to(std::back_inserter(out), "\n{} no longer boobytrapped.\n",
-                     ship_display);
+      out += std::format("\n{} no longer boobytrapped.\n", ship_display);
       break;
   }
 }
@@ -495,30 +477,25 @@ void append_cargo_transfer_summary(std::string& out, ShipCargoType commodity,
                                    BoobytrapStatus boobytrap) {
   switch (commodity) {
     case ShipCargoType::Crew:
-      std::format_to(std::back_inserter(out),
-                     "crew complement of {} is now {}.\n", ship_display,
-                     resulting_popn);
+      out += std::format("crew complement of {} is now {}.\n", ship_display,
+                         resulting_popn);
       break;
     case ShipCargoType::Troops:
-      std::format_to(std::back_inserter(out),
-                     "troop complement of {} is now {}.\n", ship_display,
-                     resulting_troops);
+      out += std::format("troop complement of {} is now {}.\n", ship_display,
+                         resulting_troops);
       break;
     case ShipCargoType::Destruct:
-      std::format_to(std::back_inserter(out), "{} destruct transferred.\n",
-                     amount);
+      out += std::format("{} destruct transferred.\n", amount);
       append_boobytrap_status(out, ship_display, boobytrap);
       break;
     case ShipCargoType::Crystal:
-      std::format_to(std::back_inserter(out), "{} crystal(s) transferred.\n",
-                     amount);
+      out += std::format("{} crystal(s) transferred.\n", amount);
       break;
     case ShipCargoType::Fuel:
-      std::format_to(std::back_inserter(out), "{} fuel transferred.\n", amount);
+      out += std::format("{} fuel transferred.\n", amount);
       break;
     case ShipCargoType::Resource:
-      std::format_to(std::back_inserter(out), "{} resources transferred.\n",
-                     amount);
+      out += std::format("{} resources transferred.\n", amount);
       break;
   }
 }
@@ -535,16 +512,13 @@ std::string render_planet_cargo_transfer(const PlanetCargoTransferResult& res) {
     case PlanetSectorEvent::None:
       break;
     case PlanetSectorEvent::Colonized:
-      std::format_to(std::back_inserter(out), "sector {} COLONIZED.\n",
-                     res.sector_coords);
+      out += std::format("sector {} COLONIZED.\n", res.sector_coords);
       break;
     case PlanetSectorEvent::Occupied:
-      std::format_to(std::back_inserter(out), "sector {} OCCUPIED.\n",
-                     res.sector_coords);
+      out += std::format("sector {} OCCUPIED.\n", res.sector_coords);
       break;
     case PlanetSectorEvent::Evacuated:
-      std::format_to(std::back_inserter(out), "sector {} evacuated.\n",
-                     res.sector_coords);
+      out += std::format("sector {} evacuated.\n", res.sector_coords);
       break;
   }
 
@@ -587,8 +561,7 @@ std::string render_ship_docking_status(const ShipDockingStatus& status) {
   std::string out = std::format("{} docked with {}\n", status.ship_display,
                                 status.target_ship_display);
   if (status.is_different_owner) {
-    std::format_to(std::back_inserter(out), "Player {} owns that ship.\n",
-                   status.target_owner);
+    out += std::format("Player {} owns that ship.\n", status.target_owner);
   }
   return out;
 }
@@ -688,8 +661,7 @@ std::string render_transporter_transfer(const TransporterTransferResult& res) {
         label = "crystal(s)";
         break;
     }
-    std::format_to(std::back_inserter(out), "{} {} transferred.\n", item.amount,
-                   label);
+    out += std::format("{} {} transferred.\n", item.amount, label);
   }
   return out;
 }
@@ -728,8 +700,7 @@ render_transporter_telegram(const TransporterTransferResult& res) {
         tele_label = "crystal(s)";
         break;
     }
-    std::format_to(std::back_inserter(tele_lines), "{} {}\n", item.amount,
-                   tele_label);
+    tele_lines += std::format("{} {}\n", item.amount, tele_label);
   }
   return std::format("Audio-vibatory-physio-molecular transport device {} "
                      "gave your ship {} the following:\n{}",
@@ -740,29 +711,25 @@ render_transporter_telegram(const TransporterTransferResult& res) {
 std::string format_launch_error(const LaunchError& err) {
   std::string out;
   if (err.planet_gravity.has_value()) {
-    std::format_to(std::back_inserter(out),
-                   "Planet /{}/{} has gravity field of {:.2f}\n", err.star_name,
-                   err.planet_name, *err.planet_gravity);
+    out += std::format("Planet /{}/{} has gravity field of {:.2f}\n",
+                       err.star_name, err.planet_name, *err.planet_gravity);
   }
   switch (err.reason) {
     case LaunchErrorReason::NotDesignedToLaunch:
       out += "That ship is not designed to be launched.\n";
       break;
     case LaunchErrorReason::NotLandedOrDocked:
-      std::format_to(std::back_inserter(out), "{} is not landed or docked.\n",
-                     err.ship_display);
+      out += std::format("{} is not landed or docked.\n", err.ship_display);
       break;
     case LaunchErrorReason::Overloaded:
-      std::format_to(std::back_inserter(out),
-                     "{} is too overloaded to launch.\n", err.ship_display);
+      out += std::format("{} is too overloaded to launch.\n", err.ship_display);
       break;
     case LaunchErrorReason::OnlineFactoryCannotLaunch:
       out += "Factories cannot be launched once turned on.\n"
              "Consider using 'scrap'.\n";
       break;
     case LaunchErrorReason::MothershipBerthed:
-      std::format_to(
-          std::back_inserter(out),
+      out += std::format(
           "{}'s mothership is currently berthed inside another vessel; "
           "launch {} first.\n",
           err.ship_display, err.target_ship_display);
@@ -774,9 +741,8 @@ std::string format_launch_error(const LaunchError& err) {
       out += "You don't have 1 action points there.\n";
       break;
     case LaunchErrorReason::InsufficientFuel:
-      std::format_to(std::back_inserter(out),
-                     "{} does not have enough fuel! ({:.1f})\n",
-                     err.ship_display, err.required_fuel);
+      out += std::format("{} does not have enough fuel! ({:.1f})\n",
+                         err.ship_display, err.required_fuel);
       break;
     case LaunchErrorReason::CanisterRequiresPlanetOrbit:
       out += "Canisters can only be launched in planetary orbit.\n";
@@ -807,11 +773,9 @@ std::string render_launch_ship_result(const LaunchShipResult& res) {
       std::string out = std::format("{} launched from {}.\n", res.ship_display,
                                     res.target_ship_display);
       if (res.orbit_scope == ScopeLevel::LEVEL_PLAN) {
-        std::format_to(std::back_inserter(out), "Orbiting {}/{}.\n",
-                       res.star_name, res.planet_name);
+        out += std::format("Orbiting {}/{}.\n", res.star_name, res.planet_name);
       } else if (res.orbit_scope == ScopeLevel::LEVEL_STAR) {
-        std::format_to(std::back_inserter(out), "Orbiting {}.\n",
-                       res.star_name);
+        out += std::format("Orbiting {}.\n", res.star_name);
       } else {
         out += "Universe level.\n";
       }
@@ -854,16 +818,14 @@ std::string render_launch_observed_telegram(const LaunchShipResult& res) {
 std::string format_land_error(const LandError& err) {
   std::string out;
   if (err.planet_gravity.has_value() && err.distance_to_planet.has_value()) {
-    std::format_to(std::back_inserter(out),
-                   "Planet /{}/{} has gravity field of {:.2f}.\n"
-                   "Distance to planet: {:.2f}.\n",
-                   err.star_name, err.planet_name, *err.planet_gravity,
-                   *err.distance_to_planet);
+    out += std::format("Planet /{}/{} has gravity field of {:.2f}.\n"
+                       "Distance to planet: {:.2f}.\n",
+                       err.star_name, err.planet_name, *err.planet_gravity,
+                       *err.distance_to_planet);
   }
   switch (err.reason) {
     case LandErrorReason::Overloaded:
-      std::format_to(std::back_inserter(out), "{} is too overloaded to land.\n",
-                     err.ship_display);
+      out += std::format("{} is too overloaded to land.\n", err.ship_display);
       break;
     case LandErrorReason::CannotLoadQuarry:
       out += "You can't load quarries onto ship.\n";
@@ -872,28 +834,25 @@ std::string format_land_error(const LandError& err) {
       out += "That ship is docked to another ship.\n";
       break;
     case LandErrorReason::InvalidTargetShipFormat:
-      std::format_to(std::back_inserter(out), "Ship {} wasn't found.\n",
-                     err.target_ship_input);
+      out += std::format("Ship {} wasn't found.\n", err.target_ship_input);
       break;
     case LandErrorReason::TargetShipNotFound:
-      std::format_to(std::back_inserter(out), "Ship #{} wasn't found.\n",
-                     err.target_ship_number);
+      out += std::format("Ship #{} wasn't found.\n", err.target_ship_number);
       break;
     case LandErrorReason::TargetNotCommandable:
       switch (err.commandable_error) {
         case CommandableError::NotOwner:
         case CommandableError::NotAuthorizedGovernor:
-          std::format_to(std::back_inserter(out), "You don't own ship #{}.\n",
-                         err.target_ship_number);
+          out +=
+              std::format("You don't own ship #{}.\n", err.target_ship_number);
           break;
         case CommandableError::ShipDead:
-          std::format_to(std::back_inserter(out), "{} has been destroyed.\n",
-                         err.target_ship_display);
+          out +=
+              std::format("{} has been destroyed.\n", err.target_ship_display);
           break;
         case CommandableError::ShipIrradiated:
-          std::format_to(std::back_inserter(out),
-                         "{} is irradiated {}% and inactive.\n",
-                         err.target_ship_display, err.target_radiation);
+          out += std::format("{} is irradiated {}% and inactive.\n",
+                             err.target_ship_display, err.target_radiation);
           break;
       }
       out += "Illegal format.\n";
@@ -902,8 +861,8 @@ std::string format_land_error(const LandError& err) {
       out += "Can't land on factories.\n";
       break;
     case LandErrorReason::MothershipNotLanded:
-      std::format_to(std::back_inserter(out), "{} is not landed on a planet.\n",
-                     err.target_ship_display);
+      out += std::format("{} is not landed on a planet.\n",
+                         err.target_ship_display);
       break;
     case LandErrorReason::NotInSameStarSystem:
       out += "These ships are not in the same star system.\n";
@@ -915,15 +874,13 @@ std::string format_land_error(const LandError& err) {
       out += "These ships are not in the same sector.\n";
       break;
     case LandErrorReason::MustTurnOffBeforeLoading:
-      std::format_to(std::back_inserter(out),
-                     "{} must be turned off before loading.\n",
-                     err.ship_display);
+      out += std::format("{} must be turned off before loading.\n",
+                         err.ship_display);
       break;
     case LandErrorReason::InsufficientHangarSpace:
-      std::format_to(std::back_inserter(out),
-                     "Mothership does not have {} hangar space "
-                     "available to load ship.\n",
-                     err.ship_size);
+      out += std::format("Mothership does not have {} hangar space "
+                         "available to load ship.\n",
+                         err.ship_size);
       break;
     case LandErrorReason::CannotDockIntoParasite:
       out += "Cannot dock a ship into its own parasite craft.\n";
@@ -932,23 +889,20 @@ std::string format_land_error(const LandError& err) {
       out += "Those ships are not in the same scope.\n";
       break;
     case LandErrorReason::TooFarFromCarrier:
-      std::format_to(std::back_inserter(out),
-                     "{} must be {} or closer to {}.\n", err.ship_display,
-                     DIST_TO_DOCK, err.target_ship_display);
+      out += std::format("{} must be {} or closer to {}.\n", err.ship_display,
+                         DIST_TO_DOCK, err.target_ship_display);
       break;
     case LandErrorReason::InsufficientFuel:
       out += "Not enough fuel.\n";
       break;
     case LandErrorReason::AlreadyLanded:
-      std::format_to(std::back_inserter(out), "{} is docked.\n",
-                     err.ship_display);
+      out += std::format("{} is docked.\n", err.ship_display);
       break;
     case LandErrorReason::InvalidCoordinatesFormat:
       out += "Invalid coordinates format. Use: x,y\n";
       break;
     case LandErrorReason::NotOrbitingPlanet:
-      std::format_to(std::back_inserter(out), "{} doesn't orbit a planet.\n",
-                     err.ship_display);
+      out += std::format("{} doesn't orbit a planet.\n", err.ship_display);
       break;
     case LandErrorReason::NotEquippedToLand:
       out += "This ship is not equipped to land.\n";
@@ -960,10 +914,9 @@ std::string format_land_error(const LandError& err) {
       out += "This ship is not rated for maneuvering.\n";
       break;
     case LandErrorReason::TooFarFromPlanet:
-      std::format_to(std::back_inserter(out),
-                     "{} must be {:.3g} or closer to the planet ({:.2f}).\n",
-                     err.ship_display, DIST_TO_LAND,
-                     err.distance_to_planet.value_or(0.0));
+      out += std::format(
+          "{} must be {:.3g} or closer to the planet ({:.2f}).\n",
+          err.ship_display, DIST_TO_LAND, err.distance_to_planet.value_or(0.0));
       break;
     case LandErrorReason::IllegalCoordinates:
       out += "Illegal coordinates.\n";
@@ -999,13 +952,12 @@ std::string render_land_ship_result(const LandShipResult& res) {
       }
       if (res.mode == LandMode::CrashedOnPlanet) {
         if (res.crash_roll > 0) {
-          std::format_to(std::back_inserter(out),
-                         "Ship damage {}% (you rolled a {})\n", res.ship_damage,
-                         res.crash_roll);
+          out += std::format("Ship damage {}% (you rolled a {})\n",
+                             res.ship_damage, res.crash_roll);
         } else {
-          std::format_to(std::back_inserter(out),
-                         "You had {:.1f}f while the landing required {:.1f}f\n",
-                         res.ship_fuel, res.required_fuel);
+          out += std::format(
+              "You had {:.1f}f while the landing required {:.1f}f\n",
+              res.ship_fuel, res.required_fuel);
         }
         return out;
       }
@@ -1016,18 +968,15 @@ std::string render_land_ship_result(const LandShipResult& res) {
           out += "Warning: That sector is a wasteland!\n";
           break;
         case LandSectorStatus::AlliedSector:
-          std::format_to(std::back_inserter(out),
-                         "You have landed on allied sector ({}).\n",
-                         res.sector_owner_name);
+          out += std::format("You have landed on allied sector ({}).\n",
+                             res.sector_owner_name);
           break;
         case LandSectorStatus::AlienSector:
-          std::format_to(std::back_inserter(out),
-                         "You have landed on an alien sector ({}).\n",
-                         res.sector_owner_name);
+          out += std::format("You have landed on an alien sector ({}).\n",
+                             res.sector_owner_name);
           break;
       }
-      std::format_to(std::back_inserter(out), "{} landed on planet.\n",
-                     res.ship_display);
+      out += std::format("{} landed on planet.\n", res.ship_display);
       return out;
     }
   }

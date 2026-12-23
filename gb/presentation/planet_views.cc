@@ -38,7 +38,7 @@ constexpr std::string_view terrain_ansi_color(char glyph) noexcept {
 
 std::string render_ascii_planet_map(const PlanetMapViewModel& vm) {
   std::string out;
-  std::format_to(std::back_inserter(out), "     {}\n", vm.planet_name);
+  out += std::format("     {}\n", vm.planet_name);
 
   if (vm.dimensions.x >= 10) {
     out += "   ";
@@ -58,7 +58,7 @@ std::string render_ascii_planet_map(const PlanetMapViewModel& vm) {
     bool in_inverse = false;
     for (const auto& cell : vm.sectors) {
       if (cell.coords.x == 0) {
-        std::format_to(std::back_inserter(out), "{:02d} ", cell.coords.y);
+        out += std::format("{:02d} ", cell.coords.y);
       }
       if (cell.inverse && !in_inverse) {
         out += "\x1b[7m";
@@ -87,8 +87,7 @@ std::string render_ascii_planet_map(const PlanetMapViewModel& vm) {
   }
   out.push_back('\n');
 
-  std::format_to(
-      std::back_inserter(out),
+  out += std::format(
       "Type: {:<8}   Sects {:<7}: {:<3}   Aliens:", vm.planet_type_name,
       vm.is_metamorph ? "covered" : "owned", vm.sectors_owned);
   if (vm.aliens_unknown) {
@@ -97,15 +96,14 @@ std::string render_ascii_planet_map(const PlanetMapViewModel& vm) {
     out += "(none)";
   } else {
     for (const auto& alien : vm.aliens) {
-      std::format_to(std::back_inserter(out), "{}{}", alien.at_war ? '*' : ' ',
-                     alien.player);
+      out += std::format("{}{}", alien.at_war ? '*' : ' ', alien.player);
     }
   }
   out.push_back('\n');
 
   std::string compat_str = std::format("{:.2f}%", vm.compatibility);
   if (vm.toxicity > 50) {
-    std::format_to(std::back_inserter(compat_str), " ({}% TOXIC)", vm.toxicity);
+    compat_str += std::format(" ({}% TOXIC)", vm.toxicity);
   }
 
   tabulate::Table stats_table;
@@ -137,14 +135,13 @@ std::string render_ascii_planet_map(const PlanetMapViewModel& vm) {
   out += stats_table.str();
   out.push_back('\n');
 
-  std::format_to(std::back_inserter(out),
-                 "{} Total Resource Deposits     Tax rate {}%  New {}%\n"
-                 "Estimated Production Next Update : {:.2f}\n",
-                 vm.total_resources, vm.tax, vm.newtax, vm.estimated_capacity);
+  out +=
+      std::format("{} Total Resource Deposits     Tax rate {}%  New {}%\n"
+                  "Estimated Production Next Update : {:.2f}\n",
+                  vm.total_resources, vm.tax, vm.newtax, vm.estimated_capacity);
 
   if (vm.slaved_to) {
-    std::format_to(std::back_inserter(out), "      ENSLAVED to player {};\n",
-                   *vm.slaved_to);
+    out += std::format("      ENSLAVED to player {};\n", *vm.slaved_to);
   }
   if (vm.primary_unstable) {
     out += "WARNING! This planet's primary is unstable.\n";
@@ -250,12 +247,11 @@ std::string_view stability_label(int pct) {
 std::string format_atmospheric_effects_line(const AtmosphericEffectsView& atm) {
   std::string detail;
   if (atm.dust_count > 0) {
-    std::format_to(std::back_inserter(detail), "{} dust", atm.dust_count);
+    detail += std::format("{} dust", atm.dust_count);
   }
   if (atm.greenhouse_count > 0) {
     if (!detail.empty()) detail += ", ";
-    std::format_to(std::back_inserter(detail), "{} greenhouse",
-                   atm.greenhouse_count);
+    detail += std::format("{} greenhouse", atm.greenhouse_count);
   }
   if (atm.temp_modifier > 0) {
     return std::format("{:>29}: {} (+{} temp)\n", "Atmospheric effects", detail,
@@ -311,8 +307,7 @@ render_survey_planet_overview(const SurveyPlanetOverviewViewModel& vm) {
       pop_label, pop_label, vm.fuel_stock, vm.resource_stock, vm.destruct_stock,
       vm.popn, vm.maxpopn);
   if (vm.slaved_to) {
-    std::format_to(std::back_inserter(out),
-                   "This planet ENSLAVED to player {}!\n", *vm.slaved_to);
+    out += std::format("This planet ENSLAVED to player {}!\n", *vm.slaved_to);
   }
   return out;
 }
@@ -329,25 +324,23 @@ std::string render_survey_star(const SurveyStarViewModel& vm) {
 
   if (vm.is_god) {
     for (const auto& name : vm.planet_names) {
-      std::format_to(std::back_inserter(out), " \"{}\"\n", name);
+      out += std::format(" \"{}\"\n", name);
     }
   }
 
-  std::format_to(std::back_inserter(out),
-                 "Gravity: {:.2f}\tInstability: ", vm.gravity);
+  out += std::format("Gravity: {:.2f}\tInstability: ", vm.gravity);
 
   if (vm.stability) {
-    std::format_to(std::back_inserter(out), "{}% ({})\n", *vm.stability,
-                   stability_label(*vm.stability));
+    out += std::format("{}% ({})\n", *vm.stability,
+                       stability_label(*vm.stability));
   } else {
     out += "(cannot determine)\n";
   }
 
-  std::format_to(std::back_inserter(out),
-                 "temperature class (1->10) {}\n{} planets are ",
-                 vm.temperature_class, vm.planet_names.size());
+  out += std::format("temperature class (1->10) {}\n{} planets are ",
+                     vm.temperature_class, vm.planet_names.size());
   for (const auto& name : vm.planet_names) {
-    std::format_to(std::back_inserter(out), "{} ", name);
+    out += std::format("{} ", name);
   }
   out.push_back('\n');
   return out;
@@ -399,7 +392,7 @@ void plot_orbit_symbol(OrbitCanvasGrid& grid, SystemCoordinates coords,
 
 void append_standout(std::string& out, std::string_view text, bool inverse) {
   if (inverse) {
-    std::format_to(std::back_inserter(out), "\x1b[7m{}\x1b[27m", text);
+    out += std::format("\x1b[7m{}\x1b[27m", text);
   } else {
     out += text;
   }
@@ -407,7 +400,7 @@ void append_standout(std::string& out, std::string_view text, bool inverse) {
 
 void append_standout_char(std::string& out, char ch, bool inverse) {
   if (inverse) {
-    std::format_to(std::back_inserter(out), "\x1b[7m{}\x1b[27m", ch);
+    out += std::format("\x1b[7m{}\x1b[27m", ch);
   } else {
     out.push_back(ch);
   }
@@ -466,7 +459,7 @@ std::string render_ascii_orbit_map(const OrbitViewModel& vm) {
       out.push_back(' ');
       append_standout(out, planet.label, vm.inverse && planet.label_standout);
       if (planet.compatibility) {
-        std::format_to(std::back_inserter(out), "({})", *planet.compatibility);
+        out += std::format("({})", *planet.compatibility);
       }
       out.push_back('\n');
     }
@@ -477,8 +470,7 @@ std::string render_ascii_orbit_map(const OrbitViewModel& vm) {
         std::format("{} #{}", ship.symbol, ship.shipno);
     append_standout(out, ship_tag, vm.inverse && ship.standout);
     if (ship.symbol == 'M') {
-      std::format_to(std::back_inserter(out), " (aim: {})",
-                     ship.mirror_heading);
+      out += std::format(" (aim: {})", ship.mirror_heading);
     }
     out.push_back('\n');
   }
@@ -511,11 +503,10 @@ std::string render_explore(const ExploreViewModel& vm) {
 
   for (const auto& star : vm.stars) {
     if (star.stability) {
-      std::format_to(std::back_inserter(out), "\n{} ({:2})[{:2}]\n",
-                     star.star_name, *star.stability, star.ap);
+      out += std::format("\n{} ({:2})[{:2}]\n", star.star_name, *star.stability,
+                         star.ap);
     } else {
-      std::format_to(std::back_inserter(out), "\n{} (/?/?)[{:2}]\n",
-                     star.star_name, star.ap);
+      out += std::format("\n{} (/?/?)[{:2}]\n", star.star_name, star.ap);
     }
 
     tabulate::Table table;
@@ -539,7 +530,7 @@ std::string render_explore(const ExploreViewModel& vm) {
         if (planet.inhabited) attrs += "Inhab ";
         if (planet.enslaved) attrs += "SLAVED ";
         for (const player_t owner : planet.alien_owners) {
-          std::format_to(std::back_inserter(attrs), "{} ", owner);
+          attrs += std::format("{} ", owner);
         }
         if (planet.toxic) attrs += "TOXIC ";
 
@@ -553,7 +544,7 @@ std::string render_explore(const ExploreViewModel& vm) {
                      attrs, type_col, compat_col});
     }
 
-    std::format_to(std::back_inserter(out), "{}\n", table.str());
+    out += std::format("{}\n", table.str());
   }
   return out;
 }
@@ -576,20 +567,19 @@ std::string render_analysis(const AnalysisViewModel& vm) {
   std::string out;
 
   for (const auto& report : vm.planets) {
-    std::format_to(std::back_inserter(out), "\nAnalysis of /{}/{}:\n{} {} {}{}",
-                   report.star_name, report.planet_name,
-                   report.is_top_five ? "Highest" : "Lowest", report.care_count,
-                   report.sector_type_name ? *report.sector_type_name
-                                           : "of all",
-                   report.filter_description);
+    out += std::format(
+        "\nAnalysis of /{}/{}:\n{} {} {}{}", report.star_name,
+        report.planet_name, report.is_top_five ? "Highest" : "Lowest",
+        report.care_count,
+        report.sector_type_name ? *report.sector_type_name : "of all",
+        report.filter_description);
 
     auto append_top_line = [&](std::string_view name,
                                std::span<const AnalysisSectorEntry> entries) {
-      std::format_to(std::back_inserter(out), "{:>8}:", name);
+      out += std::format("{:>8}:", name);
       for (const auto& entry : entries) {
-        std::format_to(std::back_inserter(out), "{:>5}{}({:>2},{:>2})",
-                       entry.value, entry.sector_char, entry.coords.x,
-                       entry.coords.y);
+        out += std::format("{:>5}{}({:>2},{:>2})", entry.value,
+                           entry.sector_char, entry.coords.x, entry.coords.y);
       }
       out.push_back('\n');
     };
@@ -636,7 +626,7 @@ std::string render_analysis(const AnalysisViewModel& vm) {
           tabulate::FontAlign::right);
     }
 
-    std::format_to(std::back_inserter(out), "{}\n", table.str());
+    out += std::format("{}\n", table.str());
   }
 
   return out;
@@ -684,8 +674,7 @@ std::string render_enslave_result(const EnslaveResult& vm) {
       "\nTotal forces bearing on {}:   {}\n",
       vm.orbit_path, vm.attack_strength);
   if (vm.enslaved) {
-    std::format_to(
-        std::back_inserter(out),
+    out += std::format(
         "\nEnslavement successful.  All material produced here will\n"
         "be diverted to {}.\n"
         "You must maintain a garrison of 0.1% the population of the\n"
@@ -771,9 +760,9 @@ std::string render_insurgency_result(const InsurgencyResult& vm) {
   std::string out =
       std::format("x = {}\n{}", vm.raw_factor, format_insurgency_summary(vm));
   if (vm.succeeded) {
-    std::format_to(std::back_inserter(out),
-                   "Success!  You liberate {} sector{}.\n", vm.sectors_changed,
-                   (vm.sectors_changed == 1) ? "" : "s");
+    out +=
+        std::format("Success!  You liberate {} sector{}.\n", vm.sectors_changed,
+                    (vm.sectors_changed == 1) ? "" : "s");
   } else {
     out += "The insurgency failed!\n";
   }
@@ -789,16 +778,14 @@ std::string render_for_mode(UiMode mode, const InsurgencyResult& vm) {
 std::string render_insurgency_telegram(const InsurgencyResult& vm) {
   std::string out = format_insurgency_summary(vm);
   if (vm.succeeded) {
-    std::format_to(
-        std::back_inserter(out),
+    out += std::format(
         "A revolt on /{}/{} instigated by {} [{}] costs you {} sector{}\n",
         vm.star_name, vm.planet_name, vm.instigator_name, vm.instigator_id,
         vm.sectors_changed, (vm.sectors_changed == 1) ? "" : "s");
   } else {
-    std::format_to(std::back_inserter(out),
-                   "A revolt on /{}/{} instigated by {} [{}] fails\n",
-                   vm.star_name, vm.planet_name, vm.instigator_name,
-                   vm.instigator_id);
+    out += std::format("A revolt on /{}/{} instigated by {} [{}] fails\n",
+                       vm.star_name, vm.planet_name, vm.instigator_name,
+                       vm.instigator_id);
   }
   return out;
 }
@@ -857,7 +844,7 @@ std::string render_route_list(const RouteListViewModel& vm) {
     });
   }
   if (has_rows) {
-    std::format_to(std::back_inserter(out), "{}\n", table.str());
+    out += std::format("{}\n", table.str());
   }
   out += "Done.\n";
   return out;
@@ -908,45 +895,36 @@ std::string render_recovery_report(const RecoveryReportViewModel& vm) {
 std::string
 render_planet_turn_autoreport(const PlanetTurnAutoreportViewModel& vm) {
   std::string out;
-  std::format_to(std::back_inserter(out), "\nFrom /{}/{}\n", vm.star_name,
-                 vm.planet_name);
+  out += std::format("\nFrom /{}/{}\n", vm.star_name, vm.planet_name);
   if (vm.temp_changed) {
-    std::format_to(std::back_inserter(out), "Temp: {} to {}\n", vm.rest_temp,
-                   vm.current_temp);
+    out += std::format("Temp: {} to {}\n", vm.rest_temp, vm.current_temp);
   }
-  std::format_to(std::back_inserter(out), "Total      Prod: {}r {}f {}d\n",
-                 vm.production.resources, vm.production.fuel,
-                 vm.production.destruct);
+  out += std::format("Total      Prod: {}r {}f {}d\n", vm.production.resources,
+                     vm.production.fuel, vm.production.destruct);
   if (vm.production.crystals) {
-    std::format_to(std::back_inserter(out), "    {} crystals found\n",
-                   vm.production.crystals);
+    out += std::format("    {} crystals found\n", vm.production.crystals);
   }
   if (vm.sectors_captured) {
-    std::format_to(std::back_inserter(out), "{} sectors captured\n",
-                   vm.sectors_captured);
+    out += std::format("{} sectors captured\n", vm.sectors_captured);
   }
   if (vm.nova_stage) {
-    std::format_to(std::back_inserter(out),
-                   "This planet's primary is in a Stage {} nova.\n",
-                   vm.nova_stage);
+    out += std::format("This planet's primary is in a Stage {} nova.\n",
+                       vm.nova_stage);
   }
   if (vm.envir_damage) {
-    std::format_to(std::back_inserter(out),
-                   "Environmental damage on sector {},{}\n", vm.envir_damage->x,
-                   vm.envir_damage->y);
+    out += std::format("Environmental damage on sector {},{}\n",
+                       vm.envir_damage->x, vm.envir_damage->y);
   }
   if (vm.slaved_to) {
-    std::format_to(std::back_inserter(out), "ENSLAVED to player {}\n",
-                   *vm.slaved_to);
+    out += std::format("ENSLAVED to player {}\n", *vm.slaved_to);
   }
   return out;
 }
 
 std::string render_planet_nova_bulletin(const PlanetNovaBulletinViewModel& vm) {
   std::string out;
-  std::format_to(std::back_inserter(out),
-                 "BULLETIN from /{}/{}\n\nStar {} is undergoing nova.\n",
-                 vm.star_name, vm.planet_name, vm.star_name);
+  out += std::format("BULLETIN from /{}/{}\n\nStar {} is undergoing nova.\n",
+                     vm.star_name, vm.planet_name, vm.star_name);
   if (vm.seas_boiling) {
     out += "Seas and rivers are boiling!\n";
   }
@@ -1003,7 +981,7 @@ std::string render_for_mode(UiMode mode, const StarLocationsViewModel& vm) {
 std::string render_production_report(const ProductionReportViewModel& vm) {
   std::string out = "          ============ Production Report ==========\n";
   for (const auto& loc : vm.bad_locations) {
-    std::format_to(std::back_inserter(out), "Bad location `{}`.\n", loc);
+    out += std::format("Bad location `{}`.\n", loc);
   }
 
   tabulate::Table table;
@@ -1038,7 +1016,7 @@ std::string render_production_report(const ProductionReportViewModel& vm) {
     });
   }
 
-  std::format_to(std::back_inserter(out), "{}\n", table.str());
+  out += std::format("{}\n", table.str());
   return out;
 }
 

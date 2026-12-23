@@ -248,6 +248,9 @@ int main() {
   store.store("tbl_race", 9, R"({"Playernum":9,"password":"bad pass"})");
   test::expect_throws<std::invalid_argument>(
       [&]() { (void)repo.find_by_player(9); });
+  store.store("tbl_race", 9, R"({"Playernum":"bad"})");
+  test::expect_throws<std::runtime_error>(
+      [&]() { (void)repo.find_by_player(9); });
   store.remove("tbl_race", 9);
 
   Race invalid_race{};

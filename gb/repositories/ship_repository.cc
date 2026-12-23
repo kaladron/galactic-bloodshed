@@ -54,11 +54,12 @@ struct meta<ship_struct> {
 namespace {
 
 [[nodiscard]] std::unique_ptr<Ship>
-deserialize_ship(const std::string& json_str) {
+deserialize_ship(std::string_view table_name, const std::string& json_str) {
   ship_struct data{};
-  auto result = glz::read_json(data, json_str);
-  if (result) {
-    return nullptr;
+  if (const auto ec = glz::read_json(data, json_str)) {
+    throw std::runtime_error(std::format("Failed to parse JSON row from {}: {}",
+                                         table_name,
+                                         glz::format_error(ec, json_str)));
   }
   return ShipPersistence::from_struct(std::move(data));
 }
@@ -78,7 +79,7 @@ std::optional<std::string> ShipRepository::serialize(const Ship& ship) const {
 
 std::unique_ptr<Ship> ShipRepository::find_ship(shipnum_t num) {
   if (auto json = store.retrieve(table_name, num)) {
-    return deserialize_ship(*json);
+    return deserialize_ship(table_name, *json);
   }
   return nullptr;
 }

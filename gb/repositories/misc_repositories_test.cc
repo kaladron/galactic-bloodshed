@@ -78,6 +78,10 @@ void test_commod_repository() {
     test::expect_throws<std::invalid_argument>(
         [&] { (void)repo.find_by_id(row_id); });
   }
+  test::expect_true(store.store(
+      "tbl_commod", 30,
+      R"({"owner":1,"origin":{"star":1,"planet":1},"amount":"bad"})"));
+  test::expect_throws<std::runtime_error>([&] { (void)repo.find_by_id(30); });
 
   std::println(std::cout, "✓ All CommodRepository tests passed");
 }
@@ -142,6 +146,9 @@ void test_block_repository() {
     corrupt_field(R"("VPs":2000)", R"("VPs":999)");
     corrupt_field(R"("members":1)", R"("members":5)");
     corrupt_field(R"("invited":[1])", R"("invited":[0])");
+    test::expect_true(store.store("tbl_block", 1, R"({"VPs":"bad"})"));
+    test::expect_throws<std::runtime_error>(
+        [&]() { (void)repo.find_by_id(1); });
     test::expect_true(store.store("tbl_block", 1, *valid_json));
   }
 
@@ -206,6 +213,9 @@ void test_power_repository() {
     test::expect_true(store.store("tbl_power", 2, bad_json));
     test::expect_throws<std::invalid_argument>(
         [&]() { (void)repo.find_by_id(2); });
+    test::expect_true(store.store("tbl_power", 2, R"({"troops":"bad"})"));
+    test::expect_throws<std::runtime_error>(
+        [&]() { (void)repo.find_by_id(2); });
     test::expect_true(store.store("tbl_power", 2, *valid_json));
   }
 
@@ -252,6 +262,10 @@ void test_universe_repository() {
   test::expect_eq(retrieved.vn_secondary_star(1), starnum_t{10});
   test::expect_eq(retrieved.vn_secondary_star(2), starnum_t{15});
 
+  test::expect_true(store.store("tbl_universe", 1, R"({"AP":"bad"})"));
+  test::expect_throws<std::runtime_error>(
+      [&]() { (void)repo.get_global_data(); });
+
   std::println(std::cout, "✓ All UniverseRepository tests passed");
 }
 
@@ -261,6 +275,9 @@ void test_server_state_repository() {
   initialize_schema(db);
   JsonStore store(db);
   ServerStateRepository repo(store);
+
+  // Absent row returns nullopt
+  test::expect_false(repo.get_state().has_value());
 
   // Test data - ServerState is a singleton with id=1
   ServerState state{};
@@ -296,6 +313,18 @@ void test_server_state_repository() {
   // Timestamps are preserved
   test::expect_eq(retrieved.next_update_time, 1735000000);
   test::expect_eq(retrieved.next_segment_time, 1734900000);
+
+  // Unparseable JSON throws std::runtime_error naming the table
+  test::expect_true(
+      store.store("tbl_server_state", 1, R"({"segments":"bad"})"));
+  bool threw = false;
+  try {
+    (void)repo.get_state();
+  } catch (const std::runtime_error& ex) {
+    threw = true;
+    test::expect_contains(std::string_view(ex.what()), "tbl_server_state");
+  }
+  test::expect_true(threw);
 
   std::println(std::cout, "✓ All ServerStateRepository tests passed");
 }
@@ -338,6 +367,13 @@ void test_ship_exam_repository() {
   // Non-existent ship exam
   auto none = repo.find_by_type(static_cast<ShipType>(999));
   test::expect_false(none.has_value());
+
+  // Unparseable ship exam throws instead of returning nullopt
+  test::expect_true(store.store("tbl_ship_exam",
+                                std::to_underlying(ShipType::STYPE_CARRIER),
+                                R"({"ship_type":"bad"})"));
+  test::expect_throws<std::runtime_error>(
+      [&]() { (void)repo.find_by_type(ShipType::STYPE_CARRIER); });
 
   // Remove
   test::expect_true(repo.remove(std::to_underlying(ShipType::STYPE_POD)));
@@ -475,6 +511,31 @@ void test_ship_exam_repository() {
   std::println(std::cout, "✓ All ShipExamRepository tests passed");
 }
 
+void test_news_and_telegram_parse_errors() {
+  Database db(":memory:");
+  initialize_schema(db);
+  JsonStore store(db);
+  RaceRepository races(store);
+  test::expect_true(races.save(make_test_race({.player = player_t{1}})));
+
+  NewsRepository news(store);
+  test::expect_true(news.get_since(NewsType::ANNOUNCE).empty());
+  test::expect_true(
+      store.store("tbl_news", 1, R"({"type":0,"timestamp":1,"id":"bad"})"));
+  test::expect_throws<std::runtime_error>(
+      [&]() { (void)news.get_since(NewsType::ANNOUNCE); });
+
+  TelegramRepository telegrams(store);
+  test::expect_true(telegrams.get(player_t{1}, governor_t{1}).empty());
+  test::expect_true(store.store(
+      "tbl_telegram", 1,
+      R"({"recipient_player":1,"recipient_governor":1,"timestamp":1,"id":"bad"})"));
+  test::expect_throws<std::runtime_error>(
+      [&]() { (void)telegrams.get(player_t{1}, governor_t{1}); });
+
+  std::println(std::cout, "✓ News and Telegram parse-error tests passed");
+}
+
 int main() {
   std::println(std::cout, "Running miscellaneous repository tests...\n");
 
@@ -484,6 +545,7 @@ int main() {
   test_universe_repository();
   test_server_state_repository();
   test_ship_exam_repository();
+  test_news_and_telegram_parse_errors();
 
   std::println(std::cout, "\n✅ All miscellaneous repository tests passed!");
   return 0;

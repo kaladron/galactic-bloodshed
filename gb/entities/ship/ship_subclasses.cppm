@@ -722,6 +722,13 @@ public:
   SimulatedShip& operator=(SimulatedShip&&) =
       delete ("SimulatedShip is non-movable; pass by reference or unique_ptr");
 
+  template <typename Derived>
+  Derived* as() =
+      delete ("SimulatedShip cannot be downcast to a concrete Ship subclass");
+  template <typename Derived>
+  const Derived* as() const =
+      delete ("SimulatedShip cannot be downcast to a concrete Ship subclass");
+
   [[nodiscard]] bool is_simulation() const noexcept override {
     return true;
   }

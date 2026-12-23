@@ -180,6 +180,9 @@ int main() {
   store.store("tbl_star", 99, R"({"star_id":99,"name":"Bad","explored":[0]})");
   test::expect_throws<std::invalid_argument>(
       [&]() { (void)repo.find_by_number(99); });
+  store.store("tbl_star", 99, R"({"star_id":"bad"})");
+  test::expect_throws<std::runtime_error>(
+      [&]() { (void)repo.find_by_number(99); });
   std::println(std::cout, "  ✓ Corrupt JSON rejected on Star hydration");
 
   std::println(std::cout, "\nAll StarRepository tests passed!");

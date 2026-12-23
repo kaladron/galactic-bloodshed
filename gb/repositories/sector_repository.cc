@@ -42,14 +42,14 @@ SectorRepository::serialize(const Sector& sector) const {
   return std::nullopt;
 }
 
-std::optional<Sector>
-SectorRepository::deserialize(const std::string& json_str) const {
+Sector SectorRepository::deserialize(const std::string& json_str) const {
   sector_struct data{};
-  auto result = glz::read_json(data, json_str);
-  if (!result) {
-    return SectorPersistence::from_struct(data);
+  if (const auto ec = glz::read_json(data, json_str)) {
+    throw std::runtime_error(std::format("Failed to parse JSON row from {}: {}",
+                                         table_name,
+                                         glz::format_error(ec, json_str)));
   }
-  return std::nullopt;
+  return SectorPersistence::from_struct(data);
 }
 
 std::optional<Sector> SectorRepository::find_sector(starnum_t star_id,

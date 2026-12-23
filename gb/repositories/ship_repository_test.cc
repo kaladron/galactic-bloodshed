@@ -759,14 +759,15 @@ int main() {
       test::expect_eq(norm_ship->secondary_battery().caliber(),
                       guntype_t::NONE);
 
-      // Malformed GunBattery JSON type propagates parse failure cleanly
+      // Malformed GunBattery JSON type throws std::runtime_error on load
       std::string malformed_bat = *valid_json;
       const auto mbat = malformed_bat.find(R"("primary_battery":)");
       const auto mbat_obj = malformed_bat.find('{', mbat);
       const auto mbat_end = malformed_bat.find('}', mbat_obj);
       malformed_bat.replace(mbat_obj, mbat_end - mbat_obj + 1, "123");
       test::expect_true(store.store("tbl_ship", 51, malformed_bat));
-      test::expect_eq(repo.find_ship(51), nullptr);
+      test::expect_throws<std::runtime_error>(
+          [&]() { (void)repo.find_ship(51); });
       test::expect_true(store.store("tbl_ship", 51, *valid_json));
     }
   }

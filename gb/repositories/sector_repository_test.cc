@@ -385,6 +385,14 @@ int main() {
       test::expect_throws<std::invalid_argument>(
           [&]() { (void)repo.load_map(test_planet); });
     }
+    test::expect_true(
+        store.store_multi("tbl_sector", key, R"({"popn":"bad"})"));
+    test::expect_throws<std::runtime_error>([&]() {
+      (void)repo.find_sector(test_planet.star_id(), test_planet.planet_order(),
+                             5, 7);
+    });
+    test::expect_throws<std::runtime_error>(
+        [&]() { (void)repo.load_map(test_planet); });
     test::expect_true(store.store_multi("tbl_sector", key, valid_json));
   }
 

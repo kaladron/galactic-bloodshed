@@ -75,14 +75,14 @@ std::optional<std::string> RaceRepository::serialize(const Race& race) const {
   return std::nullopt;
 }
 
-std::optional<Race>
-RaceRepository::deserialize(const std::string& json_str) const {
+Race RaceRepository::deserialize(const std::string& json_str) const {
   race_struct data{};
-  auto result = glz::read_json(data, json_str);
-  if (!result) {
-    return RacePersistence::from_struct(std::move(data));
+  if (const auto ec = glz::read_json(data, json_str)) {
+    throw std::runtime_error(std::format("Failed to parse JSON row from {}: {}",
+                                         table_name,
+                                         glz::format_error(ec, json_str)));
   }
-  return std::nullopt;
+  return RacePersistence::from_struct(std::move(data));
 }
 
 std::optional<Race> RaceRepository::find_by_player(player_t player) {

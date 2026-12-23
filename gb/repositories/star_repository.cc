@@ -42,14 +42,14 @@ std::optional<std::string> StarRepository::serialize(const Star& star) const {
   return std::nullopt;
 }
 
-std::optional<Star>
-StarRepository::deserialize(const std::string& json_str) const {
+Star StarRepository::deserialize(const std::string& json_str) const {
   star_struct data{};
-  auto result = glz::read_json(data, json_str);
-  if (!result) {
-    return StarPersistence::from_struct(data);
+  if (const auto ec = glz::read_json(data, json_str)) {
+    throw std::runtime_error(std::format("Failed to parse JSON row from {}: {}",
+                                         table_name,
+                                         glz::format_error(ec, json_str)));
   }
-  return std::nullopt;
+  return StarPersistence::from_struct(data);
 }
 
 std::optional<Star> StarRepository::find_by_number(starnum_t num) {

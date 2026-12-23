@@ -299,6 +299,44 @@ void test_entity_manager_singleton_server_state() {
   const auto* peek = em.peek_server_state();
   test::expect_ne(peek, nullptr);
   test::expect_eq(peek->segments, 15);
+
+  // Absent ServerState and ShipExam rows initialize to defaults, while
+  // unparseable rows throw std::runtime_error without caching or overwriting.
+  {
+    Database bad_db(":memory:");
+    initialize_schema(bad_db);
+    JsonStore bad_store(bad_db);
+    EntityManager bad_em(bad_db);
+
+    test::expect_eq(bad_em.peek_server_state()->segments,
+                    ServerState{}.segments);
+    test::expect_eq(bad_em.peek_ship_exam(ShipType::STYPE_POD)->ship_type,
+                    ShipType::STYPE_POD);
+
+    EntityManager fresh_em(bad_db);
+    const std::string bad_state = R"({"segments":"bad"})";
+    test::expect_true(bad_store.store("tbl_server_state", 1, bad_state));
+    test::expect_throws<std::runtime_error>(
+        [&]() { (void)fresh_em.peek_server_state(); });
+    // Second peek still throws rather than serving a cached default.
+    test::expect_throws<std::runtime_error>(
+        [&]() { (void)fresh_em.peek_server_state(); });
+    bool mutated = false;
+    test::expect_throws<std::runtime_error>([&]() {
+      fresh_em.mutate_server_state([&](ServerState&) { mutated = true; });
+    });
+    test::expect_false(mutated);
+    test::expect_eq(bad_store.retrieve("tbl_server_state", 1),
+                    std::optional<std::string>{bad_state});
+
+    const std::string bad_exam = R"({"ship_type":"bad"})";
+    const auto shuttle_id = std::to_underlying(ShipType::STYPE_SHUTTLE);
+    test::expect_true(bad_store.store("tbl_ship_exam", shuttle_id, bad_exam));
+    test::expect_throws<std::runtime_error>(
+        [&]() { (void)fresh_em.peek_ship_exam(ShipType::STYPE_SHUTTLE); });
+    test::expect_eq(bad_store.retrieve("tbl_ship_exam", shuttle_id),
+                    std::optional<std::string>{bad_exam});
+  }
   std::println(std::cout, "  ✓ Singleton ServerState works correctly");
 }
 

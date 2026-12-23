@@ -346,6 +346,11 @@ int main() {
         "tbl_planet", {{"star_id", 6}, {"planet_order", 1}}, bad_json));
     test::expect_throws<std::invalid_argument>(
         [&] { (void)repo.find_by_location(6, 1); });
+    test::expect_true(store.store_multi("tbl_planet",
+                                        {{"star_id", 6}, {"planet_order", 1}},
+                                        R"({"popn":"bad"})"));
+    test::expect_throws<std::runtime_error>(
+        [&] { (void)repo.find_by_location(6, 1); });
     test::expect_true(repo.save(planet7));
   }
 

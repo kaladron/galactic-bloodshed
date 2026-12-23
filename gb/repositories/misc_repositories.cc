@@ -103,6 +103,22 @@ struct meta<TelegramItem> {
 
 }  // namespace glz
 
+namespace {
+
+template <typename T>
+[[nodiscard]] T parse_json_row(std::string_view table_name,
+                               const std::string& json_str) {
+  T data{};
+  if (const auto ec = glz::read_json(data, json_str)) {
+    throw std::runtime_error(std::format("Failed to parse JSON row from {}: {}",
+                                         table_name,
+                                         glz::format_error(ec, json_str)));
+  }
+  return data;
+}
+
+}  // namespace
+
 std::optional<std::string>
 CommodRepository::serialize(const Commod& commod) const {
   auto result = glz::write_json(CommodPersistence::to_struct(commod));
@@ -112,14 +128,9 @@ CommodRepository::serialize(const Commod& commod) const {
   return std::nullopt;
 }
 
-std::optional<Commod>
-CommodRepository::deserialize(const std::string& json_str) const {
-  commod_struct data{};
-  auto result = glz::read_json(data, json_str);
-  if (!result) {
-    return CommodPersistence::from_struct(data);
-  }
-  return std::nullopt;
+Commod CommodRepository::deserialize(const std::string& json_str) const {
+  return CommodPersistence::from_struct(
+      parse_json_row<commod_struct>(table_name, json_str));
 }
 
 std::optional<std::string> BlockRepository::serialize(const Block& b) const {
@@ -130,14 +141,9 @@ std::optional<std::string> BlockRepository::serialize(const Block& b) const {
   return std::nullopt;
 }
 
-std::optional<Block>
-BlockRepository::deserialize(const std::string& json_str) const {
-  block_struct data{};
-  auto result = glz::read_json(data, json_str);
-  if (!result) {
-    return BlockPersistence::from_struct(data);
-  }
-  return std::nullopt;
+Block BlockRepository::deserialize(const std::string& json_str) const {
+  return BlockPersistence::from_struct(
+      parse_json_row<block_struct>(table_name, json_str));
 }
 
 std::optional<std::string> PowerRepository::serialize(const Power& p) const {
@@ -148,14 +154,9 @@ std::optional<std::string> PowerRepository::serialize(const Power& p) const {
   return std::nullopt;
 }
 
-std::optional<Power>
-PowerRepository::deserialize(const std::string& json_str) const {
-  power_struct data{};
-  auto result = glz::read_json(data, json_str);
-  if (!result) {
-    return PowerPersistence::from_struct(data);
-  }
-  return std::nullopt;
+Power PowerRepository::deserialize(const std::string& json_str) const {
+  return PowerPersistence::from_struct(
+      parse_json_row<power_struct>(table_name, json_str));
 }
 
 std::optional<std::string>
@@ -167,14 +168,9 @@ UniverseRepository::serialize(const Universe& universe) const {
   return std::nullopt;
 }
 
-std::optional<Universe>
-UniverseRepository::deserialize(const std::string& json_str) const {
-  universe_struct data{};
-  auto result = glz::read_json(data, json_str);
-  if (!result) {
-    return UniversePersistence::from_struct(data);
-  }
-  return std::nullopt;
+Universe UniverseRepository::deserialize(const std::string& json_str) const {
+  return UniversePersistence::from_struct(
+      parse_json_row<universe_struct>(table_name, json_str));
 }
 
 std::optional<std::string>
@@ -186,14 +182,9 @@ ServerStateRepository::serialize(const ServerState& state) const {
   return std::nullopt;
 }
 
-std::optional<ServerState>
+ServerState
 ServerStateRepository::deserialize(const std::string& json_str) const {
-  ServerState state{};
-  auto result = glz::read_json(state, json_str);
-  if (!result) {
-    return state;
-  }
-  return std::nullopt;
+  return parse_json_row<ServerState>(table_name, json_str);
 }
 
 // TODO(C++26): Replace runtime file loading and tbl_ship_exam seeding with
@@ -250,14 +241,8 @@ ShipExamRepository::serialize(const ShipExam& exam) const {
   return std::nullopt;
 }
 
-std::optional<ShipExam>
-ShipExamRepository::deserialize(const std::string& json_str) const {
-  ShipExam exam{};
-  auto result = glz::read_json(exam, json_str);
-  if (!result) {
-    return exam;
-  }
-  return std::nullopt;
+ShipExam ShipExamRepository::deserialize(const std::string& json_str) const {
+  return parse_json_row<ShipExam>(table_name, json_str);
 }
 
 std::optional<std::string>
@@ -269,14 +254,8 @@ NewsRepository::serialize(const NewsItem& item) const {
   return std::nullopt;
 }
 
-std::optional<NewsItem>
-NewsRepository::deserialize(const std::string& json_str) const {
-  NewsItem data{};
-  auto result = glz::read_json(data, json_str);
-  if (!result) {
-    return data;
-  }
-  return std::nullopt;
+NewsItem NewsRepository::deserialize(const std::string& json_str) const {
+  return parse_json_row<NewsItem>(table_name, json_str);
 }
 
 news_id_t NewsRepository::add(NewsType type, std::string_view message) {
@@ -318,14 +297,9 @@ TelegramRepository::serialize(const TelegramItem& item) const {
   return std::nullopt;
 }
 
-std::optional<TelegramItem>
+TelegramItem
 TelegramRepository::deserialize(const std::string& json_str) const {
-  TelegramItem data{};
-  auto result = glz::read_json(data, json_str);
-  if (!result) {
-    return data;
-  }
-  return std::nullopt;
+  return parse_json_row<TelegramItem>(table_name, json_str);
 }
 
 telegram_id_t TelegramRepository::add(player_t player, governor_t governor,

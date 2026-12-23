@@ -115,11 +115,14 @@ public:
   /// subclass identity and specialized payload state.
   [[nodiscard]] virtual std::unique_ptr<Ship> clone() const;
 
+  /// \brief Downcasts to `Derived` when this ship's `ShipType` matches; returns
+  /// `nullptr` for other concrete ship types, and throws `std::logic_error` on
+  /// `SimulatedShip` or when the dynamic type disagrees with `ShipTypeTraits`.
   template <typename Derived>
-  [[nodiscard]] Derived* as() noexcept;
+  [[nodiscard]] Derived* as();
 
   template <typename Derived>
-  [[nodiscard]] const Derived* as() const noexcept;
+  [[nodiscard]] const Derived* as() const;
 
   /// \brief Returns whether this ship is an in-memory simulation clone.
   [[nodiscard]] virtual bool is_simulation() const noexcept {
@@ -2330,50 +2333,56 @@ private:
   void adjust_crew_mass(population_t signed_delta, double race_mass) noexcept;
 };
 
-// Type traits for zero-cost static downcasting (specialized in ship_subclasses)
+// Type traits mapping concrete Ship subclasses to matching ShipType values
+// (specialized in ship_subclasses).
 export template <typename T>
 struct ShipTypeTraits {
   static_assert(std::is_base_of_v<Ship, T>, "T must derive from Ship");
 };
 
+namespace ship_detail {
+
 template <typename Derived>
-Derived* Ship::as() noexcept {
+[[nodiscard]] constexpr bool matches_ship_type(ShipType type) noexcept {
+  if constexpr (requires { ShipTypeTraits<Derived>::matches(type); }) {
+    return ShipTypeTraits<Derived>::matches(type);
+  } else {
+    return type == ShipTypeTraits<Derived>::expected_type;
+  }
+}
+
+template <typename Derived, typename Self>
+[[nodiscard]] auto* checked_ship_cast(Self* self, SpecialData& special) {
   static_assert(std::is_base_of_v<Ship, Derived>,
                 "Derived must inherit from Ship");
-  if constexpr (requires { ShipTypeTraits<Derived>::matches(type()); }) {
-    if (ShipTypeTraits<Derived>::matches(type())) {
-      ship_detail::ensure_valid_special_data(data_.type, data_.owner,
-                                             data_.special);
-      return static_cast<Derived*>(this);
-    }
-  } else {
-    if (type() == ShipTypeTraits<Derived>::expected_type) {
-      ship_detail::ensure_valid_special_data(data_.type, data_.owner,
-                                             data_.special);
-      return static_cast<Derived*>(this);
-    }
+  using Result =
+      std::conditional_t<std::is_const_v<Self>, const Derived*, Derived*>;
+  if (self->is_simulation()) {
+    throw std::logic_error(
+        "SimulatedShip cannot be downcast to a concrete Ship subclass");
   }
-  return nullptr;
+  if (!matches_ship_type<Derived>(self->type())) {
+    return Result{nullptr};
+  }
+  auto* derived = dynamic_cast<Result>(self);
+  if (derived == nullptr) {
+    throw std::logic_error(
+        "Ship dynamic type does not match ShipTypeTraits for its ShipType");
+  }
+  ensure_valid_special_data(self->type(), self->owner(), special);
+  return derived;
+}
+
+}  // namespace ship_detail
+
+template <typename Derived>
+Derived* Ship::as() {
+  return ship_detail::checked_ship_cast<Derived>(this, data_.special);
 }
 
 template <typename Derived>
-const Derived* Ship::as() const noexcept {
-  static_assert(std::is_base_of_v<Ship, Derived>,
-                "Derived must inherit from Ship");
-  if constexpr (requires { ShipTypeTraits<Derived>::matches(type()); }) {
-    if (ShipTypeTraits<Derived>::matches(type())) {
-      ship_detail::ensure_valid_special_data(data_.type, data_.owner,
-                                             data_.special);
-      return static_cast<const Derived*>(this);
-    }
-  } else {
-    if (type() == ShipTypeTraits<Derived>::expected_type) {
-      ship_detail::ensure_valid_special_data(data_.type, data_.owner,
-                                             data_.special);
-      return static_cast<const Derived*>(this);
-    }
-  }
-  return nullptr;
+const Derived* Ship::as() const {
+  return ship_detail::checked_ship_cast<Derived>(this, data_.special);
 }
 
 export double raw_cost(const Ship&);

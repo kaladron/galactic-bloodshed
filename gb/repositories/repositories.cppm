@@ -19,11 +19,12 @@ protected:
   JsonStore& store;
   std::string table_name;
 
-  // Derived classes must implement these for their specific type
+  // Derived classes must implement these for their specific type.
+  // deserialize() returns the parsed entity or throws std::runtime_error when
+  // the stored JSON cannot be parsed.
   [[nodiscard]] virtual std::optional<std::string>
   serialize(const T& entity) const = 0;
-  [[nodiscard]] virtual std::optional<T>
-  deserialize(const std::string& json) const = 0;
+  [[nodiscard]] virtual T deserialize(const std::string& json) const = 0;
 
 public:
   Repository(JsonStore& js, std::string table)
@@ -51,7 +52,7 @@ public:
 
   // Find entity by ID
   std::optional<T> find(const KeyValue& id) {
-    return store.retrieve(table_name, id).and_then([this](const auto& json) {
+    return store.retrieve(table_name, id).transform([this](const auto& json) {
       return deserialize(json);
     });
   }
@@ -60,7 +61,7 @@ public:
   std::optional<T>
   find_multi(const std::vector<std::pair<std::string, KeyValue>>& keys) {
     return store.retrieve_multi(table_name, keys)
-        .and_then([this](const auto& json) { return deserialize(json); });
+        .transform([this](const auto& json) { return deserialize(json); });
   }
 
   // Remove entity by ID
@@ -81,12 +82,11 @@ public:
   // Find entities matching a SQL WHERE clause (may include ORDER BY)
   std::vector<T> find_where(const std::string& where_clause = "",
                             const std::vector<KeyValue>& params = {}) {
+    const auto rows = store.retrieve_where(table_name, where_clause, params);
     std::vector<T> results;
-    for (const auto& json :
-         store.retrieve_where(table_name, where_clause, params)) {
-      if (auto entity = deserialize(json)) {
-        results.push_back(std::move(*entity));
-      }
+    results.reserve(rows.size());
+    for (const auto& json : rows) {
+      results.push_back(deserialize(json));
     }
     return results;
   }
@@ -116,8 +116,7 @@ public:
 protected:
   [[nodiscard]] std::optional<std::string>
   serialize(const Race& race) const override;
-  [[nodiscard]] std::optional<Race>
-  deserialize(const std::string& json_str) const override;
+  [[nodiscard]] Race deserialize(const std::string& json_str) const override;
 };
 
 // ShipRepository - provides polymorphic persistence for Ship and its subclasses
@@ -175,8 +174,7 @@ public:
 protected:
   [[nodiscard]] std::optional<std::string>
   serialize(const Planet& planet) const override;
-  [[nodiscard]] std::optional<Planet>
-  deserialize(const std::string& json_str) const override;
+  [[nodiscard]] Planet deserialize(const std::string& json_str) const override;
 
 private:
   // Helper for internal use with explicit parameters
@@ -195,8 +193,7 @@ public:
 protected:
   [[nodiscard]] std::optional<std::string>
   serialize(const Star& star) const override;
-  [[nodiscard]] std::optional<Star>
-  deserialize(const std::string& json_str) const override;
+  [[nodiscard]] Star deserialize(const std::string& json_str) const override;
 };
 
 // SectorRepository - provides type-safe access to Sector entities
@@ -228,8 +225,7 @@ public:
 protected:
   [[nodiscard]] std::optional<std::string>
   serialize(const Sector& sector) const override;
-  [[nodiscard]] std::optional<Sector>
-  deserialize(const std::string& json_str) const override;
+  [[nodiscard]] Sector deserialize(const std::string& json_str) const override;
 
 private:
   static std::vector<std::pair<std::string, KeyValue>>
@@ -263,8 +259,7 @@ public:
 protected:
   [[nodiscard]] std::optional<std::string>
   serialize(const Commod& commod) const override;
-  [[nodiscard]] std::optional<Commod>
-  deserialize(const std::string& json_str) const override;
+  [[nodiscard]] Commod deserialize(const std::string& json_str) const override;
 };
 
 // ============================================================================
@@ -286,8 +281,7 @@ public:
 protected:
   [[nodiscard]] std::optional<std::string>
   serialize(const Block& b) const override;
-  [[nodiscard]] std::optional<Block>
-  deserialize(const std::string& json_str) const override;
+  [[nodiscard]] Block deserialize(const std::string& json_str) const override;
 };
 
 // ============================================================================
@@ -309,8 +303,7 @@ public:
 protected:
   [[nodiscard]] std::optional<std::string>
   serialize(const Power& p) const override;
-  [[nodiscard]] std::optional<Power>
-  deserialize(const std::string& json_str) const override;
+  [[nodiscard]] Power deserialize(const std::string& json_str) const override;
 };
 
 // ============================================================================
@@ -333,7 +326,7 @@ public:
 protected:
   [[nodiscard]] std::optional<std::string>
   serialize(const Universe& universe) const override;
-  [[nodiscard]] std::optional<Universe>
+  [[nodiscard]] Universe
   deserialize(const std::string& json_str) const override;
 };
 
@@ -357,7 +350,7 @@ public:
 protected:
   [[nodiscard]] std::optional<std::string>
   serialize(const ServerState& state) const override;
-  [[nodiscard]] std::optional<ServerState>
+  [[nodiscard]] ServerState
   deserialize(const std::string& json_str) const override;
 };
 
@@ -382,7 +375,7 @@ public:
 protected:
   [[nodiscard]] std::optional<std::string>
   serialize(const ShipExam& exam) const override;
-  [[nodiscard]] std::optional<ShipExam>
+  [[nodiscard]] ShipExam
   deserialize(const std::string& json_str) const override;
 };
 
@@ -403,7 +396,7 @@ public:
 protected:
   [[nodiscard]] std::optional<std::string>
   serialize(const NewsItem& item) const override;
-  [[nodiscard]] std::optional<NewsItem>
+  [[nodiscard]] NewsItem
   deserialize(const std::string& json_str) const override;
 };
 
@@ -425,6 +418,6 @@ public:
 protected:
   [[nodiscard]] std::optional<std::string>
   serialize(const TelegramItem& item) const override;
-  [[nodiscard]] std::optional<TelegramItem>
+  [[nodiscard]] TelegramItem
   deserialize(const std::string& json_str) const override;
 };

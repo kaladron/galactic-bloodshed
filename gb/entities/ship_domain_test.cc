@@ -3015,6 +3015,36 @@ void test_ship_constructor_lockdown_and_polymorphic_clone() {
       static_cast<const SimulatedShip&>(*sim_clone).source_ship_number(),
       shipnum_t{42});
   const Ship& sim_as_ship = sim;
+  Ship& sim_as_mut_ship = sim;
+  []<typename Sim = SimulatedShip> {
+    static_assert(!requires(Sim& s) { s.template as<FactoryShip>(); });
+    static_assert(!requires(const Sim& s) { s.template as<FactoryShip>(); });
+  }();
+  test::expect_throws<std::logic_error>(
+      [&]() { (void)sim_as_mut_ship.as<FactoryShip>(); });
+  test::expect_throws<std::logic_error>(
+      [&]() { (void)sim_as_ship.as<FactoryShip>(); });
+  test::expect_throws<std::logic_error>(
+      [&]() { (void)sim_as_mut_ship.as<MineShip>(); });
+  test::expect_throws<std::logic_error>(
+      [&]() { (void)sim_as_ship.as<MineShip>(); });
+  test::expect_throws<std::logic_error>(
+      [&]() { (void)sim_clone->as<FactoryShip>(); });
+
+  // Non-simulation Ship subclass whose dynamic type disagrees with ShipType
+  // throws std::logic_error instead of performing an invalid static_cast.
+  struct MismatchedShip final : Ship {
+    MismatchedShip() : Ship(ship_struct{.type = ShipType::OTYPE_FACTORY}) {}
+  };
+  MismatchedShip mismatched{};
+  const MismatchedShip& const_mismatched = mismatched;
+  test::expect_eq(mismatched.as<MineShip>(), nullptr);
+  test::expect_eq(const_mismatched.as<MineShip>(), nullptr);
+  test::expect_throws<std::logic_error>(
+      [&]() { (void)mismatched.as<FactoryShip>(); });
+  test::expect_throws<std::logic_error>(
+      [&]() { (void)const_mismatched.as<FactoryShip>(); });
+
   test::expect_throws<std::logic_error>(
       [&]() { (void)ShipPersistence::to_struct(sim_as_ship); });
   test::expect_throws<std::logic_error>(

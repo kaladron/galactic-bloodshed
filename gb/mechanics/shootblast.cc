@@ -133,9 +133,9 @@ shoot_ship_to_ship(EntityManager& em, const Ship& attacker, Ship& target,
   }();
 
   return do_damage(em, ShipShotAttackerKind::Ship, attacker.owner(),
-                   std::format("{}", attacker), target,
-                   static_cast<double>(attacker.tech()), cew_strength, hits,
-                   defense, caliber, dist, weapon, hit_probability);
+                   std::format("{}", attacker), target, attacker.tech(),
+                   cew_strength, hits, defense, caliber, dist, weapon,
+                   hit_probability);
 }
 
 std::optional<ShipShotResult> shoot_planet_to_ship(EntityManager& em,

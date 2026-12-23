@@ -335,7 +335,7 @@ void test_initialize_schedule_state_single_segment() {
 
   test::expect_eq(state.segments, 1);
   test::expect_eq(state.nsegments_done, 1);
-  test::expect_eq(state.next_segment_time, now + (144 * 3600));
+  test::expect_eq(state.next_segment_time, now + (std::time_t{144} * 3600));
 }
 
 void test_initialize_schedule_state_clamps_segments() {

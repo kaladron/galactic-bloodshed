@@ -905,7 +905,9 @@ public:
           std::cmp_greater(v, max_celsius)) {
         return std::nullopt;
       }
-      t.value_ = static_cast<int>(v);
+      // Preserve sign for narrow signed integers (e.g. signed char); range was
+      // just verified above.
+      t.value_ = static_cast<int>(v);  // NOLINT(bugprone-signed-char-misuse)
       return t;
     } else {
       const auto rounded =

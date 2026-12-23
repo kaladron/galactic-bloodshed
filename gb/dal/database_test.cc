@@ -260,13 +260,11 @@ int main() {
     Database db1(":memory:");
     Database db2(std::move(db1));  // db1 is now closed/moved-from
 
-    test::expect_throws<SqliteError>([&] {
-      db1.begin_transaction();  // NOLINT(bugprone-use-after-move)
-    });
+    // NOLINTBEGIN(bugprone-use-after-move) -- testing moved-from contract
+    test::expect_throws<SqliteError>([&] { db1.begin_transaction(); });
 
-    test::expect_throws<SqliteError>([&] {
-      initialize_schema(db1);  // NOLINT(bugprone-use-after-move)
-    });
+    test::expect_throws<SqliteError>([&] { initialize_schema(db1); });
+    // NOLINTEND(bugprone-use-after-move)
 
     std::println(std::cout, "✓ Database throws SqliteError on database errors");
   }

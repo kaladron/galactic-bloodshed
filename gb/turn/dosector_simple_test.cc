@@ -284,7 +284,7 @@ void test_sectormap_functionality() {
       auto& sector = smap.get(Coordinates{x, y});
       sector.set_coords({x, y});
       sector.set_owner(1);
-      sector.set_popn_exact(100 * (x + y));
+      sector.set_popn_exact(population_t{100} * (x + y));
       sector.set_condition(SectorType::SEC_LAND);
 
       // Verify the sector was set correctly

@@ -1382,8 +1382,8 @@ public:
                     bool is_assault = false) const noexcept {
     const double dist = target.coordinates().distance_to(coordinates());
     const double multiplier = is_assault ? ASSAULT_FUEL_MULTIPLIER : 1.0;
-    return DOCK_BASE_FUEL_COST + dist * DOCK_DISTANCE_FUEL_FACTOR * multiplier *
-                                     std::sqrt(static_cast<double>(mass()));
+    return DOCK_BASE_FUEL_COST +
+           dist * DOCK_DISTANCE_FUEL_FACTOR * multiplier * std::sqrt(mass());
   }
 
   /// Returns the base sublight travel distance (in UniverseCoordinates units

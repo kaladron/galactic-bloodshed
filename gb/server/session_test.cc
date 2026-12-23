@@ -976,7 +976,7 @@ int main() {
 
       MockSessionRegistry registry;
       auto session = Session::create(std::move(server_sock), em, registry);
-      constexpr std::size_t payload_size = 1024U * 1024U;
+      constexpr std::size_t payload_size = std::size_t{1024} * 1024;
       session->send(std::string(payload_size, 'Z'));
 
       const auto start = std::chrono::steady_clock::now();

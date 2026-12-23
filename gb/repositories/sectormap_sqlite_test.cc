@@ -21,9 +21,9 @@ void populate_sectormap(SectorMap& smap, const Planet& planet, int base_eff,
       sector.set_efficiency_bounded(base_eff + (x * y));
       sector.set_fert(30 + x);
       sector.set_mobilization(10 + y);
-      sector.set_crystals(x * 10);
-      sector.set_resource(y * 20);
-      sector.set_popn_exact(base_popn * (x + 1) * (y + 1));
+      sector.set_crystals(resource_t{x} * 10);
+      sector.set_resource(resource_t{y} * 20);
+      sector.set_popn_exact(population_t{base_popn} * (x + 1) * (y + 1));
       sector.set_troops(x + y);
       sector.set_owner((x + y) % 2 + 1);
 

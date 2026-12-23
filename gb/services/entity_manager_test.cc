@@ -1113,8 +1113,10 @@ void test_entity_handle_exception_safety_and_preconditions() {
     test::expect_eq(const_orig.get(), &value);
     test::expect_eq(original.read(), 7);
     auto moved = std::move(original);
+    // NOLINTBEGIN(bugprone-use-after-move) -- testing moved-from contract
     test::expect_false(static_cast<bool>(original));
     test::expect_throws<std::logic_error>([&]() { (void)*original; });
+    // NOLINTEND(bugprone-use-after-move)
     test::expect_eq(moved.read(), 7);
   }
   test::expect_eq(save_calls, 0);

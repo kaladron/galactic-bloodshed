@@ -208,8 +208,7 @@ std::pair<population_t, fuel_t> autoload_at_planet(player_t Playernum,
 std::pair<population_t, fuel_t> autoload_at_ship(const Ship& s, Ship& b,
                                                  double race_mass) {
   const population_t crew = std::min(s.max_crew_capacity(), b.popn());
-  const fuel_t fuel =
-      std::min(static_cast<fuel_t>(s.max_fuel_capacity()), b.fuel());
+  const fuel_t fuel = std::min(s.max_fuel_capacity(), b.fuel());
   b.remove_popn(crew, race_mass);
   b.consume_fuel(fuel);
   return {crew, fuel};

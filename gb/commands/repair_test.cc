@@ -98,7 +98,7 @@ void test_repair_whole_planet_and_json() {
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     auto& col = p.ensure_colony(1);
     col.drain_stockpile();
-    col.deposit(CommodType::RESOURCE, 2 * SECTOR_REPAIR_COST);
+    col.deposit(CommodType::RESOURCE, resource_t{2} * SECTOR_REPAIR_COST);
   });
 
   auto& registry = get_test_session_registry();

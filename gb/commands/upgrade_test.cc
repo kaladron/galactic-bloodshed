@@ -180,7 +180,7 @@ void test_upgrade_numeric_attributes_and_validations() {
                            .build();
 
   ctx.em.mutate_ship(ship_id, [](Ship& s) {
-    s.set_build_cost(static_cast<resource_t>(cost(s)));
+    s.set_build_cost(cost(s));
     s.set_size(s.calculate_size());
   });
 
@@ -208,9 +208,7 @@ void test_upgrade_numeric_attributes_and_validations() {
   ctx.assert_dispatch_rejected(g,
                                std::format("upgrade armor {}", cur_armor + 1));
   test::expect_contains(g.out.str(), "You cannot downgrade ships!");
-  ctx.em.mutate_ship(ship_id, [](Ship& s) {
-    s.set_build_cost(static_cast<resource_t>(cost(s)));
-  });
+  ctx.em.mutate_ship(ship_id, [](Ship& s) { s.set_build_cost(cost(s)); });
 
   // Upgrade crew, cargo, hangar, fuel, destruct
   const auto target_crew = ctx.em.peek_ship(ship_id)->max_crew() + 10;
@@ -263,7 +261,7 @@ void test_upgrade_weapons_and_systems() {
     s.set_max_resource(20000);
     s.set_primary_battery(2, guntype_t::LIGHT);
     s.set_secondary_battery(1, guntype_t::LIGHT);
-    s.set_build_cost(static_cast<resource_t>(cost(s)));
+    s.set_build_cost(cost(s));
     s.set_size(s.calculate_size());
   });
 
@@ -420,7 +418,7 @@ void test_upgrade_preconditions_and_carrier_hangar() {
   ctx.em.mutate_ship(cruiser_id, [carrier_id](Ship& s) {
     s.dock_into_carrier(carrier_id);
     s.set_max_resource(5000);
-    s.set_build_cost(static_cast<resource_t>(cost(s)));
+    s.set_build_cost(cost(s));
     s.set_size(s.calculate_size());
   });
 
@@ -606,7 +604,7 @@ void test_upgrade_json_god_mode_and_edge_cases() {
   ctx.em.mutate_ship(ship1_id, [](Ship& s) {
     s.set_secondary_battery(1, guntype_t::LIGHT);
     s.set_active_battery(ActiveBattery::NONE);
-    s.set_build_cost(static_cast<resource_t>(cost(s)));
+    s.set_build_cost(cost(s));
   });
   ctx.assert_dispatch_success(g, "upgrade secondary caliber medium", 1);
   ctx.assert_dispatch_success(g, "upgrade secondary strength 2", 1);

@@ -115,9 +115,18 @@ void test_help_command_dispatch() {
   ctx.assert_dispatch_rejected(g, "help @@../help");
   test::expect_contains(g.out.str(), "Help on that subject unavailable.");
 
-  // 4. Domain Error: Path traversal and extra trailing arguments rejected
+  // 4. Domain Error: Path traversal, overlong/invalid topics, and extra args
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "help ../help");
+  test::expect_contains(g.out.str(), "Help on that subject unavailable.");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g,
+                               std::format("help {}", std::string(512, 'A')));
+  test::expect_contains(g.out.str(), "Help on that subject unavailable.");
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, "help \xff\xfe\xfd");
   test::expect_contains(g.out.str(), "Help on that subject unavailable.");
 
   g.out.str("");

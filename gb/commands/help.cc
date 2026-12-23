@@ -16,22 +16,34 @@ namespace GB::commands {
 
 namespace {
 
+constexpr std::size_t max_help_topic_len = 64;
+
+[[nodiscard]] bool is_safe_help_filename_char(char ch) noexcept {
+  return is_ascii_alnum(ch) || ch == '_' || ch == '-';
+}
+
+[[nodiscard]] bool is_existing_regular_file(const std::filesystem::path& path) {
+  std::error_code ec;
+  return std::filesystem::is_regular_file(path, ec) && !ec;
+}
+
 std::optional<std::filesystem::path>
 resolve_help_file(std::string_view topic, std::string_view help_dir_override) {
-  if (topic.find_first_of("/\\.") != std::string_view::npos) {
+  if (topic.empty() || topic.size() > max_help_topic_len ||
+      !std::ranges::all_of(topic, is_safe_help_filename_char)) {
     return std::nullopt;
   }
   std::filesystem::path help_dir =
       !help_dir_override.empty() ? std::filesystem::path{help_dir_override}
                                  : std::filesystem::path{HELP_DIR};
   auto path = help_dir / std::format("{}.md", topic);
-  if (std::filesystem::is_regular_file(path)) {
+  if (is_existing_regular_file(path)) {
     return path;
   }
   for (const auto& dev_dir : {"help", "../help", "../../help"}) {
     auto dev_path =
         std::filesystem::path(dev_dir) / std::format("{}.md", topic);
-    if (std::filesystem::is_regular_file(dev_path)) {
+    if (is_existing_regular_file(dev_path)) {
       return dev_path;
     }
   }

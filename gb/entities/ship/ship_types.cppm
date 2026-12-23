@@ -221,7 +221,7 @@ export inline constexpr ActiveBattery SECONDARY = ActiveBattery::SECONDARY;
 /// craft.
 /// - `OTYPE_*`: Planetary installations, ground structures, specialized orbital
 /// devices, and terraforming machinery.
-export enum ShipType : int {
+export enum class ShipType : int {
   /// \brief Biological spore pod ('p') launched to seed meta-colonies across
   /// star systems.
   STYPE_POD = 0,
@@ -363,7 +363,8 @@ export enum ShipType : int {
   STYPE_LANDER = 46,
 };
 
-export inline constexpr int NUMSTYPES = (ShipType::STYPE_LANDER + 1);
+export inline constexpr int NUMSTYPES =
+    std::to_underlying(ShipType::STYPE_LANDER) + 1;
 static_assert(NUMSTYPES == 47);
 
 /// Returns whether `type` is a valid ShipType enumerator (`0..NUMSTYPES - 1`).

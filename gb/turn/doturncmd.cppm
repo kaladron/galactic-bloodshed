@@ -161,11 +161,6 @@ export bool check_language_translation_unlock(player_t player,
                                               int planet_count,
                                               EntityManager& em);
 
-/// \brief Updates alliance block victory points based on systems owned.
-/// \param player Player number of the block owner.
-/// \param em Entity manager for mutating the block.
-export void update_alliance_block_vps(player_t player, EntityManager& em);
-
 /// \brief Synchronizes power ratings, block power, and treasury monies.
 /// \param em Entity manager for reading and mutating power entities.
 /// \param stats Turn statistics containing power metrics.

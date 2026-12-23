@@ -30,6 +30,27 @@ struct TurnState {
   explicit TurnState(EntityManager& em) : entity_manager(em) {}
 };
 
+// Keeps update_in_progress enabled across do_turn(), restoring the prior state
+// even when turn processing unwinds via an exception.
+class UpdateInProgressGuard {
+public:
+  explicit UpdateInProgressGuard(SessionRegistry& registry)
+      : registry_(registry), previous_(registry.update_in_progress()) {
+    registry_.set_update_in_progress(true);
+  }
+  ~UpdateInProgressGuard() {
+    registry_.set_update_in_progress(previous_);
+  }
+  UpdateInProgressGuard(const UpdateInProgressGuard&) = delete;
+  UpdateInProgressGuard& operator=(const UpdateInProgressGuard&) = delete;
+  UpdateInProgressGuard(UpdateInProgressGuard&&) = delete;
+  UpdateInProgressGuard& operator=(UpdateInProgressGuard&&) = delete;
+
+private:
+  SessionRegistry& registry_;
+  bool previous_;
+};
+
 }  // anonymous namespace
 
 static bool attack_planet(const Ship&);
@@ -61,6 +82,7 @@ static void finalize_turn(TurnState& state, bool update);
  */
 void do_turn(EntityManager& entity_manager, SessionRegistry& session_registry,
              bool update) {
+  const UpdateInProgressGuard update_guard(session_registry);
   session_registry.reconcile_connected_scopes();
   {
     auto defer_scope = entity_manager.create_deferred_write_scope();
@@ -487,11 +509,6 @@ bool check_language_translation_unlock(player_t player, int controlled_planets,
   return false;
 }
 
-void update_alliance_block_vps(player_t player, EntityManager& entity_manager) {
-  entity_manager.mutate_block(
-      player, [](Block& b) { b.set_systems_owned(b.systems_owned()); });
-}
-
 void sync_power_ratings(EntityManager& entity_manager, TurnStats& stats) {
   for (auto race_handle : RaceList(entity_manager)) {
     const player_t player = race_handle->player_id();
@@ -514,7 +531,6 @@ void finalize_turn_update(EntityManager& entity_manager, TurnStats& stats) {
     update_victory_progress(*race_handle, planet_count);
     check_language_translation_unlock(player, race_handle->controlled_planets(),
                                       planet_count, entity_manager);
-    update_alliance_block_vps(player, entity_manager);
   }
 
   sync_power_ratings(entity_manager, stats);
@@ -809,9 +825,7 @@ void do_update(EntityManager& entity_manager, SessionRegistry& session_registry,
   GB::log::info("Next Segment {:2d} : {}", next_seg_num,
                 format_timestamp(next_seg_time));
 
-  session_registry.set_update_in_progress(true);
   if (!fakeit) do_turn(entity_manager, session_registry, true);
-  session_registry.set_update_in_progress(false);
   clk = std::time(nullptr);
   std::string finish_msg = std::format("{}\nUpdate {} finished\n",
                                        format_timestamp(clk), updates_done);
@@ -866,9 +880,7 @@ void do_segment(EntityManager& entity_manager,
 
   session_registry.clear_pending_turn();
 
-  session_registry.set_update_in_progress(true);
   if (!fakeit) do_turn(entity_manager, session_registry, false);
-  session_registry.set_update_in_progress(false);
   if (update_rescheduled) {
     GB::log::info("Next Update {:3d} : {}", next_upd_num,
                   format_timestamp(next_upd_time));

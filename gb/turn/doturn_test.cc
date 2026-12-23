@@ -1702,6 +1702,94 @@ void test_doturn_mcdc_branches() {
   std::filesystem::remove(nogo_path);
 }
 
+void test_update_in_progress_guard_and_block_vps() {
+  class ThrowingTurnRegistry final : public NullSessionRegistry {
+  public:
+    bool in_progress{false};
+    bool saw_in_progress{false};
+    bool throw_on_reconcile{false};
+
+    [[nodiscard]] bool update_in_progress() const override {
+      return in_progress;
+    }
+
+    void set_update_in_progress(bool val) override {
+      in_progress = val;
+    }
+
+    void reconcile_connected_scopes() override {
+      if (in_progress) {
+        saw_in_progress = true;
+      }
+      if (throw_on_reconcile) {
+        throw std::runtime_error("injected turn failure");
+      }
+    }
+  };
+
+  TestContext ctx;
+  const auto races = ctx.with_races();
+
+  // Seed stale block system counts; Block mutators keep VPs = 10 *
+  // systems_owned without any extra end-of-turn rewrite.
+  ctx.em.mutate_block(races.empire, [&](Block& b) {
+    b.invite(races.empire);
+    b.pledge(races.empire);
+    b.set_systems_owned(5);
+  });
+  ctx.em.mutate_block(races.nomad, [&](Block& b) {
+    b.invite(races.nomad);
+    b.pledge(races.nomad);
+    b.set_systems_owned(4);
+  });
+  test::expect_eq(ctx.em.peek_block(races.empire)->VPs(), 50);
+  test::expect_eq(ctx.em.peek_block(races.nomad)->VPs(), 40);
+
+  // Give empire sole occupation of stars 1 and 2 (2 systems -> 20 VPs), nomad 0
+  for (const starnum_t snum : {starnum_t{1}, starnum_t{2}}) {
+    ctx.em.mutate_sectormap(snum, planetnum_t{1}, [&](SectorMap& smap) {
+      auto& s = smap.get({0, 0});
+      s.set_owner(races.empire);
+      s.set_popn_exact(100);
+    });
+  }
+
+  ThrowingTurnRegistry reg;
+  do_update(ctx.em, reg, TurnTrigger::Forced);
+  test::expect_true(reg.saw_in_progress);
+  test::expect_false(reg.update_in_progress());
+
+  const auto* emp_block = ctx.em.peek_block(races.empire);
+  test::expect_eq(emp_block->systems_owned(), 2);
+  test::expect_eq(emp_block->VPs(), 20);
+  const auto* nomad_block = ctx.em.peek_block(races.nomad);
+  test::expect_eq(nomad_block->systems_owned(), 0);
+  test::expect_eq(nomad_block->VPs(), 0);
+
+  // Throwing during do_update restores update_in_progress to false
+  reg.saw_in_progress = false;
+  reg.throw_on_reconcile = true;
+  test::expect_throws<std::runtime_error>(
+      [&]() { do_update(ctx.em, reg, TurnTrigger::Forced); });
+  test::expect_true(reg.saw_in_progress);
+  test::expect_false(reg.update_in_progress());
+
+  // Throwing during do_segment restores update_in_progress to false
+  reg.saw_in_progress = false;
+  test::expect_throws<std::runtime_error>(
+      [&]() { do_segment(ctx.em, reg, TurnTrigger::Forced); });
+  test::expect_true(reg.saw_in_progress);
+  test::expect_false(reg.update_in_progress());
+
+  // Direct do_turn restores a pre-existing true flag on unwind
+  reg.in_progress = true;
+  reg.saw_in_progress = false;
+  test::expect_throws<std::runtime_error>(
+      [&]() { do_turn(ctx.em, reg, true); });
+  test::expect_true(reg.saw_in_progress);
+  test::expect_true(reg.update_in_progress());
+}
+
 }  // namespace
 
 int main() {
@@ -1828,6 +1916,11 @@ int main() {
 
   std::println(std::cout, "  Testing doturn MC/DC branches... ");
   test_doturn_mcdc_branches();
+  std::println(std::cout, "PASS");
+
+  std::println(std::cout,
+               "  Testing update_in_progress guard and block VPs... ");
+  test_update_in_progress_guard_and_block_vps();
   std::println(std::cout, "PASS");
 
   std::println(std::cout, "All doturn tests passed!");

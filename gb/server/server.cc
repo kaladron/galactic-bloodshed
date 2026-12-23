@@ -285,7 +285,6 @@ void Server::check_turn_events(std::time_t current_time) {
       clear_pending_turn();
     }
   } catch (const std::exception& e) {
-    set_update_in_progress(false);
     GB::log::fatal("Unhandled exception during turn processing (phase={}): {}",
                    phase, e.what());
     fail_fast();

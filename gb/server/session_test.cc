@@ -1068,6 +1068,8 @@ int main() {
       send_chunk(io, client, std::string(MAX_COMMAND_LEN + 1, '\x1b') + "\n");
       test::expect_true(session->is_disconnected());
       test::expect_false(session->has_pending_input());
+      test::expect_false(session->feed_input_bytes("ignored\n"));
+      test::expect_false(session->has_pending_input());
     }
 
     std::println(std::cout,

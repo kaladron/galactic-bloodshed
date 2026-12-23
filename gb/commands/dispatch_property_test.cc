@@ -50,69 +50,6 @@ DbSnapshot snapshot_db(Database& db) {
   return snap;
 }
 
-struct SeededWorld {
-  TestContext ctx;
-  TestRaces races{};
-  player_t guest{5};
-  shipnum_t guest_ship{0};
-};
-
-void seed_world(SeededWorld& world) {
-  world.races = world.ctx.with_races();
-
-  world.ctx.em.mutate_race(world.races.empire, [](Race& r) {
-    r.appoint_governor(2);
-    r.governor(2).set_money(5000);
-    r.leader().set_money(5000);
-  });
-  world.ctx.em.mutate_star(1, [&](Star& st) {
-    st.set_governor(world.races.empire, governor_t{2});
-    st.set_AP(world.races.empire, 100);
-  });
-  world.ctx.em.mutate_block(world.races.empire, [&](Block& b) {
-    b.invite(world.races.empire);
-    b.pledge(world.races.empire);
-    b.invite(world.races.newcomer);
-  });
-
-  // Ensure the empire cruiser holds cargo, crew, fuel, and destruct for ship
-  // transfer/combat/load commands.
-  world.ctx.em.mutate_ship(world.races.empire_cruiser, [](Ship& s) {
-    s.set_governor(governor_t{1});
-    s.set_max_fuel(100.0);
-    s.add_fuel(50.0);
-    s.set_max_destruct(50);
-    s.add_destruct(20);
-    s.set_max_resource(50);
-    s.add_resource(20);
-    s.set_max_crew(50);
-    s.admin_override_crew(10, 10);
-  });
-
-  (void)world.ctx.em.create_commod(world.races.empire, governor_t{1},
-                                   CommodType::RESOURCE, 50,
-                                   PlanetTarget{1, 1});
-  (void)world.ctx.em.create_commod(world.races.newcomer, governor_t{1},
-                                   CommodType::FUEL, 25, PlanetTarget{3, 1});
-
-  world.ctx.em.create_race(make_test_race({.player = world.guest,
-                                           .name = "GuestVisitor",
-                                           .role = RaceRole::Guest}));
-  world.guest_ship = TestShipBuilder(world.ctx.em, ShipType::STYPE_SHUTTLE)
-                         .owned_by(world.guest, governor_t{1})
-                         .in_planet_orbit(1, 1)
-                         .with_fuel(10.0)
-                         .build();
-  world.ctx.em.mutate_star(1, [&](Star& st) {
-    st.mark_explored_by(world.guest);
-    st.mark_inhabited_by(world.guest);
-  });
-  world.ctx.em.mutate_planet(
-      1, 1, [&](Planet& p) { p.mark_explored_by(world.guest); });
-
-  world.ctx.verify_universe_invariants();
-}
-
 struct ActorSpec {
   std::string_view label;
   player_t player;
@@ -178,7 +115,7 @@ std::string format_printable(std::string_view text) {
   std::abort();
 }
 
-std::vector<std::string> build_arg_tokens(const SeededWorld& world) {
+std::vector<std::string> build_arg_tokens(const SeededDispatchWorld& world) {
   return {
       "0",
       "-1",
@@ -222,8 +159,8 @@ std::vector<std::string> build_arg_tokens(const SeededWorld& world) {
 }  // namespace
 
 int main() {
-  SeededWorld baseline;
-  seed_world(baseline);
+  SeededDispatchWorld baseline;
+  seed_dispatch_world(baseline);
   const DbSnapshot baseline_snapshot = snapshot_db(baseline.ctx.db);
   const std::vector<std::string> tokens = build_arg_tokens(baseline);
   const std::vector<const GB::commands::CommandDescriptor*> descriptors =

@@ -337,6 +337,12 @@ bool Session::enqueue_complete_lines() {
   return true;
 }
 
+bool Session::feed_input_bytes(std::string_view raw) {
+  if (disconnected_) return false;
+  line_buffer_.append(process_telnet_sequences(raw));
+  return enqueue_complete_lines();
+}
+
 void Session::do_read() {
   auto self = shared_from_this();
   socket_.async_read_some(
@@ -347,9 +353,8 @@ void Session::do_read() {
           return;
         }
 
-        line_buffer_.append(process_telnet_sequences(
-            std::string_view(read_chunk_.data(), bytes_transferred)));
-        if (enqueue_complete_lines()) {
+        if (feed_input_bytes(
+                std::string_view(read_chunk_.data(), bytes_transferred))) {
           do_read();
         }
       });

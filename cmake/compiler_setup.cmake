@@ -90,14 +90,18 @@ set(CMAKE_CXX_FLAGS_DEBUG
 set(CMAKE_EXE_LINKER_FLAGS_DEBUG
     "${CMAKE_EXE_LINKER_FLAGS_DEBUG} -fsanitize=undefined,address,implicit-signed-integer-truncation")
 
+option(ENABLE_FUZZING "Build libFuzzer targets" OFF)
+
 # Convert unreachable paths, missing returns, signed integer overflow, and
 # float-cast overflow into deterministic traps in optimized builds without
 # linking the UBSan runtime library.
-set(_GB_RELEASE_TRAP_FLAGS
-    "-fsanitize=unreachable,return,signed-integer-overflow,float-cast-overflow -fsanitize-trap=all"
-)
-set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${_GB_RELEASE_TRAP_FLAGS}")
-set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "${CMAKE_CXX_FLAGS_RELWITHDEBINFO} ${_GB_RELEASE_TRAP_FLAGS}")
+if(NOT ENABLE_FUZZING)
+  set(_GB_RELEASE_TRAP_FLAGS
+      "-fsanitize=unreachable,return,signed-integer-overflow,float-cast-overflow -fsanitize-trap=all"
+  )
+  set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${_GB_RELEASE_TRAP_FLAGS}")
+  set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "${CMAKE_CXX_FLAGS_RELWITHDEBINFO} ${_GB_RELEASE_TRAP_FLAGS}")
+endif()
 
 # Compiler options
 string(JOIN " " GB_WARNING_FLAGS
@@ -137,4 +141,11 @@ if(ENABLE_COVERAGE)
     message(STATUS "Enabling code coverage instrumentation")
     add_compile_options(-fprofile-instr-generate -fcoverage-mapping -fcoverage-mcdc)
     add_link_options(-fprofile-instr-generate)
+endif()
+
+# Opt-in libFuzzer instrumentation (fuzz targets live in gb/fuzz/)
+if(ENABLE_FUZZING)
+    message(STATUS "Enabling libFuzzer instrumentation")
+    add_compile_options(-fsanitize=fuzzer-no-link,address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=address,undefined)
 endif()

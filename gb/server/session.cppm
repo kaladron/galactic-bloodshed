@@ -182,6 +182,11 @@ public:
     if (quota_ > 0) --quota_;
   }
 
+  /// Ingest raw wire bytes through Telnet decoding, line splitting, and
+  /// sanitization. Returns false if the session was disconnected (e.g. flood
+  /// or line-length limit exceeded).
+  bool feed_input_bytes(std::string_view raw);
+
   // Input queue access (for command processing)
   bool has_pending_input() const {
     return !input_queue_.empty();

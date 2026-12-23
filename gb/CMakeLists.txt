@@ -663,6 +663,54 @@ gb_add_test(who_test SOURCES commands/who_test.cc)
 gb_add_test(whois_test SOURCES commands/whois_test.cc)
 gb_add_test(zoom_test SOURCES commands/zoom_test.cc)
 
+if(ENABLE_FUZZING)
+  # Distro libclang_rt.fuzzer archives (e.g. Debian LLVM) are often built
+  # against libstdc++ while GB links -stdlib=libc++ -nostdlib++. Link libstdc++
+  # dynamically only for fuzz executables when the archive references __cxx11.
+  set(_GB_FUZZER_EXTRA_LIBS "")
+  execute_process(
+    COMMAND "${CMAKE_CXX_COMPILER}" --print-file-name=libclang_rt.fuzzer.a
+    OUTPUT_VARIABLE _GB_FUZZER_RT
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    ERROR_QUIET
+  )
+  if(NOT EXISTS "${_GB_FUZZER_RT}")
+    file(GLOB _GB_FUZZER_RT_CANDIDATES "${_LLVM_PREFIX}/lib/clang/*/lib/*linux*/libclang_rt.fuzzer-${CMAKE_SYSTEM_PROCESSOR}.a")
+    if(_GB_FUZZER_RT_CANDIDATES)
+      list(GET _GB_FUZZER_RT_CANDIDATES 0 _GB_FUZZER_RT)
+    endif()
+  endif()
+  if(EXISTS "${_GB_FUZZER_RT}")
+    execute_process(
+      COMMAND nm -u "${_GB_FUZZER_RT}"
+      OUTPUT_VARIABLE _GB_FUZZER_RT_SYMS
+      ERROR_QUIET
+    )
+    if(_GB_FUZZER_RT_SYMS MATCHES "__cxx11")
+      set(_GB_FUZZER_EXTRA_LIBS stdc++)
+    endif()
+  endif()
+
+  function(gb_add_fuzzer name source)
+    add_executable(${name} ${source})
+    target_link_libraries(${name} PRIVATE
+      test_module gb_log gb_entities gb_services gb_mechanics gb_turn
+      gb_presentation gb_server session commands dallib glaze::glaze asio_module
+      ${_GB_FUZZER_EXTRA_LIBS}
+    )
+    target_compile_options(${name} PRIVATE
+      -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=undefined
+    )
+    target_link_options(${name} PRIVATE
+      -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=undefined
+    )
+  endfunction()
+
+  gb_add_fuzzer(dispatch_fuzz fuzz/dispatch_fuzz.cc)
+  gb_add_fuzzer(session_stream_fuzz fuzz/session_stream_fuzz.cc)
+  gb_add_fuzzer(parsers_fuzz fuzz/parsers_fuzz.cc)
+endif()
+
 # Custom target to run GB with AddressSanitizer options for detailed leak detection
 add_custom_target(run-gb-debug
     COMMAND ${CMAKE_COMMAND} -E env 

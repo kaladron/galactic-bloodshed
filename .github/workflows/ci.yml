@@ -229,3 +229,50 @@ jobs:
           echo '```text' >> $GITHUB_STEP_SUMMARY
           llvm-cov report "$FIRST_BIN" $EXTRA_BINS -instr-profile=build/coverage.profdata --show-mcdc-summary -ignore-filename-regex='(build/|third_party/|_test\.cc)' >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY
+
+  fuzz-smoke:
+    name: Fuzz Smoke Check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    container:
+      image: ghcr.io/kaladron/cpp-image/dev-env:latest
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+      options: --user root
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Install dependencies
+        run: |
+          apt-get update
+          apt-get install -y libsqlite3-dev
+          git config --global --add safe.directory '*'
+          ln -sf "/usr/bin/ld.lld-${LLVM_VERSION}" /usr/bin/ld.lld
+          ln -sf "/usr/bin/lld-${LLVM_VERSION}" /usr/bin/lld
+          ln -sf "/usr/bin/clang-scan-deps-${LLVM_VERSION}" /usr/bin/clang-scan-deps
+          mkdir -p /lib/share/libc++
+          ln -sf "/usr/lib/llvm-${LLVM_VERSION}/share/libc++/v1" /lib/share/libc++/v1
+
+      - name: Build and smoke-run fuzz targets
+        run: |
+          if ! find "/usr/lib/llvm-${LLVM_VERSION}" -name 'libclang_rt.fuzzer*.a' | grep -q .; then
+            echo "Skipping fuzz smoke check: libclang_rt.fuzzer not present in container."
+            exit 0
+          fi
+          cmake -S . -G Ninja -B build-fuzz -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_C_COMPILER="clang-${LLVM_VERSION}" \
+            -DCMAKE_CXX_COMPILER="clang++-${LLVM_VERSION}" \
+            -DENABLE_FUZZING=ON
+          ninja -C build-fuzz dispatch_fuzz session_stream_fuzz parsers_fuzz
+          mkdir -p build-fuzz/state
+          export GB_HELPDIR="$PWD/help"
+          export GB_DATADIR="$PWD/data"
+          export GB_STATEDIR="$PWD/build-fuzz/state"
+          ./build-fuzz/gb/parsers_fuzz -max_total_time=5 -max_len=256
+          ./build-fuzz/gb/session_stream_fuzz -max_total_time=5 -max_len=4096
+          ./build-fuzz/gb/dispatch_fuzz -max_total_time=5 -max_len=256

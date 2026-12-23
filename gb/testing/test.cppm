@@ -1105,3 +1105,71 @@ export constexpr std::array<player_t, 9> all_players() noexcept {
   return {player_t{1}, player_t{2},  player_t{3},  player_t{4},  player_t{5},
           player_t{6}, player_t{10}, player_t{42}, player_t{100}};
 }
+
+/// \brief Rich seeded galaxy shared by `dispatch_property_test` and
+/// `dispatch_fuzz`.
+export struct SeededDispatchWorld {
+  TestContext ctx;
+  TestRaces races{};
+  player_t guest{5};
+  shipnum_t guest_ship{0};
+};
+
+/// \brief Populates `world` with mortal races (including an active subordinate
+/// governor), ships stocked with cargo/crew, alliance block entries, market
+/// lots, and an exploring guest race with an orbiting shuttle.
+export inline void seed_dispatch_world(SeededDispatchWorld& world) {
+  world.races = world.ctx.with_races();
+
+  world.ctx.em.mutate_race(world.races.empire, [](Race& r) {
+    r.appoint_governor(2);
+    r.governor(2).set_money(5000);
+    r.leader().set_money(5000);
+  });
+  world.ctx.em.mutate_star(1, [&](Star& st) {
+    st.set_governor(world.races.empire, governor_t{2});
+    st.set_AP(world.races.empire, 100);
+  });
+  world.ctx.em.mutate_block(world.races.empire, [&](Block& b) {
+    b.invite(world.races.empire);
+    b.pledge(world.races.empire);
+    b.invite(world.races.newcomer);
+  });
+
+  // Ensure the empire cruiser holds cargo, crew, fuel, and destruct for ship
+  // transfer/combat/load commands.
+  world.ctx.em.mutate_ship(world.races.empire_cruiser, [](Ship& s) {
+    s.set_governor(governor_t{1});
+    s.set_max_fuel(100.0);
+    s.add_fuel(50.0);
+    s.set_max_destruct(50);
+    s.add_destruct(20);
+    s.set_max_resource(50);
+    s.add_resource(20);
+    s.set_max_crew(50);
+    s.admin_override_crew(10, 10);
+  });
+
+  (void)world.ctx.em.create_commod(world.races.empire, governor_t{1},
+                                   CommodType::RESOURCE, 50,
+                                   PlanetTarget{1, 1});
+  (void)world.ctx.em.create_commod(world.races.newcomer, governor_t{1},
+                                   CommodType::FUEL, 25, PlanetTarget{3, 1});
+
+  world.ctx.em.create_race(make_test_race({.player = world.guest,
+                                           .name = "GuestVisitor",
+                                           .role = RaceRole::Guest}));
+  world.guest_ship = TestShipBuilder(world.ctx.em, ShipType::STYPE_SHUTTLE)
+                         .owned_by(world.guest, governor_t{1})
+                         .in_planet_orbit(1, 1)
+                         .with_fuel(10.0)
+                         .build();
+  world.ctx.em.mutate_star(1, [&](Star& st) {
+    st.mark_explored_by(world.guest);
+    st.mark_inhabited_by(world.guest);
+  });
+  world.ctx.em.mutate_planet(
+      1, 1, [&](Planet& p) { p.mark_explored_by(world.guest); });
+
+  world.ctx.verify_universe_invariants();
+}

@@ -346,9 +346,7 @@ void resolve_bombard_retaliation(EntityManager& em, Ship& from, Planet& p,
     for (player_t i : res.bombard->nuked_players) {
       const auto* alien = em.peek_race(i);
       auto& col = p.ensure_colony(i);
-      const weapon_power_t retal_strength = std::min(
-          static_cast<weapon_power_t>(col.commodity(CommodType::DESTRUCT)),
-          col.guns());
+      const weapon_power_t retal_strength = col.defense_strength();
       std::ignore = col.try_withdraw(CommodType::DESTRUCT, retal_strength);
       if (auto shot = shoot_planet_to_ship(em, *alien, from, retal_strength)) {
         res.planet_retaliation.push_back({
@@ -459,12 +457,11 @@ validate_defend_sector_and_strength(
   }
 
   const resource_t avail_destruct = col.commodity(CommodType::DESTRUCT);
-  weapon_power_t strength =
-      requested_strength ? std::max<weapon_power_t>(0, *requested_strength)
-                         : col.guns();
-  strength = std::min(strength, static_cast<weapon_power_t>(
-                                    std::max<resource_t>(0, avail_destruct)));
-  strength = std::min(strength, col.guns());
+  const weapon_power_t max_strength = col.defense_strength();
+  const weapon_power_t strength =
+      requested_strength
+          ? std::clamp<weapon_power_t>(*requested_strength, 0, max_strength)
+          : max_strength;
   if (strength <= 0) {
     return std::unexpected(DefendError{
         .reason = DefendErrorReason::NoAttack,

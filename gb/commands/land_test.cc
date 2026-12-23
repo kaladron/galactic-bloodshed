@@ -485,6 +485,32 @@ void test_land_planet_preconditions_and_crashes() {
                       .commodity(CommodType::DESTRUCT),
                   0);
 
+  // Planetary defense fire during landing must not narrow destruct > INT32_MAX
+  const resource_t huge_destruct = resource_t{1} << 32;
+  const auto armored_lander = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
+                                  .owned_by(pilot_player, 1)
+                                  .in_planet_orbit(1, 1, planet_coords)
+                                  .with_armor(100)
+                                  .with_crew(1, 0)
+                                  .with_max_fuel(100.0)
+                                  .with_fuel(50.0)
+                                  .build();
+  ctx.em.mutate_planet(1, 1, [&](Planet& p) {
+    auto& col = p.ensure_colony(rival_player);
+    col.drain_stockpile();
+    col.deposit(CommodType::DESTRUCT, huge_destruct);
+  });
+  ctx.assert_dispatch_success(
+      g, std::format("land #{} 3,3", armored_lander.value), 1);
+  test::expect_eq(ctx.em.peek_planet(1, 1)
+                      ->colony(rival_player)
+                      .commodity(CommodType::DESTRUCT),
+                  huge_destruct - 5);
+
+  // Clear rival destruct so the subsequent damage-crash landing is not fired on
+  ctx.em.mutate_planet(
+      1, 1, [](Planet& p) { p.ensure_colony(rival_player).drain_stockpile(); });
+
   // 4. Crash from insufficient fuel with Deity AP bypass on uncolonized planet
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     p.admin_override_colony_demographics(1, {.numsectsowned = 0});

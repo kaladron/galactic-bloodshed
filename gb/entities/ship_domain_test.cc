@@ -877,6 +877,16 @@ void test_decomposed_ship_mass() {
   expect_near(ship.carried_mass(), 0.0);
   ship.adjust_carried_mass(std::numeric_limits<double>::quiet_NaN());
   expect_near(ship.carried_mass(), 0.0);
+  ship_struct max_crew_raw{};
+  max_crew_raw.type = ShipType::STYPE_SHUTTLE;
+  max_crew_raw.max_crew = std::numeric_limits<population_t>::max();
+  max_crew_raw.popn = std::numeric_limits<population_t>::max();
+  max_crew_raw.troops = std::numeric_limits<population_t>::max();
+  auto max_crew_ship = ShipPersistence::from_struct(max_crew_raw);
+  max_crew_ship->sync_crew_mass(1.0);
+  test::expect_gt(
+      max_crew_ship->crew_mass(),
+      static_cast<double>(std::numeric_limits<population_t>::max()));
 }
 
 void test_simulated_ship() {
@@ -3325,6 +3335,13 @@ void test_ship_special_and_subclass_helpers() {
   const auto lethal_nova = cruiser->apply_supernova_damage(1000, 1);
   test::expect_true(lethal_nova.destroyed);
   test::expect_true(cruiser->apply_supernova_damage(0, 1).destroyed);
+  auto max_armor = TestShipBuilder(ShipType::STYPE_CRUISER)
+                       .with_armor(std::numeric_limits<armor_t>::max())
+                       .with_damage(0)
+                       .build_in_memory();
+  test::expect_eq(max_armor->effective_armor(),
+                  std::numeric_limits<armor_t>::max());
+  test::expect_eq(max_armor->apply_supernova_damage(5, 1).damage_applied, 0);
 
   // 2. is_valid_capital_site(): landed, null carrier, habitat scopes, carrier
   auto gov = ShipFactory::create_from_template(ShipType::OTYPE_GOV, 1);

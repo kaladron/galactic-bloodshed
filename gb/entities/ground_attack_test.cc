@@ -80,6 +80,27 @@ void test_mech_attack_people() {
   test::expect_eq(zero_both_res.attack_strength, 0.0);
   test::expect_eq(zero_both_res.defense_strength, 0.0);
 
+  // Extreme armor and garrison counts do not overflow before widening to double
+  auto heavy_mech = TestShipBuilder(ShipType::STYPE_CRUISER)
+                        .numbered(2)
+                        .owned_by(player_t{1})
+                        .with_armor(std::numeric_limits<armor_t>::max())
+                        .with_guns(guntype_t::HEAVY, 10)
+                        .with_crew(10, 0)
+                        .with_destruct(100)
+                        .build_in_memory();
+  heavy_mech->set_tech(100.0);
+  heavy_mech->set_retaliate(100);
+  alien.set_fighters(10);
+  population_t huge_civ = std::numeric_limits<population_t>::max() / 2;
+  population_t huge_mil = huge_civ;
+  const auto huge_res = mech_attack_people(em, *heavy_mech, &huge_civ,
+                                           &huge_mil, race, alien, sect, true);
+  test::expect_true(std::isfinite(huge_res.attack_strength));
+  test::expect_true(std::isfinite(huge_res.defense_strength));
+  test::expect_gt(huge_res.attack_strength, 0.0);
+  test::expect_gt(huge_res.defense_strength, 0.0);
+
   std::println(
       std::cout,
       "  ✓ mech_attack_people passed (civ remaining={}, mil remaining={})", civ,

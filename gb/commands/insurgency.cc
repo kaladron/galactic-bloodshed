@@ -54,8 +54,8 @@ bool insurgency(CommandArgs args, GameObj& g) {
   }
   for (const Planet& pl :
        PlanetList::readonly(g.entity_manager, g.snum(), star)) {
-    eligible += pl.colony(Playernum).popn();
-    them += pl.colony(who).popn();
+    eligible = std::add_sat(eligible, pl.colony(Playernum).popn());
+    them = std::add_sat(them, pl.colony(who).popn());
   }
   if (!eligible) {
     g.out << "You must have population in the star system to attempt "
@@ -80,12 +80,15 @@ bool insurgency(CommandArgs args, GameObj& g) {
                static_cast<double>(target_tax_rate) /
                static_cast<double>(target_planet_pop);
     x *= morale_factor(std::sub_sat(g.race->morale(), alien->morale()));
-    x *= morale_factor(static_cast<double>(eligible - them) /
-                       POPULATION_DIFF_SCALE);
+    x *= morale_factor(
+        (static_cast<double>(eligible) - static_cast<double>(them)) /
+        POPULATION_DIFF_SCALE);
+    const double attacker_troops =
+        g.race->fighters() * static_cast<double>(p.colony(Playernum).troops());
+    const double defender_troops =
+        alien->fighters() * static_cast<double>(p.colony(who).troops());
     x *= morale_factor(TROOP_STRENGTH_SCALE *
-                       static_cast<double>(
-                           g.race->fighters() * p.colony(Playernum).troops() -
-                           alien->fighters() * p.colony(who).troops())) /
+                       (attacker_troops - defender_troops)) /
          INSURGENCY_ODDS_DIVISOR;
     const int chance = round_rand(ATAN_TO_PERCENT_SCALE * std::atan(x));
     const bool succeeded = success(chance);

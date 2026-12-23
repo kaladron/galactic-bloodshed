@@ -94,6 +94,22 @@ void test_insurgency_happy_path_success() {
   test::expect_ne(sibling_planet, nullptr);
   test::expect_false(sibling_planet->has_colony(instigator));
   test::expect_false(sibling_planet->has_colony(target));
+
+  // Extreme troop and system-population totals do not overflow int64_t
+  const population_t max_pop = std::numeric_limits<population_t>::max();
+  ctx.em.mutate_race(target, [](Race& r) { r.set_fighters(10); });
+  ctx.em.mutate_planet(1, 1, [&](Planet& p) {
+    p.admin_override_colony_demographics(
+        instigator, {.popn = max_pop, .troops = max_pop / 2});
+    p.admin_override_colony_demographics(target,
+                                         {.popn = 100, .troops = max_pop / 2});
+  });
+  ctx.em.mutate_planet(1, 2, [&](Planet& p) {
+    p.admin_override_colony_demographics(instigator, {.popn = max_pop});
+  });
+  g.race = ctx.em.peek_race(instigator);
+  g.out.str("");
+  ctx.assert_dispatch_success(g, "insurgency 3 100", 10);
   std::println(std::cout, "    ✓ Insurgency success path verified");
 }
 

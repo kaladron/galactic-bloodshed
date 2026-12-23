@@ -387,15 +387,18 @@ static void process_planet_updates(TurnState& state) {
 }
 
 void calculate_victory_scores(EntityManager& entity_manager) {
+  // Accumulate weighted score inputs in double so summing across colonies and
+  // ships or scaling by VICT_* cannot overflow int64_t, then round once into
+  // victory_score_t at the storage boundary.
   struct victstruct {
-    std::int64_t numsects{0};
-    std::int64_t shipcost{0};
+    double numsects{0.0};
+    double shipcost{0.0};
     double shiptech{0.0};
     std::int64_t morale{0};
-    resource_t res{0};
-    std::int64_t des{0};
+    double res{0.0};
+    double des{0.0};
     fuel_t fuel{0.0};
-    money_t money{0};
+    double money{0.0};
   };
 
   std::flat_map<player_t, victstruct> victory{};
@@ -403,7 +406,7 @@ void calculate_victory_scores(EntityManager& entity_manager) {
   for (const Race& race : RaceList::readonly(entity_manager)) {
     const player_t player = race.player_id();
     victory[player].morale = race.morale();
-    victory[player].money = race.total_treasury();
+    victory[player].money = static_cast<double>(race.total_treasury());
   }
 
   for (const Star& star : StarList::readonly(entity_manager)) {
@@ -417,21 +420,20 @@ void calculate_victory_scores(EntityManager& entity_manager) {
           continue;
         }
         const Stockpile stock = col.stockpile();
-        victory[player].numsects +=
-            static_cast<std::int64_t>(col.sectors_owned());
-        victory[player].res += stock.resources;
-        victory[player].des += stock.destruct;
-        victory[player].fuel += stock.fuel;
+        victory[player].numsects += col.sectors_owned();
+        victory[player].res += static_cast<double>(stock.resources);
+        victory[player].des += static_cast<double>(stock.destruct);
+        victory[player].fuel += static_cast<double>(stock.fuel);
       }
     } /* end of planet searchings */
   } /* end of star searchings */
 
   for (const Ship& ship :
        ShipList::readonly(entity_manager, ShipList::IterationType::AllAlive)) {
-    victory[ship.owner()].shipcost += ship.build_cost();
+    victory[ship.owner()].shipcost += static_cast<double>(ship.build_cost());
     victory[ship.owner()].shiptech += ship.tech();
-    victory[ship.owner()].res += ship.resource();
-    victory[ship.owner()].des += ship.destruct();
+    victory[ship.owner()].res += static_cast<double>(ship.resource());
+    victory[ship.owner()].des += static_cast<double>(ship.destruct());
     victory[ship.owner()].fuel += ship.fuel();
   }
   /* now that we have the info.. calculate the raw score */
@@ -439,16 +441,14 @@ void calculate_victory_scores(EntityManager& entity_manager) {
   for (auto race_handle : RaceList(entity_manager)) {
     const player_t player = race_handle->player_id();
     const auto& v = victory[player];
-    const victory_score_t raw_score =
-        (static_cast<victory_score_t>(VICT_SECT) * v.numsects) +
-        (VICT_SHIP *
-         (v.shipcost + static_cast<victory_score_t>(VICT_TECH * v.shiptech))) +
-        (VICT_RES * (v.res + v.des)) +
-        (VICT_FUEL * static_cast<victory_score_t>(v.fuel)) +
+    const double raw_score =
+        (VICT_SECT * v.numsects) +
+        (VICT_SHIP * (v.shipcost + std::trunc(VICT_TECH * v.shiptech))) +
+        (VICT_RES * (v.res + v.des)) + (VICT_FUEL * std::trunc(v.fuel)) +
         (VICT_MONEY * v.money);
-    const victory_score_t scaled_score = raw_score / VICT_DIVISOR;
-    race_handle->set_victory_score(std::lround(
-        morale_factor(v.morale) * static_cast<double>(scaled_score)));
+    const double scaled_score = std::trunc(raw_score / VICT_DIVISOR);
+    race_handle->set_victory_score(saturate_round<victory_score_t>(
+        morale_factor(v.morale) * scaled_score));
   }
 }
 

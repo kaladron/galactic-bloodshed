@@ -321,6 +321,26 @@ void test_bombard_preconditions_afv_and_retaliation() {
                   5, g.out.str());
   test::expect_lt(ctx.em.peek_ship(protector_id)->destruct(), 50);
 
+  // Bombard retaliation still fires when colony destruct exceeds INT32_MAX
+  const resource_t huge_destruct =
+      static_cast<resource_t>(std::numeric_limits<weapon_power_t>::max()) + 1;
+  ctx.em.mutate_planet(1, 1, [&](Planet& p) {
+    p.admin_override_colony_demographics(defender, {.guns = 3});
+    auto& col = p.ensure_colony(defender);
+    col.drain_stockpile();
+    col.deposit(CommodType::DESTRUCT, huge_destruct);
+  });
+  ctx.em.mutate_ship(1, [](Ship& s) {
+    s.set_armor(100);
+    s.admin_override_damage(0);
+    s.add_fuel(100.0);
+  });
+  g.out.str("");
+  ctx.assert_dispatch_success(g, "bombard #1 5,5 5", 1);
+  test::expect_lt(ctx.em.peek_planet(1, 1)->colony(defender).commodity(
+                      CommodType::DESTRUCT),
+                  huge_destruct, g.out.str());
+
   // Bombard with omitted coordinates (random sector selection)
   ctx.assert_dispatch_success(g, "bombard #1", 1);
 }

@@ -830,6 +830,35 @@ void test_assault_defensive_fire_and_escort_retaliation() {
   ctx.em.mutate_ship(heavy_attacker,
                      [](Ship& s) { s.admin_override_popn(10); });
 
+  // 6. Extreme boarding troop counts do not overflow int64_t before widening
+  const population_t huge_troops = std::numeric_limits<population_t>::max() / 2;
+  ctx.em.mutate_race(attacker, [](Race& r) { r.set_fighters(10); });
+  ctx.em.mutate_race(defender, [](Race& r) { r.set_fighters(10); });
+  const shipnum_t big_att = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
+                                .owned_by(attacker, 1)
+                                .in_star_orbit(1, 50.0, 50.0)
+                                .with_max_crew(huge_troops)
+                                .with_crew(0, huge_troops)
+                                .with_fuel(100.0)
+                                .build();
+  const shipnum_t big_def = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
+                                .owned_by(defender, 1)
+                                .in_star_orbit(1, 50.0, 50.0)
+                                .with_max_crew(huge_troops)
+                                .with_crew(0, huge_troops)
+                                .with_destruct(0)
+                                .with_fuel(100.0)
+                                .build();
+  ctx.em.mutate_ship(big_att, [&](Ship& s) {
+    const auto res =
+        assault_single_ship(ctx.em, s, big_def, PopulationType::MIL,
+                            huge_troops, attacker, governor_t{1}, false);
+    test::expect_true(res.has_value());
+    test::expect_true(res->boarding.has_value());
+    test::expect_true(std::isfinite(res->boarding->attack_strength));
+    test::expect_true(std::isfinite(res->boarding->defense_strength));
+  });
+
   ctx.verify_universe_invariants();
 }
 

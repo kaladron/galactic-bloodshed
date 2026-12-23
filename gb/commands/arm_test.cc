@@ -151,6 +151,40 @@ void test_arm_command() {
   test::expect_contains(g.out.str(), R"("type":"planet")");
   test::expect_contains(g.out.str(), R"("type":"race")");
 
+  // 10. INT64_MAX destruct * (mob + 1) saturates and overflowing enlist cost
+  // is rejected even with INT64_MAX treasury
+  g.set_ui_mode(GB::presentation::UiMode::ASCII);
+  ctx.em.mutate_sectormap(1, 1, [](SectorMap& smap) {
+    auto& sect = smap.get(Coordinates{5, 5});
+    sect.set_popn_exact(10);
+    sect.set_troops(0);
+    sect.set_mobilization(100);
+  });
+  ctx.em.mutate_planet(1, 1, [&](Planet& p) {
+    p.sync_demographics(*ctx.em.peek_sectormap(1, 1));
+    auto& col = p.ensure_colony(p1);
+    col.drain_stockpile();
+    col.deposit(CommodType::DESTRUCT, std::numeric_limits<resource_t>::max());
+  });
+  g.out.str("");
+  ctx.assert_dispatch_success(g, "arm 5,5 1");
+
+  const population_t huge_pop = std::numeric_limits<population_t>::max() / 2;
+  ctx.em.mutate_race(p1, [](Race& r) {
+    r.leader().set_money(std::numeric_limits<money_t>::max());
+  });
+  ctx.em.mutate_sectormap(1, 1, [&](SectorMap& smap) {
+    smap.get(Coordinates{5, 5}).set_popn_exact(huge_pop);
+  });
+  ctx.em.mutate_planet(1, 1, [&](Planet& p) {
+    p.sync_demographics(*ctx.em.peek_sectormap(1, 1));
+  });
+  ctx.setup_game_obj(g, p1, 1);
+  g.set_scope_planet(1, 1);
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, "arm 5,5");
+  test::expect_contains(g.out.str(), "9223372036854775807 money");
+
   ctx.verify_universe_invariants();
 }
 

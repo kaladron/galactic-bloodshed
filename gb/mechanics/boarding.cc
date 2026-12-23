@@ -12,6 +12,24 @@ module gb.mechanics;
 
 namespace {
 
+constexpr double boarding_force(population_t boarders, PopulationType what,
+                                const Race& attacker) noexcept {
+  const double force_weight =
+      (what == PopulationType::MIL)
+          ? (static_cast<double>(MILITARY_COMBAT_MULTIPLIER) *
+             attacker.fighters())
+          : 1.0;
+  return static_cast<double>(boarders) * force_weight;
+}
+
+constexpr double crew_defense_force(const Ship& ship,
+                                    const Race& defender) noexcept {
+  return static_cast<double>(ship.popn()) +
+         (static_cast<double>(ship.troops()) *
+          static_cast<double>(MILITARY_COMBAT_MULTIPLIER) *
+          defender.fighters());
+}
+
 population_t compute_boarders(const Ship& s, const Ship& s2,
                               PopulationType what,
                               std::optional<population_t> requested_boarders) {
@@ -168,17 +186,11 @@ resolve_boarding_combat(EntityManager& em, Ship& s, Ship& s2,
       remove_ship_boarders(s, what, report.surviving_boarders, race.mass());
 
       report.attack_strength =
-          static_cast<double>(
-              report.surviving_boarders *
-              (what == PopulationType::MIL
-                   ? MILITARY_COMBAT_MULTIPLIER * race.fighters()
-                   : 1)) *
+          boarding_force(report.surviving_boarders, what, race) *
           (COMBAT_TECH_SCALE * race.tech()) *
           morale_factor(std::sub_sat(race.morale(), alien.morale()));
       report.defense_strength =
-          static_cast<double>(s2.popn() + MILITARY_COMBAT_MULTIPLIER *
-                                              s2.troops() * alien.fighters()) *
-          (COMBAT_TECH_SCALE * alien.tech()) *
+          crew_defense_force(s2, alien) * (COMBAT_TECH_SCALE * alien.tech()) *
           morale_factor(std::sub_sat(alien.morale(), race.morale()));
 
       report.hyperdrive_deactivated = maneuver_ship_to_target(s, s2, fuel);
@@ -481,11 +493,7 @@ constexpr double calculate_boarding_attack_strength(population_t boarders,
                                                     const Race& attacker,
                                                     const Race& defender,
                                                     const Sector& sect) {
-  const population_t force_weight =
-      what == PopulationType::MIL
-          ? attacker.fighters() * MILITARY_COMBAT_MULTIPLIER
-          : 1;
-  return static_cast<double>(boarders * force_weight) *
+  return boarding_force(boarders, what, attacker) *
          (COMBAT_TECH_SCALE * attacker.tech()) *
          (attacker.sector_compatibility(sect) + COMBAT_FLOOR_EPSILON) *
          sect.combat_defense_factor() *
@@ -495,12 +503,9 @@ constexpr double calculate_boarding_attack_strength(population_t boarders,
 constexpr double calculate_boarding_defense_strength(const Ship& ship,
                                                      const Race& defender,
                                                      const Race& attacker) {
-  const population_t crew_weight =
-      ship.popn() +
-      ship.troops() * MILITARY_COMBAT_MULTIPLIER * defender.fighters();
-  return static_cast<double>(crew_weight) *
+  return crew_defense_force(ship, defender) *
          (COMBAT_TECH_SCALE * defender.tech()) *
-         (static_cast<double>(ship.effective_armor()) + COMBAT_FLOOR_EPSILON) *
+         (ship.effective_armor() + COMBAT_FLOOR_EPSILON) *
          ship.hull_efficiency() *
          morale_factor(std::sub_sat(defender.morale(), attacker.morale()));
 }

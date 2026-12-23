@@ -419,6 +419,14 @@ public:
   [[nodiscard]] constexpr gun_count_t guns() const noexcept {
     return guns_;
   }
+  /// \brief Returns maximum planetary defense strength (guns bounded by
+  /// available 64-bit destruct munitions without 32-bit narrowing).
+  [[nodiscard]] constexpr weapon_power_t defense_strength() const noexcept {
+    const resource_t avail_destruct =
+        std::max<resource_t>(0, commodity(CommodType::DESTRUCT));
+    return std::min<weapon_power_t>(
+        guns_, std::saturate_cast<weapon_power_t>(avail_destruct));
+  }
 
   // Exploration state, fiscal/policy settings (tax, target tax, mobilization
   // target, tech investment >= 0, toxicity auto-canister threshold, autoreport

@@ -913,6 +913,31 @@ void test_calculate_victory_scores_large_accumulation() {
   // Specifically: 3.5B res + 3B money = 6.5B raw, divided by 10000 = ~650,000
   // victory score
   test::expect_ge(race_after->victory_score(), 600'000LL);
+
+  // Accumulating near INT64_MAX across multiple planets does not overflow
+  const resource_t max_res = std::numeric_limits<resource_t>::max();
+  ctx.em.mutate_race(races.empire, [](Race& race) {
+    race.leader().set_money(std::numeric_limits<money_t>::max());
+  });
+  for (const planetnum_t pnum : {planetnum_t{1}, planetnum_t{2}}) {
+    ctx.em.mutate_planet(starnum_t{1}, pnum, [&](Planet& planet) {
+      auto& col = planet.ensure_colony(races.empire);
+      col.set_explored(true);
+      col.drain_stockpile();
+      col.deposit_stockpile({.resources = max_res, .destruct = max_res});
+    });
+  }
+  calculate_victory_scores(ctx.em);
+  test::expect_gt(ctx.em.peek_race(races.empire)->victory_score(), 0LL);
+
+  // Huge fleet tech saturates cleanly to INT64_MAX without float-cast-overflow
+  const shipnum_t high_tech = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
+                                  .owned_by(races.empire)
+                                  .build();
+  ctx.em.mutate_ship(high_tech, [](Ship& s) { s.set_tech(1e25); });
+  calculate_victory_scores(ctx.em);
+  test::expect_eq(ctx.em.peek_race(races.empire)->victory_score(),
+                  std::numeric_limits<victory_score_t>::max());
 }
 
 void test_schedule_calculation_pure() {

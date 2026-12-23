@@ -665,7 +665,7 @@ DamageResult Ship::apply_supernova_damage(int nova_stage,
     };
   }
   const unsigned long denom =
-      static_cast<unsigned long>(effective_armor() + 1) *
+      (static_cast<unsigned long>(effective_armor()) + 1UL) *
       static_cast<unsigned long>(segments);
   const int dmg = static_cast<int>(std::min<unsigned long>(
       100UL, (5UL * static_cast<unsigned long>(nova_stage)) / denom));

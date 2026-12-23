@@ -220,8 +220,9 @@ public:
 
   /// \brief Recomputes crew biological mass from current popn and troops.
   void sync_crew_mass(double race_mass = 1.0) noexcept {
-    data_.crew_mass = static_cast<double>(data_.popn + data_.troops) *
-                      ship_detail::sanitize_non_negative_double(race_mass);
+    data_.crew_mass =
+        (static_cast<double>(data_.popn) + static_cast<double>(data_.troops)) *
+        ship_detail::sanitize_non_negative_double(race_mass);
   }
 
   /// \brief Updates occupied hangar slots and carried craft mass (clamped >=
@@ -1653,7 +1654,8 @@ public:
 
   /// Effective armor accounting for structural damage.
   [[nodiscard]] constexpr armor_t effective_armor() const noexcept {
-    return (data_.armor * data_.damage.complement().value()) / 100;
+    return static_cast<armor_t>(
+        (std::int64_t{data_.armor} * data_.damage.complement().value()) / 100);
   }
 
   /// Active weapon battery strength based on selected gun mode.

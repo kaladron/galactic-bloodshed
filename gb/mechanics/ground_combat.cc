@@ -94,8 +94,7 @@ namespace {
 constexpr double calculate_mech_combat_strength(
     const Ship& ship, const weapon_power_t retal_strength,
     const Race& mech_owner, const Race& opponent, const Sector& sect) {
-  const double armor_factor =
-      MECH_ARMOR_SCALE * static_cast<double>(ship.armor() + 1);
+  const double armor_factor = MECH_ARMOR_SCALE * (ship.armor() + 1.0);
   return MECH_ATTACK * ship.tech() * static_cast<double>(retal_strength) *
          armor_factor * ship.hull_efficiency() *
          mech_owner.sector_combat_factor(sect) *
@@ -114,9 +113,11 @@ constexpr double calculate_garrison_combat_strength(const population_t civ,
                                                     const Race& garrison_race,
                                                     const Race& opponent,
                                                     const Sector& sect) {
-  const population_t weighted_personnel =
-      MILITARY_COMBAT_MULTIPLIER * mil * garrison_race.fighters() + civ;
-  return (GARRISON_FORCE_SCALE * static_cast<double>(weighted_personnel)) *
+  const double weighted_personnel =
+      (static_cast<double>(MILITARY_COMBAT_MULTIPLIER) *
+       static_cast<double>(mil) * garrison_race.fighters()) +
+      static_cast<double>(civ);
+  return (GARRISON_FORCE_SCALE * weighted_personnel) *
          (COMBAT_TECH_SCALE * garrison_race.tech()) *
          garrison_race.sector_combat_factor(sect) *
          sect.combat_defense_factor() *
@@ -315,9 +316,9 @@ arm_sector_militia(EntityManager& em, starnum_t snum, planetnum_t pnum,
 
   const population_t max_allowed =
       std::min(sect_peek.get_popn(),
-               static_cast<population_t>(
-                   planet_peek.colony(player).commodity(CommodType::DESTRUCT) *
-                   (sect_peek.get_mobilization().value() + 1)));
+               std::mul_sat<population_t>(
+                   planet_peek.colony(player).commodity(CommodType::DESTRUCT),
+                   sect_peek.get_mobilization().value() + 1));
   const population_t amount =
       std::min(requested_amount.value_or(max_allowed), max_allowed);
   if (amount <= 0) {
@@ -325,8 +326,11 @@ arm_sector_militia(EntityManager& em, starnum_t snum, planetnum_t pnum,
         MilitiaError{.reason = MilitiaErrorReason::NoCiviliansToArm});
   }
 
-  const money_t enlist_cost = race_peek.fighters() * amount;
-  if (enlist_cost > race_peek.governor(governor).money()) {
+  const fighters_t fighters = race_peek.fighters();
+  const auto enlist_cost = std::mul_sat<money_t>(fighters, amount);
+  const bool cost_overflowed =
+      fighters > 0 && amount > std::numeric_limits<money_t>::max() / fighters;
+  if (cost_overflowed || enlist_cost > race_peek.governor(governor).money()) {
     return std::unexpected(MilitiaError{
         .reason = MilitiaErrorReason::InsufficientMoney,
         .required_money = enlist_cost,

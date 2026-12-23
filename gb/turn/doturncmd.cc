@@ -55,7 +55,7 @@ private:
 
 static bool attack_planet(const Ship&);
 static void process_ships(TurnState& state);
-static void process_stars_and_planets(TurnState& state, bool update);
+static void process_stars_and_planets(TurnState& state);
 static void process_races(TurnState& state, bool update);
 static void process_ship_masses_and_ownership(TurnState& state);
 static void process_ship_turns(TurnState& state, bool update);
@@ -89,7 +89,9 @@ void do_turn(EntityManager& entity_manager, SessionRegistry& session_registry,
     TurnState state(entity_manager);
 
     process_ships(state);
-    process_stars_and_planets(state, update);
+    if (update) {
+      process_stars_and_planets(state);
+    }
     process_races(state, update);
     output_ground_attacks(state.entity_manager);
     if constexpr (MARKET) {
@@ -150,26 +152,14 @@ static void process_ships(TurnState& state) {
   }
 }
 
-static void process_stars_and_planets(TurnState& state, bool update) {
+static void process_stars_and_planets(TurnState& state) {
   for (auto star_handle : StarList(state.entity_manager)) {
     const starnum_t star = star_handle->star_id();
-
-    if (update) {
-      fix_stability(state.entity_manager, *star_handle); /* nova */
-    }
+    fix_stability(state.entity_manager, *star_handle); /* nova */
 
     for (auto planet_handle :
          PlanetList(state.entity_manager, star, *star_handle)) {
-      const planetnum_t pnum = planet_handle->planet_order();
-      if (update) {
-        moveplanet(state.entity_manager, *star_handle, *planet_handle);
-      }
-      if (!star_handle->planet_name_isset(pnum)) {
-        star_handle->set_planet_name(pnum, std::format("NULL-{}", pnum));
-      }
-    }
-    if (star_handle->get_name().empty()) {
-      star_handle->set_name(std::format("NULL-{}", star));
+      moveplanet(state.entity_manager, *star_handle, *planet_handle);
     }
   }
 }

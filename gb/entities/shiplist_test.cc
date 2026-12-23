@@ -754,10 +754,9 @@ int main() {
     std::println(std::cout, "✓ Test 11 passed");
   }
 
-  // Test 12: resolve_explicit_ship and ScopedCommandableShips
+  // Test 12: ScopedCommandableShips
   {
-    std::println(std::cout,
-                 "\nTest 12: resolve_explicit_ship and ScopedCommandableShips");
+    std::println(std::cout, "\nTest 12: ScopedCommandableShips");
     TestContext cmd_ctx;
     cmd_ctx.with_galaxy();
     TestWorldBuilder(cmd_ctx).add_race("Foreign", 10.0, false, 2);
@@ -811,51 +810,16 @@ int main() {
     ScopeContext p1_subgov_star = p1_leader_star;
     p1_subgov_star.governor = 2;
 
-    // resolve_explicit_ship checks:
-    test::expect_eq(
-        resolve_explicit_ship(cmd_ctx.em, p1_leader_star, "*").error(),
-        CommandableError::NotOwner);
-    test::expect_eq(
-        resolve_explicit_ship(cmd_ctx.em, p1_leader_star, "#abc").error(),
-        CommandableError::NotOwner);
-    test::expect_eq(
-        resolve_explicit_ship(cmd_ctx.em, p1_leader_star, "#0").error(),
-        CommandableError::NotOwner);
-    test::expect_eq(
-        resolve_explicit_ship(cmd_ctx.em, p1_leader_star, "#999").error(),
-        CommandableError::NotOwner);
-    // Foreign ship #2 -> NotOwner
-    test::expect_eq(
-        resolve_explicit_ship(cmd_ctx.em, p1_leader_star, "#2").error(),
-        CommandableError::NotOwner);
-    // Subordinate governor 2 on governor 0's ship #1 -> NotAuthorizedGovernor
-    test::expect_eq(
-        resolve_explicit_ship(cmd_ctx.em, p1_subgov_star, "#1").error(),
-        CommandableError::NotAuthorizedGovernor);
-    // Dead ship #4 -> ShipDead
-    test::expect_eq(
-        resolve_explicit_ship(cmd_ctx.em, p1_leader_star, "#4").error(),
-        CommandableError::ShipDead);
-    // Irradiated ship #3 with require_active=true -> ShipIrradiated
-    test::expect_eq(resolve_explicit_ship(cmd_ctx.em, p1_leader_star, "#3",
-                                          /*require_active=*/true)
-                        .error(),
-                    CommandableError::ShipIrradiated);
-    // Irradiated ship #3 with require_active=false -> succeeds!
-    {
-      auto h3 = resolve_explicit_ship(cmd_ctx.em, p1_leader_star, "#3",
-                                      /*require_active=*/false);
-      test::expect_true(h3.has_value());
-      test::expect_eq((*h3)->number(), shipnum_t{3});
-    }
-    // Active owned ship #1 -> succeeds!
-    {
-      auto h1 = resolve_explicit_ship(cmd_ctx.em, p1_leader_star, "#1");
-      test::expect_true(h1.has_value());
-      test::expect_eq((*h1)->number(), shipnum_t{1});
-    }
-
     // ScopedCommandableShips:
+    // 0. Invalid/missing explicit numbers and unauthorized governor yield none.
+    for (const std::string_view bad_filter : {"#abc", "#0", "#999"}) {
+      ScopedCommandableShips scoped(cmd_ctx.em, p1_leader_star, bad_filter);
+      test::expect_true(scoped.begin() == scoped.end());
+    }
+    {
+      ScopedCommandableShips scoped(cmd_ctx.em, p1_subgov_star, "#1");
+      test::expect_true(scoped.begin() == scoped.end());
+    }
     // 1. Wildcard "*" with require_active=false yields #1, #3, #5 (silently
     //    skipping foreign #2 and dead #4).
     {

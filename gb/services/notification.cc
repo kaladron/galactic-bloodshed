@@ -123,17 +123,3 @@ void notify_star(SessionRegistry& registry, EntityManager& em, player_t sender,
     }
   }
 }
-
-void warn_star(SessionRegistry& registry, EntityManager& em, player_t sender,
-               starnum_t star, const std::string& message) {
-  const auto& star_ref = *em.peek_star(star);
-
-  // Send to all players who inhabit the star system (except sender)
-  for (const Race& race : RaceList::readonly(em)) {
-    const player_t p = race.player_id();
-    if (p == sender) continue;
-    if (!star_ref.is_inhabited_by(p)) continue;
-
-    warn_race(registry, em, p, message);
-  }
-}

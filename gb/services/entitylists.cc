@@ -324,29 +324,6 @@ check_scope_commandable(const Ship& ship, const ScopeContext& ctx,
 }
 }  // namespace
 
-std::expected<ShipHandle, CommandableError>
-resolve_explicit_ship(EntityManager& em, const ScopeContext& ctx,
-                      std::string_view filter, bool require_active) {
-  if (!GB::is_ship_number_filter(filter)) {
-    return std::unexpected(CommandableError::NotOwner);
-  }
-  const auto shipno = string_to_shipnum(filter);
-  if (!shipno) {
-    return std::unexpected(CommandableError::NotOwner);
-  }
-  const Ship* ship = nullptr;
-  try {
-    ship = em.peek_ship(*shipno);
-  } catch (const EntityNotFoundError&) {
-    return std::unexpected(CommandableError::NotOwner);
-  }
-  if (const auto check = check_scope_commandable(*ship, ctx, require_active);
-      !check) {
-    return std::unexpected(check.error());
-  }
-  return ShipList::acquire_handle(em, *shipno);
-}
-
 ScopedCommandableShips::ScopedCommandableShips(EntityManager& em,
                                                const ScopeContext& ctx,
                                                std::string_view filter,

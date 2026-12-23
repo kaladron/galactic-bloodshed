@@ -855,9 +855,6 @@ public:
 
 private:
   friend class ScopedCommandableShips;
-  friend std::expected<ShipHandle, CommandableError>
-  resolve_explicit_ship(EntityManager& em, const ScopeContext& ctx,
-                        std::string_view filter, bool require_active);
 
   static ShipHandle acquire_handle(EntityManager& em, shipnum_t num);
 
@@ -932,17 +929,6 @@ private:
   std::vector<shipnum_t>::const_iterator end_;
   bool alive_only_{true};
 };
-
-/// Resolves an explicit `#shipno` selection string into a commandable
-/// `ShipHandle`.
-///
-/// If `require_active` is true (default), irradiated/inactive ships return
-/// `CommandableError::ShipIrradiated`. If `require_active` is false, irradiated
-/// ships are permitted as long as ownership, governor authorization, and
-/// liveness checks pass.
-export [[nodiscard]] std::expected<ShipHandle, CommandableError>
-resolve_explicit_ship(EntityManager& em, const ScopeContext& ctx,
-                      std::string_view filter, bool require_active = true);
 
 /**
  * Lazy range over ships in the caller's scope that match a ship filter

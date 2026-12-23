@@ -416,8 +416,8 @@ void test_notify_star() {
   std::println(std::cout, "  ✓ notify_star tests passed");
 }
 
-void test_warn_star_and_telegram_star() {
-  std::println(std::cout, "Testing warn_star and telegram_star...");
+void test_telegram_star() {
+  std::println(std::cout, "Testing telegram_star...");
 
   Database db(":memory:");
   initialize_schema(db);
@@ -440,22 +440,12 @@ void test_warn_star_and_telegram_star() {
   StarRepository stars(store);
   stars.save(star);
 
-  MockRegistry registry(false);
-  auto session1_1 = std::make_shared<MockSession>(1, 1, 7, true, false);
-  auto session2_1 = std::make_shared<MockSession>(2, 1, 7, true, false);
-  registry.add_session(session1_1);
-  registry.add_session(session2_1);
-
-  warn_star(registry, em, 1, 7, "Warning message\n");
-  test::expect_true(session1_1->get_output().empty());
-  test::expect_false(session2_1->get_output().empty());
-
   telegram_star(em, 7, 1, 1, "Telegram from P1G1\n");
   test::expect_eq(em.get_telegrams(1, 1).size(), 0u);
   test::expect_eq(em.get_telegrams(1, 2).size(), 1u);
   test::expect_eq(em.get_telegrams(2, 1).size(), 1u);
 
-  std::println(std::cout, "  ✓ warn_star and telegram_star tests passed");
+  std::println(std::cout, "  ✓ telegram_star tests passed");
 }
 
 void test_transactional_socket_outbox() {
@@ -525,7 +515,7 @@ int main() {
   test_warn_player_and_leader_fallback();
   test_warn_race_all_governors();
   test_notify_star();
-  test_warn_star_and_telegram_star();
+  test_telegram_star();
   test_transactional_socket_outbox();
 
   std::println(std::cout, "\n✅ All notification service tests passed!");

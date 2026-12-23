@@ -1023,6 +1023,189 @@ void test_deletion_barrier() {
   test::expect_ne(em.peek_ship(s3), nullptr);
   std::println(std::cout, "  ✓ inline deletion during ShipList iteration "
                           "successfully cleans up ships");
+
+  // 7. flush_all throws EntityInUseError when a pending ship or commodity
+  // deletion still has a live handle, without freeing it underneath the handle.
+  const shipnum_t held_ship =
+      TestShipBuilder(em, ShipType::STYPE_SHUTTLE).build();
+  const shipnum_t idle_ship =
+      TestShipBuilder(em, ShipType::STYPE_SHUTTLE).build();
+  commodnum_t held_commod{0};
+  {
+    auto created =
+        em.create_commod(1, 1, CommodType::RESOURCE, 50, PlanetTarget{1, 1});
+    held_commod = created->id();
+  }
+  em.mutate_ship(held_ship, [&](Ship& ship_ref) {
+    test::expect_throws<EntityInUseError>([&]() {
+      auto barrier = em.create_deletion_barrier();
+      em.delete_ship(idle_ship);
+      em.delete_ship(held_ship);
+      em.flush_all();
+    });
+    // Neither ship was evicted or deleted underneath the active handle.
+    test::expect_eq(ship_ref.number(), held_ship);
+    test::expect_eq(em.peek_ship(idle_ship)->number(), idle_ship);
+    test::expect_eq(em.peek_ship(held_ship)->number(), held_ship);
+  });
+  em.mutate_commod(held_commod, [&](Commod& commod_ref) {
+    test::expect_throws<EntityInUseError>([&]() {
+      auto barrier = em.create_deletion_barrier();
+      em.delete_commod(held_commod);
+      em.flush_all();
+    });
+    test::expect_eq(commod_ref.id(), held_commod);
+    test::expect_eq(em.peek_commod(held_commod)->amount(), 50);
+  });
+  // drain_pending_deletions also checks all handles before deleting any entry.
+  em.mutate_ship(held_ship, [&](Ship&) {
+    test::expect_throws<EntityInUseError>([&]() {
+      auto txn = em.begin_transaction();
+      auto barrier = em.create_deletion_barrier();
+      em.delete_ship(idle_ship);
+      em.delete_ship(held_ship);
+    });
+  });
+  test::expect_eq(em.peek_ship(idle_ship)->number(), idle_ship);
+  test::expect_eq(em.peek_ship(held_ship)->number(), held_ship);
+  std::println(std::cout,
+               "  ✓ flush_all and drain reject pending deletions with active "
+               "handles without partial eviction");
+}
+
+void test_entity_handle_exception_safety_and_preconditions() {
+  // 1. Null and moved-from handles reject dereference and stay non-dirty.
+  int save_calls = 0;
+  int release_calls = 0;
+  int value = 7;
+  auto make_handle = [&]() {
+    return EntityHandle<int>(
+        nullptr, &value, [&](int&) { ++save_calls; },
+        [&]() { ++release_calls; });
+  };
+
+  {
+    EntityHandle<int> null_handle(
+        nullptr, nullptr, [&](int&) { ++save_calls; },
+        [&]() { ++release_calls; }, /*initial_dirty=*/true);
+    const EntityHandle<int>& const_null = null_handle;
+    test::expect_false(static_cast<bool>(null_handle));
+    test::expect_eq(null_handle.get(), nullptr);
+    test::expect_eq(const_null.get(), nullptr);
+    null_handle.save();
+    test::expect_throws<std::logic_error>([&]() { (void)*null_handle; });
+    test::expect_throws<std::logic_error>([&]() { (void)*const_null; });
+    test::expect_throws<std::logic_error>(
+        [&]() { (void)null_handle.operator->(); });
+    test::expect_throws<std::logic_error>(
+        [&]() { (void)const_null.operator->(); });
+    test::expect_throws<std::logic_error>([&]() { (void)null_handle.read(); });
+  }
+  test::expect_eq(save_calls, 0);
+  test::expect_eq(release_calls, 0);
+
+  // 2. Const access and read() do not dirty the handle; moved-from throws.
+  {
+    auto original = make_handle();
+    const auto& const_orig = original;
+    test::expect_eq(*const_orig, 7);
+    test::expect_eq(const_orig.operator->(), &value);
+    test::expect_eq(const_orig.get(), &value);
+    test::expect_eq(original.read(), 7);
+    auto moved = std::move(original);
+    test::expect_false(static_cast<bool>(original));
+    test::expect_throws<std::logic_error>([&]() { (void)*original; });
+    test::expect_eq(moved.read(), 7);
+  }
+  test::expect_eq(save_calls, 0);
+  test::expect_eq(release_calls, 1);
+
+  // 3. Throwing release propagates on normal exit; throwing save still runs
+  // release and propagates its exception (a double-fault terminates).
+  test::expect_throws<std::runtime_error>([&]() {
+    EntityHandle<int> throwing_release(
+        nullptr, &value, [&](int&) { ++save_calls; },
+        [&]() {
+          ++release_calls;
+          throw std::runtime_error("release boom");
+        });
+    *throwing_release = 8;
+  });
+  test::expect_eq(save_calls, 1);
+  test::expect_eq(release_calls, 2);
+
+  test::expect_throws<std::invalid_argument>([&]() {
+    EntityHandle<int> save_throws(
+        nullptr, &value,
+        [&](int&) { throw std::invalid_argument("save boom"); },
+        [&]() { ++release_calls; });
+    *save_throws = 9;
+  });
+  test::expect_eq(release_calls, 3);
+
+  // 4. Handles created during outer stack unwinding still save on normal local
+  // exit, and skip saving (while still releasing) if a new exception fires.
+  int nested_saves = 0;
+  int nested_releases = 0;
+  struct UnwindRunner {
+    std::function<void()> on_destroy;
+    ~UnwindRunner() {
+      on_destroy();
+    }
+  };
+  try {
+    UnwindRunner runner{[&]() {
+      {
+        EntityHandle<int> nested_ok(
+            nullptr, &value, [&](int&) { ++nested_saves; },
+            [&]() { ++nested_releases; });
+        *nested_ok = 10;
+      }
+      try {
+        EntityHandle<int> nested_fail(
+            nullptr, &value, [&](int&) { ++nested_saves; },
+            [&]() { ++nested_releases; });
+        *nested_fail = 11;
+        throw std::domain_error("inner unwind");
+      } catch (const std::domain_error&) {
+      }
+    }};
+    throw std::runtime_error("outer unwind");
+  } catch (const std::runtime_error&) {
+  }
+  test::expect_eq(nested_saves, 1);
+  test::expect_eq(nested_releases, 2);
+
+  // 5. Throwing delete_ship during EntityHandle::~EntityHandle propagates
+  // SqliteError and rolls back the enclosing Transaction instead of aborting.
+  TestContext ctx;
+  ctx.with_galaxy();
+  ctx.with_races();
+  const shipnum_t doomed = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
+                               .owned_by(player_t{1})
+                               .build();
+  ctx.em.mutate_race(player_t{1}, [](Race& r) { r.set_tech(42.0); });
+  // Point player 2's gov_ship FK at player 1's ship so destroy_ship does not
+  // scrub it and SQLite rejects delete_ship with a foreign-key SqliteError.
+  ctx.em.mutate_race(player_t{2}, [&](Race& r) { r.set_gov_ship(doomed); });
+  test::expect_throws<SqliteError>([&]() {
+    auto txn = ctx.em.begin_transaction();
+    ctx.em.mutate_race(player_t{1}, [](Race& r) { r.set_tech(99.0); });
+    ctx.em.mutate_ship(doomed, [&](Ship& s) { ctx.em.destroy_ship(s); });
+  });
+  ctx.em.clear_cache();
+  test::expect_eq(ctx.em.peek_race(player_t{1})->tech(), 42.0);
+  test::expect_true(ctx.em.peek_ship(doomed)->alive());
+
+  // 6. mutate_as does not dirty a ship whose subclass does not match.
+  ctx.em.begin_mutation_tracking();
+  test::expect_false(
+      ctx.em.mutate_as<FactoryShip>(doomed, [](FactoryShip&) {}));
+  test::expect_true(ctx.em.take_dirty_entities().ships.empty());
+  ctx.em.stop_mutation_tracking();
+
+  std::println(std::cout, "  ✓ EntityHandle exception safety, unwinding, and "
+                          "preconditions passed");
 }
 
 void test_entity_manager_count_non_asteroid_planets() {
@@ -1476,6 +1659,7 @@ int main() {
   test_entity_manager_with_scoped_peeks();
   test_entity_manager_mutate_planet_and_sectors();
   test_deletion_barrier();
+  test_entity_handle_exception_safety_and_preconditions();
   test_entity_manager_count_non_asteroid_planets();
   test_entity_manager_create_race();
   test_entity_manager_mutation_tracking();
@@ -1493,17 +1677,17 @@ int main() {
   static_assert(!std::is_copy_constructible_v<EntityManager::Transaction>);
   static_assert(!std::is_copy_assignable_v<EntityManager::Transaction>);
   static_assert(std::is_move_constructible_v<EntityManager::Transaction>);
-  static_assert(std::is_move_assignable_v<EntityManager::Transaction>);
+  static_assert(!std::is_move_assignable_v<EntityManager::Transaction>);
   static_assert(
       !std::is_copy_constructible_v<EntityManager::DeferredWriteScope>);
   static_assert(!std::is_copy_assignable_v<EntityManager::DeferredWriteScope>);
   static_assert(
       std::is_move_constructible_v<EntityManager::DeferredWriteScope>);
-  static_assert(std::is_move_assignable_v<EntityManager::DeferredWriteScope>);
+  static_assert(!std::is_move_assignable_v<EntityManager::DeferredWriteScope>);
   static_assert(!std::is_copy_constructible_v<EntityManager::DeletionBarrier>);
   static_assert(!std::is_copy_assignable_v<EntityManager::DeletionBarrier>);
   static_assert(std::is_move_constructible_v<EntityManager::DeletionBarrier>);
-  static_assert(std::is_move_assignable_v<EntityManager::DeletionBarrier>);
+  static_assert(!std::is_move_assignable_v<EntityManager::DeletionBarrier>);
   static_assert(!std::is_copy_constructible_v<EntityManager::ReadOnlyScope>);
   static_assert(!std::is_copy_assignable_v<EntityManager::ReadOnlyScope>);
   static_assert(std::is_move_constructible_v<EntityManager::ReadOnlyScope>);

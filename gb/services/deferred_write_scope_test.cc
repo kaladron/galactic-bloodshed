@@ -375,6 +375,61 @@ void test_deferred_write_spatial_and_ownership_cache_overlay() {
       "✓ test_deferred_write_spatial_and_ownership_cache_overlay passed");
 }
 
+void test_scopes_created_during_outer_unwind() {
+  TestContext ctx;
+  ctx.with_galaxy();
+  ctx.em.mutate_race(player_t{1}, [](Race& r) { r.set_tech(10.0); });
+  const shipnum_t committed_ship =
+      TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE).build();
+  const shipnum_t aborted_ship =
+      TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE).build();
+
+  struct UnwindRunner {
+    std::function<void()> on_destroy;
+    ~UnwindRunner() {
+      on_destroy();
+    }
+  };
+
+  try {
+    UnwindRunner runner{[&]() {
+      // Normal exit inside an active outer unwind still commits and drains.
+      {
+        auto scope = ctx.em.create_deferred_write_scope();
+        ctx.em.mutate_race(player_t{1}, [](Race& r) { r.set_tech(25.0); });
+      }
+      {
+        auto barrier = ctx.em.create_deletion_barrier();
+        ctx.em.delete_ship(committed_ship);
+      }
+
+      // A new inner exception (uncaught_exceptions() > uncaught_on_enter_)
+      // still rolls back the deferred scope and clears the pending deletion.
+      try {
+        auto scope = ctx.em.create_deferred_write_scope();
+        ctx.em.mutate_race(player_t{1}, [](Race& r) { r.set_tech(999.0); });
+        throw std::domain_error("inner scope unwind");
+      } catch (const std::domain_error&) {
+      }
+      try {
+        auto barrier = ctx.em.create_deletion_barrier();
+        ctx.em.delete_ship(aborted_ship);
+        throw std::domain_error("inner barrier unwind");
+      } catch (const std::domain_error&) {
+      }
+    }};
+    throw std::runtime_error("outer unwind");
+  } catch (const std::runtime_error&) {
+  }
+
+  ctx.em.clear_cache();
+  test::expect_eq(ctx.em.peek_race(player_t{1})->tech(), 25.0);
+  test::expect_throws<EntityNotFoundError>(
+      [&]() { (void)ctx.em.peek_ship(committed_ship); });
+  test::expect_eq(ctx.em.peek_ship(aborted_ship)->number(), aborted_ship);
+  std::println(std::cout, "✓ test_scopes_created_during_outer_unwind passed");
+}
+
 }  // namespace
 
 int main() {
@@ -388,6 +443,7 @@ int main() {
   test_deferred_write_rejects_nested_transaction(ctx);
   test_deferred_write_deletion_rollback_and_commit(ctx);
   test_deferred_write_spatial_and_ownership_cache_overlay();
+  test_scopes_created_during_outer_unwind();
 
   std::println(std::cout, "\nAll DeferredWriteScope tests passed!");
   return 0;

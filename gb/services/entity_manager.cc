@@ -145,6 +145,19 @@ void flush_cache_impl(std::unordered_map<Key, std::unique_ptr<Entity>>& cache,
     save_fn(*entity);
   }
 }
+
+template <typename Id>
+void ensure_no_active_handles(const std::vector<Id>& pending,
+                              const std::unordered_map<Id, int>& refcount,
+                              std::string_view label) {
+  for (Id id : pending) {
+    if (auto ref_it = refcount.find(id); ref_it != refcount.end()) {
+      throw EntityInUseError(std::format(
+          "Cannot delete {} {}: still referenced by {} active handle(s)", label,
+          id, ref_it->second));
+    }
+  }
+}
 }  // namespace
 
 struct EntityManager::Storage {
@@ -346,8 +359,8 @@ void EntityManager::release_ship(shipnum_t num) {
 }
 
 void EntityManager::commit_ship_deletion(shipnum_t num) {
-  storage_->ships.delete_ship(num);
   const auto node = pending_deleted_ships_.extract(num);
+  storage_->ships.delete_ship(num);
   if (!tracking_mutations_) {
     return;
   }
@@ -958,6 +971,10 @@ std::vector<commodnum_t> EntityManager::commods_all() {
 
 // Utility methods
 void EntityManager::flush_all() {
+  ensure_no_active_handles(pending_ship_deletions_, ship_refcount, "ship");
+  ensure_no_active_handles(pending_commod_deletions_, commod_refcount,
+                           "commodity");
+
   // Save all cached entities - entities now contain their own IDs
   flush_cache_impl<Race>(race_cache,
                          [this](Race& r) { storage_->races.save(r); });
@@ -995,14 +1012,12 @@ void EntityManager::flush_all() {
 
   for (shipnum_t num : pending_ship_deletions_) {
     ship_cache.erase(num);
-    ship_refcount.erase(num);
     storage_->ships.delete_ship(num);
   }
   clear_pending_ship_deletions();
 
   for (commodnum_t id : pending_commod_deletions_) {
     commod_cache.erase(id);
-    commod_refcount.erase(id);
     storage_->commods.delete_commod(id);
   }
   pending_commod_deletions_.clear();
@@ -1468,31 +1483,12 @@ EntityManager::Transaction::Transaction(EntityManager& em)
 
 EntityManager::Transaction::~Transaction() {
   if (active_) {
-    try {
-      rollback();
-    } catch (...) {
-      // Destructors must not throw exceptions
-    }
+    rollback();
   }
 }
 
 EntityManager::Transaction::Transaction(Transaction&& other) noexcept
     : em_(other.em_), active_(std::exchange(other.active_, false)) {}
-
-EntityManager::Transaction&
-EntityManager::Transaction::operator=(Transaction&& other) noexcept {
-  if (this != &other) {
-    if (active_) {
-      try {
-        rollback();
-      } catch (...) {
-      }
-    }
-    em_ = other.em_;
-    active_ = std::exchange(other.active_, false);
-  }
-  return *this;
-}
 
 void EntityManager::Transaction::commit() {
   if (active_) {
@@ -1517,17 +1513,15 @@ EntityManager::Transaction EntityManager::begin_transaction() {
 
 // DeferredWriteScope implementation
 EntityManager::DeferredWriteScope::DeferredWriteScope(EntityManager& em)
-    : em_(&em), committed_(false) {
+    : em_(&em), committed_(false),
+      uncaught_on_enter_(std::uncaught_exceptions()) {
   em_->deferred_write_depth_++;
 }
 
 EntityManager::DeferredWriteScope::~DeferredWriteScope() noexcept(false) {
   if (!committed_) {
-    if (std::uncaught_exceptions() > 0) {
-      try {
-        rollback();
-      } catch (...) {
-      }
+    if (std::uncaught_exceptions() > uncaught_on_enter_) {
+      rollback();
     } else {
       commit();
     }
@@ -1536,45 +1530,16 @@ EntityManager::DeferredWriteScope::~DeferredWriteScope() noexcept(false) {
 
 EntityManager::DeferredWriteScope::DeferredWriteScope(
     DeferredWriteScope&& other) noexcept
-    : em_(other.em_), committed_(std::exchange(other.committed_, true)) {}
-
-EntityManager::DeferredWriteScope& EntityManager::DeferredWriteScope::operator=(
-    DeferredWriteScope&& other) noexcept {
-  if (this != &other) {
-    if (!committed_) {
-      try {
-        if (std::uncaught_exceptions() > 0) {
-          rollback();
-        } else {
-          commit();
-        }
-      } catch (...) {
-      }
-    }
-    em_ = other.em_;
-    committed_ = std::exchange(other.committed_, true);
-  }
-  return *this;
-}
+    : em_(other.em_), committed_(std::exchange(other.committed_, true)),
+      uncaught_on_enter_(other.uncaught_on_enter_) {}
 
 void EntityManager::DeferredWriteScope::commit() {
   if (!committed_) {
     committed_ = true;
     em_->deferred_write_depth_--;
-    em_->storage_->db.begin_transaction();
-    try {
-      em_->flush_all();
-    } catch (...) {
-      try {
-        em_->storage_->db.rollback();
-      } catch (...) {
-      }
-      em_->clear_pending_ship_deletions();
-      em_->pending_commod_deletions_.clear();
-      em_->clear_cache();
-      throw;
-    }
-    em_->storage_->db.commit();
+    auto txn = em_->begin_transaction();
+    em_->flush_all();
+    txn.commit();
   }
 }
 
@@ -1593,14 +1558,12 @@ EntityManager::DeferredWriteScope EntityManager::create_deferred_write_scope() {
 }
 
 void EntityManager::drain_pending_deletions() {
+  ensure_no_active_handles(pending_ship_deletions_, ship_refcount, "ship");
+  ensure_no_active_handles(pending_commod_deletions_, commod_refcount,
+                           "commodity");
+
   for (shipnum_t num : pending_ship_deletions_) {
-    if (auto ref_it = ship_refcount.find(num); ref_it != ship_refcount.end()) {
-      throw EntityInUseError(std::format(
-          "Cannot delete ship {}: still referenced by {} active handle(s)", num,
-          ref_it->second));
-    }
     ship_cache.erase(num);
-    ship_refcount.erase(num);
     if (!is_deferred_write()) {
       commit_ship_deletion(num);
     }
@@ -1610,15 +1573,7 @@ void EntityManager::drain_pending_deletions() {
   }
 
   for (commodnum_t id : pending_commod_deletions_) {
-    if (auto ref_it = commod_refcount.find(id);
-        ref_it != commod_refcount.end()) {
-      throw EntityInUseError(
-          std::format("Cannot delete commodity {}: still referenced by {} "
-                      "active handle(s)",
-                      id, ref_it->second));
-    }
     commod_cache.erase(id);
-    commod_refcount.erase(id);
     if (!is_deferred_write()) {
       storage_->commods.delete_commod(id);
       if (tracking_mutations_) {
@@ -1633,7 +1588,8 @@ void EntityManager::drain_pending_deletions() {
 }
 
 // DeletionBarrier implementation
-EntityManager::DeletionBarrier::DeletionBarrier(EntityManager& em) : em_(&em) {
+EntityManager::DeletionBarrier::DeletionBarrier(EntityManager& em)
+    : em_(&em), uncaught_on_enter_(std::uncaught_exceptions()) {
   if (em_->deletion_barrier_active_) {
     throw std::logic_error(
         "A DeletionBarrier is already active on this EntityManager; nested "
@@ -1645,7 +1601,7 @@ EntityManager::DeletionBarrier::DeletionBarrier(EntityManager& em) : em_(&em) {
 EntityManager::DeletionBarrier::~DeletionBarrier() noexcept(false) {
   if (em_) {
     em_->deletion_barrier_active_ = false;
-    if (std::uncaught_exceptions() > 0) {
+    if (std::uncaught_exceptions() > uncaught_on_enter_) {
       em_->clear_pending_ship_deletions();
       em_->pending_commod_deletions_.clear();
     } else {
@@ -1656,27 +1612,8 @@ EntityManager::DeletionBarrier::~DeletionBarrier() noexcept(false) {
 
 EntityManager::DeletionBarrier::DeletionBarrier(
     DeletionBarrier&& other) noexcept
-    : em_(std::exchange(other.em_, nullptr)) {}
-
-EntityManager::DeletionBarrier&
-EntityManager::DeletionBarrier::operator=(DeletionBarrier&& other) noexcept {
-  if (this != &other) {
-    if (em_) {
-      em_->deletion_barrier_active_ = false;
-      try {
-        if (std::uncaught_exceptions() == 0) {
-          em_->drain_pending_deletions();
-        } else {
-          em_->clear_pending_ship_deletions();
-          em_->pending_commod_deletions_.clear();
-        }
-      } catch (...) {
-      }
-    }
-    em_ = std::exchange(other.em_, nullptr);
-  }
-  return *this;
-}
+    : em_(std::exchange(other.em_, nullptr)),
+      uncaught_on_enter_(other.uncaught_on_enter_) {}
 
 EntityManager::DeletionBarrier EntityManager::create_deletion_barrier() {
   return DeletionBarrier(*this);

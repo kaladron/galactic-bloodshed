@@ -92,22 +92,29 @@ class EntityHandle {
   std::function<void(T&)> save_fn;
   std::function<void()> release_fn;
   bool dirty = false;
+  int uncaught_on_enter_ = std::uncaught_exceptions();
+
+  void require_entity(std::string_view op) const {
+    if (!entity) {
+      throw std::logic_error(std::format(
+          "EntityHandle::{}: dereferenced null or moved-from handle", op));
+    }
+  }
 
   void reset() {
     if (!entity) return;
     T* ent = std::exchange(entity, nullptr);
-    bool should_save = std::exchange(dirty, false);
-    if (std::uncaught_exceptions() > 0) {
-      should_save = false;
-    }
+    const bool unwinding = std::uncaught_exceptions() > uncaught_on_enter_;
+    const bool should_save = std::exchange(dirty, false) && !unwinding;
+    const auto save = std::exchange(save_fn, {});
     struct ReleaseGuard {
-      std::function<void()>& fn;
-      ~ReleaseGuard() {
+      std::function<void()> fn;
+      ~ReleaseGuard() noexcept(false) {
         if (fn) fn();
       }
-    } guard{release_fn};
+    } guard{std::exchange(release_fn, {})};
     if (should_save) {
-      save_fn(*ent);
+      save(*ent);
     }
   }
 
@@ -115,7 +122,8 @@ public:
   EntityHandle(EntityManager* mgr, T* ent, std::function<void(T&)> save,
                std::function<void()> release = {}, bool initial_dirty = false)
       : manager(mgr), entity(ent), save_fn(std::move(save)),
-        release_fn(std::move(release)), dirty(initial_dirty) {}
+        release_fn(std::move(release)), dirty(ent != nullptr && initial_dirty),
+        uncaught_on_enter_(std::uncaught_exceptions()) {}
 
   ~EntityHandle() noexcept(false) {
     reset();
@@ -132,7 +140,8 @@ public:
       : manager(other.manager), entity(std::exchange(other.entity, nullptr)),
         save_fn(std::move(other.save_fn)),
         release_fn(std::move(other.release_fn)),
-        dirty(std::exchange(other.dirty, false)) {}
+        dirty(std::exchange(other.dirty, false)),
+        uncaught_on_enter_(other.uncaught_on_enter_) {}
   EntityHandle& operator=(EntityHandle&& other) {
     if (this != &other) {
       reset();
@@ -141,29 +150,36 @@ public:
       save_fn = std::move(other.save_fn);
       release_fn = std::move(other.release_fn);
       dirty = std::exchange(other.dirty, false);
+      uncaught_on_enter_ = other.uncaught_on_enter_;
     }
     return *this;
   }
 
   // Non-const access marks entity as dirty
   T& operator*() {
+    require_entity("operator*");
     dirty = true;
     return *entity;
   }
   const T& operator*() const {
+    require_entity("operator*");
     return *entity;
   }
 
   T* operator->() {
+    require_entity("operator->");
     dirty = true;
     return entity;
   }
   const T* operator->() const {
+    require_entity("operator->");
     return entity;
   }
 
   T* get() {
-    dirty = true;
+    if (entity) {
+      dirty = true;
+    }
     return entity;
   }
   [[nodiscard]] const T* get() const {
@@ -177,6 +193,7 @@ public:
 
   // Explicit read-only access (doesn't mark dirty)
   [[nodiscard]] const T& read() const {
+    require_entity("read");
     return *entity;
   }
 
@@ -432,11 +449,11 @@ public:
   template <typename Subclass, typename Fn>
   bool mutate_as(shipnum_t num, Fn&& fn) {
     auto handle = get_ship(num);
-    if (auto* typed = handle->as<Subclass>()) {
-      std::forward<Fn>(fn)(*typed);
-      return true;
+    if (handle.read().as<Subclass>() == nullptr) {
+      return false;
     }
-    return false;
+    std::forward<Fn>(fn)(*handle->as<Subclass>());
+    return true;
   }
 
   template <typename Subclass, typename Fn>
@@ -637,7 +654,9 @@ public:
     Transaction& operator=(const Transaction&) = delete (
         "Transaction is an exclusive move-only RAII SQLite transaction guard");
     Transaction(Transaction&& other) noexcept;
-    Transaction& operator=(Transaction&& other) noexcept;
+    Transaction& operator=(Transaction&&) = delete (
+        "Transaction cannot be move-assigned while active; nest scopes "
+        "lexically");
 
     void commit();
     void rollback();
@@ -652,6 +671,7 @@ public:
   class DeferredWriteScope {
     EntityManager* em_{nullptr};
     bool committed_{false};
+    int uncaught_on_enter_{0};
 
   public:
     explicit DeferredWriteScope(EntityManager& em);
@@ -662,7 +682,9 @@ public:
     DeferredWriteScope& operator=(const DeferredWriteScope&) = delete (
         "DeferredWriteScope is an exclusive move-only RAII batch guard");
     DeferredWriteScope(DeferredWriteScope&& other) noexcept;
-    DeferredWriteScope& operator=(DeferredWriteScope&& other) noexcept;
+    DeferredWriteScope& operator=(DeferredWriteScope&&) = delete (
+        "DeferredWriteScope cannot be move-assigned while active; nest scopes "
+        "lexically");
 
     void commit();
     void rollback();
@@ -676,6 +698,7 @@ public:
   // DeletionBarrier RAII guard for safely deferring entity deletions
   class DeletionBarrier {
     EntityManager* em_{nullptr};
+    int uncaught_on_enter_{0};
 
   public:
     explicit DeletionBarrier(EntityManager& em);
@@ -686,7 +709,9 @@ public:
     DeletionBarrier& operator=(const DeletionBarrier&) = delete (
         "DeletionBarrier is an exclusive move-only RAII deletion guard");
     DeletionBarrier(DeletionBarrier&& other) noexcept;
-    DeletionBarrier& operator=(DeletionBarrier&& other) noexcept;
+    DeletionBarrier& operator=(DeletionBarrier&&) = delete (
+        "DeletionBarrier cannot be move-assigned while active; nest scopes "
+        "lexically");
   };
 
   [[nodiscard]] DeletionBarrier create_deletion_barrier();

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-// Extended test coverage for build command
+
+/// \file build_extended_test.cc
+/// \brief Extended test coverage for build command
 
 import dallib;
 import gb.entities;

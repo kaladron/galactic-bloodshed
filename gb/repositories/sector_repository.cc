@@ -33,13 +33,19 @@ struct meta<sector_struct> {
 SectorRepository::SectorRepository(JsonStore& store)
     : Repository<Sector>(store, "tbl_sector") {}
 
+namespace {
+struct RepoJsonOpts : glz::opts {
+  bool escape_control_characters = true;
+};
+}  // namespace
+
 std::optional<std::string>
 SectorRepository::serialize(const Sector& sector) const {
-  auto result = glz::write_json(SectorPersistence::to_struct(sector));
-  if (result.has_value()) {
-    return result.value();
+  std::string out;
+  if (glz::write<RepoJsonOpts{}>(SectorPersistence::to_struct(sector), out)) {
+    return std::nullopt;
   }
-  return std::nullopt;
+  return out;
 }
 
 Sector SectorRepository::deserialize(const std::string& json_str) const {

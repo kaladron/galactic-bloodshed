@@ -34,12 +34,18 @@ struct meta<star_struct> {
 StarRepository::StarRepository(JsonStore& store)
     : Repository<Star>(store, "tbl_star") {}
 
+namespace {
+struct RepoJsonOpts : glz::opts {
+  bool escape_control_characters = true;
+};
+}  // namespace
+
 std::optional<std::string> StarRepository::serialize(const Star& star) const {
-  auto result = glz::write_json(StarPersistence::to_struct(star));
-  if (result.has_value()) {
-    return result.value();
+  std::string out;
+  if (glz::write<RepoJsonOpts{}>(StarPersistence::to_struct(star), out)) {
+    return std::nullopt;
   }
-  return std::nullopt;
+  return out;
 }
 
 Star StarRepository::deserialize(const std::string& json_str) const {

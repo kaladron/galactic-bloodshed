@@ -117,15 +117,24 @@ template <typename T>
   return data;
 }
 
+struct RepoJsonOpts : glz::opts {
+  bool escape_control_characters = true;
+};
+
+template <typename T>
+std::optional<std::string> write_json_row(const T& value) {
+  std::string out;
+  if (glz::write<RepoJsonOpts{}>(value, out)) {
+    return std::nullopt;
+  }
+  return out;
+}
+
 }  // namespace
 
 std::optional<std::string>
 CommodRepository::serialize(const Commod& commod) const {
-  auto result = glz::write_json(CommodPersistence::to_struct(commod));
-  if (result.has_value()) {
-    return result.value();
-  }
-  return std::nullopt;
+  return write_json_row(CommodPersistence::to_struct(commod));
 }
 
 Commod CommodRepository::deserialize(const std::string& json_str) const {
@@ -134,11 +143,7 @@ Commod CommodRepository::deserialize(const std::string& json_str) const {
 }
 
 std::optional<std::string> BlockRepository::serialize(const Block& b) const {
-  auto result = glz::write_json(BlockPersistence::to_struct(b));
-  if (result.has_value()) {
-    return result.value();
-  }
-  return std::nullopt;
+  return write_json_row(BlockPersistence::to_struct(b));
 }
 
 Block BlockRepository::deserialize(const std::string& json_str) const {
@@ -147,11 +152,7 @@ Block BlockRepository::deserialize(const std::string& json_str) const {
 }
 
 std::optional<std::string> PowerRepository::serialize(const Power& p) const {
-  auto result = glz::write_json(PowerPersistence::to_struct(p));
-  if (result.has_value()) {
-    return result.value();
-  }
-  return std::nullopt;
+  return write_json_row(PowerPersistence::to_struct(p));
 }
 
 Power PowerRepository::deserialize(const std::string& json_str) const {
@@ -161,11 +162,7 @@ Power PowerRepository::deserialize(const std::string& json_str) const {
 
 std::optional<std::string>
 UniverseRepository::serialize(const Universe& universe) const {
-  auto result = glz::write_json(UniversePersistence::to_struct(universe));
-  if (result.has_value()) {
-    return result.value();
-  }
-  return std::nullopt;
+  return write_json_row(UniversePersistence::to_struct(universe));
 }
 
 Universe UniverseRepository::deserialize(const std::string& json_str) const {
@@ -175,11 +172,7 @@ Universe UniverseRepository::deserialize(const std::string& json_str) const {
 
 std::optional<std::string>
 ServerStateRepository::serialize(const ServerState& state) const {
-  auto result = glz::write_json(state);
-  if (result.has_value()) {
-    return result.value();
-  }
-  return std::nullopt;
+  return write_json_row(state);
 }
 
 ServerState
@@ -234,11 +227,7 @@ bool ShipExamRepository::seed_from_file(const std::string& path) {
 
 std::optional<std::string>
 ShipExamRepository::serialize(const ShipExam& exam) const {
-  auto result = glz::write_json(exam);
-  if (result.has_value()) {
-    return result.value();
-  }
-  return std::nullopt;
+  return write_json_row(exam);
 }
 
 ShipExam ShipExamRepository::deserialize(const std::string& json_str) const {
@@ -247,11 +236,7 @@ ShipExam ShipExamRepository::deserialize(const std::string& json_str) const {
 
 std::optional<std::string>
 NewsRepository::serialize(const NewsItem& item) const {
-  auto result = glz::write_json(item);
-  if (result.has_value()) {
-    return result.value();
-  }
-  return std::nullopt;
+  return write_json_row(item);
 }
 
 NewsItem NewsRepository::deserialize(const std::string& json_str) const {
@@ -290,11 +275,7 @@ bool NewsRepository::purge_all() {
 
 std::optional<std::string>
 TelegramRepository::serialize(const TelegramItem& item) const {
-  auto result = glz::write_json(item);
-  if (result.has_value()) {
-    return result.value();
-  }
-  return std::nullopt;
+  return write_json_row(item);
 }
 
 TelegramItem

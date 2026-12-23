@@ -67,12 +67,18 @@ struct meta<race_struct> {
 RaceRepository::RaceRepository(JsonStore& store)
     : Repository<Race>(store, "tbl_race") {}
 
+namespace {
+struct RepoJsonOpts : glz::opts {
+  bool escape_control_characters = true;
+};
+}  // namespace
+
 std::optional<std::string> RaceRepository::serialize(const Race& race) const {
-  auto result = glz::write_json(RacePersistence::to_struct(race));
-  if (result.has_value()) {
-    return result.value();
+  std::string out;
+  if (glz::write<RepoJsonOpts{}>(RacePersistence::to_struct(race), out)) {
+    return std::nullopt;
   }
-  return std::nullopt;
+  return out;
 }
 
 Race RaceRepository::deserialize(const std::string& json_str) const {

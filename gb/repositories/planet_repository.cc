@@ -37,13 +37,19 @@ struct meta<planet_struct> {
 PlanetRepository::PlanetRepository(JsonStore& store)
     : Repository<Planet>(store, "tbl_planet") {}
 
+namespace {
+struct RepoJsonOpts : glz::opts {
+  bool escape_control_characters = true;
+};
+}  // namespace
+
 std::optional<std::string>
 PlanetRepository::serialize(const Planet& planet) const {
-  auto result = glz::write_json(PlanetPersistence::to_struct(planet));
-  if (result.has_value()) {
-    return result.value();
+  std::string out;
+  if (glz::write<RepoJsonOpts{}>(PlanetPersistence::to_struct(planet), out)) {
+    return std::nullopt;
   }
-  return std::nullopt;
+  return out;
 }
 
 Planet PlanetRepository::deserialize(const std::string& json_str) const {

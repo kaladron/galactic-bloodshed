@@ -158,6 +158,16 @@ int main() {
   test::expect_eq(retrieved->votes(), test_race.votes());
   test::expect_eq(retrieved->planet_points(), test_race.planet_points());
   test::expect_eq(retrieved->temp(), test_race.temp());
+
+  // C0 control characters serialize as valid RFC 8259 JSON for SQLite
+  // json_valid() CHECK constraints and round-trip intact.
+  test_race.set_info("ctrl:\x06\x01\x1b");
+  test::expect_true(repo.save(test_race));
+  const std::string ctrl_json =
+      test::require_value(store.retrieve("tbl_race", 1));
+  test::expect_false(ctrl_json.contains('\x06'));
+  const Race ctrl_round = test::require_value(repo.find_by_player(1));
+  test::expect_eq(ctrl_round.info(), "ctrl:\x06\x01\x1b");
   test::expect_eq(retrieved->discoveries(), test_race.discoveries());
   test::expect_true(retrieved->conditions() == test_race.conditions());
   test::expect_true(retrieved->likes() == test_race.likes());

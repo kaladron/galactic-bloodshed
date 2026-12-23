@@ -64,17 +64,20 @@ deserialize_ship(std::string_view table_name, const std::string& json_str) {
   return ShipPersistence::from_struct(std::move(data));
 }
 
+struct RepoJsonOpts : glz::opts {
+  bool escape_control_characters = true;
+};
+
 }  // namespace
 
 ShipRepository::ShipRepository(JsonStore& js) : store(js) {}
 
 std::optional<std::string> ShipRepository::serialize(const Ship& ship) const {
-  ship_struct data = ShipPersistence::to_struct(ship);
-  auto result = glz::write_json(data);
-  if (result.has_value()) {
-    return result.value();
+  std::string out;
+  if (glz::write<RepoJsonOpts{}>(ShipPersistence::to_struct(ship), out)) {
+    return std::nullopt;
   }
-  return std::nullopt;
+  return out;
 }
 
 std::unique_ptr<Ship> ShipRepository::find_ship(shipnum_t num) {

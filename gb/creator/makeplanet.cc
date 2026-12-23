@@ -259,7 +259,12 @@ void maybe_ice_pole(const Planet& p, Sector& s, int maxy) {
         s.set_condition(SectorType::SEC_ICE);
       }
       break;
-    default:
+    case SectorType::SEC_MOUNT:
+    case SectorType::SEC_GAS:
+    case SectorType::SEC_ICE:
+    case SectorType::SEC_DESERT:
+    case SectorType::SEC_PLATED:
+    case SectorType::SEC_WASTED:
       break;
   }
 }

@@ -78,7 +78,7 @@ resolve_scope_coords(const Place& place, EntityManager& em, GameObj& g) {
       const auto& star = *em.peek_star(place.snum);
       return star.coordinates();
     }
-    default:
+    case ScopeLevel::LEVEL_UNIV:
       g.out << "Scope has no spatial coordinates.\n";
       return std::nullopt;
   }

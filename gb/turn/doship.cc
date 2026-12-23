@@ -129,7 +129,8 @@ void do_pod(SporePodShip& ship, EntityManager& entity_manager) {
       return;
     }
 
-    default:
+    case ScopeLevel::LEVEL_UNIV:
+    case ScopeLevel::LEVEL_SHIP:
       // Doesn't apply at Universe or Ship
       return;
   }
@@ -348,6 +349,9 @@ void dispatch_ship_subsystems(Ship& ship, bool update,
   }
 
   if (update) {
+    // Only a subset of ship types run per-update hooks; others do nothing.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wswitch-enum"
     switch (ship.type()) { /* do this stuff during updates only*/
       case ShipType::STYPE_MIRROR:
         if (auto* mirror = ship.as<SpaceMirrorShip>()) {
@@ -379,6 +383,7 @@ void dispatch_ship_subsystems(Ship& ship, bool update,
       default:
         break;
     }
+#pragma clang diagnostic pop
   }
   if (ship.type() == ShipType::STYPE_POD) {
     if (auto* pod = ship.as<SporePodShip>()) {

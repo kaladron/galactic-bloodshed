@@ -259,7 +259,7 @@ bool survey(CommandArgs args, GameObj& g) {
       g.present(GB::presentation::SurveyUniverseViewModel{});
       return true;
 
-    default:
+    case ScopeLevel::LEVEL_SHIP:
       g.out << "Illegal scope.\n";
       return false;
   }

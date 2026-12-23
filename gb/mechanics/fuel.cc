@@ -57,7 +57,7 @@ bool has_reached_trip_destination(const SimulatedShip& tmpship,
       return tmpdist <= PLORBITSIZE;
     case ScopeLevel::LEVEL_SHIP:
       return tmpdist <= DIST_TO_LAND;
-    default:
+    case ScopeLevel::LEVEL_UNIV:
       return true;
   }
 }

@@ -93,7 +93,7 @@ constexpr std::optional<int> get_planet_cost(PlanetType type) noexcept {
       return -25;
     case PlanetType::GASGIANT:
       return 600;
-    default:
+    case PlanetType::ASTEROID:
       return std::nullopt;
   }
 }

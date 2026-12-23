@@ -1224,7 +1224,8 @@ ShipOrbit EntityManager::effective_ship_orbit(const Ship& ship) {
       return {.level = ScopeLevel::LEVEL_PLAN,
               .snum = root->storbits(),
               .pnum = root->pnumorbits()};
-    default:
+    case ScopeLevel::LEVEL_UNIV:
+    case ScopeLevel::LEVEL_SHIP:
       return {.level = ScopeLevel::LEVEL_UNIV};
   }
 }
@@ -1640,7 +1641,7 @@ EntityManager::resolve_mirror_target_coordinates(
       if (!target_ship.alive()) return std::nullopt;
       return target_ship.coordinates();
     }
-    default:
+    case ScopeLevel::LEVEL_UNIV:
       return std::nullopt;
   }
 }

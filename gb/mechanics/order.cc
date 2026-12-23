@@ -814,7 +814,7 @@ std::string format_active_battery_option(const Ship& ship) {
     case guntype_t::HEAVY:
       cal_prefix = "/hvy ";
       break;
-    default:
+    case guntype_t::NONE:
       break;
   }
   std::string_view bat_name =

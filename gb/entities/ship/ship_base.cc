@@ -138,36 +138,40 @@ void Ship::validate_equipment_invariants() const {
 }
 
 void Ship::validate_spatial_invariants() const {
-  switch (data_.whatorbits) {
-    case ScopeLevel::LEVEL_UNIV:
-      if (data_.storbits || data_.pnumorbits ||
-          data_.dock_state == DockState::Landed) {
-        throw std::invalid_argument(
-            "Ship LEVEL_UNIV orbit state is incoherent");
-      }
-      break;
-    case ScopeLevel::LEVEL_STAR:
-      if (!data_.storbits || *data_.storbits == 0 || data_.pnumorbits ||
-          data_.dock_state == DockState::Landed) {
-        throw std::invalid_argument(
-            "Ship LEVEL_STAR orbit state is incoherent");
-      }
-      break;
-    case ScopeLevel::LEVEL_PLAN:
-      if (!data_.storbits || *data_.storbits == 0 || !data_.pnumorbits ||
-          *data_.pnumorbits == 0) {
-        throw std::invalid_argument(
-            "Ship LEVEL_PLAN orbit state is incoherent");
-      }
-      break;
-    case ScopeLevel::LEVEL_SHIP:
-      if (data_.dock_state != DockState::Docked) {
-        throw std::invalid_argument(
-            "Ship LEVEL_SHIP requires DockState::Docked");
-      }
-      break;
-    default:
-      throw std::invalid_argument("Ship has invalid whatorbits scope");
+  const bool valid_scope = [this] {
+    switch (data_.whatorbits) {
+      case ScopeLevel::LEVEL_UNIV:
+        if (data_.storbits || data_.pnumorbits ||
+            data_.dock_state == DockState::Landed) {
+          throw std::invalid_argument(
+              "Ship LEVEL_UNIV orbit state is incoherent");
+        }
+        return true;
+      case ScopeLevel::LEVEL_STAR:
+        if (!data_.storbits || *data_.storbits == 0 || data_.pnumorbits ||
+            data_.dock_state == DockState::Landed) {
+          throw std::invalid_argument(
+              "Ship LEVEL_STAR orbit state is incoherent");
+        }
+        return true;
+      case ScopeLevel::LEVEL_PLAN:
+        if (!data_.storbits || *data_.storbits == 0 || !data_.pnumorbits ||
+            *data_.pnumorbits == 0) {
+          throw std::invalid_argument(
+              "Ship LEVEL_PLAN orbit state is incoherent");
+        }
+        return true;
+      case ScopeLevel::LEVEL_SHIP:
+        if (data_.dock_state != DockState::Docked) {
+          throw std::invalid_argument(
+              "Ship LEVEL_SHIP requires DockState::Docked");
+        }
+        return true;
+    }
+    return false;
+  }();
+  if (!valid_scope) {
+    throw std::invalid_argument("Ship has invalid whatorbits scope");
   }
   if (data_.dock_state == DockState::Docked &&
       (!data_.destshipno || *data_.destshipno == 0)) {
@@ -496,17 +500,11 @@ double Ship::refuel_from_gas_giant(const Planet& planet) {
     return 0.0;
   }
 
-  double fadd = 0.0;
-  switch (type()) {
-    case ShipType::STYPE_TANKER:
-      fadd = FUEL_GAS_ADD_TANKER;
-      break;
-    case ShipType::STYPE_HABITAT:
-      fadd = FUEL_GAS_ADD_HABITAT;
-      break;
-    default:
-      fadd = FUEL_GAS_ADD;
-      break;
+  double fadd = FUEL_GAS_ADD;
+  if (type() == ShipType::STYPE_TANKER) {
+    fadd = FUEL_GAS_ADD_TANKER;
+  } else if (type() == ShipType::STYPE_HABITAT) {
+    fadd = FUEL_GAS_ADD_HABITAT;
   }
   const double capacity = static_cast<double>(max_fuel_capacity()) - fuel();
   const double added = std::clamp(fadd, 0.0, std::max(0.0, capacity));

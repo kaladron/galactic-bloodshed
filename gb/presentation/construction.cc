@@ -101,6 +101,9 @@ std::string render_created_ship_summary(const CreatedShipSummary& summary) {
 std::string
 render_initialized_ship_report(const InitializedShipReport& report) {
   std::string out;
+  // Only ship types with extra initial-state notices emit lines here.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wswitch-enum"
   switch (report.ship_type) {
     case ShipType::STYPE_MINE:
       out += "Mine disarmed.\nTrigger radius set at 100.\n";
@@ -118,6 +121,7 @@ render_initialized_ship_report(const InitializedShipReport& report) {
     default:
       break;
   }
+#pragma clang diagnostic pop
   if (report.damage > 0) {
     out += std::format(
         "Warning: This ship is constructed with a {}% damage level.\n",

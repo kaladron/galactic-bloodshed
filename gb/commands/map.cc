@@ -50,7 +50,8 @@ bool map(CommandArgs args, GameObj& g) {
       });
       return true;
     }
-    default:
+    case ScopeLevel::LEVEL_UNIV:
+    case ScopeLevel::LEVEL_STAR:
       return present_orbit_map(args, g); /* make orbit map instead */
   }
 }

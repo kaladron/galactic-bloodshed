@@ -131,6 +131,9 @@ string(JOIN " " GB_WARNING_FLAGS
     -Wextra-semi
     -Wzero-as-null-pointer-constant
     -Wformat=2
+    -Wimplicit-fallthrough
+    -Wcovered-switch-default
+    -Wswitch-enum
 )
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${GB_WARNING_FLAGS} -ffunction-sections -fdata-sections")
 set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,--gc-sections")

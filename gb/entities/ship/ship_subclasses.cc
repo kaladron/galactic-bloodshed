@@ -157,6 +157,9 @@ std::unique_ptr<Ship> ShipFactory::create(ship_struct data) {
   validate_ship_type(data.type);
   validate_ship_type(data.build_type, "Ship build_type");
   std::unique_ptr<Ship> ship;
+  // All other validated ship types construct the base Ship class.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wswitch-enum"
   switch (data.type) {
     case ShipType::OTYPE_VN:
       ship.reset(new VonNeumannShip(std::move(data)));
@@ -205,6 +208,7 @@ std::unique_ptr<Ship> ShipFactory::create(ship_struct data) {
       ship.reset(new Ship(std::move(data)));
       break;
   }
+#pragma clang diagnostic pop
   ship->validate_invariants();
   return ship;
 }

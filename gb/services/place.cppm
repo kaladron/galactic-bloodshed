@@ -349,7 +349,8 @@ std::expected<void, PlaceError> Place::getplace2(EntityManager& em,
       return descend_from_universe(em, ctx, substr, remaining, policy);
     case ScopeLevel::LEVEL_STAR:
       return descend_from_star(em, ctx, substr, remaining, policy);
-    default:
+    case ScopeLevel::LEVEL_PLAN:
+    case ScopeLevel::LEVEL_SHIP:
       return std::unexpected(PlaceError{
           .kind = PlaceErrorKind::CantDescend,
           .target = std::string(substr),

@@ -48,9 +48,9 @@ export constexpr char caliber_char(guntype_t caliber) {
     case guntype_t::HEAVY:
       return 'H';
     case guntype_t::NONE:
-    default:
       return ' ';
   }
+  return ' ';
 }
 
 /// \brief Parses a gun battery caliber name ("light", "medium", "heavy") into a

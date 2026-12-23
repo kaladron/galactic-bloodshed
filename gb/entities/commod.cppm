@@ -90,16 +90,20 @@ inline void validate_listing(commodnum_t id, player_t owner,
   entity_detail::require_positive(id, "Commod id");
   entity_detail::require_positive(owner, "Commod owner");
   entity_detail::require_positive(governor, "Commod governor");
-  switch (type) {
-    case CommodType::RESOURCE:
-    case CommodType::DESTRUCT:
-    case CommodType::FUEL:
-    case CommodType::CRYSTAL:
-      break;
-    default:
-      throw std::invalid_argument(
-          std::format("Commod type must be a valid CommodType (got {})",
-                      std::to_underlying(type)));
+  const bool valid_type = [type] {
+    switch (type) {
+      case CommodType::RESOURCE:
+      case CommodType::DESTRUCT:
+      case CommodType::FUEL:
+      case CommodType::CRYSTAL:
+        return true;
+    }
+    return false;
+  }();
+  if (!valid_type) {
+    throw std::invalid_argument(
+        std::format("Commod type must be a valid CommodType (got {})",
+                    std::to_underlying(type)));
   }
   entity_detail::require_positive(amount, "Commod amount");
 }

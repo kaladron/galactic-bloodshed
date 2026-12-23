@@ -292,7 +292,7 @@ bool present_orbit_map(CommandArgs args, GameObj& g) {
       }
       break;
     }
-    default:
+    case ScopeLevel::LEVEL_SHIP:
       g.out << "Bad scope.\n";
       return false;
   }

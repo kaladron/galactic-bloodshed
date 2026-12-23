@@ -420,6 +420,9 @@ void process_planetary_ships(EntityManager& entity_manager, Planet& planet,
     if (ship.rad() == 0) {
       /* planet level functions - do these here because they use the sector map
               or affect planet production */
+      // Only planetary/autonomous types run sector-level hooks here.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wswitch-enum"
       switch (ship.type()) {
         case ShipType::OTYPE_VN:
           planet_doVN(ship, planet, smap, entity_manager, stats);
@@ -448,6 +451,7 @@ void process_planetary_ships(EntityManager& entity_manager, Planet& planet,
         default:
           break;
       }
+#pragma clang diagnostic pop
       /* add fuel for ships orbiting a gas giant */
       ship.refuel_from_gas_giant(planet);
     }

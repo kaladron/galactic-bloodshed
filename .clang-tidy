@@ -9,6 +9,16 @@ Checks: -*,
     bugprone-assert-side-effect,
     bugprone-misplaced-widening-cast,
     bugprone-multiple-statement-macro,
+    bugprone-use-after-move,
+    bugprone-exception-escape,
+    bugprone-capturing-this-in-member-variable,
+    bugprone-switch-missing-default-case,
+    bugprone-implicit-widening-of-multiplication-result,
+    bugprone-integer-division,
+    bugprone-fold-init-type,
+    bugprone-too-small-loop-variable,
+    bugprone-signed-char-misuse,
+    bugprone-float-loop-counter,
     performance-unnecessary-value-param,
     performance-unnecessary-copy-initialization,
     performance-move-const-arg,
@@ -26,7 +36,9 @@ Checks: -*,
     readability-make-member-function-const,
     readability-misleading-indentation,
     readability-redundant-member-init,
-    cppcoreguidelines-init-variables
+    readability-redundant-casting,
+    cppcoreguidelines-init-variables,
+    cppcoreguidelines-use-enum-class
 
 WarningsAsErrors: '*'
 
@@ -41,3 +53,7 @@ CheckOptions:
   # Allow casting return values to void to suppress unused return value warnings
   - key: bugprone-unused-return-value.AllowCastToVoid
     value: true
+  # Tests and CLIs intentionally let unexpected exceptions escape main(), and
+  # CheckMain=true causes clang-tidy-22 to spin >5m on ship_domain_test.cc.
+  - key: bugprone-exception-escape.CheckMain
+    value: false

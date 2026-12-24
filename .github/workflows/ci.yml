@@ -5,6 +5,8 @@ on:
     branches:
       - '**'
   pull_request:
+  schedule:
+    - cron: '0 6 * * 1'
   workflow_dispatch:
 
 env:
@@ -13,6 +15,7 @@ env:
 jobs:
   lint-format:
     name: Lint & Format Check
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -78,6 +81,7 @@ jobs:
 
   static-analysis:
     name: Static Analysis (Clang-Tidy)
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -127,8 +131,73 @@ jobs:
           fi
           ./tools/tidy-changed.sh "${BASE_REF}"
 
+  static-analysis-full:
+    name: Static Analysis (Full Clang-Tidy, Report-Only)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    container:
+      image: ghcr.io/kaladron/cpp-image/dev-env:latest
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+      options: --user root
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Install dependencies
+        run: |
+          apt-get update
+          apt-get install -y libsqlite3-dev "clang-tidy-${LLVM_VERSION}"
+          git config --global --add safe.directory '*'
+          ln -sf "/usr/bin/ld.lld-${LLVM_VERSION}" /usr/bin/ld.lld
+          ln -sf "/usr/bin/lld-${LLVM_VERSION}" /usr/bin/lld
+          ln -sf "/usr/bin/clang-scan-deps-${LLVM_VERSION}" /usr/bin/clang-scan-deps
+          ln -sf "/usr/bin/clang-tidy-${LLVM_VERSION}" /usr/bin/clang-tidy || true
+          ln -sf "/usr/bin/run-clang-tidy-${LLVM_VERSION}" /usr/bin/run-clang-tidy || true
+          mkdir -p /lib/share/libc++
+          ln -sf "/usr/lib/llvm-${LLVM_VERSION}/share/libc++/v1" /lib/share/libc++/v1
+
+      - name: Configure CMake
+        run: cmake -S . -G Ninja -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_COMPILER="clang-${LLVM_VERSION}" -DCMAKE_CXX_COMPILER="clang++-${LLVM_VERSION}"
+
+      - name: Build module prerequisites
+        run: cmake --build build
+
+      - name: Run full Clang-Tidy report
+        run: |
+          set -o pipefail
+          # Report-only: .clang-tidy-full does not set WarningsAsErrors; emit a
+          # per-check summary while the remaining naming/bounds backlog is
+          # worked down separately.
+          run-clang-tidy -p build -j "$(nproc)" \
+            -clang-tidy-binary "/usr/bin/clang-tidy-${LLVM_VERSION}" \
+            -config-file=.clang-tidy-full \
+            -header-filter='.*(gb|dallib)/.*' \
+            -exclude-header-filter='.*third_party/.*' \
+            -quiet '^.*/(gb|dallib)/.*\.(cc|cppm)$' \
+            | tee build/tidy-full.log
+          {
+            echo "### Full Clang-Tidy Summary (Report-Only)"
+            echo ""
+            TOTAL=$( (grep -E ': (warning|error): ' build/tidy-full.log || true) | sort -u | wc -l)
+            echo "Total unique diagnostics: **${TOTAL}**"
+            echo ""
+            echo "| Count | Check |"
+            echo "|---:|---|"
+            (grep -E ': (warning|error): ' build/tidy-full.log || true) | sort -u \
+              | sed -n 's/.*\[\([^]]*\)\]$/\1/p' \
+              | sort | uniq -c | sort -rn \
+              | awk '{printf "| %s | `%s` |\n", $1, $2}'
+          } >> "$GITHUB_STEP_SUMMARY"
+
   build-and-test:
     name: Build & Test (${{ matrix.build_type }})
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -171,6 +240,7 @@ jobs:
 
   coverage:
     name: Code Coverage
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -232,6 +302,7 @@ jobs:
 
   fuzz-smoke:
     name: Fuzz Smoke Check
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     permissions:
       contents: read

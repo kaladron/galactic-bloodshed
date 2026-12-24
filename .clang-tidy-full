@@ -4,7 +4,6 @@ Checks: -clang-analyzer-*,
     -bugprone-easily-swappable-parameters,
     -bugprone-narrowing-conversions,
     -bugprone-assignment-in-if-condition,
-    -bugprone-exception-escape,
     -bugprone-empty-catch,
     -bugprone-crtp-constructor-accessibility,
     -bugprone-reserved-identifier,
@@ -107,3 +106,7 @@ CheckOptions:
   # Allow casting return values to void to suppress unused return value warnings
   - key: bugprone-unused-return-value.AllowCastToVoid
     value: true
+  # Tests and CLIs intentionally let unexpected exceptions escape main(), and
+  # CheckMain=true causes clang-tidy-22 to spin >5m on ship_domain_test.cc.
+  - key: bugprone-exception-escape.CheckMain
+    value: false

@@ -102,20 +102,22 @@ jobs:
       - name: Install dependencies
         run: |
           apt-get update
-          apt-get install -y libsqlite3-dev "clang-tidy-${LLVM_VERSION}"
+          apt-get install -y libsqlite3-dev "clang-tidy-${LLVM_VERSION}" "clang-tools-${LLVM_VERSION}"
           git config --global --add safe.directory '*'
           ln -sf "/usr/bin/ld.lld-${LLVM_VERSION}" /usr/bin/ld.lld
           ln -sf "/usr/bin/lld-${LLVM_VERSION}" /usr/bin/lld
           ln -sf "/usr/bin/clang-scan-deps-${LLVM_VERSION}" /usr/bin/clang-scan-deps
           ln -sf "/usr/bin/clang-tidy-${LLVM_VERSION}" /usr/bin/clang-tidy || true
           ln -sf "/usr/bin/run-clang-tidy-${LLVM_VERSION}" /usr/bin/run-clang-tidy || true
+          ln -sf "/usr/bin/clang-query-${LLVM_VERSION}" /usr/bin/clang-query || true
           mkdir -p /lib/share/libc++
           ln -sf "/usr/lib/llvm-${LLVM_VERSION}/share/libc++/v1" /lib/share/libc++/v1
 
       - name: Configure CMake
         run: cmake -S . -G Ninja -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_COMPILER="clang-${LLVM_VERSION}" -DCMAKE_CXX_COMPILER="clang++-${LLVM_VERSION}"
 
-      - name: Run Clang-Tidy on Changed Files
+      - name: Resolve base ref
+        id: base-ref
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             BASE_REF="origin/${{ github.base_ref }}"
@@ -129,7 +131,13 @@ jobs:
               BASE_REF="HEAD~1"
             fi
           fi
-          ./tools/tidy-changed.sh "${BASE_REF}"
+          echo "ref=${BASE_REF}" >> "$GITHUB_OUTPUT"
+
+      - name: Run Clang-Tidy on Changed Files
+        run: ./tools/tidy-changed.sh "${{ steps.base-ref.outputs.ref }}"
+
+      - name: Check integer arithmetic widened to float (changed files)
+        run: ./tools/check-float-widening.sh -p build --changed "${{ steps.base-ref.outputs.ref }}"
 
   static-analysis-full:
     name: Static Analysis (Full Clang-Tidy, Report-Only)
@@ -152,13 +160,14 @@ jobs:
       - name: Install dependencies
         run: |
           apt-get update
-          apt-get install -y libsqlite3-dev "clang-tidy-${LLVM_VERSION}"
+          apt-get install -y libsqlite3-dev "clang-tidy-${LLVM_VERSION}" "clang-tools-${LLVM_VERSION}"
           git config --global --add safe.directory '*'
           ln -sf "/usr/bin/ld.lld-${LLVM_VERSION}" /usr/bin/ld.lld
           ln -sf "/usr/bin/lld-${LLVM_VERSION}" /usr/bin/lld
           ln -sf "/usr/bin/clang-scan-deps-${LLVM_VERSION}" /usr/bin/clang-scan-deps
           ln -sf "/usr/bin/clang-tidy-${LLVM_VERSION}" /usr/bin/clang-tidy || true
           ln -sf "/usr/bin/run-clang-tidy-${LLVM_VERSION}" /usr/bin/run-clang-tidy || true
+          ln -sf "/usr/bin/clang-query-${LLVM_VERSION}" /usr/bin/clang-query || true
           mkdir -p /lib/share/libc++
           ln -sf "/usr/lib/llvm-${LLVM_VERSION}/share/libc++/v1" /lib/share/libc++/v1
 
@@ -195,6 +204,9 @@ jobs:
               | awk '{printf "| %s | `%s` |\n", $1, $2}'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Check integer arithmetic widened to float (full tree)
+        run: ./tools/check-float-widening.sh -p build
+
   build-and-test:
     name: Build & Test (${{ matrix.build_type }})
     if: github.event_name != 'schedule'
@@ -220,18 +232,11 @@ jobs:
       - name: Install dependencies
         run: |
           apt-get update
-          PACKAGES="libsqlite3-dev"
-          if [ "${{ matrix.build_type }}" = "Debug" ]; then
-            PACKAGES="${PACKAGES} clang-tools-${LLVM_VERSION}"
-          fi
-          apt-get install -y ${PACKAGES}
+          apt-get install -y libsqlite3-dev
           git config --global --add safe.directory '*'
           ln -sf "/usr/bin/ld.lld-${LLVM_VERSION}" /usr/bin/ld.lld
           ln -sf "/usr/bin/lld-${LLVM_VERSION}" /usr/bin/lld
           ln -sf "/usr/bin/clang-scan-deps-${LLVM_VERSION}" /usr/bin/clang-scan-deps
-          if [ "${{ matrix.build_type }}" = "Debug" ]; then
-            ln -sf "/usr/bin/clang-query-${LLVM_VERSION}" /usr/bin/clang-query || true
-          fi
           mkdir -p /lib/share/libc++
           ln -sf "/usr/lib/llvm-${LLVM_VERSION}/share/libc++/v1" /lib/share/libc++/v1
 
@@ -244,10 +249,6 @@ jobs:
       - name: Test
         working-directory: build
         run: ctest --output-on-failure
-
-      - name: Check integer arithmetic widened to float
-        if: matrix.build_type == 'Debug'
-        run: ./tools/check-float-widening.sh -p build
 
   coverage:
     name: Code Coverage

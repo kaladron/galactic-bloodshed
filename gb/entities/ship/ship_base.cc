@@ -657,7 +657,7 @@ DamageResult Ship::apply_supernova_damage(int nova_stage,
                                           segments_t segments) noexcept {
   if (nova_stage <= 0 || segments <= 0) {
     return {
-        .damage_applied = 0,
+        .damage_applied = Percentage{},
         .new_damage = data_.damage,
         .destroyed = (data_.damage >= 100),
     };

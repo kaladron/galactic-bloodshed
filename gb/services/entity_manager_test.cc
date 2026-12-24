@@ -1151,7 +1151,7 @@ void test_entity_handle_exception_safety_and_preconditions() {
   int nested_releases = 0;
   struct UnwindRunner {
     std::function<void()> on_destroy;
-    ~UnwindRunner() {
+    ~UnwindRunner() noexcept(false) {
       on_destroy();
     }
   };

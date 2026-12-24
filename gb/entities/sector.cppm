@@ -57,9 +57,9 @@ constexpr std::string_view
 // POD struct containing all Sector data fields
 export struct sector_struct {
   Coordinates coords;
-  Percentage eff{0};          /* efficiency (0-100) */
-  Percentage fert{0};         /* max popn is proportional to this */
-  Percentage mobilization{0}; /* percent popn is mobilized for war */
+  Percentage eff;          /* efficiency (0-100) */
+  Percentage fert;         /* max popn is proportional to this */
+  Percentage mobilization; /* percent popn is mobilized for war */
   resource_t crystals{0};
   resource_t resource{0};
 
@@ -265,7 +265,7 @@ public:
 
   /// Clear efficiency to 0 (e.g., after terraforming or devastation)
   constexpr void clear_efficiency() noexcept {
-    data_.eff = 0;
+    data_.eff = Percentage{};
   }
 
   /// Mobilization operations with bounds (0-100)
@@ -277,7 +277,7 @@ public:
 
   /// Clear mobilization to 0 (e.g., after terraforming or devastation)
   constexpr void clear_mobilization() noexcept {
-    data_.mobilization = 0;
+    data_.mobilization = Percentage{};
   }
 
   /// Troops operations with invariant protection

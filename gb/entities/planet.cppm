@@ -1225,11 +1225,11 @@ public:
   [[nodiscard]] constexpr Percentage
   extract_toxic_waste(int max_amount = TOXMAX) noexcept {
     if (max_amount <= 0) {
-      return Percentage{0};
+      return Percentage{};
     }
     const int extracted = std::min(max_amount, data_.toxic.value());
     data_.toxic -= extracted;
-    return Percentage{extracted};
+    return Percentage::clamped(extracted);
   }
 
   [[nodiscard]] Percentage toxicity() const noexcept {

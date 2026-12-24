@@ -386,7 +386,7 @@ void test_scopes_created_during_outer_unwind() {
 
   struct UnwindRunner {
     std::function<void()> on_destroy;
-    ~UnwindRunner() {
+    ~UnwindRunner() noexcept(false) {
       on_destroy();
     }
   };

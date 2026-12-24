@@ -33,7 +33,11 @@ public:
       return std::nullopt;
     }
     const std::size_t end = rest_.find_first_of(whitespace);
-    return rest_.substr(0, end);
+    std::string_view token = rest_;
+    if (end != std::string_view::npos) {
+      token.remove_suffix(token.size() - end);
+    }
+    return token;
   }
 
   [[nodiscard]] constexpr std::optional<std::string_view> next() noexcept {
@@ -41,11 +45,13 @@ public:
       return std::nullopt;
     }
     const std::size_t end = rest_.find_first_of(whitespace);
-    const std::string_view token = rest_.substr(0, end);
+    std::string_view token = rest_;
     if (end == std::string_view::npos) {
       rest_ = {};
     } else {
-      rest_ = trim_leading(rest_.substr(end));
+      token.remove_suffix(token.size() - end);
+      rest_.remove_prefix(end);
+      rest_ = trim_leading(rest_);
     }
     return token;
   }
@@ -88,15 +94,21 @@ private:
   [[nodiscard]] static constexpr std::string_view
   trim_leading(std::string_view sv) noexcept {
     const std::size_t first = sv.find_first_not_of(whitespace);
-    return (first == std::string_view::npos) ? std::string_view{}
-                                             : sv.substr(first);
+    if (first == std::string_view::npos) {
+      return {};
+    }
+    sv.remove_prefix(first);
+    return sv;
   }
 
   [[nodiscard]] static constexpr std::string_view
   trim_trailing(std::string_view sv) noexcept {
     const std::size_t last = sv.find_last_not_of(whitespace);
-    return (last == std::string_view::npos) ? std::string_view{}
-                                            : sv.substr(0, last + 1);
+    if (last == std::string_view::npos) {
+      return {};
+    }
+    sv.remove_suffix(sv.size() - last - 1);
+    return sv;
   }
 
   std::string_view rest_;
@@ -105,8 +117,10 @@ private:
 /// \brief Strictly parses an integer percentage in `[0, 100]`.
 export [[nodiscard]] constexpr std::optional<Percentage>
 parse_percentage(std::string_view s) noexcept {
-  return parse_int<int>(s).and_then(
-      [](int v) { return Percentage::try_from(v); });
+  if (const auto parsed = parse_int<int>(s)) {
+    return Percentage::try_from(*parsed);
+  }
+  return std::nullopt;
 }
 
 /// \brief Strictly parses a strictly positive integer (`> 0`) of type `T`.

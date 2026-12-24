@@ -757,10 +757,10 @@ public:
     return data_.speed;
   }
   void set_speed(speed_t spd) noexcept {
-    data_.speed = std::clamp<speed_t>(spd, 0, max_speed_capacity());
+    data_.speed = std::clamp<speed_t>(spd, speed_t{}, max_speed_capacity());
   }
   void set_max_speed(speed_t max_spd) noexcept {
-    data_.max_speed = std::max<speed_t>(0, max_spd);
+    data_.max_speed = std::max<speed_t>(speed_t{}, max_spd);
     data_.speed = std::min(data_.speed, max_speed_capacity());
   }
 
@@ -1946,7 +1946,7 @@ public:
   void admin_destroy() noexcept {
     data_.alive = false;
     data_.active = false;
-    data_.damage = 100;
+    data_.damage = Percentage::clamped(100);
   }
 
   /// \brief Atomically eliminates all crew and troops and zeroes biological
@@ -2048,14 +2048,14 @@ public:
   [[nodiscard]] DamageResult apply_damage(int amt) noexcept {
     if (data_.damage >= 100) {
       return {
-          .damage_applied = 0,
-          .new_damage = 100,
+          .damage_applied = Percentage{},
+          .new_damage = Percentage::clamped(100),
           .destroyed = true,
       };
     }
     if (amt <= 0) {
       return {
-          .damage_applied = 0,
+          .damage_applied = Percentage{},
           .new_damage = data_.damage,
           .destroyed = false,
       };
@@ -2063,7 +2063,8 @@ public:
     const damage_t prev = data_.damage;
     data_.damage.adjust(amt);
     return {
-        .damage_applied = data_.damage.value() - prev.value(),
+        .damage_applied =
+            Percentage::clamped(data_.damage.value() - prev.value()),
         .new_damage = data_.damage,
         .destroyed = (data_.damage >= 100),
     };
@@ -2080,7 +2081,7 @@ public:
   [[nodiscard]] DamageResult apply_damage(T amt) noexcept {
     if (!(amt > 0.0)) {
       return {
-          .damage_applied = 0,
+          .damage_applied = Percentage{},
           .new_damage = data_.damage,
           .destroyed = (data_.damage >= 100),
       };

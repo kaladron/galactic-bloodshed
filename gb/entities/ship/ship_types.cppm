@@ -395,19 +395,19 @@ export struct ShipExam {
 export struct AimedAtData {
   std::optional<shipnum_t> shipno{std::nullopt}; /* aimed at what ship */
   std::optional<starnum_t> snum{std::nullopt};   /* aimed at what star */
-  Percentage intensity{0}; /* beam focus percentage (0-100) */
+  Percentage intensity; /* beam focus percentage (0-100) */
   std::optional<planetnum_t> pnum{std::nullopt}; /* aimed at what planet */
   ScopeLevel level{ScopeLevel::LEVEL_UNIV};      /* aimed at what level */
 
   [[nodiscard]] static constexpr AimedAtData
-  unaimed(Percentage intensity = Percentage{0}) noexcept {
+  unaimed(Percentage intensity = Percentage{}) noexcept {
     return AimedAtData{
         .intensity = intensity,
         .level = ScopeLevel::LEVEL_UNIV,
     };
   }
   [[nodiscard]] static constexpr AimedAtData
-  at_star(starnum_t star, Percentage intensity = Percentage{0}) noexcept {
+  at_star(starnum_t star, Percentage intensity = Percentage{}) noexcept {
     return AimedAtData{
         .snum = star,
         .intensity = intensity,
@@ -416,7 +416,7 @@ export struct AimedAtData {
   }
   [[nodiscard]] static constexpr AimedAtData
   at_planet(starnum_t star, planetnum_t planet,
-            Percentage intensity = Percentage{0}) noexcept {
+            Percentage intensity = Percentage{}) noexcept {
     return AimedAtData{
         .snum = star,
         .intensity = intensity,
@@ -425,7 +425,7 @@ export struct AimedAtData {
     };
   }
   [[nodiscard]] static constexpr AimedAtData
-  at_ship(shipnum_t ship, Percentage intensity = Percentage{0}) noexcept {
+  at_ship(shipnum_t ship, Percentage intensity = Percentage{}) noexcept {
     return AimedAtData{
         .shipno = ship,
         .intensity = intensity,
@@ -469,7 +469,7 @@ export struct TransportData {
 };
 
 export struct WasteData {
-  Percentage toxic{0};
+  Percentage toxic;
 };
 
 /// Manufactured vessel specification stored inside a Factory installation.
@@ -481,7 +481,7 @@ export struct FactoryBlueprint {
   resource_t max_resource{0};
   resource_t max_destruct{0};
   fuel_t max_fuel{0.0};
-  speed_t max_speed{0};
+  speed_t max_speed;
   hangar_t max_hangar{0};
   bool mount{false};
   bool has_hyperdrive{false};
@@ -599,7 +599,7 @@ holds_expected_special_data(ShipType type, const SpecialData& special) {
 /// Automated navigation course parameters for a ship.
 export struct NavigateData {
   bool on{false};          ///< Whether navigation course mode is active
-  speed_t speed{0};        ///< Dialed navigation speed throttle (0..9)
+  speed_t speed;           ///< Dialed navigation speed throttle (0..9)
   std::uint32_t turns{0};  ///< Movement turns remaining in maneuver
   bearing_t bearing{0};    ///< Course heading in degrees (0..359)
 };
@@ -651,7 +651,7 @@ export struct ship_struct {
   resource_t max_resource{0};  ///< Maximum resource cargo capacity
   resource_t max_destruct{0};  ///< Maximum destructive charge capacity
   fuel_t max_fuel{0.0};        ///< Maximum fuel tank capacity
-  speed_t max_speed{0};        ///< Maximum engine impulse speed
+  speed_t max_speed;           ///< Maximum engine impulse speed
   ShipType build_type{
       ShipType::STYPE_POD};  ///< Ship template type when constructed
   resource_t build_cost{0};  ///< Construction cost in resources

@@ -191,7 +191,13 @@ public:
   }
 
   [[nodiscard]] std::string_view span_view(const Span& span) const noexcept {
-    return std::string_view{buffer_}.substr(span.offset, span.length);
+    std::string_view sv{buffer_};
+    const std::size_t offset = std::min(span.offset, sv.size());
+    sv.remove_prefix(offset);
+    if (span.length < sv.size()) {
+      sv.remove_suffix(sv.size() - span.length);
+    }
+    return sv;
   }
 
   void clear() noexcept {

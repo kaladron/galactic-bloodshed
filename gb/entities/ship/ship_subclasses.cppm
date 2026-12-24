@@ -20,18 +20,14 @@ import :types;
 export class AutonomousShip : public Ship {
 protected:
   [[nodiscard]] MindData& mind() noexcept {
-    if (!std::holds_alternative<MindData>(data_.special)) {
-      data_.special =
-          MindData{.progenitor = data_.owner, .generation = 1, .busy = true};
-    }
-    return std::get<MindData>(data_.special);
+    if (auto* p = std::get_if<MindData>(&data_.special)) return *p;
+    return data_.special.emplace<MindData>(
+        MindData{.progenitor = data_.owner, .generation = 1, .busy = true});
   }
   [[nodiscard]] const MindData& mind() const noexcept {
-    if (!std::holds_alternative<MindData>(data_.special)) {
-      data_.special =
-          MindData{.progenitor = data_.owner, .generation = 1, .busy = true};
-    }
-    return std::get<MindData>(data_.special);
+    if (const auto* p = std::get_if<MindData>(&data_.special)) return *p;
+    return data_.special.emplace<MindData>(
+        MindData{.progenitor = data_.owner, .generation = 1, .busy = true});
   }
 
   AutonomousShip() {
@@ -178,16 +174,12 @@ export class SpaceMirrorShip : public Ship {
 
 private:
   [[nodiscard]] AimedAtData& aim() noexcept {
-    if (!std::holds_alternative<AimedAtData>(data_.special)) {
-      data_.special = AimedAtData{};
-    }
-    return std::get<AimedAtData>(data_.special);
+    if (auto* p = std::get_if<AimedAtData>(&data_.special)) return *p;
+    return data_.special.emplace<AimedAtData>();
   }
   [[nodiscard]] const AimedAtData& aim() const noexcept {
-    if (!std::holds_alternative<AimedAtData>(data_.special)) {
-      data_.special = AimedAtData{};
-    }
-    return std::get<AimedAtData>(data_.special);
+    if (const auto* p = std::get_if<AimedAtData>(&data_.special)) return *p;
+    return data_.special.emplace<AimedAtData>();
   }
 
 protected:
@@ -250,16 +242,12 @@ export class SporePodShip : public Ship {
 
 private:
   [[nodiscard]] PodData& pod() noexcept {
-    if (!std::holds_alternative<PodData>(data_.special)) {
-      data_.special = PodData{};
-    }
-    return std::get<PodData>(data_.special);
+    if (auto* p = std::get_if<PodData>(&data_.special)) return *p;
+    return data_.special.emplace<PodData>();
   }
   [[nodiscard]] const PodData& pod() const noexcept {
-    if (!std::holds_alternative<PodData>(data_.special)) {
-      data_.special = PodData{};
-    }
-    return std::get<PodData>(data_.special);
+    if (const auto* p = std::get_if<PodData>(&data_.special)) return *p;
+    return data_.special.emplace<PodData>();
   }
 
 protected:
@@ -320,16 +308,12 @@ export class MissileShip : public Ship {
 
 private:
   [[nodiscard]] ImpactData& impact() noexcept {
-    if (!std::holds_alternative<ImpactData>(data_.special)) {
-      data_.special = ImpactData{};
-    }
-    return std::get<ImpactData>(data_.special);
+    if (auto* p = std::get_if<ImpactData>(&data_.special)) return *p;
+    return data_.special.emplace<ImpactData>();
   }
   [[nodiscard]] const ImpactData& impact() const noexcept {
-    if (!std::holds_alternative<ImpactData>(data_.special)) {
-      data_.special = ImpactData{};
-    }
-    return std::get<ImpactData>(data_.special);
+    if (const auto* p = std::get_if<ImpactData>(&data_.special)) return *p;
+    return data_.special.emplace<ImpactData>();
   }
 
 protected:
@@ -381,16 +365,12 @@ export class MineShip : public Ship {
 
 private:
   [[nodiscard]] TriggerData& trigger() noexcept {
-    if (!std::holds_alternative<TriggerData>(data_.special)) {
-      data_.special = TriggerData{};
-    }
-    return std::get<TriggerData>(data_.special);
+    if (auto* p = std::get_if<TriggerData>(&data_.special)) return *p;
+    return data_.special.emplace<TriggerData>();
   }
   [[nodiscard]] const TriggerData& trigger() const noexcept {
-    if (!std::holds_alternative<TriggerData>(data_.special)) {
-      data_.special = TriggerData{};
-    }
-    return std::get<TriggerData>(data_.special);
+    if (const auto* p = std::get_if<TriggerData>(&data_.special)) return *p;
+    return data_.special.emplace<TriggerData>();
   }
 
 protected:
@@ -435,16 +415,12 @@ export class TerraformerShip : public Ship {
 
 protected:
   [[nodiscard]] TerraformData& terraform() noexcept {
-    if (!std::holds_alternative<TerraformData>(data_.special)) {
-      data_.special = TerraformData{};
-    }
-    return std::get<TerraformData>(data_.special);
+    if (auto* p = std::get_if<TerraformData>(&data_.special)) return *p;
+    return data_.special.emplace<TerraformData>();
   }
   [[nodiscard]] const TerraformData& terraform() const noexcept {
-    if (!std::holds_alternative<TerraformData>(data_.special)) {
-      data_.special = TerraformData{};
-    }
-    return std::get<TerraformData>(data_.special);
+    if (const auto* p = std::get_if<TerraformData>(&data_.special)) return *p;
+    return data_.special.emplace<TerraformData>();
   }
 
   TerraformerShip() {
@@ -486,16 +462,12 @@ export class TransporterShip : public Ship {
 
 private:
   [[nodiscard]] TransportData& transport() noexcept {
-    if (!std::holds_alternative<TransportData>(data_.special)) {
-      data_.special = TransportData{};
-    }
-    return std::get<TransportData>(data_.special);
+    if (auto* p = std::get_if<TransportData>(&data_.special)) return *p;
+    return data_.special.emplace<TransportData>();
   }
   [[nodiscard]] const TransportData& transport() const noexcept {
-    if (!std::holds_alternative<TransportData>(data_.special)) {
-      data_.special = TransportData{};
-    }
-    return std::get<TransportData>(data_.special);
+    if (const auto* p = std::get_if<TransportData>(&data_.special)) return *p;
+    return data_.special.emplace<TransportData>();
   }
 
 protected:
@@ -522,16 +494,12 @@ export class ToxicWasteShip : public Ship {
 
 private:
   [[nodiscard]] WasteData& waste() noexcept {
-    if (!std::holds_alternative<WasteData>(data_.special)) {
-      data_.special = WasteData{};
-    }
-    return std::get<WasteData>(data_.special);
+    if (auto* p = std::get_if<WasteData>(&data_.special)) return *p;
+    return data_.special.emplace<WasteData>();
   }
   [[nodiscard]] const WasteData& waste() const noexcept {
-    if (!std::holds_alternative<WasteData>(data_.special)) {
-      data_.special = WasteData{};
-    }
-    return std::get<WasteData>(data_.special);
+    if (const auto* p = std::get_if<WasteData>(&data_.special)) return *p;
+    return data_.special.emplace<WasteData>();
   }
 
 protected:
@@ -570,16 +538,15 @@ protected:
 
 private:
   [[nodiscard]] FactoryBlueprint& blueprint_mut() noexcept {
-    ship_detail::ensure_valid_special_data(data_.type, data_.owner,
-                                           data_.special);
-    return std::get<FactoryBlueprint>(data_.special);
+    if (auto* p = std::get_if<FactoryBlueprint>(&data_.special)) return *p;
+    return data_.special.emplace<FactoryBlueprint>();
   }
 
 public:
   [[nodiscard]] const FactoryBlueprint& blueprint() const noexcept {
-    ship_detail::ensure_valid_special_data(data_.type, data_.owner,
-                                           data_.special);
-    return std::get<FactoryBlueprint>(data_.special);
+    if (const auto* p = std::get_if<FactoryBlueprint>(&data_.special))
+      return *p;
+    return data_.special.emplace<FactoryBlueprint>();
   }
   /// \brief Replaces the stored blueprint after validating `build_type`,
   /// clamping numeric capacities and weapon ratings to finite non-negative

@@ -398,10 +398,10 @@ public:
   /// Returns this race's translation knowledge [0, 100] toward `other`.
   [[nodiscard]] Percentage translation_for(player_t other) const noexcept {
     if (god() || other == Playernum_) {
-      return Percentage{100};
+      return Percentage::clamped(100);
     }
     const auto it = translate_.find(other);
-    return (it != translate_.end()) ? it->second : Percentage{0};
+    return (it != translate_.end()) ? it->second : Percentage{};
   }
 
   /// Returns this race's translation knowledge [0, 100] toward `other`.
@@ -1464,7 +1464,11 @@ private:
   }
 
   void sync_members() noexcept {
-    data_.members = static_cast<std::uint32_t>(active_members().size());
+    const auto count =
+        std::ranges::count_if(data_.invited, [&](player_t p) noexcept {
+          return data_.pledged.contains(p);
+        });
+    data_.members = static_cast<std::uint32_t>(count);
   }
 
   static void validate(const block_struct& data);

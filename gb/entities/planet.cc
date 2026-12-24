@@ -142,7 +142,7 @@ void Colony::update_combat_readiness(std::uint32_t total_mob_points) noexcept {
   if (numsectsowned_ > 0) {
     comread_ = Percentage::clamped(total_mob_points / numsectsowned_);
   } else {
-    comread_ = 0;
+    comread_ = Percentage{};
   }
   guns_ = planet_guns(mob_points_);
 }

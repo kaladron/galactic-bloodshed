@@ -160,7 +160,9 @@ constexpr std::string_view trim_ascii(std::string_view s) noexcept {
   const auto first = s.find_first_not_of(ws);
   if (first == std::string_view::npos) return {};
   const auto last = s.find_last_not_of(ws);
-  return s.substr(first, last - first + 1);
+  s.remove_suffix(s.size() - last - 1);
+  s.remove_prefix(first);
+  return s;
 }
 
 }  // namespace detail
@@ -630,19 +632,15 @@ template <Numeric T>
 
 template <int Min, int Max, std::floating_point T>
 [[nodiscard]] constexpr std::optional<int> try_round_in_range(T v) noexcept {
-  if (std::isnan(v)) return std::nullopt;
-  if constexpr (sizeof(T) > sizeof(double)) {
-    const T rounded = std::round(v);
-    if (rounded < static_cast<T>(Min) || rounded > static_cast<T>(Max)) {
-      return std::nullopt;
-    }
-    return static_cast<int>(rounded);
-  } else {
-    const auto d = static_cast<double>(v);
-    const int clamped = std::clamp(saturate_round<int>(d), Min, Max);
-    if (std::round(d) != static_cast<double>(clamped)) return std::nullopt;
-    return clamped;
+  if (!std::isfinite(v)) return std::nullopt;
+  using Wide = std::conditional_t<(sizeof(T) > sizeof(double)), T, double>;
+  static_assert(std::numeric_limits<Wide>::digits >=
+                std::numeric_limits<int>::digits);
+  const Wide rounded = std::round(static_cast<Wide>(v));
+  if (rounded < static_cast<Wide>(Min) || rounded > static_cast<Wide>(Max)) {
+    return std::nullopt;
   }
+  return static_cast<int>(rounded);
 }
 
 template <int Min, int Max, std::floating_point T>
@@ -1477,8 +1475,12 @@ namespace detail {
 parse_axis_range(std::string_view part) noexcept {
   const auto colon = part.find(':');
   if (colon != std::string_view::npos) {
-    auto low = parse_int<int>(part.substr(0, colon));
-    auto high = parse_int<int>(part.substr(colon + 1));
+    std::string_view low_sv = part;
+    low_sv.remove_suffix(part.size() - colon);
+    std::string_view high_sv = part;
+    high_sv.remove_prefix(colon + 1);
+    auto low = parse_int<int>(low_sv);
+    auto high = parse_int<int>(high_sv);
     if (!low || !high) {
       return std::nullopt;
     }

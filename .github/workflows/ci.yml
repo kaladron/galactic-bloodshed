@@ -220,11 +220,18 @@ jobs:
       - name: Install dependencies
         run: |
           apt-get update
-          apt-get install -y libsqlite3-dev
+          PACKAGES="libsqlite3-dev"
+          if [ "${{ matrix.build_type }}" = "Debug" ]; then
+            PACKAGES="${PACKAGES} clang-tools-${LLVM_VERSION}"
+          fi
+          apt-get install -y ${PACKAGES}
           git config --global --add safe.directory '*'
           ln -sf "/usr/bin/ld.lld-${LLVM_VERSION}" /usr/bin/ld.lld
           ln -sf "/usr/bin/lld-${LLVM_VERSION}" /usr/bin/lld
           ln -sf "/usr/bin/clang-scan-deps-${LLVM_VERSION}" /usr/bin/clang-scan-deps
+          if [ "${{ matrix.build_type }}" = "Debug" ]; then
+            ln -sf "/usr/bin/clang-query-${LLVM_VERSION}" /usr/bin/clang-query || true
+          fi
           mkdir -p /lib/share/libc++
           ln -sf "/usr/lib/llvm-${LLVM_VERSION}/share/libc++/v1" /lib/share/libc++/v1
 
@@ -237,6 +244,10 @@ jobs:
       - name: Test
         working-directory: build
         run: ctest --output-on-failure
+
+      - name: Check integer arithmetic widened to float
+        if: matrix.build_type == 'Debug'
+        run: ./tools/check-float-widening.sh -p build
 
   coverage:
     name: Code Coverage

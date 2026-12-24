@@ -1595,7 +1595,7 @@ resolve_diplomatic_relation(const Race& subject, player_t other) noexcept {
 }
 
 [[nodiscard]] bool mortal_can_see_market_dest(const Commod& commod,
-                                              player_t player) noexcept {
+                                              player_t player) {
   const auto bid = commod.active_bid();
   if (!bid) {
     return false;

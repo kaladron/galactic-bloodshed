@@ -54,7 +54,7 @@ public:
     return data_.amount;
   }
 
-  [[nodiscard]] constexpr PlanetTarget destination() const noexcept {
+  [[nodiscard]] constexpr PlanetTarget destination() const {
     return PlanetTarget{data_.destination};
   }
 
@@ -173,12 +173,12 @@ public:
     return data_.active_bid->bidder;
   }
 
-  [[nodiscard]] constexpr PlanetTarget origin() const noexcept {
+  [[nodiscard]] constexpr PlanetTarget origin() const {
     return PlanetTarget{data_.origin};
   }
 
   /// Returns the active bid on this commodity lot, if any.
-  [[nodiscard]] constexpr std::optional<MarketBid> active_bid() const noexcept {
+  [[nodiscard]] constexpr std::optional<MarketBid> active_bid() const {
     if (!data_.active_bid) {
       return std::nullopt;
     }
@@ -186,7 +186,7 @@ public:
   }
 
   /// Returns whether this commodity lot originated from `target`.
-  [[nodiscard]] constexpr bool is_origin(PlanetTarget target) const noexcept {
+  [[nodiscard]] constexpr bool is_origin(PlanetTarget target) const {
     return origin() == target;
   }
 

@@ -15,7 +15,7 @@ namespace {
 constexpr population_t max_population_per_sector = 10'000'000;
 
 template <typename T>
-[[nodiscard]] T clamp_non_negative(T val, std::string_view field) noexcept {
+[[nodiscard]] T clamp_non_negative(T val, std::string_view field) {
   if (val < 0) {
     log_invariant_violation("Sector", field, val, T{0});
     return T{0};
@@ -23,8 +23,7 @@ template <typename T>
   return val;
 }
 
-[[nodiscard]] Percentage clamp_percentage(int val,
-                                          std::string_view field) noexcept {
+[[nodiscard]] Percentage clamp_percentage(int val, std::string_view field) {
   const Percentage clamped = Percentage::clamped(val);
   if (val != clamped.value()) {
     log_invariant_violation("Sector", field, val, clamped.value());
@@ -33,23 +32,23 @@ template <typename T>
 }
 }  // namespace
 
-void Sector::set_popn_exact(population_t val) noexcept {
+void Sector::set_popn_exact(population_t val) {
   data_.popn = clamp_non_negative(val, "popn");
 }
 
-void Sector::set_troops_exact(population_t val) noexcept {
+void Sector::set_troops_exact(population_t val) {
   data_.troops = clamp_non_negative(val, "troops");
 }
 
-void Sector::set_crystals(resource_t val) noexcept {
+void Sector::set_crystals(resource_t val) {
   data_.crystals = clamp_non_negative(val, "crystals");
 }
 
-void Sector::set_resource(resource_t val) noexcept {
+void Sector::set_resource(resource_t val) {
   data_.resource = clamp_non_negative(val, "resource");
 }
 
-void Sector::add_popn(population_t amount) noexcept {
+void Sector::add_popn(population_t amount) {
   if (amount == 0) return;
 
   const population_t sum = std::add_sat(data_.popn, amount);
@@ -63,7 +62,7 @@ void Sector::add_popn(population_t amount) noexcept {
   }
 }
 
-void Sector::subtract_popn(population_t amount) noexcept {
+void Sector::subtract_popn(population_t amount) {
   if (amount == 0) return;
 
   if (amount < 0) {
@@ -83,7 +82,7 @@ void Sector::subtract_popn(population_t amount) noexcept {
   }
 }
 
-void Sector::transfer_popn_to(Sector& dest, population_t amount) noexcept {
+void Sector::transfer_popn_to(Sector& dest, population_t amount) {
   if (amount == 0 || &dest == this) return;
 
   if (amount < 0) {
@@ -110,7 +109,7 @@ void Sector::transfer_popn_to(Sector& dest, population_t amount) noexcept {
   }
 }
 
-void Sector::add_troops(population_t amount) noexcept {
+void Sector::add_troops(population_t amount) {
   if (amount == 0) return;
 
   const population_t sum = std::add_sat(data_.troops, amount);
@@ -124,7 +123,7 @@ void Sector::add_troops(population_t amount) noexcept {
   }
 }
 
-void Sector::subtract_troops(population_t amount) noexcept {
+void Sector::subtract_troops(population_t amount) {
   if (amount == 0) return;
 
   if (amount < 0) {
@@ -147,12 +146,12 @@ void Sector::adjust_mobilization(int delta) noexcept {
   data_.mobilization.adjust(delta);
 }
 
-void Sector::set_mobilization_bounded(int val) noexcept {
+void Sector::set_mobilization_bounded(int val) {
   data_.mobilization = clamp_percentage(val, "mobilization");
 }
 
 // Resource operation implementations
-void Sector::add_resource(resource_t amount) noexcept {
+void Sector::add_resource(resource_t amount) {
   if (amount == 0) return;
 
   if (amount < 0) {
@@ -164,7 +163,7 @@ void Sector::add_resource(resource_t amount) noexcept {
   data_.resource = std::add_sat(data_.resource, amount);
 }
 
-void Sector::subtract_resource(resource_t amount) noexcept {
+void Sector::subtract_resource(resource_t amount) {
   if (amount == 0) return;
 
   if (amount < 0) {
@@ -193,15 +192,15 @@ resource_t Sector::deplete_resource(resource_t amount) noexcept {
 }
 
 // Efficiency and fertility operation implementations (0-100 bounds)
-void Sector::set_fert(int val) noexcept {
+void Sector::set_fert(int val) {
   data_.fert = clamp_percentage(val, "fert");
 }
 
-void Sector::set_efficiency_bounded(int eff) noexcept {
+void Sector::set_efficiency_bounded(int eff) {
   data_.eff = clamp_percentage(eff, "eff");
 }
 
-void Sector::improve_efficiency(int delta) noexcept {
+void Sector::improve_efficiency(int delta) {
   if (delta == 0) return;
 
   if (delta < 0) {
@@ -215,7 +214,7 @@ void Sector::improve_efficiency(int delta) noexcept {
   data_.eff.adjust(delta);
 }
 
-void Sector::degrade_efficiency(int delta) noexcept {
+void Sector::degrade_efficiency(int delta) {
   if (delta == 0) return;
 
   if (delta < 0) {
@@ -231,7 +230,7 @@ void Sector::degrade_efficiency(int delta) noexcept {
   data_.eff.adjust(-delta);
 }
 
-void Sector::apply_supernova(int stage) noexcept {
+void Sector::apply_supernova(int stage) {
   // Heavy element nucleosynthesis from stellar radiation deposits mineral
   // resources.
   data_.resource =
@@ -285,7 +284,7 @@ void Sector::update_efficiency(const Race& race, const Planet& planet) {
   }
 }
 
-Stockpile Sector::produce_resources(const Race& race) noexcept {
+Stockpile Sector::produce_resources(const Race& race) {
   if (!is_owned() || data_.resource <= 0 || !success(data_.eff)) {
     return {};
   }

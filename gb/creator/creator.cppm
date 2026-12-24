@@ -616,12 +616,12 @@ public:
 
   /// Creates a clean default enrollment specification.
   [[nodiscard]] RaceEnrollmentSpec
-  create_default_spec(bool metamorph = false) const noexcept;
+  create_default_spec(bool metamorph = false) const;
 
   /// Computes the complete itemized cost and remaining points for an enrollment
   /// spec.
   [[nodiscard]] RaceCostBreakdown
-  calculate_cost(const RaceEnrollmentSpec& spec) const noexcept;
+  calculate_cost(const RaceEnrollmentSpec& spec) const;
 
   /// Validates an enrollment spec against game invariants and budget
   /// constraints.

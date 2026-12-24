@@ -166,8 +166,7 @@ public:
     return data_.active;
   }
 
-  [[nodiscard]] constexpr std::optional<PlanetTarget>
-  destination() const noexcept {
+  [[nodiscard]] constexpr std::optional<PlanetTarget> destination() const {
     if (!data_.destination) return std::nullopt;
     return PlanetTarget{*data_.destination};
   }
@@ -286,7 +285,7 @@ export struct Stockpile {
     };
   }
 
-  [[nodiscard]] Stockpile split_share(std::size_t shares) const noexcept {
+  [[nodiscard]] Stockpile split_share(std::size_t shares) const {
     return Stockpile{
         .resources = round_rand(resources, shares),
         .destruct = round_rand(destruct, shares),
@@ -598,7 +597,7 @@ public:
   /// governor. Adjusts the active tax rate towards `newtax` (capped at +5% max
   /// increase per update). If the race has no active government center, tax
   /// collection is disabled (returns 0).
-  money_t collect_tax(Race::gov& gov, const Race& race) noexcept;
+  money_t collect_tax(Race::gov& gov, const Race& race);
 
   /// \brief Deducts technology investment from governor treasury, calculating
   /// and applying tech advancement points to the race. If the treasury has
@@ -905,14 +904,14 @@ public:
   /// for common native sectors, `1.01` for uncommon native sectors, and `>
   /// 1.01` for alien biome penalties).
   [[nodiscard]] constexpr double
-  compat_cost_multiplier(SectorType sector) const noexcept {
+  compat_cost_multiplier(SectorType sector) const {
     return compat_cost_multiplier(data_.type, sector);
   }
 
   /// \brief Returns the homeworld sector compatibility cost multiplier for a
   /// planet type and sector type.
   [[nodiscard]] static constexpr double
-  compat_cost_multiplier(PlanetType planet, SectorType sector) noexcept {
+  compat_cost_multiplier(PlanetType planet, SectorType sector) {
     constexpr PlanetValues<SectorValues<double, 99.0>> multipliers = {
         .earth = {.sea = 1.00,
                   .land = 1.00,
@@ -968,15 +967,14 @@ public:
   }
 
   /// \brief Returns whether a sector type is common (native) on this planet.
-  [[nodiscard]] constexpr bool
-  is_common_sector(SectorType sector) const noexcept {
+  [[nodiscard]] constexpr bool is_common_sector(SectorType sector) const {
     return is_common_sector(data_.type, sector);
   }
 
   /// \brief Returns whether a sector type is common (native) on a planet type
   /// (`compat_cost_multiplier == 1.0`).
-  [[nodiscard]] static constexpr bool
-  is_common_sector(PlanetType planet, SectorType sector) noexcept {
+  [[nodiscard]] static constexpr bool is_common_sector(PlanetType planet,
+                                                       SectorType sector) {
     return compat_cost_multiplier(planet, sector) == 1.0;
   }
 
@@ -1254,8 +1252,7 @@ public:
   /// \brief Shifts each atmospheric gas percentage toward `target` by
   /// fractional step `factor` (clamped to `(0, 1]`), using randomized rounding
   /// for fractional steps.
-  void shift_atmosphere_toward(const ConditionValues& target,
-                               double factor) noexcept;
+  void shift_atmosphere_toward(const ConditionValues& target, double factor);
 
   // Existing methods
   [[nodiscard]] double gravity() const;
@@ -1401,14 +1398,12 @@ public:
   /// planet-level demographic totals, player colony statistics, and
   /// state-driven sector colonization and abandonment transitions.
   void adjust_sector_population(Sector& sect, player_t player,
-                                population_t civ_delta,
-                                population_t mil_delta) noexcept;
+                                population_t civ_delta, population_t mil_delta);
 
   /// \brief Transfers population between sectors on this planet, handling
   /// colonization and abandonment transitions automatically.
   void move_sector_population(Sector& from, Sector& to, player_t player,
-                              population_t amount,
-                              PopulationType type) noexcept;
+                              population_t amount, PopulationType type);
 
   /// \brief Infects a sector with `spores` belonging to `new_owner`, clearing
   /// any previous owner's population/garrison and keeping planet and colony
@@ -1418,20 +1413,20 @@ public:
 
   /// \brief Converts up to `amount` civilians into troops on an owned sector,
   /// updating planet and colony demographic totals atomically.
-  void enlist_troops(Sector& sect, population_t amount) noexcept;
+  void enlist_troops(Sector& sect, population_t amount);
 
   /// \brief Converts up to `amount` troops back into civilians on an owned
   /// sector, updating planet and colony demographic totals atomically.
-  void demobilize_troops(Sector& sect, population_t amount) noexcept;
+  void demobilize_troops(Sector& sect, population_t amount);
 
   /// \brief Reconciles and synchronizes all planet population totals, troop
   /// garrisons, mineral resource totals, owned sector counts, and mobilization
   /// points directly from the ground-truth sector grid.
-  void sync_demographics(const SectorMap& smap) noexcept;
+  void sync_demographics(const SectorMap& smap);
 
   /// \brief Synchronizes demographics from `smap` and recalculates each
   /// colony's combat readiness (`mob_points / numsectsowned`) and gun count.
-  void recalculate_mobilization(const SectorMap& smap) noexcept;
+  void recalculate_mobilization(const SectorMap& smap);
 
   /// \brief Resets planet and per-colony turn demographic accumulators at the
   /// start of a planetary turn update.
@@ -1543,10 +1538,10 @@ private:
   }
 
   void apply_sector_civ_delta(Sector& sect, player_t owner,
-                              population_t civ_delta) noexcept;
+                              population_t civ_delta);
   void apply_sector_mil_delta(Sector& sect, player_t owner,
-                              population_t mil_delta) noexcept;
-  void abandon_sector_if_empty(Sector& sect, player_t owner) noexcept;
+                              population_t mil_delta);
+  void abandon_sector_if_empty(Sector& sect, player_t owner);
 
   constexpr void validate_landing_coords(Coordinates coords) const {
     if (!is_valid(coords)) {

@@ -220,7 +220,7 @@ ship_size_t Ship::calculate_size() const noexcept {
   });
 }
 
-void Ship::recalculate_hull_stats(bool free_build) noexcept {
+void Ship::recalculate_hull_stats(bool free_build) {
   data_.size = calculate_size();
   data_.base_mass = base_mass();
   data_.build_cost = free_build ? 0 : ::cost(*this);
@@ -593,7 +593,7 @@ resource_t Ship::produce_ordnance(double owner_tech, resource_t max_output) {
   if (max_output <= 0 || crew_ratio() <= 0.0 || hull_efficiency() <= 0.0) {
     return 0;
   }
-  const auto clamp_batches = [](double x) noexcept -> resource_t {
+  const auto clamp_batches = [](double x) -> resource_t {
     return x > 0.0 ? saturate_trunc<resource_t>(x) : 0;
   };
   const resource_t max_by_tech = clamp_batches(owner_tech / 2.0);

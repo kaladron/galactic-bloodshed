@@ -196,7 +196,7 @@ shoot_ship_to_planet(EntityManager& em, const Ship& ship, Planet& pl,
 
       const player_t sector_owner = s.get_owner();
       if (sector_owner != 0) {
-        const auto clamp_to_popn = [](double x) noexcept -> population_t {
+        const auto clamp_to_popn = [](double x) -> population_t {
           return x > 0.0 ? saturate_trunc<population_t>(x) : 0;
         };
         if (s.get_popn()) {

@@ -98,7 +98,7 @@ SystemCoordinates Planet::advance_orbit(double star_gravity) {
 }
 
 void Planet::shift_atmosphere_toward(const ConditionValues& target,
-                                     double factor) noexcept {
+                                     double factor) {
   if (!std::isfinite(factor) || factor <= 0.0) {
     return;
   }
@@ -113,7 +113,7 @@ void Planet::shift_atmosphere_toward(const ConditionValues& target,
   }
 }
 
-money_t Colony::collect_tax(Race::gov& gov, const Race& race) noexcept {
+money_t Colony::collect_tax(Race::gov& gov, const Race& race) {
   if (!race.has_government_center()) {
     last_production_.money = 0;
     return 0;
@@ -153,7 +153,7 @@ Planet::absolute_coordinates(const Star& star) const noexcept {
 }
 
 void Planet::apply_sector_civ_delta(Sector& sect, player_t owner,
-                                    population_t civ_delta) noexcept {
+                                    population_t civ_delta) {
   if (civ_delta > 0) {
     sect.add_popn(civ_delta);
     data_.popn += civ_delta;
@@ -172,7 +172,7 @@ void Planet::apply_sector_civ_delta(Sector& sect, player_t owner,
 }
 
 void Planet::apply_sector_mil_delta(Sector& sect, player_t owner,
-                                    population_t mil_delta) noexcept {
+                                    population_t mil_delta) {
   if (mil_delta > 0) {
     sect.add_troops(mil_delta);
     data_.troops += mil_delta;
@@ -190,7 +190,7 @@ void Planet::apply_sector_mil_delta(Sector& sect, player_t owner,
   }
 }
 
-void Planet::abandon_sector_if_empty(Sector& sect, player_t owner) noexcept {
+void Planet::abandon_sector_if_empty(Sector& sect, player_t owner) {
   if (owner == 0 || !sect.is_empty()) {
     return;
   }
@@ -206,7 +206,7 @@ void Planet::abandon_sector_if_empty(Sector& sect, player_t owner) noexcept {
 
 void Planet::adjust_sector_population(Sector& sect, player_t player,
                                       population_t civ_delta,
-                                      population_t mil_delta) noexcept {
+                                      population_t mil_delta) {
   // Colonization transition: unowned sector gains population
   if (!sect.is_owned() && player != 0 && (civ_delta > 0 || mil_delta > 0)) {
     sect.claim(player);
@@ -221,8 +221,7 @@ void Planet::adjust_sector_population(Sector& sect, player_t player,
 }
 
 void Planet::move_sector_population(Sector& from, Sector& to, player_t player,
-                                    population_t amount,
-                                    PopulationType type) noexcept {
+                                    population_t amount, PopulationType type) {
   if (amount <= 0) {
     return;
   }
@@ -249,7 +248,7 @@ void Planet::infect_sector(Sector& sect, player_t new_owner,
   adjust_sector_population(sect, new_owner, spores, 0);
 }
 
-void Planet::enlist_troops(Sector& sect, population_t amount) noexcept {
+void Planet::enlist_troops(Sector& sect, population_t amount) {
   const population_t converted = std::min(sect.get_popn(), amount);
   if (!sect.is_owned() || converted <= 0) {
     return;
@@ -257,7 +256,7 @@ void Planet::enlist_troops(Sector& sect, population_t amount) noexcept {
   adjust_sector_population(sect, sect.get_owner(), -converted, converted);
 }
 
-void Planet::demobilize_troops(Sector& sect, population_t amount) noexcept {
+void Planet::demobilize_troops(Sector& sect, population_t amount) {
   const population_t converted = std::min(sect.get_troops(), amount);
   if (!sect.is_owned() || converted <= 0) {
     return;
@@ -265,7 +264,7 @@ void Planet::demobilize_troops(Sector& sect, population_t amount) noexcept {
   adjust_sector_population(sect, sect.get_owner(), converted, -converted);
 }
 
-void Planet::sync_demographics(const SectorMap& smap) noexcept {
+void Planet::sync_demographics(const SectorMap& smap) {
   data_.popn = 0;
   data_.troops = 0;
   data_.total_resources = 0;
@@ -290,7 +289,7 @@ void Planet::sync_demographics(const SectorMap& smap) noexcept {
   }
 }
 
-void Planet::recalculate_mobilization(const SectorMap& smap) noexcept {
+void Planet::recalculate_mobilization(const SectorMap& smap) {
   sync_demographics(smap);
   for (auto [_, col] : colonies_) {
     col.update_combat_readiness(col.mob_points_);

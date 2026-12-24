@@ -44,7 +44,7 @@ sanitize_non_negative_double(double value) noexcept {
   return (std::isfinite(value) && value > 0.0) ? value : 0.0;
 }
 
-[[nodiscard]] constexpr weapon_power_t clamp_weapon_power(double raw) noexcept {
+[[nodiscard]] constexpr weapon_power_t clamp_weapon_power(double raw) {
   return raw > 0.0 ? saturate_trunc<weapon_power_t>(raw) : 0;
 }
 
@@ -330,7 +330,7 @@ public:
 
   /// \brief Synchronizes derived hull size, base_mass, mass (preserving loaded
   /// cargo and hangar craft deltas), build_cost, and complexity.
-  void recalculate_hull_stats(bool free_build = false) noexcept;
+  void recalculate_hull_stats(bool free_build = false);
 
   /// \brief Synchronizes stored empty-hull baseline mass with `base_mass()`.
   void sync_base_mass() noexcept {
@@ -887,7 +887,7 @@ public:
     return data_.on;
   }
 
-  [[nodiscard]] const SpecialData& special() const noexcept {
+  [[nodiscard]] const SpecialData& special() const {
     ship_detail::ensure_valid_special_data(data_.type, data_.owner,
                                            data_.special);
     return data_.special;
@@ -1584,7 +1584,7 @@ public:
 
   /// \brief Computes effective defensive or offensive weapon strength (armed
   /// combat laser strength bounded by fuel, or kinetic retaliation strength).
-  [[nodiscard]] weapon_power_t check_retal_strength() const noexcept {
+  [[nodiscard]] weapon_power_t check_retal_strength() const {
     if (!active() || !alive()) return 0;
     if (is_laser_on()) {
       return std::max<weapon_power_t>(
@@ -1772,16 +1772,14 @@ public:
   /// \brief Maximum crystal laser or CEW power rating before risking crystal
   /// burnout: floor(max(0, hull_efficiency * tech /
   /// LASER_SAFE_STRENGTH_DIVISOR)).
-  [[nodiscard]] constexpr weapon_power_t
-  max_safe_laser_strength() const noexcept {
+  [[nodiscard]] constexpr weapon_power_t max_safe_laser_strength() const {
     return scaled_laser_threshold(LASER_SAFE_STRENGTH_DIVISOR);
   }
 
   /// \brief Crystal laser or CEW power threshold above which reactor overload
   /// can destroy the ship: floor(max(0, hull_efficiency * tech /
   /// LASER_EXPLODE_STRENGTH_DIVISOR)).
-  [[nodiscard]] constexpr weapon_power_t
-  laser_explosion_threshold() const noexcept {
+  [[nodiscard]] constexpr weapon_power_t laser_explosion_threshold() const {
     return scaled_laser_threshold(LASER_EXPLODE_STRENGTH_DIVISOR);
   }
 
@@ -2151,12 +2149,12 @@ public:
   }
 
   /// Returns the current fuel level truncated to integer cargo units.
-  [[nodiscard]] resource_t fuel_units() const noexcept {
+  [[nodiscard]] resource_t fuel_units() const {
     return data_.fuel > 0.0 ? saturate_trunc<resource_t>(data_.fuel) : 0;
   }
 
   /// Returns remaining fuel capacity in integer cargo units.
-  [[nodiscard]] resource_t available_fuel_capacity() const noexcept {
+  [[nodiscard]] resource_t available_fuel_capacity() const {
     const double diff = max_fuel_capacity() - data_.fuel;
     return diff > 0.0 ? saturate_trunc<resource_t>(diff) : 0;
   }
@@ -2315,7 +2313,7 @@ public:
 
 private:
   [[nodiscard]] constexpr weapon_power_t
-  scaled_laser_threshold(double divisor) const noexcept {
+  scaled_laser_threshold(double divisor) const {
     return ship_detail::clamp_weapon_power(hull_efficiency() * data_.tech /
                                            divisor);
   }

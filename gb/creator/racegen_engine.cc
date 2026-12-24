@@ -288,8 +288,7 @@ RacegenEngine::RacegenEngine() {
   }
 }
 
-RaceEnrollmentSpec
-RacegenEngine::create_default_spec(bool metamorph) const noexcept {
+RaceEnrollmentSpec RacegenEngine::create_default_spec(bool metamorph) const {
   RaceEnrollmentSpec spec{};
   spec.home_planet_type = PlanetType::EARTH;
   spec.is_guest = false;
@@ -321,7 +320,7 @@ RacegenEngine::create_default_spec(bool metamorph) const noexcept {
 }
 
 RaceCostBreakdown
-RacegenEngine::calculate_cost(const RaceEnrollmentSpec& spec) const noexcept {
+RacegenEngine::calculate_cost(const RaceEnrollmentSpec& spec) const {
   RaceCostBreakdown breakdown{};
   const auto& cov = spec.metamorph ? morph_cov_ : normal_cov_;
   int sum = 0;

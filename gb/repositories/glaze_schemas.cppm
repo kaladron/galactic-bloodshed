@@ -69,7 +69,7 @@ template <>
 struct to<JSON, Percentage> {
   template <auto Opts>
   static void op(const Percentage& p, is_context auto&& ctx, auto&& buf,
-                 auto&& ix) noexcept {
+                 auto&& ix) {
     const int val = p.value();
     serialize<JSON>::op<Opts>(val, ctx, buf, ix);
   }
@@ -90,7 +90,7 @@ template <>
 struct to<JSON, Temperature> {
   template <auto Opts>
   static void op(const Temperature& t, is_context auto&& ctx, auto&& buf,
-                 auto&& ix) noexcept {
+                 auto&& ix) {
     const int val = t.value();
     serialize<JSON>::op<Opts>(val, ctx, buf, ix);
   }
@@ -235,7 +235,7 @@ template <>
 struct to<JSON, TransportData> {
   template <auto Opts>
   static void op(const TransportData& t, is_context auto&& ctx, auto&& buf,
-                 auto&& ix) noexcept {
+                 auto&& ix) {
     // Always emit "target_ship" (including null) so SpecialData std::variant
     // deserialization never falls back to matching an empty "{}" as
     // AimedAtData.
@@ -319,7 +319,7 @@ template <>
 struct to<JSON, GunBattery> {
   template <auto Opts>
   static void op(const GunBattery& b, is_context auto&& ctx, auto&& buf,
-                 auto&& ix) noexcept {
+                 auto&& ix) {
     RawGunBattery raw{.count = b.count(), .caliber = b.caliber()};
     serialize<JSON>::op<Opts>(raw, ctx, buf, ix);
   }

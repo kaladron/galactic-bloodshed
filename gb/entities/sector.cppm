@@ -228,22 +228,22 @@ public:
   constexpr void set_coords(Coordinates val) {
     data_.coords = sector_detail::validate_coords(val);
   }
-  void set_fert(int val) noexcept;
+  void set_fert(int val);
   /// \brief Adjusts sector fertility by a signed delta, saturating smoothly at
   /// [0, 100]% without logging an invariant violation.
   constexpr void adjust_fertility(int delta) noexcept {
     data_.fert.adjust(delta);
   }
-  void set_crystals(resource_t val) noexcept;
-  void set_resource(resource_t val) noexcept;
+  void set_crystals(resource_t val);
+  void set_resource(resource_t val);
 
   /// Resource operations with invariant protection
   /// Add resources to sector (no max limit)
-  void add_resource(resource_t amount) noexcept;
+  void add_resource(resource_t amount);
 
   /// Remove resources from sector, clamping to zero.
   /// Logs if amount > current resource (invariant violation) or if amount < 0.
-  void subtract_resource(resource_t amount) noexcept;
+  void subtract_resource(resource_t amount);
 
   /// Deplete resources from combat, bombardment, or environmental damage.
   /// Clamps smoothly to zero without logging an invariant violation.
@@ -253,15 +253,15 @@ public:
   /// Efficiency operations with bounds (0-100)
   /// Set efficiency to exact value, clamping to 0-100 bounds.
   /// Logs if input is out of valid range.
-  void set_efficiency_bounded(int eff) noexcept;
+  void set_efficiency_bounded(int eff);
 
   /// Improve efficiency by delta, saturating at 100.
   /// Logs if delta is negative (use degrade_efficiency instead).
-  void improve_efficiency(int delta) noexcept;
+  void improve_efficiency(int delta);
 
   /// Degrade efficiency by delta, bottoming at 0.
   /// Logs if attempted degradation exceeds current efficiency.
-  void degrade_efficiency(int delta) noexcept;
+  void degrade_efficiency(int delta);
 
   /// Clear efficiency to 0 (e.g., after terraforming or devastation)
   constexpr void clear_efficiency() noexcept {
@@ -270,8 +270,8 @@ public:
 
   /// Mobilization operations with bounds (0-100)
   void adjust_mobilization(int delta) noexcept;
-  void set_mobilization_bounded(int val) noexcept;
-  void set_mobilization(int val) noexcept {
+  void set_mobilization_bounded(int val);
+  void set_mobilization(int val) {
     set_mobilization_bounded(val);
   }
 
@@ -281,13 +281,13 @@ public:
   }
 
   /// Troops operations with invariant protection
-  void add_troops(population_t amount) noexcept;
-  void subtract_troops(population_t amount) noexcept;
+  void add_troops(population_t amount);
+  void subtract_troops(population_t amount);
   constexpr void clear_troops() noexcept {
     data_.troops = 0;
   }
-  void set_troops_exact(population_t val) noexcept;
-  void set_troops(population_t val) noexcept {
+  void set_troops_exact(population_t val);
+  void set_troops(population_t val) {
     set_troops_exact(val);
   }
 
@@ -357,7 +357,7 @@ public:
   // State modification methods
   /// Plate the sector - set efficiency to 100 and condition to SEC_PLATED
   /// (unless it's a gas sector)
-  void plate() noexcept {
+  void plate() {
     set_efficiency_bounded(100);
     if (data_.condition != SectorType::SEC_GAS) {
       data_.condition = SectorType::SEC_PLATED;
@@ -396,7 +396,7 @@ public:
   }
 
   /// \brief Colonizes an unowned sector with an initial population and owner.
-  void colonize(player_t new_owner, population_t initial_popn) noexcept {
+  void colonize(player_t new_owner, population_t initial_popn) {
     set_owner(new_owner);
     set_popn_exact(initial_popn);
     clear_troops();
@@ -410,7 +410,7 @@ public:
   /// \brief Applies supernova radiation damage to the sector based on the
   /// star's nova stage. Increments resource by 1, reduces fertility by 20%,
   /// and either kills ~50% of the population or sterilizes at stage 14.
-  void apply_supernova(int stage) noexcept;
+  void apply_supernova(int stage);
 
   /// \brief Simulates racial fertilization and natural recovery of wasted
   /// sectors.
@@ -423,7 +423,7 @@ public:
   /// \brief Extracts raw resources or fuel from a populated sector based on
   /// metabolism and efficiency.
   /// \return Extracted commodity bundle (`Stockpile`).
-  [[nodiscard]] Stockpile produce_resources(const Race& race) noexcept;
+  [[nodiscard]] Stockpile produce_resources(const Race& race);
 
   /// \brief Estimates this sector's expected turn resource production capacity
   /// for the owning race (`metabolism * eff^2 / 200`).
@@ -444,15 +444,15 @@ public:
 
   /// Population operations with invariant protection
   /// Add population to sector, saturating at a reasonable max
-  void add_popn(population_t amount) noexcept;
+  void add_popn(population_t amount);
 
   /// Remove population from sector, clamping to zero.
   /// Logs if amount > current population (invariant violation).
-  void subtract_popn(population_t amount) noexcept;
+  void subtract_popn(population_t amount);
 
   /// Atomically transfer population from this sector to another.
   /// Logs if transfer amount exceeds source population.
-  void transfer_popn_to(Sector& dest, population_t amount) noexcept;
+  void transfer_popn_to(Sector& dest, population_t amount);
 
   /// Clear all population from sector
   constexpr void clear_popn() noexcept {
@@ -461,7 +461,7 @@ public:
 
   /// Set population to exact value (used during initialization/loading).
   /// Clamps negative values to zero and logs an invariant violation.
-  void set_popn_exact(population_t val) noexcept;
+  void set_popn_exact(population_t val);
 };
 
 /// \brief Persistence hydration boundary between aggregate `sector_struct`

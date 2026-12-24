@@ -205,7 +205,7 @@ public:
     spans_.clear();
   }
 
-  void truncate(std::size_t size) noexcept {
+  void truncate(std::size_t size) {
     if (size >= buffer_.size()) {
       return;
     }

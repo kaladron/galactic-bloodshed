@@ -2867,7 +2867,8 @@ void test_subclass_special_data_clamping() {
   test::expect_true(rad_cruiser->prepare_for_flight(true, 2.5) ||
                     !rad_cruiser->active());
   expect_near(rad_cruiser->crew_mass(),
-              static_cast<double>(rad_cruiser->popn() + rad_cruiser->troops()) *
+              (static_cast<double>(rad_cruiser->popn()) +
+               static_cast<double>(rad_cruiser->troops())) *
                   2.5);
   expect_near(rad_cruiser->mass(), rad_cruiser->local_mass());
 
@@ -3108,7 +3109,7 @@ void test_ship_turn_mutators() {
   test::expect_lt(cruiser->resource(), 100);
   expect_near(cruiser->mass(),
               cruiser_mass_before -
-                  static_cast<double>(100 - cruiser->resource()) *
+                  (100.0 - static_cast<double>(cruiser->resource())) *
                       MASS_RESOURCE);
 
   auto low_res_cruiser = TestShipBuilder(ShipType::STYPE_CRUISER)

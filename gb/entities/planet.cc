@@ -104,9 +104,9 @@ void Planet::shift_atmosphere_toward(const ConditionValues& target,
   }
   const double clamped_factor = std::min(factor, 1.0);
   for (AtmosphereConditions cond : all_atmosphere_conditions) {
-    const int delta = round_rand(
-        clamped_factor * static_cast<double>(target[cond].value() -
-                                             data_.conditions[cond].value()));
+    const int delta =
+        round_rand(clamped_factor * (target[cond].as_double() -
+                                     data_.conditions[cond].as_double()));
     if (delta != 0) {
       data_.conditions[cond].adjust(delta);
     }

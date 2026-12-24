@@ -152,9 +152,9 @@ void UniverseGenerator::place_star(Star& star) {
 Star UniverseGenerator::make_star_system(EntityManager& em, starnum_t snum,
                                          UniverseGenerationResult& result) {
   Star star_entity{snum, next_star_name(snum)};
-  const double gravity = uniform_rand(0, uniform_rand(0, 300)) +
-                         uniform_rand(0, 300) + uniform_rand(100, 400) +
-                         uniform_rand(0, 9) / 10.0;
+  const double gravity =
+      static_cast<double>(uniform_rand(0, uniform_rand(0, 300))) +
+      uniform_rand(0, 300) + uniform_rand(100, 400) + uniform_rand(0, 9) / 10.0;
   star_entity.set_gravity(gravity);
   star_entity.set_temperature(round_rand(gravity / 100.0));
   place_star(star_entity);
@@ -179,8 +179,8 @@ Star UniverseGenerator::make_star_system(EntityManager& em, starnum_t snum,
   double distmin = PLANET_DIST_MIN;
   for (planetnum_t pnum = 1; pnum <= num_planets; ++pnum) {
     double distsep =
-        (PLANET_DIST_MAX - distmin) /
-        static_cast<double>(num_planets - static_cast<int>(pnum.value) + 1);
+        (PLANET_DIST_MAX - distmin) / (static_cast<double>(num_planets) -
+                                       static_cast<double>(pnum.value) + 1.0);
     double distmax = distmin + distsep;
     double dist = uniform_rand(distmin, distmax);
     distmin = dist;

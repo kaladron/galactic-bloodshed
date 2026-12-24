@@ -381,8 +381,8 @@ void plot_orbit_symbol(OrbitCanvasGrid& grid, SystemCoordinates coords,
   if (!std::isfinite(coords.x) || !std::isfinite(coords.y)) {
     return;
   }
-  const auto max_col = static_cast<double>(ORBIT_CANVAS_WIDTH - 1);
-  const auto max_row = static_cast<double>(ORBIT_CANVAS_HEIGHT - 1);
+  const double max_col = static_cast<double>(ORBIT_CANVAS_WIDTH) - 1.0;
+  const double max_row = static_cast<double>(ORBIT_CANVAS_HEIGHT) - 1.0;
   const int col = static_cast<int>(
       std::clamp(coords.x * max_col / ORBIT_MAX_COORD, 0.0, max_col));
   const int row = static_cast<int>(

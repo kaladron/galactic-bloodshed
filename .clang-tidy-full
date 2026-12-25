@@ -68,7 +68,10 @@ ExcludeHeaderFilterRegex: '.*third_party/.*'
 CheckOptions:
   - key: readability-function-cognitive-complexity.Threshold
     value: 15
-  # Naming conventions
+  # Naming conventions (aligned with AGENTS.md and modern repo style:
+  # snake_case constants/descriptors, CamelCase enum constants, trailing `_` on
+  # private/protected members; legacy UPPER_CASE tweakables and enums remain
+  # flagged for Steps 6.7, 7.3, and 7.8a).
   - key: readability-identifier-naming.ClassCase
     value: CamelCase
   - key: readability-identifier-naming.StructCase
@@ -76,7 +79,7 @@ CheckOptions:
   - key: readability-identifier-naming.EnumCase
     value: CamelCase
   - key: readability-identifier-naming.EnumConstantCase
-    value: UPPER_CASE
+    value: CamelCase
   - key: readability-identifier-naming.VariableCase
     value: lower_case
   - key: readability-identifier-naming.ParameterCase
@@ -90,7 +93,7 @@ CheckOptions:
   - key: readability-identifier-naming.LocalConstantPrefix
     value: ''
   - key: readability-identifier-naming.ConstexprVariableCase
-    value: UPPER_CASE
+    value: lower_case
   - key: readability-identifier-naming.ConstexprVariablePrefix
     value: ''
   - key: readability-identifier-naming.FunctionCase
@@ -99,10 +102,14 @@ CheckOptions:
     value: lower_case
   - key: readability-identifier-naming.MemberCase
     value: lower_case
+  - key: readability-identifier-naming.PrivateMemberCase
+    value: lower_case
   - key: readability-identifier-naming.PrivateMemberSuffix
-    value: ''
+    value: '_'
+  - key: readability-identifier-naming.ProtectedMemberCase
+    value: lower_case
   - key: readability-identifier-naming.ProtectedMemberSuffix
-    value: ''
+    value: '_'
   - key: readability-identifier-naming.ConstantMemberCase
     value: lower_case
   - key: readability-identifier-naming.ConstantMemberSuffix
@@ -112,7 +119,7 @@ CheckOptions:
   - key: readability-identifier-naming.ConstantPrefix
     value: ''
   - key: readability-identifier-naming.GlobalConstantCase
-    value: UPPER_CASE
+    value: lower_case
   # Allow single-line if statements without braces
   - key: readability-braces-around-statements.ShortStatementLines
     value: 1

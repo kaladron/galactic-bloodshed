@@ -164,11 +164,11 @@ void test_dissolve_happy_path() {
     test::expect_eq(smap->get({0, 0}).get_mobilization(), 0);
     test::expect_eq(smap->get({0, 0}).get_condition(), SectorType::SEC_WASTED);
 
-    const auto* pl = ctx.em.peek_planet(1, 1);
-    test::expect_eq(pl->popn(), 0);
-    test::expect_eq(pl->troops(), 0);
-    test::expect_false(pl->has_colony(p1));
-    test::expect_true(pl->colonies().empty());
+    const auto* planet = ctx.em.peek_planet(1, 1);
+    test::expect_eq(planet->popn(), 0);
+    test::expect_eq(planet->troops(), 0);
+    test::expect_false(planet->has_colony(p1));
+    test::expect_true(planet->colonies().empty());
 
     // Verify uncolonized planet in explored star Sol (1, 2) got zero empty
     // colony records, and colony/enslavement in unexplored Antares (3, 1) was

@@ -582,6 +582,26 @@ void test_power_list(EntityManager& em, JsonStore& store) {
   std::println(std::cout, "  ✓ Mutable PowerList auto-save passed");
 }
 
+void test_default_initialized_types() {
+  // Default-constructed ConstIterator must initialize em_ and ID indices
+  // (ID<> has a trivial, uninitialized default constructor).
+  StarList::ConstIterator iter_a;
+  StarList::ConstIterator iter_b;
+  const StarList::ConstIterator iter_copy = iter_a;
+  test::expect_true(iter_a == iter_b);
+  test::expect_false(iter_a != iter_b);
+  test::expect_true(iter_copy == iter_a);
+
+  // Default-constructed SessionInfo (without value-init braces) must leave
+  // scalar and ID fields in a deterministic zero/false state.
+  SessionInfo info;
+  test::expect_eq(info.player, player_t{0});
+  test::expect_eq(info.governor, governor_t{0});
+  test::expect_eq(info.snum, starnum_t{0});
+  test::expect_false(info.connected);
+  test::expect_false(info.god);
+}
+
 }  // namespace
 
 int main() {
@@ -605,6 +625,7 @@ int main() {
   populate_ships(em, store);
   test_ship_list_patterns(em);
   test_sparse_entity_lists();
+  test_default_initialized_types();
 
   static_assert(!std::is_copy_constructible_v<ShipHandle>);
   static_assert(!std::is_copy_assignable_v<ShipHandle>);

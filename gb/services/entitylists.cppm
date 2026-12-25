@@ -310,9 +310,9 @@ public:
       }
     }
 
-    EntityManager* em_;
-    index_type current_;
-    index_type end_;
+    EntityManager* em_{nullptr};
+    index_type current_{};
+    index_type end_{};
   };
 
   Iterator begin() {

@@ -39,7 +39,7 @@ enum class PlayerFilterMode {
 };
 
 struct PlayerFilter {
-  PlayerFilterMode mode;
+  PlayerFilterMode mode{PlayerFilterMode::AllPlayers};
   player_t player{0};
 
   static PlayerFilter all_players() {

@@ -15,7 +15,7 @@ namespace {
 
 struct ExamineSetup {
   TestRaces races;
-  shipnum_t shuttle_id;
+  shipnum_t shuttle_id{0};
 };
 
 ExamineSetup setup_test_world(TestContext& ctx) {

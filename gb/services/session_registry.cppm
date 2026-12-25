@@ -19,11 +19,11 @@ import std;
 
 /// Session metadata for the 'who' command (without exposing Session type)
 export struct SessionInfo {
-  player_t player;
-  governor_t governor;
-  starnum_t snum;
-  bool connected;
-  bool god;
+  player_t player{0};
+  governor_t governor{0};
+  starnum_t snum{0};
+  bool connected{false};
+  bool god{false};
   std::chrono::steady_clock::time_point last_time;
 };
 

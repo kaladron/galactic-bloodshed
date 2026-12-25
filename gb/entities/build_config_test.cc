@@ -3,6 +3,9 @@
 /// \file build_config_test.cc
 /// \brief Unit tests for CMake-configured version and directory path constants.
 
+// POSIX setenv/unsetenv are not exported by `import std;`.
+#include <cstdlib>
+
 import gb.entities;
 import test;
 import std;
@@ -27,11 +30,6 @@ static_assert(!is_valid_addressable_name("-Hyphen"));
 static_assert(!is_valid_addressable_name("Vega Prime"));
 static_assert(!is_valid_addressable_name("Bad_Name"));
 static_assert(!is_valid_addressable_name("12345678901234567890"));
-
-extern "C" {
-int setenv(const char* name, const char* value, int overwrite) noexcept;
-int unsetenv(const char* name) noexcept;
-}
 
 namespace {
 

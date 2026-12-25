@@ -47,6 +47,19 @@ Checks: -clang-analyzer-*,
     -readability-implicit-bool-conversion,
     -readability-magic-numbers,
     -readability-named-parameter,
+    -readability-redundant-declaration,
+
+# TODO: Re-enable readability-redundant-declaration once a newer clang-tidy
+# fixes two C++20-module false positives seen in clang-tidy-22:
+#   1. Locationless warnings for Clang's implicit global operator new/new[]/
+#      delete/delete[] declarations (invalid SourceLocation bypasses
+#      SystemHeaders/HeaderFilterRegex/LineFilter and cannot take // NOLINT).
+#   2. Out-of-line member-function definitions in module interfaces
+#      (gb/entities/planet.cppm, gb/services/place.cppm) flagged against their
+#      in-class declarations.
+# Verify with:
+#   run-clang-tidy-22 -p build -config-file=.clang-tidy-full \
+#     -checks='-*,readability-redundant-declaration'
 
 # Only check headers in our project, not system/libc++ or third_party headers
 HeaderFilterRegex: '.*(gb|dallib)/.*'

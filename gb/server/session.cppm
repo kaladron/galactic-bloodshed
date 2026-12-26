@@ -86,48 +86,57 @@ public:
   }
 
   // Connection state
-  bool connected() const {
-    return connected_;
-  }
-  void set_connected(bool c) {
-    connected_ = c;
+  [[nodiscard]] bool connected() const noexcept {
+    return std::holds_alternative<GameObj>(state_);
   }
 
-  player_t player() const {
-    return game_obj_.player();
+  /// Transitions an unauthenticated session to an authenticated `GameObj`,
+  /// carrying over pre-login `ui_mode` and `color` preferences. Throws
+  /// `std::logic_error` if already authenticated or `std::invalid_argument` if
+  /// `player <= 0` (leaving `state_` unchanged).
+  GameObj& authenticate(player_t player, governor_t governor, bool god);
+
+  [[nodiscard]] player_t player() const {
+    return game_obj().player();
   }
-  governor_t governor() const {
-    return game_obj_.governor();
+  [[nodiscard]] governor_t governor() const {
+    return game_obj().governor();
   }
-  [[nodiscard]] player_t real_player() const noexcept {
-    return game_obj_.real_player();
+  [[nodiscard]] player_t real_player() const {
+    return game_obj().real_player();
   }
-  [[nodiscard]] governor_t real_governor() const noexcept {
-    return game_obj_.real_governor();
+  [[nodiscard]] governor_t real_governor() const {
+    return game_obj().real_governor();
   }
-  [[nodiscard]] bool is_emulating() const noexcept {
-    return game_obj_.is_emulating();
+  [[nodiscard]] bool is_emulating() const {
+    return game_obj().is_emulating();
   }
-  bool god() const {
-    return game_obj_.god();
+  [[nodiscard]] bool god() const {
+    return game_obj().god();
   }
-  starnum_t snum() const {
-    return game_obj_.snum();
+  [[nodiscard]] starnum_t snum() const {
+    return game_obj().snum();
   }
-  planetnum_t pnum() const {
-    return game_obj_.pnum();
+  [[nodiscard]] planetnum_t pnum() const {
+    return game_obj().pnum();
   }
-  shipnum_t shipno() const {
-    return game_obj_.shipno();
+  [[nodiscard]] shipnum_t shipno() const {
+    return game_obj().shipno();
   }
-  ScopeLevel level() const {
-    return game_obj_.level();
+  [[nodiscard]] ScopeLevel level() const {
+    return game_obj().level();
   }
   [[nodiscard]] UiMode ui_mode() const noexcept {
-    return game_obj_.ui_mode();
+    if (const auto* g = std::get_if<GameObj>(&state_)) {
+      return g->ui_mode();
+    }
+    return std::get_if<PreLoginPrefs>(&state_)->ui_mode;
   }
   [[nodiscard]] bool color() const noexcept {
-    return game_obj_.color();
+    if (const auto* g = std::get_if<GameObj>(&state_)) {
+      return g->color();
+    }
+    return std::get_if<PreLoginPrefs>(&state_)->color;
   }
   [[nodiscard]] std::string_view terminal_type() const noexcept {
     return terminal_type_;
@@ -137,38 +146,38 @@ public:
     return terminal_capabilities_;
   }
 
-  void set_player(player_t p) {
-    game_obj_.set_player(p);
-  }
-  void set_governor(governor_t g) {
-    game_obj_.set_governor(g);
-  }
-  void set_god(bool g) {
-    game_obj_.set_god(g);
-  }
   void set_ui_mode(UiMode mode) noexcept {
-    game_obj_.set_ui_mode(mode);
+    if (auto* g = std::get_if<GameObj>(&state_)) {
+      g->set_ui_mode(mode);
+    } else {
+      std::get_if<PreLoginPrefs>(&state_)->ui_mode = mode;
+    }
   }
   void set_color(bool c) noexcept {
-    game_obj_.set_color(c);
+    if (auto* g = std::get_if<GameObj>(&state_)) {
+      g->set_color(c);
+    } else {
+      std::get_if<PreLoginPrefs>(&state_)->color = c;
+    }
   }
 
-  /// Access the persistent command execution context owned by this session
-  [[nodiscard]] GameObj& game_obj() noexcept {
-    return game_obj_;
+  /// Access the authenticated command execution context owned by this session.
+  /// Throws `std::bad_variant_access` if called before `authenticate()`.
+  [[nodiscard]] GameObj& game_obj() {
+    return std::get<GameObj>(state_);
   }
-  [[nodiscard]] const GameObj& game_obj() const noexcept {
-    return game_obj_;
-  }
-
-  // Access EntityManager for commands
-  EntityManager& entity_manager() {
-    return game_obj_.entity_manager;
+  [[nodiscard]] const GameObj& game_obj() const {
+    return std::get<GameObj>(state_);
   }
 
-  // Access SessionRegistry for cross-player notifications
-  SessionRegistry& registry() {
-    return game_obj_.session_registry;
+  // Access EntityManager for commands and pre-login authentication
+  EntityManager& entity_manager() noexcept {
+    return entity_manager_;
+  }
+
+  // Access SessionRegistry for cross-player notifications and login checks
+  SessionRegistry& registry() noexcept {
+    return registry_;
   }
 
   // Rate limiting
@@ -207,6 +216,11 @@ public:
   }
 
 private:
+  struct PreLoginPrefs {
+    UiMode ui_mode{UiMode::ASCII};
+    bool color{false};
+  };
+
   enum class TelnetState : std::uint8_t {
     Data,
     Iac,
@@ -246,10 +260,13 @@ private:
   std::deque<std::string> write_queue_;  // Pending async writes (internal)
   std::deque<std::string> input_queue_;
 
-  GameObj game_obj_;  // Single source of truth for player, scope, and viewport
+  EntityManager& entity_manager_;
+  SessionRegistry& registry_;
+  // Pre-login connections hold only UI/color preferences until authenticate()
+  // emplaces an authenticated GameObj in place (never valueless_by_exception).
+  std::variant<PreLoginPrefs, GameObj> state_;
   std::string terminal_type_;
   GB::presentation::TerminalCapabilities terminal_capabilities_{};
-  bool connected_ = false;
   bool disconnected_ = false;
   bool writing_ = false;
   int quota_ = COMMAND_BURST_SIZE;

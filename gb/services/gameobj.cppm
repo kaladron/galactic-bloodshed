@@ -251,9 +251,15 @@ public:
   std::array<double, 2> zoom = {DEFAULT_MAP_ZOOM,
                                 DEFAULT_MAP_ZOOM};  ///< last coords for zoom
 
-  // Constructor for new Server-based architecture
+  // Constructor for unauthenticated test harnesses (retired once callers pass
+  // player >= 1 directly)
   explicit GameObj(EntityManager& em, SessionRegistry& registry)
       : entity_manager(em), session_registry(registry) {}
+
+  /// Constructs an authenticated session context bound to `(player, governor)`.
+  /// Throws `std::invalid_argument` if `player <= 0`.
+  GameObj(EntityManager& em, SessionRegistry& registry, player_t player,
+          governor_t governor = Race::leader_id);
 
   GameObj(const GameObj&) = delete (
       "GameObj represents an active command session; pass by reference");
@@ -329,7 +335,12 @@ public:
   }
 
   // Setters - update local storage
+  /// Rebinds `player()` and clears any saved emulation origin. Throws
+  /// `std::invalid_argument` if `p <= 0`.
   void set_player(player_t p) {
+    if (p <= 0) {
+      throw std::invalid_argument("set_player requires positive player ID");
+    }
     player_ = p;
     emulated_deity_.reset();
   }

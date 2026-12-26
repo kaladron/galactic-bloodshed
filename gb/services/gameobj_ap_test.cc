@@ -31,11 +31,10 @@ void test_deduct_ap_star() {
   test::expect_throws<EntityNotFoundError>(
       [&]() { (void)g.deduct_ap(starnum_t{999}, 5); });
 
-  // 3. Corrupted player ID (0) fails fast with std::out_of_range
-  g.set_player(player_t{0});
+  // 3. Unbound player ID (0) fails fast with std::out_of_range
+  GameObj unbound_star(ctx.em, registry);
   test::expect_throws<std::out_of_range>(
-      [&]() { (void)g.deduct_ap(starnum_t{1}, 5); });
-  g.set_player(player_t{1});
+      [&]() { (void)unbound_star.deduct_ap(starnum_t{1}, 5); });
 
   // 4. Normal deduction
   test::expect_true(g.deduct_ap(starnum_t{1}, 5));
@@ -79,10 +78,10 @@ void test_deduct_univ_ap() {
   test::expect_true(g.deduct_univ_ap(0));
   test::expect_eq(ctx.em.peek_universe()->get_AP(1), 25);
 
-  // 2. Corrupted player ID (0) fails fast with std::out_of_range
-  g.set_player(player_t{0});
-  test::expect_throws<std::out_of_range>([&]() { (void)g.deduct_univ_ap(5); });
-  g.set_player(player_t{1});
+  // 2. Unbound player ID (0) fails fast with std::out_of_range
+  GameObj unbound_univ(ctx.em, registry);
+  test::expect_throws<std::out_of_range>(
+      [&]() { (void)unbound_univ.deduct_univ_ap(5); });
 
   // 3. Normal deduction
   test::expect_true(g.deduct_univ_ap(10));
@@ -290,14 +289,24 @@ void test_race_accessor_and_reconcile() {
   test::expect_eq(g.race().tech(), 77.5);
   test::expect_eq(g.current_governor().name, gov_name);
 
-  // Unbound / non-positive player IDs fail fast instead of returning null or
-  // Active
+  // Non-positive player IDs are rejected by the authenticated constructor and
+  // set_player(), leaving an existing GameObj unchanged.
   for (const player_t bad_player : {player_t{0}, player_t{-1}}) {
-    g.set_player(bad_player);
-    test::expect_throws<std::logic_error>([&]() { (void)g.race(); });
-    test::expect_throws<std::logic_error>(
-        [&]() { (void)g.reconcile_session(); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { (void)GameObj(ctx.em, registry, bad_player); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { g.set_player(bad_player); });
+    test::expect_eq(g.player(), races.empire);
   }
+  const GameObj constructed(ctx.em, registry, races.empire, governor_t{1});
+  test::expect_eq(constructed.player(), races.empire);
+  test::expect_eq(constructed.governor(), governor_t{1});
+
+  // Legacy 2-arg unbound GameObj (player 0) still fails fast on access.
+  GameObj unbound(ctx.em, registry);
+  test::expect_throws<std::logic_error>([&]() { (void)unbound.race(); });
+  test::expect_throws<std::logic_error>(
+      [&]() { (void)unbound.reconcile_session(); });
 }
 
 }  // namespace

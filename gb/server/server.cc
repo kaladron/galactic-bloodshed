@@ -379,7 +379,7 @@ void Server::evict_matching_sessions(player_t race,
     return p == race && (!gov.has_value() || g == *gov);
   };
   for (auto& session : sessions_) {
-    if (session->is_disconnected()) continue;
+    if (session->is_disconnected() || !session->connected()) continue;
     if (!matches(session->real_player(), session->real_governor()) &&
         !matches(session->player(), session->governor())) {
       continue;
@@ -541,7 +541,6 @@ bool Server::do_command(Session& session, std::string_view comm) {
     session.set_ui_mode(UiMode::ASCII);
     return true;
   }
-  auto& g = session.game_obj();
   if (!session.connected()) {
     try {
       check_connect(session, comm);
@@ -550,20 +549,30 @@ bool Server::do_command(Session& session, std::string_view comm) {
         return false;
       }
       session.touch();
+      auto& g = session.game_obj();
       g.out.clear();
       check_for_telegrams(g);
     } catch (const std::exception& e) {
-      GB::log::fatal("Unhandled exception during login handshake: player={} "
-                     "governor={}: {}",
-                     session.player(), session.governor(), e.what());
+      if (session.connected()) {
+        GB::log::fatal("Unhandled exception during login handshake: player={} "
+                       "governor={}: {}",
+                       session.player(), session.governor(), e.what());
+      } else {
+        GB::log::fatal("Unhandled exception during login handshake: "
+                       "unauthenticated: {}",
+                       e.what());
+      }
       fail_fast();
       throw;
     }
+    auto& g = session.game_obj();
     process_command(g, "cs");
     session.send(g.out);
     g.out.clear();
     return true;
   }
+
+  auto& g = session.game_obj();
 
   g.out.clear();
   maybe_log_player_command(command_log_policy(), g, comm);

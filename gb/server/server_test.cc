@@ -760,8 +760,7 @@ void test_server_fail_fast_boundaries() {
     test::expect_eq(server.session_count(), 0u);
     test::expect_contains(
         log_buf.str(),
-        "[FATAL] Unhandled exception during login handshake: player=0 "
-        "governor=1:");
+        "[FATAL] Unhandled exception during login handshake: unauthenticated:");
     test::expect_not_contains(log_buf.str(), "raceword");
     test::expect_not_contains(log_buf.str(), "govword");
   }
@@ -880,6 +879,16 @@ void test_server_fail_fast_boundaries() {
         [](const SessionInfo& s) { return s.player == 1 && !s.god; }));
     server.sync_race_god(2, false);
 
+    // An unauthenticated client at the login prompt must not be touched (or
+    // throw on variant access) when disconnect_race evicts another empire.
+    const std::size_t count_before_unauth = server.session_count();
+    asio::ip::tcp::socket unauth_client(io);
+    unauth_client.connect(asio::ip::tcp::endpoint(
+        asio::ip::address_v6::loopback(), server.port()));
+    io.poll();
+    (void)drain_socket(unauth_client);
+    test::expect_eq(server.session_count(), count_before_unauth + 1);
+
     // Outbox-staged disconnect_race evicts all sessions of race 2 cleanly
     ctx.em.mutate_race(2, [](Race& r) { r.set_dissolved(true); });
     server.begin_outbox();
@@ -888,6 +897,7 @@ void test_server_fail_fast_boundaries() {
     server.process_commands();
     io.poll();
     test::expect_false(server.is_connected(2, 1));
+    test::expect_eq(server.session_count(), count_before_unauth);
     test::expect_contains(drain_socket(mortal_leader),
                           "Your empire has been dissolved.");
 

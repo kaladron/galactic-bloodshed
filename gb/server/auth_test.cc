@@ -130,6 +130,8 @@ void test_check_connect_duplicate_session_rejection() {
 
   check_connect(*session, "raceword govword");
   test::expect_false(session->connected());
+  test::expect_throws<std::bad_variant_access>(
+      [&]() { (void)session->game_obj(); });
   test::expect_contains(session->pending_output(), "Connection refused.");
 
   ctx.verify_universe_invariants();

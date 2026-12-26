@@ -21,7 +21,7 @@ std::shared_ptr<Session> Session::create(asio::ip::tcp::socket socket,
 
 Session::Session(PrivateToken, asio::ip::tcp::socket socket, EntityManager& em,
                  SessionRegistry& registry)
-    : socket_(std::move(socket)), game_obj_(em, registry) {
+    : socket_(std::move(socket)), entity_manager_(em), registry_(registry) {
   // Log connection (get peer address)
   asio::error_code ec;
   auto endpoint = socket_.remote_endpoint(ec);
@@ -32,6 +32,23 @@ Session::Session(PrivateToken, asio::ip::tcp::socket socket, EntityManager& em,
 
 void Session::start() {
   do_read();
+}
+
+GameObj& Session::authenticate(player_t player, governor_t governor, bool god) {
+  if (connected()) {
+    throw std::logic_error("Session is already authenticated");
+  }
+  if (player <= 0) {
+    throw std::invalid_argument(
+        "Session::authenticate requires positive player ID");
+  }
+  const PreLoginPrefs prefs = *std::get_if<PreLoginPrefs>(&state_);
+  auto& g =
+      state_.emplace<GameObj>(entity_manager_, registry_, player, governor);
+  g.set_ui_mode(prefs.ui_mode);
+  g.set_color(prefs.color);
+  g.set_god(god);
+  return g;
 }
 
 void Session::request_terminal_type() {
@@ -285,7 +302,7 @@ void Session::finish_telnet_subnegotiation() {
                           telnet_subneg_buffer_.size() - 2);
     terminal_capabilities_ =
         GB::presentation::detect_terminal_capabilities(terminal_type_);
-    game_obj_.set_color(terminal_capabilities_.color);
+    set_color(terminal_capabilities_.color);
     ttype_do_sent_ = true;
   }
   telnet_subneg_buffer_.clear();

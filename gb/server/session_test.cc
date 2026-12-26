@@ -350,16 +350,37 @@ int main() {
     MockSessionRegistry registry;
     auto session = Session::create(std::move(server_socket), em, registry);
 
-    // Initial state
+    // Initial pre-login state: only PreLoginPrefs exist, and identity/scope
+    // accessors fail fast until authenticate() runs.
+    const Session& const_session = *session;
     test::expect_false(session->connected());
     test::expect_false(session->is_disconnected());
-    test::expect_eq(session->player().value, 0);
-    test::expect_eq(session->governor().value, 1);
-    test::expect_false(session->god());
-    test::expect_eq(session->snum(), 0);
-    test::expect_eq(session->pnum(), 0);
-    test::expect_eq(session->shipno(), 0);
-    test::expect_true(session->level() == ScopeLevel::LEVEL_UNIV);
+    test::expect_true(session->ui_mode() == UiMode::ASCII);
+    test::expect_false(session->color());
+    test::expect_throws<std::bad_variant_access>(
+        [&]() { (void)session->game_obj(); });
+    test::expect_throws<std::bad_variant_access>(
+        [&]() { (void)const_session.game_obj(); });
+    test::expect_throws<std::bad_variant_access>(
+        [&]() { (void)session->player(); });
+    test::expect_throws<std::bad_variant_access>(
+        [&]() { (void)session->governor(); });
+    test::expect_throws<std::bad_variant_access>(
+        [&]() { (void)session->real_player(); });
+    test::expect_throws<std::bad_variant_access>(
+        [&]() { (void)session->real_governor(); });
+    test::expect_throws<std::bad_variant_access>(
+        [&]() { (void)session->is_emulating(); });
+    test::expect_throws<std::bad_variant_access>(
+        [&]() { (void)session->god(); });
+    test::expect_throws<std::bad_variant_access>(
+        [&]() { (void)session->snum(); });
+    test::expect_throws<std::bad_variant_access>(
+        [&]() { (void)session->pnum(); });
+    test::expect_throws<std::bad_variant_access>(
+        [&]() { (void)session->shipno(); });
+    test::expect_throws<std::bad_variant_access>(
+        [&]() { (void)session->level(); });
     test::expect_eq(session->quota(), COMMAND_BURST_SIZE);
     test::expect_true(session->last_time() ==
                       std::chrono::steady_clock::time_point{});
@@ -369,14 +390,38 @@ int main() {
     test::expect_eq(session->write_queue_size(), 0u);
     test::expect_true(&session->entity_manager() == &em);
     test::expect_true(&session->registry() == &registry);
-    test::expect_true(&session->game_obj().entity_manager == &em);
-    test::expect_true(&session->game_obj().session_registry == &registry);
 
-    // State mutations via Session and GameObj scope accessors stay synchronized
-    session->set_connected(true);
-    session->set_player(2);
-    session->set_governor(3);
-    session->set_god(true);
+    // Pre-login preferences survive failed authenticate() without leaving
+    // state_ valueless, and transfer into GameObj on success.
+    session->set_ui_mode(UiMode::JSON);
+    session->set_color(true);
+    for (const player_t bad_player : {player_t{0}, player_t{-1}}) {
+      test::expect_throws<std::invalid_argument>(
+          [&]() { (void)session->authenticate(bad_player, 1, false); });
+      test::expect_false(session->connected());
+      test::expect_true(session->ui_mode() == UiMode::JSON);
+      test::expect_true(session->color());
+      test::expect_throws<std::bad_variant_access>(
+          [&]() { (void)session->game_obj(); });
+    }
+
+    // State mutations via Session and GameObj stay synchronized after login
+    GameObj& authed = session->authenticate(2, 3, true);
+    test::expect_true(&authed == &session->game_obj());
+    test::expect_true(&authed.entity_manager == &em);
+    test::expect_true(&authed.session_registry == &registry);
+    test::expect_true(session->ui_mode() == UiMode::JSON);
+    test::expect_true(authed.ui_mode() == UiMode::JSON);
+    test::expect_true(session->color());
+    test::expect_true(authed.color());
+    // Mutating color/ui_mode via GameObj (as `toggle color` does) is visible on
+    // Session without drift.
+    authed.set_color(false);
+    test::expect_false(session->color());
+    authed.set_ui_mode(UiMode::ASCII);
+    test::expect_true(session->ui_mode() == UiMode::ASCII);
+    test::expect_throws<std::logic_error>(
+        [&]() { (void)session->authenticate(4, 1, false); });
     session->game_obj().set_scope_planet(4, 5);
     session->touch();
 
@@ -390,8 +435,6 @@ int main() {
     test::expect_true(session->level() == ScopeLevel::LEVEL_PLAN);
     test::expect_true(session->last_time() >
                       std::chrono::steady_clock::time_point{});
-
-    const Session& const_session = *session;
     test::expect_eq(const_session.game_obj().player().value, 2);
     test::expect_eq(const_session.game_obj().governor().value, 3);
     test::expect_true(const_session.game_obj().god());
@@ -628,7 +671,6 @@ int main() {
     session->start();
 
     test::expect_false(session->color());
-    test::expect_false(session->game_obj().color());
 
     // Send Telnet IAC WILL TTYPE (0xFF 0xFB 0x18), IAC DO SGA (0xFF 0xFD 0x03),
     // and IAC SB TTYPE IS "xterm-256color" IAC SE followed by a login command.
@@ -648,7 +690,7 @@ int main() {
     test::expect_true(session->terminal_capabilities().color);
     test::expect_true(session->terminal_capabilities().utf8);
     test::expect_true(session->color());
-    test::expect_true(session->game_obj().color());
+    test::expect_true(session->authenticate(1, 1, false).color());
 
     // Verify server replied with IAC SB TTYPE SEND IAC SE
     std::array<char, 32> reply_buf{};
@@ -677,7 +719,6 @@ int main() {
 
     // Verify initial colour state is false
     test::expect_false(session->color());
-    test::expect_false(session->game_obj().color());
 
     // Send un-delimited IAC WILL TTYPE (no trailing \n)
     using namespace std::string_literals;
@@ -691,7 +732,7 @@ int main() {
                     std::string_view("\xff\xfa\x18\x01\xff\xf0", 6));
 
     // Simulate an already-connected session
-    session->set_connected(true);
+    (void)session->authenticate(1, 1, false);
 
     // Send post-login IAC SB TTYPE IS "xterm-256color" IAC SE without \n
     client_socket.write_some(

@@ -114,6 +114,15 @@ bool GameObj::check_commandable(const Ship& ship) {
   return true;
 }
 
+GameObj::GameObj(EntityManager& em, SessionRegistry& registry, player_t player,
+                 governor_t governor)
+    : entity_manager(em), session_registry(registry), player_(player),
+      governor_(governor) {
+  if (player <= 0) {
+    throw std::invalid_argument("GameObj requires positive player ID");
+  }
+}
+
 const Race& GameObj::race() const {
   if (player_ <= 0) {
     throw std::logic_error("GameObj::race requires positive player ID");

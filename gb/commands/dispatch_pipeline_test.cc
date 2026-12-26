@@ -465,8 +465,11 @@ void test_edge_cases_and_socket_outbox() {
   GameObj g(ctx.em, registry);
   ctx.setup_game_obj(g, races.empire, 1);
 
-  // 1. player() == 0 fails fast instead of passing no_guests open
-  g.set_player(0);
+  // 1. set_player(0) is rejected, and an unbound player == 0 GameObj fails fast
+  //    instead of passing no_guests open.
+  test::expect_throws<std::invalid_argument>([&]() { g.set_player(0); });
+  test::expect_eq(g.player(), races.empire);
+  GameObj unbound_g(ctx.em, registry);
   GB::commands::CommandDescriptor no_guest_desc{
       .name = "mock_player0",
       .roles = {.no_guests = true},
@@ -474,9 +477,9 @@ void test_edge_cases_and_socket_outbox() {
       .handler = &mock_success_handler,
   };
   test::expect_throws<std::logic_error>([&]() {
-    (void)GB::commands::dispatch_command(g, no_guest_desc, "mock_player0");
+    (void)GB::commands::dispatch_command(unbound_g, no_guest_desc,
+                                         "mock_player0");
   });
-  ctx.setup_game_obj(g, races.empire, 1);
 
   // 2. Missing star in star_control and FixedStar catches EntityNotFoundError
   g.set_scope_star(999);
@@ -602,15 +605,14 @@ void test_json_dirty_entity_auto_emission() {
   test::expect_true(GB::commands::dispatch_command(g, ascii_cmd, "ascii_cmd"));
   test::expect_true(g.out.str().empty());
 
-  // 2. JSON mode with player == 0: fails fast without emitting output
+  // 2. JSON mode with unbound player == 0: fails fast without emitting output
   g.set_ui_mode(UiMode::JSON);
-  g.set_player(0);
-  g.out.clear();
+  GameObj unbound_json(ctx.em, registry);
+  unbound_json.set_ui_mode(UiMode::JSON);
   test::expect_throws<std::logic_error>([&]() {
-    (void)GB::commands::dispatch_command(g, ascii_cmd, "ascii_cmd");
+    (void)GB::commands::dispatch_command(unbound_json, ascii_cmd, "ascii_cmd");
   });
-  test::expect_true(g.out.str().empty());
-  ctx.setup_game_obj(g, races.empire, 1);
+  test::expect_true(unbound_json.out.str().empty());
 
   // 3. JSON mode with no mutations: dirty is empty, nothing emitted
   GB::commands::CommandDescriptor noop_cmd{

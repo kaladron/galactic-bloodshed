@@ -87,13 +87,10 @@ void check_connect(Session& session, std::string_view message) {
       const auto& gov = race.governor(Governor);
       GB::log::info("CONNECTED {} \"{}\" [{},{}]", race.name(), gov.name,
                     Playernum, Governor);
-      session.set_connected(true);
-      session.set_god(race.god());
-      session.set_player(Playernum);
-      session.set_governor(Governor);
+      auto& g = session.authenticate(Playernum, Governor, race.god());
 
       // Initialize scope to governor's persistent default and reconcile
-      session.game_obj().set_default_scope(gov);
+      g.set_default_scope(gov);
 
       login_vm = GB::presentation::LoginViewModel{
           .race_id = Playernum,

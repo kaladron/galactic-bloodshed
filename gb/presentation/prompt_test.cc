@@ -332,9 +332,11 @@ void test_prompt_json_mode() {
   test::expect_eq(session_view.race_name, "Imperium");
   test::expect_eq(session_view.governor_name, expected_gov);
 
-  g.set_player(0);
+  test::expect_throws<std::invalid_argument>([&]() { g.set_player(0); });
+  GameObj unbound(ctx.em, registry);
+  unbound.set_ui_mode(UiMode::JSON);
   test::expect_throws<std::out_of_range>(
-      [&]() { (void)build_session_view(g); });
+      [&]() { (void)build_session_view(unbound); });
 
   ctx.verify_universe_invariants();
 }

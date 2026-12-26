@@ -31,10 +31,13 @@ void test_deduct_ap_star() {
   test::expect_throws<EntityNotFoundError>(
       [&]() { (void)g.deduct_ap(starnum_t{999}, 5); });
 
-  // 3. Unbound player ID (0) fails fast with std::out_of_range
-  GameObj unbound_star(ctx.em, registry);
+  // 3. Non-positive player ID (0) fails fast with std::out_of_range on the
+  //    free AP helpers (GameObj itself cannot hold player <= 0).
   test::expect_throws<std::out_of_range>(
-      [&]() { (void)unbound_star.deduct_ap(starnum_t{1}, 5); });
+      [&]() { (void)check_ap(ctx.em, player_t{0}, false, starnum_t{1}, 5); });
+  test::expect_throws<std::out_of_range>([&]() {
+    (void)try_deduct_ap(ctx.em, player_t{0}, false, starnum_t{1}, 5);
+  });
 
   // 4. Normal deduction
   test::expect_true(g.deduct_ap(starnum_t{1}, 5));
@@ -78,10 +81,13 @@ void test_deduct_univ_ap() {
   test::expect_true(g.deduct_univ_ap(0));
   test::expect_eq(ctx.em.peek_universe()->get_AP(1), 25);
 
-  // 2. Unbound player ID (0) fails fast with std::out_of_range
-  GameObj unbound_univ(ctx.em, registry);
+  // 2. Non-positive player ID (0) fails fast with std::out_of_range on the
+  //    free AP helpers (GameObj itself cannot hold player <= 0).
   test::expect_throws<std::out_of_range>(
-      [&]() { (void)unbound_univ.deduct_univ_ap(5); });
+      [&]() { (void)check_ap(ctx.em, player_t{0}, false, std::nullopt, 5); });
+  test::expect_throws<std::out_of_range>([&]() {
+    (void)try_deduct_ap(ctx.em, player_t{0}, false, std::nullopt, 5);
+  });
 
   // 3. Normal deduction
   test::expect_true(g.deduct_univ_ap(10));
@@ -302,16 +308,31 @@ void test_race_accessor_and_reconcile() {
   test::expect_eq(constructed.player(), races.empire);
   test::expect_eq(constructed.governor(), governor_t{1});
 
-  // Legacy 2-arg unbound GameObj (player 0) still fails fast on access.
-  GameObj unbound(ctx.em, registry);
-  test::expect_throws<std::logic_error>([&]() { (void)unbound.race(); });
-  test::expect_throws<std::logic_error>(
-      [&]() { (void)unbound.reconcile_session(); });
+  // Non-existent positive player IDs fail fast with EntityNotFoundError and
+  // leave an existing GameObj (including emulation state) unchanged.
+  test::expect_throws<EntityNotFoundError>(
+      [&]() { (void)GameObj(ctx.em, registry, player_t{999}); });
+  test::expect_throws<EntityNotFoundError>(
+      [&]() { g.set_player(player_t{999}); });
+  test::expect_eq(g.player(), races.empire);
+
+  GameObj deity_g(ctx.em, registry, races.deity, governor_t{1});
+  deity_g.set_god(true);
+  deity_g.emulate(races.empire, governor_t{1});
+  test::expect_throws<std::invalid_argument>(
+      [&]() { deity_g.set_player(player_t{0}); });
+  test::expect_throws<EntityNotFoundError>(
+      [&]() { deity_g.set_player(player_t{999}); });
+  test::expect_true(deity_g.is_emulating());
+  test::expect_eq(deity_g.real_player(), races.deity);
+  test::expect_eq(deity_g.player(), races.empire);
 }
 
 }  // namespace
 
 int main() {
+  static_assert(
+      !std::is_constructible_v<GameObj, EntityManager&, SessionRegistry&>);
   static_assert(!std::is_copy_constructible_v<GameObj>);
   static_assert(!std::is_copy_assignable_v<GameObj>);
   static_assert(!std::is_move_constructible_v<GameObj>);

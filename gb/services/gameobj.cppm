@@ -251,13 +251,9 @@ public:
   std::array<double, 2> zoom = {DEFAULT_MAP_ZOOM,
                                 DEFAULT_MAP_ZOOM};  ///< last coords for zoom
 
-  // Constructor for unauthenticated test harnesses (retired once callers pass
-  // player >= 1 directly)
-  explicit GameObj(EntityManager& em, SessionRegistry& registry)
-      : entity_manager(em), session_registry(registry) {}
-
   /// Constructs an authenticated session context bound to `(player, governor)`.
-  /// Throws `std::invalid_argument` if `player <= 0`.
+  /// Throws `std::invalid_argument` if `player <= 0`, or `EntityNotFoundError`
+  /// if no race exists for `player`.
   GameObj(EntityManager& em, SessionRegistry& registry, player_t player,
           governor_t governor = Race::leader_id);
 
@@ -278,8 +274,7 @@ public:
     return Race::is_leader(governor_);
   }
   /// Returns the active player's race by re-peeking `player()` through
-  /// `entity_manager` (never stale across cache clears or rollbacks). Throws
-  /// `std::logic_error` if `player() <= 0`.
+  /// `entity_manager` (never stale across cache clears or rollbacks).
   [[nodiscard]] const Race& race() const;
   /// Returns a read-only reference to the active governor's entry on `race()`.
   [[nodiscard]] const Race::gov& current_governor() const {
@@ -336,14 +331,9 @@ public:
 
   // Setters - update local storage
   /// Rebinds `player()` and clears any saved emulation origin. Throws
-  /// `std::invalid_argument` if `p <= 0`.
-  void set_player(player_t p) {
-    if (p <= 0) {
-      throw std::invalid_argument("set_player requires positive player ID");
-    }
-    player_ = p;
-    emulated_deity_.reset();
-  }
+  /// `std::invalid_argument` if `p <= 0`, or `EntityNotFoundError` if no race
+  /// exists for `p` (leaving `player()` and emulation state unchanged).
+  void set_player(player_t p);
   void set_governor(governor_t g) {
     governor_ = g;
   }
@@ -489,8 +479,7 @@ public:
   void sync_god_from_race(bool race_god);
 
   /// Verifies that `player()` / `governor()` still refer to a non-dissolved
-  /// race and appointed governor. Throws `std::logic_error` if `player() <= 0`.
-  /// Restores a saved Deity emulation origin
+  /// race and appointed governor. Restores a saved Deity emulation origin
   /// (`SessionStatus::EmulationRestored`) or marks `disconnect_requested()`
   /// (`SessionStatus::Invalidated`) when not.
   [[nodiscard]] SessionStatus reconcile_session();
@@ -536,7 +525,7 @@ private:
   ShipScopeStatus reconcile_ship_scope_internal();
 
   // All state stored locally
-  player_t player_ = 0;
+  player_t player_;
   governor_t governor_ = Race::leader_id;
   bool god_ = false;
   bool disconnect_requested_ = false;

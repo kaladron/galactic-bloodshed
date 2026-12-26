@@ -465,21 +465,19 @@ void test_edge_cases_and_socket_outbox() {
   GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
 
-  // 1. set_player(0) is rejected, and an unbound player == 0 GameObj fails fast
-  //    instead of passing no_guests open.
-  test::expect_throws<std::invalid_argument>([&]() { g.set_player(0); });
+  // 1. Non-positive and missing player IDs are rejected by GameObj's
+  //    constructor and set_player(), leaving g.player() unchanged.
+  for (const player_t bad_player : {player_t{0}, player_t{-1}}) {
+    test::expect_throws<std::invalid_argument>(
+        [&]() { (void)GameObj(ctx.em, registry, bad_player); });
+    test::expect_throws<std::invalid_argument>(
+        [&]() { g.set_player(bad_player); });
+  }
+  test::expect_throws<EntityNotFoundError>(
+      [&]() { (void)GameObj(ctx.em, registry, player_t{999}); });
+  test::expect_throws<EntityNotFoundError>(
+      [&]() { g.set_player(player_t{999}); });
   test::expect_eq(g.player(), races.empire);
-  GameObj unbound_g(ctx.em, registry);
-  GB::commands::CommandDescriptor no_guest_desc{
-      .name = "mock_player0",
-      .roles = {.no_guests = true},
-      .scopes = GB::commands::AllowedScopes::any(),
-      .handler = &mock_success_handler,
-  };
-  test::expect_throws<std::logic_error>([&]() {
-    (void)GB::commands::dispatch_command(unbound_g, no_guest_desc,
-                                         "mock_player0");
-  });
 
   // 2. Missing star in star_control and FixedStar catches EntityNotFoundError
   g.set_scope_star(999);
@@ -605,16 +603,8 @@ void test_json_dirty_entity_auto_emission() {
   test::expect_true(GB::commands::dispatch_command(g, ascii_cmd, "ascii_cmd"));
   test::expect_true(g.out.str().empty());
 
-  // 2. JSON mode with unbound player == 0: fails fast without emitting output
+  // 2. JSON mode with no mutations: dirty is empty, nothing emitted
   g.set_ui_mode(UiMode::JSON);
-  GameObj unbound_json(ctx.em, registry);
-  unbound_json.set_ui_mode(UiMode::JSON);
-  test::expect_throws<std::logic_error>([&]() {
-    (void)GB::commands::dispatch_command(unbound_json, ascii_cmd, "ascii_cmd");
-  });
-  test::expect_true(unbound_json.out.str().empty());
-
-  // 3. JSON mode with no mutations: dirty is empty, nothing emitted
   GB::commands::CommandDescriptor noop_cmd{
       .name = "noop_cmd",
       .scopes = GB::commands::AllowedScopes::any(),
@@ -626,7 +616,7 @@ void test_json_dirty_entity_auto_emission() {
   test::expect_true(GB::commands::dispatch_command(g, noop_cmd, "noop_cmd"));
   test::expect_true(g.out.str().empty());
 
-  // 4. Command returns false: dirty entities cleared, nothing emitted
+  // 3. Command returns false: dirty entities cleared, nothing emitted
   GB::commands::CommandDescriptor fail_cmd{
       .name = "fail_cmd",
       .scopes = GB::commands::AllowedScopes::any(),
@@ -639,8 +629,8 @@ void test_json_dirty_entity_auto_emission() {
   test::expect_false(GB::commands::dispatch_command(g, fail_cmd, "fail_cmd"));
   test::expect_true(g.out.str().empty());
 
-  // 5. Exception handling:
-  // 5a. UiMode::JSON with exception cleans up dirty entities and stops tracking
+  // 4. Exception handling:
+  // 4a. UiMode::JSON with exception cleans up dirty entities and stops tracking
   GB::commands::CommandDescriptor throw_json_cmd{
       .name = "throw_json",
       .scopes = GB::commands::AllowedScopes::any(),
@@ -653,14 +643,14 @@ void test_json_dirty_entity_auto_emission() {
     GB::commands::dispatch_command(g, throw_json_cmd, "throw_json");
   });
 
-  // 5b. UiMode::ASCII with exception (track_json_deltas == false)
+  // 4b. UiMode::ASCII with exception (track_json_deltas == false)
   g.set_ui_mode(UiMode::ASCII);
   test::expect_throws<std::runtime_error>([&]() {
     GB::commands::dispatch_command(g, throw_json_cmd, "throw_json");
   });
   g.set_ui_mode(UiMode::JSON);
 
-  // 6. Explored vs Unexplored Star and Planet
+  // 5. Explored vs Unexplored Star and Planet
   // Make Star 2 and Planet 2,1 unexplored by races.empire
   ctx.em.mutate_star(2, [&](Star& s) { s.clear_explored_by(races.empire); });
   ctx.em.mutate_planet_and_sectors(2, 1, [&](Planet& p, SectorMap& smap) {
@@ -696,7 +686,7 @@ void test_json_dirty_entity_auto_emission() {
   test::expect_contains(out, R"("name":"Earth")");
   test::expect_false(out.contains(R"("name":"Vega-Prime")"));
 
-  // 7. Explored vs Unexplored Sectors
+  // 6. Explored vs Unexplored Sectors
   GB::commands::CommandDescriptor sector_cmd{
       .name = "sector_cmd",
       .scopes = GB::commands::AllowedScopes::any(),
@@ -718,7 +708,7 @@ void test_json_dirty_entity_auto_emission() {
   test::expect_contains(out, R"("snum":1)");
   test::expect_false(out.contains(R"("snum":2)"));
 
-  // 8. Ships: visible, invisible, and deleted
+  // 7. Ships: visible, invisible, and deleted
   g_vis_sid = TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)
                   .owned_by(races.empire)
                   .in_planet_orbit(1, 1)
@@ -769,7 +759,7 @@ void test_json_dirty_entity_auto_emission() {
   test::expect_false(
       out.contains(std::format(R"("id":{})", g_del_invis_sid.value)));
 
-  // 9. Races: self vs foreign
+  // 8. Races: self vs foreign
   GB::commands::CommandDescriptor race_cmd{
       .name = "race_cmd",
       .scopes = GB::commands::AllowedScopes::any(),

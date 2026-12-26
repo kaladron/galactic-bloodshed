@@ -621,7 +621,7 @@ export struct TestRaces {
 /// ```cpp
 /// TestContext ctx;
 /// auto& registry = get_test_session_registry();
-/// GameObj g(ctx.em, registry);
+/// GameObj g(ctx.em, registry, player_t{1});
 /// ctx.setup_game_obj(g);
 /// ctx.assert_dispatch_success(g, some_cmd, "some arg", 1);
 /// ```
@@ -633,7 +633,7 @@ public:
   TestContext();
 
   /// Setup a GameObj for testing.
-  /// Automatically sets up player, governor, and race pointer.
+  /// Rebinds player/governor (appointing `gov` if absent) and syncs god status.
   void setup_game_obj(GameObj& g, player_t player = 1, governor_t gov = 1);
 
   /// Dispatch a command using an explicit CommandDescriptor.

@@ -820,11 +820,9 @@ initialize_schema(db);
 EntityManager entity_manager(db);
 
 // Commands receive EntityManager and SessionRegistry via GameObj
-GameObj game_context(entity_manager, session_registry);
-game_context.set_player(current_player);
-game_context.set_governor(current_governor);
+GameObj game_context(entity_manager, session_registry, current_player,
+                     current_governor);
 game_context.set_ui_mode(UiMode::ASCII);  // or UiMode::JSON
-game_context.race = entity_manager.peek_race(current_player);
 
 // Execute command via descriptor dispatch
 GB::commands::dispatch_command(game_context, GB::commands::examine_cmd, command_args);
@@ -913,7 +911,7 @@ Command unit tests use `TestContext` to verify player commands across four stand
 TestContext ctx;
 const TestRaces races = ctx.with_races();  // Seeds Sol, Vega, Antares + Deity (1) and 3 mortal archetypes (2..4)
 auto& registry = get_test_session_registry();
-GameObj g(ctx.em, registry);
+GameObj g(ctx.em, registry, races.empire, governor_t{1});
 ctx.setup_game_obj(g, races.empire, 1);
 g.set_scope_planet(1, 1);
 

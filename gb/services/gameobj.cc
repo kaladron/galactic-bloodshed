@@ -121,12 +121,19 @@ GameObj::GameObj(EntityManager& em, SessionRegistry& registry, player_t player,
   if (player <= 0) {
     throw std::invalid_argument("GameObj requires positive player ID");
   }
+  std::ignore = entity_manager.peek_race(player);
+}
+
+void GameObj::set_player(player_t p) {
+  if (p <= 0) {
+    throw std::invalid_argument("set_player requires positive player ID");
+  }
+  std::ignore = entity_manager.peek_race(p);
+  player_ = p;
+  emulated_deity_.reset();
 }
 
 const Race& GameObj::race() const {
-  if (player_ <= 0) {
-    throw std::logic_error("GameObj::race requires positive player ID");
-  }
   return *entity_manager.peek_race(player_);
 }
 
@@ -176,10 +183,6 @@ void GameObj::sync_god_from_race(bool race_god) {
 }
 
 SessionStatus GameObj::reconcile_session() {
-  if (player_ <= 0) {
-    throw std::logic_error(
-        "GameObj::reconcile_session requires positive player ID");
-  }
   if (emulated_deity_.has_value()) {
     const auto origin = *emulated_deity_;
     const Race* deity_race = entity_manager.peek_race(origin.player);

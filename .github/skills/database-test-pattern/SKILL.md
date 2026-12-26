@@ -142,8 +142,8 @@ TestContext ctx;
 const TestRaces races = ctx.with_races();
 
 auto& registry = get_test_session_registry();
-GameObj g(ctx.em, registry);
-ctx.setup_game_obj(g, races.empire, 1);  // Sets player 4, gov 1, and syncs g.god()
+GameObj g(ctx.em, registry, races.empire, governor_t{1});
+ctx.setup_game_obj(g, races.empire, 1);  // Ensures gov 1 exists and syncs g.god()
 g.set_scope_planet(1, 1);
 
 // Dispatch through command descriptor or TestContext
@@ -155,7 +155,7 @@ const auto* planet = ctx.em.peek_planet(1, 1);
 test::expect_eq(planet->popn(), expected);
 ```
 
-`ctx.setup_game_obj(g, player, gov)` ensures the governor exists and `g.god()` stays synchronized with `g.race()` (which re-peeks through `entity_manager` and fails fast when `player() <= 0`).
+`ctx.setup_game_obj(g, player, gov)` ensures the governor exists and `g.god()` stays synchronized with `g.race()` (which re-peeks through `entity_manager`; `GameObj` itself requires a positive, existing player ID).
 
 ## Standard Galaxy & Race Archetype Fixtures (`with_galaxy()` / `with_races()`)
 
@@ -206,7 +206,7 @@ ninja -C build commandname_test
 - ❌ Pointing `Database` at a real on-disk path in a test.
 - ❌ Skipping `em.clear_cache()` when claiming a persistence guarantee.
 - ❌ Building entities by directly manipulating `EntityManager` internals instead of going through repositories or `TestContext` builders.
-- ❌ Leaving `GameObj` unbound (`player() == 0`) or forgetting to sync `g.god()` (use `ctx.setup_game_obj(g, player, gov)`).
+- ❌ Constructing `GameObj` before creating its race, or forgetting to sync `g.god()` / appoint non-leader governors (use `ctx.setup_game_obj(g, player, gov)`).
 - ❌ Sharing one `Database` or `TestContext` across unrelated test cases.
 
 ## Checklist

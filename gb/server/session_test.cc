@@ -80,6 +80,8 @@ int main() {
   Database db(":memory:");
   initialize_schema(db);
   EntityManager em(db);
+  em.create_race(make_test_race({.player = 1, .name = "SessionRace1"}));
+  em.create_race(make_test_race({.player = 2, .name = "SessionRace2"}));
 
   std::println(std::cout, "Running session module tests...\n");
 
@@ -406,6 +408,14 @@ int main() {
       test::expect_throws<std::bad_variant_access>(
           [&]() { (void)session->game_obj(); });
     }
+    test::expect_throws<EntityNotFoundError>(
+        [&]() { (void)session->authenticate(player_t{999}, 1, false); });
+    test::expect_false(session->authenticated());
+    test::expect_false(session->is_active());
+    test::expect_true(session->ui_mode() == UiMode::JSON);
+    test::expect_true(session->color());
+    test::expect_throws<std::bad_variant_access>(
+        [&]() { (void)session->game_obj(); });
 
     // State mutations via Session and GameObj stay synchronized after login
     GameObj& authed = session->authenticate(2, 3, true);

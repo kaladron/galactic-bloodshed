@@ -101,8 +101,9 @@ public:
 
   /// Transitions an unauthenticated session to an authenticated `GameObj`,
   /// carrying over pre-login `ui_mode` and `color` preferences. Throws
-  /// `std::logic_error` if already authenticated or `std::invalid_argument` if
-  /// `player <= 0` (leaving `state_` unchanged).
+  /// `std::logic_error` if already authenticated, `std::invalid_argument` if
+  /// `player <= 0`, or `EntityNotFoundError` if no race exists for `player`
+  /// (leaving `state_` unchanged in all failure cases).
   GameObj& authenticate(player_t player, governor_t governor, bool god);
 
   [[nodiscard]] player_t player() const {

@@ -320,7 +320,7 @@ void test_prompt_json_mode() {
                         std::format("\"path\":\"/Sol/Earth/#{}\"", ship_id));
 
   // build_session_view and do_prompt stay valid across cache clears via
-  // g.race(), and fail fast when player() == 0.
+  // g.race().
   const std::string expected_gov = g.current_governor().name;
   ctx.em.clear_cache();
   out = do_prompt(g);
@@ -333,10 +333,8 @@ void test_prompt_json_mode() {
   test::expect_eq(session_view.governor_name, expected_gov);
 
   test::expect_throws<std::invalid_argument>([&]() { g.set_player(0); });
-  GameObj unbound(ctx.em, registry);
-  unbound.set_ui_mode(UiMode::JSON);
-  test::expect_throws<std::out_of_range>(
-      [&]() { (void)build_session_view(unbound); });
+  test::expect_throws<std::invalid_argument>(
+      [&]() { (void)GameObj(ctx.em, registry, player_t{0}); });
 
   ctx.verify_universe_invariants();
 }

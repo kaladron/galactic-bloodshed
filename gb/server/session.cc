@@ -42,6 +42,9 @@ GameObj& Session::authenticate(player_t player, governor_t governor, bool god) {
     throw std::invalid_argument(
         "Session::authenticate requires positive player ID");
   }
+  // Validate race existence before emplacing so a throwing GameObj constructor
+  // cannot leave state_ valueless_by_exception.
+  std::ignore = entity_manager_.peek_race(player);
   const PreLoginPrefs prefs = *std::get_if<PreLoginPrefs>(&state_);
   auto& g =
       state_.emplace<GameObj>(entity_manager_, registry_, player, governor);

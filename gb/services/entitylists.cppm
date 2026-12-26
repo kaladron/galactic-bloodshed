@@ -739,27 +739,27 @@ public:
   ShipHandle(ShipHandle&&) noexcept = default;
   ShipHandle& operator=(ShipHandle&&) noexcept = default;
 
-  Ship& operator*() {
+  Ship& operator*() [[clang::lifetimebound]] {
     return *handle_;
   }
-  const Ship& operator*() const {
+  const Ship& operator*() const [[clang::lifetimebound]] {
     return *handle_;
   }
-  Ship* operator->() {
+  Ship* operator->() [[clang::lifetimebound]] {
     return handle_.operator->();
   }
-  const Ship* operator->() const {
+  const Ship* operator->() const [[clang::lifetimebound]] {
     return handle_.operator->();
   }
-  Ship* get() {
+  Ship* get() [[clang::lifetimebound]] {
     return handle_.get();
   }
-  [[nodiscard]] const Ship* get() const {
+  [[nodiscard]] const Ship* get() const [[clang::lifetimebound]] {
     return handle_.get();
   }
 
   // Explicit read-only access (doesn't mark dirty)
-  [[nodiscard]] const Ship& peek() const {
+  [[nodiscard]] const Ship& peek() const [[clang::lifetimebound]] {
     return handle_.read();
   }
 

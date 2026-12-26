@@ -247,33 +247,33 @@ public:
   }
 
   // Non-const access marks entity as dirty
-  T& operator*() {
+  T& operator*() [[clang::lifetimebound]] {
     require_entity("operator*");
     dirty = true;
     return *entity;
   }
-  const T& operator*() const {
+  const T& operator*() const [[clang::lifetimebound]] {
     require_entity("operator*");
     return *entity;
   }
 
-  T* operator->() {
+  T* operator->() [[clang::lifetimebound]] {
     require_entity("operator->");
     dirty = true;
     return entity;
   }
-  const T* operator->() const {
+  const T* operator->() const [[clang::lifetimebound]] {
     require_entity("operator->");
     return entity;
   }
 
-  T* get() {
+  T* get() [[clang::lifetimebound]] {
     if (entity) {
       dirty = true;
     }
     return entity;
   }
-  [[nodiscard]] const T* get() const {
+  [[nodiscard]] const T* get() const [[clang::lifetimebound]] {
     return entity;
   }
 
@@ -283,7 +283,7 @@ public:
   }
 
   // Explicit read-only access (doesn't mark dirty)
-  [[nodiscard]] const T& read() const {
+  [[nodiscard]] const T& read() const [[clang::lifetimebound]] {
     require_entity("read");
     return *entity;
   }

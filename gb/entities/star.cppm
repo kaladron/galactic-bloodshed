@@ -127,7 +127,8 @@ public:
     data_.name = name;
   }
 
-  [[nodiscard]] const std::string& get_planet_name(planetnum_t pnum) const {
+  [[nodiscard]] const std::string& get_planet_name(planetnum_t pnum) const
+      [[clang::lifetimebound]] {
     if (pnum.value < 1 || std::cmp_greater(pnum.value, data_.pnames.size())) {
       throw std::runtime_error(
           std::format("Planet number {} out of range for star '{}' (has {} "
@@ -158,11 +159,13 @@ public:
     return !data_.pnames[pnum.value - 1].empty();
   }
 
-  [[nodiscard]] const std::vector<std::string>& planet_names() const noexcept {
+  [[nodiscard]] const std::vector<std::string>& planet_names() const noexcept
+      [[clang::lifetimebound]] {
     return data_.pnames;
   }
 
-  [[nodiscard]] const std::flat_set<player_t>& explored() const noexcept {
+  [[nodiscard]] const std::flat_set<player_t>& explored() const noexcept
+      [[clang::lifetimebound]] {
     return data_.explored;
   }
 
@@ -181,7 +184,8 @@ public:
   /// Clears exploration status across all players from this star system.
   void clear_all_explored() noexcept;
 
-  [[nodiscard]] const std::flat_set<player_t>& inhabited() const noexcept {
+  [[nodiscard]] const std::flat_set<player_t>& inhabited() const noexcept
+      [[clang::lifetimebound]] {
     return data_.inhabited;
   }
 

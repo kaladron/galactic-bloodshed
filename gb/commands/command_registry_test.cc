@@ -242,6 +242,57 @@ void test_command_spec_utilities() {
   test::expect_eq(dyn_ap.model, APModel::Dynamic);
   test::expect_eq(dyn_ap.amount, 0);
   test::expect_false(dyn_ap.is_fixed());
+
+  // 3. StaticAliasList accepts named lvalue arrays and empty {}, rejecting
+  //    braced initializer_lists, rvalue arrays, spans, and vectors.
+  using GB::commands::CommandDescriptor;
+  using GB::commands::StaticAliasList;
+  static_assert(std::is_default_constructible_v<StaticAliasList>);
+  static_assert(std::is_trivially_copyable_v<StaticAliasList>);
+  static_assert(
+      std::is_constructible_v<StaticAliasList, const std::string_view(&)[2]>);
+  static_assert(
+      std::is_constructible_v<StaticAliasList, std::string_view(&)[2]>);
+  static_assert(
+      std::is_constructible_v<StaticAliasList,
+                              const std::array<std::string_view, 2>&>);
+  static_assert(std::is_constructible_v<StaticAliasList,
+                                        std::array<std::string_view, 2>&>);
+  static_assert(
+      !std::is_constructible_v<StaticAliasList,
+                               std::initializer_list<std::string_view>>);
+  static_assert(!std::is_convertible_v<std::initializer_list<std::string_view>,
+                                       StaticAliasList>);
+  static_assert(
+      !std::is_constructible_v<StaticAliasList, const std::string_view(&&)[2]>);
+  static_assert(
+      !std::is_constructible_v<StaticAliasList, std::string_view(&&)[2]>);
+  static_assert(!std::is_constructible_v<StaticAliasList,
+                                         std::array<std::string_view, 2>&&>);
+  static_assert(
+      !std::is_constructible_v<StaticAliasList,
+                               const std::array<std::string_view, 2>&&>);
+  static_assert(!std::is_constructible_v<StaticAliasList,
+                                         std::span<const std::string_view>>);
+  static_assert(!std::is_constructible_v<StaticAliasList,
+                                         const std::vector<std::string_view>&>);
+
+  constexpr CommandDescriptor empty_desc{.name = "empty", .aliases = {}};
+  static_assert(empty_desc.aliases.empty());
+  static_assert(empty_desc.aliases.data() == nullptr);
+
+  static constexpr std::string_view c_aliases[] = {"alpha", "beta"};
+  static constexpr std::array<std::string_view, 1> std_aliases{"gamma"};
+  constexpr CommandDescriptor c_desc{.name = "c", .aliases = c_aliases};
+  constexpr CommandDescriptor std_desc{.name = "s", .aliases = std_aliases};
+  static_assert(c_desc.aliases.size() == 2);
+  static_assert(c_desc.aliases.as_span()[0] == "alpha");
+  static_assert(c_desc.aliases.as_span()[1] == "beta");
+  static_assert(std_desc.aliases.size() == 1);
+  static_assert(*std_desc.aliases.begin() == "gamma");
+  static_assert(std_desc.aliases.end() - std_desc.aliases.begin() == 1);
+  test::expect_eq(c_desc.aliases.size(), 2u);
+  test::expect_eq(std_desc.aliases.size(), 1u);
 }
 
 }  // namespace

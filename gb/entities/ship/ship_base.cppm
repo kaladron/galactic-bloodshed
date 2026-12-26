@@ -164,7 +164,8 @@ public:
     return true;
   }
 
-  [[nodiscard]] const std::string& name() const noexcept {
+  [[nodiscard]] const std::string& name() const noexcept
+      [[clang::lifetimebound]] {
     return data_.name;
   }
   /// \brief Updates the ship's display name.
@@ -172,7 +173,8 @@ public:
     data_.name = std::string(name);
   }
 
-  [[nodiscard]] const std::string& shipclass() const noexcept {
+  [[nodiscard]] const std::string& shipclass() const noexcept
+      [[clang::lifetimebound]] {
     return data_.shipclass;
   }
   /// \brief Updates the ship class label or ground movement order string.

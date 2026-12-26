@@ -665,7 +665,7 @@ public:
     return c.x >= 0 && c.y >= 0 && c.x < dimensions_.x && c.y < dimensions_.y;
   }
 
-  Sector& get(const Coordinates c) {
+  Sector& get(const Coordinates c) [[clang::lifetimebound]] {
     if (!in_bounds(c)) {
       throw std::out_of_range(std::format(
           "SectorMap::get({}, {}) out of bounds for dimensions ({}, {})", c.x,
@@ -675,7 +675,8 @@ public:
     return grid_[coord_to_idx(c)];
   }
 
-  [[nodiscard]] const Sector& get(const Coordinates c) const {
+  [[nodiscard]] const Sector& get(const Coordinates c) const
+      [[clang::lifetimebound]] {
     if (!in_bounds(c)) {
       throw std::out_of_range(std::format(
           "SectorMap::get({}, {}) out of bounds for dimensions ({}, {})", c.x,
@@ -684,11 +685,12 @@ public:
     return grid_[coord_to_idx(c)];
   }
 
-  [[nodiscard]] const Sector& get(int x, int y) const {
+  [[nodiscard]] const Sector& get(int x, int y) const [[clang::lifetimebound]] {
     return get_const_ref(Coordinates{x, y});
   }
 
-  [[nodiscard]] const Sector& get_const_ref(const Coordinates c) const {
+  [[nodiscard]] const Sector& get_const_ref(const Coordinates c) const
+      [[clang::lifetimebound]] {
     if (!in_bounds(c)) {
       throw std::out_of_range(std::format(
           "SectorMap::get({}, {}) out of bounds for dimensions ({}, {})", c.x,
@@ -1248,7 +1250,7 @@ public:
   }
 
   template <typename URBG>
-  Sector& get_random(URBG& g) {
+  Sector& get_random(URBG& g) [[clang::lifetimebound]] {
     if (grid_.empty()) {
       throw std::out_of_range("SectorMap::get_random() called on empty map");
     }
@@ -1256,10 +1258,10 @@ public:
     std::uniform_int_distribution<int> dis_y(0, dimensions_.y - 1);
     return get(Coordinates{dis_x(g), dis_y(g)});
   }
-  Sector& get_random();
+  Sector& get_random() [[clang::lifetimebound]];
 
   template <typename URBG>
-  const Sector& get_random(URBG& g) const {
+  const Sector& get_random(URBG& g) const [[clang::lifetimebound]] {
     if (grid_.empty()) {
       throw std::out_of_range("SectorMap::get_random() called on empty map");
     }
@@ -1267,7 +1269,7 @@ public:
     std::uniform_int_distribution<int> dis_y(0, dimensions_.y - 1);
     return get(Coordinates{dis_x(g), dis_y(g)});
   }
-  [[nodiscard]] const Sector& get_random() const;
+  [[nodiscard]] const Sector& get_random() const [[clang::lifetimebound]];
 
   template <typename URBG>
   [[nodiscard]] ShuffledSectorsView shuffle(URBG& g) {

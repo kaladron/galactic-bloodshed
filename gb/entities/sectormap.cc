@@ -9,11 +9,11 @@ import std;
 
 module gb.entities;
 
-Sector& SectorMap::get_random() {
+Sector& SectorMap::get_random() [[clang::lifetimebound]] {
   return get_random(game_rng());
 }
 
-const Sector& SectorMap::get_random() const {
+const Sector& SectorMap::get_random() const [[clang::lifetimebound]] {
   return get_random(game_rng());
 }
 

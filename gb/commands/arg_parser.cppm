@@ -20,7 +20,8 @@ export class ArgCursor {
 public:
   static constexpr std::string_view whitespace = " \t\r\n\v\f";
 
-  constexpr explicit ArgCursor(std::string_view line) noexcept
+  constexpr explicit ArgCursor(std::string_view line
+                               [[clang::lifetimebound]]) noexcept
       : rest_(trim_leading(line)) {}
 
   [[nodiscard]] constexpr bool exhausted() const noexcept {

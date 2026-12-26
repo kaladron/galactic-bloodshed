@@ -107,9 +107,77 @@ export class CommandArgs;
 /// Unified command function signature across all commands
 export using CommandFn = bool (*)(CommandArgs args, GameObj& g);
 
+/// Non-owning view over a named list of command aliases.
+///
+/// Accepts default empty construction and lvalue `std::string_view` arrays or
+/// `std::array<std::string_view, N>` (tagged `[[clang::lifetimebound]]`), while
+/// deleting `std::initializer_list` and rvalue arrays so a descriptor cannot
+/// bind `.aliases` to a temporary braced list that dangles past the statement.
+export class StaticAliasList {
+public:
+  using value_type = std::string_view;
+  using const_iterator = const std::string_view*;
+  using size_type = std::size_t;
+
+  constexpr StaticAliasList() noexcept = default;
+
+  template <std::size_t N>
+  constexpr StaticAliasList(
+      const std::string_view (&arr [[clang::lifetimebound]])[N]) noexcept
+      : data_(arr), size_(N) {}
+
+  template <std::size_t N>
+  constexpr StaticAliasList(const std::array<std::string_view, N>& arr
+                            [[clang::lifetimebound]]) noexcept
+      : data_(arr.data()), size_(N) {}
+
+  template <std::size_t N>
+  StaticAliasList(const std::string_view (&&)[N]) = delete (
+      "CommandDescriptor::aliases must reference a named static/constexpr "
+      "array, not a temporary");
+
+  template <std::size_t N>
+  StaticAliasList(std::array<std::string_view, N>&&) = delete (
+      "CommandDescriptor::aliases must reference a named static/constexpr "
+      "std::array, not a temporary");
+
+  template <std::size_t N>
+  StaticAliasList(const std::array<std::string_view, N>&&) = delete (
+      "CommandDescriptor::aliases must reference a named static/constexpr "
+      "std::array, not a temporary");
+
+  StaticAliasList(std::initializer_list<std::string_view>) = delete (
+      "CommandDescriptor::aliases must reference a named static/constexpr "
+      "array, not a braced initializer_list");
+
+  [[nodiscard]] constexpr const std::string_view* data() const noexcept {
+    return data_;
+  }
+  [[nodiscard]] constexpr std::size_t size() const noexcept {
+    return size_;
+  }
+  [[nodiscard]] constexpr bool empty() const noexcept {
+    return size_ == 0;
+  }
+  [[nodiscard]] constexpr const std::string_view* begin() const noexcept {
+    return data_;
+  }
+  [[nodiscard]] constexpr const std::string_view* end() const noexcept {
+    return data_ + size_;
+  }
+  [[nodiscard]] constexpr std::span<const std::string_view>
+  as_span() const noexcept {
+    return {data_, size_};
+  }
+
+private:
+  const std::string_view* data_{nullptr};
+  std::size_t size_{0};
+};
+
 export struct CommandDescriptor {
   std::string_view name;
-  std::span<const std::string_view> aliases;
+  StaticAliasList aliases;
   RoleRequirements roles = {};
   AllowedScopes scopes = AllowedScopes::any();
   APCost ap = APCost::free();

@@ -1011,7 +1011,9 @@ public:
   // Per-player colony accessors (1-based player ID).
   // Returned references and std::optional<...&> views borrow from the
   // contiguous std::flat_map storage and are invalidated by ensure_colony() or
-  // remove_colony().
+  // remove_colony(). When `player` has no entry, `colony()` returns a reference
+  // to `default_colony_`, which also goes stale (does not reflect the newly
+  // inserted `Colony`) after a subsequent `ensure_colony()`.
   [[nodiscard]] constexpr bool has_colony(player_t player) const noexcept {
     return colonies_.contains(player);
   }

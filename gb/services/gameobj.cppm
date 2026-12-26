@@ -169,7 +169,8 @@ public:
     append_span(ndjson, true);
   }
 
-  [[nodiscard]] const std::string& str() const noexcept {
+  [[nodiscard]] const std::string& str() const noexcept
+      [[clang::lifetimebound]] {
     return buffer_;
   }
 
@@ -182,15 +183,18 @@ public:
     }
   }
 
-  [[nodiscard]] std::string_view view() const noexcept {
+  [[nodiscard]] std::string_view view() const noexcept
+      [[clang::lifetimebound]] {
     return buffer_;
   }
 
-  [[nodiscard]] std::span<const Span> spans() const noexcept {
+  [[nodiscard]] std::span<const Span> spans() const noexcept
+      [[clang::lifetimebound]] {
     return spans_;
   }
 
-  [[nodiscard]] std::string_view span_view(const Span& span) const noexcept {
+  [[nodiscard]] std::string_view span_view(const Span& span) const noexcept
+      [[clang::lifetimebound]] {
     std::string_view sv{buffer_};
     const std::size_t offset = std::min(span.offset, sv.size());
     sv.remove_prefix(offset);
@@ -277,7 +281,8 @@ public:
   /// `entity_manager` (never stale across cache clears or rollbacks).
   [[nodiscard]] const Race& race() const;
   /// Returns a read-only reference to the active governor's entry on `race()`.
-  [[nodiscard]] const Race::gov& current_governor() const {
+  [[nodiscard]] const Race::gov& current_governor() const
+      [[clang::lifetimebound]] {
     return race().governor(governor_);
   }
   [[nodiscard]] bool god() const {

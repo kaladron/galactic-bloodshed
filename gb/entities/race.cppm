@@ -138,7 +138,8 @@ public:
   void set_player_id(player_t id);
 
   /// Returns the race's display name.
-  [[nodiscard]] const std::string& name() const noexcept {
+  [[nodiscard]] const std::string& name() const noexcept
+      [[clang::lifetimebound]] {
     return name_;
   }
   /// Sets the race's display name.
@@ -147,7 +148,8 @@ public:
   }
 
   /// Returns the race login password.
-  [[nodiscard]] const std::string& password() const noexcept {
+  [[nodiscard]] const std::string& password() const noexcept
+      [[clang::lifetimebound]] {
     return password_;
   }
   /// Sets the race login password. Throws `std::invalid_argument` if empty or
@@ -155,7 +157,8 @@ public:
   void set_password(std::string_view password);
 
   /// Returns the race's personal information description.
-  [[nodiscard]] const std::string& info() const noexcept {
+  [[nodiscard]] const std::string& info() const noexcept
+      [[clang::lifetimebound]] {
     return info_;
   }
   /// Sets the race's personal information description.
@@ -164,7 +167,8 @@ public:
   }
 
   /// Returns the legacy race motto string.
-  [[nodiscard]] const std::string& motto() const noexcept {
+  [[nodiscard]] const std::string& motto() const noexcept
+      [[clang::lifetimebound]] {
     return motto_;
   }
   /// Sets the legacy race motto string.
@@ -734,12 +738,12 @@ public:
   }
 
   /// Returns a mutable reference to the race leader's governor entry.
-  [[nodiscard]] gov& leader() {
+  [[nodiscard]] gov& leader() [[clang::lifetimebound]] {
     return governors_.at(leader_id);
   }
 
   /// Returns a read-only reference to the race leader's governor entry.
-  [[nodiscard]] const gov& leader() const {
+  [[nodiscard]] const gov& leader() const [[clang::lifetimebound]] {
     return governors_.at(leader_id);
   }
 
@@ -750,7 +754,7 @@ public:
 
   /// Returns a mutable reference to the governor entry for `id`.
   /// Throws `std::out_of_range` if `id` is not appointed for this race.
-  [[nodiscard]] gov& governor(governor_t id) {
+  [[nodiscard]] gov& governor(governor_t id) [[clang::lifetimebound]] {
     auto it = governors_.find(id);
     if (it == governors_.end()) {
       throw std::out_of_range(
@@ -761,7 +765,8 @@ public:
 
   /// Returns a read-only reference to the governor entry for `id`.
   /// Throws `std::out_of_range` if `id` is not appointed for this race.
-  [[nodiscard]] const gov& governor(governor_t id) const {
+  [[nodiscard]] const gov& governor(governor_t id) const
+      [[clang::lifetimebound]] {
     auto it = governors_.find(id);
     if (it == governors_.end()) {
       throw std::out_of_range(
@@ -994,7 +999,7 @@ public:
 
   /// \brief Returns a read-only view of all active governors.
   [[nodiscard]] const std::flat_map<governor_t, gov>&
-  active_governors() const noexcept {
+  active_governors() const noexcept [[clang::lifetimebound]] {
     return governors_;
   }
 
@@ -1320,7 +1325,8 @@ public:
 
   void set_Playernum(player_t p);
 
-  [[nodiscard]] const std::string& name() const noexcept {
+  [[nodiscard]] const std::string& name() const noexcept
+      [[clang::lifetimebound]] {
     return data_.name;
   }
 
@@ -1328,7 +1334,8 @@ public:
     data_.name = std::string(name);
   }
 
-  [[nodiscard]] const std::string& motto() const noexcept {
+  [[nodiscard]] const std::string& motto() const noexcept
+      [[clang::lifetimebound]] {
     return data_.motto;
   }
 

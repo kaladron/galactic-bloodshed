@@ -24,7 +24,7 @@ bool pledge(CommandArgs args, GameObj& g) {
 
   GB::presentation::PledgeResult result{
       .pledger_id = Playernum,
-      .pledger_name = g.race->name(),
+      .pledger_name = g.race().name(),
       .block_id = n,
       .bandwagon = (uniform_rand(1, 20) == 1),
   };

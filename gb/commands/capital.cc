@@ -20,7 +20,7 @@ bool capital(CommandArgs args, GameObj& g) {
   const auto target_arg = args.next();
   std::optional<shipnum_t> shipno;
   if (!target_arg) {
-    shipno = g.race->gov_ship();
+    shipno = g.race().gov_ship();
   } else {
     shipno = string_to_shipnum(*target_arg);
     if (!shipno) {

@@ -46,7 +46,7 @@ void require_roles(const GameObj& g, const RoleRequirements& roles,
   if (roles.god_only && !has_deity_role) {
     throw AccessDeniedError(deny("Only deity can use this command.\n"));
   }
-  if (roles.no_guests && g.race && g.race->guest()) {
+  if (roles.no_guests && g.race().guest()) {
     throw AccessDeniedError(deny("Guest races cannot use this command.\n"));
   }
   if (roles.leader_only && !g.is_leader()) {
@@ -230,10 +230,8 @@ bool dispatch_command(GameObj& g, const CommandDescriptor& desc,
 
   bool track_json_deltas = false;
   if (g.ui_mode() == UiMode::JSON) {
-    if (g.player() > 0) {
-      track_json_deltas = true;
-      g.entity_manager.begin_mutation_tracking();
-    }
+    track_json_deltas = true;
+    g.entity_manager.begin_mutation_tracking();
   }
 
   std::optional<EntityManager::Transaction> txn;
@@ -253,8 +251,7 @@ bool dispatch_command(GameObj& g, const CommandDescriptor& desc,
     }
   };
 
-  const bool guest_read_only =
-      (g.race != nullptr && g.race->guest() && !g.god());
+  const bool guest_read_only = g.race().guest() && !g.god();
   const std::size_t out_checkpoint = g.out.view().size();
 
   bool success = false;
@@ -277,9 +274,6 @@ bool dispatch_command(GameObj& g, const CommandDescriptor& desc,
     }
   } catch (const CommandRejected& e) {
     abort_dispatch();
-    if (g.player() > 0) {
-      g.race = g.entity_manager.peek_race(g.player());
-    }
     g.out.truncate(out_checkpoint);
     std::string msg = e.what();
     if (e.show_syntax() && !desc.syntax.empty()) {
@@ -290,17 +284,14 @@ bool dispatch_command(GameObj& g, const CommandDescriptor& desc,
   } catch (const ReadOnlyError&) {
     abort_dispatch();
     if (!guest_read_only) {
-      g.race = nullptr;
       throw;
     }
-    g.race = g.entity_manager.peek_race(g.player());
     g.out.truncate(out_checkpoint);
     g.present(GB::presentation::make_output_message(
         "Guest races cannot modify game state.\n"));
     return false;
   } catch (...) {
     abort_dispatch();
-    g.race = nullptr;
     throw;
   }
 
@@ -313,7 +304,7 @@ bool dispatch_command(GameObj& g, const CommandDescriptor& desc,
     }
   }
 
-  // Reconcile g.race and identity after commit/rollback before flushing the
+  // Reconcile session identity after commit/rollback before flushing the
   // socket outbox so self-dissolving sessions mark disconnect_requested() (or
   // restore Deity emulation) prior to disconnect_race() broadcast delivery.
   switch (g.reconcile_session()) {

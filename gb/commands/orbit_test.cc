@@ -137,7 +137,6 @@ void test_orbit_happy_path() {
       r.governor(1).toggle.highlight = player_t{1};
       r.governor(1).toggle.compat = true;
     });
-    g.race = ctx.em.peek_race(1);
 
     g.out.str("");
     ctx.assert_dispatch_success(g, "orbit");

@@ -39,7 +39,7 @@ bool map(CommandArgs args, GameObj& g) {
       }
       auto ascii_map =
           build_planet_map(g.entity_manager, where->snum, where->pnum, p,
-                           g.player(), g.governor(), *g.race, g.god());
+                           g.player(), g.governor(), g.race(), g.god());
       ascii_map.use_color = g.color();
       g.present(GB::presentation::PlanetMapOutputViewModel{
           .ascii_map = std::move(ascii_map),

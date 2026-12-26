@@ -27,7 +27,7 @@ bool make(CommandArgs args, GameObj& g) {
   }
   const auto type_arg = args.next();
   if (!type_arg) {
-    auto specs = inspect_factory_specs(*fac_view, *g.race);
+    auto specs = inspect_factory_specs(*fac_view, g.race());
     if (!specs) {
       g.out << "No ship type specified.\n";
       return false;
@@ -48,7 +48,7 @@ bool make(CommandArgs args, GameObj& g) {
   bool ok = false;
   g.entity_manager.mutate_ship(g.shipno(), [&](Ship& dirship) {
     auto res =
-        configure_factory_blueprint(*dirship.as<FactoryShip>(), *g.race,
+        configure_factory_blueprint(*dirship.as<FactoryShip>(), g.race(),
                                     g.shipno(), type_arg->front(), carrier);
     if (!res) {
       g.out << GB::presentation::format_factory_make_error(res.error());

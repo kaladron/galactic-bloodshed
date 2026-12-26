@@ -24,7 +24,7 @@ bool upgrade(CommandArgs args, GameObj& g) {
       return;
     }
     const auto res =
-        upgrade_single_ship(g.entity_manager, dirship, *g.race, change);
+        upgrade_single_ship(g.entity_manager, dirship, g.race(), change);
     if (!res) {
       g.out << GB::presentation::format_upgrade_error(res.error());
       return;

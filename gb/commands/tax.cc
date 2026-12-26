@@ -19,7 +19,7 @@ bool tax(CommandArgs args, GameObj& g) {
       args.exhausted() ? std::nullopt
                        : std::optional<Percentage>{args.percentage("rate")};
 
-  if (!g.race->has_government_center()) {
+  if (!g.race().has_government_center()) {
     g.out << "You have no government center active.\n";
     return false;
   }

@@ -460,7 +460,6 @@ void test_land_planet_preconditions_and_crashes() {
                      [](Race& r) { r.declare_alliance_with(rival_player); });
   ctx.em.mutate_race(rival_player,
                      [](Race& r) { r.declare_alliance_with(pilot_player); });
-  g.race = ctx.em.peek_race(pilot_player);
   ctx.assert_dispatch_success(g, "land #1 3,3", 1);
   test::expect_contains(g.out.str(), "You have landed on allied sector");
 

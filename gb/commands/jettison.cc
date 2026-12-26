@@ -26,7 +26,7 @@ bool jettison(CommandArgs args, GameObj& g) {
   for (auto ship_handle : ScopedCommandableShips(g, ship_selector)) {
     const double old_mass = ship_handle->mass();
     auto res = jettison_ship_cargo(*ship_handle, commod, requested_amount,
-                                   g.race->mass());
+                                   g.race().mass());
     if (!res) {
       g.out << GB::presentation::render_jettison_error(res.error());
       if (res.error().reason == JettisonErrorReason::InvalidCommodity) {

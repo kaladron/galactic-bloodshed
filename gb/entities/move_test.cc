@@ -283,7 +283,7 @@ int main() {
     ctx.setup_game_obj(g, attacker_id, 1);
     population_t entering_troops = 1000;
     const auto allied_defend =
-        mech_defend(ctx.em, *g.race, &entering_troops, PopulationType::MIL,
+        mech_defend(ctx.em, g.race(), &entering_troops, PopulationType::MIL,
                     *p_earth, Coordinates{3, 3}, target_sect);
     test::expect_eq(entering_troops, 1000u);
     test::expect_true(allied_defend.rounds.empty());
@@ -297,7 +297,7 @@ int main() {
     ctx.setup_game_obj(g, attacker_id, 1);
     seed_rand(42);
     const auto hostile_defend =
-        mech_defend(ctx.em, *g.race, &entering_troops, PopulationType::MIL,
+        mech_defend(ctx.em, g.race(), &entering_troops, PopulationType::MIL,
                     *p_earth, Coordinates{3, 3}, target_sect);
     test::expect_eq(hostile_defend.rounds.size(), 1u);
     const auto* afv_after = ctx.em.peek_ship(afv_id);

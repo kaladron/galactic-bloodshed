@@ -24,7 +24,6 @@ namespace {
 struct SavedGameObjState {
   player_t player;
   governor_t governor;
-  bool had_race;
   bool god;
   bool disconnect_requested;
   bool shutdown_requested;
@@ -43,7 +42,6 @@ struct SavedGameObjState {
     return {
         .player = g.player(),
         .governor = g.governor(),
-        .had_race = (g.race != nullptr),
         .god = g.god(),
         .disconnect_requested = g.disconnect_requested(),
         .shutdown_requested = g.shutdown_requested(),
@@ -60,7 +58,7 @@ struct SavedGameObjState {
     };
   }
 
-  void restore(EntityManager& em, GameObj& g) const {
+  void restore(GameObj& g) const {
     g.set_player(player);
     g.set_governor(governor);
     g.set_god(god);
@@ -73,7 +71,6 @@ struct SavedGameObjState {
     g.set_system_center(system_center);
     g.zoom[0] = zoom0;
     g.zoom[1] = zoom1;
-    g.race = (had_race && player > 0) ? em.peek_race(player) : nullptr;
     if (rec) rec->notifications = notifications;
   }
 };
@@ -180,7 +177,7 @@ void TestCommandMatrix::run_insufficient_ap_check(GameObj& g) const {
     ctx_.em.mutate_universe(
         [&](Universe& u) { u.set_AP(g.player(), orig_univ_ap); });
   }
-  saved.restore(ctx_.em, g);
+  saved.restore(g);
 }
 
 void TestCommandMatrix::run_scope_checks(GameObj& g) const {
@@ -188,7 +185,7 @@ void TestCommandMatrix::run_scope_checks(GameObj& g) const {
   for (const Place& place : invalid_scopes_) {
     g.set_scope(place);
     ctx_.assert_dispatch_rejected(g, desc_, valid_command_);
-    saved.restore(ctx_.em, g);
+    saved.restore(g);
   }
 }
 
@@ -206,21 +203,20 @@ bool TestCommandMatrix::run_json_mode_check(GameObj& g) const {
 
   snapshot.copy_to(ctx_.db);
   ctx_.em.clear_cache();
-  saved.restore(ctx_.em, g);
+  saved.restore(g);
   return mutated_db;
 }
 
 void TestCommandMatrix::run_guest_check(GameObj& g,
                                         bool expect_rejected) const {
   const auto saved = SavedGameObjState::capture(g);
-  if (!saved.had_race || saved.player == 0) return;
+  if (saved.player <= 0) return;
 
   RaceRole orig_role = RaceRole::Mortal;
   ctx_.em.mutate_race(saved.player, [&](Race& r) {
     orig_role = r.role();
     r.set_role(RaceRole::Guest);
   });
-  g.race = ctx_.em.peek_race(saved.player);
   g.set_god(false);
 
   const auto guest_before = ctx_.db.total_changes();
@@ -233,7 +229,7 @@ void TestCommandMatrix::run_guest_check(GameObj& g,
                   "Guest execution must never modify SQLite");
 
   ctx_.em.mutate_race(saved.player, [&](Race& r) { r.set_role(orig_role); });
-  saved.restore(ctx_.em, g);
+  saved.restore(g);
 }
 
 void TestCommandMatrix::run_guest_check(GameObj& g) const {
@@ -251,7 +247,7 @@ void TestCommandMatrix::run_domain_error_check(GameObj& g) const {
   if (invalid_command_.empty()) return;
   const auto saved = SavedGameObjState::capture(g);
   ctx_.assert_dispatch_rejected(g, desc_, invalid_command_);
-  saved.restore(ctx_.em, g);
+  saved.restore(g);
 }
 
 void TestCommandMatrix::run_matrix(GameObj& g) const {

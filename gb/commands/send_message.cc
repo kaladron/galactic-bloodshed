@@ -94,7 +94,7 @@ bool send_to_alliance_block(GB::commands::CommandArgs args, GameObj& g) {
   }
 
   const auto sender_tag =
-      GB::presentation::format_sender_tag(*g.race, playernum, g.governor());
+      GB::presentation::format_sender_tag(g.race(), playernum, g.governor());
   const auto msg = std::format("{} to {} [{}]: {}", sender_tag,
                                block_target.name(), who, args.rest_text());
   const auto notice = std::format(
@@ -147,7 +147,7 @@ bool send_to_star_system(GB::commands::CommandArgs args, GameObj& g) {
   const auto playernum = g.player();
   const auto& star_ref = *g.entity_manager.peek_star(where->snum);
   const auto sender_tag =
-      GB::presentation::format_sender_tag(*g.race, playernum, g.governor());
+      GB::presentation::format_sender_tag(g.race(), playernum, g.governor());
   const auto msg = std::format("{} to inhabitants of {}: {}", sender_tag,
                                star_ref.get_name(), args.rest_text());
   const auto notice = std::format(
@@ -193,7 +193,7 @@ bool send_to_player(GB::commands::CommandArgs args, GameObj& g) {
   }
 
   const auto sender_tag =
-      GB::presentation::format_sender_tag(*g.race, playernum, g.governor());
+      GB::presentation::format_sender_tag(g.race(), playernum, g.governor());
   const auto msg = std::format("{}: {}", sender_tag, args.rest_text());
   const auto notice = std::format(
       "{} has sent you a telegram. Use `read' to read it.\n", sender_tag);

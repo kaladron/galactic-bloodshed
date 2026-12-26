@@ -39,7 +39,6 @@ void test_victory_dispatch() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);
   ctx.setup_game_obj(g, 2, 1);
-  g.race = ctx.em.peek_race(g.player());
 
   // 1. Victory standings (no args - shows all players)
   g.out.str("");
@@ -125,7 +124,6 @@ void test_victory_sparse_player_ids() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);
   ctx.setup_game_obj(g, 1, 1);
-  g.race = ctx.em.peek_race(g.player());
 
   // 1. victory (all players) - both Terrans (1) and Vulcans (4) present
   g.out.str("");

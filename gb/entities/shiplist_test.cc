@@ -100,7 +100,6 @@ int main() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);
   g.set_player(1);
-  g.race = ctx.em.peek_race(1);
   g.set_scope_univ();
 
   // Scope iteration at universe level
@@ -158,7 +157,6 @@ int main() {
     GameObj g_star(ctx.em, star_registry);
     g_star.set_player(1);
     g_star.set_scope_star(5);
-    g_star.race = ctx.em.peek_race(1);
 
     ShipList list(ctx.em, g_star, ShipList::IterationType::Scope);
     int count = 0;
@@ -186,7 +184,6 @@ int main() {
     GameObj g_plan(ctx.em, plan_registry);
     g_plan.set_player(1);
     g_plan.set_scope_planet(10, 3);
-    g_plan.race = ctx.em.peek_race(1);
 
     ShipList list(ctx.em, g_plan, ShipList::IterationType::Scope);
     int count = 0;

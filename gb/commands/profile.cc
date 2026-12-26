@@ -14,7 +14,7 @@ module commands;
 
 namespace GB::commands {
 bool profile(CommandArgs args, GameObj& g) {
-  const auto& race = *g.race;
+  const auto& race = g.race();
 
   // Get information about ourselves
   const auto target_arg = args.next();

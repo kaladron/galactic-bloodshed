@@ -25,7 +25,7 @@ export enum class CommandableError {
 /// Outcome of reconciling a session's bound player and governor against live
 /// database state.
 export enum class SessionStatus {
-  Active,  ///< Current player/governor is valid (or headless player 0)
+  Active,             ///< Current player/governor is valid
   EmulationRestored,  ///< Emulated target ended; native Deity identity restored
   Invalidated,  ///< Empire dissolved or governor revoked; disconnect requested
 };
@@ -245,8 +245,6 @@ export class GameObj {
 public:
   EntityManager& entity_manager;  ///< Entity lifecycle manager
   OutputBuffer out;               ///< Buffered command and diagnostic output
-  const Race* race = nullptr;     ///< Pointer to current player's race (valid
-                                  ///< during command execution)
   SessionRegistry& session_registry;  ///< Session registry for notifications
 
   // Public utility fields (direct access retained for legacy code patterns)
@@ -273,9 +271,13 @@ public:
   [[nodiscard]] bool is_leader() const noexcept {
     return Race::is_leader(governor_);
   }
-  /// Returns a read-only reference to the active governor's entry on `*race`.
+  /// Returns the active player's race by re-peeking `player()` through
+  /// `entity_manager` (never stale across cache clears or rollbacks). Throws
+  /// `std::logic_error` if `player() <= 0`.
+  [[nodiscard]] const Race& race() const;
+  /// Returns a read-only reference to the active governor's entry on `race()`.
   [[nodiscard]] const Race::gov& current_governor() const {
-    return race->governor(governor_);
+    return race().governor(governor_);
   }
   [[nodiscard]] bool god() const {
     return god_;
@@ -476,9 +478,10 @@ public:
   void sync_god_from_race(bool race_god);
 
   /// Verifies that `player()` / `governor()` still refer to a non-dissolved
-  /// race and appointed governor, refreshing `race` when valid. Restores a
-  /// saved Deity emulation origin (`SessionStatus::EmulationRestored`) or marks
-  /// `disconnect_requested()` (`SessionStatus::Invalidated`) when not.
+  /// race and appointed governor. Throws `std::logic_error` if `player() <= 0`.
+  /// Restores a saved Deity emulation origin
+  /// (`SessionStatus::EmulationRestored`) or marks `disconnect_requested()`
+  /// (`SessionStatus::Invalidated`) when not.
   [[nodiscard]] SessionStatus reconcile_session();
 
   /// Formats the diagnostic notice emitted when an emulated session restores

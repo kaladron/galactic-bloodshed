@@ -22,7 +22,7 @@ bool block(CommandArgs args, GameObj& g) {
   using GB::presentation::BlockSummaryRow;
   using GB::presentation::BlockViewModel;
 
-  const auto* race = g.race;
+  const auto* race = &g.race();
   BlockViewModel vm{};
 
   if (args.accept("player")) {

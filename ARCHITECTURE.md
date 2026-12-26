@@ -476,7 +476,7 @@ The application layer handles player interaction, input parsing, command dispatc
    - Verifies permissions, valid scope, and argument count bounds (zero-allocation token count over the raw wire line).
    - Pre-checks that the player has sufficient AP to pay the command's fixed cost.
    - Opens an `EntityManager::Transaction` (`BEGIN IMMEDIATE`) and `SessionRegistry::begin_outbox()`.
-   - For non-deity `Guest` sessions (`g.race != nullptr && g.race->guest() && !g.god()`), activates `EntityManager::ReadOnlyScope` (backed by the connection-wide `Database::ReadOnlyScope` counter) so any mutable handle acquisition, entity creation/deletion, or SQLite write throws `ReadOnlyError` fail-closed, rolling back the transaction and `SocketOutbox` and reporting `"Guest races cannot modify game state."` (while non-Guest `ReadOnlyError` violations rethrow fail-fast).
+   - For non-deity `Guest` sessions (`g.race().guest() && !g.god()`), activates `EntityManager::ReadOnlyScope` (backed by the connection-wide `Database::ReadOnlyScope` counter) so any mutable handle acquisition, entity creation/deletion, or SQLite write throws `ReadOnlyError` fail-closed, rolling back the transaction and `SocketOutbox` and reporting `"Guest races cannot modify game state."` (while non-Guest `ReadOnlyError` violations rethrow fail-fast).
    - Starts mutation tracking on `EntityManager` when operating in `UiMode::JSON`.
    - Invokes the command handler (`bool (*)(CommandArgs args, GameObj& g)`).
    - Deducts fixed AP **only** when the handler returns `true`, commits the SQLite transaction, and flushes `SessionRegistry::commit_outbox()`. If the handler returns `false` or throws an exception, the transaction and `SocketOutbox` are rolled back with 0 AP deducted.
@@ -525,7 +525,7 @@ bool tax(CommandArgs args, GameObj& g) {
       args.exhausted() ? std::nullopt
                        : std::optional<Percentage>{args.percentage("rate")};
 
-  if (!g.race->has_government_center()) {
+  if (!g.race().has_government_center()) {
     g.out << "You have no government center active.\n";
     return false;
   }

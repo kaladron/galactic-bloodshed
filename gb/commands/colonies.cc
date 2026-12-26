@@ -73,7 +73,7 @@ bool colonies(CommandArgs args, GameObj& g) {
 
   if (args.exhausted()) {
     for (const Star& star : StarList::readonly(g.entity_manager)) {
-      colonies_at_star(vm, g, *g.race, star.star_id());
+      colonies_at_star(vm, g, g.race(), star.star_id());
     }
   } else {
     while (const auto arg = args.next()) {
@@ -87,7 +87,7 @@ bool colonies(CommandArgs args, GameObj& g) {
         vm.errors.push_back(std::format("Bad location `{}'.\n", *arg));
         continue;
       }
-      colonies_at_star(vm, g, *g.race, where->snum);
+      colonies_at_star(vm, g, g.race(), where->snum);
     }
   }
   g.present(vm);

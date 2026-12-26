@@ -20,7 +20,7 @@ bool scrap(CommandArgs args, GameObj& g) {
 
   for (auto ship_handle :
        ScopedCommandableShips(g, args.word("ship"), /*require_active=*/true)) {
-    auto res = scrap_single_ship(g.entity_manager, *ship_handle, *g.race);
+    auto res = scrap_single_ship(g.entity_manager, *ship_handle, g.race());
     if (!res) {
       g.out << GB::presentation::render_scrap_error(res.error());
       continue;

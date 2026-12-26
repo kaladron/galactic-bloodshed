@@ -17,7 +17,7 @@ namespace {
 
 bool handle_build_info_query(GB::commands::CommandArgs& args, GameObj& g) {
   if (args.exhausted()) {
-    g.present(GB::presentation::build_ship_specs_table_vm(*g.race));
+    g.present(GB::presentation::build_ship_specs_table_vm(g.race()));
     return true;
   }
   const std::string_view type_tok = args.word("ship type");
@@ -36,7 +36,7 @@ bool handle_build_info_query(GB::commands::CommandArgs& args, GameObj& g) {
   const std::optional<std::string_view> desc =
       exam ? std::optional<std::string_view>{exam->description} : std::nullopt;
   g.present(
-      GB::presentation::build_ship_spec_detail_vm(*ship_type, *g.race, desc));
+      GB::presentation::build_ship_spec_detail_vm(*ship_type, g.race(), desc));
   return true;
 }
 
@@ -58,7 +58,7 @@ struct PlanetBuildPlan {
 std::optional<PlanetBuildPlan>
 validate_planet_build(GB::commands::CommandArgs& args, GameObj& g,
                       starnum_t snum, planetnum_t pnum) {
-  const auto& race = *g.race;
+  const auto& race = g.race();
   const auto what_tok = args.next();
   if (!what_tok) {
     g.out << "Build what?\n";
@@ -120,7 +120,7 @@ bool execute_single_planet_build(GameObj& g, const PlanetBuildPlan& plan,
                                  starnum_t snum, planetnum_t pnum) {
   const player_t Playernum = g.player();
   const governor_t Governor = g.governor();
-  const auto& race = *g.race;
+  const auto& race = g.race();
   auto newship = getship(plan.what, race);
   bool built = false;
 
@@ -192,7 +192,7 @@ std::optional<ShipBuildPlan>
 validate_factory_ship_build(GB::commands::CommandArgs& args, GameObj& g,
                             const FactoryShip& builder, ScopeLevel build_level,
                             starnum_t snum, planetnum_t pnum) {
-  const auto& race = *g.race;
+  const auto& race = g.race();
   const int count = parse_optional_build_count(args);
   if (!builder.has_design()) {
     g.out << "This factory has not been designated to build a ship type.\n";
@@ -245,7 +245,7 @@ validate_factory_ship_build(GB::commands::CommandArgs& args, GameObj& g,
 std::optional<ShipBuildPlan>
 validate_non_factory_ship_build(GB::commands::CommandArgs& args, GameObj& g,
                                 const Ship& builder) {
-  const auto& race = *g.race;
+  const auto& race = g.race();
   bool outside = (builder.type() == ShipType::STYPE_SHUTTLE ||
                   builder.type() == ShipType::STYPE_CARGO);
   if (outside && builder.is_landed()) {
@@ -282,7 +282,7 @@ bool execute_single_habitat_factory_build(GameObj& g,
                                           const FactoryShip& builder) {
   const player_t Playernum = g.player();
   const governor_t Governor = g.governor();
-  const auto& race = *g.race;
+  const auto& race = g.race();
   const auto habitat_opt = builder.destshipno();
   if (!habitat_opt) {
     throw std::logic_error(
@@ -338,7 +338,7 @@ bool execute_single_factory_build(GameObj& g, const FactoryShip& builder,
   }
   const player_t Playernum = g.player();
   const governor_t Governor = g.governor();
-  const auto& race = *g.race;
+  const auto& race = g.race();
   auto newship = getfactship(builder);
   std::pair<population_t, fuel_t> loaded{0, 0.0};
   bool success = false;
@@ -391,7 +391,7 @@ bool execute_single_non_factory_ship_build(GameObj& g, shipnum_t builder_id,
                                            const ShipBuildPlan& plan) {
   const player_t Playernum = g.player();
   const governor_t Governor = g.governor();
-  const auto& race = *g.race;
+  const auto& race = g.race();
   const auto& builder_ref = *g.entity_manager.peek_ship(builder_id);
   auto newship = getship(plan.what, race);
   const resource_t shipcost = newship->build_cost();

@@ -319,15 +319,22 @@ void test_prompt_json_mode() {
   test::expect_contains(out,
                         std::format("\"path\":\"/Sol/Earth/#{}\"", ship_id));
 
-  // Exercise build_session_view and do_prompt when g.race is nullptr
-  g.race = nullptr;
+  // build_session_view and do_prompt stay valid across cache clears via
+  // g.race(), and fail fast when player() == 0.
+  const std::string expected_gov = g.current_governor().name;
+  ctx.em.clear_cache();
   out = do_prompt(g);
-  test::expect_contains(out, "\"type\":\"session\"");
-  test::expect_contains(out, "\"race_name\":\"\"");
-  test::expect_contains(out, "\"governor_name\":\"\"");
+  test::expect_contains(out, R"("type":"session")");
+  test::expect_contains(out, R"("race_name":"Imperium")");
+  test::expect_contains(out,
+                        std::format(R"("governor_name":"{}")", expected_gov));
   const auto session_view = build_session_view(g);
-  test::expect_eq(session_view.race_name, "");
-  test::expect_eq(session_view.governor_name, "");
+  test::expect_eq(session_view.race_name, "Imperium");
+  test::expect_eq(session_view.governor_name, expected_gov);
+
+  g.set_player(0);
+  test::expect_throws<std::out_of_range>(
+      [&]() { (void)build_session_view(g); });
 
   ctx.verify_universe_invariants();
 }

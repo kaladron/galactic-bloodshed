@@ -168,7 +168,7 @@ void test_process_command_fail_fast_logging_and_rollback() {
     }
 
     test::expect_true(caught);
-    test::expect_true(g.race == nullptr);
+    test::expect_eq(&g.race(), ctx.em.peek_race(player_t{2}));
     test::expect_true(server.is_shutdown());
     test::expect_true(server.has_fatal_error());
     test::expect_true(io.stopped());

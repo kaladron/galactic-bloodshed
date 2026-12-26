@@ -49,7 +49,7 @@ bool explore(CommandArgs args, GameObj& g) {
 
     GB::presentation::ExploreStarEntry star_entry{
         .star_name = star_ref.get_name(),
-        .stability = viewer.can_see(g.race->tech() >= TECH_SEE_STABILITY)
+        .stability = viewer.can_see(g.race().tech() >= TECH_SEE_STABILITY)
                          ? std::optional<int>{star_ref.stability()}
                          : std::nullopt,
         .ap = star_ref.AP(Playernum),
@@ -75,7 +75,7 @@ bool explore(CommandArgs args, GameObj& g) {
         }
         row.toxic = (pl.toxic() > 70);
         row.type_name = pl.type_name();
-        row.compatibility = pl.compatibility(*g.race);
+        row.compatibility = pl.compatibility(g.race());
       }
       star_entry.planets.push_back(std::move(row));
       vm.planet_views.push_back(GB::presentation::project_planet_view(

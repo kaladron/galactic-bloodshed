@@ -131,7 +131,7 @@ bool modify(CommandArgs args, GameObj& g) {
   bool ok = false;
   g.entity_manager.mutate_ship(g.shipno(), [&](Ship& dirship) {
     auto res =
-        modify_factory_attribute(*dirship.as<FactoryShip>(), *g.race, change);
+        modify_factory_attribute(*dirship.as<FactoryShip>(), g.race(), change);
     if (!res) {
       g.out << GB::presentation::format_factory_modify_error(res.error());
       return;

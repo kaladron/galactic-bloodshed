@@ -79,12 +79,12 @@ bool insurgency(CommandArgs args, GameObj& g) {
     double x = INSURG_FACTOR * static_cast<double>(amount) *
                static_cast<double>(target_tax_rate) /
                static_cast<double>(target_planet_pop);
-    x *= morale_factor(std::sub_sat(g.race->morale(), alien->morale()));
+    x *= morale_factor(std::sub_sat(g.race().morale(), alien->morale()));
     x *= morale_factor(
         (static_cast<double>(eligible) - static_cast<double>(them)) /
         POPULATION_DIFF_SCALE);
     const double attacker_troops =
-        g.race->fighters() * static_cast<double>(p.colony(Playernum).troops());
+        g.race().fighters() * static_cast<double>(p.colony(Playernum).troops());
     const double defender_troops =
         alien->fighters() * static_cast<double>(p.colony(who).troops());
     x *= morale_factor(TROOP_STRENGTH_SCALE *
@@ -106,12 +106,12 @@ bool insurgency(CommandArgs args, GameObj& g) {
         .star_name = star.get_name(),
         .planet_name = star.get_planet_name(g.pnum()),
         .instigator_id = Playernum,
-        .instigator_name = g.race->name(),
+        .instigator_name = g.race().name(),
         .target_id = who,
         .target_name = alien->name(),
         .instigator_system_pop = eligible,
         .target_system_pop = them,
-        .instigator_morale = g.race->morale(),
+        .instigator_morale = g.race().morale(),
         .target_morale = alien->morale(),
         .money = amount,
         .target_planet_pop = target_planet_pop,

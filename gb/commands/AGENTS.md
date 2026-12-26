@@ -76,7 +76,7 @@ void test_commandname_matrix() {
                           .with_fuel(100.0)
                           .build();
 
-  // 2. Setup GameObj via TestContext helper (auto-populates g.race and syncs g.god())
+  // 2. Setup GameObj via TestContext helper (sets player/gov and syncs g.god())
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry);
   ctx.setup_game_obj(g, races.empire, 1);
@@ -125,7 +125,7 @@ int main() {
 
 1. **Use `TestContext` & `with_races()` / `with_galaxy()`**: Automatically handles in-memory database creation (`db(":memory:")`), table schema initialization (`initialize_schema(db)`), Player 1 `Deity` separation from mortal races (`2..4`), and provision of canonical solar systems with verified fog-of-war and referential invariants.
 2. **Use `TestShipBuilder`**: Populates test ships with canonical template parameters (`ShipTemplate`) rather than raw magic numbers.
-3. **Use `ctx.setup_game_obj(g, player, gov)`**: Guarantees that `g.race` is pre-populated, preventing null pointer crashes.
+3. **Use `ctx.setup_game_obj(g, player, gov)`**: Sets player/governor (appointing `gov` if absent) and syncs `g.god()` from `g.race().god()`.
 4. **Mutate via `ctx.em.mutate_*()`**: Scoped monadic mutations ensure automatic persistence upon lambda exit.
 5. **Clear cache before verifying disk persistence**: `ctx.em.clear_cache()` forces reload from SQLite to prove actual persistence.
 

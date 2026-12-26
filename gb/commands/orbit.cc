@@ -189,7 +189,7 @@ bool present_orbit_map(CommandArgs args, GameObj& g) {
   }
   const Place& where = *resolved;
   const OrbitViewport vp = compute_viewport(g, opts->path_arg.has_value());
-  const Race& race = *g.race;
+  const Race& race = g.race();
   GB::presentation::SightContext sight_ctx;
 
   GB::presentation::OrbitViewModel vm{

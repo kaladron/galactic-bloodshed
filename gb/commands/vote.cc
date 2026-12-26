@@ -18,7 +18,7 @@ GB::presentation::VoteViewModel
 tally_votes(GameObj& g, GB::presentation::VoteViewerRole role) {
   GB::presentation::VoteViewModel vm{
       .viewer_role = role,
-      .own_vote_go = g.race->votes(),
+      .own_vote_go = g.race().votes(),
   };
 
   vm.races.push_back(GB::presentation::project_race_view(
@@ -55,7 +55,7 @@ bool vote(CommandArgs args, GameObj& g) {
     if (g.god()) {
       return GB::presentation::VoteViewerRole::God;
     }
-    if (g.race->guest()) {
+    if (g.race().guest()) {
       return GB::presentation::VoteViewerRole::Guest;
     }
     return GB::presentation::VoteViewerRole::Mortal;

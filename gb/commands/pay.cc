@@ -35,7 +35,7 @@ bool pay(CommandArgs args, GameObj& g) {
   });
 
   warn_player(g.session_registry, g.entity_manager, who, Race::leader_id,
-              presentation::render_pay_recipient_telegram(g.race->name(),
+              presentation::render_pay_recipient_telegram(g.race().name(),
                                                           Playernum, amount));
   g.present(presentation::PayResult{
       .amount = amount,
@@ -43,10 +43,10 @@ bool pay(CommandArgs args, GameObj& g) {
       .recipient_name = alien_name,
   });
 
-  post(
-      g.entity_manager,
-      presentation::render_pay_news(g.race->name(), Playernum, alien_name, who),
-      NewsType::TRANSFER);
+  post(g.entity_manager,
+       presentation::render_pay_news(g.race().name(), Playernum, alien_name,
+                                     who),
+       NewsType::TRANSFER);
   return true;
 }
 

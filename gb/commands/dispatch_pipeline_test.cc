@@ -82,7 +82,6 @@ void test_role_no_guests() {
 
   // Non-guest race is allowed
   ctx.em.mutate_race(g.player(), [](Race& r) { r.set_role(RaceRole::Mortal); });
-  g.race = ctx.em.peek_race(g.player());
 
   g.out.str("");
   test::expect_true(GB::commands::dispatch_command(g, desc, "mock_no_guests"));
@@ -466,7 +465,7 @@ void test_edge_cases_and_socket_outbox() {
   GameObj g(ctx.em, registry);
   ctx.setup_game_obj(g, races.empire, 1);
 
-  // 1. player() == 0 sets g.race = nullptr and passes no_guests check
+  // 1. player() == 0 fails fast instead of passing no_guests open
   g.set_player(0);
   GB::commands::CommandDescriptor no_guest_desc{
       .name = "mock_player0",
@@ -474,9 +473,9 @@ void test_edge_cases_and_socket_outbox() {
       .scopes = GB::commands::AllowedScopes::any(),
       .handler = &mock_success_handler,
   };
-  test::expect_true(
-      GB::commands::dispatch_command(g, no_guest_desc, "mock_player0"));
-  test::expect_true(g.race == nullptr);
+  test::expect_throws<std::logic_error>([&]() {
+    (void)GB::commands::dispatch_command(g, no_guest_desc, "mock_player0");
+  });
   ctx.setup_game_obj(g, races.empire, 1);
 
   // 2. Missing star in star_control and FixedStar catches EntityNotFoundError
@@ -603,12 +602,13 @@ void test_json_dirty_entity_auto_emission() {
   test::expect_true(GB::commands::dispatch_command(g, ascii_cmd, "ascii_cmd"));
   test::expect_true(g.out.str().empty());
 
-  // 2. JSON mode with player == 0: tracking disabled
+  // 2. JSON mode with player == 0: fails fast without emitting output
   g.set_ui_mode(UiMode::JSON);
   g.set_player(0);
-  g.race = nullptr;
   g.out.clear();
-  test::expect_true(GB::commands::dispatch_command(g, ascii_cmd, "ascii_cmd"));
+  test::expect_throws<std::logic_error>([&]() {
+    (void)GB::commands::dispatch_command(g, ascii_cmd, "ascii_cmd");
+  });
   test::expect_true(g.out.str().empty());
   ctx.setup_game_obj(g, races.empire, 1);
 
@@ -1205,7 +1205,7 @@ void test_usage_error_and_command_args() {
     test::expect_true(registry.notifications.empty());
     test::expect_eq(ctx.em.peek_star(1)->AP(races.empire), 10U);
     test::expect_eq(ctx.em.peek_star(1)->gravity(), orig_gravity);
-    test::expect_ne(g.race, nullptr);
+    test::expect_eq(&g.race(), ctx.em.peek_race(races.empire));
   }
   g.set_ui_mode(UiMode::ASCII);
 

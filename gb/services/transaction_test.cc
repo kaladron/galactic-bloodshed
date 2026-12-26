@@ -274,7 +274,7 @@ void test_dispatch_rebinds_g_race_in_json_mode(TestContext& ctx) {
 
   auto& registry = get_test_session_registry();
 
-  // 1. Failed transactional command rebinds g.race for JSON do_prompt
+  // 1. Failed transactional command leaves g.race() valid for JSON do_prompt
   {
     GameObj g(ctx.em, registry);
     ctx.setup_game_obj(g, 5, 1);
@@ -292,12 +292,12 @@ void test_dispatch_rebinds_g_race_in_json_mode(TestContext& ctx) {
 
     test::expect_false(
         GB::commands::dispatch_command(g, fail_json_cmd, "mock_json_fail"));
-    test::expect_eq(g.race, ctx.em.peek_race(player_t{5}));
+    test::expect_eq(&g.race(), ctx.em.peek_race(player_t{5}));
     test::expect_contains(GB::presentation::do_prompt(g),
                           R"("race_name":"JsonRollbackRace")");
   }
 
-  // 2. Guest ReadOnlyError rollback rebinds g.race for JSON do_prompt
+  // 2. Guest ReadOnlyError rollback leaves g.race() valid for JSON do_prompt
   {
     GameObj g(ctx.em, registry);
     ctx.setup_game_obj(g, 6, 1);
@@ -315,12 +315,12 @@ void test_dispatch_rebinds_g_race_in_json_mode(TestContext& ctx) {
 
     test::expect_false(GB::commands::dispatch_command(g, guest_mutate_cmd,
                                                       "mock_guest_mutate"));
-    test::expect_eq(g.race, ctx.em.peek_race(player_t{6}));
+    test::expect_eq(&g.race(), ctx.em.peek_race(player_t{6}));
     test::expect_contains(GB::presentation::do_prompt(g),
                           R"("race_name":"JsonGuestRace")");
   }
 
-  // 3. Non-transactional cache-clearing command rebinds g.race
+  // 3. Non-transactional cache-clearing command leaves g.race() valid
   {
     GameObj g(ctx.em, registry);
     ctx.setup_game_obj(g, 5, 1);
@@ -338,7 +338,7 @@ void test_dispatch_rebinds_g_race_in_json_mode(TestContext& ctx) {
 
     test::expect_true(
         GB::commands::dispatch_command(g, clear_cache_cmd, "mock_clear_cache"));
-    test::expect_eq(g.race, ctx.em.peek_race(player_t{5}));
+    test::expect_eq(&g.race(), ctx.em.peek_race(player_t{5}));
     test::expect_contains(GB::presentation::do_prompt(g),
                           R"("race_name":"JsonRollbackRace")");
   }

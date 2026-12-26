@@ -134,8 +134,8 @@ struct SectorStats {
 SectorStats accumulate_statistics(GameObj& g, const SectorMap& smap) {
   SectorStats stats;
   const auto viewer = g.scope_context();
-  const bool can_see_crystals = viewer.can_see(g.race->discoveries().crystal ||
-                                               g.race->tech() >= TECH_CRYSTAL);
+  const bool can_see_crystals = viewer.can_see(g.race().discoveries().crystal ||
+                                               g.race().tech() >= TECH_CRYSTAL);
 
   for (const auto& sect : smap) {
     player_t p = sect.get_owner();
@@ -216,7 +216,7 @@ TopSectorLists find_top_sectors(GameObj& g, const SectorMap& smap,
             mode, tops.m_popn,
             {.coords = coords,
              .des = cond,
-             .value = maxsupport(*g.race, sect, planet.compatibility(*g.race),
+             .value = maxsupport(g.race(), sect, planet.compatibility(g.race()),
                                  planet.toxic())});
       }
     }

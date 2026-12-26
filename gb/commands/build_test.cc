@@ -284,7 +284,6 @@ void test_factory_all_classes_and_toxic_waste() {
   //    active_battery/retaliate.
   ctx.em.mutate_race(builder_player,
                      [](Race& r) { r.set_discovery(&TechDiscoveries::cloak); });
-  g.race = ctx.em.peek_race(builder_player);
 
   const auto& fac_tmpl = ship_template(ShipType::OTYPE_FACTORY);
   for (const auto& tmpl : ship_templates) {

@@ -65,7 +65,7 @@ parse_survey_location(GB::commands::CommandArgs args, GameObj& g) {
 // Helper: Survey planet sectors (detailed sector-by-sector view)
 bool survey_planet_sectors(GameObj& g, const Place& where,
                            const std::string& range_arg, bool all) {
-  const auto& race = *g.race;
+  const auto& race = g.race();
   const auto viewer = g.scope_context();
   const auto& star = *g.entity_manager.peek_star(where.snum);
   const auto& p = *g.entity_manager.peek_planet(where.snum, where.pnum);
@@ -148,7 +148,7 @@ bool survey_planet_sectors(GameObj& g, const Place& where,
 
 // Helper: Survey planet overview (conditions, stats, etc.)
 bool survey_planet_overview(GameObj& g, const Place& where) {
-  const auto& race = *g.race;
+  const auto& race = g.race();
   const auto viewer = g.scope_context();
   const auto& star = *g.entity_manager.peek_star(where.snum);
   const auto& p = *g.entity_manager.peek_planet(where.snum, where.pnum);
@@ -207,7 +207,7 @@ bool survey_planet_overview(GameObj& g, const Place& where) {
 
 // Helper: Survey star system
 bool survey_star(GameObj& g, const Place& where) {
-  const auto& race = *g.race;
+  const auto& race = g.race();
   const auto viewer = g.scope_context();
   const auto& star = *g.entity_manager.peek_star(where.snum);
   if (g.ui_mode() == UiMode::ASCII && !viewer.can_see_star(star)) {

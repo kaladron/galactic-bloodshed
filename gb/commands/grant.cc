@@ -21,12 +21,12 @@ bool grant(CommandArgs args, GameObj& g) {
 
   const governor_t gov{args.positive<governor_t::value_type>("governor")};
 
-  if (!g.race->has_governor(gov)) {
+  if (!g.race().has_governor(gov)) {
     g.out << "That governor is not active.\n";
     return false;
   }
 
-  const auto& race = *g.race;
+  const auto& race = g.race();
   const std::string_view what = args.word("target");
 
   if (what == "star") {

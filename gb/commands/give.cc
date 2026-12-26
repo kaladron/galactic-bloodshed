@@ -22,7 +22,7 @@ bool give(CommandArgs args, GameObj& g) {
   try {
     bool ok = false;
     g.entity_manager.with_race(who, [&](const Race& alien) {
-      const auto& race = *g.race;
+      const auto& race = g.race();
       if (alien.guest() && !race.god()) {
         g.out << "You can't give this player anything.\n";
         return;

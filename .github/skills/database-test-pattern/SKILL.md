@@ -54,7 +54,7 @@ void test_something() {
 - **Galaxy & Race Archetypes**: `ctx.with_galaxy()` provisions 3 two-planet star systems (`Sol`, `Vega`, `Antares`) with Player 1 seeded as the disembodied `Deity` (`RaceRole::God`) and zero mortal colonies or omniscient exploration cheats; `ctx.with_races()` populates three mortal archetypes (`races.newcomer` = 2, `races.nomad` = 3, `races.empire` = 4) constructed via `EnrollmentService` and persisted via `EntityManager::create_race()` (which auto-seeds matching `block` and `power` entries).
 - **Populated Planets**: `ctx.with_populated_planet(snum, pnum, owner, popn)` colonizes and seeds population on a planet sector while keeping planet and sectormap populations synchronized.
 - **`TestShipBuilder`**: Fluent builder with canonical `ShipTemplate` defaults (armor, crew capacity, cargo, weapons, speed), eliminating magic numbers in test setups.
-- **`ctx.setup_game_obj(g, player, gov)`**: Sets player, governor, assigns `g.race = ctx.em.peek_race(player)`, and syncs `g.god()` from `g.race->god()`.
+- **`ctx.setup_game_obj(g, player, gov)`**: Sets player and governor (appointing `gov` if absent) and syncs `g.god()` from `g.race().god()`.
 - **Command Dispatch & AP Assertions**: `ctx.assert_dispatch_success(...)` and `ctx.assert_dispatch_rejected(...)` automatically verify action point deductions and rollbacks.
 
 ---
@@ -143,7 +143,7 @@ const TestRaces races = ctx.with_races();
 
 auto& registry = get_test_session_registry();
 GameObj g(ctx.em, registry);
-ctx.setup_game_obj(g, races.empire, 1);  // Sets player 4, gov 1, g.race, and syncs g.god()
+ctx.setup_game_obj(g, races.empire, 1);  // Sets player 4, gov 1, and syncs g.god()
 g.set_scope_planet(1, 1);
 
 // Dispatch through command descriptor or TestContext
@@ -155,7 +155,7 @@ const auto* planet = ctx.em.peek_planet(1, 1);
 test::expect_eq(planet->popn(), expected);
 ```
 
-Forgetting to set `g.race` is a common bug when setting up `GameObj` manually — `ctx.setup_game_obj(g, player, gov)` guarantees `g.race` and `g.god()` are synchronized.
+`ctx.setup_game_obj(g, player, gov)` ensures the governor exists and `g.god()` stays synchronized with `g.race()` (which re-peeks through `entity_manager` and fails fast when `player() <= 0`).
 
 ## Standard Galaxy & Race Archetype Fixtures (`with_galaxy()` / `with_races()`)
 
@@ -206,7 +206,7 @@ ninja -C build commandname_test
 - ❌ Pointing `Database` at a real on-disk path in a test.
 - ❌ Skipping `em.clear_cache()` when claiming a persistence guarantee.
 - ❌ Building entities by directly manipulating `EntityManager` internals instead of going through repositories or `TestContext` builders.
-- ❌ Forgetting `g.race = em.peek_race(g.player());` after constructing `GameObj` (use `ctx.setup_game_obj(g, player, gov)`).
+- ❌ Leaving `GameObj` unbound (`player() == 0`) or forgetting to sync `g.god()` (use `ctx.setup_game_obj(g, player, gov)`).
 - ❌ Sharing one `Database` or `TestContext` across unrelated test cases.
 
 ## Checklist

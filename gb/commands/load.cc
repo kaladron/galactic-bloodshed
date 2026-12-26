@@ -144,7 +144,7 @@ bool dispatch_cargo_transfer(Ship& s, char commod, std::int64_t amt,
     }
   }
 
-  const auto& race = *g.race;
+  const auto& race = g.race();
   if (dock_ctx->is_docked_to_ship) {
     dispatch_ship_to_ship_transfer(s, cargo, amt, race, g);
   } else if (dispatch_planet_transfer(s, cargo, amt, race, g)) {

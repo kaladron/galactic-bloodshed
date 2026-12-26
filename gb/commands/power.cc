@@ -71,7 +71,7 @@ bool power(CommandArgs args, GameObj& g) {
                        : std::optional<player_t>{
                              require_active_player(g, args.word("player"))};
 
-  const auto* race = g.race;
+  const auto* race = &g.race();
   PowerViewModel vm{
       .show_rank_header = !target_player.has_value(),
       .is_god = race->god(),

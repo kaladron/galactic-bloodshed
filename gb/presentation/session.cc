@@ -44,12 +44,11 @@ SessionView build_session_view(const GameObj& g) {
           },
   };
 
-  if (g.race != nullptr) {
-    view.race_name = g.race->name();
-    const auto& gov = g.race->governor(governor);
-    view.governor_name = gov.name;
-    view.toggles = gov.toggle;
-  }
+  const Race& race = g.race();
+  view.race_name = race.name();
+  const auto& gov = race.governor(governor);
+  view.governor_name = gov.name;
+  view.toggles = gov.toggle;
 
   if (const auto* state = g.entity_manager.peek_server_state();
       state != nullptr) {

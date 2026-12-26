@@ -107,7 +107,6 @@ void test_insurgency_happy_path_success() {
   ctx.em.mutate_planet(1, 2, [&](Planet& p) {
     p.admin_override_colony_demographics(instigator, {.popn = max_pop});
   });
-  g.race = ctx.em.peek_race(instigator);
   g.out.str("");
   ctx.assert_dispatch_success(g, "insurgency 3 100", 10);
   std::println(std::cout, "    ✓ Insurgency success path verified");

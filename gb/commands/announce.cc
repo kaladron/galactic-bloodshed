@@ -21,7 +21,7 @@ bool emit_communication(GB::presentation::AnnounceMode mode,
   const GB::presentation::AnnounceResult result{
       .mode = mode,
       .sender =
-          GB::presentation::format_sender_tag(*g.race, playernum, governor),
+          GB::presentation::format_sender_tag(g.race(), playernum, governor),
       .message = std::string{args.rest_text()},
   };
   const auto msg = GB::presentation::render_announce_dispatch_message(result);

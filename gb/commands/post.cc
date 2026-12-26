@@ -16,7 +16,7 @@ namespace GB::commands {
 
 bool post_bulletin(CommandArgs args, GameObj& g) {
   const auto sender =
-      GB::presentation::format_sender_tag(*g.race, g.player(), g.governor());
+      GB::presentation::format_sender_tag(g.race(), g.player(), g.governor());
   const std::string_view body = args.rest_text();
   post(g.entity_manager, std::format("{}: {}\n", sender, body),
        NewsType::ANNOUNCE);

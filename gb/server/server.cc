@@ -608,9 +608,7 @@ void Server::process_command(GameObj& g, std::string_view command_line) {
         g.out.append(GB::presentation::do_prompt(g));
       }
     }
-    g.race = nullptr;
   } catch (const std::exception& e) {
-    g.race = nullptr;
     GB::log::fatal(
         "Unhandled exception in command execution: player={} governor={} {} "
         "raw_command=\"{}\": {}",

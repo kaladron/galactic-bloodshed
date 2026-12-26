@@ -273,6 +273,33 @@ void test_find_and_resolve_active_player() {
   test::expect_contains(g.out.str(), "That player has dissolved.");
 }
 
+void test_race_accessor_and_reconcile() {
+  TestContext ctx;
+  const auto races = ctx.with_races();
+
+  auto& registry = get_test_session_registry();
+  GameObj g(ctx.em, registry);
+  ctx.setup_game_obj(g, races.empire, governor_t{1});
+
+  // g.race() and current_governor() stay valid across mutations and cache clear
+  const std::string gov_name = g.current_governor().name;
+  test::expect_eq(&g.race(), ctx.em.peek_race(races.empire));
+  ctx.em.mutate_race(races.empire, [](Race& r) { r.set_tech(77.5); });
+  ctx.em.clear_cache();
+  test::expect_eq(&g.race(), ctx.em.peek_race(races.empire));
+  test::expect_eq(g.race().tech(), 77.5);
+  test::expect_eq(g.current_governor().name, gov_name);
+
+  // Unbound / non-positive player IDs fail fast instead of returning null or
+  // Active
+  for (const player_t bad_player : {player_t{0}, player_t{-1}}) {
+    g.set_player(bad_player);
+    test::expect_throws<std::logic_error>([&]() { (void)g.race(); });
+    test::expect_throws<std::logic_error>(
+        [&]() { (void)g.reconcile_session(); });
+  }
+}
+
 }  // namespace
 
 int main() {
@@ -290,6 +317,7 @@ int main() {
   test_validate_commandable();
   test_ship_orbit_enclosing_star();
   test_find_and_resolve_active_player();
+  test_race_accessor_and_reconcile();
 
   std::println(std::cout, "✓ gameobj_ap_test passed!");
   return 0;

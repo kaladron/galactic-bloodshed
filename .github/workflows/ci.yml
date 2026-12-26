@@ -46,7 +46,7 @@ jobs:
       - name: Check readonly iterator usage
         run: |
           if find gb -type f \( -name '*.cc' -o -name '*.cppm' -o -name '*.h' \) \
-            -exec grep -nHE 'const (RaceList|StarList|PlanetList|CommodList)\b' {} +; then
+            -exec grep -nHE 'const (RaceList|StarList|PlanetList|CommodList)([^[:alnum:]_:]|$)' {} +; then
             echo "❌ Read-only entity iteration should use XxxList::readonly(...), not const XxxList."
             echo ""
             echo "Update the matching loops to use one of:"

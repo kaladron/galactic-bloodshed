@@ -350,11 +350,25 @@ void EntityManager::release_ship(shipnum_t num) {
   if (ship_refcount.contains(num)) return;
   auto it = std::ranges::find(pending_ship_deletions_, num);
   if (it != pending_ship_deletions_.end()) {
-    ship_cache.erase(num);
+    retire_cached_ship(num);
     if (!is_deferred_write()) {
       pending_ship_deletions_.erase(it);
       commit_ship_deletion(num);
     }
+  }
+}
+
+void EntityManager::retire_cached_ship(shipnum_t num) {
+  auto node = ship_cache.extract(num);
+  if (node.empty()) return;
+  if (active_transactions_ > 0 || deferred_write_depth_ > 0) {
+    retired_ships_.push_back(std::move(node.mapped()));
+  }
+}
+
+void EntityManager::reclaim_retired_ships() noexcept {
+  if (active_transactions_ == 0 && deferred_write_depth_ == 0) {
+    retired_ships_.clear();
   }
 }
 
@@ -378,6 +392,10 @@ EntityHandle<Ship> EntityManager::create_ship(std::unique_ptr<Ship> ship) {
   // Get next available ship number if not explicitly specified
   shipnum_t num =
       ship->number() != 0 ? ship->number() : storage_->ships.next_ship_number();
+  if (ship_cache.contains(num)) {
+    throw std::logic_error(
+        std::format("create_ship: ship #{} is already cached", num));
+  }
   ship->set_number(num);
 
   // Save immediately to database before mutating in-memory caches
@@ -389,7 +407,7 @@ EntityHandle<Ship> EntityManager::create_ship(std::unique_ptr<Ship> ship) {
     dirty_entities_.ships.insert(num);
   }
 
-  ship_cache.insert_or_assign(num, std::move(ship));
+  ship_cache.emplace(num, std::move(ship));
   return get_ship(num);
 }
 
@@ -1011,7 +1029,7 @@ void EntityManager::flush_all() {
   }
 
   for (shipnum_t num : pending_ship_deletions_) {
-    ship_cache.erase(num);
+    retire_cached_ship(num);
     storage_->ships.delete_ship(num);
   }
   clear_pending_ship_deletions();
@@ -1049,6 +1067,8 @@ void EntityManager::clear_cache() {
   if (server_state_refcount == 0) {
     server_state_cache.reset();
   }
+
+  reclaim_retired_ships();
 }
 
 // Business logic operations
@@ -1480,6 +1500,7 @@ void EntityManager::purge_all_telegrams() {
 EntityManager::Transaction::Transaction(EntityManager& em)
     : em_(&em), active_(true) {
   em_->storage_->db.begin_transaction();
+  ++em_->active_transactions_;
 }
 
 EntityManager::Transaction::~Transaction() {
@@ -1495,16 +1516,19 @@ void EntityManager::Transaction::commit() {
   if (active_) {
     em_->storage_->db.commit();
     active_ = false;
+    --em_->active_transactions_;
+    em_->reclaim_retired_ships();
   }
 }
 
 void EntityManager::Transaction::rollback() {
   if (active_) {
+    active_ = false;
+    --em_->active_transactions_;
     em_->storage_->db.rollback();
     em_->clear_pending_ship_deletions();
     em_->pending_commod_deletions_.clear();
     em_->clear_cache();
-    active_ = false;
   }
 }
 
@@ -1546,11 +1570,11 @@ void EntityManager::DeferredWriteScope::commit() {
 
 void EntityManager::DeferredWriteScope::rollback() {
   if (!committed_) {
+    committed_ = true;
     em_->deferred_write_depth_--;
     em_->clear_pending_ship_deletions();
     em_->pending_commod_deletions_.clear();
     em_->clear_cache();
-    committed_ = true;
   }
 }
 
@@ -1564,7 +1588,7 @@ void EntityManager::drain_pending_deletions() {
                            "commodity");
 
   for (shipnum_t num : pending_ship_deletions_) {
-    ship_cache.erase(num);
+    retire_cached_ship(num);
     if (!is_deferred_write()) {
       commit_ship_deletion(num);
     }

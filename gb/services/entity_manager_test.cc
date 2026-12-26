@@ -770,6 +770,24 @@ void test_entity_manager_create_ship() {
   test::expect_throws<std::invalid_argument>(
       [&]() { em.create_ship(std::unique_ptr<Ship>{nullptr}); });
 
+  // Explicit-ID create_ship rejects an already-cached ship without
+  // invalidating existing pointers or overwriting the database row.
+  {
+    auto dup =
+        ShipFactory::create_from_template(ShipType::STYPE_POD, player_t{2});
+    test::expect_true(dup->set_number(battle_num));
+    dup->set_name("Duplicate");
+    test::expect_throws<std::logic_error>(
+        [&]() { (void)em.create_ship(std::move(dup)); });
+    test::expect_eq(em.peek_ship(battle_num), peek_battle);
+    test::expect_eq(peek_battle->type(), ShipType::STYPE_BATTLE);
+    JsonStore store(ctx.db);
+    ShipRepository ships(store);
+    const auto persisted = ships.find_ship(battle_num);
+    test::expect_true(persisted != nullptr);
+    test::expect_eq(persisted->type(), ShipType::STYPE_BATTLE);
+  }
+
   std::println(std::cout,
                "  ✓ create_ship allocated ID and persisted successfully");
 }
@@ -1637,6 +1655,114 @@ void test_entity_manager_create_and_seed_gateways() {
                "  ✓ EntityManager create/seed gateways verified successfully");
 }
 
+void test_entity_manager_retired_ships() {
+  TestContext ctx;
+  const TestRaces races = ctx.with_races();
+  EntityManager& em = ctx.em;
+  JsonStore store(ctx.db);
+  ShipRepository ships(store);
+
+  const auto make_ship = [&](std::string_view name) {
+    return TestShipBuilder(em, ShipType::STYPE_POD)
+        .owned_by(races.empire, governor_t{1})
+        .in_star_orbit(starnum_t{1})
+        .named(name)
+        .build();
+  };
+
+  // 1. Outside Transaction and DeferredWriteScope, destroyed ships are freed
+  //    immediately rather than retained.
+  const shipnum_t unscoped_id = make_ship("Unscoped");
+  em.mutate_ship(unscoped_id, [&](Ship& s) { em.destroy_ship(s); });
+  test::expect_eq(em.retired_ship_count(), 0u);
+  test::expect_true(ships.find_ship(unscoped_id) == nullptr);
+
+  // 2. Inside a Transaction (including after moving the Transaction), evicted
+  //    Ship storage stays alive even across clear_cache() and ID reuse, while
+  //    cache/DB lookups treat it as deleted, until commit() reclaims it.
+  const shipnum_t doomed_id = make_ship("Doomed");
+  const shipnum_t barrier_id = make_ship("BarrierShip");
+  const shipnum_t uncached_id = make_ship("UncachedShip");
+  {
+    auto txn = em.begin_transaction();
+    const Ship* doomed_ptr = em.peek_ship(doomed_id);
+    em.mutate_ship(doomed_id, [&](Ship& s) { em.destroy_ship(s); });
+    test::expect_eq(em.retired_ship_count(), 1u);
+    test::expect_false(doomed_ptr->alive());
+    test::expect_eq(doomed_ptr->name(), "Doomed");
+    test::expect_throws<EntityNotFoundError>(
+        [&]() { (void)em.peek_ship(doomed_id); });
+    test::expect_true(ships.find_ship(doomed_id) == nullptr);
+
+    em.clear_cache();
+    test::expect_eq(em.retired_ship_count(), 1u);
+    test::expect_false(doomed_ptr->alive());
+
+    auto replacement =
+        ShipFactory::create_from_template(ShipType::STYPE_POD, races.empire);
+    test::expect_true(replacement->set_number(doomed_id));
+    replacement->set_name("Reborn");
+    (void)em.create_ship(std::move(replacement));
+    const Ship* reborn_ptr = em.peek_ship(doomed_id);
+    test::expect_ne(reborn_ptr, doomed_ptr);
+    test::expect_true(reborn_ptr->alive());
+    test::expect_eq(reborn_ptr->name(), "Reborn");
+    test::expect_false(doomed_ptr->alive());
+
+    // Inner DeletionBarrier retains a cached evicted ship and ignores an
+    // uncached ship evicted directly from SQLite.
+    const Ship* barrier_ptr = em.peek_ship(barrier_id);
+    {
+      auto barrier = em.create_deletion_barrier();
+      em.delete_ship(barrier_id);
+      em.delete_ship(uncached_id);
+    }
+    test::expect_eq(em.retired_ship_count(), 2u);
+    test::expect_eq(barrier_ptr->name(), "BarrierShip");
+
+    auto moved_txn = std::move(txn);
+    test::expect_eq(em.retired_ship_count(), 2u);
+    moved_txn.commit();
+  }
+  test::expect_eq(em.retired_ship_count(), 0u);
+
+  // 3. Transaction::rollback() reclaims retired ships and restores the DB row.
+  const shipnum_t rollback_id = make_ship("RollbackShip");
+  {
+    auto txn = em.begin_transaction();
+    const Ship* ptr = em.peek_ship(rollback_id);
+    em.mutate_ship(rollback_id, [&](Ship& s) { em.destroy_ship(s); });
+    test::expect_eq(em.retired_ship_count(), 1u);
+    test::expect_false(ptr->alive());
+    txn.rollback();
+  }
+  test::expect_eq(em.retired_ship_count(), 0u);
+  test::expect_true(em.peek_ship(rollback_id)->alive());
+
+  // 4. Nested DeferredWriteScope retains retired ships until the outermost
+  //    scope finishes (both rollback and commit paths).
+  const shipnum_t deferred_id = make_ship("DeferredShip");
+  {
+    auto outer = em.create_deferred_write_scope();
+    const Ship* ptr = em.peek_ship(deferred_id);
+    {
+      auto inner = em.create_deferred_write_scope();
+      em.mutate_ship(deferred_id, [&](Ship& s) { em.destroy_ship(s); });
+      test::expect_eq(em.retired_ship_count(), 1u);
+      em.clear_cache();
+      test::expect_eq(em.retired_ship_count(), 1u);
+      inner.rollback();
+    }
+    test::expect_eq(em.retired_ship_count(), 1u);
+    test::expect_false(ptr->alive());
+    outer.commit();
+  }
+  test::expect_eq(em.retired_ship_count(), 0u);
+
+  std::println(std::cout,
+               "  ✓ Retired ships stay alive for enclosing transaction/scope");
+}
+
 int main() {
   test_entity_manager_basic();
   test_entity_manager_caching();
@@ -1667,6 +1793,7 @@ int main() {
   test_entity_manager_mutation_tracking();
   test_entity_manager_read_only_scope();
   test_entity_manager_create_and_seed_gateways();
+  test_entity_manager_retired_ships();
 
   static_assert(!std::is_copy_constructible_v<EntityHandle<Star>>);
   static_assert(!std::is_copy_assignable_v<EntityHandle<Star>>);

@@ -402,10 +402,15 @@ export class EntityManager {
   std::unordered_map<ShipType, int> ship_exam_refcount;
   int global_universe_refcount = 0;
   int server_state_refcount = 0;
+  int active_transactions_ = 0;
   int deferred_write_depth_ = 0;
   bool deletion_barrier_active_ = false;
   std::vector<shipnum_t> pending_ship_deletions_;
   std::unordered_map<shipnum_t, ShipContactSnapshot> pending_deleted_ships_;
+  // Retains evicted Ship instances until all enclosing Transaction and
+  // DeferredWriteScope scopes end so in-flight const Ship* reads cannot
+  // use-after-free after destroy_ship().
+  std::vector<std::unique_ptr<Ship>> retired_ships_;
   std::vector<commodnum_t> pending_commod_deletions_;
   bool tracking_mutations_{false};
   DirtyEntitySet dirty_entities_;
@@ -713,6 +718,9 @@ public:
   [[nodiscard]] bool is_deferred_write() const noexcept {
     return deferred_write_depth_ > 0;
   }
+  [[nodiscard]] std::size_t retired_ship_count() const noexcept {
+    return retired_ships_.size();
+  }
 
   void begin_mutation_tracking() noexcept {
     tracking_mutations_ = true;
@@ -851,6 +859,8 @@ private:
   [[nodiscard]] std::vector<shipnum_t>
   reconcile_ship_query(std::vector<shipnum_t> ids, Pred&& matches) const;
   void commit_ship_deletion(shipnum_t num);
+  void retire_cached_ship(shipnum_t num);
+  void reclaim_retired_ships() noexcept;
   void clear_pending_ship_deletions() noexcept {
     pending_ship_deletions_.clear();
     pending_deleted_ships_.clear();

@@ -353,7 +353,8 @@ int main() {
     // Initial pre-login state: only PreLoginPrefs exist, and identity/scope
     // accessors fail fast until authenticate() runs.
     const Session& const_session = *session;
-    test::expect_false(session->connected());
+    test::expect_false(session->authenticated());
+    test::expect_false(session->is_active());
     test::expect_false(session->is_disconnected());
     test::expect_true(session->ui_mode() == UiMode::ASCII);
     test::expect_false(session->color());
@@ -398,7 +399,8 @@ int main() {
     for (const player_t bad_player : {player_t{0}, player_t{-1}}) {
       test::expect_throws<std::invalid_argument>(
           [&]() { (void)session->authenticate(bad_player, 1, false); });
-      test::expect_false(session->connected());
+      test::expect_false(session->authenticated());
+      test::expect_false(session->is_active());
       test::expect_true(session->ui_mode() == UiMode::JSON);
       test::expect_true(session->color());
       test::expect_throws<std::bad_variant_access>(
@@ -425,7 +427,8 @@ int main() {
     session->game_obj().set_scope_planet(4, 5);
     session->touch();
 
-    test::expect_true(session->connected());
+    test::expect_true(session->authenticated());
+    test::expect_true(session->is_active());
     test::expect_eq(session->player().value, 2);
     test::expect_eq(session->governor().value, 3);
     test::expect_true(session->god());
@@ -514,6 +517,8 @@ int main() {
     // Graceful disconnect (idempotent)
     session->disconnect();
     test::expect_true(session->is_disconnected());
+    test::expect_true(session->authenticated());
+    test::expect_false(session->is_active());
     test::expect_false(session->has_pending_output());
     bytes = client_socket.read_some(asio::buffer(read_buf));
     test::expect_eq(std::string(read_buf.data(), bytes), "Final goodbye\n");
@@ -609,6 +614,8 @@ int main() {
     io.poll();
 
     test::expect_true(session->is_disconnected());
+    test::expect_false(session->authenticated());
+    test::expect_false(session->is_active());
     test::expect_false(session->has_pending_input());
     std::println(std::cout,
                  "✓ Oversized command (> MAX_COMMAND_LEN) disconnects client");

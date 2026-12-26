@@ -35,7 +35,7 @@ void Session::start() {
 }
 
 GameObj& Session::authenticate(player_t player, governor_t governor, bool god) {
-  if (connected()) {
+  if (authenticated()) {
     throw std::logic_error("Session is already authenticated");
   }
   if (player <= 0) {

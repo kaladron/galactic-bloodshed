@@ -86,8 +86,17 @@ public:
   }
 
   // Connection state
-  [[nodiscard]] bool connected() const noexcept {
+  /// Check if this session has completed authentication and owns a `GameObj`.
+  /// Remains true after `disconnect()` until the session is reaped so departure
+  /// logging and Deity-departure broadcasts can inspect its identity.
+  [[nodiscard]] bool authenticated() const noexcept {
     return std::holds_alternative<GameObj>(state_);
+  }
+
+  /// Check if this session is both authenticated and still open (not
+  /// disconnected / awaiting reap).
+  [[nodiscard]] bool is_active() const noexcept {
+    return !disconnected_ && authenticated();
   }
 
   /// Transitions an unauthenticated session to an authenticated `GameObj`,

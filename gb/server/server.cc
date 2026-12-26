@@ -251,11 +251,11 @@ void Server::check_idle_sessions(std::chrono::steady_clock::time_point now) {
   for (auto& session : sessions_) {
     if (session->is_disconnected()) continue;
     const std::chrono::seconds timeout =
-        session->connected() ? std::chrono::seconds{IDLE_TIMEOUT}
-                             : LOGIN_TIMEOUT;
+        session->authenticated() ? std::chrono::seconds{IDLE_TIMEOUT}
+                                 : LOGIN_TIMEOUT;
     if ((now - session->last_time()) > timeout) {
       GB::log::info("Disconnecting idle {} session (timeout)",
-                    session->connected() ? "connected" : "unauthenticated");
+                    session->authenticated() ? "connected" : "unauthenticated");
       session->send("Connection timed out due to inactivity.\n");
       session->disconnect();
     }
@@ -309,7 +309,7 @@ void Server::process_commands() {
         session->use_quota();
         // Do not extend the login timeout on pre-auth commands such as
         // `protocol json`; refresh last_time() once authenticated.
-        if (session->connected()) {
+        if (session->authenticated()) {
           session->touch();
         }
 
@@ -338,8 +338,7 @@ void Server::notify_race(player_t race, const std::string& message) {
   if (update_in_progress()) return;
   if (stage_race_notification(race, message)) return;
   for (auto& session : sessions_) {
-    if (!session->is_disconnected() && session->connected() &&
-        session->real_player() == race) {
+    if (session->is_active() && session->real_player() == race) {
       session->send(message);
     }
   }
@@ -352,8 +351,8 @@ bool Server::notify_player(player_t race, governor_t gov,
   if (stage_player_notification(race, gov, message)) return true;
   bool delivered = false;
   for (auto& session : sessions_) {
-    if (!session->is_disconnected() && session->connected() &&
-        session->real_player() == race && session->real_governor() == gov) {
+    if (session->is_active() && session->real_player() == race &&
+        session->real_governor() == gov) {
       session->send(message);
       delivered = true;
     }
@@ -379,7 +378,7 @@ void Server::evict_matching_sessions(player_t race,
     return p == race && (!gov.has_value() || g == *gov);
   };
   for (auto& session : sessions_) {
-    if (session->is_disconnected() || !session->connected()) continue;
+    if (!session->is_active()) continue;
     if (!matches(session->real_player(), session->real_governor()) &&
         !matches(session->player(), session->governor())) {
       continue;
@@ -409,7 +408,7 @@ void Server::flush_all() {
 
 void Server::reconcile_connected_scopes() {
   for (auto& session : sessions_) {
-    if (!session->is_disconnected() && session->connected()) {
+    if (session->is_active()) {
       session->game_obj().reconcile_scope();
     }
   }
@@ -417,7 +416,7 @@ void Server::reconcile_connected_scopes() {
 
 void Server::sync_race_god(player_t race, bool god) {
   for (auto& session : sessions_) {
-    if (session->is_disconnected() || !session->connected()) continue;
+    if (!session->is_active()) continue;
     if (session->real_player() != race) continue;
     session->game_obj().sync_god_from_race(god);
   }
@@ -425,8 +424,8 @@ void Server::sync_race_god(player_t race, bool god) {
 
 bool Server::is_connected(player_t race, governor_t gov) const {
   for (const auto& session : sessions_) {
-    if (!session->is_disconnected() && session->connected() &&
-        session->real_player() == race && session->real_governor() == gov) {
+    if (session->is_active() && session->real_player() == race &&
+        session->real_governor() == gov) {
       return true;
     }
   }
@@ -435,9 +434,8 @@ bool Server::is_connected(player_t race, governor_t gov) const {
 
 bool Server::is_emulated(player_t race, governor_t gov) const {
   for (const auto& session : sessions_) {
-    if (!session->is_disconnected() && session->connected() &&
-        session->is_emulating() && session->player() == race &&
-        session->governor() == gov) {
+    if (session->is_active() && session->is_emulating() &&
+        session->player() == race && session->governor() == gov) {
       return true;
     }
   }
@@ -447,8 +445,7 @@ bool Server::is_emulated(player_t race, governor_t gov) const {
 void Server::restore_emulators(player_t race, governor_t gov,
                                std::string_view reason) {
   for (auto& session : sessions_) {
-    if (session->is_disconnected() || !session->connected() ||
-        !session->is_emulating()) {
+    if (!session->is_active() || !session->is_emulating()) {
       continue;
     }
     if (session->player() != race || session->governor() != gov) continue;
@@ -469,7 +466,7 @@ void Server::restore_emulators(player_t race, governor_t gov,
 std::vector<SessionInfo> Server::get_connected_sessions() const {
   std::vector<SessionInfo> result;
   for (const auto& session : sessions_) {
-    if (!session->is_disconnected() && session->connected()) {
+    if (session->is_active()) {
       result.push_back({.player = session->real_player(),
                         .governor = session->real_governor(),
                         .snum = session->snum(),
@@ -493,7 +490,7 @@ void Server::reap_disconnected_sessions() {
 
   std::erase_if(sessions_, [&](const auto& session) {
     if (!session->is_disconnected()) return false;
-    if (session->connected()) {
+    if (session->authenticated()) {
       const player_t real_p = session->real_player();
       const governor_t real_g = session->real_governor();
       if (session->is_emulating()) {
@@ -541,10 +538,10 @@ bool Server::do_command(Session& session, std::string_view comm) {
     session.set_ui_mode(UiMode::ASCII);
     return true;
   }
-  if (!session.connected()) {
+  if (!session.authenticated()) {
     try {
       check_connect(session, comm);
-      if (!session.connected()) {
+      if (!session.authenticated()) {
         session.send("Goodbye!\n");
         return false;
       }
@@ -553,7 +550,7 @@ bool Server::do_command(Session& session, std::string_view comm) {
       g.out.clear();
       check_for_telegrams(g);
     } catch (const std::exception& e) {
-      if (session.connected()) {
+      if (session.authenticated()) {
         GB::log::fatal("Unhandled exception during login handshake: player={} "
                        "governor={}: {}",
                        session.player(), session.governor(), e.what());

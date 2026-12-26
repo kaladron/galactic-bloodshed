@@ -85,13 +85,13 @@ void test_check_connect_failure() {
 
   // 1. Invalid argument count
   check_connect(*session1, "only_one");
-  test::expect_false(session1->connected());
+  test::expect_false(session1->authenticated());
 
   // 2. Non-existent credentials
   asio::ip::tcp::socket socket2(io);
   auto session2 = Session::create(std::move(socket2), ctx.em, registry);
   check_connect(*session2, "wrong password");
-  test::expect_false(session2->connected());
+  test::expect_false(session2->authenticated());
   test::expect_contains(session2->pending_output(), "Connection refused.");
 
   // 3. Dissolved empire credentials rejected at login
@@ -103,7 +103,7 @@ void test_check_connect_failure() {
   asio::ip::tcp::socket socket3(io);
   auto session3 = Session::create(std::move(socket3), ctx.em, registry);
   check_connect(*session3, "deadpass deadgov");
-  test::expect_false(session3->connected());
+  test::expect_false(session3->authenticated());
   test::expect_contains(session3->pending_output(), "Connection refused.");
 }
 
@@ -129,7 +129,7 @@ void test_check_connect_duplicate_session_rejection() {
   auto session = Session::create(std::move(socket), ctx.em, busy_registry);
 
   check_connect(*session, "raceword govword");
-  test::expect_false(session->connected());
+  test::expect_false(session->authenticated());
   test::expect_throws<std::bad_variant_access>(
       [&]() { (void)session->game_obj(); });
   test::expect_contains(session->pending_output(), "Connection refused.");
@@ -159,7 +159,7 @@ void test_check_connect_success_and_clamping() {
 
   check_connect(*session, "raceword govword");
 
-  test::expect_true(session->connected());
+  test::expect_true(session->authenticated());
   test::expect_eq(session->player(), races.empire);
   test::expect_eq(session->governor(), governor_t{1});
   test::expect_eq(session->snum(), starnum_t{1});
@@ -194,7 +194,7 @@ void test_check_connect_success_and_clamping() {
   auto session_void =
       Session::create(std::move(socket_void), ctx.em, empty_reg);
   check_connect(*session_void, "raceword govword");
-  test::expect_true(session_void->connected());
+  test::expect_true(session_void->authenticated());
   test::expect_eq(session_void->level(), ScopeLevel::LEVEL_STAR);
   test::expect_eq(session_void->snum(), starnum_t{4});
   test::expect_eq(session_void->pnum(), planetnum_t{0});
@@ -236,7 +236,7 @@ void test_check_connect_json_mode() {
   auto session = Session::create(std::move(socket), ctx.em, registry);
 
   check_connect(*session, "raceword govword json");
-  test::expect_true(session->connected());
+  test::expect_true(session->authenticated());
   test::expect_true(session->ui_mode() == UiMode::JSON);
 
   // Verify race login time updated in database
@@ -302,7 +302,7 @@ void test_check_connect_deity_arrival_broadcast() {
     asio::ip::tcp::socket socket1(io);
     auto session1 = Session::create(std::move(socket1), ctx.em, registry);
     check_connect(*session1, "godword govword");
-    test::expect_true(session1->connected());
+    test::expect_true(session1->authenticated());
     test::expect_true(session1->god());
     test::expect_true(
         registry.has_received(player_t{2}, "has entered the universe"));
@@ -322,7 +322,7 @@ void test_check_connect_deity_arrival_broadcast() {
     asio::ip::tcp::socket socket2(io);
     auto session2 = Session::create(std::move(socket2), ctx.em, registry);
     check_connect(*session2, "mortalword govword");
-    test::expect_true(session2->connected());
+    test::expect_true(session2->authenticated());
     test::expect_false(session2->god());
     test::expect_false(
         registry.has_received(player_t{1}, "has entered the universe"));

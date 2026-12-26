@@ -57,7 +57,7 @@ void test_enslave_happy_path() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, enslaver, governor_t{1});
   ctx.setup_game_obj(g, enslaver, 1);
   g.set_scope_univ();
 
@@ -92,7 +92,7 @@ void test_enslave_repulsed_and_json() {
       .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, enslaver, governor_t{1});
   ctx.setup_game_obj(g, enslaver, 1);
   g.set_scope_univ();
 
@@ -125,7 +125,7 @@ void test_enslave_insufficient_ap() {
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(enslaver, 0); });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, enslaver, governor_t{1});
   ctx.setup_game_obj(g, enslaver, 1);
   g.set_scope_univ();
 
@@ -143,7 +143,7 @@ void test_enslave_role_rejection() {
   TestWorldBuilder(ctx).add_race("GuestEnslaver", 100.0, true, guest_player);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, guest_player, governor_t{1});
   ctx.setup_game_obj(g, guest_player, 1);
   g.set_scope_univ();
 
@@ -158,7 +158,7 @@ void test_enslave_domain_errors() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, enslaver, governor_t{1});
   ctx.setup_game_obj(g, enslaver, 1);
   g.set_scope_univ();
 
@@ -247,7 +247,7 @@ void test_enslave_maxplayers_boundary() {
       .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, 1, 1);
   g.set_scope_univ();
 

@@ -18,7 +18,7 @@ void test_quit_command() {
   ctx.em.create_race(race);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1});
   ctx.setup_game_obj(g);
 
   // Happy Path: Player requests quit in ASCII and JSON modes

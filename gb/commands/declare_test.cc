@@ -22,7 +22,7 @@ void test_declare_dispatch() {
   ctx.em.mutate_universe([&](Universe& u) { u.set_AP(races.empire, 50); });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_univ();
 

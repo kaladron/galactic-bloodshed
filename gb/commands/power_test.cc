@@ -65,7 +65,7 @@ void test_power_dispatch() {
                                    .money = 2000}));
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, p1, governor_t{1});
   ctx.setup_game_obj(g, p1, 1);
 
   // 1. All players report (covers dissolved + low-knowledge filtering)

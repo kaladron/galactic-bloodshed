@@ -56,7 +56,7 @@ void test_give_dispatch() {
       TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE).owned_by(donor, 1).build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, donor, governor_t{1});
   ctx.setup_game_obj(g, donor, 1);
   g.set_scope_planet(1, 1);
 

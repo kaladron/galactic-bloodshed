@@ -56,7 +56,7 @@ void test_move_popn_happy_paths() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, p1, governor_t{1});
   ctx.setup_game_obj(g, p1, 1);
   g.set_scope_planet(1, 1);
 
@@ -95,7 +95,7 @@ void test_move_popn_insufficient_ap() {
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(p1, 0); });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, p1, governor_t{1});
   ctx.setup_game_obj(g, p1, 1);
   g.set_scope_planet(1, 1);
 
@@ -117,7 +117,7 @@ void test_move_popn_role_and_scope_rejections() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, p1, governor_t{1});
 
   // 1. Scope rejection (LEVEL_UNIV is not allowed for move/deploy)
   ctx.setup_game_obj(g, p1, 1);
@@ -145,7 +145,7 @@ void test_move_popn_domain_errors() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, p1, governor_t{1});
   ctx.setup_game_obj(g, p1, 1);
   g.set_scope_planet(1, 1);
 
@@ -223,7 +223,7 @@ void test_move_popn_assault_and_unowned() {
   });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, p1, governor_t{1});
   ctx.setup_game_obj(g, p1, 1);
   g.set_scope_planet(1, 1);
 
@@ -246,7 +246,7 @@ void test_move_popn_negative_and_default_counts() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, p1, governor_t{1});
   ctx.setup_game_obj(g, p1, 1);
   g.set_scope_planet(1, 1);
 
@@ -296,7 +296,7 @@ void test_move_popn_multistep_path() {
   });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, p1, governor_t{1});
   ctx.setup_game_obj(g, p1, 1);
   g.set_scope_planet(1, 1);
 
@@ -316,7 +316,7 @@ void test_move_popn_enslaved_and_origin_validations() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, p1, governor_t{1});
   ctx.setup_game_obj(g, p1, 1);
   g.set_scope_planet(1, 1);
 
@@ -384,7 +384,7 @@ void test_move_popn_assault_metamorph_and_wiped() {
   });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, p1, governor_t{1});
   ctx.setup_game_obj(g, p1, 1);
   g.set_scope_planet(1, 1);
 
@@ -457,7 +457,7 @@ void test_move_popn_command_matrix() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, p1, governor_t{1});
   ctx.setup_game_obj(g, p1, 1);
   g.set_scope_planet(1, 1);
 

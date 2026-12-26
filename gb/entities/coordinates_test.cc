@@ -374,7 +374,7 @@ int main() {
     const player_t mortal = races.empire;
     const player_t foreign = races.newcomer;
     auto& registry = get_test_session_registry();
-    GameObj g(ctx.em, registry);
+    GameObj g(ctx.em, registry, mortal, governor_t{1});
     ctx.setup_game_obj(g, mortal, 1);
 
     // 1. Direct constructors, Place factories, enclosing_star(), and

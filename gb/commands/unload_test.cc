@@ -52,7 +52,7 @@ void test_unload_happy_path() {
                                 .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, trader_player, governor_t{1});
   ctx.setup_game_obj(g, trader_player, 1);
   g.set_scope_planet(1, 1);
 
@@ -121,7 +121,7 @@ void test_unload_syntax_and_errors() {
                                  .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, trader_player, governor_t{1});
   ctx.setup_game_obj(g, trader_player, 1);
   g.set_scope_planet(1, 1);
 
@@ -228,7 +228,7 @@ void test_unload_ship_to_ship_and_alien_telegrams() {
   ctx.em.mutate_ship(s2_id, [&](Ship& s2) { s2.dock_with_ship(s1_id); });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, trader_player, governor_t{1});
   ctx.setup_game_obj(g, trader_player, 1);
   g.set_scope_star(1);
 
@@ -340,7 +340,7 @@ void test_unload_onto_alien_sector() {
   ctx.verify_universe_invariants();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, trader_player, governor_t{1});
   ctx.setup_game_obj(g, trader_player, 1);
   g.set_scope_planet(1, 1);
 

@@ -37,7 +37,7 @@ void test_victory_dispatch() {
   });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
   ctx.setup_game_obj(g, 2, 1);
 
   // 1. Victory standings (no args - shows all players)
@@ -122,7 +122,7 @@ void test_victory_sparse_player_ids() {
   ctx.em.mutate_race(4, [](Race& r) { r.set_victory_score(250); });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, 1, 1);
 
   // 1. victory (all players) - both Terrans (1) and Vulcans (4) present

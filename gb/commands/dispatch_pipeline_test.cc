@@ -33,7 +33,7 @@ commodnum_t g_c2_id{0};
 void test_role_god_only() {
   TestContext ctx;
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1});
   ctx.setup_game_obj(g);
 
   GB::commands::CommandDescriptor desc{
@@ -65,7 +65,7 @@ void test_role_no_guests() {
   ctx.em.create_race(guest_race);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1});
   ctx.setup_game_obj(g);
 
   GB::commands::CommandDescriptor desc{
@@ -93,7 +93,7 @@ void test_role_no_guests() {
 void test_role_leader_only() {
   TestContext ctx;
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{2});
   ctx.setup_game_obj(g, 1, 2);
 
   GB::commands::CommandDescriptor desc{
@@ -127,7 +127,7 @@ void test_role_star_control() {
   ctx.em.create_star(star);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{2});
   ctx.setup_game_obj(g, 1, 2);
   g.set_scope_star(1);
 
@@ -215,7 +215,7 @@ void test_role_star_control() {
 void test_scope_validation() {
   TestContext ctx;
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1});
   ctx.setup_game_obj(g);
 
   GB::commands::CommandDescriptor desc{
@@ -243,7 +243,7 @@ void test_argument_validation() {
   TestContext ctx;
   ctx.create_star("Sol", 1).build();
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1});
   ctx.setup_game_obj(g);
   g.set_scope_star(1);
 
@@ -315,7 +315,7 @@ void test_fixed_star_ap_transactions() {
   ctx.em.create_star(star);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, 1, 1);
   g.set_scope_star(1);
 
@@ -388,7 +388,7 @@ void test_fixed_univ_ap_transactions() {
   ctx.em.mutate_universe([](Universe& u) { u.set_AP(player_t{1}, 10); });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, 1, 1);
 
   GB::commands::CommandDescriptor success_desc{
@@ -432,7 +432,7 @@ void test_fixed_univ_ap_transactions() {
 void test_dispatch_by_command_name() {
   TestContext ctx;
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1});
   ctx.setup_game_obj(g);
 
   // Empty or whitespace-only line returns false
@@ -462,7 +462,7 @@ void test_edge_cases_and_socket_outbox() {
   };
   ctx.em.mutate_race(races.nomad, [](Race& r) { r.appoint_governor(2); });
 
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
 
   // 1. set_player(0) is rejected, and an unbound player == 0 GameObj fails fast
@@ -586,7 +586,7 @@ void test_json_dirty_entity_auto_emission() {
   TestContext ctx;
   const auto races = ctx.with_races();
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_star(1);
   g.set_scope_planet(1, 1);
@@ -951,7 +951,7 @@ void test_guest_read_only_scope_enforcement() {
                        .build();
 
   RecordingSessionRegistry registry;
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
   ctx.setup_game_obj(g, 2, 1);
   g.set_scope_planet(1, 1);
 
@@ -1068,7 +1068,7 @@ void test_access_denied_truncates_partial_output() {
   });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_planet(1, 1);
 
@@ -1113,7 +1113,7 @@ void test_usage_error_and_command_args() {
   ctx.em.mutate_star(1, [&](Star& s) { s.set_AP(races.empire, 10); });
 
   RecordingSessionRegistry registry;
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_star(1);
 

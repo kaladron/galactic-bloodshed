@@ -90,7 +90,7 @@ struct BuildTestFixture {
 void test_planet_multiple_builds() {
   BuildTestFixture fixture;
   auto& registry = get_test_session_registry();
-  GameObj g(fixture.em, registry);
+  GameObj g(fixture.em, registry, fixture.builder_id);
   fixture.init_game_obj(g);
 
   shipnum_t initial_ships = fixture.count_ships();
@@ -146,7 +146,7 @@ void test_factory_multiple_builds() {
           .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(fixture.em, registry);
+  GameObj g(fixture.em, registry, fixture.builder_id);
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, factory_num);
 
   // Factory builds 3 ships
@@ -174,7 +174,7 @@ void test_factory_multiple_builds() {
 void test_invalid_coordinates() {
   BuildTestFixture fixture;
   auto& registry = get_test_session_registry();
-  GameObj g(fixture.em, registry);
+  GameObj g(fixture.em, registry, fixture.builder_id);
   fixture.init_game_obj(g);
 
   // Out of bounds - negative
@@ -211,7 +211,7 @@ void test_invalid_coordinates() {
 void test_wrong_scope() {
   BuildTestFixture fixture;
   auto& registry = get_test_session_registry();
-  GameObj g(fixture.em, registry);
+  GameObj g(fixture.em, registry, fixture.builder_id);
   fixture.init_game_obj(g, ScopeLevel::LEVEL_UNIV);
 
   const std::string_view cmd = "build : 5,5 1";
@@ -227,7 +227,7 @@ void test_wrong_scope() {
 void test_invalid_ship_for_planet() {
   BuildTestFixture fixture;
   auto& registry = get_test_session_registry();
-  GameObj g(fixture.em, registry);
+  GameObj g(fixture.em, registry, fixture.builder_id);
   fixture.init_game_obj(g);
 
   // 0. Missing ship type argument fails safely
@@ -290,7 +290,7 @@ void test_insufficient_hangar_space() {
                               .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(fixture.em, registry);
+  GameObj g(fixture.em, registry, fixture.builder_id);
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, builder_num);
 
   // Try to build a probe that won't fit in the hangar
@@ -303,7 +303,7 @@ void test_insufficient_hangar_space() {
 void test_ship_build_error_paths() {
   BuildTestFixture fixture;
   auto& registry = get_test_session_registry();
-  GameObj g(fixture.em, registry);
+  GameObj g(fixture.em, registry, fixture.builder_id);
 
   // 1. Unlanded factory cannot build
   shipnum_t factory_id = TestShipBuilder(fixture.em, ShipType::OTYPE_FACTORY)
@@ -367,7 +367,7 @@ void test_ship_build_error_paths() {
 void test_build_info_and_json_presentation() {
   BuildTestFixture fixture;
   auto& registry = get_test_session_registry();
-  GameObj g(fixture.em, registry);
+  GameObj g(fixture.em, registry, fixture.builder_id);
   fixture.init_game_obj(g);
 
   // 1. "build ?" in ASCII and JSON modes for mortal without pods, mortal with
@@ -437,7 +437,7 @@ void test_build_info_and_json_presentation() {
 void test_planet_and_factory_mcdc_branches() {
   BuildTestFixture fixture;
   auto& registry = get_test_session_registry();
-  GameObj g(fixture.em, registry);
+  GameObj g(fixture.em, registry, fixture.builder_id);
 
   // 1. Non-numeric and trailing-garbage build counts handled safely via
   // parse_int
@@ -645,7 +645,7 @@ void test_planet_and_factory_mcdc_branches() {
 void test_non_factory_ship_mcdc_and_hangar_accounting() {
   BuildTestFixture fixture;
   auto& registry = get_test_session_registry();
-  GameObj g(fixture.em, registry);
+  GameObj g(fixture.em, registry, fixture.builder_id);
 
   // 1. Cargo ship landed vs in orbit
   shipnum_t cargo_landed =
@@ -871,7 +871,7 @@ void test_non_factory_ship_mcdc_and_hangar_accounting() {
 void test_multi_build_loop_revalidation() {
   BuildTestFixture fixture;
   auto& registry = get_test_session_registry();
-  GameObj g(fixture.em, registry);
+  GameObj g(fixture.em, registry, fixture.builder_id);
 
   // Enable autoload for builder_id Governor 1 so multi-build drains crew
   fixture.em.mutate_race(fixture.builder_id,

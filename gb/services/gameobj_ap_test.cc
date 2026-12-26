@@ -18,7 +18,7 @@ void test_deduct_ap_star() {
   ctx.create_star("Sol", 1).with_ap(player_t{1}, 20).build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, player_t{1}, governor_t{1});
 
   // 1. Zero amount deduction succeeds without changing AP
@@ -71,7 +71,7 @@ void test_deduct_univ_ap() {
   universe_repo.save(u);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, player_t{1}, governor_t{1});
 
   // 1. Zero amount deduction succeeds
@@ -157,7 +157,7 @@ void test_validate_commandable() {
   }};
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, owner);
 
   for (const auto& tc : cases) {
     auto s = TestShipBuilder(ShipType::STYPE_DESTROYER)
@@ -221,7 +221,7 @@ void test_find_and_resolve_active_player() {
   ctx.em.mutate_race(races.nomad, [](Race& r) { r.set_dissolved(true); });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
 
   // find_player_by_name / get_player accept std::string_view directly
@@ -277,7 +277,7 @@ void test_race_accessor_and_reconcile() {
   const auto races = ctx.with_races();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, governor_t{1});
 
   // g.race() and current_governor() stay valid across mutations and cache clear

@@ -45,7 +45,7 @@ void test_examine_dispatch() {
   const std::string shuttle_arg = std::format("#{}", shuttle_id);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_star(1);
 
@@ -150,7 +150,7 @@ void test_examine_seeded_catalog_alignment() {
   test::expect_true(exams.seed_from_file(pkg_data_path("exam.dat").string()));
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_star(1);
 

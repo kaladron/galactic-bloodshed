@@ -98,8 +98,7 @@ int main() {
 
   // Create GameObj for scope-based tests
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
-  g.set_player(1);
+  GameObj g(ctx.em, registry, player_t{1});
   g.set_scope_univ();
 
   // Scope iteration at universe level
@@ -154,8 +153,7 @@ int main() {
         .build();
 
     auto& star_registry = get_test_session_registry();
-    GameObj g_star(ctx.em, star_registry);
-    g_star.set_player(1);
+    GameObj g_star(ctx.em, star_registry, player_t{1});
     g_star.set_scope_star(5);
 
     ShipList list(ctx.em, g_star, ShipList::IterationType::Scope);
@@ -181,8 +179,7 @@ int main() {
         .build();
 
     auto& plan_registry = get_test_session_registry();
-    GameObj g_plan(ctx.em, plan_registry);
-    g_plan.set_player(1);
+    GameObj g_plan(ctx.em, plan_registry, player_t{1});
     g_plan.set_scope_planet(10, 3);
 
     ShipList list(ctx.em, g_plan, ShipList::IterationType::Scope);
@@ -454,8 +451,7 @@ int main() {
 
     // Create GameObj for scope-based iteration
     auto& scope_registry = get_test_session_registry();
-    GameObj scope_g(ctx.em, scope_registry);
-    scope_g.set_player(1);
+    GameObj scope_g(ctx.em, scope_registry, player_t{1});
     scope_g.set_scope_star(5);
 
     const ShipList ships(ctx.em, scope_g, ShipList::IterationType::Scope);

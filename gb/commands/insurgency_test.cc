@@ -71,7 +71,7 @@ void test_insurgency_happy_path_success() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, instigator, governor_t{1});
   ctx.setup_game_obj(g, instigator, 1);
   g.set_scope_planet(1, 1);
 
@@ -134,7 +134,7 @@ void test_insurgency_failed_revolt() {
   });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, instigator, governor_t{1});
   ctx.setup_game_obj(g, instigator, 1);
   g.set_scope_planet(1, 1);
 
@@ -151,7 +151,7 @@ void test_insurgency_insufficient_ap() {
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(instigator, 5); });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, instigator, governor_t{1});
   ctx.setup_game_obj(g, instigator, 1);
   g.set_scope_planet(1, 1);
 
@@ -170,7 +170,7 @@ void test_insurgency_role_and_scope_rejections() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, instigator, governor_t{1});
 
   // 1. Scope rejection (LEVEL_UNIV)
   ctx.setup_game_obj(g, instigator, 1);
@@ -196,7 +196,7 @@ void test_insurgency_domain_errors() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, instigator, governor_t{1});
   ctx.setup_game_obj(g, instigator, 1);
   g.set_scope_planet(1, 1);
 

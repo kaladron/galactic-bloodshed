@@ -66,7 +66,7 @@ int main() {
 
   // Create GameObj for mortal buyer
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, buyer, governor_t{1});
   ctx.setup_game_obj(g, buyer, 1);
   g.set_scope_univ();
 
@@ -124,7 +124,7 @@ int main() {
     ctx.assert_dispatch_success(g, "bid");
     test::expect_contains(g.out.str(), "Sol /Eart");
     test::expect_false(g.out.str().contains("Sol /Mars"));
-    GameObj god_g(ctx.em, registry);
+    GameObj god_g(ctx.em, registry, player_t{1}, governor_t{1});
     ctx.setup_game_obj(god_g, 1, 1);
     god_g.set_scope_planet(1, 1);
     ctx.assert_dispatch_success(god_g, "bid");
@@ -301,7 +301,7 @@ int main() {
 
     // Guest race cannot bid
     ctx.em.mutate_race(buyer, [](Race& r) { r.set_role(RaceRole::Guest); });
-    GameObj g2(ctx.em, registry);
+    GameObj g2(ctx.em, registry, buyer, governor_t{1});
     ctx.setup_game_obj(g2, buyer, 1);
     g2.set_scope_planet(1, 1);
     ctx.assert_dispatch_rejected(g2, "bid 4 500");

@@ -57,7 +57,7 @@ void test_distance_dispatch() {
   const std::string s3_arg = std::format("#{}", ship3);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, owner, governor_t{1});
   ctx.setup_game_obj(g, owner, 1);
   g.set_scope_univ();
 
@@ -207,7 +207,7 @@ void test_distance_matrix() {
   const auto ships = setup_distance_ships(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, ships.owner, governor_t{1});
   ctx.setup_game_obj(g, ships.owner, 1);
   g.set_scope_univ();
 

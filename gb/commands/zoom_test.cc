@@ -21,7 +21,7 @@ void test_zoom_happy_path() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, 1, 1);
   g.set_scope_star(1);
 
@@ -63,7 +63,7 @@ void test_zoom_domain_errors() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, 1, 1);
   g.set_scope_star(1);
   g.zoom[0] = 2.5;

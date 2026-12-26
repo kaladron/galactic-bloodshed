@@ -49,7 +49,7 @@ void test_fuel_matrix() {
                            .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, pilot_player, governor_t{1});
   ctx.setup_game_obj(g, pilot_player, 1);
   g.set_scope_star(1);
 
@@ -211,7 +211,7 @@ void test_fuel_matrix() {
           .with_speed(2)
           .with_fuel(100.0)
           .build();
-  GameObj god_g(ctx.em, registry);
+  GameObj god_g(ctx.em, registry, deity_player, governor_t{1});
   ctx.setup_game_obj(god_g, deity_player, 1);
   god_g.set_scope_star(1);
   ctx.assert_dispatch_success(
@@ -506,7 +506,7 @@ void test_fuel_output_and_do_trip_branches() {
 
     // Guest read-only session running 'fuel' on a loaded carrier succeeds
     auto& registry = get_test_session_registry();
-    GameObj guest_g(ctx.em, registry);
+    GameObj guest_g(ctx.em, registry, pilot_player, governor_t{1});
     ctx.em.mutate_race(pilot_player,
                        [](Race& r) { r.set_role(RaceRole::Guest); });
     ctx.setup_game_obj(guest_g, pilot_player, 1);

@@ -44,7 +44,7 @@ void test_profile_dispatch() {
   ctx.em.mutate_planet(1, 1, [](Planet& pl) { pl.mark_explored_by(p1); });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, p1, governor_t{1});
   ctx.setup_game_obj(g, p1, 1);
   g.set_scope_planet(1, 1);
 
@@ -196,7 +196,7 @@ void test_profile_disembodied_race() {
   TestContext ctx;
   ctx.with_galaxy();
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
 
   ctx.setup_game_obj(g, 1, 1);
   g.set_scope_univ();

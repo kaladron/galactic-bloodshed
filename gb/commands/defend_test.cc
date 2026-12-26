@@ -69,7 +69,7 @@ void test_defend_happy_path() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, defender, governor_t{1});
   ctx.setup_game_obj(g, defender, 1);
   g.set_scope_planet(1, 1);
 
@@ -151,7 +151,7 @@ void test_defend_retaliation_and_escort() {
   });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, defender, governor_t{1});
   ctx.setup_game_obj(g, defender, 1);
   g.set_scope_planet(1, 1);
 
@@ -213,7 +213,7 @@ void test_defend_target_scope_validations() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, defender, governor_t{1});
   ctx.setup_game_obj(g, defender, 1);
   g.set_scope_planet(1, 1);
 
@@ -293,7 +293,7 @@ void test_defend_planetary_validations() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, defender, governor_t{1});
   ctx.setup_game_obj(g, defender, 1);
   g.set_scope_planet(1, 1);
 
@@ -345,7 +345,7 @@ void test_defend_insufficient_ap() {
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(defender, 0); });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, defender, governor_t{1});
   ctx.setup_game_obj(g, defender, 1);
   g.set_scope_planet(1, 1);
 
@@ -360,7 +360,7 @@ void test_defend_role_and_scope_rejections() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, defender, governor_t{1});
 
   // 1. Scope rejection (LEVEL_UNIV)
   ctx.setup_game_obj(g, defender, 1);
@@ -386,7 +386,7 @@ void test_defend_domain_errors() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, defender, governor_t{1});
   ctx.setup_game_obj(g, defender, 1);
   g.set_scope_planet(1, 1);
 

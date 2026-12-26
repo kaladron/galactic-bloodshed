@@ -54,7 +54,7 @@ void test_capital_matrix() {
                             .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, p1, governor_t{1});
   ctx.setup_game_obj(g, p1, 1);
   g.set_scope_star(1);
 

@@ -29,7 +29,7 @@ void test_transfer_dead_drop_to_unexplored_race() {
           CommodType::RESOURCE);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, sender_id, governor_t{1});
   ctx.setup_game_obj(g, sender_id, 1);
   g.set_scope_planet(1, 1);
 
@@ -93,7 +93,7 @@ int main() {
 
   // Create GameObj for player 1
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1});
   ctx.setup_game_obj(g);
 
   // 1. Scope rejection at UNIV level

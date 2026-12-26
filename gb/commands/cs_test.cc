@@ -24,7 +24,7 @@ void test_cs_happy_paths() {
   const player_t p = setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, p, governor_t{1});
   ctx.setup_game_obj(g, p, 1);
 
   // 1. Switch to universe scope (free AP)
@@ -114,7 +114,7 @@ void test_cs_domain_errors() {
     r.init_deity_leader("dpass");
     empty_ctx.em.create_race(r);
     auto& empty_registry = get_test_session_registry();
-    GameObj empty_g(empty_ctx.em, empty_registry);
+    GameObj empty_g(empty_ctx.em, empty_registry, player_t{1}, governor_t{1});
     empty_ctx.setup_game_obj(empty_g, 1, 1);
     empty_g.set_god(true);
     empty_ctx.assert_dispatch_success(empty_g, "cs");
@@ -131,7 +131,7 @@ void test_cs_domain_errors() {
   const player_t p = setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, p, governor_t{1});
   ctx.setup_game_obj(g, p, 1);
   g.set_scope_univ();
 
@@ -175,7 +175,7 @@ void test_cs_viewport_coordinates() {
   const player_t p = races.empire;
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, p, governor_t{1});
   ctx.setup_game_obj(g, p, 1);
 
   // 1. Planet to star and universe viewport coordinates
@@ -325,7 +325,7 @@ void test_cs_json_mode() {
   const player_t p = setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, p, governor_t{1});
   ctx.setup_game_obj(g, p, 1);
   g.set_ui_mode(UiMode::JSON);
 

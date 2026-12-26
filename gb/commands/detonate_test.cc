@@ -57,7 +57,7 @@ void test_detonate_happy_path() {
 
   // Create GameObj
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, p1, governor_t{1});
   ctx.setup_game_obj(g, p1, 1);
   g.set_scope_star(1);
 
@@ -90,7 +90,7 @@ void test_detonate_role_rejection() {
                                  guest_player);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, guest_player, governor_t{1});
   ctx.setup_game_obj(g, guest_player, 1);
   g.set_scope_star(1);
 
@@ -105,7 +105,7 @@ void test_detonate_domain_errors() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, p1, governor_t{1});
   ctx.setup_game_obj(g, p1, 1);
   g.set_scope_star(1);
 

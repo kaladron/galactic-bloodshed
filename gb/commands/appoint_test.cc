@@ -18,7 +18,7 @@ void test_appoint_validation_and_modes() {
   ctx.em.create_race(race);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, 1, 1);
 
   ctx.assert_dispatch_rejected(g, "appoint");
@@ -86,7 +86,7 @@ void test_appoint_limits_and_persistence() {
   const TestRaces races = ctx.with_races();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, governor_t{1});
 
   const std::string expected_range =

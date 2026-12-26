@@ -24,7 +24,7 @@ void test_revoke_validation_and_transfers() {
       SessionInfo{.player = 1, .governor = 1, .connected = true},
       SessionInfo{.player = 1, .governor = 2, .connected = true},
   };
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, 1, 1);
 
   ctx.assert_dispatch_rejected(g, "revoke 2");

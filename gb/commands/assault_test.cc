@@ -78,7 +78,7 @@ void test_assault_happy_path_and_json_presentation() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_star(1);
 
@@ -116,7 +116,7 @@ void test_assault_insufficient_ap_and_guest_rejection() {
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(attacker, 0); });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_star(1);
 
@@ -125,7 +125,7 @@ void test_assault_insufficient_ap_and_guest_rejection() {
 
   // Guest race rejection
   ctx.em.mutate_race(defender, [](Race& r) { r.set_role(RaceRole::Guest); });
-  GameObj g2(ctx.em, registry);
+  GameObj g2(ctx.em, registry, defender, governor_t{1});
   ctx.setup_game_obj(g2, defender, 1);
   g2.set_scope_star(1);
 
@@ -140,7 +140,7 @@ void test_assault_validation_and_ap_invariants() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_star(1);
 
@@ -299,7 +299,7 @@ void test_assault_combat_boobytrap_and_unmooring() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_star(1);
 
@@ -517,7 +517,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_star(1);
 

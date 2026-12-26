@@ -181,7 +181,7 @@ void test_fix_command_dispatch() {
                             .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
 
   // 1. Mortal rejection (Player 2 is non-deity in standard universe)
   ctx.setup_game_obj(g, 2, 1);

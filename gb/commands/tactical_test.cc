@@ -114,7 +114,7 @@ void test_tactical_planet_scope() {
   const auto ships = setup_test_universe(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g_tactical(ctx.em, registry);
+  GameObj g_tactical(ctx.em, registry, ships.owner, governor_t{1});
   ctx.setup_game_obj(g_tactical, ships.owner, 1);
   g_tactical.set_scope_planet(1, 1);
 
@@ -151,7 +151,7 @@ void test_tactical_ship_scope() {
   const auto ships = setup_test_universe(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g_tactical(ctx.em, registry);
+  GameObj g_tactical(ctx.em, registry, ships.owner, governor_t{1});
   ctx.setup_game_obj(g_tactical, ships.owner, 1);
   g_tactical.set_scope_ship(ships.destroyer);
 
@@ -186,7 +186,7 @@ void test_tactical_star_scope() {
   const auto ships = setup_test_universe(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g_tactical(ctx.em, registry);
+  GameObj g_tactical(ctx.em, registry, ships.owner, governor_t{1});
   ctx.setup_game_obj(g_tactical, ships.owner, 1);
   g_tactical.set_scope_star(1);
 
@@ -211,7 +211,7 @@ void test_tactical_explicit_ship_and_filters() {
   const std::string enemy_str = std::format("{}", ships.enemy.value);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, ships.owner, governor_t{1});
   ctx.setup_game_obj(g, ships.owner, 1);
   g.set_scope_planet(1, 1);
 
@@ -292,7 +292,7 @@ void test_tactical_scope_rejection() {
   const auto ships = setup_test_universe(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g_tactical(ctx.em, registry);
+  GameObj g_tactical(ctx.em, registry, ships.owner, governor_t{1});
   ctx.setup_game_obj(g_tactical, ships.owner, 1);
   g_tactical.set_scope_univ();
 
@@ -439,7 +439,7 @@ void test_tactical_combat_params_and_target_filtering() {
       .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{2});
   ctx.setup_game_obj(g, player_t{2}, governor_t{2});
   g.set_scope_planet(1, 1);
 
@@ -490,7 +490,7 @@ void test_tactical_orbits_and_argument_edge_cases() {
                          .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, ships.owner, governor_t{1});
   ctx.setup_game_obj(g, ships.owner, governor_t{1});
   g.set_scope_planet(1, 1);
 

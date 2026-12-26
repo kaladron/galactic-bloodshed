@@ -22,7 +22,7 @@ void test_name_ship_persistence() {
                            .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_ship(ship_id);
 
@@ -49,7 +49,7 @@ void test_name_race_persistence() {
   const auto races = ctx.with_races();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_governor(1);  // Must be leader (governor 1)
   g.set_scope_univ();
@@ -75,7 +75,7 @@ void test_name_star_persistence() {
   ctx.with_galaxy();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, 1, 1);
   g.set_scope_star(1);
 
@@ -107,7 +107,7 @@ void test_name_planet_persistence() {
   ctx.with_galaxy();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, 1, 1);
   g.set_scope_planet(1, 1);
 
@@ -145,7 +145,7 @@ void test_name_invalid_formats() {
   const auto races = ctx.with_races();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
 
   // TEST: Less than 3 non-whitespace tokens (including trailing whitespace)
@@ -208,7 +208,7 @@ void test_name_governor() {
   const auto races = ctx.with_races();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_governor(1);
 
@@ -235,7 +235,7 @@ void test_name_block() {
   const auto races = ctx.with_races();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
 
   // TEST: Leader (governor 1) can rename alliance block
@@ -258,7 +258,8 @@ void test_name_block() {
     JsonStore store(corrupt_ctx.db);
     store.remove("tbl_block", corrupt_races.nomad);
     corrupt_ctx.em.clear_cache();
-    GameObj corrupt_g(corrupt_ctx.em, registry);
+    GameObj corrupt_g(corrupt_ctx.em, registry, corrupt_races.nomad,
+                      governor_t{1});
     corrupt_ctx.setup_game_obj(corrupt_g, corrupt_races.nomad, 1);
     test::expect_throws<EntityNotFoundError>([&] {
       GB::commands::dispatch_command(corrupt_g, GB::commands::name_cmd,
@@ -298,7 +299,7 @@ void test_name_factory_class() {
                               .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
 
   // TEST: Name class at factory off-line -> success
@@ -356,7 +357,7 @@ void test_name_permissions_scope_and_json() {
                            .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
 
   // TEST: Non-god naming star -> rejected

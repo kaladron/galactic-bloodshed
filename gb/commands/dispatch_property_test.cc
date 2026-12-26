@@ -219,7 +219,7 @@ int main() {
       line += suffix;
     }
 
-    GameObj g(ctx.em, reg);
+    GameObj g(ctx.em, reg, actor.player, actor.gov);
     ctx.setup_game_obj(g, actor.player, actor.gov);
     apply_scope(g, level, actor.ship_id);
     g.set_ui_mode(json_mode ? GB::presentation::UiMode::JSON

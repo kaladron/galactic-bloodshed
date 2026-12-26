@@ -118,7 +118,7 @@ void test_dispatch_command_transaction_success(TestContext& ctx) {
   }
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{3}, governor_t{1});
   ctx.setup_game_obj(g, 3, 1);
   g.set_scope_star(1);
 
@@ -169,7 +169,7 @@ void test_dispatch_command_transaction_failure(TestContext& ctx) {
   }
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{4}, governor_t{1});
   ctx.setup_game_obj(g, 4, 1);
   g.set_scope_star(2);
 
@@ -276,7 +276,7 @@ void test_dispatch_rebinds_g_race_in_json_mode(TestContext& ctx) {
 
   // 1. Failed transactional command leaves g.race() valid for JSON do_prompt
   {
-    GameObj g(ctx.em, registry);
+    GameObj g(ctx.em, registry, player_t{5}, governor_t{1});
     ctx.setup_game_obj(g, 5, 1);
     g.set_ui_mode(UiMode::JSON);
 
@@ -299,7 +299,7 @@ void test_dispatch_rebinds_g_race_in_json_mode(TestContext& ctx) {
 
   // 2. Guest ReadOnlyError rollback leaves g.race() valid for JSON do_prompt
   {
-    GameObj g(ctx.em, registry);
+    GameObj g(ctx.em, registry, player_t{6}, governor_t{1});
     ctx.setup_game_obj(g, 6, 1);
     g.set_ui_mode(UiMode::JSON);
 
@@ -322,7 +322,7 @@ void test_dispatch_rebinds_g_race_in_json_mode(TestContext& ctx) {
 
   // 3. Non-transactional cache-clearing command leaves g.race() valid
   {
-    GameObj g(ctx.em, registry);
+    GameObj g(ctx.em, registry, player_t{5}, governor_t{1});
     ctx.setup_game_obj(g, 5, 1);
     g.set_ui_mode(UiMode::JSON);
 

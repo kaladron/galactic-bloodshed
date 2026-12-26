@@ -30,7 +30,7 @@ void test_make_command_matrix() {
                              .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_ship(factory_id);
 
@@ -77,7 +77,7 @@ void test_make_designations_and_errors() {
                                  .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
 
   // 1. Non-factory ship rejected
@@ -126,7 +126,7 @@ void test_make_designations_and_errors() {
                                    .with_crew(50, 0)
                                    .with_on(false)
                                    .build();
-  GameObj god_g(ctx.em, registry);
+  GameObj god_g(ctx.em, registry, races.deity, governor_t{1});
   ctx.setup_game_obj(god_g, races.deity, 1);
   god_g.set_scope_ship(deity_factory_id);
   ctx.assert_dispatch_rejected(god_g, "make !");

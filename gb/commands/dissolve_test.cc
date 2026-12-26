@@ -113,7 +113,7 @@ void test_dissolve_happy_path() {
       SessionInfo{.player = p1, .governor = 2, .connected = true},
       SessionInfo{.player = p2, .governor = 1, .connected = true},
   };
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, p1, governor_t{1});
   ctx.setup_game_obj(g, p1, 1);
   g.set_scope_univ();
 
@@ -207,7 +207,7 @@ void test_dissolve_role_rejections() {
   ctx.em.create_race(guest_race);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, guest_player, governor_t{1});
 
   // 1. Guest race rejection
   ctx.setup_game_obj(g, guest_player, 1);
@@ -229,7 +229,7 @@ void test_dissolve_domain_errors() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, p1, governor_t{1});
   ctx.setup_game_obj(g, p1, 1);
   g.set_scope_univ();
 
@@ -285,7 +285,7 @@ void test_dissolve_without_waste_and_json() {
     setup_test_world(ctx);
 
     auto& registry = get_test_session_registry();
-    GameObj g(ctx.em, registry);
+    GameObj g(ctx.em, registry, p1, governor_t{1});
     ctx.setup_game_obj(g, p1, 1);
     g.set_scope_univ();
 
@@ -316,7 +316,7 @@ void test_dissolve_without_waste_and_json() {
     untouched_lot.save();
 
     auto& registry = get_test_session_registry();
-    GameObj g(ctx.em, registry);
+    GameObj g(ctx.em, registry, p1, governor_t{1});
     ctx.setup_game_obj(g, p1, 1);
     g.set_scope_univ();
     g.set_ui_mode(UiMode::JSON);

@@ -50,7 +50,7 @@ void test_god_privilege_propagation() {
   ctx.em.create_race(god_race);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1});
   ctx.setup_game_obj(g);
 
   // 1. Session with god = true executes god_cmd
@@ -77,7 +77,7 @@ void test_emulation_privilege_drop_and_guest_restrictions() {
   ctx.em.create_race(normal_race);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
 
   // 1. Guest race cannot execute commands restricted with no_guests = true
   ctx.setup_game_obj(g, 2, 1);
@@ -100,7 +100,7 @@ void test_server_boundary_dispatch_lifecycle() {
   ctx.em.create_race(normal_race);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1});
   ctx.setup_game_obj(g);
 
   // Normal player executes standard command
@@ -152,7 +152,7 @@ void test_process_command_fail_fast_logging_and_rollback() {
 
     asio::io_context io;
     Server server(io, 0, ctx.em);
-    GameObj g(ctx.em, server);
+    GameObj g(ctx.em, server, player_t{2}, governor_t{1});
     ctx.setup_game_obj(g, 2, 1);
     g.set_scope_planet(99,
                        1);  // Non-existent star triggers EntityNotFoundError
@@ -199,7 +199,7 @@ void test_process_command_fail_fast_logging_and_rollback() {
 
     asio::io_context io;
     Server server(io, 0, ctx.em);
-    GameObj g(ctx.em, server);
+    GameObj g(ctx.em, server, races.nomad, governor_t{1});
     ctx.setup_game_obj(g, races.nomad, 1);
     g.set_scope_planet(1, 1);
 
@@ -245,8 +245,7 @@ void test_process_command_fail_fast_logging_and_rollback() {
 
     asio::io_context io;
     Server server(io, 0, ctx.em);
-    GameObj g(ctx.em, server);
-    g.set_player(3);
+    GameObj g(ctx.em, server, player_t{3});
     g.set_governor(2);
     if (level == ScopeLevel::LEVEL_UNIV) {
       g.set_scope_univ();
@@ -301,7 +300,7 @@ void test_process_command_fail_fast_logging_and_rollback() {
                                  .build();
     asio::io_context io;
     Server server(io, 0, ctx.em);
-    GameObj g(ctx.em, server);
+    GameObj g(ctx.em, server, player_t{2}, governor_t{1});
     ctx.setup_game_obj(g, 2, 1);
     g.set_scope_planet(1, 1);
 

@@ -29,7 +29,7 @@ void test_grant_dispatch() {
                              .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
 
   // 1. Grant money to governor

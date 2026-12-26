@@ -299,7 +299,7 @@ void test_server_quotas_idle_timeout_and_turn_events() {
   // does not double-fire a second turn step on the next tick.
   server.request_next_thing();
   test::expect_true(server.has_pending_turn());
-  GameObj deity(ctx.em, server);
+  GameObj deity(ctx.em, server, player_t{1}, governor_t{1});
   ctx.setup_game_obj(deity, 1, 1);
   test::expect_true(GB::commands::dispatch_command(
       deity, GB::commands::update_cmd, "@@update"));
@@ -1354,7 +1354,7 @@ void test_server_emulation_identity_isolation() {
 
   // GameObj enforces single-level emulation and active-emulation exit
   {
-    GameObj g(ctx.em, server);
+    GameObj g(ctx.em, server, player_t{1}, governor_t{1});
     ctx.setup_game_obj(g, 1, 1);
     test::expect_throws<std::logic_error>([&]() { (void)g.end_emulation(); });
     g.emulate(2, 1);

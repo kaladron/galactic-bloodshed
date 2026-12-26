@@ -20,7 +20,7 @@ void test_governors_list() {
   ctx.em.create_race(race);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
 
   ctx.setup_game_obj(g, 1, 1);
   ctx.assert_dispatch_success(g, "governors");
@@ -57,7 +57,7 @@ void test_password_change_validation_and_modes() {
   ctx.em.create_race(race);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, 1, 1);
 
   for (const std::string_view bad_gov : {"abc", "0"}) {
@@ -158,7 +158,7 @@ void test_governors_visibility_and_finances() {
   });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
 
   // Leader sees all governors' balances, logins, and passwords (ASCII & JSON)
   ctx.setup_game_obj(g, races.empire, 1);

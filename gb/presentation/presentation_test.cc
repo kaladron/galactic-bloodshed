@@ -336,7 +336,7 @@ void test_render_json_envelope_and_polymorphic_presenter() {
 void test_gameobj_ui_mode_and_present() {
   TestContext ctx;
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1});
 
   const TripEstimate est{
       .distance = 10.0,
@@ -665,7 +665,7 @@ void test_canonical_session_message_error_views() {
   TestContext ctx;
   const auto races = ctx.with_races();
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_planet(1, 1);
 

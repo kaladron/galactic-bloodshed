@@ -20,7 +20,7 @@ void test_shutdown_as_god() {
   ctx.em.create_race(god_race);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, 1, 1);
   g.set_god(true);
 
@@ -45,7 +45,7 @@ void test_shutdown_as_mortal() {
   ctx.em.create_race(mortal_race);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
   ctx.setup_game_obj(g, 2, 1);
   g.set_god(false);
 

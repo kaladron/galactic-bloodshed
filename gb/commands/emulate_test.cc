@@ -27,7 +27,7 @@ void test_emulate_matrix() {
   ctx.em.mutate_star(3, [](Star& s) { s.mark_explored_by(2); });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
 
   // --- Case 1: Happy Path (God user emulating player 2 governor 2) ---
   // Deity scoped to a Player-1 ship on unexplored planet steps up to explored
@@ -132,7 +132,7 @@ void test_emulate_matrix() {
     RecordingSessionRegistry rec;
     rec.sessions.push_back(
         {.player = 2, .governor = 2, .connected = true, .god = false});
-    GameObj cg(ctx.em, rec);
+    GameObj cg(ctx.em, rec, player_t{1}, governor_t{1});
     ctx.setup_game_obj(cg, 1, 1);
     ctx.assert_dispatch_rejected(cg, "emulate 2 2");
     test::expect_contains(cg.out.str(),

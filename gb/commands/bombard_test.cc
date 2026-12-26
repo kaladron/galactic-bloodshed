@@ -62,7 +62,7 @@ void test_bombard_happy_paths() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_planet(1, 1);
 
@@ -102,7 +102,7 @@ void test_bombard_insufficient_ap() {
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(attacker, 0); });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_planet(1, 1);
 
@@ -121,7 +121,7 @@ void test_bombard_role_and_scope_rejections() {
                                  guest_player);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, guest_player, governor_t{1});
 
   // 1. Guest race rejection
   ctx.setup_game_obj(g, guest_player, 1);
@@ -145,7 +145,7 @@ void test_bombard_domain_errors() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_planet(1, 1);
 
@@ -171,7 +171,7 @@ void test_bombard_preconditions_afv_and_retaliation() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_planet(1, 1);
 
@@ -350,7 +350,7 @@ void test_bombard_crystal_overload_burnout_and_explosion() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_planet(1, 1);
 

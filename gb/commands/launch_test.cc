@@ -43,7 +43,7 @@ void test_launch_happy_paths() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, pilot_player, governor_t{1});
   ctx.setup_game_obj(g, pilot_player, 1);
   g.set_scope_planet(1, 1);
 
@@ -84,7 +84,7 @@ void test_launch_insufficient_ap() {
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(pilot_player, 0); });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, pilot_player, governor_t{1});
   ctx.setup_game_obj(g, pilot_player, 1);
   g.set_scope_planet(1, 1);
 
@@ -99,7 +99,7 @@ void test_launch_domain_errors() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, pilot_player, governor_t{1});
   ctx.setup_game_obj(g, pilot_player, 1);
   g.set_scope_planet(1, 1);
 
@@ -123,7 +123,7 @@ void test_launch_canister_ships() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, pilot_player, governor_t{1});
   ctx.setup_game_obj(g, pilot_player, 1);
   g.set_scope_planet(1, 1);
 
@@ -258,7 +258,7 @@ void test_canister_relaunch_no_ghost_ships() {
   });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_planet(1, 1);
 
@@ -286,7 +286,7 @@ void test_launch_from_carrier_all_scopes() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, pilot_player, governor_t{1});
   ctx.setup_game_obj(g, pilot_player, 1);
   const auto carrier_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
                               .owned_by(pilot_player, 1)
@@ -391,7 +391,7 @@ void test_launch_planet_fuel_precheck_preserves_ap_and_coords() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, pilot_player, governor_t{1});
   ctx.setup_game_obj(g, pilot_player, 1);
   g.set_scope_planet(1, 1);
 
@@ -435,7 +435,7 @@ void test_launch_mcdc_undock_observers_and_json() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, pilot_player, governor_t{1});
   ctx.setup_game_obj(g, pilot_player, 1);
 
   // 1. Offline factory berthed inside a carrier (s.type() == OTYPE_FACTORY &&
@@ -481,7 +481,7 @@ void test_launch_mcdc_undock_observers_and_json() {
 
   // Deity bypasses Universe AP requirement when undocking in LEVEL_UNIV
   ctx.em.mutate_universe([](Universe& u) { u.set_AP(1, 0); });
-  GameObj god_g(ctx.em, registry);
+  GameObj god_g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(god_g, 1, 1);
   god_g.set_scope_univ();
   ctx.assert_dispatch_success(god_g, std::format("undock #{}", univ_s1.value),

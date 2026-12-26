@@ -16,7 +16,7 @@ void test_relations_matrix() {
   TestContext ctx;
   const auto races = ctx.with_races();
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
 
   TestCommandMatrix(ctx, "relations")
@@ -58,7 +58,7 @@ void test_relation_dispatch() {
                      [](Race& race4) { race4.set_metamorph(true); });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, 1, 1);
 
   // 1. View own relations report via primary `relations` command (covers

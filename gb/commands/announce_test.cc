@@ -32,7 +32,7 @@ void test_announce_dispatch() {
   const auto races = setup_test_world(ctx);
 
   RecordingSessionRegistry registry;
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_star(1);
 
@@ -90,7 +90,7 @@ void test_announce_dispatch() {
   test::expect_contains(g.out.str(), "Only deity can use this command.");
 
   // 5. Deity can announce in uninhabited system & shout in JSON mode
-  GameObj god_g(ctx.em, registry);
+  GameObj god_g(ctx.em, registry, races.deity, governor_t{1});
   ctx.setup_game_obj(god_g, races.deity, 1);
   god_g.set_scope_star(4);
   registry.clear_notifications();

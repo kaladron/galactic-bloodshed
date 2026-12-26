@@ -22,7 +22,7 @@ void test_tax_happy_paths() {
   });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_planet(1, 1);
 
@@ -67,7 +67,7 @@ void test_tax_role_and_scope_rejections() {
   });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.nomad, governor_t{1});
 
   // 1. Guest race rejection
   ctx.setup_game_obj(g, races.nomad, 1);
@@ -108,7 +108,7 @@ void test_tax_domain_errors() {
   ctx.em.mutate_race(races.empire, [](Race& r) { r.clear_gov_ship(); });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_planet(1, 1);
 

@@ -63,7 +63,7 @@ void test_walk_role_and_domain_errors() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, p1, governor_t{1});
 
   // 1. Guest rejection
   ctx.em.mutate_race(p1, [](Race& r) { r.set_role(RaceRole::Guest); });
@@ -187,7 +187,7 @@ void test_walk_happy_path() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, p1, governor_t{1});
   ctx.setup_game_obj(g, p1, 1);
   g.set_scope_univ();
 
@@ -253,7 +253,7 @@ void test_walk_afv_and_sector_combat() {
   });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, p1, governor_t{1});
   ctx.setup_game_obj(g, p1, 1);
   g.set_scope_planet(1, 1);
 

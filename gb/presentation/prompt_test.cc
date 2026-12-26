@@ -21,7 +21,7 @@ void test_prompt_universe_scope() {
   ctx.em.mutate_universe([](Universe& u) { u.set_AP(player_t{1}, 100); });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, player_t{1}, governor_t{1});
   g.set_scope_univ();
 
@@ -34,7 +34,7 @@ void test_prompt_star_scope() {
   ctx.create_star("Sol", 1).with_ap(player_t{1}, 50).build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, player_t{1}, governor_t{1});
   g.set_scope_star(1);
 
@@ -50,7 +50,7 @@ void test_prompt_planet_scope() {
       .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, player_t{1}, governor_t{1});
   g.set_scope_planet(1, 1);
 
@@ -93,7 +93,7 @@ void test_prompt_ship_orbiting_scopes() {
   }
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, player_t{1}, governor_t{1});
 
   // Missing ship throws EntityNotFoundError on set_scope_ship and when ship is
@@ -204,7 +204,7 @@ void test_prompt_nested_docked_ships() {
   }
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, player_t{1}, governor_t{1});
 
   // 2-level nested prompts
@@ -264,7 +264,7 @@ void test_prompt_json_mode() {
                            .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, governor_t{1});
   g.set_ui_mode(UiMode::JSON);
 

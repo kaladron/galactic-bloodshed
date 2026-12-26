@@ -29,7 +29,7 @@ void test_read_command_matrix() {
   const auto races = ctx.with_races();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
 
   TestCommandMatrix(ctx, "read")
@@ -45,7 +45,7 @@ void test_read_telegrams() {
   const auto races = ctx.with_races();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
 
   // Initially empty mailbox
@@ -100,10 +100,10 @@ void test_read_telegrams_governor_isolation() {
                      [](Race& race) { race.appoint_governor(2); });
 
   auto& registry = get_test_session_registry();
-  GameObj g1(ctx.em, registry);
+  GameObj g1(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g1, races.empire, 1);
 
-  GameObj g2(ctx.em, registry);
+  GameObj g2(ctx.em, registry, races.empire, governor_t{2});
   ctx.setup_game_obj(g2, races.empire, 2);
 
   // Send separate telegrams to Gov 1 and Gov 2
@@ -137,7 +137,7 @@ void test_read_news() {
   const auto races = ctx.with_races();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
 
   // Initially empty news feed
@@ -197,7 +197,7 @@ void test_read_news() {
   // Guest race reading news or telegrams does not mutate DB or consume items
   ctx.em.mutate_race(races.nomad, [](Race& r) { r.set_role(RaceRole::Guest); });
   push_telegram(ctx.em, races.nomad, 1, "Guest welcome notice\n");
-  GameObj guest_g(ctx.em, registry);
+  GameObj guest_g(ctx.em, registry, races.nomad, governor_t{1});
   ctx.setup_game_obj(guest_g, races.nomad, 1);
   const auto before_guest_read = ctx.db.total_changes();
   ctx.assert_dispatch_success(guest_g, "read news");
@@ -229,7 +229,7 @@ void test_read_invalid_arguments() {
   const auto races = ctx.with_races();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
 
   ctx.assert_dispatch_rejected(g, "read invalid_topic");
@@ -248,7 +248,7 @@ void test_read_json_mode() {
   const auto races = ctx.with_races();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_ui_mode(UiMode::JSON);
 

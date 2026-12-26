@@ -103,7 +103,7 @@ void test_route_command_dispatch() {
   const auto races = setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
 
   // 1. Scope rejection at UNIV scope
@@ -302,7 +302,7 @@ void test_route_json_mode() {
   const auto races = setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_planet(1, 1);
   g.set_ui_mode(UiMode::JSON);

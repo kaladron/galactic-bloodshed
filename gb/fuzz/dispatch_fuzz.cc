@@ -91,7 +91,7 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
     line.append(suffix);
   }
 
-  GameObj g(env.ctx.em, env.reg);
+  GameObj g(env.ctx.em, env.reg, player, gov);
   env.ctx.setup_game_obj(g, player, gov);
   set_scope(g, level, ship_id);
   g.set_ui_mode(json_mode ? GB::presentation::UiMode::JSON

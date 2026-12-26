@@ -19,7 +19,7 @@ void test_log_role_rejections() {
   registry.set_command_log_policy(CommandLogPolicy::all());
 
   // Mortal is rejected and cannot alter the active policy.
-  GameObj mortal(ctx.em, registry);
+  GameObj mortal(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(mortal, races.empire, 1);
   ctx.assert_dispatch_rejected(mortal, "log off");
   test::expect_contains(mortal.out.str(), "Only deity can use this command.");
@@ -28,13 +28,13 @@ void test_log_role_rejections() {
   // Guest is rejected.
   ctx.em.mutate_race(races.newcomer,
                      [](Race& r) { r.set_role(RaceRole::Guest); });
-  GameObj guest(ctx.em, registry);
+  GameObj guest(ctx.em, registry, races.newcomer, governor_t{1});
   ctx.setup_game_obj(guest, races.newcomer, 1);
   ctx.assert_dispatch_rejected(guest, "log status");
   test::expect_contains(guest.out.str(), "Only deity can use this command.");
 
   // A Deity actively emulating a mortal is also rejected.
-  GameObj emulated(ctx.em, registry);
+  GameObj emulated(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(emulated, 1, 1);
   emulated.emulate(races.empire, 1);
   ctx.assert_dispatch_rejected(emulated, "log off");
@@ -46,7 +46,7 @@ void test_log_status_all_and_off() {
   TestContext ctx;
   ctx.with_races();
   NullSessionRegistry registry;
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, 1, 1);
   g.set_scope_star(1);
 
@@ -92,7 +92,7 @@ void test_log_add_and_remove() {
   ctx.em.mutate_race(races.nomad, [](Race& r) { r.set_dissolved(true); });
 
   NullSessionRegistry registry;
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, 1, 1);
 
   // Removing while off is rejected; missing player argument shows syntax.

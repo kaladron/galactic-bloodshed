@@ -19,7 +19,7 @@ int main() {
 
   // Create GameObj
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, player_t{1}, governor_t{1});
 
   // 1. Scope rejection at universe level and deep-space ship scope (snum == 0)

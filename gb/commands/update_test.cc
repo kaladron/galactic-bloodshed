@@ -13,8 +13,6 @@ namespace {
 
 void test_update_matrix() {
   TestContext ctx;
-  auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
 
   Race deity_race =
       make_test_race({.player = 1, .name = "DeityRace", .role = RaceRole::God});
@@ -29,6 +27,8 @@ void test_update_matrix() {
   });
 
   // --- Case 1: Happy Path (God user runs @@update) ---
+  auto& registry = get_test_session_registry();
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, 1, 1);
   g.set_god(true);
   g.out.str("");
@@ -84,7 +84,7 @@ void test_update_population_growth_persistence() {
   });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, 1, 1);
   g.set_god(true);
 

@@ -17,7 +17,7 @@ void test_center_matrix() {
   const auto races = ctx.with_races();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_univ();
 
@@ -33,7 +33,7 @@ void test_center_happy_path() {
   const auto races = ctx.with_races();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_univ();
   // center requires explored targets for mortal empires
@@ -140,7 +140,7 @@ void test_center_domain_errors() {
   const auto races = ctx.with_races();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_univ();
 
@@ -195,7 +195,7 @@ void test_center_rejects_unexplored_and_foreign_ships() {
   const auto races = ctx.with_races();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_univ();
 
@@ -261,7 +261,7 @@ void test_center_rejects_unexplored_and_foreign_ships() {
   test::expect_eq(g.system_center(), sentinel_sys);
 
   // Deity still centers on unexplored stars and planets
-  GameObj god_g(ctx.em, registry);
+  GameObj god_g(ctx.em, registry, races.deity, governor_t{1});
   ctx.setup_game_obj(god_g, races.deity, 1);
   god_g.set_scope_univ();
   const UniverseCoordinates antares_coords = ctx.em.peek_star(3)->coordinates();

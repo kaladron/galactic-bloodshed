@@ -23,7 +23,7 @@ void test_bless_matrix() {
                                 .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.deity, governor_t{1});
   ctx.setup_game_obj(g, races.deity, 1);
   g.set_scope_planet(1, 1);
 
@@ -44,7 +44,7 @@ void test_bless_role_and_scope_rejection() {
   const auto races = ctx.with_races();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
 
   // 1. Role Rejection: Mortal player is rejected
   ctx.setup_game_obj(g, races.empire, 1);
@@ -66,7 +66,7 @@ void test_bless_race_characteristics() {
   const auto races = ctx.with_races();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.deity, governor_t{1});
   ctx.setup_game_obj(g, races.deity, 1);
   g.set_scope_planet(1, 1);
 
@@ -238,7 +238,7 @@ void test_bless_planet_and_star() {
   const auto races = ctx.with_races();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.deity, governor_t{1});
   ctx.setup_game_obj(g, races.deity, 1);
   g.set_scope_planet(1, 1);
 
@@ -278,7 +278,7 @@ void test_bless_commodities() {
   const auto races = ctx.with_races();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.deity, governor_t{1});
   ctx.setup_game_obj(g, races.deity, 1);
   g.set_scope_planet(1, 1);
 
@@ -347,7 +347,7 @@ void test_bless_error_handling() {
   const auto races = ctx.with_races();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.deity, governor_t{1});
   ctx.setup_game_obj(g, races.deity, 1);
   g.set_scope_planet(1, 1);
 

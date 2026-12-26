@@ -121,7 +121,7 @@ int main() {
 
   // Create GameObj for command execution
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1});
   ctx.setup_game_obj(g);
   g.set_scope_planet(1, 1);
 
@@ -500,7 +500,7 @@ int main() {
 
   // Test low-tech crystal masking, scope resolution, error paths, and JSON mode
   {
-    GameObj g_p2(ctx.em, registry);
+    GameObj g_p2(ctx.em, registry, player_t{2}, governor_t{1});
     ctx.setup_game_obj(g_p2, player_t{2}, governor_t{1});
     g_p2.set_scope_planet(1, 1);
     ctx.assert_dispatch_success(g_p2, "analysis /TestStar");

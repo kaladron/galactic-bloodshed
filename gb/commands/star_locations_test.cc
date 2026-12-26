@@ -21,7 +21,7 @@ void test_stars_dispatch() {
   const player_t p = setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, p, governor_t{1});
   ctx.setup_game_obj(g, p, 1);
   g.set_scope_univ();
   g.set_universe_center({0.0, 0.0});

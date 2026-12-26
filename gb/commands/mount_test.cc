@@ -23,7 +23,7 @@ void test_mount_persistence() {
                            .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_ship(ship_id);
 
@@ -67,7 +67,7 @@ void test_mount_errors() {
                             .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_star(1);
 
@@ -124,7 +124,7 @@ void test_mount_json_mode() {
                            .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_ship(ship_id);
   g.set_ui_mode(GB::presentation::UiMode::JSON);

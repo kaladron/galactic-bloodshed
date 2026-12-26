@@ -54,7 +54,7 @@ void test_cew_happy_path_and_json() {
   setup_cew_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_star(1);
 
@@ -86,7 +86,7 @@ void test_cew_syntax_and_target_validation() {
                                  guest_player);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, guest_player, governor_t{1});
 
   // 1. Guest rejection
   ctx.setup_game_obj(g, guest_player, 1);
@@ -138,7 +138,7 @@ void test_cew_equipment_and_state_validation() {
   setup_cew_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_star(1);
 
@@ -242,7 +242,7 @@ void test_cew_overload_explosion() {
   setup_cew_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_star(1);
 

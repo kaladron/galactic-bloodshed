@@ -1413,7 +1413,7 @@ void test_ship_moor_together_and_commandability() {
   test::expect_false(s1_peek->is_commandable_by(owner, 3));
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, owner, governor_t{2});
   ctx.setup_game_obj(g, owner, 2);
   test::expect_true(g.check_commandable(*s1_peek));
 

@@ -23,7 +23,7 @@ void test_motto_database_persistence() {
 
   // Create GameObj for command execution
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1});
   ctx.setup_game_obj(g);
   g.set_governor(1);  // Must be governor 1 to set motto
 

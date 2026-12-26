@@ -34,7 +34,7 @@ void test_modify_command_matrix() {
   });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_ship(factory_id);
 
@@ -74,7 +74,7 @@ void test_modify_attributes_and_batteries() {
                                  .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
 
   // 0. Non-factory ship rejected
@@ -374,7 +374,7 @@ void test_modify_template_capability_restrictions() {
                              .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_ship(factory_id);
 

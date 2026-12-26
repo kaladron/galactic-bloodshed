@@ -36,7 +36,7 @@ void test_help_matrix() {
   TestContext ctx;
   const auto races = ctx.with_races();
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
 
   TestCommandMatrix(ctx, "help")
@@ -51,7 +51,7 @@ void test_help_command_dispatch() {
   TestContext ctx;
   const auto races = ctx.with_races();
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
 
   // 1. Happy Path: General help success
@@ -152,7 +152,7 @@ void test_help_dir_fallbacks() {
   TestContext ctx;
   const auto races = ctx.with_races();
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
 
   ScopedTempDirAndCwd guard;

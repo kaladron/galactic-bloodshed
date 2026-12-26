@@ -20,7 +20,7 @@ void test_highlight_database_persistence() {
 
   // Create GameObj for command execution
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, self_id, governor_t{1});
   ctx.setup_game_obj(g, self_id, 1);
   // TEST 1: Set highlight to player 2
   std::println(std::cout, "  Testing: Set highlight to player 2");

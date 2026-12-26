@@ -45,7 +45,7 @@ void test_build_happy_paths() {
 
   // Create GameObj for testing
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, builder_player, governor_t{1});
   ctx.setup_game_obj(g, builder_player, 1);
   g.set_scope_planet(1, 1);
 
@@ -93,7 +93,7 @@ void test_build_insufficient_ap() {
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(builder_player, 0); });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, builder_player, governor_t{1});
   ctx.setup_game_obj(g, builder_player, 1);
   g.set_scope_planet(1, 1);
 
@@ -106,7 +106,7 @@ void test_build_domain_errors() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, builder_player, governor_t{1});
   ctx.setup_game_obj(g, builder_player, 1);
   g.set_scope_planet(1, 1);
 
@@ -153,7 +153,7 @@ void test_build_info_queries() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, builder_player, governor_t{1});
   ctx.setup_game_obj(g, builder_player, 1);
 
   // Specific ship type query (":" = Space Probe)
@@ -183,7 +183,7 @@ void test_build_from_ships() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, builder_player, governor_t{1});
   ctx.setup_game_obj(g, builder_player, 1);
 
   shipnum_t initial_ships = ctx.em.num_ships();
@@ -267,7 +267,7 @@ void test_factory_all_classes_and_toxic_waste() {
   });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, builder_player, governor_t{1});
   ctx.setup_game_obj(g, builder_player, 1);
 
   // 1. Planetary `build w` preserves extracted 20% toxic payload on new ship

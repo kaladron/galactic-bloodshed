@@ -108,7 +108,7 @@ void test_map_dispatch() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, 1, 1);
 
   // 1. Happy path: Map at planet scope (stable star, ASCII mode)

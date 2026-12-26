@@ -14,7 +14,6 @@ namespace {
 void test_who_matrix() {
   TestContext ctx;
   RecordingSessionRegistry mock_registry;
-  GameObj g(ctx.em, mock_registry);
 
   TestWorldBuilder(ctx)
       .add_race("Federation", 50.0, false, player_t{1})
@@ -63,6 +62,7 @@ void test_who_matrix() {
   };
 
   // --- Case 1: Happy Path (Normal player viewing who) & extra-arg syntax ---
+  GameObj g(ctx.em, mock_registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, 1, 1);
   g.set_god(false);
   g.set_scope_star(1);

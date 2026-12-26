@@ -74,7 +74,7 @@ void test_block_dispatch() {
       [](ServerState& state) { state.last_update_time = std::time(nullptr); });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, 1, 1);
   g.set_scope_univ();
 

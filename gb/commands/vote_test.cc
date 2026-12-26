@@ -22,7 +22,7 @@ void test_vote_dispatch() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, 1, 1);
 
   // 1. Inspect current vote status (no args)
@@ -127,10 +127,10 @@ void test_unanimous_vote_lifecycle() {
 
   auto& registry = get_test_session_registry();
   registry.clear_pending_turn();
-  GameObj g1(ctx.em, registry);
+  GameObj g1(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g1, 1, 1);
 
-  GameObj g2(ctx.em, registry);
+  GameObj g2(ctx.em, registry, player_t{2}, governor_t{1});
   ctx.setup_game_obj(g2, 2, 1);
 
   // 1. Initial inspection: both mortals are in 'wait' state

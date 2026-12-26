@@ -50,7 +50,7 @@ void test_land_on_planet() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, pilot_player, governor_t{1});
   ctx.setup_game_obj(g, pilot_player, 1);
   g.set_scope_planet(1, 1);
 
@@ -90,7 +90,7 @@ void test_cannot_land_docked_ship() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, pilot_player, governor_t{1});
   ctx.setup_game_obj(g, pilot_player, 1);
   g.set_scope_planet(1, 1);
 
@@ -124,7 +124,7 @@ void test_land_on_friendly_carrier() {
       .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, pilot_player, governor_t{1});
   ctx.setup_game_obj(g, pilot_player, 1);
   g.set_scope_planet(1, 1);
 
@@ -155,7 +155,7 @@ void test_land_insufficient_ap() {
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(pilot_player, 0); });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, pilot_player, governor_t{1});
   ctx.setup_game_obj(g, pilot_player, 1);
   g.set_scope_planet(1, 1);
 
@@ -171,7 +171,7 @@ void test_land_domain_errors() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, pilot_player, governor_t{1});
   ctx.setup_game_obj(g, pilot_player, 1);
   g.set_scope_planet(1, 1);
 
@@ -193,7 +193,7 @@ void test_land_spaceborne_on_carrier_and_edge_cases() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, pilot_player, governor_t{1});
   ctx.setup_game_obj(g, pilot_player, 1);
   g.set_scope_planet(1, 1);
 
@@ -330,7 +330,7 @@ void test_land_mothership_loading_edge_cases() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, pilot_player, governor_t{1});
   ctx.setup_game_obj(g, pilot_player, 1);
   g.set_scope_planet(1, 1);
 
@@ -407,7 +407,7 @@ void test_land_planet_preconditions_and_crashes() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, pilot_player, governor_t{1});
   ctx.setup_game_obj(g, pilot_player, 1);
   g.set_scope_planet(1, 1);
 
@@ -515,7 +515,7 @@ void test_land_planet_preconditions_and_crashes() {
     p.admin_override_colony_demographics(1, {.numsectsowned = 0});
   });
   ctx.em.mutate_star(1, [](Star& st) { st.set_AP(1, 0); });
-  GameObj god_g(ctx.em, registry);
+  GameObj god_g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(god_g, 1, 1);
   god_g.set_scope_planet(1, 1);
   const auto crash_fuel_id = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
@@ -555,7 +555,7 @@ void test_land_json_and_remaining_conditions() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, pilot_player, governor_t{1});
   ctx.setup_game_obj(g, pilot_player, 1);
   g.set_scope_star(1);
 

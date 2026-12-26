@@ -19,7 +19,7 @@ void test_autoreport_dispatch() {
   const auto races = ctx.with_races();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
 
   // 1. Happy path: toggle autoreport ON at planet scope without args

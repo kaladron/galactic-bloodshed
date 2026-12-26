@@ -24,7 +24,7 @@ void test_personal_dispatch() {
   ctx.em.create_race(race1);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, 1, 1);
 
   // 1. Leader (governor 1) sets personal info without trailing space

@@ -24,7 +24,7 @@ void test_survey_no_args_planet_scope() {
   const auto races = setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_planet(1, 1);
 
@@ -44,7 +44,7 @@ void test_survey_sector_range_with_header() {
   const auto races = setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_planet(1, 1);
 
@@ -66,7 +66,7 @@ void test_survey_star_scope() {
   const auto races = setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_star(2);
 
@@ -89,7 +89,7 @@ void test_survey_universe_scope() {
   const auto races = setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_univ();
 
@@ -123,7 +123,7 @@ void test_survey_sectors_json_and_landed_ships() {
       std::format(R"("id":{},)", enemy_ship_id.value);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{2});
   ctx.setup_game_obj(g, races.empire, 2);
   g.set_ui_mode(GB::presentation::UiMode::JSON);
   g.set_scope_planet(2, 2);
@@ -181,7 +181,7 @@ void test_survey_planet_star_and_universe_json() {
   const auto races = setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_ui_mode(GB::presentation::UiMode::JSON);
 
@@ -229,7 +229,7 @@ void test_survey_location_and_scope_errors() {
                             .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
 
   // No-arg survey at universe scope
@@ -314,7 +314,7 @@ void test_survey_sector_presence_crystals_and_cloaking() {
       .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_ui_mode(GB::presentation::UiMode::JSON);
   g.set_scope_planet(2, 2);
@@ -447,7 +447,7 @@ void test_survey_star_stability_and_god_branches() {
   const auto races = setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_star(2);
 
@@ -485,7 +485,7 @@ void test_survey_atmospheric_effects_ascii_and_json() {
   const auto races = setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_planet(1, 1);
 

@@ -24,7 +24,7 @@ void test_pay_dispatch() {
   ctx.em.create_race(payee);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, 1, 1);
 
   // 1. Pay 500 from player 1 to player 2

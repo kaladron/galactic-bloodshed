@@ -46,7 +46,7 @@ void test_sell_happy_paths() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, seller, governor_t{1});
   ctx.setup_game_obj(g, seller, 1);
   g.set_scope_planet(1, 1);
 
@@ -100,7 +100,7 @@ void test_sell_insufficient_ap() {
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(seller, 5); });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, seller, governor_t{1});
   ctx.setup_game_obj(g, seller, 1);
   g.set_scope_planet(1, 1);
 
@@ -115,7 +115,7 @@ void test_sell_role_rejections() {
   // 1. Guest race rejection
   {
     auto& registry = get_test_session_registry();
-    GameObj g(ctx.em, registry);
+    GameObj g(ctx.em, registry, guest_rival, governor_t{1});
     ctx.setup_game_obj(g, guest_rival, 1);
     g.set_scope_planet(1, 1);
 
@@ -126,7 +126,7 @@ void test_sell_role_rejections() {
   // 2. Star control rejection (Governor 2 when star is assigned to Governor 1)
   {
     auto& registry = get_test_session_registry();
-    GameObj g(ctx.em, registry);
+    GameObj g(ctx.em, registry, seller, governor_t{2});
     ctx.setup_game_obj(g, seller, 2);  // Governor 2
     g.set_scope_planet(1, 1);
 
@@ -141,7 +141,7 @@ void test_sell_domain_errors() {
   const shipnum_t port_ship = setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, seller, governor_t{1});
   ctx.setup_game_obj(g, seller, 1);
   g.set_scope_planet(1, 1);
 

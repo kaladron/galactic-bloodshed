@@ -73,7 +73,7 @@ void test_scrap_happy_paths() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, scrap_player, governor_t{1});
   ctx.setup_game_obj(g, scrap_player, 1);
   g.set_scope_star(1);
 
@@ -145,7 +145,7 @@ void test_scrap_docked_capacity_clamping() {
   });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, scrap_player, governor_t{1});
   ctx.setup_game_obj(g, scrap_player, 1);
   g.set_scope_star(1);
 
@@ -228,7 +228,7 @@ void test_scrap_landed_sectors_and_spaceborne() {
   ctx.with_populated_planet(1, 1, scrap_player, 1000, Coordinates{5, 5});
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, scrap_player, governor_t{1});
   ctx.setup_game_obj(g, scrap_player, 1);
   g.set_scope_planet(1, 1);
 
@@ -327,7 +327,7 @@ void test_scrap_insufficient_ap() {
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(scrap_player, 0); });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, scrap_player, governor_t{1});
   ctx.setup_game_obj(g, scrap_player, 1);
   g.set_scope_star(1);
 
@@ -340,7 +340,7 @@ void test_scrap_domain_errors() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, scrap_player, governor_t{1});
   ctx.setup_game_obj(g, scrap_player, 1);
   g.set_scope_star(1);
 
@@ -395,7 +395,7 @@ void test_scrap_toxic_waste_warning() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, scrap_player, governor_t{1});
   ctx.setup_game_obj(g, scrap_player, 1);
   g.set_scope_planet(1, 1);
 
@@ -475,7 +475,7 @@ void test_scrap_query_and_scope_reconciliation() {
   });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, scrap_player, governor_t{1});
   ctx.setup_game_obj(g, scrap_player, 1);
   g.set_scope_planet(1, 1);
 
@@ -667,7 +667,7 @@ void test_scrap_query_and_scope_reconciliation() {
                     gone));
     test::expect_eq(g.level(), ScopeLevel::LEVEL_PLAN);
   }
-  GameObj god_g(ctx.em, registry);
+  GameObj god_g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(god_g, 1, 1);
   const auto god_gone = TestShipBuilder(ctx.em, ShipType::STYPE_POD)
                             .owned_by(1, 1)

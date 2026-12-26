@@ -113,7 +113,7 @@ void test_test_context_dispatch_helpers() {
   }
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, player_t{1}, governor_t{1});
   g.set_scope_star(1);
 
@@ -571,7 +571,7 @@ void test_test_command_matrix() {
                                 .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_planet(1, 1);
 

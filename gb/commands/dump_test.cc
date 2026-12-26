@@ -46,7 +46,7 @@ void test_dump_happy_paths() {
   ctx.em.mutate_planet(2, 1, [](Planet& p) { p.clear_explored_by(donor); });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, donor, governor_t{1});
   ctx.setup_game_obj(g, donor, 1);
   g.set_scope_star(1);
 
@@ -87,7 +87,7 @@ void test_dump_insufficient_ap() {
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(donor, 5); });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, donor, governor_t{1});
   ctx.setup_game_obj(g, donor, 1);
   g.set_scope_star(1);
 
@@ -104,7 +104,7 @@ void test_dump_role_rejections() {
     ctx.em.mutate_race(recipient, [](Race& r) { r.set_role(RaceRole::Guest); });
 
     auto& registry = get_test_session_registry();
-    GameObj g(ctx.em, registry);
+    GameObj g(ctx.em, registry, recipient, governor_t{1});
     ctx.setup_game_obj(g, recipient, 1);
     g.set_scope_star(1);
 
@@ -115,7 +115,7 @@ void test_dump_role_rejections() {
   // 2. Leader-only rejection (Governor > 1)
   {
     auto& registry = get_test_session_registry();
-    GameObj g(ctx.em, registry);
+    GameObj g(ctx.em, registry, donor, governor_t{2});
     ctx.setup_game_obj(g, donor, 2);
     g.set_scope_star(1);
 
@@ -130,7 +130,7 @@ void test_dump_domain_errors() {
   setup_dump_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, donor, governor_t{1});
   ctx.setup_game_obj(g, donor, 1);
   g.set_scope_star(1);
 
@@ -149,7 +149,7 @@ void test_dump_specific_places() {
   setup_dump_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, donor, governor_t{1});
   ctx.setup_game_obj(g, donor, 1);
   g.set_scope_star(1);
 
@@ -194,7 +194,7 @@ void test_dump_matrix() {
   setup_dump_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, donor, governor_t{1});
   ctx.setup_game_obj(g, donor, 1);
   g.set_scope_star(1);
 

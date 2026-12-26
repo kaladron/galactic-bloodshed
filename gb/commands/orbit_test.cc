@@ -53,7 +53,7 @@ void test_orbit_happy_path() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, 1, 1);
 
   // TEST: Orbit display at star level
@@ -185,7 +185,7 @@ void test_orbit_domain_errors() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, 1, 1);
   g.set_scope_star(1);
 
@@ -265,7 +265,7 @@ void test_orbit_visibility_and_filtering() {
           .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, 1, 1);
 
   // 1. Star scope with sight (ship #1 has crew): sees friendly mine and
@@ -418,7 +418,7 @@ void test_orbit_space_mirror_aiming() {
 
   // 3. Verify orbit command includes the mirror in system view
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, 1, 1);
   g.set_scope_star(1);
 

@@ -18,7 +18,7 @@ void test_toggle_database_persistence() {
   const player_t self_id = races.empire;
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, self_id, governor_t{1});
   ctx.setup_game_obj(g, self_id, 1);
   const auto& leader = ctx.em.peek_race(self_id)->leader();
   g.set_scope_planet(leader.homesystem, leader.homeplanetnum);

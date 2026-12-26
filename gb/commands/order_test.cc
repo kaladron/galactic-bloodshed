@@ -64,7 +64,7 @@ void test_order_happy_path() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, fleet_player, governor_t{1});
   ctx.setup_game_obj(g, fleet_player, 1);
   g.set_scope_planet(1, 1);
 
@@ -154,7 +154,7 @@ void test_order_combat_and_movement_options() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, fleet_player, governor_t{1});
   ctx.setup_game_obj(g, fleet_player, 1);
   g.set_scope_planet(1, 1);
 
@@ -274,7 +274,7 @@ void test_order_specialty_ships() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, fleet_player, governor_t{1});
   ctx.setup_game_obj(g, fleet_player, 1);
   g.set_scope_planet(1, 1);
 
@@ -404,7 +404,7 @@ void test_order_specialty_ships() {
     ctx.assert_dispatch_success(
         g, std::format("order #1 protect #{}", dead_id.value));
     test::expect_contains(g.out.str(), "No such ship.");
-    GameObj god_g(ctx.em, registry);
+    GameObj god_g(ctx.em, registry, player_t{1}, governor_t{1});
     ctx.setup_game_obj(god_g, 1, 1);
     god_g.set_scope_planet(1, 1);
     ctx.assert_dispatch_success(god_g, std::format("order #{} destination #{}",
@@ -518,7 +518,7 @@ void test_order_factory_activation_and_errors() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, fleet_player, governor_t{1});
   ctx.setup_game_obj(g, fleet_player, 1);
   g.set_scope_planet(1, 1);
 
@@ -753,7 +753,7 @@ void test_navigation_and_combat_order_mcdc_and_json() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, fleet_player, governor_t{1});
   ctx.setup_game_obj(g, fleet_player, 1);
   g.set_scope_planet(1, 1);
 
@@ -1035,7 +1035,7 @@ void test_special_ship_order_mcdc_and_notices() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, fleet_player, governor_t{1});
   ctx.setup_game_obj(g, fleet_player, 1);
   g.set_scope_planet(1, 1);
 
@@ -1416,7 +1416,7 @@ void test_order_speed_validation_clamping_and_max() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, fleet_player, governor_t{1});
   ctx.setup_game_obj(g, fleet_player, 1);
   g.set_scope_planet(1, 1);
 
@@ -1526,7 +1526,7 @@ void test_order_salvo_battery_and_intensity_validation() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, fleet_player, governor_t{1});
   ctx.setup_game_obj(g, fleet_player, 1);
   g.set_scope_planet(1, 1);
 

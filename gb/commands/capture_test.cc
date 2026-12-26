@@ -75,7 +75,7 @@ void test_capture_happy_path() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_planet(1, 1);
 
@@ -108,7 +108,7 @@ void test_capture_insufficient_ap() {
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(attacker, 0); });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_planet(1, 1);
 
@@ -123,7 +123,7 @@ void test_capture_role_and_scope_rejections() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, attacker, governor_t{1});
 
   // 1. Scope rejection (LEVEL_UNIV)
   ctx.setup_game_obj(g, attacker, 1);
@@ -148,7 +148,7 @@ void test_capture_domain_errors() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_planet(1, 1);
 
@@ -288,7 +288,7 @@ void test_capture_hides_foreign_ship_types_and_locations() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_planet(1, 1);
 
@@ -407,7 +407,7 @@ void test_capture_civilian_victory() {
                               .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_planet(1, 1);
 
@@ -522,7 +522,7 @@ void test_capture_default_boarders_and_allied_ship() {
                               .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_planet(1, 1);
 
@@ -566,7 +566,7 @@ void test_capture_booby_trap_robot_ship() {
                               .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_planet(1, 1);
 
@@ -627,7 +627,7 @@ void test_capture_boarders_wiped_and_ship_destroyed() {
   });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_planet(1, 1);
 
@@ -651,7 +651,7 @@ void test_capture_command_matrix() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
   g.set_scope_planet(1, 1);
 

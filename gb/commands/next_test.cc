@@ -27,7 +27,7 @@ void test_next_cadence_and_matrix() {
   });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.deity, governor_t{1});
   ctx.setup_game_obj(g, races.deity, 1);
 
   // 1. Multi-segment cadence cycle: Segment 2/3 -> Segment 3/3 -> Update 1 ->

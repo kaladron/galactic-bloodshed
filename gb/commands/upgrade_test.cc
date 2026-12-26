@@ -32,7 +32,7 @@ void test_upgrade_command() {
 
   // Create GameObj for command execution
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
 
   // 1. Scope rejection at UNIV scope
@@ -185,7 +185,7 @@ void test_upgrade_numeric_attributes_and_validations() {
   });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_ship(ship_id);
 
@@ -266,7 +266,7 @@ void test_upgrade_weapons_and_systems() {
   });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_ship(ship_id);
 
@@ -446,7 +446,7 @@ void test_upgrade_preconditions_and_carrier_hangar() {
                           .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
 
   // Factory rejection
@@ -545,7 +545,7 @@ void test_upgrade_json_god_mode_and_edge_cases() {
                             .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry);
+  GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
 
   // Rejected at non-SHIP scope
@@ -693,7 +693,7 @@ void test_upgrade_json_god_mode_and_edge_cases() {
                                  .with_resource(500)
                                  .with_armor(ship_template(ctype).base_armor)
                                  .build();
-  GameObj god_g(ctx.em, registry);
+  GameObj god_g(ctx.em, registry, races.deity, governor_t{1});
   ctx.setup_game_obj(god_g, races.deity, 1);
   god_g.set_scope_ship(deity_ship_id);
   god_g.set_ui_mode(UiMode::JSON);

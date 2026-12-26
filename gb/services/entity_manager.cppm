@@ -81,6 +81,97 @@ export struct ShipOrbit {
   constexpr bool operator==(const ShipOrbit&) const noexcept = default;
 };
 
+namespace entity_return_detail {
+
+template <typename T>
+struct IsSafeEntityReturn;
+
+template <typename T>
+constexpr bool check_safe_entity_return() noexcept {
+  if constexpr (std::is_void_v<T>) {
+    return true;
+  } else if constexpr (std::is_reference_v<T>) {
+    return false;
+  } else {
+    return IsSafeEntityReturn<std::remove_cv_t<T>>::value;
+  }
+}
+
+// Require an iterator tag or reference-returning dereference so scalar wrappers
+// that expose value_type, difference_type, unary operator*, and operator++
+// (ID, Bounded, Modular) are not misclassified as iterators.
+template <typename T>
+concept IteratorLike =
+    std::input_or_output_iterator<T> &&
+    (requires { typename T::iterator_category; } ||
+     requires { typename T::iterator_concept; } ||
+     std::is_reference_v<std::iter_reference_t<T>>);
+
+template <typename T>
+struct IsSafeEntityReturn
+    : std::bool_constant<!std::is_pointer_v<T> && !std::ranges::view<T> &&
+                         !std::ranges::borrowed_range<T> && !IteratorLike<T>> {
+};
+
+template <typename CharT, typename Traits>
+struct IsSafeEntityReturn<std::basic_string_view<CharT, Traits>>
+    : std::false_type {};
+
+template <typename T, std::size_t Extent>
+struct IsSafeEntityReturn<std::span<T, Extent>> : std::false_type {};
+
+template <typename T>
+struct IsSafeEntityReturn<std::reference_wrapper<T>> : std::false_type {};
+
+// Specialize std::optional explicitly so C++26 range/view support for optional
+// does not reject owning values like std::optional<int>, while still rejecting
+// std::optional<const T&>, std::optional<T*>, and std::optional<string_view>.
+template <typename T>
+struct IsSafeEntityReturn<std::optional<T>>
+    : std::bool_constant<check_safe_entity_return<T>()> {};
+
+template <typename T, typename E>
+struct IsSafeEntityReturn<std::expected<T, E>>
+    : std::bool_constant<check_safe_entity_return<T>() &&
+                         check_safe_entity_return<E>()> {};
+
+template <typename First, typename Second>
+struct IsSafeEntityReturn<std::pair<First, Second>>
+    : std::bool_constant<check_safe_entity_return<First>() &&
+                         check_safe_entity_return<Second>()> {};
+
+template <typename... Ts>
+struct IsSafeEntityReturn<std::tuple<Ts...>>
+    : std::bool_constant<(check_safe_entity_return<Ts>() && ...)> {};
+
+template <typename... Ts>
+struct IsSafeEntityReturn<std::variant<Ts...>>
+    : std::bool_constant<(check_safe_entity_return<Ts>() && ...)> {};
+
+template <typename T, std::size_t N>
+struct IsSafeEntityReturn<std::array<T, N>>
+    : std::bool_constant<check_safe_entity_return<T>()> {};
+
+template <typename T, typename Alloc>
+struct IsSafeEntityReturn<std::vector<T, Alloc>>
+    : std::bool_constant<check_safe_entity_return<T>()> {};
+
+}  // namespace entity_return_detail
+
+/// \brief Concept satisfied by `with_*` / `mutate_*` callback return types
+/// that do not directly borrow into a cached entity (forbidding references,
+/// raw pointers, `std::reference_wrapper`, views, borrowed ranges, iterators,
+/// and standard wrappers/containers carrying them).
+export template <typename R>
+concept SafeEntityReturn = entity_return_detail::check_safe_entity_return<R>();
+
+/// \brief Concept satisfied by a callback invocable with `Args...` whose
+/// return type satisfies `SafeEntityReturn`.
+export template <typename Fn, typename... Args>
+concept SafeEntityCallback =
+    std::invocable<Fn, Args...> &&
+    SafeEntityReturn<std::invoke_result_t<Fn, Args...>>;
+
 // Forward declaration
 export class EntityManager;
 
@@ -359,37 +450,37 @@ public:
   const SectorMap* peek_sectormap(starnum_t star, planetnum_t pnum);
 
   // Scoped read-only access methods (with_* monadic helpers)
-  template <typename Fn>
+  template <SafeEntityCallback<const Race&> Fn>
   decltype(auto) with_race(player_t player, Fn&& fn) {
     const auto* race = peek_race(player);
     return std::forward<Fn>(fn)(*race);
   }
 
-  template <typename Fn>
+  template <SafeEntityCallback<const Ship&> Fn>
   decltype(auto) with_ship(shipnum_t num, Fn&& fn) {
     const auto* ship = peek_ship(num);
     return std::forward<Fn>(fn)(*ship);
   }
 
-  template <typename Fn>
+  template <SafeEntityCallback<const Planet&> Fn>
   decltype(auto) with_planet(starnum_t star, planetnum_t pnum, Fn&& fn) {
     const auto* planet = peek_planet(star, pnum);
     return std::forward<Fn>(fn)(*planet);
   }
 
-  template <typename Fn>
+  template <SafeEntityCallback<const Star&> Fn>
   decltype(auto) with_star(starnum_t num, Fn&& fn) {
     const auto* star = peek_star(num);
     return std::forward<Fn>(fn)(*star);
   }
 
-  template <typename Fn>
+  template <SafeEntityCallback<const SectorMap&> Fn>
   decltype(auto) with_sectormap(starnum_t star, planetnum_t pnum, Fn&& fn) {
     const auto* smap = peek_sectormap(star, pnum);
     return std::forward<Fn>(fn)(*smap);
   }
 
-  template <typename Fn>
+  template <SafeEntityCallback<const Planet&, const SectorMap&> Fn>
   decltype(auto) with_planet_and_sectors(starnum_t star, planetnum_t pnum,
                                          Fn&& fn) {
     const auto* planet = peek_planet(star, pnum);
@@ -397,56 +488,56 @@ public:
     return std::forward<Fn>(fn)(*planet, *smap);
   }
 
-  template <typename Fn>
+  template <SafeEntityCallback<const Universe&> Fn>
   decltype(auto) with_universe(Fn&& fn) {
     const auto* u = peek_universe();
     return std::forward<Fn>(fn)(*u);
   }
 
-  template <typename Fn>
+  template <SafeEntityCallback<const ServerState&> Fn>
   decltype(auto) with_server_state(Fn&& fn) {
     const auto* ss = peek_server_state();
     return std::forward<Fn>(fn)(*ss);
   }
 
-  template <typename Fn>
+  template <SafeEntityCallback<const ShipExam&> Fn>
   decltype(auto) with_ship_exam(ShipType ship_type, Fn&& fn) {
     const auto* exam = peek_ship_exam(ship_type);
     return std::forward<Fn>(fn)(*exam);
   }
 
-  template <typename Fn>
+  template <SafeEntityCallback<const Commod&> Fn>
   decltype(auto) with_commod(commodnum_t id, Fn&& fn) {
     const auto* commod = peek_commod(id);
     return std::forward<Fn>(fn)(*commod);
   }
 
-  template <typename Fn>
+  template <SafeEntityCallback<const Block&> Fn>
   decltype(auto) with_block(player_t id, Fn&& fn) {
     const auto* b = peek_block(id);
     return std::forward<Fn>(fn)(*b);
   }
 
-  template <typename Fn>
+  template <SafeEntityCallback<const Power&> Fn>
   decltype(auto) with_power(player_t id, Fn&& fn) {
     const auto* p = peek_power(id);
     return std::forward<Fn>(fn)(*p);
   }
 
   // Scoped mutating access methods (mutate_* monadic helpers)
-  template <typename Fn>
+  template <SafeEntityCallback<Race&> Fn>
   decltype(auto) mutate_race(player_t player, Fn&& fn) {
     auto handle = get_race(player);
     return std::forward<Fn>(fn)(*handle);
   }
 
-  template <typename Fn>
+  template <SafeEntityCallback<Ship&> Fn>
   decltype(auto) mutate_ship(shipnum_t num, Fn&& fn) {
     auto handle = get_ship(num);
     return std::forward<Fn>(fn)(*handle);
   }
 
-  template <typename Subclass, typename Fn>
+  template <typename Subclass, SafeEntityCallback<Subclass&> Fn>
   bool mutate_as(shipnum_t num, Fn&& fn) {
     auto handle = get_ship(num);
     if (handle.read().as<Subclass>() == nullptr) {
@@ -456,7 +547,7 @@ public:
     return true;
   }
 
-  template <typename Subclass, typename Fn>
+  template <typename Subclass, SafeEntityCallback<const Subclass&> Fn>
   bool peek_as(shipnum_t num, Fn&& fn) {
     const auto* ship = peek_ship(num);
     if (const auto* typed = ship->as<Subclass>()) {
@@ -466,25 +557,25 @@ public:
     return false;
   }
 
-  template <typename Fn>
+  template <SafeEntityCallback<Planet&> Fn>
   decltype(auto) mutate_planet(starnum_t star, planetnum_t pnum, Fn&& fn) {
     auto handle = get_planet(star, pnum);
     return std::forward<Fn>(fn)(*handle);
   }
 
-  template <typename Fn>
+  template <SafeEntityCallback<Star&> Fn>
   decltype(auto) mutate_star(starnum_t num, Fn&& fn) {
     auto handle = get_star(num);
     return std::forward<Fn>(fn)(*handle);
   }
 
-  template <typename Fn>
+  template <SafeEntityCallback<SectorMap&> Fn>
   decltype(auto) mutate_sectormap(starnum_t star, planetnum_t pnum, Fn&& fn) {
     auto handle = get_sectormap(star, pnum);
     return std::forward<Fn>(fn)(*handle);
   }
 
-  template <typename Fn>
+  template <SafeEntityCallback<Planet&, SectorMap&> Fn>
   decltype(auto) mutate_planet_and_sectors(starnum_t star, planetnum_t pnum,
                                            Fn&& fn) {
     auto planet_handle = get_planet(star, pnum);
@@ -492,37 +583,37 @@ public:
     return std::forward<Fn>(fn)(*planet_handle, *smap_handle);
   }
 
-  template <typename Fn>
+  template <SafeEntityCallback<Commod&> Fn>
   decltype(auto) mutate_commod(commodnum_t id, Fn&& fn) {
     auto handle = get_commod(id);
     return std::forward<Fn>(fn)(*handle);
   }
 
-  template <typename Fn>
+  template <SafeEntityCallback<Block&> Fn>
   decltype(auto) mutate_block(player_t id, Fn&& fn) {
     auto handle = get_block(id);
     return std::forward<Fn>(fn)(*handle);
   }
 
-  template <typename Fn>
+  template <SafeEntityCallback<Power&> Fn>
   decltype(auto) mutate_power(player_t id, Fn&& fn) {
     auto handle = get_power(id);
     return std::forward<Fn>(fn)(*handle);
   }
 
-  template <typename Fn>
+  template <SafeEntityCallback<Universe&> Fn>
   decltype(auto) mutate_universe(Fn&& fn) {
     auto handle = get_universe();
     return std::forward<Fn>(fn)(*handle);
   }
 
-  template <typename Fn>
+  template <SafeEntityCallback<ServerState&> Fn>
   decltype(auto) mutate_server_state(Fn&& fn) {
     auto handle = get_server_state();
     return std::forward<Fn>(fn)(*handle);
   }
 
-  template <typename Fn>
+  template <SafeEntityCallback<ShipExam&> Fn>
   decltype(auto) mutate_ship_exam(ShipType ship_type, Fn&& fn) {
     auto handle = get_ship_exam(ship_type);
     return std::forward<Fn>(fn)(*handle);

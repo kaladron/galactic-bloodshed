@@ -31,7 +31,7 @@ g.entity_manager.mutate_planet(snum, pnum, [](Planet& planet) {
 
 ## Scoped Inspection (`with_*`)
 
-`with_*` forwards directly to `peek_*()` and invokes `fn(*ptr)` without pointer ceremony, returning `fn`'s result via `decltype(auto)`. It does **not** return `std::optional` or swallow `EntityNotFoundError` — wrap untrusted user-supplied IDs in `try/catch`:
+`with_*` forwards directly to `peek_*()` and invokes `fn(*ptr)` without pointer ceremony, returning `fn`'s result via `decltype(auto)`. Both `with_*` and `mutate_*` (plus `mutate_as` / `peek_as`) constrain `fn`'s return type with `SafeEntityReturn`, forbidding references, raw pointers, `std::reference_wrapper`, views, borrowed ranges, iterators, and standard wrappers/containers carrying them. It does **not** return `std::optional` or swallow `EntityNotFoundError` — wrap untrusted user-supplied IDs in `try/catch`:
 
 ```cpp
 try {

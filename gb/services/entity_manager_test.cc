@@ -1694,6 +1694,134 @@ int main() {
   static_assert(!std::is_copy_assignable_v<EntityManager::ReadOnlyScope>);
   static_assert(std::is_move_constructible_v<EntityManager::ReadOnlyScope>);
   static_assert(!std::is_move_assignable_v<EntityManager::ReadOnlyScope>);
+  // SafeEntityReturn accepts owning values and void, and rejects borrowing
+  // return types (including nested wrappers and containers).
+  static_assert(SafeEntityReturn<void>);
+  static_assert(SafeEntityReturn<const void>);
+  static_assert(SafeEntityReturn<int>);
+  static_assert(SafeEntityReturn<const int>);
+  static_assert(SafeEntityReturn<player_t>);
+  static_assert(SafeEntityReturn<std::optional<player_t>>);
+  static_assert(SafeEntityReturn<Percentage>);
+  static_assert(SafeEntityReturn<Temperature>);
+  static_assert(SafeEntityReturn<compass_octant_t>);
+  static_assert(SafeEntityReturn<std::string>);
+  static_assert(SafeEntityReturn<const std::string>);
+  static_assert(SafeEntityReturn<std::optional<int>>);
+  static_assert(SafeEntityReturn<std::optional<std::string>>);
+  static_assert(SafeEntityReturn<std::expected<int, DockError>>);
+  static_assert(SafeEntityReturn<std::expected<void, DockError>>);
+  static_assert(SafeEntityReturn<std::pair<int, std::string>>);
+  static_assert(SafeEntityReturn<std::tuple<int, double, std::string>>);
+  static_assert(SafeEntityReturn<std::variant<int, std::string>>);
+  static_assert(SafeEntityReturn<std::array<int, 3>>);
+  static_assert(SafeEntityReturn<std::vector<std::string>>);
+  static_assert(SafeEntityReturn<std::unique_ptr<int>>);
+  static_assert(SafeEntityReturn<std::filesystem::path>);
+
+  static_assert(!SafeEntityReturn<int&>);
+  static_assert(!SafeEntityReturn<const std::string&>);
+  static_assert(!SafeEntityReturn<std::string&&>);
+  static_assert(!SafeEntityReturn<const Ship*>);
+  static_assert(!SafeEntityReturn<Ship*>);
+  static_assert(!SafeEntityReturn<int* const>);
+  static_assert(!SafeEntityReturn<const char*>);
+  static_assert(!SafeEntityReturn<std::string_view>);
+  static_assert(!SafeEntityReturn<const std::string_view>);
+  static_assert(!SafeEntityReturn<std::span<int>>);
+  static_assert(!SafeEntityReturn<std::span<const int, 4>>);
+  static_assert(!SafeEntityReturn<const std::span<const int>>);
+  static_assert(!SafeEntityReturn<std::reference_wrapper<const Race>>);
+  static_assert(!SafeEntityReturn<std::ranges::subrange<int*>>);
+  static_assert(!SafeEntityReturn<std::ranges::iota_view<int, int>>);
+  static_assert(!SafeEntityReturn<std::vector<int>::iterator>);
+  static_assert(!SafeEntityReturn<std::vector<bool>::iterator>);
+  static_assert(!SafeEntityReturn<std::string::const_iterator>);
+  static_assert(!SafeEntityReturn<std::flat_map<int, int>::iterator>);
+  static_assert(!SafeEntityReturn<std::back_insert_iterator<std::vector<int>>>);
+  static_assert(!SafeEntityReturn<std::ranges::iterator_t<SectorMap>>);
+  static_assert(!SafeEntityReturn<std::ranges::iterator_t<const SectorMap>>);
+  static_assert(!SafeEntityReturn<std::optional<const int&>>);
+  static_assert(!SafeEntityReturn<std::optional<const Ship*>>);
+  static_assert(!SafeEntityReturn<std::optional<std::string_view>>);
+  static_assert(
+      !SafeEntityReturn<std::optional<std::reference_wrapper<const int>>>);
+  static_assert(!SafeEntityReturn<std::expected<const Ship*, DockError>>);
+  static_assert(!SafeEntityReturn<std::expected<int, std::string_view>>);
+  static_assert(!SafeEntityReturn<std::expected<void, const char*>>);
+  static_assert(!SafeEntityReturn<std::pair<int, std::string_view>>);
+  static_assert(!SafeEntityReturn<std::tuple<int&, double>>);
+  static_assert(!SafeEntityReturn<std::variant<int, const Ship*>>);
+  static_assert(!SafeEntityReturn<std::array<std::string_view, 2>>);
+  static_assert(!SafeEntityReturn<std::vector<const Ship*>>);
+  static_assert(!SafeEntityReturn<std::vector<std::string_view>>);
+
+  // Every with_* / mutate_* / peek_as template rejects borrowing returns and
+  // accepts void/value returns.
+  using BadRef = decltype([]<typename... Args>(Args&&...) -> const int& {
+    static constexpr int zero = 0;
+    return zero;
+  });
+  using BadView = decltype([]<typename... Args>(Args&&...) -> std::string_view {
+    return {};
+  });
+  using OkVoid = decltype([]<typename... Args>(Args&&...) {});
+  using OkVal = decltype([]<typename... Args>(Args&&...) {
+    return std::optional<int>{42};
+  });
+  []<typename EM = EntityManager, typename Bad = BadRef,
+     typename View = BadView, typename Ok = OkVoid, typename Val = OkVal,
+     typename Sub = SpaceMirrorShip> {
+    static_assert(requires(EM& em, Ok fn) { em.with_race(1, fn); });
+    static_assert(requires(EM& em, Val fn) { em.with_race(1, fn); });
+    static_assert(!requires(EM& em, Bad fn) { em.with_race(1, fn); });
+    static_assert(!requires(EM& em, View fn) { em.with_race(1, fn); });
+    static_assert(!requires(EM& em, Bad fn) { em.with_ship(1, fn); });
+    static_assert(!requires(EM& em, Bad fn) { em.with_planet(1, 1, fn); });
+    static_assert(!requires(EM& em, Bad fn) { em.with_star(1, fn); });
+    static_assert(!requires(EM& em, Bad fn) { em.with_sectormap(1, 1, fn); });
+    static_assert(
+        requires(EM& em, Val fn) { em.with_planet_and_sectors(1, 1, fn); });
+    static_assert(
+        !requires(EM& em, Bad fn) { em.with_planet_and_sectors(1, 1, fn); });
+    static_assert(!requires(EM& em, Bad fn) { em.with_universe(fn); });
+    static_assert(!requires(EM& em, Bad fn) { em.with_server_state(fn); });
+    static_assert(!requires(EM& em, Bad fn) {
+      em.with_ship_exam(ShipType::STYPE_POD, fn);
+    });
+    static_assert(!requires(EM& em, Bad fn) { em.with_commod(1, fn); });
+    static_assert(!requires(EM& em, Bad fn) { em.with_block(1, fn); });
+    static_assert(!requires(EM& em, Bad fn) { em.with_power(1, fn); });
+
+    static_assert(requires(EM& em, Ok fn) { em.mutate_race(1, fn); });
+    static_assert(requires(EM& em, Val fn) { em.mutate_race(1, fn); });
+    static_assert(!requires(EM& em, Bad fn) { em.mutate_race(1, fn); });
+    static_assert(!requires(EM& em, View fn) { em.mutate_race(1, fn); });
+    static_assert(!requires(EM& em, Bad fn) { em.mutate_ship(1, fn); });
+    static_assert(
+        requires(EM& em, Ok fn) { em.template mutate_as<Sub>(1, fn); });
+    static_assert(
+        !requires(EM& em, Bad fn) { em.template mutate_as<Sub>(1, fn); });
+    static_assert(requires(EM& em, Ok fn) { em.template peek_as<Sub>(1, fn); });
+    static_assert(
+        !requires(EM& em, Bad fn) { em.template peek_as<Sub>(1, fn); });
+    static_assert(!requires(EM& em, Bad fn) { em.mutate_planet(1, 1, fn); });
+    static_assert(!requires(EM& em, Bad fn) { em.mutate_star(1, fn); });
+    static_assert(!requires(EM& em, Bad fn) { em.mutate_sectormap(1, 1, fn); });
+    static_assert(
+        requires(EM& em, Val fn) { em.mutate_planet_and_sectors(1, 1, fn); });
+    static_assert(
+        !requires(EM& em, Bad fn) { em.mutate_planet_and_sectors(1, 1, fn); });
+    static_assert(!requires(EM& em, Bad fn) { em.mutate_commod(1, fn); });
+    static_assert(!requires(EM& em, Bad fn) { em.mutate_block(1, fn); });
+    static_assert(!requires(EM& em, Bad fn) { em.mutate_power(1, fn); });
+    static_assert(!requires(EM& em, Bad fn) { em.mutate_universe(fn); });
+    static_assert(!requires(EM& em, Bad fn) { em.mutate_server_state(fn); });
+    static_assert(!requires(EM& em, Bad fn) {
+      em.mutate_ship_exam(ShipType::STYPE_POD, fn);
+    });
+  }();
+
   []<typename EM = EntityManager, typename Sim = SimulatedShip,
      typename RO = EntityManager::ReadOnlyScope> {
     static_assert(!requires(EM& em, std::unique_ptr<Sim> sim) {

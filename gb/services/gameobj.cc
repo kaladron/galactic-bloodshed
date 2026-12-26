@@ -340,19 +340,16 @@ void GameObj::step_up_from_ship_scope() {
   const auto saved_ancestors = std::move(carrier_ancestors_);
   carrier_ancestors_.clear();
   for (const shipnum_t anc_id : saved_ancestors) {
-    try {
-      const auto* anc = entity_manager.peek_ship(anc_id);
-      if (is_valid_ship_scope(*anc)) {
-        shipno_ = anc_id;
-        carrier_ancestors_ = entity_manager.ancestor_carriers(anc_id);
-        const Ship* root =
-            carrier_ancestors_.empty()
-                ? anc
-                : entity_manager.peek_ship(carrier_ancestors_.back());
-        sync_celestial_coords_from_ship(*root);
-        return;
-      }
-    } catch (const EntityNotFoundError&) {
+    const auto anc = entity_manager.find_ship(anc_id);
+    if (anc && is_valid_ship_scope(*anc)) {
+      shipno_ = anc_id;
+      carrier_ancestors_ = entity_manager.ancestor_carriers(anc_id);
+      const Ship& root =
+          carrier_ancestors_.empty()
+              ? *anc
+              : *entity_manager.peek_ship(carrier_ancestors_.back());
+      sync_celestial_coords_from_ship(root);
+      return;
     }
   }
   shipno_ = 0;
@@ -388,29 +385,28 @@ void GameObj::reconcile_celestial_scope() {
 }
 
 ShipScopeStatus GameObj::reconcile_ship_scope_internal() {
-  try {
-    const auto* ship = entity_manager.peek_ship(shipno_);
-    auto ancestors = entity_manager.ancestor_carriers(shipno_);
-    const Ship* root =
-        ancestors.empty() ? ship : entity_manager.peek_ship(ancestors.back());
-    sync_celestial_coords_from_ship(*root);
-    carrier_ancestors_ = std::move(ancestors);
-    if (!ship->alive()) {
-      step_up_from_ship_scope();
-      reconcile_celestial_scope();
-      return ShipScopeStatus::ShipMissing;
-    }
-    if (!god_ && ship->owner() != player_) {
-      step_up_from_ship_scope();
-      reconcile_celestial_scope();
-      return ShipScopeStatus::NotOwned;
-    }
-    return ShipScopeStatus::Valid;
-  } catch (const EntityNotFoundError&) {
+  const auto ship = entity_manager.find_ship(shipno_);
+  if (!ship) {
     step_up_from_ship_scope();
     reconcile_celestial_scope();
     return ShipScopeStatus::ShipMissing;
   }
+  auto ancestors = entity_manager.ancestor_carriers(shipno_);
+  const Ship& root =
+      ancestors.empty() ? *ship : *entity_manager.peek_ship(ancestors.back());
+  sync_celestial_coords_from_ship(root);
+  carrier_ancestors_ = std::move(ancestors);
+  if (!ship->alive()) {
+    step_up_from_ship_scope();
+    reconcile_celestial_scope();
+    return ShipScopeStatus::ShipMissing;
+  }
+  if (!god_ && ship->owner() != player_) {
+    step_up_from_ship_scope();
+    reconcile_celestial_scope();
+    return ShipScopeStatus::NotOwned;
+  }
+  return ShipScopeStatus::Valid;
 }
 
 ShipScopeStatus GameObj::reconcile_ship_scope() {

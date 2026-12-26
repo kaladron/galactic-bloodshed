@@ -439,6 +439,22 @@ public:
   EntityManager& operator=(const EntityManager&) = delete (
       "EntityManager owns entity caches and DB handles; pass by reference");
 
+  // Non-throwing read-only lookups for untrusted user-supplied IDs or sparse
+  // scans. Returns std::nullopt when absent (and for find_ship/find_commod,
+  // when queued for deletion). Parse and SQLite errors still propagate.
+  [[nodiscard]] std::optional<const Race&> find_race(player_t player)
+      [[clang::lifetimebound]];
+  [[nodiscard]] std::optional<const Ship&> find_ship(shipnum_t num)
+      [[clang::lifetimebound]];
+  [[nodiscard]] std::optional<const Star&> find_star(starnum_t num)
+      [[clang::lifetimebound]];
+  [[nodiscard]] std::optional<const Commod&> find_commod(commodnum_t id)
+      [[clang::lifetimebound]];
+  [[nodiscard]] std::optional<const Block&> find_block(player_t id)
+      [[clang::lifetimebound]];
+  [[nodiscard]] std::optional<const Power&> find_power(player_t id)
+      [[clang::lifetimebound]];
+
   // Direct access for read-only operations (no RAII overhead)
   // Throws EntityNotFoundError if entity not found
   const Race* peek_race(player_t player);
@@ -847,7 +863,6 @@ private:
   void release_planet(starnum_t star, planetnum_t pnum);
   void release_star(starnum_t num);
   void release_commod(commodnum_t id);
-  [[nodiscard]] bool is_commod_pending_deletion(commodnum_t id) const;
   void release_block(player_t id);
   void release_power(player_t id);
   void release_universe();

@@ -359,6 +359,21 @@ public:
   template <typename Fn>
   decltype(auto) mutate_ship_exam(ShipType ship_type, Fn&& fn);
 
+  // Non-throwing read-only lookups for untrusted IDs or sparse scans
+  // (returns std::nullopt when absent or queued for deletion)
+  [[nodiscard]] std::optional<const Race&>
+  find_race(player_t player) [[clang::lifetimebound]];
+  [[nodiscard]] std::optional<const Ship&>
+  find_ship(shipnum_t num) [[clang::lifetimebound]];
+  [[nodiscard]] std::optional<const Star&>
+  find_star(starnum_t num) [[clang::lifetimebound]];
+  [[nodiscard]] std::optional<const Commod&>
+  find_commod(commodnum_t id) [[clang::lifetimebound]];
+  [[nodiscard]] std::optional<const Block&>
+  find_block(player_t id) [[clang::lifetimebound]];
+  [[nodiscard]] std::optional<const Power&>
+  find_power(player_t id) [[clang::lifetimebound]];
+
   // Direct read-only access (none return nullptr; throws EntityNotFoundError
   // when missing, except peek_server_state() and peek_ship_exam() which return
   // cached defaults)
@@ -412,9 +427,18 @@ g.entity_manager.mutate_ship(shipno, [](Ship& ship) {
 
 #### Read-Only & Monadic Scoped Access
 
-Read-only inspection supports two complementary patterns (neither returns `nullptr` or `std::optional` — every `peek_*()` except `peek_server_state()` and `peek_ship_exam()`, which return cached defaults, throws `EntityNotFoundError` when missing):
+Read-only inspection separates **validated** lookups (which throw `EntityNotFoundError` when missing, except `peek_server_state()` and `peek_ship_exam()` which return cached defaults) from **untrusted** or sparse lookups (which return `std::optional<const T&>`):
 
-1. **Monadic Scoped Peeks (`with_*`)**: Forwards directly to `peek_*()` and invokes `fn(*ptr)` inside a scoped lambda without pointer ceremony (returning `fn`'s result via `decltype(auto)`). It does **not** return `std::optional` or catch `EntityNotFoundError`; wrap untrusted user-supplied IDs in `try/catch (const EntityNotFoundError&)`:
+1. **Non-Throwing Optional Lookups (`find_*`)**: Use `find_race()`, `find_ship()`, `find_star()`, `find_commod()`, `find_block()`, and `find_power()` for untrusted user-supplied IDs and sparse ID scans instead of wrapping `peek_*()` in `try/catch (const EntityNotFoundError&)`. They return `std::optional<const T&>` (matching `Planet::find_colony`), returning `std::nullopt` when absent — and for `find_ship()` / `find_commod()`, when queued for deletion — while still propagating SQLite and JSON parse errors. `find_ship()` does not apply a separate `alive()` filter (persisted `tbl_ship` rows enforce `alive = 1`, and `destroy_ship()` queues the ship for deletion immediately).
+```cpp
+const auto ship = g.entity_manager.find_ship(ship_no);
+if (!ship || !ship->alive()) {
+  g.out << "Ship not found.\n";
+  return false;
+}
+```
+
+2. **Monadic Scoped Peeks (`with_*`)**: Forwards directly to `peek_*()` and invokes `fn(*ptr)` inside a scoped lambda without pointer ceremony (returning `fn`'s result via `decltype(auto)`). It does **not** return `std::optional` or catch `EntityNotFoundError`:
 ```cpp
 // Inspect ship; throws EntityNotFoundError if the ship does not exist
 auto name = g.entity_manager.with_ship(ship_no, [](const Ship& ship) {
@@ -422,7 +446,7 @@ auto name = g.entity_manager.with_ship(ship_no, [](const Ship& ship) {
 });
 ```
 
-2. **Direct Peeks (`peek_*`)**: Used when accessing validated internal IDs (e.g. `g.player()`, `g.snum()`). Lookups throw `EntityNotFoundError` on missing IDs to fail fast against database corruption:
+3. **Direct Peeks (`peek_*`)**: Used when accessing validated internal IDs (e.g. `g.player()`, `g.snum()`). Lookups throw `EntityNotFoundError` on missing IDs to fail fast against database corruption; unlike `find_ship()` / `find_commod()`, `peek_ship()` / `peek_commod()` continue returning already-cached entries inside a `DeletionBarrier` until the barrier drains:
 ```cpp
 const auto& star = *g.entity_manager.peek_star(g.snum());
 ```

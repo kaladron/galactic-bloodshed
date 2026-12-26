@@ -196,45 +196,48 @@ Place::ascend_parent_scope(EntityManager& em, const ScopeContext& ctx,
       return std::unexpected(
           PlaceError{.kind = PlaceErrorKind::CantGoHigher, .target = {}});
     case ScopeLevel::LEVEL_SHIP: {
-      try {
-        const Ship* ship = em.peek_ship(shipno);
-        level = ship->whatorbits();
-        if (level == ScopeLevel::LEVEL_SHIP) {
-          shipno = ship->destshipno().value_or(0);
-          const auto* parent = em.peek_ship(shipno);
-          if (const auto ok = validate_ship_access(*parent, ctx, policy); !ok) {
-            return std::unexpected(ok.error());
-          }
-          snum = parent->storbits();
-          pnum = parent->pnumorbits();
-        } else {
-          snum = ship->storbits();
-          pnum = ship->pnumorbits();
-          shipno = 0;
-          if (should_check_exploration(ctx, policy)) {
-            if (level == ScopeLevel::LEVEL_PLAN) {
-              const auto& star = *em.peek_star(snum);
-              const auto& planet = *em.peek_planet(snum, pnum);
-              if (!planet.is_explored_by(ctx.player)) {
-                return std::unexpected(PlaceError{
-                    .kind = PlaceErrorKind::PlanetUnexplored,
-                    .target = star.get_planet_name(pnum),
-                });
-              }
-            } else if (level == ScopeLevel::LEVEL_STAR) {
-              const auto& star = *em.peek_star(snum);
-              if (!star.is_explored_by(ctx.player)) {
-                return std::unexpected(PlaceError{
-                    .kind = PlaceErrorKind::StarUnexplored,
-                    .target = star.get_name(),
-                });
-              }
+      const auto ship = em.find_ship(shipno);
+      if (!ship) {
+        return std::unexpected(
+            PlaceError{.kind = PlaceErrorKind::ShipNotFound, .target = {}});
+      }
+      level = ship->whatorbits();
+      if (level == ScopeLevel::LEVEL_SHIP) {
+        shipno = ship->destshipno().value_or(0);
+        const auto parent = em.find_ship(shipno);
+        if (!parent) {
+          return std::unexpected(
+              PlaceError{.kind = PlaceErrorKind::ShipNotFound, .target = {}});
+        }
+        if (const auto ok = validate_ship_access(*parent, ctx, policy); !ok) {
+          return std::unexpected(ok.error());
+        }
+        snum = parent->storbits();
+        pnum = parent->pnumorbits();
+      } else {
+        snum = ship->storbits();
+        pnum = ship->pnumorbits();
+        shipno = 0;
+        if (should_check_exploration(ctx, policy)) {
+          if (level == ScopeLevel::LEVEL_PLAN) {
+            const auto& star = *em.peek_star(snum);
+            const auto& planet = *em.peek_planet(snum, pnum);
+            if (!planet.is_explored_by(ctx.player)) {
+              return std::unexpected(PlaceError{
+                  .kind = PlaceErrorKind::PlanetUnexplored,
+                  .target = star.get_planet_name(pnum),
+              });
+            }
+          } else if (level == ScopeLevel::LEVEL_STAR) {
+            const auto& star = *em.peek_star(snum);
+            if (!star.is_explored_by(ctx.player)) {
+              return std::unexpected(PlaceError{
+                  .kind = PlaceErrorKind::StarUnexplored,
+                  .target = star.get_name(),
+              });
             }
           }
         }
-      } catch (const EntityNotFoundError&) {
-        return std::unexpected(
-            PlaceError{.kind = PlaceErrorKind::ShipNotFound, .target = {}});
       }
       break;
     }
@@ -323,14 +326,7 @@ std::expected<void, PlaceError> Place::getplace2(EntityManager& em,
 
   if (substr == ".") {
     if (level == ScopeLevel::LEVEL_SHIP) {
-      try {
-        if (!em.peek_ship(shipno)->alive()) {
-          return std::unexpected(PlaceError{
-              .kind = PlaceErrorKind::ShipNotFound,
-              .target = {},
-          });
-        }
-      } catch (const EntityNotFoundError&) {
+      if (const auto ship = em.find_ship(shipno); !ship || !ship->alive()) {
         return std::unexpected(PlaceError{
             .kind = PlaceErrorKind::ShipNotFound,
             .target = {},
@@ -394,10 +390,8 @@ Place::resolve_ship_place(EntityManager& em, const ScopeContext& ctx,
         .target = std::string(raw_target),
     });
   }
-  const Ship* ship = nullptr;
-  try {
-    ship = em.peek_ship(*shipnum);
-  } catch (const EntityNotFoundError&) {
+  const auto ship = em.find_ship(*shipnum);
+  if (!ship) {
     return std::unexpected(PlaceError{
         .kind = PlaceErrorKind::DontOwnShip,
         .target = std::format("{}", *shipnum),
@@ -457,14 +451,8 @@ std::expected<Place, PlaceError> Place::resolve_with(EntityManager& em,
   switch (string.front()) {
     case ':':
       if (place.level == ScopeLevel::LEVEL_SHIP) {
-        try {
-          if (!em.peek_ship(place.shipno)->alive()) {
-            step = std::unexpected(PlaceError{
-                .kind = PlaceErrorKind::ShipNotFound,
-                .target = {},
-            });
-          }
-        } catch (const EntityNotFoundError&) {
+        if (const auto ship = em.find_ship(place.shipno);
+            !ship || !ship->alive()) {
           step = std::unexpected(PlaceError{
               .kind = PlaceErrorKind::ShipNotFound,
               .target = {},

@@ -60,8 +60,8 @@ struct EntityListTraits<Race> {
     return em.peek_race(index);
   }
 
-  static bool is_valid(const Race* entity) {
-    return entity != nullptr;
+  static std::optional<const Race&> find(EntityManager& em, index_type index) {
+    return em.find_race(index);
   }
 };
 
@@ -94,8 +94,8 @@ struct EntityListTraits<Star> {
     return em.peek_star(index);
   }
 
-  static bool is_valid(const Star* entity) {
-    return entity != nullptr;
+  static std::optional<const Star&> find(EntityManager& em, index_type index) {
+    return em.find_star(index);
   }
 };
 
@@ -128,8 +128,8 @@ struct EntityListTraits<Block> {
     return em.peek_block(index);
   }
 
-  static bool is_valid(const Block* entity) {
-    return entity != nullptr;
+  static std::optional<const Block&> find(EntityManager& em, index_type index) {
+    return em.find_block(index);
   }
 };
 
@@ -162,8 +162,8 @@ struct EntityListTraits<Power> {
     return em.peek_power(index);
   }
 
-  static bool is_valid(const Power* entity) {
-    return entity != nullptr;
+  static std::optional<const Power&> find(EntityManager& em, index_type index) {
+    return em.find_power(index);
   }
 };
 
@@ -243,12 +243,8 @@ public:
   private:
     void advance_to_valid() {
       while (current_ != end_) {
-        try {
-          if (traits_type::is_valid(traits_type::peek(*em_, current_))) {
-            return;
-          }
-        } catch (const EntityNotFoundError&) {
-          // Entity does not exist at this sparse ID, continue to next
+        if (traits_type::find(*em_, current_)) {
+          return;
         }
         current_ = traits_type::next(current_);
       }
@@ -299,12 +295,8 @@ public:
   private:
     void advance_to_valid() {
       while (current_ != end_) {
-        try {
-          if (traits_type::is_valid(traits_type::peek(*em_, current_))) {
-            return;
-          }
-        } catch (const EntityNotFoundError&) {
-          // Entity does not exist at this sparse ID, continue to next
+        if (traits_type::find(*em_, current_)) {
+          return;
         }
         current_ = traits_type::next(current_);
       }
@@ -519,11 +511,8 @@ public:
     std::vector<starnum_t> indices;
     indices.reserve(max_star.value);
     for (starnum_t s = 1; s <= max_star; ++s) {
-      try {
-        if (em.peek_star(s) != nullptr) {
-          indices.push_back(s);
-        }
-      } catch (const EntityNotFoundError&) {
+      if (em.find_star(s)) {
+        indices.push_back(s);
       }
     }
     std::ranges::shuffle(indices, g);

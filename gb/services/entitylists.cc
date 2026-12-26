@@ -52,13 +52,8 @@ CommodList::Iterator::Iterator(EntityManager& em,
 
 void CommodList::Iterator::advance_to_valid() {
   while (it_ != end_) {
-    if (!em_->is_commod_pending_deletion(*it_)) {
-      try {
-        (void)em_->peek_commod(*it_);
-        return;
-      } catch (const EntityNotFoundError&) {
-        // Commodity was hard-deleted mid-iteration; skip it
-      }
+    if (em_->find_commod(*it_)) {
+      return;
     }
     ++it_;
   }
@@ -87,13 +82,8 @@ CommodList::ConstIterator::ConstIterator(
 
 void CommodList::ConstIterator::advance_to_valid() {
   while (it_ != end_) {
-    if (!em_->is_commod_pending_deletion(*it_)) {
-      try {
-        (void)em_->peek_commod(*it_);
-        return;
-      } catch (const EntityNotFoundError&) {
-        // Commodity was hard-deleted mid-iteration; skip it
-      }
+    if (em_->find_commod(*it_)) {
+      return;
     }
     ++it_;
   }
@@ -219,13 +209,9 @@ ShipList::MutableIterator::MutableIterator(
 
 void ShipList::MutableIterator::advance_to_valid() {
   while (it_ != end_) {
-    try {
-      const Ship& ship = *em_->peek_ship(*it_);
-      if (!alive_only_ || ship.alive()) {
-        return;
-      }
-    } catch (const EntityNotFoundError&) {
-      // Ship was hard-deleted mid-iteration; skip it
+    if (const auto ship = em_->find_ship(*it_);
+        ship && (!alive_only_ || ship->alive())) {
+      return;
     }
     ++it_;
   }
@@ -266,13 +252,9 @@ ShipList::ConstIterator::ConstIterator(
 
 void ShipList::ConstIterator::advance_to_valid() {
   while (it_ != end_) {
-    try {
-      const Ship& ship = *em_->peek_ship(*it_);
-      if (!alive_only_ || ship.alive()) {
-        return;
-      }
-    } catch (const EntityNotFoundError&) {
-      // Ship was hard-deleted mid-iteration; skip it
+    if (const auto ship = em_->find_ship(*it_);
+        ship && (!alive_only_ || ship->alive())) {
+      return;
     }
     ++it_;
   }
@@ -360,15 +342,15 @@ ScopedCommandableShips::ScopedCommandableShips(GameObj& g,
   const auto shipno = string_to_shipnum(filter);
   if (!shipno) return;
   if (begin() != end()) return;
-  try {
-    const Ship& ship = *g.entity_manager.peek_ship(*shipno);
-    if (const auto check =
-            check_scope_commandable(ship, g.scope_context(), require_active);
-        !check) {
-      g.report_commandable_error(ship, check.error());
-    }
-  } catch (const EntityNotFoundError&) {
+  const auto ship = g.entity_manager.find_ship(*shipno);
+  if (!ship) {
     g.out << std::format("You don't own ship #{}.\n", *shipno);
+    return;
+  }
+  if (const auto check =
+          check_scope_commandable(*ship, g.scope_context(), require_active);
+      !check) {
+    g.report_commandable_error(*ship, check.error());
   }
 }
 
@@ -383,14 +365,10 @@ ScopedCommandableShips::Iterator::Iterator(
 
 void ScopedCommandableShips::Iterator::advance_to_valid() {
   while (it_ != end_) {
-    try {
-      const Ship& ship = *em_->peek_ship(*it_);
-      if (check_scope_commandable(ship, ctx_, require_active_) &&
-          GB::ship_matches_filter(filter_, ship)) {
-        return;
-      }
-    } catch (const EntityNotFoundError&) {
-      // Ship was hard-deleted mid-iteration; skip it.
+    if (const auto ship = em_->find_ship(*it_);
+        ship && check_scope_commandable(*ship, ctx_, require_active_) &&
+        GB::ship_matches_filter(filter_, *ship)) {
+      return;
     }
     ++it_;
   }

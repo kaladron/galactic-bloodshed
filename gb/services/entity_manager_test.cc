@@ -1763,6 +1763,131 @@ void test_entity_manager_retired_ships() {
                "  ✓ Retired ships stay alive for enclosing transaction/scope");
 }
 
+void test_entity_manager_find_methods() {
+  TestContext ctx;
+  const TestRaces races = ctx.with_races();
+  EntityManager& em = ctx.em;
+
+  const shipnum_t ship_id = TestShipBuilder(em, ShipType::STYPE_POD)
+                                .owned_by(races.empire, governor_t{1})
+                                .in_star_orbit(starnum_t{1})
+                                .named("FinderPod")
+                                .build();
+  const commodnum_t commod_id =
+      em.create_commod(races.empire, governor_t{1}, CommodType::RESOURCE, 40,
+                       PlanetTarget{starnum_t{1}, planetnum_t{1}})
+          ->id();
+  em.clear_cache();
+
+  // 1. Found lookups succeed under ReadOnlyScope with zero writes and match
+  //    the cached entity address returned by peek_*().
+  em.begin_mutation_tracking();
+  const auto changes_before = ctx.db.total_changes();
+  {
+    auto ro = em.create_read_only_scope();
+    const auto r = em.find_race(races.empire);
+    const auto s = em.find_ship(ship_id);
+    const auto st = em.find_star(starnum_t{1});
+    const auto c = em.find_commod(commod_id);
+    const auto b = em.find_block(races.empire);
+    const auto pw = em.find_power(races.empire);
+    test::expect_true(r.has_value());
+    test::expect_true(s.has_value());
+    test::expect_true(st.has_value());
+    test::expect_true(c.has_value());
+    test::expect_true(b.has_value());
+    test::expect_true(pw.has_value());
+    if (r && s && st && c && b && pw) {
+      test::expect_eq(std::addressof(*r), em.peek_race(races.empire));
+      test::expect_eq(std::addressof(*s), em.peek_ship(ship_id));
+      test::expect_eq(s->name(), "FinderPod");
+      test::expect_eq(std::addressof(*st), em.peek_star(starnum_t{1}));
+      test::expect_eq(std::addressof(*c), em.peek_commod(commod_id));
+      test::expect_eq(std::addressof(*b), em.peek_block(races.empire));
+      test::expect_eq(std::addressof(*pw), em.peek_power(races.empire));
+      test::expect_eq(pw->troops(), em.peek_power(races.empire)->troops());
+    }
+
+    // 2. Absent and zero IDs return std::nullopt without throwing.
+    test::expect_false(em.find_race(player_t{0}).has_value());
+    test::expect_false(em.find_race(player_t{999}).has_value());
+    test::expect_false(em.find_ship(shipnum_t{0}).has_value());
+    test::expect_false(em.find_ship(shipnum_t{999}).has_value());
+    test::expect_false(em.find_star(starnum_t{0}).has_value());
+    test::expect_false(em.find_star(starnum_t{999}).has_value());
+    test::expect_false(em.find_commod(commodnum_t{0}).has_value());
+    test::expect_false(em.find_commod(commodnum_t{999}).has_value());
+    test::expect_false(em.find_block(player_t{0}).has_value());
+    test::expect_false(em.find_block(player_t{999}).has_value());
+    test::expect_false(em.find_power(player_t{0}).has_value());
+    test::expect_false(em.find_power(player_t{999}).has_value());
+  }
+  test::expect_eq(ctx.db.total_changes(), changes_before);
+  const DirtyEntitySet dirty = em.take_dirty_entities();
+  em.stop_mutation_tracking();
+  test::expect_true(dirty.stars.empty() && dirty.planets.empty() &&
+                    dirty.sectors.empty() && dirty.ships.empty() &&
+                    dirty.deleted_ships.empty() && dirty.races.empty() &&
+                    dirty.blocks.empty() && dirty.commods.empty() &&
+                    dirty.deleted_commods.empty() && !dirty.universe_dirty &&
+                    !dirty.server_state_dirty);
+
+  // 3. Pending-deletion ships and commodities return std::nullopt (both cached
+  //    and uncached), while peek_* keeps returning cached barrier entries.
+  const shipnum_t uncached_ship_id = TestShipBuilder(em, ShipType::STYPE_POD)
+                                         .owned_by(races.empire, governor_t{1})
+                                         .in_star_orbit(starnum_t{1})
+                                         .build();
+  const commodnum_t uncached_commod_id =
+      em.create_commod(races.empire, governor_t{1}, CommodType::FUEL, 10,
+                       PlanetTarget{starnum_t{1}, planetnum_t{1}})
+          ->id();
+  em.clear_cache();
+  const Ship* cached_ship = em.peek_ship(ship_id);
+  const Commod* cached_commod = em.peek_commod(commod_id);
+  {
+    auto barrier = em.create_deletion_barrier();
+    em.delete_ship(ship_id);
+    em.delete_ship(uncached_ship_id);
+    em.delete_commod(commod_id);
+    em.delete_commod(uncached_commod_id);
+
+    test::expect_false(em.find_ship(ship_id).has_value());
+    test::expect_false(em.find_ship(uncached_ship_id).has_value());
+    test::expect_false(em.find_commod(commod_id).has_value());
+    test::expect_false(em.find_commod(uncached_commod_id).has_value());
+
+    test::expect_eq(em.peek_ship(ship_id), cached_ship);
+    test::expect_eq(em.peek_commod(commod_id), cached_commod);
+    test::expect_throws<EntityNotFoundError>(
+        [&]() { (void)em.peek_ship(uncached_ship_id); });
+    test::expect_throws<EntityNotFoundError>(
+        [&]() { (void)em.peek_commod(uncached_commod_id); });
+  }
+  test::expect_false(em.find_ship(ship_id).has_value());
+  test::expect_false(em.find_commod(commod_id).has_value());
+
+  // 4. Ships destroyed inside DeferredWriteScope or an active mutate_ship
+  //    return std::nullopt immediately, even before SQLite deletion flushes.
+  {
+    auto scope = em.create_deferred_write_scope();
+    const shipnum_t deferred_id = TestShipBuilder(em, ShipType::STYPE_POD)
+                                      .owned_by(races.empire, governor_t{1})
+                                      .in_star_orbit(starnum_t{1})
+                                      .build();
+    em.mutate_ship(deferred_id, [&](Ship& s) {
+      em.destroy_ship(s);
+      test::expect_false(em.find_ship(deferred_id).has_value());
+    });
+    test::expect_false(em.find_ship(deferred_id).has_value());
+    scope.commit();
+    test::expect_false(em.find_ship(deferred_id).has_value());
+  }
+
+  std::println(std::cout,
+               "  ✓ EntityManager find_* lookups verified successfully");
+}
+
 int main() {
   test_entity_manager_basic();
   test_entity_manager_caching();
@@ -1794,7 +1919,14 @@ int main() {
   test_entity_manager_read_only_scope();
   test_entity_manager_create_and_seed_gateways();
   test_entity_manager_retired_ships();
+  test_entity_manager_find_methods();
 
+  static_assert(std::same_as<decltype(std::declval<EntityManager&>().find_race(
+                                 player_t{1})),
+                             std::optional<const Race&>>);
+  static_assert(std::same_as<decltype(std::declval<EntityManager&>().find_ship(
+                                 shipnum_t{1})),
+                             std::optional<const Ship&>>);
   static_assert(!std::is_copy_constructible_v<EntityHandle<Star>>);
   static_assert(!std::is_copy_assignable_v<EntityHandle<Star>>);
   static_assert(std::is_move_constructible_v<EntityHandle<Star>>);

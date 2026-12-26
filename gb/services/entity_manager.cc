@@ -18,6 +18,15 @@ namespace {
 // These implement the common pattern: check cache, load if needed, manage
 // refcounts
 
+// TODO(clang-23): Replace with std::addressof(*opt) at call sites once Clang
+// stops treating std::optional<T&> as gsl::Owner and emitting false-positive
+// -Wreturn-stack-address on std::addressof(*opt) / &*opt (verified on
+// Clang 22.1.8 with libc++ 22).
+template <typename T>
+const T* opt_ref_ptr(std::optional<const T&> opt) noexcept {
+  return opt.operator->();
+}
+
 template <typename Entity, typename Key, typename FindFn>
 Entity*
 peek_entity_impl(Key key,
@@ -230,15 +239,21 @@ EntityHandle<Race> EntityManager::get_race(player_t player) {
   return handle;
 }
 
-const Race* EntityManager::peek_race(player_t player) {
+std::optional<const Race&> EntityManager::find_race(player_t player)
+    [[clang::lifetimebound]] {
   const auto* race =
       peek_entity_impl<Race>(player, race_cache, [this](player_t p) {
         return storage_->races.find_by_player(p);
       });
-  if (!race) {
-    throw EntityNotFoundError(std::format("Race not found: player={}", player));
+  if (!race) return std::nullopt;
+  return *race;
+}
+
+const Race* EntityManager::peek_race(player_t player) {
+  if (const auto race = find_race(player)) {
+    return opt_ref_ptr(race);
   }
-  return race;
+  throw EntityNotFoundError(std::format("Race not found: player={}", player));
 }
 
 void EntityManager::release_race(player_t player) {
@@ -330,18 +345,29 @@ EntityHandle<Ship> EntityManager::get_ship(shipnum_t num) {
   return handle;
 }
 
-const Ship* EntityManager::peek_ship(shipnum_t num) {
-  const auto* ship = peek_entity_impl<Ship>(
-      num, ship_cache, [this](shipnum_t n) -> std::unique_ptr<Ship> {
-        if (std::ranges::contains(pending_ship_deletions_, n)) {
-          return nullptr;
-        }
+std::optional<const Ship&> EntityManager::find_ship(shipnum_t num)
+    [[clang::lifetimebound]] {
+  if (std::ranges::contains(pending_ship_deletions_, num)) {
+    return std::nullopt;
+  }
+  const auto* ship =
+      peek_entity_impl<Ship>(num, ship_cache, [this](shipnum_t n) {
         return storage_->ships.find_ship(n);
       });
-  if (!ship) {
-    throw EntityNotFoundError(std::format("Ship not found: ship_id={}", num));
+  if (!ship) return std::nullopt;
+  return *ship;
+}
+
+const Ship* EntityManager::peek_ship(shipnum_t num) {
+  if (const auto ship = find_ship(num)) {
+    return opt_ref_ptr(ship);
   }
-  return ship;
+  // Preserve pointer stability for ships already cached inside a
+  // DeletionBarrier until the barrier drains.
+  if (const auto it = ship_cache.find(num); it != ship_cache.end()) {
+    return it->second.get();
+  }
+  throw EntityNotFoundError(std::format("Ship not found: ship_id={}", num));
 }
 
 void EntityManager::release_ship(shipnum_t num) {
@@ -513,15 +539,21 @@ EntityHandle<Star> EntityManager::get_star(starnum_t num) {
   return handle;
 }
 
-const Star* EntityManager::peek_star(starnum_t num) {
+std::optional<const Star&> EntityManager::find_star(starnum_t num)
+    [[clang::lifetimebound]] {
   const auto* star =
       peek_entity_impl<Star>(num, star_cache, [this](starnum_t n) {
         return storage_->stars.find_by_number(n);
       });
-  if (!star) {
-    throw EntityNotFoundError(std::format("Star not found: star_id={}", num));
+  if (!star) return std::nullopt;
+  return *star;
+}
+
+const Star* EntityManager::peek_star(starnum_t num) {
+  if (const auto star = find_star(num)) {
+    return opt_ref_ptr(star);
   }
-  return star;
+  throw EntityNotFoundError(std::format("Star not found: star_id={}", num));
 }
 
 void EntityManager::release_star(starnum_t num) {
@@ -553,26 +585,33 @@ EntityHandle<Commod> EntityManager::get_commod(commodnum_t id) {
   return handle;
 }
 
-const Commod* EntityManager::peek_commod(commodnum_t id) {
-  const auto* commod = peek_entity_impl<Commod>(
-      id, commod_cache, [this](commodnum_t i) -> std::optional<Commod> {
-        if (std::ranges::contains(pending_commod_deletions_, i)) {
-          return std::nullopt;
-        }
+std::optional<const Commod&> EntityManager::find_commod(commodnum_t id)
+    [[clang::lifetimebound]] {
+  if (std::ranges::contains(pending_commod_deletions_, id)) {
+    return std::nullopt;
+  }
+  const auto* commod =
+      peek_entity_impl<Commod>(id, commod_cache, [this](commodnum_t i) {
         return storage_->commods.find_by_id(i);
       });
-  if (!commod) {
-    throw EntityNotFoundError(std::format("Commodity not found: id={}", id));
+  if (!commod) return std::nullopt;
+  return *commod;
+}
+
+const Commod* EntityManager::peek_commod(commodnum_t id) {
+  if (const auto commod = find_commod(id)) {
+    return opt_ref_ptr(commod);
   }
-  return commod;
+  // Preserve pointer stability for commodities already cached inside a
+  // DeletionBarrier until the barrier drains.
+  if (const auto it = commod_cache.find(id); it != commod_cache.end()) {
+    return it->second.get();
+  }
+  throw EntityNotFoundError(std::format("Commodity not found: id={}", id));
 }
 
 void EntityManager::release_commod(commodnum_t id) {
   release_entity_impl<Commod>(id, commod_cache, commod_refcount);
-}
-
-bool EntityManager::is_commod_pending_deletion(commodnum_t id) const {
-  return std::ranges::contains(pending_commod_deletions_, id);
 }
 
 // Block entity methods
@@ -593,14 +632,20 @@ EntityHandle<Block> EntityManager::get_block(player_t id) {
   return handle;
 }
 
-const Block* EntityManager::peek_block(player_t id) {
+std::optional<const Block&> EntityManager::find_block(player_t id)
+    [[clang::lifetimebound]] {
   const auto* b = peek_entity_impl<Block>(id, block_cache, [this](player_t i) {
     return storage_->blocks.find_by_id(i);
   });
-  if (!b) {
-    throw EntityNotFoundError(std::format("Block not found: id={}", id));
+  if (!b) return std::nullopt;
+  return *b;
+}
+
+const Block* EntityManager::peek_block(player_t id) {
+  if (const auto b = find_block(id)) {
+    return opt_ref_ptr(b);
   }
-  return b;
+  throw EntityNotFoundError(std::format("Block not found: id={}", id));
 }
 
 void EntityManager::release_block(player_t id) {
@@ -620,14 +665,20 @@ EntityHandle<Power> EntityManager::get_power(player_t id) {
   return handle;
 }
 
-const Power* EntityManager::peek_power(player_t id) {
+std::optional<const Power&> EntityManager::find_power(player_t id)
+    [[clang::lifetimebound]] {
   const auto* p = peek_entity_impl<Power>(id, power_cache, [this](player_t i) {
     return storage_->powers.find_by_id(i);
   });
-  if (!p) {
-    throw EntityNotFoundError(std::format("Power not found: id={}", id));
+  if (!p) return std::nullopt;
+  return *p;
+}
+
+const Power* EntityManager::peek_power(player_t id) {
+  if (const auto p = find_power(id)) {
+    return opt_ref_ptr(p);
   }
-  return p;
+  throw EntityNotFoundError(std::format("Power not found: id={}", id));
 }
 
 void EntityManager::release_power(player_t id) {

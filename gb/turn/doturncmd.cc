@@ -539,25 +539,20 @@ bool compute_governed_status(const Race& race, EntityManager& entity_manager) {
   }
 
   const auto& gov_ship = *entity_manager.peek_ship(*gov_ship_id);
-  switch (gov_ship.dock_state()) {
-    case DockState::Landed:
-      return true;
-    case DockState::Berthed: {
-      // Check if berthed in a habitat orbiting a planet or star
-      const auto dest = gov_ship.carrier_id();
-      if (!dest) {
-        return false;
-      }
-      const auto& habitat = *entity_manager.peek_ship(*dest);
-      return habitat.type() == ShipType::STYPE_HABITAT &&
-             (habitat.whatorbits() == ScopeLevel::LEVEL_PLAN ||
-              habitat.whatorbits() == ScopeLevel::LEVEL_STAR);
-    }
-    case DockState::Spaceborne:
-    case DockState::Moored:
-      return false;
-  }
-  return false;
+  return std::visit(
+      overloaded{
+          [](const Landed&) { return true; },
+          [&](const Berthed& berthed) {
+            // Check if berthed in a habitat orbiting a planet or star
+            const auto& habitat = *entity_manager.peek_ship(berthed.carrier);
+            return habitat.type() == ShipType::STYPE_HABITAT &&
+                   (habitat.whatorbits() == ScopeLevel::LEVEL_PLAN ||
+                    habitat.whatorbits() == ScopeLevel::LEVEL_STAR);
+          },
+          [](const Spaceborne&) { return false; },
+          [](const Moored&) { return false; },
+      },
+      gov_ship.location());
 }
 
 ap_t compute_star_action_points(int num_ships, population_t popn,

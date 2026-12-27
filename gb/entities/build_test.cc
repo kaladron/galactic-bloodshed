@@ -645,7 +645,8 @@ int main() {
     }
     auto built_fighter = getship(ShipType::STYPE_FIGHTER, r1);
     create_ship_by_ship(ctx.em, mortal, 1, r1, false, *built_fighter, *carrier);
-    test::expect_eq(built_fighter->dock_state(), DockState::Berthed);
+    test::expect_true(
+        std::holds_alternative<Berthed>(built_fighter->location()));
     std::println(std::cout,
                  "Test 16 passed: build_at_ship, create_ship_by_ship, and "
                  "getfactship");

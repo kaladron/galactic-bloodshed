@@ -56,7 +56,7 @@ void test_dock_carrier_happy_path() {
 
   test::expect_eq(carrier_after->hangar(), 10);
   test::expect_eq(carrier_after->mass(), carrier_initial_mass + fighter_mass);
-  test::expect_eq(fighter_after->dock_state(), DockState::Berthed);
+  test::expect_true(std::holds_alternative<Berthed>(fighter_after->location()));
   test::expect_eq(fighter_after->whatorbits(), ScopeLevel::LEVEL_SHIP);
   test::expect_eq(fighter_after->destshipno(), carrier_id);
   test::expect_eq(test::require_value(fighter_after->carrier_id()), carrier_id);
@@ -211,7 +211,6 @@ void test_undock_carrier() {
 
   test::expect_eq(carrier_after->hangar(), 0);
   test::expect_eq(carrier_after->mass(), carrier_initial_mass);
-  test::expect_eq(fighter_after->dock_state(), DockState::Spaceborne);
   test::expect_true(
       std::holds_alternative<Spaceborne>(fighter_after->location()));
   test::expect_eq(fighter_after->destshipno(), std::nullopt);
@@ -259,8 +258,8 @@ void test_moor_and_unmoor_ships() {
   const auto* s1_peek = em.peek_ship(s1_id);
   const auto* s2_peek = em.peek_ship(s2_id);
 
-  test::expect_eq(s1_peek->dock_state(), DockState::Moored);
-  test::expect_eq(s2_peek->dock_state(), DockState::Moored);
+  test::expect_true(std::holds_alternative<Moored>(s1_peek->location()));
+  test::expect_true(std::holds_alternative<Moored>(s2_peek->location()));
   test::expect_eq(s1_peek->whatorbits(), ScopeLevel::LEVEL_STAR);
   test::expect_eq(s2_peek->whatorbits(), ScopeLevel::LEVEL_STAR);
   test::expect_eq(s1_peek->destshipno(), s2_id);
@@ -276,8 +275,8 @@ void test_moor_and_unmoor_ships() {
   const auto* s1_after = em.peek_ship(s1_id);
   const auto* s2_after = em.peek_ship(s2_id);
 
-  test::expect_eq(s1_after->dock_state(), DockState::Spaceborne);
-  test::expect_eq(s2_after->dock_state(), DockState::Spaceborne);
+  test::expect_true(std::holds_alternative<Spaceborne>(s1_after->location()));
+  test::expect_true(std::holds_alternative<Spaceborne>(s2_after->location()));
   test::expect_eq(s1_after->destshipno(), std::nullopt);
   test::expect_eq(s2_after->destshipno(), std::nullopt);
 }

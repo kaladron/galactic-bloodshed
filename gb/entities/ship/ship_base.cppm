@@ -911,17 +911,6 @@ public:
     data_.fire_laser = 0;
   }
 
-  [[nodiscard]] constexpr DockState dock_state() const noexcept {
-    return visit_nothrow(
-        overloaded{
-            [](const Spaceborne&) { return DockState::Spaceborne; },
-            [](const Moored&) { return DockState::Moored; },
-            [](const Landed&) { return DockState::Landed; },
-            [](const Berthed&) { return DockState::Berthed; },
-        },
-        location_);
-  }
-
   [[nodiscard]] bool notified() const noexcept {
     return data_.notified;
   }

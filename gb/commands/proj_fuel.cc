@@ -57,7 +57,7 @@ std::optional<const Ship&> validate_fuel_ship(std::string_view ship_arg,
     g.out << "You do not own this ship.\n";
     return std::nullopt;
   }
-  if (ship->dock_state() != DockState::Spaceborne && !has_dest) {
+  if (!std::holds_alternative<Spaceborne>(ship->location()) && !has_dest) {
     g.out << "You must specify a destination for landed or docked ships...\n";
     return std::nullopt;
   }

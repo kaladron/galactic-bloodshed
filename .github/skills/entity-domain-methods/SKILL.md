@@ -14,7 +14,6 @@ Derived conditions are computed dynamically on the entity from ground-truth stat
 
 | Entity | Method | Description |
 | :--- | :--- | :--- |
-| `Ship` | `ship.dock_state()` | Mutually exclusive docking state (`DockState::{Spaceborne, Landed, Berthed, Moored}`); pair with `carrier_id()`, `moored_ship_id()`, or `docked_host_id()` |
 | `Ship` | `ship.location()` | Tagged `ShipLocation` (`Spaceborne`, `Moored`, `Landed`, `Berthed`) with payload (`OrbitalFrame`, partner/carrier ID, `PlanetId` + `sector`) |
 | `Ship` | `ship.is_laser_on()` | Whether combat laser is equipped and dialed to fire (`laser && fire_laser > 0`) |
 | `Ship` | `ship.is_overloaded()` | Whether carried cargo, fuel, or crew exceeds capacity limits |
@@ -28,7 +27,7 @@ Derived conditions are computed dynamically on the entity from ground-truth stat
 
 ```cpp
 // ✅ Query computed states directly on the entity
-if (ship.dock_state() == DockState::Berthed) {
+if (std::holds_alternative<Berthed>(ship.location())) {
   g.out << "Ship is currently berthed in a carrier.\n";
 }
 if (ship.hyper_drive().is_ready()) {

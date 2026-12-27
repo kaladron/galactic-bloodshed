@@ -295,7 +295,7 @@ void test_test_ship_builder() {
   test::expect_true(fighter != nullptr, "Fighter must exist");
   test::expect_eq(fighter->whatorbits(), ScopeLevel::LEVEL_SHIP);
   test::expect_eq(fighter->destshipno(), bb_num);
-  test::expect_eq(fighter->dock_state(), DockState::Berthed);
+  test::expect_true(std::holds_alternative<Berthed>(fighter->location()));
   test::expect_false(std::holds_alternative<Spaceborne>(fighter->location()));
 
   // 4. In-planet-orbit ship automatically resolves planet coordinates (Earth at

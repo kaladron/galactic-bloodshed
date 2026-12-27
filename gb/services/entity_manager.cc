@@ -1164,16 +1164,13 @@ void scrub_ship_foreign_keys(EntityManager& em, shipnum_t target_id) {
     }
     if (other->destshipno() == target_id) {
       em.mutate_ship(other_id, [](Ship& s) {
-        switch (s.dock_state()) {
-          case DockState::Berthed:
-          case DockState::Moored:
-            s.undock_from_ship();
-            break;
-          case DockState::Spaceborne:
-          case DockState::Landed:
-            s.clear_destination();
-            break;
-        }
+        std::visit(overloaded{
+                       [&](const Berthed&) { s.undock_from_ship(); },
+                       [&](const Moored&) { s.undock_from_ship(); },
+                       [&](const Spaceborne&) { s.clear_destination(); },
+                       [&](const Landed&) { s.clear_destination(); },
+                   },
+                   s.location());
       });
     }
   }
@@ -1359,29 +1356,38 @@ EntityManager::dock_carrier(shipnum_t child_id, shipnum_t carrier_id) {
   const auto* root_peek = carrier_ancestors.empty()
                               ? carrier_peek
                               : peek_ship(carrier_ancestors.back());
-  switch (child_peek->dock_state()) {
-    case DockState::Berthed:
-    case DockState::Moored:
-      return std::unexpected(DockError::NotSpaceborne);
-    case DockState::Landed:
-      if (root_peek->dock_state() != DockState::Landed) {
-        return std::unexpected(DockError::NotSpaceborne);
-      }
-      if (child_peek->storbits() != root_peek->storbits() ||
-          child_peek->pnumorbits() != root_peek->pnumorbits() ||
-          child_peek->land_coords() != root_peek->land_coords()) {
-        return std::unexpected(DockError::ScopeMismatch);
-      }
-      break;
-    case DockState::Spaceborne:
-      if (root_peek->dock_state() == DockState::Landed) {
-        return std::unexpected(DockError::NotSpaceborne);
-      }
-      if (effective_ship_orbit(*child_peek) !=
-          effective_ship_orbit(*root_peek)) {
-        return std::unexpected(DockError::ScopeMismatch);
-      }
-      break;
+  const auto dock_check = std::visit(
+      overloaded{
+          [](const Berthed&) -> std::optional<DockError> {
+            return DockError::NotSpaceborne;
+          },
+          [](const Moored&) -> std::optional<DockError> {
+            return DockError::NotSpaceborne;
+          },
+          [&](const Landed& child) -> std::optional<DockError> {
+            const auto* root = std::get_if<Landed>(&root_peek->location());
+            if (root == nullptr) {
+              return DockError::NotSpaceborne;
+            }
+            if (child.planet != root->planet || child.sector != root->sector) {
+              return DockError::ScopeMismatch;
+            }
+            return std::nullopt;
+          },
+          [&](const Spaceborne&) -> std::optional<DockError> {
+            if (std::holds_alternative<Landed>(root_peek->location())) {
+              return DockError::NotSpaceborne;
+            }
+            if (effective_ship_orbit(*child_peek) !=
+                effective_ship_orbit(*root_peek)) {
+              return DockError::ScopeMismatch;
+            }
+            return std::nullopt;
+          },
+      },
+      child_peek->location());
+  if (dock_check) {
+    return std::unexpected(*dock_check);
   }
 
   if (child_peek->size() > carrier_peek->hangar_space()) {

@@ -641,14 +641,15 @@ std::optional<ShipView> project_ship_view(EntityManager& em,
     mirror_orientation = em.resolve_mirror_aim_direction(*mirror);
   }
 
-  const bool docked = ship.dock_state() == DockState::Berthed ||
-                      ship.dock_state() == DockState::Moored;
+  const auto& location = ship.location();
+  const bool docked = std::holds_alternative<Berthed>(location) ||
+                      std::holds_alternative<Moored>(location);
   ShipLocationView loc_view{
       .level = level,
       .snum = snum,
       .pnum = pnum,
       .docked = docked,
-      .landed = ship.dock_state() == DockState::Landed,
+      .landed = std::holds_alternative<Landed>(location),
       .dest_shipno =
           (viewer.owns_ship(ship) || docked) ? ship.destshipno() : std::nullopt,
       .land_coords = ship.land_coords(),

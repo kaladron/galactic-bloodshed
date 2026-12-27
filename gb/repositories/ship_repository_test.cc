@@ -133,7 +133,6 @@ int main() {
   test::expect_false(retrieved->bombard());
   test::expect_false(retrieved->mounted());
   test::expect_true(std::holds_alternative<Spaceborne>(retrieved->location()));
-  test::expect_eq(retrieved->dock_state(), DockState::Spaceborne);
   test::expect_eq(retrieved->retaliate(), 5U);
   test::expect_eq(retrieved->primary_battery().count(), 6U);
   test::expect_eq(retrieved->primary_battery().caliber(), guntype_t::HEAVY);

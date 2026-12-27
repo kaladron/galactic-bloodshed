@@ -156,17 +156,18 @@ build_at_ship(const player_t playernum, const governor_t governor,
   if (!builder.popn()) {
     return std::unexpected(ShipBuildError::NoCrew);
   }
-  switch (builder.dock_state()) {
-    case DockState::Moored:
-      return std::unexpected(ShipBuildError::ShipDocked);
-    case DockState::Berthed:
-      if (builder.type() != ShipType::OTYPE_FACTORY) {
-        return std::unexpected(ShipBuildError::ShipDocked);
-      }
-      break;
-    case DockState::Spaceborne:
-    case DockState::Landed:
-      break;
+  const bool blocked_by_dock =
+      std::visit(overloaded{
+                     [](const Moored&) { return true; },
+                     [&](const Berthed&) {
+                       return builder.type() != ShipType::OTYPE_FACTORY;
+                     },
+                     [](const Spaceborne&) { return false; },
+                     [](const Landed&) { return false; },
+                 },
+                 builder.location());
+  if (blocked_by_dock) {
+    return std::unexpected(ShipBuildError::ShipDocked);
   }
   if (builder.damage() > 0) {
     return std::unexpected(ShipBuildError::ShipDamaged);
@@ -373,13 +374,10 @@ scrap_single_ship(EntityManager& em, Ship& s, const Race& race) {
     return std::unexpected(ScrapError::NoCrew);
   }
 
-  if (s.dock_state() == DockState::Moored) {
-    const auto dest_id = s.destshipno();
-    if (!dest_id) {
-      return std::unexpected(ScrapError::OtherShipNotDocked);
-    }
-    const Ship& s2 = *em.peek_ship(*dest_id);
-    if (s2.dock_state() != DockState::Moored || s2.destshipno() != s.number()) {
+  if (const auto* moored = std::get_if<Moored>(&s.location())) {
+    const Ship& s2 = *em.peek_ship(moored->partner);
+    const auto* s2_moored = std::get_if<Moored>(&s2.location());
+    if (s2_moored == nullptr || s2_moored->partner != s.number()) {
       return std::unexpected(ScrapError::OtherShipNotDocked);
     }
   }
@@ -396,8 +394,8 @@ scrap_single_ship(EntityManager& em, Ship& s, const Race& race) {
   const auto reclaim_host_id = s.docked_host_id();
   ScrapShipResult result{
       .ship_display = std::format("{}", s),
-      .was_landed = s.dock_state() == DockState::Landed,
-      .reclaimed = s.dock_state() != DockState::Spaceborne,
+      .was_landed = std::holds_alternative<Landed>(s.location()),
+      .reclaimed = !std::holds_alternative<Spaceborne>(s.location()),
   };
 
   if (const auto* tox = s.as<ToxicWasteShip>()) {
@@ -428,7 +426,7 @@ scrap_single_ship(EntityManager& em, Ship& s, const Race& race) {
   population_t crewval = s.popn();
   resource_t xtalval = s.crystals() + s.mounted();
 
-  if (s.dock_state() != DockState::Spaceborne) {
+  if (!std::holds_alternative<Spaceborne>(s.location())) {
     result.original_cost = s.effective_cost();
     result.has_resource_stockpile = (s.resource() > 0);
     result.initial_scrap_value = scrapval;
@@ -438,62 +436,62 @@ scrap_single_ship(EntityManager& em, Ship& s, const Race& race) {
     result.initial_troops = troopval;
     result.initial_crystals = xtalval;
 
-    switch (s.dock_state()) {
-      case DockState::Landed:
-        if (foreign_sector) {
-          if (crewval + troopval > 0) {
-            result.foreign_sector_blocks_crew = true;
-            crewval = 0;
-            troopval = 0;
-          }
-          if (xtalval > 0) {
-            result.foreign_sector_blocks_crystals = true;
-            xtalval = 0;
-          }
+    const auto clamp_to_host = [&](const shipnum_t host_id) {
+      const Ship& s2 = *em.peek_ship(host_id);
+      if (!s2.can_strap_cargo_to_hull() &&
+          s2.resource() + scrapval > s2.max_resource_capacity()) {
+        scrapval =
+            std::max<resource_t>(0, s2.max_resource_capacity() - s2.resource());
+        result.resource_room_limit = scrapval;
+      }
+      if (s2.fuel() + fuelval > s2.max_fuel_capacity()) {
+        fuelval = std::max(0.0, s2.max_fuel_capacity() - s2.fuel());
+        result.fuel_room_limit = fuelval;
+      }
+      if (s2.destruct() + destval > s2.max_destruct_capacity()) {
+        destval =
+            std::max<resource_t>(0, s2.max_destruct_capacity() - s2.destruct());
+        result.destruct_room_limit = destval;
+      }
+      if (crewval + troopval > 0) {
+        const population_t avail_berths = s2.available_crew_capacity();
+        if (troopval > avail_berths) {
+          troopval = avail_berths;
+          result.troops_room_limit = troopval;
         }
-        break;
-      case DockState::Berthed:
-      case DockState::Moored:
-        if (reclaim_host_id) {
-          const Ship& s2 = *em.peek_ship(*reclaim_host_id);
-          if (!s2.can_strap_cargo_to_hull() &&
-              s2.resource() + scrapval > s2.max_resource_capacity()) {
-            scrapval = std::max<resource_t>(0, s2.max_resource_capacity() -
-                                                   s2.resource());
-            result.resource_room_limit = scrapval;
-          }
-          if (s2.fuel() + fuelval > s2.max_fuel_capacity()) {
-            fuelval = std::max(0.0, s2.max_fuel_capacity() - s2.fuel());
-            result.fuel_room_limit = fuelval;
-          }
-          if (s2.destruct() + destval > s2.max_destruct_capacity()) {
-            destval = std::max<resource_t>(0, s2.max_destruct_capacity() -
-                                                  s2.destruct());
-            result.destruct_room_limit = destval;
-          }
-          if (crewval + troopval > 0) {
-            const population_t avail_berths = s2.available_crew_capacity();
-            if (troopval > avail_berths) {
-              troopval = avail_berths;
-              result.troops_room_limit = troopval;
-            }
-            const population_t remaining_berths = avail_berths - troopval;
-            if (crewval > remaining_berths) {
-              crewval = remaining_berths;
-              result.crew_room_limit = crewval;
-            }
-          }
-          if (s2.crystals() + xtalval > s2.max_crystals_capacity()) {
-            xtalval = s2.max_crystals_capacity() > s2.crystals()
-                          ? s2.max_crystals_capacity() - s2.crystals()
-                          : resource_t{0};
-            result.crystals_room_limit = xtalval;
-          }
+        const population_t remaining_berths = avail_berths - troopval;
+        if (crewval > remaining_berths) {
+          crewval = remaining_berths;
+          result.crew_room_limit = crewval;
         }
-        break;
-      case DockState::Spaceborne:
-        break;
-    }
+      }
+      if (s2.crystals() + xtalval > s2.max_crystals_capacity()) {
+        xtalval = s2.max_crystals_capacity() > s2.crystals()
+                      ? s2.max_crystals_capacity() - s2.crystals()
+                      : resource_t{0};
+        result.crystals_room_limit = xtalval;
+      }
+    };
+
+    std::visit(overloaded{
+                   [&](const Landed&) {
+                     if (foreign_sector) {
+                       if (crewval + troopval > 0) {
+                         result.foreign_sector_blocks_crew = true;
+                         crewval = 0;
+                         troopval = 0;
+                       }
+                       if (xtalval > 0) {
+                         result.foreign_sector_blocks_crystals = true;
+                         xtalval = 0;
+                       }
+                     }
+                   },
+                   [&](const Berthed& b) { clamp_to_host(b.carrier); },
+                   [&](const Moored& m) { clamp_to_host(m.partner); },
+                   [](const Spaceborne&) {},
+               },
+               s.location());
     result.recovered_crystals = xtalval;
   }
 

@@ -2083,15 +2083,18 @@ land_single_ship(EntityManager& em, Ship& s, std::string_view target_arg,
         .reason = LandErrorReason::CannotLoadQuarry,
     });
   }
-  switch (s.dock_state()) {
-    case DockState::Berthed:
-    case DockState::Moored:
-      return std::unexpected(LandError{
-          .reason = LandErrorReason::DockedToAnotherShip,
-      });
-    case DockState::Spaceborne:
-    case DockState::Landed:
-      break;
+  const bool docked_to_ship =
+      std::visit(overloaded{
+                     [](const Berthed&) { return true; },
+                     [](const Moored&) { return true; },
+                     [](const Spaceborne&) { return false; },
+                     [](const Landed&) { return false; },
+                 },
+                 s.location());
+  if (docked_to_ship) {
+    return std::unexpected(LandError{
+        .reason = LandErrorReason::DockedToAnotherShip,
+    });
   }
 
   if (target_arg.starts_with('#')) {

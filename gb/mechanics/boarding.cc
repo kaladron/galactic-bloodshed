@@ -195,7 +195,7 @@ resolve_boarding_combat(EntityManager& em, Ship& s, Ship& s2,
 
       report.hyperdrive_deactivated = maneuver_ship_to_target(s, s2, fuel);
 
-      if (s2.dock_state() == DockState::Moored) {
+      if (std::holds_alternative<Moored>(s2.location())) {
         if (auto res = em.unmoor_ships(s2.number()); !res) {
           unmoor_failed = true;
           return;

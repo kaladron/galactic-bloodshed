@@ -1121,14 +1121,13 @@ void test_damage_and_radiation_subsystem() {
   test::expect_eq(rad_violation_logs.str(), "");
 }
 
-void test_dock_state_transitions() {
+void test_ship_location_transitions() {
   std::println(std::cout,
-               "Testing Ship DockState transitions and invariants...");
+               "Testing Ship ShipLocation transitions and invariants...");
   auto ship_ptr = ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, 1);
   Ship& ship = *ship_ptr;
 
   // Default initial state is Spaceborne
-  test::expect_eq(ship.dock_state(), DockState::Spaceborne);
   test::expect_true(std::holds_alternative<Spaceborne>(ship.location()));
   test::expect_false(std::holds_alternative<Landed>(ship.location()));
   test::expect_false(ship.carrier_id().has_value());
@@ -1139,7 +1138,6 @@ void test_dock_state_transitions() {
   // Transition to Landed
   const PlanetId home_planet{starnum_t{2}, planetnum_t{3}};
   ship.land_on_planet(home_planet.star(), home_planet.planet());
-  test::expect_eq(ship.dock_state(), DockState::Landed);
   test::expect_false(std::holds_alternative<Spaceborne>(ship.location()));
   test::expect_true(std::holds_alternative<Landed>(ship.location()));
   test::expect_eq(ship.whatorbits(), ScopeLevel::LEVEL_PLAN);
@@ -1152,7 +1150,7 @@ void test_dock_state_transitions() {
   // Transition to Berthed in carrier
   const shipnum_t carrier_no{42};
   ship.dock_into_carrier(carrier_no);
-  test::expect_eq(ship.dock_state(), DockState::Berthed);
+  test::expect_true(std::holds_alternative<Berthed>(ship.location()));
   test::expect_false(std::holds_alternative<Spaceborne>(ship.location()));
   test::expect_false(std::holds_alternative<Landed>(ship.location()));
   test::expect_eq(test::require_value(ship.carrier_id()), carrier_no);
@@ -1164,7 +1162,6 @@ void test_dock_state_transitions() {
 
   // Launch to star orbit clears carrier reference
   ship.launch_to_orbit(ScopeLevel::LEVEL_STAR);
-  test::expect_eq(ship.dock_state(), DockState::Spaceborne);
   test::expect_true(std::holds_alternative<Spaceborne>(ship.location()));
   test::expect_false(std::holds_alternative<Landed>(ship.location()));
   test::expect_false(ship.carrier_id().has_value());
@@ -1178,7 +1175,6 @@ void test_dock_state_transitions() {
   ship.land_on_planet();
   test::expect_true(std::holds_alternative<Landed>(ship.location()));
   ship.launch_to_orbit();
-  test::expect_eq(ship.dock_state(), DockState::Spaceborne);
   test::expect_true(std::holds_alternative<Spaceborne>(ship.location()));
   test::expect_eq(ship.whatorbits(), ScopeLevel::LEVEL_PLAN);
   test::expect_eq(ship.orbited_planet_id(), home_planet);
@@ -1192,7 +1188,7 @@ void test_dock_state_transitions() {
   partner.set_number(other_ship_no);
   partner.enter_planet_orbit(home_planet.star(), home_planet.planet());
   ship.moor_together(partner);
-  test::expect_eq(ship.dock_state(), DockState::Moored);
+  test::expect_true(std::holds_alternative<Moored>(ship.location()));
   test::expect_false(std::holds_alternative<Landed>(ship.location()));
   test::expect_false(std::holds_alternative<Spaceborne>(ship.location()));
   // whatorbits remains LEVEL_PLAN (orbital frame is preserved!)
@@ -1208,7 +1204,6 @@ void test_dock_state_transitions() {
   // Undock from spaceborne ship
   ship.undock_from_ship();
   partner.undock_from_ship();
-  test::expect_eq(ship.dock_state(), DockState::Spaceborne);
   test::expect_true(std::holds_alternative<Spaceborne>(ship.location()));
   test::expect_false(std::holds_alternative<Landed>(ship.location()));
   test::expect_eq(ship.whatorbits(), ScopeLevel::LEVEL_PLAN);
@@ -1281,6 +1276,7 @@ void test_dock_state_transitions() {
     static_assert(!requires(S& a, OrbitalFrame f, shipnum_t id) {
       a.dock_with_ship(f, id);
     });
+    static_assert(!requires(const S& a) { a.dock_state(); });
   }();
   deep_carrier->set_number(ship.number());
   test::expect_throws<std::logic_error>(
@@ -1503,8 +1499,8 @@ void test_ship_moor_together_and_commandability() {
 
   const auto* s1_peek = ctx.em.peek_ship(s1_id);
   const auto* s2_peek = ctx.em.peek_ship(s2_id);
-  test::expect_eq(s1_peek->dock_state(), DockState::Moored);
-  test::expect_eq(s2_peek->dock_state(), DockState::Moored);
+  test::expect_true(std::holds_alternative<Moored>(s1_peek->location()));
+  test::expect_true(std::holds_alternative<Moored>(s2_peek->location()));
   test::expect_eq(s1_peek->destshipno(), s2_id);
   test::expect_eq(s2_peek->destshipno(), s1_id);
 
@@ -2635,7 +2631,7 @@ void test_orbital_and_destination_transitions() {
   test::expect_eq(s.pnumorbits(), planetnum_t{0});
   test::expect_eq(s.whatdest(), ScopeLevel::LEVEL_UNIV);
   test::expect_eq(s.destshipno(), std::nullopt);
-  test::expect_eq(s.dock_state(), DockState::Spaceborne);
+  test::expect_true(std::holds_alternative<Spaceborne>(s.location()));
   test::expect_eq(s.coordinates().x, 700.0);
   test::expect_eq(s.coordinates().y, 800.0);
 
@@ -4459,7 +4455,7 @@ void test_shuttle_and_nvi_invariants() {
   moor_partner->enter_star_orbit(1);
   shuttle->moor_together(*moor_partner);
   shuttle->set_star_destination(2);
-  test::expect_eq(shuttle->dock_state(), DockState::Spaceborne);
+  test::expect_true(std::holds_alternative<Spaceborne>(shuttle->location()));
   test::expect_eq(shuttle->whatdest(), ScopeLevel::LEVEL_STAR);
   shuttle->dock_into_carrier(shipnum_t{99});
   shuttle->set_planet_destination(2, 1);
@@ -4548,7 +4544,7 @@ int main() {
   test_decomposed_ship_mass();
   test_simulated_ship();
   test_damage_and_radiation_subsystem();
-  test_dock_state_transitions();
+  test_ship_location_transitions();
   test_carrier_craft_loading_and_unloading();
   test_ship_cargo_transfer();
   test_ship_moor_together_and_commandability();

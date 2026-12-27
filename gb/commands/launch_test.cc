@@ -76,6 +76,31 @@ void test_launch_happy_paths() {
   ctx.assert_dispatch_success(g, "undock #1", 0);
   test::expect_contains(g.out.str(), "undocked");
 
+  // Undocking a unilaterally moored ship must not clear a Spaceborne partner's
+  // ship-following destination or eject a partner berthed inside it.
+  const ShipLocation expected_orbit{
+      Spaceborne{OrbitingPlanet{PlanetId{starnum_t{1}, planetnum_t{1}}}}};
+  test::expect_true(ctx.em.moor_ships(shipnum_t{1}, partner_id).has_value());
+  ctx.em.mutate_ship(partner_id,
+                     [](Ship& s) { s.set_ship_destination(shipnum_t{1}); });
+  ctx.assert_dispatch_success(g, "undock #1", 0);
+  ctx.em.clear_cache();
+  test::expect_true(ctx.em.peek_ship(1)->location() == expected_orbit);
+  test::expect_true(ctx.em.peek_ship(partner_id)->location() == expected_orbit);
+  test::expect_true(ctx.em.peek_ship(partner_id)->destination() ==
+                    ShipDestination{ShipTarget{shipnum_t{1}}});
+
+  ctx.em.mutate_ship(partner_id, [](Ship& s) { s.clear_destination(); });
+  test::expect_true(ctx.em.moor_ships(shipnum_t{1}, partner_id).has_value());
+  ctx.em.mutate_ship(partner_id,
+                     [](Ship& s) { s.dock_into_carrier(shipnum_t{1}); });
+  ctx.assert_dispatch_success(g, "undock #1", 0);
+  ctx.em.clear_cache();
+  test::expect_true(ctx.em.peek_ship(1)->location() == expected_orbit);
+  test::expect_true(ctx.em.peek_ship(partner_id)->location() ==
+                    ShipLocation{Berthed{shipnum_t{1}}});
+  ctx.em.mutate_ship(partner_id, [](Ship& s) { s.enter_planet_orbit(1, 1); });
+
   ctx.verify_universe_invariants();
 }
 

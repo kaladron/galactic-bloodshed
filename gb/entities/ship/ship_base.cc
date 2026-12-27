@@ -239,9 +239,10 @@ ShipDestination destination_from_struct(const ShipLocation& location,
                 return PlanetDestination{
                     PlanetId{*data.deststar, *data.destpnum}};
               case ScopeLevel::LEVEL_SHIP:
-                if (!data.destshipno || *data.destshipno == 0) {
+                if (!data.destshipno || *data.destshipno == 0 ||
+                    data.deststar || data.destpnum) {
                   throw std::invalid_argument(
-                      "Ship LEVEL_SHIP destination requires destshipno >= 1");
+                      "Ship LEVEL_SHIP destination state is incoherent");
                 }
                 return ShipTarget{*data.destshipno};
             }
@@ -308,6 +309,8 @@ void write_destination_to_struct(const ShipLocation& location,
                                         },
                                         [&](const ShipTarget& t) {
                                           out.whatdest = ScopeLevel::LEVEL_SHIP;
+                                          out.deststar = std::nullopt;
+                                          out.destpnum = std::nullopt;
                                           out.destshipno = t.ship;
                                         },
                                     },
@@ -315,11 +318,9 @@ void write_destination_to_struct(const ShipLocation& location,
                     },
                     [&](const Landed& landed) {
                       out.whatdest = ScopeLevel::LEVEL_PLAN;
+                      out.deststar = landed.planet.star();
+                      out.destpnum = landed.planet.planet();
                       out.destshipno = std::nullopt;
-                      if (!out.deststar) {
-                        out.deststar = landed.planet.star();
-                        out.destpnum = landed.planet.planet();
-                      }
                     },
                     [&](const Moored&) {
                       out.whatdest = ScopeLevel::LEVEL_SHIP;

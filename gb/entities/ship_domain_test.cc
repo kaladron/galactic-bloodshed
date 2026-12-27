@@ -1284,6 +1284,8 @@ void test_ship_location_transitions() {
     });
     static_assert(!requires(const S& a) { a.dock_state(); });
     static_assert(!requires(const S& a) { a.whatorbits(); });
+    static_assert(
+        !requires(S& a, const S& b) { a.sync_followed_ship_orbit(b); });
   }();
   deep_carrier->set_number(ship.number());
   test::expect_throws<std::logic_error>(
@@ -2797,25 +2799,6 @@ void test_orbital_and_destination_transitions() {
   test::expect_eq(s.land_coords().y, 5);
   test::expect_eq(s.coordinates().x, 710.0);
   test::expect_eq(s.coordinates().y, 810.0);
-
-  // 4. Following ship orbital synchronization
-  auto leader_ptr =
-      TestShipBuilder(ShipType::STYPE_CRUISER).numbered(50).build_in_memory();
-  Ship& leader = *leader_ptr;
-  leader.enter_planet_orbit(8, 3);
-  s.sync_followed_ship_orbit(leader);
-  test::expect_eq(s.deststar(), starnum_t{8});
-  test::expect_eq(s.destpnum(), planetnum_t{3});
-  test::expect_eq(s.destination_star(), std::optional<starnum_t>{8});
-  test::expect_eq(s.destination_planet(), std::optional<planetnum_t>{3});
-
-  leader.enter_star_orbit(9);
-  s.sync_followed_ship_orbit(leader);
-  test::expect_eq(s.deststar(), starnum_t{9});
-  test::expect_eq(s.destpnum(), planetnum_t{0});
-  test::expect_eq(s.destination_star(), std::optional<starnum_t>{9});
-  test::expect_eq(s.destination_planet(), std::nullopt);
-  test::expect_false(ShipPersistence::to_struct(s).destpnum.has_value());
 }
 
 void test_subclass_special_data_clamping() {
@@ -4381,7 +4364,7 @@ void test_shuttle_and_nvi_invariants() {
   ship_struct bad_gun{.type = ShipType::STYPE_CRUISER};
   bad_gun.primary_battery = GunBattery{2, static_cast<guntype_t>(99)};
   constexpr auto bad_scope = static_cast<ScopeLevel>(99);
-  for (const auto& bad : std::array<ship_struct, 55>{{
+  for (const auto& bad : std::array<ship_struct, 57>{{
            bad_gun,
            {.type = ShipType::STYPE_CRUISER, .mounted = true},
            {.protect = {.on = true}, .type = ShipType::STYPE_CRUISER},
@@ -4506,6 +4489,14 @@ void test_shuttle_and_nvi_invariants() {
             .deststar = starnum_t{1},
             .destpnum = planetnum_t{1},
             .whatdest = ScopeLevel::LEVEL_PLAN,
+            .type = ShipType::STYPE_CRUISER},
+           {.destshipno = shipnum_t{2},
+            .deststar = starnum_t{1},
+            .whatdest = ScopeLevel::LEVEL_SHIP,
+            .type = ShipType::STYPE_CRUISER},
+           {.destshipno = shipnum_t{2},
+            .destpnum = planetnum_t{1},
+            .whatdest = ScopeLevel::LEVEL_SHIP,
             .type = ShipType::STYPE_CRUISER},
            {.storbits = starnum_t{1},
             .deststar = starnum_t{1},

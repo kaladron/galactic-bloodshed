@@ -202,7 +202,7 @@ void merchant_launch_to_next_stop(EntityManager& em, Ship& s, const Planet& p,
   s.consume_fuel(fuel);
   telegram +=
       std::format("\t\tDestination set to {}\n", format_ship_dest(em, s));
-  if (s.hyper_drive().has && s.storbits() != s.deststar()) {
+  if (s.hyper_drive().has && s.storbits() != dest->star()) {
     s.discharge_hyperdrive();
     s.engage_hyperdrive();
     telegram += "\t\tJump orders set\n";
@@ -295,19 +295,22 @@ std::string prin_ship_orbits(EntityManager& em, const Ship& s) {
 }
 
 std::string format_ship_dest(EntityManager& em, const Ship& ship) {
-  switch (ship.whatdest()) {
-    case ScopeLevel::LEVEL_UNIV:
-      return "/";
-    case ScopeLevel::LEVEL_STAR:
-      return std::format("/{}", em.peek_star(ship.deststar())->get_name());
-    case ScopeLevel::LEVEL_PLAN: {
-      const auto& star = *em.peek_star(ship.deststar());
-      return std::format("/{}/{}", star.get_name(),
-                         star.get_planet_name(ship.destpnum()));
-    }
-    case ScopeLevel::LEVEL_SHIP:
-      return std::format("#{}", ship.destshipno().value_or(0));
-  }
+  return std::visit(
+      overloaded{
+          [](const NoDestination&) { return std::string{"/"}; },
+          [&](const StarDestination& star) {
+            return std::format("/{}", em.peek_star(star.star)->get_name());
+          },
+          [&](const PlanetDestination& planet) {
+            const auto& star = *em.peek_star(planet.planet.star());
+            return std::format("/{}/{}", star.get_name(),
+                               star.get_planet_name(planet.planet.planet()));
+          },
+          [](const ShipTarget& target) {
+            return std::format("#{}", target.ship);
+          },
+      },
+      ship.destination());
 }
 
 double compute_hyperjump_fuel(const Ship& s, double dist) noexcept {
@@ -327,8 +330,8 @@ void execute_hyperdrive_jump(EntityManager& em, Ship& s, bool is_update,
                              bool send_messages) {
   if (!is_update) return; /* we're not ready to jump until the update */
 
-  if (!std::holds_alternative<Spaceborne>(s.location()) ||
-      !s.has_celestial_destination()) {
+  const auto dest_star_id = destination_star(s.destination());
+  if (!std::holds_alternative<Spaceborne>(s.location()) || !dest_star_id) {
     s.disengage_hyperdrive();
     return;
   }
@@ -338,7 +341,7 @@ void execute_hyperdrive_jump(EntityManager& em, Ship& s, bool is_update,
     return;
   }
 
-  const auto* dest_star = em.peek_star(s.deststar());
+  const auto* dest_star = em.peek_star(*dest_star_id);
 
   const double dist = s.coordinates().distance_to(dest_star->coordinates());
   const double fuse = compute_hyperjump_fuel(s, dist);
@@ -359,7 +362,7 @@ void execute_hyperdrive_jump(EntityManager& em, Ship& s, bool is_update,
       (dist > 0.0) ? delta * (0.9 * SYSTEMSIZE / dist)
                    : SystemCoordinates{0.0, 0.9 * SYSTEMSIZE};
   s.set_coordinates(dest_star->coordinates() - standoff);
-  s.enter_star_orbit(s.deststar());
+  s.enter_star_orbit(*dest_star_id);
   s.set_planet_defense(false);
   s.complete_hyperjump();
   if (send_messages) {
@@ -431,21 +434,14 @@ struct ResolvedDestination {
   planetnum_t pnum{0};
   UniverseCoordinates coords;
   const Ship* target_ship{nullptr};
-  bool valid{true};
 };
 
-void resolve_ship_destination_target(EntityManager& em, Ship& s,
+void resolve_ship_destination_target(EntityManager& em,
+                                     const shipnum_t target_id, const Ship& s,
                                      ResolvedDestination& res) {
-  res.target_ship = s.destshipno() ? em.peek_ship(*s.destshipno()) : nullptr;
-  if (!res.target_ship) {
-    s.clear_destination();
-    s.set_evade(false);
-    res.valid = false;
-    return;
-  }
-  s.sync_followed_ship_orbit(*res.target_ship);
-  res.star = s.deststar();
-  res.pnum = s.destpnum();
+  res.target_ship = em.peek_ship(target_id);
+  res.star = res.target_ship->storbits();
+  res.pnum = res.target_ship->pnumorbits();
   res.coords = res.target_ship->coordinates();
 
   if (const auto dsh_frame = unberthed_frame(res.target_ship->location())) {
@@ -467,34 +463,39 @@ void resolve_ship_destination_target(EntityManager& em, Ship& s,
   }
 }
 
-[[nodiscard]] bool needs_interstellar_approach(const Ship& s,
-                                               ScopeLevel level) noexcept {
-  if (level == ScopeLevel::LEVEL_STAR) return true;
-  if (level != ScopeLevel::LEVEL_PLAN) return false;
-  return s.storbits() != s.deststar();
+[[nodiscard]] bool
+needs_interstellar_approach(const Ship& s,
+                            const ResolvedDestination& dest) noexcept {
+  if (dest.level == ScopeLevel::LEVEL_STAR) return true;
+  if (dest.level != ScopeLevel::LEVEL_PLAN) return false;
+  return s.storbits() != dest.star;
 }
 
 [[nodiscard]] ResolvedDestination resolve_destination_target(EntityManager& em,
-                                                             Ship& s) {
-  ResolvedDestination res{
-      .level = s.whatdest(),
-      .star = s.deststar(),
-      .pnum = s.destpnum(),
-  };
+                                                             const Ship& s) {
+  ResolvedDestination res{};
+  std::visit(overloaded{
+                 [](const NoDestination&) {},
+                 [&](const StarDestination& star) {
+                   res.level = ScopeLevel::LEVEL_STAR;
+                   res.star = star.star;
+                 },
+                 [&](const PlanetDestination& planet) {
+                   res.level = ScopeLevel::LEVEL_PLAN;
+                   res.star = planet.planet.star();
+                   res.pnum = planet.planet.planet();
+                 },
+                 [&](const ShipTarget& target) {
+                   res.level = ScopeLevel::LEVEL_SHIP;
+                   resolve_ship_destination_target(em, target.ship, s, res);
+                 },
+             },
+             s.destination());
 
-  if (res.level == ScopeLevel::LEVEL_SHIP) {
-    resolve_ship_destination_target(em, s, res);
-    if (!res.valid) return res;
-  }
-
-  if (needs_interstellar_approach(s, res.level)) {
+  if (needs_interstellar_approach(s, res)) {
     res.level = ScopeLevel::LEVEL_STAR;
-    res.star = s.deststar();
     res.coords = em.peek_star(res.star)->coordinates();
   } else if (res.level == ScopeLevel::LEVEL_PLAN) {
-    res.level = ScopeLevel::LEVEL_PLAN;
-    res.star = s.deststar();
-    res.pnum = s.destpnum();
     const auto& dest_star = *em.peek_star(res.star);
     const auto& dest_planet = *em.peek_planet(res.star, res.pnum);
     res.coords = dest_planet.absolute_coordinates(dest_star);
@@ -531,7 +532,7 @@ void handle_star_arrival(EntityManager& em, Ship& s, starnum_t deststar,
     push_telegram(em, s.owner(), s.governor(),
                   std::format("{} arrived at {}.", s, prin_ship_orbits(em, s)));
   }
-  if (s.whatdest() == ScopeLevel::LEVEL_STAR) {
+  if (std::holds_alternative<StarDestination>(s.destination())) {
     s.clear_destination();
   }
 }
@@ -553,7 +554,7 @@ void handle_planet_landing_distance(EntityManager& em, Ship& s,
   em.mutate_planet(deststar, destpnum, [&](Planet& dpl_planet) {
     const bool merch =
         checking_fuel ? false : do_merchant(em, s, dpl_planet, telegram);
-    if (!merch && s.whatdest() == ScopeLevel::LEVEL_PLAN &&
+    if (!merch && std::holds_alternative<PlanetDestination>(s.destination()) &&
         !s.preserves_planet_destination_on_arrival()) {
       s.clear_destination();
     }
@@ -639,7 +640,7 @@ void handle_ship_arrival(Ship& s, const Ship& dsh) {
 void dispatch_destination_arrival(EntityManager& em, Ship& s,
                                   const ResolvedDestination& dest,
                                   bool send_messages, bool checking_fuel) {
-  if (needs_interstellar_approach(s, dest.level)) {
+  if (needs_interstellar_approach(s, dest)) {
     handle_star_arrival(em, s, dest.star, send_messages, checking_fuel);
   } else if (dest.level == ScopeLevel::LEVEL_PLAN) {
     handle_planet_arrival(em, s, dest.star, dest.pnum, send_messages,
@@ -653,16 +654,15 @@ void execute_destination_step(EntityManager& em, Ship& s, double fuse,
                               double mfactor, bool send_messages,
                               bool checking_fuel) {
   const auto dest = resolve_destination_target(em, s);
-  if (!dest.valid) return;
 
   const double truedist = s.coordinates().distance_to(dest.coords);
   if (is_already_at_destination(s, dest, truedist)) {
     return;
   }
 
-  if (s.whatdest() == ScopeLevel::LEVEL_SHIP &&
-      !followable(em, s, *dest.target_ship)) {
-    const auto lost_dest = s.destshipno().value_or(0);
+  if (const auto* target = std::get_if<ShipTarget>(&s.destination());
+      target != nullptr && !followable(em, s, *dest.target_ship)) {
+    const shipnum_t lost_dest = target->ship;
     s.clear_destination();
     s.set_evade(false);
     if (send_messages) {
@@ -690,7 +690,7 @@ void execute_destination_step(EntityManager& em, Ship& s, double fuse,
       !s.alive()) {
     return false;
   }
-  return s.whatdest() != ScopeLevel::LEVEL_UNIV || s.navigate().on;
+  return s.has_destination() || s.navigate().on;
 }
 
 }  // namespace
@@ -1382,10 +1382,10 @@ execute_ship_to_ship_cargo_transfer(EntityManager& em, Ship& s,
   const resource_t old_destruct = s.destruct();
   const double old_s_mass = s.mass();
   double s2_delta = 0.0;
-  const auto target_opt = s.destshipno();
+  const auto target_opt = s.docked_host_id();
   if (!target_opt) {
     throw std::logic_error(
-        "transfer_ship_cargo called on ship without destshipno");
+        "transfer_ship_cargo called on ship without docked host");
   }
   const shipnum_t target_no = *target_opt;
   em.mutate_ship(target_no, [&](Ship& s2) {
@@ -1609,7 +1609,7 @@ undock_moored_ship(EntityManager& em, Ship& s, const shipnum_t partner_id,
   const std::string s2_str = std::format("{}", *s2_peek);
   s.undock_from_ship();
   em.mutate_ship(partner_id, [&](Ship& s2) {
-    if (s2.destshipno() == s.number()) {
+    if (s2.moored_ship_id() == s.number()) {
       s2.undock_from_ship();
     }
   });

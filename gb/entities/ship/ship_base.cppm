@@ -107,10 +107,8 @@ protected:
     }
     data_.whatdest = ScopeLevel::LEVEL_UNIV;
     data_.destshipno = std::nullopt;
-    if (!std::holds_alternative<ShipTarget>(destination_)) {
-      data_.deststar = std::nullopt;
-      data_.destpnum = std::nullopt;
-    }
+    data_.deststar = std::nullopt;
+    data_.destpnum = std::nullopt;
     if (std::holds_alternative<std::monostate>(data_.special)) {
       ship_detail::ensure_valid_special_data(data_.type, data_.owner,
                                              data_.special);
@@ -703,23 +701,18 @@ public:
         location_);
   }
 
-  [[nodiscard]] starnum_t deststar() const noexcept {
+  [[nodiscard]] constexpr starnum_t deststar() const noexcept {
     return destination_star().value_or(0);
   }
-  [[nodiscard]] std::optional<starnum_t> destination_star() const noexcept {
+  [[nodiscard]] constexpr std::optional<starnum_t>
+  destination_star() const noexcept {
     return visit_nothrow(
         overloaded{
             [this](const Spaceborne&) -> std::optional<starnum_t> {
-              if (const auto star = ::destination_star(destination_)) {
-                return star;
-              }
-              return std::holds_alternative<ShipTarget>(destination_)
-                         ? data_.deststar
-                         : std::nullopt;
+              return ::destination_star(destination_);
             },
-            [this](const Landed& l) -> std::optional<starnum_t> {
-              return data_.deststar ? data_.deststar
-                                    : std::optional<starnum_t>{l.planet.star()};
+            [](const Landed& l) -> std::optional<starnum_t> {
+              return l.planet.star();
             },
             [](const Moored&) -> std::optional<starnum_t> {
               return std::nullopt;
@@ -731,24 +724,20 @@ public:
         location_);
   }
 
-  [[nodiscard]] planetnum_t destpnum() const noexcept {
+  [[nodiscard]] constexpr planetnum_t destpnum() const noexcept {
     return destination_planet().value_or(0);
   }
-  [[nodiscard]] std::optional<planetnum_t> destination_planet() const noexcept {
+  [[nodiscard]] constexpr std::optional<planetnum_t>
+  destination_planet() const noexcept {
     return visit_nothrow(
         overloaded{
             [this](const Spaceborne&) -> std::optional<planetnum_t> {
-              if (const auto planet = ::destination_planet(destination_)) {
-                return planet->planet();
-              }
-              return std::holds_alternative<ShipTarget>(destination_)
-                         ? data_.destpnum
-                         : std::nullopt;
+              const auto planet = ::destination_planet(destination_);
+              return planet ? std::optional<planetnum_t>{planet->planet()}
+                            : std::nullopt;
             },
-            [this](const Landed& l) -> std::optional<planetnum_t> {
-              return data_.deststar
-                         ? data_.destpnum
-                         : std::optional<planetnum_t>{l.planet.planet()};
+            [](const Landed& l) -> std::optional<planetnum_t> {
+              return l.planet.planet();
             },
             [](const Moored&) -> std::optional<planetnum_t> {
               return std::nullopt;
@@ -1268,8 +1257,6 @@ public:
     destination_ = NoDestination{};
     data_.storbits = std::nullopt;
     data_.pnumorbits = std::nullopt;
-    data_.deststar = std::nullopt;
-    data_.destpnum = std::nullopt;
     data_.hyper_drive.on = false;
   }
 
@@ -1303,8 +1290,6 @@ public:
     destination_ = NoDestination{};
     data_.storbits = star;
     data_.pnumorbits = planet;
-    data_.deststar = std::nullopt;
-    data_.destpnum = std::nullopt;
     data_.hyper_drive.on = false;
   }
 
@@ -1403,8 +1388,6 @@ public:
   void clear_destination() noexcept {
     if (!release_destination_dock()) return;
     destination_ = NoDestination{};
-    data_.deststar = std::nullopt;
-    data_.destpnum = std::nullopt;
     data_.hyper_drive.on = false;
   }
 
@@ -1416,8 +1399,6 @@ public:
     ship_detail::require_valid_destination(dest);
     if (!release_destination_dock()) return;
     destination_ = dest;
-    data_.deststar = std::nullopt;
-    data_.destpnum = std::nullopt;
     if (std::holds_alternative<NoDestination>(destination_) ||
         std::holds_alternative<ShipTarget>(destination_)) {
       data_.hyper_drive.on = false;
@@ -1464,13 +1445,6 @@ public:
         clear_destination();
         break;
     }
-  }
-
-  /// Synchronizes tracked star and planet coordinates from the target ship
-  /// being followed.
-  void sync_followed_ship_orbit(const Ship& target) noexcept {
-    data_.deststar = target.orbited_star();
-    data_.destpnum = target.orbited_planet();
   }
 
   /// Returns true if governor is authorized to command this ship (the race
@@ -2462,8 +2436,6 @@ private:
     destination_ = NoDestination{};
     data_.storbits = std::nullopt;
     data_.pnumorbits = std::nullopt;
-    data_.deststar = std::nullopt;
-    data_.destpnum = std::nullopt;
     data_.hyper_drive.on = false;
   }
 
@@ -2474,8 +2446,6 @@ private:
     data_.pnumorbits = std::nullopt;
     if (!was_spaceborne) {
       destination_ = NoDestination{};
-      data_.deststar = std::nullopt;
-      data_.destpnum = std::nullopt;
     }
   }
 
@@ -2484,8 +2454,6 @@ private:
     destination_ = NoDestination{};
     data_.storbits = std::nullopt;
     data_.pnumorbits = std::nullopt;
-    data_.deststar = std::nullopt;
-    data_.destpnum = std::nullopt;
     data_.hyper_drive.on = false;
   }
 

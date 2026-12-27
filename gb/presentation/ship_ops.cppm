@@ -359,10 +359,7 @@ struct RstGeneralRow {
   bool mounted{false};
   speed_t speed{0};
   std::string orbits;
-  bool docked{false};
-  ScopeLevel whatdest{ScopeLevel::LEVEL_UNIV};
-  std::optional<shipnum_t> dest_shipno{std::nullopt};
-  Coordinates land_coords{0, 0};
+  ShipLocation location{Spaceborne{DeepSpace{}}};
   bool navigating{false};
   bearing_t nav_bearing{0};
   std::uint32_t nav_turns{0};

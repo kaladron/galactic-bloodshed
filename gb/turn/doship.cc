@@ -150,9 +150,7 @@ constexpr bool is_in_star_system(const Ship& s) noexcept {
 bool is_targeting_orbited_planet(const Ship& ship) noexcept {
   const auto frame = unberthed_frame(ship.location());
   const auto planet = frame ? enclosing_planet(*frame) : std::nullopt;
-  return planet && ship.whatdest() == ScopeLevel::LEVEL_PLAN &&
-         ship.deststar() == planet->star() &&
-         ship.destpnum() == planet->planet();
+  return planet && destination_planet(ship.destination()) == planet;
 }
 
 void do_mirror(SpaceMirrorShip& ship, EntityManager& entity_manager,
@@ -517,7 +515,7 @@ void execute_missile_planet_strike(Ship& missile,
 }
 
 void execute_missile_ship_strike(Ship& missile, EntityManager& entity_manager) {
-  auto target_num = missile.destshipno();
+  const auto target_num = destination_ship(missile.destination());
   if (!target_num) {
     return;
   }
@@ -558,7 +556,7 @@ void domissile(Ship& ship, EntityManager& entity_manager) {
       return;
     }
     execute_missile_planet_strike(ship, entity_manager);
-  } else if (ship.whatdest() == ScopeLevel::LEVEL_SHIP) {
+  } else if (std::holds_alternative<ShipTarget>(ship.destination())) {
     execute_missile_ship_strike(ship, entity_manager);
   }
 }

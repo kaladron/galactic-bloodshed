@@ -105,9 +105,9 @@ bool dispatch_cargo_transfer(Ship& s, char commod, std::int64_t amt,
 
   CargoTransferLimits lim{};
   if (dock_ctx->is_docked_to_ship) {
-    const auto dest_opt = s.destshipno();
+    const auto dest_opt = s.docked_host_id();
     if (!dest_opt) {
-      throw std::logic_error("load called on docked ship without destshipno");
+      throw std::logic_error("load called on docked ship without docked host");
     }
     g.entity_manager.with_ship(*dest_opt, [&](const Ship& s2) {
       lim = compute_ship_transfer_limits(s, s2, cargo,

@@ -50,16 +50,16 @@ ArrivalEstimate compute_arrival_estimate(const ServerState* state,
 bool has_reached_trip_destination(const SimulatedShip& tmpship,
                                   const UniverseCoordinates dest_coords) {
   const double tmpdist = tmpship.coordinates().distance_to(dest_coords);
-  switch (tmpship.whatdest()) {
-    case ScopeLevel::LEVEL_STAR:
-      return tmpdist <= SYSTEMSIZE;
-    case ScopeLevel::LEVEL_PLAN:
-      return tmpdist <= PLORBITSIZE;
-    case ScopeLevel::LEVEL_SHIP:
-      return tmpdist <= DIST_TO_LAND;
-    case ScopeLevel::LEVEL_UNIV:
-      return true;
-  }
+  return std::visit(
+      overloaded{
+          [tmpdist](const StarDestination&) { return tmpdist <= SYSTEMSIZE; },
+          [tmpdist](const PlanetDestination&) {
+            return tmpdist <= PLORBITSIZE;
+          },
+          [tmpdist](const ShipTarget&) { return tmpdist <= DIST_TO_LAND; },
+          [](const NoDestination&) { return true; },
+      },
+      tmpship.destination());
 }
 
 }  // namespace

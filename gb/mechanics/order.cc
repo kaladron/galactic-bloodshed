@@ -636,14 +636,8 @@ order_intensity(const IntensityOrder& order, Ship& ship) {
 }
 
 std::expected<resource_t, OrderError>
-activate_factory_on_habitat(EntityManager& em, FactoryShip& factory) {
-  const auto carrier_opt = factory.destshipno();
-  if (!carrier_opt) {
-    return std::unexpected(OrderError{
-        .reason = OrderErrorReason::FactoryBeingTransported,
-    });
-  }
-  const shipnum_t carrier_no = *carrier_opt;
+activate_factory_on_habitat(EntityManager& em, FactoryShip& factory,
+                            const shipnum_t carrier_no) {
   std::expected<resource_t, OrderError> result{0};
   em.mutate_ship(carrier_no, [&](Ship& habitat) {
     if (habitat.type() != ShipType::STYPE_HABITAT) {
@@ -751,8 +745,8 @@ std::expected<OrderUpdate, OrderError> order_on(EntityManager& em,
     }
     const std::expected<resource_t, OrderError> oncost = std::visit(
         overloaded{
-            [&](const Berthed&) {
-              return activate_factory_on_habitat(em, *factory);
+            [&](const Berthed& berthed) {
+              return activate_factory_on_habitat(em, *factory, berthed.carrier);
             },
             [&](const Landed&) {
               return activate_factory_on_planet(em, player, *factory);
@@ -891,7 +885,7 @@ std::string format_specialty_options(EntityManager& em, const Ship& ship) {
   }
 
   if (const auto* missile = ship.as<MissileShip>()) {
-    if (missile->whatdest() == ScopeLevel::LEVEL_PLAN) {
+    if (std::holds_alternative<PlanetDestination>(missile->destination())) {
       out += missile->is_scatter()
                  ? "/scatter"
                  : std::format("/impact {},{}", missile->impact_coords().x,
@@ -919,10 +913,11 @@ struct HyperdriveJumpInfo {
 
 HyperdriveJumpInfo compute_hyperdrive_jump_info(EntityManager& em,
                                                 const Ship& ship) {
-  if (!ship.hyper_drive().on) {
+  const auto dest_star_id = destination_star(ship.destination());
+  if (!ship.hyper_drive().on || !dest_star_id) {
     return HyperdriveJumpInfo{};
   }
-  const auto& dest_star = *em.peek_star(ship.deststar());
+  const auto& dest_star = *em.peek_star(*dest_star_id);
   const double dist = ship.coordinates().distance_to(dest_star.coordinates());
   const double fuse = compute_hyperjump_fuel(ship, dist);
 

@@ -1339,8 +1339,8 @@ void test_canonical_ship_view_projectors() {
   test::expect_eq(test::require_value(god_hangar_proj.location).dest_shipno,
                   foreign_carrier_id);
 
-  // Foreign spaceborne ship with private intercept order (whatdest ==
-  // LEVEL_SHIP, !docked) hides dest_shipno from mortals while exposing it to
+  // Foreign spaceborne ship with private intercept order (ShipTarget, !docked)
+  // hides dest_shipno from mortals while exposing it to
   // Deity
   ctx.em.mutate_ship(foreign_star_ship_id,
                      [&](Ship& s) { s.set_ship_destination(s1_id); });

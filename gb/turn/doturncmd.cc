@@ -661,7 +661,7 @@ void check_technological_discoveries(EntityManager& em, Race& r) {
 }
 
 static bool attack_planet(const Ship& ship) {
-  return ship.whatdest() == ScopeLevel::LEVEL_PLAN;
+  return std::holds_alternative<PlanetDestination>(ship.destination());
 }
 
 void output_ground_attacks(EntityManager& em) {

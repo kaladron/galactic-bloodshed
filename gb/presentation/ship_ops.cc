@@ -455,18 +455,19 @@ void append_general_table(std::string& out,
     const std::string speed_indicator = std::format(
         "{}{}", row.has_hyperdrive ? (row.mounted ? "+" : "*") : " ",
         row.speed);
-    std::string destination;
-    if (row.docked) {
-      if (row.whatdest == ScopeLevel::LEVEL_SHIP) {
-        destination = std::format("D#{}", row.dest_shipno.value_or(0));
-      } else {
-        destination = std::format("L{}", row.land_coords);
-      }
-    } else if (row.navigating) {
-      destination = std::format("nav:{} ({})", row.nav_bearing, row.nav_turns);
-    } else {
-      destination = row.dest_path;
-    }
+    const std::string destination = std::visit(
+        overloaded{
+            [](const Berthed& b) { return std::format("D#{}", b.carrier); },
+            [](const Moored& m) { return std::format("D#{}", m.partner); },
+            [](const Landed& l) { return std::format("L{}", l.sector); },
+            [&](const Spaceborne&) {
+              return row.navigating
+                         ? std::format("nav:{} ({})", row.nav_bearing,
+                                       row.nav_turns)
+                         : row.dest_path;
+            },
+        },
+        row.location);
 
     table.add_row(
         {std::format("{}", row.type_letter), std::format("{}", row.number),
@@ -643,8 +644,10 @@ std::optional<ShipView> project_ship_view(EntityManager& em,
           planet ? std::optional<planetnum_t>{planet->planet()} : std::nullopt,
       .docked = docked,
       .landed = std::holds_alternative<Landed>(location),
-      .dest_shipno =
-          (viewer.owns_ship(ship) || docked) ? ship.destshipno() : std::nullopt,
+      .dest_shipno = docked ? ship.docked_host_id()
+                            : (viewer.owns_ship(ship)
+                                   ? destination_ship(ship.destination())
+                                   : std::nullopt),
       .land_coords = ship.land_coords(),
       .coordinates = ship.coordinates(),
       .orbits_path = dispshiploc_brief(em, ship),
@@ -669,25 +672,20 @@ std::optional<ShipView> project_ship_view(EntityManager& em,
         .max_hangar = ship.max_hangar(),
     };
 
-    const ScopeLevel dest_level = ship.whatdest();
-    std::optional<starnum_t> dest_star = std::nullopt;
-    std::optional<planetnum_t> dest_planet = std::nullopt;
-    if (dest_level == ScopeLevel::LEVEL_STAR) {
-      dest_star = ship.deststar();
-    } else if (dest_level == ScopeLevel::LEVEL_PLAN) {
-      dest_star = ship.deststar();
-      dest_planet = ship.destpnum();
-    }
-
+    const auto& dest = ship.destination();
+    const auto dest_planet_id = destination_planet(dest);
     ShipNavigationView navigation{
         .max_speed = ship.max_speed_capacity(),
         .has_mount = ship.mount(),
         .crystal_mounted = ship.mounted(),
         .hyper_drive = ship.hyper_drive(),
-        .dest_level = dest_level,
-        .dest_star = dest_star,
-        .dest_planet = dest_planet,
-        .dest_ship = ship.destshipno(),
+        .dest_level = destination_scope(dest),
+        .dest_star = destination_star(dest),
+        .dest_planet =
+            dest_planet_id
+                ? std::optional<planetnum_t>{dest_planet_id->planet()}
+                : std::nullopt,
+        .dest_ship = destination_ship(dest),
         .dest_path = format_ship_dest(em, ship),
         .navigate = ship.navigate(),
         .protect = ship.protect(),

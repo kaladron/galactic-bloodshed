@@ -1165,16 +1165,10 @@ void scrub_ship_foreign_keys(EntityManager& em, shipnum_t target_id) {
     if (other->protect().ship == target_id) {
       em.mutate_ship(other_id, [](Ship& s) { s.clear_protect_ship(); });
     }
-    if (other->destshipno() == target_id) {
-      em.mutate_ship(other_id, [](Ship& s) {
-        std::visit(overloaded{
-                       [&](const Berthed&) { s.undock_from_ship(); },
-                       [&](const Moored&) { s.undock_from_ship(); },
-                       [&](const Spaceborne&) { s.clear_destination(); },
-                       [&](const Landed&) { s.clear_destination(); },
-                   },
-                   s.location());
-      });
+    if (other->docked_host_id() == target_id) {
+      em.mutate_ship(other_id, [](Ship& s) { s.undock_from_ship(); });
+    } else if (destination_ship(other->destination()) == target_id) {
+      em.mutate_ship(other_id, [](Ship& s) { s.clear_destination(); });
     }
   }
 }
@@ -1463,7 +1457,7 @@ EntityManager::unmoor_ships(shipnum_t ship_id) {
 
   mutate_ship(ship_id, [&](Ship& s1) { s1.undock_from_ship(); });
   mutate_ship(*other_id, [&](Ship& s2) {
-    if (s2.destshipno() == ship_id) {
+    if (s2.moored_ship_id() == ship_id) {
       s2.undock_from_ship();
     }
   });

@@ -282,10 +282,10 @@ bool execute_single_habitat_factory_build(GameObj& g,
   const player_t Playernum = g.player();
   const governor_t Governor = g.governor();
   const auto& race = g.race();
-  const auto habitat_opt = builder.destshipno();
+  const auto habitat_opt = builder.carrier_id();
   if (!habitat_opt) {
     throw std::logic_error(
-        "execute_single_habitat_factory_build called without destshipno");
+        "execute_single_habitat_factory_build called without carrier_id");
   }
   const shipnum_t habitat_id = *habitat_opt;
   const auto& habitat_ref = *g.entity_manager.peek_ship(habitat_id);

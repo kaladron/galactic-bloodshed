@@ -296,7 +296,7 @@ ShipTacticalItem::build_target_entry(GameObj& g, TacticalContext& ctx,
   // Calculate target ship's evasion and speed (only if moving and active)
   bool tev = false;
   speed_t tspeed = 0;
-  if ((s.whatdest() != ScopeLevel::LEVEL_UNIV || s.navigate().on) &&
+  if ((s.has_destination() || s.navigate().on) &&
       std::holds_alternative<Spaceborne>(s.location()) && s.active()) {
     tspeed = s.speed();
     tev = s.protect().evade;
@@ -353,7 +353,7 @@ TacticalParams ShipTacticalItem::get_tactical_params(const Race&) const {
       .laser_focused = (s.is_laser_on() && s.focus()),
   };
 
-  if ((s.whatdest() != ScopeLevel::LEVEL_UNIV || s.navigate().on) &&
+  if ((s.has_destination() || s.navigate().on) &&
       std::holds_alternative<Spaceborne>(s.location()) && s.active()) {
     params.fspeed = s.speed();
     params.fev = s.protect().evade;

@@ -260,7 +260,9 @@ void check_single_ship_invariants(
                       ship.number(), relation, *target_id));
     }
   };
-  require_live(ship.destshipno(), "has destshipno pointing to");
+  require_live(ship.carrier_id(), "is berthed in");
+  require_live(ship.moored_ship_id(), "is moored to");
+  require_live(destination_ship(ship.destination()), "targets");
   require_live(ship.protect().ship, "protects");
   if (const auto* mirror = ship.as<SpaceMirrorShip>();
       mirror && mirror->aimed_level() == ScopeLevel::LEVEL_SHIP) {

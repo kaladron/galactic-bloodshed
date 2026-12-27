@@ -676,8 +676,8 @@ public:
   [[nodiscard]] std::optional<starnum_t> orbited_star() const noexcept {
     return visit_nothrow(
         overloaded{
-            [](const Spaceborne& s) { return frame_star(s.frame); },
-            [](const Moored& m) { return frame_star(m.frame); },
+            [](const Spaceborne& s) { return enclosing_star(s.frame); },
+            [](const Moored& m) { return enclosing_star(m.frame); },
             [](const Landed& l) -> std::optional<starnum_t> {
               return l.planet.star();
             },
@@ -1266,20 +1266,15 @@ public:
 
   /// Synchronizes a berthed ship's enclosing celestial coordinates and surface
   /// sector with its root carrier's physical location.
-  void sync_carrier_orbit(ScopeLevel orbit_level, starnum_t star,
-                          planetnum_t planet, UniverseCoordinates coords,
+  void sync_carrier_orbit(const OrbitalFrame& frame, UniverseCoordinates coords,
                           Coordinates surface_coords) noexcept {
     set_coordinates(coords);
     set_land_coords(surface_coords);
     if (!std::holds_alternative<Berthed>(location_)) {
       return;
     }
-    data_.storbits = (orbit_level == ScopeLevel::LEVEL_UNIV)
-                         ? std::nullopt
-                         : std::optional<starnum_t>{star};
-    data_.pnumorbits = (orbit_level == ScopeLevel::LEVEL_PLAN)
-                           ? std::optional<planetnum_t>{planet}
-                           : std::nullopt;
+    data_.storbits = enclosing_star(frame);
+    data_.pnumorbits = frame_planet(frame);
   }
 
   /// Whether this ship can be deployed onto a planetary surface from a landed
@@ -2398,36 +2393,12 @@ private:
         frame);
   }
 
-  [[nodiscard]] static constexpr std::optional<starnum_t>
-  frame_star(const OrbitalFrame& frame) noexcept {
-    return visit_nothrow(
-        overloaded{
-            [](const DeepSpace&) -> std::optional<starnum_t> {
-              return std::nullopt;
-            },
-            [](const InStar& s) -> std::optional<starnum_t> { return s.star; },
-            [](const OrbitingPlanet& p) -> std::optional<starnum_t> {
-              return p.planet.star();
-            },
-        },
-        frame);
-  }
-
   [[nodiscard]] static constexpr std::optional<planetnum_t>
   frame_planet(const OrbitalFrame& frame) noexcept {
-    return visit_nothrow(
-        overloaded{
-            [](const DeepSpace&) -> std::optional<planetnum_t> {
-              return std::nullopt;
-            },
-            [](const InStar&) -> std::optional<planetnum_t> {
-              return std::nullopt;
-            },
-            [](const OrbitingPlanet& p) -> std::optional<planetnum_t> {
-              return p.planet.planet();
-            },
-        },
-        frame);
+    if (const auto planet = enclosing_planet(frame)) {
+      return planet->planet();
+    }
+    return std::nullopt;
   }
 
   [[nodiscard]] OrbitalFrame cached_berthed_frame() const noexcept {

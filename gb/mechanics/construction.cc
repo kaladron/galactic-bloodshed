@@ -291,8 +291,8 @@ CreatedShipSummary create_ship_by_ship(EntityManager& entity_manager,
   } else {
     const auto orbit = entity_manager.effective_ship_orbit(builder);
     newship.dock_into_carrier(builder);
-    newship.sync_carrier_orbit(orbit.level, orbit.snum, orbit.pnum,
-                               builder.coordinates(), builder.land_coords());
+    newship.sync_carrier_orbit(orbit, builder.coordinates(),
+                               builder.land_coords());
   }
   newship.set_tech(race.tech());
   newship.set_coordinates(builder.coordinates());
@@ -361,9 +361,8 @@ std::tuple<money_t, double> shipping_cost(EntityManager& em, const starnum_t to,
 
 std::optional<std::pair<starnum_t, planetnum_t>>
 resolve_ship_planet_orbit(EntityManager& em, const Ship& ship) {
-  const auto orbit = em.effective_ship_orbit(ship);
-  if (orbit.level == ScopeLevel::LEVEL_PLAN) {
-    return std::pair{orbit.snum, orbit.pnum};
+  if (const auto planet = enclosing_planet(em.effective_ship_orbit(ship))) {
+    return std::pair{planet->star(), planet->planet()};
   }
   return std::nullopt;
 }
@@ -384,7 +383,7 @@ scrap_single_ship(EntityManager& em, Ship& s, const Race& race) {
 
   const auto orbit = em.effective_ship_orbit(s);
   if (const auto ap_ok = try_deduct_ap(em, race.player_id(), race.god(),
-                                       orbit.enclosing_star(), 1);
+                                       enclosing_star(orbit), 1);
       !ap_ok) {
     return std::unexpected(ap_ok.error().pool == APPool::Universe
                                ? ScrapError::InsufficientUniverseAp

@@ -197,9 +197,8 @@ void check_star_inhabitation_invariants(
     }
   }
   for (const auto [_, ship] : live_ships) {
-    const auto orbit = em.effective_ship_orbit(*ship);
-    if (orbit.snum > 0) {
-      expected[orbit.snum].insert(ship->owner());
+    if (const auto star = enclosing_star(em.effective_ship_orbit(*ship))) {
+      expected[*star].insert(ship->owner());
     }
   }
   for (const Star& star : StarList::readonly(em)) {

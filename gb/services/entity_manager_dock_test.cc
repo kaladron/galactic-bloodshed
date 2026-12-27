@@ -466,6 +466,11 @@ void test_carrier_colocation_orbit_sync_and_mass_propagation() {
                             .build();
   test::expect_true(em.dock_carrier(craft_id, sub_id).has_value());
   test::expect_true(em.dock_carrier(sub_id, super_id).has_value());
+  test::expect_true(em.effective_ship_orbit(*em.peek_ship(craft_id)) ==
+                    OrbitalFrame{InStar{starnum_t{1}}});
+  test::expect_true(
+      em.effective_ship_orbit(*em.peek_ship(landed_id)) ==
+      OrbitalFrame{OrbitingPlanet{PlanetId{starnum_t{1}, planetnum_t{1}}}});
 
   // Move super_id to deep space and sync descendants: effective_ship_orbit and
   // descendant storbits/coordinates update recursively
@@ -474,8 +479,8 @@ void test_carrier_colocation_orbit_sync_and_mass_propagation() {
     s.set_coordinates({4200.0, -1800.0});
   });
   em.sync_carrier_descendants(*em.peek_ship(super_id));
-  test::expect_eq(em.effective_ship_orbit(*em.peek_ship(craft_id)),
-                  (ShipOrbit{.level = ScopeLevel::LEVEL_UNIV}));
+  test::expect_true(em.effective_ship_orbit(*em.peek_ship(craft_id)) ==
+                    OrbitalFrame{DeepSpace{}});
   test::expect_eq(em.peek_ship(craft_id)->storbits(), starnum_t{0});
   test::expect_eq(em.peek_ship(craft_id)->coordinates(),
                   (UniverseCoordinates{4200.0, -1800.0}));

@@ -235,8 +235,8 @@ std::optional<FireError> validate_cew_fire(const Ship& from, const Ship& to) {
 
 std::optional<FireErrorReason>
 check_fire_ap(EntityManager& em, const Ship& from, player_t player, bool god) {
-  const auto ap_ok = check_ap(
-      em, player, god, em.effective_ship_orbit(from).enclosing_star(), 1);
+  const auto ap_ok = check_ap(em, player, god,
+                              enclosing_star(em.effective_ship_orbit(from)), 1);
   if (!ap_ok) {
     return ap_ok.error().pool == APPool::Universe
                ? FireErrorReason::InsufficientUniverseAp
@@ -248,7 +248,7 @@ check_fire_ap(EntityManager& em, const Ship& from, player_t player, bool god) {
 void deduct_fire_ap(EntityManager& em, const Ship& from, player_t player,
                     bool god) {
   if (!try_deduct_ap(em, player, god,
-                     em.effective_ship_orbit(from).enclosing_star(), 1)) {
+                     enclosing_star(em.effective_ship_orbit(from)), 1)) {
     throw std::logic_error(
         "deduct_fire_ap called without sufficient AP after check_fire_ap");
   }

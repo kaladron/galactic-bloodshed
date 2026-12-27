@@ -301,7 +301,7 @@ bool execute_single_habitat_factory_build(GameObj& g,
     return false;
   }
   const auto hab_orbit = g.entity_manager.effective_ship_orbit(habitat_ref);
-  if (const auto ap_ok = g.try_deduct_ap(hab_orbit.enclosing_star(), 1);
+  if (const auto ap_ok = g.try_deduct_ap(enclosing_star(hab_orbit), 1);
       !ap_ok) {
     g.out << GB::presentation::format_ap_shortfall(ap_ok.error());
     return false;
@@ -408,7 +408,7 @@ bool execute_single_non_factory_ship_build(GameObj& g, shipnum_t builder_id,
     return false;
   }
   const auto builder_orbit = g.entity_manager.effective_ship_orbit(builder_ref);
-  if (const auto ap_ok = g.try_deduct_ap(builder_orbit.enclosing_star(), 1);
+  if (const auto ap_ok = g.try_deduct_ap(enclosing_star(builder_orbit), 1);
       !ap_ok) {
     g.out << GB::presentation::format_ap_shortfall(ap_ok.error());
     return false;

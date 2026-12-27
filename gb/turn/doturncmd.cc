@@ -323,9 +323,9 @@ static void process_planet_updates(TurnState& state) {
   for (const Ship& s : ShipList::readonly(state.entity_manager,
                                           ShipList::IterationType::AllAlive)) {
     if (!s.is_exploration_capable()) continue;
-    const auto orbit = state.entity_manager.effective_ship_orbit(s);
-    if (orbit.level != ScopeLevel::LEVEL_UNIV) {
-      ship_inhabited[orbit.snum].insert(s.owner());
+    if (const auto star =
+            enclosing_star(state.entity_manager.effective_ship_orbit(s))) {
+      ship_inhabited[*star].insert(s.owner());
     }
   }
 

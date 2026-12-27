@@ -52,24 +52,6 @@ export enum class UndockError : std::uint8_t {
   CarrierNotFound,
 };
 
-/// \brief Effective physical orbital frame of a ship after resolving any
-/// enclosing carrier hierarchy (`LEVEL_UNIV`, `LEVEL_STAR`, or `LEVEL_PLAN`).
-export struct ShipOrbit {
-  ScopeLevel level{ScopeLevel::LEVEL_UNIV};
-  starnum_t snum{0};
-  planetnum_t pnum{0};
-
-  /// Returns the enclosing star system ID (`LEVEL_STAR` or `LEVEL_PLAN`), or
-  /// `std::nullopt` in deep space (`LEVEL_UNIV`).
-  [[nodiscard]] constexpr std::optional<starnum_t>
-  enclosing_star() const noexcept {
-    return (level == ScopeLevel::LEVEL_UNIV) ? std::nullopt
-                                             : std::optional<starnum_t>{snum};
-  }
-
-  constexpr bool operator==(const ShipOrbit&) const noexcept = default;
-};
-
 namespace entity_return_detail {
 
 template <typename T>
@@ -717,7 +699,7 @@ public:
 
   // Docking & Mooring operations (service layer)
   [[nodiscard]] std::vector<shipnum_t> ancestor_carriers(shipnum_t ship_id);
-  [[nodiscard]] ShipOrbit effective_ship_orbit(const Ship& ship);
+  [[nodiscard]] OrbitalFrame effective_ship_orbit(const Ship& ship);
   void sync_carrier_descendants(const Ship& carrier);
   void propagate_ancestor_mass_delta(shipnum_t direct_carrier_id,
                                      double delta_mass);

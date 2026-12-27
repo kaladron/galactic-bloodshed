@@ -75,7 +75,7 @@ bool give(CommandArgs args, GameObj& g) {
       return;
     }
     const auto orbit = g.entity_manager.effective_ship_orbit(ship);
-    if (const auto ap_ok = g.try_deduct_ap(orbit.enclosing_star(), 5); !ap_ok) {
+    if (const auto ap_ok = g.try_deduct_ap(enclosing_star(orbit), 5); !ap_ok) {
       g.out << GB::presentation::format_ap_shortfall(ap_ok.error());
       return;
     }

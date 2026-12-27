@@ -1557,7 +1557,7 @@ undock_moored_ship(EntityManager& em, Ship& s, player_t player, bool god) {
   const auto* s2_peek = em.peek_ship(partner_id);
 
   const auto ap_ok = try_deduct_ap(
-      em, player, god, em.effective_ship_orbit(*s2_peek).enclosing_star(), 1);
+      em, player, god, enclosing_star(em.effective_ship_orbit(*s2_peek)), 1);
   if (!ap_ok) {
     return std::unexpected(LaunchError{
         .reason = ap_ok.error().pool == APPool::Universe

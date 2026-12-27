@@ -1276,31 +1276,29 @@ std::vector<shipnum_t> EntityManager::ancestor_carriers(shipnum_t ship_id) {
   return ancestors;
 }
 
-ShipOrbit EntityManager::effective_ship_orbit(const Ship& ship) {
+OrbitalFrame EntityManager::effective_ship_orbit(const Ship& ship) {
   const Ship* root = &ship;
-  if (ship.whatorbits() == ScopeLevel::LEVEL_SHIP) {
+  if (const auto* berthed = std::get_if<Berthed>(&ship.location())) {
     if (ship.number() != 0) {
       const auto ancestors = ancestor_carriers(ship.number());
       if (!ancestors.empty()) {
         root = peek_ship(ancestors.back());
       }
-    } else if (ship.destshipno().has_value()) {
-      const auto ancestors = ancestor_carriers(*ship.destshipno());
-      root =
-          peek_ship(ancestors.empty() ? *ship.destshipno() : ancestors.back());
+    } else {
+      const auto ancestors = ancestor_carriers(berthed->carrier);
+      root = peek_ship(ancestors.empty() ? berthed->carrier : ancestors.back());
     }
   }
-  switch (root->whatorbits()) {
-    case ScopeLevel::LEVEL_STAR:
-      return {.level = ScopeLevel::LEVEL_STAR, .snum = root->storbits()};
-    case ScopeLevel::LEVEL_PLAN:
-      return {.level = ScopeLevel::LEVEL_PLAN,
-              .snum = root->storbits(),
-              .pnum = root->pnumorbits()};
-    case ScopeLevel::LEVEL_UNIV:
-    case ScopeLevel::LEVEL_SHIP:
-      return {.level = ScopeLevel::LEVEL_UNIV};
-  }
+  return std::visit(
+      overloaded{
+          [](const Spaceborne& s) -> OrbitalFrame { return s.frame; },
+          [](const Moored& m) -> OrbitalFrame { return m.frame; },
+          [](const Landed& l) -> OrbitalFrame {
+            return OrbitingPlanet{l.planet};
+          },
+          [](const Berthed&) -> OrbitalFrame { return DeepSpace{}; },
+      },
+      root->location());
 }
 
 void EntityManager::sync_carrier_descendants(const Ship& carrier) {
@@ -1308,8 +1306,8 @@ void EntityManager::sync_carrier_descendants(const Ship& carrier) {
   const auto orbit = effective_ship_orbit(carrier);
   for (shipnum_t child_id : ships_in_hangar(carrier.number())) {
     mutate_ship(child_id, [&](Ship& child) {
-      child.sync_carrier_orbit(orbit.level, orbit.snum, orbit.pnum,
-                               carrier.coordinates(), carrier.land_coords());
+      child.sync_carrier_orbit(orbit, carrier.coordinates(),
+                               carrier.land_coords());
     });
     sync_carrier_descendants(*peek_ship(child_id));
   }
@@ -1374,12 +1372,11 @@ EntityManager::dock_carrier(shipnum_t child_id, shipnum_t carrier_id) {
             }
             return std::nullopt;
           },
-          [&](const Spaceborne&) -> std::optional<DockError> {
+          [&](const Spaceborne& child) -> std::optional<DockError> {
             if (std::holds_alternative<Landed>(root_peek->location())) {
               return DockError::NotSpaceborne;
             }
-            if (effective_ship_orbit(*child_peek) !=
-                effective_ship_orbit(*root_peek)) {
+            if (child.frame != effective_ship_orbit(*root_peek)) {
               return DockError::ScopeMismatch;
             }
             return std::nullopt;
@@ -1403,8 +1400,7 @@ EntityManager::dock_carrier(shipnum_t child_id, shipnum_t carrier_id) {
   mutate_ship(carrier_id, [&](Ship& carrier) {
     mutate_ship(child_id, [&](Ship& child) {
       child.dock_into_carrier(carrier);
-      child.sync_carrier_orbit(orbit.level, orbit.snum, orbit.pnum, root_coords,
-                               root_land);
+      child.sync_carrier_orbit(orbit, root_coords, root_land);
       carrier.load_docked_craft(child);
     });
   });
@@ -1431,8 +1427,8 @@ EntityManager::undock_carrier(shipnum_t child_id, ScopeLevel orbit_level) {
   mutate_ship(carrier_id, [&](Ship& carrier) {
     mutate_ship(child_id, [&](Ship& child) {
       carrier.unload_docked_craft(child);
-      child.sync_carrier_orbit(orbit_level, orbit.snum, orbit.pnum,
-                               carrier.coordinates(), carrier.land_coords());
+      child.sync_carrier_orbit(orbit, carrier.coordinates(),
+                               carrier.land_coords());
       child.launch_to_orbit(orbit_level);
     });
   });

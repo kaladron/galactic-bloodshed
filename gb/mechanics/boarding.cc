@@ -320,7 +320,7 @@ validate_assault_target(const Ship& s, const Ship& s2, PopulationType what,
 std::optional<AssaultError> deduct_assault_ap(EntityManager& em, const Ship& s,
                                               player_t player, bool god) {
   const auto ap_ok = try_deduct_ap(
-      em, player, god, em.effective_ship_orbit(s).enclosing_star(), 1);
+      em, player, god, enclosing_star(em.effective_ship_orbit(s)), 1);
   if (!ap_ok) {
     return AssaultError{
         .reason = ap_ok.error().pool == APPool::Universe

@@ -197,27 +197,27 @@ void test_validate_commandable() {
   }
 }
 
-void test_ship_orbit_enclosing_star() {
-  static_assert(ShipOrbit{.level = ScopeLevel::LEVEL_UNIV}.enclosing_star() ==
-                std::nullopt);
-  static_assert(ShipOrbit{.level = ScopeLevel::LEVEL_STAR, .snum = starnum_t{3}}
-                    .enclosing_star() == starnum_t{3});
-  static_assert(ShipOrbit{.level = ScopeLevel::LEVEL_PLAN,
-                          .snum = starnum_t{4},
-                          .pnum = planetnum_t{2}}
-                    .enclosing_star() == starnum_t{4});
+void test_orbital_frame_helpers() {
+  constexpr PlanetId target_planet{starnum_t{4}, planetnum_t{2}};
+  constexpr OrbitalFrame deep{DeepSpace{}};
+  constexpr OrbitalFrame star{InStar{starnum_t{3}}};
+  constexpr OrbitalFrame planet{OrbitingPlanet{target_planet}};
 
-  test::expect_eq(ShipOrbit{.level = ScopeLevel::LEVEL_UNIV}.enclosing_star(),
-                  std::nullopt);
-  test::expect_eq(
-      ShipOrbit{.level = ScopeLevel::LEVEL_STAR, .snum = starnum_t{3}}
-          .enclosing_star(),
-      std::optional<starnum_t>{starnum_t{3}});
-  test::expect_eq(ShipOrbit{.level = ScopeLevel::LEVEL_PLAN,
-                            .snum = starnum_t{4},
-                            .pnum = planetnum_t{2}}
-                      .enclosing_star(),
+  static_assert(enclosing_star(deep) == std::nullopt);
+  static_assert(enclosing_star(star) == starnum_t{3});
+  static_assert(enclosing_star(planet) == starnum_t{4});
+  static_assert(enclosing_planet(deep) == std::nullopt);
+  static_assert(enclosing_planet(star) == std::nullopt);
+  static_assert(enclosing_planet(planet) == target_planet);
+
+  test::expect_eq(enclosing_star(deep), std::nullopt);
+  test::expect_eq(enclosing_star(star), std::optional<starnum_t>{starnum_t{3}});
+  test::expect_eq(enclosing_star(planet),
                   std::optional<starnum_t>{starnum_t{4}});
+  test::expect_eq(enclosing_planet(deep), std::nullopt);
+  test::expect_eq(enclosing_planet(star), std::nullopt);
+  test::expect_eq(enclosing_planet(planet),
+                  std::optional<PlanetId>{target_planet});
 }
 
 void test_find_and_resolve_active_player() {
@@ -345,7 +345,7 @@ int main() {
   test_deduct_ap_star();
   test_deduct_univ_ap();
   test_validate_commandable();
-  test_ship_orbit_enclosing_star();
+  test_orbital_frame_helpers();
   test_find_and_resolve_active_player();
   test_race_accessor_and_reconcile();
 

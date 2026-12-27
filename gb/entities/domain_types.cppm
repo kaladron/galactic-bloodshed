@@ -1742,6 +1742,33 @@ export struct OrbitingPlanet {
 /// effective enclosing frame of a berthed ship's root carrier).
 export using OrbitalFrame = std::variant<DeepSpace, InStar, OrbitingPlanet>;
 
+/// \brief Returns the enclosing star system ID (`InStar` or `OrbitingPlanet`),
+/// or `std::nullopt` in deep space (`DeepSpace`).
+export [[nodiscard]] constexpr std::optional<starnum_t>
+enclosing_star(const OrbitalFrame& frame) noexcept {
+  return visit_nothrow(
+      overloaded{
+          [](const DeepSpace&) -> std::optional<starnum_t> {
+            return std::nullopt;
+          },
+          [](const InStar& s) -> std::optional<starnum_t> { return s.star; },
+          [](const OrbitingPlanet& p) -> std::optional<starnum_t> {
+            return p.planet.star();
+          },
+      },
+      frame);
+}
+
+/// \brief Returns the orbited planet ID (`OrbitingPlanet`), or `std::nullopt`
+/// in deep space or star orbit.
+export [[nodiscard]] constexpr std::optional<PlanetId>
+enclosing_planet(const OrbitalFrame& frame) noexcept {
+  if (const auto* orbiting = std::get_if<OrbitingPlanet>(&frame)) {
+    return orbiting->planet;
+  }
+  return std::nullopt;
+}
+
 namespace std {
 template <>
 struct hash<PlanetTarget> {

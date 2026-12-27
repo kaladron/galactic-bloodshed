@@ -293,20 +293,28 @@ void synchronize_docked_carrier_ownership(Ship& ship, EntityManager& em) {
 
 void update_ship_inhabited_and_exploration(const Ship& ship,
                                            EntityManager& em) {
-  const auto orbit = em.effective_ship_orbit(ship);
-  if (orbit.level == ScopeLevel::LEVEL_UNIV || !ship.is_exploration_capable()) {
+  if (!ship.is_exploration_capable()) {
     return;
   }
 
-  em.mutate_star(orbit.snum, [&](Star& star) {
-    if (orbit.level == ScopeLevel::LEVEL_PLAN) {
-      em.mutate_planet(orbit.snum, orbit.pnum, [&](Planet& planet) {
-        record_player_presence(star, &planet, ship.owner(), ship.governor());
-      });
-    } else {
-      record_player_presence(star, nullptr, ship.owner(), ship.governor());
-    }
-  });
+  std::visit(overloaded{
+                 [](const DeepSpace&) {},
+                 [&](const InStar& in_star) {
+                   em.mutate_star(in_star.star, [&](Star& star) {
+                     record_player_presence(star, nullptr, ship.owner(),
+                                            ship.governor());
+                   });
+                 },
+                 [&](const OrbitingPlanet& orbiting) {
+                   em.mutate_star(orbiting.planet.star(), [&](Star& star) {
+                     em.mutate_planet(orbiting.planet, [&](Planet& planet) {
+                       record_player_presence(star, &planet, ship.owner(),
+                                              ship.governor());
+                     });
+                   });
+                 },
+             },
+             em.effective_ship_orbit(ship));
 }
 
 void accumulate_ship_power_stats(const Ship& ship, EntityManager& em,
@@ -321,17 +329,16 @@ void accumulate_ship_power_stats(const Ship& ship, EntityManager& em,
     pwr.add_troops(ship.troops());
   }
 
-  const auto orbit = em.effective_ship_orbit(ship);
-  if (orbit.level != ScopeLevel::LEVEL_UNIV) {
-    stats.add_star_ships(orbit.snum, ship.owner(), 1);
-    stats.add_star_popn(orbit.snum, ship.owner(), ship.popn());
+  if (const auto star = enclosing_star(em.effective_ship_orbit(ship))) {
+    stats.add_star_ships(*star, ship.owner(), 1);
+    stats.add_star_popn(*star, ship.owner(), ship.popn());
   }
 }
 
 bool evaluate_ship_hazards(Ship& ship, EntityManager& entity_manager) {
-  const auto orbit = entity_manager.effective_ship_orbit(ship);
-  if (orbit.level != ScopeLevel::LEVEL_UNIV) {
-    const auto& star = *entity_manager.peek_star(orbit.snum);
+  if (const auto star_id =
+          enclosing_star(entity_manager.effective_ship_orbit(ship))) {
+    const auto& star = *entity_manager.peek_star(*star_id);
     const auto& state = *entity_manager.peek_server_state();
     if (!process_ship_supernova(ship, star, state, entity_manager)) {
       return false;

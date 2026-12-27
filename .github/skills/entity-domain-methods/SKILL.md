@@ -14,7 +14,7 @@ Derived conditions are computed dynamically on the entity from ground-truth stat
 
 | Entity | Method | Description |
 | :--- | :--- | :--- |
-| `Ship` | `ship.is_docked()` | Whether ship is docked in a carrier (`docked && whatdest == LEVEL_SHIP`) |
+| `Ship` | `ship.dock_state()` | Mutually exclusive docking state (`DockState::{Spaceborne, Landed, Berthed, Moored}`); pair with `carrier_id()`, `moored_ship_id()`, or `docked_host_id()` |
 | `Ship` | `ship.is_landed()` | Whether ship is landed on a planet (`docked && whatdest == LEVEL_PLAN`) |
 | `Ship` | `ship.is_laser_on()` | Whether combat laser is equipped and dialed to fire (`laser && fire_laser > 0`) |
 | `Ship` | `ship.is_overloaded()` | Whether carried cargo, fuel, or crew exceeds capacity limits |
@@ -28,8 +28,8 @@ Derived conditions are computed dynamically on the entity from ground-truth stat
 
 ```cpp
 // ✅ Query computed states directly on the entity
-if (ship.is_docked()) {
-  g.out << "Ship is currently docked.\n";
+if (ship.dock_state() == DockState::Berthed) {
+  g.out << "Ship is currently berthed in a carrier.\n";
 }
 if (ship.hyper_drive().is_ready()) {
   g.out << "Hyperdrive ready for jump.\n";

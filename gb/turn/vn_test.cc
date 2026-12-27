@@ -1153,7 +1153,7 @@ int main() {
       em.mutate_ship(berthed_vn_id, [&](Ship& s) {
         s.dock_into_carrier(carrier_id);
         do_VN(em, *s.as<AutonomousShip>(), stats);
-        test::expect_true(s.is_docked());
+        test::expect_eq(s.dock_state(), DockState::Berthed);
         test::expect_eq(s.whatorbits(), ScopeLevel::LEVEL_SHIP);
         test::expect_eq(s.destshipno(), carrier_id);
         test::expect_false(s.as<AutonomousShip>()->is_busy());
@@ -1171,7 +1171,7 @@ int main() {
       em.mutate_ship(moored_bers_id, [&](Ship& s) {
         s.dock_with_ship(carrier_id);
         do_VN(em, *s.as<AutonomousShip>(), stats);
-        test::expect_true(s.is_docked());
+        test::expect_eq(s.dock_state(), DockState::Moored);
         test::expect_eq(s.destshipno(), carrier_id);
         test::expect_false(s.as<AutonomousShip>()->is_busy());
       });

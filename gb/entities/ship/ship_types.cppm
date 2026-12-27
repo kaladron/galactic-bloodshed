@@ -71,9 +71,10 @@ export enum class ActiveBattery : std::uint8_t {
 
 /// \brief Physical mooring / surface status of a ship.
 export enum class DockState : std::uint8_t {
-  Spaceborne = 0,  ///< Orbiting or moving through space
+  Spaceborne = 0,  ///< Free-flying or orbiting (not landed, berthed, or moored)
   Landed = 1,      ///< Landed on a planetary surface
-  Docked = 2,      ///< Docked in a carrier hangar or moored to another ship
+  Berthed = 2,     ///< Berthed inside a carrier ship's hangar
+  Moored = 3,      ///< Moored ship-to-ship in an orbital or deep-space frame
 };
 
 /// \brief Commodity and personnel cargo types transferable between ships.

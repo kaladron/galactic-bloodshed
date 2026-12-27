@@ -46,20 +46,25 @@ int main() {
     ship.charge_hyperdrive();
     ship.dock_into_carrier(shipnum_t{2});
 
-    // Docked / Landed predicates
-    test::expect_true(ship.is_docked());
+    // DockState transitions (Berthed, Landed, Spaceborne, Moored)
+    test::expect_eq(ship.dock_state(), DockState::Berthed);
     test::expect_false(ship.is_landed());
     test::expect_false(ship.is_spaceborne());
 
     ship.land_on_planet();
-    test::expect_false(ship.is_docked());
+    test::expect_eq(ship.dock_state(), DockState::Landed);
     test::expect_true(ship.is_landed());
     test::expect_false(ship.is_spaceborne());
 
     ship.launch_to_orbit();
-    test::expect_false(ship.is_docked());
+    test::expect_eq(ship.dock_state(), DockState::Spaceborne);
     test::expect_false(ship.is_landed());
     test::expect_true(ship.is_spaceborne());
+
+    ship.dock_with_ship(shipnum_t{3});
+    test::expect_eq(ship.dock_state(), DockState::Moored);
+    test::expect_false(ship.is_landed());
+    test::expect_false(ship.is_spaceborne());
 
     // Laser & Hyperdrive
     test::expect_true(ship.is_laser_on());

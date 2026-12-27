@@ -1056,11 +1056,6 @@ public:
   // DOMAIN QUERIES & COMPUTED PROPERTIES
   // =========================================================================
 
-  /// Whether ship is docked inside a carrier hangar or moored to another ship.
-  [[nodiscard]] bool is_docked() const noexcept {
-    return data_.dock_state == DockState::Docked;
-  }
-
   /// Whether ship is currently landed on a planet surface.
   [[nodiscard]] bool is_landed() const noexcept {
     return data_.dock_state == DockState::Landed;
@@ -1071,25 +1066,26 @@ public:
     return data_.dock_state == DockState::Spaceborne;
   }
 
-  /// Returns the carrier ship ID if currently docked inside a carrier hangar.
+  /// Returns the carrier ship ID if currently berthed inside a carrier hangar.
   [[nodiscard]] std::optional<shipnum_t> carrier_id() const noexcept {
-    if (is_docked() && data_.whatorbits == ScopeLevel::LEVEL_SHIP) {
+    if (data_.dock_state == DockState::Berthed) {
       return data_.destshipno;
     }
     return std::nullopt;
   }
 
-  /// Returns the host ship ID whenever DockState::Docked, or std::nullopt.
+  /// Returns the host ship ID when berthed or moored, or std::nullopt.
   [[nodiscard]] std::optional<shipnum_t> docked_host_id() const noexcept {
-    if (is_docked()) {
+    if (data_.dock_state == DockState::Berthed ||
+        data_.dock_state == DockState::Moored) {
       return data_.destshipno;
     }
     return std::nullopt;
   }
 
-  /// Returns the other ship ID if currently moored to another spaceborne ship.
+  /// Returns the other ship ID if currently moored ship-to-ship.
   [[nodiscard]] std::optional<shipnum_t> moored_ship_id() const noexcept {
-    if (is_docked() && data_.whatorbits != ScopeLevel::LEVEL_SHIP) {
+    if (data_.dock_state == DockState::Moored) {
       return data_.destshipno;
     }
     return std::nullopt;
@@ -1185,9 +1181,9 @@ public:
                    carrier.land_coords());
   }
 
-  /// Docks the ship inside a carrier ship's hangar.
+  /// Berths the ship inside a carrier ship's hangar.
   void dock_into_carrier(shipnum_t carrier) noexcept {
-    data_.dock_state = DockState::Docked;
+    data_.dock_state = DockState::Berthed;
     data_.destshipno = carrier;
     data_.whatorbits = ScopeLevel::LEVEL_SHIP;
     data_.whatdest = ScopeLevel::LEVEL_SHIP;
@@ -1242,7 +1238,7 @@ public:
   /// Note: Unlike carrier hangar docking (`dock_into_carrier`), the ship
   /// remains in its existing orbital reference frame (`whatorbits`).
   void dock_with_ship(shipnum_t other_ship) noexcept {
-    data_.dock_state = DockState::Docked;
+    data_.dock_state = DockState::Moored;
     data_.destshipno = other_ship;
     data_.whatdest = ScopeLevel::LEVEL_SHIP;
     data_.hyper_drive.on = false;
@@ -2318,11 +2314,15 @@ private:
   }
 
   [[nodiscard]] bool release_destination_dock() noexcept {
-    if (data_.dock_state == DockState::Docked) {
-      if (data_.whatorbits == ScopeLevel::LEVEL_SHIP) {
+    switch (data_.dock_state) {
+      case DockState::Berthed:
         return false;
-      }
-      data_.dock_state = DockState::Spaceborne;
+      case DockState::Moored:
+        data_.dock_state = DockState::Spaceborne;
+        return true;
+      case DockState::Spaceborne:
+      case DockState::Landed:
+        return true;
     }
     return true;
   }

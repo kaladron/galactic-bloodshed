@@ -782,14 +782,17 @@ std::expected<OrderUpdate, OrderError> order_off(Ship& ship) {
 }
 
 std::string format_ship_destination(EntityManager& em, const Ship& ship) {
-  if (ship.is_spaceborne()) {
-    return format_ship_dest(em, ship);
+  switch (ship.dock_state()) {
+    case DockState::Spaceborne:
+      return format_ship_dest(em, ship);
+    case DockState::Berthed:
+    case DockState::Moored:
+      return std::format("D#{}", ship.destshipno().value_or(0));
+    case DockState::Landed:
+      return std::format("L{:2d},{:2d}", ship.land_coords().x,
+                         ship.land_coords().y);
   }
-  if (ship.whatdest() == ScopeLevel::LEVEL_SHIP) {
-    return std::format("D#{}", ship.destshipno().value_or(0));
-  }
-  return std::format("L{:2d},{:2d}", ship.land_coords().x,
-                     ship.land_coords().y);
+  return format_ship_dest(em, ship);
 }
 
 std::string format_active_battery_option(const Ship& ship) {

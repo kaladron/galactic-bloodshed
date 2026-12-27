@@ -35,14 +35,25 @@ Commands that operate on starships (`order`, `launch`, `land`, `dock`, `undock`,
 
 ---
 
-## 2. Carrier Docking and Fleet Ownership
+## 2. Vessel Docking States and Fleet Ownership
 
-Capital vessels and space stations (such as Fleet Carriers, Mobile Factories, and Orbital Stations) are equipped with internal hangar bays capable of docking smaller parasite craft (such as Fighters, Shuttles, and Probes).
+Every vessel is in **exactly one** of four mutually exclusive physical states at any time (even when a carrier holding berthed craft is itself landed on a planet, the carrier is **Landed** and the craft inside its hangar are **Berthed**):
 
-### Carrier Hangars vs. Spaceborne Mooring
+| State | Physical Position | Reference Frame | Typical Entry / Exit Commands |
+| :--- | :--- | :--- | :--- |
+| **Spaceborne** | Free-flying or orbiting, unattached to any surface or hull | Universe, star orbit, or planetary orbit | Entered via `launch` or `undock`; exited via `land` or `dock` |
+| **Landed** | Resting on a planetary surface sector | Planetary scope | Entered via `land <ship> <x,y>` (or deploying from a landed carrier); exited via `launch` (or loading into a landed carrier) |
+| **Berthed** | Stowed inside another vessel's or station's internal hangar | Carrier's internal ship scope | Entered via `land <craft> <carrier>`; exited via `launch` (or deploying onto a surface when the carrier is landed) |
+| **Moored** | Tethered ship-to-ship in open space or orbit | Same external frame as before mooring | Entered via `dock <ship1> <ship2>`; exited via `undock` or `launch` on either vessel |
+
+Only **Spaceborne** vessels can execute independent flight, hyperdrive jumps, navigation orders, mirror aiming, or mine detonation. A **Moored** vessel remains in its surrounding orbital or deep-space frame, but does not count as free-flying/spaceborne while the tether holds.
+
+Capital vessels and space stations (such as Fleet Carriers, Mobile Factories, and Orbital Stations) are equipped with internal hangar bays capable of berthing smaller parasite craft (such as Fighters, Shuttles, and Probes).
+
+### Carrier Hangars vs. Ship-to-Ship Mooring
 Naval operations distinguish between two forms of ship-to-ship connection:
 
-1. **Carrier Hangar Docking (`land <craft> <carrier>`)**:
+1. **Carrier Hangar Berthing (`land <craft> <carrier>`)**:
    - **Internal Stature**: The smaller vessel lands inside the host vessel's internal hangars, transitioning to the internal ship reference frame.
    - **Displacement & Propulsion**: The carrier absorbs the parasite vessel's physical size into its active hangar usage ($`\Delta \text{Hangar} = \text{Size}_{\text{craft}}`$) and incorporates the parasite's entire mass into its operational displacement.
    - **Movement & Command**: Carried craft do not consume propellant during travel; they move alongside the host carrier and operate under the carrier's commanding empire and governor.
@@ -50,7 +61,7 @@ Naval operations distinguish between two forms of ship-to-ship connection:
    - **Debarkation**: Carried craft launch back into the parent carrier's orbital scope via `launch <craft>`.
    - **Destruction Cascade**: If a carrier is destroyed or scuttled, all parasite vessels berthed in its hangars are eliminated in the explosion.
 
-2. **Spaceborne Mooring (`dock <ship1> <ship2>`)**:
+2. **Ship-to-Ship Mooring (`dock <ship1> <ship2>`)**:
    - **Tethered Alignment**: Two spaceborne vessels in the same orbital reference frame (deep space, star orbit, or planetary orbit) link airlocks or tractor moorings for boarding assaults or inter-ship logistics.
    - **Frame Preservation**: Neither ship enters the other's hangar; both retain their external orbital coordinates and independent displacement profiles.
    - **Symmetrical Decoupling**: Executing `undock` or `launch` on either vessel decouples the tether symmetrically, leaving both vessels intact in their orbital reference frame without destruction cascades.

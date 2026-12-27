@@ -1131,27 +1131,30 @@ void test_dock_state_transitions() {
   test::expect_eq(ship.dock_state(), DockState::Spaceborne);
   test::expect_true(ship.is_spaceborne());
   test::expect_false(ship.is_landed());
-  test::expect_false(ship.is_docked());
   test::expect_false(ship.carrier_id().has_value());
+  test::expect_false(ship.moored_ship_id().has_value());
+  test::expect_false(ship.docked_host_id().has_value());
 
   // Transition to Landed
   ship.land_on_planet();
   test::expect_eq(ship.dock_state(), DockState::Landed);
   test::expect_false(ship.is_spaceborne());
   test::expect_true(ship.is_landed());
-  test::expect_false(ship.is_docked());
   test::expect_eq(ship.whatorbits(), ScopeLevel::LEVEL_PLAN);
   test::expect_eq(ship.whatdest(), ScopeLevel::LEVEL_PLAN);
   test::expect_false(ship.carrier_id().has_value());
+  test::expect_false(ship.moored_ship_id().has_value());
+  test::expect_false(ship.docked_host_id().has_value());
 
-  // Transition to Docked in carrier
+  // Transition to Berthed in carrier
   const shipnum_t carrier_no{42};
   ship.dock_into_carrier(carrier_no);
-  test::expect_eq(ship.dock_state(), DockState::Docked);
+  test::expect_eq(ship.dock_state(), DockState::Berthed);
   test::expect_false(ship.is_spaceborne());
   test::expect_false(ship.is_landed());
-  test::expect_true(ship.is_docked());
   test::expect_eq(test::require_value(ship.carrier_id()), carrier_no);
+  test::expect_false(ship.moored_ship_id().has_value());
+  test::expect_eq(test::require_value(ship.docked_host_id()), carrier_no);
   test::expect_eq(ship.destshipno(), carrier_no);
   test::expect_eq(ship.whatorbits(), ScopeLevel::LEVEL_SHIP);
   test::expect_eq(ship.whatdest(), ScopeLevel::LEVEL_SHIP);
@@ -1161,7 +1164,6 @@ void test_dock_state_transitions() {
   test::expect_eq(ship.dock_state(), DockState::Spaceborne);
   test::expect_true(ship.is_spaceborne());
   test::expect_false(ship.is_landed());
-  test::expect_false(ship.is_docked());
   test::expect_false(ship.carrier_id().has_value());
   test::expect_eq(ship.destshipno(), std::nullopt);
   test::expect_eq(ship.whatorbits(), ScopeLevel::LEVEL_STAR);
@@ -1174,11 +1176,10 @@ void test_dock_state_transitions() {
   test::expect_true(ship.is_spaceborne());
   test::expect_eq(ship.whatorbits(), ScopeLevel::LEVEL_PLAN);
 
-  // Transition to Docked with another spaceborne ship (ship-to-ship mooring)
+  // Transition to Moored with another spaceborne ship (ship-to-ship mooring)
   const shipnum_t other_ship_no{99};
   ship.dock_with_ship(other_ship_no);
-  test::expect_eq(ship.dock_state(), DockState::Docked);
-  test::expect_true(ship.is_docked());
+  test::expect_eq(ship.dock_state(), DockState::Moored);
   test::expect_false(ship.is_landed());
   test::expect_false(ship.is_spaceborne());
   // whatorbits remains LEVEL_PLAN (orbital frame is preserved!)
@@ -1188,12 +1189,12 @@ void test_dock_state_transitions() {
   // Not in a carrier hangar:
   test::expect_false(ship.carrier_id().has_value());
   test::expect_eq(test::require_value(ship.moored_ship_id()), other_ship_no);
+  test::expect_eq(test::require_value(ship.docked_host_id()), other_ship_no);
 
   // Undock from spaceborne ship
   ship.undock_from_ship();
   test::expect_eq(ship.dock_state(), DockState::Spaceborne);
   test::expect_true(ship.is_spaceborne());
-  test::expect_false(ship.is_docked());
   test::expect_false(ship.is_landed());
   test::expect_eq(ship.whatorbits(), ScopeLevel::LEVEL_PLAN);
   test::expect_eq(ship.destshipno(), std::nullopt);
@@ -1392,8 +1393,8 @@ void test_ship_moor_together_and_commandability() {
 
   const auto* s1_peek = ctx.em.peek_ship(s1_id);
   const auto* s2_peek = ctx.em.peek_ship(s2_id);
-  test::expect_true(s1_peek->is_docked());
-  test::expect_true(s2_peek->is_docked());
+  test::expect_eq(s1_peek->dock_state(), DockState::Moored);
+  test::expect_eq(s2_peek->dock_state(), DockState::Moored);
   test::expect_eq(s1_peek->destshipno(), s2_id);
   test::expect_eq(s2_peek->destshipno(), s1_id);
 
@@ -4157,7 +4158,7 @@ void test_shuttle_and_nvi_invariants() {
   ship_struct bad_gun{.type = ShipType::STYPE_CRUISER};
   bad_gun.primary_battery = GunBattery{2, static_cast<guntype_t>(99)};
   constexpr auto bad_scope = static_cast<ScopeLevel>(99);
-  for (const auto& bad : std::array<ship_struct, 38>{{
+  for (const auto& bad : std::array<ship_struct, 45>{{
            bad_gun,
            {.type = ShipType::STYPE_CRUISER, .mounted = true},
            {.protect = {.on = true}, .type = ShipType::STYPE_CRUISER},
@@ -4204,10 +4205,38 @@ void test_shuttle_and_nvi_invariants() {
            {.whatorbits = ScopeLevel::LEVEL_SHIP,
             .type = ShipType::STYPE_CRUISER},
            {.whatorbits = bad_scope, .type = ShipType::STYPE_CRUISER},
-           {.type = ShipType::STYPE_CRUISER, .dock_state = DockState::Docked},
+           {.type = ShipType::STYPE_CRUISER,
+            .dock_state = static_cast<DockState>(99)},
+           {.destshipno = shipnum_t{1},
+            .whatorbits = ScopeLevel::LEVEL_UNIV,
+            .type = ShipType::STYPE_CRUISER,
+            .dock_state = DockState::Berthed},
+           {.destshipno = shipnum_t{1},
+            .storbits = starnum_t{1},
+            .whatorbits = ScopeLevel::LEVEL_STAR,
+            .type = ShipType::STYPE_CRUISER,
+            .dock_state = DockState::Berthed},
+           {.destshipno = shipnum_t{1},
+            .storbits = starnum_t{1},
+            .pnumorbits = planetnum_t{1},
+            .whatorbits = ScopeLevel::LEVEL_PLAN,
+            .type = ShipType::STYPE_CRUISER,
+            .dock_state = DockState::Berthed},
+           {.destshipno = shipnum_t{1},
+            .whatorbits = ScopeLevel::LEVEL_SHIP,
+            .type = ShipType::STYPE_CRUISER,
+            .dock_state = DockState::Moored},
+           {.whatorbits = ScopeLevel::LEVEL_SHIP,
+            .type = ShipType::STYPE_CRUISER,
+            .dock_state = DockState::Berthed},
+           {.destshipno = shipnum_t{0},
+            .whatorbits = ScopeLevel::LEVEL_SHIP,
+            .type = ShipType::STYPE_CRUISER,
+            .dock_state = DockState::Berthed},
+           {.type = ShipType::STYPE_CRUISER, .dock_state = DockState::Moored},
            {.destshipno = shipnum_t{0},
             .type = ShipType::STYPE_CRUISER,
-            .dock_state = DockState::Docked},
+            .dock_state = DockState::Moored},
            {.whatdest = ScopeLevel::LEVEL_STAR,
             .type = ShipType::STYPE_CRUISER},
            {.deststar = starnum_t{0},

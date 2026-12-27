@@ -233,7 +233,7 @@ TestShipBuilder<HasEntityManager>::docked_to(shipnum_t dest_ship,
   ship_.pnumorbits = std::nullopt;
   ship_.deststar = std::nullopt;
   ship_.destpnum = std::nullopt;
-  ship_.dock_state = DockState::Docked;
+  ship_.dock_state = DockState::Berthed;
   return *this;
 }
 

@@ -138,33 +138,48 @@ void Ship::validate_equipment_invariants() const {
 }
 
 void Ship::validate_spatial_invariants() const {
+  const bool valid_dock_state = [this] {
+    switch (data_.dock_state) {
+      case DockState::Spaceborne:
+      case DockState::Landed:
+      case DockState::Berthed:
+      case DockState::Moored:
+        return true;
+    }
+    return false;
+  }();
+  if (!valid_dock_state) {
+    throw std::invalid_argument("Ship has invalid dock_state");
+  }
   const bool valid_scope = [this] {
     switch (data_.whatorbits) {
       case ScopeLevel::LEVEL_UNIV:
         if (data_.storbits || data_.pnumorbits ||
-            data_.dock_state == DockState::Landed) {
+            data_.dock_state == DockState::Landed ||
+            data_.dock_state == DockState::Berthed) {
           throw std::invalid_argument(
               "Ship LEVEL_UNIV orbit state is incoherent");
         }
         return true;
       case ScopeLevel::LEVEL_STAR:
         if (!data_.storbits || *data_.storbits == 0 || data_.pnumorbits ||
-            data_.dock_state == DockState::Landed) {
+            data_.dock_state == DockState::Landed ||
+            data_.dock_state == DockState::Berthed) {
           throw std::invalid_argument(
               "Ship LEVEL_STAR orbit state is incoherent");
         }
         return true;
       case ScopeLevel::LEVEL_PLAN:
         if (!data_.storbits || *data_.storbits == 0 || !data_.pnumorbits ||
-            *data_.pnumorbits == 0) {
+            *data_.pnumorbits == 0 || data_.dock_state == DockState::Berthed) {
           throw std::invalid_argument(
               "Ship LEVEL_PLAN orbit state is incoherent");
         }
         return true;
       case ScopeLevel::LEVEL_SHIP:
-        if (data_.dock_state != DockState::Docked) {
+        if (data_.dock_state != DockState::Berthed) {
           throw std::invalid_argument(
-              "Ship LEVEL_SHIP requires DockState::Docked");
+              "Ship LEVEL_SHIP requires DockState::Berthed");
         }
         return true;
     }
@@ -173,9 +188,11 @@ void Ship::validate_spatial_invariants() const {
   if (!valid_scope) {
     throw std::invalid_argument("Ship has invalid whatorbits scope");
   }
-  if (data_.dock_state == DockState::Docked &&
+  if ((data_.dock_state == DockState::Berthed ||
+       data_.dock_state == DockState::Moored) &&
       (!data_.destshipno || *data_.destshipno == 0)) {
-    throw std::invalid_argument("Docked ship requires destshipno >= 1");
+    throw std::invalid_argument(
+        "Berthed or moored ship requires destshipno >= 1");
   }
   ship_detail::validate_scope_target(data_.whatdest, data_.deststar,
                                      data_.destpnum, data_.destshipno,

@@ -70,7 +70,7 @@ void test_land_on_planet() {
   // disabled and destination synchronized to the planet
   test::expect_false(s->is_spaceborne());
   test::expect_true(s->is_landed());
-  test::expect_false(s->is_docked());
+  test::expect_eq(s->dock_state(), DockState::Landed);
   test::expect_false(s->hyper_drive().on);
   test::expect_eq(s->whatdest(), ScopeLevel::LEVEL_PLAN);
   test::expect_eq(s->deststar(), starnum_t{1});
@@ -140,7 +140,7 @@ void test_land_on_friendly_carrier() {
 
   const auto* shuttle_after = ctx.em.peek_ship(1);
   test::expect_true(shuttle_after != nullptr);
-  test::expect_true(shuttle_after->is_docked());
+  test::expect_eq(shuttle_after->dock_state(), DockState::Berthed);
   test::expect_false(shuttle_after->is_spaceborne());
   test::expect_eq(shuttle_after->whatorbits(), ScopeLevel::LEVEL_SHIP);
 

@@ -126,16 +126,23 @@ std::tuple<bool, segments_t> do_trip(const Place& tmpdest,
   segments_t effective_segment_number = state->nsegments_done;
 
   /* Launch or undock the ship before setting its destination. */
-  if (tmpship.is_landed()) {
-    const double gravity_fuel =
-        gravity_factor * tmpship.mass() * LAUNCH_GRAV_MASS_FACTOR;
-    if (tmpship.fuel() < gravity_fuel) {
-      return {false, 0};
+  switch (tmpship.dock_state()) {
+    case DockState::Landed: {
+      const double gravity_fuel =
+          gravity_factor * tmpship.mass() * LAUNCH_GRAV_MASS_FACTOR;
+      if (tmpship.fuel() < gravity_fuel) {
+        return {false, 0};
+      }
+      tmpship.consume_fuel(gravity_fuel);
+      tmpship.launch_to_orbit(ScopeLevel::LEVEL_PLAN);
+      break;
     }
-    tmpship.consume_fuel(gravity_fuel);
-    tmpship.launch_to_orbit(ScopeLevel::LEVEL_PLAN);
-  } else if (tmpship.is_docked()) {
-    tmpship.undock_from_ship();
+    case DockState::Berthed:
+    case DockState::Moored:
+      tmpship.undock_from_ship();
+      break;
+    case DockState::Spaceborne:
+      break;
   }
 
   /* Set our temporary destination.... */

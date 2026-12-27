@@ -227,25 +227,27 @@ bool try_launch_unassigned_vn(EntityManager& em, AutonomousShip& ship) {
 
 /*  do_VN() -- called by doship() */
 void do_VN(EntityManager& em, AutonomousShip& ship, TurnStats& stats) {
-  if (ship.is_docked()) {
-    return;
-  }
-  if (!ship.is_landed()) {
-    if (ship.is_busy()) {
+  switch (ship.dock_state()) {
+    case DockState::Berthed:
+    case DockState::Moored:
       return;
-    }
+    case DockState::Spaceborne:
+      if (ship.is_busy()) {
+        return;
+      }
 
-    // we were just built & launched
-    if (ship.type() == ShipType::OTYPE_BERS) {
-      order_berserker(em, ship, stats);
-    } else {
-      order_VN(em, ship);
-    }
-    return;
-  }
-
-  if (!try_launch_unassigned_vn(em, ship)) {
-    steal_planetary_resources(em, ship);
+      // we were just built & launched
+      if (ship.type() == ShipType::OTYPE_BERS) {
+        order_berserker(em, ship, stats);
+      } else {
+        order_VN(em, ship);
+      }
+      return;
+    case DockState::Landed:
+      if (!try_launch_unassigned_vn(em, ship)) {
+        steal_planetary_resources(em, ship);
+      }
+      return;
   }
 }
 

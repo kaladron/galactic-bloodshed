@@ -214,7 +214,7 @@ void test_unload_ship_to_ship_and_alien_telegrams() {
   const shipnum_t s1_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARGO)
                               .owned_by(trader_player, 1)
                               .named("Tender")
-                              .docked_to(s2_id, 1)
+                              .in_star_orbit(1)
                               .with_fuel(80.0)
                               .with_max_fuel(200.0)
                               .with_resource(100)
@@ -225,6 +225,7 @@ void test_unload_ship_to_ship_and_alien_telegrams() {
                               .with_crew(9, 4)
                               .with_max_crew(50)
                               .build();
+  ctx.em.mutate_ship(s1_id, [&](Ship& s1) { s1.dock_with_ship(s2_id); });
   ctx.em.mutate_ship(s2_id, [&](Ship& s2) { s2.dock_with_ship(s1_id); });
 
   auto& registry = get_test_session_registry();
@@ -269,6 +270,7 @@ void test_unload_ship_to_ship_and_alien_telegrams() {
                                  .with_destruct(10)
                                  .with_max_destruct(200)
                                  .build();
+  ctx.em.mutate_ship(s2_id, [](Ship& s2) { s2.undock_from_ship(); });
   ctx.em.mutate_ship(s1_id, [&](Ship& s1) { s1.dock_with_ship(alien_id); });
   ctx.em.mutate_ship(alien_id,
                      [&](Ship& alien) { alien.dock_with_ship(s1_id); });

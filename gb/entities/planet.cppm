@@ -1008,6 +1008,10 @@ public:
     return data_.planet_order;
   }
 
+  [[nodiscard]] PlanetId id() const {
+    return PlanetId{data_.star_id, data_.planet_order};
+  }
+
   // Per-player colony accessors (1-based player ID).
   // Returned references and std::optional<...&> views borrow from the
   // contiguous std::flat_map storage and are invalidated by ensure_colony() or

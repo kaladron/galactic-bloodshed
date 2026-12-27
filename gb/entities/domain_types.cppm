@@ -1620,14 +1620,16 @@ export struct planet_target_struct {
   starnum_t star{1};
   planetnum_t planet{1};
 
-  [[nodiscard]] constexpr bool
-  operator==(const planet_target_struct&) const noexcept = default;
+  [[nodiscard]] constexpr auto
+  operator<=>(const planet_target_struct&) const noexcept = default;
 };
 
-/// Validated planetary destination (`star >= 1`, `planet >= 1`).
+/// Validated planetary identifier (`star >= 1`, `planet >= 1`).
 export class PlanetTarget {
 public:
-  constexpr PlanetTarget() noexcept = default;
+  PlanetTarget() = delete (
+      "PlanetId requires explicit (star, planet) >= (1, 1); use "
+      "std::optional<PlanetId> when absent");
 
   constexpr PlanetTarget(starnum_t star, planetnum_t planet)
       : data_{.star = star, .planet = planet} {
@@ -1639,6 +1641,16 @@ public:
 
   explicit constexpr PlanetTarget(planet_target_struct in)
       : PlanetTarget(in.star, in.planet) {}
+
+  /// Returns a validated identifier when `star >= 1` and `planet >= 1`, or
+  /// `std::nullopt` otherwise.
+  [[nodiscard]] static constexpr std::optional<PlanetTarget>
+  try_from(starnum_t star, planetnum_t planet) noexcept {
+    if (star < 1 || planet < 1) {
+      return std::nullopt;
+    }
+    return PlanetTarget(unchecked_tag{}, star, planet);
+  }
 
   [[nodiscard]] constexpr starnum_t star() const noexcept {
     return data_.star;
@@ -1652,9 +1664,31 @@ public:
     return data_;
   }
 
-  [[nodiscard]] constexpr bool
-  operator==(const PlanetTarget&) const noexcept = default;
+  [[nodiscard]] constexpr auto
+  operator<=>(const PlanetTarget&) const noexcept = default;
 
 private:
+  struct unchecked_tag {};
+
+  constexpr PlanetTarget(unchecked_tag, starnum_t star,
+                         planetnum_t planet) noexcept
+      : data_{.star = star, .planet = planet} {}
+
   planet_target_struct data_{};
 };
+
+/// Canonical validated `(star, planet)` identifier (`>= (1, 1)`).
+export using PlanetId = PlanetTarget;
+
+namespace std {
+template <>
+struct hash<PlanetTarget> {
+  [[nodiscard]] std::size_t operator()(PlanetTarget p) const noexcept {
+    static_assert(sizeof(starnum_t::value_type) <= 4 &&
+                  sizeof(planetnum_t::value_type) <= 4);
+    const auto packed =
+        (static_cast<std::uint64_t>(p.star().value) << 32U) | p.planet().value;
+    return std::hash<std::uint64_t>{}(packed);
+  }
+};
+}  // namespace std

@@ -1924,6 +1924,100 @@ void test_entity_manager_next_available_player_id() {
                "  ✓ EntityManager next_available_player_id verified");
 }
 
+void test_entity_manager_planet_id_overloads() {
+  std::println(std::cout,
+               "Test: EntityManager PlanetId overloads and GameObj::planet_id");
+  TestContext ctx;
+  const TestRaces races = ctx.with_races();
+  EntityManager& em = ctx.em;
+  const PlanetId pid{starnum_t{1}, planetnum_t{1}};
+  const PlanetId missing{starnum_t{99}, planetnum_t{99}};
+
+  // PlanetId and 2-arg (star, planet) lookups share the same cache entries
+  const Planet* planet_by_id = em.peek_planet(pid);
+  test::expect_eq(planet_by_id, em.peek_planet(starnum_t{1}, planetnum_t{1}));
+  test::expect_eq(planet_by_id->id(), pid);
+  const SectorMap* map_by_id = em.peek_sectormap(pid);
+  test::expect_eq(map_by_id, em.peek_sectormap(starnum_t{1}, planetnum_t{1}));
+
+  // Single-entity mutate_* and with_* overloads persist and read via PlanetId
+  em.mutate_planet(
+      pid, [](Planet& pl) { pl.admin_override_demographics({.popn = 1234}); });
+  em.mutate_sectormap(pid, [&](SectorMap& sm) {
+    sm.get(Coordinates{0, 0}).set_owner(races.empire);
+  });
+  em.clear_cache();
+  test::expect_eq(
+      em.with_planet(pid, [](const Planet& pl) { return pl.popn(); }),
+      population_t{1234});
+  test::expect_eq(
+      em.with_sectormap(pid,
+                        [](const SectorMap& sm) {
+                          return sm.get(Coordinates{0, 0}).get_owner();
+                        }),
+      races.empire);
+
+  // Combined planet + sector overloads persist and read via PlanetId
+  em.mutate_planet_and_sectors(pid, [&](Planet& pl, SectorMap& sm) {
+    pl.admin_override_demographics({.popn = 4321});
+    sm.get(Coordinates{1, 0}).set_owner(races.nomad);
+  });
+  em.clear_cache();
+  const auto [popn, owner] = em.with_planet_and_sectors(
+      pid, [](const Planet& pl, const SectorMap& sm) {
+        return std::pair{pl.popn(), sm.get(Coordinates{1, 0}).get_owner()};
+      });
+  test::expect_eq(popn, population_t{4321});
+  test::expect_eq(owner, races.nomad);
+
+  // Missing valid PlanetId throws EntityNotFoundError
+  test::expect_throws<EntityNotFoundError>(
+      [&] { (void)em.peek_planet(missing); });
+  test::expect_throws<EntityNotFoundError>(
+      [&] { (void)em.peek_sectormap(missing); });
+  test::expect_throws<EntityNotFoundError>(
+      [&] { em.mutate_planet(missing, [](Planet&) {}); });
+  test::expect_throws<EntityNotFoundError>(
+      [&] { em.mutate_sectormap(missing, [](SectorMap&) {}); });
+
+  // Zero coordinates fail validation via the forwarding 2-arg overloads
+  test::expect_throws<std::invalid_argument>(
+      [&] { (void)em.peek_planet(starnum_t{0}, planetnum_t{1}); });
+  test::expect_throws<std::invalid_argument>(
+      [&] { (void)em.peek_planet(starnum_t{1}, planetnum_t{0}); });
+  test::expect_throws<std::invalid_argument>(
+      [&] { (void)em.peek_sectormap(starnum_t{0}, planetnum_t{1}); });
+  test::expect_throws<std::invalid_argument>(
+      [&] { (void)em.peek_sectormap(starnum_t{1}, planetnum_t{0}); });
+
+  // GameObj::planet_id tracks the enclosing planet across scope levels
+  auto& registry = get_test_session_registry();
+  GameObj g(em, registry, races.empire, governor_t{1});
+  g.set_scope_univ();
+  test::expect_eq(g.planet_id(), std::nullopt);
+  g.set_scope_star(starnum_t{1});
+  test::expect_eq(g.planet_id(), std::nullopt);
+  g.set_scope_planet(starnum_t{1}, planetnum_t{1});
+  test::expect_eq(g.planet_id(), pid);
+
+  const shipnum_t star_ship = TestShipBuilder(em, ShipType::STYPE_POD)
+                                  .owned_by(races.empire, governor_t{1})
+                                  .in_star_orbit(starnum_t{1})
+                                  .build();
+  const shipnum_t plan_ship = TestShipBuilder(em, ShipType::STYPE_POD)
+                                  .owned_by(races.empire, governor_t{1})
+                                  .in_planet_orbit(starnum_t{1}, planetnum_t{1})
+                                  .build();
+  g.set_scope_ship(star_ship);
+  test::expect_eq(g.planet_id(), std::nullopt);
+  g.set_scope_ship(plan_ship);
+  test::expect_eq(g.planet_id(), pid);
+
+  std::println(std::cout,
+               "  ✓ EntityManager PlanetId overloads and GameObj::planet_id "
+               "verified");
+}
+
 int main() {
   test_entity_manager_basic();
   test_entity_manager_caching();
@@ -1957,6 +2051,7 @@ int main() {
   test_entity_manager_retired_ships();
   test_entity_manager_find_methods();
   test_entity_manager_next_available_player_id();
+  test_entity_manager_planet_id_overloads();
 
   static_assert(std::same_as<decltype(std::declval<EntityManager&>().find_race(
                                  player_t{1})),
@@ -2074,12 +2169,20 @@ int main() {
     static_assert(!requires(EM& em, View fn) { em.with_race(1, fn); });
     static_assert(!requires(EM& em, Bad fn) { em.with_ship(1, fn); });
     static_assert(!requires(EM& em, Bad fn) { em.with_planet(1, 1, fn); });
+    static_assert(
+        !requires(EM& em, PlanetId pid, Bad fn) { em.with_planet(pid, fn); });
     static_assert(!requires(EM& em, Bad fn) { em.with_star(1, fn); });
     static_assert(!requires(EM& em, Bad fn) { em.with_sectormap(1, 1, fn); });
+    static_assert(!requires(EM& em, PlanetId pid, Bad fn) {
+      em.with_sectormap(pid, fn);
+    });
     static_assert(
         requires(EM& em, Val fn) { em.with_planet_and_sectors(1, 1, fn); });
     static_assert(
         !requires(EM& em, Bad fn) { em.with_planet_and_sectors(1, 1, fn); });
+    static_assert(!requires(EM& em, PlanetId pid, Bad fn) {
+      em.with_planet_and_sectors(pid, fn);
+    });
     static_assert(!requires(EM& em, Bad fn) { em.with_universe(fn); });
     static_assert(!requires(EM& em, Bad fn) { em.with_server_state(fn); });
     static_assert(!requires(EM& em, Bad fn) {
@@ -2102,12 +2205,20 @@ int main() {
     static_assert(
         !requires(EM& em, Bad fn) { em.template peek_as<Sub>(1, fn); });
     static_assert(!requires(EM& em, Bad fn) { em.mutate_planet(1, 1, fn); });
+    static_assert(
+        !requires(EM& em, PlanetId pid, Bad fn) { em.mutate_planet(pid, fn); });
     static_assert(!requires(EM& em, Bad fn) { em.mutate_star(1, fn); });
     static_assert(!requires(EM& em, Bad fn) { em.mutate_sectormap(1, 1, fn); });
+    static_assert(!requires(EM& em, PlanetId pid, Bad fn) {
+      em.mutate_sectormap(pid, fn);
+    });
     static_assert(
         requires(EM& em, Val fn) { em.mutate_planet_and_sectors(1, 1, fn); });
     static_assert(
         !requires(EM& em, Bad fn) { em.mutate_planet_and_sectors(1, 1, fn); });
+    static_assert(!requires(EM& em, PlanetId pid, Bad fn) {
+      em.mutate_planet_and_sectors(pid, fn);
+    });
     static_assert(!requires(EM& em, Bad fn) { em.mutate_commod(1, fn); });
     static_assert(!requires(EM& em, Bad fn) { em.mutate_block(1, fn); });
     static_assert(!requires(EM& em, Bad fn) { em.mutate_power(1, fn); });

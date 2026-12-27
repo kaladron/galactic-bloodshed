@@ -35,17 +35,6 @@ public:
   explicit EntityInUseError(const std::string& msg) : std::logic_error(msg) {}
 };
 
-// Hash function for composite keys
-namespace std {
-template <>
-struct hash<std::pair<starnum_t, planetnum_t>> {
-  std::size_t operator()(const std::pair<starnum_t, planetnum_t>& p) const {
-    return std::hash<starnum_t>{}(p.first) ^
-           (std::hash<planetnum_t>{}(p.second) << 1);
-  }
-};
-}  // namespace std
-
 /// \brief Errors that can occur during ship docking or mooring operations.
 export enum class DockError : std::uint8_t {
   ShipNotFound,
@@ -377,12 +366,9 @@ export class EntityManager {
   // In-memory cache (only one copy of each entity)
   std::unordered_map<player_t, std::unique_ptr<Race>> race_cache;
   std::unordered_map<shipnum_t, std::unique_ptr<Ship>> ship_cache;
-  std::unordered_map<std::pair<starnum_t, planetnum_t>, std::unique_ptr<Planet>>
-      planet_cache;
+  std::unordered_map<PlanetId, std::unique_ptr<Planet>> planet_cache;
   std::unordered_map<starnum_t, std::unique_ptr<Star>> star_cache;
-  std::unordered_map<std::pair<starnum_t, planetnum_t>,
-                     std::unique_ptr<SectorMap>>
-      sectormap_cache;
+  std::unordered_map<PlanetId, std::unique_ptr<SectorMap>> sectormap_cache;
   std::unordered_map<commodnum_t, std::unique_ptr<Commod>> commod_cache;
   std::unordered_map<player_t, std::unique_ptr<Block>> block_cache;
   std::unordered_map<player_t, std::unique_ptr<Power>> power_cache;
@@ -393,9 +379,9 @@ export class EntityManager {
   // Reference counting for concurrent access
   std::unordered_map<player_t, int> race_refcount;
   std::unordered_map<shipnum_t, int> ship_refcount;
-  std::unordered_map<std::pair<starnum_t, planetnum_t>, int> planet_refcount;
+  std::unordered_map<PlanetId, int> planet_refcount;
   std::unordered_map<starnum_t, int> star_refcount;
-  std::unordered_map<std::pair<starnum_t, planetnum_t>, int> sectormap_refcount;
+  std::unordered_map<PlanetId, int> sectormap_refcount;
   std::unordered_map<commodnum_t, int> commod_refcount;
   std::unordered_map<player_t, int> block_refcount;
   std::unordered_map<player_t, int> power_refcount;
@@ -419,8 +405,7 @@ export class EntityManager {
   // DeferredWriteScope) Throws EntityNotFoundError if entity not found
   [[nodiscard]] EntityHandle<Race> get_race(player_t player);
   [[nodiscard]] EntityHandle<Ship> get_ship(shipnum_t num);
-  [[nodiscard]] EntityHandle<Planet> get_planet(starnum_t star,
-                                                planetnum_t pnum);
+  [[nodiscard]] EntityHandle<Planet> get_planet(PlanetId id);
   [[nodiscard]] EntityHandle<Star> get_star(starnum_t num);
   [[nodiscard]] EntityHandle<Commod> get_commod(commodnum_t id);
   [[nodiscard]] EntityHandle<Block> get_block(player_t id);
@@ -428,8 +413,7 @@ export class EntityManager {
   [[nodiscard]] EntityHandle<Universe> get_universe();
   [[nodiscard]] EntityHandle<ServerState> get_server_state();
   [[nodiscard]] EntityHandle<ShipExam> get_ship_exam(ShipType ship_type);
-  [[nodiscard]] EntityHandle<SectorMap> get_sectormap(starnum_t star,
-                                                      planetnum_t pnum);
+  [[nodiscard]] EntityHandle<SectorMap> get_sectormap(PlanetId id);
 
 public:
   explicit EntityManager(Database& database);
@@ -459,7 +443,10 @@ public:
   // Throws EntityNotFoundError if entity not found
   const Race* peek_race(player_t player);
   const Ship* peek_ship(shipnum_t num);
-  const Planet* peek_planet(starnum_t star, planetnum_t pnum);
+  const Planet* peek_planet(PlanetId id);
+  const Planet* peek_planet(starnum_t star, planetnum_t pnum) {
+    return peek_planet(PlanetId{star, pnum});
+  }
   const Star* peek_star(starnum_t num);
   const Commod* peek_commod(commodnum_t id);
   const Block* peek_block(player_t id);
@@ -468,7 +455,10 @@ public:
   [[nodiscard]] int count_non_asteroid_planets();
   const ServerState* peek_server_state();
   const ShipExam* peek_ship_exam(ShipType ship_type);
-  const SectorMap* peek_sectormap(starnum_t star, planetnum_t pnum);
+  const SectorMap* peek_sectormap(PlanetId id);
+  const SectorMap* peek_sectormap(starnum_t star, planetnum_t pnum) {
+    return peek_sectormap(PlanetId{star, pnum});
+  }
 
   // Scoped read-only access methods (with_* monadic helpers)
   template <SafeEntityCallback<const Race&> Fn>
@@ -484,9 +474,14 @@ public:
   }
 
   template <SafeEntityCallback<const Planet&> Fn>
-  decltype(auto) with_planet(starnum_t star, planetnum_t pnum, Fn&& fn) {
-    const auto* planet = peek_planet(star, pnum);
+  decltype(auto) with_planet(PlanetId id, Fn&& fn) {
+    const auto* planet = peek_planet(id);
     return std::forward<Fn>(fn)(*planet);
+  }
+
+  template <SafeEntityCallback<const Planet&> Fn>
+  decltype(auto) with_planet(starnum_t star, planetnum_t pnum, Fn&& fn) {
+    return with_planet(PlanetId{star, pnum}, std::forward<Fn>(fn));
   }
 
   template <SafeEntityCallback<const Star&> Fn>
@@ -496,17 +491,27 @@ public:
   }
 
   template <SafeEntityCallback<const SectorMap&> Fn>
-  decltype(auto) with_sectormap(starnum_t star, planetnum_t pnum, Fn&& fn) {
-    const auto* smap = peek_sectormap(star, pnum);
+  decltype(auto) with_sectormap(PlanetId id, Fn&& fn) {
+    const auto* smap = peek_sectormap(id);
     return std::forward<Fn>(fn)(*smap);
+  }
+
+  template <SafeEntityCallback<const SectorMap&> Fn>
+  decltype(auto) with_sectormap(starnum_t star, planetnum_t pnum, Fn&& fn) {
+    return with_sectormap(PlanetId{star, pnum}, std::forward<Fn>(fn));
+  }
+
+  template <SafeEntityCallback<const Planet&, const SectorMap&> Fn>
+  decltype(auto) with_planet_and_sectors(PlanetId id, Fn&& fn) {
+    const auto* planet = peek_planet(id);
+    const auto* smap = peek_sectormap(id);
+    return std::forward<Fn>(fn)(*planet, *smap);
   }
 
   template <SafeEntityCallback<const Planet&, const SectorMap&> Fn>
   decltype(auto) with_planet_and_sectors(starnum_t star, planetnum_t pnum,
                                          Fn&& fn) {
-    const auto* planet = peek_planet(star, pnum);
-    const auto* smap = peek_sectormap(star, pnum);
-    return std::forward<Fn>(fn)(*planet, *smap);
+    return with_planet_and_sectors(PlanetId{star, pnum}, std::forward<Fn>(fn));
   }
 
   template <SafeEntityCallback<const Universe&> Fn>
@@ -579,9 +584,14 @@ public:
   }
 
   template <SafeEntityCallback<Planet&> Fn>
-  decltype(auto) mutate_planet(starnum_t star, planetnum_t pnum, Fn&& fn) {
-    auto handle = get_planet(star, pnum);
+  decltype(auto) mutate_planet(PlanetId id, Fn&& fn) {
+    auto handle = get_planet(id);
     return std::forward<Fn>(fn)(*handle);
+  }
+
+  template <SafeEntityCallback<Planet&> Fn>
+  decltype(auto) mutate_planet(starnum_t star, planetnum_t pnum, Fn&& fn) {
+    return mutate_planet(PlanetId{star, pnum}, std::forward<Fn>(fn));
   }
 
   template <SafeEntityCallback<Star&> Fn>
@@ -591,17 +601,28 @@ public:
   }
 
   template <SafeEntityCallback<SectorMap&> Fn>
-  decltype(auto) mutate_sectormap(starnum_t star, planetnum_t pnum, Fn&& fn) {
-    auto handle = get_sectormap(star, pnum);
+  decltype(auto) mutate_sectormap(PlanetId id, Fn&& fn) {
+    auto handle = get_sectormap(id);
     return std::forward<Fn>(fn)(*handle);
+  }
+
+  template <SafeEntityCallback<SectorMap&> Fn>
+  decltype(auto) mutate_sectormap(starnum_t star, planetnum_t pnum, Fn&& fn) {
+    return mutate_sectormap(PlanetId{star, pnum}, std::forward<Fn>(fn));
+  }
+
+  template <SafeEntityCallback<Planet&, SectorMap&> Fn>
+  decltype(auto) mutate_planet_and_sectors(PlanetId id, Fn&& fn) {
+    auto planet_handle = get_planet(id);
+    auto smap_handle = get_sectormap(id);
+    return std::forward<Fn>(fn)(*planet_handle, *smap_handle);
   }
 
   template <SafeEntityCallback<Planet&, SectorMap&> Fn>
   decltype(auto) mutate_planet_and_sectors(starnum_t star, planetnum_t pnum,
                                            Fn&& fn) {
-    auto planet_handle = get_planet(star, pnum);
-    auto smap_handle = get_sectormap(star, pnum);
-    return std::forward<Fn>(fn)(*planet_handle, *smap_handle);
+    return mutate_planet_and_sectors(PlanetId{star, pnum},
+                                     std::forward<Fn>(fn));
   }
 
   template <SafeEntityCallback<Commod&> Fn>
@@ -863,14 +884,14 @@ private:
   // Release methods called by EntityHandle destructor
   void release_race(player_t player);
   void release_ship(shipnum_t num);
-  void release_planet(starnum_t star, planetnum_t pnum);
+  void release_planet(PlanetId id);
   void release_star(starnum_t num);
   void release_commod(commodnum_t id);
   void release_block(player_t id);
   void release_power(player_t id);
   void release_universe();
   void release_server_state();
-  void release_sectormap(starnum_t star, planetnum_t pnum);
+  void release_sectormap(PlanetId id);
   void release_ship_exam(ShipType ship_type);
 
   template <typename Pred>

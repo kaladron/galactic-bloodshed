@@ -187,12 +187,12 @@ struct EntityListTraits<Planet> {
 
   static EntityHandle<Planet> get(EntityManager& em, primary_key_type primary,
                                   index_type index) {
-    return em.get_planet(primary, index);
+    return em.get_planet(PlanetId{primary, index});
   }
 
   static const Planet* peek(EntityManager& em, primary_key_type primary,
                             index_type index) {
-    return em.peek_planet(primary, index);
+    return em.peek_planet(PlanetId{primary, index});
   }
 
   static bool is_valid([[maybe_unused]] const Planet* entity) {

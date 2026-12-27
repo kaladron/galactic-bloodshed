@@ -480,44 +480,41 @@ EntityHandle<Commod> EntityManager::create_commod(player_t owner,
 }
 
 // Planet entity methods
-EntityHandle<Planet> EntityManager::get_planet(starnum_t star,
-                                               planetnum_t pnum) {
-  auto key = std::make_pair(star, pnum);
+EntityHandle<Planet> EntityManager::get_planet(PlanetId id) {
+  const auto dirty_key = std::make_pair(id.star(), id.planet());
   auto handle = get_entity_impl<Planet>(
-      this, key, planet_cache, planet_refcount,
-      [this, star, pnum](auto) {
-        return storage_->planets.find_by_location(star, pnum);
+      this, id, planet_cache, planet_refcount,
+      [this](PlanetId key) {
+        return storage_->planets.find_by_location(key.star(), key.planet());
       },
-      [this, key](Planet& p) {
+      [this, dirty_key](Planet& p) {
         storage_->planets.save(p);
         if (tracking_mutations_) {
-          dirty_entities_.planets.insert(key);
+          dirty_entities_.planets.insert(dirty_key);
         }
       },
-      [this, star, pnum](auto) { release_planet(star, pnum); });
+      [this](PlanetId key) { release_planet(key); });
   if (!handle) {
-    throw EntityNotFoundError(
-        std::format("Planet not found: star_id={}, planet_id={}", star, pnum));
+    throw EntityNotFoundError(std::format(
+        "Planet not found: star_id={}, planet_id={}", id.star(), id.planet()));
   }
   return handle;
 }
 
-const Planet* EntityManager::peek_planet(starnum_t star, planetnum_t pnum) {
-  auto key = std::make_pair(star, pnum);
+const Planet* EntityManager::peek_planet(PlanetId id) {
   const auto* planet =
-      peek_entity_impl<Planet>(key, planet_cache, [this, star, pnum](auto) {
-        return storage_->planets.find_by_location(star, pnum);
+      peek_entity_impl<Planet>(id, planet_cache, [this](PlanetId key) {
+        return storage_->planets.find_by_location(key.star(), key.planet());
       });
   if (!planet) {
-    throw EntityNotFoundError(
-        std::format("Planet not found: star_id={}, planet_id={}", star, pnum));
+    throw EntityNotFoundError(std::format(
+        "Planet not found: star_id={}, planet_id={}", id.star(), id.planet()));
   }
   return planet;
 }
 
-void EntityManager::release_planet(starnum_t star, planetnum_t pnum) {
-  release_entity_impl<Planet>(std::make_pair(star, pnum), planet_cache,
-                              planet_refcount);
+void EntityManager::release_planet(PlanetId id) {
+  release_entity_impl<Planet>(id, planet_cache, planet_refcount);
 }
 
 // Star entity methods
@@ -857,7 +854,8 @@ EntityManager::create_planet(Planet planet_data, SectorMap smap,
         std::format("SectorMap ({}, {}) does not match Planet ({}, {})",
                     smap.star_id(), smap.planet_order(), snum, pnum));
   }
-  const auto key = std::make_pair(snum, pnum);
+  const PlanetId id = planet_data.id();
+  const auto dirty_key = std::make_pair(snum, pnum);
 
   // Sync parent Star::pnames if a name was supplied or slot is currently unset
   mutate_star(snum, [&](Star& star) {
@@ -872,28 +870,27 @@ EntityManager::create_planet(Planet planet_data, SectorMap smap,
 
   storage_->planets.save(planet_data);
   if (tracking_mutations_) {
-    dirty_entities_.planets.insert(key);
+    dirty_entities_.planets.insert(dirty_key);
   }
 
   std::flat_set<Coordinates> saved_coords;
   storage_->sectors.save_map(smap,
                              tracking_mutations_ ? &saved_coords : nullptr);
   if (tracking_mutations_ && !saved_coords.empty()) {
-    dirty_entities_.sectors[key].insert_range(saved_coords);
+    dirty_entities_.sectors[dirty_key].insert_range(saved_coords);
   }
 
-  if (auto cached = planet_cache.find(key); cached != planet_cache.end()) {
+  if (auto cached = planet_cache.find(id); cached != planet_cache.end()) {
     *cached->second = std::move(planet_data);
   } else {
-    planet_cache.emplace(key, std::make_unique<Planet>(std::move(planet_data)));
+    planet_cache.emplace(id, std::make_unique<Planet>(std::move(planet_data)));
   }
-  if (auto cached = sectormap_cache.find(key);
-      cached != sectormap_cache.end()) {
+  if (auto cached = sectormap_cache.find(id); cached != sectormap_cache.end()) {
     *cached->second = std::move(smap);
   } else {
-    sectormap_cache.emplace(key, std::make_unique<SectorMap>(std::move(smap)));
+    sectormap_cache.emplace(id, std::make_unique<SectorMap>(std::move(smap)));
   }
-  return get_planet(snum, pnum);
+  return get_planet(id);
 }
 
 void EntityManager::seed_universe(const Universe& universe) {
@@ -1489,43 +1486,38 @@ EntityManager::unmoor_ships(shipnum_t ship_id) {
 }
 
 // SectorMap operations (cached with RAII like other entities)
-EntityHandle<SectorMap> EntityManager::get_sectormap(starnum_t star,
-                                                     planetnum_t pnum) {
-  auto key = std::make_pair(star, pnum);
+EntityHandle<SectorMap> EntityManager::get_sectormap(PlanetId id) {
+  const auto dirty_key = std::make_pair(id.star(), id.planet());
   return get_entity_impl<SectorMap>(
-      this, key, sectormap_cache, sectormap_refcount,
-      [this, star, pnum](auto) {
-        const auto& planet = *peek_planet(star, pnum);
+      this, id, sectormap_cache, sectormap_refcount,
+      [this](PlanetId key) {
+        const auto& planet = *peek_planet(key);
         return std::optional<SectorMap>(storage_->sectors.load_map(planet));
       },
-      [this, key](SectorMap& sm) {
+      [this, dirty_key](SectorMap& sm) {
         if (tracking_mutations_) {
           std::flat_set<Coordinates> saved;
           storage_->sectors.save_map(sm, &saved);
           if (!saved.empty()) {
-            auto& tracked = dirty_entities_.sectors[key];
+            auto& tracked = dirty_entities_.sectors[dirty_key];
             tracked.insert(saved.begin(), saved.end());
           }
         } else {
           storage_->sectors.save_map(sm);
         }
       },
-      [this, star, pnum](auto) { release_sectormap(star, pnum); });
+      [this](PlanetId key) { release_sectormap(key); });
 }
 
-const SectorMap* EntityManager::peek_sectormap(starnum_t star,
-                                               planetnum_t pnum) {
-  auto key = std::make_pair(star, pnum);
-  return peek_entity_impl<SectorMap>(
-      key, sectormap_cache, [this, star, pnum](auto) {
-        const auto& planet = *peek_planet(star, pnum);
-        return std::optional<SectorMap>(storage_->sectors.load_map(planet));
-      });
+const SectorMap* EntityManager::peek_sectormap(PlanetId id) {
+  return peek_entity_impl<SectorMap>(id, sectormap_cache, [this](PlanetId key) {
+    const auto& planet = *peek_planet(key);
+    return std::optional<SectorMap>(storage_->sectors.load_map(planet));
+  });
 }
 
-void EntityManager::release_sectormap(starnum_t star, planetnum_t pnum) {
-  release_entity_impl<SectorMap>(std::make_pair(star, pnum), sectormap_cache,
-                                 sectormap_refcount);
+void EntityManager::release_sectormap(PlanetId id) {
+  release_entity_impl<SectorMap>(id, sectormap_cache, sectormap_refcount);
 }
 
 // News operations (Service Layer)

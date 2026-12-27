@@ -313,6 +313,12 @@ public:
   enclosing_star() const noexcept {
     return (snum_ > 0) ? std::optional<starnum_t>{snum_} : std::nullopt;
   }
+  /// Returns the enclosing planet ID when this scope is inside a planet
+  /// (`LEVEL_PLAN`, or a `LEVEL_SHIP` orbiting/landed on a planet), or
+  /// `std::nullopt` otherwise.
+  [[nodiscard]] constexpr std::optional<PlanetId> planet_id() const noexcept {
+    return PlanetId::try_from(snum_, pnum_);
+  }
   /// Returns the session's current scope as a `Place` value.
   [[nodiscard]] Place place() const noexcept;
   [[nodiscard]] UiMode ui_mode() const noexcept {

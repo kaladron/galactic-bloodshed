@@ -658,6 +658,9 @@ public:
   [[nodiscard]] std::optional<planetnum_t> orbited_planet() const noexcept {
     return data_.pnumorbits;
   }
+  [[nodiscard]] std::optional<PlanetId> orbited_planet_id() const noexcept {
+    return PlanetId::try_from(storbits(), pnumorbits());
+  }
 
   [[nodiscard]] ScopeLevel whatdest() const noexcept {
     return data_.whatdest;

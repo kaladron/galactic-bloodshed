@@ -1134,14 +1134,17 @@ void test_dock_state_transitions() {
   test::expect_false(ship.carrier_id().has_value());
   test::expect_false(ship.moored_ship_id().has_value());
   test::expect_false(ship.docked_host_id().has_value());
+  test::expect_eq(ship.orbited_planet_id(), std::nullopt);
 
   // Transition to Landed
-  ship.land_on_planet();
+  const PlanetId home_planet{starnum_t{2}, planetnum_t{3}};
+  ship.land_on_planet(home_planet.star(), home_planet.planet());
   test::expect_eq(ship.dock_state(), DockState::Landed);
   test::expect_false(ship.is_spaceborne());
   test::expect_true(ship.is_landed());
   test::expect_eq(ship.whatorbits(), ScopeLevel::LEVEL_PLAN);
   test::expect_eq(ship.whatdest(), ScopeLevel::LEVEL_PLAN);
+  test::expect_eq(ship.orbited_planet_id(), home_planet);
   test::expect_false(ship.carrier_id().has_value());
   test::expect_false(ship.moored_ship_id().has_value());
   test::expect_false(ship.docked_host_id().has_value());
@@ -1167,14 +1170,18 @@ void test_dock_state_transitions() {
   test::expect_false(ship.carrier_id().has_value());
   test::expect_eq(ship.destshipno(), std::nullopt);
   test::expect_eq(ship.whatorbits(), ScopeLevel::LEVEL_STAR);
+  test::expect_eq(ship.orbited_planet_id(), std::nullopt);
 
   // Re-land and launch to planet orbit (default level)
+  ship.enter_planet_orbit(home_planet.star(), home_planet.planet());
+  test::expect_eq(ship.orbited_planet_id(), home_planet);
   ship.land_on_planet();
   test::expect_true(ship.is_landed());
   ship.launch_to_orbit();
   test::expect_eq(ship.dock_state(), DockState::Spaceborne);
   test::expect_true(ship.is_spaceborne());
   test::expect_eq(ship.whatorbits(), ScopeLevel::LEVEL_PLAN);
+  test::expect_eq(ship.orbited_planet_id(), home_planet);
 
   // Transition to Moored with another spaceborne ship (ship-to-ship mooring)
   const shipnum_t other_ship_no{99};
@@ -1184,6 +1191,7 @@ void test_dock_state_transitions() {
   test::expect_false(ship.is_spaceborne());
   // whatorbits remains LEVEL_PLAN (orbital frame is preserved!)
   test::expect_eq(ship.whatorbits(), ScopeLevel::LEVEL_PLAN);
+  test::expect_eq(ship.orbited_planet_id(), home_planet);
   test::expect_eq(ship.whatdest(), ScopeLevel::LEVEL_SHIP);
   test::expect_eq(ship.destshipno(), other_ship_no);
   // Not in a carrier hangar:
@@ -1197,9 +1205,14 @@ void test_dock_state_transitions() {
   test::expect_true(ship.is_spaceborne());
   test::expect_false(ship.is_landed());
   test::expect_eq(ship.whatorbits(), ScopeLevel::LEVEL_PLAN);
+  test::expect_eq(ship.orbited_planet_id(), home_planet);
   test::expect_eq(ship.destshipno(), std::nullopt);
   test::expect_eq(ship.whatdest(), ScopeLevel::LEVEL_UNIV);
   test::expect_false(ship.moored_ship_id().has_value());
+
+  // Unvalidated zero star ID yields nullopt even when a planet index is set
+  ship.land_on_planet(starnum_t{0}, home_planet.planet());
+  test::expect_eq(ship.orbited_planet_id(), std::nullopt);
 }
 
 void test_carrier_craft_loading_and_unloading() {

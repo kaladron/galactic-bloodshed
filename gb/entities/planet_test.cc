@@ -296,15 +296,30 @@ int main() {
     test::expect_false(default_route.has_destination());
     test::expect_false(default_route.load().any());
     test::expect_false(default_route.unload().any());
+    static_assert(!std::default_initializable<PlanetId>);
+    test::expect_eq(PlanetId::try_from(starnum_t{0}, planetnum_t{1}),
+                    std::nullopt);
+    test::expect_eq(PlanetId::try_from(starnum_t{1}, planetnum_t{0}),
+                    std::nullopt);
     test::expect_throws<std::invalid_argument>(
         [] { (void)PlanetTarget{0, 1}; });
     test::expect_throws<std::invalid_argument>(
         [] { (void)PlanetTarget{1, 0}; });
-    const PlanetTarget target{2, 3};
+    const PlanetId target{2, 3};
+    test::expect_eq(PlanetId::try_from(starnum_t{2}, planetnum_t{3}), target);
     test::expect_eq(target.star(), starnum_t{2});
     test::expect_eq(target.planet(), planetnum_t{3});
+    test::expect_true(PlanetId{1, 9} < PlanetId{2, 1});
+    test::expect_true(PlanetId{2, 2} < target);
+    test::expect_true(std::hash<PlanetId>{}(PlanetId{1, 2}) !=
+                      std::hash<PlanetId>{}(PlanetId{2, 1}));
+    const std::unordered_set<PlanetId> hashed_ids{PlanetId{1, 2},
+                                                  PlanetId{2, 1}, target};
+    test::expect_eq(hashed_ids.size(), 3U);
+    test::expect_true(hashed_ids.contains(PlanetId{2, 3}));
 
     Planet route_pl{1, 1, PlanetType::EARTH, Coordinates{6, 6}};
+    test::expect_eq(route_pl.id(), PlanetId{1, 1});
     // Non-inserting no-op clears on uncolonized planet
     route_pl.deactivate_route(2, 1);
     route_pl.clear_route_destination(2, 1);

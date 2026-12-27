@@ -267,7 +267,7 @@ void test_ship_cycle_bounds_and_invariants_caught() {
     test::expect_true(saw_gov);
   }
 
-  // 3. In-memory Ship::validate_invariants() failure (destination ship 0)
+  // 3. In-memory Ship::validate_invariants() failure (invalid gun caliber)
   {
     TestContext ctx;
     const auto races = ctx.with_races();
@@ -276,8 +276,9 @@ void test_ship_cycle_bounds_and_invariants_caught() {
                             .in_star_orbit(1)
                             .build();
     auto scope = ctx.em.create_deferred_write_scope();
-    ctx.em.mutate_ship(
-        s, [](Ship& ship) { ship.set_ship_destination(shipnum_t{0}); });
+    ctx.em.mutate_ship(s, [](Ship& ship) {
+      ship.set_primary_battery(2, static_cast<guntype_t>(99));
+    });
 
     const auto errs = test::find_universe_invariant_violations(ctx.em);
     scope.rollback();

@@ -191,6 +191,150 @@ void write_location_to_struct(const ShipLocation& location,
                 location);
 }
 
+void require_valid_destination(const ShipDestination& destination) {
+  std::visit(overloaded{
+                 [](const NoDestination&) {},
+                 [](const StarDestination& s) {
+                   if (s.star < 1) {
+                     throw std::invalid_argument(
+                         "Ship StarDestination requires star >= 1");
+                   }
+                 },
+                 [](const PlanetDestination&) {},
+                 [](const ShipTarget& t) {
+                   if (t.ship < 1) {
+                     throw std::invalid_argument(
+                         "Ship ShipTarget requires ship >= 1");
+                   }
+                 },
+             },
+             destination);
+}
+
+ShipDestination destination_from_struct(const ShipLocation& location,
+                                        const ship_struct& data) {
+  return std::visit(
+      overloaded{
+          [&](const Spaceborne&) -> ShipDestination {
+            switch (data.whatdest) {
+              case ScopeLevel::LEVEL_UNIV:
+                if (data.deststar || data.destpnum || data.destshipno) {
+                  throw std::invalid_argument(
+                      "Ship LEVEL_UNIV destination state is incoherent");
+                }
+                return NoDestination{};
+              case ScopeLevel::LEVEL_STAR:
+                if (!data.deststar || *data.deststar == 0 || data.destpnum ||
+                    data.destshipno) {
+                  throw std::invalid_argument(
+                      "Ship LEVEL_STAR destination state is incoherent");
+                }
+                return StarDestination{*data.deststar};
+              case ScopeLevel::LEVEL_PLAN:
+                if (!data.deststar || *data.deststar == 0 || !data.destpnum ||
+                    *data.destpnum == 0 || data.destshipno) {
+                  throw std::invalid_argument(
+                      "Ship LEVEL_PLAN destination state is incoherent");
+                }
+                return PlanetDestination{
+                    PlanetId{*data.deststar, *data.destpnum}};
+              case ScopeLevel::LEVEL_SHIP:
+                if (!data.destshipno || *data.destshipno == 0) {
+                  throw std::invalid_argument(
+                      "Ship LEVEL_SHIP destination requires destshipno >= 1");
+                }
+                return ShipTarget{*data.destshipno};
+            }
+            throw std::invalid_argument("Ship has invalid whatdest scope");
+          },
+          [&](const Landed& landed) -> ShipDestination {
+            if (data.whatdest == ScopeLevel::LEVEL_UNIV && !data.deststar &&
+                !data.destpnum && !data.destshipno) {
+              return NoDestination{};
+            }
+            if (data.whatdest == ScopeLevel::LEVEL_PLAN &&
+                data.deststar == landed.planet.star() &&
+                data.destpnum == landed.planet.planet() && !data.destshipno) {
+              return NoDestination{};
+            }
+            throw std::invalid_argument(
+                "Landed ship destination state is incoherent");
+          },
+          [&](const Moored&) -> ShipDestination {
+            if ((data.whatdest != ScopeLevel::LEVEL_UNIV &&
+                 data.whatdest != ScopeLevel::LEVEL_SHIP) ||
+                data.deststar || data.destpnum) {
+              throw std::invalid_argument(
+                  "Moored ship destination state is incoherent");
+            }
+            return NoDestination{};
+          },
+          [&](const Berthed&) -> ShipDestination {
+            if ((data.whatdest != ScopeLevel::LEVEL_UNIV &&
+                 data.whatdest != ScopeLevel::LEVEL_SHIP) ||
+                data.deststar || data.destpnum) {
+              throw std::invalid_argument(
+                  "Berthed ship destination state is incoherent");
+            }
+            return NoDestination{};
+          },
+      },
+      location);
+}
+
+void write_destination_to_struct(const ShipLocation& location,
+                                 const ShipDestination& destination,
+                                 ship_struct& out) noexcept {
+  visit_nothrow(overloaded{
+                    [&](const Spaceborne&) {
+                      visit_nothrow(overloaded{
+                                        [&](const NoDestination&) {
+                                          out.whatdest = ScopeLevel::LEVEL_UNIV;
+                                          out.deststar = std::nullopt;
+                                          out.destpnum = std::nullopt;
+                                          out.destshipno = std::nullopt;
+                                        },
+                                        [&](const StarDestination& s) {
+                                          out.whatdest = ScopeLevel::LEVEL_STAR;
+                                          out.deststar = s.star;
+                                          out.destpnum = std::nullopt;
+                                          out.destshipno = std::nullopt;
+                                        },
+                                        [&](const PlanetDestination& p) {
+                                          out.whatdest = ScopeLevel::LEVEL_PLAN;
+                                          out.deststar = p.planet.star();
+                                          out.destpnum = p.planet.planet();
+                                          out.destshipno = std::nullopt;
+                                        },
+                                        [&](const ShipTarget& t) {
+                                          out.whatdest = ScopeLevel::LEVEL_SHIP;
+                                          out.destshipno = t.ship;
+                                        },
+                                    },
+                                    destination);
+                    },
+                    [&](const Landed& landed) {
+                      out.whatdest = ScopeLevel::LEVEL_PLAN;
+                      out.destshipno = std::nullopt;
+                      if (!out.deststar) {
+                        out.deststar = landed.planet.star();
+                        out.destpnum = landed.planet.planet();
+                      }
+                    },
+                    [&](const Moored&) {
+                      out.whatdest = ScopeLevel::LEVEL_SHIP;
+                      out.deststar = std::nullopt;
+                      out.destpnum = std::nullopt;
+                    },
+                    [&](const Berthed&) {
+                      out.whatdest = ScopeLevel::LEVEL_SHIP;
+                      out.deststar = std::nullopt;
+                      out.destpnum = std::nullopt;
+                    },
+                },
+                location);
+}
+
 ship_size_t calculate_hull_size(const HullSpec& spec) noexcept {
   const double calculated =
       1.0 + SIZE_GUNS * static_cast<double>(spec.primary_guns) +
@@ -277,9 +421,12 @@ void Ship::validate_spatial_invariants() const {
           },
       },
       location_);
-  ship_detail::validate_scope_target(data_.whatdest, data_.deststar,
-                                     data_.destpnum, destshipno(),
-                                     "Ship whatdest");
+  ship_detail::require_valid_destination(destination_);
+  if (!std::holds_alternative<Spaceborne>(location_) &&
+      !std::holds_alternative<NoDestination>(destination_)) {
+    throw std::invalid_argument(
+        "Non-spaceborne ship must not carry a navigation destination");
+  }
 }
 
 void Ship::validate_subclass_invariants() const {

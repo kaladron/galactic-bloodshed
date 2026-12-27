@@ -61,6 +61,12 @@ void validate_scope_target(ScopeLevel level, std::optional<starnum_t> star,
 [[nodiscard]] ShipLocation location_from_struct(const ship_struct& data);
 void write_location_to_struct(const ShipLocation& location,
                               ship_struct& out) noexcept;
+void require_valid_destination(const ShipDestination& destination);
+[[nodiscard]] ShipDestination
+destination_from_struct(const ShipLocation& location, const ship_struct& data);
+void write_destination_to_struct(const ShipLocation& location,
+                                 const ShipDestination& destination,
+                                 ship_struct& out) noexcept;
 
 }  // namespace ship_detail
 
@@ -74,12 +80,14 @@ protected:
 
 private:
   ShipLocation location_{Spaceborne{DeepSpace{}}};
+  ShipDestination destination_{NoDestination{}};
 
 protected:
   [[nodiscard]] ship_struct to_struct() const {
     ship_struct out = data_;
     ship_detail::ensure_valid_special_data(out.type, out.owner, out.special);
     ship_detail::write_location_to_struct(location_, out);
+    ship_detail::write_destination_to_struct(location_, destination_, out);
     return out;
   }
 
@@ -89,16 +97,19 @@ protected:
   }
   explicit Ship(ship_struct in)
       : data_(std::move(in)),
-        location_(ship_detail::location_from_struct(data_)) {
+        location_(ship_detail::location_from_struct(data_)),
+        destination_(ship_detail::destination_from_struct(location_, data_)) {
     validate_ship_type(data_.type);
     validate_ship_type(data_.build_type, "Ship build_type");
     if (!std::holds_alternative<Berthed>(location_)) {
       data_.storbits = std::nullopt;
       data_.pnumorbits = std::nullopt;
     }
-    if (std::holds_alternative<Berthed>(location_) ||
-        std::holds_alternative<Moored>(location_)) {
-      data_.destshipno = std::nullopt;
+    data_.whatdest = ScopeLevel::LEVEL_UNIV;
+    data_.destshipno = std::nullopt;
+    if (!std::holds_alternative<ShipTarget>(destination_)) {
+      data_.deststar = std::nullopt;
+      data_.destpnum = std::nullopt;
     }
     if (std::holds_alternative<std::monostate>(data_.special)) {
       ship_detail::ensure_valid_special_data(data_.type, data_.owner,
@@ -274,18 +285,21 @@ public:
 
   // Ship references
   [[nodiscard]] std::optional<shipnum_t> destshipno() const noexcept {
-    return visit_nothrow(
-        overloaded{
-            [this](const Spaceborne&) { return data_.destshipno; },
-            [this](const Landed&) { return data_.destshipno; },
-            [](const Moored& m) -> std::optional<shipnum_t> {
-              return m.partner;
-            },
-            [](const Berthed& b) -> std::optional<shipnum_t> {
-              return b.carrier;
-            },
-        },
-        location_);
+    return visit_nothrow(overloaded{
+                             [this](const Spaceborne&) {
+                               return ::destination_ship(destination_);
+                             },
+                             [](const Landed&) -> std::optional<shipnum_t> {
+                               return std::nullopt;
+                             },
+                             [](const Moored& m) -> std::optional<shipnum_t> {
+                               return m.partner;
+                             },
+                             [](const Berthed& b) -> std::optional<shipnum_t> {
+                               return b.carrier;
+                             },
+                         },
+                         location_);
   }
 
   // Stats
@@ -665,9 +679,12 @@ public:
     return true;
   }
 
-  // Location
+  // Location and destination
   [[nodiscard]] constexpr const ShipLocation& location() const noexcept {
     return location_;
+  }
+  [[nodiscard]] constexpr const ShipDestination& destination() const noexcept {
+    return destination_;
   }
 
   [[nodiscard]] starnum_t storbits() const noexcept {
@@ -687,17 +704,60 @@ public:
   }
 
   [[nodiscard]] starnum_t deststar() const noexcept {
-    return data_.deststar.value_or(0);
+    return destination_star().value_or(0);
   }
   [[nodiscard]] std::optional<starnum_t> destination_star() const noexcept {
-    return data_.deststar;
+    return visit_nothrow(
+        overloaded{
+            [this](const Spaceborne&) -> std::optional<starnum_t> {
+              if (const auto star = ::destination_star(destination_)) {
+                return star;
+              }
+              return std::holds_alternative<ShipTarget>(destination_)
+                         ? data_.deststar
+                         : std::nullopt;
+            },
+            [this](const Landed& l) -> std::optional<starnum_t> {
+              return data_.deststar ? data_.deststar
+                                    : std::optional<starnum_t>{l.planet.star()};
+            },
+            [](const Moored&) -> std::optional<starnum_t> {
+              return std::nullopt;
+            },
+            [](const Berthed&) -> std::optional<starnum_t> {
+              return std::nullopt;
+            },
+        },
+        location_);
   }
 
   [[nodiscard]] planetnum_t destpnum() const noexcept {
-    return data_.destpnum.value_or(0);
+    return destination_planet().value_or(0);
   }
   [[nodiscard]] std::optional<planetnum_t> destination_planet() const noexcept {
-    return data_.destpnum;
+    return visit_nothrow(
+        overloaded{
+            [this](const Spaceborne&) -> std::optional<planetnum_t> {
+              if (const auto planet = ::destination_planet(destination_)) {
+                return planet->planet();
+              }
+              return std::holds_alternative<ShipTarget>(destination_)
+                         ? data_.destpnum
+                         : std::nullopt;
+            },
+            [this](const Landed& l) -> std::optional<planetnum_t> {
+              return data_.deststar
+                         ? data_.destpnum
+                         : std::optional<planetnum_t>{l.planet.planet()};
+            },
+            [](const Moored&) -> std::optional<planetnum_t> {
+              return std::nullopt;
+            },
+            [](const Berthed&) -> std::optional<planetnum_t> {
+              return std::nullopt;
+            },
+        },
+        location_);
   }
 
   [[nodiscard]] planetnum_t pnumorbits() const noexcept {
@@ -719,8 +779,17 @@ public:
     return PlanetId::try_from(storbits(), pnumorbits());
   }
 
-  [[nodiscard]] ScopeLevel whatdest() const noexcept {
-    return data_.whatdest;
+  [[nodiscard]] constexpr ScopeLevel whatdest() const noexcept {
+    return visit_nothrow(
+        overloaded{
+            [this](const Spaceborne&) {
+              return destination_scope(destination_);
+            },
+            [](const Landed&) { return ScopeLevel::LEVEL_PLAN; },
+            [](const Moored&) { return ScopeLevel::LEVEL_SHIP; },
+            [](const Berthed&) { return ScopeLevel::LEVEL_SHIP; },
+        },
+        location_);
   }
 
   // Combat
@@ -1196,12 +1265,11 @@ public:
   void land_on_planet(starnum_t star, planetnum_t planet) {
     const PlanetId pid{star, planet};
     location_ = Landed{.planet = pid, .sector = data_.land_coords};
+    destination_ = NoDestination{};
     data_.storbits = std::nullopt;
     data_.pnumorbits = std::nullopt;
-    data_.whatdest = ScopeLevel::LEVEL_PLAN;
-    data_.deststar = pid.star();
-    data_.destpnum = pid.planet();
-    data_.destshipno = std::nullopt;
+    data_.deststar = std::nullopt;
+    data_.destpnum = std::nullopt;
     data_.hyper_drive.on = false;
   }
 
@@ -1232,10 +1300,11 @@ public:
     const auto star = orbited_star();
     const auto planet = orbited_planet();
     location_ = Berthed{.carrier = carrier};
+    destination_ = NoDestination{};
     data_.storbits = star;
     data_.pnumorbits = planet;
-    data_.destshipno = std::nullopt;
-    data_.whatdest = ScopeLevel::LEVEL_SHIP;
+    data_.deststar = std::nullopt;
+    data_.destpnum = std::nullopt;
     data_.hyper_drive.on = false;
   }
 
@@ -1244,13 +1313,9 @@ public:
   void dock_into_carrier(const Ship& carrier) {
     const auto star = carrier.orbited_star();
     const auto planet = carrier.orbited_planet();
-    const auto dest_star = carrier.data_.deststar;
-    const auto dest_planet = carrier.data_.destpnum;
     dock_into_carrier(carrier.number());
     data_.storbits = star;
     data_.pnumorbits = planet;
-    data_.deststar = dest_star;
-    data_.destpnum = dest_planet;
   }
 
   /// Synchronizes a berthed ship's enclosing celestial coordinates and surface
@@ -1316,8 +1381,8 @@ public:
 
   /// Whether the ship has an active navigation destination (star, planet, or
   /// ship).
-  [[nodiscard]] bool has_destination() const noexcept {
-    return data_.whatdest != ScopeLevel::LEVEL_UNIV;
+  [[nodiscard]] constexpr bool has_destination() const noexcept {
+    return !std::holds_alternative<NoDestination>(destination_);
   }
 
   /// Whether this ship retains its planetary destination upon arriving within
@@ -1328,62 +1393,59 @@ public:
   }
 
   /// Whether the ship has a celestial navigation destination (star or planet).
-  [[nodiscard]] bool has_celestial_destination() const noexcept {
-    return data_.whatdest == ScopeLevel::LEVEL_STAR ||
-           data_.whatdest == ScopeLevel::LEVEL_PLAN;
+  [[nodiscard]] constexpr bool has_celestial_destination() const noexcept {
+    return std::holds_alternative<StarDestination>(destination_) ||
+           std::holds_alternative<PlanetDestination>(destination_);
   }
 
-  /// Clears any active navigation destination, returning whatdest to LEVEL_UNIV
-  /// and clearing destshipno and any active hyperdrive jump order. If
-  /// spaceborne and moored to another ship, clears moored state cleanly; no-op
-  /// on carrier berth (`Berthed`).
+  /// Clears any active navigation destination and any active hyperdrive jump
+  /// order. Unmoors if spaceborne-moored; no-op when `Berthed` or `Landed`.
   void clear_destination() noexcept {
     if (!release_destination_dock()) return;
-    data_.whatdest = ScopeLevel::LEVEL_UNIV;
+    destination_ = NoDestination{};
     data_.deststar = std::nullopt;
     data_.destpnum = std::nullopt;
-    data_.destshipno = std::nullopt;
     data_.hyper_drive.on = false;
+  }
+
+  /// Sets the navigation destination from a `ShipDestination`, disabling any
+  /// active hyperdrive jump order for `NoDestination` or `ShipTarget`.
+  /// Validates positive target IDs before mutating; unmoors if moored; no-op
+  /// when `Berthed` or `Landed`.
+  void set_destination(ShipDestination dest) {
+    ship_detail::require_valid_destination(dest);
+    if (!release_destination_dock()) return;
+    destination_ = dest;
+    data_.deststar = std::nullopt;
+    data_.destpnum = std::nullopt;
+    if (std::holds_alternative<NoDestination>(destination_) ||
+        std::holds_alternative<ShipTarget>(destination_)) {
+      data_.hyper_drive.on = false;
+    }
   }
 
   /// Sets navigation destination to a star system, clearing any planet or ship
-  /// destination. Unmoors if spaceborne-moored; preserves enclosing carrier
-  /// berth if docked inside a hangar.
-  void set_star_destination(starnum_t star) noexcept {
-    if (!release_destination_dock()) return;
-    data_.whatdest = ScopeLevel::LEVEL_STAR;
-    data_.deststar = star;
-    data_.destpnum = std::nullopt;
-    data_.destshipno = std::nullopt;
+  /// destination. Unmoors if moored; no-op when `Berthed` or `Landed`.
+  void set_star_destination(starnum_t star) {
+    set_destination(StarDestination{star});
   }
 
   /// Sets navigation destination to a planet, clearing any ship destination.
-  /// Unmoors if spaceborne-moored; preserves enclosing carrier berth if docked
-  /// inside a hangar.
-  void set_planet_destination(starnum_t star, planetnum_t planet) noexcept {
-    if (!release_destination_dock()) return;
-    data_.whatdest = ScopeLevel::LEVEL_PLAN;
-    data_.deststar = star;
-    data_.destpnum = planet;
-    data_.destshipno = std::nullopt;
+  /// Unmoors if moored; no-op when `Berthed` or `Landed`.
+  void set_planet_destination(starnum_t star, planetnum_t planet) {
+    set_destination(PlanetDestination{PlanetId{star, planet}});
   }
 
   /// Sets navigation destination to follow or intercept another ship, disabling
-  /// any active hyperdrive jump order. Unmoors if spaceborne-moored; preserves
-  /// enclosing carrier berth if docked inside a hangar.
-  void set_ship_destination(shipnum_t target_ship) noexcept {
-    if (!release_destination_dock()) return;
-    data_.whatdest = ScopeLevel::LEVEL_SHIP;
-    data_.deststar = std::nullopt;
-    data_.destpnum = std::nullopt;
-    data_.destshipno = target_ship;
-    data_.hyper_drive.on = false;
+  /// any active hyperdrive jump order. Unmoors if moored; no-op when `Berthed`
+  /// or `Landed`.
+  void set_ship_destination(shipnum_t target_ship) {
+    set_destination(ShipTarget{target_ship});
   }
 
   /// Sets navigation destination from a ScopeLevel and target IDs.
-  void
-  set_destination(ScopeLevel level, starnum_t snum, planetnum_t pnum,
-                  std::optional<shipnum_t> shipno = std::nullopt) noexcept {
+  void set_destination(ScopeLevel level, starnum_t snum, planetnum_t pnum,
+                       std::optional<shipnum_t> shipno = std::nullopt) {
     switch (level) {
       case ScopeLevel::LEVEL_STAR:
         set_star_destination(snum);
@@ -2397,40 +2459,39 @@ private:
 
   void dock_with_ship(OrbitalFrame frame, shipnum_t other_ship) noexcept {
     location_ = Moored{.frame = frame, .partner = other_ship};
+    destination_ = NoDestination{};
     data_.storbits = std::nullopt;
     data_.pnumorbits = std::nullopt;
-    data_.destshipno = std::nullopt;
-    data_.whatdest = ScopeLevel::LEVEL_SHIP;
+    data_.deststar = std::nullopt;
+    data_.destpnum = std::nullopt;
     data_.hyper_drive.on = false;
   }
 
   void enter_spaceborne(OrbitalFrame frame) noexcept {
-    const bool was_docked = std::holds_alternative<Berthed>(location_) ||
-                            std::holds_alternative<Moored>(location_);
+    const bool was_spaceborne = std::holds_alternative<Spaceborne>(location_);
     location_ = Spaceborne{frame};
     data_.storbits = std::nullopt;
     data_.pnumorbits = std::nullopt;
-    if (was_docked) {
-      data_.destshipno = std::nullopt;
-      if (data_.whatdest == ScopeLevel::LEVEL_SHIP) {
-        clear_destination();
-      }
+    if (!was_spaceborne) {
+      destination_ = NoDestination{};
+      data_.deststar = std::nullopt;
+      data_.destpnum = std::nullopt;
     }
   }
 
   void launch_into_frame(OrbitalFrame frame) noexcept {
     location_ = Spaceborne{frame};
+    destination_ = NoDestination{};
     data_.storbits = std::nullopt;
     data_.pnumorbits = std::nullopt;
-    data_.destshipno = std::nullopt;
-    data_.whatdest = ScopeLevel::LEVEL_UNIV;
     data_.deststar = std::nullopt;
     data_.destpnum = std::nullopt;
     data_.hyper_drive.on = false;
   }
 
   [[nodiscard]] bool release_destination_dock() noexcept {
-    if (std::holds_alternative<Berthed>(location_)) {
+    if (std::holds_alternative<Berthed>(location_) ||
+        std::holds_alternative<Landed>(location_)) {
       return false;
     }
     if (const auto* moored = std::get_if<Moored>(&location_)) {

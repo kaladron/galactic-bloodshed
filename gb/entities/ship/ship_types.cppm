@@ -137,6 +137,95 @@ unberthed_frame(const ShipLocation& location) noexcept {
       location);
 }
 
+/// \brief No active navigation destination.
+export struct NoDestination {
+  [[nodiscard]] constexpr bool
+  operator==(const NoDestination&) const noexcept = default;
+};
+
+/// \brief Navigation destination targeting a star system.
+export struct StarDestination {
+  starnum_t star{0};  ///< 1-based destination star ID (`>= 1`)
+
+  [[nodiscard]] constexpr bool
+  operator==(const StarDestination&) const noexcept = default;
+};
+
+/// \brief Navigation destination targeting a planet.
+export struct PlanetDestination {
+  PlanetId planet;
+
+  [[nodiscard]] constexpr bool
+  operator==(const PlanetDestination&) const noexcept = default;
+};
+
+/// \brief Navigation destination following or intercepting another ship.
+export struct ShipTarget {
+  shipnum_t ship{0};  ///< 1-based target ship ID (`>= 1`)
+
+  [[nodiscard]] constexpr bool
+  operator==(const ShipTarget&) const noexcept = default;
+};
+
+/// \brief Active navigation destination of a `Spaceborne` ship.
+export using ShipDestination =
+    std::variant<NoDestination, StarDestination, PlanetDestination, ShipTarget>;
+
+/// \brief Maps a `ShipDestination` to its legacy `ScopeLevel` discriminator.
+export [[nodiscard]] constexpr ScopeLevel
+destination_scope(const ShipDestination& destination) noexcept {
+  return visit_nothrow(
+      overloaded{
+          [](const NoDestination&) { return ScopeLevel::LEVEL_UNIV; },
+          [](const StarDestination&) { return ScopeLevel::LEVEL_STAR; },
+          [](const PlanetDestination&) { return ScopeLevel::LEVEL_PLAN; },
+          [](const ShipTarget&) { return ScopeLevel::LEVEL_SHIP; },
+      },
+      destination);
+}
+
+/// \brief Returns the destination star ID for `StarDestination` or
+/// `PlanetDestination`, or `std::nullopt` otherwise.
+export [[nodiscard]] constexpr std::optional<starnum_t>
+destination_star(const ShipDestination& destination) noexcept {
+  return visit_nothrow(
+      overloaded{
+          [](const NoDestination&) -> std::optional<starnum_t> {
+            return std::nullopt;
+          },
+          [](const StarDestination& s) -> std::optional<starnum_t> {
+            return s.star;
+          },
+          [](const PlanetDestination& p) -> std::optional<starnum_t> {
+            return p.planet.star();
+          },
+          [](const ShipTarget&) -> std::optional<starnum_t> {
+            return std::nullopt;
+          },
+      },
+      destination);
+}
+
+/// \brief Returns the destination `PlanetId` for `PlanetDestination`, or
+/// `std::nullopt` otherwise.
+export [[nodiscard]] constexpr std::optional<PlanetId>
+destination_planet(const ShipDestination& destination) noexcept {
+  if (const auto* p = std::get_if<PlanetDestination>(&destination)) {
+    return p->planet;
+  }
+  return std::nullopt;
+}
+
+/// \brief Returns the target ship ID for `ShipTarget`, or `std::nullopt`
+/// otherwise.
+export [[nodiscard]] constexpr std::optional<shipnum_t>
+destination_ship(const ShipDestination& destination) noexcept {
+  if (const auto* t = std::get_if<ShipTarget>(&destination)) {
+    return t->ship;
+  }
+  return std::nullopt;
+}
+
 /// \brief Commodity and personnel cargo types transferable between ships.
 export enum class ShipCargoType : std::uint8_t {
   Resource,

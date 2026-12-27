@@ -1796,7 +1796,8 @@ void test_build_automated_waste_can() {
   test::expect_eq(ship->tech(), race.tech());
   test::expect_eq(ship->shipclass(), "Standard");
   test::expect_eq(ship->build_cost(), toxwc_cost);
-  test::expect_true(ship->docked());
+  test::expect_true(ship->is_landed());
+  test::expect_false(ship->is_spaceborne());
   test::expect_true(smap.in_bounds(ship->land_coords()));
   test::expect_eq(ship->as<ToxicWasteShip>()->toxic_level(),
                   static_cast<unsigned char>(TOXMAX));

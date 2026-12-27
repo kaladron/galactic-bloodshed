@@ -539,7 +539,7 @@ bool compute_governed_status(const Race& race, EntityManager& entity_manager) {
   }
 
   const auto& gov_ship = *entity_manager.peek_ship(*gov_ship_id);
-  if (!gov_ship.docked()) {
+  if (gov_ship.is_spaceborne()) {
     return false;
   }
 

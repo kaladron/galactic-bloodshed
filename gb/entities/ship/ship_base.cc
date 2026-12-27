@@ -550,7 +550,7 @@ bool Ship::prepare_for_flight(bool update, double race_mass) {
   /* repair radiation & check mobility */
   set_active(process_radiation(update, race_mass));
 
-  if (!popn() && max_crew_capacity() && !docked()) {
+  if (!popn() && max_crew_capacity() && is_spaceborne()) {
     clear_destination();
   }
 

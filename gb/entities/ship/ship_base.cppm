@@ -846,9 +846,6 @@ public:
   [[nodiscard]] DockState dock_state() const noexcept {
     return data_.dock_state;
   }
-  [[nodiscard]] bool docked() const noexcept {
-    return data_.dock_state != DockState::Spaceborne;
-  }
 
   [[nodiscard]] bool notified() const noexcept {
     return data_.notified;
@@ -1059,7 +1056,7 @@ public:
   // DOMAIN QUERIES & COMPUTED PROPERTIES
   // =========================================================================
 
-  /// Whether ship is currently docked inside another ship (mothership/carrier).
+  /// Whether ship is docked inside a carrier hangar or moored to another ship.
   [[nodiscard]] bool is_docked() const noexcept {
     return data_.dock_state == DockState::Docked;
   }

@@ -80,12 +80,12 @@ void test_dock_happy_paths_and_json_presentation() {
   const auto* s2 = ctx.em.peek_ship(2);
   test::expect_true(s1 != nullptr);
   test::expect_true(s2 != nullptr);
-  test::expect_eq(s1->docked(), 1);
+  test::expect_false(s1->is_spaceborne());
   test::expect_true(s1->is_docked());
   test::expect_false(s1->is_landed());
   test::expect_eq(s1->whatdest(), ScopeLevel::LEVEL_SHIP);
   test::expect_eq(s1->destshipno(), 2);
-  test::expect_eq(s2->docked(), 1);
+  test::expect_false(s2->is_spaceborne());
   test::expect_true(s2->is_docked());
   test::expect_false(s2->is_landed());
   test::expect_eq(s2->whatdest(), ScopeLevel::LEVEL_SHIP);

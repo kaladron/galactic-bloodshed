@@ -73,7 +73,7 @@ export enum class ActiveBattery : std::uint8_t {
 export enum class DockState : std::uint8_t {
   Spaceborne = 0,  ///< Orbiting or moving through space
   Landed = 1,      ///< Landed on a planetary surface
-  Docked = 2,      ///< Docked inside a carrier ship's hangar
+  Docked = 2,      ///< Docked in a carrier hangar or moored to another ship
 };
 
 /// \brief Commodity and personnel cargo types transferable between ships.

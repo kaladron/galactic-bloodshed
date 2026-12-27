@@ -1132,7 +1132,6 @@ void test_dock_state_transitions() {
   test::expect_true(ship.is_spaceborne());
   test::expect_false(ship.is_landed());
   test::expect_false(ship.is_docked());
-  test::expect_false(ship.docked());
   test::expect_false(ship.carrier_id().has_value());
 
   // Transition to Landed
@@ -1141,7 +1140,6 @@ void test_dock_state_transitions() {
   test::expect_false(ship.is_spaceborne());
   test::expect_true(ship.is_landed());
   test::expect_false(ship.is_docked());
-  test::expect_true(ship.docked());
   test::expect_eq(ship.whatorbits(), ScopeLevel::LEVEL_PLAN);
   test::expect_eq(ship.whatdest(), ScopeLevel::LEVEL_PLAN);
   test::expect_false(ship.carrier_id().has_value());
@@ -1153,7 +1151,6 @@ void test_dock_state_transitions() {
   test::expect_false(ship.is_spaceborne());
   test::expect_false(ship.is_landed());
   test::expect_true(ship.is_docked());
-  test::expect_true(ship.docked());
   test::expect_eq(test::require_value(ship.carrier_id()), carrier_no);
   test::expect_eq(ship.destshipno(), carrier_no);
   test::expect_eq(ship.whatorbits(), ScopeLevel::LEVEL_SHIP);
@@ -1165,7 +1162,6 @@ void test_dock_state_transitions() {
   test::expect_true(ship.is_spaceborne());
   test::expect_false(ship.is_landed());
   test::expect_false(ship.is_docked());
-  test::expect_false(ship.docked());
   test::expect_false(ship.carrier_id().has_value());
   test::expect_eq(ship.destshipno(), std::nullopt);
   test::expect_eq(ship.whatorbits(), ScopeLevel::LEVEL_STAR);
@@ -1185,7 +1181,6 @@ void test_dock_state_transitions() {
   test::expect_true(ship.is_docked());
   test::expect_false(ship.is_landed());
   test::expect_false(ship.is_spaceborne());
-  test::expect_true(ship.docked());
   // whatorbits remains LEVEL_PLAN (orbital frame is preserved!)
   test::expect_eq(ship.whatorbits(), ScopeLevel::LEVEL_PLAN);
   test::expect_eq(ship.whatdest(), ScopeLevel::LEVEL_SHIP);
@@ -1199,6 +1194,7 @@ void test_dock_state_transitions() {
   test::expect_eq(ship.dock_state(), DockState::Spaceborne);
   test::expect_true(ship.is_spaceborne());
   test::expect_false(ship.is_docked());
+  test::expect_false(ship.is_landed());
   test::expect_eq(ship.whatorbits(), ScopeLevel::LEVEL_PLAN);
   test::expect_eq(ship.destshipno(), std::nullopt);
   test::expect_eq(ship.whatdest(), ScopeLevel::LEVEL_UNIV);

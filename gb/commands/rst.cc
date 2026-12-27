@@ -186,7 +186,7 @@ RstGeneralRow build_general_row(EntityManager& em, const Ship& s) {
       .mounted = s.mounted(),
       .speed = s.speed(),
       .orbits = dispshiploc_brief(em, s),
-      .docked = s.docked(),
+      .docked = !s.is_spaceborne(),
       .whatdest = s.whatdest(),
       .dest_shipno = s.destshipno(),
       .land_coords = s.land_coords(),

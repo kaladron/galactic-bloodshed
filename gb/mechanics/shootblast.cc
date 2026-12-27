@@ -378,7 +378,7 @@ ship_disposition(const Ship& ship) {
   bool evade = false;
   speed_t speed = 0;
   ship_size_t body = ship.size();
-  if (ship.active() && !ship.docked() &&
+  if (ship.active() && ship.is_spaceborne() &&
       (ship.has_destination() || ship.navigate().on)) {
     evade = ship.protect().evade;
     speed = ship.speed();
@@ -687,7 +687,7 @@ detonate_ship_mine(EntityManager& entity_manager, Ship& ship) {
   if (!ship.on()) {
     return std::unexpected(DetonateError::NotActivated);
   }
-  if (ship.docked()) {
+  if (!ship.is_spaceborne()) {
     return std::unexpected(DetonateError::DockedOrLanded);
   }
   auto report = domine(ship, /*detonate=*/true, entity_manager);
@@ -746,7 +746,7 @@ void apply_ship_kill_morale(EntityManager& em, player_t destroyer,
     });
     return;
   }
-  if (!ship.docked() && ship.max_crew_capacity()) {
+  if (ship.is_spaceborne() && ship.max_crew_capacity()) {
     em.mutate_race(ship.owner(), [&](Race& victim) {
       const auto loss =
           std::mul_sat<long>(2, std::saturate_cast<long>(ship.build_cost()));

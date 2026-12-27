@@ -297,7 +297,7 @@ ShipTacticalItem::build_target_entry(GameObj& g, TacticalContext& ctx,
   bool tev = false;
   speed_t tspeed = 0;
   if ((s.whatdest() != ScopeLevel::LEVEL_UNIV || s.navigate().on) &&
-      !s.docked() && s.active()) {
+      s.is_spaceborne() && s.active()) {
     tspeed = s.speed();
     tev = s.protect().evade;
   }
@@ -354,7 +354,7 @@ TacticalParams ShipTacticalItem::get_tactical_params(const Race&) const {
   };
 
   if ((s.whatdest() != ScopeLevel::LEVEL_UNIV || s.navigate().on) &&
-      !s.docked() && s.active()) {
+      s.is_spaceborne() && s.active()) {
     params.fspeed = s.speed();
     params.fev = s.protect().evade;
   }

@@ -132,7 +132,7 @@ int main() {
   test::expect_false(retrieved->mode());
   test::expect_false(retrieved->bombard());
   test::expect_false(retrieved->mounted());
-  test::expect_false(retrieved->docked());
+  test::expect_true(retrieved->is_spaceborne());
   test::expect_eq(retrieved->dock_state(), DockState::Spaceborne);
   test::expect_eq(retrieved->retaliate(), 5U);
   test::expect_eq(retrieved->primary_battery().count(), 6U);

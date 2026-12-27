@@ -1888,6 +1888,42 @@ void test_entity_manager_find_methods() {
                "  ✓ EntityManager find_* lookups verified successfully");
 }
 
+void test_entity_manager_next_available_player_id() {
+  std::println(std::cout, "Test: EntityManager next_available_player_id");
+  Database db(":memory:");
+  initialize_schema(db);
+  EntityManager em(db);
+
+  // Empty database starts at player 1
+  test::expect_eq(em.next_available_player_id(), player_t{1});
+
+  // Populated and gapped IDs advance monotonically
+  (void)em.create_race(make_test_race({.player = 1, .name = "Deity"}));
+  test::expect_eq(em.next_available_player_id(), player_t{2});
+
+  (void)em.create_race(make_test_race({.player = 5, .name = "Gapped"}));
+  test::expect_eq(em.next_available_player_id(), player_t{6});
+
+  // create_race() with player_id == 0 delegates to next_available_player_id()
+  const auto auto_id =
+      em.create_race(make_test_race({.player = 0, .name = "Auto"}))
+          ->player_id();
+  test::expect_eq(auto_id, player_t{6});
+  test::expect_eq(em.next_available_player_id(), player_t{7});
+
+  // Exhausting player_t throws std::overflow_error instead of wrapping
+  const player_t max_id{std::numeric_limits<player_t::value_type>::max()};
+  (void)em.create_race(make_test_race({.player = max_id, .name = "Max"}));
+  test::expect_throws<std::overflow_error>(
+      [&] { (void)em.next_available_player_id(); });
+  test::expect_throws<std::overflow_error>([&] {
+    (void)em.create_race(make_test_race({.player = 0, .name = "Overflow"}));
+  });
+
+  std::println(std::cout,
+               "  ✓ EntityManager next_available_player_id verified");
+}
+
 int main() {
   test_entity_manager_basic();
   test_entity_manager_caching();
@@ -1920,6 +1956,7 @@ int main() {
   test_entity_manager_create_and_seed_gateways();
   test_entity_manager_retired_ships();
   test_entity_manager_find_methods();
+  test_entity_manager_next_available_player_id();
 
   static_assert(std::same_as<decltype(std::declval<EntityManager&>().find_race(
                                  player_t{1})),

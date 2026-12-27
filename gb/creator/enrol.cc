@@ -108,7 +108,7 @@ int main(int argc, char* argv[]) {
   }
 
   // Interactive quick-start enrollment wizard
-  player_t Playernum{entity_manager.max_race_player().value + 1};
+  player_t Playernum = entity_manager.next_available_player_id();
 
   std::println(std::cout, "There is still space for player {}.", Playernum);
 

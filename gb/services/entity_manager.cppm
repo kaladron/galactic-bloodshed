@@ -659,6 +659,9 @@ public:
   commodnum_t next_available_commod_id();
   shipnum_t next_available_ship_number();
   starnum_t next_available_star_id();
+  /// Returns the next monotonic 1-based player ID; throws std::overflow_error
+  /// if the player_t range is exhausted.
+  [[nodiscard]] player_t next_available_player_id();
 
   // Count and ID boundary methods (for queries and iteration)
   commodnum_t max_commod_id();

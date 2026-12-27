@@ -372,7 +372,7 @@ scrap_single_ship(EntityManager& em, Ship& s, const Race& race) {
       return std::unexpected(ScrapError::OtherShipNotDocked);
     }
     const Ship& s2 = *em.peek_ship(*dest_id);
-    if (!s2.docked() || s2.destshipno() != s.number()) {
+    if (!s2.is_docked() || s2.destshipno() != s.number()) {
       return std::unexpected(ScrapError::OtherShipNotDocked);
     }
   }
@@ -389,7 +389,7 @@ scrap_single_ship(EntityManager& em, Ship& s, const Race& race) {
   ScrapShipResult result{
       .ship_display = std::format("{}", s),
       .was_landed = s.is_landed(),
-      .reclaimed = s.docked(),
+      .reclaimed = !s.is_spaceborne(),
   };
 
   if (const auto* tox = s.as<ToxicWasteShip>()) {
@@ -416,7 +416,7 @@ scrap_single_ship(EntityManager& em, Ship& s, const Race& race) {
   population_t crewval = s.popn();
   resource_t xtalval = s.crystals() + s.mounted();
 
-  if (s.docked()) {
+  if (!s.is_spaceborne()) {
     result.original_cost = s.effective_cost();
     result.has_resource_stockpile = (s.resource() > 0);
     result.initial_scrap_value = scrapval;

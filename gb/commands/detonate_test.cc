@@ -133,7 +133,7 @@ void test_detonate_domain_errors() {
   ctx.assert_dispatch_rejected(g, "detonate #1");
   test::expect_contains(g.out.str(), "not activated");
 
-  // 4. Mine is docked (docked() == true)
+  // 4. Mine is docked (!is_spaceborne())
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.power_on();
     s.dock_with_ship(2);

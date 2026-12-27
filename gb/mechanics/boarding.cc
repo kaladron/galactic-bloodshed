@@ -195,7 +195,7 @@ resolve_boarding_combat(EntityManager& em, Ship& s, Ship& s2,
 
       report.hyperdrive_deactivated = maneuver_ship_to_target(s, s2, fuel);
 
-      if (s2.docked()) {
+      if (s2.is_docked()) {
         if (auto res = em.unmoor_ships(s2.number()); !res) {
           unmoor_failed = true;
           return;
@@ -243,7 +243,7 @@ std::optional<AssaultError> validate_assault_attacker(const Ship& s,
   if (s.whatorbits() == ScopeLevel::LEVEL_SHIP) {
     return AssaultError{.reason = AssaultErrorReason::ShipLandedOnCarrier};
   }
-  if (s.docked()) {
+  if (!s.is_spaceborne()) {
     return AssaultError{.reason = AssaultErrorReason::ShipAlreadyDocked};
   }
   if (!has_boarding_population(s, what)) {
@@ -343,7 +343,7 @@ dock_single_ship(EntityManager& em, Ship& s, shipnum_t target_id,
         .radiation = s.rad(),
     });
   }
-  if (s.docked()) {
+  if (!s.is_spaceborne()) {
     return std::unexpected(PeacefulDockError{
         .reason = PeacefulDockErrorReason::ShipAlreadyDocked,
         .ship_display = std::format("{}", s),
@@ -374,7 +374,7 @@ dock_single_ship(EntityManager& em, Ship& s, shipnum_t target_id,
         .reason = PeacefulDockErrorReason::NotInSameScope,
     });
   }
-  if (s2->docked()) {
+  if (!s2->is_spaceborne()) {
     return std::unexpected(PeacefulDockError{
         .reason = PeacefulDockErrorReason::TargetAlreadyDocked,
         .abort_loop = true,

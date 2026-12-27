@@ -66,9 +66,9 @@ void test_land_on_planet() {
 
   const auto* s = ctx.em.peek_ship(1);
   test::expect_true(s != nullptr);
-  // Ship should be docked and landed after landing, with hyperdrive disabled
-  // and destination synchronized to the planet
-  test::expect_true(s->docked());
+  // Ship should be landed (not spaceborne) after landing, with hyperdrive
+  // disabled and destination synchronized to the planet
+  test::expect_false(s->is_spaceborne());
   test::expect_true(s->is_landed());
   test::expect_false(s->is_docked());
   test::expect_false(s->hyper_drive().on);
@@ -97,16 +97,16 @@ void test_cannot_land_docked_ship() {
   // First land the ship so it is docked
   ctx.assert_dispatch_success(g, "land #1 5,5", 1);
 
-  // Ship is already docked from first landing
+  // Ship is already landed from first landing
   const auto* s_before = ctx.em.peek_ship(1);
-  bool was_docked = s_before->docked();
+  bool was_spaceborne = s_before->is_spaceborne();
 
   // Try to land again on different coordinates
   ctx.assert_dispatch_rejected(g, "land #1 3,3");
 
   // Should still be at original location
   const auto* s_after = ctx.em.peek_ship(1);
-  test::expect_eq(s_after->docked(), was_docked);
+  test::expect_eq(s_after->is_spaceborne(), was_spaceborne);
 
   ctx.verify_universe_invariants();
 }
@@ -140,7 +140,8 @@ void test_land_on_friendly_carrier() {
 
   const auto* shuttle_after = ctx.em.peek_ship(1);
   test::expect_true(shuttle_after != nullptr);
-  test::expect_true(shuttle_after->docked());
+  test::expect_true(shuttle_after->is_docked());
+  test::expect_false(shuttle_after->is_spaceborne());
   test::expect_eq(shuttle_after->whatorbits(), ScopeLevel::LEVEL_SHIP);
 
   ctx.verify_universe_invariants();

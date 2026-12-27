@@ -343,7 +343,7 @@ void test_tactical_combat_params_and_target_filtering() {
     s1->set_evade(true);
   }
 
-  // Ship 2: Gov 2 active landed firer (docked() == true, speed/evade
+  // Ship 2: Gov 2 active landed firer (!is_spaceborne(), speed/evade
   // suppressed)
   {
     auto s2 = TestShipBuilder(ctx.em, ShipType::OTYPE_AFV)
@@ -358,8 +358,8 @@ void test_tactical_combat_params_and_target_filtering() {
     s2->set_evade(true);
   }
 
-  // Ship 3: Gov 2 spaceborne inactive firer (!docked() && !active(), shows
-  // INACTIVE(rad))
+  // Ship 3: Gov 2 spaceborne inactive firer (is_spaceborne() && !active(),
+  // shows INACTIVE(rad))
   {
     auto s3 = TestShipBuilder(ctx.em, ShipType::STYPE_DESTROYER)
                   .owned_by(player_t{2}, governor_t{2})
@@ -405,7 +405,7 @@ void test_tactical_combat_params_and_target_filtering() {
     s6->set_evade(true);
   }
 
-  // Ship 7: Allied landed target (+, docked() == true, speed/evade suppressed)
+  // Ship 7: Allied landed target (+, !is_spaceborne(), speed/evade suppressed)
   {
     auto s7 = TestShipBuilder(ctx.em, ShipType::OTYPE_AFV)
                   .owned_by(player_t{4}, governor_t{1})
@@ -417,8 +417,8 @@ void test_tactical_combat_params_and_target_filtering() {
     s7->set_evade(true);
   }
 
-  // Ship 8: Neutral spaceborne target (' ') that is inactive (!docked() &&
-  // !active())
+  // Ship 8: Neutral spaceborne target (' ') that is inactive
+  // (is_spaceborne() && !active())
   {
     auto s8 = TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
                   .owned_by(player_t{5}, governor_t{1})

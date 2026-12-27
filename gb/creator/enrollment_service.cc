@@ -185,7 +185,7 @@ Race EnrollmentService::build_race(player_t playernum,
 EnrollmentResult
 EnrollmentService::enroll_player(const RaceEnrollmentSpec& spec) {
   // 1. Assign next player ID
-  player_t playernum{entity_manager_.max_race_player().value + 1};
+  player_t playernum = entity_manager_.next_available_player_id();
 
   // 2. Validate racial specification and point budget
   RacegenEngine engine;

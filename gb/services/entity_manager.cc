@@ -261,9 +261,8 @@ void EntityManager::release_race(player_t player) {
 }
 
 EntityHandle<Race> EntityManager::create_race(const Race& race_data) {
-  player_t player = race_data.player_id() != 0
-                        ? race_data.player_id()
-                        : player_t{max_race_player().value + 1};
+  player_t player = race_data.player_id() != 0 ? race_data.player_id()
+                                               : next_available_player_id();
   Race new_race = race_data;
   new_race.set_player_id(player);
 
@@ -804,6 +803,17 @@ player_t EntityManager::max_race_player() {
   auto ids = storage_->store.list_ids("tbl_race");
   return ids.empty() ? player_t{0}
                      : player_t{static_cast<player_t::value_type>(ids.back())};
+}
+
+player_t EntityManager::next_available_player_id() {
+  static_assert(sizeof(player_t::value_type) < sizeof(std::int64_t),
+                "find_next_available_id adds 1 in 64-bit SQLite integer space");
+  const std::int64_t next = storage_->races.next_available_id();
+  if (!std::in_range<player_t::value_type>(next)) {
+    throw std::overflow_error(
+        std::format("Player ID space exhausted (next={})", next));
+  }
+  return player_t{static_cast<player_t::value_type>(next)};
 }
 
 starnum_t EntityManager::num_stars() {

@@ -69,7 +69,7 @@ SystemCoordinates ship_system_viewport_offset(EntityManager& em, const Ship& s,
  */
 void update_viewport_from_ship(GameObj& g, const Place& where) {
   const auto s = g.entity_manager.find_ship(g.shipno());
-  if (!s || s->docked()) {
+  if (!s || !s->is_spaceborne()) {
     g.set_system_center({0.0, 0.0});
     return;
   }

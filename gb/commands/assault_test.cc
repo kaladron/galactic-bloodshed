@@ -353,7 +353,7 @@ void test_assault_combat_boobytrap_and_unmooring() {
   test::expect_contains(g.out.str(), "Hyper-drive deactivated.");
   test::expect_contains(g.out.str(), "VICTORY! the ship is yours!");
   test::expect_eq(ctx.em.peek_ship(3)->owner(), attacker);
-  test::expect_eq(ctx.em.peek_ship(partner_id)->docked(), 0);
+  test::expect_true(ctx.em.peek_ship(partner_id)->is_spaceborne());
 
   // 3. Boobytrapped unmanned robot ship inflicts boobytrap damage on attacker
   ctx.em.mutate_ship(1, [](Ship& s) {

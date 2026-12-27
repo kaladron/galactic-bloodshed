@@ -15,7 +15,7 @@ Derived conditions are computed dynamically on the entity from ground-truth stat
 | Entity | Method | Description |
 | :--- | :--- | :--- |
 | `Ship` | `ship.dock_state()` | Mutually exclusive docking state (`DockState::{Spaceborne, Landed, Berthed, Moored}`); pair with `carrier_id()`, `moored_ship_id()`, or `docked_host_id()` |
-| `Ship` | `ship.is_landed()` | Whether ship is landed on a planet (`docked && whatdest == LEVEL_PLAN`) |
+| `Ship` | `ship.location()` | Tagged `ShipLocation` (`Spaceborne`, `Moored`, `Landed`, `Berthed`) with payload (`OrbitalFrame`, partner/carrier ID, `PlanetId` + `sector`) |
 | `Ship` | `ship.is_laser_on()` | Whether combat laser is equipped and dialed to fire (`laser && fire_laser > 0`) |
 | `Ship` | `ship.is_overloaded()` | Whether carried cargo, fuel, or crew exceeds capacity limits |
 | `Ship` | `ship.mass()` | Dynamic total mass calculation (chassis + cargo + crew + fuel + crystals) |

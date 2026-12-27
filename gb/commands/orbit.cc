@@ -277,7 +277,8 @@ bool present_orbit_map(CommandArgs args, GameObj& g) {
       if (opts->show_ships) {
         for (const Ship& s :
              ShipList::readonly(g.entity_manager, where.snum, where.pnum)) {
-          if (opts->suppress_id != s.number() && !s.is_landed() &&
+          if (opts->suppress_id != s.number() &&
+              !std::holds_alternative<Landed>(s.location()) &&
               is_ship_visible_to(s, viewer, iq)) {
             if (auto entry = build_ship_entry(g, g.entity_manager, where, s,
                                               race, vp, &p)) {

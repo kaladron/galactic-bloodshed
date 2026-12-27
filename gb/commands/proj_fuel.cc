@@ -81,13 +81,12 @@ resolve_fuel_trip_target(std::optional<std::string_view> dest_arg, GameObj& g,
                          const Ship& ship) {
   double gravity_factor = 0.0;
   std::string plan_buf;
-  if (ship.is_landed() && ship.whatorbits() == ScopeLevel::LEVEL_PLAN) {
-    const auto& p =
-        *g.entity_manager.peek_planet(ship.storbits(), ship.pnumorbits());
-    const auto& star = *g.entity_manager.peek_star(ship.storbits());
+  if (const auto* landed = std::get_if<Landed>(&ship.location())) {
+    const auto& p = *g.entity_manager.peek_planet(landed->planet);
+    const auto& star = *g.entity_manager.peek_star(landed->planet.star());
     gravity_factor = p.gravity();
     plan_buf = std::format("/{}/{}", star.get_name(),
-                           star.get_planet_name(ship.pnumorbits()));
+                           star.get_planet_name(landed->planet.planet()));
   }
 
   Place tmpdest{ship.whatdest(), ship.deststar(), ship.destpnum(),

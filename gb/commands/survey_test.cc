@@ -336,7 +336,7 @@ void test_survey_sector_presence_crystals_and_cloaking() {
   test::expect_contains(g.out.str(), R"("type":"sectors")");
 
   // Add an orbiting probe owned by Imperium: grants planetary presence
-  // via has_sight() while being skipped by !is_landed() in sector ship list
+  // via has_sight() while skipped as not Landed in sector ship list
   TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)
       .owned_by(races.empire, 1)
       .in_planet_orbit(2, 2)

@@ -48,17 +48,17 @@ int main() {
 
     // DockState transitions (Berthed, Landed, Spaceborne, Moored)
     test::expect_eq(ship.dock_state(), DockState::Berthed);
-    test::expect_false(ship.is_landed());
+    test::expect_false(std::holds_alternative<Landed>(ship.location()));
     test::expect_false(std::holds_alternative<Spaceborne>(ship.location()));
 
     ship.land_on_planet(starnum_t{1}, planetnum_t{1});
     test::expect_eq(ship.dock_state(), DockState::Landed);
-    test::expect_true(ship.is_landed());
+    test::expect_true(std::holds_alternative<Landed>(ship.location()));
     test::expect_false(std::holds_alternative<Spaceborne>(ship.location()));
 
     ship.launch_to_orbit();
     test::expect_eq(ship.dock_state(), DockState::Spaceborne);
-    test::expect_false(ship.is_landed());
+    test::expect_false(std::holds_alternative<Landed>(ship.location()));
     test::expect_true(std::holds_alternative<Spaceborne>(ship.location()));
 
     ship.set_number(shipnum_t{1});
@@ -68,7 +68,7 @@ int main() {
     partner_ptr->enter_planet_orbit(starnum_t{1}, planetnum_t{1});
     ship.moor_together(*partner_ptr);
     test::expect_eq(ship.dock_state(), DockState::Moored);
-    test::expect_false(ship.is_landed());
+    test::expect_false(std::holds_alternative<Landed>(ship.location()));
     test::expect_false(std::holds_alternative<Spaceborne>(ship.location()));
 
     // Laser & Hyperdrive

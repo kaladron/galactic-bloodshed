@@ -1282,12 +1282,13 @@ project_sector_grid_view(EntityManager& em, const ScopeContext& viewer,
   // keeping a mortal's own landed ships visible via is_ship_visible_to().
   std::flat_map<Coordinates, std::vector<SectorLandedShipView>> landed_ships;
   for (const Ship& s : ShipList::readonly_on_planet(em, snum, pnum)) {
-    if (!s.is_landed()) continue;
+    const auto* landed = std::get_if<Landed>(&s.location());
+    if (landed == nullptr) continue;
     if (!viewer.can_see(
             is_ship_visible_to(s, viewer.player, false, has_local_sight))) {
       continue;
     }
-    landed_ships[s.land_coords()].push_back(SectorLandedShipView{
+    landed_ships[landed->sector].push_back(SectorLandedShipView{
         .id = s.number(),
         .type_letter = s.type_letter(),
         .owner = s.owner(),

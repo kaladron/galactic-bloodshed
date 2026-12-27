@@ -23,8 +23,9 @@ bool is_mutually_allied(EntityManager& em, const Race& race,
 
 bool is_hostile_defending_afv(EntityManager& em, const Race& attacker_race,
                               const Ship& ship, Coordinates target_coords) {
-  if (ship.type() != ShipType::OTYPE_AFV || !ship.is_landed() ||
-      ship.retal_strength() == 0 || ship.land_coords() != target_coords) {
+  const auto* landed = std::get_if<Landed>(&ship.location());
+  if (ship.type() != ShipType::OTYPE_AFV || landed == nullptr ||
+      ship.retal_strength() == 0 || landed->sector != target_coords) {
     return false;
   }
   return !is_mutually_allied(em, attacker_race, ship.owner());
@@ -684,7 +685,7 @@ validate_walk_afv(EntityManager& em, shipnum_t shipno, player_t player,
     return std::unexpected(
         WalkError{.reason = WalkErrorReason::ShipCannotWalk});
   }
-  if (!ship_peek->is_landed()) {
+  if (!std::holds_alternative<Landed>(ship_peek->location())) {
     return std::unexpected(WalkError{.reason = WalkErrorReason::NotLanded});
   }
   if (!ship_peek->popn()) {

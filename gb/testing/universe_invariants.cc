@@ -239,15 +239,15 @@ void check_single_ship_invariants(
                                        ship.number(), ship.owner().value));
     }
   }
-  if (ship.whatorbits() == ScopeLevel::LEVEL_PLAN && ship.is_landed()) {
+  if (const auto* landed = std::get_if<Landed>(&ship.location())) {
     try {
-      const auto& smap = *em.peek_sectormap(ship.storbits(), ship.pnumorbits());
-      if (!smap.in_bounds(ship.land_coords())) {
+      const auto& smap = *em.peek_sectormap(landed->planet);
+      if (!smap.in_bounds(landed->sector)) {
         violations.push_back(std::format(
             "Landed ship #{} has out-of-bounds land_coords ({}, {}) on "
             "planet ({}, {})",
-            ship.number(), ship.land_coords().x, ship.land_coords().y,
-            ship.storbits(), ship.pnumorbits()));
+            ship.number(), landed->sector.x, landed->sector.y,
+            landed->planet.star(), landed->planet.planet()));
       }
     } catch (const EntityNotFoundError&) {
     }

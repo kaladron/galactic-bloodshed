@@ -636,9 +636,10 @@ detonate_mine_against_planet(Ship& mine, EntityManager& entity_manager) {
       mine.storbits(), mine.pnumorbits(), [&](Planet& planet) {
         entity_manager.mutate_sectormap(
             mine.storbits(), mine.pnumorbits(), [&](SectorMap& smap) {
+              const auto* landed = std::get_if<Landed>(&mine.location());
               const Coordinates target_coords =
-                  mine.is_landed() ? mine.land_coords()
-                                   : smap.get_random().coords();
+                  landed != nullptr ? landed->sector
+                                    : smap.get_random().coords();
 
               result_opt = shoot_ship_to_planet(
                   entity_manager, mine, planet, mine.destruct_power(),

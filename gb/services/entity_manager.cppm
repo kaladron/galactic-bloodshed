@@ -315,7 +315,7 @@ export struct ShipContactSnapshot {
         .pnum = (orbit_level == ScopeLevel::LEVEL_PLAN) ? ship.pnumorbits()
                                                         : planetnum_t{0},
         .type = ship.type(),
-        .landed = ship.is_landed(),
+        .landed = std::holds_alternative<Landed>(ship.location()),
     };
   }
 

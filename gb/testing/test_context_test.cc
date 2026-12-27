@@ -273,7 +273,7 @@ void test_test_ship_builder() {
   test::expect_eq(lander->whatorbits(), ScopeLevel::LEVEL_PLAN);
   test::expect_eq(lander->storbits(), starnum_t{1});
   test::expect_eq(lander->pnumorbits(), planetnum_t{1});
-  test::expect_true(lander->is_landed());
+  test::expect_true(std::holds_alternative<Landed>(lander->location()));
   test::expect_false(std::holds_alternative<Spaceborne>(lander->location()));
   test::expect_eq(lander->land_coords().x, 3);
   test::expect_eq(lander->land_coords().y, 4);

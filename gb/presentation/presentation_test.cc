@@ -1291,8 +1291,7 @@ void test_canonical_ship_view_projectors() {
   test::expect_eq(foreign_landed_loc.snum, starnum_t{1});
   test::expect_eq(foreign_landed_loc.pnum, planetnum_t{1});
 
-  // Foreign orbiting ship at planet (is_landed() == false, whatorbits ==
-  // LEVEL_PLAN)
+  // Foreign orbiting ship at planet (not Landed, whatorbits == LEVEL_PLAN)
   const auto foreign_orbit_ship_id =
       TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
           .owned_by(foreign_id)

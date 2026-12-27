@@ -53,7 +53,8 @@ std::expected<bool, GroundActionError>
 execute_terraforming(Ship& ship, Planet& planet, SectorMap& smap,
                      EntityManager& entity_manager) {
   if (!ship.on()) return std::unexpected(GroundActionError::NotSwitchedOn);
-  if (!ship.is_landed()) return std::unexpected(GroundActionError::NotLanded);
+  if (!std::holds_alternative<Landed>(ship.location()))
+    return std::unexpected(GroundActionError::NotLanded);
   if (!ship.popn()) return std::unexpected(GroundActionError::NoCrew);
   if (!ship.has_fuel(FUEL_COST_TERRA)) {
     if (!ship.notified()) {
@@ -103,7 +104,8 @@ std::expected<int, GroundActionError>
 execute_plowing(Ship& ship, Planet& planet, SectorMap& smap,
                 EntityManager& entity_manager) {
   if (!ship.on()) return std::unexpected(GroundActionError::NotSwitchedOn);
-  if (!ship.is_landed()) return std::unexpected(GroundActionError::NotLanded);
+  if (!std::holds_alternative<Landed>(ship.location()))
+    return std::unexpected(GroundActionError::NotLanded);
   if (!ship.popn()) return std::unexpected(GroundActionError::NoCrew);
   if (!ship.has_fuel(FUEL_COST_PLOW)) {
     if (!ship.notified()) {
@@ -162,7 +164,8 @@ std::expected<int, GroundActionError>
 upgrade_sector_dome(EntityManager& entity_manager, Ship& ship,
                     SectorMap& smap) {
   if (!ship.on()) return std::unexpected(GroundActionError::NotSwitchedOn);
-  if (!ship.is_landed()) return std::unexpected(GroundActionError::NotLanded);
+  if (!std::holds_alternative<Landed>(ship.location()))
+    return std::unexpected(GroundActionError::NotLanded);
   if (!ship.popn()) return std::unexpected(GroundActionError::NoCrew);
   if (ship.resource() < RES_COST_DOME) {
     return std::unexpected(GroundActionError::InsufficientResources);
@@ -207,7 +210,8 @@ std::expected<int, GroundActionError>
 strip_mine_quarry(Ship& ship, Planet& planet, SectorMap& smap,
                   EntityManager& entity_manager, TurnStats& stats) {
   if (!ship.on()) return std::unexpected(GroundActionError::NotSwitchedOn);
-  if (!ship.is_landed()) return std::unexpected(GroundActionError::NotLanded);
+  if (!std::holds_alternative<Landed>(ship.location()))
+    return std::unexpected(GroundActionError::NotLanded);
   if (!ship.popn()) return std::unexpected(GroundActionError::NoCrew);
   if (!ship.try_consume_fuel(FUEL_COST_QUARRY)) {
     if (!ship.notified()) {
@@ -252,7 +256,7 @@ void process_quarry_turn(EntityManager& entity_manager, Ship& ship,
 
 void process_weapon_plant_turn(EntityManager& entity_manager, Ship& ship,
                                TurnStats& stats) {
-  if (!ship.is_landed()) {
+  if (!std::holds_alternative<Landed>(ship.location())) {
     push_telegram(entity_manager, ship.owner(), ship.governor(),
                   std::format("W{} is not landed.", ship.number()));
     return;
@@ -275,7 +279,8 @@ void process_weapon_plant_turn(EntityManager& entity_manager, Ship& ship,
 
 bool execute_berserker_bombardment(EntityManager& entity_manager, Ship& ship,
                                    Planet& planet) {
-  if (!is_targeting_orbited_planet(ship) || ship.is_landed()) {
+  if (!is_targeting_orbited_planet(ship) ||
+      std::holds_alternative<Landed>(ship.location())) {
     return false;
   }
 
@@ -428,7 +433,8 @@ void process_planetary_ships(EntityManager& entity_manager, Planet& planet,
           planet_doVN(ship, planet, smap, entity_manager, stats);
           break;
         case ShipType::OTYPE_BERS:
-          if (ship.is_landed() || !ship.destruct() || !ship.bombard())
+          if (std::holds_alternative<Landed>(ship.location()) ||
+              !ship.destruct() || !ship.bombard())
             planet_doVN(ship, planet, smap, entity_manager, stats);
           else
             execute_berserker_bombardment(entity_manager, ship, planet);

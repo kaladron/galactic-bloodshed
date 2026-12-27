@@ -12,7 +12,8 @@ module gb.mechanics;
 bool is_hostile_planet_defense(EntityManager& entity_manager,
                                const Ship& candidate, const player_t attacker) {
   if (candidate.type() != ShipType::OTYPE_PLANDEF || !candidate.alive() ||
-      !candidate.active() || !candidate.on() || !candidate.is_landed() ||
+      !candidate.active() || !candidate.on() ||
+      !std::holds_alternative<Landed>(candidate.location()) ||
       candidate.owner() == attacker) {
     return false;
   }
@@ -182,14 +183,16 @@ void resolve_escort_retaliation(EntityManager& em, const Ship& protected_ship,
 std::optional<FireError> validate_surface_combat_geometry(EntityManager& em,
                                                           const Ship& from,
                                                           const Ship& to) {
+  const auto* from_landed = std::get_if<Landed>(&from.location());
+  const auto* to_landed = std::get_if<Landed>(&to.location());
   if (from.type() == ShipType::OTYPE_AFV) {
-    if (!from.is_landed()) {
+    if (from_landed == nullptr) {
       return FireError{
           .reason = FireErrorReason::AfvNotLanded,
           .ship_display = std::format("{}", from),
       };
     }
-    if (!to.is_landed()) {
+    if (to_landed == nullptr) {
       return FireError{
           .reason = FireErrorReason::AfvTargetNotLanded,
           .target_display = std::format("{}", to),
@@ -197,15 +200,14 @@ std::optional<FireError> validate_surface_combat_geometry(EntityManager& em,
     }
   }
 
-  if (!from.is_landed() || !to.is_landed()) {
+  if (from_landed == nullptr || to_landed == nullptr) {
     return std::nullopt;
   }
-  if (from.storbits() != to.storbits() ||
-      from.pnumorbits() != to.pnumorbits()) {
+  if (from_landed->planet != to_landed->planet) {
     return FireError{.reason = FireErrorReason::LandedOnDifferentPlanets};
   }
-  const auto& p = *em.peek_planet(from.storbits(), from.pnumorbits());
-  if (!p.is_adjacent(from.land_coords(), to.land_coords())) {
+  const auto& p = *em.peek_planet(from_landed->planet);
+  if (!p.is_adjacent(from_landed->sector, to_landed->sector)) {
     return FireError{.reason = FireErrorReason::NotAdjacentOnPlanet};
   }
   return std::nullopt;
@@ -224,7 +226,8 @@ std::optional<FireError> validate_cew_fire(const Ship& from, const Ship& to) {
         .cew_strength = from.cew(),
     };
   }
-  if (from.is_landed() || to.is_landed()) {
+  if (std::holds_alternative<Landed>(from.location()) ||
+      std::holds_alternative<Landed>(to.location())) {
     return FireError{.reason = FireErrorReason::CewLandedOriginOrTarget};
   }
   return std::nullopt;
@@ -311,7 +314,8 @@ std::expected<Coordinates, BombardErrorReason>
 resolve_bombard_coords(EntityManager& em, const Ship& from, const Planet& p,
                        std::optional<std::string_view> coords_arg,
                        player_t player) {
-  if (!from.is_landed() &&
+  const auto* from_landed = std::get_if<Landed>(&from.location());
+  if (from_landed == nullptr &&
       has_planet_defense(em, p.star_id(), p.planet_order(), player)) {
     return std::unexpected(BombardErrorReason::PlanetaryDefenseNetworksPresent);
   }
@@ -330,7 +334,8 @@ resolve_bombard_coords(EntityManager& em, const Ship& from, const Planet& p,
                         ->get_random()
                         .coords();
   }
-  if (from.is_landed() && !p.is_adjacent(from.land_coords(), target_coords)) {
+  if (from_landed != nullptr &&
+      !p.is_adjacent(from_landed->sector, target_coords)) {
     return std::unexpected(BombardErrorReason::NotAdjacentToSector);
   }
   return target_coords;
@@ -417,7 +422,7 @@ validate_defend_target(EntityManager& em, starnum_t snum, planetnum_t pnum,
     return std::unexpected(
         DefendError{.reason = DefendErrorReason::TargetNotOrbitingThisPlanet});
   }
-  if (to->is_landed()) {
+  if (std::holds_alternative<Landed>(to->location())) {
     return std::unexpected(
         DefendError{.reason = DefendErrorReason::CannotFireOnLandedShip});
   }
@@ -646,7 +651,8 @@ bombard_single_ship(EntityManager& em, Ship& from,
     return std::unexpected(
         BombardError{.reason = BombardErrorReason::NotInPlanetOrbit});
   }
-  if (from.type() == ShipType::OTYPE_AFV && !from.is_landed()) {
+  if (from.type() == ShipType::OTYPE_AFV &&
+      !std::holds_alternative<Landed>(from.location())) {
     return std::unexpected(
         BombardError{.reason = BombardErrorReason::AfvNotLanded});
   }

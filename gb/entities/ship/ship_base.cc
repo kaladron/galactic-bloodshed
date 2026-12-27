@@ -596,7 +596,8 @@ double Ship::tele_range() const noexcept {
 }
 
 double Ship::refuel_from_gas_giant(const Planet& planet) {
-  if (is_landed() || planet.type() != PlanetType::GASGIANT) {
+  if (std::holds_alternative<Landed>(location()) ||
+      planet.type() != PlanetType::GASGIANT) {
     return 0.0;
   }
 

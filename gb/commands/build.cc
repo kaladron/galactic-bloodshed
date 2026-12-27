@@ -247,7 +247,7 @@ validate_non_factory_ship_build(GB::commands::CommandArgs& args, GameObj& g,
   const auto& race = g.race();
   bool outside = (builder.type() == ShipType::STYPE_SHUTTLE ||
                   builder.type() == ShipType::STYPE_CARGO);
-  if (outside && builder.is_landed()) {
+  if (outside && std::holds_alternative<Landed>(builder.location())) {
     g.out << "This ship cannot build when landed.\n";
     return std::nullopt;
   }

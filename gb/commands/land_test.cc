@@ -69,7 +69,7 @@ void test_land_on_planet() {
   // Ship should be landed (not spaceborne) after landing, with hyperdrive
   // disabled and destination synchronized to the planet
   test::expect_false(std::holds_alternative<Spaceborne>(s->location()));
-  test::expect_true(s->is_landed());
+  test::expect_true(std::holds_alternative<Landed>(s->location()));
   test::expect_eq(s->dock_state(), DockState::Landed);
   test::expect_false(s->hyper_drive().on);
   test::expect_eq(s->whatdest(), ScopeLevel::LEVEL_PLAN);

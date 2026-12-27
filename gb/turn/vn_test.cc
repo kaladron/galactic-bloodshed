@@ -674,7 +674,7 @@ int main() {
     // Idle machine with full fuel launches
     vn->add_fuel(100.0);
     test::expect_true(try_launch_unassigned_vn(em, *vn));
-    test::expect_false(vn->is_landed());
+    test::expect_false(std::holds_alternative<Landed>(vn->location()));
     test::expect_eq(vn->whatdest(), ScopeLevel::LEVEL_UNIV);
     const auto& host_star = *em.peek_star(vn->storbits());
     const auto& host_planet = *em.peek_planet(vn->storbits(), vn->pnumorbits());
@@ -735,7 +735,7 @@ int main() {
     // Successfully lands on rich rocky planet
     vn->set_busy(true);
     test::expect_true(attempt_planet_landing(em, *vn, rocky_planet, rich_smap));
-    test::expect_true(vn->is_landed());
+    test::expect_true(std::holds_alternative<Landed>(vn->location()));
     test::expect_true(vn->is_busy());
     test::expect_eq(vn->whatdest(), ScopeLevel::LEVEL_PLAN);
     const auto& landing_star = *em.peek_star(vn->storbits());
@@ -873,9 +873,11 @@ int main() {
                              .with_fuel(100.0)
                              .with_special(MindData{.busy = false})
                              .build_in_memory();
-    test::expect_true(landed_fueled->is_landed());
+    test::expect_true(
+        std::holds_alternative<Landed>(landed_fueled->location()));
     do_VN(em, *landed_fueled->as<AutonomousShip>(), stats);
-    test::expect_false(landed_fueled->is_landed());
+    test::expect_false(
+        std::holds_alternative<Landed>(landed_fueled->location()));
     test::expect_eq(landed_fueled->whatdest(), ScopeLevel::LEVEL_UNIV);
 
     // 5. Landed, underfueled VN steals planetary resources
@@ -891,9 +893,11 @@ int main() {
             .with_fuel(10.0)  // Underfueled (capacity is 100)
             .with_special(MindData{.busy = false})
             .build_in_memory();
-    test::expect_true(landed_low_fuel->is_landed());
+    test::expect_true(
+        std::holds_alternative<Landed>(landed_low_fuel->location()));
     do_VN(em, *landed_low_fuel->as<AutonomousShip>(), stats);
-    test::expect_true(landed_low_fuel->is_landed());
+    test::expect_true(
+        std::holds_alternative<Landed>(landed_low_fuel->location()));
     test::expect_true(landed_low_fuel->resource() > 0);
 
     std::println(std::cout, "  ✓ do_VN handles unlanded and landed lifecycles");
@@ -930,10 +934,10 @@ int main() {
                            .with_resource(0)
                            .with_special(MindData{.busy = true})
                            .build_in_memory();
-    test::expect_false(orbiting_vn->is_landed());
+    test::expect_false(std::holds_alternative<Landed>(orbiting_vn->location()));
 
     planet_doVN(*orbiting_vn, planet, smap, em, stats);
-    test::expect_true(orbiting_vn->is_landed());
+    test::expect_true(std::holds_alternative<Landed>(orbiting_vn->location()));
     test::expect_eq(orbiting_vn->land_coords(), (Coordinates{2, 2}));
 
     // 3. Landed busy VN on rich sector mines resources
@@ -960,7 +964,8 @@ int main() {
     planet_doVN(*offspring_vn, planet, smap, em, stats);
     test::expect_true(offspring_vn->is_fully_fueled());
     do_VN(em, *offspring_vn->as<AutonomousShip>(), stats);
-    test::expect_false(offspring_vn->is_landed());
+    test::expect_false(
+        std::holds_alternative<Landed>(offspring_vn->location()));
     do_VN(em, *offspring_vn->as<AutonomousShip>(), stats);
     test::expect_true(offspring_vn->as<AutonomousShip>()->is_busy());
     test::expect_eq(offspring_vn->whatdest(), ScopeLevel::LEVEL_PLAN);

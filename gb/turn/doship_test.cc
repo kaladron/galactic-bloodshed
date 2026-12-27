@@ -2287,9 +2287,9 @@ void test_doship_mcdc_branches() {
     do_ap(s, ctx.em);
     test::expect_true(s.notified());
     test::expect_false(s.on());
-    // Offline landed AP (is_landed = T, on = F)
+    // Offline landed AP (Landed, on = F)
     do_ap(s, ctx.em);
-    // Unlanded AP (is_landed = F)
+    // Unlanded AP (not Landed)
     s.enter_planet_orbit(2, 2);
     do_ap(s, ctx.em);
   });

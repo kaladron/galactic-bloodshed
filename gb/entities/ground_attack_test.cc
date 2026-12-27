@@ -216,7 +216,7 @@ void test_mech_defend_mcdc() {
       .with_destruct(5)
       .build();
 
-  // 3. Enemy AFV in orbit (!ship.is_landed()) -> skipped
+  // 3. Enemy AFV in orbit (not Landed) -> skipped
   TestShipBuilder(ctx.em, ShipType::OTYPE_AFV)
       .owned_by(defender_id, 1)
       .in_planet_orbit(1, 1)

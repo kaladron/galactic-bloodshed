@@ -237,7 +237,8 @@ constexpr double ap_planet_factor(const Planet& p) {
 
 void do_ap(Ship& ship, EntityManager& entity_manager) {
   /* if landed on planet, change conditions to be like race */
-  if (!ship.is_landed() || !ship.on() || !ship.popn()) {
+  if (!std::holds_alternative<Landed>(ship.location()) || !ship.on() ||
+      !ship.popn()) {
     return;
   }
   if (!ship.try_consume_fuel(ATMOSPHERE_PROCESSOR_FUEL_USE)) {
@@ -258,8 +259,8 @@ void do_ap(Ship& ship, EntityManager& entity_manager) {
 
 void do_oap(Ship& ship, TurnStats& stats) {
   /* "intimidate" the planet below, for enslavement purposes. */
-  if (ship.whatorbits() != ScopeLevel::LEVEL_PLAN || ship.is_landed() ||
-      !ship.active()) {
+  if (ship.whatorbits() != ScopeLevel::LEVEL_PLAN ||
+      std::holds_alternative<Landed>(ship.location()) || !ship.active()) {
     return;
   }
   if (ship.has_switch() && !ship.on()) {
@@ -547,9 +548,8 @@ void doabm(Ship& ship, EntityManager& entity_manager) {
   if (!ship.alive()) return;
   if (!ship.on() || !ship.retaliate() || !ship.destruct()) return;
 
-  if (ship.is_landed()) {
-    const auto& planet =
-        *entity_manager.peek_planet(ship.storbits(), ship.pnumorbits());
+  if (const auto* landed = std::get_if<Landed>(&ship.location())) {
+    const auto& planet = *entity_manager.peek_planet(landed->planet);
     const auto& owner_race = *entity_manager.peek_race(ship.owner());
 
     // 1. Identify threat missiles and mines in orbit

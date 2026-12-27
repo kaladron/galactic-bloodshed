@@ -235,7 +235,7 @@ void test_enroll_first_race_mortal_success() {
     test::expect_eq(ship->damage(), 0);
     test::expect_gt(ship->retaliate(), 0);
     test::expect_true(ship->protect().retaliate);
-    test::expect_true(ship->is_landed());
+    test::expect_true(std::holds_alternative<Landed>(ship->location()));
     test::expect_eq(ship->whatorbits(), ScopeLevel::LEVEL_PLAN);
     test::expect_eq(ship->storbits(), starnum_t{1});
     test::expect_eq(ship->pnumorbits(), planetnum_t{1});

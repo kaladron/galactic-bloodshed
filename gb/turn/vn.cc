@@ -376,11 +376,11 @@ void planet_doVN(Ship& ship, Planet& planet, SectorMap& smap,
     return;
   }
 
-  if (auto_ship->is_landed()) {
+  if (const auto* landed = std::get_if<Landed>(&auto_ship->location())) {
     if (auto_ship->is_busy() || !auto_ship->is_fully_fueled()) {
       /* first try and make some resources(VNs) by ourselves.
          more might be stolen in doship */
-      auto& s = smap.get(auto_ship->land_coords());
+      auto& s = smap.get(landed->sector);
       if (!s.has_resource()) {
         /* move to another sector */
         auto_ship->roam_to_adjacent_sector(planet);

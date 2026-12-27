@@ -289,7 +289,7 @@ validate_assault_target(const Ship& s, const Ship& s2, PopulationType what,
   if (s2.type() == ShipType::OTYPE_VN) {
     return AssaultError{.reason = AssaultErrorReason::CannotAssaultVonNeumann};
   }
-  if (s2.is_landed()) {
+  if (std::holds_alternative<Landed>(s2.location())) {
     return AssaultError{
         .reason = AssaultErrorReason::TargetAlreadyLanded,
         .target_display = std::format("{}", s2),
@@ -686,10 +686,9 @@ validate_capture_ship(EntityManager& em, starnum_t snum, planetnum_t pnum,
 
   // Collapse non-landed, other-planet, and unseen foreign ships into
   // ShipNotFound so capture #N cannot enumerate foreign ship existence or type.
-  // Ship::validate_spatial_invariants() guarantees is_landed() implies
-  // LEVEL_PLAN.
-  if (!ship_peek->is_landed() || ship_peek->storbits() != snum ||
-      ship_peek->pnumorbits() != pnum) {
+  const auto* landed = std::get_if<Landed>(&ship_peek->location());
+  if (landed == nullptr || landed->planet.star() != snum ||
+      landed->planet.planet() != pnum) {
     return std::unexpected(
         CaptureError{.reason = CaptureErrorReason::ShipNotFound});
   }

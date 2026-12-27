@@ -207,7 +207,8 @@ void test_launch_canister_ships() {
   ctx.assert_dispatch_success(g, std::format("launch #{}", landed_can.value),
                               0);
   test::expect_contains(g.out.str(), "Landed on Sol/Earth.");
-  test::expect_true(ctx.em.peek_ship(landed_can)->is_landed());
+  test::expect_true(
+      std::holds_alternative<Landed>(ctx.em.peek_ship(landed_can)->location()));
   test::expect_eq(ctx.em.peek_planet(1, 1)->atmospheric_effects().size(), 2U);
 
   // 3b. Orbiting carrier in LEVEL_STAR / LEVEL_UNIV rejects canister launch
@@ -322,7 +323,7 @@ void test_launch_from_carrier_all_scopes() {
   ctx.assert_dispatch_success(g, "launch #1", 0);
   test::expect_contains(g.out.str(), "Landed on Vega/Vega-Prime.");
   const auto* deployed = ctx.em.peek_ship(1);
-  test::expect_true(deployed->is_landed());
+  test::expect_true(std::holds_alternative<Landed>(deployed->location()));
   test::expect_eq(deployed->whatorbits(), ScopeLevel::LEVEL_PLAN);
   test::expect_eq(deployed->whatdest(), ScopeLevel::LEVEL_PLAN);
   test::expect_eq(deployed->storbits(), starnum_t{2});
@@ -442,7 +443,7 @@ void test_launch_mcdc_undock_observers_and_json() {
   ctx.setup_game_obj(g, pilot_player, 1);
 
   // 1. Offline factory berthed inside a carrier (s.type() == OTYPE_FACTORY &&
-  // !s.on(), and !s.max_speed_capacity() && !s.is_landed()) launches cleanly
+  // !s.on(), and !s.max_speed_capacity() && not Landed) launches cleanly
   const auto carrier_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
                               .owned_by(pilot_player, 1)
                               .named("MotherCarrier")
@@ -587,7 +588,8 @@ void test_launch_mcdc_undock_observers_and_json() {
   ctx.assert_dispatch_rejected(g, std::format("launch #{}", station_id.value));
   test::expect_contains(g.out.str(), "not designed to be launched");
   ctx.assert_dispatch_success(g, std::format("launch #{}", afv_id.value), 0);
-  test::expect_true(ctx.em.peek_ship(afv_id)->is_landed());
+  test::expect_true(
+      std::holds_alternative<Landed>(ctx.em.peek_ship(afv_id)->location()));
 
   // 7. Orbiting carrier rejects launching speed-0 ground installations/AFVs
   // into space while landed carrier still deploys them onto planet surface
@@ -617,7 +619,8 @@ void test_launch_mcdc_undock_observers_and_json() {
   ctx.em.mutate_ship(landed_mothership,
                      [](Ship& m) { m.land_on_planet(1, 1, {5, 5}); });
   ctx.assert_dispatch_success(g, std::format("launch #{}", pdn_id.value), 0);
-  test::expect_true(ctx.em.peek_ship(pdn_id)->is_landed());
+  test::expect_true(
+      std::holds_alternative<Landed>(ctx.em.peek_ship(pdn_id)->location()));
 
   const auto orb_ftr = TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
                            .owned_by(pilot_player, 1)

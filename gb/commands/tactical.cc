@@ -239,8 +239,8 @@ void ShipTacticalItem::populate_header(TacticalReportEntry& entry, GameObj& g,
                                        const TacticalParams& params) const {
   const auto& s = *ship_;
   std::optional<Coordinates> landed_coords{std::nullopt};
-  if (s.is_landed()) {
-    landed_coords = s.land_coords();
+  if (const auto* landed = std::get_if<Landed>(&s.location())) {
+    landed_coords = landed->sector;
   }
 
   entry.ship_header = TacticalShipHeader{
@@ -317,8 +317,8 @@ ShipTacticalItem::build_target_entry(GameObj& g, TacticalContext& ctx,
                                   : race.is_allied_with(s.owner()) ? '+'
                                                                    : ' ';
   std::optional<Coordinates> landed_coords{std::nullopt};
-  if (s.is_landed()) {
-    landed_coords = s.land_coords();
+  if (const auto* landed = std::get_if<Landed>(&s.location())) {
+    landed_coords = landed->sector;
   }
 
   return TacticalTargetEntry{

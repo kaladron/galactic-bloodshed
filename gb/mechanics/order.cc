@@ -737,7 +737,7 @@ std::expected<OrderUpdate, OrderError> order_on(EntityManager& em,
         .reason = OrderErrorReason::ShipAlreadyActivated,
     });
   }
-  if (ship.whatorbits() == ScopeLevel::LEVEL_SHIP &&
+  if (std::holds_alternative<Berthed>(ship.location()) &&
       !ship.can_be_activated_in_hangar()) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::ShipBeingTransported,
@@ -749,16 +749,26 @@ std::expected<OrderUpdate, OrderError> order_on(EntityManager& em,
           .reason = OrderErrorReason::FactoryNoDesign,
       });
     }
-    std::expected<resource_t, OrderError> oncost{0};
-    if (factory->whatorbits() == ScopeLevel::LEVEL_SHIP) {
-      oncost = activate_factory_on_habitat(em, *factory);
-    } else if (!factory->is_landed()) {
-      return std::unexpected(OrderError{
-          .reason = OrderErrorReason::CannotActivateFactoryHere,
-      });
-    } else {
-      oncost = activate_factory_on_planet(em, player, *factory);
-    }
+    const std::expected<resource_t, OrderError> oncost = std::visit(
+        overloaded{
+            [&](const Berthed&) {
+              return activate_factory_on_habitat(em, *factory);
+            },
+            [&](const Landed&) {
+              return activate_factory_on_planet(em, player, *factory);
+            },
+            [](const Spaceborne&) -> std::expected<resource_t, OrderError> {
+              return std::unexpected(OrderError{
+                  .reason = OrderErrorReason::CannotActivateFactoryHere,
+              });
+            },
+            [](const Moored&) -> std::expected<resource_t, OrderError> {
+              return std::unexpected(OrderError{
+                  .reason = OrderErrorReason::CannotActivateFactoryHere,
+              });
+            },
+        },
+        factory->location());
     if (!oncost) {
       return std::unexpected(oncost.error());
     }

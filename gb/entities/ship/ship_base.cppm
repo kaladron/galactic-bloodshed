@@ -807,7 +807,8 @@ public:
     if (!data_.alive || data_.damage != 0 || !is_starport()) {
       return false;
     }
-    return get_template().has_engines() || is_landed();
+    return get_template().has_engines() ||
+           std::holds_alternative<Landed>(location_);
   }
 
   /// \brief Indicates whether this ship class is equipped to construct other
@@ -1129,11 +1130,6 @@ public:
   // =========================================================================
   // DOMAIN QUERIES & COMPUTED PROPERTIES
   // =========================================================================
-
-  /// Whether ship is currently landed on a planet surface.
-  [[nodiscard]] bool is_landed() const noexcept {
-    return std::holds_alternative<Landed>(location_);
-  }
 
   /// Returns the carrier ship ID if currently berthed inside a carrier hangar.
   [[nodiscard]] std::optional<shipnum_t> carrier_id() const noexcept {
@@ -1645,7 +1641,10 @@ public:
   /// programmed salvo limit, and stored destruct munitions.
   [[nodiscard]] weapon_power_t retal_strength() const noexcept {
     if (!alive()) return 0;
-    if (get_template().base_speed == 0 && !is_landed()) return 0;
+    if (get_template().base_speed == 0 &&
+        !std::holds_alternative<Landed>(location_)) {
+      return 0;
+    }
     if (!popn() && type() != ShipType::OTYPE_BERS) return 0;
 
     const auto* battery = active_gun_battery();

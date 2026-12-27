@@ -1130,7 +1130,7 @@ void test_dock_state_transitions() {
   // Default initial state is Spaceborne
   test::expect_eq(ship.dock_state(), DockState::Spaceborne);
   test::expect_true(std::holds_alternative<Spaceborne>(ship.location()));
-  test::expect_false(ship.is_landed());
+  test::expect_false(std::holds_alternative<Landed>(ship.location()));
   test::expect_false(ship.carrier_id().has_value());
   test::expect_false(ship.moored_ship_id().has_value());
   test::expect_false(ship.docked_host_id().has_value());
@@ -1141,7 +1141,7 @@ void test_dock_state_transitions() {
   ship.land_on_planet(home_planet.star(), home_planet.planet());
   test::expect_eq(ship.dock_state(), DockState::Landed);
   test::expect_false(std::holds_alternative<Spaceborne>(ship.location()));
-  test::expect_true(ship.is_landed());
+  test::expect_true(std::holds_alternative<Landed>(ship.location()));
   test::expect_eq(ship.whatorbits(), ScopeLevel::LEVEL_PLAN);
   test::expect_eq(ship.whatdest(), ScopeLevel::LEVEL_PLAN);
   test::expect_eq(ship.orbited_planet_id(), home_planet);
@@ -1154,7 +1154,7 @@ void test_dock_state_transitions() {
   ship.dock_into_carrier(carrier_no);
   test::expect_eq(ship.dock_state(), DockState::Berthed);
   test::expect_false(std::holds_alternative<Spaceborne>(ship.location()));
-  test::expect_false(ship.is_landed());
+  test::expect_false(std::holds_alternative<Landed>(ship.location()));
   test::expect_eq(test::require_value(ship.carrier_id()), carrier_no);
   test::expect_false(ship.moored_ship_id().has_value());
   test::expect_eq(test::require_value(ship.docked_host_id()), carrier_no);
@@ -1166,7 +1166,7 @@ void test_dock_state_transitions() {
   ship.launch_to_orbit(ScopeLevel::LEVEL_STAR);
   test::expect_eq(ship.dock_state(), DockState::Spaceborne);
   test::expect_true(std::holds_alternative<Spaceborne>(ship.location()));
-  test::expect_false(ship.is_landed());
+  test::expect_false(std::holds_alternative<Landed>(ship.location()));
   test::expect_false(ship.carrier_id().has_value());
   test::expect_eq(ship.destshipno(), std::nullopt);
   test::expect_eq(ship.whatorbits(), ScopeLevel::LEVEL_STAR);
@@ -1176,7 +1176,7 @@ void test_dock_state_transitions() {
   ship.enter_planet_orbit(home_planet.star(), home_planet.planet());
   test::expect_eq(ship.orbited_planet_id(), home_planet);
   ship.land_on_planet();
-  test::expect_true(ship.is_landed());
+  test::expect_true(std::holds_alternative<Landed>(ship.location()));
   ship.launch_to_orbit();
   test::expect_eq(ship.dock_state(), DockState::Spaceborne);
   test::expect_true(std::holds_alternative<Spaceborne>(ship.location()));
@@ -1193,7 +1193,7 @@ void test_dock_state_transitions() {
   partner.enter_planet_orbit(home_planet.star(), home_planet.planet());
   ship.moor_together(partner);
   test::expect_eq(ship.dock_state(), DockState::Moored);
-  test::expect_false(ship.is_landed());
+  test::expect_false(std::holds_alternative<Landed>(ship.location()));
   test::expect_false(std::holds_alternative<Spaceborne>(ship.location()));
   // whatorbits remains LEVEL_PLAN (orbital frame is preserved!)
   test::expect_eq(ship.whatorbits(), ScopeLevel::LEVEL_PLAN);
@@ -1210,7 +1210,7 @@ void test_dock_state_transitions() {
   partner.undock_from_ship();
   test::expect_eq(ship.dock_state(), DockState::Spaceborne);
   test::expect_true(std::holds_alternative<Spaceborne>(ship.location()));
-  test::expect_false(ship.is_landed());
+  test::expect_false(std::holds_alternative<Landed>(ship.location()));
   test::expect_eq(ship.whatorbits(), ScopeLevel::LEVEL_PLAN);
   test::expect_eq(ship.orbited_planet_id(), home_planet);
   test::expect_eq(ship.destshipno(), std::nullopt);
@@ -2056,7 +2056,7 @@ void test_moveship_and_followable() {
     s1.charge_hyperdrive();
     test::expect_true(s1.engage_hyperdrive());
     moveship(ctx.em, s1, true, true, false);
-    test::expect_true(s1.is_landed());
+    test::expect_true(std::holds_alternative<Landed>(s1.location()));
     test::expect_false(s1.hyper_drive().on);
     test::expect_eq(s1.fuel(), initial_fuel);
   });
@@ -2158,7 +2158,7 @@ void test_moveship_and_followable() {
     test::expect_false(carrier.set_merchant_route(1));
     test::expect_eq(carrier.merchant(), std::nullopt);
     moveship(ctx.em, carrier, true, true, false);
-    test::expect_false(carrier.is_landed());
+    test::expect_false(std::holds_alternative<Landed>(carrier.location()));
     test::expect_eq(carrier.whatdest(), ScopeLevel::LEVEL_UNIV);
   });
 
@@ -2197,7 +2197,7 @@ void test_moveship_and_followable() {
     s1.set_planet_destination(1, 1);
     test::expect_true(s1.set_merchant_route(2));
     moveship(ctx.em, s1, true, true, false);
-    test::expect_false(s1.is_landed());
+    test::expect_false(std::holds_alternative<Landed>(s1.location()));
     test::expect_eq(s1.whatdest(), ScopeLevel::LEVEL_UNIV);
 
     ctx.em.mutate_planet(1, 1,
@@ -2207,7 +2207,7 @@ void test_moveship_and_followable() {
     s1.set_planet_destination(1, 1);
     test::expect_true(s1.set_merchant_route(1));
     moveship(ctx.em, s1, true, true, false);
-    test::expect_false(s1.is_landed());
+    test::expect_false(std::holds_alternative<Landed>(s1.location()));
     ctx.em.mutate_planet(1, 1, [&](Planet& p) { p.activate_route(mortal, 1); });
 
     // Low-fuel merchant (enough sublight cruise fuel at speed 1 across 4
@@ -2228,7 +2228,7 @@ void test_moveship_and_followable() {
     s1.admin_override_fuel(0.5 * (cruise_fuse + land_fuel));
     moveship(ctx.em, s1, true, true, false);
     test::expect_true(s1.alive());
-    test::expect_false(s1.is_landed());
+    test::expect_false(std::holds_alternative<Landed>(s1.location()));
     test::expect_eq(s1.whatdest(), ScopeLevel::LEVEL_UNIV);
     s1.set_speed(old_speed);
     ctx.em.mutate_server_state(
@@ -2245,7 +2245,7 @@ void test_moveship_and_followable() {
     s1.admin_override_fuel(500.0);
     moveship(ctx.em, s1, true, true, false);
     // Merchant landed, loaded/unloaded, launched to orbit, and set jump orders
-    test::expect_false(s1.is_landed());
+    test::expect_false(std::holds_alternative<Landed>(s1.location()));
     test::expect_eq(s1.deststar(), starnum_t{2});
     test::expect_true(s1.hyper_drive().on);
     test::expect_eq(s1.hyper_drive().charge, HYPER_DRIVE_READY_CHARGE);
@@ -2282,7 +2282,7 @@ void test_moveship_and_followable() {
     s1.set_coordinates(p0_coords + SystemCoordinates{DIST_TO_LAND * 0.5, 0.0});
     s1.set_planet_destination(1, 1);
     moveship(ctx.em, s1, true, true, false);
-    test::expect_false(s1.is_landed());
+    test::expect_false(std::holds_alternative<Landed>(s1.location()));
 
     ctx.em.mutate_sectormap(
         1, 1, [&](SectorMap& smap) { smap.get({0, 0}).set_owner(mortal); });
@@ -2296,7 +2296,7 @@ void test_moveship_and_followable() {
     s1.set_planet_destination(1, 1);
     s1.admin_override_fuel(500.0);
     moveship(ctx.em, s1, true, true, false);
-    test::expect_true(s1.is_landed());
+    test::expect_true(std::holds_alternative<Landed>(s1.location()));
     s1.launch_to_orbit(ScopeLevel::LEVEL_STAR);
 
     ctx.em.mutate_planet(1, 1, [&](Planet& p) {
@@ -2308,7 +2308,7 @@ void test_moveship_and_followable() {
     s1.set_planet_destination(1, 1);
     s1.admin_override_fuel(50.0);
     moveship(ctx.em, s1, true, true, false);
-    test::expect_true(s1.is_landed());
+    test::expect_true(std::holds_alternative<Landed>(s1.location()));
 
     // Refueled merchant on same-system route launches without hyperdrive
     ctx.em.mutate_planet(1, 1,
@@ -2318,7 +2318,7 @@ void test_moveship_and_followable() {
     s1.set_coordinates(p0_coords + SystemCoordinates{DIST_TO_LAND * 0.5, 0.0});
     s1.set_planet_destination(1, 1);
     moveship(ctx.em, s1, true, true, false);
-    test::expect_false(s1.is_landed());
+    test::expect_false(std::holds_alternative<Landed>(s1.location()));
     test::expect_false(s1.hyper_drive().on);
     test::expect_true(s1.set_merchant_route(std::nullopt));
   });
@@ -2576,7 +2576,7 @@ void test_orbital_and_destination_transitions() {
   s.set_ship_destination(42);
   test::expect_true(s.engage_hyperdrive());
   s.land_on_planet();
-  test::expect_true(s.is_landed());
+  test::expect_true(std::holds_alternative<Landed>(s.location()));
   test::expect_false(s.hyper_drive().on);
   test::expect_eq(s.whatdest(), ScopeLevel::LEVEL_PLAN);
   test::expect_eq(s.deststar(), starnum_t{2});
@@ -2679,7 +2679,7 @@ void test_orbital_and_destination_transitions() {
   carrier.land_on_planet(7, 1, {4, 5});
   s.dock_into_carrier(carrier);
   s.land_on_planet(carrier);
-  test::expect_true(s.is_landed());
+  test::expect_true(std::holds_alternative<Landed>(s.location()));
   test::expect_false(s.hyper_drive().on);
   test::expect_eq(s.whatorbits(), ScopeLevel::LEVEL_PLAN);
   test::expect_eq(s.whatdest(), ScopeLevel::LEVEL_PLAN);
@@ -4185,7 +4185,7 @@ void test_factory_blueprint_and_replication_lockdown() {
   test::expect_eq(vn_child->armor(), 5 + VN_REPLICATION_ARMOR_BONUS);
   expect_near(vn_child->tech(), 40.0 + VN_REPLICATION_TECH_BONUS);
   test::expect_eq(vn_child->generation(), 2u);
-  test::expect_true(vn_child->is_landed());
+  test::expect_true(std::holds_alternative<Landed>(vn_child->location()));
   test::expect_eq(vn_child->land_coords(), Coordinates{4, 5});
 
   auto bers_child_ptr =

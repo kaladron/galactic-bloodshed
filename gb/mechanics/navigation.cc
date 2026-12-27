@@ -11,9 +11,9 @@ import std;
 module gb.mechanics;
 
 armor_t getdefense(EntityManager& em, const Ship& ship) {
-  if (ship.is_landed()) {
-    const auto* smap = em.peek_sectormap(ship.storbits(), ship.pnumorbits());
-    const auto& sect = smap->get(ship.land_coords());
+  if (const auto* landed = std::get_if<Landed>(&ship.location())) {
+    const auto* smap = em.peek_sectormap(landed->planet);
+    const auto& sect = smap->get(landed->sector);
     return LANDING_DEFENSE_MULTIPLIER * sect.defense_bonus();
   }
   // No defense
@@ -102,7 +102,7 @@ namespace {
                                       const Planet& p,
                                       const Coordinates& dest_coords,
                                       std::string& telegram) {
-  if (s.is_landed()) return true;
+  if (std::holds_alternative<Landed>(s.location())) return true;
 
   const double fuel = s.mass() * p.gravity() * LAND_GRAV_MASS_FACTOR;
   if (s.fuel() < fuel) {
@@ -787,7 +787,7 @@ BoobytrapStatus compute_boobytrap_status(const Ship& s,
 std::expected<JettisonResult, JettisonError>
 jettison_ship_cargo(Ship& ship, char commod, std::int64_t requested_amount,
                     double race_mass) {
-  if (ship.is_landed()) {
+  if (std::holds_alternative<Landed>(ship.location())) {
     return std::unexpected(
         JettisonError{.reason = JettisonErrorReason::ShipLanded});
   }
@@ -1378,10 +1378,11 @@ std::expected<TransporterTransferResult, TransporterError>
 execute_transporter_transfer(EntityManager& em, TransporterShip& s,
                              starnum_t snum, planetnum_t pnum, double race_mass,
                              bool is_metamorph) {
-  if (!s.is_landed()) {
+  const auto* landed = std::get_if<Landed>(&s.location());
+  if (landed == nullptr) {
     return std::unexpected(TransporterError::OriginNotLanded);
   }
-  if (s.storbits() != snum || s.pnumorbits() != pnum) {
+  if (landed->planet.star() != snum || landed->planet.planet() != pnum) {
     return std::unexpected(TransporterError::WrongPlanetScope);
   }
   if (s.damage() > 0) {
@@ -1398,7 +1399,7 @@ execute_transporter_transfer(EntityManager& em, TransporterShip& s,
       outcome = std::unexpected(TransporterError::TargetNotReceiving);
       return;
     }
-    if (!s2.is_landed()) {
+    if (!std::holds_alternative<Landed>(s2.location())) {
       outcome = std::unexpected(TransporterError::TargetNotLanded);
       return;
     }
@@ -1474,7 +1475,7 @@ launch_from_carrier(EntityManager& em, Ship& s) {
       return;
     }
 
-    if (s2.is_landed()) {
+    if (std::holds_alternative<Landed>(s2.location())) {
       if (!s.can_deploy_to_planet_surface()) {
         outcome = std::unexpected(LaunchError{
             .reason = LaunchErrorReason::NotDesignedToLaunch,
@@ -1668,7 +1669,8 @@ launch_from_planet(EntityManager& em, Ship& s, player_t player, bool god) {
 
 std::expected<LaunchShipResult, LaunchError>
 launch_single_ship(EntityManager& em, Ship& s, player_t player, bool god) {
-  if (!s.can_launch_into_space() && s.is_landed()) {
+  if (!s.can_launch_into_space() &&
+      std::holds_alternative<Landed>(s.location())) {
     return std::unexpected(LaunchError{
         .reason = LaunchErrorReason::NotDesignedToLaunch,
     });
@@ -1680,7 +1682,8 @@ launch_single_ship(EntityManager& em, Ship& s, player_t player, bool god) {
         .ship_display = std::format("{}", s),
     });
   }
-  if (s.is_landed() && s.resource() > s.max_resource_capacity()) {
+  if (std::holds_alternative<Landed>(s.location()) &&
+      s.resource() > s.max_resource_capacity()) {
     return std::unexpected(LaunchError{
         .reason = LaunchErrorReason::Overloaded,
         .ship_display = std::format("{}", s),
@@ -1701,7 +1704,7 @@ namespace {
 std::expected<LandShipResult, LandError>
 load_landed_onto_mothership(EntityManager& em, Ship& s,
                             const Ship& mothership) {
-  if (!mothership.is_landed()) {
+  if (!std::holds_alternative<Landed>(mothership.location())) {
     return std::unexpected(LandError{
         .reason = LandErrorReason::MothershipNotLanded,
         .target_ship_display = std::format("{}", mothership),
@@ -1751,7 +1754,8 @@ load_landed_onto_mothership(EntityManager& em, Ship& s,
 
 std::expected<LandShipResult, LandError>
 land_spaceborne_on_carrier(EntityManager& em, Ship& s, const Ship& carrier) {
-  if (carrier.is_landed() || s.whatorbits() != carrier.whatorbits()) {
+  if (std::holds_alternative<Landed>(carrier.location()) ||
+      s.whatorbits() != carrier.whatorbits()) {
     return std::unexpected(LandError{
         .reason = LandErrorReason::NotInSameScope,
     });
@@ -1848,7 +1852,7 @@ land_friendly_ship(EntityManager& em, Ship& s, std::string_view target_arg,
         .reason = LandErrorReason::CannotLandOnFactory,
     });
   }
-  if (s.is_landed()) {
+  if (std::holds_alternative<Landed>(s.location())) {
     return load_landed_onto_mothership(em, s, *s2_check);
   }
   return land_spaceborne_on_carrier(em, s, *s2_check);

@@ -82,12 +82,12 @@ void test_dock_happy_paths_and_json_presentation() {
   test::expect_true(s2 != nullptr);
   test::expect_false(std::holds_alternative<Spaceborne>(s1->location()));
   test::expect_eq(s1->dock_state(), DockState::Moored);
-  test::expect_false(s1->is_landed());
+  test::expect_false(std::holds_alternative<Landed>(s1->location()));
   test::expect_eq(s1->whatdest(), ScopeLevel::LEVEL_SHIP);
   test::expect_eq(s1->destshipno(), 2);
   test::expect_false(std::holds_alternative<Spaceborne>(s2->location()));
   test::expect_eq(s2->dock_state(), DockState::Moored);
-  test::expect_false(s2->is_landed());
+  test::expect_false(std::holds_alternative<Landed>(s2->location()));
   test::expect_eq(s2->whatdest(), ScopeLevel::LEVEL_SHIP);
   test::expect_eq(s2->destshipno(), 1);
 

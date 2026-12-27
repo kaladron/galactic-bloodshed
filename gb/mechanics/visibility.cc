@@ -60,8 +60,9 @@ LandedShipGrid scan_planet_ships_for_map(EntityManager& em, starnum_t snum,
     if (viewer.can_command_ship(s) && s.has_sight()) {
       grid.has_visual_iq = true;
     }
-    if (s.is_landed() && smap.in_bounds(s.land_coords())) {
-      grid.shiplocs[s.land_coords()] = s.type_letter();
+    if (const auto* landed = std::get_if<Landed>(&s.location());
+        landed != nullptr && smap.in_bounds(landed->sector)) {
+      grid.shiplocs[landed->sector] = s.type_letter();
     }
   }
   return grid;

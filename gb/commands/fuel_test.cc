@@ -112,7 +112,7 @@ void test_fuel_matrix() {
       g, std::format("fuel #{} /Vega/Vega-Prime", landed_ship.value));
   test::expect_contains(g.out.str(), "FUEL ESTIMATES");
 
-  // Berthed ship (whatorbits() == LEVEL_SHIP) & same-star planet destination
+  // Berthed ship & same-star planet destination
   // (/Sol/Earth)
   shipnum_t docked_ship = TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
                               .owned_by(pilot_player, 1)

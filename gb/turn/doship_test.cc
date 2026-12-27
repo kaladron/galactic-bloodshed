@@ -2354,7 +2354,7 @@ void test_doship_mcdc_branches() {
     s.set_planet_destination(1, 2);  // destpnum != pnumorbits
     dispatch_ship_subsystems(s, false, ctx.em, stats);
 
-    s.enter_star_orbit(1);  // whatorbits != LEVEL_PLAN
+    s.enter_star_orbit(1);  // InStar, not OrbitingPlanet
     dispatch_ship_subsystems(s, false, ctx.em, stats);
     s.clear_destination();
   });

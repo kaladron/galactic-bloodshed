@@ -219,8 +219,8 @@ void test_launch_canister_ships() {
   test::expect_contains(g.out.str(),
                         "Canisters can only be launched in planetary orbit.");
   test::expect_eq(ctx.em.peek_ship(carrier_id)->hangar(), hangar_before);
-  test::expect_eq(ctx.em.peek_ship(orb_green)->whatorbits(),
-                  ScopeLevel::LEVEL_SHIP);
+  test::expect_true(ctx.em.peek_ship(orb_green)->location() ==
+                    ShipLocation{Berthed{carrier_id}});
 
   ctx.em.mutate_ship(carrier_id, [](Ship& c) { c.enter_deep_space(); });
   ctx.em.sync_carrier_descendants(*ctx.em.peek_ship(carrier_id));
@@ -323,8 +323,10 @@ void test_launch_from_carrier_all_scopes() {
   ctx.assert_dispatch_success(g, "launch #1", 0);
   test::expect_contains(g.out.str(), "Landed on Vega/Vega-Prime.");
   const auto* deployed = ctx.em.peek_ship(1);
-  test::expect_true(std::holds_alternative<Landed>(deployed->location()));
-  test::expect_eq(deployed->whatorbits(), ScopeLevel::LEVEL_PLAN);
+  test::expect_true(
+      deployed->location() ==
+      ShipLocation{Landed{.planet = PlanetId{starnum_t{2}, planetnum_t{1}},
+                          .sector = Coordinates{7, 8}}});
   test::expect_eq(deployed->whatdest(), ScopeLevel::LEVEL_PLAN);
   test::expect_eq(deployed->storbits(), starnum_t{2});
   test::expect_eq(deployed->pnumorbits(), planetnum_t{1});
@@ -347,7 +349,9 @@ void test_launch_from_carrier_all_scopes() {
   ctx.assert_dispatch_success(g, "launch #1", 0);
   test::expect_contains(g.out.str(), "Orbiting Vega/Vega-Prime.");
   const auto* orbiter = ctx.em.peek_ship(1);
-  test::expect_eq(orbiter->whatorbits(), ScopeLevel::LEVEL_PLAN);
+  test::expect_true(orbiter->location() ==
+                    ShipLocation{Spaceborne{OrbitingPlanet{
+                        PlanetId{starnum_t{2}, planetnum_t{1}}}}});
   test::expect_eq(orbiter->storbits(), starnum_t{2});
   test::expect_eq(orbiter->pnumorbits(), planetnum_t{1});
   test::expect_eq(orbiter->whatdest(), ScopeLevel::LEVEL_UNIV);
@@ -365,7 +369,8 @@ void test_launch_from_carrier_all_scopes() {
                      [](Ship& c) { c.load_docked_craft(10, 10.0); });
   ctx.assert_dispatch_success(g, "launch #1", 0);
   test::expect_contains(g.out.str(), "Orbiting Sol.");
-  test::expect_eq(ctx.em.peek_ship(1)->whatorbits(), ScopeLevel::LEVEL_STAR);
+  test::expect_true(ctx.em.peek_ship(1)->location() ==
+                    ShipLocation{Spaceborne{InStar{starnum_t{1}}}});
 
   // 5. Carrier in LEVEL_UNIV -> shuttle launches into LEVEL_UNIV
   ctx.em.mutate_ship(
@@ -375,9 +380,10 @@ void test_launch_from_carrier_all_scopes() {
                      [](Ship& c) { c.load_docked_craft(10, 10.0); });
   ctx.assert_dispatch_success(g, "launch #1", 0);
   test::expect_contains(g.out.str(), "Universe level.");
-  test::expect_eq(ctx.em.peek_ship(1)->whatorbits(), ScopeLevel::LEVEL_UNIV);
+  test::expect_true(ctx.em.peek_ship(1)->location() ==
+                    ShipLocation{Spaceborne{DeepSpace{}}});
 
-  // 6. Nested carrier (s2.whatorbits() == LEVEL_SHIP) rejected
+  // 6. Nested carrier (Berthed) rejected
   const auto super_id = TestShipBuilder(ctx.em, ShipType::STYPE_HABITAT)
                             .owned_by(pilot_player, 1)
                             .in_star_orbit(1)
@@ -614,8 +620,8 @@ void test_launch_mcdc_undock_observers_and_json() {
   test::expect_contains(g.out.str(), "not designed to be launched");
   test::expect_eq(ctx.em.peek_ship(landed_mothership)->hangar(),
                   orb_hangar_before);
-  test::expect_eq(ctx.em.peek_ship(pdn_id)->whatorbits(),
-                  ScopeLevel::LEVEL_SHIP);
+  test::expect_true(ctx.em.peek_ship(pdn_id)->location() ==
+                    ShipLocation{Berthed{landed_mothership}});
   ctx.em.mutate_ship(landed_mothership,
                      [](Ship& m) { m.land_on_planet(1, 1, {5, 5}); });
   ctx.assert_dispatch_success(g, std::format("launch #{}", pdn_id.value), 0);

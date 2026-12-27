@@ -144,7 +144,8 @@ void test_land_on_friendly_carrier() {
   test::expect_true(std::holds_alternative<Berthed>(shuttle_after->location()));
   test::expect_false(
       std::holds_alternative<Spaceborne>(shuttle_after->location()));
-  test::expect_eq(shuttle_after->whatorbits(), ScopeLevel::LEVEL_SHIP);
+  test::expect_true(shuttle_after->location() ==
+                    ShipLocation{Berthed{shipnum_t{2}}});
 
   ctx.verify_universe_invariants();
 }
@@ -279,7 +280,8 @@ void test_land_spaceborne_on_carrier_and_edge_cases() {
   ctx.assert_dispatch_success(g, std::format("land #1 #{}", carrier_id.value),
                               0);
   test::expect_contains(g.out.str(), "landed on");
-  test::expect_eq(ctx.em.peek_ship(1)->whatorbits(), ScopeLevel::LEVEL_SHIP);
+  test::expect_true(ctx.em.peek_ship(1)->location() ==
+                    ShipLocation{Berthed{carrier_id}});
   test::expect_eq(ctx.em.peek_ship(1)->destshipno(), carrier_id);
   test::expect_lt(ctx.em.peek_ship(1)->fuel(), fuel_before);
   test::expect_true(
@@ -322,7 +324,8 @@ void test_land_spaceborne_on_carrier_and_edge_cases() {
   ctx.assert_dispatch_success(g, std::format("land #1 #{}", carrier_id.value),
                               0);
   test::expect_contains(g.out.str(), "landed on");
-  test::expect_eq(ctx.em.peek_ship(1)->whatorbits(), ScopeLevel::LEVEL_SHIP);
+  test::expect_true(ctx.em.peek_ship(1)->location() ==
+                    ShipLocation{Berthed{carrier_id}});
   test::expect_eq(ctx.em.peek_ship(1)->whatdest(), ScopeLevel::LEVEL_SHIP);
   test::expect_eq(ctx.em.peek_ship(1)->destshipno(), carrier_id);
   test::expect_false(ctx.em.peek_ship(1)->hyper_drive().on);

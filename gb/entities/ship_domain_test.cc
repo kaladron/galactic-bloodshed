@@ -1140,7 +1140,8 @@ void test_ship_location_transitions() {
   ship.land_on_planet(home_planet.star(), home_planet.planet());
   test::expect_false(std::holds_alternative<Spaceborne>(ship.location()));
   test::expect_true(std::holds_alternative<Landed>(ship.location()));
-  test::expect_eq(ship.whatorbits(), ScopeLevel::LEVEL_PLAN);
+  test::expect_true(unberthed_frame(ship.location()) ==
+                    OrbitalFrame{OrbitingPlanet{home_planet}});
   test::expect_eq(ship.whatdest(), ScopeLevel::LEVEL_PLAN);
   test::expect_eq(ship.orbited_planet_id(), home_planet);
   test::expect_false(ship.carrier_id().has_value());
@@ -1157,7 +1158,7 @@ void test_ship_location_transitions() {
   test::expect_false(ship.moored_ship_id().has_value());
   test::expect_eq(test::require_value(ship.docked_host_id()), carrier_no);
   test::expect_eq(ship.destshipno(), carrier_no);
-  test::expect_eq(ship.whatorbits(), ScopeLevel::LEVEL_SHIP);
+  test::expect_true(ship.location() == ShipLocation{Berthed{carrier_no}});
   test::expect_eq(ship.whatdest(), ScopeLevel::LEVEL_SHIP);
 
   // Launch to star orbit clears carrier reference
@@ -1166,7 +1167,8 @@ void test_ship_location_transitions() {
   test::expect_false(std::holds_alternative<Landed>(ship.location()));
   test::expect_false(ship.carrier_id().has_value());
   test::expect_eq(ship.destshipno(), std::nullopt);
-  test::expect_eq(ship.whatorbits(), ScopeLevel::LEVEL_STAR);
+  test::expect_true(ship.location() ==
+                    ShipLocation{Spaceborne{InStar{home_planet.star()}}});
   test::expect_eq(ship.orbited_planet_id(), std::nullopt);
 
   // Re-land and launch to planet orbit (default level)
@@ -1176,7 +1178,8 @@ void test_ship_location_transitions() {
   test::expect_true(std::holds_alternative<Landed>(ship.location()));
   ship.launch_to_orbit();
   test::expect_true(std::holds_alternative<Spaceborne>(ship.location()));
-  test::expect_eq(ship.whatorbits(), ScopeLevel::LEVEL_PLAN);
+  test::expect_true(ship.location() ==
+                    ShipLocation{Spaceborne{OrbitingPlanet{home_planet}}});
   test::expect_eq(ship.orbited_planet_id(), home_planet);
 
   // Transition to Moored with another spaceborne ship (ship-to-ship mooring)
@@ -1191,8 +1194,10 @@ void test_ship_location_transitions() {
   test::expect_true(std::holds_alternative<Moored>(ship.location()));
   test::expect_false(std::holds_alternative<Landed>(ship.location()));
   test::expect_false(std::holds_alternative<Spaceborne>(ship.location()));
-  // whatorbits remains LEVEL_PLAN (orbital frame is preserved!)
-  test::expect_eq(ship.whatorbits(), ScopeLevel::LEVEL_PLAN);
+  // Orbital frame is preserved while moored
+  test::expect_true(ship.location() ==
+                    ShipLocation{Moored{.frame = OrbitingPlanet{home_planet},
+                                        .partner = other_ship_no}});
   test::expect_eq(ship.orbited_planet_id(), home_planet);
   test::expect_eq(ship.whatdest(), ScopeLevel::LEVEL_SHIP);
   test::expect_eq(ship.destshipno(), other_ship_no);
@@ -1206,7 +1211,8 @@ void test_ship_location_transitions() {
   partner.undock_from_ship();
   test::expect_true(std::holds_alternative<Spaceborne>(ship.location()));
   test::expect_false(std::holds_alternative<Landed>(ship.location()));
-  test::expect_eq(ship.whatorbits(), ScopeLevel::LEVEL_PLAN);
+  test::expect_true(ship.location() ==
+                    ShipLocation{Spaceborne{OrbitingPlanet{home_planet}}});
   test::expect_eq(ship.orbited_planet_id(), home_planet);
   test::expect_eq(ship.destshipno(), std::nullopt);
   test::expect_eq(ship.whatdest(), ScopeLevel::LEVEL_UNIV);
@@ -1277,6 +1283,7 @@ void test_ship_location_transitions() {
       a.dock_with_ship(f, id);
     });
     static_assert(!requires(const S& a) { a.dock_state(); });
+    static_assert(!requires(const S& a) { a.whatorbits(); });
   }();
   deep_carrier->set_number(ship.number());
   test::expect_throws<std::logic_error>(
@@ -2015,7 +2022,8 @@ void test_moveship_and_followable() {
     s1.admin_override_fuel(500.0);
     test::expect_true(s1.engage_hyperdrive());
     moveship(ctx.em, s1, true, true, false);
-    test::expect_eq(s1.whatorbits(), ScopeLevel::LEVEL_STAR);
+    test::expect_true(s1.location() ==
+                      ShipLocation{Spaceborne{InStar{starnum_t{2}}}});
     test::expect_eq(s1.storbits(), starnum_t{2});
     test::expect_false(s1.hyper_drive().on);
 
@@ -2085,7 +2093,8 @@ void test_moveship_and_followable() {
     s1.set_navigation_course(bearing_t{90}, 1);
     moveship(ctx.em, s1, true, true, false);
     test::expect_false(s1.navigate().on);
-    test::expect_eq(s1.whatorbits(), ScopeLevel::LEVEL_STAR);
+    test::expect_true(s1.location() ==
+                      ShipLocation{Spaceborne{InStar{starnum_t{1}}}});
 
     // Sublight approach within same star orbit (dest.level == LEVEL_STAR,
     // storbits == dest.star)
@@ -2099,19 +2108,20 @@ void test_moveship_and_followable() {
                        SystemCoordinates{SYSTEMSIZE + 50.0, 0.0});
     s1.set_navigation_course(bearing_t{90}, 1);
     moveship(ctx.em, s1, true, true, false);
-    test::expect_eq(s1.whatorbits(), ScopeLevel::LEVEL_UNIV);
+    test::expect_true(s1.location() == ShipLocation{Spaceborne{DeepSpace{}}});
 
     // Sublight approach from deep space toward star 1 (far and close)
     s1.set_coordinates(star0_coords +
                        SystemCoordinates{SYSTEMSIZE * 50.0, 0.0});
     s1.set_star_destination(1);
     moveship(ctx.em, s1, true, true, false);
-    test::expect_eq(s1.whatorbits(), ScopeLevel::LEVEL_UNIV);
+    test::expect_true(s1.location() == ShipLocation{Spaceborne{DeepSpace{}}});
 
     s1.set_coordinates(star0_coords + SystemCoordinates{SYSTEMSIZE * 0.5, 0.0});
     s1.set_star_destination(1);
     moveship(ctx.em, s1, true, true, false);
-    test::expect_eq(s1.whatorbits(), ScopeLevel::LEVEL_STAR);
+    test::expect_true(s1.location() ==
+                      ShipLocation{Spaceborne{InStar{starnum_t{1}}}});
     test::expect_eq(s1.storbits(), starnum_t{1});
   });
 
@@ -2173,7 +2183,9 @@ void test_moveship_and_followable() {
         p0_coords + SystemCoordinates{(DIST_TO_LAND + PLORBITSIZE) * 0.5, 0.0});
     s1.set_planet_destination(1, 1);
     moveship(ctx.em, s1, true, true, false);
-    test::expect_eq(s1.whatorbits(), ScopeLevel::LEVEL_PLAN);
+    test::expect_true(s1.location() ==
+                      ShipLocation{Spaceborne{OrbitingPlanet{
+                          PlanetId{starnum_t{1}, planetnum_t{1}}}}});
 
     // Approach planet while already in LEVEL_PLAN outside DIST_TO_LAND
     s1.set_coordinates(p0_coords + SystemCoordinates{DIST_TO_LAND * 2.0, 0.0});
@@ -2336,7 +2348,8 @@ void test_moveship_and_followable() {
     // detouring west toward Star 1's center (0, 0)
     expect_near(s1.coordinates().x, p0_coords.x);
     test::expect_gt(s1.coordinates().y, 0.0);
-    test::expect_eq(s1.whatorbits(), ScopeLevel::LEVEL_STAR);
+    test::expect_true(s1.location() ==
+                      ShipLocation{Spaceborne{InStar{starnum_t{1}}}});
   });
 
   // Follow ship in planet orbit from star orbit (resolves to LEVEL_PLAN arrival
@@ -2351,12 +2364,16 @@ void test_moveship_and_followable() {
     s1.set_coordinates(p0_coords + SystemCoordinates{DIST_TO_LAND * 0.5, 0.0});
     s1.set_ship_destination(s2_id);
     moveship(ctx.em, s1, true, true, false);
-    test::expect_eq(s1.whatorbits(), ScopeLevel::LEVEL_PLAN);
+    test::expect_true(s1.location() ==
+                      ShipLocation{Spaceborne{OrbitingPlanet{
+                          PlanetId{starnum_t{1}, planetnum_t{1}}}}});
 
     s1.set_coordinates(p0_coords + SystemCoordinates{DIST_TO_LAND * 2.0, 0.0});
     s1.set_ship_destination(s2_id);
     moveship(ctx.em, s1, true, true, false);
-    test::expect_eq(s1.whatorbits(), ScopeLevel::LEVEL_PLAN);
+    test::expect_true(s1.location() ==
+                      ShipLocation{Spaceborne{OrbitingPlanet{
+                          PlanetId{starnum_t{1}, planetnum_t{1}}}}});
   });
 
   // Cross-system pursuit where target is in LEVEL_STAR or LEVEL_PLAN of star 2
@@ -2371,7 +2388,8 @@ void test_moveship_and_followable() {
     s1.set_coordinates(star2_coords + SystemCoordinates{-10.0, 0.0});
     s1.set_ship_destination(s2_id);
     moveship(ctx.em, s1, true, true, false);
-    test::expect_eq(s1.whatorbits(), ScopeLevel::LEVEL_STAR);
+    test::expect_true(s1.location() ==
+                      ShipLocation{Spaceborne{InStar{starnum_t{2}}}});
     test::expect_eq(s1.storbits(), starnum_t{2});
   });
 
@@ -2384,7 +2402,8 @@ void test_moveship_and_followable() {
     s1.set_coordinates(star2_coords + SystemCoordinates{-10.0, 0.0});
     s1.set_ship_destination(s2_id);
     moveship(ctx.em, s1, true, true, false);
-    test::expect_eq(s1.whatorbits(), ScopeLevel::LEVEL_STAR);
+    test::expect_true(s1.location() ==
+                      ShipLocation{Spaceborne{InStar{starnum_t{2}}}});
     test::expect_eq(s1.storbits(), starnum_t{2});
   });
   ctx.em.mutate_ship(s2_id, [&](Ship& s2) { s2.set_owner(foreign); });
@@ -2427,7 +2446,8 @@ void test_moveship_and_followable() {
                           SystemCoordinates{SYSTEMSIZE * 0.5, 0.0});
     probe.set_star_destination(1);
     moveship(ctx.em, probe, true, true, false);
-    test::expect_eq(probe.whatorbits(), ScopeLevel::LEVEL_STAR);
+    test::expect_true(probe.location() ==
+                      ShipLocation{Spaceborne{InStar{starnum_t{1}}}});
 
     probe.admin_override_fuel(0.0);
     probe.set_coordinates({50000.0, 50000.0});
@@ -2449,13 +2469,16 @@ void test_moveship_and_followable() {
     vn.set_coordinates(star0_coords + SystemCoordinates{SYSTEMSIZE * 0.5, 0.0});
     vn.set_star_destination(1);
     moveship(ctx.em, vn, true, true, false);
-    test::expect_eq(vn.whatorbits(), ScopeLevel::LEVEL_STAR);
+    test::expect_true(vn.location() ==
+                      ShipLocation{Spaceborne{InStar{starnum_t{1}}}});
 
     vn.set_coordinates(
         p0_coords + SystemCoordinates{(DIST_TO_LAND + PLORBITSIZE) * 0.5, 0.0});
     vn.set_planet_destination(1, 1);
     moveship(ctx.em, vn, true, true, false);
-    test::expect_eq(vn.whatorbits(), ScopeLevel::LEVEL_PLAN);
+    test::expect_true(vn.location() ==
+                      ShipLocation{Spaceborne{OrbitingPlanet{
+                          PlanetId{starnum_t{1}, planetnum_t{1}}}}});
 
     // High-cost VN and Berserker are still lost when out of fuel in deep space
     vn.admin_override_fuel(0.0);
@@ -2563,7 +2586,9 @@ void test_orbital_and_destination_transitions() {
 
   // 2. Orbital transitions and landing synchronization
   s.enter_planet_orbit(2, 3);
-  test::expect_eq(s.whatorbits(), ScopeLevel::LEVEL_PLAN);
+  test::expect_true(s.location() ==
+                    ShipLocation{Spaceborne{OrbitingPlanet{
+                        PlanetId{starnum_t{2}, planetnum_t{3}}}}});
   test::expect_eq(s.storbits(), starnum_t{2});
   test::expect_eq(s.pnumorbits(), planetnum_t{3});
 
@@ -2589,13 +2614,14 @@ void test_orbital_and_destination_transitions() {
   test::expect_false(ShipPersistence::to_struct(s).destpnum.has_value());
 
   s.enter_star_orbit(4);
-  test::expect_eq(s.whatorbits(), ScopeLevel::LEVEL_STAR);
+  test::expect_true(s.location() ==
+                    ShipLocation{Spaceborne{InStar{starnum_t{4}}}});
   test::expect_eq(s.storbits(), starnum_t{4});
   test::expect_eq(s.pnumorbits(), planetnum_t{0});
 
   s.enter_planet_orbit(4, 2);
   s.enter_deep_space();
-  test::expect_eq(s.whatorbits(), ScopeLevel::LEVEL_UNIV);
+  test::expect_true(s.location() == ShipLocation{Spaceborne{DeepSpace{}}});
   test::expect_eq(s.orbited_star(), std::nullopt);
   test::expect_eq(s.orbited_planet(), std::nullopt);
   test::expect_eq(s.storbits(), starnum_t{0});
@@ -2616,7 +2642,7 @@ void test_orbital_and_destination_transitions() {
   test::expect_true(s.engage_hyperdrive());
   s.dock_into_carrier(carrier);
   test::expect_false(s.hyper_drive().on);
-  test::expect_eq(s.whatorbits(), ScopeLevel::LEVEL_SHIP);
+  test::expect_true(s.location() == ShipLocation{Berthed{shipnum_t{99}}});
   test::expect_eq(s.whatdest(), ScopeLevel::LEVEL_SHIP);
   test::expect_eq(s.destshipno(), shipnum_t{99});
   test::expect_eq(s.storbits(), starnum_t{6});
@@ -2626,7 +2652,8 @@ void test_orbital_and_destination_transitions() {
   carrier.enter_star_orbit(7);
   carrier.set_coordinates({700.0, 800.0});
   s.launch_from_carrier_to_orbit(carrier);
-  test::expect_eq(s.whatorbits(), ScopeLevel::LEVEL_STAR);
+  test::expect_true(s.location() ==
+                    ShipLocation{Spaceborne{InStar{starnum_t{7}}}});
   test::expect_eq(s.storbits(), starnum_t{7});
   test::expect_eq(s.pnumorbits(), planetnum_t{0});
   test::expect_eq(s.whatdest(), ScopeLevel::LEVEL_UNIV);
@@ -2648,10 +2675,11 @@ void test_orbital_and_destination_transitions() {
 
   // Undocking directly from carrier scope restores enclosing orbital scope
   s.dock_into_carrier(carrier);
-  test::expect_eq(s.whatorbits(), ScopeLevel::LEVEL_SHIP);
+  test::expect_true(s.location() == ShipLocation{Berthed{shipnum_t{99}}});
   test::expect_eq(s.scope_move_distance(), 0.0);
   s.undock_from_ship();
-  test::expect_eq(s.whatorbits(), ScopeLevel::LEVEL_STAR);
+  test::expect_true(s.location() ==
+                    ShipLocation{Spaceborne{InStar{starnum_t{7}}}});
   test::expect_eq(s.scope_move_distance(), 300.0);
 
   s.enter_deep_space();
@@ -2677,7 +2705,10 @@ void test_orbital_and_destination_transitions() {
   s.land_on_planet(carrier);
   test::expect_true(std::holds_alternative<Landed>(s.location()));
   test::expect_false(s.hyper_drive().on);
-  test::expect_eq(s.whatorbits(), ScopeLevel::LEVEL_PLAN);
+  test::expect_true(
+      s.location() ==
+      ShipLocation{Landed{.planet = PlanetId{starnum_t{7}, planetnum_t{1}},
+                          .sector = Coordinates{4, 5}}});
   test::expect_eq(s.whatdest(), ScopeLevel::LEVEL_PLAN);
   test::expect_eq(s.storbits(), starnum_t{7});
   test::expect_eq(s.pnumorbits(), planetnum_t{1});
@@ -3458,6 +3489,10 @@ void test_ship_special_and_subclass_helpers() {
   plan_hab->enter_planet_orbit(1, 1);
   auto deep_hab = ShipFactory::create_from_template(ShipType::STYPE_HABITAT, 1);
   deep_hab->enter_deep_space();
+  auto berthed_hab =
+      ShipFactory::create_from_template(ShipType::STYPE_HABITAT, 1);
+  berthed_hab->enter_star_orbit(1);
+  berthed_hab->dock_into_carrier(20);
   auto carrier = ShipFactory::create_from_template(ShipType::STYPE_CARRIER, 1);
   carrier->enter_planet_orbit(1, 1);
 
@@ -3469,6 +3504,7 @@ void test_ship_special_and_subclass_helpers() {
   test::expect_false(gov->is_valid_capital_site(nullptr));
   test::expect_false(gov->is_valid_capital_site(carrier.get()));
   test::expect_false(gov->is_valid_capital_site(deep_hab.get()));
+  test::expect_false(gov->is_valid_capital_site(berthed_hab.get()));
   test::expect_true(gov->is_valid_capital_site(star_hab.get()));
   test::expect_true(gov->is_valid_capital_site(plan_hab.get()));
 
@@ -4459,7 +4495,8 @@ void test_shuttle_and_nvi_invariants() {
   test::expect_eq(shuttle->whatdest(), ScopeLevel::LEVEL_STAR);
   shuttle->dock_into_carrier(shipnum_t{99});
   shuttle->set_planet_destination(2, 1);
-  test::expect_eq(shuttle->whatorbits(), ScopeLevel::LEVEL_SHIP);
+  test::expect_true(shuttle->location() ==
+                    ShipLocation{Berthed{shipnum_t{99}}});
   test::expect_eq(shuttle->destshipno(), shipnum_t{99});
 }
 

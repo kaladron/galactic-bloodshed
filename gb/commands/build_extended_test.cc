@@ -114,7 +114,10 @@ void test_planet_multiple_builds() {
     const auto* ship = fixture.get_ship(i);
     test::expect_ne(ship, nullptr);
     test::expect_eq(ship->land_coords(), Coordinates(5, 5));
-    test::expect_eq(ship->whatorbits(), ScopeLevel::LEVEL_PLAN);
+    test::expect_true(ship->location() ==
+                      ShipLocation{Landed{.planet = PlanetId{fixture.star_id,
+                                                             fixture.planet_id},
+                                          .sector = Coordinates{5, 5}}});
   }
 
   // Verify resources deducted for all 5 ships
@@ -770,7 +773,8 @@ void test_non_factory_ship_mcdc_and_hangar_accounting() {
   test::expect_eq(fixture.em.peek_universe()->AP(fixture.builder_id), ap_t{1});
   const auto* built_station = fixture.get_ship(expected_station_id);
   test::expect_eq(built_station->type(), ShipType::STYPE_STATION);
-  test::expect_eq(built_station->whatorbits(), ScopeLevel::LEVEL_UNIV);
+  test::expect_true(built_station->location() ==
+                    ShipLocation{Spaceborne{DeepSpace{}}});
   test::expect_eq(built_station->coordinates(),
                   UniverseCoordinates{123.0, 456.0});
 

@@ -249,7 +249,8 @@ void test_test_ship_builder() {
   test::expect_eq(bb->max_crew(), battle_tmpl.max_crew);
   test::expect_eq(bb->max_fuel(), battle_tmpl.max_fuel);
   test::expect_eq(bb->fuel(), static_cast<double>(battle_tmpl.max_fuel));
-  test::expect_eq(bb->whatorbits(), ScopeLevel::LEVEL_STAR);
+  test::expect_true(bb->location() ==
+                    ShipLocation{Spaceborne{InStar{starnum_t{1}}}});
   test::expect_eq(bb->storbits(), starnum_t{1});
   test::expect_eq(bb->coordinates(), UniverseCoordinates(10.0, 20.0));
   test::expect_true(std::holds_alternative<Spaceborne>(bb->location()));
@@ -270,7 +271,10 @@ void test_test_ship_builder() {
   const auto* lander = ctx.em.peek_ship(lander_num);
   test::expect_true(lander != nullptr, "Lander must exist");
   test::expect_eq(lander->name(), "Bird of Prey");
-  test::expect_eq(lander->whatorbits(), ScopeLevel::LEVEL_PLAN);
+  test::expect_true(
+      lander->location() ==
+      ShipLocation{Landed{.planet = PlanetId{starnum_t{1}, planetnum_t{1}},
+                          .sector = lander->land_coords()}});
   test::expect_eq(lander->storbits(), starnum_t{1});
   test::expect_eq(lander->pnumorbits(), planetnum_t{1});
   test::expect_true(std::holds_alternative<Landed>(lander->location()));
@@ -293,7 +297,7 @@ void test_test_ship_builder() {
   test::expect_eq(fighter_num, shipnum_t{3});
   const auto* fighter = ctx.em.peek_ship(fighter_num);
   test::expect_true(fighter != nullptr, "Fighter must exist");
-  test::expect_eq(fighter->whatorbits(), ScopeLevel::LEVEL_SHIP);
+  test::expect_true(fighter->location() == ShipLocation{Berthed{bb_num}});
   test::expect_eq(fighter->destshipno(), bb_num);
   test::expect_true(std::holds_alternative<Berthed>(fighter->location()));
   test::expect_false(std::holds_alternative<Spaceborne>(fighter->location()));
@@ -306,7 +310,9 @@ void test_test_ship_builder() {
                               .build();
   const auto* shuttle = ctx.em.peek_ship(shuttle_num);
   test::expect_true(shuttle != nullptr);
-  test::expect_eq(shuttle->whatorbits(), ScopeLevel::LEVEL_PLAN);
+  test::expect_true(shuttle->location() ==
+                    ShipLocation{Spaceborne{OrbitingPlanet{
+                        PlanetId{starnum_t{1}, planetnum_t{1}}}}});
   test::expect_eq(shuttle->storbits(), starnum_t{1});
   test::expect_eq(shuttle->pnumorbits(), planetnum_t{1});
   test::expect_eq(shuttle->coordinates(), UniverseCoordinates(100.0, 0.0));
@@ -795,10 +801,10 @@ void test_galaxy_and_archetype_races_fixture() {
     test::expect_false(nomad->gov_ship().has_value());
     test::expect_eq(nomad->leader().default_level(), ScopeLevel::LEVEL_STAR);
     test::expect_eq(nomad->leader().default_star(), starnum_t{1});
-    test::expect_eq(ctx.em.peek_ship(races.nomad_cruiser)->whatorbits(),
-                    ScopeLevel::LEVEL_STAR);
-    test::expect_eq(ctx.em.peek_ship(races.nomad_shuttle)->whatorbits(),
-                    ScopeLevel::LEVEL_UNIV);
+    test::expect_true(ctx.em.peek_ship(races.nomad_cruiser)->location() ==
+                      ShipLocation{Spaceborne{InStar{starnum_t{1}}}});
+    test::expect_true(ctx.em.peek_ship(races.nomad_shuttle)->location() ==
+                      ShipLocation{Spaceborne{DeepSpace{}}});
     for (starnum_t s = 1; s <= 3; ++s) {
       for (planetnum_t p = 1; p <= 2; ++p) {
         test::expect_eq(ctx.em.peek_planet(s, p)->sectors_owned_by(races.nomad),
@@ -828,8 +834,9 @@ void test_galaxy_and_archetype_races_fixture() {
                         ->colony(races.empire)
                         .commodity(CommodType::RESOURCE),
                     1000);
-    test::expect_eq(ctx.em.peek_ship(races.empire_cruiser)->whatorbits(),
-                    ScopeLevel::LEVEL_PLAN);
+    test::expect_true(ctx.em.peek_ship(races.empire_cruiser)->location() ==
+                      ShipLocation{Spaceborne{OrbitingPlanet{
+                          PlanetId{starnum_t{1}, planetnum_t{1}}}}});
 
     // 3. Test with_populated_planet fluent chaining
     ctx.with_populated_planet(1, 1, races.empire, 1500, Coordinates{2, 3});

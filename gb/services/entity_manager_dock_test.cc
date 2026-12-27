@@ -57,7 +57,8 @@ void test_dock_carrier_happy_path() {
   test::expect_eq(carrier_after->hangar(), 10);
   test::expect_eq(carrier_after->mass(), carrier_initial_mass + fighter_mass);
   test::expect_true(std::holds_alternative<Berthed>(fighter_after->location()));
-  test::expect_eq(fighter_after->whatorbits(), ScopeLevel::LEVEL_SHIP);
+  test::expect_true(fighter_after->location() ==
+                    ShipLocation{Berthed{carrier_id}});
   test::expect_eq(fighter_after->destshipno(), carrier_id);
   test::expect_eq(test::require_value(fighter_after->carrier_id()), carrier_id);
 }
@@ -214,7 +215,8 @@ void test_undock_carrier() {
   test::expect_true(
       std::holds_alternative<Spaceborne>(fighter_after->location()));
   test::expect_eq(fighter_after->destshipno(), std::nullopt);
-  test::expect_eq(fighter_after->whatorbits(), ScopeLevel::LEVEL_STAR);
+  test::expect_true(fighter_after->location() ==
+                    ShipLocation{Spaceborne{InStar{starnum_t{1}}}});
 
   // Undocking an already undocked ship fails
   auto fail_res = em.undock_carrier(fighter_id);
@@ -260,8 +262,12 @@ void test_moor_and_unmoor_ships() {
 
   test::expect_true(std::holds_alternative<Moored>(s1_peek->location()));
   test::expect_true(std::holds_alternative<Moored>(s2_peek->location()));
-  test::expect_eq(s1_peek->whatorbits(), ScopeLevel::LEVEL_STAR);
-  test::expect_eq(s2_peek->whatorbits(), ScopeLevel::LEVEL_STAR);
+  test::expect_true(
+      s1_peek->location() ==
+      ShipLocation{Moored{.frame = InStar{starnum_t{1}}, .partner = s2_id}});
+  test::expect_true(
+      s2_peek->location() ==
+      ShipLocation{Moored{.frame = InStar{starnum_t{1}}, .partner = s1_id}});
   test::expect_eq(s1_peek->destshipno(), s2_id);
   test::expect_eq(s2_peek->destshipno(), s1_id);
   test::expect_eq(test::require_value(s1_peek->moored_ship_id()), s2_id);

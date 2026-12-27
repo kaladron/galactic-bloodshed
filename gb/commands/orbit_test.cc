@@ -67,7 +67,8 @@ void test_orbit_happy_path() {
     const auto* saved_ship = ctx.em.peek_ship(1);
     test::expect_ne(saved_ship, nullptr);
     test::expect_eq(saved_ship->owner(), player_t{1});
-    test::expect_eq(saved_ship->whatorbits(), ScopeLevel::LEVEL_STAR);
+    test::expect_true(saved_ship->location() ==
+                      ShipLocation{Spaceborne{InStar{starnum_t{1}}}});
     test::expect_eq(saved_ship->storbits(), 1);
     std::println(std::cout, "    ✓ Orbit display works correctly");
   }
@@ -173,7 +174,8 @@ void test_orbit_happy_path() {
     const auto* saved_ship2 = ctx.em.peek_ship(2);
     test::expect_ne(saved_ship2, nullptr);
     test::expect_eq(saved_ship2->owner(), player_t{1});
-    test::expect_eq(saved_ship2->whatorbits(), ScopeLevel::LEVEL_UNIV);
+    test::expect_true(saved_ship2->location() ==
+                      ShipLocation{Spaceborne{DeepSpace{}}});
     std::println(
         std::cout,
         "    ✓ Universe-level orbit displays stars and ships in transit");

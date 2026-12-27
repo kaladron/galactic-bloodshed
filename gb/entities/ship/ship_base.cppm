@@ -723,11 +723,6 @@ public:
     return data_.whatdest;
   }
 
-  [[nodiscard]] constexpr ScopeLevel whatorbits() const noexcept {
-    const auto frame = unberthed_frame(location_);
-    return frame ? frame_scope(*frame) : ScopeLevel::LEVEL_SHIP;
-  }
-
   // Combat
   [[nodiscard]] constexpr damage_t damage() const noexcept {
     return data_.damage;
@@ -1341,7 +1336,7 @@ public:
   /// Clears any active navigation destination, returning whatdest to LEVEL_UNIV
   /// and clearing destshipno and any active hyperdrive jump order. If
   /// spaceborne and moored to another ship, clears moored state cleanly; no-op
-  /// on carrier berth (`whatorbits == LEVEL_SHIP`).
+  /// on carrier berth (`Berthed`).
   void clear_destination() noexcept {
     if (!release_destination_dock()) return;
     data_.whatdest = ScopeLevel::LEVEL_UNIV;
@@ -1447,25 +1442,23 @@ public:
   /// Returns the base sublight travel distance (in UniverseCoordinates units
   /// per full turn before SHIP_MOVE_SCALE and speed_multiplier scaling) for
   /// this ship's current gravitational scope:
-  /// - LEVEL_UNIV (600.0): fast interstellar cruise across UNIVSIZE (150,000).
-  /// - LEVEL_STAR (300.0): reduced interplanetary cruise inside a star system's
+  /// - DeepSpace (600.0): fast interstellar cruise across UNIVSIZE (150,000).
+  /// - InStar (300.0): reduced interplanetary cruise inside a star system's
   ///   gravity well (SYSTEMSIZE = 2,000).
-  /// - LEVEL_PLAN (50.0): fine orbital maneuvering within a planet's gravity
-  ///   well (matching PLORBITSIZE = 50) so ships do not overshoot orbit.
-  /// - LEVEL_SHIP (0.0): ships berthed inside a carrier cannot move on their
-  ///   own.
+  /// - OrbitingPlanet (50.0): fine orbital maneuvering within a planet's
+  ///   gravity well (matching PLORBITSIZE = 50) so ships do not overshoot
+  ///   orbit.
+  /// - Berthed (0.0): ships berthed inside a carrier cannot move on their own.
   [[nodiscard]] constexpr double scope_move_distance() const noexcept {
-    switch (whatorbits()) {
-      case ScopeLevel::LEVEL_UNIV:
-        return 600.0;
-      case ScopeLevel::LEVEL_STAR:
-        return 300.0;
-      case ScopeLevel::LEVEL_PLAN:
-        return PLORBITSIZE;
-      case ScopeLevel::LEVEL_SHIP:
-        return 0.0;
-    }
-    std::unreachable();
+    const auto frame = unberthed_frame(location_);
+    if (!frame) return 0.0;
+    return visit_nothrow(
+        overloaded{
+            [](const DeepSpace&) noexcept { return 600.0; },
+            [](const InStar&) noexcept { return 300.0; },
+            [](const OrbitingPlanet&) noexcept { return PLORBITSIZE; },
+        },
+        *frame);
   }
 
   /// Maps the ship's integer impulse throttle (speed_t 0..9, where 0 is
@@ -1914,8 +1907,8 @@ public:
     }
     if (std::holds_alternative<Berthed>(location_) && carrier != nullptr &&
         carrier->type() == ShipType::STYPE_HABITAT) {
-      return carrier->whatorbits() == ScopeLevel::LEVEL_PLAN ||
-             carrier->whatorbits() == ScopeLevel::LEVEL_STAR;
+      const auto frame = unberthed_frame(carrier->location());
+      return frame && enclosing_star(*frame).has_value();
     }
     return false;
   }

@@ -1159,7 +1159,7 @@ int main() {
         s.dock_into_carrier(carrier_id);
         do_VN(em, *s.as<AutonomousShip>(), stats);
         test::expect_true(std::holds_alternative<Berthed>(s.location()));
-        test::expect_eq(s.whatorbits(), ScopeLevel::LEVEL_SHIP);
+        test::expect_true(s.location() == ShipLocation{Berthed{carrier_id}});
         test::expect_eq(s.destshipno(), carrier_id);
         test::expect_false(s.as<AutonomousShip>()->is_busy());
       });

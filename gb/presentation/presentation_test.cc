@@ -1245,7 +1245,7 @@ void test_canonical_ship_view_projectors() {
                          .in_star_orbit(1)
                          .build();
 
-  // Deep space foreign ship (whatorbits == LEVEL_UNIV) -> invisible to foreign
+  // Deep space foreign ship (DeepSpace) -> invisible to foreign
   // mortal
   const auto univ_ship_id = TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
                                 .owned_by(foreign_id)
@@ -1291,7 +1291,7 @@ void test_canonical_ship_view_projectors() {
   test::expect_eq(foreign_landed_loc.snum, starnum_t{1});
   test::expect_eq(foreign_landed_loc.pnum, planetnum_t{1});
 
-  // Foreign orbiting ship at planet (not Landed, whatorbits == LEVEL_PLAN)
+  // Foreign orbiting ship at planet (not Landed, OrbitingPlanet)
   const auto foreign_orbit_ship_id =
       TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
           .owned_by(foreign_id)
@@ -1312,7 +1312,7 @@ void test_canonical_ship_view_projectors() {
       ctx.em, viewer1, *ctx.em.peek_ship(foreign_invis_id), &sight);
   test::expect_false(foreign_invis_proj.has_value());
 
-  // Foreign hangar-berthed craft (whatorbits == LEVEL_SHIP) -> hidden from
+  // Foreign hangar-berthed craft (Berthed) -> hidden from
   // mortals even with system sight, visible to Deity
   const auto foreign_carrier_id =
       TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
@@ -1406,7 +1406,7 @@ void test_canonical_ship_view_projectors() {
   test::expect_false(s1_univ_internal.navigation.dest_star.has_value());
   test::expect_false(s1_univ_internal.navigation.dest_planet.has_value());
 
-  // Own deep space ship (whatorbits == LEVEL_UNIV) -> snum and pnum nullopt
+  // Own deep space ship (DeepSpace) -> snum and pnum nullopt
   const auto own_univ_id = TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
                                .owned_by(viewer_id)
                                .in_deep_space()

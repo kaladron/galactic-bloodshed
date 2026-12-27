@@ -79,7 +79,10 @@ void test_build_happy_paths() {
   test::expect_ne(ship, nullptr);
   test::expect_eq(ship->type(), ShipType::OTYPE_PROBE);
   test::expect_eq(ship->owner(), builder_player);
-  test::expect_eq(ship->whatorbits(), ScopeLevel::LEVEL_PLAN);
+  test::expect_true(
+      ship->location() ==
+      ShipLocation{Landed{.planet = PlanetId{starnum_t{1}, planetnum_t{1}},
+                          .sector = Coordinates{5, 5}}});
   test::expect_eq(ship->storbits(), 1);
   test::expect_eq(ship->pnumorbits(), 1);
   test::expect_eq(ship->land_coords(), Coordinates(5, 5));

@@ -170,11 +170,8 @@ std::expected<OrderUpdate, OrderError> order_jump(bool enabled, Ship& ship) {
 }
 
 bool is_live_ship(EntityManager& em, shipnum_t id) {
-  try {
-    return em.peek_ship(id)->alive();
-  } catch (const EntityNotFoundError&) {
-    return false;
-  }
+  const auto ship = em.find_ship(id);
+  return ship && ship->alive();
 }
 
 std::expected<OrderUpdate, OrderError>

@@ -355,10 +355,8 @@ dock_single_ship(EntityManager& em, Ship& s, shipnum_t target_id,
     });
   }
 
-  const Ship* s2 = nullptr;
-  try {
-    s2 = em.peek_ship(target_id);
-  } catch (const EntityNotFoundError&) {
+  const auto s2 = em.find_ship(target_id);
+  if (!s2) {
     return std::unexpected(PeacefulDockError{
         .reason = PeacefulDockErrorReason::TargetNotFound,
         .abort_loop = true,
@@ -428,10 +426,8 @@ assault_single_ship(EntityManager& em, Ship& s, shipnum_t target_id,
     return std::unexpected(*attacker_err);
   }
 
-  const Ship* s2_peek = nullptr;
-  try {
-    s2_peek = em.peek_ship(target_id);
-  } catch (const EntityNotFoundError&) {
+  const auto s2_peek = em.find_ship(target_id);
+  if (!s2_peek) {
     return std::unexpected(AssaultError{
         .reason = AssaultErrorReason::TargetNotFound,
         .abort_loop = true,
@@ -664,7 +660,7 @@ execute_landed_ship_boarding(EntityManager& em, shipnum_t target_shipno,
 
 namespace {
 
-std::expected<const Ship*, CaptureError>
+std::expected<Coordinates, CaptureError>
 validate_capture_ship(EntityManager& em, starnum_t snum, planetnum_t pnum,
                       shipnum_t target_shipno, player_t player, bool god) {
   const auto& planet = *em.peek_planet(snum, pnum);
@@ -673,10 +669,8 @@ validate_capture_ship(EntityManager& em, starnum_t snum, planetnum_t pnum,
         CaptureError{.reason = CaptureErrorReason::PlanetEnslaved});
   }
 
-  const Ship* ship_peek = nullptr;
-  try {
-    ship_peek = em.peek_ship(target_shipno);
-  } catch (const EntityNotFoundError&) {
+  const auto ship_peek = em.find_ship(target_shipno);
+  if (!ship_peek) {
     return std::unexpected(
         CaptureError{.reason = CaptureErrorReason::ShipNotFound});
   }
@@ -710,7 +704,7 @@ validate_capture_ship(EntityManager& em, starnum_t snum, planetnum_t pnum,
     return std::unexpected(
         CaptureError{.reason = CaptureErrorReason::CannotCaptureVonNeumann});
   }
-  return ship_peek;
+  return ship_peek->land_coords();
 }
 
 std::expected<population_t, CaptureError>
@@ -740,15 +734,15 @@ std::expected<LandedBoardingResult, CaptureError> capture_landed_ship(
     EntityManager& em, starnum_t snum, planetnum_t pnum,
     shipnum_t target_shipno, std::optional<population_t> requested_boarders,
     PopulationType what, player_t player, governor_t governor, bool god) {
-  auto ship_res =
+  auto land_coords_res =
       validate_capture_ship(em, snum, pnum, target_shipno, player, god);
-  if (!ship_res) {
-    return std::unexpected(ship_res.error());
+  if (!land_coords_res) {
+    return std::unexpected(land_coords_res.error());
   }
 
   const auto& smap = *em.peek_sectormap(snum, pnum);
   auto boarders_res = resolve_capture_boarders(
-      smap.get((*ship_res)->land_coords()), requested_boarders, what, player);
+      smap.get(*land_coords_res), requested_boarders, what, player);
   if (!boarders_res) {
     return std::unexpected(boarders_res.error());
   }

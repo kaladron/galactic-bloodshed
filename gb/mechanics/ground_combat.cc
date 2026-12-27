@@ -657,13 +657,17 @@ std::expected<MovePopnResult, MovePopnError> execute_planet_sector_movement(
 
 namespace {
 
-std::expected<const Ship*, WalkError>
+struct ValidatedAfvLocation {
+  starnum_t snum;
+  planetnum_t pnum;
+  Coordinates land_coords;
+};
+
+std::expected<ValidatedAfvLocation, WalkError>
 validate_walk_afv(EntityManager& em, shipnum_t shipno, player_t player,
                   governor_t governor, bool god) {
-  const Ship* ship_peek = nullptr;
-  try {
-    ship_peek = em.peek_ship(shipno);
-  } catch (const EntityNotFoundError&) {
+  const auto ship_peek = em.find_ship(shipno);
+  if (!ship_peek) {
     return std::unexpected(WalkError{.reason = WalkErrorReason::ShipNotFound});
   }
   if (auto cmd_res = validate_commandable(*ship_peek, player, governor, god);
@@ -692,7 +696,11 @@ validate_walk_afv(EntityManager& em, shipnum_t shipno, player_t player,
         .required_fuel = AFV_FUEL_COST,
     });
   }
-  return ship_peek;
+  return ValidatedAfvLocation{
+      .snum = ship_peek->storbits(),
+      .pnum = ship_peek->pnumorbits(),
+      .land_coords = ship_peek->land_coords(),
+  };
 }
 
 std::expected<Coordinates, WalkError>
@@ -822,10 +830,7 @@ execute_afv_walk(EntityManager& em, shipnum_t shipno, char direction,
   if (!ship_res) {
     return std::unexpected(ship_res.error());
   }
-  const auto* ship_peek = *ship_res;
-  const auto snum = ship_peek->storbits();
-  const auto pnum = ship_peek->pnumorbits();
-  const auto old_coords = ship_peek->land_coords();
+  const auto [snum, pnum, old_coords] = *ship_res;
 
   const auto& attacker_race = *em.peek_race(player);
   const auto& planet_peek = *em.peek_planet(snum, pnum);

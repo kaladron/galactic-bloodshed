@@ -399,10 +399,8 @@ execute_planet_retaliation_shot(EntityManager& em, Ship& ship, Planet& p,
 std::expected<weapon_power_t, DefendError>
 validate_defend_target(EntityManager& em, starnum_t snum, planetnum_t pnum,
                        shipnum_t toship) {
-  const Ship* to = nullptr;
-  try {
-    to = em.peek_ship(toship);
-  } catch (const EntityNotFoundError&) {
+  const auto to = em.find_ship(toship);
+  if (!to) {
     return std::unexpected(
         DefendError{.reason = DefendErrorReason::ShipNotFound});
   }
@@ -555,10 +553,8 @@ fire_single_ship(EntityManager& em, Ship& from, shipnum_t target_id,
         FireError{.reason = FireErrorReason::CannotFireAtSelf});
   }
 
-  const Ship* to = nullptr;
-  try {
-    to = em.peek_ship(target_id);
-  } catch (const EntityNotFoundError&) {
+  const auto to = em.find_ship(target_id);
+  if (!to) {
     return std::unexpected(FireError{
         .reason = FireErrorReason::TargetNotFound,
         .abort_loop = true,
@@ -604,10 +600,8 @@ cew_single_ship(EntityManager& em, Ship& from, shipnum_t target_id,
         FireError{.reason = FireErrorReason::CannotFireAtSelf});
   }
 
-  const Ship* to = nullptr;
-  try {
-    to = em.peek_ship(target_id);
-  } catch (const EntityNotFoundError&) {
+  const auto to = em.find_ship(target_id);
+  if (!to) {
     return std::unexpected(FireError{
         .reason = FireErrorReason::TargetNotFound,
         .abort_loop = true,

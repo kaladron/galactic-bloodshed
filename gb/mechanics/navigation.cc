@@ -1837,10 +1837,8 @@ land_friendly_ship(EntityManager& em, Ship& s, std::string_view target_arg,
   }
 
   const auto ship2no = *ship2tmp;
-  const Ship* s2_check = nullptr;
-  try {
-    s2_check = em.peek_ship(ship2no);
-  } catch (const EntityNotFoundError&) {
+  const auto s2_check = em.find_ship(ship2no);
+  if (!s2_check) {
     return std::unexpected(LandError{
         .reason = LandErrorReason::TargetShipNotFound,
         .target_ship_number = ship2no,

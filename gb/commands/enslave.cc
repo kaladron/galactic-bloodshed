@@ -36,13 +36,14 @@ bool enslave(CommandArgs args, GameObj& g) {
                          ship_template(ShipType::STYPE_OAP).name);
     return false;
   }
-  if (s.whatorbits() != ScopeLevel::LEVEL_PLAN) {
+  const auto planet_id =
+      unberthed_frame(s.location()).and_then(enclosing_planet);
+  if (!planet_id) {
     g.out << std::format("{} doesn't orbit a planet.\n", s);
     return false;
   }
 
-  const auto& p_ref =
-      *g.entity_manager.peek_planet(s.storbits(), s.pnumorbits());
+  const auto& p_ref = *g.entity_manager.peek_planet(*planet_id);
   if (p_ref.sectors_owned_by(Playernum) == 0) {
     g.out << "You don't have a garrison on the planet.\n";
     return false;

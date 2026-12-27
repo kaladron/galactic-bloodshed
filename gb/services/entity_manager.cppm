@@ -287,15 +287,14 @@ export struct ShipContactSnapshot {
 
   [[nodiscard]] static ShipContactSnapshot
   from_ship(const Ship& ship) noexcept {
-    const ScopeLevel orbit_level = ship.whatorbits();
-    const bool has_star = (orbit_level == ScopeLevel::LEVEL_STAR ||
-                           orbit_level == ScopeLevel::LEVEL_PLAN);
+    const auto frame = unberthed_frame(ship.location());
+    const auto star = frame ? enclosing_star(*frame) : std::nullopt;
+    const auto planet = frame ? enclosing_planet(*frame) : std::nullopt;
     return ShipContactSnapshot{
         .owner = ship.owner(),
-        .level = orbit_level,
-        .snum = has_star ? ship.storbits() : starnum_t{0},
-        .pnum = (orbit_level == ScopeLevel::LEVEL_PLAN) ? ship.pnumorbits()
-                                                        : planetnum_t{0},
+        .level = frame ? frame_scope(*frame) : ScopeLevel::LEVEL_SHIP,
+        .snum = star ? *star : starnum_t{0},
+        .pnum = planet ? planet->planet() : planetnum_t{0},
         .type = ship.type(),
         .landed = std::holds_alternative<Landed>(ship.location()),
     };

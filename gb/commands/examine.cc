@@ -33,17 +33,19 @@ bool examine(CommandArgs args, GameObj& g) {
 
   const auto viewer = g.scope_context();
   if (!viewer.god) {
-    if (ship->whatorbits() == ScopeLevel::LEVEL_UNIV || ship->storbits() == 0) {
+    const auto star_id =
+        enclosing_star(g.entity_manager.effective_ship_orbit(*ship));
+    if (!star_id) {
       g.out << "That ship is not visible to you.\n";
       return false;
     }
     const bool inhabited =
-        g.entity_manager.with_star(ship->storbits(), [&](const Star& star) {
+        g.entity_manager.with_star(*star_id, [&](const Star& star) {
           return star.is_inhabited_by(g.player());
         });
     const bool has_sight =
         inhabited &&
-        has_system_sight(g.entity_manager, ship->storbits(), g.player(), false);
+        has_system_sight(g.entity_manager, *star_id, g.player(), false);
     if (!inhabited || !is_ship_visible_to(*ship, viewer, has_sight)) {
       g.out << "That ship is not visible to you.\n";
       return false;

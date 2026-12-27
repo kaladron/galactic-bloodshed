@@ -270,12 +270,11 @@ void check_single_ship_invariants(
     require_live(xport->target_ship(), "targets transporter at");
   }
 
-  if (ship.whatorbits() == ScopeLevel::LEVEL_SHIP) {
+  if (std::holds_alternative<Berthed>(ship.location())) {
     std::flat_set<shipnum_t> visited{ship.number()};
-    for (const Ship* cur = &ship;
-         cur->whatorbits() == ScopeLevel::LEVEL_SHIP;) {
-      if (!cur->destshipno()) break;
-      const shipnum_t parent_id = *cur->destshipno();
+    const Ship* cur = &ship;
+    while (const auto* berthed = std::get_if<Berthed>(&cur->location())) {
+      const shipnum_t parent_id = berthed->carrier;
       if (!visited.insert(parent_id).second) {
         violations.push_back(std::format(
             "Carrier docking cycle detected starting at ship #{} via #{}",

@@ -319,21 +319,11 @@ bool GameObj::is_valid_ship_scope(const Ship& ship) const noexcept {
 }
 
 void GameObj::sync_celestial_coords_from_ship(const Ship& root) noexcept {
-  switch (root.whatorbits()) {
-    case ScopeLevel::LEVEL_PLAN:
-      snum_ = root.storbits();
-      pnum_ = root.pnumorbits();
-      break;
-    case ScopeLevel::LEVEL_STAR:
-      snum_ = root.storbits();
-      pnum_ = 0;
-      break;
-    case ScopeLevel::LEVEL_UNIV:
-    case ScopeLevel::LEVEL_SHIP:
-      snum_ = 0;
-      pnum_ = 0;
-      break;
-  }
+  const auto frame = unberthed_frame(root.location());
+  const auto star = frame ? ::enclosing_star(*frame) : std::nullopt;
+  const auto planet = frame ? enclosing_planet(*frame) : std::nullopt;
+  snum_ = star ? *star : starnum_t{0};
+  pnum_ = planet ? planet->planet() : planetnum_t{0};
 }
 
 void GameObj::step_up_from_ship_scope() {

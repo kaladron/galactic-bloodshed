@@ -626,28 +626,21 @@ std::optional<ShipView> project_ship_view(EntityManager& em,
     return project_deleted_ship_view(ship.number());
   }
 
-  const ScopeLevel level = ship.whatorbits();
-  std::optional<starnum_t> snum = std::nullopt;
-  std::optional<planetnum_t> pnum = std::nullopt;
-  if (level == ScopeLevel::LEVEL_STAR) {
-    snum = ship.storbits();
-  } else if (level == ScopeLevel::LEVEL_PLAN) {
-    snum = ship.storbits();
-    pnum = ship.pnumorbits();
-  }
-
   std::optional<compass_octant_t> mirror_orientation = std::nullopt;
   if (const auto* mirror = ship.as<SpaceMirrorShip>()) {
     mirror_orientation = em.resolve_mirror_aim_direction(*mirror);
   }
 
   const auto& location = ship.location();
+  const auto frame = unberthed_frame(location);
+  const auto planet = frame.and_then(enclosing_planet);
   const bool docked = std::holds_alternative<Berthed>(location) ||
                       std::holds_alternative<Moored>(location);
   ShipLocationView loc_view{
-      .level = level,
-      .snum = snum,
-      .pnum = pnum,
+      .level = frame.transform(frame_scope).value_or(ScopeLevel::LEVEL_SHIP),
+      .snum = frame.and_then(enclosing_star),
+      .pnum =
+          planet ? std::optional<planetnum_t>{planet->planet()} : std::nullopt,
       .docked = docked,
       .landed = std::holds_alternative<Landed>(location),
       .dest_shipno =

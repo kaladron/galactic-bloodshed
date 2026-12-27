@@ -453,11 +453,20 @@ void collect_ship_area_items(GameObj& g,
                              std::vector<std::unique_ptr<TacticalItem>>& items,
                              const Ship& ship) {
   add_tactical_ship(items, &ship);
-  if (ship.whatorbits() == ScopeLevel::LEVEL_STAR) {
-    star_get_tactical_items(g, items, g.player(), ship.storbits());
-  } else if (ship.whatorbits() == ScopeLevel::LEVEL_PLAN) {
-    plan_get_tactical_items(g, items, g.player(), ship.storbits(),
-                            ship.pnumorbits());
+  if (const auto frame = unberthed_frame(ship.location())) {
+    std::visit(overloaded{
+                   [](const DeepSpace&) {},
+                   [&](const InStar& in_star) {
+                     star_get_tactical_items(g, items, g.player(),
+                                             in_star.star);
+                   },
+                   [&](const OrbitingPlanet& orbiting) {
+                     plan_get_tactical_items(g, items, g.player(),
+                                             orbiting.planet.star(),
+                                             orbiting.planet.planet());
+                   },
+               },
+               *frame);
   }
 }
 

@@ -201,9 +201,9 @@ Place::ascend_parent_scope(EntityManager& em, const ScopeContext& ctx,
         return std::unexpected(
             PlaceError{.kind = PlaceErrorKind::ShipNotFound, .target = {}});
       }
-      level = ship->whatorbits();
-      if (level == ScopeLevel::LEVEL_SHIP) {
-        shipno = ship->destshipno().value_or(0);
+      if (const auto* berthed = std::get_if<Berthed>(&ship->location())) {
+        level = ScopeLevel::LEVEL_SHIP;
+        shipno = berthed->carrier;
         const auto parent = em.find_ship(shipno);
         if (!parent) {
           return std::unexpected(
@@ -215,21 +215,26 @@ Place::ascend_parent_scope(EntityManager& em, const ScopeContext& ctx,
         snum = parent->storbits();
         pnum = parent->pnumorbits();
       } else {
-        snum = ship->storbits();
-        pnum = ship->pnumorbits();
+        const OrbitalFrame frame =
+            unberthed_frame(ship->location()).value_or(DeepSpace{});
+        const auto star_opt = ::enclosing_star(frame);
+        const auto planet_opt = enclosing_planet(frame);
+        level = frame_scope(frame);
+        snum = star_opt.value_or(starnum_t{0});
+        pnum = planet_opt ? planet_opt->planet() : planetnum_t{0};
         shipno = 0;
         if (should_check_exploration(ctx, policy)) {
-          if (level == ScopeLevel::LEVEL_PLAN) {
-            const auto& star = *em.peek_star(snum);
-            const auto& planet = *em.peek_planet(snum, pnum);
+          if (planet_opt) {
+            const auto& star = *em.peek_star(planet_opt->star());
+            const auto& planet = *em.peek_planet(*planet_opt);
             if (!planet.is_explored_by(ctx.player)) {
               return std::unexpected(PlaceError{
                   .kind = PlaceErrorKind::PlanetUnexplored,
-                  .target = star.get_planet_name(pnum),
+                  .target = star.get_planet_name(planet_opt->planet()),
               });
             }
-          } else if (level == ScopeLevel::LEVEL_STAR) {
-            const auto& star = *em.peek_star(snum);
+          } else if (star_opt) {
+            const auto& star = *em.peek_star(*star_opt);
             if (!star.is_explored_by(ctx.player)) {
               return std::unexpected(PlaceError{
                   .kind = PlaceErrorKind::StarUnexplored,

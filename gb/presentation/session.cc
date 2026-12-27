@@ -84,30 +84,24 @@ PromptViewModel build_ship_prompt(EntityManager& em, const player_t player,
   std::string planet_name;
   std::string path;
 
-  switch (current_ship->whatorbits()) {
-    case ScopeLevel::LEVEL_UNIV: {
-      const auto* universe = em.peek_universe();
-      ap = universe->get_AP(player);
-      break;
-    }
-    case ScopeLevel::LEVEL_STAR: {
-      const auto* star = em.peek_star(current_ship->storbits());
-      ap = star->AP(player);
-      star_name = star->get_name();
-      path = std::format("/{}", star_name);
-      break;
-    }
-    case ScopeLevel::LEVEL_PLAN: {
-      const auto* star = em.peek_star(current_ship->storbits());
-      ap = star->AP(player);
-      star_name = star->get_name();
-      planet_name = star->get_planet_name(current_ship->pnumorbits());
-      path = std::format("/{}/{}", star_name, planet_name);
-      break;
-    }
-    case ScopeLevel::LEVEL_SHIP:
-      std::unreachable();
-  }
+  std::visit(
+      overloaded{
+          [&](const DeepSpace&) { ap = em.peek_universe()->get_AP(player); },
+          [&](const InStar& in_star) {
+            const auto* star = em.peek_star(in_star.star);
+            ap = star->AP(player);
+            star_name = star->get_name();
+            path = std::format("/{}", star_name);
+          },
+          [&](const OrbitingPlanet& orbiting) {
+            const auto* star = em.peek_star(orbiting.planet.star());
+            ap = star->AP(player);
+            star_name = star->get_name();
+            planet_name = star->get_planet_name(orbiting.planet.planet());
+            path = std::format("/{}/{}", star_name, planet_name);
+          },
+      },
+      em.effective_ship_orbit(*current_ship));
 
   for (const shipnum_t num : std::views::reverse(ship_chain)) {
     path += std::format("/#{}", num);

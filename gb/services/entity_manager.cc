@@ -969,19 +969,17 @@ EntityManager::reconcile_ship_query(std::vector<shipnum_t> ids,
 }
 
 std::vector<shipnum_t> EntityManager::ships_in_star_system(starnum_t star_id) {
-  return reconcile_ship_query(storage_->ships.find_in_star_system(star_id),
-                              [star_id](const Ship& s) {
-                                return s.storbits() == star_id &&
-                                       s.whatorbits() != ScopeLevel::LEVEL_UNIV;
-                              });
+  return reconcile_ship_query(
+      storage_->ships.find_in_star_system(star_id), [star_id](const Ship& s) {
+        return star_id >= 1 && s.orbited_star() == star_id;
+      });
 }
 
 std::vector<shipnum_t> EntityManager::ships_in_star(starnum_t star_id) {
-  return reconcile_ship_query(storage_->ships.find_in_star(star_id),
-                              [star_id](const Ship& s) {
-                                return s.storbits() == star_id &&
-                                       s.whatorbits() == ScopeLevel::LEVEL_STAR;
-                              });
+  return reconcile_ship_query(
+      storage_->ships.find_in_star(star_id), [star_id](const Ship& s) {
+        return unberthed_frame(s.location()) == OrbitalFrame{InStar{star_id}};
+      });
 }
 
 std::vector<shipnum_t> EntityManager::ships_on_planet(starnum_t star_id,
@@ -989,17 +987,19 @@ std::vector<shipnum_t> EntityManager::ships_on_planet(starnum_t star_id,
   return reconcile_ship_query(
       storage_->ships.find_on_planet(star_id, planet_id),
       [star_id, planet_id](const Ship& s) {
-        return s.storbits() == star_id && s.pnumorbits() == planet_id &&
-               s.whatorbits() == ScopeLevel::LEVEL_PLAN;
+        const auto planet =
+            unberthed_frame(s.location()).and_then(enclosing_planet);
+        return planet && planet->star() == star_id &&
+               planet->planet() == planet_id;
       });
 }
 
 std::vector<shipnum_t> EntityManager::ships_in_hangar(shipnum_t carrier_id) {
-  return reconcile_ship_query(storage_->ships.find_in_hangar(carrier_id),
-                              [carrier_id](const Ship& s) {
-                                return s.destshipno() == carrier_id &&
-                                       s.whatorbits() == ScopeLevel::LEVEL_SHIP;
-                              });
+  return reconcile_ship_query(
+      storage_->ships.find_in_hangar(carrier_id), [carrier_id](const Ship& s) {
+        const auto* berthed = std::get_if<Berthed>(&s.location());
+        return berthed != nullptr && berthed->carrier == carrier_id;
+      });
 }
 
 std::vector<shipnum_t> EntityManager::ships_by_owner(player_t owner_id) {
@@ -1010,8 +1010,11 @@ std::vector<shipnum_t> EntityManager::ships_by_owner(player_t owner_id) {
 
 std::vector<shipnum_t> EntityManager::ships_at_scope(ScopeLevel scope) {
   return reconcile_ship_query(
-      storage_->ships.find_at_scope(scope),
-      [scope](const Ship& s) { return s.whatorbits() == scope; });
+      storage_->ships.find_at_scope(scope), [scope](const Ship& s) {
+        return unberthed_frame(s.location())
+                   .transform(frame_scope)
+                   .value_or(ScopeLevel::LEVEL_SHIP) == scope;
+      });
 }
 
 std::vector<shipnum_t> EntityManager::ships_alive() {
@@ -1220,13 +1223,8 @@ void EntityManager::destroy_ship(Ship& ship) {
   }
 
   /* if this ship is inside a living carrier, adjust hangar and ancestor mass */
-  if (ship.whatorbits() == ScopeLevel::LEVEL_SHIP) {
-    const auto carrier_opt = ship.destshipno();
-    if (!carrier_opt) {
-      throw std::logic_error(
-          std::format("Ship #{} orbits LEVEL_SHIP without destshipno", num));
-    }
-    const shipnum_t carrier_id = *carrier_opt;
+  if (const auto* berthed = std::get_if<Berthed>(&ship.location())) {
+    const shipnum_t carrier_id = berthed->carrier;
     if (!std::ranges::contains(pending_ship_deletions_, carrier_id)) {
       mutate_ship(carrier_id,
                   [&](Ship& carrier) { carrier.unload_docked_craft(ship); });
@@ -1259,13 +1257,8 @@ std::vector<shipnum_t> EntityManager::ancestor_carriers(shipnum_t ship_id) {
   const auto* current = peek_ship(ship_id);
   std::flat_set<shipnum_t> visited{ship_id};
   std::vector<shipnum_t> ancestors;
-  while (current->whatorbits() == ScopeLevel::LEVEL_SHIP) {
-    if (!current->destshipno().has_value()) {
-      throw std::runtime_error(
-          std::format("Ship {} docked in LEVEL_SHIP without carrier ID",
-                      current->number()));
-    }
-    const shipnum_t parent_id = *current->destshipno();
+  while (const auto* berthed = std::get_if<Berthed>(&current->location())) {
+    const shipnum_t parent_id = berthed->carrier;
     if (!visited.insert(parent_id).second) {
       throw std::runtime_error(
           std::format("Carrier cycle detected at ship {}", parent_id));
@@ -1289,16 +1282,7 @@ OrbitalFrame EntityManager::effective_ship_orbit(const Ship& ship) {
       root = peek_ship(ancestors.empty() ? berthed->carrier : ancestors.back());
     }
   }
-  return std::visit(
-      overloaded{
-          [](const Spaceborne& s) -> OrbitalFrame { return s.frame; },
-          [](const Moored& m) -> OrbitalFrame { return m.frame; },
-          [](const Landed& l) -> OrbitalFrame {
-            return OrbitingPlanet{l.planet};
-          },
-          [](const Berthed&) -> OrbitalFrame { return DeepSpace{}; },
-      },
-      root->location());
+  return unberthed_frame(root->location()).value_or(DeepSpace{});
 }
 
 void EntityManager::sync_carrier_descendants(const Ship& carrier) {
@@ -1325,7 +1309,7 @@ void EntityManager::propagate_ancestor_mass_delta(shipnum_t direct_carrier_id,
 
 void EntityManager::propagate_carried_mass_delta(const Ship& ship,
                                                  double delta_mass) {
-  if (ship.number() == 0 || ship.whatorbits() != ScopeLevel::LEVEL_SHIP) {
+  if (ship.number() == 0 || !std::holds_alternative<Berthed>(ship.location())) {
     return;
   }
   constexpr double mass_delta_epsilon = 1e-9;

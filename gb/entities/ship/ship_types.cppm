@@ -114,6 +114,29 @@ export struct Berthed {
 /// \brief Physical location and attachment state of a ship.
 export using ShipLocation = std::variant<Spaceborne, Moored, Landed, Berthed>;
 
+/// \brief Returns the direct `OrbitalFrame` of an unberthed ship (`Spaceborne`,
+/// `Moored`, or `Landed` mapped to `OrbitingPlanet`), or `std::nullopt` when
+/// `Berthed`.
+export [[nodiscard]] constexpr std::optional<OrbitalFrame>
+unberthed_frame(const ShipLocation& location) noexcept {
+  return visit_nothrow(
+      overloaded{
+          [](const Spaceborne& s) -> std::optional<OrbitalFrame> {
+            return s.frame;
+          },
+          [](const Moored& m) -> std::optional<OrbitalFrame> {
+            return m.frame;
+          },
+          [](const Landed& l) -> std::optional<OrbitalFrame> {
+            return OrbitingPlanet{l.planet};
+          },
+          [](const Berthed&) -> std::optional<OrbitalFrame> {
+            return std::nullopt;
+          },
+      },
+      location);
+}
+
 /// \brief Commodity and personnel cargo types transferable between ships.
 export enum class ShipCargoType : std::uint8_t {
   Resource,

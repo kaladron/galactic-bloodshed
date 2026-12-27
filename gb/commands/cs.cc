@@ -49,16 +49,17 @@ void update_viewport_from_planet(GameObj& g, const Place& where) {
 SystemCoordinates ship_system_viewport_offset(EntityManager& em, const Ship& s,
                                               const Place& where) {
   if (where.level == ScopeLevel::LEVEL_STAR &&
-      s.whatorbits() >= ScopeLevel::LEVEL_STAR && s.storbits() == where.snum) {
-    const auto& orbit_star = *em.peek_star(s.storbits());
+      enclosing_star(em.effective_ship_orbit(s)) == where.snum) {
+    const auto& orbit_star = *em.peek_star(where.snum);
     return s.coordinates() - orbit_star.coordinates();
   }
-  if (where.level == ScopeLevel::LEVEL_PLAN &&
-      s.whatorbits() == ScopeLevel::LEVEL_PLAN && s.storbits() == where.snum &&
-      s.pnumorbits() == where.pnum) {
-    const auto& planet = *em.peek_planet(s.storbits(), s.pnumorbits());
-    const auto& orbit_star = *em.peek_star(s.storbits());
-    return s.coordinates() - planet.absolute_coordinates(orbit_star);
+  if (const auto planet =
+          unberthed_frame(s.location()).and_then(enclosing_planet);
+      where.level == ScopeLevel::LEVEL_PLAN && planet &&
+      planet->star() == where.snum && planet->planet() == where.pnum) {
+    const auto& planet_ref = *em.peek_planet(*planet);
+    const auto& orbit_star = *em.peek_star(planet->star());
+    return s.coordinates() - planet_ref.absolute_coordinates(orbit_star);
   }
   return {0.0, 0.0};
 }

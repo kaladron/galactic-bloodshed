@@ -92,64 +92,67 @@ int infect_planet(player_t who, starnum_t star, planetnum_t pnum,
 }
 
 void do_pod(SporePodShip& ship, EntityManager& entity_manager) {
-  switch (ship.whatorbits()) {
-    case ScopeLevel::LEVEL_STAR: {
-      const auto& star = *entity_manager.peek_star(ship.storbits());
-      const auto& state = *entity_manager.peek_server_state();
-      if (ship.warm(star.temperature(), state.segments)) {
-        return;
-      }
-
-      auto i = star.get_random_planet_index();
-      const std::optional<std::string> colonized =
-          (i > 0 &&
-           infect_planet(ship.owner(), ship.storbits(), i, entity_manager))
-              ? std::optional{star.get_planet_name(i)}
-              : std::nullopt;
-      push_telegram(entity_manager, ship.owner(), ship.governor(),
-                    GB::presentation::render_spore_pod_explosion(
-                        {.pod_display = std::format("{}", ship),
-                         .orbit_path = prin_ship_orbits(entity_manager, ship),
-                         .colonized_planet_name = colonized}));
-      kill_ship(entity_manager, ship.owner(), ship);
-      return;
-    }
-
-    case ScopeLevel::LEVEL_PLAN: {
-      const auto& state = *entity_manager.peek_server_state();
-      if (ship.tick_decay(state.segments)) {
-        return;
-      }
-
-      push_telegram(
-          entity_manager, ship.owner(), ship.governor(),
-          GB::presentation::render_spore_pod_decay(
-              std::format("{}", ship), prin_ship_orbits(entity_manager, ship)));
-      kill_ship(entity_manager, ship.owner(), ship);
-      return;
-    }
-
-    case ScopeLevel::LEVEL_UNIV:
-    case ScopeLevel::LEVEL_SHIP:
-      // Doesn't apply at Universe or Ship
-      return;
+  const auto frame = unberthed_frame(ship.location());
+  if (!frame) {
+    return;
   }
+  std::visit(
+      overloaded{
+          [&](const InStar& in_star) {
+            const auto& star = *entity_manager.peek_star(in_star.star);
+            const auto& state = *entity_manager.peek_server_state();
+            if (ship.warm(star.temperature(), state.segments)) {
+              return;
+            }
+
+            auto i = star.get_random_planet_index();
+            const std::optional<std::string> colonized =
+                (i > 0 &&
+                 infect_planet(ship.owner(), in_star.star, i, entity_manager))
+                    ? std::optional{star.get_planet_name(i)}
+                    : std::nullopt;
+            push_telegram(
+                entity_manager, ship.owner(), ship.governor(),
+                GB::presentation::render_spore_pod_explosion(
+                    {.pod_display = std::format("{}", ship),
+                     .orbit_path = prin_ship_orbits(entity_manager, ship),
+                     .colonized_planet_name = colonized}));
+            kill_ship(entity_manager, ship.owner(), ship);
+          },
+          [&](const OrbitingPlanet&) {
+            const auto& state = *entity_manager.peek_server_state();
+            if (ship.tick_decay(state.segments)) {
+              return;
+            }
+
+            push_telegram(entity_manager, ship.owner(), ship.governor(),
+                          GB::presentation::render_spore_pod_decay(
+                              std::format("{}", ship),
+                              prin_ship_orbits(entity_manager, ship)));
+            kill_ship(entity_manager, ship.owner(), ship);
+          },
+          [](const DeepSpace&) {
+            // Doesn't apply in deep space
+          },
+      },
+      *frame);
 }
 
 namespace {
 
 constexpr bool is_in_star_system(const Ship& s) noexcept {
-  return s.whatorbits() == ScopeLevel::LEVEL_STAR ||
-         s.whatorbits() == ScopeLevel::LEVEL_PLAN;
+  const auto frame = unberthed_frame(s.location());
+  return frame && enclosing_star(*frame).has_value();
 }
 
 }  // namespace
 
 bool is_targeting_orbited_planet(const Ship& ship) noexcept {
-  return ship.whatorbits() == ScopeLevel::LEVEL_PLAN &&
-         ship.whatdest() == ScopeLevel::LEVEL_PLAN &&
-         ship.deststar() == ship.storbits() &&
-         ship.destpnum() == ship.pnumorbits();
+  const auto frame = unberthed_frame(ship.location());
+  const auto planet = frame ? enclosing_planet(*frame) : std::nullopt;
+  return planet && ship.whatdest() == ScopeLevel::LEVEL_PLAN &&
+         ship.deststar() == planet->star() &&
+         ship.destpnum() == planet->planet();
 }
 
 void do_mirror(SpaceMirrorShip& ship, EntityManager& entity_manager,
@@ -259,14 +262,23 @@ void do_ap(Ship& ship, EntityManager& entity_manager) {
 
 void do_oap(Ship& ship, TurnStats& stats) {
   /* "intimidate" the planet below, for enslavement purposes. */
-  if (ship.whatorbits() != ScopeLevel::LEVEL_PLAN ||
-      std::holds_alternative<Landed>(ship.location()) || !ship.active()) {
+  const auto orbit_planet = std::visit(
+      overloaded{
+          [](const Spaceborne& s) { return enclosing_planet(s.frame); },
+          [](const Moored& m) { return enclosing_planet(m.frame); },
+          [](const Landed&) -> std::optional<PlanetId> { return std::nullopt; },
+          [](const Berthed&) -> std::optional<PlanetId> {
+            return std::nullopt;
+          },
+      },
+      ship.location());
+  if (!orbit_planet || !ship.active()) {
     return;
   }
   if (ship.has_switch() && !ship.on()) {
     return;
   }
-  stats.set_intimidated(ship.storbits(), ship.pnumorbits(), true);
+  stats.set_intimidated(orbit_planet->star(), orbit_planet->planet(), true);
 }
 
 bool process_ship_supernova(Ship& ship, const Star& star,
@@ -436,12 +448,14 @@ void doship(Ship& ship, bool update, EntityManager& entity_manager,
 }
 
 bool intercept_missile_by_pdn(Ship& missile, EntityManager& entity_manager) {
-  if (missile.whatorbits() != ScopeLevel::LEVEL_PLAN) {
+  const auto planet_id =
+      unberthed_frame(missile.location()).and_then(enclosing_planet);
+  if (!planet_id) {
     return false;
   }
 
   const ShipList scoped_ships = ShipList::readonly_on_planet(
-      entity_manager, missile.storbits(), missile.pnumorbits());
+      entity_manager, planet_id->star(), planet_id->planet());
 
   for (const Ship& s : scoped_ships) {
     if (is_hostile_planet_defense(entity_manager, s, missile.owner())) {
@@ -456,52 +470,50 @@ bool intercept_missile_by_pdn(Ship& missile, EntityManager& entity_manager) {
 
 void execute_missile_planet_strike(Ship& missile,
                                    EntityManager& entity_manager) {
-  if (missile.whatorbits() != ScopeLevel::LEVEL_PLAN) {
+  const auto planet_id =
+      unberthed_frame(missile.location()).and_then(enclosing_planet);
+  if (!planet_id) {
     return;
   }
 
-  entity_manager.mutate_planet(
-      missile.storbits(), missile.pnumorbits(), [&](Planet& p) {
-        entity_manager.mutate_sectormap(
-            missile.storbits(), missile.pnumorbits(), [&](SectorMap& smap) {
-              std::optional<Coordinates> targeted;
-              if (const auto* m = missile.as<MissileShip>()) {
-                targeted = m->resolve_impact_coords(p);
-              }
-              const Coordinates bomb_coords =
-                  targeted ? *targeted : smap.get_random().coords();
+  entity_manager.mutate_planet(*planet_id, [&](Planet& p) {
+    entity_manager.mutate_sectormap(*planet_id, [&](SectorMap& smap) {
+      std::optional<Coordinates> targeted;
+      if (const auto* m = missile.as<MissileShip>()) {
+        targeted = m->resolve_impact_coords(p);
+      }
+      const Coordinates bomb_coords =
+          targeted ? *targeted : smap.get_random().coords();
 
-              if (auto result_opt = shoot_ship_to_planet(
-                      entity_manager, missile, p, missile.destruct_power(),
-                      bomb_coords, smap, false, guntype_t::HEAVY)) {
-                push_telegram(
-                    entity_manager, missile.owner(), missile.governor(),
-                    GB::presentation::render_bombard_long(*result_opt));
-                kill_ship(entity_manager, missile.owner(), missile);
-                const std::string orbit_path =
-                    prin_ship_orbits(entity_manager, missile);
-                const std::string sectors_destroyed_msg =
-                    GB::presentation::render_missile_planet_drop_telegram(
-                        *result_opt, orbit_path);
-                const auto& star =
-                    *entity_manager.peek_star(missile.storbits());
-                for (const Race& race : RaceList::readonly(entity_manager)) {
-                  if (p.sectors_owned_by(race.player_id()) &&
-                      race.player_id() != missile.owner()) {
-                    push_telegram(entity_manager, race.player_id(),
-                                  star.governor(race.player_id()),
-                                  sectors_destroyed_msg);
-                  }
-                }
-                if (result_opt->sectors_destroyed) {
-                  post(entity_manager,
-                       GB::presentation::render_missile_planet_drop_news(
-                           *result_opt, orbit_path),
-                       NewsType::COMBAT);
-                }
-              }
-            });
-      });
+      if (auto result_opt = shoot_ship_to_planet(
+              entity_manager, missile, p, missile.destruct_power(), bomb_coords,
+              smap, false, guntype_t::HEAVY)) {
+        push_telegram(entity_manager, missile.owner(), missile.governor(),
+                      GB::presentation::render_bombard_long(*result_opt));
+        kill_ship(entity_manager, missile.owner(), missile);
+        const std::string orbit_path =
+            prin_ship_orbits(entity_manager, missile);
+        const std::string sectors_destroyed_msg =
+            GB::presentation::render_missile_planet_drop_telegram(*result_opt,
+                                                                  orbit_path);
+        const auto& star = *entity_manager.peek_star(planet_id->star());
+        for (const Race& race : RaceList::readonly(entity_manager)) {
+          if (p.sectors_owned_by(race.player_id()) &&
+              race.player_id() != missile.owner()) {
+            push_telegram(entity_manager, race.player_id(),
+                          star.governor(race.player_id()),
+                          sectors_destroyed_msg);
+          }
+        }
+        if (result_opt->sectors_destroyed) {
+          post(entity_manager,
+               GB::presentation::render_missile_planet_drop_news(*result_opt,
+                                                                 orbit_path),
+               NewsType::COMBAT);
+        }
+      }
+    });
+  });
 }
 
 void execute_missile_ship_strike(Ship& missile, EntityManager& entity_manager) {

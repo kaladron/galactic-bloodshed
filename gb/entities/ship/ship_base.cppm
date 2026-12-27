@@ -724,14 +724,8 @@ public:
   }
 
   [[nodiscard]] constexpr ScopeLevel whatorbits() const noexcept {
-    return visit_nothrow(
-        overloaded{
-            [](const Spaceborne& s) { return frame_scope(s.frame); },
-            [](const Moored& m) { return frame_scope(m.frame); },
-            [](const Landed&) { return ScopeLevel::LEVEL_PLAN; },
-            [](const Berthed&) { return ScopeLevel::LEVEL_SHIP; },
-        },
-        location_);
+    const auto frame = unberthed_frame(location_);
+    return frame ? frame_scope(*frame) : ScopeLevel::LEVEL_SHIP;
   }
 
   // Combat
@@ -2382,17 +2376,6 @@ private:
                                            divisor);
   }
 
-  [[nodiscard]] static constexpr ScopeLevel
-  frame_scope(const OrbitalFrame& frame) noexcept {
-    return visit_nothrow(
-        overloaded{
-            [](const DeepSpace&) { return ScopeLevel::LEVEL_UNIV; },
-            [](const InStar&) { return ScopeLevel::LEVEL_STAR; },
-            [](const OrbitingPlanet&) { return ScopeLevel::LEVEL_PLAN; },
-        },
-        frame);
-  }
-
   [[nodiscard]] static constexpr std::optional<planetnum_t>
   frame_planet(const OrbitalFrame& frame) noexcept {
     if (const auto planet = enclosing_planet(frame)) {
@@ -2413,18 +2396,10 @@ private:
   }
 
   [[nodiscard]] OrbitalFrame enclosing_frame() const noexcept {
-    return visit_nothrow(
-        overloaded{
-            [](const Spaceborne& s) -> OrbitalFrame { return s.frame; },
-            [](const Moored& m) -> OrbitalFrame { return m.frame; },
-            [](const Landed& l) -> OrbitalFrame {
-              return OrbitingPlanet{l.planet};
-            },
-            [this](const Berthed&) -> OrbitalFrame {
-              return cached_berthed_frame();
-            },
-        },
-        location_);
+    if (const auto frame = unberthed_frame(location_)) {
+      return *frame;
+    }
+    return cached_berthed_frame();
   }
 
   void dock_with_ship(OrbitalFrame frame, shipnum_t other_ship) noexcept {

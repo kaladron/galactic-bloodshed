@@ -70,7 +70,7 @@ bool give(CommandArgs args, GameObj& g) {
       return;
     }
 
-    if (ship.whatorbits() == ScopeLevel::LEVEL_SHIP) {
+    if (std::holds_alternative<Berthed>(ship.location())) {
       g.out << "Something wrong with this ship's scope.\n";
       return;
     }
@@ -86,19 +86,26 @@ bool give(CommandArgs args, GameObj& g) {
 
     /* set inhabited/explored bits when recipient gains exploration sight
      */
-    if (ship.is_exploration_capable() &&
-        (ship.whatorbits() == ScopeLevel::LEVEL_STAR ||
-         ship.whatorbits() == ScopeLevel::LEVEL_PLAN)) {
-      g.entity_manager.mutate_star(ship.storbits(), [&](Star& star) {
-        if (ship.whatorbits() == ScopeLevel::LEVEL_PLAN) {
-          g.entity_manager.mutate_planet(
-              ship.storbits(), ship.pnumorbits(), [&](Planet& planet) {
-                record_player_presence(star, &planet, who);
-              });
-        } else {
-          record_player_presence(star, nullptr, who);
-        }
-      });
+    if (ship.is_exploration_capable()) {
+      std::visit(overloaded{
+                     [](const DeepSpace&) {},
+                     [&](const InStar& in_star) {
+                       g.entity_manager.mutate_star(
+                           in_star.star, [&](Star& star) {
+                             record_player_presence(star, nullptr, who);
+                           });
+                     },
+                     [&](const OrbitingPlanet& orbiting) {
+                       g.entity_manager.mutate_star(
+                           orbiting.planet.star(), [&](Star& star) {
+                             g.entity_manager.mutate_planet(
+                                 orbiting.planet, [&](Planet& planet) {
+                                   record_player_presence(star, &planet, who);
+                                 });
+                           });
+                     },
+                 },
+                 orbit);
     }
 
     const auto result = presentation::make_give_result(

@@ -1769,6 +1769,19 @@ enclosing_planet(const OrbitalFrame& frame) noexcept {
   return std::nullopt;
 }
 
+/// \brief Projects an `OrbitalFrame` to its corresponding celestial
+/// `ScopeLevel` (`LEVEL_UNIV`, `LEVEL_STAR`, or `LEVEL_PLAN`).
+export [[nodiscard]] constexpr ScopeLevel
+frame_scope(const OrbitalFrame& frame) noexcept {
+  return visit_nothrow(
+      overloaded{
+          [](const DeepSpace&) { return ScopeLevel::LEVEL_UNIV; },
+          [](const InStar&) { return ScopeLevel::LEVEL_STAR; },
+          [](const OrbitingPlanet&) { return ScopeLevel::LEVEL_PLAN; },
+      },
+      frame);
+}
+
 namespace std {
 template <>
 struct hash<PlanetTarget> {

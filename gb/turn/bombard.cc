@@ -121,13 +121,14 @@ void dispatch_bombardment_alerts(EntityManager& entity_manager,
  */
 int berserker_bombard(EntityManager& entity_manager, Ship& ship, Planet& planet,
                       const Race& r) {
-  if (!ship.alive() || !ship.on() ||
-      ship.whatorbits() != ScopeLevel::LEVEL_PLAN) {
+  const auto planet_id =
+      unberthed_frame(ship.location()).and_then(enclosing_planet);
+  if (!ship.alive() || !ship.on() || !planet_id) {
     return 0;
   }
 
   // Get star for telegrams - lookup once for efficiency
-  const auto& star = *entity_manager.peek_star(ship.storbits());
+  const auto& star = *entity_manager.peek_star(planet_id->star());
 
   /* check to see if PDNs are present */
   if (check_orbital_pdn_defense(entity_manager, planet, ship.owner())) {

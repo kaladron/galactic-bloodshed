@@ -40,11 +40,10 @@ bool make(CommandArgs args, GameObj& g) {
     return false;
   }
 
-  const Ship* carrier =
-      (fac_view->whatorbits() == ScopeLevel::LEVEL_SHIP &&
-       fac_view->destshipno())
-          ? g.entity_manager.peek_ship(*fac_view->destshipno())
-          : nullptr;
+  const auto* berthed = std::get_if<Berthed>(&fac_view->location());
+  const Ship* carrier = (berthed != nullptr)
+                            ? g.entity_manager.peek_ship(berthed->carrier)
+                            : nullptr;
   bool ok = false;
   g.entity_manager.mutate_ship(g.shipno(), [&](Ship& dirship) {
     auto res =

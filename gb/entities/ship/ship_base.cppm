@@ -1320,35 +1320,34 @@ public:
     return false;
   }
 
-  /// Moors the ship to another spaceborne ship (ship-to-ship docking).
-  ///
-  /// Note: Unlike carrier hangar docking (`dock_into_carrier`), the ship
-  /// remains in its existing orbital reference frame (`whatorbits`).
-  void dock_with_ship(shipnum_t other_ship) {
-    if (std::holds_alternative<Berthed>(location_) ||
-        std::holds_alternative<Landed>(location_)) {
-      throw std::logic_error(
-          "dock_with_ship requires an unberthed, non-landed ship");
-    }
-    const OrbitalFrame frame = enclosing_frame();
-    location_ = Moored{.frame = frame, .partner = other_ship};
-    data_.storbits = std::nullopt;
-    data_.pnumorbits = std::nullopt;
-    data_.destshipno = std::nullopt;
-    data_.whatdest = ScopeLevel::LEVEL_SHIP;
-    data_.hyper_drive.on = false;
-  }
-
-  /// Moors the ship to another spaceborne ship (overload taking Ship
-  /// reference).
-  void dock_with_ship(const Ship& other) {
-    dock_with_ship(other.number());
-  }
-
-  /// Symmetrically moors this ship and other together in space.
+  /// Symmetrically moors this ship and `other` together in their shared orbital
+  /// frame. Both ships must be distinct, have positive ship IDs, be
+  /// `Spaceborne`, and occupy the same `OrbitalFrame`; otherwise throws
+  /// without mutating either ship.
   void moor_together(Ship& other) {
-    dock_with_ship(other);
-    other.dock_with_ship(*this);
+    if (this == &other) {
+      throw std::logic_error("Cannot moor a ship to itself");
+    }
+    if (number() < 1 || other.number() < 1) {
+      throw std::invalid_argument(
+          "moor_together requires positive ship IDs on both ships");
+    }
+    if (number() == other.number()) {
+      throw std::logic_error("Cannot moor two ships with the same ship ID");
+    }
+    const auto* self_space = std::get_if<Spaceborne>(&location_);
+    const auto* other_space = std::get_if<Spaceborne>(&other.location_);
+    if (self_space == nullptr || other_space == nullptr) {
+      throw std::logic_error(
+          "moor_together requires both ships to be spaceborne");
+    }
+    if (self_space->frame != other_space->frame) {
+      throw std::logic_error(
+          "moor_together requires both ships to share an orbital frame");
+    }
+    const OrbitalFrame frame = self_space->frame;
+    dock_with_ship(frame, other.number());
+    other.dock_with_ship(frame, number());
   }
 
   /// Whether the ship has an active navigation destination (star, planet, or
@@ -2472,6 +2471,15 @@ private:
             },
         },
         location_);
+  }
+
+  void dock_with_ship(OrbitalFrame frame, shipnum_t other_ship) noexcept {
+    location_ = Moored{.frame = frame, .partner = other_ship};
+    data_.storbits = std::nullopt;
+    data_.pnumorbits = std::nullopt;
+    data_.destshipno = std::nullopt;
+    data_.whatdest = ScopeLevel::LEVEL_SHIP;
+    data_.hyper_drive.on = false;
   }
 
   void enter_spaceborne(OrbitalFrame frame) noexcept {

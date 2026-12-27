@@ -67,9 +67,11 @@ void test_launch_happy_paths() {
 
   // 2. Undock alias dispatch
   // Re-dock ship to another ship to test undock
-  ctx.em.mutate_ship(1, [](Ship& s) {
-    s.dock_with_ship(1);  // Mock target
-  });
+  const shipnum_t partner_id = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
+                                   .owned_by(pilot_player, 1)
+                                   .in_planet_orbit(1, 1)
+                                   .build();
+  test::expect_true(ctx.em.moor_ships(shipnum_t{1}, partner_id).has_value());
   ctx.assert_dispatch_success(g, "undock #1", 0);
   test::expect_contains(g.out.str(), "undocked");
 

@@ -1168,8 +1168,8 @@ int main() {
               .in_star_orbit(1)
               .with_special(MindData{.busy = false})
               .build();
+      test::expect_true(em.moor_ships(moored_bers_id, carrier_id).has_value());
       em.mutate_ship(moored_bers_id, [&](Ship& s) {
-        s.dock_with_ship(carrier_id);
         do_VN(em, *s.as<AutonomousShip>(), stats);
         test::expect_eq(s.dock_state(), DockState::Moored);
         test::expect_eq(s.destshipno(), carrier_id);

@@ -225,8 +225,7 @@ void test_unload_ship_to_ship_and_alien_telegrams() {
                               .with_crew(9, 4)
                               .with_max_crew(50)
                               .build();
-  ctx.em.mutate_ship(s1_id, [&](Ship& s1) { s1.dock_with_ship(s2_id); });
-  ctx.em.mutate_ship(s2_id, [&](Ship& s2) { s2.dock_with_ship(s1_id); });
+  test::expect_true(ctx.em.moor_ships(s1_id, s2_id).has_value());
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, trader_player, governor_t{1});
@@ -270,10 +269,8 @@ void test_unload_ship_to_ship_and_alien_telegrams() {
                                  .with_destruct(10)
                                  .with_max_destruct(200)
                                  .build();
-  ctx.em.mutate_ship(s2_id, [](Ship& s2) { s2.undock_from_ship(); });
-  ctx.em.mutate_ship(s1_id, [&](Ship& s1) { s1.dock_with_ship(alien_id); });
-  ctx.em.mutate_ship(alien_id,
-                     [&](Ship& alien) { alien.dock_with_ship(s1_id); });
+  test::expect_true(ctx.em.unmoor_ships(s1_id).has_value());
+  test::expect_true(ctx.em.moor_ships(s1_id, alien_id).has_value());
 
   ctx.assert_dispatch_success(g, std::format("unload #{} r 10", s1_id.value));
   ctx.assert_dispatch_success(g, std::format("unload #{} f 10", s1_id.value));

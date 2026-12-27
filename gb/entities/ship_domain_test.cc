@@ -1185,7 +1185,13 @@ void test_dock_state_transitions() {
 
   // Transition to Moored with another spaceborne ship (ship-to-ship mooring)
   const shipnum_t other_ship_no{99};
-  ship.dock_with_ship(other_ship_no);
+  ship.set_number(shipnum_t{7});
+  auto partner_ptr =
+      ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, 1);
+  Ship& partner = *partner_ptr;
+  partner.set_number(other_ship_no);
+  partner.enter_planet_orbit(home_planet.star(), home_planet.planet());
+  ship.moor_together(partner);
   test::expect_eq(ship.dock_state(), DockState::Moored);
   test::expect_false(ship.is_landed());
   test::expect_false(ship.is_spaceborne());
@@ -1201,6 +1207,7 @@ void test_dock_state_transitions() {
 
   // Undock from spaceborne ship
   ship.undock_from_ship();
+  partner.undock_from_ship();
   test::expect_eq(ship.dock_state(), DockState::Spaceborne);
   test::expect_true(ship.is_spaceborne());
   test::expect_false(ship.is_landed());
@@ -1246,15 +1253,13 @@ void test_dock_state_transitions() {
   test::expect_true(
       ship.location() ==
       ShipLocation{Landed{.planet = home_planet, .sector = Coordinates{4, 5}}});
-  test::expect_throws<std::logic_error>(
-      [&] { ship.dock_with_ship(other_ship_no); });
+  test::expect_throws<std::logic_error>([&] { ship.moor_together(partner); });
   ship.dock_into_carrier(carrier_no);
   test::expect_true(ship.location() == ShipLocation{Berthed{carrier_no}});
-  test::expect_throws<std::logic_error>(
-      [&] { ship.dock_with_ship(other_ship_no); });
+  test::expect_throws<std::logic_error>([&] { ship.moor_together(partner); });
+  test::expect_throws<std::logic_error>([&] { partner.moor_together(ship); });
 
   // ShipPersistence round-trips all four ShipLocation alternatives
-  ship.set_number(shipnum_t{7});
   const auto check_round_trip = [&](const ShipLocation& expected) {
     test::expect_true(ship.location() == expected);
     const auto reloaded =
@@ -1264,11 +1269,30 @@ void test_dock_state_transitions() {
   check_round_trip(Berthed{carrier_no});
   ship.enter_deep_space();
   check_round_trip(Spaceborne{DeepSpace{}});
+  test::expect_throws<std::logic_error>([&] { ship.moor_together(ship); });
+  test::expect_throws<std::logic_error>([&] { ship.moor_together(partner); });
+  test::expect_throws<std::invalid_argument>(
+      [&] { ship.moor_together(*deep_carrier); });
+  test::expect_throws<std::invalid_argument>(
+      [&] { deep_carrier->moor_together(ship); });
+  []<typename S = Ship> {
+    static_assert(!requires(S& a, shipnum_t id) { a.dock_with_ship(id); });
+    static_assert(!requires(S& a, S& b) { a.dock_with_ship(b); });
+    static_assert(!requires(S& a, OrbitalFrame f, shipnum_t id) {
+      a.dock_with_ship(f, id);
+    });
+  }();
+  deep_carrier->set_number(ship.number());
+  test::expect_throws<std::logic_error>(
+      [&] { ship.moor_together(*deep_carrier); });
   ship.enter_star_orbit(home_planet.star());
   check_round_trip(Spaceborne{InStar{home_planet.star()}});
-  ship.dock_with_ship(other_ship_no);
+  partner.enter_star_orbit(home_planet.star());
+  ship.moor_together(partner);
+  test::expect_throws<std::logic_error>([&] { ship.moor_together(partner); });
   check_round_trip(
       Moored{.frame = InStar{home_planet.star()}, .partner = other_ship_no});
+  partner.undock_from_ship();
   ship.land_on_planet(home_planet.star(), home_planet.planet(),
                       Coordinates{4, 5});
   check_round_trip(Landed{.planet = home_planet, .sector = Coordinates{4, 5}});
@@ -2616,11 +2640,14 @@ void test_orbital_and_destination_transitions() {
   test::expect_eq(s.coordinates().y, 800.0);
 
   // Spaceborne ship-to-ship mooring and undocking also disables hyperdrive
+  s.set_number(shipnum_t{42});
   test::expect_true(s.engage_hyperdrive());
-  s.dock_with_ship(carrier);
+  s.moor_together(carrier);
   test::expect_false(s.hyper_drive().on);
+  test::expect_false(carrier.hyper_drive().on);
   test::expect_true(s.engage_hyperdrive());
   s.undock_from_ship();
+  carrier.undock_from_ship();
   test::expect_false(s.hyper_drive().on);
 
   // Undocking directly from carrier scope restores enclosing orbital scope
@@ -4424,8 +4451,13 @@ void test_shuttle_and_nvi_invariants() {
   test::expect_eq(factory->blueprint().build_type, ShipType::STYPE_FIGHTER);
 
   // Destination setters preserve carrier berth and unmoor space-moored ships
+  shuttle->set_number(shipnum_t{11});
   shuttle->enter_star_orbit(1);
-  shuttle->dock_with_ship(shipnum_t{77});
+  auto moor_partner =
+      ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, player_t{1});
+  moor_partner->set_number(shipnum_t{77});
+  moor_partner->enter_star_orbit(1);
+  shuttle->moor_together(*moor_partner);
   shuttle->set_star_destination(2);
   test::expect_eq(shuttle->dock_state(), DockState::Spaceborne);
   test::expect_eq(shuttle->whatdest(), ScopeLevel::LEVEL_STAR);

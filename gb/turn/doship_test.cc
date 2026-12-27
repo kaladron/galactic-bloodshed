@@ -2061,8 +2061,8 @@ void test_prepare_ship_for_flight() {
                             .in_star_orbit(1)
                             .with_crew(0, 0)
                             .build();
+  test::expect_true(ctx.em.moor_ships(docked_id, station_id).has_value());
   ctx.em.mutate_ship(docked_id, [&](Ship& s) {
-    s.dock_with_ship(station_id);
     test::expect_true(s.prepare_for_flight(true));
     test::expect_eq(s.whatdest(), ScopeLevel::LEVEL_SHIP);
     test::expect_eq(s.destshipno(), station_id);

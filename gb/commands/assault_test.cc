@@ -224,10 +224,11 @@ void test_assault_validation_and_ap_invariants() {
   test::expect_eq(ctx.em.peek_star(1)->AP(attacker), 5);
 
   // 6. Cannot use a docked ship or hangar-berthed ship to assault
-  ctx.em.mutate_ship(1, [](Ship& s) { s.dock_with_ship(2); });
+  test::expect_true(ctx.em.moor_ships(shipnum_t{1}, shipnum_t{2}).has_value());
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "assault #1 #3");
   test::expect_contains(g.out.str(), "Your ship is already docked.");
+  test::expect_true(ctx.em.unmoor_ships(shipnum_t{1}).has_value());
   ctx.em.mutate_ship(1, [](Ship& s) { s.dock_into_carrier(2); });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "assault #1 #3");
@@ -337,11 +338,8 @@ void test_assault_combat_boobytrap_and_unmooring() {
                              .named("MooredPartner")
                              .in_star_orbit(1, 100.0, 200.0)
                              .build();
-  ctx.em.mutate_ship(3, [&](Ship& s) {
-    s.clear_crew();
-    s.dock_with_ship(partner_id);
-  });
-  ctx.em.mutate_ship(partner_id, [&](Ship& s) { s.dock_with_ship(3); });
+  ctx.em.mutate_ship(3, [](Ship& s) { s.clear_crew(); });
+  test::expect_true(ctx.em.moor_ships(shipnum_t{3}, partner_id).has_value());
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.admin_override_troops(20);
     s.install_hyperdrive();

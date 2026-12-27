@@ -557,7 +557,11 @@ int main() {
         "no crew");
 
     shuttle->admin_override_popn(10);
-    shuttle->dock_with_ship(99);
+    shuttle->set_number(shipnum_t{10});
+    auto moor_partner =
+        ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, 1);
+    moor_partner->set_number(shipnum_t{99});
+    shuttle->moor_together(*moor_partner);
     auto docked_res = build_at_ship(mortal, 1, false, *shuttle);
     test::expect_false(docked_res.has_value());
     test::expect_contains(

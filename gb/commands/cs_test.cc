@@ -280,7 +280,12 @@ void test_cs_viewport_coordinates() {
   test::expect_eq(g.system_center(), SystemCoordinates(0.0, 0.0));
 
   // 4. Docked ship resets system_center to 0
-  ctx.em.mutate_ship(ship_plan, [&](Ship& s) { s.dock_with_ship(ship_star); });
+  shipnum_t ship_plan_partner = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
+                                    .owned_by(p, 1)
+                                    .in_planet_orbit(1, 1)
+                                    .build();
+  test::expect_true(
+      ctx.em.moor_ships(ship_plan, ship_plan_partner).has_value());
   ctx.assert_dispatch_success(g, std::format("cs #{}", ship_plan.value));
   ctx.assert_dispatch_success(g, "cs /Sol");
   test::expect_eq(g.system_center(), SystemCoordinates(0.0, 0.0));

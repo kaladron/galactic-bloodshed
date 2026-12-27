@@ -60,12 +60,8 @@ void setup_test_world(TestContext& ctx) {
                         .with_destruct(10)
                         .build();
 
-  ctx.em.mutate_ship(carrier_id,
-                     [&](Ship& s) { s.dock_with_ship(fighter_id); });
-  ctx.em.mutate_ship(fighter_id, [&](Ship& s) {
-    s.dock_with_ship(carrier_id);
-    s.set_build_cost(100);
-  });
+  test::expect_true(ctx.em.moor_ships(carrier_id, fighter_id).has_value());
+  ctx.em.mutate_ship(fighter_id, [](Ship& s) { s.set_build_cost(100); });
 }
 
 void test_scrap_happy_paths() {
@@ -136,9 +132,8 @@ void test_scrap_docked_capacity_clamping() {
                       .with_destruct(15)
                       .with_crystals(2)
                       .build();
-  ctx.em.mutate_ship(host_id, [&](Ship& s) { s.dock_with_ship(scrap_id); });
-  ctx.em.mutate_ship(scrap_id, [&](Ship& s) {
-    s.dock_with_ship(host_id);
+  test::expect_true(ctx.em.moor_ships(host_id, scrap_id).has_value());
+  ctx.em.mutate_ship(scrap_id, [](Ship& s) {
     s.set_build_cost(100);
     s.install_crystal_mount();
     s.mount_crystal();
@@ -187,11 +182,8 @@ void test_scrap_docked_capacity_clamping() {
                     .with_crew(2, 0)
                     .with_resource(100)
                     .build();
-  ctx.em.mutate_ship(shuttle_id, [&](Ship& s) { s.dock_with_ship(pod_id); });
-  ctx.em.mutate_ship(pod_id, [&](Ship& s) {
-    s.dock_with_ship(shuttle_id);
-    s.set_build_cost(50);
-  });
+  test::expect_true(ctx.em.moor_ships(shuttle_id, pod_id).has_value());
+  ctx.em.mutate_ship(pod_id, [](Ship& s) { s.set_build_cost(50); });
 
   g.out.str("");
   ctx.assert_dispatch_success(g, std::format("scrap #{}", pod_id.value), 1);
@@ -357,12 +349,17 @@ void test_scrap_domain_errors() {
   // Restore crew, break reciprocal docking on carrier #1 -> OtherShipNotDocked
   // (and verify AP is NOT deducted!)
   const ap_t ap_before = ctx.em.peek_star(1)->AP(scrap_player);
+  const shipnum_t decoy_id = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
+                                 .owned_by(scrap_player, governor_t{1})
+                                 .in_star_orbit(1)
+                                 .build();
   ctx.em.mutate_ship(2, [](Ship& s) { s.admin_override_popn(5); });
-  ctx.em.mutate_ship(1, [](Ship& s) { s.dock_with_ship(shipnum_t{1}); });
+  ctx.em.mutate_ship(1, [](Ship& s) { s.undock_from_ship(); });
+  test::expect_true(ctx.em.moor_ships(shipnum_t{1}, decoy_id).has_value());
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "scrap #2");
   test::expect_contains(g.out.str(), "Warning, other ship not docked..");
-  ctx.em.mutate_ship(1, [](Ship& s) { s.undock_from_ship(); });
+  test::expect_true(ctx.em.unmoor_ships(shipnum_t{1}).has_value());
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "scrap #2");
   test::expect_contains(g.out.str(), "Warning, other ship not docked..");

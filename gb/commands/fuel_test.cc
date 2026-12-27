@@ -443,8 +443,10 @@ void test_fuel_output_and_do_trip_branches() {
   }
   {
     // Docked ship undocks before flying to destination
-    SimulatedShip sim_docked{*ctx.em.peek_ship(runner_id)};
-    sim_docked.dock_with_ship(target_id);
+    auto tmp_runner = ctx.em.peek_ship(runner_id)->clone();
+    auto tmp_target = ctx.em.peek_ship(target_id)->clone();
+    tmp_runner->moor_together(*tmp_target);
+    SimulatedShip sim_docked{*tmp_runner};
     const auto [ok_docked, segs_docked] =
         do_trip(ship_dest, sim_docked, 500.0, 0.0, target_coords, ctx.em);
     test::expect_true(ok_docked);

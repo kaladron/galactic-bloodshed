@@ -134,12 +134,11 @@ void test_detonate_domain_errors() {
   test::expect_contains(g.out.str(), "not activated");
 
   // 4. Mine is docked (!is_spaceborne())
-  ctx.em.mutate_ship(1, [](Ship& s) {
-    s.power_on();
-    s.dock_with_ship(2);
-  });
+  ctx.em.mutate_ship(1, [](Ship& s) { s.power_on(); });
+  test::expect_true(ctx.em.moor_ships(shipnum_t{1}, shipnum_t{2}).has_value());
   ctx.assert_dispatch_rejected(g, "detonate #1");
   test::expect_contains(g.out.str(), "The mine is docked or landed.");
+  test::expect_true(ctx.em.unmoor_ships(shipnum_t{1}).has_value());
 
   // 4b. Active, undocked mine in deep space cannot detonate and emits explicit
   // error while remaining alive

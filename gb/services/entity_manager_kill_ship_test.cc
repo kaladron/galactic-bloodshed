@@ -214,8 +214,7 @@ int main() {
       ship2_num = ship2_handle->number();
 
       // Dock them together (both point to each other)
-      ship1_handle->dock_with_ship(ship2_num);
-      ship2_handle->dock_with_ship(ship1_num);
+      ship1_handle->moor_together(*ship2_handle);
 
       // Handles auto-save when they go out of scope
     }

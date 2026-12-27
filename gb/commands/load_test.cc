@@ -439,9 +439,8 @@ void test_load_ship_to_ship() {
                            .build();
 
   // Dock s1 with alien ship
-  ctx.em.mutate_ship(s1_id, [&](Ship& s1) { s1.dock_with_ship(alien_id); });
-  ctx.em.mutate_ship(alien_id,
-                     [&](Ship& alien) { alien.dock_with_ship(s1_id); });
+  test::expect_true(ctx.em.unmoor_ships(s1_id).has_value());
+  test::expect_true(ctx.em.moor_ships(s1_id, alien_id).has_value());
   g.set_scope_star(1);
 
   // Attempt to load from alien ship (must be rejected)
@@ -459,14 +458,10 @@ void test_load_ship_to_ship() {
   test::expect_eq(ctx.em.peek_ship(alien_id)->resource(), 110);
 
   // D. Joint crew+troops berth capacity in ship-to-ship transfer + UiMode::JSON
-  ctx.em.mutate_ship(s1_id, [&](Ship& s1) {
-    s1.dock_with_ship(s2_id);
-    s1.admin_override_crew(10, 5);
-  });
-  ctx.em.mutate_ship(s2_id, [&](Ship& s2) {
-    s2.dock_with_ship(s1_id);
-    s2.admin_override_crew(20, 0);
-  });
+  test::expect_true(ctx.em.unmoor_ships(s1_id).has_value());
+  test::expect_true(ctx.em.moor_ships(s1_id, s2_id).has_value());
+  ctx.em.mutate_ship(s1_id, [](Ship& s1) { s1.admin_override_crew(10, 5); });
+  ctx.em.mutate_ship(s2_id, [](Ship& s2) { s2.admin_override_crew(20, 0); });
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
   ctx.assert_dispatch_success(g, std::format("load #{} c", s1_id.value));
@@ -929,10 +924,7 @@ void test_docking_and_validation_edge_cases() {
                             .with_destruct(8)
                             .with_max_destruct(100)
                             .build();
-  ctx.em.mutate_ship(dock_robot_id,
-                     [&](Ship& s) { s.dock_with_ship(tender_id); });
-  ctx.em.mutate_ship(tender_id,
-                     [&](Ship& s) { s.dock_with_ship(dock_robot_id); });
+  test::expect_true(ctx.em.moor_ships(dock_robot_id, tender_id).has_value());
   g.set_scope_star(1);
   g.out.str("");
   ctx.assert_dispatch_success(g,
@@ -979,10 +971,7 @@ void test_docking_and_validation_edge_cases() {
                              .with_resource(100)
                              .with_max_resource(500)
                              .build();
-  ctx.em.mutate_ship(shuttle_id,
-                     [&](Ship& s) { s.dock_with_ship(carrier_id); });
-  ctx.em.mutate_ship(carrier_id,
-                     [&](Ship& s) { s.dock_with_ship(shuttle_id); });
+  test::expect_true(ctx.em.moor_ships(shuttle_id, carrier_id).has_value());
   g.set_scope_star(1);
   g.out.str("");
   ctx.assert_dispatch_success(g,
@@ -1015,10 +1004,8 @@ void test_docking_and_validation_edge_cases() {
                                std::format("load #{} r 10", carrier_id.value));
   test::expect_contains(g.out.str(), "is not landed or docked");
 
-  ctx.em.mutate_ship(shuttle_id, [&](Ship& s) {
-    s.enter_star_orbit(1);
-    s.dock_with_ship(carrier_id);
-  });
+  ctx.em.mutate_ship(shuttle_id, [](Ship& s) { s.enter_star_orbit(1); });
+  test::expect_true(ctx.em.moor_ships(shuttle_id, carrier_id).has_value());
   ctx.em.mutate_ship(carrier_id, [](Ship& s) { s.undock_from_ship(); });
   g.out.str("");
   ctx.assert_dispatch_rejected(g,

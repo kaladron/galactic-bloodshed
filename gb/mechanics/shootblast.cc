@@ -46,13 +46,13 @@ shoot_ship_to_ship(EntityManager& em, const Ship& attacker, Ship& target,
 
   if (!attacker.alive() && !ignore) return std::nullopt;
   if (!target.alive()) return std::nullopt;
-  if (attacker.whatorbits() == ScopeLevel::LEVEL_SHIP ||
-      attacker.whatorbits() == ScopeLevel::LEVEL_UNIV)
+  const auto attacker_star =
+      unberthed_frame(attacker.location()).and_then(enclosing_star);
+  const auto target_star =
+      unberthed_frame(target.location()).and_then(enclosing_star);
+  if (!attacker_star || !target_star || *attacker_star != *target_star) {
     return std::nullopt;
-  if (target.whatorbits() == ScopeLevel::LEVEL_SHIP ||
-      target.whatorbits() == ScopeLevel::LEVEL_UNIV)
-    return std::nullopt;
-  if (attacker.storbits() != target.storbits()) return std::nullopt;
+  }
   if (attacker.has_switch() && !attacker.on()) return std::nullopt;
 
   /* compute caliber: CEWs fire equivalent destruct units (LIGHT caliber) */
@@ -143,7 +143,9 @@ std::optional<ShipShotResult> shoot_planet_to_ship(EntityManager& em,
                                                    weapon_power_t strength) {
   if (strength <= 0) return std::nullopt;
   if (!ship.alive()) return std::nullopt;
-  if (ship.whatorbits() != ScopeLevel::LEVEL_PLAN) return std::nullopt;
+  if (!unberthed_frame(ship.location()).and_then(enclosing_planet)) {
+    return std::nullopt;
+  }
 
   auto [evade, speed, body] = ship_disposition(ship);
 
@@ -167,7 +169,9 @@ shoot_ship_to_planet(EntityManager& em, const Ship& ship, Planet& pl,
   if (strength <= 0) return std::nullopt;
   if (!ship.alive() && !ignore) return std::nullopt;
   if (ship.has_switch() && !ship.on()) return std::nullopt;
-  if (ship.whatorbits() != ScopeLevel::LEVEL_PLAN) return std::nullopt;
+  if (!unberthed_frame(ship.location()).and_then(enclosing_planet)) {
+    return std::nullopt;
+  }
   if (!pl.is_valid(target_sector)) return std::nullopt;
 
   sector_count_t numdest{0};
@@ -558,25 +562,42 @@ double p_factor(double attacker_tech, double defender_tech) {
                    ((attacker_tech + 1.0) / (defender_tech + 1.0)));
 }
 
+static std::optional<ShipList>
+readonly_ships_in_celestial_frame(EntityManager& em, const ShipLocation& loc) {
+  const auto frame = unberthed_frame(loc);
+  if (!frame) {
+    return std::nullopt;
+  }
+  return std::visit(
+      overloaded{
+          [&](const InStar& in_star) -> std::optional<ShipList> {
+            return ShipList::readonly_in_star(em, in_star.star);
+          },
+          [&](const OrbitingPlanet& orbiting) -> std::optional<ShipList> {
+            return ShipList::readonly_on_planet(em, orbiting.planet.star(),
+                                                orbiting.planet.planet());
+          },
+          [](const DeepSpace&) -> std::optional<ShipList> {
+            return std::nullopt;
+          },
+      },
+      *frame);
+}
+
 bool check_mine_proximity_trigger(const Ship& mine,
                                   EntityManager& entity_manager) {
   if (mine.type() != ShipType::STYPE_MINE || !mine.alive() || !mine.on()) {
     return false;
   }
-  if (mine.whatorbits() != ScopeLevel::LEVEL_STAR &&
-      mine.whatorbits() != ScopeLevel::LEVEL_PLAN) {
+  const auto scoped_ships =
+      readonly_ships_in_celestial_frame(entity_manager, mine.location());
+  if (!scoped_ships) {
     return false;
   }
 
   const auto& mine_data = *mine.as<MineShip>();
   const auto& race = *entity_manager.peek_race(mine.owner());
-  const ShipList scoped_ships =
-      (mine.whatorbits() == ScopeLevel::LEVEL_STAR)
-          ? ShipList::readonly_in_star(entity_manager, mine.storbits())
-          : ShipList::readonly_on_planet(entity_manager, mine.storbits(),
-                                         mine.pnumorbits());
-
-  for (const auto& s : scoped_ships) {
+  for (const auto& s : *scoped_ships) {
     if (s.number() == mine.number()) {
       continue;
     }
@@ -595,13 +616,13 @@ std::vector<MineShipVictimReport>
 detonate_mine_against_ships(Ship& mine, EntityManager& entity_manager) {
   std::vector<MineShipVictimReport> victim_reports;
   std::vector<shipnum_t> victims;
-  const ShipList scoped_ships =
-      (mine.whatorbits() == ScopeLevel::LEVEL_STAR)
-          ? ShipList::readonly_in_star(entity_manager, mine.storbits())
-          : ShipList::readonly_on_planet(entity_manager, mine.storbits(),
-                                         mine.pnumorbits());
+  const auto scoped_ships =
+      readonly_ships_in_celestial_frame(entity_manager, mine.location());
+  if (!scoped_ships) {
+    return victim_reports;
+  }
 
-  for (const auto& s : scoped_ships) {
+  for (const auto& s : *scoped_ships) {
     if (s.number() != mine.number()) {
       victims.push_back(s.number());
     }
@@ -626,26 +647,25 @@ detonate_mine_against_ships(Ship& mine, EntityManager& entity_manager) {
 
 std::optional<BombardResult>
 detonate_mine_against_planet(Ship& mine, EntityManager& entity_manager) {
-  if (mine.whatorbits() != ScopeLevel::LEVEL_PLAN) {
+  const auto planet_id =
+      unberthed_frame(mine.location()).and_then(enclosing_planet);
+  if (!planet_id) {
     return std::nullopt;
   }
 
   /* pick a random sector to nuke */
   std::optional<BombardResult> result_opt;
-  entity_manager.mutate_planet(
-      mine.storbits(), mine.pnumorbits(), [&](Planet& planet) {
-        entity_manager.mutate_sectormap(
-            mine.storbits(), mine.pnumorbits(), [&](SectorMap& smap) {
-              const auto* landed = std::get_if<Landed>(&mine.location());
-              const Coordinates target_coords =
-                  landed != nullptr ? landed->sector
-                                    : smap.get_random().coords();
+  entity_manager.mutate_planet(*planet_id, [&](Planet& planet) {
+    entity_manager.mutate_sectormap(*planet_id, [&](SectorMap& smap) {
+      const auto* landed = std::get_if<Landed>(&mine.location());
+      const Coordinates target_coords =
+          landed != nullptr ? landed->sector : smap.get_random().coords();
 
-              result_opt = shoot_ship_to_planet(
-                  entity_manager, mine, planet, mine.destruct_power(),
-                  target_coords, smap, false, guntype_t::LIGHT);
-            });
-      });
+      result_opt = shoot_ship_to_planet(entity_manager, mine, planet,
+                                        mine.destruct_power(), target_coords,
+                                        smap, false, guntype_t::LIGHT);
+    });
+  });
   return result_opt;
 }
 
@@ -660,8 +680,7 @@ std::optional<MineDetonationReport> domine(Ship& ship, bool detonate,
     return std::nullopt;
   }
 
-  if (ship.whatorbits() == ScopeLevel::LEVEL_UNIV ||
-      ship.whatorbits() == ScopeLevel::LEVEL_SHIP) {
+  if (!unberthed_frame(ship.location()).and_then(enclosing_star)) {
     return std::nullopt;
   }
 

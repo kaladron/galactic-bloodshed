@@ -231,7 +231,7 @@ std::expected<OrderUpdate, OrderError> order_switch(Ship& ship) {
         .reason = OrderErrorReason::NoSwitchSetting,
     });
   }
-  if (ship.whatorbits() == ScopeLevel::LEVEL_SHIP) {
+  if (std::holds_alternative<Berthed>(ship.location())) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::ShipBeingTransported,
     });

@@ -66,34 +66,30 @@ check_overload(EntityManager& entity_manager, Ship& ship, int cew,
     return {strength, std::nullopt};
   }
 
-  // Check to see if the ship blows up
-  if (uniform_rand(0, strength) > ship.laser_explosion_threshold()) {
-    ReactorOverloadEvent event{
-        .outcome = ReactorOverloadOutcome::ShipExploded,
+  const auto make_event = [&](const ReactorOverloadOutcome outcome) {
+    const auto frame = unberthed_frame(ship.location());
+    return ReactorOverloadEvent{
+        .outcome = outcome,
         .owner = ship.owner(),
         .governor = ship.governor(),
-        .scope = ship.whatorbits(),
-        .star_id = ship.storbits(),
+        .scope = frame ? frame_scope(*frame) : ScopeLevel::LEVEL_SHIP,
+        .star_id = enclosing_star(entity_manager.effective_ship_orbit(ship))
+                       .value_or(starnum_t{0}),
         .location_display = dispshiploc(entity_manager, ship),
         .ship_display = std::format("{}", ship),
     };
+  };
+
+  // Check to see if the ship blows up
+  if (uniform_rand(0, strength) > ship.laser_explosion_threshold()) {
+    ReactorOverloadEvent event =
+        make_event(ReactorOverloadOutcome::ShipExploded);
     kill_ship(entity_manager, ship.owner(), ship);
     return {0, event};
   }
   if (uniform_rand(0, strength) > ship.max_safe_laser_strength()) {
     ship.shatter_crystal();
-    return {
-        0,
-        ReactorOverloadEvent{
-            .outcome = ReactorOverloadOutcome::CrystalDamaged,
-            .owner = ship.owner(),
-            .governor = ship.governor(),
-            .scope = ship.whatorbits(),
-            .star_id = ship.storbits(),
-            .location_display = dispshiploc(entity_manager, ship),
-            .ship_display = std::format("{}", ship),
-        },
-    };
+    return {0, make_event(ReactorOverloadOutcome::CrystalDamaged)};
   }
   return {strength, std::nullopt};
 }
@@ -161,11 +157,28 @@ void resolve_escort_retaliation(EntityManager& em, const Ship& protected_ship,
     return;
   }
 
-  ShipList shiplist = (protected_ship.whatorbits() == ScopeLevel::LEVEL_STAR)
-                          ? ShipList::in_star(em, protected_ship.storbits())
-                          : ShipList::on_planet(em, protected_ship.storbits(),
-                                                protected_ship.pnumorbits());
-  for (auto ship_handle : shiplist) {
+  const auto frame = unberthed_frame(protected_ship.location());
+  if (!frame) {
+    return;
+  }
+  std::optional<ShipList> shiplist = std::visit(
+      overloaded{
+          [&](const InStar& in_star) -> std::optional<ShipList> {
+            return ShipList::in_star(em, in_star.star);
+          },
+          [&](const OrbitingPlanet& orbiting) -> std::optional<ShipList> {
+            return ShipList::on_planet(em, orbiting.planet.star(),
+                                       orbiting.planet.planet());
+          },
+          [](const DeepSpace&) -> std::optional<ShipList> {
+            return std::nullopt;
+          },
+      },
+      *frame);
+  if (!shiplist) {
+    return;
+  }
+  for (auto ship_handle : *shiplist) {
     if (!shooter_ship.alive()) {
       break;
     }
@@ -414,11 +427,13 @@ validate_defend_target(EntityManager& em, starnum_t snum, planetnum_t pnum,
     return std::unexpected(
         DefendError{.reason = DefendErrorReason::ShipAlreadyDestroyed});
   }
-  if (to->whatorbits() != ScopeLevel::LEVEL_PLAN) {
+  const auto planet =
+      unberthed_frame(to->location()).and_then(enclosing_planet);
+  if (!planet) {
     return std::unexpected(
         DefendError{.reason = DefendErrorReason::ShipNotInPlanetOrbit});
   }
-  if (to->storbits() != snum || to->pnumorbits() != pnum) {
+  if (planet->star() != snum || planet->planet() != pnum) {
     return std::unexpected(
         DefendError{.reason = DefendErrorReason::TargetNotOrbitingThisPlanet});
   }
@@ -647,7 +662,9 @@ bombard_single_ship(EntityManager& em, Ship& from,
         .ship_display = std::format("{}", from),
     });
   }
-  if (from.whatorbits() != ScopeLevel::LEVEL_PLAN) {
+  const auto planet_id =
+      unberthed_frame(from.location()).and_then(enclosing_planet);
+  if (!planet_id) {
     return std::unexpected(
         BombardError{.reason = BombardErrorReason::NotInPlanetOrbit});
   }
@@ -663,7 +680,7 @@ bombard_single_ship(EntityManager& em, Ship& from,
 
   const weapon_power_t maxstrength = from.check_retal_strength();
   weapon_power_t strength = requested_strength.value_or(maxstrength);
-  BombardShipResult res{.star_id = from.storbits()};
+  BombardShipResult res{.star_id = planet_id->star()};
   if (strength > maxstrength) {
     strength = maxstrength;
     res.clamped_strength = strength;
@@ -671,7 +688,7 @@ bombard_single_ship(EntityManager& em, Ship& from,
   }
 
   std::optional<BombardErrorReason> err;
-  em.mutate_planet(from.storbits(), from.pnumorbits(), [&](Planet& p) {
+  em.mutate_planet(*planet_id, [&](Planet& p) {
     auto coords = resolve_bombard_coords(em, from, p, coords_arg, player);
     if (!coords) {
       err = coords.error();

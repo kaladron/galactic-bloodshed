@@ -178,8 +178,10 @@ resolve_boarding_combat(EntityManager& em, Ship& s, Ship& s2,
           compute_boarders(s, s2, what, requested_boarders);
       report.old_defender_owner = s2.owner();
       report.old_defender_gov = s2.governor();
-      report.scope = s.whatorbits();
-      report.star_id = s.storbits();
+      const auto frame = unberthed_frame(s.location());
+      report.scope = frame ? frame_scope(*frame) : ScopeLevel::LEVEL_SHIP;
+      report.star_id = (frame ? enclosing_star(*frame) : std::nullopt)
+                           .value_or(starnum_t{0});
       report.target_max_crew = s2.max_crew();
       report.boobytrap_triggered = (!s2.max_crew() && s2.destruct() > 0);
 
@@ -260,18 +262,8 @@ std::optional<AssaultError> validate_assault_attacker(const Ship& s,
 
 [[nodiscard]] bool ships_co_located_in_space(const Ship& a,
                                              const Ship& b) noexcept {
-  if (a.whatorbits() != b.whatorbits() ||
-      a.whatorbits() == ScopeLevel::LEVEL_SHIP) {
-    return false;
-  }
-  if (a.whatorbits() == ScopeLevel::LEVEL_UNIV) {
-    return true;
-  }
-  if (a.storbits() != b.storbits()) {
-    return false;
-  }
-  return a.whatorbits() != ScopeLevel::LEVEL_PLAN ||
-         a.pnumorbits() == b.pnumorbits();
+  const auto frame_a = unberthed_frame(a.location());
+  return frame_a.has_value() && frame_a == unberthed_frame(b.location());
 }
 
 std::optional<AssaultError>

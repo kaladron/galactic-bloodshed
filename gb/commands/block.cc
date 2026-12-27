@@ -34,10 +34,6 @@ bool block(CommandArgs args, GameObj& g) {
       return false;
     }
     const auto* r = g.entity_manager.peek_race(p);
-    if (!r) {
-      g.out << "Race not found.\n";
-      return false;
-    }
 
     BlockPlayerReport report{
         .player = p,
@@ -106,7 +102,7 @@ bool block(CommandArgs args, GameObj& g) {
     vm.detail_report = std::move(report);
   } else {
     const auto* state = g.entity_manager.peek_server_state();
-    const std::time_t update_time = state ? state->last_update_time : 0;
+    const std::time_t update_time = state->last_update_time;
 
     BlockListReport report{
         .update_time = format_timestamp(update_time),

@@ -20,8 +20,7 @@ bool segment(CommandArgs args, GameObj& g) {
   if (!args.exhausted()) {
     const auto requested = args.non_negative<segments_t>("segment number");
     const auto* state = g.entity_manager.peek_server_state();
-    const segments_t max_segs =
-        state ? std::max<segments_t>(1, state->segments) : 1;
+    const segments_t max_segs = std::max<segments_t>(1, state->segments);
     if (requested > max_segs) {
       g.out << "Invalid segment number.\n";
       return false;

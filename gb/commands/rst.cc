@@ -240,9 +240,6 @@ void collect_ship_report(GameObj& g, RstViewModel& vm, const Ship& s,
 void collect_planet_ships(GameObj& g, RstViewModel& vm, player_t,
                           starnum_t snum, planetnum_t pnum,
                           const ReportSet& rep_on) {
-  const auto* planet = g.entity_manager.peek_planet(snum, pnum);
-  if (!planet) return;
-
   for (const Ship& ship :
        ShipList::readonly_on_planet(g.entity_manager, snum, pnum)) {
     collect_ship_report(g, vm, ship, rep_on);
@@ -252,7 +249,6 @@ void collect_planet_ships(GameObj& g, RstViewModel& vm, player_t,
 void collect_star_ships(GameObj& g, RstViewModel& vm, player_t player_num,
                         starnum_t snum, const ReportSet& rep_on) {
   const auto* star = g.entity_manager.peek_star(snum);
-  if (!star) return;
 
   for (const Ship& ship : ShipList::readonly_in_star(g.entity_manager, snum)) {
     collect_ship_report(g, vm, ship, rep_on);

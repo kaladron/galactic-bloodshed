@@ -40,7 +40,6 @@ bool victory(CommandArgs args, GameObj& g) {
 
     if (g.god()) {
       const auto* race = g.entity_manager.peek_race(vic.racenum);
-      if (!race) continue;
       row.password = race->password();
       row.gov_password = race->leader().password;
     }

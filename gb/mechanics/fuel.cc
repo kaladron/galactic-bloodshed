@@ -120,10 +120,6 @@ std::tuple<bool, segments_t> do_trip(const Place& tmpdest,
                                      const UniverseCoordinates dest_coords,
                                      EntityManager& entity_manager) {
   const auto* state = entity_manager.peek_server_state();
-  if (!state) {
-    // Can't do trip calculations without server state
-    return {false, 0};
-  }
 
   tmpship.set_simulated_fuel(fuel); /* load up the pseudo-ship */
   domass(tmpship, entity_manager);

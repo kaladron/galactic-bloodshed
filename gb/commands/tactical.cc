@@ -165,10 +165,8 @@ void plan_get_tactical_items(GameObj& g,
                              std::vector<std::unique_ptr<TacticalItem>>& items,
                              player_t, starnum_t snum, planetnum_t pnum) {
   const auto* star = g.entity_manager.peek_star(snum);
-  if (!star) return;
 
   const auto* planet = g.entity_manager.peek_planet(snum, pnum);
-  if (!planet) return;
 
   // Add planet to tactical list
   items.push_back(std::make_unique<PlanetTacticalItem>(
@@ -186,7 +184,6 @@ void star_get_tactical_items(GameObj& g,
                              std::vector<std::unique_ptr<TacticalItem>>& items,
                              player_t player_num, starnum_t snum) {
   const auto* star = g.entity_manager.peek_star(snum);
-  if (!star) return;
 
   if (g.scope_context().can_see_star(*star)) {
     for (const Ship& ship :
@@ -380,7 +377,7 @@ void PlanetTacticalItem::populate_header(TacticalReportEntry& entry, GameObj& g,
 
   const auto& col = p.colony(player_num);
   entry.planet_header = TacticalPlanetHeader{
-      .planet_name = star ? star->get_planet_name(p.planet_order()) : "Unknown",
+      .planet_name = star->get_planet_name(p.planet_order()),
       .tech = params.tech,
       .guns = col.guns(),
       .destruct = col.commodity(CommodType::DESTRUCT),
@@ -398,8 +395,7 @@ PlanetTacticalItem::build_target_entry(GameObj& g, TacticalContext&,
   return TacticalTargetEntry{
       .planet =
           TacticalPlanetTargetRow{
-              .planet_name =
-                  star ? star->get_planet_name(p.planet_order()) : "Unknown",
+              .planet_name = star->get_planet_name(p.planet_order()),
               .distance = dist,
           },
   };
@@ -421,10 +417,6 @@ void generate_tactical_reports(
     GameObj& g, TacticalContext& ctx,
     const std::vector<std::unique_ptr<TacticalItem>>& items) {
   const auto* race = g.entity_manager.peek_race(g.player());
-  if (!race) {
-    g.out << "Race not found.\n";
-    return;
-  }
 
   TacticalViewModel vm{};
   std::flat_set<shipnum_t> ship_ids;
@@ -442,12 +434,11 @@ void generate_tactical_reports(
 
   GB::presentation::SightContext sight{};
   for (shipnum_t id : ship_ids) {
-    if (const auto* s = g.entity_manager.peek_ship(id); s != nullptr) {
-      if (auto sv = GB::presentation::project_ship_view(
-              g.entity_manager, g.scope_context(), *s, &sight);
-          sv.has_value()) {
-        vm.ships.push_back(std::move(*sv));
-      }
+    const auto* s = g.entity_manager.peek_ship(id);
+    if (auto sv = GB::presentation::project_ship_view(
+            g.entity_manager, g.scope_context(), *s, &sight);
+        sv.has_value()) {
+      vm.ships.push_back(std::move(*sv));
     }
   }
   for (const auto& [snum, pnum] : planet_ids) {

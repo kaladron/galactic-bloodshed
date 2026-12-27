@@ -33,8 +33,7 @@ bool handle_build_info_query(GB::commands::CommandArgs& args, GameObj& g) {
     return false;
   }
   const auto* exam = g.entity_manager.peek_ship_exam(*ship_type);
-  const std::optional<std::string_view> desc =
-      exam ? std::optional<std::string_view>{exam->description} : std::nullopt;
+  const std::optional<std::string_view> desc{exam->description};
   g.present(
       GB::presentation::build_ship_spec_detail_vm(*ship_type, g.race(), desc));
   return true;

@@ -1248,9 +1248,6 @@ void EntityManager::destroy_ship(Ship& ship) {
 
 std::vector<shipnum_t> EntityManager::ancestor_carriers(shipnum_t ship_id) {
   const auto* current = peek_ship(ship_id);
-  if (!current) {
-    throw EntityNotFoundError(std::format("Ship {} not found", ship_id));
-  }
   std::flat_set<shipnum_t> visited{ship_id};
   std::vector<shipnum_t> ancestors;
   while (current->whatorbits() == ScopeLevel::LEVEL_SHIP) {
@@ -1265,10 +1262,6 @@ std::vector<shipnum_t> EntityManager::ancestor_carriers(shipnum_t ship_id) {
           std::format("Carrier cycle detected at ship {}", parent_id));
     }
     current = peek_ship(parent_id);
-    if (!current) {
-      throw EntityNotFoundError(
-          std::format("Carrier ship {} not found", parent_id));
-    }
     ancestors.push_back(parent_id);
   }
   return ancestors;

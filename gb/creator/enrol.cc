@@ -110,11 +110,6 @@ int main(int argc, char* argv[]) {
   // Interactive quick-start enrollment wizard
   player_t Playernum{entity_manager.max_race_player().value + 1};
 
-  const auto* universe_ptr = entity_manager.peek_universe();
-  if (!universe_ptr) {
-    std::println(std::cerr, "Error: Cannot load universe data");
-    return -1;
-  }
   std::println(std::cout, "There is still space for player {}.", Playernum);
 
   std::println(std::cout, "\n=== Available Racial Archetypes ===\n");

@@ -38,9 +38,8 @@ std::string format_scope_context(const GameObj& g) {
                      g.pnum(), g.shipno());
 }
 
-std::string_view turn_phase_name(const ServerState* state) noexcept {
-  if (!state) return "turn";
-  return state->has_remaining_segments() ? "segment" : "update";
+std::string_view turn_phase_name(const ServerState& state) noexcept {
+  return state.has_remaining_segments() ? "segment" : "update";
 }
 
 // Record authenticated, non-blank commands matching the active policy,
@@ -267,7 +266,7 @@ void Server::check_turn_events(std::time_t current_time) {
   std::string_view phase = "schedule_check";
   try {
     const auto* state = entity_manager_.peek_server_state();
-    if (state && go_time_ == 0) {
+    if (go_time_ == 0) {
       if (current_time >= state->next_update_time) {
         const auto jitter = std::chrono::minutes{
             uniform_rand(0, DEFAULT_RANDOM_UPDATE_RANGE.count())};
@@ -280,7 +279,7 @@ void Server::check_turn_events(std::time_t current_time) {
       }
     }
     if (pending_turn_ || (go_time_ > 0 && current_time >= go_time_)) {
-      phase = turn_phase_name(state);
+      phase = turn_phase_name(*state);
       do_next_thing(entity_manager_, *this);
       clear_pending_turn();
     }

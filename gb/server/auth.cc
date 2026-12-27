@@ -46,7 +46,7 @@ void welcome_user(Session& session, EntityManager& entity_manager) {
                            GB_VERSION));
 
   const auto* state = entity_manager.peek_server_state();
-  if (state && !state->welcome_message.empty()) {
+  if (!state->welcome_message.empty()) {
     session.send(state->welcome_message);
     if (!state->welcome_message.ends_with('\n')) {
       session.send("\n");

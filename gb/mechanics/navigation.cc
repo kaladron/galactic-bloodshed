@@ -13,7 +13,6 @@ module gb.mechanics;
 armor_t getdefense(EntityManager& em, const Ship& ship) {
   if (ship.is_landed()) {
     const auto* smap = em.peek_sectormap(ship.storbits(), ship.pnumorbits());
-    if (!smap) return 0;
     const auto& sect = smap->get(ship.land_coords());
     return LANDING_DEFENSE_MULTIPLIER * sect.defense_bonus();
   }
@@ -284,21 +283,15 @@ std::string prin_ship_orbits(EntityManager& em, const Ship& s) {
       return std::format("/({:0.0},{:1.0})", s.coordinates().x,
                          s.coordinates().y);
     case ScopeLevel::LEVEL_STAR:
-      if (const auto* star = em.peek_star(s.storbits())) {
-        return std::format("/{0}", star->get_name());
-      }
-      return "/";
-    case ScopeLevel::LEVEL_PLAN:
-      if (const auto* star = em.peek_star(s.storbits())) {
-        return std::format("/{0}/{1}", star->get_name(),
-                           star->get_planet_name(s.pnumorbits()));
-      }
-      return "/";
+      return std::format("/{0}", em.peek_star(s.storbits())->get_name());
+    case ScopeLevel::LEVEL_PLAN: {
+      const auto& star = *em.peek_star(s.storbits());
+      return std::format("/{0}/{1}", star.get_name(),
+                         star.get_planet_name(s.pnumorbits()));
+    }
     case ScopeLevel::LEVEL_SHIP:
       if (s.destshipno()) {
-        if (const auto* mothership = em.peek_ship(*s.destshipno())) {
-          return prin_ship_orbits(em, *mothership);
-        }
+        return prin_ship_orbits(em, *em.peek_ship(*s.destshipno()));
       }
       return "/";
   }
@@ -309,16 +302,12 @@ std::string format_ship_dest(EntityManager& em, const Ship& ship) {
     case ScopeLevel::LEVEL_UNIV:
       return "/";
     case ScopeLevel::LEVEL_STAR:
-      if (const auto* star = em.peek_star(ship.deststar())) {
-        return std::format("/{}", star->get_name());
-      }
-      return "/";
-    case ScopeLevel::LEVEL_PLAN:
-      if (const auto* star = em.peek_star(ship.deststar())) {
-        return std::format("/{}/{}", star->get_name(),
-                           star->get_planet_name(ship.destpnum()));
-      }
-      return "/";
+      return std::format("/{}", em.peek_star(ship.deststar())->get_name());
+    case ScopeLevel::LEVEL_PLAN: {
+      const auto& star = *em.peek_star(ship.deststar());
+      return std::format("/{}/{}", star.get_name(),
+                         star.get_planet_name(ship.destpnum()));
+    }
     case ScopeLevel::LEVEL_SHIP:
       return std::format("#{}", ship.destshipno().value_or(0));
   }
@@ -352,7 +341,6 @@ void execute_hyperdrive_jump(EntityManager& em, Ship& s, bool is_update,
   }
 
   const auto* dest_star = em.peek_star(s.deststar());
-  if (!dest_star) return;
 
   const double dist = s.coordinates().distance_to(dest_star->coordinates());
   const double fuse = compute_hyperjump_fuel(s, dist);
@@ -683,7 +671,6 @@ void execute_destination_step(EntityManager& em, Ship& s, double fuse,
 void moveship(EntityManager& em, Ship& s, bool is_update, bool send_messages,
               bool checking_fuel) {
   const auto* state = em.peek_server_state();
-  if (!state) return;  // Can't move ships without knowing segments
 
   if (s.hyper_drive().has && s.hyper_drive().on) {
     execute_hyperdrive_jump(em, s, is_update, send_messages);
@@ -736,7 +723,6 @@ bool followable(EntityManager& em, const Ship& s1, const Ship& s2) {
   const double range = FOLLOW_RANGE_MULTIPLIER * gun_range(s1.tech());
 
   const auto* r = em.peek_race(s2.owner());
-  if (!r) return false;
   /* You can follow your own ships, your allies' ships, or nearby ships */
   return (s1.owner() == s2.owner()) || r->is_allied_with(s1.owner()) ||
          (s1.coordinates().distance_to(s2.coordinates()) <= range);

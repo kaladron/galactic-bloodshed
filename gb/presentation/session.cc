@@ -50,23 +50,21 @@ SessionView build_session_view(const GameObj& g) {
   view.governor_name = gov.name;
   view.toggles = gov.toggle;
 
-  if (const auto* state = g.entity_manager.peek_server_state();
-      state != nullptr) {
-    view.clock = SessionClockView{
-        .server_time = std::time(nullptr),
-        .server_start_time = state->server_start_time,
-        .last_update_time = state->last_update_time,
-        .last_segment_time = state->last_segment_time,
-        .update_interval_minutes = state->update_time_minutes,
-        .segments_per_update = state->segments,
-        .segments_done = state->nsegments_done,
-        .current_segment = state->next_segment_number(),
-        .next_segment_time = state->next_segment_time,
-        .updates_done = state->nupdates_done,
-        .next_update_number = state->nupdates_done + 1,
-        .next_update_time = state->next_update_time,
-    };
-  }
+  const auto* state = g.entity_manager.peek_server_state();
+  view.clock = SessionClockView{
+      .server_time = std::time(nullptr),
+      .server_start_time = state->server_start_time,
+      .last_update_time = state->last_update_time,
+      .last_segment_time = state->last_segment_time,
+      .update_interval_minutes = state->update_time_minutes,
+      .segments_per_update = state->segments,
+      .segments_done = state->nsegments_done,
+      .current_segment = state->next_segment_number(),
+      .next_segment_time = state->next_segment_time,
+      .updates_done = state->nupdates_done,
+      .next_update_number = state->nupdates_done + 1,
+      .next_update_time = state->next_update_time,
+  };
 
   return view;
 }

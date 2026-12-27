@@ -14,10 +14,6 @@ namespace GB::commands {
 bool time(CommandArgs, GameObj& g) {
   std::time_t clk = std::time(nullptr);
   const auto* state = g.entity_manager.peek_server_state();
-  if (!state) {
-    g.out << "Server state unavailable.\n";
-    return false;
-  }
   GB::presentation::TimeViewModel vm{
       .start_line = state->start_line(),
       .update_line = state->update_line(),
@@ -31,10 +27,6 @@ bool time(CommandArgs, GameObj& g) {
 bool schedule(CommandArgs, GameObj& g) {
   std::time_t clk = std::time(nullptr);
   const auto* state = g.entity_manager.peek_server_state();
-  if (!state) {
-    g.out << "Server state unavailable.\n";
-    return false;
-  }
   GB::presentation::ScheduleViewModel vm{
       .update_time_minutes = state->update_time_minutes,
       .segments = state->segments,

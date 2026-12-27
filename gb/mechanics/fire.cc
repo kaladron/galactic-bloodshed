@@ -263,14 +263,15 @@ execute_ship_attack(EntityManager& em, Ship& from, shipnum_t target_id,
   }
 
   const int cew_range_flag = is_cew ? 1 : 0;
-  const Ship& to_peek = *em.peek_ship(target_id);
-  result.exchange = ShipCombatExchange{
-      .shooter_owner = from.owner(),
-      .shooter_governor = from.governor(),
-      .target_owner = to_peek.owner(),
-      .target_governor = to_peek.governor(),
-      .star_id = from.storbits(),
-  };
+  em.with_ship(target_id, [&](const Ship& to_peek) {
+    result.exchange = ShipCombatExchange{
+        .shooter_owner = from.owner(),
+        .shooter_governor = from.governor(),
+        .target_owner = to_peek.owner(),
+        .target_governor = to_peek.governor(),
+        .star_id = from.storbits(),
+    };
+  });
 
   auto [strength, overload] =
       check_overload(em, from, cew_range_flag, initial_strength);
@@ -281,10 +282,10 @@ execute_ship_attack(EntityManager& em, Ship& from, shipnum_t target_id,
     return std::nullopt;
   }
 
-  const auto retal = to_peek.check_retal_strength();
   bool fired = false;
 
   em.mutate_ship(target_id, [&](Ship& to_ship) {
+    const auto retal = to_ship.check_retal_strength();
     result.exchange.primary_shot =
         shoot_ship_to_ship(em, from, to_ship, strength, cew_range_flag);
     if (!result.exchange.primary_shot) {

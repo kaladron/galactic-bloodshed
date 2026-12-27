@@ -1873,10 +1873,13 @@ void resolve_planetary_defense_fire(
     if (!s.alive()) break;
     const player_t i = alien_race.player_id();
     if (i == player) continue;
-    auto defender = p.find_colony_mut(i);
-    if (!defender) continue;
-    const weapon_power_t strength = defender->defense_strength();
-    if (defender->popn() <= 0 || strength <= 0) continue;
+    weapon_power_t strength = 0;
+    {
+      const auto defender = p.find_colony(i);
+      if (!defender || defender->popn() <= 0) continue;
+      strength = defender->defense_strength();
+      if (strength <= 0) continue;
+    }
     if (!alien_race.is_at_war_with(s.owner())) continue;
 
     if (auto p2s_opt = shoot_planet_to_ship(em, alien_race, s, strength)) {
@@ -1886,7 +1889,11 @@ void resolve_planetary_defense_fire(
           .shot = std::move(*p2s_opt),
       });
     }
-    std::ignore = defender->try_withdraw(CommodType::DESTRUCT, strength);
+    // Re-fetch after defense fire so mutations to Planet's flat_map of colonies
+    // cannot invalidate a held Colony&.
+    if (auto defender = p.find_colony_mut(i)) {
+      std::ignore = defender->try_withdraw(CommodType::DESTRUCT, strength);
+    }
   }
 }
 

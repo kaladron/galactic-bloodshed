@@ -1189,20 +1189,20 @@ void EntityManager::destroy_ship(Ship& ship) {
   if (is_read_only()) {
     throw ReadOnlyError("ReadOnlyScope blocked EntityManager::destroy_ship");
   }
+  const shipnum_t num = ship.number();
+  const player_t owner = ship.owner();
   ship.mark_destroyed();
   ship.set_notified(false); /* prepare the ship for recycling */
-  if (ship.number() != 0 &&
-      !std::ranges::contains(pending_ship_deletions_, ship.number())) {
-    pending_ship_deletions_.push_back(ship.number());
+  if (num != 0 && !std::ranges::contains(pending_ship_deletions_, num)) {
+    pending_ship_deletions_.push_back(num);
     if (tracking_mutations_) {
-      pending_deleted_ships_.try_emplace(ship.number(),
+      pending_deleted_ships_.try_emplace(num,
                                          ShipContactSnapshot::from_ship(ship));
     }
   }
 
-  if (ship.owner() != 0 && ship.number() != 0 &&
-      peek_race(ship.owner())->gov_ship() == ship.number()) {
-    mutate_race(ship.owner(), [](Race& r) { r.clear_gov_ship(); });
+  if (owner != 0 && num != 0 && peek_race(owner)->gov_ship() == num) {
+    mutate_race(owner, [](Race& r) { r.clear_gov_ship(); });
   }
 
   /* undock the stuff docked with it */
@@ -1214,8 +1214,8 @@ void EntityManager::destroy_ship(Ship& ship) {
   if (ship.whatorbits() == ScopeLevel::LEVEL_SHIP) {
     const auto carrier_opt = ship.destshipno();
     if (!carrier_opt) {
-      throw std::logic_error(std::format(
-          "Ship #{} orbits LEVEL_SHIP without destshipno", ship.number()));
+      throw std::logic_error(
+          std::format("Ship #{} orbits LEVEL_SHIP without destshipno", num));
     }
     const shipnum_t carrier_id = *carrier_opt;
     if (!std::ranges::contains(pending_ship_deletions_, carrier_id)) {
@@ -1226,23 +1226,23 @@ void EntityManager::destroy_ship(Ship& ship) {
   }
 
   /* landed ships are retired recursively */
-  if (ship.number() != 0) {
-    for (auto ship_handle : ShipList::in_carrier(*this, ship.number())) {
+  if (num != 0) {
+    for (auto ship_handle : ShipList::in_carrier(*this, num)) {
       destroy_ship(*ship_handle);
     }
   }
 
   ship.clear_destination();
-  scrub_ship_foreign_keys(*this, ship.number());
+  scrub_ship_foreign_keys(*this, num);
 
   // Re-append after recursive child retirements so pending_ship_deletions_
   // drains in leaf-first post-order during DeferredWriteScope::commit().
-  if (ship.number() != 0) {
-    std::erase(pending_ship_deletions_, ship.number());
-    pending_ship_deletions_.push_back(ship.number());
+  if (num != 0) {
+    std::erase(pending_ship_deletions_, num);
+    pending_ship_deletions_.push_back(num);
   }
-  if (!ship_refcount.contains(ship.number())) {
-    release_ship(ship.number());
+  if (!ship_refcount.contains(num)) {
+    release_ship(num);
   }
 }
 

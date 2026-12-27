@@ -2386,7 +2386,7 @@ void test_doship_mcdc_branches() {
     domissile(m, ctx.em);  // !on
     m.power_on();
     m.land_on_planet(2, 2, {0, 0});
-    domissile(m, ctx.em);  // !is_spaceborne()
+    domissile(m, ctx.em);  // Not Spaceborne
     m.enter_planet_orbit(2, 2);
   });
 

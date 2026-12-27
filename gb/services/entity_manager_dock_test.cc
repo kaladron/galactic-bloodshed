@@ -212,7 +212,8 @@ void test_undock_carrier() {
   test::expect_eq(carrier_after->hangar(), 0);
   test::expect_eq(carrier_after->mass(), carrier_initial_mass);
   test::expect_eq(fighter_after->dock_state(), DockState::Spaceborne);
-  test::expect_true(fighter_after->is_spaceborne());
+  test::expect_true(
+      std::holds_alternative<Spaceborne>(fighter_after->location()));
   test::expect_eq(fighter_after->destshipno(), std::nullopt);
   test::expect_eq(fighter_after->whatorbits(), ScopeLevel::LEVEL_STAR);
 

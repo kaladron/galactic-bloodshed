@@ -624,7 +624,8 @@ int main() {
     shuttle->admin_override_resource(1000);
     auto built_station = getship(ShipType::STYPE_STATION, r1);
     create_ship_by_ship(ctx.em, mortal, 1, r1, true, *built_station, *shuttle);
-    test::expect_true(built_station->is_spaceborne());
+    test::expect_true(
+        std::holds_alternative<Spaceborne>(built_station->location()));
 
     auto built_terra = getship(ShipType::OTYPE_TERRA, r1);
     auto built_plow = getship(ShipType::OTYPE_PLOW, r1);

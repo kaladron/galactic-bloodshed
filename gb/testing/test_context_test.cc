@@ -252,7 +252,7 @@ void test_test_ship_builder() {
   test::expect_eq(bb->whatorbits(), ScopeLevel::LEVEL_STAR);
   test::expect_eq(bb->storbits(), starnum_t{1});
   test::expect_eq(bb->coordinates(), UniverseCoordinates(10.0, 20.0));
-  test::expect_true(bb->is_spaceborne());
+  test::expect_true(std::holds_alternative<Spaceborne>(bb->location()));
 
   // 2. Landed transport with customized crew, resource, and damage
   Coordinates land_loc{3, 4};
@@ -274,7 +274,7 @@ void test_test_ship_builder() {
   test::expect_eq(lander->storbits(), starnum_t{1});
   test::expect_eq(lander->pnumorbits(), planetnum_t{1});
   test::expect_true(lander->is_landed());
-  test::expect_false(lander->is_spaceborne());
+  test::expect_false(std::holds_alternative<Spaceborne>(lander->location()));
   test::expect_eq(lander->land_coords().x, 3);
   test::expect_eq(lander->land_coords().y, 4);
   test::expect_eq(lander->popn(), 100);
@@ -296,7 +296,7 @@ void test_test_ship_builder() {
   test::expect_eq(fighter->whatorbits(), ScopeLevel::LEVEL_SHIP);
   test::expect_eq(fighter->destshipno(), bb_num);
   test::expect_eq(fighter->dock_state(), DockState::Berthed);
-  test::expect_false(fighter->is_spaceborne());
+  test::expect_false(std::holds_alternative<Spaceborne>(fighter->location()));
 
   // 4. In-planet-orbit ship automatically resolves planet coordinates (Earth at
   // 100, 0)

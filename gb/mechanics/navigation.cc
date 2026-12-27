@@ -330,7 +330,8 @@ void execute_hyperdrive_jump(EntityManager& em, Ship& s, bool is_update,
                              bool send_messages) {
   if (!is_update) return; /* we're not ready to jump until the update */
 
-  if (!s.is_spaceborne() || !s.has_celestial_destination()) {
+  if (!std::holds_alternative<Spaceborne>(s.location()) ||
+      !s.has_celestial_destination()) {
     s.disengage_hyperdrive();
     return;
   }
@@ -660,7 +661,8 @@ void execute_destination_step(EntityManager& em, Ship& s, double fuse,
 }
 
 [[nodiscard]] bool can_ship_move_sublight(const Ship& s) noexcept {
-  if (s.speed() == 0 || !s.is_spaceborne() || !s.alive()) {
+  if (s.speed() == 0 || !std::holds_alternative<Spaceborne>(s.location()) ||
+      !s.alive()) {
     return false;
   }
   return s.whatdest() != ScopeLevel::LEVEL_UNIV || s.navigate().on;
@@ -1216,7 +1218,7 @@ validate_ship_docking(EntityManager& em, Ship& s, player_t player,
         .ship_display = std::format("{}", s),
     });
   }
-  if (s.is_spaceborne()) {
+  if (std::holds_alternative<Spaceborne>(s.location())) {
     return std::unexpected(ShipDockingError{
         .reason = ShipDockingErrorReason::NotLandedOrDocked,
         .ship_display = std::format("{}", s),
@@ -1672,7 +1674,7 @@ launch_single_ship(EntityManager& em, Ship& s, player_t player, bool god) {
     });
   }
 
-  if (s.is_spaceborne()) {
+  if (std::holds_alternative<Spaceborne>(s.location())) {
     return std::unexpected(LaunchError{
         .reason = LaunchErrorReason::NotLandedOrDocked,
         .ship_display = std::format("{}", s),
@@ -1887,7 +1889,7 @@ std::expected<LandShipResult, LandError>
 land_on_planet_sector(EntityManager& em, Ship& s, std::string_view target_arg,
                       player_t player, starnum_t snum, planetnum_t pnum,
                       bool god) {
-  if (!s.is_spaceborne()) {
+  if (!std::holds_alternative<Spaceborne>(s.location())) {
     return std::unexpected(LandError{
         .reason = LandErrorReason::AlreadyLanded,
         .ship_display = std::format("{}", s),

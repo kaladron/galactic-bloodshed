@@ -528,7 +528,9 @@ void execute_missile_ship_strike(Ship& missile, EntityManager& entity_manager) {
 
 void domissile(Ship& ship, EntityManager& entity_manager) {
   if (!ship.alive()) return;
-  if (!ship.on() || !ship.is_spaceborne()) return;
+  if (!ship.on() || !std::holds_alternative<Spaceborne>(ship.location())) {
+    return;
+  }
 
   /* check to see if it has arrived at its destination */
   if (is_targeting_orbited_planet(ship)) {

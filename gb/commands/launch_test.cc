@@ -54,7 +54,8 @@ void test_launch_happy_paths() {
   // Verify ship is no longer docked and has fuel consumed
   const auto* launched_ship = ctx.em.peek_ship(1);
   test::expect_true(launched_ship != nullptr);
-  test::expect_true(launched_ship->is_spaceborne());
+  test::expect_true(
+      std::holds_alternative<Spaceborne>(launched_ship->location()));
   test::expect_eq(launched_ship->whatdest(), ScopeLevel::LEVEL_UNIV);
   test::expect_lt(launched_ship->fuel(), 1000.0);  // Fuel consumed
   // Launching must not insert empty colony records for uninvolved races

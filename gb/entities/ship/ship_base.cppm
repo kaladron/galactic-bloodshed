@@ -1135,11 +1135,6 @@ public:
     return std::holds_alternative<Landed>(location_);
   }
 
-  /// Whether ship is spaceborne (orbiting or flying in deep space).
-  [[nodiscard]] bool is_spaceborne() const noexcept {
-    return std::holds_alternative<Spaceborne>(location_);
-  }
-
   /// Returns the carrier ship ID if currently berthed inside a carrier hangar.
   [[nodiscard]] std::optional<shipnum_t> carrier_id() const noexcept {
     if (const auto* berthed = std::get_if<Berthed>(&location_)) {

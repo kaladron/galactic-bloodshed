@@ -240,10 +240,10 @@ std::optional<AssaultError> validate_assault_attacker(const Ship& s,
   if (s.type() == ShipType::STYPE_POD) {
     return AssaultError{.reason = AssaultErrorReason::PodsCannotAssault};
   }
-  if (s.whatorbits() == ScopeLevel::LEVEL_SHIP) {
+  if (std::holds_alternative<Berthed>(s.location())) {
     return AssaultError{.reason = AssaultErrorReason::ShipLandedOnCarrier};
   }
-  if (!s.is_spaceborne()) {
+  if (!std::holds_alternative<Spaceborne>(s.location())) {
     return AssaultError{.reason = AssaultErrorReason::ShipAlreadyDocked};
   }
   if (!has_boarding_population(s, what)) {
@@ -343,7 +343,7 @@ dock_single_ship(EntityManager& em, Ship& s, shipnum_t target_id,
         .radiation = s.rad(),
     });
   }
-  if (!s.is_spaceborne()) {
+  if (!std::holds_alternative<Spaceborne>(s.location())) {
     return std::unexpected(PeacefulDockError{
         .reason = PeacefulDockErrorReason::ShipAlreadyDocked,
         .ship_display = std::format("{}", s),
@@ -374,7 +374,7 @@ dock_single_ship(EntityManager& em, Ship& s, shipnum_t target_id,
         .reason = PeacefulDockErrorReason::NotInSameScope,
     });
   }
-  if (!s2->is_spaceborne()) {
+  if (!std::holds_alternative<Spaceborne>(s2->location())) {
     return std::unexpected(PeacefulDockError{
         .reason = PeacefulDockErrorReason::TargetAlreadyDocked,
         .abort_loop = true,

@@ -1447,16 +1447,16 @@ std::expected<void, DockError> EntityManager::moor_ships(shipnum_t ship1_id,
   const auto* s1_peek = peek_ship(ship1_id);
   const auto* s2_peek = peek_ship(ship2_id);
 
-  if (!s1_peek->is_spaceborne()) {
+  const auto* s1_space = std::get_if<Spaceborne>(&s1_peek->location());
+  if (s1_space == nullptr) {
     return std::unexpected(DockError::NotSpaceborne);
   }
-  if (!s2_peek->is_spaceborne()) {
+  const auto* s2_space = std::get_if<Spaceborne>(&s2_peek->location());
+  if (s2_space == nullptr) {
     return std::unexpected(DockError::NotSpaceborne);
   }
 
-  if (s1_peek->whatorbits() != s2_peek->whatorbits() ||
-      s1_peek->storbits() != s2_peek->storbits() ||
-      s1_peek->pnumorbits() != s2_peek->pnumorbits()) {
+  if (s1_space->frame != s2_space->frame) {
     return std::unexpected(DockError::ScopeMismatch);
   }
 

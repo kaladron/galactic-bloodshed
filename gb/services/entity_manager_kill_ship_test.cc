@@ -229,7 +229,8 @@ int main() {
     em.clear_cache();
     const auto* ship1_after = em.peek_ship(ship1_num);
     test::expect_ne(ship1_after, nullptr);
-    test::expect_true(ship1_after->is_spaceborne());
+    test::expect_true(
+        std::holds_alternative<Spaceborne>(ship1_after->location()));
     test::expect_eq(ship1_after->whatdest(), ScopeLevel::LEVEL_UNIV);
     std::println(std::cout, "✓ Docked ships get undocked when one dies");
   }

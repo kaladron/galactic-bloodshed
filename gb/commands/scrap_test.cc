@@ -84,7 +84,8 @@ void test_scrap_happy_paths() {
   const auto* carrier_after = ctx.em.peek_ship(1);
   test::expect_ne(carrier_after, nullptr);
   test::expect_gt(carrier_after->resource(), 100);
-  test::expect_true(carrier_after->is_spaceborne());
+  test::expect_true(
+      std::holds_alternative<Spaceborne>(carrier_after->location()));
 
   ctx.verify_universe_invariants();
 }

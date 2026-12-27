@@ -146,7 +146,7 @@ std::expected<OrderUpdate, OrderError> order_impact(const ImpactOrder& order,
 }
 
 std::expected<OrderUpdate, OrderError> order_jump(bool enabled, Ship& ship) {
-  if (!ship.is_spaceborne()) {
+  if (!std::holds_alternative<Spaceborne>(ship.location())) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::ShipDockedUseLaunchOrUndock,
     });
@@ -206,7 +206,7 @@ order_navigate(const NavigateOrder& order, Ship& ship) {
         .reason = OrderErrorReason::CannotBeAssignedOrders,
     });
   }
-  if (!ship.is_spaceborne()) {
+  if (!std::holds_alternative<Spaceborne>(ship.location())) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::ShipDockedUndockOrLaunchFirst,
     });
@@ -288,7 +288,7 @@ order_destination(EntityManager& em, const ScopeContext& scope_ctx,
         .reason = OrderErrorReason::CannotBeLaunched,
     });
   }
-  if (!ship.is_spaceborne()) {
+  if (!std::holds_alternative<Spaceborne>(ship.location())) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::ShipDockedUndockOrLaunchFirst,
     });
@@ -580,7 +580,8 @@ std::expected<OrderUpdate, OrderError> order_aim(EntityManager& em,
         .required_fuel = FUEL_MANEUVER,
     });
   }
-  if (ship.type() == ShipType::STYPE_MIRROR && !ship.is_spaceborne()) {
+  if (ship.type() == ShipType::STYPE_MIRROR &&
+      !std::holds_alternative<Spaceborne>(ship.location())) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::MirrorDocked,
     });

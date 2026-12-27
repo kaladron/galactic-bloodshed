@@ -51,7 +51,7 @@ int main() {
     test::expect_false(ship.is_landed());
     test::expect_false(ship.is_spaceborne());
 
-    ship.land_on_planet();
+    ship.land_on_planet(starnum_t{1}, planetnum_t{1});
     test::expect_eq(ship.dock_state(), DockState::Landed);
     test::expect_true(ship.is_landed());
     test::expect_false(ship.is_spaceborne());

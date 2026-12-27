@@ -77,6 +77,43 @@ export enum class DockState : std::uint8_t {
   Moored = 3,      ///< Moored ship-to-ship in an orbital or deep-space frame
 };
 
+/// \brief Free-flying or orbiting ship not landed, berthed, or moored.
+export struct Spaceborne {
+  OrbitalFrame frame{DeepSpace{}};
+
+  [[nodiscard]] constexpr bool
+  operator==(const Spaceborne&) const noexcept = default;
+};
+
+/// \brief Ship moored ship-to-ship with `partner` inside `frame`.
+export struct Moored {
+  OrbitalFrame frame{DeepSpace{}};
+  shipnum_t partner{0};  ///< 1-based partner ship ID (`>= 1`)
+
+  [[nodiscard]] constexpr bool
+  operator==(const Moored&) const noexcept = default;
+};
+
+/// \brief Ship landed on a planetary surface sector.
+export struct Landed {
+  PlanetId planet;
+  Coordinates sector;
+
+  [[nodiscard]] constexpr bool
+  operator==(const Landed&) const noexcept = default;
+};
+
+/// \brief Ship berthed inside a carrier ship's hangar.
+export struct Berthed {
+  shipnum_t carrier{0};  ///< 1-based carrier ship ID (`>= 1`)
+
+  [[nodiscard]] constexpr bool
+  operator==(const Berthed&) const noexcept = default;
+};
+
+/// \brief Physical location and attachment state of a ship.
+export using ShipLocation = std::variant<Spaceborne, Moored, Landed, Berthed>;
+
 /// \brief Commodity and personnel cargo types transferable between ships.
 export enum class ShipCargoType : std::uint8_t {
   Resource,

@@ -2059,7 +2059,6 @@ void test_prepare_ship_for_flight() {
   shipnum_t docked_id = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
                             .owned_by(races.empire)
                             .in_star_orbit(1)
-                            .docked_to(station_id, 1)
                             .with_crew(0, 0)
                             .build();
   ctx.em.mutate_ship(docked_id, [&](Ship& s) {

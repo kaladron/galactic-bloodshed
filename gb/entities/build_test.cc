@@ -575,7 +575,7 @@ int main() {
 
     // Non-factory ship with on() = false and in orbit succeeds
     shuttle->power_off();
-    shuttle->launch_to_orbit(ScopeLevel::LEVEL_PLAN);
+    shuttle->enter_planet_orbit(starnum_t{1}, planetnum_t{1});
     test::expect_true(build_at_ship(mortal, 1, false, *shuttle).has_value());
 
     auto factory = getship(ShipType::OTYPE_FACTORY, r1);
@@ -592,7 +592,7 @@ int main() {
         GB::presentation::format_ship_build_error(offline_res.error()),
         "online");
     factory->power_on();
-    factory->launch_to_orbit(ScopeLevel::LEVEL_PLAN);
+    factory->enter_planet_orbit(starnum_t{1}, planetnum_t{1});
     auto not_landed_res = build_at_ship(mortal, 1, false, *factory);
     test::expect_false(not_landed_res.has_value());
     test::expect_contains(

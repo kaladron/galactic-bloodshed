@@ -1680,6 +1680,68 @@ private:
 /// Canonical validated `(star, planet)` identifier (`>= (1, 1)`).
 export using PlanetId = PlanetTarget;
 
+/// \brief Overload set helper for building inline `std::visit` visitors.
+export template <typename... Ts>
+struct overloaded : Ts... {
+  using Ts::operator()...;
+};
+
+namespace entity_detail {
+
+template <std::size_t I, typename Visitor, typename Variant>
+constexpr decltype(auto) dispatch_nothrow(Visitor&& vis,
+                                          Variant&& var) noexcept {
+  if (auto* value = std::get_if<I>(std::addressof(var))) {
+    return std::forward<Visitor>(vis)(std::forward_like<Variant>(*value));
+  }
+  constexpr std::size_t size =
+      std::variant_size_v<std::remove_cvref_t<Variant>>;
+  if constexpr (I + 1 < size) {
+    return dispatch_nothrow<I + 1>(std::forward<Visitor>(vis),
+                                   std::forward<Variant>(var));
+  } else {
+    std::terminate();
+  }
+}
+
+}  // namespace entity_detail
+
+/// \brief Exhaustively visits a non-valueless `std::variant` without
+/// `std::visit`'s `std::bad_variant_access` path, terminating if valueless or
+/// if a visitor arm throws.
+export template <typename Visitor, typename Variant>
+  requires(std::variant_size_v<std::remove_cvref_t<Variant>> > 0)
+constexpr decltype(auto) visit_nothrow(Visitor&& vis, Variant&& var) noexcept {
+  return entity_detail::dispatch_nothrow<0>(std::forward<Visitor>(vis),
+                                            std::forward<Variant>(var));
+}
+
+/// \brief Interstellar reference frame outside any star system.
+export struct DeepSpace {
+  [[nodiscard]] constexpr bool
+  operator==(const DeepSpace&) const noexcept = default;
+};
+
+/// \brief Reference frame orbiting a star system (not a specific planet).
+export struct InStar {
+  starnum_t star{0};  ///< 1-based star system ID (`>= 1`)
+
+  [[nodiscard]] constexpr bool
+  operator==(const InStar&) const noexcept = default;
+};
+
+/// \brief Reference frame orbiting a specific planet.
+export struct OrbitingPlanet {
+  PlanetId planet;
+
+  [[nodiscard]] constexpr bool
+  operator==(const OrbitingPlanet&) const noexcept = default;
+};
+
+/// \brief Physical orbital reference frame of an unberthed ship (or the
+/// effective enclosing frame of a berthed ship's root carrier).
+export using OrbitalFrame = std::variant<DeepSpace, InStar, OrbitingPlanet>;
+
 namespace std {
 template <>
 struct hash<PlanetTarget> {

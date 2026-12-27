@@ -1210,9 +1210,82 @@ void test_dock_state_transitions() {
   test::expect_eq(ship.whatdest(), ScopeLevel::LEVEL_UNIV);
   test::expect_false(ship.moored_ship_id().has_value());
 
-  // Unvalidated zero star ID yields nullopt even when a planet index is set
-  ship.land_on_planet(starnum_t{0}, home_planet.planet());
-  test::expect_eq(ship.orbited_planet_id(), std::nullopt);
+  // Invalid spatial transitions fail fast before mutating Ship::location()
+  test::expect_true(std::holds_alternative<Spaceborne>(ship.location()));
+  test::expect_true(ship.location() ==
+                    ShipLocation{Spaceborne{OrbitingPlanet{home_planet}}});
+  test::expect_throws<std::invalid_argument>(
+      [&] { ship.land_on_planet(starnum_t{0}, home_planet.planet()); });
+  test::expect_throws<std::invalid_argument>(
+      [&] { ship.enter_star_orbit(starnum_t{0}); });
+  test::expect_throws<std::invalid_argument>(
+      [&] { ship.dock_into_carrier(shipnum_t{0}); });
+  test::expect_throws<std::invalid_argument>(
+      [&] { ship.launch_to_orbit(ScopeLevel::LEVEL_SHIP); });
+  test::expect_throws<std::invalid_argument>(
+      [&] { ship.launch_to_orbit(static_cast<ScopeLevel>(99)); });
+  test::expect_true(ship.location() ==
+                    ShipLocation{Spaceborne{OrbitingPlanet{home_planet}}});
+
+  // Preconditions requiring an enclosing star/planet or unberthed state
+  ship.enter_deep_space();
+  test::expect_true(ship.location() == ShipLocation{Spaceborne{DeepSpace{}}});
+  test::expect_throws<std::logic_error>([&] { ship.enter_star_orbit(); });
+  test::expect_throws<std::logic_error>([&] { ship.land_on_planet(); });
+  test::expect_throws<std::logic_error>(
+      [&] { ship.launch_to_orbit(ScopeLevel::LEVEL_STAR); });
+  test::expect_throws<std::logic_error>(
+      [&] { ship.launch_to_orbit(ScopeLevel::LEVEL_PLAN); });
+  auto deep_carrier =
+      ShipFactory::create_from_template(ShipType::STYPE_CARRIER, 1);
+  test::expect_throws<std::logic_error>(
+      [&] { ship.land_on_planet(*deep_carrier); });
+
+  ship.land_on_planet(home_planet.star(), home_planet.planet(),
+                      Coordinates{4, 5});
+  test::expect_true(
+      ship.location() ==
+      ShipLocation{Landed{.planet = home_planet, .sector = Coordinates{4, 5}}});
+  test::expect_throws<std::logic_error>(
+      [&] { ship.dock_with_ship(other_ship_no); });
+  ship.dock_into_carrier(carrier_no);
+  test::expect_true(ship.location() == ShipLocation{Berthed{carrier_no}});
+  test::expect_throws<std::logic_error>(
+      [&] { ship.dock_with_ship(other_ship_no); });
+
+  // ShipPersistence round-trips all four ShipLocation alternatives
+  ship.set_number(shipnum_t{7});
+  const auto check_round_trip = [&](const ShipLocation& expected) {
+    test::expect_true(ship.location() == expected);
+    const auto reloaded =
+        ShipPersistence::from_struct(ShipPersistence::to_struct(ship));
+    test::expect_true(reloaded->location() == expected);
+  };
+  check_round_trip(Berthed{carrier_no});
+  ship.enter_deep_space();
+  check_round_trip(Spaceborne{DeepSpace{}});
+  ship.enter_star_orbit(home_planet.star());
+  check_round_trip(Spaceborne{InStar{home_planet.star()}});
+  ship.dock_with_ship(other_ship_no);
+  check_round_trip(
+      Moored{.frame = InStar{home_planet.star()}, .partner = other_ship_no});
+  ship.land_on_planet(home_planet.star(), home_planet.planet(),
+                      Coordinates{4, 5});
+  check_round_trip(Landed{.planet = home_planet, .sector = Coordinates{4, 5}});
+  ship.launch_to_orbit(ScopeLevel::LEVEL_PLAN);
+  check_round_trip(Spaceborne{OrbitingPlanet{home_planet}});
+
+  // Verify overloaded visitor helper across all ShipLocation alternatives
+  const int visited = std::visit(overloaded{
+                                     [](const Spaceborne&) { return 1; },
+                                     [](const Moored&) { return 2; },
+                                     [](const Landed&) { return 3; },
+                                     [](const Berthed&) { return 4; },
+                                 },
+                                 ship.location());
+  test::expect_eq(visited, 1);
+  static_assert(!std::default_initializable<OrbitingPlanet>);
+  static_assert(!std::default_initializable<Landed>);
 }
 
 void test_carrier_craft_loading_and_unloading() {

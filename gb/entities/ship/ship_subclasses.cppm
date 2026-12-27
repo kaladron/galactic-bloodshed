@@ -617,7 +617,7 @@ public:
   }
 
   [[nodiscard]] ship_size_t calculate_size() const noexcept override {
-    if (data_.on && data_.whatorbits == ScopeLevel::LEVEL_SHIP) {
+    if (data_.on && std::holds_alternative<Berthed>(location())) {
       return online_habitat_size();
     }
     return Ship::calculate_size();
@@ -664,7 +664,7 @@ protected:
 
 public:
   [[nodiscard]] bool can_strap_cargo_to_hull() const noexcept override {
-    return data_.whatorbits != ScopeLevel::LEVEL_SHIP;
+    return !std::holds_alternative<Berthed>(location());
   }
 };
 

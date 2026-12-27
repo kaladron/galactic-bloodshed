@@ -71,6 +71,126 @@ void validate_scope_target(ScopeLevel level, std::optional<starnum_t> star,
       std::format("{} has invalid ScopeLevel", context));
 }
 
+namespace {
+
+void require_valid_frame(const OrbitalFrame& frame) {
+  if (const auto* in_star = std::get_if<InStar>(&frame);
+      in_star != nullptr && in_star->star < 1) {
+    throw std::invalid_argument("Ship InStar orbit requires star >= 1");
+  }
+}
+
+[[nodiscard]] OrbitalFrame frame_from_struct(const ship_struct& data) {
+  switch (data.whatorbits) {
+    case ScopeLevel::LEVEL_UNIV:
+      if (data.storbits || data.pnumorbits) {
+        throw std::invalid_argument(
+            "Ship LEVEL_UNIV orbit state is incoherent");
+      }
+      return DeepSpace{};
+    case ScopeLevel::LEVEL_STAR:
+      if (!data.storbits || *data.storbits == 0 || data.pnumorbits) {
+        throw std::invalid_argument(
+            "Ship LEVEL_STAR orbit state is incoherent");
+      }
+      return InStar{*data.storbits};
+    case ScopeLevel::LEVEL_PLAN:
+      if (!data.storbits || *data.storbits == 0 || !data.pnumorbits ||
+          *data.pnumorbits == 0) {
+        throw std::invalid_argument(
+            "Ship LEVEL_PLAN orbit state is incoherent");
+      }
+      return OrbitingPlanet{PlanetId{*data.storbits, *data.pnumorbits}};
+    case ScopeLevel::LEVEL_SHIP:
+      throw std::invalid_argument(
+          "Ship LEVEL_SHIP requires DockState::Berthed");
+  }
+  throw std::invalid_argument("Ship has invalid whatorbits scope");
+}
+
+void write_frame_to_struct(const OrbitalFrame& frame,
+                           ship_struct& out) noexcept {
+  visit_nothrow(overloaded{
+                    [&](const DeepSpace&) {
+                      out.whatorbits = ScopeLevel::LEVEL_UNIV;
+                      out.storbits = std::nullopt;
+                      out.pnumorbits = std::nullopt;
+                    },
+                    [&](const InStar& s) {
+                      out.whatorbits = ScopeLevel::LEVEL_STAR;
+                      out.storbits = s.star;
+                      out.pnumorbits = std::nullopt;
+                    },
+                    [&](const OrbitingPlanet& p) {
+                      out.whatorbits = ScopeLevel::LEVEL_PLAN;
+                      out.storbits = p.planet.star();
+                      out.pnumorbits = p.planet.planet();
+                    },
+                },
+                frame);
+}
+
+}  // namespace
+
+ShipLocation location_from_struct(const ship_struct& data) {
+  switch (data.dock_state) {
+    case DockState::Spaceborne:
+      return Spaceborne{frame_from_struct(data)};
+    case DockState::Moored: {
+      const OrbitalFrame frame = frame_from_struct(data);
+      if (!data.destshipno || *data.destshipno == 0) {
+        throw std::invalid_argument("Moored ship requires destshipno >= 1");
+      }
+      return Moored{.frame = frame, .partner = *data.destshipno};
+    }
+    case DockState::Landed:
+      if (data.whatorbits != ScopeLevel::LEVEL_PLAN || !data.storbits ||
+          *data.storbits == 0 || !data.pnumorbits || *data.pnumorbits == 0) {
+        throw std::invalid_argument("Landed ship orbit state is incoherent");
+      }
+      return Landed{.planet = PlanetId{*data.storbits, *data.pnumorbits},
+                    .sector = data.land_coords};
+    case DockState::Berthed:
+      if (data.whatorbits != ScopeLevel::LEVEL_SHIP) {
+        throw std::invalid_argument(
+            "Berthed ship requires ScopeLevel::LEVEL_SHIP");
+      }
+      if (!data.destshipno || *data.destshipno == 0) {
+        throw std::invalid_argument("Berthed ship requires destshipno >= 1");
+      }
+      return Berthed{.carrier = *data.destshipno};
+  }
+  throw std::invalid_argument("Ship has invalid dock_state");
+}
+
+void write_location_to_struct(const ShipLocation& location,
+                              ship_struct& out) noexcept {
+  visit_nothrow(overloaded{
+                    [&](const Spaceborne& s) {
+                      out.dock_state = DockState::Spaceborne;
+                      write_frame_to_struct(s.frame, out);
+                    },
+                    [&](const Moored& m) {
+                      out.dock_state = DockState::Moored;
+                      write_frame_to_struct(m.frame, out);
+                      out.destshipno = m.partner;
+                    },
+                    [&](const Landed& l) {
+                      out.dock_state = DockState::Landed;
+                      out.whatorbits = ScopeLevel::LEVEL_PLAN;
+                      out.storbits = l.planet.star();
+                      out.pnumorbits = l.planet.planet();
+                      out.land_coords = l.sector;
+                    },
+                    [&](const Berthed& b) {
+                      out.dock_state = DockState::Berthed;
+                      out.whatorbits = ScopeLevel::LEVEL_SHIP;
+                      out.destshipno = b.carrier;
+                    },
+                },
+                location);
+}
+
 ship_size_t calculate_hull_size(const HullSpec& spec) noexcept {
   const double calculated =
       1.0 + SIZE_GUNS * static_cast<double>(spec.primary_guns) +
@@ -138,64 +258,27 @@ void Ship::validate_equipment_invariants() const {
 }
 
 void Ship::validate_spatial_invariants() const {
-  const bool valid_dock_state = [this] {
-    switch (data_.dock_state) {
-      case DockState::Spaceborne:
-      case DockState::Landed:
-      case DockState::Berthed:
-      case DockState::Moored:
-        return true;
-    }
-    return false;
-  }();
-  if (!valid_dock_state) {
-    throw std::invalid_argument("Ship has invalid dock_state");
-  }
-  const bool valid_scope = [this] {
-    switch (data_.whatorbits) {
-      case ScopeLevel::LEVEL_UNIV:
-        if (data_.storbits || data_.pnumorbits ||
-            data_.dock_state == DockState::Landed ||
-            data_.dock_state == DockState::Berthed) {
-          throw std::invalid_argument(
-              "Ship LEVEL_UNIV orbit state is incoherent");
-        }
-        return true;
-      case ScopeLevel::LEVEL_STAR:
-        if (!data_.storbits || *data_.storbits == 0 || data_.pnumorbits ||
-            data_.dock_state == DockState::Landed ||
-            data_.dock_state == DockState::Berthed) {
-          throw std::invalid_argument(
-              "Ship LEVEL_STAR orbit state is incoherent");
-        }
-        return true;
-      case ScopeLevel::LEVEL_PLAN:
-        if (!data_.storbits || *data_.storbits == 0 || !data_.pnumorbits ||
-            *data_.pnumorbits == 0 || data_.dock_state == DockState::Berthed) {
-          throw std::invalid_argument(
-              "Ship LEVEL_PLAN orbit state is incoherent");
-        }
-        return true;
-      case ScopeLevel::LEVEL_SHIP:
-        if (data_.dock_state != DockState::Berthed) {
-          throw std::invalid_argument(
-              "Ship LEVEL_SHIP requires DockState::Berthed");
-        }
-        return true;
-    }
-    return false;
-  }();
-  if (!valid_scope) {
-    throw std::invalid_argument("Ship has invalid whatorbits scope");
-  }
-  if ((data_.dock_state == DockState::Berthed ||
-       data_.dock_state == DockState::Moored) &&
-      (!data_.destshipno || *data_.destshipno == 0)) {
-    throw std::invalid_argument(
-        "Berthed or moored ship requires destshipno >= 1");
-  }
+  std::visit(
+      overloaded{
+          [](const Spaceborne& s) {
+            ship_detail::require_valid_frame(s.frame);
+          },
+          [](const Moored& m) {
+            ship_detail::require_valid_frame(m.frame);
+            if (m.partner < 1) {
+              throw std::invalid_argument("Moored ship requires partner >= 1");
+            }
+          },
+          [](const Landed&) {},
+          [](const Berthed& b) {
+            if (b.carrier < 1) {
+              throw std::invalid_argument("Berthed ship requires carrier >= 1");
+            }
+          },
+      },
+      location_);
   ship_detail::validate_scope_target(data_.whatdest, data_.deststar,
-                                     data_.destpnum, data_.destshipno,
+                                     data_.destpnum, destshipno(),
                                      "Ship whatdest");
 }
 

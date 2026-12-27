@@ -26,10 +26,8 @@ void add_power_row(PowerViewModel& vm, EntityManager& em,
                             : r.is_at_war_with(race.player_id()) ? "-"
                                                                  : " ";
 
-  const Power* power_ptr = nullptr;
-  try {
-    power_ptr = em.peek_power(i);
-  } catch (const EntityNotFoundError&) {
+  const auto power_ptr = em.find_power(i);
+  if (!power_ptr) {
     return;
   }
 

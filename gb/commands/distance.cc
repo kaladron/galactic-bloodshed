@@ -23,13 +23,9 @@ static std::optional<Place> resolve_distance_place(GameObj& g,
   }
   if (res.error().kind == PlaceErrorKind::DontOwnShip) {
     if (const auto shipno = string_to_shipnum(arg)) {
-      try {
-        if (const auto* s = g.entity_manager.peek_ship(*shipno);
-            s != nullptr && s->alive()) {
-          g.out << "Nice try.\n";
-          return std::nullopt;
-        }
-      } catch (const EntityNotFoundError&) {
+      if (const auto s = g.entity_manager.find_ship(*shipno); s && s->alive()) {
+        g.out << "Nice try.\n";
+        return std::nullopt;
       }
     }
   } else if (res.error().kind == PlaceErrorKind::StarUnexplored) {
@@ -49,10 +45,8 @@ resolve_scope_coords(const Place& place, EntityManager& em, GameObj& g) {
   const auto viewer = g.scope_context();
   switch (place.level) {
     case ScopeLevel::LEVEL_SHIP: {
-      const Ship* ship = nullptr;
-      try {
-        ship = em.peek_ship(place.shipno);
-      } catch (const EntityNotFoundError&) {
+      const auto ship = em.find_ship(place.shipno);
+      if (!ship) {
         g.out << "Ship not found.\n";
         return std::nullopt;
       }

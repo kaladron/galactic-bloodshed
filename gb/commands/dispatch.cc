@@ -59,14 +59,15 @@ void require_roles(const GameObj& g, const RoleRequirements& roles,
       throw AccessDeniedError(
           deny("You are not authorized to do that in this system.\n"));
     }
-    try {
-      const auto& star = *g.entity_manager.peek_star(*star_id);
-      require_star_control(g, star);
-    } catch (const AccessDeniedError& e) {
-      throw AccessDeniedError(deny(e.what()));
-    } catch (const EntityNotFoundError&) {
+    const auto star = g.entity_manager.find_star(*star_id);
+    if (!star) {
       throw AccessDeniedError(
           deny("You are not authorized to do that in this system.\n"));
+    }
+    try {
+      require_star_control(g, *star);
+    } catch (const AccessDeniedError& e) {
+      throw AccessDeniedError(deny(e.what()));
     }
   }
   if (roles.forbid_enslaved_planet && !g.god() &&

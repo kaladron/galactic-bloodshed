@@ -14,27 +14,26 @@ module commands;
 
 namespace {
 GB::presentation::WhoisEntry build_whois_entry(GameObj& g, player_t target) {
-  try {
-    return g.entity_manager.with_race(target, [&](const Race& race) {
-      if (target == g.player()) {
-        return GB::presentation::WhoisEntry{
-            .player = target,
-            .governor = g.governor(),
-            .race_name = race.name(),
-            .governor_name = race.governor(g.governor()).name,
-        };
-      }
-      return GB::presentation::WhoisEntry{
-          .player = target,
-          .race_name = race.name(),
-      };
-    });
-  } catch (const EntityNotFoundError&) {
+  const auto race_opt = g.entity_manager.find_race(target);
+  if (!race_opt) {
     return GB::presentation::WhoisEntry{
         .player = target,
         .error = std::format("Race #{} not found.", target),
     };
   }
+  const Race& race = *race_opt;
+  if (target == g.player()) {
+    return GB::presentation::WhoisEntry{
+        .player = target,
+        .governor = g.governor(),
+        .race_name = race.name(),
+        .governor_name = race.governor(g.governor()).name,
+    };
+  }
+  return GB::presentation::WhoisEntry{
+      .player = target,
+      .race_name = race.name(),
+  };
 }
 
 void add_whois_entry(GB::presentation::WhoisViewModel& vm, GameObj& g,

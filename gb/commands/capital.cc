@@ -34,48 +34,47 @@ bool capital(CommandArgs args, GameObj& g) {
     return false;
   }
 
-  try {
-    return g.entity_manager.with_ship(*shipno, [&](const Ship& s) {
-      if (target_arg) {
-        if (!g.check_commandable(s)) {
-          g.out << "You can't do that!\n";
-          return false;
-        }
-        const auto host_id = s.carrier_id();
-        const Ship* carrier =
-            host_id ? g.entity_manager.peek_ship(*host_id) : nullptr;
-        if (!s.is_valid_capital_site(carrier)) {
-          g.out << "Try landing this ship first!\n";
-          return false;
-        }
-        const starnum_t snum = carrier ? carrier->storbits() : s.storbits();
-
-        if (s.type() != ShipType::OTYPE_GOV) {
-          g.out << std::format("That ship is not a {}.\n",
-                               ship_template(ShipType::OTYPE_GOV).name);
-          return false;
-        }
-
-        if (!g.deduct_ap(snum, CAPITAL_AP_COST)) {
-          g.out << std::format("You don't have {} action points there.\n",
-                               CAPITAL_AP_COST);
-          return false;
-        }
-
-        g.entity_manager.mutate_race(
-            g.player(), [&](Race& race) { race.set_gov_ship(shipno); });
-      }
-
-      const double efficiency =
-          s.crew_ratio() * s.damage().complement().as_double();
-      g.present(GB::presentation::make_output_message(std::format(
-          "Efficiency of governmental center: {:.0f}%.\n", efficiency)));
-      return true;
-    });
-  } catch (const EntityNotFoundError&) {
+  const auto ship_opt = g.entity_manager.find_ship(*shipno);
+  if (!ship_opt) {
     g.out << "Change the capital to be what ship?\n";
     return false;
   }
+  const Ship& s = *ship_opt;
+  if (target_arg) {
+    if (!g.check_commandable(s)) {
+      g.out << "You can't do that!\n";
+      return false;
+    }
+    const auto host_id = s.carrier_id();
+    const Ship* carrier =
+        host_id ? g.entity_manager.peek_ship(*host_id) : nullptr;
+    if (!s.is_valid_capital_site(carrier)) {
+      g.out << "Try landing this ship first!\n";
+      return false;
+    }
+    const starnum_t snum = carrier ? carrier->storbits() : s.storbits();
+
+    if (s.type() != ShipType::OTYPE_GOV) {
+      g.out << std::format("That ship is not a {}.\n",
+                           ship_template(ShipType::OTYPE_GOV).name);
+      return false;
+    }
+
+    if (!g.deduct_ap(snum, CAPITAL_AP_COST)) {
+      g.out << std::format("You don't have {} action points there.\n",
+                           CAPITAL_AP_COST);
+      return false;
+    }
+
+    g.entity_manager.mutate_race(
+        g.player(), [&](Race& race) { race.set_gov_ship(shipno); });
+  }
+
+  const double efficiency =
+      s.crew_ratio() * s.damage().complement().as_double();
+  g.present(GB::presentation::make_output_message(std::format(
+      "Efficiency of governmental center: {:.0f}%.\n", efficiency)));
+  return true;
 }
 
 const CommandDescriptor capital_cmd{

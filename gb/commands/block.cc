@@ -69,10 +69,8 @@ bool block(CommandArgs args, GameObj& g) {
       g.out << "No such player.\n";
       return false;
     }
-    const Block* block_p = nullptr;
-    try {
-      block_p = g.entity_manager.peek_block(p);
-    } catch (const EntityNotFoundError&) {
+    const auto block_p = g.entity_manager.find_block(p);
+    if (!block_p) {
       g.out << "Block not found.\n";
       return false;
     }
@@ -88,25 +86,22 @@ bool block(CommandArgs args, GameObj& g) {
       if (!block_p->is_member(r.player_id()) || r.dissolved()) continue;
       vm.member_views.push_back(GB::presentation::project_race_view(
           g.entity_manager, g.scope_context(), r.player_id()));
-      try {
-        g.entity_manager.with_power(r.player_id(), [&](const Power& p_info) {
-          report.members.push_back(BlockMemberRow{
-              .player = r.player_id(),
-              .name = r.name(),
-              .troops = race->estimate(p_info.troops(), r),
-              .pop = race->estimate(p_info.popn(), r),
-              .money = race->estimate(p_info.money(), r),
-              .ships = race->estimate(p_info.ships_owned(), r),
-              .planets = race->estimate(p_info.planets_owned(), r),
-              .resource = race->estimate(p_info.resource(), r),
-              .fuel = race->estimate(p_info.fuel(), r),
-              .destruct = race->estimate(p_info.destruct(), r),
-              .know = race->translation_for(r),
-          });
-        });
-      } catch (const EntityNotFoundError&) {
-        continue;
-      }
+      const auto power_opt = g.entity_manager.find_power(r.player_id());
+      if (!power_opt) continue;
+      const Power& p_info = *power_opt;
+      report.members.push_back(BlockMemberRow{
+          .player = r.player_id(),
+          .name = r.name(),
+          .troops = race->estimate(p_info.troops(), r),
+          .pop = race->estimate(p_info.popn(), r),
+          .money = race->estimate(p_info.money(), r),
+          .ships = race->estimate(p_info.ships_owned(), r),
+          .planets = race->estimate(p_info.planets_owned(), r),
+          .resource = race->estimate(p_info.resource(), r),
+          .fuel = race->estimate(p_info.fuel(), r),
+          .destruct = race->estimate(p_info.destruct(), r),
+          .know = race->translation_for(r),
+      });
     }
     vm.detail_report = std::move(report);
   } else {

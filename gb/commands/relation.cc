@@ -30,32 +30,31 @@ bool relation(CommandArgs args, GameObj& g) {
     }
   }
 
-  try {
-    g.entity_manager.with_race(q, [&](const Race& race) {
-      GB::presentation::RelationViewModel vm{
-          .subject_player = race.player_id(),
-          .subject_race_name = race.name(),
-      };
-      for (const Race& r : RaceList::readonly(g.entity_manager)) {
-        if (r.player_id() == race.player_id()) continue;
-        const Percentage know = race.translation_for(r);
-        vm.rows.push_back(GB::presentation::RelationRow{
-            .player = r.player_id(),
-            .is_known_morph = (know > 30 && r.metamorph() && Playernum == q),
-            .know = know,
-            .race_name = r.name(),
-            .yours = allied(race, r.player_id()),
-            .theirs = allied(r, q),
-        });
-        vm.races.push_back(GB::presentation::project_race_view(
-            g.entity_manager, g.scope_context(), r.player_id()));
-      }
-      g.present(vm);
-    });
-  } catch (const EntityNotFoundError&) {
+  const auto race_opt = g.entity_manager.find_race(q);
+  if (!race_opt) {
     g.out << "Race not found.\n";
     return false;
   }
+  const Race& race = *race_opt;
+  GB::presentation::RelationViewModel vm{
+      .subject_player = race.player_id(),
+      .subject_race_name = race.name(),
+  };
+  for (const Race& r : RaceList::readonly(g.entity_manager)) {
+    if (r.player_id() == race.player_id()) continue;
+    const Percentage know = race.translation_for(r);
+    vm.rows.push_back(GB::presentation::RelationRow{
+        .player = r.player_id(),
+        .is_known_morph = (know > 30 && r.metamorph() && Playernum == q),
+        .know = know,
+        .race_name = r.name(),
+        .yours = allied(race, r.player_id()),
+        .theirs = allied(r, q),
+    });
+    vm.races.push_back(GB::presentation::project_race_view(
+        g.entity_manager, g.scope_context(), r.player_id()));
+  }
+  g.present(vm);
   return true;
 }
 

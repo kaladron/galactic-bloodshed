@@ -22,14 +22,12 @@ bool enslave(CommandArgs args, GameObj& g) {
     return false;
   }
 
-  const Ship* s_ptr = nullptr;
-  try {
-    s_ptr = g.entity_manager.peek_ship(*shipno);
-  } catch (const EntityNotFoundError&) {
+  const auto s_opt = g.entity_manager.find_ship(*shipno);
+  if (!s_opt) {
     g.out << "Ship not found.\n";
     return false;
   }
-  const Ship& s = *s_ptr;
+  const Ship& s = *s_opt;
   if (!g.check_commandable(s)) {
     return false;
   }

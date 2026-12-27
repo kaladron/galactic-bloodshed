@@ -33,43 +33,41 @@ struct FuelSimulationResult {
  * @brief Parse and validate the ship argument and movement capability for fuel
  * projection.
  */
-const Ship* validate_fuel_ship(std::string_view ship_arg, bool has_dest,
-                               GameObj& g) {
+std::optional<const Ship&> validate_fuel_ship(std::string_view ship_arg,
+                                              bool has_dest, GameObj& g) {
   if (ship_arg.front() != '#') {
     g.out << "Invalid first option.\n\"fuel #<shipnumber> [destination]\"...\n";
-    return nullptr;
+    return std::nullopt;
   }
   auto shipno = string_to_shipnum(ship_arg);
   if (!shipno) {
     g.out << std::format("fuel: no such ship {}\n", ship_arg);
-    return nullptr;
+    return std::nullopt;
   }
-  const Ship* ship = nullptr;
-  try {
-    ship = g.entity_manager.peek_ship(*shipno);
-  } catch (const EntityNotFoundError&) {
+  const auto ship = g.entity_manager.find_ship(*shipno);
+  if (!ship) {
     g.out << "Ship not found.\n";
-    return nullptr;
+    return std::nullopt;
   }
   if (!ship->alive()) {
     g.out << "Ship not found.\n";
-    return nullptr;
+    return std::nullopt;
   }
   if (!g.scope_context().owns_ship(*ship)) {
     g.out << "You do not own this ship.\n";
-    return nullptr;
+    return std::nullopt;
   }
   if ((ship->is_landed() || ship->is_docked()) && !has_dest) {
     g.out << "You must specify a destination for landed or docked ships...\n";
-    return nullptr;
+    return std::nullopt;
   }
   if (ship->speed() == 0) {
     g.out << "That ship is not moving!\n";
-    return nullptr;
+    return std::nullopt;
   }
   if (ship->max_speed_capacity() == 0) {
     g.out << "That ship does not have a speed rating...\n";
-    return nullptr;
+    return std::nullopt;
   }
   return ship;
 }
@@ -113,10 +111,8 @@ resolve_fuel_trip_target(std::optional<std::string_view> dest_arg, GameObj& g,
   UniverseCoordinates dest_coords{};
   const auto viewer = g.scope_context();
   if (tmpdest.level == ScopeLevel::LEVEL_SHIP) {
-    const Ship* tmpship = nullptr;
-    try {
-      tmpship = g.entity_manager.peek_ship(tmpdest.shipno);
-    } catch (const EntityNotFoundError&) {
+    const auto tmpship = g.entity_manager.find_ship(tmpdest.shipno);
+    if (!tmpship) {
       g.out << "Ship not found.\n";
       return std::nullopt;
     }
@@ -241,7 +237,7 @@ namespace GB::commands {
 bool proj_fuel(CommandArgs args, GameObj& g) {
   const std::string_view ship_arg = args.word("ship");
   const auto dest_arg = args.next();
-  const Ship* ship = validate_fuel_ship(ship_arg, dest_arg.has_value(), g);
+  const auto ship = validate_fuel_ship(ship_arg, dest_arg.has_value(), g);
   if (!ship) {
     return false;
   }

@@ -20,10 +20,8 @@ bool examine(CommandArgs args, GameObj& g) {
     return false;
   }
 
-  const Ship* ship = nullptr;
-  try {
-    ship = g.entity_manager.peek_ship(*shipno);
-  } catch (const EntityNotFoundError&) {
+  const auto ship = g.entity_manager.find_ship(*shipno);
+  if (!ship) {
     g.out << "Ship not found.\n";
     return false;
   }

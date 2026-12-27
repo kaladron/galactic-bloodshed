@@ -46,14 +46,6 @@ void update_viewport_from_planet(GameObj& g, const Place& where) {
   }
 }
 
-const Ship* try_peek_ship(EntityManager& em, shipnum_t shipno) {
-  try {
-    return em.peek_ship(shipno);
-  } catch (const EntityNotFoundError&) {
-    return nullptr;
-  }
-}
-
 SystemCoordinates ship_system_viewport_offset(EntityManager& em, const Ship& s,
                                               const Place& where) {
   if (where.level == ScopeLevel::LEVEL_STAR &&
@@ -76,7 +68,7 @@ SystemCoordinates ship_system_viewport_offset(EntityManager& em, const Ship& s,
  * scope.
  */
 void update_viewport_from_ship(GameObj& g, const Place& where) {
-  const Ship* s = try_peek_ship(g.entity_manager, g.shipno());
+  const auto s = g.entity_manager.find_ship(g.shipno());
   if (!s || s->docked()) {
     g.set_system_center({0.0, 0.0});
     return;

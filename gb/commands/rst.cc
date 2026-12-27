@@ -265,14 +265,6 @@ void collect_star_ships(GameObj& g, RstViewModel& vm, player_t player_num,
   }
 }
 
-const Ship* try_peek_ship(EntityManager& em, shipnum_t shipno) {
-  try {
-    return em.peek_ship(shipno);
-  } catch (const EntityNotFoundError&) {
-    return nullptr;
-  }
-}
-
 std::optional<shipnum_t::value_type> parse_ship_arg(std::string_view arg_sv) {
   while (arg_sv.starts_with('#')) {
     arg_sv.remove_prefix(1);
@@ -298,9 +290,10 @@ bool run_rst(GB::commands::CommandArgs args, GameObj& g, const RstMode& mode) {
           return false;
         }
         const shipnum_t shipno{*raw_shipno};
-        const auto* ship = (*raw_shipno >= 1)
-                               ? try_peek_ship(g.entity_manager, shipno)
-                               : nullptr;
+        std::optional<const Ship&> ship;
+        if (*raw_shipno >= 1) {
+          ship = g.entity_manager.find_ship(shipno);
+        }
         if (!ship || !ship->alive() || !g.scope_context().owns_ship(*ship)) {
           g.out << std::format("{}: no such ship #{}\n", mode.cmd_name, shipno);
           return false;

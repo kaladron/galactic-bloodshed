@@ -96,10 +96,8 @@ bool place_bid(CommandArgs& args, GameObj& g) {
     return false;
   }
 
-  const Commod* c_peek = nullptr;
-  try {
-    c_peek = g.entity_manager.peek_commod(lot);
-  } catch (const EntityNotFoundError&) {
+  const auto c_peek = g.entity_manager.find_commod(lot);
+  if (!c_peek) {
     g.out << "No such lot for sale.\n";
     return false;
   }

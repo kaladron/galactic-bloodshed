@@ -1078,8 +1078,8 @@ void test_special_ship_order_mcdc_and_notices() {
       g, std::format("order #{} aim /NoSuchStar", mirror_id));
   test::expect_contains(g.out.str(), "Error in destination.");
 
-  ctx.em.mutate_ship(mirror_id,
-                     [](Ship& s) { s.land_on_planet(1, 1, {0, 0}); });
+  ctx.em.mutate_ship(
+      mirror_id, [](Ship& s) { s.place_on_planet(PlanetId{1, 1}, {0, 0}); });
   g.out.str("");
   ctx.assert_dispatch_success(g, std::format("order #{} aim /Sol", mirror_id));
   test::expect_contains(g.out.str(), "docked; use undock or launch first.");
@@ -1327,7 +1327,8 @@ void test_special_ship_order_mcdc_and_notices() {
   ctx.assert_dispatch_success(g, std::format("order {} on", f_err_arg));
   test::expect_contains(g.out.str(), "You cannot activate the factory here.");
 
-  ctx.em.mutate_ship(f_err_id, [](Ship& s) { s.land_on_planet(1, 1, {0, 0}); });
+  ctx.em.mutate_ship(
+      f_err_id, [](Ship& s) { s.place_on_planet(PlanetId{1, 1}, {0, 0}); });
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
     auto& col = p.ensure_colony(fleet_player);
     col.drain_stockpile();

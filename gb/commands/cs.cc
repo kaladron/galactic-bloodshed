@@ -136,7 +136,7 @@ bool change_default_home_scope(GameObj& g, std::string_view target_arg) {
         gov.set_default_scope_star(where->snum);
         break;
       case ScopeLevel::LEVEL_PLAN:
-        gov.set_default_scope_planet(where->snum, where->pnum);
+        gov.set_default_scope_planet(PlanetId{where->snum, where->pnum});
         break;
       case ScopeLevel::LEVEL_SHIP:
         std::unreachable();

@@ -611,7 +611,7 @@ std::expected<OrderUpdate, OrderError> order_aim(EntityManager& em,
       mirror->aim_at_star(pl->snum);
       break;
     case ScopeLevel::LEVEL_PLAN:
-      mirror->aim_at_planet(pl->snum, pl->pnum);
+      mirror->aim_at_planet(PlanetId{pl->snum, pl->pnum});
       break;
     case ScopeLevel::LEVEL_SHIP:
       mirror->aim_at_ship(pl->shipno);

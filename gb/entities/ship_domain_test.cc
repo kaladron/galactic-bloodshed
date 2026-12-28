@@ -1137,8 +1137,7 @@ void test_ship_location_transitions() {
 
   // Transition to Landed
   const PlanetId home_planet{starnum_t{2}, planetnum_t{3}};
-  ship.land_on_planet(home_planet.star(), home_planet.planet(),
-                      Coordinates{0, 0});
+  ship.place_on_planet(home_planet, Coordinates{0, 0});
   test::expect_false(std::holds_alternative<Spaceborne>(ship.location()));
   test::expect_true(std::holds_alternative<Landed>(ship.location()));
   test::expect_true(unberthed_frame(ship.location()) ==
@@ -1225,8 +1224,7 @@ void test_ship_location_transitions() {
       ShipFactory::create_from_template(ShipType::STYPE_CARRIER, 1);
   landed_carrier->set_number(carrier_no);
   landed_carrier->set_coordinates({99.0, 88.0});
-  landed_carrier->land_on_planet(home_planet.star(), home_planet.planet(),
-                                 Coordinates{1, 2});
+  landed_carrier->place_on_planet(home_planet, Coordinates{1, 2});
   test::expect_throws<std::logic_error>([&] { ship.enter_deep_space(); });
   test::expect_throws<std::logic_error>([&] { ship.enter_star_orbit(); });
   test::expect_throws<std::logic_error>(
@@ -1238,10 +1236,8 @@ void test_ship_location_transitions() {
   });
   test::expect_throws<std::logic_error>(
       [&] { ship.land_on_planet(Coordinates{0, 0}); });
-  test::expect_throws<std::logic_error>([&] {
-    ship.land_on_planet(home_planet.star(), home_planet.planet(),
-                        Coordinates{0, 0});
-  });
+  test::expect_throws<std::logic_error>(
+      [&] { ship.place_on_planet(home_planet, Coordinates{0, 0}); });
   test::expect_throws<std::logic_error>(
       [&] { ship.land_on_planet(*landed_carrier); });
   test::expect_throws<std::logic_error>(
@@ -1326,7 +1322,8 @@ void test_ship_location_transitions() {
   test::expect_true(ship.location() ==
                     ShipLocation{Spaceborne{OrbitingPlanet{home_planet}}});
   test::expect_throws<std::invalid_argument>([&] {
-    ship.land_on_planet(starnum_t{0}, home_planet.planet(), Coordinates{0, 0});
+    ship.place_on_planet(PlanetId{starnum_t{0}, home_planet.planet()},
+                         Coordinates{0, 0});
   });
   test::expect_throws<std::invalid_argument>(
       [&] { ship.enter_star_orbit(starnum_t{0}); });
@@ -1355,8 +1352,7 @@ void test_ship_location_transitions() {
       [&] { ship.land_on_planet(*deep_carrier); });
 
   ship.set_land_coords(Coordinates{9, 9});
-  ship.land_on_planet(home_planet.star(), home_planet.planet(),
-                      Coordinates{4, 5});
+  ship.place_on_planet(home_planet, Coordinates{4, 5});
   test::expect_true(
       ship.location() ==
       ShipLocation{Landed{.planet = home_planet, .sector = Coordinates{4, 5}}});
@@ -1392,6 +1388,9 @@ void test_ship_location_transitions() {
     static_assert(!requires(S& a) { a.land_on_planet(); });
     static_assert(
         !requires(S& a) { a.land_on_planet(starnum_t{1}, planetnum_t{1}); });
+    static_assert(!requires(S& a) {
+      a.land_on_planet(starnum_t{1}, planetnum_t{1}, Coordinates{0, 0});
+    });
     static_assert(!requires(S& a, S& b) { a.dock_with_ship(b); });
     static_assert(!requires(S& a, OrbitalFrame f, shipnum_t id) {
       a.dock_with_ship(f, id);
@@ -1437,8 +1436,7 @@ void test_ship_location_transitions() {
   check_round_trip(
       Moored{.frame = InStar{home_planet.star()}, .partner = other_ship_no});
   ship.unmoor_together(partner);
-  ship.land_on_planet(home_planet.star(), home_planet.planet(),
-                      Coordinates{4, 5});
+  ship.place_on_planet(home_planet, Coordinates{4, 5});
   check_round_trip(Landed{.planet = home_planet, .sector = Coordinates{4, 5}});
   ship.launch_to_orbit(ScopeLevel::LEVEL_PLAN);
   check_round_trip(Spaceborne{OrbitingPlanet{home_planet}});
@@ -1525,8 +1523,7 @@ void test_ship_location_transitions() {
 
   // Landed and Berthed ships carry NoDestination, keep clear_destination() /
   // NoDestination as no-ops, and reject non-empty destination writes.
-  ship.land_on_planet(home_planet.star(), home_planet.planet(),
-                      Coordinates{4, 5});
+  ship.place_on_planet(home_planet, Coordinates{4, 5});
   check_dest_round_trip(NoDestination{});
   test::expect_throws<std::logic_error>(
       [&] { ship.set_star_destination(starnum_t{2}); });
@@ -1897,7 +1894,7 @@ void test_mirror_aim_and_formatting_helpers() {
     test::expect_eq(mirror->aimed_ship(), std::nullopt);
     test::expect_true(
         ctx.em.resolve_mirror_target_coordinates(*mirror).has_value());
-    mirror->aim_at_planet(1, 1);
+    mirror->aim_at_planet(PlanetId{1, 1});
     test::expect_eq(mirror->aimed_level(), ScopeLevel::LEVEL_PLAN);
     test::expect_eq(mirror->aimed_star(), starnum_t{1});
     test::expect_eq(mirror->aimed_planet(), planetnum_t{1});
@@ -2289,7 +2286,7 @@ void test_moveship_and_followable() {
     test::expect_false(s1.hyper_drive().on);
     test::expect_eq(s1.fuel(), initial_fuel);
 
-    s1.land_on_planet(1, 1, {0, 0});
+    s1.place_on_planet(PlanetId{1, 1}, {0, 0});
     s1.charge_hyperdrive();
     test::expect_false(s1.engage_hyperdrive());
     moveship(ctx.em, s1, true, true, false);
@@ -2983,7 +2980,7 @@ void test_orbital_and_destination_transitions() {
 
   // Carrier lands on planet (7, 1) at sector (4, 5) and deploys carried craft
   carrier.set_coordinates({710.0, 810.0});
-  carrier.land_on_planet(7, 1, {4, 5});
+  carrier.place_on_planet(PlanetId{7, 1}, {4, 5});
   s.dock_into_carrier(carrier);
   s.land_on_planet(carrier);
   test::expect_true(std::holds_alternative<Landed>(s.location()));
@@ -3370,7 +3367,7 @@ void test_ship_constructor_lockdown_and_polymorphic_clone() {
   const ship_size_t base_fac_size = fac->Ship::calculate_size();
   // Online on planet uses base hull size; offline in carrier uses base hull
   // size; online inside a Habitat uses online_habitat_size()
-  fac->land_on_planet(1, 1, {0, 0});
+  fac->place_on_planet(PlanetId{1, 1}, {0, 0});
   test::expect_eq(fac->calculate_size(), base_fac_size);
   fac->dock_into_carrier(shipnum_t{99});
   fac->power_off();
@@ -3390,7 +3387,7 @@ void test_ship_constructor_lockdown_and_polymorphic_clone() {
   // ground-only landed requirement
   auto gov = TestShipBuilder(ShipType::OTYPE_GOV).owned_by(2).build_in_memory();
   test::expect_false(gov->is_operational_starport());
-  gov->land_on_planet(1, 1, {0, 0});
+  gov->place_on_planet(PlanetId{1, 1}, {0, 0});
   test::expect_true(gov->is_operational_starport());
   gov->admin_override_damage(10);
   test::expect_false(gov->is_operational_starport());
@@ -3770,7 +3767,7 @@ void test_ship_special_and_subclass_helpers() {
       ShipFactory::create_from_template(ShipType::STYPE_HABITAT, 1);
   unnumbered_hab->enter_star_orbit(1);
 
-  gov->land_on_planet(1, 1, {2, 2});
+  gov->place_on_planet(PlanetId{1, 1}, {2, 2});
   test::expect_true(gov->is_valid_capital_site(nullptr));
   gov->enter_star_orbit(1);
   test::expect_false(gov->is_valid_capital_site(nullptr));
@@ -3834,7 +3831,7 @@ void test_ship_special_and_subclass_helpers() {
 
   auto terra_ptr = ShipFactory::create_from_template(ShipType::OTYPE_TERRA, 1);
   auto& terra = *terra_ptr->as<TerraformerShip>();
-  terra.land_on_planet(1, 1, {2, 0});
+  terra.place_on_planet(PlanetId{1, 1}, {2, 0});
   terra.set_shipclass("");
   test::expect_eq(terra.step_ground_order(planet).error(),
                   GroundMovementError::EmptyOrders);
@@ -4489,7 +4486,8 @@ void test_factory_blueprint_and_replication_lockdown() {
   auto parent_ptr = ShipFactory::create_from_template(ShipType::OTYPE_VN, 1);
   auto& parent = *parent_ptr->as<AutonomousShip>();
   parent.set_coordinates(UniverseCoordinates{120.0, 240.0});
-  parent.land_on_planet(starnum_t{2}, planetnum_t{3}, Coordinates{4, 5});
+  parent.place_on_planet(PlanetId{starnum_t{2}, planetnum_t{3}},
+                         Coordinates{4, 5});
   parent.set_armor(5);
   parent.set_tech(40.0);
   parent.set_max_fuel(100.0);
@@ -4497,7 +4495,8 @@ void test_factory_blueprint_and_replication_lockdown() {
 
   auto vn_child_ptr = ShipFactory::create_from_template(ShipType::OTYPE_VN, 1);
   auto* vn_child = vn_child_ptr->as<VonNeumannShip>();
-  vn_child->initialize_replicated_from(parent, starnum_t{2}, planetnum_t{3});
+  vn_child->initialize_replicated_from(parent,
+                                       PlanetId{starnum_t{2}, planetnum_t{3}});
   test::expect_eq(vn_child->armor(), 5 + VN_REPLICATION_ARMOR_BONUS);
   expect_near(vn_child->tech(), 40.0 + VN_REPLICATION_TECH_BONUS);
   test::expect_eq(vn_child->generation(), 2u);
@@ -4507,8 +4506,8 @@ void test_factory_blueprint_and_replication_lockdown() {
   auto bers_child_ptr =
       ShipFactory::create_from_template(ShipType::OTYPE_BERS, 1);
   auto* bers_child = bers_child_ptr->as<BerserkerShip>();
-  bers_child->initialize_replicated_from(parent, starnum_t{2}, planetnum_t{3},
-                                         player_t{11});
+  bers_child->initialize_replicated_from(
+      parent, PlanetId{starnum_t{2}, planetnum_t{3}}, player_t{11});
   test::expect_eq(bers_child->name(), "b");
   test::expect_eq(bers_child->armor(), 5 + BERSERKER_REPLICATION_ARMOR_BONUS);
   test::expect_true(bers_child->mounted());
@@ -4518,8 +4517,8 @@ void test_factory_blueprint_and_replication_lockdown() {
   auto unguided_bers_ptr =
       ShipFactory::create_from_template(ShipType::OTYPE_BERS, 1);
   auto* unguided_bers = unguided_bers_ptr->as<BerserkerShip>();
-  unguided_bers->initialize_replicated_from(parent, starnum_t{2},
-                                            planetnum_t{3}, std::nullopt);
+  unguided_bers->initialize_replicated_from(
+      parent, PlanetId{starnum_t{2}, planetnum_t{3}}, std::nullopt);
   test::expect_eq(unguided_bers->name(), "0");
   test::expect_eq(unguided_bers->target(), std::nullopt);
 }

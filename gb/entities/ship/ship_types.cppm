@@ -590,12 +590,11 @@ export struct AimedAtData {
     };
   }
   [[nodiscard]] static constexpr AimedAtData
-  at_planet(starnum_t star, planetnum_t planet,
-            Percentage intensity = Percentage{}) noexcept {
+  at_planet(PlanetId planet, Percentage intensity = Percentage{}) noexcept {
     return AimedAtData{
-        .snum = star,
+        .snum = planet.star(),
         .intensity = intensity,
-        .pnum = planet,
+        .pnum = planet.planet(),
         .level = ScopeLevel::LEVEL_PLAN,
     };
   }

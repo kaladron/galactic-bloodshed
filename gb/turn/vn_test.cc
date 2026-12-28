@@ -973,7 +973,7 @@ int main() {
     // to full capacity, launches on do_VN, and picks a star destination
     auto offspring_vn =
         ShipFactory::create_from_template(ShipType::OTYPE_VN, player_t{1});
-    offspring_vn->land_on_planet(1, 1, Coordinates{1, 1});
+    offspring_vn->place_on_planet(PlanetId{1, 1}, Coordinates{1, 1});
     offspring_vn->as<VonNeumannShip>()->set_busy(false);
     offspring_vn->add_fuel(25.0);
     smap.get(Coordinates{1, 1}).set_resource(100);
@@ -991,7 +991,7 @@ int main() {
     // clears busy so it can launch
     auto rearm_bers =
         ShipFactory::create_from_template(ShipType::OTYPE_BERS, player_t{1});
-    rearm_bers->land_on_planet(1, 1, Coordinates{3, 3});
+    rearm_bers->place_on_planet(PlanetId{1, 1}, Coordinates{3, 3});
     rearm_bers->as<BerserkerShip>()->set_busy(true);
     rearm_bers->add_fuel(950.0);
     rearm_bers->add_destruct(400);
@@ -1128,7 +1128,7 @@ int main() {
       vn->set_busy(false);
       test::expect_false(attempt_planet_landing(em, *vn, planet, smap));
 
-      vn->land_on_planet(1, 1, {0, 0});
+      vn->place_on_planet(PlanetId{1, 1}, {0, 0});
       vn->admin_override_fuel(vn->max_fuel_capacity());
       planet_doVN(*vn_ship, planet, smap, em, stats);  // !busy && full fuel
       vn->admin_override_fuel(0.0);

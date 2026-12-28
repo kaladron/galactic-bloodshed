@@ -140,7 +140,7 @@ void test_governors_visibility_and_finances() {
     r.leader().login = leader_login;
     r.leader().set_money(11111);
     r.leader().record_tax_income(101);
-    r.leader().set_default_scope_planet(1, 1);
+    r.leader().set_default_scope_planet(PlanetId{1, 1});
 
     r.appoint_governor(2, {.name = "GovTwo", .password = "twopw"});
     auto& g2 = r.governor(2);
@@ -154,7 +154,7 @@ void test_governors_visibility_and_finances() {
     g3.login = gov3_login;
     g3.set_money(33333);
     g3.record_tax_income(303);
-    g3.set_default_scope_planet(2, 1);
+    g3.set_default_scope_planet(PlanetId{2, 1});
   });
 
   auto& registry = get_test_session_registry();

@@ -1362,7 +1362,7 @@ void test_canonical_ship_view_projectors() {
                              .in_star_orbit(1)
                              .build();
   ctx.em.mutate_as<SpaceMirrorShip>(
-      mirror_id, [](SpaceMirrorShip& m) { m.aim_at_planet(1, 1); });
+      mirror_id, [](SpaceMirrorShip& m) { m.aim_at_planet(PlanetId{1, 1}); });
   const auto mirror_proj = GB::presentation::project_ship_view(
       ctx.em, viewer1, *ctx.em.peek_ship(mirror_id));
   test::expect_true(mirror_proj.has_value());
@@ -2029,7 +2029,7 @@ void test_project_race_view_governor_privacy() {
     r.leader().record_tech_cost(113);
     r.leader().record_market_cost(114);
     r.leader().record_market_profit(115);
-    r.leader().set_default_scope_planet(1, 1);
+    r.leader().set_default_scope_planet(PlanetId{1, 1});
 
     r.appoint_governor(2, {.name = "SubTwo", .password = "pw2"});
     auto& g2 = r.governor(2);

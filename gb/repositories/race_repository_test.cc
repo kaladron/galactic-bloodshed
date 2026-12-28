@@ -76,7 +76,7 @@ int main() {
   test_race.leader().password = "gov1pass";
   test_race.leader().set_money(10000);
   test_race.leader().record_tax_income(5000);
-  test_race.leader().set_default_scope_planet(3, 2);
+  test_race.leader().set_default_scope_planet(PlanetId{3, 2});
   test_race.leader().newspos = {
       .announce = 10, .combat = 20, .declaration = 30, .transfer = 40};
 

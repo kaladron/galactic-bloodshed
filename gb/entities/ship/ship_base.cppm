@@ -1237,15 +1237,15 @@ public:
     if (!pid) {
       throw std::logic_error("land_on_planet requires an enclosing planet");
     }
-    land_on_planet(pid->star(), pid->planet(), coords);
+    place_on_planet(*pid, coords);
   }
 
-  /// Lands the ship on a specific sector of the specified planet surface.
-  /// Throws `std::logic_error` if `Moored`.
-  void land_on_planet(starnum_t star, planetnum_t planet, Coordinates coords) {
-    const PlanetId pid{star, planet};
-    require_not_moored("land_on_planet");
-    location_ = Landed{.planet = pid, .sector = coords};
+  /// Places the ship directly on a specific sector of `planet` (used for
+  /// construction, replication, enrollment, and carrier deployment). Throws
+  /// `std::logic_error` if `Moored`.
+  void place_on_planet(PlanetId planet, Coordinates coords) {
+    require_not_moored("place_on_planet");
+    location_ = Landed{.planet = planet, .sector = coords};
     data_.land_coords = coords;
     clear_flight_orders();
   }
@@ -1260,7 +1260,7 @@ public:
     }
     require_not_moored("land_on_planet");
     set_coordinates(carrier.coordinates());
-    land_on_planet(pid->star(), pid->planet(), carrier.land_coords());
+    place_on_planet(*pid, carrier.land_coords());
   }
 
   /// Berths the ship inside a carrier ship's hangar. Throws `std::logic_error`

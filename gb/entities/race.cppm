@@ -665,16 +665,11 @@ public:
       defplanetnum_ = 0;
     }
 
-    /// Sets this governor's default scope to `(star, planet)`. Throws
-    /// `std::invalid_argument` if `star <= 0` or `planet <= 0`.
-    void set_default_scope_planet(starnum_t star, planetnum_t planet) {
-      if (star <= 0 || planet <= 0) {
-        throw std::invalid_argument(
-            "set_default_scope_planet requires positive star and planet IDs");
-      }
+    /// Sets this governor's default scope to `planet`.
+    void set_default_scope_planet(PlanetId planet) noexcept {
       deflevel_ = ScopeLevel::LEVEL_PLAN;
-      defsystem_ = star;
-      defplanetnum_ = planet;
+      defsystem_ = planet.star();
+      defplanetnum_ = planet.planet();
     }
 
     /// Records non-negative planetary tax revenue for the current turn.
@@ -912,14 +907,14 @@ public:
 
   /// \brief Initializes the Race Leader with 1-based home/default planet
   /// coordinates.
-  void init_leader(starnum_t home_star = 1, planetnum_t home_planet = 1,
+  void init_leader(PlanetId home = PlanetId{1, 1},
                    std::string gov_password = "") {
     auto& ldr = governors_[leader_id];
     ldr.name = "Leader";
     ldr.password = std::move(gov_password);
-    ldr.homesystem = home_star;
-    ldr.homeplanetnum = home_planet;
-    ldr.set_default_scope_planet(home_star, home_planet);
+    ldr.homesystem = home.star();
+    ldr.homeplanetnum = home.planet();
+    ldr.set_default_scope_planet(home);
     ldr.toggle.highlight = Playernum_;
     ldr.toggle.inverse = true;
   }

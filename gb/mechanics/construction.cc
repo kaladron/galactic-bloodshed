@@ -255,7 +255,7 @@ CreatedShipSummary create_ship_by_planet(EntityManager& entity_manager,
                               ? "5"
                               : "Standard");
   }
-  newship.land_on_planet(snum, pnum, land_coords);
+  newship.place_on_planet(PlanetId{snum, pnum}, land_coords);
   std::ignore = planet.ensure_colony(Playernum).try_withdraw(
       CommodType::RESOURCE, newship.build_cost());
 

@@ -266,8 +266,7 @@ shipnum_t construct_replicated_vn(EntityManager& em, AutonomousShip& parent,
 
   auto ship_handle = em.create_ship(ShipType::OTYPE_VN, 1);
   Ship& s2 = *ship_handle;
-  s2.as<VonNeumannShip>()->initialize_replicated_from(parent, planet.star_id(),
-                                                      planet.planet_order());
+  s2.as<VonNeumannShip>()->initialize_replicated_from(parent, planet.id());
 
   parent.consume_fuel(parent.fuel() * VN_REPLICATION_FUEL_SHARE);
 
@@ -291,8 +290,8 @@ shipnum_t construct_replicated_berserker(EntityManager& em,
 
   auto ship_handle = em.create_ship(ShipType::OTYPE_BERS, 1);
   Ship& s2 = *ship_handle;
-  s2.as<BerserkerShip>()->initialize_replicated_from(
-      parent, planet.star_id(), planet.planet_order(), stats.VN_brain.most_mad);
+  s2.as<BerserkerShip>()->initialize_replicated_from(parent, planet.id(),
+                                                     stats.VN_brain.most_mad);
   parent.consume_fuel(parent.fuel() * VN_REPLICATION_FUEL_SHARE);
 
   push_telegram(em, parent.owner(), parent.governor(),

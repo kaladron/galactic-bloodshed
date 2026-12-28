@@ -519,8 +519,6 @@ build_automated_waste_can(EntityManager& entity_manager, const Star& star,
                     .try_withdraw(CommodType::RESOURCE, build_cost);
   const Percentage extracted_toxic = planet.extract_toxic_waste();
 
-  const starnum_t starnum = star.star_id();
-  const planetnum_t planetnum = planet.planet_order();
   const player_t player = race.player_id();
 
   const auto coords = planet.absolute_coordinates(star);
@@ -534,7 +532,7 @@ build_automated_waste_can(EntityManager& entity_manager, const Star& star,
   if (auto* waste = ship.as<ToxicWasteShip>()) {
     waste->set_toxic_level(extracted_toxic.value());
   }
-  ship.land_on_planet(starnum, planetnum, smap.get_random().coords());
+  ship.place_on_planet(planet.id(), smap.get_random().coords());
   ship.set_name(std::format("Scum{:04d}", ship.number()));
   return ship.number();
 }

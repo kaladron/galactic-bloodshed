@@ -3153,7 +3153,7 @@ void test_moveplanet_and_ground_mcdc() {
   // Walking ground vehicle syncs berthed descendant land coordinates
   ctx.em.mutate_ship(terra_id, [](Ship& s) {
     s.admin_override_max_hangar(10);
-    s.land_on_planet(1, 1, {2, 2});
+    s.place_on_planet(PlanetId{1, 1}, {2, 2});
     s.power_on();
     s.set_shipclass("66");
     s.as<TerraformerShip>()->set_index(0);
@@ -3183,7 +3183,7 @@ void test_moveplanet_and_ground_mcdc() {
         test::expect_eq(execute_terraforming(s, p, smap, ctx.em).error(),
                         GroundActionError::NotLanded);
 
-        s.land_on_planet(1, 1, {2, 2});
+        s.place_on_planet(PlanetId{1, 1}, {2, 2});
         s.admin_override_popn(0);
         test::expect_eq(execute_terraforming(s, p, smap, ctx.em).error(),
                         GroundActionError::NoCrew);
@@ -3225,8 +3225,8 @@ void test_moveplanet_and_ground_mcdc() {
       process_planetary_ships(ctx.em, p, smap, stats);
 
       // landed Berserker with destruct > 0 and bombard == true -> planet_doVN
-      ctx.em.mutate_ship(bers_id,
-                         [](Ship& b) { b.land_on_planet(1, 1, {0, 0}); });
+      ctx.em.mutate_ship(
+          bers_id, [](Ship& b) { b.place_on_planet(PlanetId{1, 1}, {0, 0}); });
       process_planetary_ships(ctx.em, p, smap, stats);
 
       // process_planet_economy & send_planet_turn_telegrams when !has_colony(2)

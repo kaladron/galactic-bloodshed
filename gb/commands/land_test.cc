@@ -662,7 +662,7 @@ void test_land_json_and_remaining_conditions() {
 
   // Self-landing rejected when landed
   ctx.em.mutate_ship(carrier_id, [](Ship& c) {
-    c.land_on_planet(1, 1, {3, 3});
+    c.place_on_planet(PlanetId{1, 1}, {3, 3});
     c.power_off();
   });
   ctx.assert_dispatch_rejected(

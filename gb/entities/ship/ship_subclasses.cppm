@@ -127,7 +127,7 @@ protected:
   void deploy_replicated_hull(std::string_view name,
                               const AutonomousShip& parent, armor_t armor_bonus,
                               double tech_bonus, double fuel_multiplier,
-                              starnum_t snum, planetnum_t pnum) noexcept;
+                              PlanetId planet);
 };
 
 export class VonNeumannShip : public AutonomousShip {
@@ -143,8 +143,8 @@ public:
   }
 
   /// \brief Initializes a replicated Von Neumann offspring from its parent.
-  void initialize_replicated_from(const AutonomousShip& parent, starnum_t snum,
-                                  planetnum_t pnum);
+  void initialize_replicated_from(const AutonomousShip& parent,
+                                  PlanetId planet);
 };
 
 export class BerserkerShip : public AutonomousShip {
@@ -160,8 +160,7 @@ protected:
 
 public:
   /// \brief Initializes a replicated Berserker warship from its parent.
-  void initialize_replicated_from(const AutonomousShip& parent, starnum_t snum,
-                                  planetnum_t pnum,
+  void initialize_replicated_from(const AutonomousShip& parent, PlanetId planet,
                                   std::optional<player_t> target_player);
 };
 
@@ -212,8 +211,8 @@ public:
   void aim_at_star(starnum_t star) noexcept {
     aim() = AimedAtData::at_star(star, aim().intensity);
   }
-  void aim_at_planet(starnum_t star, planetnum_t planet) noexcept {
-    aim() = AimedAtData::at_planet(star, planet, aim().intensity);
+  void aim_at_planet(PlanetId planet) noexcept {
+    aim() = AimedAtData::at_planet(planet, aim().intensity);
   }
   void aim_at_ship(shipnum_t target_ship) noexcept {
     aim() = AimedAtData::at_ship(target_ship, aim().intensity);

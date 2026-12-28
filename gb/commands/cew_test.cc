@@ -187,8 +187,9 @@ void test_cew_equipment_and_state_validation() {
   ctx.em.mutate_ship(1, [](Ship& s1) { s1.admin_override_fuel(100.0); });
 
   // 5. Landed attacker
-  ctx.em.mutate_ship(
-      1, [](Ship& s1) { s1.land_on_planet(1, 1, Coordinates{0, 0}); });
+  ctx.em.mutate_ship(1, [](Ship& s1) {
+    s1.place_on_planet(PlanetId{1, 1}, Coordinates{0, 0});
+  });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "cew #1 #2");
   test::expect_contains(
@@ -200,8 +201,9 @@ void test_cew_equipment_and_state_validation() {
   });
 
   // 6. Landed target
-  ctx.em.mutate_ship(
-      2, [](Ship& s2) { s2.land_on_planet(1, 1, Coordinates{0, 0}); });
+  ctx.em.mutate_ship(2, [](Ship& s2) {
+    s2.place_on_planet(PlanetId{1, 1}, Coordinates{0, 0});
+  });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "cew #1 #2");
   test::expect_contains(

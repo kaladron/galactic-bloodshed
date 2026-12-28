@@ -145,7 +145,7 @@ Race EnrollmentService::build_race(player_t playernum,
   // Self-translation always returns 100%; foreign translation entries are
   // populated sparsely upon contact or language discovery.
   race.set_turn(0);
-  race.init_leader(home_star, home_planet, spec.governor_password);
+  race.init_leader(PlanetId{home_star, home_planet}, spec.governor_password);
 
   // Racial characteristics
   race.set_mass(spec.mass);
@@ -280,7 +280,7 @@ EnrollmentService::enroll_player(const RaceEnrollmentSpec& spec) {
         ss.set_coordinates(p.absolute_coordinates(s));
       });
     });
-    ss.land_on_planet(star, pnum, capital_coords);
+    ss.place_on_planet(PlanetId{star, pnum}, capital_coords);
     ss.power_on();
 
     shipno = ss.number();

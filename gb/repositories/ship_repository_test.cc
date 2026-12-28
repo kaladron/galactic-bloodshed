@@ -443,7 +443,7 @@ int main() {
     mirror_data.owner = 1;
     mirror_data.type = ShipType::STYPE_MIRROR;
     mirror_data.special =
-        AimedAtData::at_planet(starnum_t{3}, planetnum_t{2}, 85);
+        AimedAtData::at_planet(PlanetId{starnum_t{3}, planetnum_t{2}}, 85);
     auto mirror_ship = ShipPersistence::from_struct(mirror_data);
     test::expect_true(mirror_ship != nullptr);
     test::expect_true(repo.save(*mirror_ship));

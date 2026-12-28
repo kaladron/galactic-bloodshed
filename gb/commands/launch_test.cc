@@ -364,7 +364,7 @@ void test_launch_from_carrier_all_scopes() {
       1, [&](Ship& s) { s.dock_into_carrier(*ctx.em.peek_ship(carrier_id)); });
   ctx.em.mutate_ship(carrier_id, [](Ship& c) {
     c.set_coordinates({200.0, 300.0});
-    c.land_on_planet(2, 1, {7, 8});
+    c.place_on_planet(PlanetId{2, 1}, {7, 8});
   });
   ctx.assert_dispatch_success(g, "launch #1", 0);
   test::expect_contains(g.out.str(), "Landed on Vega/Vega-Prime.");
@@ -571,7 +571,7 @@ void test_launch_mcdc_undock_observers_and_json() {
   god_g.set_scope_planet(1, 1);
   ctx.assert_dispatch_success(god_g, "undock #1", 0, 0);
   ctx.em.mutate_ship(1, [](Ship& s1) {
-    s1.land_on_planet(1, 1, {5, 5});
+    s1.place_on_planet(PlanetId{1, 1}, {5, 5});
     s1.add_fuel(100.0);
   });
   ctx.assert_dispatch_success(god_g, "launch #1", 0, 0);
@@ -580,7 +580,7 @@ void test_launch_mcdc_undock_observers_and_json() {
   // telegram, and UiMode::JSON renders canonical message and dirty ship stanzas
   ctx.em.mutate_star(1, [](Star& st) { st.set_AP(pilot_player, 10); });
   ctx.em.mutate_ship(1, [](Ship& s1) {
-    s1.land_on_planet(1, 1, {5, 5});
+    s1.place_on_planet(PlanetId{1, 1}, {5, 5});
     s1.add_fuel(100.0);
   });
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
@@ -667,8 +667,9 @@ void test_launch_mcdc_undock_observers_and_json() {
                   orb_hangar_before);
   test::expect_true(ctx.em.peek_ship(pdn_id)->location() ==
                     ShipLocation{Berthed{landed_mothership}});
-  ctx.em.mutate_ship(landed_mothership,
-                     [](Ship& m) { m.land_on_planet(1, 1, {5, 5}); });
+  ctx.em.mutate_ship(landed_mothership, [](Ship& m) {
+    m.place_on_planet(PlanetId{1, 1}, {5, 5});
+  });
   ctx.assert_dispatch_success(g, std::format("launch #{}", pdn_id.value), 0);
   test::expect_true(
       std::holds_alternative<Landed>(ctx.em.peek_ship(pdn_id)->location()));

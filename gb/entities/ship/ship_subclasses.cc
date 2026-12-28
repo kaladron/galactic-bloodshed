@@ -343,30 +343,31 @@ void FactoryShip::restore_blueprint(FactoryBlueprint bp) {
   blueprint_mut() = std::move(bp);
 }
 
-void AutonomousShip::deploy_replicated_hull(
-    std::string_view offspring_name, const AutonomousShip& parent,
-    armor_t armor_bonus, double tech_bonus, double fuel_multiplier,
-    starnum_t snum, planetnum_t pnum) noexcept {
+void AutonomousShip::deploy_replicated_hull(std::string_view offspring_name,
+                                            const AutonomousShip& parent,
+                                            armor_t armor_bonus,
+                                            double tech_bonus,
+                                            double fuel_multiplier,
+                                            PlanetId planet) {
   set_name(offspring_name);
   set_coordinates(parent.coordinates());
   set_armor(parent.armor() + armor_bonus);
   set_tech(parent.tech() + tech_bonus);
   recalculate_hull_stats();
   add_fuel(fuel_multiplier * parent.fuel());
-  land_on_planet(snum, pnum, parent.land_coords());
+  place_on_planet(planet, parent.land_coords());
 }
 
 void VonNeumannShip::initialize_replicated_from(const AutonomousShip& parent,
-                                                starnum_t snum,
-                                                planetnum_t pnum) {
+                                                PlanetId planet) {
   deploy_replicated_hull(generate_binary_name(), parent,
                          VN_REPLICATION_ARMOR_BONUS, VN_REPLICATION_TECH_BONUS,
-                         VN_REPLICATION_FUEL_SHARE, snum, pnum);
+                         VN_REPLICATION_FUEL_SHARE, planet);
   inherit_vn_mind_from(parent);
 }
 
 void BerserkerShip::initialize_replicated_from(
-    const AutonomousShip& parent, starnum_t snum, planetnum_t pnum,
+    const AutonomousShip& parent, PlanetId planet,
     std::optional<player_t> target_player) {
   power_on();
   set_planet_defense(true);
@@ -380,7 +381,7 @@ void BerserkerShip::initialize_replicated_from(
   deploy_replicated_hull(std::format("{:x}", target_id), parent,
                          BERSERKER_REPLICATION_ARMOR_BONUS,
                          BERSERKER_REPLICATION_TECH_BONUS,
-                         BERSERKER_REPLICATION_FUEL_MULTIPLIER, snum, pnum);
+                         BERSERKER_REPLICATION_FUEL_MULTIPLIER, planet);
   add_destruct(BERSERKER_INITIAL_DESTRUCT);
   inherit_berserker_mind_from(parent, target_player);
 }

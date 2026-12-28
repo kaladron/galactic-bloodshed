@@ -200,8 +200,8 @@ void test_sell_domain_errors() {
                                     .build();
   ctx.assert_dispatch_success(g, "sell r 1", 1);
   ctx.em.mutate_ship(orb_station, [&](Ship& s) { ctx.em.destroy_ship(s); });
-  ctx.em.mutate_ship(port_ship,
-                     [](Ship& s) { s.land_on_planet(1, 1, {0, 0}); });
+  ctx.em.mutate_ship(
+      port_ship, [](Ship& s) { s.place_on_planet(PlanetId{1, 1}, {0, 0}); });
 
   // 6. Zero stockpile for r, d, f, x
   ctx.em.mutate_planet(

@@ -859,7 +859,7 @@ int main() {
   {
     Race race{};
     race.set_player_id(1);
-    race.init_leader(starnum_t{3}, planetnum_t{2}, "leadpass");
+    race.init_leader(PlanetId{starnum_t{3}, planetnum_t{2}}, "leadpass");
 
     // Default scope mutators reject <= 0 and zero child coordinates
     Race deity_race{};
@@ -871,7 +871,9 @@ int main() {
     test::expect_eq(deity_race.leader().default_planet(), planetnum_t{0});
     test::expect_eq(deity_race.leader().homesystem, starnum_t{0});
     test::expect_eq(deity_race.leader().homeplanetnum, planetnum_t{0});
-    deity_race.leader().set_default_scope_planet(2, 4);
+    static_assert(noexcept(std::declval<Race::gov&>().set_default_scope_planet(
+        std::declval<PlanetId>())));
+    deity_race.leader().set_default_scope_planet(PlanetId{2, 4});
     deity_race.leader().set_default_scope_star(5);
     test::expect_eq(deity_race.leader().default_level(),
                     ScopeLevel::LEVEL_STAR);
@@ -879,10 +881,12 @@ int main() {
     test::expect_eq(deity_race.leader().default_planet(), planetnum_t{0});
     test::expect_throws<std::invalid_argument>(
         [&]() { deity_race.leader().set_default_scope_star(0); });
-    test::expect_throws<std::invalid_argument>(
-        [&]() { deity_race.leader().set_default_scope_planet(0, 1); });
-    test::expect_throws<std::invalid_argument>(
-        [&]() { deity_race.leader().set_default_scope_planet(1, 0); });
+    test::expect_throws<std::invalid_argument>([&]() {
+      deity_race.leader().set_default_scope_planet(PlanetId{0, 1});
+    });
+    test::expect_throws<std::invalid_argument>([&]() {
+      deity_race.leader().set_default_scope_planet(PlanetId{1, 0});
+    });
 
     // Default constructor / init_leader activates leader (Governor 1)
     test::expect_eq(Race::leader_id, governor_t{1});
@@ -1097,7 +1101,8 @@ int main() {
     source.leader().password = "tpaupw";
     source.leader().homesystem = starnum_t{3};
     source.leader().homeplanetnum = planetnum_t{2};
-    source.leader().set_default_scope_planet(starnum_t{3}, planetnum_t{2});
+    source.leader().set_default_scope_planet(
+        PlanetId{starnum_t{3}, planetnum_t{2}});
     source.leader().set_money(1234);
     source.leader().record_tax_income(200);
     source.leader().record_maintenance(50);

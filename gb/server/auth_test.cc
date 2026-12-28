@@ -148,7 +148,7 @@ void test_check_connect_success_and_clamping() {
     race.set_morale(100);
     race.leader().name = "Gov1";
     race.leader().password = "govword";
-    race.leader().set_default_scope_planet(1, 1);
+    race.leader().set_default_scope_planet(PlanetId{1, 1});
     race.leader().login = 1000000;
   });
 
@@ -211,7 +211,7 @@ void test_check_connect_success_and_clamping() {
   test::expect_contains(session_corrupt->pending_output(),
                         "Connection refused.");
   ctx.em.mutate_race(races.empire, [](Race& race) {
-    race.leader().set_default_scope_planet(1, 1);
+    race.leader().set_default_scope_planet(PlanetId{1, 1});
   });
 
   ctx.verify_universe_invariants();

@@ -1447,11 +1447,12 @@ void test_do_mirror() {
 
   // 2. Space mirror aimed at planet (verifies
   // planet.absolute_coordinates(star) and same-system requirement)
-  shipnum_t mirror_plan_id = TestShipBuilder(ctx.em, ShipType::STYPE_MIRROR)
-                                 .owned_by(races.empire)
-                                 .in_star_orbit(1, SystemCoordinates{0.0, 0.0})
-                                 .with_aim(AimedAtData::at_planet(1, 1, 50))
-                                 .build();
+  shipnum_t mirror_plan_id =
+      TestShipBuilder(ctx.em, ShipType::STYPE_MIRROR)
+          .owned_by(races.empire)
+          .in_star_orbit(1, SystemCoordinates{0.0, 0.0})
+          .with_aim(AimedAtData::at_planet(PlanetId{1, 1}, 50))
+          .build();
 
   ctx.em.mutate_as<SpaceMirrorShip>(
       mirror_plan_id,
@@ -1462,7 +1463,7 @@ void test_do_mirror() {
   // Aimed at a planet in a different star system does not heat local planet
   ctx.em.mutate_as<SpaceMirrorShip>(mirror_plan_id,
                                     [&](SpaceMirrorShip& mirror) {
-                                      mirror.aim_at_planet(2, 1);
+                                      mirror.aim_at_planet(PlanetId{2, 1});
                                       mirror.set_intensity(50);
                                       do_mirror(mirror, ctx.em, stats);
                                     });
@@ -2390,7 +2391,7 @@ void test_doship_mcdc_branches() {
     m.admin_override_alive(true);
     domissile(m, ctx.em);  // !on
     m.power_on();
-    m.land_on_planet(2, 2, {0, 0});
+    m.place_on_planet(PlanetId{2, 2}, {0, 0});
     domissile(m, ctx.em);  // Not Spaceborne
     m.enter_planet_orbit(2, 2);
   });

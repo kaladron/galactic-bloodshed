@@ -269,8 +269,8 @@ int main() {
                                   .build();
     ctx.assert_dispatch_success(g, "bid 4 150");
     ctx.em.mutate_ship(orb_hab, [&](Ship& s) { ctx.em.destroy_ship(s); });
-    ctx.em.mutate_ship(port_ship,
-                       [](Ship& s) { s.land_on_planet(1, 1, {0, 0}); });
+    ctx.em.mutate_ship(
+        port_ship, [](Ship& s) { s.place_on_planet(PlanetId{1, 1}, {0, 0}); });
 
     // Enslaved planet
     ctx.em.mutate_planet(1, 1, [](Planet& p) { p.enslave_to(seller); });

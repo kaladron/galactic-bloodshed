@@ -686,7 +686,7 @@ std::optional<ShipView> project_ship_view(EntityManager& em,
                 : std::nullopt,
         .dest_ship = destination_ship(dest),
         .dest_path = format_ship_dest(em, ship),
-        .navigate = ship.navigate(),
+        .navigate = ship.navigation_course(),
         .protect = ship.protect(),
         .merchant_route = ship.merchant().value_or(0),
     };

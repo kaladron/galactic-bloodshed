@@ -383,7 +383,7 @@ ship_disposition(const Ship& ship) {
   speed_t speed = 0;
   ship_size_t body = ship.size();
   if (ship.active() && std::holds_alternative<Spaceborne>(ship.location()) &&
-      (ship.has_destination() || ship.navigate().on)) {
+      (ship.has_destination() || ship.navigation_course().has_value())) {
     evade = ship.protect().evade;
     speed = ship.speed();
   }

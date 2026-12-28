@@ -860,9 +860,8 @@ std::string format_combat_options(const Ship& ship) {
 
 std::string format_navigation_and_switch_options(const Ship& ship) {
   std::string out;
-  if (ship.navigate().on) {
-    out += std::format("/nav {} ({})", ship.navigate().bearing,
-                       ship.navigate().turns);
+  if (const auto course = ship.navigation_course()) {
+    out += std::format("/nav {} ({})", course->bearing, course->turns);
   }
   if (const auto route = ship.merchant()) {
     out += std::format("/merchant {}", *route);

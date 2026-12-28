@@ -1000,6 +1000,9 @@ void test_format_or_fallback_variants() {
   test::expect_eq(
       test::format_or_fallback(ShipDestination{ShipTarget{shipnum_t{12}}}),
       "ShipTarget(#12)");
+  test::expect_eq(test::format_or_fallback(
+                      NavigateCourse{.bearing = bearing_t{270}, .turns = 4}),
+                  "NavigateCourse(270, 4)");
 
   struct Opaque {};
   using GenericVar = std::variant<std::monostate, int, std::string, Opaque>;

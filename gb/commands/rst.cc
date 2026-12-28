@@ -170,6 +170,7 @@ RstFactoryRow build_factory_row(const FactoryShip& s) {
 }
 
 RstGeneralRow build_general_row(EntityManager& em, const Ship& s) {
+  const auto nav = s.navigation_course();
   return RstGeneralRow{
       .type_letter = s.type_letter(),
       .number = s.number(),
@@ -187,9 +188,9 @@ RstGeneralRow build_general_row(EntityManager& em, const Ship& s) {
       .speed = s.speed(),
       .orbits = dispshiploc_brief(em, s),
       .location = s.location(),
-      .navigating = s.navigate().on,
-      .nav_bearing = s.navigate().bearing,
-      .nav_turns = s.navigate().turns,
+      .navigating = nav.has_value(),
+      .nav_bearing = nav ? nav->bearing : bearing_t{0},
+      .nav_turns = nav ? nav->turns : 0U,
       .dest_path = format_ship_dest(em, s),
   };
 }

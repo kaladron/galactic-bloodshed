@@ -148,7 +148,7 @@ struct ShipNavigationView {
   std::optional<planetnum_t> dest_planet{std::nullopt};
   std::optional<shipnum_t> dest_ship{std::nullopt};
   std::string dest_path;
-  NavigateData navigate{};
+  std::optional<NavigateCourse> navigate{std::nullopt};
   ProtectData protect{};
   int merchant_route{0};
 };

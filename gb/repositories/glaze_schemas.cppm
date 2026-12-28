@@ -251,10 +251,10 @@ struct meta<SpecialData> {
 };
 
 template <>
-struct meta<NavigateData> {
-  using T = NavigateData;
+struct meta<NavigateCourse> {
+  using T = NavigateCourse;
   static constexpr auto value =
-      object("on", &T::on, "turns", &T::turns, "bearing", &T::bearing);
+      object("bearing", &T::bearing, "turns", &T::turns);
 };
 
 template <>

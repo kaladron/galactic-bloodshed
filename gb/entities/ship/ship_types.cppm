@@ -159,6 +159,15 @@ export struct ShipTarget {
   operator==(const ShipTarget&) const noexcept = default;
 };
 
+/// \brief Active automated sublight navigation course (`turns >= 1` when set).
+export struct NavigateCourse {
+  bearing_t bearing{0};    ///< Course heading in degrees (0..359)
+  std::uint32_t turns{0};  ///< Movement turns remaining (`>= 1` when active)
+
+  [[nodiscard]] constexpr bool
+  operator==(const NavigateCourse&) const noexcept = default;
+};
+
 /// \brief Active navigation destination of a `Spaceborne` ship.
 export using ShipDestination =
     std::variant<NoDestination, StarDestination, PlanetDestination, ShipTarget>;
@@ -738,13 +747,6 @@ holds_expected_special_data(ShipType type, const SpecialData& special) {
   return special.index() == default_special_data(type).index();
 }
 
-/// Automated navigation course parameters for a ship.
-export struct NavigateData {
-  bool on{false};          ///< Whether navigation course mode is active
-  std::uint32_t turns{0};  ///< Movement turns remaining in maneuver
-  bearing_t bearing{0};    ///< Course heading in degrees (0..359)
-};
-
 /// Defensive escort and auto-retaliation parameters for a ship.
 export struct ProtectData {
   std::optional<shipnum_t> ship{
@@ -805,8 +807,9 @@ export struct ship_struct {
 
   SpecialData special;  ///< Ship-type-specific payload / mode data
 
-  NavigateData navigate;  ///< Standing navigational heading orders
-  ProtectData protect;    ///< Escort, defense, and evasion orders
+  std::optional<NavigateCourse> navigate{
+      std::nullopt};    ///< Standing navigational heading orders
+  ProtectData protect;  ///< Escort, defense, and evasion orders
 
   bool mount{false};             ///< Crystal mount equipped
   HyperDriveData hyper_drive;    ///< Hyperspace jump drive systems

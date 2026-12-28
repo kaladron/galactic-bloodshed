@@ -2199,17 +2199,17 @@ void test_moveship_and_followable() {
     s1.clear_navigation();
     moveship(ctx.em, s1, true, true, false);
 
-    // Multi-turn navigate (turns > 1 stays on)
+    // Multi-turn navigate (turns > 1 stays active)
     s1.set_coordinates(p0_coords);
     s1.set_navigation_course(bearing_t{90}, 2);
     moveship(ctx.em, s1, true, true, false);
-    test::expect_true(s1.navigate().on);
-    test::expect_eq(s1.navigate().turns, 1);
+    test::expect_eq(s1.navigation_course(),
+                    (NavigateCourse{.bearing = bearing_t{90}, .turns = 1}));
 
     s1.set_coordinates(p0_coords + SystemCoordinates{PLORBITSIZE + 5.0, 0.0});
     s1.set_navigation_course(bearing_t{90}, 1);
     moveship(ctx.em, s1, true, true, false);
-    test::expect_false(s1.navigate().on);
+    test::expect_eq(s1.navigation_course(), std::nullopt);
     test::expect_true(s1.location() ==
                       ShipLocation{Spaceborne{InStar{starnum_t{1}}}});
 
@@ -2727,7 +2727,7 @@ void test_orbital_and_destination_transitions() {
   test::expect_true(s.set_navigation_course(bearing_t{90}, 0));
   s.launch_to_orbit(ScopeLevel::LEVEL_PLAN);
   test::expect_false(s.hyper_drive().on);
-  test::expect_false(s.navigate().on);
+  test::expect_eq(s.navigation_course(), std::nullopt);
   test::expect_true(s.destination() == ShipDestination{NoDestination{}});
   test::expect_true(ShipPersistence::to_struct(s).destination ==
                     ShipDestination{NoDestination{}});
@@ -2735,8 +2735,7 @@ void test_orbital_and_destination_transitions() {
   // Landing also clears an active navigation course
   test::expect_true(s.set_navigation_course(bearing_t{120}, 4));
   s.land_on_planet({1, 1});
-  test::expect_false(s.navigate().on);
-  test::expect_eq(s.navigate().turns, 0U);
+  test::expect_eq(s.navigation_course(), std::nullopt);
   s.launch_to_orbit(ScopeLevel::LEVEL_PLAN);
 
   // Spaceborne-to-spaceborne frame transitions preserve active flight orders
@@ -2754,8 +2753,8 @@ void test_orbital_and_destination_transitions() {
   test::expect_false(s.hyper_drive().on);
 
   s.enter_planet_orbit(4, 2);
-  test::expect_true(s.navigate().on);
-  test::expect_eq(s.navigate().turns, 2U);
+  test::expect_eq(s.navigation_course(),
+                  (NavigateCourse{.bearing = bearing_t{45}, .turns = 2}));
   s.clear_navigation();
   s.enter_deep_space();
   test::expect_true(s.location() == ShipLocation{Spaceborne{DeepSpace{}}});
@@ -2776,8 +2775,7 @@ void test_orbital_and_destination_transitions() {
 
   test::expect_true(s.set_navigation_course(bearing_t{30}, 2));
   s.dock_into_carrier(carrier);
-  test::expect_false(s.navigate().on);
-  test::expect_eq(s.navigate().turns, 0U);
+  test::expect_eq(s.navigation_course(), std::nullopt);
   test::expect_false(s.engage_hyperdrive());
   test::expect_false(s.set_navigation_course(bearing_t{30}, 2));
   s.launch_from_carrier_to_orbit(carrier);
@@ -2810,8 +2808,7 @@ void test_orbital_and_destination_transitions() {
   s.set_number(shipnum_t{42});
   test::expect_true(s.set_navigation_course(bearing_t{60}, 2));
   s.moor_together(carrier);
-  test::expect_false(s.navigate().on);
-  test::expect_eq(s.navigate().turns, 0U);
+  test::expect_eq(s.navigation_course(), std::nullopt);
   test::expect_false(s.engage_hyperdrive());
   test::expect_false(s.set_navigation_course(bearing_t{60}, 2));
   s.undock_from_ship();
@@ -3729,8 +3726,8 @@ void test_ship_special_and_subclass_helpers() {
 
 void test_gun_battery_and_navigation_lockdown() {
   static_assert(
-      std::is_const_v<
-          std::remove_reference_t<decltype(std::declval<Ship&>().navigate())>>);
+      std::same_as<decltype(std::declval<Ship&>().navigation_course()),
+                   std::optional<NavigateCourse>>);
 
   // GunBattery constructor normalizes all invalid combinations
   GunBattery zero_cal{0, guntype_t::HEAVY};
@@ -3740,8 +3737,9 @@ void test_gun_battery_and_navigation_lockdown() {
   test::expect_eq(valid.count(), 3);
   test::expect_eq(valid.caliber(), guntype_t::MEDIUM);
 
-  []<typename N = NavigateData, typename P = ProtectData> {
+  []<typename N = NavigateCourse, typename P = ProtectData> {
     static_assert(!requires(const N& n) { n.speed; });
+    static_assert(!requires(const N& n) { n.on; });
     static_assert(!requires(const P& p) { p.on; });
   }();
 
@@ -3752,31 +3750,28 @@ void test_gun_battery_and_navigation_lockdown() {
   cruiser->set_star_destination(2);
   test::expect_true(cruiser->engage_hyperdrive());
   test::expect_true(cruiser->set_navigation_course(bearing_t{90}, 2));
-  test::expect_true(cruiser->navigate().on);
-  test::expect_eq(cruiser->navigate().bearing, bearing_t{90});
-  test::expect_eq(cruiser->navigate().turns, 2u);
+  test::expect_eq(cruiser->navigation_course(),
+                  (NavigateCourse{.bearing = bearing_t{90}, .turns = 2}));
   test::expect_true(cruiser->destination() == ShipDestination{NoDestination{}});
   test::expect_false(cruiser->hyper_drive().on);
 
   cruiser->set_destination(NoDestination{});
-  test::expect_true(cruiser->navigate().on);
+  test::expect_eq(cruiser->navigation_course(),
+                  (NavigateCourse{.bearing = bearing_t{90}, .turns = 2}));
   cruiser->set_star_destination(3);
-  test::expect_false(cruiser->navigate().on);
-  test::expect_eq(cruiser->navigate().turns, 0u);
+  test::expect_eq(cruiser->navigation_course(), std::nullopt);
   test::expect_true(cruiser->set_navigation_course(bearing_t{90}, 2));
 
   cruiser->advance_navigation();
-  test::expect_true(cruiser->navigate().on);
-  test::expect_eq(cruiser->navigate().turns, 1u);
+  test::expect_eq(cruiser->navigation_course(),
+                  (NavigateCourse{.bearing = bearing_t{90}, .turns = 1}));
 
   cruiser->advance_navigation();
-  test::expect_false(cruiser->navigate().on);
-  test::expect_eq(cruiser->navigate().turns, 0u);
+  test::expect_eq(cruiser->navigation_course(), std::nullopt);
 
   cruiser->set_navigation_course(bearing_t{180}, 3);
   cruiser->set_navigation_course(bearing_t{180}, 0);
-  test::expect_false(cruiser->navigate().on);
-  test::expect_eq(cruiser->navigate().turns, 0u);
+  test::expect_eq(cruiser->navigation_course(), std::nullopt);
 }
 
 void test_ship_hyperdrive_lockdown() {
@@ -3802,10 +3797,10 @@ void test_ship_hyperdrive_lockdown() {
   test::expect_eq(cruiser->hyper_drive().charge, HYPER_DRIVE_READY_CHARGE);
 
   cruiser->set_navigation_course(bearing_t{45}, 3);
-  test::expect_true(cruiser->navigate().on);
+  test::expect_eq(cruiser->navigation_course(),
+                  (NavigateCourse{.bearing = bearing_t{45}, .turns = 3}));
   test::expect_true(cruiser->engage_hyperdrive());
-  test::expect_false(cruiser->navigate().on);
-  test::expect_eq(cruiser->navigate().turns, 0u);
+  test::expect_eq(cruiser->navigation_course(), std::nullopt);
   test::expect_true(cruiser->hyper_drive().on);
 
   // Destroy clears has, on, and charge simultaneously
@@ -4465,7 +4460,7 @@ void test_shuttle_and_nvi_invariants() {
   // Equipment, spatial/destination, & subclass payload invariant rejections
   ship_struct bad_gun{.type = ShipType::STYPE_CRUISER};
   bad_gun.primary_battery = GunBattery{2, static_cast<guntype_t>(99)};
-  for (const auto& bad : std::array<ship_struct, 33>{{
+  for (const auto& bad : std::array<ship_struct, 32>{{
            bad_gun,
            {.type = ShipType::STYPE_CRUISER, .mounted = true},
            {.protect = {.ship = shipnum_t{0}}, .type = ShipType::STYPE_CRUISER},
@@ -4478,17 +4473,15 @@ void test_shuttle_and_nvi_invariants() {
            {.hyper_drive = {.charge = HYPER_DRIVE_READY_CHARGE + 1,
                             .has = true},
             .type = ShipType::STYPE_CRUISER},
-           {.navigate = {.on = true, .turns = 0},
+           {.navigate = NavigateCourse{.turns = 0},
             .type = ShipType::STYPE_CRUISER},
-           {.navigate = {.on = false, .turns = 1},
-            .type = ShipType::STYPE_CRUISER},
-           {.navigate = {.on = true, .turns = 2},
+           {.navigate = NavigateCourse{.turns = 2},
             .hyper_drive = {.on = true, .has = true},
             .type = ShipType::STYPE_CRUISER},
-           {.navigate = {.on = true, .turns = 2},
+           {.navigate = NavigateCourse{.turns = 2},
             .destination = StarDestination{starnum_t{1}},
             .type = ShipType::STYPE_CRUISER},
-           {.navigate = {.on = true, .turns = 2},
+           {.navigate = NavigateCourse{.turns = 2},
             .location = Landed{.planet = PlanetId{starnum_t{1}, planetnum_t{1}},
                                .sector = Coordinates{0, 0}},
             .type = ShipType::STYPE_CRUISER},
@@ -4496,7 +4489,7 @@ void test_shuttle_and_nvi_invariants() {
             .location = Landed{.planet = PlanetId{starnum_t{1}, planetnum_t{1}},
                                .sector = Coordinates{0, 0}},
             .type = ShipType::STYPE_CRUISER},
-           {.navigate = {.on = true, .turns = 2},
+           {.navigate = NavigateCourse{.turns = 2},
             .location = Moored{.frame = DeepSpace{}, .partner = shipnum_t{1}},
             .type = ShipType::STYPE_CRUISER},
            {.hyper_drive = {.on = true, .has = true},

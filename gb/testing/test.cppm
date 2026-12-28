@@ -90,6 +90,10 @@ format_or_fallback(const ShipDestination& dest) {
       dest);
 }
 
+[[nodiscard]] inline std::string format_or_fallback(const NavigateCourse& c) {
+  return std::format("NavigateCourse({}, {})", c.bearing, c.turns);
+}
+
 template <typename T>
 std::string format_or_fallback(const T& val) {
   using Decayed = std::remove_cvref_t<T>;

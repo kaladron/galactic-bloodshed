@@ -317,11 +317,6 @@ export struct ProtectOrder {
   std::optional<shipnum_t> target;
 };
 
-export struct NavigateCourse {
-  bearing_t bearing{0};
-  std::uint32_t turns{0};
-};
-
 export struct NavigateOrder {
   std::optional<NavigateCourse> course;
 };

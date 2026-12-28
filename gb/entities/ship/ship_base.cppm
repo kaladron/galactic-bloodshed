@@ -462,7 +462,8 @@ public:
   }
 
   // Navigation
-  [[nodiscard]] const NavigateData& navigate() const noexcept {
+  [[nodiscard]] constexpr std::optional<NavigateCourse>
+  navigation_course() const noexcept {
     return data_.navigate;
   }
 
@@ -477,25 +478,22 @@ public:
     if (!std::holds_alternative<Spaceborne>(location_)) {
       return false;
     }
-    data_.navigate.on = true;
-    data_.navigate.bearing = bearing;
-    data_.navigate.turns = turns;
+    data_.navigate = NavigateCourse{.bearing = bearing, .turns = turns};
     destination_ = NoDestination{};
     data_.hyper_drive.on = false;
     return true;
   }
 
-  /// \brief Clears automated navigation mode and remaining course turns.
+  /// \brief Clears any active automated navigation course.
   void clear_navigation() noexcept {
-    data_.navigate.on = false;
-    data_.navigate.turns = 0;
+    data_.navigate.reset();
   }
 
-  /// \brief Consumes one turn of automated navigation and disengages when no
-  /// turns remain.
+  /// \brief Consumes one turn of automated navigation and clears the course
+  /// when no turns remain.
   void advance_navigation() noexcept {
-    if (data_.navigate.turns > 1) {
-      --data_.navigate.turns;
+    if (data_.navigate && data_.navigate->turns > 1) {
+      --data_.navigate->turns;
       return;
     }
     clear_navigation();

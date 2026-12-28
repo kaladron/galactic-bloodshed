@@ -74,9 +74,7 @@ int main() {
   test_data.primary_battery = GunBattery{6, guntype_t::HEAVY};
   test_data.secondary_battery = GunBattery{2, guntype_t::LIGHT};
 
-  test_data.navigate.on = true;
-  test_data.navigate.turns = 3;
-  test_data.navigate.bearing = bearing_t{270};
+  test_data.navigate = NavigateCourse{.bearing = bearing_t{270}, .turns = 3};
 
   test_data.protect.planet = true;
   test_data.protect.retaliate = true;
@@ -136,10 +134,9 @@ int main() {
   test::expect_eq(retrieved->secondary_battery().count(), 2U);
   test::expect_eq(retrieved->secondary_battery().caliber(), guntype_t::LIGHT);
 
-  // Verify NavigateData and radiation_t integrity
-  test::expect_true(retrieved->navigate().on);
-  test::expect_eq(retrieved->navigate().turns, 3U);
-  test::expect_eq(retrieved->navigate().bearing, bearing_t{270});
+  // Verify NavigateCourse and radiation_t integrity
+  test::expect_eq(retrieved->navigation_course(),
+                  (NavigateCourse{.bearing = bearing_t{270}, .turns = 3}));
   test::expect_eq(retrieved->rad(), 35);
 
   // Verify ProtectData integrity
@@ -154,17 +151,19 @@ int main() {
   test::expect_eq(retrieved->hyper_drive().charge, HYPER_DRIVE_READY_CHARGE);
   test::expect_true(retrieved->hyper_drive().is_ready());
 
-  // Engaging hyperdrive clears navigate.on and round-trips cleanly
+  // Engaging hyperdrive clears navigate and omits it from JSON
+  const auto initial_ship_json =
+      test::require_value(store.retrieve("tbl_ship", 1));
+  test::expect_contains(initial_ship_json,
+                        R"("navigate":{"bearing":270,"turns":3})");
   test::expect_true(retrieved->engage_hyperdrive());
   test::expect_true(repo.save(*retrieved));
   retrieved = repo.find_ship(1);
   test::expect_ne(retrieved, nullptr);
-  test::expect_false(retrieved->navigate().on);
-  test::expect_eq(retrieved->navigate().turns, 0U);
+  test::expect_eq(retrieved->navigation_course(), std::nullopt);
   test::expect_true(retrieved->hyper_drive().on);
   const auto raw_ship_json = test::require_value(store.retrieve("tbl_ship", 1));
-  test::expect_contains(raw_ship_json,
-                        R"("navigate":{"on":false,"turns":0,"bearing":270})");
+  test::expect_not_contains(raw_ship_json, R"("navigate":)");
   test::expect_contains(
       raw_ship_json,
       R"("protect":{"planet":true,"retaliate":true,"evade":false,"ship":1})");

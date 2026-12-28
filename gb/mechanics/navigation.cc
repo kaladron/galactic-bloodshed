@@ -415,9 +415,9 @@ void check_and_break_orbit(EntityManager& em, Ship& s) {
       *frame);
 }
 
-void execute_navigation_step(EntityManager& em, Ship& s, double fuse,
-                             double mfactor) {
-  const double heading = DEGREES_TO_RADIANS * s.navigate().bearing.as_double();
+void execute_navigation_step(EntityManager& em, Ship& s, NavigateCourse course,
+                             double fuse, double mfactor) {
+  const double heading = DEGREES_TO_RADIANS * course.bearing.as_double();
   s.consume_fuel(fuse);
   const double sn = std::sin(heading);
   const double cs = std::cos(heading);
@@ -689,7 +689,7 @@ void execute_destination_step(EntityManager& em, Ship& s, double fuse,
       !s.alive()) {
     return false;
   }
-  return s.has_destination() || s.navigate().on;
+  return s.has_destination() || s.navigation_course().has_value();
 }
 
 }  // namespace
@@ -722,8 +722,8 @@ void moveship(EntityManager& em, Ship& s, bool is_update, bool send_messages,
   }
 
   const double mfactor = s.sublight_move_factor(state->segments);
-  if (s.navigate().on) {
-    execute_navigation_step(em, s, fuse, mfactor);
+  if (const auto course = s.navigation_course()) {
+    execute_navigation_step(em, s, *course, fuse, mfactor);
   } else {
     execute_destination_step(em, s, fuse, mfactor, send_messages,
                              checking_fuel);

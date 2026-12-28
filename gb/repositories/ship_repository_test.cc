@@ -68,7 +68,6 @@ int main() {
   test_data.mode = false;
   test_data.bombard = false;
   test_data.mounted = false;
-  test_data.dock_state = DockState::Spaceborne;
   test_data.hangar = 10;
   test_data.max_hangar = 20;
   test_data.guns = ActiveBattery::PRIMARY;
@@ -258,8 +257,7 @@ int main() {
                    .in_planet_orbit(1, 2)
                    .build_in_memory());
 
-    // Ship 5: Owner 1, Carrier Hangar (destshipno = 1), LEVEL_SHIP, alive =
-    // true
+    // Ship 5: Owner 1, Berthed inside Ship 1's hangar, alive = true
     auto s5 = TestShipBuilder(ShipType::STYPE_FIGHTER)
                   .numbered(5)
                   .owned_by(1)
@@ -664,9 +662,10 @@ int main() {
         "  ✓ ShipFactory::create_from_template canonical construction passed");
   }
 
-  // Test 12: Optional star and planet foreign keys omit nullopt in JSON
-  std::println(std::cout,
-               "\nTest 12: Optional star/planet FKs omit nullopt in JSON...");
+  // Test 12: Tagged location/destination JSON round-trip and legacy omission
+  std::println(
+      std::cout,
+      "\nTest 12: Tagged location/destination JSON round-trip and queries...");
   {
     auto deep_space = TestShipBuilder(ShipType::STYPE_EXPLORER)
                           .numbered(50)
@@ -676,13 +675,23 @@ int main() {
     test::expect_true(repo.save(*deep_space));
 
     auto raw_deep = test::require_value(store.retrieve("tbl_ship", 50));
-    test::expect_false(raw_deep.contains("\"storbits\":"));
-    test::expect_false(raw_deep.contains("\"pnumorbits\":"));
-    test::expect_false(raw_deep.contains("\"deststar\":"));
-    test::expect_false(raw_deep.contains("\"destpnum\":"));
+    test::expect_contains(
+        raw_deep,
+        R"("location":{"kind":"spaceborne","frame":{"kind":"deep_space"}})");
+    test::expect_contains(raw_deep, R"("destination":{"kind":"none"})");
+    for (std::string_view legacy_key :
+         {R"("storbits":)", R"("pnumorbits":)", R"("whatorbits":)",
+          R"("whatdest":)", R"("deststar":)", R"("destpnum":)",
+          R"("destshipno":)", R"("dock_state":)"}) {
+      test::expect_false(raw_deep.contains(legacy_key));
+    }
 
     auto loaded_deep = repo.find_ship(50);
     test::expect_ne(loaded_deep, nullptr);
+    test::expect_true(loaded_deep->location() ==
+                      ShipLocation{Spaceborne{DeepSpace{}}});
+    test::expect_true(loaded_deep->destination() ==
+                      ShipDestination{NoDestination{}});
     test::expect_eq(loaded_deep->orbited_star(), std::nullopt);
     test::expect_eq(loaded_deep->orbited_planet(), std::nullopt);
 
@@ -695,10 +704,13 @@ int main() {
     test::expect_true(repo.save(*star_orbiter));
 
     auto raw_star = test::require_value(store.retrieve("tbl_ship", 51));
-    test::expect_contains(raw_star, "\"storbits\":3");
-    test::expect_false(raw_star.contains("\"pnumorbits\":"));
-    test::expect_contains(raw_star, "\"deststar\":4");
-    test::expect_false(raw_star.contains("\"destpnum\":"));
+    test::expect_contains(
+        raw_star,
+        R"("location":{"kind":"spaceborne","frame":{"kind":"in_star","star":3}})");
+    test::expect_contains(raw_star,
+                          R"("destination":{"kind":"star","star":4})");
+    test::expect_false(raw_star.contains(R"("storbits":)"));
+    test::expect_false(raw_star.contains(R"("pnumorbits":)"));
 
     auto loaded_star = repo.find_ship(51);
     test::expect_ne(loaded_star, nullptr);
@@ -706,8 +718,117 @@ int main() {
     test::expect_eq(loaded_star->orbited_planet(), std::nullopt);
     test::expect_true(loaded_star->destination() ==
                       ShipDestination{StarDestination{starnum_t{4}}});
+
+    auto planet_orbiter = TestShipBuilder(ShipType::STYPE_EXPLORER)
+                              .numbered(52)
+                              .owned_by(1)
+                              .in_planet_orbit(3, 2)
+                              .targeting_planet(1, 2)
+                              .build_in_memory();
+    test::expect_true(repo.save(*planet_orbiter));
+    auto raw_planet = test::require_value(store.retrieve("tbl_ship", 52));
+    test::expect_contains(
+        raw_planet,
+        R"("location":{"kind":"spaceborne","frame":{"kind":"orbiting_planet","planet":{"star":3,"planet":2}}})");
+    test::expect_contains(
+        raw_planet,
+        R"("destination":{"kind":"planet","planet":{"star":1,"planet":2}})");
+    test::expect_false(raw_planet.contains(R"("storbits":)"));
+    auto loaded_planet = repo.find_ship(52);
+    test::expect_ne(loaded_planet, nullptr);
+    test::expect_true(loaded_planet->location() ==
+                      ShipLocation{Spaceborne{OrbitingPlanet{
+                          PlanetId{starnum_t{3}, planetnum_t{2}}}}});
+    test::expect_true(loaded_planet->destination() ==
+                      ShipDestination{PlanetDestination{
+                          PlanetId{starnum_t{1}, planetnum_t{2}}}});
+
+    auto chaser = TestShipBuilder(ShipType::STYPE_FIGHTER)
+                      .numbered(53)
+                      .owned_by(1)
+                      .in_star_orbit(3)
+                      .targeting_ship(51)
+                      .build_in_memory();
+    test::expect_true(repo.save(*chaser));
+    auto raw_chaser = test::require_value(store.retrieve("tbl_ship", 53));
+    test::expect_contains(raw_chaser,
+                          R"("destination":{"kind":"ship","ship":51})");
+    test::expect_true(repo.find_ship(53)->destination() ==
+                      ShipDestination{ShipTarget{51}});
+
+    auto partner = TestShipBuilder(ShipType::STYPE_FIGHTER)
+                       .numbered(54)
+                       .owned_by(1)
+                       .in_star_orbit(3)
+                       .build_in_memory();
+    test::expect_true(repo.save(*partner));
+    chaser->moor_together(*partner);
+    test::expect_true(repo.save(*chaser));
+    test::expect_true(repo.save(*partner));
+    auto raw_moored = test::require_value(store.retrieve("tbl_ship", 53));
+    test::expect_contains(
+        raw_moored,
+        R"("location":{"kind":"moored","frame":{"kind":"in_star","star":3},"partner":54})");
+    test::expect_contains(raw_moored, R"("destination":{"kind":"none"})");
+    test::expect_true(
+        repo.find_ship(53)->location() ==
+        ShipLocation{Moored{.frame = InStar{starnum_t{3}}, .partner = 54}});
+
+    auto lander = TestShipBuilder(ShipType::STYPE_SHUTTLE)
+                      .numbered(55)
+                      .owned_by(1)
+                      .landed_on(3, 2, {4, 5})
+                      .build_in_memory();
+    test::expect_true(repo.save(*lander));
+    auto raw_landed = test::require_value(store.retrieve("tbl_ship", 55));
+    test::expect_contains(
+        raw_landed,
+        R"("location":{"kind":"landed","planet":{"star":3,"planet":2},"sector":{"x":4,"y":5}})");
+    test::expect_contains(raw_landed, R"("destination":{"kind":"none"})");
+    test::expect_false(raw_landed.contains(R"("storbits":)"));
+    auto loaded_landed = repo.find_ship(55);
+    test::expect_true(
+        loaded_landed->location() ==
+        ShipLocation{Landed{.planet = PlanetId{starnum_t{3}, planetnum_t{2}},
+                            .sector = Coordinates{4, 5}}});
+    test::expect_eq(loaded_landed->land_coords(), (Coordinates{4, 5}));
+
+    auto berthed = TestShipBuilder(ShipType::STYPE_FIGHTER)
+                       .numbered(56)
+                       .owned_by(1)
+                       .build_in_memory();
+    berthed->dock_into_carrier(*star_orbiter);
+    test::expect_true(repo.save(*berthed));
+    auto raw_berthed = test::require_value(store.retrieve("tbl_ship", 56));
+    test::expect_contains(raw_berthed,
+                          R"("location":{"kind":"berthed","carrier":51})");
+    test::expect_contains(raw_berthed, R"("destination":{"kind":"none"})");
+    test::expect_contains(raw_berthed, R"("storbits":3)");
+    test::expect_false(raw_berthed.contains(R"("pnumorbits":)"));
+    auto loaded_berthed = repo.find_ship(56);
+    test::expect_true(loaded_berthed->location() ==
+                      ShipLocation{Berthed{.carrier = 51}});
+    test::expect_eq(loaded_berthed->orbited_star(),
+                    std::optional<starnum_t>{3});
+
+    // Separate carrier/moored/dest indexes and find_at_scope coverage
+    test::expect_eq(repo.find_in_hangar(51), (std::vector<shipnum_t>{56}));
+    test::expect_eq(repo.find_in_star(3), (std::vector<shipnum_t>{51, 53, 54}));
+    test::expect_eq(repo.find_on_planet(3, 2),
+                    (std::vector<shipnum_t>{52, 55}));
+    test::expect_eq(repo.find_in_star_system(3),
+                    (std::vector<shipnum_t>{51, 52, 53, 54, 55, 56}));
+    test::expect_true(
+        std::ranges::contains(repo.find_at_scope(ScopeLevel::LEVEL_UNIV), 50));
+    test::expect_true(
+        std::ranges::contains(repo.find_at_scope(ScopeLevel::LEVEL_STAR), 53));
+    test::expect_true(
+        std::ranges::contains(repo.find_at_scope(ScopeLevel::LEVEL_PLAN), 55));
+    test::expect_true(
+        std::ranges::contains(repo.find_at_scope(ScopeLevel::LEVEL_SHIP), 56));
+    test::expect_true(repo.find_at_scope(static_cast<ScopeLevel>(99)).empty());
     std::println(std::cout,
-                 "  ✓ Optional star/planet FKs JSON omission passed");
+                 "  ✓ Tagged location/destination JSON round-trip passed");
 
     // Corrupt crew_mass, carried_mass, and ShipType JSON rejection
     if (const auto valid_json = store.retrieve("tbl_ship", 51)) {

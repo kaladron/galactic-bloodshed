@@ -26,7 +26,7 @@ parse_int(std::string_view s) noexcept {
   return value;
 }
 
-// Persisted as whatorbits / whatdest in tbl_ship (checked against 0..3 in SQL).
+// Hierarchical scope level for UI/command navigation and AimedAtData::level.
 export enum class ScopeLevel {
   LEVEL_UNIV = 0,
   LEVEL_STAR = 1,

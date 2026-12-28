@@ -69,14 +69,6 @@ export enum class ActiveBattery : std::uint8_t {
   SECONDARY = 2,
 };
 
-/// \brief Physical mooring / surface status of a ship.
-export enum class DockState : std::uint8_t {
-  Spaceborne = 0,  ///< Free-flying or orbiting (not landed, berthed, or moored)
-  Landed = 1,      ///< Landed on a planetary surface
-  Berthed = 2,     ///< Berthed inside a carrier ship's hangar
-  Moored = 3,      ///< Moored ship-to-ship in an orbital or deep-space frame
-};
-
 /// \brief Free-flying or orbiting ship not landed, berthed, or moored.
 export struct Spaceborne {
   OrbitalFrame frame{DeepSpace{}};
@@ -791,9 +783,6 @@ export struct ship_struct {
   double carried_mass{0.0};         ///< Total mass of carried hangar craft
   Coordinates land_coords{0, 0};  ///< Planetary surface coordinates when landed
 
-  std::optional<shipnum_t> destshipno{
-      std::nullopt};  ///< Destination / escorted ship number
-
   armor_t armor{0};     ///< Armor protection rating
   ship_size_t size{0};  ///< Ship hull volume / physical size
 
@@ -830,16 +819,14 @@ export struct ship_struct {
   bool focus{false};             ///< Laser focus mode enabled
   weapon_power_t fire_laser{0};  ///< Armed combat laser firing strength
 
+  ShipLocation location{
+      Spaceborne{DeepSpace{}}};  ///< Physical location and attachment state
+  ShipDestination destination{
+      NoDestination{}};  ///< Active navigation destination (spaceborne only)
   std::optional<starnum_t> storbits{
-      std::nullopt};  ///< Star system currently orbited
-  std::optional<starnum_t> deststar{std::nullopt};  ///< Destination star system
-  std::optional<planetnum_t> destpnum{
-      std::nullopt};  ///< Destination planet number
+      std::nullopt};  ///< Cached enclosing star for `Berthed` ships only
   std::optional<planetnum_t> pnumorbits{
-      std::nullopt};                            ///< Planet currently orbited
-  ScopeLevel whatdest{ScopeLevel::LEVEL_UNIV};  ///< Destination scope level
-  ScopeLevel whatorbits{
-      ScopeLevel::LEVEL_UNIV};  ///< Current orbit / location scope level
+      std::nullopt};  ///< Cached enclosing planet for `Berthed` ships only
 
   damage_t damage{0};           ///< Structural damage percentage (0-100)
   radiation_t rad{0};           ///< Radiation contamination level
@@ -852,13 +839,11 @@ export struct ship_struct {
   bool alive{true};    ///< Ship hull intact / not destroyed
   bool mode{
       false};  ///< Warhead detonation mode (false: explosive, true: radiative)
-  bool bombard{false};  ///< Planetary bombardment enabled
-  bool mounted{false};  ///< Warp crystal currently mounted in jump drive
-  DockState dock_state{
-      DockState::Spaceborne};  ///< Physical mooring or landing status
-  bool notified{false};        ///< Player notified of arrival / event
-  bool examined{false};        ///< Ship surveyed / examined
-  bool on{false};              ///< Factory / power generator online
+  bool bombard{false};   ///< Planetary bombardment enabled
+  bool mounted{false};   ///< Warp crystal currently mounted in jump drive
+  bool notified{false};  ///< Player notified of arrival / event
+  bool examined{false};  ///< Ship surveyed / examined
+  bool on{false};        ///< Factory / power generator online
 
   int merchant{0};  ///< Assigned merchant shipping route (0 = off,
                     ///< 1..MAX_ROUTES = route number)

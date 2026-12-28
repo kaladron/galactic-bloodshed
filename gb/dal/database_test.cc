@@ -282,27 +282,36 @@ int main() {
     PlanetRepository(store).save(
         Planet{2, 3, PlanetType::EARTH, Coordinates{5, 5}});
 
-    // Ship 1: Player 1, orbiting star 2 planet 3 (LEVEL_PLAN = 2), alive = 1,
-    // destshipno = null
+    // Ship 1: Player 1, spaceborne orbiting star 2 planet 3, no destination
     store.store(
         "tbl_ship", 1,
-        R"({"owner":1,"storbits":2,"pnumorbits":3,"whatorbits":2,"whatdest":0,"destshipno":null,"alive":1})");
-    // Ship 2: Player 1, orbiting star 2 planet 3, alive = 1, destshipno = null
+        R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"orbiting_planet","planet":{"star":2,"planet":3}}},"destination":{"kind":"none"},"alive":1})");
+    // Ship 2: Player 1, landed on star 2 planet 3 at (1, 2), no destination
     store.store(
         "tbl_ship", 2,
-        R"({"owner":1,"storbits":2,"pnumorbits":3,"whatorbits":2,"whatdest":0,"destshipno":null,"alive":1})");
-    // Ship 3: Player 2, orbiting star 5 (LEVEL_STAR = 1), alive = 1,
-    // destshipno = 1 (whatdest = 3 = LEVEL_SHIP)
+        R"({"owner":1,"location":{"kind":"landed","planet":{"star":2,"planet":3},"sector":{"x":1,"y":2}},"destination":{"kind":"none"},"alive":1})");
+    // Ship 3: Player 2, spaceborne orbiting star 5, targeting ship 1
     store.store(
         "tbl_ship", 3,
-        R"({"owner":2,"storbits":5,"pnumorbits":null,"whatorbits":1,"whatdest":3,"destshipno":1,"alive":1})");
+        R"({"owner":2,"location":{"kind":"spaceborne","frame":{"kind":"in_star","star":5}},"destination":{"kind":"ship","ship":1},"alive":1})");
+    // Ship 4: Player 1, berthed inside ship 1 with cached orbit star 2
+    store.store(
+        "tbl_ship", 4,
+        R"({"owner":1,"location":{"kind":"berthed","carrier":1},"storbits":2,"destination":{"kind":"none"},"alive":1})");
+    // Ship 5: Player 1, moored to ship 1 in orbit of star 2 planet 3
+    store.store(
+        "tbl_ship", 5,
+        R"({"owner":1,"location":{"kind":"moored","frame":{"kind":"orbiting_planet","planet":{"star":2,"planet":3}},"partner":1},"destination":{"kind":"none"},"alive":1})");
 
     // Verify generated columns extraction for Ship 1 via JsonStore::query_ids
     auto ship1_match = store.query_ids(
         "tbl_ship",
-        "id = ? AND owner = ? AND storbits = ? AND pnumorbits = ? AND "
-        "whatorbits = ? AND destshipno IS NULL AND alive = ?",
-        {1, 1, 2, 3, 2, 1});
+        "id = ? AND owner = ? AND location_kind = 'spaceborne' AND "
+        "frame_kind = 'orbiting_planet' AND orbit_star = ? AND "
+        "orbit_planet = ? AND carrier_id IS NULL AND moored_partner_id IS "
+        "NULL AND dest_kind = 'none' AND dest_star IS NULL AND dest_planet "
+        "IS NULL AND dest_ship IS NULL AND alive = ?",
+        {1, 1, 2, 3, 1});
     test::expect_eq(ship1_match.size(), 1u);
     test::expect_eq(ship1_match[0], 1);
     std::println(std::cout, "✓ tbl_ship generated columns extract correctly");
@@ -310,30 +319,30 @@ int main() {
     // Verify index by owner and alive
     auto owner1_alive =
         store.query_ids("tbl_ship", "owner = ? AND alive = ?", {1, 1});
-    test::expect_eq(owner1_alive.size(), 2u);
-    test::expect_eq(owner1_alive[0], 1);
-    test::expect_eq(owner1_alive[1], 2);
+    test::expect_eq(owner1_alive, (std::vector<std::int64_t>{1, 2, 4, 5}));
     std::println(
         std::cout,
         "✓ idx_ship_owner and idx_ship_alive queries match expected rows");
 
-    // Verify index by orbit (storbits, pnumorbits, whatorbits)
+    // Verify index by orbit (orbit_star, orbit_planet, location_kind)
     auto orbit_matches = store.query_ids(
-        "tbl_ship", "storbits = ? AND pnumorbits = ? AND whatorbits = ?",
-        {2, 3, 2});
-    test::expect_eq(orbit_matches.size(), 2u);
-    test::expect_eq(orbit_matches[0], 1);
-    test::expect_eq(orbit_matches[1], 2);
+        "tbl_ship",
+        "orbit_star = ? AND orbit_planet = ? AND location_kind != 'berthed' "
+        "ORDER BY id",
+        {2, 3});
+    test::expect_eq(orbit_matches, (std::vector<std::int64_t>{1, 2, 5}));
     std::println(std::cout,
                  "✓ idx_ship_orbit query returns matching spatial rows");
 
-    // Verify index by destshipno
-    auto destship_matches = store.query_ids("tbl_ship", "destshipno = ?", {1});
-    test::expect_eq(destship_matches.size(), 1u);
-    test::expect_eq(destship_matches[0], 3);
-    std::println(
-        std::cout,
-        "✓ idx_ship_destship query returns matching docked/carrier rows");
+    // Verify distinct indexes for carrier_id, moored_partner_id, and dest_ship
+    test::expect_eq(store.query_ids("tbl_ship", "carrier_id = ?", {1}),
+                    (std::vector<std::int64_t>{4}));
+    test::expect_eq(store.query_ids("tbl_ship", "moored_partner_id = ?", {1}),
+                    (std::vector<std::int64_t>{5}));
+    test::expect_eq(store.query_ids("tbl_ship", "dest_ship = ?", {1}),
+                    (std::vector<std::int64_t>{3}));
+    std::println(std::cout, "✓ idx_ship_carrier, idx_ship_moored_partner, and "
+                            "idx_ship_dest_ship separate ship references");
   }
 
   // Strict SQLite CHECK and FOREIGN KEY (REFERENCES) constraint enforcement
@@ -433,60 +442,75 @@ int main() {
         std::cout,
         "✓ FOREIGN KEY constraints reject orphan references across tables");
 
-    // 3. tbl_ship CHECK (alive = 1), orbital/destination scope CHECK, and FKs
+    // 3. tbl_ship CHECK (alive = 1), tag-conditional CHECKs, and FKs
+    // Seed a valid host ship (#10) for attachment/target FK tests
+    store.store(
+        "tbl_ship", 10,
+        R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"}},"destination":{"kind":"none"},"alive":1})");
     // Dead ship rejected
     test::expect_throws<SqliteError>([&] {
-      store.store("tbl_ship", 1,
-                  R"({"owner":1,"whatorbits":0,"whatdest":0,"alive":0})");
-    });
-    // LEVEL_UNIV (whatorbits = 0) with non-null storbits rejected
-    test::expect_throws<SqliteError>([&] {
       store.store(
           "tbl_ship", 1,
-          R"({"owner":1,"whatorbits":0,"storbits":1,"whatdest":0,"alive":1})");
+          R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"}},"destination":{"kind":"none"},"alive":0})");
     });
-    // LEVEL_STAR (whatorbits = 1) with null storbits or non-null pnumorbits
-    // rejected
-    test::expect_throws<SqliteError>([&] {
-      store.store("tbl_ship", 1,
-                  R"({"owner":1,"whatorbits":1,"whatdest":0,"alive":1})");
-    });
-    test::expect_throws<SqliteError>([&] {
-      store.store(
-          "tbl_ship", 1,
-          R"({"owner":1,"whatorbits":1,"storbits":1,"pnumorbits":1,"whatdest":0,"alive":1})");
-    });
-    // LEVEL_PLAN (whatorbits = 2) with null pnumorbits or nonexistent planet
-    // rejected
-    test::expect_throws<SqliteError>([&] {
-      store.store(
-          "tbl_ship", 1,
-          R"({"owner":1,"whatorbits":2,"storbits":1,"whatdest":0,"alive":1})");
-    });
-    test::expect_throws<SqliteError>([&] {
-      store.store(
-          "tbl_ship", 1,
-          R"({"owner":1,"whatorbits":2,"storbits":1,"pnumorbits":99,"whatdest":0,"alive":1})");
-    });
-    // LEVEL_SHIP (whatorbits = 3) with null destshipno rejected
-    test::expect_throws<SqliteError>([&] {
-      store.store("tbl_ship", 1,
-                  R"({"owner":1,"whatorbits":3,"whatdest":0,"alive":1})");
-    });
-    // Destination scope CHECK and FK violations rejected
-    test::expect_throws<SqliteError>([&] {
-      store.store(
-          "tbl_ship", 1,
-          R"({"owner":1,"whatorbits":0,"whatdest":0,"deststar":1,"alive":1})");
-    });
-    test::expect_throws<SqliteError>([&] {
-      store.store(
-          "tbl_ship", 1,
-          R"({"owner":1,"whatorbits":0,"whatdest":3,"destshipno":999,"alive":1})");
-    });
+    // Missing or unknown location/destination kind rejected
+    for (
+        std::string_view bad_json : {
+            R"({"owner":1,"destination":{"kind":"none"},"alive":1})",
+            R"({"owner":1,"location":{"kind":"bogus"},"destination":{"kind":"none"},"alive":1})",
+            R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"}},"alive":1})",
+            R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"}},"destination":{"kind":"bogus"},"alive":1})",
+            // deep_space with stray star or storbits
+            R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space","star":1}},"destination":{"kind":"none"},"alive":1})",
+            R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"}},"storbits":1,"destination":{"kind":"none"},"alive":1})",
+            // spaceborne missing frame or with stray attachment IDs
+            R"({"owner":1,"location":{"kind":"spaceborne"},"destination":{"kind":"none"},"alive":1})",
+            R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"carrier":10},"destination":{"kind":"none"},"alive":1})",
+            R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"partner":10},"destination":{"kind":"none"},"alive":1})",
+            // in_star missing star or with planet or nonexistent star
+            R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"in_star"}},"destination":{"kind":"none"},"alive":1})",
+            R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"in_star","star":1,"planet":{"star":1,"planet":1}}},"destination":{"kind":"none"},"alive":1})",
+            R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"in_star","star":99}},"destination":{"kind":"none"},"alive":1})",
+            // orbiting_planet missing planet or nonexistent planet
+            R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"orbiting_planet","planet":{"star":1}}},"destination":{"kind":"none"},"alive":1})",
+            R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"orbiting_planet","planet":{"star":1,"planet":99}}},"destination":{"kind":"none"},"alive":1})",
+            // landed missing planet, with stray frame, or with destination
+            R"({"owner":1,"location":{"kind":"landed","planet":{"star":1}},"destination":{"kind":"none"},"alive":1})",
+            R"({"owner":1,"location":{"kind":"landed","frame":{"kind":"deep_space"},"planet":{"star":1,"planet":1}},"destination":{"kind":"none"},"alive":1})",
+            R"({"owner":1,"location":{"kind":"landed","planet":{"star":1,"planet":1}},"destination":{"kind":"planet","planet":{"star":1,"planet":1}},"alive":1})",
+            // moored missing frame/partner, orphan partner, or with destination
+            R"({"owner":1,"location":{"kind":"moored","partner":10},"destination":{"kind":"none"},"alive":1})",
+            R"({"owner":1,"location":{"kind":"moored","frame":{"kind":"deep_space"}},"destination":{"kind":"none"},"alive":1})",
+            R"({"owner":1,"location":{"kind":"moored","frame":{"kind":"deep_space"},"partner":999},"destination":{"kind":"none"},"alive":1})",
+            R"({"owner":1,"location":{"kind":"moored","frame":{"kind":"deep_space"},"partner":10},"destination":{"kind":"star","star":1},"alive":1})",
+            // berthed missing carrier, orphan carrier, pnumorbits without
+            // storbits, orphan cached star, or with destination
+            R"({"owner":1,"location":{"kind":"berthed"},"destination":{"kind":"none"},"alive":1})",
+            R"({"owner":1,"location":{"kind":"berthed","carrier":999},"destination":{"kind":"none"},"alive":1})",
+            R"({"owner":1,"location":{"kind":"berthed","carrier":10},"pnumorbits":1,"destination":{"kind":"none"},"alive":1})",
+            R"({"owner":1,"location":{"kind":"berthed","carrier":10},"storbits":99,"destination":{"kind":"none"},"alive":1})",
+            R"({"owner":1,"location":{"kind":"berthed","carrier":10},"destination":{"kind":"ship","ship":10},"alive":1})",
+            // destination tag and FK violations
+            R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"}},"destination":{"kind":"none","star":1},"alive":1})",
+            R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"}},"destination":{"kind":"star"},"alive":1})",
+            R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"}},"destination":{"kind":"star","star":99},"alive":1})",
+            R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"}},"destination":{"kind":"planet","planet":{"star":1}},"alive":1})",
+            R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"}},"destination":{"kind":"planet","planet":{"star":1,"planet":99}},"alive":1})",
+            R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"}},"destination":{"kind":"ship"},"alive":1})",
+            R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"}},"destination":{"kind":"ship","ship":999},"alive":1})",
+        }) {
+      test::expect_throws<SqliteError>(
+          [&] { store.store("tbl_ship", 1, std::string{bad_json}); });
+    }
+    // Valid berthed rows with and without cached storbits/pnumorbits succeed
+    store.store(
+        "tbl_ship", 11,
+        R"({"owner":1,"location":{"kind":"berthed","carrier":10},"destination":{"kind":"none"},"alive":1})");
+    store.store(
+        "tbl_ship", 12,
+        R"({"owner":1,"location":{"kind":"berthed","carrier":10},"storbits":1,"pnumorbits":1,"destination":{"kind":"none"},"alive":1})");
     std::println(std::cout,
-                 "✓ tbl_ship CHECK (alive = 1), scope CHECKs, and FKs "
-                 "enforced");
+                 "✓ tbl_ship CHECK (alive = 1), tag CHECKs, and FKs enforced");
   }
 
   // Test SqliteError and KeyValue helpers from dallib

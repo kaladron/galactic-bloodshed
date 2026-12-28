@@ -338,4 +338,260 @@ struct meta<atmospheric_effect_struct> {
   static constexpr auto value = object("kind", &T::kind, "age", &T::age);
 };
 
+// Default-constructible wire DTOs for OrbitalFrame, ShipLocation, and
+// ShipDestination (PlanetId deletes its default constructor; 0 defaults ensure
+// missing JSON fields fail validation instead of fabricating (1, 1)).
+struct RawPlanetId {
+  starnum_t star{0};
+  planetnum_t planet{0};
+};
+
+template <>
+struct meta<RawPlanetId> {
+  using T = RawPlanetId;
+  static constexpr auto value = object("star", &T::star, "planet", &T::planet);
+};
+
+template <>
+struct meta<DeepSpace> {
+  static constexpr auto value = object();
+};
+
+template <>
+struct meta<InStar> {
+  using T = InStar;
+  static constexpr auto value = object("star", &T::star);
+};
+
+struct RawOrbitingPlanet {
+  RawPlanetId planet{};
+};
+
+template <>
+struct meta<RawOrbitingPlanet> {
+  using T = RawOrbitingPlanet;
+  static constexpr auto value = object("planet", &T::planet);
+};
+
+using RawOrbitalFrame = std::variant<DeepSpace, InStar, RawOrbitingPlanet>;
+
+template <>
+struct meta<RawOrbitalFrame> {
+  static constexpr std::string_view tag = "kind";
+  static constexpr auto ids =
+      std::array{"deep_space", "in_star", "orbiting_planet"};
+};
+
+template <>
+struct meta<Spaceborne> {
+  using T = Spaceborne;
+  static constexpr auto value = object("frame", &T::frame);
+};
+
+template <>
+struct meta<Moored> {
+  using T = Moored;
+  static constexpr auto value =
+      object("frame", &T::frame, "partner", &T::partner);
+};
+
+struct RawLanded {
+  RawPlanetId planet{};
+  Coordinates sector;
+};
+
+template <>
+struct meta<RawLanded> {
+  using T = RawLanded;
+  static constexpr auto value =
+      object("planet", &T::planet, "sector", &T::sector);
+};
+
+template <>
+struct meta<Berthed> {
+  using T = Berthed;
+  static constexpr auto value = object("carrier", &T::carrier);
+};
+
+using RawShipLocation = std::variant<Spaceborne, Moored, RawLanded, Berthed>;
+
+template <>
+struct meta<RawShipLocation> {
+  static constexpr std::string_view tag = "kind";
+  static constexpr auto ids =
+      std::array{"spaceborne", "moored", "landed", "berthed"};
+};
+
+template <>
+struct meta<NoDestination> {
+  static constexpr auto value = object();
+};
+
+template <>
+struct meta<StarDestination> {
+  using T = StarDestination;
+  static constexpr auto value = object("star", &T::star);
+};
+
+struct RawPlanetDestination {
+  RawPlanetId planet{};
+};
+
+template <>
+struct meta<RawPlanetDestination> {
+  using T = RawPlanetDestination;
+  static constexpr auto value = object("planet", &T::planet);
+};
+
+template <>
+struct meta<ShipTarget> {
+  using T = ShipTarget;
+  static constexpr auto value = object("ship", &T::ship);
+};
+
+using RawShipDestination = std::variant<NoDestination, StarDestination,
+                                        RawPlanetDestination, ShipTarget>;
+
+template <>
+struct meta<RawShipDestination> {
+  static constexpr std::string_view tag = "kind";
+  static constexpr auto ids = std::array{"none", "star", "planet", "ship"};
+};
+
+[[nodiscard]] inline RawPlanetId to_raw_planet_id(PlanetId p) noexcept {
+  return {.star = p.star(), .planet = p.planet()};
+}
+
+[[nodiscard]] inline RawOrbitalFrame
+to_raw_orbital_frame(const OrbitalFrame& frame) noexcept {
+  return visit_nothrow(
+      overloaded{
+          [](const DeepSpace& d) -> RawOrbitalFrame { return d; },
+          [](const InStar& s) -> RawOrbitalFrame { return s; },
+          [](const OrbitingPlanet& p) -> RawOrbitalFrame {
+            return RawOrbitingPlanet{to_raw_planet_id(p.planet)};
+          },
+      },
+      frame);
+}
+
+[[nodiscard]] inline OrbitalFrame
+from_raw_orbital_frame(const RawOrbitalFrame& frame) {
+  return std::visit(overloaded{
+                        [](const DeepSpace& d) -> OrbitalFrame { return d; },
+                        [](const InStar& s) -> OrbitalFrame { return s; },
+                        [](const RawOrbitingPlanet& p) -> OrbitalFrame {
+                          return OrbitingPlanet{
+                              PlanetId{p.planet.star, p.planet.planet}};
+                        },
+                    },
+                    frame);
+}
+
+template <>
+struct from<JSON, OrbitalFrame> {
+  template <auto Opts>
+  static void op(OrbitalFrame& out, is_context auto&& ctx, auto&& it,
+                 auto&& end) {
+    RawOrbitalFrame raw{};
+    parse<JSON>::op<Opts>(raw, ctx, it, end);
+    if (!bool(ctx.error)) {
+      out = from_raw_orbital_frame(raw);
+    }
+  }
+};
+
+template <>
+struct to<JSON, OrbitalFrame> {
+  template <auto Opts>
+  static void op(const OrbitalFrame& frame, is_context auto&& ctx, auto&& buf,
+                 auto&& ix) {
+    const RawOrbitalFrame raw = to_raw_orbital_frame(frame);
+    serialize<JSON>::op<Opts>(raw, ctx, buf, ix);
+  }
+};
+
+template <>
+struct from<JSON, ShipLocation> {
+  template <auto Opts>
+  static void op(ShipLocation& out, is_context auto&& ctx, auto&& it,
+                 auto&& end) {
+    RawShipLocation raw{};
+    parse<JSON>::op<Opts>(raw, ctx, it, end);
+    if (bool(ctx.error)) return;
+    out = std::visit(
+        overloaded{
+            [](const Spaceborne& s) -> ShipLocation { return s; },
+            [](const Moored& m) -> ShipLocation { return m; },
+            [](const RawLanded& l) -> ShipLocation {
+              return Landed{.planet = PlanetId{l.planet.star, l.planet.planet},
+                            .sector = l.sector};
+            },
+            [](const Berthed& b) -> ShipLocation { return b; },
+        },
+        raw);
+  }
+};
+
+template <>
+struct to<JSON, ShipLocation> {
+  template <auto Opts>
+  static void op(const ShipLocation& location, is_context auto&& ctx,
+                 auto&& buf, auto&& ix) {
+    const RawShipLocation raw = visit_nothrow(
+        overloaded{
+            [](const Spaceborne& s) -> RawShipLocation { return s; },
+            [](const Moored& m) -> RawShipLocation { return m; },
+            [](const Landed& l) -> RawShipLocation {
+              return RawLanded{.planet = to_raw_planet_id(l.planet),
+                               .sector = l.sector};
+            },
+            [](const Berthed& b) -> RawShipLocation { return b; },
+        },
+        location);
+    serialize<JSON>::op<Opts>(raw, ctx, buf, ix);
+  }
+};
+
+template <>
+struct from<JSON, ShipDestination> {
+  template <auto Opts>
+  static void op(ShipDestination& out, is_context auto&& ctx, auto&& it,
+                 auto&& end) {
+    RawShipDestination raw{};
+    parse<JSON>::op<Opts>(raw, ctx, it, end);
+    if (bool(ctx.error)) return;
+    out = std::visit(
+        overloaded{
+            [](const NoDestination& n) -> ShipDestination { return n; },
+            [](const StarDestination& s) -> ShipDestination { return s; },
+            [](const RawPlanetDestination& p) -> ShipDestination {
+              return PlanetDestination{
+                  PlanetId{p.planet.star, p.planet.planet}};
+            },
+            [](const ShipTarget& t) -> ShipDestination { return t; },
+        },
+        raw);
+  }
+};
+
+template <>
+struct to<JSON, ShipDestination> {
+  template <auto Opts>
+  static void op(const ShipDestination& destination, is_context auto&& ctx,
+                 auto&& buf, auto&& ix) {
+    const RawShipDestination raw = visit_nothrow(
+        overloaded{
+            [](const NoDestination& n) -> RawShipDestination { return n; },
+            [](const StarDestination& s) -> RawShipDestination { return s; },
+            [](const PlanetDestination& p) -> RawShipDestination {
+              return RawPlanetDestination{to_raw_planet_id(p.planet)};
+            },
+            [](const ShipTarget& t) -> RawShipDestination { return t; },
+        },
+        destination);
+    serialize<JSON>::op<Opts>(raw, ctx, buf, ix);
+  }
+};
+
 }  // namespace glz

@@ -25,28 +25,26 @@ struct meta<ship_struct> {
       "number", &T::number, "owner", &T::owner, "governor", &T::governor,
       "name", &T::name, "shipclass", &T::shipclass, "coordinates",
       &T::coordinates, "fuel", &T::fuel, "crew_mass", &T::crew_mass,
-      "carried_mass", &T::carried_mass, "land_coords", &T::land_coords,
-      "destshipno", &T::destshipno, "armor", &T::armor, "size", &T::size,
-      "max_crew", &T::max_crew, "max_resource", &T::max_resource,
-      "max_destruct", &T::max_destruct, "max_fuel", &T::max_fuel, "max_speed",
-      &T::max_speed, "build_type", &T::build_type, "build_cost", &T::build_cost,
-      "base_mass", &T::base_mass, "tech", &T::tech, "complexity",
-      &T::complexity, "destruct", &T::destruct, "resource", &T::resource,
-      "popn", &T::popn, "troops", &T::troops, "crystals", &T::crystals,
-      "special", &T::special, "navigate", &T::navigate, "protect", &T::protect,
-      "mount", &T::mount, "hyper_drive", &T::hyper_drive, "cew", &T::cew,
-      "cew_range", &T::cew_range, "cloak", &T::cloak, "laser", &T::laser,
-      "focus", &T::focus, "fire_laser", &T::fire_laser, "storbits",
-      &T::storbits, "deststar", &T::deststar, "destpnum", &T::destpnum,
-      "pnumorbits", &T::pnumorbits, "whatdest", &T::whatdest, "whatorbits",
-      &T::whatorbits, "damage", &T::damage, "rad", &T::rad, "retaliate",
-      &T::retaliate, "type", &T::type, "speed", &T::speed, "active", &T::active,
-      "alive", &T::alive, "mode", &T::mode, "bombard", &T::bombard, "mounted",
-      &T::mounted, "dock_state", &T::dock_state, "notified", &T::notified,
-      "examined", &T::examined, "on", &T::on, "merchant", &T::merchant, "guns",
-      &T::guns, "primary_battery", &T::primary_battery, "secondary_battery",
-      &T::secondary_battery, "hangar", &T::hangar, "max_hangar",
-      &T::max_hangar);
+      "carried_mass", &T::carried_mass, "land_coords", &T::land_coords, "armor",
+      &T::armor, "size", &T::size, "max_crew", &T::max_crew, "max_resource",
+      &T::max_resource, "max_destruct", &T::max_destruct, "max_fuel",
+      &T::max_fuel, "max_speed", &T::max_speed, "build_type", &T::build_type,
+      "build_cost", &T::build_cost, "base_mass", &T::base_mass, "tech",
+      &T::tech, "complexity", &T::complexity, "destruct", &T::destruct,
+      "resource", &T::resource, "popn", &T::popn, "troops", &T::troops,
+      "crystals", &T::crystals, "special", &T::special, "navigate",
+      &T::navigate, "protect", &T::protect, "mount", &T::mount, "hyper_drive",
+      &T::hyper_drive, "cew", &T::cew, "cew_range", &T::cew_range, "cloak",
+      &T::cloak, "laser", &T::laser, "focus", &T::focus, "fire_laser",
+      &T::fire_laser, "location", &T::location, "destination", &T::destination,
+      "storbits", &T::storbits, "pnumorbits", &T::pnumorbits, "damage",
+      &T::damage, "rad", &T::rad, "retaliate", &T::retaliate, "type", &T::type,
+      "speed", &T::speed, "active", &T::active, "alive", &T::alive, "mode",
+      &T::mode, "bombard", &T::bombard, "mounted", &T::mounted, "notified",
+      &T::notified, "examined", &T::examined, "on", &T::on, "merchant",
+      &T::merchant, "guns", &T::guns, "primary_battery", &T::primary_battery,
+      "secondary_battery", &T::secondary_battery, "hangar", &T::hangar,
+      "max_hangar", &T::max_hangar);
 };
 
 }  // namespace glz
@@ -135,48 +133,60 @@ shipnum_t ShipRepository::count_all_ships() {
 }
 
 std::vector<shipnum_t> ShipRepository::find_in_star_system(starnum_t star_id) {
-  std::string where =
-      "storbits = ? AND whatorbits != ? AND alive = 1 ORDER BY id";
-  std::vector<KeyValue> params{star_id.value,
-                               std::to_underlying(ScopeLevel::LEVEL_UNIV)};
+  const std::string where = "orbit_star = ? AND alive = 1 ORDER BY id";
+  const std::vector<KeyValue> params{star_id.value};
   return to_ship_ids(store.query_ids(table_name, where, params));
 }
 
 std::vector<shipnum_t> ShipRepository::find_in_star(starnum_t star_id) {
-  std::string where =
-      "storbits = ? AND whatorbits = ? AND alive = 1 ORDER BY id";
-  std::vector<KeyValue> params{star_id.value,
-                               std::to_underlying(ScopeLevel::LEVEL_STAR)};
+  const std::string where =
+      "orbit_star = ? AND frame_kind = 'in_star' AND alive = 1 ORDER BY id";
+  const std::vector<KeyValue> params{star_id.value};
   return to_ship_ids(store.query_ids(table_name, where, params));
 }
 
 std::vector<shipnum_t> ShipRepository::find_on_planet(starnum_t star_id,
                                                       planetnum_t planet_id) {
-  std::string where = "storbits = ? AND pnumorbits = ? AND whatorbits = ? AND "
-                      "alive = 1 ORDER BY id";
-  std::vector<KeyValue> params{star_id.value, planet_id.value,
-                               std::to_underlying(ScopeLevel::LEVEL_PLAN)};
+  const std::string where = "orbit_star = ? AND orbit_planet = ? AND "
+                            "location_kind != 'berthed' AND alive = 1 "
+                            "ORDER BY id";
+  const std::vector<KeyValue> params{star_id.value, planet_id.value};
   return to_ship_ids(store.query_ids(table_name, where, params));
 }
 
 std::vector<shipnum_t> ShipRepository::find_in_hangar(shipnum_t carrier_id) {
-  std::string where =
-      "destshipno = ? AND whatorbits = ? AND alive = 1 ORDER BY id";
-  std::vector<KeyValue> params{carrier_id.value,
-                               std::to_underlying(ScopeLevel::LEVEL_SHIP)};
+  const std::string where = "carrier_id = ? AND alive = 1 ORDER BY id";
+  const std::vector<KeyValue> params{carrier_id.value};
   return to_ship_ids(store.query_ids(table_name, where, params));
 }
 
 std::vector<shipnum_t> ShipRepository::find_by_owner(player_t owner_id) {
-  std::string where = "owner = ? AND alive = 1 ORDER BY id";
-  std::vector<KeyValue> params{owner_id.value};
+  const std::string where = "owner = ? AND alive = 1 ORDER BY id";
+  const std::vector<KeyValue> params{owner_id.value};
   return to_ship_ids(store.query_ids(table_name, where, params));
 }
 
 std::vector<shipnum_t> ShipRepository::find_at_scope(ScopeLevel scope) {
-  std::string where = "whatorbits = ? AND alive = 1 ORDER BY id";
-  std::vector<KeyValue> params{static_cast<int>(scope)};
-  return to_ship_ids(store.query_ids(table_name, where, params));
+  std::string_view where;
+  switch (scope) {
+    case ScopeLevel::LEVEL_UNIV:
+      where = "frame_kind = 'deep_space' AND alive = 1 ORDER BY id";
+      break;
+    case ScopeLevel::LEVEL_STAR:
+      where = "frame_kind = 'in_star' AND alive = 1 ORDER BY id";
+      break;
+    case ScopeLevel::LEVEL_PLAN:
+      where = "(frame_kind = 'orbiting_planet' OR location_kind = 'landed') "
+              "AND alive = 1 ORDER BY id";
+      break;
+    case ScopeLevel::LEVEL_SHIP:
+      where = "location_kind = 'berthed' AND alive = 1 ORDER BY id";
+      break;
+  }
+  if (where.empty()) {
+    return {};
+  }
+  return to_ship_ids(store.query_ids(table_name, std::string{where}, {}));
 }
 
 std::vector<shipnum_t> ShipRepository::find_alive() {

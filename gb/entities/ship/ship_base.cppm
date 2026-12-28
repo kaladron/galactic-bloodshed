@@ -58,15 +58,7 @@ void validate_scope_target(ScopeLevel level, std::optional<starnum_t> star,
                            std::optional<planetnum_t> planet,
                            std::optional<shipnum_t> ship,
                            std::string_view context);
-[[nodiscard]] ShipLocation location_from_struct(const ship_struct& data);
-void write_location_to_struct(const ShipLocation& location,
-                              ship_struct& out) noexcept;
 void require_valid_destination(const ShipDestination& destination);
-[[nodiscard]] ShipDestination
-destination_from_struct(const ShipLocation& location, const ship_struct& data);
-void write_destination_to_struct(const ShipLocation& location,
-                                 const ShipDestination& destination,
-                                 ship_struct& out) noexcept;
 
 }  // namespace ship_detail
 
@@ -86,8 +78,15 @@ protected:
   [[nodiscard]] ship_struct to_struct() const {
     ship_struct out = data_;
     ship_detail::ensure_valid_special_data(out.type, out.owner, out.special);
-    ship_detail::write_location_to_struct(location_, out);
-    ship_detail::write_destination_to_struct(location_, destination_, out);
+    out.location = location_;
+    out.destination = destination_;
+    if (const auto* landed = std::get_if<Landed>(&location_)) {
+      out.land_coords = landed->sector;
+    }
+    if (!std::holds_alternative<Berthed>(location_)) {
+      out.storbits = std::nullopt;
+      out.pnumorbits = std::nullopt;
+    }
     return out;
   }
 
@@ -96,19 +95,15 @@ protected:
                                            data_.special);
   }
   explicit Ship(ship_struct in)
-      : data_(std::move(in)),
-        location_(ship_detail::location_from_struct(data_)),
-        destination_(ship_detail::destination_from_struct(location_, data_)) {
+      : data_(std::move(in)), location_(data_.location),
+        destination_(data_.destination) {
     validate_ship_type(data_.type);
     validate_ship_type(data_.build_type, "Ship build_type");
-    if (!std::holds_alternative<Berthed>(location_)) {
-      data_.storbits = std::nullopt;
-      data_.pnumorbits = std::nullopt;
+    if (const auto* landed = std::get_if<Landed>(&location_)) {
+      data_.land_coords = landed->sector;
     }
-    data_.whatdest = ScopeLevel::LEVEL_UNIV;
-    data_.destshipno = std::nullopt;
-    data_.deststar = std::nullopt;
-    data_.destpnum = std::nullopt;
+    data_.location = Spaceborne{DeepSpace{}};
+    data_.destination = NoDestination{};
     if (std::holds_alternative<std::monostate>(data_.special)) {
       ship_detail::ensure_valid_special_data(data_.type, data_.owner,
                                              data_.special);

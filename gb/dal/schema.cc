@@ -81,13 +81,34 @@ void initialize_schema(Database& db) {
     id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id >= 1),
     data TEXT NOT NULL CHECK (json_valid(data)),
     owner INT NOT NULL GENERATED ALWAYS AS (json_extract(data, '$.owner')) STORED,
-    storbits INT GENERATED ALWAYS AS (json_extract(data, '$.storbits')) STORED,
-    pnumorbits INT GENERATED ALWAYS AS (json_extract(data, '$.pnumorbits')) STORED,
-    whatorbits INT GENERATED ALWAYS AS (json_extract(data, '$.whatorbits')) STORED,
-    deststar INT GENERATED ALWAYS AS (json_extract(data, '$.deststar')) STORED,
-    destpnum INT GENERATED ALWAYS AS (json_extract(data, '$.destpnum')) STORED,
-    whatdest INT GENERATED ALWAYS AS (json_extract(data, '$.whatdest')) STORED,
-    destshipno INT GENERATED ALWAYS AS (json_extract(data, '$.destshipno')) STORED,
+    location_kind TEXT NOT NULL GENERATED ALWAYS AS (json_extract(data, '$.location.kind')) STORED,
+    frame_kind TEXT GENERATED ALWAYS AS (json_extract(data, '$.location.frame.kind')) STORED,
+    orbit_star INT GENERATED ALWAYS AS (
+      COALESCE(
+        json_extract(data, '$.location.frame.star'),
+        json_extract(data, '$.location.frame.planet.star'),
+        json_extract(data, '$.location.planet.star'),
+        json_extract(data, '$.storbits')
+      )
+    ) STORED,
+    orbit_planet INT GENERATED ALWAYS AS (
+      COALESCE(
+        json_extract(data, '$.location.frame.planet.planet'),
+        json_extract(data, '$.location.planet.planet'),
+        json_extract(data, '$.pnumorbits')
+      )
+    ) STORED,
+    carrier_id INT GENERATED ALWAYS AS (json_extract(data, '$.location.carrier')) STORED,
+    moored_partner_id INT GENERATED ALWAYS AS (json_extract(data, '$.location.partner')) STORED,
+    dest_kind TEXT NOT NULL GENERATED ALWAYS AS (json_extract(data, '$.destination.kind')) STORED,
+    dest_star INT GENERATED ALWAYS AS (
+      COALESCE(
+        json_extract(data, '$.destination.star'),
+        json_extract(data, '$.destination.planet.star')
+      )
+    ) STORED,
+    dest_planet INT GENERATED ALWAYS AS (json_extract(data, '$.destination.planet.planet')) STORED,
+    dest_ship INT GENERATED ALWAYS AS (json_extract(data, '$.destination.ship')) STORED,
     alive INT GENERATED ALWAYS AS (json_extract(data, '$.alive')) STORED CHECK (alive = 1),
     protect_ship INT GENERATED ALWAYS AS (json_extract(data, '$.protect.ship')) STORED,
     aimed_shipno INT GENERATED ALWAYS AS (json_extract(data, '$.special.shipno')) STORED,
@@ -97,23 +118,37 @@ void initialize_schema(Database& db) {
     mind_who_killed INT GENERATED ALWAYS AS (json_extract(data, '$.special.who_killed')) STORED,
     transport_target_ship INT GENERATED ALWAYS AS (json_extract(data, '$.special.target_ship')) STORED,
     CHECK (
-      (whatorbits = 0 AND storbits IS NULL AND pnumorbits IS NULL) OR
-      (whatorbits = 1 AND storbits IS NOT NULL AND pnumorbits IS NULL) OR
-      (whatorbits = 2 AND storbits IS NOT NULL AND pnumorbits IS NOT NULL) OR
-      (whatorbits = 3 AND destshipno IS NOT NULL)
+      (location_kind IN ('spaceborne', 'moored') AND frame_kind IS NOT NULL AND (
+        (frame_kind = 'deep_space' AND orbit_star IS NULL AND orbit_planet IS NULL) OR
+        (frame_kind = 'in_star' AND orbit_star IS NOT NULL AND orbit_planet IS NULL) OR
+        (frame_kind = 'orbiting_planet' AND orbit_star IS NOT NULL AND orbit_planet IS NOT NULL)
+      ) AND carrier_id IS NULL AND (
+        (location_kind = 'spaceborne' AND moored_partner_id IS NULL) OR
+        (location_kind = 'moored' AND moored_partner_id IS NOT NULL)
+      )) OR
+      (location_kind = 'landed' AND frame_kind IS NULL AND
+       orbit_star IS NOT NULL AND orbit_planet IS NOT NULL AND
+       carrier_id IS NULL AND moored_partner_id IS NULL) OR
+      (location_kind = 'berthed' AND frame_kind IS NULL AND
+       carrier_id IS NOT NULL AND moored_partner_id IS NULL AND
+       (orbit_star IS NOT NULL OR orbit_planet IS NULL))
     ),
     CHECK (
-      (whatdest = 0 AND deststar IS NULL AND destpnum IS NULL AND (whatorbits = 3 OR destshipno IS NULL)) OR
-      (whatdest = 1 AND deststar IS NOT NULL AND destpnum IS NULL) OR
-      (whatdest = 2 AND deststar IS NOT NULL AND destpnum IS NOT NULL) OR
-      (whatdest = 3 AND destshipno IS NOT NULL)
+      (dest_kind = 'none' AND dest_star IS NULL AND dest_planet IS NULL AND dest_ship IS NULL) OR
+      (location_kind = 'spaceborne' AND (
+        (dest_kind = 'star' AND dest_star IS NOT NULL AND dest_planet IS NULL AND dest_ship IS NULL) OR
+        (dest_kind = 'planet' AND dest_star IS NOT NULL AND dest_planet IS NOT NULL AND dest_ship IS NULL) OR
+        (dest_kind = 'ship' AND dest_star IS NULL AND dest_planet IS NULL AND dest_ship IS NOT NULL)
+      ))
     ),
     FOREIGN KEY(owner) REFERENCES tbl_race(id),
-    FOREIGN KEY(storbits) REFERENCES tbl_star(id),
-    FOREIGN KEY(storbits, pnumorbits) REFERENCES tbl_planet(star_id, planet_order),
-    FOREIGN KEY(deststar) REFERENCES tbl_star(id),
-    FOREIGN KEY(deststar, destpnum) REFERENCES tbl_planet(star_id, planet_order),
-    FOREIGN KEY(destshipno) REFERENCES tbl_ship(id),
+    FOREIGN KEY(orbit_star) REFERENCES tbl_star(id),
+    FOREIGN KEY(orbit_star, orbit_planet) REFERENCES tbl_planet(star_id, planet_order),
+    FOREIGN KEY(carrier_id) REFERENCES tbl_ship(id),
+    FOREIGN KEY(moored_partner_id) REFERENCES tbl_ship(id),
+    FOREIGN KEY(dest_star) REFERENCES tbl_star(id),
+    FOREIGN KEY(dest_star, dest_planet) REFERENCES tbl_planet(star_id, planet_order),
+    FOREIGN KEY(dest_ship) REFERENCES tbl_ship(id),
     FOREIGN KEY(protect_ship) REFERENCES tbl_ship(id),
     FOREIGN KEY(aimed_shipno) REFERENCES tbl_ship(id),
     FOREIGN KEY(aimed_snum) REFERENCES tbl_star(id),
@@ -123,8 +158,10 @@ void initialize_schema(Database& db) {
     FOREIGN KEY(transport_target_ship) REFERENCES tbl_ship(id));
 
   CREATE INDEX idx_ship_owner ON tbl_ship(owner);
-  CREATE INDEX idx_ship_orbit ON tbl_ship(storbits, pnumorbits, whatorbits);
-  CREATE INDEX idx_ship_destship ON tbl_ship(destshipno);
+  CREATE INDEX idx_ship_orbit ON tbl_ship(orbit_star, orbit_planet, location_kind, frame_kind);
+  CREATE INDEX idx_ship_carrier ON tbl_ship(carrier_id);
+  CREATE INDEX idx_ship_moored_partner ON tbl_ship(moored_partner_id);
+  CREATE INDEX idx_ship_dest_ship ON tbl_ship(dest_ship);
   CREATE INDEX idx_ship_alive ON tbl_ship(alive);
 
   CREATE TABLE tbl_ship_exam(

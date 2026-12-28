@@ -77,34 +77,50 @@ void test_launch_happy_paths() {
   ctx.assert_dispatch_success(g, "undock #1", 0);
   test::expect_contains(g.out.str(), "undocked");
 
-  // Undocking a unilaterally moored ship must not clear a Spaceborne partner's
-  // ship-following destination or eject a partner berthed inside it.
-  const ShipLocation expected_orbit{
-      Spaceborne{OrbitingPlanet{PlanetId{starnum_t{1}, planetnum_t{1}}}}};
+  // Unilateral exits from a moored pair must throw without breaking the
+  // mooring, leaving `undock` to release both ships symmetrically.
+  const OrbitalFrame planet_frame{
+      OrbitingPlanet{PlanetId{starnum_t{1}, planetnum_t{1}}}};
+  const ShipLocation expected_orbit{Spaceborne{planet_frame}};
   test::expect_true(ctx.em.moor_ships(shipnum_t{1}, partner_id).has_value());
-  ctx.em.mutate_ship(partner_id,
-                     [](Ship& s) { s.set_ship_destination(shipnum_t{1}); });
+  ctx.em.mutate_ship(partner_id, [](Ship& s) {
+    test::expect_throws<std::logic_error>(
+        [&] { s.set_ship_destination(shipnum_t{1}); });
+    test::expect_throws<std::logic_error>(
+        [&] { s.dock_into_carrier(shipnum_t{1}); });
+  });
+  ctx.em.clear_cache();
+  test::expect_eq(ctx.em.peek_ship(1)->moored_ship_id(), partner_id);
+  test::expect_eq(ctx.em.peek_ship(partner_id)->moored_ship_id(), shipnum_t{1});
   ctx.assert_dispatch_success(g, "undock #1", 0);
   ctx.em.clear_cache();
   test::expect_true(ctx.em.peek_ship(1)->location() == expected_orbit);
-  test::expect_true(
-      ctx.em.peek_ship(partner_id)->location() ==
-      ShipLocation{Spaceborne{
-          .frame = OrbitingPlanet{PlanetId{starnum_t{1}, planetnum_t{1}}},
-          .order = ShipTarget{shipnum_t{1}}}});
-  test::expect_true(ctx.em.peek_ship(partner_id)->destination() ==
-                    ShipDestination{ShipTarget{shipnum_t{1}}});
+  test::expect_true(ctx.em.peek_ship(partner_id)->location() == expected_orbit);
 
-  ctx.em.mutate_ship(partner_id, [](Ship& s) { s.clear_destination(); });
-  test::expect_true(ctx.em.moor_ships(shipnum_t{1}, partner_id).has_value());
+  // A synthetic non-reciprocal Moored row fails fast on launch_single_ship
+  // without mutating the Spaceborne partner's active destination.
+  ship_struct stray_raw =
+      ShipPersistence::to_struct(*ShipFactory::create_from_template(
+          ShipType::STYPE_SHUTTLE, pilot_player));
+  stray_raw.governor = governor_t{1};
+  stray_raw.location = Moored{.frame = planet_frame, .partner = partner_id};
+  const shipnum_t stray_id =
+      ctx.em.create_ship(ShipPersistence::from_struct(std::move(stray_raw)))
+          ->number();
   ctx.em.mutate_ship(partner_id,
-                     [](Ship& s) { s.dock_into_carrier(shipnum_t{1}); });
-  ctx.assert_dispatch_success(g, "undock #1", 0);
-  ctx.em.clear_cache();
-  test::expect_true(ctx.em.peek_ship(1)->location() == expected_orbit);
-  test::expect_true(ctx.em.peek_ship(partner_id)->location() ==
-                    ShipLocation{Berthed{shipnum_t{1}}});
-  ctx.em.mutate_ship(partner_id, [](Ship& s) { s.enter_planet_orbit(1, 1); });
+                     [&](Ship& s) { s.set_ship_destination(stray_id); });
+  ctx.em.mutate_ship(stray_id, [&](Ship& s) {
+    test::expect_throws<std::logic_error>(
+        [&] { (void)launch_single_ship(ctx.em, s, pilot_player, false); });
+  });
+  test::expect_eq(ctx.em.peek_ship(stray_id)->moored_ship_id(), partner_id);
+  test::expect_true(ctx.em.peek_ship(partner_id)->destination() ==
+                    ShipDestination{ShipTarget{stray_id}});
+  ctx.em.mutate_ship(partner_id, [](Ship& s) { s.clear_destination(); });
+  {
+    const auto barrier = ctx.em.create_deletion_barrier();
+    ctx.em.delete_ship(stray_id);
+  }
 
   ctx.verify_universe_invariants();
 }

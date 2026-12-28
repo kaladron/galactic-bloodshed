@@ -92,8 +92,7 @@ void test_dock_happy_paths_and_json_presentation() {
   test::expect_true(s2->destination() == ShipDestination{NoDestination{}});
 
   // 2. JSON presentation mode for dock
-  ctx.em.mutate_ship(1, [](Ship& s) { s.undock_from_ship(); });
-  ctx.em.mutate_ship(2, [](Ship& s) { s.undock_from_ship(); });
+  test::expect_true(ctx.em.unmoor_ships(shipnum_t{1}).has_value());
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
   ctx.assert_dispatch_success(g, "dock #1 #2", 0);
@@ -208,8 +207,7 @@ void test_dock_domain_errors() {
   test::expect_contains(g.out.str(), "is already docked.");
 
   // 14. God mode (Deity player 1) allows docking foreign ships together
-  ctx.em.mutate_ship(1, [](Ship& s) { s.undock_from_ship(); });
-  ctx.em.mutate_ship(2, [](Ship& s) { s.undock_from_ship(); });
+  test::expect_true(ctx.em.unmoor_ships(shipnum_t{1}).has_value());
   GameObj god_g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(god_g, 1, 1);
   god_g.set_scope_star(1);
@@ -219,12 +217,8 @@ void test_dock_domain_errors() {
   // 15. Multi-ship filter ('f'): first fighter (#1) is too far away (continues
   // loop), second fighter docks with #2, and third fighter aborts on
   // TargetAlreadyDocked.
-  ctx.em.mutate_ship(3, [](Ship& s) { s.undock_from_ship(); });
-  ctx.em.mutate_ship(2, [](Ship& s) { s.undock_from_ship(); });
-  ctx.em.mutate_ship(1, [](Ship& s) {
-    s.undock_from_ship();
-    s.set_coordinates({500.0, 500.0});
-  });
+  test::expect_true(ctx.em.unmoor_ships(shipnum_t{3}).has_value());
+  ctx.em.mutate_ship(1, [](Ship& s) { s.set_coordinates({500.0, 500.0}); });
   TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
       .owned_by(fleet_owner, 1)
       .named("NearFighter")
@@ -249,8 +243,8 @@ void test_dock_domain_errors() {
     s.enter_star_orbit(1);
     s.set_coordinates({100.0, 200.0});
   });
+  test::expect_true(ctx.em.unmoor_ships(shipnum_t{2}).has_value());
   ctx.em.mutate_ship(2, [](Ship& s) {
-    s.undock_from_ship();
     s.enter_star_orbit(2);
     s.set_coordinates({100.0, 200.0});
   });

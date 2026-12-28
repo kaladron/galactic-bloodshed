@@ -567,7 +567,7 @@ int main() {
     test::expect_contains(
         GB::presentation::format_ship_build_error(docked_res.error()),
         "Undock this ship first.");
-    shuttle->undock_from_ship();
+    shuttle->unmoor_together(*moor_partner);
 
     shuttle->admin_override_damage(50);
     auto damaged_res = build_at_ship(mortal, 1, false, *shuttle);

@@ -17,6 +17,7 @@ import :tweakables;
 
 export class ShipFactory;
 export struct ShipPersistence;
+export class SimulatedShip;
 
 namespace ship_detail {
 
@@ -112,6 +113,7 @@ resolve_launch_frame(const std::optional<OrbitalFrame>& enclosing,
 export class Ship {
   friend class ShipFactory;
   friend struct ShipPersistence;
+  friend class SimulatedShip;
 
 protected:
   ship_struct
@@ -1184,46 +1186,53 @@ public:
     return std::nullopt;
   }
 
-  /// Places the ship into deep space (universe scope), undocking if berthed or
-  /// moored and clearing any planet orbit field.
-  void enter_deep_space() noexcept {
-    enter_spaceborne(DeepSpace{});
+  /// Places the ship into deep space (universe scope), undocking if berthed and
+  /// clearing any planet orbit field. Throws `std::logic_error` if `Moored`.
+  void enter_deep_space() {
+    enter_spaceborne(DeepSpace{}, "enter_deep_space");
   }
 
   /// Places the ship into orbit around its current star system, clearing any
-  /// planet orbit field.
+  /// planet orbit field. Throws `std::logic_error` if `Moored` or without an
+  /// enclosing star system.
   void enter_star_orbit() {
+    require_not_moored("enter_star_orbit");
     const auto star = orbited_star();
     if (!star || *star < 1) {
       throw std::logic_error(
           "enter_star_orbit requires an enclosing star system");
     }
-    enter_spaceborne(InStar{*star});
+    enter_spaceborne(InStar{*star}, "enter_star_orbit");
   }
 
-  /// Places the ship into orbit around the specified star system.
+  /// Places the ship into orbit around the specified star system. Throws
+  /// `std::logic_error` if `Moored`.
   void enter_star_orbit(starnum_t star) {
     if (star < 1) {
       throw std::invalid_argument(
           std::format("enter_star_orbit ({}) must be >= 1", star));
     }
-    enter_spaceborne(InStar{star});
+    enter_spaceborne(InStar{star}, "enter_star_orbit");
   }
 
   /// Places the ship into orbit around the specified planet in its current star
-  /// system.
+  /// system. Throws `std::logic_error` if `Moored`.
   void enter_planet_orbit(planetnum_t planet) {
+    require_not_moored("enter_planet_orbit");
     enter_planet_orbit(orbited_star().value_or(0), planet);
   }
 
   /// Places the ship into orbit around the specified planet in the specified
-  /// star system.
+  /// star system. Throws `std::logic_error` if `Moored`.
   void enter_planet_orbit(starnum_t star, planetnum_t planet) {
-    enter_spaceborne(OrbitingPlanet{PlanetId{star, planet}});
+    enter_spaceborne(OrbitingPlanet{PlanetId{star, planet}},
+                     "enter_planet_orbit");
   }
 
   /// Lands the ship on the specified sector of its currently orbited planet.
+  /// Throws `std::logic_error` if `Moored` or without an enclosing planet.
   void land_on_planet(Coordinates coords) {
+    require_not_moored("land_on_planet");
     const auto pid = orbited_planet_id();
     if (!pid) {
       throw std::logic_error("land_on_planet requires an enclosing planet");
@@ -1232,30 +1241,35 @@ public:
   }
 
   /// Lands the ship on a specific sector of the specified planet surface.
+  /// Throws `std::logic_error` if `Moored`.
   void land_on_planet(starnum_t star, planetnum_t planet, Coordinates coords) {
     const PlanetId pid{star, planet};
+    require_not_moored("land_on_planet");
     location_ = Landed{.planet = pid, .sector = coords};
     data_.land_coords = coords;
     clear_flight_orders();
   }
 
   /// Deploys a carried craft from a landed carrier onto the same planetary
-  /// surface sector and coordinates.
+  /// surface sector and coordinates. Throws `std::logic_error` if `Moored`.
   void land_on_planet(const Ship& carrier) {
     const auto pid = carrier.orbited_planet_id();
     if (!pid) {
       throw std::logic_error(
           "land_on_planet(carrier) requires carrier at a planet");
     }
+    require_not_moored("land_on_planet");
     set_coordinates(carrier.coordinates());
     land_on_planet(pid->star(), pid->planet(), carrier.land_coords());
   }
 
-  /// Berths the ship inside a carrier ship's hangar.
+  /// Berths the ship inside a carrier ship's hangar. Throws `std::logic_error`
+  /// if `Moored`.
   void dock_into_carrier(shipnum_t carrier) {
     if (carrier < 1) {
       throw std::invalid_argument("dock_into_carrier requires carrier >= 1");
     }
+    require_not_moored("dock_into_carrier");
     location_ = Berthed{.carrier = carrier};
     clear_flight_orders();
   }
@@ -1296,16 +1310,7 @@ public:
   /// `Spaceborne`, and occupy the same `OrbitalFrame`; otherwise throws
   /// without mutating either ship.
   void moor_together(Ship& other) {
-    if (this == &other) {
-      throw std::logic_error("Cannot moor a ship to itself");
-    }
-    if (number() < 1 || other.number() < 1) {
-      throw std::invalid_argument(
-          "moor_together requires positive ship IDs on both ships");
-    }
-    if (number() == other.number()) {
-      throw std::logic_error("Cannot moor two ships with the same ship ID");
-    }
+    require_distinct_numbered_partner(other, "moor_together");
     const auto* self_space = std::get_if<Spaceborne>(&location_);
     const auto* other_space = std::get_if<Spaceborne>(&other.location_);
     if (self_space == nullptr || other_space == nullptr) {
@@ -1319,6 +1324,34 @@ public:
     const OrbitalFrame frame = self_space->frame;
     dock_with_ship(frame, other.number());
     other.dock_with_ship(frame, number());
+  }
+
+  /// Symmetrically unmoors this ship and `other` back into their shared orbital
+  /// frame, leaving both `Spaceborne` with `NoDestination`. Both ships must be
+  /// distinct, have positive ship IDs, and be mutually `Moored` to each other
+  /// in the same `OrbitalFrame`; otherwise throws without mutating either ship.
+  void unmoor_together(Ship& other) {
+    require_distinct_numbered_partner(other, "unmoor_together");
+    const auto* self_moored = std::get_if<Moored>(&location_);
+    const auto* other_moored = std::get_if<Moored>(&other.location_);
+    if (self_moored == nullptr || other_moored == nullptr) {
+      throw std::logic_error(
+          "unmoor_together requires both ships to be moored");
+    }
+    if (self_moored->partner != other.number() ||
+        other_moored->partner != number()) {
+      throw std::logic_error(
+          "unmoor_together requires both ships to be moored to each other");
+    }
+    if (self_moored->frame != other_moored->frame) {
+      throw std::logic_error(
+          "unmoor_together requires both ships to share an orbital frame");
+    }
+    const OrbitalFrame frame = self_moored->frame;
+    location_ = Spaceborne{frame};
+    clear_flight_orders();
+    other.location_ = Spaceborne{frame};
+    other.clear_flight_orders();
   }
 
   /// Whether the ship has an active navigation destination (star, planet, or
@@ -1342,9 +1375,9 @@ public:
   }
 
   /// Clears any active navigation destination and any active hyperdrive jump
-  /// order. Unmoors if spaceborne-moored; no-op when `Berthed` or `Landed`.
+  /// order. No-op when not `Spaceborne` (does not unmoor `Moored` ships).
   void clear_destination() noexcept {
-    auto* spaceborne = release_destination_dock();
+    auto* spaceborne = std::get_if<Spaceborne>(&location_);
     if (spaceborne == nullptr) return;
     if (!std::holds_alternative<NavigateCourse>(spaceborne->order)) {
       spaceborne->order = NoDestination{};
@@ -1355,18 +1388,21 @@ public:
   /// Sets the navigation destination from a `ShipDestination`, clearing any
   /// active automated navigation course for non-empty destinations and
   /// disabling any active hyperdrive jump order for `NoDestination` or
-  /// `ShipTarget`. Validates positive target IDs before mutating; unmoors if
-  /// moored; no-op when `Berthed` or `Landed`.
+  /// `ShipTarget`. Validates positive target IDs before mutating.
+  /// `NoDestination` is a no-op when not `Spaceborne` (matching
+  /// `clear_destination()`); non-empty destinations require a `Spaceborne`
+  /// ship and throw `std::logic_error` on `Moored`, `Berthed`, or `Landed`
+  /// ships without mutating state.
   void set_destination(ShipDestination dest) {
     ship_detail::require_valid_destination(dest);
-    auto* spaceborne = release_destination_dock();
-    if (spaceborne == nullptr) return;
     if (std::holds_alternative<NoDestination>(dest)) {
-      if (!std::holds_alternative<NavigateCourse>(spaceborne->order)) {
-        spaceborne->order = NoDestination{};
-      }
-      data_.hyper_drive.on = false;
+      clear_destination();
       return;
+    }
+    require_not_moored("set_destination");
+    auto* spaceborne = std::get_if<Spaceborne>(&location_);
+    if (spaceborne == nullptr) {
+      throw std::logic_error("set_destination requires a spaceborne ship");
     }
     spaceborne->order = visit_nothrow(
         [](const auto& target) -> FlightOrder { return target; }, dest);
@@ -1376,20 +1412,19 @@ public:
   }
 
   /// Sets navigation destination to a star system, clearing any planet or ship
-  /// destination. Unmoors if moored; no-op when `Berthed` or `Landed`.
+  /// destination. Requires a `Spaceborne` ship.
   void set_star_destination(starnum_t star) {
     set_destination(StarDestination{star});
   }
 
   /// Sets navigation destination to a planet, clearing any ship destination.
-  /// Unmoors if moored; no-op when `Berthed` or `Landed`.
+  /// Requires a `Spaceborne` ship.
   void set_planet_destination(starnum_t star, planetnum_t planet) {
     set_destination(PlanetDestination{PlanetId{star, planet}});
   }
 
   /// Sets navigation destination to follow or intercept another ship, disabling
-  /// any active hyperdrive jump order. Unmoors if moored; no-op when `Berthed`
-  /// or `Landed`.
+  /// any active hyperdrive jump order. Requires a `Spaceborne` ship.
   void set_ship_destination(shipnum_t target_ship) {
     set_destination(ShipTarget{target_ship});
   }
@@ -1489,45 +1524,34 @@ public:
            static_cast<double>(segments);
   }
 
-  /// Undocks a moored (or otherwise unberthed) ship into space in its own
-  /// orbital frame. `Berthed` ships carry no cached orbit; call
-  /// `undock_into_frame()` or `launch_from_carrier_to_orbit()` instead.
-  void undock_from_ship() {
-    const auto frame = unberthed_frame(location_);
-    if (!frame) {
-      throw std::logic_error(
-          "undock_from_ship requires an unberthed ship; supply the carrier's "
-          "orbital frame via undock_into_frame or "
-          "launch_from_carrier_to_orbit");
-    }
-    launch_into_frame(*frame);
-  }
-
   /// Undocks or launches the ship (including a `Berthed` ship) into an
   /// explicit validated `OrbitalFrame`, clearing any active destination and
-  /// disabling hyperdrive.
+  /// disabling hyperdrive. Throws `std::logic_error` if `Moored`; use
+  /// `unmoor_together()` instead.
   void undock_into_frame(OrbitalFrame frame) {
     ship_detail::require_valid_frame(frame);
-    launch_into_frame(frame);
+    launch_into_frame(frame, "undock_into_frame");
   }
 
   /// Launches the ship into orbit or deep space, clearing any active
-  /// destination.
+  /// destination. Throws `std::logic_error` if `Moored`.
   void launch_to_orbit(ScopeLevel orbit_level = ScopeLevel::LEVEL_PLAN) {
-    launch_into_frame(
-        resolve_launch_frame(unberthed_frame(location_), orbit_level));
+    const OrbitalFrame frame =
+        resolve_launch_frame(unberthed_frame(location_), orbit_level);
+    launch_into_frame(frame, "launch_to_orbit");
   }
 
   /// Launches a ship into an unberthed carrier's orbital scope, synchronizing
-  /// orbital coordinates.
+  /// orbital coordinates. Throws `std::logic_error` if `Moored`.
   void launch_from_carrier_to_orbit(const Ship& carrier) {
     const auto frame = unberthed_frame(carrier.location());
     if (!frame) {
       throw std::logic_error(
           "launch_from_carrier_to_orbit requires an unberthed carrier");
     }
+    require_not_moored("launch_from_carrier_to_orbit");
     set_coordinates(carrier.coordinates());
-    launch_into_frame(*frame);
+    launch_into_frame(*frame, "launch_from_carrier_to_orbit");
   }
 
   /// \brief Returns true if a craft of the given physical size can fit inside
@@ -2371,7 +2395,44 @@ private:
     clear_flight_orders();
   }
 
-  void enter_spaceborne(OrbitalFrame frame) noexcept {
+  void require_not_moored(std::string_view operation) const {
+    if (std::holds_alternative<Moored>(location_)) {
+      throw std::logic_error(
+          std::format("{} cannot unilaterally unmoor a moored ship; use "
+                      "unmoor_together first",
+                      operation));
+    }
+  }
+
+  void require_distinct_numbered_partner(const Ship& other,
+                                         std::string_view operation) const {
+    if (this == &other) {
+      throw std::logic_error(
+          std::format("{} cannot target the same ship instance", operation));
+    }
+    if (number() < 1 || other.number() < 1) {
+      throw std::invalid_argument(std::format(
+          "{} requires positive ship IDs on both ships", operation));
+    }
+    if (number() == other.number()) {
+      throw std::logic_error(std::format(
+          "{} cannot target two ships with the same ship ID", operation));
+    }
+  }
+
+  void detach_simulated_mooring() {
+    const auto* moored = std::get_if<Moored>(&location_);
+    if (moored == nullptr) {
+      throw std::logic_error(
+          "release_simulated_mooring requires a moored ship");
+    }
+    const OrbitalFrame frame = moored->frame;
+    location_ = Spaceborne{frame};
+    clear_flight_orders();
+  }
+
+  void enter_spaceborne(OrbitalFrame frame, std::string_view operation) {
+    require_not_moored(operation);
     if (auto* spaceborne = std::get_if<Spaceborne>(&location_)) {
       spaceborne->frame = frame;
       return;
@@ -2380,21 +2441,10 @@ private:
     clear_flight_orders();
   }
 
-  void launch_into_frame(OrbitalFrame frame) noexcept {
+  void launch_into_frame(OrbitalFrame frame, std::string_view operation) {
+    require_not_moored(operation);
     location_ = Spaceborne{frame};
     clear_flight_orders();
-  }
-
-  [[nodiscard]] Spaceborne* release_destination_dock() noexcept {
-    if (auto* spaceborne = std::get_if<Spaceborne>(&location_)) {
-      return spaceborne;
-    }
-    if (const auto* moored = std::get_if<Moored>(&location_)) {
-      const OrbitalFrame frame = moored->frame;
-      location_ = Spaceborne{frame};
-      return std::get_if<Spaceborne>(&location_);
-    }
-    return nullptr;
   }
 
   void validate_numeric_invariants() const;

@@ -1235,7 +1235,7 @@ execute_planet_cargo_transfer(EntityManager& em, Ship& s, player_t player,
 }
 
 std::expected<ShipDockingStatus, ShipDockingError>
-validate_ship_docking(EntityManager& em, Ship& s, player_t player,
+validate_ship_docking(EntityManager& em, const Ship& s, player_t player,
                       ScopeLevel scope_level, starnum_t snum,
                       planetnum_t pnum) {
   if (!s.active()) {
@@ -1252,7 +1252,6 @@ validate_ship_docking(EntityManager& em, Ship& s, player_t player,
       if (require_reciprocal) {
         const auto* s2_moored = std::get_if<Moored>(&s2.location());
         if (s2_moored == nullptr || s2_moored->partner != s.number()) {
-          s.undock_from_ship();
           outcome = std::unexpected(ShipDockingError{
               .reason = ShipDockingErrorReason::TargetNotDocked,
               .ship_display = std::format("{}", s),
@@ -1271,11 +1270,15 @@ validate_ship_docking(EntityManager& em, Ship& s, player_t player,
         return;
       }
       outcome = ShipDockingStatus{
-          .is_docked_to_ship = true,
-          .is_different_owner = (s2.owner() != player),
           .ship_display = std::format("{}", s),
-          .target_ship_display = std::format("{}", s2),
-          .target_owner = s2.owner(),
+          .target =
+              ShipDockingTarget{
+                  .host_id = host_id,
+                  .target_ship_display = std::format("{}", s2),
+                  .foreign_owner = (s2.owner() != player)
+                                       ? std::optional<player_t>{s2.owner()}
+                                       : std::nullopt,
+              },
       };
     });
     if (!outcome) {
@@ -1305,10 +1308,8 @@ validate_ship_docking(EntityManager& em, Ship& s, player_t player,
               });
             }
             return ShipDockingStatus{
-                .is_docked_to_ship = false,
-                .is_different_owner = false,
                 .ship_display = std::format("{}", s),
-                .land_coords = landed.sector,
+                .target = LandedDockingTarget{.land_coords = landed.sector},
             };
           },
           [&](const Berthed& berthed) {
@@ -1607,12 +1608,7 @@ undock_moored_ship(EntityManager& em, Ship& s, const shipnum_t partner_id,
 
   const std::string s_str = std::format("{}", s);
   const std::string s2_str = std::format("{}", *s2_peek);
-  s.undock_from_ship();
-  em.mutate_ship(partner_id, [&](Ship& s2) {
-    if (s2.moored_ship_id() == s.number()) {
-      s2.undock_from_ship();
-    }
-  });
+  em.mutate_ship(partner_id, [&](Ship& s2) { s.unmoor_together(s2); });
 
   return LaunchShipResult{
       .mode = LaunchMode::UndockedFromShip,

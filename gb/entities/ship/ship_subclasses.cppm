@@ -694,6 +694,12 @@ public:
     const auto max_cap = static_cast<double>(max_fuel_capacity());
     data_.fuel = std::clamp(fuel, 0.0, max_cap);
   }
+
+  /// \brief Releases a detached `Moored` simulation clone into its enclosing
+  /// orbital frame without requiring a live partner `Ship` reference.
+  void release_simulated_mooring() {
+    detach_simulated_mooring();
+  }
 };
 
 static_assert(sizeof(AutonomousShip) == sizeof(Ship));

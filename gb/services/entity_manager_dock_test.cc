@@ -305,29 +305,47 @@ void test_moor_and_unmoor_ships() {
   test::expect_true(s2_after->destination() ==
                     ShipDestination{NoDestination{}});
 
-  // Unmooring a unilaterally moored ship must not clear a Spaceborne partner's
-  // ship-following destination or eject a partner berthed inside it.
+  // Unmooring an already-spaceborne ship returns UndockError::NotDocked.
+  const auto already_free = em.unmoor_ships(s1_id);
+  test::expect_false(already_free.has_value());
+  test::expect_eq(already_free.error(), UndockError::NotDocked);
+
+  // Unilateral exits from Moored throw without breaking the mooring.
   test::expect_true(em.moor_ships(s1_id, s2_id).has_value());
-  em.mutate_ship(s2_id, [&](Ship& s) { s.set_ship_destination(s1_id); });
-  test::expect_true(em.unmoor_ships(s1_id).has_value());
+  em.mutate_ship(s2_id, [&](Ship& s) {
+    test::expect_throws<std::logic_error>(
+        [&] { s.set_ship_destination(s1_id); });
+    test::expect_throws<std::logic_error>([&] { s.dock_into_carrier(s1_id); });
+  });
   em.clear_cache();
-  test::expect_true(em.peek_ship(s1_id)->location() ==
-                    ShipLocation{Spaceborne{InStar{starnum_t{1}}}});
+  test::expect_eq(em.peek_ship(s1_id)->moored_ship_id(), s2_id);
+  test::expect_eq(em.peek_ship(s2_id)->moored_ship_id(), s1_id);
+  test::expect_true(em.unmoor_ships(s1_id).has_value());
+
+  // Unmooring a synthetic non-reciprocal Moored row fails fast without
+  // mutating a Spaceborne (ShipTarget) or Berthed partner.
+  ship_struct stray_raw = ShipPersistence::to_struct(
+      *ShipFactory::create_from_template(ShipType::STYPE_CARRIER, player_t{1}));
+  stray_raw.location = Moored{.frame = InStar{starnum_t{1}}, .partner = s2_id};
+  const shipnum_t stray_id =
+      em.create_ship(ShipPersistence::from_struct(std::move(stray_raw)))
+          ->number();
+  em.mutate_ship(s2_id, [&](Ship& s) { s.set_ship_destination(stray_id); });
+  test::expect_throws<std::logic_error>(
+      [&] { (void)em.unmoor_ships(stray_id); });
+  em.clear_cache();
+  test::expect_eq(em.peek_ship(stray_id)->moored_ship_id(), s2_id);
   test::expect_true(em.peek_ship(s2_id)->location() ==
                     ShipLocation{Spaceborne{.frame = InStar{starnum_t{1}},
-                                            .order = ShipTarget{s1_id}}});
-  test::expect_true(em.peek_ship(s2_id)->destination() ==
-                    ShipDestination{ShipTarget{s1_id}});
+                                            .order = ShipTarget{stray_id}}});
 
-  em.mutate_ship(s2_id, [](Ship& s) { s.clear_destination(); });
-  test::expect_true(em.moor_ships(s1_id, s2_id).has_value());
-  em.mutate_ship(s2_id, [&](Ship& s) { s.dock_into_carrier(s1_id); });
-  test::expect_true(em.unmoor_ships(s1_id).has_value());
+  em.mutate_ship(s2_id, [&](Ship& s) { s.dock_into_carrier(stray_id); });
+  test::expect_throws<std::logic_error>(
+      [&] { (void)em.unmoor_ships(stray_id); });
   em.clear_cache();
-  test::expect_true(em.peek_ship(s1_id)->location() ==
-                    ShipLocation{Spaceborne{InStar{starnum_t{1}}}});
+  test::expect_eq(em.peek_ship(stray_id)->moored_ship_id(), s2_id);
   test::expect_true(em.peek_ship(s2_id)->location() ==
-                    ShipLocation{Berthed{s1_id}});
+                    ShipLocation{Berthed{stray_id}});
 }
 
 void test_kill_ship_carrier_and_child_accounting() {

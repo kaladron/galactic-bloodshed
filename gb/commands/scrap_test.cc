@@ -347,22 +347,35 @@ void test_scrap_domain_errors() {
   ctx.assert_dispatch_rejected(g, "scrap #2");
   test::expect_contains(g.out.str(), "no crew");
 
-  // Restore crew, break reciprocal docking on carrier #1 -> OtherShipNotDocked
-  // (and verify AP is NOT deducted!)
+  // Restore crew, then test a synthetic non-reciprocal Moored ship against a
+  // partner moored elsewhere and then free -> OtherShipNotDocked (0 AP spent).
   const ap_t ap_before = ctx.em.peek_star(1)->AP(scrap_player);
+  const shipnum_t host_id = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
+                                .owned_by(scrap_player, governor_t{1})
+                                .in_star_orbit(1)
+                                .build();
   const shipnum_t decoy_id = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
                                  .owned_by(scrap_player, governor_t{1})
                                  .in_star_orbit(1)
                                  .build();
+  auto stray_template =
+      ShipFactory::create_from_template(ShipType::STYPE_FIGHTER, scrap_player);
+  stray_template->set_governor(governor_t{1});
+  stray_template->admin_override_popn(5);
+  ship_struct stray_raw = ShipPersistence::to_struct(*stray_template);
+  stray_raw.location =
+      Moored{.frame = InStar{starnum_t{1}}, .partner = host_id};
+  const shipnum_t stray_id =
+      ctx.em.create_ship(ShipPersistence::from_struct(std::move(stray_raw)))
+          ->number();
   ctx.em.mutate_ship(2, [](Ship& s) { s.admin_override_popn(5); });
-  ctx.em.mutate_ship(1, [](Ship& s) { s.undock_from_ship(); });
-  test::expect_true(ctx.em.moor_ships(shipnum_t{1}, decoy_id).has_value());
+  test::expect_true(ctx.em.moor_ships(host_id, decoy_id).has_value());
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, "scrap #2");
+  ctx.assert_dispatch_rejected(g, std::format("scrap #{}", stray_id.value));
   test::expect_contains(g.out.str(), "Warning, other ship not docked..");
-  test::expect_true(ctx.em.unmoor_ships(shipnum_t{1}).has_value());
+  test::expect_true(ctx.em.unmoor_ships(host_id).has_value());
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, "scrap #2");
+  ctx.assert_dispatch_rejected(g, std::format("scrap #{}", stray_id.value));
   test::expect_contains(g.out.str(), "Warning, other ship not docked..");
   test::expect_eq(ctx.em.peek_star(1)->AP(scrap_player), ap_before);
 

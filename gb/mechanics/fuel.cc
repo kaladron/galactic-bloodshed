@@ -161,7 +161,7 @@ std::tuple<bool, segments_t> do_trip(const Place& tmpdest,
             return true;
           },
           [&](const Moored&) {
-            tmpship.undock_from_ship();
+            tmpship.release_simulated_mooring();
             return true;
           },
           [](const Spaceborne&) { return true; },

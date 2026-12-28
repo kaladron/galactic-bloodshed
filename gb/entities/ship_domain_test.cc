@@ -1215,12 +1215,106 @@ void test_ship_location_transitions() {
   test::expect_eq(test::require_value(ship.moored_ship_id()), other_ship_no);
   test::expect_eq(test::require_value(ship.docked_host_id()), other_ship_no);
 
-  // Undock from spaceborne ship
-  ship.undock_from_ship();
-  partner.undock_from_ship();
+  // Unilateral exits from Moored throw without mutating location or coords;
+  // clear_destination() / NoDestination remain Moored no-ops.
+  const ShipLocation moored_loc{
+      Moored{.frame = OrbitingPlanet{home_planet}, .partner = other_ship_no}};
+  const UniverseCoordinates moored_coords{12.0, 34.0};
+  ship.set_coordinates(moored_coords);
+  auto landed_carrier =
+      ShipFactory::create_from_template(ShipType::STYPE_CARRIER, 1);
+  landed_carrier->set_number(carrier_no);
+  landed_carrier->set_coordinates({99.0, 88.0});
+  landed_carrier->land_on_planet(home_planet.star(), home_planet.planet(),
+                                 Coordinates{1, 2});
+  test::expect_throws<std::logic_error>([&] { ship.enter_deep_space(); });
+  test::expect_throws<std::logic_error>([&] { ship.enter_star_orbit(); });
+  test::expect_throws<std::logic_error>(
+      [&] { ship.enter_star_orbit(home_planet.star()); });
+  test::expect_throws<std::logic_error>(
+      [&] { ship.enter_planet_orbit(home_planet.planet()); });
+  test::expect_throws<std::logic_error>([&] {
+    ship.enter_planet_orbit(home_planet.star(), home_planet.planet());
+  });
+  test::expect_throws<std::logic_error>(
+      [&] { ship.land_on_planet(Coordinates{0, 0}); });
+  test::expect_throws<std::logic_error>([&] {
+    ship.land_on_planet(home_planet.star(), home_planet.planet(),
+                        Coordinates{0, 0});
+  });
+  test::expect_throws<std::logic_error>(
+      [&] { ship.land_on_planet(*landed_carrier); });
+  test::expect_throws<std::logic_error>(
+      [&] { ship.dock_into_carrier(carrier_no); });
+  test::expect_throws<std::logic_error>(
+      [&] { ship.dock_into_carrier(*landed_carrier); });
+  test::expect_throws<std::logic_error>(
+      [&] { ship.undock_into_frame(DeepSpace{}); });
+  test::expect_throws<std::logic_error>(
+      [&] { ship.launch_to_orbit(ScopeLevel::LEVEL_UNIV); });
+  test::expect_throws<std::logic_error>(
+      [&] { ship.launch_from_carrier_to_orbit(*landed_carrier); });
+  test::expect_throws<std::logic_error>(
+      [&] { ship.set_star_destination(home_planet.star()); });
+  test::expect_throws<std::logic_error>([&] {
+    ship.set_planet_destination(home_planet.star(), home_planet.planet());
+  });
+  test::expect_throws<std::logic_error>(
+      [&] { ship.set_ship_destination(carrier_no); });
+  ship.clear_destination();
+  ship.set_destination(NoDestination{});
+  test::expect_true(ship.location() == moored_loc);
+  test::expect_eq(ship.coordinates(), moored_coords);
+
+  // unmoor_together rejects self, zero/duplicate IDs, non-moored, and
+  // non-reciprocal or mismatched-frame pairs without mutating either ship.
+  auto unnumbered =
+      ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, 1);
+  auto dup_id = ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, 1);
+  dup_id->set_number(ship.number());
+  test::expect_throws<std::logic_error>([&] { ship.unmoor_together(ship); });
+  test::expect_throws<std::invalid_argument>(
+      [&] { ship.unmoor_together(*unnumbered); });
+  test::expect_throws<std::invalid_argument>(
+      [&] { unnumbered->unmoor_together(ship); });
+  test::expect_throws<std::logic_error>([&] { ship.unmoor_together(*dup_id); });
+  test::expect_throws<std::logic_error>(
+      [&] { ship.unmoor_together(*landed_carrier); });
+  test::expect_throws<std::logic_error>(
+      [&] { landed_carrier->unmoor_together(ship); });
+  ship_struct wrong_partner_raw = ShipPersistence::to_struct(partner);
+  wrong_partner_raw.location =
+      Moored{.frame = OrbitingPlanet{home_planet}, .partner = shipnum_t{123}};
+  auto wrong_partner =
+      ShipPersistence::from_struct(std::move(wrong_partner_raw));
+  test::expect_throws<std::logic_error>(
+      [&] { ship.unmoor_together(*wrong_partner); });
+  test::expect_throws<std::logic_error>(
+      [&] { wrong_partner->unmoor_together(ship); });
+  ship_struct wrong_frame_raw = ShipPersistence::to_struct(partner);
+  wrong_frame_raw.location =
+      Moored{.frame = DeepSpace{}, .partner = ship.number()};
+  auto wrong_frame = ShipPersistence::from_struct(std::move(wrong_frame_raw));
+  test::expect_throws<std::logic_error>(
+      [&] { ship.unmoor_together(*wrong_frame); });
+  test::expect_true(ship.location() == moored_loc);
+  test::expect_eq(partner.moored_ship_id(), ship.number());
+
+  // SimulatedShip can release its detached mooring without a partner reference.
+  SimulatedShip sim_moored{ship};
+  sim_moored.release_simulated_mooring();
+  test::expect_true(sim_moored.location() ==
+                    ShipLocation{Spaceborne{OrbitingPlanet{home_planet}}});
+  test::expect_throws<std::logic_error>(
+      [&] { sim_moored.release_simulated_mooring(); });
+
+  // Symmetrically unmoor the pair back to their shared orbital frame.
+  ship.unmoor_together(partner);
   test::expect_true(std::holds_alternative<Spaceborne>(ship.location()));
   test::expect_false(std::holds_alternative<Landed>(ship.location()));
   test::expect_true(ship.location() ==
+                    ShipLocation{Spaceborne{OrbitingPlanet{home_planet}}});
+  test::expect_true(partner.location() ==
                     ShipLocation{Spaceborne{OrbitingPlanet{home_planet}}});
   test::expect_eq(ship.orbited_planet_id(), home_planet);
   test::expect_false(ship.docked_host_id().has_value());
@@ -1292,6 +1386,9 @@ void test_ship_location_transitions() {
     static_assert(!requires(const SS& s) { s.destination; });
     static_assert(!requires(const SS& s) { s.navigate; });
     static_assert(!requires(S& a, shipnum_t id) { a.dock_with_ship(id); });
+    static_assert(!requires(S& a) { a.undock_from_ship(); });
+    static_assert(!requires(S& a) { a.detach_simulated_mooring(); });
+    static_assert(!requires(S& a) { a.release_simulated_mooring(); });
     static_assert(!requires(S& a) { a.land_on_planet(); });
     static_assert(
         !requires(S& a) { a.land_on_planet(starnum_t{1}, planetnum_t{1}); });
@@ -1339,7 +1436,7 @@ void test_ship_location_transitions() {
   test::expect_throws<std::logic_error>([&] { ship.moor_together(partner); });
   check_round_trip(
       Moored{.frame = InStar{home_planet.star()}, .partner = other_ship_no});
-  partner.undock_from_ship();
+  ship.unmoor_together(partner);
   ship.land_on_planet(home_planet.star(), home_planet.planet(),
                       Coordinates{4, 5});
   check_round_trip(Landed{.planet = home_planet, .sector = Coordinates{4, 5}});
@@ -1424,20 +1521,28 @@ void test_ship_location_transitions() {
   test::expect_throws<std::invalid_argument>(
       [&] { ship.set_ship_destination(shipnum_t{0}); });
   test::expect_true(std::holds_alternative<Moored>(ship.location()));
-  ship.undock_from_ship();
-  partner.undock_from_ship();
+  ship.unmoor_together(partner);
 
-  // Landed and Berthed ships carry NoDestination and ignore destination writes
+  // Landed and Berthed ships carry NoDestination, keep clear_destination() /
+  // NoDestination as no-ops, and reject non-empty destination writes.
   ship.land_on_planet(home_planet.star(), home_planet.planet(),
                       Coordinates{4, 5});
   check_dest_round_trip(NoDestination{});
-  ship.set_star_destination(starnum_t{2});
+  test::expect_throws<std::logic_error>(
+      [&] { ship.set_star_destination(starnum_t{2}); });
+  ship.clear_destination();
+  ship.set_destination(NoDestination{});
   test::expect_true(std::holds_alternative<Landed>(ship.location()));
   test::expect_true(ship.destination() == ShipDestination{NoDestination{}});
   test::expect_false(ship.has_destination());
   test::expect_false(ship.has_celestial_destination());
   partner.set_star_destination(starnum_t{3});
   ship.dock_into_carrier(partner);
+  test::expect_throws<std::logic_error>([&] {
+    ship.set_planet_destination(home_planet.star(), home_planet.planet());
+  });
+  ship.clear_destination();
+  ship.set_destination(NoDestination{});
   check_dest_round_trip(NoDestination{});
   test::expect_false(ship.has_destination());
   test::expect_false(ship.has_celestial_destination());
@@ -2835,22 +2940,19 @@ void test_orbital_and_destination_transitions() {
   test::expect_eq(s.navigation_course(), std::nullopt);
   test::expect_false(s.engage_hyperdrive());
   test::expect_false(s.set_navigation_course(bearing_t{60}, 2));
-  s.undock_from_ship();
-  carrier.undock_from_ship();
+  s.unmoor_together(carrier);
   test::expect_true(s.engage_hyperdrive());
   s.moor_together(carrier);
   test::expect_false(s.hyper_drive().on);
   test::expect_false(carrier.hyper_drive().on);
   test::expect_false(s.engage_hyperdrive());
-  s.undock_from_ship();
-  carrier.undock_from_ship();
+  s.unmoor_together(carrier);
   test::expect_false(s.hyper_drive().on);
 
-  // Undocking a berthed ship requires an explicit frame (no cached orbit)
+  // Undocking a berthed ship requires an explicit validated frame
   s.dock_into_carrier(carrier);
   test::expect_true(s.location() == ShipLocation{Berthed{shipnum_t{99}}});
   test::expect_eq(s.scope_move_distance(), 0.0);
-  test::expect_throws<std::logic_error>([&] { s.undock_from_ship(); });
   test::expect_throws<std::invalid_argument>(
       [&] { s.undock_into_frame(InStar{starnum_t{0}}); });
   auto nested_carrier =
@@ -4600,7 +4702,7 @@ void test_shuttle_and_nvi_invariants() {
   });
   test::expect_eq(factory->blueprint().build_type, ShipType::STYPE_FIGHTER);
 
-  // Destination setters preserve carrier berth and unmoor space-moored ships
+  // Non-empty destination setters reject Moored and Berthed ships
   shuttle->set_number(shipnum_t{11});
   shuttle->enter_star_orbit(1);
   auto moor_partner =
@@ -4608,12 +4710,16 @@ void test_shuttle_and_nvi_invariants() {
   moor_partner->set_number(shipnum_t{77});
   moor_partner->enter_star_orbit(1);
   shuttle->moor_together(*moor_partner);
+  test::expect_throws<std::logic_error>(
+      [&] { shuttle->set_star_destination(2); });
+  test::expect_true(std::holds_alternative<Moored>(shuttle->location()));
+  shuttle->unmoor_together(*moor_partner);
   shuttle->set_star_destination(2);
-  test::expect_true(std::holds_alternative<Spaceborne>(shuttle->location()));
   test::expect_true(shuttle->destination() ==
                     ShipDestination{StarDestination{2}});
   shuttle->dock_into_carrier(shipnum_t{99});
-  shuttle->set_planet_destination(2, 1);
+  test::expect_throws<std::logic_error>(
+      [&] { shuttle->set_planet_destination(2, 1); });
   test::expect_true(shuttle->location() ==
                     ShipLocation{Berthed{shipnum_t{99}}});
   test::expect_eq(shuttle->carrier_id(), shipnum_t{99});
@@ -4623,10 +4729,11 @@ void test_shuttle_and_nvi_invariants() {
 struct ExternalShipSubclassProbe : Ship {
   template <typename S>
   static consteval bool lacks_removed_helpers() {
-    return !requires { &S::calculate_hull_size; } &&
-           !requires { &S::sanitize_non_negative_double; } &&
-           !requires { &S::ensure_valid_special_data; } &&
-           !requires { &S::clamp_weapon_power; };
+    return !requires { &S::calculate_hull_size; } && !requires {
+      &S::sanitize_non_negative_double;
+    } && !requires { &S::ensure_valid_special_data; } && !requires {
+      &S::clamp_weapon_power;
+    } && !requires(S& s) { s.detach_simulated_mooring(); };
   }
 };
 

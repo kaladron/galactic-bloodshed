@@ -542,8 +542,6 @@ std::string format_ship_docking_error(const ShipDockingError& err) {
       return std::format(
           "{} at {}\nChange scope to the planet this ship is landed on.\n",
           err.ship_display, err.land_coords);
-    case ShipDockingErrorReason::NotDocked:
-      return std::format("{} is not docked.\n", err.ship_display);
     case ShipDockingErrorReason::TargetNotDocked:
       return std::format("{} is not docked.\n", err.target_ship_display);
     case ShipDockingErrorReason::TargetOverloaded:
@@ -553,15 +551,23 @@ std::string format_ship_docking_error(const ShipDockingError& err) {
 }
 
 std::string render_ship_docking_status(const ShipDockingStatus& status) {
-  if (!status.is_docked_to_ship) {
-    return std::format("{} at {}\n", status.ship_display, status.land_coords);
-  }
-  std::string out = std::format("{} docked with {}\n", status.ship_display,
-                                status.target_ship_display);
-  if (status.is_different_owner) {
-    out += std::format("Player {} owns that ship.\n", status.target_owner);
-  }
-  return out;
+  return std::visit(overloaded{
+                        [&](const LandedDockingTarget& landed) {
+                          return std::format("{} at {}\n", status.ship_display,
+                                             landed.land_coords);
+                        },
+                        [&](const ShipDockingTarget& ship) {
+                          std::string out = std::format(
+                              "{} docked with {}\n", status.ship_display,
+                              ship.target_ship_display);
+                          if (ship.foreign_owner) {
+                            out += std::format("Player {} owns that ship.\n",
+                                               *ship.foreign_owner);
+                          }
+                          return out;
+                        },
+                    },
+                    status.target);
 }
 
 std::string render_for_mode(UiMode mode, const ShipDockingStatus& vm) {

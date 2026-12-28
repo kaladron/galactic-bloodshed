@@ -90,12 +90,9 @@ void test_assault_happy_path_and_json_presentation() {
   test::expect_eq(ctx.em.peek_ship(3)->owner(), attacker);
 
   // 2. JSON presentation mode for assault
-  ctx.em.mutate_ship(1, [](Ship& s) {
-    s.undock_from_ship();
-    s.admin_override_troops(10);
-  });
+  test::expect_true(ctx.em.unmoor_ships(shipnum_t{1}).has_value());
+  ctx.em.mutate_ship(1, [](Ship& s) { s.admin_override_troops(10); });
   ctx.em.mutate_ship(3, [](Ship& s) {
-    s.undock_from_ship();
     s.set_owner(defender);
     s.clear_crew();
   });
@@ -355,8 +352,8 @@ void test_assault_combat_boobytrap_and_unmooring() {
       ctx.em.peek_ship(partner_id)->location()));
 
   // 3. Boobytrapped unmanned robot ship inflicts boobytrap damage on attacker
+  test::expect_true(ctx.em.unmoor_ships(shipnum_t{1}).has_value());
   ctx.em.mutate_ship(1, [](Ship& s) {
-    s.undock_from_ship();
     s.admin_override_damage(0);
     s.admin_override_troops(20);
   });
@@ -374,8 +371,8 @@ void test_assault_combat_boobytrap_and_unmooring() {
   test::expect_contains(g.out.str(), "VICTORY! the ship is yours!");
 
   // Unmanned ship without boobytrap (max_crew == 0 && destruct == 0)
+  test::expect_true(ctx.em.unmoor_ships(shipnum_t{1}).has_value());
   ctx.em.mutate_ship(1, [](Ship& s) {
-    s.undock_from_ship();
     s.admin_override_damage(0);
     s.admin_override_troops(20);
   });
@@ -396,11 +393,10 @@ void test_assault_combat_boobytrap_and_unmooring() {
   ctx.assert_dispatch_success(
       g, std::format("assault #1 #{} 5", safe_mine_id.value), 1);
   test::expect_contains(g.out.str(), "VICTORY! the ship is yours!");
-  (void)ctx.em.unmoor_ships(safe_mine_id);
+  test::expect_true(ctx.em.unmoor_ships(safe_mine_id).has_value());
 
   // 4. Universe scope assault (deducts Universe AP)
   ctx.em.mutate_ship(1, [](Ship& s) {
-    s.undock_from_ship();
     s.enter_deep_space();
     s.admin_override_troops(20);
   });
@@ -425,8 +421,8 @@ void test_assault_combat_boobytrap_and_unmooring() {
 
   // 5. Civilian boarding assault (victory with civilian boarders)
   g.set_scope_star(1);
+  test::expect_true(ctx.em.unmoor_ships(shipnum_t{1}).has_value());
   ctx.em.mutate_ship(1, [](Ship& s) {
-    s.undock_from_ship();
     s.enter_star_orbit(1);
     s.set_max_crew(30);
     s.admin_override_crew(30, 0);
@@ -446,10 +442,8 @@ void test_assault_combat_boobytrap_and_unmooring() {
   test::expect_eq(ctx.em.peek_ship(civ_target)->popn(), 20);
 
   // 6. Illegal boarder count (0 or negative boarders requested)
-  ctx.em.mutate_ship(1, [](Ship& s) {
-    s.undock_from_ship();
-    s.admin_override_crew(0, 20);
-  });
+  test::expect_true(ctx.em.unmoor_ships(shipnum_t{1}).has_value());
+  ctx.em.mutate_ship(1, [](Ship& s) { s.admin_override_crew(0, 20); });
   shipnum_t zero_target = TestShipBuilder(ctx.em, ShipType::STYPE_CARGO)
                               .owned_by(defender, 1)
                               .named("ZeroTarget")
@@ -494,7 +488,6 @@ void test_assault_combat_boobytrap_and_unmooring() {
 
   // 8. Target ship already landed/in hangar cannot be assaulted
   ctx.em.mutate_ship(1, [](Ship& s) {
-    s.undock_from_ship();
     s.enter_planet_orbit(1, 1);
     s.admin_override_troops(20);
   });
@@ -654,7 +647,6 @@ void test_assault_defensive_fire_and_escort_retaliation() {
   // 3. Defensive laser fire with crystal mounted, plus laser self-retaliation
   // and planet-orbit laser escort retaliation
   ctx.em.mutate_ship(heavy_attacker, [](Ship& s) {
-    s.undock_from_ship();
     s.enter_planet_orbit(1, 1);
     s.admin_override_troops(20);
     s.install_laser();
@@ -726,8 +718,8 @@ void test_assault_defensive_fire_and_escort_retaliation() {
 
   // 4. Defensive laser overload (high fire_laser strength triggers crystal
   // overload)
+  (void)ctx.em.unmoor_ships(heavy_attacker);
   ctx.em.mutate_ship(heavy_attacker, [](Ship& s) {
-    s.undock_from_ship();
     s.admin_override_troops(20);
     s.admin_override_damage(0);
   });

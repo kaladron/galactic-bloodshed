@@ -502,7 +502,6 @@ export enum class ShipDockingErrorReason {
   Inactive,
   NotLandedOrDocked,
   WrongPlanetScope,
-  NotDocked,
   TargetNotDocked,
   TargetOverloaded,
 };
@@ -511,7 +510,6 @@ export inline constexpr std::array all_ship_docking_error_reasons = {
     ShipDockingErrorReason::Inactive,
     ShipDockingErrorReason::NotLandedOrDocked,
     ShipDockingErrorReason::WrongPlanetScope,
-    ShipDockingErrorReason::NotDocked,
     ShipDockingErrorReason::TargetNotDocked,
     ShipDockingErrorReason::TargetOverloaded,
 };
@@ -523,17 +521,26 @@ export struct ShipDockingError {
   Coordinates land_coords;
 };
 
-export struct ShipDockingStatus {
-  bool is_docked_to_ship{false};
-  bool is_different_owner{false};
-  std::string ship_display;
-  std::string target_ship_display;
+export struct LandedDockingTarget {
   Coordinates land_coords;
-  player_t target_owner{0};
+};
+
+export struct ShipDockingTarget {
+  shipnum_t host_id{0};
+  std::string target_ship_display;
+  std::optional<player_t> foreign_owner{std::nullopt};
+};
+
+export using DockingTarget =
+    std::variant<LandedDockingTarget, ShipDockingTarget>;
+
+export struct ShipDockingStatus {
+  std::string ship_display;
+  DockingTarget target{LandedDockingTarget{}};
 };
 
 export std::expected<ShipDockingStatus, ShipDockingError>
-validate_ship_docking(EntityManager& em, Ship& s, player_t player,
+validate_ship_docking(EntityManager& em, const Ship& s, player_t player,
                       ScopeLevel scope_level, starnum_t snum, planetnum_t pnum);
 
 export CargoTransferLimits compute_ship_transfer_limits(const Ship& s,

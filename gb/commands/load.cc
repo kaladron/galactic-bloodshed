@@ -103,15 +103,12 @@ bool dispatch_cargo_transfer(Ship& s, char commod, std::int64_t amt,
   }
   const ShipCargoType cargo = *cargo_opt;
 
+  const auto* ship_target = std::get_if<ShipDockingTarget>(&dock_ctx->target);
   CargoTransferLimits lim{};
-  if (dock_ctx->is_docked_to_ship) {
-    const auto dest_opt = s.docked_host_id();
-    if (!dest_opt) {
-      throw std::logic_error("load called on docked ship without docked host");
-    }
-    g.entity_manager.with_ship(*dest_opt, [&](const Ship& s2) {
-      lim = compute_ship_transfer_limits(s, s2, cargo,
-                                         dock_ctx->is_different_owner);
+  if (ship_target != nullptr) {
+    g.entity_manager.with_ship(ship_target->host_id, [&](const Ship& s2) {
+      lim = compute_ship_transfer_limits(
+          s, s2, cargo, ship_target->foreign_owner.has_value());
     });
   } else {
     if (amt > 0 || (amt == 0 && !default_to_lower_limit)) {
@@ -133,10 +130,12 @@ bool dispatch_cargo_transfer(Ship& s, char commod, std::int64_t amt,
     amt = default_to_lower_limit ? lim.lolim : lim.uplim;
   }
 
-  if (!dock_ctx->is_docked_to_ship && amt < 0 &&
+  if (const auto* landed_target =
+          std::get_if<LandedDockingTarget>(&dock_ctx->target);
+      landed_target != nullptr && amt < 0 &&
       (cargo == ShipCargoType::Crew || cargo == ShipCargoType::Troops)) {
     const auto& sect = g.entity_manager.peek_sectormap(g.snum(), g.pnum())
-                           ->get(s.land_coords());
+                           ->get(landed_target->land_coords);
     if (sect.get_owner() != 0 && sect.get_owner() != Playernum &&
         !g.deduct_ap(g.snum(), 1)) {
       g.out << "You don't have 1 action points there.\n";
@@ -145,7 +144,7 @@ bool dispatch_cargo_transfer(Ship& s, char commod, std::int64_t amt,
   }
 
   const auto& race = g.race();
-  if (dock_ctx->is_docked_to_ship) {
+  if (ship_target != nullptr) {
     dispatch_ship_to_ship_transfer(s, cargo, amt, race, g);
   } else if (dispatch_planet_transfer(s, cargo, amt, race, g)) {
     should_return_early = true;

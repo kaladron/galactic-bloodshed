@@ -1214,9 +1214,7 @@ void scrub_ship_foreign_keys(EntityManager& em, shipnum_t target_id) {
     if (other->protect().ship == target_id) {
       em.mutate_ship(other_id, [](Ship& s) { s.clear_protect_ship(); });
     }
-    if (other->moored_ship_id() == target_id) {
-      em.mutate_ship(other_id, [](Ship& s) { s.undock_from_ship(); });
-    } else if (destination_ship(other->destination()) == target_id) {
+    if (destination_ship(other->destination()) == target_id) {
       em.mutate_ship(other_id, [](Ship& s) { s.clear_destination(); });
     }
   }
@@ -1260,9 +1258,10 @@ void EntityManager::destroy_ship(Ship& ship) {
     mutate_race(owner, [](Race& r) { r.clear_gov_ship(); });
   }
 
-  /* undock the stuff docked with it */
-  if (ship.moored_ship_id()) {
-    ship.undock_from_ship();
+  /* symmetrically unmoor any partner ship before retiring */
+  if (const auto partner_id = ship.moored_ship_id()) {
+    mutate_ship(*partner_id,
+                [&](Ship& partner) { ship.unmoor_together(partner); });
   }
 
   /* if this ship is inside a living carrier, adjust hangar and ancestor mass */
@@ -1502,11 +1501,8 @@ EntityManager::unmoor_ships(shipnum_t ship_id) {
     return std::unexpected(UndockError::NotDocked);
   }
 
-  mutate_ship(ship_id, [&](Ship& s1) { s1.undock_from_ship(); });
-  mutate_ship(*other_id, [&](Ship& s2) {
-    if (s2.moored_ship_id() == ship_id) {
-      s2.undock_from_ship();
-    }
+  mutate_ship(ship_id, [&](Ship& s1) {
+    mutate_ship(*other_id, [&](Ship& s2) { s1.unmoor_together(s2); });
   });
 
   return {};

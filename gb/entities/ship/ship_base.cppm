@@ -281,25 +281,6 @@ public:
     }
   }
 
-  // Ship references
-  [[nodiscard]] std::optional<shipnum_t> destshipno() const noexcept {
-    return visit_nothrow(overloaded{
-                             [this](const Spaceborne&) {
-                               return ::destination_ship(destination_);
-                             },
-                             [](const Landed&) -> std::optional<shipnum_t> {
-                               return std::nullopt;
-                             },
-                             [](const Moored& m) -> std::optional<shipnum_t> {
-                               return m.partner;
-                             },
-                             [](const Berthed& b) -> std::optional<shipnum_t> {
-                               return b.carrier;
-                             },
-                         },
-                         location_);
-  }
-
   // Stats
   [[nodiscard]] constexpr armor_t armor() const noexcept {
     return data_.armor;
@@ -701,54 +682,6 @@ public:
         location_);
   }
 
-  [[nodiscard]] constexpr starnum_t deststar() const noexcept {
-    return destination_star().value_or(0);
-  }
-  [[nodiscard]] constexpr std::optional<starnum_t>
-  destination_star() const noexcept {
-    return visit_nothrow(
-        overloaded{
-            [this](const Spaceborne&) -> std::optional<starnum_t> {
-              return ::destination_star(destination_);
-            },
-            [](const Landed& l) -> std::optional<starnum_t> {
-              return l.planet.star();
-            },
-            [](const Moored&) -> std::optional<starnum_t> {
-              return std::nullopt;
-            },
-            [](const Berthed&) -> std::optional<starnum_t> {
-              return std::nullopt;
-            },
-        },
-        location_);
-  }
-
-  [[nodiscard]] constexpr planetnum_t destpnum() const noexcept {
-    return destination_planet().value_or(0);
-  }
-  [[nodiscard]] constexpr std::optional<planetnum_t>
-  destination_planet() const noexcept {
-    return visit_nothrow(
-        overloaded{
-            [this](const Spaceborne&) -> std::optional<planetnum_t> {
-              const auto planet = ::destination_planet(destination_);
-              return planet ? std::optional<planetnum_t>{planet->planet()}
-                            : std::nullopt;
-            },
-            [](const Landed& l) -> std::optional<planetnum_t> {
-              return l.planet.planet();
-            },
-            [](const Moored&) -> std::optional<planetnum_t> {
-              return std::nullopt;
-            },
-            [](const Berthed&) -> std::optional<planetnum_t> {
-              return std::nullopt;
-            },
-        },
-        location_);
-  }
-
   [[nodiscard]] planetnum_t pnumorbits() const noexcept {
     return orbited_planet().value_or(0);
   }
@@ -766,19 +699,6 @@ public:
   }
   [[nodiscard]] std::optional<PlanetId> orbited_planet_id() const noexcept {
     return PlanetId::try_from(storbits(), pnumorbits());
-  }
-
-  [[nodiscard]] constexpr ScopeLevel whatdest() const noexcept {
-    return visit_nothrow(
-        overloaded{
-            [this](const Spaceborne&) {
-              return destination_scope(destination_);
-            },
-            [](const Landed&) { return ScopeLevel::LEVEL_PLAN; },
-            [](const Moored&) { return ScopeLevel::LEVEL_SHIP; },
-            [](const Berthed&) { return ScopeLevel::LEVEL_SHIP; },
-        },
-        location_);
   }
 
   // Combat
@@ -1422,29 +1342,6 @@ public:
   /// or `Landed`.
   void set_ship_destination(shipnum_t target_ship) {
     set_destination(ShipTarget{target_ship});
-  }
-
-  /// Sets navigation destination from a ScopeLevel and target IDs.
-  void set_destination(ScopeLevel level, starnum_t snum, planetnum_t pnum,
-                       std::optional<shipnum_t> shipno = std::nullopt) {
-    switch (level) {
-      case ScopeLevel::LEVEL_STAR:
-        set_star_destination(snum);
-        break;
-      case ScopeLevel::LEVEL_PLAN:
-        set_planet_destination(snum, pnum);
-        break;
-      case ScopeLevel::LEVEL_SHIP:
-        if (shipno) {
-          set_ship_destination(*shipno);
-        } else {
-          clear_destination();
-        }
-        break;
-      case ScopeLevel::LEVEL_UNIV:
-        clear_destination();
-        break;
-    }
   }
 
   /// Returns true if governor is authorized to command this ship (the race

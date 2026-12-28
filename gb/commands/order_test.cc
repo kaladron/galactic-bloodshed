@@ -206,19 +206,18 @@ void test_order_combat_and_movement_options() {
   test::expect_eq(ctx.em.peek_ship(1)->protect().ship, s2_id);
 
   // Follow ship destination, then redirect to a star or planet and verify
-  // destshipno is cleared
+  // the ship target is replaced
   ctx.assert_dispatch_success(g,
                               std::format("order #1 destination #{}", s2_id));
   ctx.em.clear_cache();
-  test::expect_eq(ctx.em.peek_ship(1)->whatdest(), ScopeLevel::LEVEL_SHIP);
-  test::expect_eq(ctx.em.peek_ship(1)->destshipno(), s2_id);
+  test::expect_true(ctx.em.peek_ship(1)->destination() ==
+                    ShipDestination{ShipTarget{s2_id}});
 
   ctx.assert_dispatch_success(g, "order #1 destination /Sol/Earth");
   ctx.em.clear_cache();
-  test::expect_eq(ctx.em.peek_ship(1)->whatdest(), ScopeLevel::LEVEL_PLAN);
-  test::expect_eq(ctx.em.peek_ship(1)->deststar(), starnum_t{1});
-  test::expect_eq(ctx.em.peek_ship(1)->destpnum(), planetnum_t{1});
-  test::expect_eq(ctx.em.peek_ship(1)->destshipno(), std::nullopt);
+  test::expect_true(ctx.em.peek_ship(1)->destination() ==
+                    ShipDestination{PlanetDestination{
+                        PlanetId{starnum_t{1}, planetnum_t{1}}}});
 
   // Enable jump toward /Vega, then switch destination to follow #2 and
   // verify jump is deactivated
@@ -228,16 +227,14 @@ void test_order_combat_and_movement_options() {
   ctx.assert_dispatch_success(g,
                               std::format("order #1 destination #{}", s2_id));
   ctx.em.clear_cache();
-  test::expect_eq(ctx.em.peek_ship(1)->whatdest(), ScopeLevel::LEVEL_SHIP);
-  test::expect_eq(ctx.em.peek_ship(1)->destshipno(), s2_id);
+  test::expect_true(ctx.em.peek_ship(1)->destination() ==
+                    ShipDestination{ShipTarget{s2_id}});
   test::expect_false(ctx.em.peek_ship(1)->hyper_drive().on);
 
   ctx.assert_dispatch_success(g, "order #1 destination /Vega");
   ctx.em.clear_cache();
-  test::expect_eq(ctx.em.peek_ship(1)->whatdest(), ScopeLevel::LEVEL_STAR);
-  test::expect_eq(ctx.em.peek_ship(1)->deststar(), starnum_t{2});
-  test::expect_eq(ctx.em.peek_ship(1)->destpnum(), planetnum_t{0});
-  test::expect_eq(ctx.em.peek_ship(1)->destshipno(), std::nullopt);
+  test::expect_true(ctx.em.peek_ship(1)->destination() ==
+                    ShipDestination{StarDestination{starnum_t{2}}});
 
   // Enable jump toward /Vega, then clear destination ("-") and verify jump is
   // deactivated and display_orders does not look up star 0
@@ -245,7 +242,8 @@ void test_order_combat_and_movement_options() {
   test::expect_true(ctx.em.peek_ship(1)->hyper_drive().on);
   ctx.assert_dispatch_success(g, "order #1 destination -");
   ctx.em.clear_cache();
-  test::expect_eq(ctx.em.peek_ship(1)->whatdest(), ScopeLevel::LEVEL_UNIV);
+  test::expect_true(ctx.em.peek_ship(1)->destination() ==
+                    ShipDestination{NoDestination{}});
   test::expect_false(ctx.em.peek_ship(1)->hyper_drive().on);
 
   // Self-protect, nonexistent/dead, and invalid target ship rejection

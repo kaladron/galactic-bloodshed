@@ -231,7 +231,9 @@ int main() {
     test::expect_ne(ship1_after, nullptr);
     test::expect_true(
         std::holds_alternative<Spaceborne>(ship1_after->location()));
-    test::expect_eq(ship1_after->whatdest(), ScopeLevel::LEVEL_UNIV);
+    test::expect_false(ship1_after->docked_host_id().has_value());
+    test::expect_true(ship1_after->destination() ==
+                      ShipDestination{NoDestination{}});
     std::println(std::cout, "✓ Docked ships get undocked when one dies");
   }
 
@@ -317,7 +319,7 @@ int main() {
   }
 
   // Foreign key referential integrity cleanup on kill_ship (SpaceMirrorShip,
-  // TransporterShip, ProtectData, destshipno)
+  // TransporterShip, ProtectData, ShipTarget)
   {
     shipnum_t target_id{};
     shipnum_t mirror_id{};
@@ -387,11 +389,11 @@ int main() {
 
     const auto* chaser_after = em.peek_ship(chaser_id);
     test::expect_ne(chaser_after, nullptr);
-    test::expect_eq(chaser_after->whatdest(), ScopeLevel::LEVEL_UNIV);
-    test::expect_eq(chaser_after->destshipno(), std::nullopt);
+    test::expect_true(chaser_after->destination() ==
+                      ShipDestination{NoDestination{}});
     std::println(std::cout,
                  "✓ kill_ship clears SpaceMirrorShip, TransporterShip, "
-                 "ProtectData, and destshipno references");
+                 "ProtectData, and ShipTarget references");
   }
 
   // kill_ship inside DeferredWriteScope records pending deletion for commit()

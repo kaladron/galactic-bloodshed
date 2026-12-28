@@ -83,13 +83,13 @@ void test_dock_happy_paths_and_json_presentation() {
   test::expect_false(std::holds_alternative<Spaceborne>(s1->location()));
   test::expect_true(std::holds_alternative<Moored>(s1->location()));
   test::expect_false(std::holds_alternative<Landed>(s1->location()));
-  test::expect_eq(s1->whatdest(), ScopeLevel::LEVEL_SHIP);
-  test::expect_eq(s1->destshipno(), 2);
+  test::expect_eq(s1->moored_ship_id(), shipnum_t{2});
+  test::expect_true(s1->destination() == ShipDestination{NoDestination{}});
   test::expect_false(std::holds_alternative<Spaceborne>(s2->location()));
   test::expect_true(std::holds_alternative<Moored>(s2->location()));
   test::expect_false(std::holds_alternative<Landed>(s2->location()));
-  test::expect_eq(s2->whatdest(), ScopeLevel::LEVEL_SHIP);
-  test::expect_eq(s2->destshipno(), 1);
+  test::expect_eq(s2->moored_ship_id(), shipnum_t{1});
+  test::expect_true(s2->destination() == ShipDestination{NoDestination{}});
 
   // 2. JSON presentation mode for dock
   ctx.em.mutate_ship(1, [](Ship& s) { s.undock_from_ship(); });

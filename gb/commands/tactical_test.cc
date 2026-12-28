@@ -390,7 +390,7 @@ void test_tactical_combat_params_and_target_filtering() {
       .with_crew(20, 0)
       .build();
 
-  // Ship 6: Enemy target moving via destination (whatdest != LEVEL_UNIV,
+  // Ship 6: Enemy target moving via destination (has_destination(),
   // navigate == 0)
   {
     auto s6 = TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)

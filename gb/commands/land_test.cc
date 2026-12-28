@@ -67,14 +67,16 @@ void test_land_on_planet() {
   const auto* s = ctx.em.peek_ship(1);
   test::expect_true(s != nullptr);
   // Ship should be landed (not spaceborne) after landing, with hyperdrive
-  // disabled and destination synchronized to the planet
+  // disabled and navigation destination cleared
   test::expect_false(std::holds_alternative<Spaceborne>(s->location()));
   test::expect_true(std::holds_alternative<Landed>(s->location()));
+  test::expect_true(
+      s->location() ==
+      ShipLocation{Landed{.planet = PlanetId{starnum_t{1}, planetnum_t{1}},
+                          .sector = Coordinates{5, 5}}});
   test::expect_false(s->hyper_drive().on);
-  test::expect_eq(s->whatdest(), ScopeLevel::LEVEL_PLAN);
-  test::expect_eq(s->deststar(), starnum_t{1});
-  test::expect_eq(s->destpnum(), planetnum_t{1});
-  test::expect_eq(s->destshipno(), std::nullopt);
+  test::expect_true(s->destination() == ShipDestination{NoDestination{}});
+  test::expect_false(s->docked_host_id().has_value());
   test::expect_eq(s->land_coords(), Coordinates(5, 5));
 
   // Landing must not insert empty Colony entries for uncolonized races.
@@ -282,7 +284,9 @@ void test_land_spaceborne_on_carrier_and_edge_cases() {
   test::expect_contains(g.out.str(), "landed on");
   test::expect_true(ctx.em.peek_ship(1)->location() ==
                     ShipLocation{Berthed{carrier_id}});
-  test::expect_eq(ctx.em.peek_ship(1)->destshipno(), carrier_id);
+  test::expect_eq(ctx.em.peek_ship(1)->carrier_id(), carrier_id);
+  test::expect_true(ctx.em.peek_ship(1)->destination() ==
+                    ShipDestination{NoDestination{}});
   test::expect_lt(ctx.em.peek_ship(1)->fuel(), fuel_before);
   test::expect_true(
       ctx.em.undock_carrier(1, ScopeLevel::LEVEL_UNIV).has_value());
@@ -326,8 +330,9 @@ void test_land_spaceborne_on_carrier_and_edge_cases() {
   test::expect_contains(g.out.str(), "landed on");
   test::expect_true(ctx.em.peek_ship(1)->location() ==
                     ShipLocation{Berthed{carrier_id}});
-  test::expect_eq(ctx.em.peek_ship(1)->whatdest(), ScopeLevel::LEVEL_SHIP);
-  test::expect_eq(ctx.em.peek_ship(1)->destshipno(), carrier_id);
+  test::expect_eq(ctx.em.peek_ship(1)->carrier_id(), carrier_id);
+  test::expect_true(ctx.em.peek_ship(1)->destination() ==
+                    ShipDestination{NoDestination{}});
   test::expect_false(ctx.em.peek_ship(1)->hyper_drive().on);
 }
 

@@ -1102,8 +1102,9 @@ void test_execute_berserker_bombardment() {
                           smap.get(Coordinates{5, 5}).set_owner(0);
                         });
     test::expect_false(execute_berserker_bombardment(em, ship, planet));
-    test::expect_eq(ship.whatdest(), ScopeLevel::LEVEL_PLAN);
-    test::expect_eq(ship.deststar(), 1);
+    test::expect_eq(
+        test::require_value(destination_planet(ship.destination())).star(),
+        starnum_t{1});
   });
 }
 

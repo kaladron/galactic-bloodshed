@@ -258,7 +258,8 @@ void test_deferred_write_deletion_rollback_and_commit(TestContext& ctx) {
   test::expect_true(restored_ship->alive());
   const auto* restored_fighter = ctx.em.peek_ship(ship21_id);
   test::expect_ne(restored_fighter, nullptr);
-  test::expect_eq(restored_fighter->destshipno(), ship20_id);
+  test::expect_true(restored_fighter->location() ==
+                    ShipLocation{Berthed{ship20_id}});
   test::expect_eq(ctx.em.peek_race(5)->gov_ship(), ship20_id);
   test::expect_eq(ctx.em.peek_ship(ship22_id)->protect().ship, ship20_id);
   const auto* restored_commod = ctx.em.peek_commod(10);

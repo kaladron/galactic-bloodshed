@@ -1031,7 +1031,7 @@ void test_docking_and_validation_edge_cases() {
   test::expect_contains(g.out.str(), "is not docked");
 
   // Unilateral mooring where the partner is Spaceborne and following this ship
-  // (destshipno == shuttle_id) must be rejected and auto-undocked into its
+  // (ShipTarget{shuttle_id}) must be rejected and auto-undocked into its
   // enclosing orbital frame.
   ctx.em.mutate_ship(shuttle_id, [](Ship& s) { s.enter_star_orbit(1); });
   ctx.em.mutate_ship(carrier_id, [](Ship& s) { s.enter_star_orbit(1); });
@@ -1041,7 +1041,8 @@ void test_docking_and_validation_edge_cases() {
   const auto* following_partner = ctx.em.peek_ship(carrier_id);
   test::expect_true(
       std::holds_alternative<Spaceborne>(following_partner->location()));
-  test::expect_eq(following_partner->destshipno(), std::optional{shuttle_id});
+  test::expect_true(following_partner->destination() ==
+                    ShipDestination{ShipTarget{shuttle_id}});
   ctx.em.mutate_ship(shuttle_id, [&](Ship& s) {
     const auto res = validate_ship_docking(ctx.em, s, trader_player,
                                            ScopeLevel::LEVEL_STAR, 1, 0);
@@ -1056,7 +1057,7 @@ void test_docking_and_validation_edge_cases() {
                     ShipLocation{Spaceborne{InStar{starnum_t{1}}}});
 
   // Unilateral mooring where the partner is Berthed inside this ship
-  // (destshipno == carrier_id) must also be rejected as TargetNotDocked.
+  // (Berthed{carrier_id}) must also be rejected as TargetNotDocked.
   ctx.em.mutate_ship(shuttle_id, [](Ship& s) { s.enter_star_orbit(1); });
   ctx.em.mutate_ship(carrier_id, [](Ship& s) { s.enter_star_orbit(1); });
   test::expect_true(ctx.em.moor_ships(shuttle_id, carrier_id).has_value());

@@ -298,7 +298,7 @@ void test_test_ship_builder() {
   const auto* fighter = ctx.em.peek_ship(fighter_num);
   test::expect_true(fighter != nullptr, "Fighter must exist");
   test::expect_true(fighter->location() == ShipLocation{Berthed{bb_num}});
-  test::expect_eq(fighter->destshipno(), bb_num);
+  test::expect_eq(fighter->carrier_id(), bb_num);
   test::expect_true(std::holds_alternative<Berthed>(fighter->location()));
   test::expect_false(std::holds_alternative<Spaceborne>(fighter->location()));
 

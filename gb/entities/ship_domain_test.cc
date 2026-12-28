@@ -1142,7 +1142,7 @@ void test_ship_location_transitions() {
   test::expect_true(std::holds_alternative<Landed>(ship.location()));
   test::expect_true(unberthed_frame(ship.location()) ==
                     OrbitalFrame{OrbitingPlanet{home_planet}});
-  test::expect_eq(ship.whatdest(), ScopeLevel::LEVEL_PLAN);
+  test::expect_true(ship.destination() == ShipDestination{NoDestination{}});
   test::expect_eq(ship.orbited_planet_id(), home_planet);
   test::expect_false(ship.carrier_id().has_value());
   test::expect_false(ship.moored_ship_id().has_value());
@@ -1157,16 +1157,16 @@ void test_ship_location_transitions() {
   test::expect_eq(test::require_value(ship.carrier_id()), carrier_no);
   test::expect_false(ship.moored_ship_id().has_value());
   test::expect_eq(test::require_value(ship.docked_host_id()), carrier_no);
-  test::expect_eq(ship.destshipno(), carrier_no);
   test::expect_true(ship.location() == ShipLocation{Berthed{carrier_no}});
-  test::expect_eq(ship.whatdest(), ScopeLevel::LEVEL_SHIP);
+  test::expect_true(ship.destination() == ShipDestination{NoDestination{}});
 
   // Launch to star orbit clears carrier reference
   ship.launch_to_orbit(ScopeLevel::LEVEL_STAR);
   test::expect_true(std::holds_alternative<Spaceborne>(ship.location()));
   test::expect_false(std::holds_alternative<Landed>(ship.location()));
   test::expect_false(ship.carrier_id().has_value());
-  test::expect_eq(ship.destshipno(), std::nullopt);
+  test::expect_false(ship.docked_host_id().has_value());
+  test::expect_true(ship.destination() == ShipDestination{NoDestination{}});
   test::expect_true(ship.location() ==
                     ShipLocation{Spaceborne{InStar{home_planet.star()}}});
   test::expect_eq(ship.orbited_planet_id(), std::nullopt);
@@ -1199,8 +1199,7 @@ void test_ship_location_transitions() {
                     ShipLocation{Moored{.frame = OrbitingPlanet{home_planet},
                                         .partner = other_ship_no}});
   test::expect_eq(ship.orbited_planet_id(), home_planet);
-  test::expect_eq(ship.whatdest(), ScopeLevel::LEVEL_SHIP);
-  test::expect_eq(ship.destshipno(), other_ship_no);
+  test::expect_true(ship.destination() == ShipDestination{NoDestination{}});
   // Not in a carrier hangar:
   test::expect_false(ship.carrier_id().has_value());
   test::expect_eq(test::require_value(ship.moored_ship_id()), other_ship_no);
@@ -1214,8 +1213,8 @@ void test_ship_location_transitions() {
   test::expect_true(ship.location() ==
                     ShipLocation{Spaceborne{OrbitingPlanet{home_planet}}});
   test::expect_eq(ship.orbited_planet_id(), home_planet);
-  test::expect_eq(ship.destshipno(), std::nullopt);
-  test::expect_eq(ship.whatdest(), ScopeLevel::LEVEL_UNIV);
+  test::expect_false(ship.docked_host_id().has_value());
+  test::expect_true(ship.destination() == ShipDestination{NoDestination{}});
   test::expect_false(ship.moored_ship_id().has_value());
 
   // Invalid spatial transitions fail fast before mutating Ship::location()
@@ -1286,6 +1285,19 @@ void test_ship_location_transitions() {
     static_assert(!requires(const S& a) { a.whatorbits(); });
     static_assert(
         !requires(S& a, const S& b) { a.sync_followed_ship_orbit(b); });
+    static_assert(!requires(const S& a) { a.whatdest(); });
+    static_assert(!requires(const S& a) { a.destshipno(); });
+    static_assert(!requires(const S& a) { a.deststar(); });
+    static_assert(!requires(const S& a) { a.destpnum(); });
+    static_assert(!requires(const S& a) { a.destination_star(); });
+    static_assert(!requires(const S& a) { a.destination_planet(); });
+    static_assert(!requires(S& a) {
+      a.set_destination(ScopeLevel::LEVEL_STAR, starnum_t{1}, planetnum_t{0});
+    });
+    static_assert(!requires(S& a) {
+      a.set_destination(ScopeLevel::LEVEL_SHIP, starnum_t{0}, planetnum_t{0},
+                        std::optional<shipnum_t>{1});
+    });
   }();
   deep_carrier->set_number(ship.number());
   test::expect_throws<std::logic_error>(
@@ -1391,8 +1403,9 @@ void test_ship_location_transitions() {
   check_dest_round_trip(NoDestination{});
   test::expect_false(ship.has_destination());
   test::expect_false(ship.has_celestial_destination());
-  test::expect_eq(ship.destination_star(), std::nullopt);
-  test::expect_eq(ship.destination_planet(), std::nullopt);
+  const ship_struct berthed_raw = ShipPersistence::to_struct(ship);
+  test::expect_false(berthed_raw.deststar.has_value());
+  test::expect_false(berthed_raw.destpnum.has_value());
 }
 
 void test_carrier_craft_loading_and_unloading() {
@@ -1588,8 +1601,8 @@ void test_ship_moor_together_and_commandability() {
   const auto* s2_peek = ctx.em.peek_ship(s2_id);
   test::expect_true(std::holds_alternative<Moored>(s1_peek->location()));
   test::expect_true(std::holds_alternative<Moored>(s2_peek->location()));
-  test::expect_eq(s1_peek->destshipno(), s2_id);
-  test::expect_eq(s2_peek->destshipno(), s1_id);
+  test::expect_eq(s1_peek->moored_ship_id(), s2_id);
+  test::expect_eq(s2_peek->moored_ship_id(), s1_id);
 
   // Authorization checks: leader (governor 1) or matching governor (2)
   test::expect_true(s1_peek->is_authorized_for(1));
@@ -2245,7 +2258,8 @@ void test_moveship_and_followable() {
     test::expect_eq(carrier.merchant(), std::nullopt);
     moveship(ctx.em, carrier, true, true, false);
     test::expect_false(std::holds_alternative<Landed>(carrier.location()));
-    test::expect_eq(carrier.whatdest(), ScopeLevel::LEVEL_UNIV);
+    test::expect_true(carrier.destination() ==
+                      ShipDestination{NoDestination{}});
   });
 
   ctx.em.mutate_ship(s1_id, [&](Ship& s1) {
@@ -2286,7 +2300,7 @@ void test_moveship_and_followable() {
     test::expect_true(s1.set_merchant_route(2));
     moveship(ctx.em, s1, true, true, false);
     test::expect_false(std::holds_alternative<Landed>(s1.location()));
-    test::expect_eq(s1.whatdest(), ScopeLevel::LEVEL_UNIV);
+    test::expect_true(s1.destination() == ShipDestination{NoDestination{}});
 
     ctx.em.mutate_planet(1, 1,
                          [&](Planet& p) { p.deactivate_route(mortal, 1); });
@@ -2317,7 +2331,7 @@ void test_moveship_and_followable() {
     moveship(ctx.em, s1, true, true, false);
     test::expect_true(s1.alive());
     test::expect_false(std::holds_alternative<Landed>(s1.location()));
-    test::expect_eq(s1.whatdest(), ScopeLevel::LEVEL_UNIV);
+    test::expect_true(s1.destination() == ShipDestination{NoDestination{}});
     s1.set_speed(old_speed);
     ctx.em.mutate_server_state(
         [&](ServerState& s) { s.segments = old_segments; });
@@ -2334,7 +2348,8 @@ void test_moveship_and_followable() {
     moveship(ctx.em, s1, true, true, false);
     // Merchant landed, loaded/unloaded, launched to orbit, and set jump orders
     test::expect_false(std::holds_alternative<Landed>(s1.location()));
-    test::expect_eq(s1.deststar(), starnum_t{2});
+    test::expect_eq(destination_star(s1.destination()),
+                    std::optional<starnum_t>{2});
     test::expect_true(s1.hyper_drive().on);
     test::expect_eq(s1.hyper_drive().charge, HYPER_DRIVE_READY_CHARGE);
     s1.disengage_hyperdrive();
@@ -2433,7 +2448,7 @@ void test_moveship_and_followable() {
   });
 
   // Follow ship in planet orbit from star orbit (resolves to LEVEL_PLAN arrival
-  // while whatdest() == LEVEL_SHIP), then follow within same planet orbit
+  // while destination() is ShipTarget), then follow within same planet orbit
   ctx.em.mutate_ship(s2_id, [&](Ship& s2) {
     s2.set_owner(mortal);
     s2.enter_planet_orbit(1, 1);
@@ -2493,7 +2508,7 @@ void test_moveship_and_followable() {
       s2_id, [](Ship& s2) { s2.set_coordinates({999999.0, 999999.0}); });
   ctx.em.mutate_ship(s1_id, [&](Ship& s1) {
     moveship(ctx.em, s1, true, true, false);
-    test::expect_eq(s1.whatdest(), ScopeLevel::LEVEL_UNIV);
+    test::expect_true(s1.destination() == ShipDestination{NoDestination{}});
   });
 
   // 6. Out-of-fuel handling (in star orbit vs deep space) + probe/VN/Berserker
@@ -2594,29 +2609,24 @@ void test_orbital_and_destination_transitions() {
                    .build_in_memory();
   Ship& s = *s_ptr;
 
-  // 1. Destination transitions from LEVEL_SHIP must always clear destshipno
+  // 1. Destination transitions from ShipTarget must replace the target cleanly
   s.set_ship_destination(42);
   test::expect_true(s.has_destination());
   test::expect_false(s.has_celestial_destination());
-  test::expect_eq(s.whatdest(), ScopeLevel::LEVEL_SHIP);
-  test::expect_eq(s.destshipno(), shipnum_t{42});
+  test::expect_true(s.destination() == ShipDestination{ShipTarget{42}});
 
   s.set_star_destination(2);
   test::expect_true(s.has_destination());
   test::expect_true(s.has_celestial_destination());
-  test::expect_eq(s.whatdest(), ScopeLevel::LEVEL_STAR);
-  test::expect_eq(s.deststar(), starnum_t{2});
-  test::expect_eq(s.destpnum(), planetnum_t{0});
-  test::expect_eq(s.destshipno(), std::nullopt);
+  test::expect_true(s.destination() == ShipDestination{StarDestination{2}});
 
   s.set_ship_destination(42);
   s.set_planet_destination(3, 4);
   test::expect_true(s.has_destination());
   test::expect_true(s.has_celestial_destination());
-  test::expect_eq(s.whatdest(), ScopeLevel::LEVEL_PLAN);
-  test::expect_eq(s.deststar(), starnum_t{3});
-  test::expect_eq(s.destpnum(), planetnum_t{4});
-  test::expect_eq(s.destshipno(), std::nullopt);
+  test::expect_true(s.destination() ==
+                    ShipDestination{PlanetDestination{
+                        PlanetId{starnum_t{3}, planetnum_t{4}}}});
 
   // Turning on hyperdrive jump, then clearing destination or setting ship
   // destination must automatically disable hyperdrive jump
@@ -2626,43 +2636,46 @@ void test_orbital_and_destination_transitions() {
   test::expect_false(s.has_destination());
   test::expect_false(s.has_celestial_destination());
   test::expect_false(s.hyper_drive().on);
-  test::expect_eq(s.whatdest(), ScopeLevel::LEVEL_UNIV);
-  test::expect_eq(s.deststar(), starnum_t{0});
-  test::expect_eq(s.destpnum(), planetnum_t{0});
-  test::expect_eq(s.destshipno(), std::nullopt);
+  test::expect_true(s.destination() == ShipDestination{NoDestination{}});
 
   s.set_star_destination(5);
   test::expect_true(s.engage_hyperdrive());
   s.set_ship_destination(42);
   test::expect_false(s.hyper_drive().on);
-  test::expect_eq(s.whatdest(), ScopeLevel::LEVEL_SHIP);
-  test::expect_eq(s.destshipno(), shipnum_t{42});
+  test::expect_true(s.destination() == ShipDestination{ShipTarget{42}});
 
-  // Generic set_destination(ScopeLevel, ...) dispatches cleanly across levels
-  s.set_destination(ScopeLevel::LEVEL_STAR, 4, 2);
-  test::expect_eq(s.whatdest(), ScopeLevel::LEVEL_STAR);
-  test::expect_eq(s.destination_star(), std::optional<starnum_t>{4});
-  test::expect_eq(s.destination_planet(), std::nullopt);
-  test::expect_eq(s.destshipno(), std::nullopt);
+  // Generic set_destination(ShipDestination) dispatches cleanly across variants
+  s.set_destination(StarDestination{4});
+  test::expect_true(s.destination() == ShipDestination{StarDestination{4}});
+  test::expect_eq(destination_star(s.destination()),
+                  std::optional<starnum_t>{4});
+  test::expect_eq(destination_planet(s.destination()), std::nullopt);
+  test::expect_eq(destination_ship(s.destination()), std::nullopt);
 
-  s.set_destination(ScopeLevel::LEVEL_PLAN, 4, 2);
-  test::expect_eq(s.whatdest(), ScopeLevel::LEVEL_PLAN);
-  test::expect_eq(s.destination_star(), std::optional<starnum_t>{4});
-  test::expect_eq(s.destination_planet(), std::optional<planetnum_t>{2});
+  s.set_destination(PlanetDestination{PlanetId{starnum_t{4}, planetnum_t{2}}});
+  test::expect_true(s.destination() ==
+                    ShipDestination{PlanetDestination{
+                        PlanetId{starnum_t{4}, planetnum_t{2}}}});
+  test::expect_eq(destination_star(s.destination()),
+                  std::optional<starnum_t>{4});
+  test::expect_eq(destination_planet(s.destination()),
+                  std::optional{PlanetId{starnum_t{4}, planetnum_t{2}}});
 
   test::expect_true(s.engage_hyperdrive());
-  s.set_destination(ScopeLevel::LEVEL_SHIP, 4, 2, shipnum_t{77});
+  s.set_destination(ShipTarget{shipnum_t{77}});
   test::expect_false(s.hyper_drive().on);
-  test::expect_eq(s.whatdest(), ScopeLevel::LEVEL_SHIP);
-  test::expect_eq(s.destination_star(), std::nullopt);
-  test::expect_eq(s.destination_planet(), std::nullopt);
-  test::expect_eq(s.destshipno(), shipnum_t{77});
+  test::expect_true(s.destination() ==
+                    ShipDestination{ShipTarget{shipnum_t{77}}});
+  test::expect_eq(destination_star(s.destination()), std::nullopt);
+  test::expect_eq(destination_planet(s.destination()), std::nullopt);
+  test::expect_eq(destination_ship(s.destination()),
+                  std::optional<shipnum_t>{77});
 
-  s.set_destination(ScopeLevel::LEVEL_UNIV, 4, 2);
-  test::expect_eq(s.whatdest(), ScopeLevel::LEVEL_UNIV);
-  test::expect_eq(s.destination_star(), std::nullopt);
-  test::expect_eq(s.destination_planet(), std::nullopt);
-  test::expect_eq(s.destshipno(), std::nullopt);
+  s.set_destination(NoDestination{});
+  test::expect_true(s.destination() == ShipDestination{NoDestination{}});
+  test::expect_eq(destination_star(s.destination()), std::nullopt);
+  test::expect_eq(destination_planet(s.destination()), std::nullopt);
+  test::expect_eq(destination_ship(s.destination()), std::nullopt);
 
   // 2. Orbital transitions and landing synchronization
   s.enter_planet_orbit(2, 3);
@@ -2673,23 +2686,22 @@ void test_orbital_and_destination_transitions() {
   test::expect_eq(s.pnumorbits(), planetnum_t{3});
 
   // Landing on a planet while chasing a ship or with hyperdrive engaged
-  // synchronizes deststar/destpnum, clears destshipno, and disables hyperdrive
+  // clears destination and disables hyperdrive
   s.set_ship_destination(42);
   test::expect_true(s.engage_hyperdrive());
   s.land_on_planet();
-  test::expect_true(std::holds_alternative<Landed>(s.location()));
+  test::expect_true(
+      s.location() ==
+      ShipLocation{Landed{.planet = PlanetId{starnum_t{2}, planetnum_t{3}},
+                          .sector = Coordinates{0, 0}}});
   test::expect_false(s.hyper_drive().on);
-  test::expect_eq(s.whatdest(), ScopeLevel::LEVEL_PLAN);
-  test::expect_eq(s.deststar(), starnum_t{2});
-  test::expect_eq(s.destpnum(), planetnum_t{3});
-  test::expect_eq(s.destshipno(), std::nullopt);
+  test::expect_true(s.destination() == ShipDestination{NoDestination{}});
+  test::expect_false(s.docked_host_id().has_value());
 
   test::expect_true(s.engage_hyperdrive());
   s.launch_to_orbit(ScopeLevel::LEVEL_PLAN);
   test::expect_false(s.hyper_drive().on);
-  test::expect_eq(s.whatdest(), ScopeLevel::LEVEL_UNIV);
-  test::expect_eq(s.destination_star(), std::nullopt);
-  test::expect_eq(s.destination_planet(), std::nullopt);
+  test::expect_true(s.destination() == ShipDestination{NoDestination{}});
   test::expect_false(ShipPersistence::to_struct(s).deststar.has_value());
   test::expect_false(ShipPersistence::to_struct(s).destpnum.has_value());
 
@@ -2723,8 +2735,8 @@ void test_orbital_and_destination_transitions() {
   s.dock_into_carrier(carrier);
   test::expect_false(s.hyper_drive().on);
   test::expect_true(s.location() == ShipLocation{Berthed{shipnum_t{99}}});
-  test::expect_eq(s.whatdest(), ScopeLevel::LEVEL_SHIP);
-  test::expect_eq(s.destshipno(), shipnum_t{99});
+  test::expect_eq(s.carrier_id(), shipnum_t{99});
+  test::expect_true(s.destination() == ShipDestination{NoDestination{}});
   test::expect_eq(s.storbits(), starnum_t{6});
   test::expect_eq(s.pnumorbits(), planetnum_t{2});
 
@@ -2736,8 +2748,8 @@ void test_orbital_and_destination_transitions() {
                     ShipLocation{Spaceborne{InStar{starnum_t{7}}}});
   test::expect_eq(s.storbits(), starnum_t{7});
   test::expect_eq(s.pnumorbits(), planetnum_t{0});
-  test::expect_eq(s.whatdest(), ScopeLevel::LEVEL_UNIV);
-  test::expect_eq(s.destshipno(), std::nullopt);
+  test::expect_true(s.destination() == ShipDestination{NoDestination{}});
+  test::expect_false(s.docked_host_id().has_value());
   test::expect_true(std::holds_alternative<Spaceborne>(s.location()));
   test::expect_eq(s.coordinates().x, 700.0);
   test::expect_eq(s.coordinates().y, 800.0);
@@ -2789,12 +2801,10 @@ void test_orbital_and_destination_transitions() {
       s.location() ==
       ShipLocation{Landed{.planet = PlanetId{starnum_t{7}, planetnum_t{1}},
                           .sector = Coordinates{4, 5}}});
-  test::expect_eq(s.whatdest(), ScopeLevel::LEVEL_PLAN);
+  test::expect_true(s.destination() == ShipDestination{NoDestination{}});
   test::expect_eq(s.storbits(), starnum_t{7});
   test::expect_eq(s.pnumorbits(), planetnum_t{1});
-  test::expect_eq(s.deststar(), starnum_t{7});
-  test::expect_eq(s.destpnum(), planetnum_t{1});
-  test::expect_eq(s.destshipno(), std::nullopt);
+  test::expect_false(s.docked_host_id().has_value());
   test::expect_eq(s.land_coords().x, 4);
   test::expect_eq(s.land_coords().y, 5);
   test::expect_eq(s.coordinates().x, 710.0);
@@ -4609,12 +4619,14 @@ void test_shuttle_and_nvi_invariants() {
   shuttle->moor_together(*moor_partner);
   shuttle->set_star_destination(2);
   test::expect_true(std::holds_alternative<Spaceborne>(shuttle->location()));
-  test::expect_eq(shuttle->whatdest(), ScopeLevel::LEVEL_STAR);
+  test::expect_true(shuttle->destination() ==
+                    ShipDestination{StarDestination{2}});
   shuttle->dock_into_carrier(shipnum_t{99});
   shuttle->set_planet_destination(2, 1);
   test::expect_true(shuttle->location() ==
                     ShipLocation{Berthed{shipnum_t{99}}});
-  test::expect_eq(shuttle->destshipno(), shipnum_t{99});
+  test::expect_eq(shuttle->carrier_id(), shipnum_t{99});
+  test::expect_true(shuttle->destination() == ShipDestination{NoDestination{}});
 }
 
 struct ExternalShipSubclassProbe : Ship {

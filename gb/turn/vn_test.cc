@@ -157,8 +157,9 @@ int main() {
     select_berserker_destination(em, *bers, stats);
 
     test::expect_true(bers->bombard());
-    test::expect_eq(bers->whatdest(), ScopeLevel::LEVEL_PLAN);
-    test::expect_eq(bers->deststar(), starnum_t{2});
+    test::expect_eq(
+        test::require_value(destination_planet(bers->destination())).star(),
+        starnum_t{2});
     test::expect_eq(bers->target(), player_t{2});
     test::expect_true(bers->is_busy());
     test::expect_true(bers->hyper_drive().on);
@@ -171,9 +172,9 @@ int main() {
     stats.VN_brain.most_mad = player_t{3};
     for (int i = 0; i < 10; ++i) {
       select_berserker_destination(em, *bers, stats);
-      test::expect_eq(bers->deststar(), starnum_t{4});
-      test::expect_eq(bers->destpnum(), planetnum_t{1});
-      test::expect_eq(bers->whatdest(), ScopeLevel::LEVEL_PLAN);
+      test::expect_true(bers->destination() ==
+                        ShipDestination{PlanetDestination{
+                            PlanetId{starnum_t{4}, planetnum_t{1}}}});
     }
 
     // Test hitlist target routing when only secondary_star is recorded
@@ -182,8 +183,9 @@ int main() {
     });
     for (int i = 0; i < 10; ++i) {
       select_berserker_destination(em, *bers, stats);
-      test::expect_eq(bers->deststar(), starnum_t{2});
-      test::expect_eq(bers->whatdest(), ScopeLevel::LEVEL_PLAN);
+      test::expect_eq(
+          test::require_value(destination_planet(bers->destination())).star(),
+          starnum_t{2});
     }
 
     // Test fallback to random valid star [1, num_stars] when offender only
@@ -193,8 +195,10 @@ int main() {
       u.set_vn_target(3, VnTargetRecord(3, std::nullopt, std::nullopt));
     });
     select_berserker_destination(em, *bers, stats);
-    test::expect_ge(bers->deststar(), starnum_t{1});
-    test::expect_le(bers->deststar(), em.num_stars());
+    const auto fallback_star =
+        test::require_value(destination_star(bers->destination()));
+    test::expect_ge(fallback_star, starnum_t{1});
+    test::expect_le(fallback_star, em.num_stars());
 
     std::println(std::cout, "  ✓ select_berserker_destination targets hitlist");
   }
@@ -216,8 +220,9 @@ int main() {
     // Case A: Closest star (Star 2) is not inhabited by Player 1 -> routes to
     // Star 2
     select_vn_destination(em, *vn);
-    test::expect_eq(vn->deststar(), starnum_t{2});
-    test::expect_eq(vn->whatdest(), ScopeLevel::LEVEL_PLAN);
+    test::expect_eq(
+        test::require_value(destination_planet(vn->destination())).star(),
+        starnum_t{2});
     test::expect_true(vn->is_busy());
     test::expect_eq(vn->speed(), ship_template(ShipType::OTYPE_VN).base_speed);
 
@@ -226,8 +231,9 @@ int main() {
     em.mutate_star(2, [](Star& s) { s.mark_inhabited_by(player_t{1}); });
 
     select_vn_destination(em, *vn);
-    test::expect_eq(vn->deststar(), starnum_t{3});
-    test::expect_eq(vn->whatdest(), ScopeLevel::LEVEL_PLAN);
+    test::expect_eq(
+        test::require_value(destination_planet(vn->destination())).star(),
+        starnum_t{3});
     test::expect_true(vn->is_busy());
 
     std::println(
@@ -675,7 +681,7 @@ int main() {
     vn->add_fuel(100.0);
     test::expect_true(try_launch_unassigned_vn(em, *vn));
     test::expect_false(std::holds_alternative<Landed>(vn->location()));
-    test::expect_eq(vn->whatdest(), ScopeLevel::LEVEL_UNIV);
+    test::expect_true(vn->destination() == ShipDestination{NoDestination{}});
     const auto& host_star = *em.peek_star(vn->storbits());
     const auto& host_planet = *em.peek_planet(vn->storbits(), vn->pnumorbits());
     test::expect_true(vn->coordinates().distance_to(
@@ -737,7 +743,9 @@ int main() {
     test::expect_true(attempt_planet_landing(em, *vn, rocky_planet, rich_smap));
     test::expect_true(std::holds_alternative<Landed>(vn->location()));
     test::expect_true(vn->is_busy());
-    test::expect_eq(vn->whatdest(), ScopeLevel::LEVEL_PLAN);
+    test::expect_eq(std::get<Landed>(vn->location()).planet,
+                    (PlanetId{starnum_t{1}, planetnum_t{1}}));
+    test::expect_true(vn->destination() == ShipDestination{NoDestination{}});
     const auto& landing_star = *em.peek_star(vn->storbits());
     test::expect_eq(vn->coordinates(),
                     rocky_planet.absolute_coordinates(landing_star));
@@ -762,10 +770,10 @@ int main() {
     TurnStats stats{};
 
     order_VN(em, *cargo);
-    test::expect_eq(cargo->whatdest(), ScopeLevel::LEVEL_UNIV);
+    test::expect_true(cargo->destination() == ShipDestination{NoDestination{}});
 
     order_berserker(em, *cargo, stats);
-    test::expect_eq(cargo->whatdest(), ScopeLevel::LEVEL_UNIV);
+    test::expect_true(cargo->destination() == ShipDestination{NoDestination{}});
 
     // Autonomous VN: sets destination and speed
     auto vn = TestShipBuilder(ShipType::OTYPE_VN)
@@ -777,8 +785,9 @@ int main() {
     order_VN(em, *vn);
     // Star 2 was marked inhabited by Player 1 in earlier tests, so VN routes to
     // Star 3
-    test::expect_eq(vn->deststar(), starnum_t{3});
-    test::expect_eq(vn->whatdest(), ScopeLevel::LEVEL_PLAN);
+    test::expect_eq(
+        test::require_value(destination_planet(vn->destination())).star(),
+        starnum_t{3});
     test::expect_true(vn->as<AutonomousShip>()->is_busy());
     test::expect_eq(vn->speed(), ship_template(ShipType::OTYPE_VN).base_speed);
 
@@ -799,8 +808,9 @@ int main() {
     bers->mount_crystal();
 
     order_berserker(em, *bers, stats);
-    test::expect_eq(bers->deststar(), starnum_t{2});
-    test::expect_eq(bers->whatdest(), ScopeLevel::LEVEL_PLAN);
+    test::expect_eq(
+        test::require_value(destination_planet(bers->destination())).star(),
+        starnum_t{2});
     test::expect_true(bers->hyper_drive().on);
     test::expect_eq(bers->hyper_drive().charge, HYPER_DRIVE_READY_CHARGE);
     test::expect_true(bers->as<AutonomousShip>()->is_busy());
@@ -833,8 +843,10 @@ int main() {
                              .with_special(MindData{.busy = false})
                              .build_in_memory();
     do_VN(em, *unlanded_idle->as<AutonomousShip>(), stats);
-    test::expect_eq(unlanded_idle->deststar(), starnum_t{3});
-    test::expect_eq(unlanded_idle->whatdest(), ScopeLevel::LEVEL_PLAN);
+    test::expect_eq(
+        test::require_value(destination_planet(unlanded_idle->destination()))
+            .star(),
+        starnum_t{3});
     test::expect_true(unlanded_idle->as<AutonomousShip>()->is_busy());
 
     // 3. In-flight, busy VN keeps its existing destination without re-rolling
@@ -846,8 +858,9 @@ int main() {
                              .with_special(MindData{.busy = true})
                              .build_in_memory();
     do_VN(em, *unlanded_busy->as<AutonomousShip>(), stats);
-    test::expect_eq(unlanded_busy->deststar(), starnum_t{4});
-    test::expect_eq(unlanded_busy->whatdest(), ScopeLevel::LEVEL_PLAN);
+    test::expect_true(unlanded_busy->destination() ==
+                      ShipDestination{PlanetDestination{
+                          PlanetId{starnum_t{4}, planetnum_t{1}}}});
 
     // 3b. Newly launched, non-busy Berserker orders destination & hyperdrive
     stats.VN_brain.most_mad = player_t{2};
@@ -861,8 +874,10 @@ int main() {
     unlanded_bers->install_crystal_mount();
     unlanded_bers->mount_crystal();
     do_VN(em, *unlanded_bers->as<AutonomousShip>(), stats);
-    test::expect_eq(unlanded_bers->deststar(), starnum_t{2});
-    test::expect_eq(unlanded_bers->whatdest(), ScopeLevel::LEVEL_PLAN);
+    test::expect_eq(
+        test::require_value(destination_planet(unlanded_bers->destination()))
+            .star(),
+        starnum_t{2});
     test::expect_true(unlanded_bers->as<AutonomousShip>()->is_busy());
 
     // 4. Landed, fully-fueled VN launches to space
@@ -878,7 +893,8 @@ int main() {
     do_VN(em, *landed_fueled->as<AutonomousShip>(), stats);
     test::expect_false(
         std::holds_alternative<Landed>(landed_fueled->location()));
-    test::expect_eq(landed_fueled->whatdest(), ScopeLevel::LEVEL_UNIV);
+    test::expect_true(landed_fueled->destination() ==
+                      ShipDestination{NoDestination{}});
 
     // 5. Landed, underfueled VN steals planetary resources
     em.mutate_planet(1, 1, [](Planet& p) {
@@ -968,7 +984,8 @@ int main() {
         std::holds_alternative<Landed>(offspring_vn->location()));
     do_VN(em, *offspring_vn->as<AutonomousShip>(), stats);
     test::expect_true(offspring_vn->as<AutonomousShip>()->is_busy());
-    test::expect_eq(offspring_vn->whatdest(), ScopeLevel::LEVEL_PLAN);
+    test::expect_true(
+        std::holds_alternative<PlanetDestination>(offspring_vn->destination()));
 
     // 6. Landed rearming Berserker mines until full fuel + destruct, then
     // clears busy so it can launch
@@ -1037,8 +1054,10 @@ int main() {
                          .in_star_orbit(1, UniverseCoordinates{0.0, 0.0})
                          .build_in_memory();
       select_vn_destination(em, *vn_ship->as<VonNeumannShip>());
-      test::expect_ge(vn_ship->deststar(), starnum_t{1});
-      test::expect_le(vn_ship->deststar(), em.num_stars());
+      const auto fallback_star =
+          test::require_value(destination_star(vn_ship->destination()));
+      test::expect_ge(fallback_star, starnum_t{1});
+      test::expect_le(fallback_star, em.num_stars());
     }
 
     // 4. steal_planetary_resources with no victim and self-owner victim
@@ -1142,8 +1161,8 @@ int main() {
       }
     }
 
-    // 6. Berthed and moored OTYPE_VN / OTYPE_BERS must not wipe destshipno in
-    // do_VN() or wedge ancestor_carriers()
+    // 6. Berthed and moored OTYPE_VN / OTYPE_BERS must not clear
+    // carrier/moored attachment in do_VN() or wedge ancestor_carriers()
     {
       TurnStats stats{};
       const shipnum_t carrier_id = TestShipBuilder(em, ShipType::STYPE_HABITAT)
@@ -1160,7 +1179,8 @@ int main() {
         do_VN(em, *s.as<AutonomousShip>(), stats);
         test::expect_true(std::holds_alternative<Berthed>(s.location()));
         test::expect_true(s.location() == ShipLocation{Berthed{carrier_id}});
-        test::expect_eq(s.destshipno(), carrier_id);
+        test::expect_eq(s.carrier_id(), carrier_id);
+        test::expect_true(s.destination() == ShipDestination{NoDestination{}});
         test::expect_false(s.as<AutonomousShip>()->is_busy());
       });
       const auto ancestors = em.ancestor_carriers(berthed_vn_id);
@@ -1177,7 +1197,8 @@ int main() {
       em.mutate_ship(moored_bers_id, [&](Ship& s) {
         do_VN(em, *s.as<AutonomousShip>(), stats);
         test::expect_true(std::holds_alternative<Moored>(s.location()));
-        test::expect_eq(s.destshipno(), carrier_id);
+        test::expect_eq(s.moored_ship_id(), carrier_id);
+        test::expect_true(s.destination() == ShipDestination{NoDestination{}});
         test::expect_false(s.as<AutonomousShip>()->is_busy());
       });
     }

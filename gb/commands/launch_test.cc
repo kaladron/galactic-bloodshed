@@ -56,7 +56,8 @@ void test_launch_happy_paths() {
   test::expect_true(launched_ship != nullptr);
   test::expect_true(
       std::holds_alternative<Spaceborne>(launched_ship->location()));
-  test::expect_eq(launched_ship->whatdest(), ScopeLevel::LEVEL_UNIV);
+  test::expect_true(launched_ship->destination() ==
+                    ShipDestination{NoDestination{}});
   test::expect_lt(launched_ship->fuel(), 1000.0);  // Fuel consumed
   // Launching must not insert empty colony records for uninvolved races
   test::expect_false(ctx.em.peek_planet(1, 1)->has_colony(observer_player));
@@ -352,12 +353,11 @@ void test_launch_from_carrier_all_scopes() {
       deployed->location() ==
       ShipLocation{Landed{.planet = PlanetId{starnum_t{2}, planetnum_t{1}},
                           .sector = Coordinates{7, 8}}});
-  test::expect_eq(deployed->whatdest(), ScopeLevel::LEVEL_PLAN);
+  test::expect_true(deployed->destination() ==
+                    ShipDestination{NoDestination{}});
   test::expect_eq(deployed->storbits(), starnum_t{2});
   test::expect_eq(deployed->pnumorbits(), planetnum_t{1});
-  test::expect_eq(deployed->deststar(), starnum_t{2});
-  test::expect_eq(deployed->destpnum(), planetnum_t{1});
-  test::expect_eq(deployed->destshipno(), std::nullopt);
+  test::expect_false(deployed->docked_host_id().has_value());
   test::expect_eq(deployed->land_coords(), (Coordinates{7, 8}));
   test::expect_eq(deployed->coordinates(), (UniverseCoordinates{200.0, 300.0}));
 
@@ -379,8 +379,8 @@ void test_launch_from_carrier_all_scopes() {
                         PlanetId{starnum_t{2}, planetnum_t{1}}}}});
   test::expect_eq(orbiter->storbits(), starnum_t{2});
   test::expect_eq(orbiter->pnumorbits(), planetnum_t{1});
-  test::expect_eq(orbiter->whatdest(), ScopeLevel::LEVEL_UNIV);
-  test::expect_eq(orbiter->destshipno(), std::nullopt);
+  test::expect_true(orbiter->destination() == ShipDestination{NoDestination{}});
+  test::expect_false(orbiter->docked_host_id().has_value());
   test::expect_eq(orbiter->coordinates(), (UniverseCoordinates{210.0, 310.0}));
 
   // Restore carrier to Star 1 for LEVEL_STAR test

@@ -62,6 +62,23 @@ bool has_reached_trip_destination(const SimulatedShip& tmpship,
       tmpship.destination());
 }
 
+void set_trip_destination(const Place& tmpdest, SimulatedShip& tmpship) {
+  switch (tmpdest.level) {
+    case ScopeLevel::LEVEL_UNIV:
+      tmpship.clear_destination();
+      break;
+    case ScopeLevel::LEVEL_STAR:
+      tmpship.set_star_destination(tmpdest.snum);
+      break;
+    case ScopeLevel::LEVEL_PLAN:
+      tmpship.set_planet_destination(tmpdest.snum, tmpdest.pnum);
+      break;
+    case ScopeLevel::LEVEL_SHIP:
+      tmpship.set_ship_destination(tmpdest.shipno);
+      break;
+  }
+}
+
 }  // namespace
 
 /**
@@ -154,8 +171,7 @@ std::tuple<bool, segments_t> do_trip(const Place& tmpdest,
   }
 
   /* Set our temporary destination.... */
-  tmpship.set_destination(tmpdest.level, tmpdest.snum, tmpdest.pnum,
-                          tmpdest.shipno);
+  set_trip_destination(tmpdest, tmpship);
 
   bool trip_resolved = false;
   segments_t number_segments = 0; /* Reset counter. */

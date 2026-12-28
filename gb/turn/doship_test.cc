@@ -514,7 +514,9 @@ void test_intercept_missile_by_pdn() {
 
   ctx.em.mutate_ship(missile_id, [&](Ship& m) {
     test::expect_false(intercept_missile_by_pdn(m, ctx.em));
-    test::expect_eq(m.whatdest(), ScopeLevel::LEVEL_PLAN);
+    test::expect_true(m.destination() ==
+                      ShipDestination{PlanetDestination{
+                          PlanetId{starnum_t{1}, planetnum_t{1}}}});
   });
 
   // 2. Dead or unlanded orbital PDN does not intercept
@@ -532,7 +534,9 @@ void test_intercept_missile_by_pdn() {
 
   ctx.em.mutate_ship(missile_id, [&](Ship& m) {
     test::expect_false(intercept_missile_by_pdn(m, ctx.em));
-    test::expect_eq(m.whatdest(), ScopeLevel::LEVEL_PLAN);
+    test::expect_true(m.destination() ==
+                      ShipDestination{PlanetDestination{
+                          PlanetId{starnum_t{1}, planetnum_t{1}}}});
   });
 
   // 3. Active alive landed PDN intercepts and redirects missile
@@ -543,8 +547,7 @@ void test_intercept_missile_by_pdn() {
 
   ctx.em.mutate_ship(missile_id, [&](Ship& m) {
     test::expect_true(intercept_missile_by_pdn(m, ctx.em));
-    test::expect_eq(m.whatdest(), ScopeLevel::LEVEL_SHIP);
-    test::expect_eq(m.destshipno(), pdn_id);
+    test::expect_true(m.destination() == ShipDestination{ShipTarget{pdn_id}});
     const auto* pdn = ctx.em.peek_ship(pdn_id);
     test::expect_eq(m.coordinates().x, pdn->coordinates().x);
     test::expect_eq(m.coordinates().y, pdn->coordinates().y);
@@ -705,12 +708,11 @@ void test_domissile_integration() {
   ctx.em.mutate_ship(m1_id, [&](Ship& m) {
     domissile(m, ctx.em);
     test::expect_true(m.alive());
-    test::expect_eq(m.whatdest(), ScopeLevel::LEVEL_SHIP);
-    test::expect_eq(m.destshipno(), pdn_id);
+    test::expect_true(m.destination() == ShipDestination{ShipTarget{pdn_id}});
   });
 
-  // Remove PDN for subsequent tests (clear m1's destshipno first so FK isn't
-  // violated)
+  // Remove PDN for subsequent tests (destroy m1 first so its ShipTarget FK
+  // isn't violated)
   ctx.em.mutate_ship(m1_id, [&](Ship& m) { ctx.em.destroy_ship(m); });
   ctx.em.mutate_ship(pdn_id, [&](Ship& s) { ctx.em.destroy_ship(s); });
 
@@ -761,9 +763,9 @@ void test_domissile_integration() {
   test::expect_throws<EntityNotFoundError>(
       [&] { ctx.em.peek_ship(victim_id); });
 
-  // 4. Armed missile flying into DIST_TO_LAND via doship() preserves whatdest
-  // and impacts planet instead of becoming an orbital dud; unarmed missile
-  // clears whatdest and orbits safely
+  // 4. Armed missile flying into DIST_TO_LAND via doship() preserves its
+  // PlanetDestination and impacts planet instead of becoming an orbital dud;
+  // unarmed missile clears its destination and orbits safely
   ctx.em.mutate_planet_and_sectors(1, 1, [&](Planet& p, SectorMap& smap) {
     smap.get(Coordinates{3, 3}).colonize(races.newcomer, 500);
     p.sync_demographics(smap);
@@ -799,13 +801,15 @@ void test_domissile_integration() {
     auto barrier = ctx.em.create_deletion_barrier();
     ctx.em.mutate_ship(armed_flight_id, [&](Ship& m) {
       doship(m, /*update=*/true, ctx.em, flight_stats);
-      test::expect_eq(m.whatdest(), ScopeLevel::LEVEL_PLAN);
+      test::expect_true(m.destination() ==
+                        ShipDestination{PlanetDestination{
+                            PlanetId{starnum_t{1}, planetnum_t{1}}}});
       domissile(m, ctx.em);
       test::expect_false(m.alive());
     });
     ctx.em.mutate_ship(unarmed_flight_id, [&](Ship& m) {
       doship(m, /*update=*/true, ctx.em, flight_stats);
-      test::expect_eq(m.whatdest(), ScopeLevel::LEVEL_UNIV);
+      test::expect_true(m.destination() == ShipDestination{NoDestination{}});
       domissile(m, ctx.em);
       test::expect_true(m.alive());
     });
@@ -2047,8 +2051,7 @@ void test_prepare_ship_for_flight() {
   ctx.em.mutate_ship(derelict_id, [&](Ship& s) {
     s.set_ship_destination(derelict_id);
     test::expect_true(s.prepare_for_flight(true));
-    test::expect_eq(s.whatdest(), ScopeLevel::LEVEL_UNIV);
-    test::expect_eq(s.destshipno(), std::nullopt);
+    test::expect_true(s.destination() == ShipDestination{NoDestination{}});
   });
 
   // 4. Docked uncrewed manned ship is NOT redirected to LEVEL_UNIV
@@ -2064,8 +2067,10 @@ void test_prepare_ship_for_flight() {
   test::expect_true(ctx.em.moor_ships(docked_id, station_id).has_value());
   ctx.em.mutate_ship(docked_id, [&](Ship& s) {
     test::expect_true(s.prepare_for_flight(true));
-    test::expect_eq(s.whatdest(), ScopeLevel::LEVEL_SHIP);
-    test::expect_eq(s.destshipno(), station_id);
+    test::expect_true(s.location() ==
+                      ShipLocation{Moored{.frame = InStar{starnum_t{1}},
+                                          .partner = station_id}});
+    test::expect_true(s.destination() == ShipDestination{NoDestination{}});
   });
 }
 
@@ -2345,13 +2350,13 @@ void test_doship_mcdc_branches() {
     dispatch_ship_subsystems(s, false, ctx.em, stats);
 
     s.set_bombard(true);
-    s.set_star_destination(1);  // whatdest != LEVEL_PLAN
+    s.set_star_destination(1);  // StarDestination, not PlanetDestination
     dispatch_ship_subsystems(s, false, ctx.em, stats);
 
-    s.set_planet_destination(2, 1);  // deststar != storbits
+    s.set_planet_destination(2, 1);  // destination star != orbited star
     dispatch_ship_subsystems(s, false, ctx.em, stats);
 
-    s.set_planet_destination(1, 2);  // destpnum != pnumorbits
+    s.set_planet_destination(1, 2);  // destination planet != orbited planet
     dispatch_ship_subsystems(s, false, ctx.em, stats);
 
     s.enter_star_orbit(1);  // InStar, not OrbitingPlanet

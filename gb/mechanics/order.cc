@@ -268,15 +268,15 @@ set_ship_follow_destination(EntityManager& em, Ship& ship,
 }
 
 std::expected<OrderUpdate, OrderError>
-set_celestial_destination(EntityManager& em, Ship& ship, const Place& where) {
+set_planet_order_destination(EntityManager& em, Ship& ship, PlanetId planet) {
   /* to foil cheaters */
-  if (where.level == ScopeLevel::LEVEL_PLAN && ship.storbits() != where.snum &&
-      !em.peek_star(where.snum)->is_explored_by(ship.owner())) {
+  if (ship.storbits() != planet.star() &&
+      !em.peek_star(planet.star())->is_explored_by(ship.owner())) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::SystemUnexplored,
     });
   }
-  ship.set_destination(where.level, where.snum, where.pnum);
+  ship.set_destination(PlanetDestination{planet});
   return OrderUpdate{};
 }
 
@@ -300,10 +300,20 @@ order_destination(EntityManager& em, const ScopeContext& scope_ctx,
         .place_error = where.error(),
     });
   }
-  if (where->level == ScopeLevel::LEVEL_SHIP) {
-    return set_ship_follow_destination(em, ship, where->shipno);
+  switch (where->level) {
+    case ScopeLevel::LEVEL_UNIV:
+      ship.clear_destination();
+      break;
+    case ScopeLevel::LEVEL_STAR:
+      ship.set_star_destination(where->snum);
+      break;
+    case ScopeLevel::LEVEL_PLAN:
+      return set_planet_order_destination(em, ship,
+                                          PlanetId{where->snum, where->pnum});
+    case ScopeLevel::LEVEL_SHIP:
+      return set_ship_follow_destination(em, ship, where->shipno);
   }
-  return set_celestial_destination(em, ship, *where);
+  return OrderUpdate{};
 }
 
 std::expected<OrderUpdate, OrderError> order_evade(bool enabled, Ship& ship) {

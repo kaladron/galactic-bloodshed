@@ -704,9 +704,8 @@ int main() {
     test::expect_ne(loaded_star, nullptr);
     test::expect_eq(loaded_star->orbited_star(), std::optional<starnum_t>{3});
     test::expect_eq(loaded_star->orbited_planet(), std::nullopt);
-    test::expect_eq(loaded_star->destination_star(),
-                    std::optional<starnum_t>{4});
-    test::expect_eq(loaded_star->destination_planet(), std::nullopt);
+    test::expect_true(loaded_star->destination() ==
+                      ShipDestination{StarDestination{starnum_t{4}}});
     std::println(std::cout,
                  "  ✓ Optional star/planet FKs JSON omission passed");
 

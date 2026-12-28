@@ -202,7 +202,6 @@ void test_order_combat_and_movement_options() {
                          .build();
   ctx.assert_dispatch_success(g, std::format("order #1 protect #{}", s2_id));
   ctx.em.clear_cache();
-  test::expect_true(ctx.em.peek_ship(1)->protect().on);
   test::expect_eq(ctx.em.peek_ship(1)->protect().ship, s2_id);
 
   // Follow ship destination, then redirect to a star or planet and verify
@@ -261,7 +260,6 @@ void test_order_combat_and_movement_options() {
   // Clear protect
   ctx.assert_dispatch_success(g, "order #1 protect");
   ctx.em.clear_cache();
-  test::expect_false(ctx.em.peek_ship(1)->protect().on);
   test::expect_eq(ctx.em.peek_ship(1)->protect().ship, std::nullopt);
 
   std::println(std::cout, "    ✓ Combat and movement options verified");

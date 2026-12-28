@@ -2162,9 +2162,8 @@ void test_moveship_and_followable() {
     moveship(ctx.em, s1, true, true, false);
     test::expect_eq(s1.storbits(), starnum_t{2});
 
-    // Hyperdrive guard: if hyper_drive.on is set while landed/docked or
-    // without a celestial destination, moveship disables it without jumping or
-    // consuming fuel
+    // Hyperdrive guard: without a celestial destination, moveship disables it
+    // without jumping or consuming fuel; landed ships cannot engage hyperdrive
     s1.admin_override_fuel(s1.max_fuel_capacity());
     const double initial_fuel = s1.fuel();
     s1.clear_destination();
@@ -2176,7 +2175,7 @@ void test_moveship_and_followable() {
 
     s1.land_on_planet(1, 1, {0, 0});
     s1.charge_hyperdrive();
-    test::expect_true(s1.engage_hyperdrive());
+    test::expect_false(s1.engage_hyperdrive());
     moveship(ctx.em, s1, true, true, false);
     test::expect_true(std::holds_alternative<Landed>(s1.location()));
     test::expect_false(s1.hyper_drive().on);
@@ -2723,20 +2722,41 @@ void test_orbital_and_destination_transitions() {
   test::expect_true(s.destination() == ShipDestination{NoDestination{}});
   test::expect_false(s.docked_host_id().has_value());
 
-  test::expect_true(s.engage_hyperdrive());
+  test::expect_false(s.engage_hyperdrive());
+  test::expect_false(s.set_navigation_course(bearing_t{90}, 2));
+  test::expect_true(s.set_navigation_course(bearing_t{90}, 0));
   s.launch_to_orbit(ScopeLevel::LEVEL_PLAN);
   test::expect_false(s.hyper_drive().on);
+  test::expect_false(s.navigate().on);
   test::expect_true(s.destination() == ShipDestination{NoDestination{}});
   test::expect_true(ShipPersistence::to_struct(s).destination ==
                     ShipDestination{NoDestination{}});
 
+  // Landing also clears an active navigation course
+  test::expect_true(s.set_navigation_course(bearing_t{120}, 4));
+  s.land_on_planet({1, 1});
+  test::expect_false(s.navigate().on);
+  test::expect_eq(s.navigate().turns, 0U);
+  s.launch_to_orbit(ScopeLevel::LEVEL_PLAN);
+
+  // Spaceborne-to-spaceborne frame transitions preserve active flight orders
+  s.set_star_destination(4);
+  test::expect_true(s.engage_hyperdrive());
   s.enter_star_orbit(4);
   test::expect_true(s.location() ==
                     ShipLocation{Spaceborne{InStar{starnum_t{4}}}});
   test::expect_eq(s.storbits(), starnum_t{4});
   test::expect_eq(s.pnumorbits(), planetnum_t{0});
+  test::expect_true(s.destination() == ShipDestination{StarDestination{4}});
+  test::expect_true(s.hyper_drive().on);
+  test::expect_true(s.set_navigation_course(bearing_t{45}, 2));
+  test::expect_true(s.destination() == ShipDestination{NoDestination{}});
+  test::expect_false(s.hyper_drive().on);
 
   s.enter_planet_orbit(4, 2);
+  test::expect_true(s.navigate().on);
+  test::expect_eq(s.navigate().turns, 2U);
+  s.clear_navigation();
   s.enter_deep_space();
   test::expect_true(s.location() == ShipLocation{Spaceborne{DeepSpace{}}});
   test::expect_eq(s.orbited_star(), std::nullopt);
@@ -2754,6 +2774,13 @@ void test_orbital_and_destination_transitions() {
           .build_in_memory();
   Ship& carrier = *carrier_ptr;
 
+  test::expect_true(s.set_navigation_course(bearing_t{30}, 2));
+  s.dock_into_carrier(carrier);
+  test::expect_false(s.navigate().on);
+  test::expect_eq(s.navigate().turns, 0U);
+  test::expect_false(s.engage_hyperdrive());
+  test::expect_false(s.set_navigation_course(bearing_t{30}, 2));
+  s.launch_from_carrier_to_orbit(carrier);
   test::expect_true(s.engage_hyperdrive());
   s.dock_into_carrier(carrier);
   test::expect_false(s.hyper_drive().on);
@@ -2781,11 +2808,19 @@ void test_orbital_and_destination_transitions() {
 
   // Spaceborne ship-to-ship mooring and undocking also disables hyperdrive
   s.set_number(shipnum_t{42});
+  test::expect_true(s.set_navigation_course(bearing_t{60}, 2));
+  s.moor_together(carrier);
+  test::expect_false(s.navigate().on);
+  test::expect_eq(s.navigate().turns, 0U);
+  test::expect_false(s.engage_hyperdrive());
+  test::expect_false(s.set_navigation_course(bearing_t{60}, 2));
+  s.undock_from_ship();
+  carrier.undock_from_ship();
   test::expect_true(s.engage_hyperdrive());
   s.moor_together(carrier);
   test::expect_false(s.hyper_drive().on);
   test::expect_false(carrier.hyper_drive().on);
-  test::expect_true(s.engage_hyperdrive());
+  test::expect_false(s.engage_hyperdrive());
   s.undock_from_ship();
   carrier.undock_from_ship();
   test::expect_false(s.hyper_drive().on);
@@ -3705,16 +3740,30 @@ void test_gun_battery_and_navigation_lockdown() {
   test::expect_eq(valid.count(), 3);
   test::expect_eq(valid.caliber(), guntype_t::MEDIUM);
 
-  // Ship navigation encapsulation: 0 turns clears, >0 turns disengages
-  // hyperdrive, advance_navigation steps down cleanly to clear state.
+  []<typename N = NavigateData, typename P = ProtectData> {
+    static_assert(!requires(const N& n) { n.speed; });
+    static_assert(!requires(const P& p) { p.on; });
+  }();
+
+  // Ship navigation encapsulation: 0 turns clears, >0 turns clears destination
+  // and hyperdrive, and non-empty destination clears navigation.
   auto cruiser = ShipFactory::create_from_template(ShipType::STYPE_CRUISER, 1);
   cruiser->install_hyperdrive();
+  cruiser->set_star_destination(2);
   test::expect_true(cruiser->engage_hyperdrive());
-  cruiser->set_navigation_course(bearing_t{90}, 2);
+  test::expect_true(cruiser->set_navigation_course(bearing_t{90}, 2));
   test::expect_true(cruiser->navigate().on);
   test::expect_eq(cruiser->navigate().bearing, bearing_t{90});
   test::expect_eq(cruiser->navigate().turns, 2u);
+  test::expect_true(cruiser->destination() == ShipDestination{NoDestination{}});
   test::expect_false(cruiser->hyper_drive().on);
+
+  cruiser->set_destination(NoDestination{});
+  test::expect_true(cruiser->navigate().on);
+  cruiser->set_star_destination(3);
+  test::expect_false(cruiser->navigate().on);
+  test::expect_eq(cruiser->navigate().turns, 0u);
+  test::expect_true(cruiser->set_navigation_course(bearing_t{90}, 2));
 
   cruiser->advance_navigation();
   test::expect_true(cruiser->navigate().on);
@@ -3775,18 +3824,15 @@ void test_ship_protect_lockdown() {
                     .numbered(5)
                     .owned_by(1)
                     .build_in_memory();
-  test::expect_false(escort->protect().on);
   test::expect_eq(escort->protect().ship, std::nullopt);
 
   // Reject invalid (<= 0) and self-protect targets
   test::expect_false(escort->set_protect_ship(shipnum_t{0}));
   test::expect_false(escort->set_protect_ship(shipnum_t{5}));
-  test::expect_false(escort->protect().on);
   test::expect_eq(escort->protect().ship, std::nullopt);
 
   // Assign escort target, toggle combat flags, and clear symmetrically
   test::expect_true(escort->set_protect_ship(shipnum_t{9}));
-  test::expect_true(escort->protect().on);
   test::expect_eq(escort->protect().ship, shipnum_t{9});
 
   escort->set_planet_defense(true);
@@ -3797,7 +3843,6 @@ void test_ship_protect_lockdown() {
   test::expect_true(escort->protect().retaliate);
 
   escort->clear_protect_ship();
-  test::expect_false(escort->protect().on);
   test::expect_eq(escort->protect().ship, std::nullopt);
 }
 
@@ -4420,13 +4465,42 @@ void test_shuttle_and_nvi_invariants() {
   // Equipment, spatial/destination, & subclass payload invariant rejections
   ship_struct bad_gun{.type = ShipType::STYPE_CRUISER};
   bad_gun.primary_battery = GunBattery{2, static_cast<guntype_t>(99)};
-  for (const auto& bad : std::array<ship_struct, 23>{{
+  for (const auto& bad : std::array<ship_struct, 33>{{
            bad_gun,
            {.type = ShipType::STYPE_CRUISER, .mounted = true},
-           {.protect = {.on = true}, .type = ShipType::STYPE_CRUISER},
-           {.protect = {.ship = shipnum_t{2}, .on = false},
+           {.protect = {.ship = shipnum_t{0}}, .type = ShipType::STYPE_CRUISER},
+           {.hyper_drive = {.on = true, .has = false},
             .type = ShipType::STYPE_CRUISER},
-           {.protect = {.ship = shipnum_t{0}, .on = true},
+           {.hyper_drive = {.charge = 1, .has = false},
+            .type = ShipType::STYPE_CRUISER},
+           {.hyper_drive = {.charge = -1, .has = true},
+            .type = ShipType::STYPE_CRUISER},
+           {.hyper_drive = {.charge = HYPER_DRIVE_READY_CHARGE + 1,
+                            .has = true},
+            .type = ShipType::STYPE_CRUISER},
+           {.navigate = {.on = true, .turns = 0},
+            .type = ShipType::STYPE_CRUISER},
+           {.navigate = {.on = false, .turns = 1},
+            .type = ShipType::STYPE_CRUISER},
+           {.navigate = {.on = true, .turns = 2},
+            .hyper_drive = {.on = true, .has = true},
+            .type = ShipType::STYPE_CRUISER},
+           {.navigate = {.on = true, .turns = 2},
+            .destination = StarDestination{starnum_t{1}},
+            .type = ShipType::STYPE_CRUISER},
+           {.navigate = {.on = true, .turns = 2},
+            .location = Landed{.planet = PlanetId{starnum_t{1}, planetnum_t{1}},
+                               .sector = Coordinates{0, 0}},
+            .type = ShipType::STYPE_CRUISER},
+           {.hyper_drive = {.on = true, .has = true},
+            .location = Landed{.planet = PlanetId{starnum_t{1}, planetnum_t{1}},
+                               .sector = Coordinates{0, 0}},
+            .type = ShipType::STYPE_CRUISER},
+           {.navigate = {.on = true, .turns = 2},
+            .location = Moored{.frame = DeepSpace{}, .partner = shipnum_t{1}},
+            .type = ShipType::STYPE_CRUISER},
+           {.hyper_drive = {.on = true, .has = true},
+            .location = Berthed{.carrier = shipnum_t{1}},
             .type = ShipType::STYPE_CRUISER},
            {.location = Spaceborne{InStar{starnum_t{0}}},
             .type = ShipType::STYPE_CRUISER},

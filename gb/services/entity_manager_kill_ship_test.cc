@@ -384,7 +384,6 @@ int main() {
 
     const auto* escort_after = em.peek_ship(escort_id);
     test::expect_ne(escort_after, nullptr);
-    test::expect_false(escort_after->protect().on);
     test::expect_eq(escort_after->protect().ship, std::nullopt);
 
     const auto* chaser_after = em.peek_ship(chaser_id);

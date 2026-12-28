@@ -98,10 +98,7 @@ namespace {
 
 bool is_eligible_escort(const Ship& escort, shipnum_t protected_id,
                         shipnum_t shooter_id) {
-  if (!escort.active() || !escort.protect().on) {
-    return false;
-  }
-  if (escort.protect().ship != protected_id) {
+  if (!escort.active() || escort.protect().ship != protected_id) {
     return false;
   }
   return escort.number() != shooter_id;

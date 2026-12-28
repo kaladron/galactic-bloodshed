@@ -75,18 +75,16 @@ int main() {
   test_data.secondary_battery = GunBattery{2, guntype_t::LIGHT};
 
   test_data.navigate.on = true;
-  test_data.navigate.speed = 4;
   test_data.navigate.turns = 3;
   test_data.navigate.bearing = bearing_t{270};
 
-  test_data.protect.on = true;
   test_data.protect.planet = true;
   test_data.protect.retaliate = true;
   test_data.protect.evade = false;
   test_data.protect.ship = shipnum_t{1};
 
   test_data.hyper_drive.has = true;
-  test_data.hyper_drive.on = true;
+  test_data.hyper_drive.on = false;
   test_data.hyper_drive.charge = HYPER_DRIVE_READY_CHARGE;
 
   test_data.retaliate = 5;
@@ -140,13 +138,11 @@ int main() {
 
   // Verify NavigateData and radiation_t integrity
   test::expect_true(retrieved->navigate().on);
-  test::expect_eq(retrieved->navigate().speed, 4U);
   test::expect_eq(retrieved->navigate().turns, 3U);
   test::expect_eq(retrieved->navigate().bearing, bearing_t{270});
   test::expect_eq(retrieved->rad(), 35);
 
   // Verify ProtectData integrity
-  test::expect_true(retrieved->protect().on);
   test::expect_true(retrieved->protect().planet);
   test::expect_true(retrieved->protect().retaliate);
   test::expect_false(retrieved->protect().evade);
@@ -154,9 +150,24 @@ int main() {
 
   // Verify HyperDriveData and computed is_ready() integrity
   test::expect_true(retrieved->hyper_drive().has);
-  test::expect_true(retrieved->hyper_drive().on);
+  test::expect_false(retrieved->hyper_drive().on);
   test::expect_eq(retrieved->hyper_drive().charge, HYPER_DRIVE_READY_CHARGE);
   test::expect_true(retrieved->hyper_drive().is_ready());
+
+  // Engaging hyperdrive clears navigate.on and round-trips cleanly
+  test::expect_true(retrieved->engage_hyperdrive());
+  test::expect_true(repo.save(*retrieved));
+  retrieved = repo.find_ship(1);
+  test::expect_ne(retrieved, nullptr);
+  test::expect_false(retrieved->navigate().on);
+  test::expect_eq(retrieved->navigate().turns, 0U);
+  test::expect_true(retrieved->hyper_drive().on);
+  const auto raw_ship_json = test::require_value(store.retrieve("tbl_ship", 1));
+  test::expect_contains(raw_ship_json,
+                        R"("navigate":{"on":false,"turns":0,"bearing":270})");
+  test::expect_contains(
+      raw_ship_json,
+      R"("protect":{"planet":true,"retaliate":true,"evade":false,"ship":1})");
 
   std::println(std::cout, "  ✓ All fields match original");
 

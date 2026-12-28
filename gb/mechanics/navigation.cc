@@ -330,7 +330,7 @@ void execute_hyperdrive_jump(EntityManager& em, Ship& s, bool is_update,
   if (!is_update) return; /* we're not ready to jump until the update */
 
   const auto dest_star_id = destination_star(s.destination());
-  if (!std::holds_alternative<Spaceborne>(s.location()) || !dest_star_id) {
+  if (!dest_star_id) {
     s.disengage_hyperdrive();
     return;
   }
@@ -698,7 +698,8 @@ void moveship(EntityManager& em, Ship& s, bool is_update, bool send_messages,
               bool checking_fuel) {
   const auto* state = em.peek_server_state();
 
-  if (s.hyper_drive().has && s.hyper_drive().on) {
+  if (std::holds_alternative<Spaceborne>(s.location()) && s.hyper_drive().has &&
+      s.hyper_drive().on) {
     execute_hyperdrive_jump(em, s, is_update, send_messages);
     if (s.alive()) {
       em.sync_carrier_descendants(s);

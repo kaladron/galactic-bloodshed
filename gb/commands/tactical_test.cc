@@ -353,7 +353,6 @@ void test_tactical_combat_params_and_target_filtering() {
                   .with_crew(10, 0)
                   .with_speed(4)
                   .build_handle();
-    s2->set_navigation_course(bearing_t{0}, 1);
     s2->set_evade(true);
   }
 
@@ -411,7 +410,6 @@ void test_tactical_combat_params_and_target_filtering() {
                   .landed_on(1, 1, Coordinates{2, 2})
                   .with_speed(5)
                   .build_handle();
-    s7->set_navigation_course(bearing_t{0}, 1);
     s7->set_evade(true);
   }
 

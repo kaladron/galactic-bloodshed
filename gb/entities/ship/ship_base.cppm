@@ -453,17 +453,23 @@ public:
     return data_.navigate;
   }
 
-  /// \brief Programs an automated sublight navigation course, clearing any
-  /// pending hyperspace jump order.
-  void set_navigation_course(bearing_t bearing, std::uint32_t turns) noexcept {
+  /// \brief Programs an automated sublight navigation course on a `Spaceborne`
+  /// ship, clearing any active destination and pending hyperspace jump order.
+  /// \return False if `turns > 0` and the ship is not `Spaceborne`.
+  bool set_navigation_course(bearing_t bearing, std::uint32_t turns) noexcept {
     if (turns == 0) {
       clear_navigation();
-      return;
+      return true;
+    }
+    if (!std::holds_alternative<Spaceborne>(location_)) {
+      return false;
     }
     data_.navigate.on = true;
     data_.navigate.bearing = bearing;
     data_.navigate.turns = turns;
+    destination_ = NoDestination{};
     data_.hyper_drive.on = false;
+    return true;
   }
 
   /// \brief Clears automated navigation mode and remaining course turns.
@@ -493,14 +499,12 @@ public:
     if (target <= 0 || target == data_.number) {
       return false;
     }
-    data_.protect.on = true;
     data_.protect.ship = target;
     return true;
   }
 
   /// \brief Disables ship escort mode and clears the escorted ship reference.
   void clear_protect_ship() noexcept {
-    data_.protect.on = false;
     data_.protect.ship = std::nullopt;
   }
 
@@ -551,11 +555,14 @@ public:
     data_.hyper_drive.charge = 0;
   }
 
-  /// \brief Engages the hyperdrive jump order and clears automated navigation.
-  /// If a crystal is mounted, capacitors charge immediately to jump-ready.
-  /// \return False if the ship has no functional hyperdrive; true otherwise.
+  /// \brief Engages the hyperdrive jump order on a `Spaceborne` ship and
+  /// clears automated navigation. If a crystal is mounted, capacitors charge
+  /// immediately to jump-ready.
+  /// \return False if the ship has no functional hyperdrive or is not
+  /// `Spaceborne`; true otherwise.
   bool engage_hyperdrive() noexcept {
-    if (!data_.hyper_drive.has) {
+    if (!data_.hyper_drive.has ||
+        !std::holds_alternative<Spaceborne>(location_)) {
       return false;
     }
     clear_navigation();
@@ -1207,8 +1214,7 @@ public:
     const PlanetId pid{star, planet};
     location_ = Landed{.planet = pid, .sector = coords};
     data_.land_coords = coords;
-    destination_ = NoDestination{};
-    data_.hyper_drive.on = false;
+    clear_flight_orders();
   }
 
   /// Deploys a carried craft from a landed carrier onto the same planetary
@@ -1229,8 +1235,7 @@ public:
       throw std::invalid_argument("dock_into_carrier requires carrier >= 1");
     }
     location_ = Berthed{.carrier = carrier};
-    destination_ = NoDestination{};
-    data_.hyper_drive.on = false;
+    clear_flight_orders();
   }
 
   /// Berths the ship inside a carrier ship's hangar.
@@ -1321,16 +1326,21 @@ public:
     data_.hyper_drive.on = false;
   }
 
-  /// Sets the navigation destination from a `ShipDestination`, disabling any
-  /// active hyperdrive jump order for `NoDestination` or `ShipTarget`.
-  /// Validates positive target IDs before mutating; unmoors if moored; no-op
-  /// when `Berthed` or `Landed`.
+  /// Sets the navigation destination from a `ShipDestination`, clearing any
+  /// active automated navigation course for non-empty destinations and
+  /// disabling any active hyperdrive jump order for `NoDestination` or
+  /// `ShipTarget`. Validates positive target IDs before mutating; unmoors if
+  /// moored; no-op when `Berthed` or `Landed`.
   void set_destination(ShipDestination dest) {
     ship_detail::require_valid_destination(dest);
     if (!release_destination_dock()) return;
     destination_ = dest;
-    if (std::holds_alternative<NoDestination>(destination_) ||
-        std::holds_alternative<ShipTarget>(destination_)) {
+    if (std::holds_alternative<NoDestination>(destination_)) {
+      data_.hyper_drive.on = false;
+      return;
+    }
+    clear_navigation();
+    if (std::holds_alternative<ShipTarget>(destination_)) {
       data_.hyper_drive.on = false;
     }
   }
@@ -2319,24 +2329,28 @@ private:
     return std::nullopt;
   }
 
+  void clear_flight_orders() noexcept {
+    destination_ = NoDestination{};
+    clear_navigation();
+    data_.hyper_drive.on = false;
+  }
+
   void dock_with_ship(OrbitalFrame frame, shipnum_t other_ship) noexcept {
     location_ = Moored{.frame = frame, .partner = other_ship};
-    destination_ = NoDestination{};
-    data_.hyper_drive.on = false;
+    clear_flight_orders();
   }
 
   void enter_spaceborne(OrbitalFrame frame) noexcept {
     const bool was_spaceborne = std::holds_alternative<Spaceborne>(location_);
     location_ = Spaceborne{frame};
     if (!was_spaceborne) {
-      destination_ = NoDestination{};
+      clear_flight_orders();
     }
   }
 
   void launch_into_frame(OrbitalFrame frame) noexcept {
     location_ = Spaceborne{frame};
-    destination_ = NoDestination{};
-    data_.hyper_drive.on = false;
+    clear_flight_orders();
   }
 
   [[nodiscard]] bool release_destination_dock() noexcept {

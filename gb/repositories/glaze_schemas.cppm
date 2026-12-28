@@ -254,16 +254,15 @@ template <>
 struct meta<NavigateData> {
   using T = NavigateData;
   static constexpr auto value =
-      object("on", &T::on, "speed", &T::speed, "turns", &T::turns, "bearing",
-             &T::bearing);
+      object("on", &T::on, "turns", &T::turns, "bearing", &T::bearing);
 };
 
 template <>
 struct meta<ProtectData> {
   using T = ProtectData;
   static constexpr auto value =
-      object("on", &T::on, "planet", &T::planet, "retaliate", &T::retaliate,
-             "evade", &T::evade, "ship", &T::ship);
+      object("planet", &T::planet, "retaliate", &T::retaliate, "evade",
+             &T::evade, "ship", &T::ship);
 };
 
 template <>

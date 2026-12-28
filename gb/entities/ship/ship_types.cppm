@@ -741,7 +741,6 @@ holds_expected_special_data(ShipType type, const SpecialData& special) {
 /// Automated navigation course parameters for a ship.
 export struct NavigateData {
   bool on{false};          ///< Whether navigation course mode is active
-  speed_t speed;           ///< Dialed navigation speed throttle (0..9)
   std::uint32_t turns{0};  ///< Movement turns remaining in maneuver
   bearing_t bearing{0};    ///< Course heading in degrees (0..359)
 };
@@ -750,7 +749,6 @@ export struct NavigateData {
 export struct ProtectData {
   std::optional<shipnum_t> ship{
       std::nullopt};   ///< Target ship number being protected
-  bool on{false};      ///< Whether escort / protection mode is active
   bool planet{false};  ///< Whether assigned as a planetary defense interceptor
   bool retaliate{
       false};         ///< Whether ship automatically retaliates when attacked

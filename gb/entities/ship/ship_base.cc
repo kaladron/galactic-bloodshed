@@ -155,12 +155,27 @@ void Ship::validate_equipment_invariants() const {
     throw std::invalid_argument(
         "Ship cannot have warp crystal mounted without a crystal mount");
   }
-  if (data_.protect.on != data_.protect.ship.has_value()) {
-    throw std::invalid_argument(
-        "Ship protect.on must match protect.ship presence");
-  }
   if (data_.protect.ship && *data_.protect.ship == 0) {
     throw std::invalid_argument("Ship protect.ship must be >= 1");
+  }
+  if (!data_.hyper_drive.has &&
+      (data_.hyper_drive.on || data_.hyper_drive.charge != 0)) {
+    throw std::invalid_argument(
+        "Ship without hyperdrive must have hyper_drive.on == false and "
+        "charge == 0");
+  }
+  if (data_.hyper_drive.charge < 0 ||
+      data_.hyper_drive.charge > HYPER_DRIVE_READY_CHARGE) {
+    throw std::invalid_argument(
+        "Ship hyper_drive.charge must be within [0, HYPER_DRIVE_READY_CHARGE]");
+  }
+  if (data_.navigate.on != (data_.navigate.turns > 0)) {
+    throw std::invalid_argument(
+        "Ship navigate.on must match navigate.turns > 0");
+  }
+  if (data_.navigate.on && data_.hyper_drive.on) {
+    throw std::invalid_argument(
+        "Ship cannot have both navigate.on and hyper_drive.on");
   }
 }
 
@@ -189,6 +204,17 @@ void Ship::validate_spatial_invariants() const {
       !std::holds_alternative<NoDestination>(destination_)) {
     throw std::invalid_argument(
         "Non-spaceborne ship must not carry a navigation destination");
+  }
+  if (!std::holds_alternative<Spaceborne>(location_) &&
+      (data_.navigate.on || data_.hyper_drive.on)) {
+    throw std::invalid_argument(
+        "Non-spaceborne ship must not have active navigate or hyperdrive "
+        "orders");
+  }
+  if (data_.navigate.on &&
+      !std::holds_alternative<NoDestination>(destination_)) {
+    throw std::invalid_argument(
+        "Ship cannot combine navigate.on with a navigation destination");
   }
 }
 

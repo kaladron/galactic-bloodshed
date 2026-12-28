@@ -51,7 +51,7 @@ int main() {
     test::expect_false(std::holds_alternative<Landed>(ship.location()));
     test::expect_false(std::holds_alternative<Spaceborne>(ship.location()));
 
-    ship.land_on_planet(starnum_t{1}, planetnum_t{1});
+    ship.land_on_planet(starnum_t{1}, planetnum_t{1}, Coordinates{0, 0});
     test::expect_true(std::holds_alternative<Landed>(ship.location()));
     test::expect_false(std::holds_alternative<Spaceborne>(ship.location()));
 

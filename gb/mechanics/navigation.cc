@@ -110,13 +110,12 @@ namespace {
     telegram += "\t\tNot enough fuel to land!\n";
     return false;
   }
-  s.set_land_coords(dest_coords);
-  telegram += std::format("\t\tLanded on sector {}\n", s.land_coords());
   const auto& star = *em.peek_star(s.storbits());
   s.set_coordinates(p.absolute_coordinates(star));
   s.consume_fuel(fuel);
-  s.land_on_planet();
+  s.land_on_planet(dest_coords);
   em.sync_carrier_descendants(s);
+  telegram += std::format("\t\tLanded on sector {}\n", dest_coords);
   return true;
 }
 
@@ -2067,10 +2066,9 @@ land_on_planet_sector(EntityManager& em, Ship& s, std::string_view target_arg,
       return;
     }
 
-    s.set_land_coords(target_coords);
     s.set_coordinates(p.absolute_coordinates(star));
     s.consume_fuel(fuel);
-    s.land_on_planet();
+    s.land_on_planet(target_coords);
     em.sync_carrier_descendants(s);
 
     em.with_sectormap(s.storbits(), s.pnumorbits(), [&](const SectorMap& smap) {

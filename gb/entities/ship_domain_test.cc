@@ -1137,7 +1137,8 @@ void test_ship_location_transitions() {
 
   // Transition to Landed
   const PlanetId home_planet{starnum_t{2}, planetnum_t{3}};
-  ship.land_on_planet(home_planet.star(), home_planet.planet());
+  ship.land_on_planet(home_planet.star(), home_planet.planet(),
+                      Coordinates{0, 0});
   test::expect_false(std::holds_alternative<Spaceborne>(ship.location()));
   test::expect_true(std::holds_alternative<Landed>(ship.location()));
   test::expect_true(unberthed_frame(ship.location()) ==
@@ -1181,8 +1182,10 @@ void test_ship_location_transitions() {
   // Re-land and launch to planet orbit (default level)
   ship.enter_planet_orbit(home_planet.star(), home_planet.planet());
   test::expect_eq(ship.orbited_planet_id(), home_planet);
-  ship.land_on_planet();
+  ship.set_land_coords(Coordinates{8, 8});
+  ship.land_on_planet(Coordinates{0, 0});
   test::expect_true(std::holds_alternative<Landed>(ship.location()));
+  test::expect_eq(ship.land_coords(), Coordinates(0, 0));
   ship.launch_to_orbit();
   test::expect_true(std::holds_alternative<Spaceborne>(ship.location()));
   test::expect_true(ship.location() ==
@@ -1228,8 +1231,9 @@ void test_ship_location_transitions() {
   test::expect_true(std::holds_alternative<Spaceborne>(ship.location()));
   test::expect_true(ship.location() ==
                     ShipLocation{Spaceborne{OrbitingPlanet{home_planet}}});
-  test::expect_throws<std::invalid_argument>(
-      [&] { ship.land_on_planet(starnum_t{0}, home_planet.planet()); });
+  test::expect_throws<std::invalid_argument>([&] {
+    ship.land_on_planet(starnum_t{0}, home_planet.planet(), Coordinates{0, 0});
+  });
   test::expect_throws<std::invalid_argument>(
       [&] { ship.enter_star_orbit(starnum_t{0}); });
   test::expect_throws<std::invalid_argument>(
@@ -1245,7 +1249,8 @@ void test_ship_location_transitions() {
   ship.enter_deep_space();
   test::expect_true(ship.location() == ShipLocation{Spaceborne{DeepSpace{}}});
   test::expect_throws<std::logic_error>([&] { ship.enter_star_orbit(); });
-  test::expect_throws<std::logic_error>([&] { ship.land_on_planet(); });
+  test::expect_throws<std::logic_error>(
+      [&] { ship.land_on_planet(Coordinates{0, 0}); });
   test::expect_throws<std::logic_error>(
       [&] { ship.launch_to_orbit(ScopeLevel::LEVEL_STAR); });
   test::expect_throws<std::logic_error>(
@@ -1255,6 +1260,7 @@ void test_ship_location_transitions() {
   test::expect_throws<std::logic_error>(
       [&] { ship.land_on_planet(*deep_carrier); });
 
+  ship.set_land_coords(Coordinates{9, 9});
   ship.land_on_planet(home_planet.star(), home_planet.planet(),
                       Coordinates{4, 5});
   test::expect_true(
@@ -1284,6 +1290,9 @@ void test_ship_location_transitions() {
       [&] { deep_carrier->moor_together(ship); });
   []<typename S = Ship> {
     static_assert(!requires(S& a, shipnum_t id) { a.dock_with_ship(id); });
+    static_assert(!requires(S& a) { a.land_on_planet(); });
+    static_assert(
+        !requires(S& a) { a.land_on_planet(starnum_t{1}, planetnum_t{1}); });
     static_assert(!requires(S& a, S& b) { a.dock_with_ship(b); });
     static_assert(!requires(S& a, OrbitalFrame f, shipnum_t id) {
       a.dock_with_ship(f, id);
@@ -1985,10 +1994,7 @@ void test_blueprint_complexity_defense_and_capture() {
                               .in_planet_orbit(1, 1)
                               .build();
   test::expect_eq(getdefense(ctx.em, *ctx.em.peek_ship(carrier_id)), 0);
-  ctx.em.mutate_ship(carrier_id, [](Ship& c) {
-    c.set_land_coords({0, 0});
-    c.land_on_planet();
-  });
+  ctx.em.mutate_ship(carrier_id, [](Ship& c) { c.land_on_planet({0, 0}); });
   test::expect_true(getdefense(ctx.em, *ctx.em.peek_ship(carrier_id)) >= 0);
 
   // capture_stuff() and doown() recursive capture of 2-level nested craft
@@ -2168,7 +2174,7 @@ void test_moveship_and_followable() {
     test::expect_false(s1.hyper_drive().on);
     test::expect_eq(s1.fuel(), initial_fuel);
 
-    s1.land_on_planet(1, 1);
+    s1.land_on_planet(1, 1, {0, 0});
     s1.charge_hyperdrive();
     test::expect_true(s1.engage_hyperdrive());
     moveship(ctx.em, s1, true, true, false);
@@ -2184,7 +2190,7 @@ void test_moveship_and_followable() {
     s1.set_speed(speed_t{0});
     moveship(ctx.em, s1, true, true, false);
     s1.set_speed(speed_t{9});
-    s1.land_on_planet();
+    s1.land_on_planet({0, 0});
     moveship(ctx.em, s1, true, true, false);
     s1.launch_to_orbit();
     s1.mark_destroyed();
@@ -2708,7 +2714,7 @@ void test_orbital_and_destination_transitions() {
   // clears destination and disables hyperdrive
   s.set_ship_destination(42);
   test::expect_true(s.engage_hyperdrive());
-  s.land_on_planet();
+  s.land_on_planet({0, 0});
   test::expect_true(
       s.location() ==
       ShipLocation{Landed{.planet = PlanetId{starnum_t{2}, planetnum_t{3}},
@@ -3582,17 +3588,29 @@ void test_ship_special_and_subclass_helpers() {
   // 2. is_valid_capital_site(): landed, null carrier, habitat scopes, carrier
   auto gov = ShipFactory::create_from_template(ShipType::OTYPE_GOV, 1);
   auto star_hab = ShipFactory::create_from_template(ShipType::STYPE_HABITAT, 1);
+  star_hab->set_number(10);
   star_hab->enter_star_orbit(1);
   auto plan_hab = ShipFactory::create_from_template(ShipType::STYPE_HABITAT, 1);
+  plan_hab->set_number(10);
   plan_hab->enter_planet_orbit(1, 1);
   auto deep_hab = ShipFactory::create_from_template(ShipType::STYPE_HABITAT, 1);
+  deep_hab->set_number(10);
   deep_hab->enter_deep_space();
   auto berthed_hab =
       ShipFactory::create_from_template(ShipType::STYPE_HABITAT, 1);
+  berthed_hab->set_number(10);
   berthed_hab->enter_star_orbit(1);
   berthed_hab->dock_into_carrier(20);
   auto carrier = ShipFactory::create_from_template(ShipType::STYPE_CARRIER, 1);
+  carrier->set_number(10);
   carrier->enter_planet_orbit(1, 1);
+  auto wrong_hab =
+      ShipFactory::create_from_template(ShipType::STYPE_HABITAT, 1);
+  wrong_hab->set_number(11);
+  wrong_hab->enter_star_orbit(1);
+  auto unnumbered_hab =
+      ShipFactory::create_from_template(ShipType::STYPE_HABITAT, 1);
+  unnumbered_hab->enter_star_orbit(1);
 
   gov->land_on_planet(1, 1, {2, 2});
   test::expect_true(gov->is_valid_capital_site(nullptr));
@@ -3603,6 +3621,8 @@ void test_ship_special_and_subclass_helpers() {
   test::expect_false(gov->is_valid_capital_site(carrier.get()));
   test::expect_false(gov->is_valid_capital_site(deep_hab.get()));
   test::expect_false(gov->is_valid_capital_site(berthed_hab.get()));
+  test::expect_false(gov->is_valid_capital_site(wrong_hab.get()));
+  test::expect_false(gov->is_valid_capital_site(unnumbered_hab.get()));
   test::expect_true(gov->is_valid_capital_site(star_hab.get()));
   test::expect_true(gov->is_valid_capital_site(plan_hab.get()));
 

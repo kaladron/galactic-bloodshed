@@ -960,6 +960,74 @@ void test_make_test_sector() {
   std::println(std::cout, "  ✓ make_test_sector verified");
 }
 
+void test_format_or_fallback_variants() {
+  const PlanetId pid{starnum_t{2}, planetnum_t{3}};
+  test::expect_eq(test::format_or_fallback(pid), "(2,3)");
+  test::expect_eq(test::format_or_fallback(OrbitalFrame{DeepSpace{}}),
+                  "DeepSpace");
+  test::expect_eq(test::format_or_fallback(OrbitalFrame{InStar{starnum_t{4}}}),
+                  "InStar(4)");
+  test::expect_eq(test::format_or_fallback(OrbitalFrame{OrbitingPlanet{pid}}),
+                  "OrbitingPlanet(2,3)");
+
+  test::expect_eq(
+      test::format_or_fallback(ShipLocation{Spaceborne{InStar{starnum_t{4}}}}),
+      "Spaceborne(InStar(4))");
+  test::expect_eq(test::format_or_fallback(ShipLocation{
+                      Moored{.frame = DeepSpace{}, .partner = shipnum_t{9}}}),
+                  "Moored(DeepSpace, #9)");
+  test::expect_eq(test::format_or_fallback(ShipLocation{
+                      Landed{.planet = pid, .sector = Coordinates{4, 5}}}),
+                  "Landed((2,3), (4,5))");
+  test::expect_eq(
+      test::format_or_fallback(ShipLocation{Berthed{.carrier = shipnum_t{7}}}),
+      "Berthed(#7)");
+
+  const std::optional<ShipLocation> opt_loc =
+      ShipLocation{Berthed{.carrier = shipnum_t{7}}};
+  test::expect_eq(test::format_or_fallback(opt_loc), "Berthed(#7)");
+  test::expect_eq(test::format_or_fallback(std::optional<ShipLocation>{}),
+                  "nullopt");
+
+  test::expect_eq(test::format_or_fallback(ShipDestination{NoDestination{}}),
+                  "NoDestination");
+  test::expect_eq(
+      test::format_or_fallback(ShipDestination{StarDestination{starnum_t{5}}}),
+      "StarDestination(5)");
+  test::expect_eq(
+      test::format_or_fallback(ShipDestination{PlanetDestination{pid}}),
+      "PlanetDestination(2,3)");
+  test::expect_eq(
+      test::format_or_fallback(ShipDestination{ShipTarget{shipnum_t{12}}}),
+      "ShipTarget(#12)");
+
+  struct Opaque {};
+  using GenericVar = std::variant<std::monostate, int, std::string, Opaque>;
+  test::expect_eq(test::format_or_fallback(GenericVar{std::monostate{}}),
+                  "variant[0](monostate)");
+  test::expect_eq(test::format_or_fallback(GenericVar{42}), "variant[1](42)");
+  test::expect_eq(test::format_or_fallback(GenericVar{std::string{"ok"}}),
+                  "variant[2](ok)");
+  test::expect_eq(test::format_or_fallback(GenericVar{Opaque{}}),
+                  "variant[3](<unprintable object>)");
+
+  struct Throwing {
+    Throwing() = default;
+    [[noreturn]] Throwing(const Throwing&) {
+      throw std::runtime_error("boom");
+    }
+  };
+  std::variant<int, Throwing> valueless{1};
+  const Throwing source;
+  test::expect_throws<std::runtime_error>(
+      [&] { (void)valueless.emplace<Throwing>(source); });
+  test::expect_true(valueless.valueless_by_exception());
+  test::expect_eq(test::format_or_fallback(valueless),
+                  "<valueless_by_exception>");
+
+  std::println(std::cout, "  ✓ format_or_fallback variants verified");
+}
+
 }  // namespace
 
 int main() {
@@ -975,6 +1043,7 @@ int main() {
   test_galaxy_and_archetype_races_fixture();
   test_make_test_power();
   test_make_test_sector();
+  test_format_or_fallback_variants();
   std::println(std::cout, "✓ test_context_test passed!");
   return 0;
 }

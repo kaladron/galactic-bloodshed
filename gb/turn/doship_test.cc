@@ -1165,7 +1165,7 @@ void test_doabm_intercept() {
                         .build_handle();
   Ship& abm = *abm_handle;
   abm.power_on();
-  abm.land_on_planet();
+  abm.land_on_planet({0, 0});
 
   doabm(abm, em);
   // Only the in-range hostile missile fired 10 destruct; the out-of-range

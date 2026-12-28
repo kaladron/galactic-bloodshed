@@ -225,10 +225,7 @@ void test_bombard_preconditions_afv_and_retaliation() {
 
   // 4. Landed AFV must be adjacent to target sector; adjacent sector succeeds
   // without planetary retaliation
-  ctx.em.mutate_ship(afv_id, [](Ship& s) {
-    s.land_on_planet();
-    s.set_land_coords({0, 0});
-  });
+  ctx.em.mutate_ship(afv_id, [](Ship& s) { s.land_on_planet({0, 0}); });
   ctx.assert_dispatch_rejected(g, std::format("bombard #{} 5,5", afv_id.value));
   test::expect_contains(g.out.str(), "You are not adjacent to that sector.");
 

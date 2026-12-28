@@ -861,6 +861,53 @@ void test_assault_defensive_fire_and_escort_retaliation() {
   ctx.verify_universe_invariants();
 }
 
+void test_assault_syncs_berthed_descendants() {
+  TestContext ctx;
+  setup_test_world(ctx);
+
+  const UniverseCoordinates start_coords{100.0, 200.0};
+  const shipnum_t carrier_id =
+      TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
+          .owned_by(attacker, 1)
+          .named("AssaultCarrier")
+          .in_star_orbit(1, start_coords.x, start_coords.y)
+          .with_max_crew(30)
+          .with_crew(0, 10)
+          .with_fuel(100.0)
+          .build();
+  const shipnum_t child_id =
+      TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
+          .owned_by(attacker, 1)
+          .named("EscortFighter")
+          .in_star_orbit(1, start_coords.x, start_coords.y)
+          .with_fuel(100.0)
+          .build();
+  const shipnum_t target_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARGO)
+                                  .owned_by(defender, 1)
+                                  .named("UnarmedTarget")
+                                  .in_star_orbit(1, 108.0, 200.0)
+                                  .with_destruct(0)
+                                  .with_crew(0, 0)
+                                  .with_fuel(100.0)
+                                  .build();
+  test::expect_true(ctx.em.dock_carrier(child_id, carrier_id).has_value());
+
+  auto& registry = get_test_session_registry();
+  GameObj g(ctx.em, registry, attacker, governor_t{1});
+  ctx.setup_game_obj(g, attacker, 1);
+  g.set_scope_star(1);
+
+  ctx.assert_dispatch_success(
+      g, std::format("assault #{} #{}", carrier_id.value, target_id.value), 1);
+
+  ctx.em.clear_cache();
+  const auto* carrier = ctx.em.peek_ship(carrier_id);
+  const auto* child = ctx.em.peek_ship(child_id);
+  test::expect_ne(carrier->coordinates(), start_coords);
+  test::expect_eq(child->coordinates(), carrier->coordinates());
+  ctx.verify_universe_invariants();
+}
+
 }  // namespace
 
 int main() {
@@ -869,6 +916,7 @@ int main() {
   test_assault_validation_and_ap_invariants();
   test_assault_combat_boobytrap_and_unmooring();
   test_assault_defensive_fire_and_escort_retaliation();
+  test_assault_syncs_berthed_descendants();
 
   std::println(std::cout, "✓ assault_test passed!");
   return 0;

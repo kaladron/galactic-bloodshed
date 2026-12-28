@@ -1193,29 +1193,22 @@ public:
     enter_spaceborne(OrbitingPlanet{PlanetId{star, planet}});
   }
 
-  /// Lands the ship on its currently orbited planet surface, synchronizing
-  /// destination fields and clearing any ship destination.
-  void land_on_planet() {
+  /// Lands the ship on the specified sector of its currently orbited planet.
+  void land_on_planet(Coordinates coords) {
     const auto pid = orbited_planet_id();
     if (!pid) {
       throw std::logic_error("land_on_planet requires an enclosing planet");
     }
-    land_on_planet(pid->star(), pid->planet());
-  }
-
-  /// Lands the ship on the specified planet surface.
-  void land_on_planet(starnum_t star, planetnum_t planet) {
-    const PlanetId pid{star, planet};
-    location_ = Landed{.planet = pid, .sector = data_.land_coords};
-    destination_ = NoDestination{};
-    data_.hyper_drive.on = false;
+    land_on_planet(pid->star(), pid->planet(), coords);
   }
 
   /// Lands the ship on a specific sector of the specified planet surface.
   void land_on_planet(starnum_t star, planetnum_t planet, Coordinates coords) {
     const PlanetId pid{star, planet};
+    location_ = Landed{.planet = pid, .sector = coords};
     data_.land_coords = coords;
-    land_on_planet(pid.star(), pid.planet());
+    destination_ = NoDestination{};
+    data_.hyper_drive.on = false;
   }
 
   /// Deploys a carried craft from a landed carrier onto the same planetary
@@ -1852,7 +1845,9 @@ public:
     if (std::holds_alternative<Landed>(location_)) {
       return true;
     }
-    if (std::holds_alternative<Berthed>(location_) && carrier != nullptr &&
+    if (const auto* berthed = std::get_if<Berthed>(&location_);
+        berthed != nullptr && carrier != nullptr &&
+        carrier->number() == berthed->carrier &&
         carrier->type() == ShipType::STYPE_HABITAT) {
       const auto frame = unberthed_frame(carrier->location());
       return frame && enclosing_star(*frame).has_value();

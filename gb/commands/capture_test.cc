@@ -174,7 +174,7 @@ void test_capture_domain_errors() {
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "capture #1");
   test::expect_eq(g.out.str(), "No such ship.\n");
-  ctx.em.mutate_ship(1, [](Ship& s) { s.land_on_planet(); });
+  ctx.em.mutate_ship(1, [](Ship& s) { s.land_on_planet({5, 5}); });
 
   // 4. Von Neumann machine rejection
   shipnum_t vn_id = TestShipBuilder(ctx.em, ShipType::OTYPE_VN)

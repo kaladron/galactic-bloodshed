@@ -542,7 +542,7 @@ void test_execute_plowing() {
   test::expect_eq(res_not_landed.error(), GroundActionError::NotLanded);
 
   // 7. Movement failed (e.g. vehicle stopped)
-  ship.land_on_planet();
+  ship.land_on_planet({1, 1});
   ship.set_shipclass("s");
   ship.as<TerraformerShip>()->set_index(0);
   auto res_move_fail = execute_plowing(ship, planet, smap, em);
@@ -615,7 +615,7 @@ void test_process_plow_turn() {
   test::expect_true(tele_landed.back().message.contains("is not landed"));
 
   // 3. Not switched on telegram
-  ship.land_on_planet();
+  ship.land_on_planet({1, 2});
   ship.power_off();
   process_plow_turn(em, ship, planet, smap);
   auto tele_on = em.get_telegrams(player_t{1}, governor_t{1});
@@ -700,7 +700,7 @@ void test_upgrade_sector_dome() {
   test::expect_eq(res_not_landed.error(), GroundActionError::NotLanded);
 
   // 6. Efficiency capped at 100
-  ship.land_on_planet();
+  ship.land_on_planet({2, 2});
   smap.get(Coordinates{2, 2}).set_efficiency_bounded(98);
   auto res_cap = upgrade_sector_dome(em, ship, smap);
   test::expect_true(res_cap.has_value());
@@ -770,7 +770,7 @@ void test_process_dome_turn() {
   test::expect_true(tele_landed.back().message.contains("is not landed"));
 
   // 4. Not switched on telegram
-  ship.land_on_planet();
+  ship.land_on_planet({2, 2});
   ship.power_off();
   process_dome_turn(em, ship, smap);
   auto tele_on = em.get_telegrams(player_t{1}, governor_t{1});
@@ -868,7 +868,7 @@ void test_strip_mine_quarry() {
   test::expect_eq(res_not_landed.error(), GroundActionError::NotLanded);
 
   // 5. No crew aboard
-  ship.land_on_planet();
+  ship.land_on_planet({3, 3});
   ship.admin_override_popn(0);
   auto res_no_crew = strip_mine_quarry(ship, planet, smap, em, stats);
   test::expect_false(res_no_crew.has_value());
@@ -941,7 +941,7 @@ void test_process_quarry_turn() {
   test::expect_true(tele_landed.back().message.contains("is not landed"));
 
   // 4. No crew telegram
-  ship.land_on_planet();
+  ship.land_on_planet({3, 3});
   ship.admin_override_popn(0);
   process_quarry_turn(em, ship, planet, smap, stats);
   auto tele_crew = em.get_telegrams(player_t{1}, governor_t{1});
@@ -997,7 +997,7 @@ void test_process_weapon_plant_turn() {
   test::expect_true(tele_landed.back().message.contains("is not landed"));
 
   // 3. Insufficient resources telegram
-  ship.land_on_planet();
+  ship.land_on_planet({0, 0});
   ship.admin_override_resource(0);
   process_weapon_plant_turn(em, ship, stats);
   auto tele_res = em.get_telegrams(player_t{1}, governor_t{1});
@@ -1076,7 +1076,7 @@ void test_execute_berserker_bombardment() {
 
   em.mutate_planet(1, 1, [&](Planet& planet) {
     // 1. Landed ship fails preconditions
-    ship.land_on_planet();
+    ship.land_on_planet({0, 0});
     test::expect_false(execute_berserker_bombardment(em, ship, planet));
     ship.launch_to_orbit();
     ship.set_planet_destination(1, 1);
@@ -1138,7 +1138,7 @@ void test_refuel_gasgiant_orbiters() {
   test::expect_eq(ship.fuel(), 50.0);
 
   // 2. Landed ship on gas giant: 0 fuel added
-  ship.land_on_planet();
+  ship.land_on_planet({0, 0});
   test::expect_eq(ship.refuel_from_gas_giant(gas_giant), 0.0);
   test::expect_eq(ship.fuel(), 50.0);
   ship.launch_to_orbit();

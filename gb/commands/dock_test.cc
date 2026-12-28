@@ -261,11 +261,55 @@ void test_dock_domain_errors() {
   ctx.verify_universe_invariants();
 }
 
+void test_dock_syncs_berthed_descendants() {
+  TestContext ctx;
+  setup_test_world(ctx);
+
+  const UniverseCoordinates start_coords{100.0, 200.0};
+  const shipnum_t carrier_id =
+      TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
+          .owned_by(fleet_owner, 1)
+          .named("SyncCarrier")
+          .in_star_orbit(1, start_coords.x, start_coords.y)
+          .with_fuel(100.0)
+          .build();
+  const shipnum_t child_id =
+      TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
+          .owned_by(fleet_owner, 1)
+          .named("SyncFighter")
+          .in_star_orbit(1, start_coords.x, start_coords.y)
+          .with_fuel(100.0)
+          .build();
+  const shipnum_t target_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
+                                  .owned_by(fleet_owner, 1)
+                                  .named("SyncTarget")
+                                  .in_star_orbit(1, 108.0, 200.0)
+                                  .with_fuel(100.0)
+                                  .build();
+  test::expect_true(ctx.em.dock_carrier(child_id, carrier_id).has_value());
+
+  auto& registry = get_test_session_registry();
+  GameObj g(ctx.em, registry, fleet_owner, governor_t{1});
+  ctx.setup_game_obj(g, fleet_owner, 1);
+  g.set_scope_star(1);
+
+  ctx.assert_dispatch_success(
+      g, std::format("dock #{} #{}", carrier_id.value, target_id.value), 0);
+
+  ctx.em.clear_cache();
+  const auto* carrier = ctx.em.peek_ship(carrier_id);
+  const auto* child = ctx.em.peek_ship(child_id);
+  test::expect_ne(carrier->coordinates(), start_coords);
+  test::expect_eq(child->coordinates(), carrier->coordinates());
+  ctx.verify_universe_invariants();
+}
+
 }  // namespace
 
 int main() {
   test_dock_happy_paths_and_json_presentation();
   test_dock_domain_errors();
+  test_dock_syncs_berthed_descendants();
 
   std::println(std::cout, "✓ dock_test passed!");
   return 0;

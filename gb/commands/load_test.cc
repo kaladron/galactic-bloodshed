@@ -727,7 +727,7 @@ void test_transporter_edge_cases() {
   test::expect_contains(g.out.str(), "Target ship not landed");
 
   // 5. Hopper blocked (target ship == std::nullopt)
-  ctx.em.mutate_ship(recv_id, [](Ship& s) { s.land_on_planet(1, 1); });
+  ctx.em.mutate_ship(recv_id, [](Ship& s) { s.land_on_planet(1, 1, {0, 0}); });
   ctx.em.mutate_ship(send_id, [](Ship& s) {
     static_cast<TransporterShip&>(s).set_target_ship(std::nullopt);
   });

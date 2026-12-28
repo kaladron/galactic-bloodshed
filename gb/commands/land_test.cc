@@ -362,8 +362,7 @@ void test_land_mothership_loading_edge_cases() {
   // 2. Different star system
   ctx.em.mutate_ship(carrier_id, [](Ship& c) {
     c.enter_planet_orbit(2, 1);
-    c.land_on_planet();
-    c.set_land_coords({5, 5});
+    c.land_on_planet({5, 5});
   });
   ctx.assert_dispatch_rejected(g, std::format("land #1 #{}", carrier_id.value));
   test::expect_contains(g.out.str(), "not in the same star system");
@@ -371,7 +370,7 @@ void test_land_mothership_loading_edge_cases() {
   // 3. Different planet (/Sol/Mars already exists at (1, 2) in with_galaxy)
   ctx.em.mutate_ship(carrier_id, [](Ship& c) {
     c.enter_planet_orbit(1, 2);
-    c.land_on_planet();
+    c.land_on_planet({5, 5});
   });
   ctx.assert_dispatch_rejected(g, std::format("land #1 #{}", carrier_id.value));
   test::expect_contains(g.out.str(), "not landed on the same planet");
@@ -379,8 +378,7 @@ void test_land_mothership_loading_edge_cases() {
   // 4. Different sector
   ctx.em.mutate_ship(carrier_id, [](Ship& c) {
     c.enter_planet_orbit(1, 1);
-    c.land_on_planet();
-    c.set_land_coords({4, 4});
+    c.land_on_planet({4, 4});
   });
   ctx.assert_dispatch_rejected(g, std::format("land #1 #{}", carrier_id.value));
   test::expect_contains(g.out.str(), "not in the same sector");

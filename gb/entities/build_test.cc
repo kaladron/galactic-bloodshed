@@ -602,7 +602,7 @@ int main() {
     test::expect_contains(
         GB::presentation::format_ship_build_error(not_landed_res.error()),
         "landed on a planet");
-    factory->land_on_planet();
+    factory->land_on_planet(Coordinates{0, 0});
     test::expect_true(build_at_ship(mortal, 1, false, *factory).has_value());
 
     // create_ship_by_ship (outside and hangar) and getfactship (unarmed +

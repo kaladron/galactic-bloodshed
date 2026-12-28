@@ -495,7 +495,7 @@ void test_compute_governed_status() {
   test::expect_false(compute_governed_status(race, em));
 
   // Case 4: Ship alive and docked at planet
-  em.mutate_ship(1, [](Ship& s) { s.land_on_planet(1, 1); });
+  em.mutate_ship(1, [](Ship& s) { s.land_on_planet(1, 1, {0, 0}); });
   test::expect_true(compute_governed_status(race, em));
 
   // Case 5: Ship docked at habitat orbiting planet or star

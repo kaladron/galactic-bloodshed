@@ -257,10 +257,7 @@ void test_fire_domain_errors_and_surface_geometry() {
   test::expect_contains(g.out.str(), "isn't landed on a planet!");
 
   // Land AFV at (0, 0) and target #2 in orbit -> rejected
-  ctx.em.mutate_ship(afv_id, [](Ship& s) {
-    s.land_on_planet();
-    s.set_land_coords({0, 0});
-  });
+  ctx.em.mutate_ship(afv_id, [](Ship& s) { s.land_on_planet({0, 0}); });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, std::format("fire #{} #2", afv_id.value));
   test::expect_contains(g.out.str(), "isn't landed on a planet!");
@@ -269,8 +266,7 @@ void test_fire_domain_errors_and_surface_geometry() {
   // Planet 2) -> rejected
   ctx.em.mutate_ship(2, [](Ship& s) {
     s.enter_planet_orbit(2, 1);
-    s.land_on_planet();
-    s.set_land_coords({0, 0});
+    s.land_on_planet({0, 0});
   });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, std::format("fire #{} #2", afv_id.value));
@@ -281,8 +277,7 @@ void test_fire_domain_errors_and_surface_geometry() {
 
   ctx.em.mutate_ship(2, [](Ship& s) {
     s.enter_planet_orbit(1, 2);
-    s.land_on_planet();
-    s.set_land_coords({0, 0});
+    s.land_on_planet({0, 0});
   });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, std::format("fire #{} #2", afv_id.value));
@@ -294,8 +289,7 @@ void test_fire_domain_errors_and_surface_geometry() {
   // Land target #2 on same planet, non-adjacent sector (5, 5) -> rejected
   ctx.em.mutate_ship(2, [](Ship& s) {
     s.enter_planet_orbit(1, 1);
-    s.land_on_planet();
-    s.set_land_coords({5, 5});
+    s.land_on_planet({5, 5});
   });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, std::format("fire #{} #2", afv_id.value));

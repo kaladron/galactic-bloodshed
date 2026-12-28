@@ -28,14 +28,90 @@ template <typename V>
 struct is_std_optional<std::optional<V>> : std::true_type {};
 
 template <typename T>
+struct is_std_variant : std::false_type {};
+
+template <typename... Ts>
+struct is_std_variant<std::variant<Ts...>> : std::true_type {};
+
+[[nodiscard]] inline std::string format_or_fallback(const PlanetId& pid) {
+  return std::format("({},{})", pid.star(), pid.planet());
+}
+
+[[nodiscard]] inline std::string format_or_fallback(const OrbitalFrame& frame) {
+  return std::visit(
+      overloaded{
+          [](const DeepSpace&) -> std::string { return "DeepSpace"; },
+          [](const InStar& s) { return std::format("InStar({})", s.star); },
+          [](const OrbitingPlanet& p) {
+            return std::format("OrbitingPlanet{}",
+                               format_or_fallback(p.planet));
+          },
+      },
+      frame);
+}
+
+[[nodiscard]] inline std::string format_or_fallback(const ShipLocation& loc) {
+  return std::visit(
+      overloaded{
+          [](const Spaceborne& s) {
+            return std::format("Spaceborne({})", format_or_fallback(s.frame));
+          },
+          [](const Moored& m) {
+            return std::format("Moored({}, #{})", format_or_fallback(m.frame),
+                               m.partner);
+          },
+          [](const Landed& l) {
+            return std::format("Landed({}, ({}))", format_or_fallback(l.planet),
+                               l.sector);
+          },
+          [](const Berthed& b) {
+            return std::format("Berthed(#{})", b.carrier);
+          },
+      },
+      loc);
+}
+
+[[nodiscard]] inline std::string
+format_or_fallback(const ShipDestination& dest) {
+  return std::visit(
+      overloaded{
+          [](const NoDestination&) -> std::string { return "NoDestination"; },
+          [](const StarDestination& s) {
+            return std::format("StarDestination({})", s.star);
+          },
+          [](const PlanetDestination& p) {
+            return std::format("PlanetDestination{}",
+                               format_or_fallback(p.planet));
+          },
+          [](const ShipTarget& s) {
+            return std::format("ShipTarget(#{})", s.ship);
+          },
+      },
+      dest);
+}
+
+template <typename T>
 std::string format_or_fallback(const T& val) {
-  if constexpr (std::same_as<std::remove_cvref_t<T>, std::nullopt_t>) {
+  using Decayed = std::remove_cvref_t<T>;
+  if constexpr (std::same_as<Decayed, std::nullopt_t>) {
     return "nullopt";
-  } else if constexpr (is_std_optional<std::remove_cvref_t<T>>::value) {
+  } else if constexpr (std::same_as<Decayed, std::monostate>) {
+    return "monostate";
+  } else if constexpr (is_std_optional<Decayed>::value) {
     return val ? format_or_fallback(*val) : "nullopt";
+  } else if constexpr (is_std_variant<Decayed>::value) {
+    if (val.valueless_by_exception()) {
+      return "<valueless_by_exception>";
+    }
+    return std::visit(
+        [&](const auto& alt) {
+          return std::format("variant[{}]({})", val.index(),
+                             format_or_fallback(alt));
+        },
+        val);
   } else if constexpr (std::formattable<T, char>) {
     return std::format("{}", val);
-  } else if constexpr (std::is_enum<T>::value) {
+  } else if constexpr (std::is_enum_v<Decayed>) {
     return std::format("{}", std::to_underlying(val));
   } else {
     return "<unprintable object>";

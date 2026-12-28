@@ -62,12 +62,14 @@ void add_ship_boarders(Ship& s, PopulationType what, population_t count,
   }
 }
 
-bool maneuver_ship_to_target(Ship& s, const Ship& s2, double fuel) {
+bool maneuver_ship_to_target(EntityManager& em, Ship& s, const Ship& s2,
+                             double fuel) {
   s.consume_fuel(fuel);
   s.set_coordinates(
       s2.coordinates() +
       SystemCoordinates{static_cast<double>(uniform_rand(-1, 1)),
                         static_cast<double>(uniform_rand(-1, 1))});
+  em.sync_carrier_descendants(s);
   if (s.hyper_drive().on) {
     s.disengage_hyperdrive();
     return true;
@@ -195,7 +197,7 @@ resolve_boarding_combat(EntityManager& em, Ship& s, Ship& s2,
           crew_defense_force(s2, alien) * (COMBAT_TECH_SCALE * alien.tech()) *
           morale_factor(std::sub_sat(alien.morale(), race.morale()));
 
-      report.hyperdrive_deactivated = maneuver_ship_to_target(s, s2, fuel);
+      report.hyperdrive_deactivated = maneuver_ship_to_target(em, s, s2, fuel);
 
       if (std::holds_alternative<Moored>(s2.location())) {
         if (auto res = em.unmoor_ships(s2.number()); !res) {
@@ -400,7 +402,8 @@ dock_single_ship(EntityManager& em, Ship& s, shipnum_t target_id,
   };
 
   em.mutate_ship(target_id, [&](Ship& target) {
-    result.hyperdrive_deactivated = maneuver_ship_to_target(s, target, fuel);
+    result.hyperdrive_deactivated =
+        maneuver_ship_to_target(em, s, target, fuel);
     s.moor_together(target);
     s.set_notified(false);
     target.set_notified(false);

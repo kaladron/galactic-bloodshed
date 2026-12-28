@@ -20,7 +20,16 @@ void TestShipBuilder<HasEntityManager>::init(ShipType type) {
   ship_.fuel = ship_.max_fuel;
   ship_.destruct = ship_.max_destruct;
   ship_.location = Spaceborne{DeepSpace{}};
-  ship_.destination = NoDestination{};
+}
+
+template <bool HasEntityManager>
+void TestShipBuilder<HasEntityManager>::set_spaceborne_frame(
+    OrbitalFrame frame) noexcept {
+  if (auto* spaceborne = std::get_if<Spaceborne>(&ship_.location)) {
+    spaceborne->frame = frame;
+    return;
+  }
+  ship_.location = Spaceborne{frame};
 }
 
 template <bool HasEntityManager>
@@ -95,7 +104,7 @@ template <bool HasEntityManager>
 TestShipBuilder<HasEntityManager>&
 TestShipBuilder<HasEntityManager>::in_star_orbit(
     starnum_t snum, std::optional<UniverseCoordinates> coords) {
-  ship_.location = Spaceborne{InStar{snum}};
+  set_spaceborne_frame(InStar{snum});
   if (coords) {
     ship_.coordinates = *coords;
   } else if (em_ != nullptr) {
@@ -113,7 +122,7 @@ template <bool HasEntityManager>
 TestShipBuilder<HasEntityManager>&
 TestShipBuilder<HasEntityManager>::in_star_orbit(starnum_t snum,
                                                  SystemCoordinates coords) {
-  ship_.location = Spaceborne{InStar{snum}};
+  set_spaceborne_frame(InStar{snum});
   if (em_ != nullptr) {
     try {
       const auto* star = em_->peek_star(snum);
@@ -139,7 +148,7 @@ TestShipBuilder<HasEntityManager>&
 TestShipBuilder<HasEntityManager>::in_planet_orbit(
     starnum_t snum, planetnum_t pnum,
     std::optional<UniverseCoordinates> coords) {
-  ship_.location = Spaceborne{OrbitingPlanet{PlanetId{snum, pnum}}};
+  set_spaceborne_frame(OrbitingPlanet{PlanetId{snum, pnum}});
   if (coords) {
     ship_.coordinates = *coords;
   } else if (em_ != nullptr) {
@@ -159,7 +168,7 @@ TestShipBuilder<HasEntityManager>&
 TestShipBuilder<HasEntityManager>::in_planet_orbit(starnum_t snum,
                                                    planetnum_t pnum,
                                                    SystemCoordinates coords) {
-  ship_.location = Spaceborne{OrbitingPlanet{PlanetId{snum, pnum}}};
+  set_spaceborne_frame(OrbitingPlanet{PlanetId{snum, pnum}});
   if (em_ != nullptr) {
     try {
       const auto* star = em_->peek_star(snum);
@@ -178,7 +187,6 @@ TestShipBuilder<HasEntityManager>&
 TestShipBuilder<HasEntityManager>::landed_on(starnum_t snum, planetnum_t pnum,
                                              Coordinates coords) {
   ship_.location = Landed{.planet = PlanetId{snum, pnum}, .sector = coords};
-  ship_.destination = NoDestination{};
   ship_.land_coords = coords;
   if (em_ != nullptr) {
     try {
@@ -195,7 +203,7 @@ TestShipBuilder<HasEntityManager>::landed_on(starnum_t snum, planetnum_t pnum,
 template <bool HasEntityManager>
 TestShipBuilder<HasEntityManager>&
 TestShipBuilder<HasEntityManager>::in_deep_space(UniverseCoordinates coords) {
-  ship_.location = Spaceborne{DeepSpace{}};
+  set_spaceborne_frame(DeepSpace{});
   ship_.coordinates = coords;
   return *this;
 }
@@ -204,7 +212,6 @@ template <bool HasEntityManager>
 TestShipBuilder<HasEntityManager>&
 TestShipBuilder<HasEntityManager>::docked_to(shipnum_t dest_ship) {
   ship_.location = Berthed{.carrier = dest_ship};
-  ship_.destination = NoDestination{};
   return *this;
 }
 
@@ -425,14 +432,24 @@ template <bool HasEntityManager>
 TestShipBuilder<HasEntityManager>&
 TestShipBuilder<HasEntityManager>::targeting_planet(starnum_t snum,
                                                     planetnum_t pnum) {
-  ship_.destination = PlanetDestination{PlanetId{snum, pnum}};
+  auto* spaceborne = std::get_if<Spaceborne>(&ship_.location);
+  if (spaceborne == nullptr) {
+    throw std::logic_error(
+        "TestShipBuilder::targeting_planet requires a Spaceborne ship");
+  }
+  spaceborne->order = PlanetDestination{PlanetId{snum, pnum}};
   return *this;
 }
 
 template <bool HasEntityManager>
 TestShipBuilder<HasEntityManager>&
 TestShipBuilder<HasEntityManager>::targeting_ship(shipnum_t target_ship) {
-  ship_.destination = ShipTarget{target_ship};
+  auto* spaceborne = std::get_if<Spaceborne>(&ship_.location);
+  if (spaceborne == nullptr) {
+    throw std::logic_error(
+        "TestShipBuilder::targeting_ship requires a Spaceborne ship");
+  }
+  spaceborne->order = ShipTarget{target_ship};
   return *this;
 }
 

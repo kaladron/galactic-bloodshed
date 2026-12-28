@@ -105,14 +105,24 @@ struct meta<TelegramItem> {
 
 namespace {
 
+// Non-template cold helper so each parse_json_row<T> shares one formatting and
+// throw site and glz::format_error is instantiated eagerly rather than at EOF
+// (avoids a Clang 22.1.8 ASTReader SIGSEGV under -fsyntax-only
+// -Wuninitialized in clang-tidy and clang-query).
+[[noreturn]] void throw_json_parse_error(std::string_view table_name,
+                                         const glz::error_ctx& ec,
+                                         const std::string& json_str) {
+  throw std::runtime_error(std::format("Failed to parse JSON row from {}: {}",
+                                       table_name,
+                                       glz::format_error(ec, json_str)));
+}
+
 template <typename T>
 [[nodiscard]] T parse_json_row(std::string_view table_name,
                                const std::string& json_str) {
   T data{};
   if (const auto ec = glz::read_json(data, json_str)) {
-    throw std::runtime_error(std::format("Failed to parse JSON row from {}: {}",
-                                         table_name,
-                                         glz::format_error(ec, json_str)));
+    throw_json_parse_error(table_name, ec, json_str);
   }
   return data;
 }

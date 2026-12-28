@@ -69,9 +69,76 @@ export enum class ActiveBattery : std::uint8_t {
   SECONDARY = 2,
 };
 
+/// \brief No active navigation destination.
+export struct NoDestination {
+  [[nodiscard]] constexpr bool
+  operator==(const NoDestination&) const noexcept = default;
+};
+
+/// \brief Navigation destination targeting a star system.
+export struct StarDestination {
+  starnum_t star{0};  ///< 1-based destination star ID (`>= 1`)
+
+  [[nodiscard]] constexpr bool
+  operator==(const StarDestination&) const noexcept = default;
+};
+
+/// \brief Navigation destination targeting a planet.
+export struct PlanetDestination {
+  PlanetId planet;
+
+  [[nodiscard]] constexpr bool
+  operator==(const PlanetDestination&) const noexcept = default;
+};
+
+/// \brief Navigation destination following or intercepting another ship.
+export struct ShipTarget {
+  shipnum_t ship{0};  ///< 1-based target ship ID (`>= 1`)
+
+  [[nodiscard]] constexpr bool
+  operator==(const ShipTarget&) const noexcept = default;
+};
+
+/// \brief Active automated sublight navigation course (`turns >= 1` when set).
+export struct NavigateCourse {
+  bearing_t bearing{0};    ///< Course heading in degrees (0..359)
+  std::uint32_t turns{0};  ///< Movement turns remaining (`>= 1` when active)
+
+  [[nodiscard]] constexpr bool
+  operator==(const NavigateCourse&) const noexcept = default;
+};
+
+/// \brief Active navigation destination of a `Spaceborne` ship.
+export using ShipDestination =
+    std::variant<NoDestination, StarDestination, PlanetDestination, ShipTarget>;
+
+/// \brief Active flight order of a `Spaceborne` ship (idle, heading toward a
+/// destination, or following a fixed sublight course).
+export using FlightOrder =
+    std::variant<NoDestination, StarDestination, PlanetDestination, ShipTarget,
+                 NavigateCourse>;
+
+/// \brief Projects the `ShipDestination` from a `FlightOrder` (`NavigateCourse`
+/// maps to `NoDestination`).
+export [[nodiscard]] constexpr ShipDestination
+flight_destination(const FlightOrder& order) noexcept {
+  return visit_nothrow(
+      overloaded{
+          [](const NoDestination& n) -> ShipDestination { return n; },
+          [](const StarDestination& s) -> ShipDestination { return s; },
+          [](const PlanetDestination& p) -> ShipDestination { return p; },
+          [](const ShipTarget& t) -> ShipDestination { return t; },
+          [](const NavigateCourse&) -> ShipDestination {
+            return NoDestination{};
+          },
+      },
+      order);
+}
+
 /// \brief Free-flying or orbiting ship not landed, berthed, or moored.
 export struct Spaceborne {
   OrbitalFrame frame{DeepSpace{}};
+  FlightOrder order{NoDestination{}};
 
   [[nodiscard]] constexpr bool
   operator==(const Spaceborne&) const noexcept = default;
@@ -128,49 +195,6 @@ unberthed_frame(const ShipLocation& location) noexcept {
       },
       location);
 }
-
-/// \brief No active navigation destination.
-export struct NoDestination {
-  [[nodiscard]] constexpr bool
-  operator==(const NoDestination&) const noexcept = default;
-};
-
-/// \brief Navigation destination targeting a star system.
-export struct StarDestination {
-  starnum_t star{0};  ///< 1-based destination star ID (`>= 1`)
-
-  [[nodiscard]] constexpr bool
-  operator==(const StarDestination&) const noexcept = default;
-};
-
-/// \brief Navigation destination targeting a planet.
-export struct PlanetDestination {
-  PlanetId planet;
-
-  [[nodiscard]] constexpr bool
-  operator==(const PlanetDestination&) const noexcept = default;
-};
-
-/// \brief Navigation destination following or intercepting another ship.
-export struct ShipTarget {
-  shipnum_t ship{0};  ///< 1-based target ship ID (`>= 1`)
-
-  [[nodiscard]] constexpr bool
-  operator==(const ShipTarget&) const noexcept = default;
-};
-
-/// \brief Active automated sublight navigation course (`turns >= 1` when set).
-export struct NavigateCourse {
-  bearing_t bearing{0};    ///< Course heading in degrees (0..359)
-  std::uint32_t turns{0};  ///< Movement turns remaining (`>= 1` when active)
-
-  [[nodiscard]] constexpr bool
-  operator==(const NavigateCourse&) const noexcept = default;
-};
-
-/// \brief Active navigation destination of a `Spaceborne` ship.
-export using ShipDestination =
-    std::variant<NoDestination, StarDestination, PlanetDestination, ShipTarget>;
 
 /// \brief Maps a `ShipDestination` to its legacy `ScopeLevel` discriminator.
 export [[nodiscard]] constexpr ScopeLevel
@@ -807,8 +831,6 @@ export struct ship_struct {
 
   SpecialData special;  ///< Ship-type-specific payload / mode data
 
-  std::optional<NavigateCourse> navigate{
-      std::nullopt};    ///< Standing navigational heading orders
   ProtectData protect;  ///< Escort, defense, and evasion orders
 
   bool mount{false};             ///< Crystal mount equipped
@@ -821,9 +843,7 @@ export struct ship_struct {
   weapon_power_t fire_laser{0};  ///< Armed combat laser firing strength
 
   ShipLocation location{
-      Spaceborne{DeepSpace{}}};  ///< Physical location and attachment state
-  ShipDestination destination{
-      NoDestination{}};  ///< Active navigation destination (spaceborne only)
+      Spaceborne{DeepSpace{}}};  ///< Physical location, attachment, and order
 
   damage_t damage{0};           ///< Structural damage percentage (0-100)
   radiation_t rad{0};           ///< Radiation contamination level

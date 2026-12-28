@@ -87,7 +87,11 @@ void test_launch_happy_paths() {
   ctx.assert_dispatch_success(g, "undock #1", 0);
   ctx.em.clear_cache();
   test::expect_true(ctx.em.peek_ship(1)->location() == expected_orbit);
-  test::expect_true(ctx.em.peek_ship(partner_id)->location() == expected_orbit);
+  test::expect_true(
+      ctx.em.peek_ship(partner_id)->location() ==
+      ShipLocation{Spaceborne{
+          .frame = OrbitingPlanet{PlanetId{starnum_t{1}, planetnum_t{1}}},
+          .order = ShipTarget{shipnum_t{1}}}});
   test::expect_true(ctx.em.peek_ship(partner_id)->destination() ==
                     ShipDestination{ShipTarget{shipnum_t{1}}});
 

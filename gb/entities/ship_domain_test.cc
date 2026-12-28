@@ -1288,7 +1288,9 @@ void test_ship_location_transitions() {
       [&] { ship.moor_together(*deep_carrier); });
   test::expect_throws<std::invalid_argument>(
       [&] { deep_carrier->moor_together(ship); });
-  []<typename S = Ship> {
+  []<typename S = Ship, typename SS = ship_struct> {
+    static_assert(!requires(const SS& s) { s.destination; });
+    static_assert(!requires(const SS& s) { s.navigate; });
     static_assert(!requires(S& a, shipnum_t id) { a.dock_with_ship(id); });
     static_assert(!requires(S& a) { a.land_on_planet(); });
     static_assert(
@@ -1343,6 +1345,14 @@ void test_ship_location_transitions() {
   check_round_trip(Landed{.planet = home_planet, .sector = Coordinates{4, 5}});
   ship.launch_to_orbit(ScopeLevel::LEVEL_PLAN);
   check_round_trip(Spaceborne{OrbitingPlanet{home_planet}});
+  ship.set_star_destination(starnum_t{2});
+  check_round_trip(Spaceborne{.frame = OrbitingPlanet{home_planet},
+                              .order = StarDestination{starnum_t{2}}});
+  test::expect_true(ship.set_navigation_course(bearing_t{90}, 3));
+  check_round_trip(Spaceborne{
+      .frame = OrbitingPlanet{home_planet},
+      .order = NavigateCourse{.bearing = bearing_t{90}, .turns = 3}});
+  ship.clear_navigation();
 
   // Verify overloaded visitor helper across all ShipLocation alternatives
   const int visited = std::visit(overloaded{
@@ -1432,8 +1442,7 @@ void test_ship_location_transitions() {
   test::expect_false(ship.has_destination());
   test::expect_false(ship.has_celestial_destination());
   const ship_struct berthed_raw = ShipPersistence::to_struct(ship);
-  test::expect_true(berthed_raw.destination ==
-                    ShipDestination{NoDestination{}});
+  test::expect_true(std::holds_alternative<Berthed>(berthed_raw.location));
 }
 
 void test_carrier_craft_loading_and_unloading() {
@@ -2140,8 +2149,10 @@ void test_moveship_and_followable() {
     s1.admin_override_fuel(500.0);
     test::expect_true(s1.engage_hyperdrive());
     moveship(ctx.em, s1, true, true, false);
-    test::expect_true(s1.location() ==
-                      ShipLocation{Spaceborne{InStar{starnum_t{2}}}});
+    test::expect_true(
+        s1.location() ==
+        ShipLocation{Spaceborne{.frame = InStar{starnum_t{2}},
+                                .order = StarDestination{starnum_t{2}}}});
     test::expect_eq(s1.storbits(), starnum_t{2});
     test::expect_false(s1.hyper_drive().on);
 
@@ -2232,7 +2243,10 @@ void test_moveship_and_followable() {
                        SystemCoordinates{SYSTEMSIZE * 50.0, 0.0});
     s1.set_star_destination(1);
     moveship(ctx.em, s1, true, true, false);
-    test::expect_true(s1.location() == ShipLocation{Spaceborne{DeepSpace{}}});
+    test::expect_true(
+        s1.location() ==
+        ShipLocation{Spaceborne{.frame = DeepSpace{},
+                                .order = StarDestination{starnum_t{1}}}});
 
     s1.set_coordinates(star0_coords + SystemCoordinates{SYSTEMSIZE * 0.5, 0.0});
     s1.set_star_destination(1);
@@ -2468,7 +2482,8 @@ void test_moveship_and_followable() {
     expect_near(s1.coordinates().x, p0_coords.x);
     test::expect_gt(s1.coordinates().y, 0.0);
     test::expect_true(s1.location() ==
-                      ShipLocation{Spaceborne{InStar{starnum_t{1}}}});
+                      ShipLocation{Spaceborne{.frame = InStar{starnum_t{1}},
+                                              .order = ShipTarget{s2_id}}});
   });
 
   // Follow ship in planet orbit from star orbit (resolves to LEVEL_PLAN arrival
@@ -2483,16 +2498,20 @@ void test_moveship_and_followable() {
     s1.set_coordinates(p0_coords + SystemCoordinates{DIST_TO_LAND * 0.5, 0.0});
     s1.set_ship_destination(s2_id);
     moveship(ctx.em, s1, true, true, false);
-    test::expect_true(s1.location() ==
-                      ShipLocation{Spaceborne{OrbitingPlanet{
-                          PlanetId{starnum_t{1}, planetnum_t{1}}}}});
+    test::expect_true(
+        s1.location() ==
+        ShipLocation{Spaceborne{
+            .frame = OrbitingPlanet{PlanetId{starnum_t{1}, planetnum_t{1}}},
+            .order = ShipTarget{s2_id}}});
 
     s1.set_coordinates(p0_coords + SystemCoordinates{DIST_TO_LAND * 2.0, 0.0});
     s1.set_ship_destination(s2_id);
     moveship(ctx.em, s1, true, true, false);
-    test::expect_true(s1.location() ==
-                      ShipLocation{Spaceborne{OrbitingPlanet{
-                          PlanetId{starnum_t{1}, planetnum_t{1}}}}});
+    test::expect_true(
+        s1.location() ==
+        ShipLocation{Spaceborne{
+            .frame = OrbitingPlanet{PlanetId{starnum_t{1}, planetnum_t{1}}},
+            .order = ShipTarget{s2_id}}});
   });
 
   // Cross-system pursuit where target is in LEVEL_STAR or LEVEL_PLAN of star 2
@@ -2508,7 +2527,8 @@ void test_moveship_and_followable() {
     s1.set_ship_destination(s2_id);
     moveship(ctx.em, s1, true, true, false);
     test::expect_true(s1.location() ==
-                      ShipLocation{Spaceborne{InStar{starnum_t{2}}}});
+                      ShipLocation{Spaceborne{.frame = InStar{starnum_t{2}},
+                                              .order = ShipTarget{s2_id}}});
     test::expect_eq(s1.storbits(), starnum_t{2});
   });
 
@@ -2522,7 +2542,8 @@ void test_moveship_and_followable() {
     s1.set_ship_destination(s2_id);
     moveship(ctx.em, s1, true, true, false);
     test::expect_true(s1.location() ==
-                      ShipLocation{Spaceborne{InStar{starnum_t{2}}}});
+                      ShipLocation{Spaceborne{.frame = InStar{starnum_t{2}},
+                                              .order = ShipTarget{s2_id}}});
     test::expect_eq(s1.storbits(), starnum_t{2});
   });
   ctx.em.mutate_ship(s2_id, [&](Ship& s2) { s2.set_owner(foreign); });
@@ -2729,8 +2750,9 @@ void test_orbital_and_destination_transitions() {
   test::expect_false(s.hyper_drive().on);
   test::expect_eq(s.navigation_course(), std::nullopt);
   test::expect_true(s.destination() == ShipDestination{NoDestination{}});
-  test::expect_true(ShipPersistence::to_struct(s).destination ==
-                    ShipDestination{NoDestination{}});
+  test::expect_true(ShipPersistence::to_struct(s).location ==
+                    ShipLocation{Spaceborne{OrbitingPlanet{
+                        PlanetId{starnum_t{2}, planetnum_t{3}}}}});
 
   // Landing also clears an active navigation course
   test::expect_true(s.set_navigation_course(bearing_t{120}, 4));
@@ -2742,8 +2764,10 @@ void test_orbital_and_destination_transitions() {
   s.set_star_destination(4);
   test::expect_true(s.engage_hyperdrive());
   s.enter_star_orbit(4);
-  test::expect_true(s.location() ==
-                    ShipLocation{Spaceborne{InStar{starnum_t{4}}}});
+  test::expect_true(
+      s.location() ==
+      ShipLocation{Spaceborne{.frame = InStar{starnum_t{4}},
+                              .order = StarDestination{starnum_t{4}}}});
   test::expect_eq(s.storbits(), starnum_t{4});
   test::expect_eq(s.pnumorbits(), planetnum_t{0});
   test::expect_true(s.destination() == ShipDestination{StarDestination{4}});
@@ -4460,7 +4484,7 @@ void test_shuttle_and_nvi_invariants() {
   // Equipment, spatial/destination, & subclass payload invariant rejections
   ship_struct bad_gun{.type = ShipType::STYPE_CRUISER};
   bad_gun.primary_battery = GunBattery{2, static_cast<guntype_t>(99)};
-  for (const auto& bad : std::array<ship_struct, 32>{{
+  for (const auto& bad : std::to_array<ship_struct>({
            bad_gun,
            {.type = ShipType::STYPE_CRUISER, .mounted = true},
            {.protect = {.ship = shipnum_t{0}}, .type = ShipType::STYPE_CRUISER},
@@ -4473,23 +4497,16 @@ void test_shuttle_and_nvi_invariants() {
            {.hyper_drive = {.charge = HYPER_DRIVE_READY_CHARGE + 1,
                             .has = true},
             .type = ShipType::STYPE_CRUISER},
-           {.navigate = NavigateCourse{.turns = 0},
+           {.location = Spaceborne{.order = NavigateCourse{.turns = 0}},
             .type = ShipType::STYPE_CRUISER},
-           {.navigate = NavigateCourse{.turns = 2},
-            .hyper_drive = {.on = true, .has = true},
-            .type = ShipType::STYPE_CRUISER},
-           {.navigate = NavigateCourse{.turns = 2},
-            .destination = StarDestination{starnum_t{1}},
-            .type = ShipType::STYPE_CRUISER},
-           {.navigate = NavigateCourse{.turns = 2},
-            .location = Landed{.planet = PlanetId{starnum_t{1}, planetnum_t{1}},
-                               .sector = Coordinates{0, 0}},
+           {.hyper_drive = {.on = true, .has = true},
+            .location = Spaceborne{.order = NavigateCourse{.turns = 2}},
             .type = ShipType::STYPE_CRUISER},
            {.hyper_drive = {.on = true, .has = true},
             .location = Landed{.planet = PlanetId{starnum_t{1}, planetnum_t{1}},
                                .sector = Coordinates{0, 0}},
             .type = ShipType::STYPE_CRUISER},
-           {.navigate = NavigateCourse{.turns = 2},
+           {.hyper_drive = {.on = true, .has = true},
             .location = Moored{.frame = DeepSpace{}, .partner = shipnum_t{1}},
             .type = ShipType::STYPE_CRUISER},
            {.hyper_drive = {.on = true, .has = true},
@@ -4504,19 +4521,9 @@ void test_shuttle_and_nvi_invariants() {
             .type = ShipType::STYPE_CRUISER},
            {.location = Berthed{.carrier = shipnum_t{0}},
             .type = ShipType::STYPE_CRUISER},
-           {.destination = StarDestination{starnum_t{0}},
+           {.location = Spaceborne{.order = StarDestination{starnum_t{0}}},
             .type = ShipType::STYPE_CRUISER},
-           {.destination = ShipTarget{shipnum_t{0}},
-            .type = ShipType::STYPE_CRUISER},
-           {.location = Moored{.frame = DeepSpace{}, .partner = shipnum_t{1}},
-            .destination = StarDestination{starnum_t{1}},
-            .type = ShipType::STYPE_CRUISER},
-           {.location = Landed{.planet = PlanetId{starnum_t{1}, planetnum_t{1}},
-                               .sector = Coordinates{0, 0}},
-            .destination = StarDestination{starnum_t{1}},
-            .type = ShipType::STYPE_CRUISER},
-           {.location = Berthed{.carrier = shipnum_t{1}},
-            .destination = StarDestination{starnum_t{1}},
+           {.location = Spaceborne{.order = ShipTarget{shipnum_t{0}}},
             .type = ShipType::STYPE_CRUISER},
            {.special = MindData{.progenitor = 0}, .type = ShipType::OTYPE_VN},
            {.special = MindData{.target_player = 0},
@@ -4531,7 +4538,7 @@ void test_shuttle_and_nvi_invariants() {
             .type = ShipType::OTYPE_FACTORY},
            {.special = FactoryBlueprint{.max_fuel = -1.0},
             .type = ShipType::OTYPE_FACTORY},
-       }}) {
+       })) {
     test::expect_throws<std::invalid_argument>(
         [&]() { (void)ShipPersistence::from_struct(bad); });
   }

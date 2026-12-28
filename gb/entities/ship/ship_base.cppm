@@ -74,6 +74,7 @@ void validate_scope_target(ScopeLevel level, std::optional<starnum_t> star,
                            std::string_view context);
 void require_valid_frame(const OrbitalFrame& frame);
 void require_valid_destination(const ShipDestination& destination);
+void require_valid_flight_order(const FlightOrder& order);
 
 }  // namespace ship_detail
 
@@ -118,13 +119,11 @@ protected:
 
 private:
   ShipLocation location_{Spaceborne{DeepSpace{}}};
-  ShipDestination destination_{NoDestination{}};
 
 protected:
   [[nodiscard]] ship_struct to_struct() const {
     ship_struct out = data_;
     out.location = location_;
-    out.destination = destination_;
     if (const auto* landed = std::get_if<Landed>(&location_)) {
       out.land_coords = landed->sector;
     }
@@ -136,15 +135,13 @@ protected:
                                            data_.special);
   }
   explicit Ship(ship_struct in)
-      : data_(std::move(in)), location_(data_.location),
-        destination_(data_.destination) {
+      : data_(std::move(in)), location_(data_.location) {
     validate_ship_type(data_.type);
     validate_ship_type(data_.build_type, "Ship build_type");
     if (const auto* landed = std::get_if<Landed>(&location_)) {
       data_.land_coords = landed->sector;
     }
     data_.location = Spaceborne{DeepSpace{}};
-    data_.destination = NoDestination{};
     if (std::holds_alternative<std::monostate>(data_.special)) {
       ship_detail::ensure_valid_special_data(data_.type, data_.owner,
                                              data_.special);
@@ -464,7 +461,13 @@ public:
   // Navigation
   [[nodiscard]] constexpr std::optional<NavigateCourse>
   navigation_course() const noexcept {
-    return data_.navigate;
+    if (const auto* spaceborne = std::get_if<Spaceborne>(&location_)) {
+      if (const auto* course =
+              std::get_if<NavigateCourse>(&spaceborne->order)) {
+        return *course;
+      }
+    }
+    return std::nullopt;
   }
 
   /// \brief Programs an automated sublight navigation course on a `Spaceborne`
@@ -475,26 +478,33 @@ public:
       clear_navigation();
       return true;
     }
-    if (!std::holds_alternative<Spaceborne>(location_)) {
+    auto* spaceborne = std::get_if<Spaceborne>(&location_);
+    if (spaceborne == nullptr) {
       return false;
     }
-    data_.navigate = NavigateCourse{.bearing = bearing, .turns = turns};
-    destination_ = NoDestination{};
+    spaceborne->order = NavigateCourse{.bearing = bearing, .turns = turns};
     data_.hyper_drive.on = false;
     return true;
   }
 
   /// \brief Clears any active automated navigation course.
   void clear_navigation() noexcept {
-    data_.navigate.reset();
+    if (auto* spaceborne = std::get_if<Spaceborne>(&location_);
+        spaceborne != nullptr &&
+        std::holds_alternative<NavigateCourse>(spaceborne->order)) {
+      spaceborne->order = NoDestination{};
+    }
   }
 
   /// \brief Consumes one turn of automated navigation and clears the course
   /// when no turns remain.
   void advance_navigation() noexcept {
-    if (data_.navigate && data_.navigate->turns > 1) {
-      --data_.navigate->turns;
-      return;
+    if (auto* spaceborne = std::get_if<Spaceborne>(&location_)) {
+      if (auto* course = std::get_if<NavigateCourse>(&spaceborne->order);
+          course != nullptr && course->turns > 1) {
+        --course->turns;
+        return;
+      }
     }
     clear_navigation();
   }
@@ -703,8 +713,11 @@ public:
   [[nodiscard]] constexpr const ShipLocation& location() const noexcept {
     return location_;
   }
-  [[nodiscard]] constexpr const ShipDestination& destination() const noexcept {
-    return destination_;
+  [[nodiscard]] constexpr ShipDestination destination() const noexcept {
+    if (const auto* spaceborne = std::get_if<Spaceborne>(&location_)) {
+      return flight_destination(spaceborne->order);
+    }
+    return NoDestination{};
   }
 
   [[nodiscard]] starnum_t storbits() const noexcept {
@@ -1311,7 +1324,7 @@ public:
   /// Whether the ship has an active navigation destination (star, planet, or
   /// ship).
   [[nodiscard]] constexpr bool has_destination() const noexcept {
-    return !std::holds_alternative<NoDestination>(destination_);
+    return !std::holds_alternative<NoDestination>(destination());
   }
 
   /// Whether this ship retains its planetary destination upon arriving within
@@ -1323,15 +1336,19 @@ public:
 
   /// Whether the ship has a celestial navigation destination (star or planet).
   [[nodiscard]] constexpr bool has_celestial_destination() const noexcept {
-    return std::holds_alternative<StarDestination>(destination_) ||
-           std::holds_alternative<PlanetDestination>(destination_);
+    const ShipDestination dest = destination();
+    return std::holds_alternative<StarDestination>(dest) ||
+           std::holds_alternative<PlanetDestination>(dest);
   }
 
   /// Clears any active navigation destination and any active hyperdrive jump
   /// order. Unmoors if spaceborne-moored; no-op when `Berthed` or `Landed`.
   void clear_destination() noexcept {
-    if (!release_destination_dock()) return;
-    destination_ = NoDestination{};
+    auto* spaceborne = release_destination_dock();
+    if (spaceborne == nullptr) return;
+    if (!std::holds_alternative<NavigateCourse>(spaceborne->order)) {
+      spaceborne->order = NoDestination{};
+    }
     data_.hyper_drive.on = false;
   }
 
@@ -1342,14 +1359,18 @@ public:
   /// moored; no-op when `Berthed` or `Landed`.
   void set_destination(ShipDestination dest) {
     ship_detail::require_valid_destination(dest);
-    if (!release_destination_dock()) return;
-    destination_ = dest;
-    if (std::holds_alternative<NoDestination>(destination_)) {
+    auto* spaceborne = release_destination_dock();
+    if (spaceborne == nullptr) return;
+    if (std::holds_alternative<NoDestination>(dest)) {
+      if (!std::holds_alternative<NavigateCourse>(spaceborne->order)) {
+        spaceborne->order = NoDestination{};
+      }
       data_.hyper_drive.on = false;
       return;
     }
-    clear_navigation();
-    if (std::holds_alternative<ShipTarget>(destination_)) {
+    spaceborne->order = visit_nothrow(
+        [](const auto& target) -> FlightOrder { return target; }, dest);
+    if (std::holds_alternative<ShipTarget>(dest)) {
       data_.hyper_drive.on = false;
     }
   }
@@ -2339,8 +2360,9 @@ private:
   }
 
   void clear_flight_orders() noexcept {
-    destination_ = NoDestination{};
-    clear_navigation();
+    if (auto* spaceborne = std::get_if<Spaceborne>(&location_)) {
+      spaceborne->order = NoDestination{};
+    }
     data_.hyper_drive.on = false;
   }
 
@@ -2350,11 +2372,12 @@ private:
   }
 
   void enter_spaceborne(OrbitalFrame frame) noexcept {
-    const bool was_spaceborne = std::holds_alternative<Spaceborne>(location_);
-    location_ = Spaceborne{frame};
-    if (!was_spaceborne) {
-      clear_flight_orders();
+    if (auto* spaceborne = std::get_if<Spaceborne>(&location_)) {
+      spaceborne->frame = frame;
+      return;
     }
+    location_ = Spaceborne{frame};
+    clear_flight_orders();
   }
 
   void launch_into_frame(OrbitalFrame frame) noexcept {
@@ -2362,16 +2385,16 @@ private:
     clear_flight_orders();
   }
 
-  [[nodiscard]] bool release_destination_dock() noexcept {
-    if (std::holds_alternative<Berthed>(location_) ||
-        std::holds_alternative<Landed>(location_)) {
-      return false;
+  [[nodiscard]] Spaceborne* release_destination_dock() noexcept {
+    if (auto* spaceborne = std::get_if<Spaceborne>(&location_)) {
+      return spaceborne;
     }
     if (const auto* moored = std::get_if<Moored>(&location_)) {
       const OrbitalFrame frame = moored->frame;
       location_ = Spaceborne{frame};
+      return std::get_if<Spaceborne>(&location_);
     }
-    return true;
+    return nullptr;
   }
 
   void validate_numeric_invariants() const;

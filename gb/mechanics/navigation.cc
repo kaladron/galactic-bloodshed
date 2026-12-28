@@ -659,9 +659,9 @@ void execute_destination_step(EntityManager& em, Ship& s, double fuse,
     return;
   }
 
-  if (const auto* target = std::get_if<ShipTarget>(&s.destination());
-      target != nullptr && !followable(em, s, *dest.target_ship)) {
-    const shipnum_t lost_dest = target->ship;
+  if (const auto target = destination_ship(s.destination());
+      target && !followable(em, s, *dest.target_ship)) {
+    const shipnum_t lost_dest = *target;
     s.clear_destination();
     s.set_evade(false);
     if (send_messages) {

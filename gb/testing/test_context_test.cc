@@ -974,6 +974,15 @@ void test_format_or_fallback_variants() {
       test::format_or_fallback(ShipLocation{Spaceborne{InStar{starnum_t{4}}}}),
       "Spaceborne(InStar(4))");
   test::expect_eq(test::format_or_fallback(ShipLocation{
+                      Spaceborne{.frame = InStar{starnum_t{4}},
+                                 .order = StarDestination{starnum_t{5}}}}),
+                  "Spaceborne(InStar(4), StarDestination(5))");
+  test::expect_eq(
+      test::format_or_fallback(ShipLocation{Spaceborne{
+          .frame = DeepSpace{},
+          .order = NavigateCourse{.bearing = bearing_t{270}, .turns = 4}}}),
+      "Spaceborne(DeepSpace, NavigateCourse(270, 4))");
+  test::expect_eq(test::format_or_fallback(ShipLocation{
                       Moored{.frame = DeepSpace{}, .partner = shipnum_t{9}}}),
                   "Moored(DeepSpace, #9)");
   test::expect_eq(test::format_or_fallback(ShipLocation{

@@ -98,15 +98,15 @@ void initialize_schema(Database& db) {
     ) STORED,
     carrier_id INT GENERATED ALWAYS AS (json_extract(data, '$.location.carrier')) STORED,
     moored_partner_id INT GENERATED ALWAYS AS (json_extract(data, '$.location.partner')) STORED,
-    dest_kind TEXT NOT NULL GENERATED ALWAYS AS (json_extract(data, '$.destination.kind')) STORED,
+    order_kind TEXT GENERATED ALWAYS AS (json_extract(data, '$.location.order.kind')) STORED,
     dest_star INT GENERATED ALWAYS AS (
       COALESCE(
-        json_extract(data, '$.destination.star'),
-        json_extract(data, '$.destination.planet.star')
+        json_extract(data, '$.location.order.star'),
+        json_extract(data, '$.location.order.planet.star')
       )
     ) STORED,
-    dest_planet INT GENERATED ALWAYS AS (json_extract(data, '$.destination.planet.planet')) STORED,
-    dest_ship INT GENERATED ALWAYS AS (json_extract(data, '$.destination.ship')) STORED,
+    dest_planet INT GENERATED ALWAYS AS (json_extract(data, '$.location.order.planet.planet')) STORED,
+    dest_ship INT GENERATED ALWAYS AS (json_extract(data, '$.location.order.ship')) STORED,
     alive INT NOT NULL GENERATED ALWAYS AS (json_extract(data, '$.alive')) STORED CHECK (alive = 1),
     protect_ship INT GENERATED ALWAYS AS (json_extract(data, '$.protect.ship')) STORED,
     aimed_shipno INT GENERATED ALWAYS AS (json_extract(data, '$.special.shipno')) STORED,
@@ -132,11 +132,13 @@ void initialize_schema(Database& db) {
        carrier_id IS NOT NULL AND moored_partner_id IS NULL)
     ),
     CHECK (
-      (dest_kind = 'none' AND dest_star IS NULL AND dest_planet IS NULL AND dest_ship IS NULL) OR
-      (location_kind = 'spaceborne' AND (
-        (dest_kind = 'star' AND dest_star IS NOT NULL AND dest_planet IS NULL AND dest_ship IS NULL) OR
-        (dest_kind = 'planet' AND dest_star IS NOT NULL AND dest_planet IS NOT NULL AND dest_ship IS NULL) OR
-        (dest_kind = 'ship' AND dest_star IS NULL AND dest_planet IS NULL AND dest_ship IS NOT NULL)
+      (location_kind != 'spaceborne' AND order_kind IS NULL AND
+       dest_star IS NULL AND dest_planet IS NULL AND dest_ship IS NULL) OR
+      (location_kind = 'spaceborne' AND order_kind IS NOT NULL AND (
+        (order_kind IN ('none', 'course') AND dest_star IS NULL AND dest_planet IS NULL AND dest_ship IS NULL) OR
+        (order_kind = 'star' AND dest_star IS NOT NULL AND dest_planet IS NULL AND dest_ship IS NULL) OR
+        (order_kind = 'planet' AND dest_star IS NOT NULL AND dest_planet IS NOT NULL AND dest_ship IS NULL) OR
+        (order_kind = 'ship' AND dest_star IS NULL AND dest_planet IS NULL AND dest_ship IS NOT NULL)
       ))
     ),
     FOREIGN KEY(owner) REFERENCES tbl_race(id),

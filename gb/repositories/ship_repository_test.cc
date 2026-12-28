@@ -74,7 +74,9 @@ int main() {
   test_data.primary_battery = GunBattery{6, guntype_t::HEAVY};
   test_data.secondary_battery = GunBattery{2, guntype_t::LIGHT};
 
-  test_data.navigate = NavigateCourse{.bearing = bearing_t{270}, .turns = 3};
+  test_data.location = Spaceborne{
+      .frame = DeepSpace{},
+      .order = NavigateCourse{.bearing = bearing_t{270}, .turns = 3}};
 
   test_data.protect.planet = true;
   test_data.protect.retaliate = true;
@@ -151,11 +153,14 @@ int main() {
   test::expect_eq(retrieved->hyper_drive().charge, HYPER_DRIVE_READY_CHARGE);
   test::expect_true(retrieved->hyper_drive().is_ready());
 
-  // Engaging hyperdrive clears navigate and omits it from JSON
+  // Engaging hyperdrive clears Spaceborne::order to none and round-trips
   const auto initial_ship_json =
       test::require_value(store.retrieve("tbl_ship", 1));
-  test::expect_contains(initial_ship_json,
-                        R"("navigate":{"bearing":270,"turns":3})");
+  test::expect_contains(
+      initial_ship_json,
+      R"("location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"course","bearing":270,"turns":3}})");
+  test::expect_not_contains(initial_ship_json, R"("navigate":)");
+  test::expect_not_contains(initial_ship_json, R"("destination":)");
   test::expect_true(retrieved->engage_hyperdrive());
   test::expect_true(repo.save(*retrieved));
   retrieved = repo.find_ship(1);
@@ -163,7 +168,9 @@ int main() {
   test::expect_eq(retrieved->navigation_course(), std::nullopt);
   test::expect_true(retrieved->hyper_drive().on);
   const auto raw_ship_json = test::require_value(store.retrieve("tbl_ship", 1));
-  test::expect_not_contains(raw_ship_json, R"("navigate":)");
+  test::expect_contains(
+      raw_ship_json,
+      R"("location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}})");
   test::expect_contains(
       raw_ship_json,
       R"("protect":{"planet":true,"retaliate":true,"evade":false,"ship":1})");
@@ -750,12 +757,12 @@ int main() {
     auto raw_deep = test::require_value(store.retrieve("tbl_ship", 50));
     test::expect_contains(
         raw_deep,
-        R"("location":{"kind":"spaceborne","frame":{"kind":"deep_space"}})");
-    test::expect_contains(raw_deep, R"("destination":{"kind":"none"})");
+        R"("location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}})");
     for (std::string_view legacy_key :
          {R"("storbits":)", R"("pnumorbits":)", R"("whatorbits":)",
           R"("whatdest":)", R"("deststar":)", R"("destpnum":)",
-          R"("destshipno":)", R"("dock_state":)"}) {
+          R"("destshipno":)", R"("dock_state":)", R"("destination":)",
+          R"("navigate":)"}) {
       test::expect_false(raw_deep.contains(legacy_key));
     }
 
@@ -779,9 +786,7 @@ int main() {
     auto raw_star = test::require_value(store.retrieve("tbl_ship", 51));
     test::expect_contains(
         raw_star,
-        R"("location":{"kind":"spaceborne","frame":{"kind":"in_star","star":3}})");
-    test::expect_contains(raw_star,
-                          R"("destination":{"kind":"star","star":4})");
+        R"("location":{"kind":"spaceborne","frame":{"kind":"in_star","star":3},"order":{"kind":"star","star":4}})");
     test::expect_false(raw_star.contains(R"("storbits":)"));
     test::expect_false(raw_star.contains(R"("pnumorbits":)"));
 
@@ -802,16 +807,16 @@ int main() {
     auto raw_planet = test::require_value(store.retrieve("tbl_ship", 52));
     test::expect_contains(
         raw_planet,
-        R"("location":{"kind":"spaceborne","frame":{"kind":"orbiting_planet","planet":{"star":3,"planet":2}}})");
-    test::expect_contains(
-        raw_planet,
-        R"("destination":{"kind":"planet","planet":{"star":1,"planet":2}})");
+        R"("location":{"kind":"spaceborne","frame":{"kind":"orbiting_planet","planet":{"star":3,"planet":2}},"order":{"kind":"planet","planet":{"star":1,"planet":2}}})");
     test::expect_false(raw_planet.contains(R"("storbits":)"));
     auto loaded_planet = repo.find_ship(52);
     test::expect_ne(loaded_planet, nullptr);
-    test::expect_true(loaded_planet->location() ==
-                      ShipLocation{Spaceborne{OrbitingPlanet{
-                          PlanetId{starnum_t{3}, planetnum_t{2}}}}});
+    test::expect_true(
+        loaded_planet->location() ==
+        ShipLocation{Spaceborne{
+            .frame = OrbitingPlanet{PlanetId{starnum_t{3}, planetnum_t{2}}},
+            .order =
+                PlanetDestination{PlanetId{starnum_t{1}, planetnum_t{2}}}}});
     test::expect_true(loaded_planet->destination() ==
                       ShipDestination{PlanetDestination{
                           PlanetId{starnum_t{1}, planetnum_t{2}}}});
@@ -824,8 +829,9 @@ int main() {
                       .build_in_memory();
     test::expect_true(repo.save(*chaser));
     auto raw_chaser = test::require_value(store.retrieve("tbl_ship", 53));
-    test::expect_contains(raw_chaser,
-                          R"("destination":{"kind":"ship","ship":51})");
+    test::expect_contains(
+        raw_chaser,
+        R"("location":{"kind":"spaceborne","frame":{"kind":"in_star","star":3},"order":{"kind":"ship","ship":51}})");
     test::expect_true(repo.find_ship(53)->destination() ==
                       ShipDestination{ShipTarget{51}});
 
@@ -842,7 +848,8 @@ int main() {
     test::expect_contains(
         raw_moored,
         R"("location":{"kind":"moored","frame":{"kind":"in_star","star":3},"partner":54})");
-    test::expect_contains(raw_moored, R"("destination":{"kind":"none"})");
+    test::expect_not_contains(raw_moored, R"("order":)");
+    test::expect_not_contains(raw_moored, R"("destination":)");
     test::expect_true(
         repo.find_ship(53)->location() ==
         ShipLocation{Moored{.frame = InStar{starnum_t{3}}, .partner = 54}});
@@ -857,7 +864,8 @@ int main() {
     test::expect_contains(
         raw_landed,
         R"("location":{"kind":"landed","planet":{"star":3,"planet":2},"sector":{"x":4,"y":5}})");
-    test::expect_contains(raw_landed, R"("destination":{"kind":"none"})");
+    test::expect_not_contains(raw_landed, R"("order":)");
+    test::expect_not_contains(raw_landed, R"("destination":)");
     test::expect_false(raw_landed.contains(R"("storbits":)"));
     auto loaded_landed = repo.find_ship(55);
     test::expect_true(
@@ -875,7 +883,8 @@ int main() {
     auto raw_berthed = test::require_value(store.retrieve("tbl_ship", 56));
     test::expect_contains(raw_berthed,
                           R"("location":{"kind":"berthed","carrier":51})");
-    test::expect_contains(raw_berthed, R"("destination":{"kind":"none"})");
+    test::expect_not_contains(raw_berthed, R"("order":)");
+    test::expect_not_contains(raw_berthed, R"("destination":)");
     test::expect_false(raw_berthed.contains(R"("storbits":)"));
     test::expect_false(raw_berthed.contains(R"("pnumorbits":)"));
     auto loaded_berthed = repo.find_ship(56);

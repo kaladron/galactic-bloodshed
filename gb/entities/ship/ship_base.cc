@@ -98,6 +98,16 @@ void require_valid_destination(const ShipDestination& destination) {
              destination);
 }
 
+void require_valid_flight_order(const FlightOrder& order) {
+  if (const auto* course = std::get_if<NavigateCourse>(&order)) {
+    if (course->turns == 0) {
+      throw std::invalid_argument("Ship NavigateCourse requires turns >= 1");
+    }
+    return;
+  }
+  require_valid_destination(flight_destination(order));
+}
+
 ship_size_t calculate_hull_size(const HullSpec& spec) noexcept {
   const double calculated =
       1.0 + SIZE_GUNS * static_cast<double>(spec.primary_guns) +
@@ -169,20 +179,20 @@ void Ship::validate_equipment_invariants() const {
     throw std::invalid_argument(
         "Ship hyper_drive.charge must be within [0, HYPER_DRIVE_READY_CHARGE]");
   }
-  if (data_.navigate && data_.navigate->turns == 0) {
-    throw std::invalid_argument("Ship navigate.turns must be >= 1");
-  }
-  if (data_.navigate && data_.hyper_drive.on) {
-    throw std::invalid_argument(
-        "Ship cannot combine an active navigate course with hyper_drive.on");
-  }
 }
 
 void Ship::validate_spatial_invariants() const {
   std::visit(
       overloaded{
-          [](const Spaceborne& s) {
+          [this](const Spaceborne& s) {
             ship_detail::require_valid_frame(s.frame);
+            ship_detail::require_valid_flight_order(s.order);
+            if (std::holds_alternative<NavigateCourse>(s.order) &&
+                data_.hyper_drive.on) {
+              throw std::invalid_argument(
+                  "Ship cannot combine an active navigate course with "
+                  "hyper_drive.on");
+            }
           },
           [](const Moored& m) {
             ship_detail::require_valid_frame(m.frame);
@@ -198,23 +208,9 @@ void Ship::validate_spatial_invariants() const {
           },
       },
       location_);
-  ship_detail::require_valid_destination(destination_);
-  if (!std::holds_alternative<Spaceborne>(location_) &&
-      !std::holds_alternative<NoDestination>(destination_)) {
+  if (!std::holds_alternative<Spaceborne>(location_) && data_.hyper_drive.on) {
     throw std::invalid_argument(
-        "Non-spaceborne ship must not carry a navigation destination");
-  }
-  if (!std::holds_alternative<Spaceborne>(location_) &&
-      (data_.navigate.has_value() || data_.hyper_drive.on)) {
-    throw std::invalid_argument(
-        "Non-spaceborne ship must not have active navigate or hyperdrive "
-        "orders");
-  }
-  if (data_.navigate.has_value() &&
-      !std::holds_alternative<NoDestination>(destination_)) {
-    throw std::invalid_argument(
-        "Ship cannot combine an active navigate course with a navigation "
-        "destination");
+        "Non-spaceborne ship must not have an active hyperdrive order");
   }
 }
 

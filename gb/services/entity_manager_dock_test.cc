@@ -314,7 +314,8 @@ void test_moor_and_unmoor_ships() {
   test::expect_true(em.peek_ship(s1_id)->location() ==
                     ShipLocation{Spaceborne{InStar{starnum_t{1}}}});
   test::expect_true(em.peek_ship(s2_id)->location() ==
-                    ShipLocation{Spaceborne{InStar{starnum_t{1}}}});
+                    ShipLocation{Spaceborne{.frame = InStar{starnum_t{1}},
+                                            .order = ShipTarget{s1_id}}});
   test::expect_true(em.peek_ship(s2_id)->destination() ==
                     ShipDestination{ShipTarget{s1_id}});
 

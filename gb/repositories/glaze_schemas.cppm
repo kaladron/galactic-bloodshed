@@ -325,8 +325,8 @@ struct meta<planet_target_struct> {
   static constexpr auto value = object("star", &T::star, "planet", &T::planet);
 };
 
-// Default-constructible wire DTOs for OrbitalFrame, ShipLocation, and
-// ShipDestination (`PlanetId` deletes its default constructor;
+// Default-constructible wire DTOs for OrbitalFrame, FlightOrder, and
+// ShipLocation (`PlanetId` deletes its default constructor;
 // `planet_target_struct` defaults to `(0, 0)` so omitted JSON fields fail
 // validation).
 template <>
@@ -362,7 +362,7 @@ struct meta<RawOrbitalFrame> {
 template <>
 struct meta<Spaceborne> {
   using T = Spaceborne;
-  static constexpr auto value = object("frame", &T::frame);
+  static constexpr auto value = object("frame", &T::frame, "order", &T::order);
 };
 
 template <>
@@ -426,13 +426,15 @@ struct meta<ShipTarget> {
   static constexpr auto value = object("ship", &T::ship);
 };
 
-using RawShipDestination = std::variant<NoDestination, StarDestination,
-                                        RawPlanetDestination, ShipTarget>;
+using RawFlightOrder =
+    std::variant<NoDestination, StarDestination, RawPlanetDestination,
+                 ShipTarget, NavigateCourse>;
 
 template <>
-struct meta<RawShipDestination> {
+struct meta<RawFlightOrder> {
   static constexpr std::string_view tag = "kind";
-  static constexpr auto ids = std::array{"none", "star", "planet", "ship"};
+  static constexpr auto ids =
+      std::array{"none", "star", "planet", "ship", "course"};
 };
 
 [[nodiscard]] inline RawOrbitalFrame
@@ -484,6 +486,48 @@ struct to<JSON, OrbitalFrame> {
 };
 
 template <>
+struct from<JSON, FlightOrder> {
+  template <auto Opts>
+  static void op(FlightOrder& out, is_context auto&& ctx, auto&& it,
+                 auto&& end) {
+    RawFlightOrder raw{};
+    parse<JSON>::op<Opts>(raw, ctx, it, end);
+    if (bool(ctx.error)) return;
+    out = std::visit(
+        overloaded{
+            [](const NoDestination& n) -> FlightOrder { return n; },
+            [](const StarDestination& s) -> FlightOrder { return s; },
+            [](const RawPlanetDestination& p) -> FlightOrder {
+              return PlanetDestination{PlanetId{p.planet}};
+            },
+            [](const ShipTarget& t) -> FlightOrder { return t; },
+            [](const NavigateCourse& c) -> FlightOrder { return c; },
+        },
+        raw);
+  }
+};
+
+template <>
+struct to<JSON, FlightOrder> {
+  template <auto Opts>
+  static void op(const FlightOrder& order, is_context auto&& ctx, auto&& buf,
+                 auto&& ix) {
+    const RawFlightOrder raw = visit_nothrow(
+        overloaded{
+            [](const NoDestination& n) -> RawFlightOrder { return n; },
+            [](const StarDestination& s) -> RawFlightOrder { return s; },
+            [](const PlanetDestination& p) -> RawFlightOrder {
+              return RawPlanetDestination{p.planet.to_struct()};
+            },
+            [](const ShipTarget& t) -> RawFlightOrder { return t; },
+            [](const NavigateCourse& c) -> RawFlightOrder { return c; },
+        },
+        order);
+    serialize<JSON>::op<Opts>(raw, ctx, buf, ix);
+  }
+};
+
+template <>
 struct from<JSON, ShipLocation> {
   template <auto Opts>
   static void op(ShipLocation& out, is_context auto&& ctx, auto&& it,
@@ -520,46 +564,6 @@ struct to<JSON, ShipLocation> {
             [](const Berthed& b) -> RawShipLocation { return b; },
         },
         location);
-    serialize<JSON>::op<Opts>(raw, ctx, buf, ix);
-  }
-};
-
-template <>
-struct from<JSON, ShipDestination> {
-  template <auto Opts>
-  static void op(ShipDestination& out, is_context auto&& ctx, auto&& it,
-                 auto&& end) {
-    RawShipDestination raw{};
-    parse<JSON>::op<Opts>(raw, ctx, it, end);
-    if (bool(ctx.error)) return;
-    out = std::visit(
-        overloaded{
-            [](const NoDestination& n) -> ShipDestination { return n; },
-            [](const StarDestination& s) -> ShipDestination { return s; },
-            [](const RawPlanetDestination& p) -> ShipDestination {
-              return PlanetDestination{PlanetId{p.planet}};
-            },
-            [](const ShipTarget& t) -> ShipDestination { return t; },
-        },
-        raw);
-  }
-};
-
-template <>
-struct to<JSON, ShipDestination> {
-  template <auto Opts>
-  static void op(const ShipDestination& destination, is_context auto&& ctx,
-                 auto&& buf, auto&& ix) {
-    const RawShipDestination raw = visit_nothrow(
-        overloaded{
-            [](const NoDestination& n) -> RawShipDestination { return n; },
-            [](const StarDestination& s) -> RawShipDestination { return s; },
-            [](const PlanetDestination& p) -> RawShipDestination {
-              return RawPlanetDestination{p.planet.to_struct()};
-            },
-            [](const ShipTarget& t) -> RawShipDestination { return t; },
-        },
-        destination);
     serialize<JSON>::op<Opts>(raw, ctx, buf, ix);
   }
 };

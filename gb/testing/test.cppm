@@ -50,27 +50,6 @@ struct is_std_variant<std::variant<Ts...>> : std::true_type {};
       frame);
 }
 
-[[nodiscard]] inline std::string format_or_fallback(const ShipLocation& loc) {
-  return std::visit(
-      overloaded{
-          [](const Spaceborne& s) {
-            return std::format("Spaceborne({})", format_or_fallback(s.frame));
-          },
-          [](const Moored& m) {
-            return std::format("Moored({}, #{})", format_or_fallback(m.frame),
-                               m.partner);
-          },
-          [](const Landed& l) {
-            return std::format("Landed({}, ({}))", format_or_fallback(l.planet),
-                               l.sector);
-          },
-          [](const Berthed& b) {
-            return std::format("Berthed(#{})", b.carrier);
-          },
-      },
-      loc);
-}
-
 [[nodiscard]] inline std::string
 format_or_fallback(const ShipDestination& dest) {
   return std::visit(
@@ -92,6 +71,39 @@ format_or_fallback(const ShipDestination& dest) {
 
 [[nodiscard]] inline std::string format_or_fallback(const NavigateCourse& c) {
   return std::format("NavigateCourse({}, {})", c.bearing, c.turns);
+}
+
+[[nodiscard]] inline std::string format_or_fallback(const FlightOrder& order) {
+  if (const auto* course = std::get_if<NavigateCourse>(&order)) {
+    return format_or_fallback(*course);
+  }
+  return format_or_fallback(flight_destination(order));
+}
+
+[[nodiscard]] inline std::string format_or_fallback(const ShipLocation& loc) {
+  return std::visit(
+      overloaded{
+          [](const Spaceborne& s) {
+            if (std::holds_alternative<NoDestination>(s.order)) {
+              return std::format("Spaceborne({})", format_or_fallback(s.frame));
+            }
+            return std::format("Spaceborne({}, {})",
+                               format_or_fallback(s.frame),
+                               format_or_fallback(s.order));
+          },
+          [](const Moored& m) {
+            return std::format("Moored({}, #{})", format_or_fallback(m.frame),
+                               m.partner);
+          },
+          [](const Landed& l) {
+            return std::format("Landed({}, ({}))", format_or_fallback(l.planet),
+                               l.sector);
+          },
+          [](const Berthed& b) {
+            return std::format("Berthed(#{})", b.carrier);
+          },
+      },
+      loc);
 }
 
 template <typename T>
@@ -960,6 +972,7 @@ public:
 
 private:
   void init(ShipType type);
+  void set_spaceborne_frame(OrbitalFrame frame) noexcept;
   [[nodiscard]] std::unique_ptr<Ship> finalize_ship();
 
   EntityManager* em_{nullptr};

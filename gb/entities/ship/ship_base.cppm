@@ -39,6 +39,20 @@ inline void ensure_valid_special_data(ShipType type, player_t owner,
   }
 }
 
+/// \brief Returns the active `Payload` inside `special`.
+///
+/// `Ship` constructors and `validate_subclass_invariants()` guarantee that
+/// `special` holds the subclass's payload alternative; terminates without UB
+/// if an internal invariant was violated.
+template <typename Payload, typename Variant>
+[[nodiscard]] constexpr decltype(auto)
+special_payload(Variant& special) noexcept {
+  if (auto* p = std::get_if<Payload>(std::addressof(special))) [[likely]] {
+    return *p;
+  }
+  std::terminate();
+}
+
 [[nodiscard]] constexpr double
 sanitize_non_negative_double(double value) noexcept {
   return (std::isfinite(value) && value > 0.0) ? value : 0.0;
@@ -109,7 +123,6 @@ private:
 protected:
   [[nodiscard]] ship_struct to_struct() const {
     ship_struct out = data_;
-    ship_detail::ensure_valid_special_data(out.type, out.owner, out.special);
     out.location = location_;
     out.destination = destination_;
     if (const auto* landed = std::get_if<Landed>(&location_)) {
@@ -957,9 +970,7 @@ public:
     return data_.on;
   }
 
-  [[nodiscard]] const SpecialData& special() const {
-    ship_detail::ensure_valid_special_data(data_.type, data_.owner,
-                                           data_.special);
+  [[nodiscard]] constexpr const SpecialData& special() const noexcept {
     return data_.special;
   }
 
@@ -2390,7 +2401,7 @@ template <typename Derived>
 }
 
 template <typename Derived, typename Self>
-[[nodiscard]] auto* checked_ship_cast(Self* self, SpecialData& special) {
+[[nodiscard]] auto* checked_ship_cast(Self* self, const SpecialData& special) {
   static_assert(std::is_base_of_v<Ship, Derived>,
                 "Derived must inherit from Ship");
   using Result =
@@ -2407,7 +2418,9 @@ template <typename Derived, typename Self>
     throw std::logic_error(
         "Ship dynamic type does not match ShipTypeTraits for its ShipType");
   }
-  ensure_valid_special_data(self->type(), self->owner(), special);
+  if (!holds_expected_special_data(self->type(), special)) {
+    throw std::logic_error("Ship payload variant does not match its ShipType");
+  }
   return derived;
 }
 

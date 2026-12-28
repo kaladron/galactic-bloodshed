@@ -4633,6 +4633,10 @@ struct ExternalShipSubclassProbe : Ship {
 void test_ship_detail_internalization() {
   static_assert(ExternalShipSubclassProbe::lacks_removed_helpers<
                 ExternalShipSubclassProbe>());
+  []<typename T = const ship_struct, typename S = const Ship> {
+    static_assert(!requires(T& s) { s.special = std::monostate{}; });
+    static_assert(noexcept(std::declval<S&>().special()));
+  }();
 
   auto fac_ptr = ShipFactory::create_from_template(ShipType::OTYPE_FACTORY, 3);
   auto* fac = fac_ptr->as<FactoryShip>();
@@ -4676,6 +4680,31 @@ void test_ship_detail_internalization() {
   repaired->set_tech(1e20);
   test::expect_eq(repaired->max_safe_laser_strength(),
                   std::numeric_limits<weapon_power_t>::max());
+
+  // Every specialty subclass hydrates its payload at construction so const
+  // reads never lazily repair data_.special.
+  for (const ShipType stype :
+       {ShipType::OTYPE_VN, ShipType::OTYPE_BERS, ShipType::STYPE_MIRROR,
+        ShipType::STYPE_POD, ShipType::STYPE_MISSILE, ShipType::STYPE_MINE,
+        ShipType::OTYPE_TERRA, ShipType::OTYPE_TRANSDEV, ShipType::OTYPE_TOXWC,
+        ShipType::OTYPE_FACTORY}) {
+    const auto hydrated = ShipPersistence::from_struct(
+        {.owner = player_t{1}, .special = std::monostate{}, .type = stype});
+    test::expect_eq(hydrated->special().index(),
+                    default_special_data(stype, player_t{1}).index());
+  }
+
+  // Corrupted subclass payload fails fast on both const and mutable as<T>().
+  struct CorruptFactoryProbe : FactoryShip {
+    CorruptFactoryProbe() {
+      data_.special = std::monostate{};
+    }
+  };
+  CorruptFactoryProbe corrupt_factory;
+  test::expect_throws<std::logic_error>(
+      [&] { (void)std::as_const(corrupt_factory).as<FactoryShip>(); });
+  test::expect_throws<std::logic_error>(
+      [&] { (void)corrupt_factory.as<FactoryShip>(); });
 }
 
 }  // namespace

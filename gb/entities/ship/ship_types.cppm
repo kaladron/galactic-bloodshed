@@ -803,7 +803,7 @@ export struct ship_struct {
   population_t troops{0};  ///< Current carried military troops
   resource_t crystals{0};  ///< Current carried warp crystal charge
 
-  mutable SpecialData special;  ///< Ship-type-specific payload / mode data
+  SpecialData special;  ///< Ship-type-specific payload / mode data
 
   NavigateData navigate;  ///< Standing navigational heading orders
   ProtectData protect;    ///< Escort, defense, and evasion orders

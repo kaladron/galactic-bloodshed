@@ -20,14 +20,10 @@ import :types;
 export class AutonomousShip : public Ship {
 protected:
   [[nodiscard]] MindData& mind() noexcept {
-    if (auto* p = std::get_if<MindData>(&data_.special)) return *p;
-    return data_.special.emplace<MindData>(
-        MindData{.progenitor = data_.owner, .generation = 1, .busy = true});
+    return ship_detail::special_payload<MindData>(data_.special);
   }
   [[nodiscard]] const MindData& mind() const noexcept {
-    if (const auto* p = std::get_if<MindData>(&data_.special)) return *p;
-    return data_.special.emplace<MindData>(
-        MindData{.progenitor = data_.owner, .generation = 1, .busy = true});
+    return ship_detail::special_payload<MindData>(data_.special);
   }
 
   AutonomousShip() {
@@ -174,12 +170,10 @@ export class SpaceMirrorShip : public Ship {
 
 private:
   [[nodiscard]] AimedAtData& aim() noexcept {
-    if (auto* p = std::get_if<AimedAtData>(&data_.special)) return *p;
-    return data_.special.emplace<AimedAtData>();
+    return ship_detail::special_payload<AimedAtData>(data_.special);
   }
   [[nodiscard]] const AimedAtData& aim() const noexcept {
-    if (const auto* p = std::get_if<AimedAtData>(&data_.special)) return *p;
-    return data_.special.emplace<AimedAtData>();
+    return ship_detail::special_payload<AimedAtData>(data_.special);
   }
 
 protected:
@@ -242,12 +236,10 @@ export class SporePodShip : public Ship {
 
 private:
   [[nodiscard]] PodData& pod() noexcept {
-    if (auto* p = std::get_if<PodData>(&data_.special)) return *p;
-    return data_.special.emplace<PodData>();
+    return ship_detail::special_payload<PodData>(data_.special);
   }
   [[nodiscard]] const PodData& pod() const noexcept {
-    if (const auto* p = std::get_if<PodData>(&data_.special)) return *p;
-    return data_.special.emplace<PodData>();
+    return ship_detail::special_payload<PodData>(data_.special);
   }
 
 protected:
@@ -308,12 +300,10 @@ export class MissileShip : public Ship {
 
 private:
   [[nodiscard]] ImpactData& impact() noexcept {
-    if (auto* p = std::get_if<ImpactData>(&data_.special)) return *p;
-    return data_.special.emplace<ImpactData>();
+    return ship_detail::special_payload<ImpactData>(data_.special);
   }
   [[nodiscard]] const ImpactData& impact() const noexcept {
-    if (const auto* p = std::get_if<ImpactData>(&data_.special)) return *p;
-    return data_.special.emplace<ImpactData>();
+    return ship_detail::special_payload<ImpactData>(data_.special);
   }
 
 protected:
@@ -365,12 +355,10 @@ export class MineShip : public Ship {
 
 private:
   [[nodiscard]] TriggerData& trigger() noexcept {
-    if (auto* p = std::get_if<TriggerData>(&data_.special)) return *p;
-    return data_.special.emplace<TriggerData>();
+    return ship_detail::special_payload<TriggerData>(data_.special);
   }
   [[nodiscard]] const TriggerData& trigger() const noexcept {
-    if (const auto* p = std::get_if<TriggerData>(&data_.special)) return *p;
-    return data_.special.emplace<TriggerData>();
+    return ship_detail::special_payload<TriggerData>(data_.special);
   }
 
 protected:
@@ -415,12 +403,10 @@ export class TerraformerShip : public Ship {
 
 protected:
   [[nodiscard]] TerraformData& terraform() noexcept {
-    if (auto* p = std::get_if<TerraformData>(&data_.special)) return *p;
-    return data_.special.emplace<TerraformData>();
+    return ship_detail::special_payload<TerraformData>(data_.special);
   }
   [[nodiscard]] const TerraformData& terraform() const noexcept {
-    if (const auto* p = std::get_if<TerraformData>(&data_.special)) return *p;
-    return data_.special.emplace<TerraformData>();
+    return ship_detail::special_payload<TerraformData>(data_.special);
   }
 
   TerraformerShip() {
@@ -462,12 +448,10 @@ export class TransporterShip : public Ship {
 
 private:
   [[nodiscard]] TransportData& transport() noexcept {
-    if (auto* p = std::get_if<TransportData>(&data_.special)) return *p;
-    return data_.special.emplace<TransportData>();
+    return ship_detail::special_payload<TransportData>(data_.special);
   }
   [[nodiscard]] const TransportData& transport() const noexcept {
-    if (const auto* p = std::get_if<TransportData>(&data_.special)) return *p;
-    return data_.special.emplace<TransportData>();
+    return ship_detail::special_payload<TransportData>(data_.special);
   }
 
 protected:
@@ -494,12 +478,10 @@ export class ToxicWasteShip : public Ship {
 
 private:
   [[nodiscard]] WasteData& waste() noexcept {
-    if (auto* p = std::get_if<WasteData>(&data_.special)) return *p;
-    return data_.special.emplace<WasteData>();
+    return ship_detail::special_payload<WasteData>(data_.special);
   }
   [[nodiscard]] const WasteData& waste() const noexcept {
-    if (const auto* p = std::get_if<WasteData>(&data_.special)) return *p;
-    return data_.special.emplace<WasteData>();
+    return ship_detail::special_payload<WasteData>(data_.special);
   }
 
 protected:
@@ -538,15 +520,12 @@ protected:
 
 private:
   [[nodiscard]] FactoryBlueprint& blueprint_mut() noexcept {
-    if (auto* p = std::get_if<FactoryBlueprint>(&data_.special)) return *p;
-    return data_.special.emplace<FactoryBlueprint>();
+    return ship_detail::special_payload<FactoryBlueprint>(data_.special);
   }
 
 public:
   [[nodiscard]] const FactoryBlueprint& blueprint() const noexcept {
-    if (const auto* p = std::get_if<FactoryBlueprint>(&data_.special))
-      return *p;
-    return data_.special.emplace<FactoryBlueprint>();
+    return ship_detail::special_payload<FactoryBlueprint>(data_.special);
   }
   /// \brief Replaces the stored blueprint after validating `build_type`,
   /// clamping numeric capacities and weapon ratings to finite non-negative
@@ -693,7 +672,7 @@ public:
   Derived* as() =
       delete ("SimulatedShip cannot be downcast to a concrete Ship subclass");
   template <typename Derived>
-  const Derived* as() const =
+  [[nodiscard]] const Derived* as() const =
       delete ("SimulatedShip cannot be downcast to a concrete Ship subclass");
 
   [[nodiscard]] bool is_simulation() const noexcept override {

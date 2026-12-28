@@ -37,14 +37,13 @@ struct meta<ship_struct> {
       &T::hyper_drive, "cew", &T::cew, "cew_range", &T::cew_range, "cloak",
       &T::cloak, "laser", &T::laser, "focus", &T::focus, "fire_laser",
       &T::fire_laser, "location", &T::location, "destination", &T::destination,
-      "storbits", &T::storbits, "pnumorbits", &T::pnumorbits, "damage",
-      &T::damage, "rad", &T::rad, "retaliate", &T::retaliate, "type", &T::type,
-      "speed", &T::speed, "active", &T::active, "alive", &T::alive, "mode",
-      &T::mode, "bombard", &T::bombard, "mounted", &T::mounted, "notified",
-      &T::notified, "examined", &T::examined, "on", &T::on, "merchant",
-      &T::merchant, "guns", &T::guns, "primary_battery", &T::primary_battery,
-      "secondary_battery", &T::secondary_battery, "hangar", &T::hangar,
-      "max_hangar", &T::max_hangar);
+      "damage", &T::damage, "rad", &T::rad, "retaliate", &T::retaliate, "type",
+      &T::type, "speed", &T::speed, "active", &T::active, "alive", &T::alive,
+      "mode", &T::mode, "bombard", &T::bombard, "mounted", &T::mounted,
+      "notified", &T::notified, "examined", &T::examined, "on", &T::on,
+      "merchant", &T::merchant, "guns", &T::guns, "primary_battery",
+      &T::primary_battery, "secondary_battery", &T::secondary_battery, "hangar",
+      &T::hangar, "max_hangar", &T::max_hangar);
 };
 
 }  // namespace glz
@@ -133,9 +132,10 @@ shipnum_t ShipRepository::count_all_ships() {
 }
 
 std::vector<shipnum_t> ShipRepository::find_in_star_system(starnum_t star_id) {
-  const std::string where = "orbit_star = ? AND alive = 1 ORDER BY id";
-  const std::vector<KeyValue> params{star_id.value};
-  return to_ship_ids(store.query_ids(table_name, where, params));
+  const std::array<KeyValue, 1> params{star_id.value};
+  return to_ship_ids(
+      store.query_ids_recursive(table_name, "orbit_star = ? AND alive = 1",
+                                "carrier_id", "alive = 1", params));
 }
 
 std::vector<shipnum_t> ShipRepository::find_in_star(starnum_t star_id) {

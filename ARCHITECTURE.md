@@ -232,7 +232,7 @@ export void initialize_schema(Database& db);
 ```
 - Creates all database tables with `CHECK (json_valid(data))` and 1-based primary key constraints (`CHECK (id >= 1)`, `CHECK (star_id >= 1)`, `CHECK (planet_order >= 1)`, singleton `CHECK (id = 1)` on `tbl_universe` and `tbl_server_state`)
 - Configures `STORED` generated columns extracting relational foreign keys and spatial fields from JSON documents (`tbl_race.gov_ship`, `tbl_planet.slaved_to`, `tbl_sector.owner`, `tbl_commod` owner/bidder/origin/destination planets, and `tbl_ship` orbital, destination, protection, aiming, autonomous mind, and transporter target references)
-- Enforces `FOREIGN KEY (...) REFERENCES ...` across all entity tables (`PRAGMA foreign_keys = ON`), plus `CHECK (alive = 1)` and tag-conditional `CHECK` constraints on `tbl_ship` (`location_kind` / `frame_kind` and `dest_kind` vs. `orbit_star`, `orbit_planet`, `carrier_id`, `moored_partner_id`, `dest_star`, `dest_planet`, and `dest_ship`)
+- Enforces `FOREIGN KEY (...) REFERENCES ...` across all entity tables (`PRAGMA foreign_keys = ON`), plus `CHECK (alive = 1)` and tag-conditional `CHECK` constraints on `tbl_ship` (`location_kind` / `frame_kind` and `dest_kind` vs. `orbit_star`, `orbit_planet`, `carrier_id`, `moored_partner_id`, `dest_star`, `dest_planet`, and `dest_ship`). `Berthed` ships store no cached orbit (`orbit_star` and `orbit_planet` are `NULL`); `ShipRepository::find_in_star_system()` walks `carrier_id` via `JsonStore::query_ids_recursive()` (`WITH RECURSIVE`), and `EntityManager::effective_ship_orbit()` resolves a berthed ship's enclosing frame from its root carrier.
 - Sets up B-Tree indexes on generated columns for high-speed spatial queries
 - Configures SQLite pragmas
 

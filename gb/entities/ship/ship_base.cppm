@@ -58,9 +58,41 @@ void validate_scope_target(ScopeLevel level, std::optional<starnum_t> star,
                            std::optional<planetnum_t> planet,
                            std::optional<shipnum_t> ship,
                            std::string_view context);
+void require_valid_frame(const OrbitalFrame& frame);
 void require_valid_destination(const ShipDestination& destination);
 
 }  // namespace ship_detail
+
+/// \brief Resolves a launch `ScopeLevel` against an optional enclosing
+/// `OrbitalFrame`, failing fast when the requested scope is invalid or the
+/// enclosing frame lacks the required star/planet.
+export [[nodiscard]] inline OrbitalFrame
+resolve_launch_frame(const std::optional<OrbitalFrame>& enclosing,
+                     ScopeLevel orbit_level) {
+  switch (orbit_level) {
+    case ScopeLevel::LEVEL_UNIV:
+      return DeepSpace{};
+    case ScopeLevel::LEVEL_STAR: {
+      const auto star = enclosing ? enclosing_star(*enclosing) : std::nullopt;
+      if (!star || *star < 1) {
+        throw std::logic_error(
+            "launch_to_orbit(LEVEL_STAR) requires an enclosing star system");
+      }
+      return InStar{*star};
+    }
+    case ScopeLevel::LEVEL_PLAN: {
+      const auto pid = enclosing ? enclosing_planet(*enclosing) : std::nullopt;
+      if (!pid) {
+        throw std::logic_error(
+            "launch_to_orbit(LEVEL_PLAN) requires an enclosing planet");
+      }
+      return OrbitingPlanet{*pid};
+    }
+    case ScopeLevel::LEVEL_SHIP:
+      throw std::invalid_argument("Cannot launch ship into LEVEL_SHIP orbit");
+  }
+  throw std::invalid_argument("Cannot launch ship into invalid ScopeLevel");
+}
 
 export class Ship {
   friend class ShipFactory;
@@ -82,10 +114,6 @@ protected:
     out.destination = destination_;
     if (const auto* landed = std::get_if<Landed>(&location_)) {
       out.land_coords = landed->sector;
-    }
-    if (!std::holds_alternative<Berthed>(location_)) {
-      out.storbits = std::nullopt;
-      out.pnumorbits = std::nullopt;
     }
     return out;
   }
@@ -664,6 +692,9 @@ public:
   [[nodiscard]] starnum_t storbits() const noexcept {
     return orbited_star().value_or(0);
   }
+  /// Returns the directly orbited star, or `std::nullopt` for deep-space and
+  /// `Berthed` ships (resolve a berthed ship's enclosing orbit via
+  /// `EntityManager::effective_ship_orbit()`).
   [[nodiscard]] std::optional<starnum_t> orbited_star() const noexcept {
     return visit_nothrow(
         overloaded{
@@ -672,7 +703,9 @@ public:
             [](const Landed& l) -> std::optional<starnum_t> {
               return l.planet.star();
             },
-            [this](const Berthed&) { return data_.storbits; },
+            [](const Berthed&) -> std::optional<starnum_t> {
+              return std::nullopt;
+            },
         },
         location_);
   }
@@ -680,6 +713,9 @@ public:
   [[nodiscard]] planetnum_t pnumorbits() const noexcept {
     return orbited_planet().value_or(0);
   }
+  /// Returns the directly orbited planet, or `std::nullopt` for non-planetary
+  /// and `Berthed` ships (resolve a berthed ship's enclosing orbit via
+  /// `EntityManager::effective_ship_orbit()`).
   [[nodiscard]] std::optional<planetnum_t> orbited_planet() const noexcept {
     return visit_nothrow(
         overloaded{
@@ -688,7 +724,9 @@ public:
             [](const Landed& l) -> std::optional<planetnum_t> {
               return l.planet.planet();
             },
-            [this](const Berthed&) { return data_.pnumorbits; },
+            [](const Berthed&) -> std::optional<planetnum_t> {
+              return std::nullopt;
+            },
         },
         location_);
   }
@@ -1170,8 +1208,6 @@ public:
     const PlanetId pid{star, planet};
     location_ = Landed{.planet = pid, .sector = data_.land_coords};
     destination_ = NoDestination{};
-    data_.storbits = std::nullopt;
-    data_.pnumorbits = std::nullopt;
     data_.hyper_drive.on = false;
   }
 
@@ -1199,36 +1235,22 @@ public:
     if (carrier < 1) {
       throw std::invalid_argument("dock_into_carrier requires carrier >= 1");
     }
-    const auto star = orbited_star();
-    const auto planet = orbited_planet();
     location_ = Berthed{.carrier = carrier};
     destination_ = NoDestination{};
-    data_.storbits = star;
-    data_.pnumorbits = planet;
     data_.hyper_drive.on = false;
   }
 
-  /// Docks the ship inside a carrier ship's hangar and synchronizes orbital
-  /// coordinates with the carrier.
+  /// Berths the ship inside a carrier ship's hangar.
   void dock_into_carrier(const Ship& carrier) {
-    const auto star = carrier.orbited_star();
-    const auto planet = carrier.orbited_planet();
     dock_into_carrier(carrier.number());
-    data_.storbits = star;
-    data_.pnumorbits = planet;
   }
 
-  /// Synchronizes a berthed ship's enclosing celestial coordinates and surface
-  /// sector with its root carrier's physical location.
-  void sync_carrier_orbit(const OrbitalFrame& frame, UniverseCoordinates coords,
-                          Coordinates surface_coords) noexcept {
+  /// Synchronizes a berthed ship's celestial coordinates and surface sector
+  /// with its root carrier's physical position.
+  void sync_carrier_position(UniverseCoordinates coords,
+                             Coordinates surface_coords) noexcept {
     set_coordinates(coords);
     set_land_coords(surface_coords);
-    if (!std::holds_alternative<Berthed>(location_)) {
-      return;
-    }
-    data_.storbits = enclosing_star(frame);
-    data_.pnumorbits = frame_planet(frame);
   }
 
   /// Whether this ship can be deployed onto a planetary surface from a landed
@@ -1434,48 +1456,45 @@ public:
            static_cast<double>(segments);
   }
 
-  /// Undocks the ship from a moored or carrier ship into space, restoring the
-  /// enclosing orbital scope if docked inside a carrier.
-  void undock_from_ship() noexcept {
-    launch_into_frame(enclosing_frame());
+  /// Undocks a moored (or otherwise unberthed) ship into space in its own
+  /// orbital frame. `Berthed` ships carry no cached orbit; call
+  /// `undock_into_frame()` or `launch_from_carrier_to_orbit()` instead.
+  void undock_from_ship() {
+    const auto frame = unberthed_frame(location_);
+    if (!frame) {
+      throw std::logic_error(
+          "undock_from_ship requires an unberthed ship; supply the carrier's "
+          "orbital frame via undock_into_frame or "
+          "launch_from_carrier_to_orbit");
+    }
+    launch_into_frame(*frame);
+  }
+
+  /// Undocks or launches the ship (including a `Berthed` ship) into an
+  /// explicit validated `OrbitalFrame`, clearing any active destination and
+  /// disabling hyperdrive.
+  void undock_into_frame(OrbitalFrame frame) {
+    ship_detail::require_valid_frame(frame);
+    launch_into_frame(frame);
   }
 
   /// Launches the ship into orbit or deep space, clearing any active
   /// destination.
   void launch_to_orbit(ScopeLevel orbit_level = ScopeLevel::LEVEL_PLAN) {
-    switch (orbit_level) {
-      case ScopeLevel::LEVEL_UNIV:
-        launch_into_frame(DeepSpace{});
-        return;
-      case ScopeLevel::LEVEL_STAR: {
-        const auto star = orbited_star();
-        if (!star || *star < 1) {
-          throw std::logic_error(
-              "launch_to_orbit(LEVEL_STAR) requires an enclosing star system");
-        }
-        launch_into_frame(InStar{*star});
-        return;
-      }
-      case ScopeLevel::LEVEL_PLAN: {
-        const auto pid = orbited_planet_id();
-        if (!pid) {
-          throw std::logic_error(
-              "launch_to_orbit(LEVEL_PLAN) requires an enclosing planet");
-        }
-        launch_into_frame(OrbitingPlanet{*pid});
-        return;
-      }
-      case ScopeLevel::LEVEL_SHIP:
-        throw std::invalid_argument("Cannot launch ship into LEVEL_SHIP orbit");
-    }
-    throw std::invalid_argument("Cannot launch ship into invalid ScopeLevel");
+    launch_into_frame(
+        resolve_launch_frame(unberthed_frame(location_), orbit_level));
   }
 
-  /// Launches a ship into its carrier's orbital scope, synchronizing orbital
-  /// coordinates.
-  void launch_from_carrier_to_orbit(const Ship& carrier) noexcept {
+  /// Launches a ship into an unberthed carrier's orbital scope, synchronizing
+  /// orbital coordinates.
+  void launch_from_carrier_to_orbit(const Ship& carrier) {
+    const auto frame = unberthed_frame(carrier.location());
+    if (!frame) {
+      throw std::logic_error(
+          "launch_from_carrier_to_orbit requires an unberthed carrier");
+    }
     set_coordinates(carrier.coordinates());
-    launch_into_frame(carrier.enclosing_frame());
+    launch_into_frame(*frame);
   }
 
   /// \brief Returns true if a craft of the given physical size can fit inside
@@ -2305,37 +2324,15 @@ private:
     return std::nullopt;
   }
 
-  [[nodiscard]] OrbitalFrame cached_berthed_frame() const noexcept {
-    if (const auto pid = PlanetId::try_from(data_.storbits.value_or(0),
-                                            data_.pnumorbits.value_or(0))) {
-      return OrbitingPlanet{*pid};
-    }
-    if (data_.storbits && *data_.storbits >= 1) {
-      return InStar{*data_.storbits};
-    }
-    return DeepSpace{};
-  }
-
-  [[nodiscard]] OrbitalFrame enclosing_frame() const noexcept {
-    if (const auto frame = unberthed_frame(location_)) {
-      return *frame;
-    }
-    return cached_berthed_frame();
-  }
-
   void dock_with_ship(OrbitalFrame frame, shipnum_t other_ship) noexcept {
     location_ = Moored{.frame = frame, .partner = other_ship};
     destination_ = NoDestination{};
-    data_.storbits = std::nullopt;
-    data_.pnumorbits = std::nullopt;
     data_.hyper_drive.on = false;
   }
 
   void enter_spaceborne(OrbitalFrame frame) noexcept {
     const bool was_spaceborne = std::holds_alternative<Spaceborne>(location_);
     location_ = Spaceborne{frame};
-    data_.storbits = std::nullopt;
-    data_.pnumorbits = std::nullopt;
     if (!was_spaceborne) {
       destination_ = NoDestination{};
     }
@@ -2344,8 +2341,6 @@ private:
   void launch_into_frame(OrbitalFrame frame) noexcept {
     location_ = Spaceborne{frame};
     destination_ = NoDestination{};
-    data_.storbits = std::nullopt;
-    data_.pnumorbits = std::nullopt;
     data_.hyper_drive.on = false;
   }
 

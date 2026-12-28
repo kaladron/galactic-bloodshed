@@ -256,7 +256,7 @@ int main() {
       auto fighter1_handle = TestShipBuilder(em, ShipType::STYPE_FIGHTER)
                                  .owned_by(1)
                                  .with_alive(true)
-                                 .docked_to(carrier_num, 1)
+                                 .docked_to(carrier_num)
                                  .build_handle();
       fighter1_num = fighter1_handle->number();
 
@@ -264,7 +264,7 @@ int main() {
       auto fighter2_handle = TestShipBuilder(em, ShipType::STYPE_FIGHTER)
                                  .owned_by(1)
                                  .with_alive(true)
-                                 .docked_to(carrier_num, 1)
+                                 .docked_to(carrier_num)
                                  .build_handle();
       fighter2_num = fighter2_handle->number();
 

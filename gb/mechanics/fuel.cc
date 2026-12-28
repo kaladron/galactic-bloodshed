@@ -156,7 +156,8 @@ std::tuple<bool, segments_t> do_trip(const Place& tmpdest,
             return true;
           },
           [&](const Berthed&) {
-            tmpship.undock_from_ship();
+            tmpship.undock_into_frame(
+                entity_manager.effective_ship_orbit(tmpship));
             return true;
           },
           [&](const Moored&) {

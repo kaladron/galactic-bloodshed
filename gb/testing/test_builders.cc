@@ -21,8 +21,6 @@ void TestShipBuilder<HasEntityManager>::init(ShipType type) {
   ship_.destruct = ship_.max_destruct;
   ship_.location = Spaceborne{DeepSpace{}};
   ship_.destination = NoDestination{};
-  ship_.storbits = std::nullopt;
-  ship_.pnumorbits = std::nullopt;
 }
 
 template <bool HasEntityManager>
@@ -98,8 +96,6 @@ TestShipBuilder<HasEntityManager>&
 TestShipBuilder<HasEntityManager>::in_star_orbit(
     starnum_t snum, std::optional<UniverseCoordinates> coords) {
   ship_.location = Spaceborne{InStar{snum}};
-  ship_.storbits = std::nullopt;
-  ship_.pnumorbits = std::nullopt;
   if (coords) {
     ship_.coordinates = *coords;
   } else if (em_ != nullptr) {
@@ -118,8 +114,6 @@ TestShipBuilder<HasEntityManager>&
 TestShipBuilder<HasEntityManager>::in_star_orbit(starnum_t snum,
                                                  SystemCoordinates coords) {
   ship_.location = Spaceborne{InStar{snum}};
-  ship_.storbits = std::nullopt;
-  ship_.pnumorbits = std::nullopt;
   if (em_ != nullptr) {
     try {
       const auto* star = em_->peek_star(snum);
@@ -146,8 +140,6 @@ TestShipBuilder<HasEntityManager>::in_planet_orbit(
     starnum_t snum, planetnum_t pnum,
     std::optional<UniverseCoordinates> coords) {
   ship_.location = Spaceborne{OrbitingPlanet{PlanetId{snum, pnum}}};
-  ship_.storbits = std::nullopt;
-  ship_.pnumorbits = std::nullopt;
   if (coords) {
     ship_.coordinates = *coords;
   } else if (em_ != nullptr) {
@@ -168,8 +160,6 @@ TestShipBuilder<HasEntityManager>::in_planet_orbit(starnum_t snum,
                                                    planetnum_t pnum,
                                                    SystemCoordinates coords) {
   ship_.location = Spaceborne{OrbitingPlanet{PlanetId{snum, pnum}}};
-  ship_.storbits = std::nullopt;
-  ship_.pnumorbits = std::nullopt;
   if (em_ != nullptr) {
     try {
       const auto* star = em_->peek_star(snum);
@@ -189,8 +179,6 @@ TestShipBuilder<HasEntityManager>::landed_on(starnum_t snum, planetnum_t pnum,
                                              Coordinates coords) {
   ship_.location = Landed{.planet = PlanetId{snum, pnum}, .sector = coords};
   ship_.destination = NoDestination{};
-  ship_.storbits = std::nullopt;
-  ship_.pnumorbits = std::nullopt;
   ship_.land_coords = coords;
   if (em_ != nullptr) {
     try {
@@ -208,20 +196,15 @@ template <bool HasEntityManager>
 TestShipBuilder<HasEntityManager>&
 TestShipBuilder<HasEntityManager>::in_deep_space(UniverseCoordinates coords) {
   ship_.location = Spaceborne{DeepSpace{}};
-  ship_.storbits = std::nullopt;
-  ship_.pnumorbits = std::nullopt;
   ship_.coordinates = coords;
   return *this;
 }
 
 template <bool HasEntityManager>
 TestShipBuilder<HasEntityManager>&
-TestShipBuilder<HasEntityManager>::docked_to(shipnum_t dest_ship,
-                                             starnum_t snum) {
+TestShipBuilder<HasEntityManager>::docked_to(shipnum_t dest_ship) {
   ship_.location = Berthed{.carrier = dest_ship};
   ship_.destination = NoDestination{};
-  ship_.storbits = snum;
-  ship_.pnumorbits = std::nullopt;
   return *this;
 }
 

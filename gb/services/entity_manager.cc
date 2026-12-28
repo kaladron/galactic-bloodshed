@@ -969,10 +969,59 @@ EntityManager::reconcile_ship_query(std::vector<shipnum_t> ids,
 }
 
 std::vector<shipnum_t> EntityManager::ships_in_star_system(starnum_t star_id) {
-  return reconcile_ship_query(
-      storage_->ships.find_in_star_system(star_id), [star_id](const Ship& s) {
-        return star_id >= 1 && s.orbited_star() == star_id;
-      });
+  if (star_id < 1) {
+    return {};
+  }
+  auto ids = storage_->ships.find_in_star_system(star_id);
+  if (ship_cache.empty()) {
+    std::erase_if(ids, [this](shipnum_t id) {
+      return std::ranges::contains(pending_ship_deletions_, id);
+    });
+    return ids;
+  }
+
+  // Snapshot DB hits and cached IDs before calling peek_ship() /
+  // effective_ship_orbit(), which may insert uncached ancestors into
+  // ship_cache.
+  const std::flat_set<shipnum_t> db_ids(std::sorted_unique, ids.begin(),
+                                        ids.end());
+  std::vector<shipnum_t> queue = std::move(ids);
+  queue.reserve(queue.size() + ship_cache.size());
+  for (const auto& [id, _] : ship_cache) {
+    queue.push_back(id);
+  }
+  std::ranges::sort(queue);
+  const auto dup = std::ranges::unique(queue);
+  queue.erase(dup.begin(), dup.end());
+
+  std::flat_set<shipnum_t> seen(std::sorted_unique, queue.begin(), queue.end());
+  std::vector<shipnum_t> result;
+  result.reserve(queue.size());
+  for (std::size_t i = 0; i < queue.size(); ++i) {
+    const shipnum_t id = queue[i];
+    if (std::ranges::contains(pending_ship_deletions_, id)) {
+      continue;
+    }
+    const Ship* ship = peek_ship(id);
+    if (!ship->alive()) {
+      continue;
+    }
+    if (enclosing_star(effective_ship_orbit(*ship)) != star_id) {
+      continue;
+    }
+    result.push_back(id);
+    // A carrier that moved into star_id without flushing yet may still hold
+    // uncached descendants in SQLite absent from the initial CTE seed.
+    if (!db_ids.contains(id)) {
+      for (const shipnum_t child_id : storage_->ships.find_in_hangar(id)) {
+        if (seen.insert(child_id).second) {
+          queue.push_back(child_id);
+        }
+      }
+    }
+  }
+  std::ranges::sort(result);
+  return result;
 }
 
 std::vector<shipnum_t> EntityManager::ships_in_star(starnum_t star_id) {
@@ -1165,7 +1214,7 @@ void scrub_ship_foreign_keys(EntityManager& em, shipnum_t target_id) {
     if (other->protect().ship == target_id) {
       em.mutate_ship(other_id, [](Ship& s) { s.clear_protect_ship(); });
     }
-    if (other->docked_host_id() == target_id) {
+    if (other->moored_ship_id() == target_id) {
       em.mutate_ship(other_id, [](Ship& s) { s.undock_from_ship(); });
     } else if (destination_ship(other->destination()) == target_id) {
       em.mutate_ship(other_id, [](Ship& s) { s.clear_destination(); });
@@ -1266,26 +1315,25 @@ std::vector<shipnum_t> EntityManager::ancestor_carriers(shipnum_t ship_id) {
 OrbitalFrame EntityManager::effective_ship_orbit(const Ship& ship) {
   const Ship* root = &ship;
   if (const auto* berthed = std::get_if<Berthed>(&ship.location())) {
-    if (ship.number() != 0) {
-      const auto ancestors = ancestor_carriers(ship.number());
-      if (!ancestors.empty()) {
-        root = peek_ship(ancestors.back());
-      }
-    } else {
-      const auto ancestors = ancestor_carriers(berthed->carrier);
-      root = peek_ship(ancestors.empty() ? berthed->carrier : ancestors.back());
+    if (ship.number() != 0 && ship.number() == berthed->carrier) {
+      throw std::runtime_error(
+          std::format("Carrier cycle detected at ship {}", ship.number()));
     }
+    const auto ancestors = ancestor_carriers(berthed->carrier);
+    if (ship.number() != 0 && std::ranges::contains(ancestors, ship.number())) {
+      throw std::runtime_error(
+          std::format("Carrier cycle detected at ship {}", ship.number()));
+    }
+    root = peek_ship(ancestors.empty() ? berthed->carrier : ancestors.back());
   }
   return unberthed_frame(root->location()).value_or(DeepSpace{});
 }
 
 void EntityManager::sync_carrier_descendants(const Ship& carrier) {
   if (carrier.number() == 0 || carrier.hangar() <= 0) return;
-  const auto orbit = effective_ship_orbit(carrier);
   for (shipnum_t child_id : ships_in_hangar(carrier.number())) {
     mutate_ship(child_id, [&](Ship& child) {
-      child.sync_carrier_orbit(orbit, carrier.coordinates(),
-                               carrier.land_coords());
+      child.sync_carrier_position(carrier.coordinates(), carrier.land_coords());
     });
     sync_carrier_descendants(*peek_ship(child_id));
   }
@@ -1369,7 +1417,6 @@ EntityManager::dock_carrier(shipnum_t child_id, shipnum_t carrier_id) {
     return std::unexpected(DockError::CarrierFull);
   }
 
-  const auto orbit = effective_ship_orbit(*root_peek);
   const UniverseCoordinates root_coords = root_peek->coordinates();
   const Coordinates root_land = root_peek->land_coords();
   const double child_mass = child_peek->mass();
@@ -1378,7 +1425,7 @@ EntityManager::dock_carrier(shipnum_t child_id, shipnum_t carrier_id) {
   mutate_ship(carrier_id, [&](Ship& carrier) {
     mutate_ship(child_id, [&](Ship& child) {
       child.dock_into_carrier(carrier);
-      child.sync_carrier_orbit(orbit, root_coords, root_land);
+      child.sync_carrier_position(root_coords, root_land);
       carrier.load_docked_craft(child);
     });
   });
@@ -1399,15 +1446,15 @@ EntityManager::undock_carrier(shipnum_t child_id, ScopeLevel orbit_level) {
   }
 
   const shipnum_t carrier_id = *carrier_id_opt;
-  const auto orbit = effective_ship_orbit(*peek_ship(carrier_id));
+  const auto target_frame = resolve_launch_frame(
+      effective_ship_orbit(*peek_ship(carrier_id)), orbit_level);
   const double child_mass = child_peek->mass();
 
   mutate_ship(carrier_id, [&](Ship& carrier) {
     mutate_ship(child_id, [&](Ship& child) {
       carrier.unload_docked_craft(child);
-      child.sync_carrier_orbit(orbit, carrier.coordinates(),
-                               carrier.land_coords());
-      child.launch_to_orbit(orbit_level);
+      child.sync_carrier_position(carrier.coordinates(), carrier.land_coords());
+      child.undock_into_frame(target_frame);
     });
   });
   sync_carrier_descendants(*peek_ship(child_id));

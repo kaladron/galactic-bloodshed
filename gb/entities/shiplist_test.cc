@@ -72,11 +72,11 @@ int main() {
                                    .build();
     TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)
         .owned_by(1)
-        .docked_to(cargo_id, 1)
+        .docked_to(cargo_id)
         .build();
     TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)
         .owned_by(1)
-        .docked_to(cargo_id, 1)
+        .docked_to(cargo_id)
         .build();
 
     // Iterate over ships contained in cargo via ShipList::in_carrier

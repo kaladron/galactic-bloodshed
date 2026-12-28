@@ -220,7 +220,7 @@ void test_rst_filters_scopes_and_json() {
   TestShipBuilder(ctx.em, ShipType::OTYPE_GREEN)
       .owned_by(1)
       .named("DockedGreen")
-      .docked_to(1, 1)
+      .docked_to(1)
       .build();
   TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
       .owned_by(1)

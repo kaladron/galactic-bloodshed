@@ -71,16 +71,12 @@ void validate_scope_target(ScopeLevel level, std::optional<starnum_t> star,
       std::format("{} has invalid ScopeLevel", context));
 }
 
-namespace {
-
 void require_valid_frame(const OrbitalFrame& frame) {
   if (const auto* in_star = std::get_if<InStar>(&frame);
       in_star != nullptr && in_star->star < 1) {
     throw std::invalid_argument("Ship InStar orbit requires star >= 1");
   }
 }
-
-}  // namespace
 
 void require_valid_destination(const ShipDestination& destination) {
   std::visit(overloaded{
@@ -169,18 +165,6 @@ void Ship::validate_equipment_invariants() const {
 }
 
 void Ship::validate_spatial_invariants() const {
-  if (!std::holds_alternative<Berthed>(location_) &&
-      (data_.storbits || data_.pnumorbits)) {
-    throw std::invalid_argument(
-        "Non-berthed ship must not set cached storbits/pnumorbits");
-  }
-  if (data_.storbits && *data_.storbits < 1) {
-    throw std::invalid_argument("Ship storbits must be >= 1");
-  }
-  if (data_.pnumorbits && (!data_.storbits || *data_.pnumorbits < 1)) {
-    throw std::invalid_argument(
-        "Ship pnumorbits requires storbits >= 1 and pnumorbits >= 1");
-  }
   std::visit(
       overloaded{
           [](const Spaceborne& s) {

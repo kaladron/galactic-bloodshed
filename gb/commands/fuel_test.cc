@@ -116,7 +116,7 @@ void test_fuel_matrix() {
   // (/Sol/Earth)
   shipnum_t docked_ship = TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
                               .owned_by(pilot_player, 1)
-                              .docked_to(ship_num, 1)
+                              .docked_to(ship_num)
                               .with_speed(2)
                               .with_fuel(100.0)
                               .build();
@@ -491,7 +491,7 @@ void test_fuel_output_and_do_trip_branches() {
             .build();
     const auto heavy_cargo_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARGO)
                                     .owned_by(pilot_player, 1)
-                                    .docked_to(loaded_carrier_id, 1)
+                                    .docked_to(loaded_carrier_id)
                                     .with_resource(1000)
                                     .build();
     test::expect_gt(ctx.em.peek_ship(heavy_cargo_id)->local_mass(), 0.0);

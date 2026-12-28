@@ -180,10 +180,12 @@ build_at_ship(const player_t playernum, const governor_t governor,
         berthed != nullptr && em) {
       const auto& carrier = *em->peek_ship(berthed->carrier);
       if (carrier.type() == ShipType::STYPE_HABITAT) {
+        const auto orbit = em->effective_ship_orbit(carrier);
+        const auto planet = enclosing_planet(orbit);
         return ShipBuildLocation{
             .level = ScopeLevel::LEVEL_SHIP,
-            .snum = carrier.storbits(),
-            .pnum = carrier.pnumorbits(),
+            .snum = enclosing_star(orbit).value_or(starnum_t{0}),
+            .pnum = planet ? planet->planet() : planetnum_t{0},
         };
       }
     }
@@ -287,12 +289,10 @@ CreatedShipSummary create_ship_by_ship(EntityManager& entity_manager,
   newship.set_owner(Playernum);
   newship.set_governor(Governor);
   if (outside) {
-    newship.launch_from_carrier_to_orbit(builder);
+    newship.undock_into_frame(entity_manager.effective_ship_orbit(builder));
   } else {
-    const auto orbit = entity_manager.effective_ship_orbit(builder);
     newship.dock_into_carrier(builder);
-    newship.sync_carrier_orbit(orbit, builder.coordinates(),
-                               builder.land_coords());
+    newship.sync_carrier_position(builder.coordinates(), builder.land_coords());
   }
   newship.set_tech(race.tech());
   newship.set_coordinates(builder.coordinates());

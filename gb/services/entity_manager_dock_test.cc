@@ -205,6 +205,15 @@ void test_undock_carrier() {
   auto dock_res = em.dock_carrier(fighter_id, carrier_id);
   test::expect_true(dock_res.has_value());
 
+  // Invalid undock scope fails before mutating carrier hangar or child state
+  test::expect_throws<std::invalid_argument>(
+      [&] { (void)em.undock_carrier(fighter_id, ScopeLevel::LEVEL_SHIP); });
+  test::expect_throws<std::logic_error>(
+      [&] { (void)em.undock_carrier(fighter_id, ScopeLevel::LEVEL_PLAN); });
+  test::expect_eq(em.peek_ship(carrier_id)->hangar(), 10);
+  test::expect_true(em.peek_ship(fighter_id)->location() ==
+                    ShipLocation{Berthed{carrier_id}});
+
   // Undock
   auto undock_res = em.undock_carrier(fighter_id, ScopeLevel::LEVEL_STAR);
   test::expect_true(undock_res.has_value());
@@ -511,8 +520,8 @@ void test_carrier_colocation_orbit_sync_and_mass_propagation() {
       em.effective_ship_orbit(*em.peek_ship(landed_id)) ==
       OrbitalFrame{OrbitingPlanet{PlanetId{starnum_t{1}, planetnum_t{1}}}});
 
-  // Move super_id to deep space and sync descendants: effective_ship_orbit and
-  // descendant storbits/coordinates update recursively
+  // Move super_id to deep space and sync descendants: effective_ship_orbit
+  // tracks the root carrier and descendant coordinates update recursively
   em.mutate_ship(super_id, [](Ship& s) {
     s.enter_deep_space();
     s.set_coordinates({4200.0, -1800.0});

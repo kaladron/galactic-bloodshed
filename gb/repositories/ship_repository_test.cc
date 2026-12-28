@@ -803,13 +803,29 @@ int main() {
     test::expect_contains(raw_berthed,
                           R"("location":{"kind":"berthed","carrier":51})");
     test::expect_contains(raw_berthed, R"("destination":{"kind":"none"})");
-    test::expect_contains(raw_berthed, R"("storbits":3)");
+    test::expect_false(raw_berthed.contains(R"("storbits":)"));
     test::expect_false(raw_berthed.contains(R"("pnumorbits":)"));
     auto loaded_berthed = repo.find_ship(56);
     test::expect_true(loaded_berthed->location() ==
                       ShipLocation{Berthed{.carrier = 51}});
-    test::expect_eq(loaded_berthed->orbited_star(),
-                    std::optional<starnum_t>{3});
+    test::expect_eq(loaded_berthed->orbited_star(), std::nullopt);
+    test::expect_eq(loaded_berthed->orbited_planet(), std::nullopt);
+
+    // Nested berthed ship (57 -> 56 -> 51 at star 3) and deep-space berthed
+    // ship (58 -> 50) exercise the WITH RECURSIVE CTE in find_in_star_system.
+    auto nested_berthed = TestShipBuilder(ShipType::STYPE_POD)
+                              .numbered(57)
+                              .owned_by(1)
+                              .build_in_memory();
+    nested_berthed->dock_into_carrier(*berthed);
+    test::expect_true(repo.save(*nested_berthed));
+
+    auto deep_berthed = TestShipBuilder(ShipType::STYPE_POD)
+                            .numbered(58)
+                            .owned_by(1)
+                            .build_in_memory();
+    deep_berthed->dock_into_carrier(shipnum_t{50});
+    test::expect_true(repo.save(*deep_berthed));
 
     // Separate carrier/moored/dest indexes and find_at_scope coverage
     test::expect_eq(repo.find_in_hangar(51), (std::vector<shipnum_t>{56}));
@@ -817,7 +833,11 @@ int main() {
     test::expect_eq(repo.find_on_planet(3, 2),
                     (std::vector<shipnum_t>{52, 55}));
     test::expect_eq(repo.find_in_star_system(3),
-                    (std::vector<shipnum_t>{51, 52, 53, 54, 55, 56}));
+                    (std::vector<shipnum_t>{51, 52, 53, 54, 55, 56, 57}));
+    test::expect_false(
+        std::ranges::contains(repo.find_in_star_system(1), shipnum_t{56}));
+    test::expect_false(
+        std::ranges::contains(repo.find_in_star_system(1), shipnum_t{57}));
     test::expect_true(
         std::ranges::contains(repo.find_at_scope(ScopeLevel::LEVEL_UNIV), 50));
     test::expect_true(

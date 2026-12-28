@@ -1492,7 +1492,7 @@ void test_end_to_end_multi_turn_game_lifecycle() {
   shipnum_t fighter_id = TestShipBuilder(em, ShipType::STYPE_FIGHTER)
                              .owned_by(2, 1)
                              .named("Viper 1")
-                             .docked_to(carrier_id, enrolled[0].star)
+                             .docked_to(carrier_id)
                              .build();
   shipnum_t escort_id = TestShipBuilder(em, ShipType::STYPE_CRUISER)
                             .owned_by(2, 1)
@@ -1619,7 +1619,7 @@ void test_doturn_mcdc_branches() {
 
   shipnum_t gov_id = TestShipBuilder(ctx.em, ShipType::OTYPE_GOV)
                          .owned_by(races.nomad)
-                         .docked_to(deep_hab_id, 1)
+                         .docked_to(deep_hab_id)
                          .build();
   ctx.em.mutate_race(races.nomad, [&](Race& r) {
     r.set_gov_ship(gov_id);

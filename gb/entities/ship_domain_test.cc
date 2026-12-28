@@ -1160,8 +1160,15 @@ void test_ship_location_transitions() {
   test::expect_true(ship.location() == ShipLocation{Berthed{carrier_no}});
   test::expect_true(ship.destination() == ShipDestination{NoDestination{}});
 
-  // Launch to star orbit clears carrier reference
-  ship.launch_to_orbit(ScopeLevel::LEVEL_STAR);
+  // Berthed ships carry no cached orbit; implicit launch scopes reject them,
+  // while undock_into_frame() takes an explicit enclosing frame.
+  test::expect_eq(ship.orbited_star(), std::nullopt);
+  test::expect_eq(ship.orbited_planet(), std::nullopt);
+  test::expect_throws<std::logic_error>(
+      [&] { ship.launch_to_orbit(ScopeLevel::LEVEL_STAR); });
+  test::expect_throws<std::logic_error>(
+      [&] { ship.launch_to_orbit(ScopeLevel::LEVEL_PLAN); });
+  ship.undock_into_frame(InStar{home_planet.star()});
   test::expect_true(std::holds_alternative<Spaceborne>(ship.location()));
   test::expect_false(std::holds_alternative<Landed>(ship.location()));
   test::expect_false(ship.carrier_id().has_value());
@@ -1285,6 +1292,8 @@ void test_ship_location_transitions() {
     static_assert(!requires(const S& a) { a.whatorbits(); });
     static_assert(
         !requires(S& a, const S& b) { a.sync_followed_ship_orbit(b); });
+    static_assert(!requires(S& a, OrbitalFrame f, UniverseCoordinates c,
+                            Coordinates s) { a.sync_carrier_orbit(f, c, s); });
     static_assert(!requires(const S& a) { a.whatdest(); });
     static_assert(!requires(const S& a) { a.destshipno(); });
     static_assert(!requires(const S& a) { a.deststar(); });
@@ -1306,6 +1315,8 @@ void test_ship_location_transitions() {
     static_assert(!requires(const R& r) { r.destpnum; });
     static_assert(!requires(const R& r) { r.destshipno; });
     static_assert(!requires(const R& r) { r.dock_state; });
+    static_assert(!requires(const R& r) { r.storbits; });
+    static_assert(!requires(const R& r) { r.pnumorbits; });
   }();
   deep_carrier->set_number(ship.number());
   test::expect_throws<std::logic_error>(
@@ -2726,8 +2737,6 @@ void test_orbital_and_destination_transitions() {
   test::expect_eq(s.orbited_planet(), std::nullopt);
   test::expect_eq(s.storbits(), starnum_t{0});
   test::expect_eq(s.pnumorbits(), planetnum_t{0});
-  test::expect_false(ShipPersistence::to_struct(s).storbits.has_value());
-  test::expect_false(ShipPersistence::to_struct(s).pnumorbits.has_value());
   test::expect_true(
       ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, 1)->alive());
 
@@ -2745,8 +2754,10 @@ void test_orbital_and_destination_transitions() {
   test::expect_true(s.location() == ShipLocation{Berthed{shipnum_t{99}}});
   test::expect_eq(s.carrier_id(), shipnum_t{99});
   test::expect_true(s.destination() == ShipDestination{NoDestination{}});
-  test::expect_eq(s.storbits(), starnum_t{6});
-  test::expect_eq(s.pnumorbits(), planetnum_t{2});
+  test::expect_eq(s.orbited_star(), std::nullopt);
+  test::expect_eq(s.orbited_planet(), std::nullopt);
+  test::expect_eq(s.storbits(), starnum_t{0});
+  test::expect_eq(s.pnumorbits(), planetnum_t{0});
 
   // Carrier moves to star 7 before launching carried craft
   carrier.enter_star_orbit(7);
@@ -2773,11 +2784,19 @@ void test_orbital_and_destination_transitions() {
   carrier.undock_from_ship();
   test::expect_false(s.hyper_drive().on);
 
-  // Undocking directly from carrier scope restores enclosing orbital scope
+  // Undocking a berthed ship requires an explicit frame (no cached orbit)
   s.dock_into_carrier(carrier);
   test::expect_true(s.location() == ShipLocation{Berthed{shipnum_t{99}}});
   test::expect_eq(s.scope_move_distance(), 0.0);
-  s.undock_from_ship();
+  test::expect_throws<std::logic_error>([&] { s.undock_from_ship(); });
+  test::expect_throws<std::invalid_argument>(
+      [&] { s.undock_into_frame(InStar{starnum_t{0}}); });
+  auto nested_carrier =
+      ShipFactory::create_from_template(ShipType::STYPE_CARRIER, 1);
+  nested_carrier->dock_into_carrier(shipnum_t{100});
+  test::expect_throws<std::logic_error>(
+      [&] { s.launch_from_carrier_to_orbit(*nested_carrier); });
+  s.undock_into_frame(InStar{starnum_t{7}});
   test::expect_true(s.location() ==
                     ShipLocation{Spaceborne{InStar{starnum_t{7}}}});
   test::expect_eq(s.scope_move_distance(), 300.0);
@@ -4381,7 +4400,7 @@ void test_shuttle_and_nvi_invariants() {
   // Equipment, spatial/destination, & subclass payload invariant rejections
   ship_struct bad_gun{.type = ShipType::STYPE_CRUISER};
   bad_gun.primary_battery = GunBattery{2, static_cast<guntype_t>(99)};
-  for (const auto& bad : std::array<ship_struct, 30>{{
+  for (const auto& bad : std::array<ship_struct, 23>{{
            bad_gun,
            {.type = ShipType::STYPE_CRUISER, .mounted = true},
            {.protect = {.on = true}, .type = ShipType::STYPE_CRUISER},
@@ -4411,25 +4430,6 @@ void test_shuttle_and_nvi_invariants() {
             .type = ShipType::STYPE_CRUISER},
            {.location = Berthed{.carrier = shipnum_t{1}},
             .destination = StarDestination{starnum_t{1}},
-            .type = ShipType::STYPE_CRUISER},
-           {.location = Berthed{.carrier = shipnum_t{1}},
-            .storbits = starnum_t{0},
-            .type = ShipType::STYPE_CRUISER},
-           {.location = Berthed{.carrier = shipnum_t{1}},
-            .pnumorbits = planetnum_t{1},
-            .type = ShipType::STYPE_CRUISER},
-           {.location = Berthed{.carrier = shipnum_t{1}},
-            .storbits = starnum_t{1},
-            .pnumorbits = planetnum_t{0},
-            .type = ShipType::STYPE_CRUISER},
-           {.storbits = starnum_t{1}, .type = ShipType::STYPE_CRUISER},
-           {.pnumorbits = planetnum_t{1}, .type = ShipType::STYPE_CRUISER},
-           {.location = Moored{.frame = DeepSpace{}, .partner = shipnum_t{1}},
-            .storbits = starnum_t{1},
-            .type = ShipType::STYPE_CRUISER},
-           {.location = Landed{.planet = PlanetId{starnum_t{1}, planetnum_t{1}},
-                               .sector = Coordinates{0, 0}},
-            .storbits = starnum_t{1},
             .type = ShipType::STYPE_CRUISER},
            {.special = MindData{.progenitor = 0}, .type = ShipType::OTYPE_VN},
            {.special = MindData{.target_player = 0},

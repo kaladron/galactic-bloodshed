@@ -162,13 +162,13 @@ void test_hangar_docked_parity(TestContext& ctx) {
 
   const auto f1_id = TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
                          .owned_by(1)
-                         .docked_to(carrier_id, 1)
+                         .docked_to(carrier_id)
                          .with_alive(true)
                          .build();
 
   const auto f2_id = TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
                          .owned_by(1)
-                         .docked_to(carrier_id, 1)
+                         .docked_to(carrier_id)
                          .with_alive(true)
                          .build();
 
@@ -194,6 +194,51 @@ void test_hangar_docked_parity(TestContext& ctx) {
   test::expect_eq(indexed_hangar, shiplist_carrier_mutable);
 
   std::println(std::cout, "✓ Hangar docked query parity verified");
+}
+
+void test_star_system_nested_berth_parity() {
+  TestContext ctx;
+  ctx.with_galaxy();
+  JsonStore store(ctx.db);
+  ShipRepository ships_repo(store);
+
+  const auto carrier_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
+                              .owned_by(1)
+                              .in_star_orbit(1)
+                              .build();
+  const auto sub_id = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
+                          .owned_by(1)
+                          .docked_to(carrier_id)
+                          .build();
+  const auto pod_id = TestShipBuilder(ctx.em, ShipType::STYPE_POD)
+                          .owned_by(1)
+                          .docked_to(sub_id)
+                          .build();
+  const auto deep_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
+                           .owned_by(1)
+                           .in_deep_space()
+                           .build();
+  const auto deep_pod_id = TestShipBuilder(ctx.em, ShipType::STYPE_POD)
+                               .owned_by(1)
+                               .docked_to(deep_id)
+                               .build();
+
+  const std::vector<shipnum_t> expected{carrier_id, sub_id, pod_id};
+  test::expect_eq(ships_repo.find_in_star_system(starnum_t{1}), expected);
+  test::expect_eq(ctx.em.ships_in_star_system(starnum_t{1}), expected);
+  test::expect_false(std::ranges::contains(
+      ctx.em.ships_in_star_system(starnum_t{1}), deep_pod_id));
+  test::expect_true(ctx.em.ships_in_star_system(starnum_t{0}).empty());
+
+  // Cold cache (including loading only the deepest child into ship_cache)
+  ctx.em.clear_cache();
+  test::expect_eq(ctx.em.ships_in_star_system(starnum_t{1}), expected);
+  ctx.em.clear_cache();
+  test::expect_true(ctx.em.peek_ship(pod_id)->location() ==
+                    ShipLocation{Berthed{sub_id}});
+  test::expect_eq(ctx.em.ships_in_star_system(starnum_t{1}), expected);
+
+  std::println(std::cout, "✓ Star-system nested berth query parity verified");
 }
 
 void test_empire_and_global_parity(TestContext& ctx) {
@@ -239,6 +284,7 @@ int main() {
   test_star_spatial_parity(ctx);
   test_planet_spatial_parity(ctx);
   test_hangar_docked_parity(ctx);
+  test_star_system_nested_berth_parity();
   test_empire_and_global_parity(ctx);
 
   std::println(std::cout, "\nAll Ship spatial parity tests passed!");

@@ -208,7 +208,7 @@ void test_deferred_write_deletion_rollback_and_commit(TestContext& ctx) {
                                   .build();
   const shipnum_t ship21_id = TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
                                   .owned_by(5, 1)
-                                  .docked_to(ship20_id, 2)
+                                  .docked_to(ship20_id)
                                   .build();
   const shipnum_t ship22_id = TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
                                   .owned_by(5, 1)
@@ -370,6 +370,49 @@ void test_deferred_write_spatial_and_ownership_cache_overlay() {
   }
 
   ctx.em.clear_cache();
+  ctx.verify_universe_invariants();
+
+  // 5. Unflushed carrier move with uncached nested descendants updates
+  // ships_in_star_system() for both the old and new star systems.
+  const shipnum_t carrier = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
+                                .owned_by(races.empire, Race::leader_id)
+                                .in_star_orbit(1)
+                                .with_max_hangar(50)
+                                .build();
+  const shipnum_t sub = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
+                            .owned_by(races.empire, Race::leader_id)
+                            .in_star_orbit(1)
+                            .with_size(10)
+                            .with_max_hangar(20)
+                            .build();
+  const shipnum_t pod = TestShipBuilder(ctx.em, ShipType::STYPE_POD)
+                            .owned_by(races.empire, Race::leader_id)
+                            .in_star_orbit(1)
+                            .with_size(5)
+                            .build();
+  test::expect_true(ctx.em.dock_carrier(pod, sub).has_value());
+  test::expect_true(ctx.em.dock_carrier(sub, carrier).has_value());
+  ctx.em.clear_cache();
+
+  {
+    auto scope = ctx.em.create_deferred_write_scope();
+    ctx.em.mutate_ship(carrier, [](Ship& s) { s.enter_star_orbit(2); });
+    const auto star1 = ctx.em.ships_in_star_system(1);
+    const auto star2 = ctx.em.ships_in_star_system(2);
+    for (const shipnum_t id : {carrier, sub, pod}) {
+      test::expect_false(std::ranges::contains(star1, id));
+      test::expect_true(std::ranges::contains(star2, id));
+    }
+    test::expect_true(std::ranges::is_sorted(star2));
+  }
+
+  ctx.em.clear_cache();
+  for (const shipnum_t id : {carrier, sub, pod}) {
+    test::expect_false(
+        std::ranges::contains(ctx.em.ships_in_star_system(1), id));
+    test::expect_true(
+        std::ranges::contains(ctx.em.ships_in_star_system(2), id));
+  }
   ctx.verify_universe_invariants();
   std::println(
       std::cout,

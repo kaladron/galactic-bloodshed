@@ -294,10 +294,10 @@ int main() {
     store.store(
         "tbl_ship", 3,
         R"({"owner":2,"location":{"kind":"spaceborne","frame":{"kind":"in_star","star":5}},"destination":{"kind":"ship","ship":1},"alive":1})");
-    // Ship 4: Player 1, berthed inside ship 1 with cached orbit star 2
+    // Ship 4: Player 1, berthed inside ship 1 (no cached orbit)
     store.store(
         "tbl_ship", 4,
-        R"({"owner":1,"location":{"kind":"berthed","carrier":1},"storbits":2,"destination":{"kind":"none"},"alive":1})");
+        R"({"owner":1,"location":{"kind":"berthed","carrier":1},"destination":{"kind":"none"},"alive":1})");
     // Ship 5: Player 1, moored to ship 1 in orbit of star 2 planet 3
     store.store(
         "tbl_ship", 5,
@@ -334,8 +334,12 @@ int main() {
     std::println(std::cout,
                  "✓ idx_ship_orbit query returns matching spatial rows");
 
-    // Verify distinct indexes for carrier_id, moored_partner_id, and dest_ship
-    test::expect_eq(store.query_ids("tbl_ship", "carrier_id = ?", {1}),
+    // Verify distinct indexes for carrier_id, moored_partner_id, and dest_ship,
+    // and that berthed ships extract NULL orbit_star/orbit_planet
+    test::expect_eq(store.query_ids("tbl_ship",
+                                    "carrier_id = ? AND orbit_star IS NULL AND "
+                                    "orbit_planet IS NULL",
+                                    {1}),
                     (std::vector<std::int64_t>{4}));
     test::expect_eq(store.query_ids("tbl_ship", "moored_partner_id = ?", {1}),
                     (std::vector<std::int64_t>{5}));
@@ -460,9 +464,9 @@ int main() {
             R"({"owner":1,"location":{"kind":"bogus"},"destination":{"kind":"none"},"alive":1})",
             R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"}},"alive":1})",
             R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"}},"destination":{"kind":"bogus"},"alive":1})",
-            // deep_space with stray star or storbits
+            // deep_space with stray star or planet
             R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space","star":1}},"destination":{"kind":"none"},"alive":1})",
-            R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"}},"storbits":1,"destination":{"kind":"none"},"alive":1})",
+            R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space","planet":{"star":1,"planet":1}}},"destination":{"kind":"none"},"alive":1})",
             // spaceborne missing frame or with stray attachment IDs
             R"({"owner":1,"location":{"kind":"spaceborne"},"destination":{"kind":"none"},"alive":1})",
             R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"carrier":10},"destination":{"kind":"none"},"alive":1})",
@@ -483,12 +487,12 @@ int main() {
             R"({"owner":1,"location":{"kind":"moored","frame":{"kind":"deep_space"}},"destination":{"kind":"none"},"alive":1})",
             R"({"owner":1,"location":{"kind":"moored","frame":{"kind":"deep_space"},"partner":999},"destination":{"kind":"none"},"alive":1})",
             R"({"owner":1,"location":{"kind":"moored","frame":{"kind":"deep_space"},"partner":10},"destination":{"kind":"star","star":1},"alive":1})",
-            // berthed missing carrier, orphan carrier, pnumorbits without
-            // storbits, orphan cached star, or with destination
+            // berthed missing carrier, orphan carrier, stray frame/planet,
+            // or with destination
             R"({"owner":1,"location":{"kind":"berthed"},"destination":{"kind":"none"},"alive":1})",
             R"({"owner":1,"location":{"kind":"berthed","carrier":999},"destination":{"kind":"none"},"alive":1})",
-            R"({"owner":1,"location":{"kind":"berthed","carrier":10},"pnumorbits":1,"destination":{"kind":"none"},"alive":1})",
-            R"({"owner":1,"location":{"kind":"berthed","carrier":10},"storbits":99,"destination":{"kind":"none"},"alive":1})",
+            R"({"owner":1,"location":{"kind":"berthed","carrier":10,"frame":{"kind":"in_star","star":1}},"destination":{"kind":"none"},"alive":1})",
+            R"({"owner":1,"location":{"kind":"berthed","carrier":10,"planet":{"star":1,"planet":1}},"destination":{"kind":"none"},"alive":1})",
             R"({"owner":1,"location":{"kind":"berthed","carrier":10},"destination":{"kind":"ship","ship":10},"alive":1})",
             // destination tag and FK violations
             R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"}},"destination":{"kind":"none","star":1},"alive":1})",
@@ -502,13 +506,10 @@ int main() {
       test::expect_throws<SqliteError>(
           [&] { store.store("tbl_ship", 1, std::string{bad_json}); });
     }
-    // Valid berthed rows with and without cached storbits/pnumorbits succeed
+    // Valid berthed row without cached orbit succeeds
     store.store(
         "tbl_ship", 11,
         R"({"owner":1,"location":{"kind":"berthed","carrier":10},"destination":{"kind":"none"},"alive":1})");
-    store.store(
-        "tbl_ship", 12,
-        R"({"owner":1,"location":{"kind":"berthed","carrier":10},"storbits":1,"pnumorbits":1,"destination":{"kind":"none"},"alive":1})");
     std::println(std::cout,
                  "✓ tbl_ship CHECK (alive = 1), tag CHECKs, and FKs enforced");
   }

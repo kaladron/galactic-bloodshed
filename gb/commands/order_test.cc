@@ -625,7 +625,7 @@ void test_order_factory_activation_and_errors() {
   auto f2 = TestShipBuilder(ctx.em, ShipType::OTYPE_FACTORY)
                 .owned_by(fleet_player)
                 .named("HabFact")
-                .docked_to(hab, 1)
+                .docked_to(hab)
                 .with_build_type(ShipType::STYPE_SHUTTLE)
                 .with_crew(5, 0)
                 .with_size(20)
@@ -1243,7 +1243,7 @@ void test_special_ship_order_mcdc_and_notices() {
   // resources
   auto f_err = TestShipBuilder(ctx.em, ShipType::OTYPE_FACTORY)
                    .owned_by(fleet_player, 1)
-                   .docked_to(1, 1)
+                   .docked_to(1)
                    .with_build_type(ShipType::STYPE_SHUTTLE)
                    .with_crew(5, 0)
                    .with_size(1)
@@ -1286,7 +1286,7 @@ void test_special_ship_order_mcdc_and_notices() {
   // while transported inside a carrier's hangar
   const auto berthed_hab_id = TestShipBuilder(ctx.em, ShipType::STYPE_HABITAT)
                                   .owned_by(fleet_player, 1)
-                                  .docked_to(hab_id, 1)
+                                  .docked_to(hab_id)
                                   .with_crew(5, 0)
                                   .with_damage(0)
                                   .with_on(false)

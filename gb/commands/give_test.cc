@@ -206,7 +206,7 @@ void test_give_dispatch() {
                                    .build();
   const shipnum_t fighter_id = TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
                                    .owned_by(donor, 1)
-                                   .docked_to(carrier_id, 1)
+                                   .docked_to(carrier_id)
                                    .build();
   g.out.str("");
   ctx.assert_dispatch_rejected(

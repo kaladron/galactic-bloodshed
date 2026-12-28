@@ -812,7 +812,7 @@ void test_non_factory_ship_mcdc_and_hangar_accounting() {
                           .build();
   auto hab_fac = TestShipBuilder(fixture.em, ShipType::OTYPE_FACTORY)
                      .owned_by(fixture.builder_id, 1)
-                     .docked_to(fac_hab, fixture.star_id)
+                     .docked_to(fac_hab)
                      .with_crew(20, 0)
                      .with_damage(0)
                      .with_on(true)
@@ -942,7 +942,7 @@ void test_multi_build_loop_revalidation() {
   const shipnum_t carrier_fac =
       TestShipBuilder(fixture.em, ShipType::OTYPE_FACTORY)
           .owned_by(fixture.builder_id, 1)
-          .docked_to(carrier_id, fixture.star_id)
+          .docked_to(carrier_id)
           .with_build_type(ShipType::STYPE_SHUTTLE)
           .with_damage(0)
           .with_on(true)
@@ -959,7 +959,7 @@ void test_multi_build_loop_revalidation() {
   const shipnum_t hab_afv_fac =
       TestShipBuilder(fixture.em, ShipType::OTYPE_FACTORY)
           .owned_by(fixture.builder_id, 1)
-          .docked_to(hab_id, fixture.star_id)
+          .docked_to(hab_id)
           .with_build_type(ShipType::OTYPE_AFV)
           .with_crew(5, 0)
           .with_damage(0)

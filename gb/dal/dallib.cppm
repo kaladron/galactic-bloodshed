@@ -146,6 +146,14 @@ public:
   std::vector<std::int64_t> query_ids(std::string_view table,
                                       std::string_view where_clause,
                                       std::span<const KeyValue> params = {});
+  /// Returns sorted, deduplicated row IDs matching `seed_where` plus all
+  /// transitive descendants joined on `child.<parent_column> = parent.id`
+  /// (with optional `child_where`; the recursive CTE exposes only `id`).
+  std::vector<std::int64_t>
+  query_ids_recursive(std::string_view table, std::string_view seed_where,
+                      std::string_view parent_column,
+                      std::string_view child_where = {},
+                      std::span<const KeyValue> params = {});
   std::vector<std::string>
   retrieve_where(std::string_view table, std::string_view where_clause = {},
                  std::span<const KeyValue> params = {});

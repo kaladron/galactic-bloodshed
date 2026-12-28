@@ -46,7 +46,7 @@ void test_domass_and_doown() {
 
   shipnum_t child_id = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
                            .owned_by(races.newcomer)
-                           .docked_to(parent_id, 1)
+                           .docked_to(parent_id)
                            .with_crew(10, 0)
                            .build();
 
@@ -244,7 +244,7 @@ void test_do_habitat_nested_weapon_plant() {
 
   shipnum_t wplant_id = TestShipBuilder(ctx.em, ShipType::OTYPE_WPLANT)
                             .owned_by(races.empire)
-                            .docked_to(hab_id, 1)
+                            .docked_to(hab_id)
                             .with_fuel(50.0)
                             .with_crew(50, 0)
                             .with_resource(100)
@@ -254,7 +254,7 @@ void test_do_habitat_nested_weapon_plant() {
   // Habitat must not produce destruct or consume stock
   shipnum_t rad_wplant_id = TestShipBuilder(ctx.em, ShipType::OTYPE_WPLANT)
                                 .owned_by(races.empire)
-                                .docked_to(hab_id, 1)
+                                .docked_to(hab_id)
                                 .with_fuel(50.0)
                                 .with_crew(50, 0)
                                 .with_resource(100)
@@ -262,7 +262,7 @@ void test_do_habitat_nested_weapon_plant() {
                                 .build();
   TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
       .owned_by(races.empire)
-      .docked_to(hab_id, 1)
+      .docked_to(hab_id)
       .with_active(true)
       .build();
 
@@ -1639,7 +1639,7 @@ void test_do_repair() {
   shipnum_t docked_ship_id = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
                                  .owned_by(races.empire)
                                  .in_star_orbit(1)
-                                 .docked_to(station_id, 1)
+                                 .docked_to(station_id)
                                  .with_damage(40)
                                  .with_resource(0)
                                  .build();
@@ -1886,7 +1886,7 @@ void test_synchronize_docked_carrier_ownership() {
   // Docked fighter initially owned by Player 2
   auto fighter_handle = TestShipBuilder(em, ShipType::STYPE_FIGHTER)
                             .owned_by(2)
-                            .docked_to(carrier_handle->number(), 1)
+                            .docked_to(carrier_handle->number())
                             .with_alive(true)
                             .build_handle();
   Ship& fighter = *fighter_handle;
@@ -2223,7 +2223,7 @@ void test_doship_mcdc_branches() {
   shipnum_t battleship_id = TestShipBuilder(ctx.em, ShipType::STYPE_DREADNT)
                                 .owned_by(p1)
                                 .in_star_orbit(2)
-                                .docked_to(carrier_id, 2)
+                                .docked_to(carrier_id)
                                 .with_crew(200, 0)
                                 .with_max_crew(200)
                                 .with_resource(10)

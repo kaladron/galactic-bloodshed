@@ -347,16 +347,13 @@ std::optional<std::string> JsonStore::retrieve_multi(
   return result;
 }
 
-std::vector<std::int64_t>
-JsonStore::query_ids(std::string_view table, std::string_view where_clause,
-                     std::span<const KeyValue> params) {
-  if (!db.is_open()) {
-    throw SqliteError("Database connection is not open");
-  }
+namespace {
 
-  const std::string sql =
-      std::format("SELECT id FROM {} WHERE {}", table, where_clause);
-  auto stmt = prepare_table_stmt(db.impl_->conn, table, sql);
+std::vector<std::int64_t> execute_id_query(sqlite3* conn,
+                                           std::string_view table,
+                                           const std::string& sql,
+                                           std::span<const KeyValue> params) {
+  auto stmt = prepare_table_stmt(conn, table, sql);
   bind_params(stmt.get(), params);
 
   std::vector<std::int64_t> ids;
@@ -367,11 +364,52 @@ JsonStore::query_ids(std::string_view table, std::string_view where_clause,
 
   if (rc != SQLITE_DONE) {
     throw SqliteError(std::format("SQLite step error in table '{}': {}", table,
-                                  sqlite3_errmsg(db.impl_->conn)),
+                                  sqlite3_errmsg(conn)),
                       rc);
   }
 
   return ids;
+}
+
+}  // namespace
+
+std::vector<std::int64_t>
+JsonStore::query_ids(std::string_view table, std::string_view where_clause,
+                     std::span<const KeyValue> params) {
+  if (!db.is_open()) {
+    throw SqliteError("Database connection is not open");
+  }
+  const std::string sql =
+      std::format("SELECT id FROM {} WHERE {}", table, where_clause);
+  return execute_id_query(db.impl_->conn, table, sql, params);
+}
+
+std::vector<std::int64_t> JsonStore::query_ids_recursive(
+    std::string_view table, std::string_view seed_where,
+    std::string_view parent_column, std::string_view child_where,
+    std::span<const KeyValue> params) {
+  if (!db.is_open()) {
+    throw SqliteError("Database connection is not open");
+  }
+  // UNION deduplicates IDs and guarantees finite termination even on cycles.
+  const std::string sql =
+      child_where.empty()
+          ? std::format("WITH RECURSIVE tree(id) AS ("
+                        "SELECT id FROM {} WHERE {} "
+                        "UNION "
+                        "SELECT child.id FROM {} child "
+                        "JOIN tree parent ON child.{} = parent.id) "
+                        "SELECT id FROM tree ORDER BY id",
+                        table, seed_where, table, parent_column)
+          : std::format("WITH RECURSIVE tree(id) AS ("
+                        "SELECT id FROM {} WHERE {} "
+                        "UNION "
+                        "SELECT child.id FROM {} child "
+                        "JOIN tree parent ON child.{} = parent.id "
+                        "WHERE {}) "
+                        "SELECT id FROM tree ORDER BY id",
+                        table, seed_where, table, parent_column, child_where);
+  return execute_id_query(db.impl_->conn, table, sql, params);
 }
 
 std::vector<std::string>

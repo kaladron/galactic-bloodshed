@@ -291,7 +291,7 @@ void test_test_ship_builder() {
   // 3. Docked ship attached to parent ship
   shipnum_t fighter_num = TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
                               .owned_by(2)
-                              .docked_to(bb_num, 1)
+                              .docked_to(bb_num)
                               .build();
 
   test::expect_eq(fighter_num, shipnum_t{3});

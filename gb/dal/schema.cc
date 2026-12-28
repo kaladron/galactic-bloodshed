@@ -87,15 +87,13 @@ void initialize_schema(Database& db) {
       COALESCE(
         json_extract(data, '$.location.frame.star'),
         json_extract(data, '$.location.frame.planet.star'),
-        json_extract(data, '$.location.planet.star'),
-        json_extract(data, '$.storbits')
+        json_extract(data, '$.location.planet.star')
       )
     ) STORED,
     orbit_planet INT GENERATED ALWAYS AS (
       COALESCE(
         json_extract(data, '$.location.frame.planet.planet'),
-        json_extract(data, '$.location.planet.planet'),
-        json_extract(data, '$.pnumorbits')
+        json_extract(data, '$.location.planet.planet')
       )
     ) STORED,
     carrier_id INT GENERATED ALWAYS AS (json_extract(data, '$.location.carrier')) STORED,
@@ -130,8 +128,8 @@ void initialize_schema(Database& db) {
        orbit_star IS NOT NULL AND orbit_planet IS NOT NULL AND
        carrier_id IS NULL AND moored_partner_id IS NULL) OR
       (location_kind = 'berthed' AND frame_kind IS NULL AND
-       carrier_id IS NOT NULL AND moored_partner_id IS NULL AND
-       (orbit_star IS NOT NULL OR orbit_planet IS NULL))
+       orbit_star IS NULL AND orbit_planet IS NULL AND
+       carrier_id IS NOT NULL AND moored_partner_id IS NULL)
     ),
     CHECK (
       (dest_kind = 'none' AND dest_star IS NULL AND dest_planet IS NULL AND dest_ship IS NULL) OR

@@ -834,7 +834,7 @@ public:
                                    SystemCoordinates coords);
   TestShipBuilder& landed_on(starnum_t snum, planetnum_t pnum,
                              Coordinates coords);
-  TestShipBuilder& docked_to(shipnum_t dest_ship, starnum_t snum);
+  TestShipBuilder& docked_to(shipnum_t dest_ship);
   TestShipBuilder& with_build_type(ShipType build_type);
   TestShipBuilder& with_build_cost(resource_t cost);
   TestShipBuilder&

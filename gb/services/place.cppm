@@ -212,8 +212,10 @@ Place::ascend_parent_scope(EntityManager& em, const ScopeContext& ctx,
         if (const auto ok = validate_ship_access(*parent, ctx, policy); !ok) {
           return std::unexpected(ok.error());
         }
-        snum = parent->storbits();
-        pnum = parent->pnumorbits();
+        const OrbitalFrame parent_orbit = em.effective_ship_orbit(*parent);
+        const auto parent_planet = enclosing_planet(parent_orbit);
+        snum = ::enclosing_star(parent_orbit).value_or(starnum_t{0});
+        pnum = parent_planet ? parent_planet->planet() : planetnum_t{0};
       } else {
         const OrbitalFrame frame =
             unberthed_frame(ship->location()).value_or(DeepSpace{});
@@ -407,8 +409,10 @@ Place::resolve_ship_place(EntityManager& em, const ScopeContext& ctx,
   }
   level = ScopeLevel::LEVEL_SHIP;
   shipno = ship->number();
-  snum = ship->storbits();
-  pnum = ship->pnumorbits();
+  const OrbitalFrame ship_orbit = em.effective_ship_orbit(*ship);
+  const auto ship_planet = enclosing_planet(ship_orbit);
+  snum = ::enclosing_star(ship_orbit).value_or(starnum_t{0});
+  pnum = ship_planet ? ship_planet->planet() : planetnum_t{0};
   return {};
 }
 

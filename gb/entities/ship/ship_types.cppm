@@ -823,10 +823,6 @@ export struct ship_struct {
       Spaceborne{DeepSpace{}}};  ///< Physical location and attachment state
   ShipDestination destination{
       NoDestination{}};  ///< Active navigation destination (spaceborne only)
-  std::optional<starnum_t> storbits{
-      std::nullopt};  ///< Cached enclosing star for `Berthed` ships only
-  std::optional<planetnum_t> pnumorbits{
-      std::nullopt};  ///< Cached enclosing planet for `Berthed` ships only
 
   damage_t damage{0};           ///< Structural damage percentage (0-100)
   radiation_t rad{0};           ///< Radiation contamination level

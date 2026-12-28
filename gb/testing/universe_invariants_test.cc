@@ -25,7 +25,7 @@ void test_valid_universe_passes_both_modes() {
                                 .build();
   TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
       .owned_by(races.empire, 1)
-      .docked_to(carrier, 1)
+      .docked_to(carrier)
       .build();
 
   const shipnum_t s1 = TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
@@ -201,7 +201,7 @@ void test_ship_cycle_bounds_and_invariants_caught() {
                              .build();
     const shipnum_t c2 = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
                              .owned_by(races.empire, 1)
-                             .docked_to(c1, 1)
+                             .docked_to(c1)
                              .with_max_hangar(20)
                              .build();
     ctx.em.mutate_ship(c1,

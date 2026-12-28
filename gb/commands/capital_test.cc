@@ -122,7 +122,7 @@ void test_capital_matrix() {
                                  .build();
   const shipnum_t hab_gov = TestShipBuilder(ctx.em, ShipType::OTYPE_GOV)
                                 .owned_by(p1, 1)
-                                .docked_to(star_hab, 1)
+                                .docked_to(star_hab)
                                 .with_crew(10, 0)
                                 .build();
   ctx.assert_dispatch_success(g, std::format("capital #{}", hab_gov.value),
@@ -156,7 +156,7 @@ void test_capital_matrix() {
                                 .build();
   const shipnum_t non_hab_gov = TestShipBuilder(ctx.em, ShipType::OTYPE_GOV)
                                     .owned_by(p1, 1)
-                                    .docked_to(non_hab, 1)
+                                    .docked_to(non_hab)
                                     .with_crew(10, 0)
                                     .build();
   g.out.str("");
@@ -173,7 +173,7 @@ void test_capital_matrix() {
                                  .build();
   const shipnum_t plan_gov = TestShipBuilder(ctx.em, ShipType::OTYPE_GOV)
                                  .owned_by(p1, 1)
-                                 .docked_to(plan_hab, 1)
+                                 .docked_to(plan_hab)
                                  .with_crew(10, 0)
                                  .build();
   ctx.assert_dispatch_success(g, std::format("capital #{}", plan_gov.value),

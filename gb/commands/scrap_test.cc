@@ -449,7 +449,7 @@ void test_scrap_toxic_waste_warning() {
                                 .build();
   const auto star_tox = TestShipBuilder(ctx.em, ShipType::OTYPE_TOXWC)
                             .owned_by(scrap_player, 1)
-                            .docked_to(star_carrier, 1)
+                            .docked_to(star_carrier)
                             .with_special(WasteData{.toxic = 20})
                             .build();
   g.set_scope_ship(star_carrier);
@@ -537,7 +537,7 @@ void test_scrap_query_and_scope_reconciliation() {
   // parent refresh when a scoped ship moves to another star before dying
   const auto child_id = TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
                             .owned_by(scrap_player, 1)
-                            .docked_to(carrier_id, 1)
+                            .docked_to(carrier_id)
                             .with_crew(2, 0)
                             .build();
   ctx.assert_dispatch_success(g, std::format("cs #{}", child_id));

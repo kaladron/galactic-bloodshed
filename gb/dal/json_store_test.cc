@@ -281,6 +281,69 @@ int main() {
     test::expect_true(store.store("tbl_star", 77, R"({"id":77})"));
   }
 
+  // query_ids_recursive traverses arbitrary carrier depth, honors optional
+  // child_where, and terminates with deduplicated sorted IDs on cycles.
+  {
+    Database tree_db(":memory:");
+    initialize_schema(tree_db);
+    JsonStore tree_store(tree_db);
+    tree_store.store("tbl_race", 1, "{}");
+    tree_store.store("tbl_race", 2, "{}");
+    tree_store.store("tbl_star", 1, "{}");
+    tree_store.store("tbl_star", 2, "{}");
+    tree_store.store(
+        "tbl_ship", 1,
+        R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"in_star","star":1}},"destination":{"kind":"none"},"alive":1})");
+    tree_store.store(
+        "tbl_ship", 2,
+        R"({"owner":1,"location":{"kind":"berthed","carrier":1},"destination":{"kind":"none"},"alive":1})");
+    tree_store.store(
+        "tbl_ship", 3,
+        R"({"owner":2,"location":{"kind":"berthed","carrier":2},"destination":{"kind":"none"},"alive":1})");
+    tree_store.store(
+        "tbl_ship", 4,
+        R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"in_star","star":2}},"destination":{"kind":"none"},"alive":1})");
+    tree_store.store(
+        "tbl_ship", 5,
+        R"({"owner":1,"location":{"kind":"berthed","carrier":4},"destination":{"kind":"none"},"alive":1})");
+    tree_store.store(
+        "tbl_ship", 6,
+        R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"}},"destination":{"kind":"none"},"alive":1})");
+    tree_store.store(
+        "tbl_ship", 7,
+        R"({"owner":1,"location":{"kind":"berthed","carrier":6},"destination":{"kind":"none"},"alive":1})");
+
+    const std::array<KeyValue, 1> star1{1};
+    const std::array<KeyValue, 1> star99{99};
+    test::expect_eq(tree_store.query_ids_recursive("tbl_ship", "orbit_star = ?",
+                                                   "carrier_id", {}, star1),
+                    (std::vector<std::int64_t>{1, 2, 3}));
+    test::expect_eq(tree_store.query_ids_recursive("tbl_ship", "orbit_star = ?",
+                                                   "carrier_id", "owner = 1",
+                                                   star1),
+                    (std::vector<std::int64_t>{1, 2}));
+    test::expect_true(tree_store
+                          .query_ids_recursive("tbl_ship", "orbit_star = ?",
+                                               "carrier_id", "alive = 1",
+                                               star99)
+                          .empty());
+
+    // Self-cycle terminates via UNION deduplication
+    tree_store.store(
+        "tbl_ship", 10,
+        R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"}},"destination":{"kind":"none"},"alive":1})");
+    tree_store.store(
+        "tbl_ship", 11,
+        R"({"owner":1,"location":{"kind":"berthed","carrier":10},"destination":{"kind":"none"},"alive":1})");
+    tree_store.store(
+        "tbl_ship", 10,
+        R"({"owner":1,"location":{"kind":"berthed","carrier":11},"destination":{"kind":"none"},"alive":1})");
+    const std::array<KeyValue, 1> seed10{10};
+    test::expect_eq(tree_store.query_ids_recursive("tbl_ship", "id = ?",
+                                                   "carrier_id", {}, seed10),
+                    (std::vector<std::int64_t>{10, 11}));
+  }
+
   std::println(std::cout, "\nAll JsonStore tests passed!");
   return 0;
 }

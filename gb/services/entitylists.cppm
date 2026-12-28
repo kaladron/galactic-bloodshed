@@ -565,7 +565,7 @@ public:
 
     return std::views::all(std::move(indices)) |
            std::views::transform([&em, star](planetnum_t p) -> const Planet& {
-             return *em.peek_planet(star, p);
+             return *em.peek_planet(PlanetId{star, p});
            });
   }
 
@@ -796,7 +796,7 @@ public:
                     IterationType type = IterationType::Scope);
   ShipList(EntityManager& em, ScopeLevel scope);
   ShipList(EntityManager& em, starnum_t star_id);
-  ShipList(EntityManager& em, starnum_t star_id, planetnum_t planet_id);
+  ShipList(EntityManager& em, PlanetId planet_id);
   ShipList(EntityManager& em, IterationType type);
   explicit ShipList(EntityManager& em, std::vector<shipnum_t> ship_ids,
                     bool alive_only = true);
@@ -805,18 +805,17 @@ public:
   static ShipList in_star(EntityManager& em, starnum_t star_id) {
     return ShipList(em, star_id);
   }
-  static ShipList on_planet(EntityManager& em, starnum_t star_id,
-                            planetnum_t planet_id) {
-    return ShipList(em, star_id, planet_id);
+  static ShipList on_planet(EntityManager& em, PlanetId planet_id) {
+    return ShipList(em, planet_id);
   }
   static ShipList in_carrier(EntityManager& em, shipnum_t carrier_id);
 
   static const ShipList readonly_in_star(EntityManager& em, starnum_t star_id) {
     return ShipList(em, star_id);
   }
-  static const ShipList readonly_on_planet(EntityManager& em, starnum_t star_id,
-                                           planetnum_t planet_id) {
-    return ShipList(em, star_id, planet_id);
+  static const ShipList readonly_on_planet(EntityManager& em,
+                                           PlanetId planet_id) {
+    return ShipList(em, planet_id);
   }
   static const ShipList readonly_in_carrier(EntityManager& em,
                                             shipnum_t carrier_id);

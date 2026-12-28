@@ -109,8 +109,9 @@ void test_next_cadence_and_matrix() {
                                  .owned_by(races.deity, 1)
                                  .in_deep_space()
                                  .build();
-  for (const Place& place : {Place::universe(), Place::star(1),
-                             Place::planet(1, 1), Place::ship(probe_id)}) {
+  for (const Place& place :
+       {Place::universe(), Place::star(1), Place::planet(PlanetId{1, 1}),
+        Place::ship(probe_id)}) {
     g.set_scope(place);
     ctx.assert_dispatch_success(g, "@@next");
   }

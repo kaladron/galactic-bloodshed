@@ -40,8 +40,8 @@ bool is_hostile_planet_defense(EntityManager& entity_manager,
 bool has_planet_defense(EntityManager& entity_manager, const starnum_t star_id,
                         const planetnum_t planet_order,
                         const player_t Playernum) {
-  for (const Ship& s :
-       ShipList::readonly_on_planet(entity_manager, star_id, planet_order)) {
+  for (const Ship& s : ShipList::readonly_on_planet(
+           entity_manager, PlanetId{star_id, planet_order})) {
     if (is_hostile_planet_defense(entity_manager, s, Playernum)) {
       return true;
     }
@@ -164,8 +164,7 @@ void resolve_escort_retaliation(EntityManager& em, const Ship& protected_ship,
             return ShipList::in_star(em, in_star.star);
           },
           [&](const OrbitingPlanet& orbiting) -> std::optional<ShipList> {
-            return ShipList::on_planet(em, orbiting.planet.star(),
-                                       orbiting.planet.planet());
+            return ShipList::on_planet(em, orbiting.planet);
           },
           [](const DeepSpace&) -> std::optional<ShipList> {
             return std::nullopt;
@@ -373,8 +372,7 @@ void resolve_bombard_retaliation(EntityManager& em, Ship& from, Planet& p,
       }
     }
   }
-  for (auto ship_handle :
-       ShipList::on_planet(em, from.storbits(), from.pnumorbits())) {
+  for (auto ship_handle : ShipList::on_planet(em, p.id())) {
     if (!from.alive()) break;
     Ship& ship = *ship_handle;
     if (!ship.protect().planet || ship.number() == from.number() ||
@@ -501,7 +499,7 @@ void resolve_defend_retaliation(EntityManager& em, starnum_t snum,
       res.ship_retaliation.push_back(std::move(*ev));
     }
   }
-  for (auto ship_handle : ShipList::on_planet(em, snum, pnum)) {
+  for (auto ship_handle : ShipList::on_planet(em, PlanetId{snum, pnum})) {
     Ship& ship = *ship_handle;
     if (!is_eligible_escort(ship, target_ship.number(), 0)) {
       continue;

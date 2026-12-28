@@ -484,9 +484,7 @@ EntityHandle<Planet> EntityManager::get_planet(PlanetId id) {
   const auto dirty_key = std::make_pair(id.star(), id.planet());
   auto handle = get_entity_impl<Planet>(
       this, id, planet_cache, planet_refcount,
-      [this](PlanetId key) {
-        return storage_->planets.find_by_location(key.star(), key.planet());
-      },
+      [this](PlanetId key) { return storage_->planets.find_by_location(key); },
       [this, dirty_key](Planet& p) {
         storage_->planets.save(p);
         if (tracking_mutations_) {
@@ -504,7 +502,7 @@ EntityHandle<Planet> EntityManager::get_planet(PlanetId id) {
 const Planet* EntityManager::peek_planet(PlanetId id) {
   const auto* planet =
       peek_entity_impl<Planet>(id, planet_cache, [this](PlanetId key) {
-        return storage_->planets.find_by_location(key.star(), key.planet());
+        return storage_->planets.find_by_location(key);
       });
   if (!planet) {
     throw EntityNotFoundError(std::format(
@@ -1031,15 +1029,11 @@ std::vector<shipnum_t> EntityManager::ships_in_star(starnum_t star_id) {
       });
 }
 
-std::vector<shipnum_t> EntityManager::ships_on_planet(starnum_t star_id,
-                                                      planetnum_t planet_id) {
+std::vector<shipnum_t> EntityManager::ships_on_planet(PlanetId planet_id) {
   return reconcile_ship_query(
-      storage_->ships.find_on_planet(star_id, planet_id),
-      [star_id, planet_id](const Ship& s) {
-        const auto planet =
-            unberthed_frame(s.location()).and_then(enclosing_planet);
-        return planet && planet->star() == star_id &&
-               planet->planet() == planet_id;
+      storage_->ships.find_on_planet(planet_id), [planet_id](const Ship& s) {
+        return unberthed_frame(s.location()).and_then(enclosing_planet) ==
+               planet_id;
       });
 }
 
@@ -1740,7 +1734,7 @@ EntityManager::resolve_mirror_target_coordinates(
       const auto planet_opt = mirror.aimed_planet();
       if (!star_opt || !planet_opt) return std::nullopt;
       const auto& star = *peek_star(*star_opt);
-      const auto& planet = *peek_planet(*star_opt, *planet_opt);
+      const auto& planet = *peek_planet(PlanetId{*star_opt, *planet_opt});
       return planet.absolute_coordinates(star);
     }
     case ScopeLevel::LEVEL_SHIP: {

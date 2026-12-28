@@ -68,12 +68,8 @@ public:
     return Place{ScopeLevel::LEVEL_STAR, s, 0, 0};
   }
 
-  [[nodiscard]] static constexpr Place planet(starnum_t s, planetnum_t p) {
-    if (s <= 0 || p <= 0) {
-      throw std::invalid_argument(
-          "Place::planet requires positive star and planet IDs");
-    }
-    return Place{ScopeLevel::LEVEL_PLAN, s, p, 0};
+  [[nodiscard]] static constexpr Place planet(PlanetId p) noexcept {
+    return Place{ScopeLevel::LEVEL_PLAN, p.star(), p.planet(), 0};
   }
 
   [[nodiscard]] static constexpr Place ship(shipnum_t id, starnum_t s = 0,

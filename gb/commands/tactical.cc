@@ -174,7 +174,7 @@ void plan_get_tactical_items(GameObj& g,
 
   if (g.scope_context().can_see_planet(*planet)) {
     for (const Ship& ship :
-         ShipList::readonly_on_planet(g.entity_manager, snum, pnum)) {
+         ShipList::readonly_on_planet(g.entity_manager, PlanetId{snum, pnum})) {
       add_tactical_ship(items, &ship);
     }
   }

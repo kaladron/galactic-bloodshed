@@ -574,8 +574,7 @@ readonly_ships_in_celestial_frame(EntityManager& em, const ShipLocation& loc) {
             return ShipList::readonly_in_star(em, in_star.star);
           },
           [&](const OrbitingPlanet& orbiting) -> std::optional<ShipList> {
-            return ShipList::readonly_on_planet(em, orbiting.planet.star(),
-                                                orbiting.planet.planet());
+            return ShipList::readonly_on_planet(em, orbiting.planet);
           },
           [](const DeepSpace&) -> std::optional<ShipList> {
             return std::nullopt;

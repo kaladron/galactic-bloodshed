@@ -71,8 +71,8 @@ void test_universe_generator_in_memory() {
 
     // Verify each planet of the star was persisted
     for (planetnum_t pnum = 1; pnum <= star_opt->numplanets(); ++pnum) {
-      auto planet =
-          test::require_value(planet_repo.find_by_location(snum, pnum));
+      auto planet = test::require_value(
+          planet_repo.find_by_location(PlanetId{snum, pnum}));
       test::expect_eq(planet.star_id(), snum);
       test::expect_eq(planet.planet_order(), pnum);
       test::expect_gt(planet.dimensions().x, 0);

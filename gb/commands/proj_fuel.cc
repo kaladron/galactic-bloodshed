@@ -93,9 +93,7 @@ resolve_fuel_trip_target(std::optional<std::string_view> dest_arg, GameObj& g,
       overloaded{
           [](const NoDestination&) { return Place::universe(); },
           [](const StarDestination& s) { return Place::star(s.star); },
-          [](const PlanetDestination& p) {
-            return Place::planet(p.planet.star(), p.planet.planet());
-          },
+          [](const PlanetDestination& p) { return Place::planet(p.planet); },
           [](const ShipTarget& t) { return Place::ship(t.ship); },
       },
       ship.destination());

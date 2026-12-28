@@ -57,8 +57,9 @@ void test_update_matrix() {
                             .owned_by(1, 1)
                             .in_deep_space()
                             .build();
-  for (const Place& place : {Place::universe(), Place::star(1),
-                             Place::planet(1, 1), Place::ship(probe_id)}) {
+  for (const Place& place :
+       {Place::universe(), Place::star(1), Place::planet(PlanetId{1, 1}),
+        Place::ship(probe_id)}) {
     g.set_scope(place);
     g.out.str("");
     test::expect_true(GB::commands::dispatch_command(

@@ -63,8 +63,7 @@ MechDefendResult mech_defend(EntityManager& em, const Race& attacker_race,
   population_t mil = (type == PopulationType::CIV) ? 0 : *people;
   std::vector<MechDefendEngagementRound> rounds;
 
-  for (auto ship_handle :
-       ShipList::on_planet(em, p.star_id(), p.planet_order())) {
+  for (auto ship_handle : ShipList::on_planet(em, p.id())) {
     if (civ + mil == 0) break;
     Ship& ship = *ship_handle;
     if (!is_hostile_defending_afv(em, attacker_race, ship, target_coords)) {
@@ -756,7 +755,7 @@ void engage_defending_afvs(EntityManager& em, const Race& attacker_race,
                            Ship& ship, starnum_t snum, planetnum_t pnum,
                            Coordinates new_coords,
                            std::vector<AfvDuelShot>& shots) {
-  for (auto ship_handle : ShipList::on_planet(em, snum, pnum)) {
+  for (auto ship_handle : ShipList::on_planet(em, PlanetId{snum, pnum})) {
     auto& ship2 = *ship_handle;
     if (is_hostile_defending_afv(em, attacker_race, ship2, new_coords)) {
       resolve_afv_duel(em, ship, ship2, shots);

@@ -144,12 +144,12 @@ std::vector<shipnum_t> ShipRepository::find_in_star(starnum_t star_id) {
   return to_ship_ids(store.query_ids(table_name, where, params));
 }
 
-std::vector<shipnum_t> ShipRepository::find_on_planet(starnum_t star_id,
-                                                      planetnum_t planet_id) {
+std::vector<shipnum_t> ShipRepository::find_on_planet(PlanetId planet) {
   const std::string where = "orbit_star = ? AND orbit_planet = ? AND "
                             "location_kind != 'berthed' AND alive = 1 "
                             "ORDER BY id";
-  const std::vector<KeyValue> params{star_id.value, planet_id.value};
+  const std::vector<KeyValue> params{planet.star().value,
+                                     planet.planet().value};
   return to_ship_ids(store.query_ids(table_name, where, params));
 }
 

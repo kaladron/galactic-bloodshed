@@ -322,11 +322,12 @@ void test_deferred_write_spatial_and_ownership_cache_overlay() {
                        [](Ship& s) { s.enter_planet_orbit(2, 1); });
     test::expect_false(
         std::ranges::contains(ctx.em.ships_in_star(1), races.nomad_cruiser));
-    test::expect_true(std::ranges::contains(ctx.em.ships_on_planet(2, 1),
-                                            races.nomad_cruiser));
+    test::expect_true(std::ranges::contains(
+        ctx.em.ships_on_planet(PlanetId{2, 1}), races.nomad_cruiser));
     test::expect_true(std::ranges::contains(ctx.em.ships_in_star_system(2),
                                             races.nomad_cruiser));
-    test::expect_true(std::ranges::is_sorted(ctx.em.ships_on_planet(2, 1)));
+    test::expect_true(
+        std::ranges::is_sorted(ctx.em.ships_on_planet(PlanetId{2, 1})));
 
     // 2. Mid-turn carrier berth: nomad shuttle moves to /Sol/Earth and docks
     // into empire cruiser.

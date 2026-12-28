@@ -452,8 +452,8 @@ bool intercept_missile_by_pdn(Ship& missile, EntityManager& entity_manager) {
     return false;
   }
 
-  const ShipList scoped_ships = ShipList::readonly_on_planet(
-      entity_manager, planet_id->star(), planet_id->planet());
+  const ShipList scoped_ships =
+      ShipList::readonly_on_planet(entity_manager, *planet_id);
 
   for (const Ship& s : scoped_ships) {
     if (is_hostile_planet_defense(entity_manager, s, missile.owner())) {
@@ -571,8 +571,8 @@ void doabm(Ship& ship, EntityManager& entity_manager) {
 
     // 1. Identify threat missiles and mines in orbit
     std::vector<shipnum_t> threats;
-    for (const auto& target : ShipList::readonly_on_planet(
-             entity_manager, planet.star_id(), planet.planet_order())) {
+    for (const auto& target :
+         ShipList::readonly_on_planet(entity_manager, planet.id())) {
       if (target.type() != ShipType::STYPE_MISSILE &&
           target.type() != ShipType::STYPE_MINE) {
         continue;

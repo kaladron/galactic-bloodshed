@@ -385,7 +385,8 @@ int main() {
     Place p_star_3arg = Place::star(1);
     test::expect_eq(p_star_3arg.enclosing_star(), std::optional<starnum_t>{1});
     test::expect_eq(p_star_3arg.to_string(ctx.em), "/Sol");
-    Place p_plan_3arg = Place::planet(1, 1);
+    static_assert(noexcept(Place::planet(std::declval<PlanetId>())));
+    Place p_plan_3arg = Place::planet(PlanetId{1, 1});
     test::expect_eq(p_plan_3arg.enclosing_star(), std::optional<starnum_t>{1});
     test::expect_eq(p_plan_3arg.to_string(ctx.em), "/Sol/Earth");
     Place p_ship_factory = Place::ship(1);
@@ -393,9 +394,9 @@ int main() {
     test::expect_throws<std::invalid_argument>(
         [&]() { test::expect_eq(Place::star(0).snum, 0); });
     test::expect_throws<std::invalid_argument>(
-        [&]() { test::expect_eq(Place::planet(0, 1).snum, 0); });
+        [&]() { test::expect_eq(Place::planet(PlanetId{0, 1}).snum, 0); });
     test::expect_throws<std::invalid_argument>(
-        [&]() { test::expect_eq(Place::planet(1, 0).pnum, 0); });
+        [&]() { test::expect_eq(Place::planet(PlanetId{1, 0}).pnum, 0); });
     test::expect_throws<std::invalid_argument>(
         [&]() { test::expect_eq(Place::ship(0).shipno, 0); });
 

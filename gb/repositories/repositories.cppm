@@ -152,8 +152,7 @@ public:
   // Spatial and indexed query methods
   [[nodiscard]] std::vector<shipnum_t> find_in_star_system(starnum_t star_id);
   [[nodiscard]] std::vector<shipnum_t> find_in_star(starnum_t star_id);
-  [[nodiscard]] std::vector<shipnum_t> find_on_planet(starnum_t star_id,
-                                                      planetnum_t planet_id);
+  [[nodiscard]] std::vector<shipnum_t> find_on_planet(PlanetId planet);
   [[nodiscard]] std::vector<shipnum_t> find_in_hangar(shipnum_t carrier_id);
   [[nodiscard]] std::vector<shipnum_t> find_by_owner(player_t owner_id);
   [[nodiscard]] std::vector<shipnum_t> find_at_scope(ScopeLevel scope);
@@ -168,7 +167,7 @@ public:
 
   // Domain-specific methods
   // Note: Planets use composite keys (star_id, planet_order) in database
-  std::optional<Planet> find_by_location(starnum_t star, planetnum_t pnum);
+  std::optional<Planet> find_by_location(PlanetId id);
   bool save(const Planet& planet);
 
 protected:
@@ -178,7 +177,7 @@ protected:
 
 private:
   // Helper for internal use with explicit parameters
-  bool save_planet_impl(const Planet& planet, starnum_t star, planetnum_t pnum);
+  bool save_planet_impl(const Planet& planet, PlanetId id);
 };
 
 // StarRepository - provides type-safe access to Star entities
@@ -203,18 +202,14 @@ export class SectorRepository : public Repository<Sector> {
 public:
   SectorRepository(JsonStore& store);
 
-  std::optional<Sector> find_sector(starnum_t star_id, planetnum_t planet_order,
-                                    Coordinates coords);
-  std::optional<Sector> find_sector(starnum_t star_id, planetnum_t planet_order,
-                                    int x, int y) {
-    return find_sector(star_id, planet_order, Coordinates{x, y});
+  std::optional<Sector> find_sector(PlanetId planet, Coordinates coords);
+  std::optional<Sector> find_sector(PlanetId planet, int x, int y) {
+    return find_sector(planet, Coordinates{x, y});
   }
 
-  bool save_sector(const Sector& sector, starnum_t star_id,
-                   planetnum_t planet_order, Coordinates coords);
-  bool save_sector(const Sector& sector, starnum_t star_id,
-                   planetnum_t planet_order, int x, int y) {
-    return save_sector(sector, star_id, planet_order, Coordinates{x, y});
+  bool save_sector(const Sector& sector, PlanetId planet, Coordinates coords);
+  bool save_sector(const Sector& sector, PlanetId planet, int x, int y) {
+    return save_sector(sector, planet, Coordinates{x, y});
   }
 
   // Bulk operations for sector maps
@@ -229,9 +224,9 @@ protected:
 
 private:
   static std::vector<std::pair<std::string, KeyValue>>
-  sector_keys(starnum_t star_id, planetnum_t planet_order, Coordinates coords) {
-    return {{"star_id", star_id},
-            {"planet_order", planet_order},
+  sector_keys(PlanetId planet, Coordinates coords) {
+    return {{"star_id", planet.star()},
+            {"planet_order", planet.planet()},
             {"xpos", coords.x},
             {"ypos", coords.y}};
   }

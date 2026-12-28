@@ -290,7 +290,8 @@ int main() {
     std::println(std::cout, "  ✓ find_in_star matches star-level ships");
 
     // Test find_on_planet
-    auto planet2_alive = repo.find_on_planet(starnum_t{1}, planetnum_t{2});
+    auto planet2_alive =
+        repo.find_on_planet(PlanetId{starnum_t{1}, planetnum_t{2}});
     test::expect_eq(planet2_alive.size(), 1);
     test::expect_eq(planet2_alive[0], 3);
     std::println(std::cout, "  ✓ find_on_planet matches planet-level ships");
@@ -912,7 +913,7 @@ int main() {
     // Separate carrier/moored/dest indexes and find_at_scope coverage
     test::expect_eq(repo.find_in_hangar(51), (std::vector<shipnum_t>{56}));
     test::expect_eq(repo.find_in_star(3), (std::vector<shipnum_t>{51, 53, 54}));
-    test::expect_eq(repo.find_on_planet(3, 2),
+    test::expect_eq(repo.find_on_planet(PlanetId{3, 2}),
                     (std::vector<shipnum_t>{52, 55}));
     test::expect_eq(repo.find_in_star_system(3),
                     (std::vector<shipnum_t>{51, 52, 53, 54, 55, 56, 57}));

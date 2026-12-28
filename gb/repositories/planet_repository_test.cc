@@ -40,7 +40,7 @@ int main() {
   test::expect_true(repo.save(planet1));
 
   // Retrieve and verify
-  auto retrieved1 = test::require_value(repo.find_by_location(1, 2));
+  auto retrieved1 = test::require_value(repo.find_by_location(PlanetId{1, 2}));
   test::expect_eq(retrieved1.planet_order(), 2);
   test::expect_eq(retrieved1.system_coordinates(),
                   SystemCoordinates{100.5, 200.7});
@@ -76,7 +76,7 @@ int main() {
 
   test::expect_true(repo.save(planet2));
 
-  auto retrieved2 = test::require_value(repo.find_by_location(2, 1));
+  auto retrieved2 = test::require_value(repo.find_by_location(PlanetId{2, 1}));
   test::expect_eq(retrieved2.planet_order(), 1);
   test::expect_eq(retrieved2.rtemp(), 45);
   test::expect_eq(retrieved2.temp(), 50);
@@ -129,7 +129,7 @@ int main() {
 
   test::expect_true(repo.save(planet3));
 
-  auto retrieved3 = repo.find_by_location(3, 1);
+  auto retrieved3 = repo.find_by_location(PlanetId{3, 1});
   test::expect_true(retrieved3.has_value());
   if (retrieved3) {
     test::expect_eq(retrieved3->planet_order(), 1);
@@ -164,7 +164,7 @@ int main() {
     test::expect_true(store.store_multi(
         "tbl_planet", {{"star_id", 3}, {"planet_order", 1}}, bad_json));
     test::expect_throws<std::invalid_argument>(
-        [&] { (void)repo.find_by_location(3, 1); });
+        [&] { (void)repo.find_by_location(PlanetId{3, 1}); });
 
     std::string bad_sects_json = *valid_json;
     const auto sects_pos = bad_sects_json.find(R"("numsectsowned":150)");
@@ -173,7 +173,7 @@ int main() {
     test::expect_true(store.store_multi(
         "tbl_planet", {{"star_id", 3}, {"planet_order", 1}}, bad_sects_json));
     test::expect_throws<std::invalid_argument>(
-        [&] { (void)repo.find_by_location(3, 1); });
+        [&] { (void)repo.find_by_location(PlanetId{3, 1}); });
     test::expect_true(repo.save(planet3));
   }
   std::println(std::cout, "✓ Player info preserved correctly");
@@ -202,7 +202,7 @@ int main() {
 
   test::expect_true(repo.save(planet4));
 
-  auto retrieved4 = repo.find_by_location(4, 3);
+  auto retrieved4 = repo.find_by_location(PlanetId{4, 3});
   test::expect_true(retrieved4.has_value());
   if (retrieved4) {
     test::expect_eq(retrieved4->planet_order(), 3);
@@ -218,7 +218,7 @@ int main() {
     test::expect_true(store.store_multi(
         "tbl_planet", {{"star_id", 4}, {"planet_order", 3}}, bad_json));
     test::expect_throws<std::invalid_argument>(
-        [&] { (void)repo.find_by_location(4, 3); });
+        [&] { (void)repo.find_by_location(PlanetId{4, 3}); });
     test::expect_true(repo.save(planet4));
   }
   std::println(std::cout, "✓ Shipping routes preserved correctly");
@@ -228,7 +228,7 @@ int main() {
   retrieved1.admin_override_demographics({.popn = 200000, .troops = 10000});
   test::expect_true(repo.save(retrieved1));
 
-  auto updated = repo.find_by_location(1, 2);
+  auto updated = repo.find_by_location(PlanetId{1, 2});
   test::expect_true(updated.has_value());
   if (!updated) {
     return 1;
@@ -249,7 +249,7 @@ int main() {
       test::expect_true(store.store_multi(
           "tbl_planet", {{"star_id", 1}, {"planet_order", 2}}, bad_json));
       test::expect_throws<std::invalid_argument>(
-          [&] { (void)repo.find_by_location(1, 2); });
+          [&] { (void)repo.find_by_location(PlanetId{1, 2}); });
     };
     expect_corrupt_rejected(R"("popn":200000)", R"("popn":-1)");
     expect_corrupt_rejected(R"("type":2)", R"("type":99)");
@@ -277,8 +277,8 @@ int main() {
   test::expect_true(repo.save(planet5));
   test::expect_true(repo.save(planet6));
 
-  auto p5 = test::require_value(repo.find_by_location(5, 1));
-  auto p6 = test::require_value(repo.find_by_location(5, 2));
+  auto p5 = test::require_value(repo.find_by_location(PlanetId{5, 1}));
+  auto p6 = test::require_value(repo.find_by_location(PlanetId{5, 2}));
   test::expect_eq(p5.planet_order(), 1);
   test::expect_eq(p6.planet_order(), 2);
   test::expect_eq(p5.type(), PlanetType::GASGIANT);
@@ -287,7 +287,7 @@ int main() {
 
   // Non-existent planet returns nullopt
   std::println(std::cout, "\nTest 7: Non-existent planet returns nullopt...");
-  auto not_found = repo.find_by_location(99, 99);
+  auto not_found = repo.find_by_location(PlanetId{99, 99});
   test::expect_false(not_found.has_value());
   std::println(std::cout, "✓ Non-existent planet correctly returns nullopt");
 
@@ -305,7 +305,7 @@ int main() {
 
   test::expect_true(repo.save(planet7));
 
-  auto retrieved7 = repo.find_by_location(6, 1);
+  auto retrieved7 = repo.find_by_location(PlanetId{6, 1});
   test::expect_true(retrieved7.has_value());
   if (retrieved7) {
     test::expect_eq(retrieved7->planet_order(), 1);
@@ -324,7 +324,7 @@ int main() {
   (void)planet7.tick_atmospheric_effects();
   test::expect_true(repo.save(planet7));
 
-  auto retrieved_atm = repo.find_by_location(6, 1);
+  auto retrieved_atm = repo.find_by_location(PlanetId{6, 1});
   test::expect_true(retrieved_atm.has_value());
   if (retrieved_atm) {
     test::expect_eq(retrieved_atm->atmospheric_effects().size(), 2U);
@@ -345,12 +345,12 @@ int main() {
     test::expect_true(store.store_multi(
         "tbl_planet", {{"star_id", 6}, {"planet_order", 1}}, bad_json));
     test::expect_throws<std::invalid_argument>(
-        [&] { (void)repo.find_by_location(6, 1); });
+        [&] { (void)repo.find_by_location(PlanetId{6, 1}); });
     test::expect_true(store.store_multi("tbl_planet",
                                         {{"star_id", 6}, {"planet_order", 1}},
                                         R"({"popn":"bad"})"));
     test::expect_throws<std::runtime_error>(
-        [&] { (void)repo.find_by_location(6, 1); });
+        [&] { (void)repo.find_by_location(PlanetId{6, 1}); });
     test::expect_true(repo.save(planet7));
   }
 

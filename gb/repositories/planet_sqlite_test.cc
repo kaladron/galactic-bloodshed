@@ -197,7 +197,7 @@ int main() {
   test::expect_eq(retrieved.sectors_owned_by(3), 0);
   test::expect_eq(retrieved.colonies().size(), 2U);
   test::expect_false(retrieved.has_colony(3));
-  const auto reloaded = planet_repo.find_by_location(1, 2);
+  const auto reloaded = planet_repo.find_by_location(PlanetId{1, 2});
   test::expect_true(reloaded.has_value());
   if (reloaded) {
     test::expect_eq(reloaded->colonies().size(), 2U);

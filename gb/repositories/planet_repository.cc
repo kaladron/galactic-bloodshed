@@ -62,20 +62,19 @@ Planet PlanetRepository::deserialize(const std::string& json_str) const {
   return PlanetPersistence::from_struct(data);
 }
 
-std::optional<Planet> PlanetRepository::find_by_location(starnum_t star,
-                                                         planetnum_t pnum) {
-  return find_multi({{"star_id", star}, {"planet_order", pnum}});
+std::optional<Planet> PlanetRepository::find_by_location(PlanetId id) {
+  return find_multi({{"star_id", id.star()}, {"planet_order", id.planet()}});
 }
 
 bool PlanetRepository::save(const Planet& planet) {
-  return save_planet_impl(planet, planet.star_id(), planet.planet_order());
+  return save_planet_impl(planet, planet.id());
 }
 
-bool PlanetRepository::save_planet_impl(const Planet& planet, starnum_t star,
-                                        planetnum_t pnum) {
+bool PlanetRepository::save_planet_impl(const Planet& planet, PlanetId id) {
   auto json = serialize(planet);
   if (!json) return false;
 
-  return store.store_multi(table_name,
-                           {{"star_id", star}, {"planet_order", pnum}}, *json);
+  return store.store_multi(
+      table_name, {{"star_id", id.star()}, {"planet_order", id.planet()}},
+      *json);
 }

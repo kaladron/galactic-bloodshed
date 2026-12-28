@@ -36,7 +36,7 @@ void test_make_command_matrix() {
 
   TestCommandMatrix(ctx, GB::commands::make_cmd)
       .with_invalid_scopes(
-          {Place::universe(), Place::star(1), Place::planet(1, 1)})
+          {Place::universe(), Place::star(1), Place::planet(PlanetId{1, 1})})
       .with_valid_command("make f")
       .with_invalid_command("make z")
       .run_matrix(g);

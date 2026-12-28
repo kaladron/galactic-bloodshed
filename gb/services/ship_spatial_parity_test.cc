@@ -21,7 +21,8 @@ void test_empty_universe_parity(TestContext& ctx) {
   // empty lists
   test::expect_true(ships_repo.find_in_star(starnum_t{1}).empty());
   test::expect_true(
-      ships_repo.find_on_planet(starnum_t{1}, planetnum_t{1}).empty());
+      ships_repo.find_on_planet(PlanetId{starnum_t{1}, planetnum_t{1}})
+          .empty());
   test::expect_true(ships_repo.find_in_hangar(shipnum_t{1}).empty());
   test::expect_true(ships_repo.find_by_owner(player_t{1}).empty());
   test::expect_true(ships_repo.find_alive().empty());
@@ -117,7 +118,8 @@ void test_planet_spatial_parity(TestContext& ctx) {
   ctx.em.mutate_ship(p3, [&](Ship& s) { ctx.em.destroy_ship(s); });
 
   // 1. Query via ShipRepository indexed spatial query
-  auto indexed_alive = ships_repo.find_on_planet(starnum_t{1}, planetnum_t{1});
+  auto indexed_alive =
+      ships_repo.find_on_planet(PlanetId{starnum_t{1}, planetnum_t{1}});
 
   // 2. Verify results
   test::expect_eq(indexed_alive.size(), 2);
@@ -125,8 +127,8 @@ void test_planet_spatial_parity(TestContext& ctx) {
 
   // 3. Query via ShipList::readonly_on_planet
   std::vector<shipnum_t> shiplist_on_planet;
-  for (const Ship& s :
-       ShipList::readonly_on_planet(ctx.em, starnum_t{1}, planetnum_t{1})) {
+  for (const Ship& s : ShipList::readonly_on_planet(
+           ctx.em, PlanetId{starnum_t{1}, planetnum_t{1}})) {
     shiplist_on_planet.push_back(s.number());
   }
   test::expect_eq(indexed_alive, shiplist_on_planet);

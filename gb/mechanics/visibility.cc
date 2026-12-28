@@ -56,7 +56,7 @@ LandedShipGrid scan_planet_ships_for_map(EntityManager& em, starnum_t snum,
     return grid;
   }
   grid.has_visual_iq = viewer.can_see(p.colony(viewer.player).has_sectors());
-  for (const Ship& s : ShipList::readonly_on_planet(em, snum, pnum)) {
+  for (const Ship& s : ShipList::readonly_on_planet(em, PlanetId{snum, pnum})) {
     if (viewer.can_command_ship(s) && s.has_sight()) {
       grid.has_visual_iq = true;
     }
@@ -198,7 +198,7 @@ bool has_planet_sight(EntityManager& em, const starnum_t snum,
                       const planetnum_t pnum, const player_t player,
                       const bool god) {
   if (god) return true;
-  for (const Ship& s : ShipList::readonly(em, snum, pnum)) {
+  for (const Ship& s : ShipList::readonly_on_planet(em, PlanetId{snum, pnum})) {
     if (s.owner() == player && s.has_sight()) return true;
   }
   return false;

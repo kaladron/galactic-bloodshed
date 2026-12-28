@@ -419,8 +419,7 @@ void do_recover(EntityManager& entity_manager, const Star& star,
 
 void process_planetary_ships(EntityManager& entity_manager, Planet& planet,
                              SectorMap& smap, TurnStats& stats) {
-  for (auto ship_handle : ShipList::on_planet(entity_manager, planet.star_id(),
-                                              planet.planet_order())) {
+  for (auto ship_handle : ShipList::on_planet(entity_manager, planet.id())) {
     auto& ship = *ship_handle;
     if (ship.rad() == 0) {
       /* planet level functions - do these here because they use the sector map
@@ -896,8 +895,7 @@ void moveplanet(EntityManager& entity_manager, const Star& star,
   const SystemCoordinates delta = planet.advance_orbit(star.gravity());
 
   /* adjust ships in orbit around the planet */
-  for (auto ship_handle : ShipList::on_planet(entity_manager, planet.star_id(),
-                                              planet.planet_order())) {
+  for (auto ship_handle : ShipList::on_planet(entity_manager, planet.id())) {
     ship_handle->set_coordinates(ship_handle->coordinates() + delta);
     entity_manager.sync_carrier_descendants(*ship_handle);
   }

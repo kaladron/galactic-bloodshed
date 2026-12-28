@@ -186,8 +186,9 @@ void test_who_matrix() {
                             .owned_by(3, 1)
                             .in_star_orbit(1)
                             .build();
-  for (const Place& place : {Place::universe(), Place::star(1),
-                             Place::planet(1, 1), Place::ship(probe_id)}) {
+  for (const Place& place :
+       {Place::universe(), Place::star(1), Place::planet(PlanetId{1, 1}),
+        Place::ship(probe_id)}) {
     g.set_scope(place);
     test::expect_true(
         GB::commands::dispatch_command(g, GB::commands::who_cmd, "who"));

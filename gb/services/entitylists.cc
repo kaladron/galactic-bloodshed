@@ -126,7 +126,7 @@ ShipList::ShipList(EntityManager& em, const ScopeContext& ctx,
         ship_ids_ = em.ships_in_star_system(ctx.snum);
         break;
       case ScopeLevel::LEVEL_PLAN:
-        ship_ids_ = em.ships_on_planet(ctx.snum, ctx.pnum);
+        ship_ids_ = em.ships_on_planet(PlanetId{ctx.snum, ctx.pnum});
         break;
       case ScopeLevel::LEVEL_SHIP:
         ship_ids_ = ships_in_ship_scope(em, ctx.shipno);
@@ -147,8 +147,8 @@ ShipList::ShipList(EntityManager& em, ScopeLevel scope)
 ShipList::ShipList(EntityManager& em, starnum_t star_id)
     : em_(&em), ship_ids_(em.ships_in_star(star_id)) {}
 
-ShipList::ShipList(EntityManager& em, starnum_t star_id, planetnum_t planet_id)
-    : em_(&em), ship_ids_(em.ships_on_planet(star_id, planet_id)) {}
+ShipList::ShipList(EntityManager& em, PlanetId planet_id)
+    : em_(&em), ship_ids_(em.ships_on_planet(planet_id)) {}
 
 ShipList::ShipList(EntityManager& em, IterationType type)
     : em_(&em), alive_only_(type != IterationType::All) {
@@ -325,7 +325,7 @@ ScopedCommandableShips::ScopedCommandableShips(EntityManager& em,
       ship_ids_ = em.ships_in_star_system(ctx.snum);
       break;
     case ScopeLevel::LEVEL_PLAN:
-      ship_ids_ = em.ships_on_planet(ctx.snum, ctx.pnum);
+      ship_ids_ = em.ships_on_planet(PlanetId{ctx.snum, ctx.pnum});
       break;
     case ScopeLevel::LEVEL_SHIP:
       ship_ids_ = ships_in_ship_scope(em, ctx.shipno);

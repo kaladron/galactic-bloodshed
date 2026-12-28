@@ -634,8 +634,7 @@ int main() {
     int bers_count = replicate_machines(em, *parent, planet, enraged_stats);
     test::expect_eq(bers_count, 1);
     test::expect_eq(parent->resource(), 0);
-    auto replicated_ships =
-        em.ships_on_planet(planet.star_id(), planet.planet_order());
+    auto replicated_ships = em.ships_on_planet(planet.id());
     test::expect_false(replicated_ships.empty());
     const auto* newly_replicated = em.peek_ship(replicated_ships.back());
     test::expect_ne(newly_replicated, nullptr);

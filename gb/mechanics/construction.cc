@@ -39,8 +39,8 @@ validate_sector_build_site(EntityManager& entity_manager, const ShipType what,
     return std::unexpected("You don't own that sector.\n");
   }
   if (what == ShipType::OTYPE_QUARRY) {
-    for (const Ship& s : ShipList::readonly_on_planet(
-             entity_manager, planet.star_id(), planet.planet_order())) {
+    for (const Ship& s :
+         ShipList::readonly_on_planet(entity_manager, planet.id())) {
       if (s.type() == ShipType::OTYPE_QUARRY && s.land_coords() == c) {
         return std::unexpected("There already is a quarry here.\n");
       }

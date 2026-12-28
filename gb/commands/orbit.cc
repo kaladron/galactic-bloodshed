@@ -276,7 +276,7 @@ bool present_orbit_map(CommandArgs args, GameObj& g) {
                                        g.player(), g.god());
       if (opts->show_ships) {
         for (const Ship& s :
-             ShipList::readonly(g.entity_manager, where.snum, where.pnum)) {
+             ShipList::readonly_on_planet(g.entity_manager, p.id())) {
           if (opts->suppress_id != s.number() &&
               !std::holds_alternative<Landed>(s.location()) &&
               is_ship_visible_to(s, viewer, iq)) {

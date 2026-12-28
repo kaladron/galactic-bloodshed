@@ -46,15 +46,13 @@ int main() {
 
   // Save sector
   std::println(std::cout, "Save sector...");
-  bool saved = repo.save_sector(test_sector, test_planet.star_id(),
-                                test_planet.planet_order(), 5, 7);
+  bool saved = repo.save_sector(test_sector, test_planet.id(), 5, 7);
   test::expect_true(saved, "Failed to save sector");
   std::println(std::cout, "  ✓ Sector saved successfully");
 
   // Retrieve sector by location
   std::println(std::cout, "Retrieve sector by location...");
-  auto retrieved =
-      repo.find_sector(test_planet.star_id(), test_planet.planet_order(), 5, 7);
+  auto retrieved = repo.find_sector(test_planet.id(), 5, 7);
   test::expect_true(retrieved.has_value(), "Failed to retrieve sector");
   if (!retrieved) {
     return 1;
@@ -85,16 +83,14 @@ int main() {
   retrieved->set_efficiency_bounded(90);
   retrieved->set_popn_exact(15000);
   retrieved->set_crystals(150);
-  saved = repo.save_sector(*retrieved, test_planet.star_id(),
-                           test_planet.planet_order(), 5, 7);
+  saved = repo.save_sector(*retrieved, test_planet.id(), 5, 7);
   test::expect_true(saved, "Failed to update sector");
   std::println(std::cout, "  ✓ Sector updated successfully");
 
   // Retrieve updated sector
   std::println(std::cout, "Retrieve updated sector...");
-  auto updated = test::require_value(
-      repo.find_sector(test_planet.star_id(), test_planet.planet_order(), 5, 7),
-      "Failed to retrieve updated sector");
+  auto updated = test::require_value(repo.find_sector(test_planet.id(), 5, 7),
+                                     "Failed to retrieve updated sector");
   test::expect_eq(updated.get_eff(), 90);
   test::expect_eq(updated.get_popn(), 15000);
   test::expect_eq(updated.get_crystals(), 150);
@@ -109,8 +105,7 @@ int main() {
       .owner = 1,
       .type = SectorType::SEC_SEA,
   });
-  repo.save_sector(sector2, test_planet.star_id(), test_planet.planet_order(),
-                   3, 4);
+  repo.save_sector(sector2, test_planet.id(), 3, 4);
 
   const Sector sector3 = make_test_sector({
       .coords = {8, 2},
@@ -119,27 +114,23 @@ int main() {
       .owner = 1,
       .type = SectorType::SEC_MOUNT,
   });
-  repo.save_sector(sector3, test_planet.star_id(), test_planet.planet_order(),
-                   8, 2);
+  repo.save_sector(sector3, test_planet.id(), 8, 2);
   std::println(std::cout, "  ✓ Multiple sectors saved");
 
   // Retrieve different sectors
   std::println(std::cout, "Retrieve different sectors...");
-  auto sec2 = test::require_value(repo.find_sector(
-      test_planet.star_id(), test_planet.planet_order(), 3, 4));
+  auto sec2 = test::require_value(repo.find_sector(test_planet.id(), 3, 4));
   test::expect_eq(sec2.get_type(), SectorType::SEC_SEA);
   test::expect_eq(sec2.coords(), Coordinates{3, 4});
 
-  auto sec3 = test::require_value(repo.find_sector(
-      test_planet.star_id(), test_planet.planet_order(), 8, 2));
+  auto sec3 = test::require_value(repo.find_sector(test_planet.id(), 8, 2));
   test::expect_eq(sec3.get_type(), SectorType::SEC_MOUNT);
   test::expect_eq(sec3.coords(), Coordinates{8, 2});
   std::println(std::cout, "  ✓ Different sectors retrieved correctly");
 
   // Find non-existent sector
   std::println(std::cout, "Find non-existent sector...");
-  auto not_found = repo.find_sector(test_planet.star_id(),
-                                    test_planet.planet_order(), 99, 99);
+  auto not_found = repo.find_sector(test_planet.id(), 99, 99);
   test::expect_false(not_found.has_value(),
                      "Should not find non-existent sector");
   std::println(std::cout,
@@ -156,13 +147,11 @@ int main() {
       .owner = 2,  // Different owner
       .type = SectorType::SEC_LAND,
   });
-  repo.save_sector(sector_p2, planet2.star_id(), planet2.planet_order(), 5, 7);
+  repo.save_sector(sector_p2, planet2.id(), 5, 7);
 
   // Both sectors should exist independently
-  auto p1_sec = test::require_value(repo.find_sector(
-      test_planet.star_id(), test_planet.planet_order(), 5, 7));
-  auto p2_sec = test::require_value(
-      repo.find_sector(planet2.star_id(), planet2.planet_order(), 5, 7));
+  auto p1_sec = test::require_value(repo.find_sector(test_planet.id(), 5, 7));
+  auto p2_sec = test::require_value(repo.find_sector(planet2.id(), 5, 7));
   test::expect_eq(p1_sec.get_owner(), 1);
   test::expect_eq(p2_sec.get_owner(), 2);
   std::println(std::cout, "  ✓ Sectors on different planets handled correctly");
@@ -237,8 +226,7 @@ int main() {
 
   // Domain-typed find_sector() after SectorMap partial updates
   std::println(std::cout, "find_sector() after SectorMap partial updates...");
-  const auto loaded_sector =
-      repo.find_sector(test_planet.star_id(), test_planet.planet_order(), 5, 7);
+  const auto loaded_sector = repo.find_sector(test_planet.id(), 5, 7);
   test::expect_true(loaded_sector.has_value());
   if (!loaded_sector) {
     return 1;
@@ -254,11 +242,9 @@ int main() {
   const Sector new_sec(Coordinates{9, 9}, Percentage{95}, Percentage{85},
                        Percentage{30}, 200, 750, 20000, 500, player_t{1},
                        SectorType::SEC_LAND, SectorType::SEC_LAND);
-  test::expect_true(repo.save_sector(new_sec, test_planet.star_id(),
-                                     test_planet.planet_order(), 9, 9));
+  test::expect_true(repo.save_sector(new_sec, test_planet.id(), 9, 9));
 
-  const auto verified =
-      repo.find_sector(test_planet.star_id(), test_planet.planet_order(), 9, 9);
+  const auto verified = repo.find_sector(test_planet.id(), 9, 9);
   test::expect_true(verified.has_value());
   if (!verified) {
     return 1;
@@ -276,32 +262,28 @@ int main() {
   test::expect_eq(verified->get_condition(), new_sec.get_condition());
 
   // Non-existent sector lookup returns std::nullopt
-  const auto missing = repo.find_sector(test_planet.star_id(),
-                                        test_planet.planet_order(), 99, 99);
+  const auto missing = repo.find_sector(test_planet.id(), 99, 99);
   test::expect_false(missing.has_value());
 
   // Verify unowned Sector omits null optional owner and round-trips as
   // std::nullopt
   Sector unowned_sec{};
   unowned_sec.set_coords({0, 0});
-  test::expect_true(repo.save_sector(unowned_sec, test_planet.star_id(),
-                                     test_planet.planet_order(), 0, 0));
+  test::expect_true(repo.save_sector(unowned_sec, test_planet.id(), 0, 0));
   auto unowned_json = test::require_value(store.retrieve_multi(
       "tbl_sector",
       {{"star_id", 5}, {"planet_order", 1}, {"xpos", 0}, {"ypos", 0}}));
   test::expect_false(unowned_json.contains("\"owner\":"));
-  auto reloaded_unowned = test::require_value(repo.find_sector(
-      test_planet.star_id(), test_planet.planet_order(), 0, 0));
+  auto reloaded_unowned =
+      test::require_value(repo.find_sector(test_planet.id(), 0, 0));
   test::expect_eq(reloaded_unowned.owner(), std::nullopt);
 
   // Round-trip via save_sector and find_sector
   const Sector roundtrip(Coordinates{1, 1}, Percentage{42}, Percentage{73},
                          Percentage{0}, 0, 0, 12345, 0, player_t{3},
                          SectorType::SEC_FOREST, SectorType::SEC_SEA);
-  test::expect_true(repo.save_sector(roundtrip, test_planet.star_id(),
-                                     test_planet.planet_order(), 1, 1));
-  const auto retrieved_rt =
-      repo.find_sector(test_planet.star_id(), test_planet.planet_order(), 1, 1);
+  test::expect_true(repo.save_sector(roundtrip, test_planet.id(), 1, 1));
+  const auto retrieved_rt = repo.find_sector(test_planet.id(), 1, 1);
   test::expect_true(retrieved_rt.has_value());
   if (!retrieved_rt) {
     return 1;
@@ -378,19 +360,15 @@ int main() {
       test::expect_ne(pos, std::string::npos);
       bad_json.replace(pos, from.size(), to);
       test::expect_true(store.store_multi("tbl_sector", key, bad_json));
-      test::expect_throws<std::invalid_argument>([&]() {
-        (void)repo.find_sector(test_planet.star_id(),
-                               test_planet.planet_order(), 5, 7);
-      });
+      test::expect_throws<std::invalid_argument>(
+          [&]() { (void)repo.find_sector(test_planet.id(), 5, 7); });
       test::expect_throws<std::invalid_argument>(
           [&]() { (void)repo.load_map(test_planet); });
     }
     test::expect_true(
         store.store_multi("tbl_sector", key, R"({"popn":"bad"})"));
-    test::expect_throws<std::runtime_error>([&]() {
-      (void)repo.find_sector(test_planet.star_id(), test_planet.planet_order(),
-                             5, 7);
-    });
+    test::expect_throws<std::runtime_error>(
+        [&]() { (void)repo.find_sector(test_planet.id(), 5, 7); });
     test::expect_throws<std::runtime_error>(
         [&]() { (void)repo.load_map(test_planet); });
     test::expect_true(store.store_multi("tbl_sector", key, valid_json));
@@ -410,8 +388,7 @@ int main() {
     test::expect_eq(sparse_map.get(4, 4).get_type(), SectorType::SEC_SEA);
 
     const Sector oob_sector = make_test_sector({.coords = {10, 0}});
-    test::expect_true(repo.save_sector(oob_sector, test_planet.star_id(),
-                                       test_planet.planet_order(), 10, 0));
+    test::expect_true(repo.save_sector(oob_sector, test_planet.id(), 10, 0));
     test::expect_throws<std::out_of_range>(
         [&]() { (void)repo.load_map(test_planet); });
     test::expect_true(repo.remove_where(
@@ -423,7 +400,8 @@ int main() {
     test::expect_true(planets.save(max_planet));
     const Sector corner = make_test_sector(
         {.coords = {MAX_X - 1, MAX_Y - 1}, .type = SectorType::SEC_GAS});
-    test::expect_true(repo.save_sector(corner, 10, 4, MAX_X - 1, MAX_Y - 1));
+    test::expect_true(
+        repo.save_sector(corner, PlanetId{10, 4}, MAX_X - 1, MAX_Y - 1));
     const SectorMap max_map = repo.load_map(max_planet);
     test::expect_eq(max_map.dimensions(), Coordinates{MAX_X, MAX_Y});
     test::expect_eq(max_map.num_sectors(), MAX_X * MAX_Y);

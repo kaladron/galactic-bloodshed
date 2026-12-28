@@ -58,20 +58,17 @@ Sector SectorRepository::deserialize(const std::string& json_str) const {
   return SectorPersistence::from_struct(data);
 }
 
-std::optional<Sector> SectorRepository::find_sector(starnum_t star_id,
-                                                    planetnum_t planet_order,
+std::optional<Sector> SectorRepository::find_sector(PlanetId planet,
                                                     Coordinates coords) {
-  return find_multi(sector_keys(star_id, planet_order, coords));
+  return find_multi(sector_keys(planet, coords));
 }
 
-bool SectorRepository::save_sector(const Sector& sector, starnum_t star_id,
-                                   planetnum_t planet_order,
+bool SectorRepository::save_sector(const Sector& sector, PlanetId planet,
                                    Coordinates coords) {
   auto json = serialize(sector);
   if (!json) return false;
 
-  return store.store_multi(table_name,
-                           sector_keys(star_id, planet_order, coords), *json);
+  return store.store_multi(table_name, sector_keys(planet, coords), *json);
 }
 
 SectorMap SectorRepository::load_map(const Planet& planet) {
@@ -91,8 +88,8 @@ bool SectorRepository::save_map(SectorMap& map,
                                 std::flat_set<Coordinates>* out_saved) {
   bool success = true;
   for (const auto [coord, sector] : map.consume_dirty_sectors()) {
-    if (!save_sector(sector, map.star_id(), map.planet_order(), coord.x,
-                     coord.y)) {
+    if (!save_sector(sector, PlanetId{map.star_id(), map.planet_order()},
+                     coord)) {
       success = false;
     } else if (out_saved != nullptr) {
       out_saved->insert(coord);

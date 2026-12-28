@@ -677,8 +677,7 @@ public:
   // Ship spatial query operations
   [[nodiscard]] std::vector<shipnum_t> ships_in_star_system(starnum_t star_id);
   [[nodiscard]] std::vector<shipnum_t> ships_in_star(starnum_t star_id);
-  [[nodiscard]] std::vector<shipnum_t> ships_on_planet(starnum_t star_id,
-                                                       planetnum_t planet_id);
+  [[nodiscard]] std::vector<shipnum_t> ships_on_planet(PlanetId planet_id);
   [[nodiscard]] std::vector<shipnum_t> ships_in_hangar(shipnum_t carrier_id);
   [[nodiscard]] std::vector<shipnum_t> ships_by_owner(player_t owner_id);
   [[nodiscard]] std::vector<shipnum_t> ships_at_scope(ScopeLevel scope);

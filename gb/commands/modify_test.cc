@@ -40,7 +40,7 @@ void test_modify_command_matrix() {
 
   TestCommandMatrix(ctx, GB::commands::modify_cmd)
       .with_invalid_scopes(
-          {Place::universe(), Place::star(1), Place::planet(1, 1)})
+          {Place::universe(), Place::star(1), Place::planet(PlanetId{1, 1})})
       .with_valid_command("modify armor 20")
       .with_invalid_command("modify armor -5")
       .run_matrix(g);

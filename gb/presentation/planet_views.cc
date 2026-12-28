@@ -1282,7 +1282,7 @@ project_sector_grid_view(EntityManager& em, const ScopeContext& viewer,
   // Gate each landed ship on local visual sight (matching ASCII map) while
   // keeping a mortal's own landed ships visible via is_ship_visible_to().
   std::flat_map<Coordinates, std::vector<SectorLandedShipView>> landed_ships;
-  for (const Ship& s : ShipList::readonly_on_planet(em, snum, pnum)) {
+  for (const Ship& s : ShipList::readonly_on_planet(em, PlanetId{snum, pnum})) {
     const auto* landed = std::get_if<Landed>(&s.location());
     if (landed == nullptr) continue;
     if (!viewer.can_see(

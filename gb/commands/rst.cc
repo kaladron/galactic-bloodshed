@@ -239,7 +239,7 @@ void collect_planet_ships(GameObj& g, RstViewModel& vm, player_t,
                           starnum_t snum, planetnum_t pnum,
                           const ReportSet& rep_on) {
   for (const Ship& ship :
-       ShipList::readonly_on_planet(g.entity_manager, snum, pnum)) {
+       ShipList::readonly_on_planet(g.entity_manager, PlanetId{snum, pnum})) {
     collect_ship_report(g, vm, ship, rep_on);
   }
 }

@@ -205,6 +205,15 @@ target_link_libraries(
   gb_mechanics
   PUBLIC gb_entities gb_services)
 
+# Internal Glaze JSON Envelope Helper (keeps Glaze out of gb.presentation's public interface)
+add_library(gb_presentation_json)
+target_sources(
+  gb_presentation_json
+  PUBLIC FILE_SET CXX_MODULES FILES presentation/json_envelope.cppm)
+target_link_libraries(
+  gb_presentation_json
+  PUBLIC gb_glaze glaze::glaze glaze_json_module)
+
 # Standalone Tier-4b Presentation & Protocol Rendering Library (ASCII & Glaze JSON)
 add_library(gb_presentation)
 target_sources(
@@ -231,9 +240,8 @@ target_sources(
           presentation/combat.cc)
 target_link_libraries(
   gb_presentation
-  PUBLIC gb_entities gb_services gb_mechanics gb_glaze glaze::glaze
-         glaze_json_module strong_id_module
-  PRIVATE tabulate_module)
+  PUBLIC gb_entities gb_services gb_mechanics strong_id_module
+  PRIVATE gb_presentation_json tabulate_module)
 
 # Standalone Tier-5 Turn & Segment Simulation Engine Library
 add_library(gb_turn)
@@ -270,8 +278,8 @@ target_sources(
           creator/racegen_engine.cc creator/racegen_session.cc)
 target_link_libraries(
   gb_creator
-  PUBLIC gb_entities gb_services gb_glaze dallib glaze_json_module
-  PRIVATE tabulate_module)
+  PUBLIC gb_entities gb_services dallib
+  PRIVATE gb_glaze glaze_json_module tabulate_module)
 
 # Create session library (Server Layer)
 add_library(session)
@@ -442,7 +450,7 @@ target_sources(
           testing/test_builders.cc)
 target_link_libraries(test_module
   PUBLIC gb_entities gb_services gb_mechanics gb_turn gb_presentation gb_server gb_creator dallib session commands
-  PRIVATE gb_repositories)
+  PRIVATE gb_repositories glaze_json_module)
 
 # Executable targets
 add_executable(makeuniv creator/makeuniv.cc)
@@ -588,7 +596,7 @@ gb_add_test(pledge_test SOURCES commands/pledge_test.cc)
 gb_add_test(post_test SOURCES commands/post_test.cc)
 gb_add_test(power_command_test SOURCES commands/power_test.cc EXTRA_LIBS gb_repositories)
 gb_add_test(power_json_test SOURCES repositories/power_json_test.cc EXTRA_LIBS gb_repositories)
-gb_add_test(presentation_test SOURCES presentation/presentation_test.cc)
+gb_add_test(presentation_test SOURCES presentation/presentation_test.cc EXTRA_LIBS gb_presentation_json glaze_json_module)
 gb_add_test(production_test SOURCES commands/production_test.cc)
 gb_add_test(profile_test SOURCES commands/profile_test.cc)
 gb_add_test(prompt_test SOURCES presentation/prompt_test.cc)

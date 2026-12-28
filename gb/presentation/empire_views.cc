@@ -8,6 +8,7 @@ module gb.presentation.empire_views;
 import gb.entities;
 import gb.services;
 import gb.mechanics;
+import gb.presentation.json;
 import gb.presentation.planet_views;
 import gb.presentation.ship_ops;
 import tabulate;

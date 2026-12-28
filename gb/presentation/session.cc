@@ -7,6 +7,7 @@ module gb.presentation.session;
 
 import gb.entities;
 import gb.services;
+import gb.presentation.json;
 import std;
 
 namespace GB::presentation {

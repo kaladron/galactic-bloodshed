@@ -125,7 +125,7 @@ Galactic Bloodshed uses **C++26 modules** to enforce architectural boundaries. S
 
 - **Tier 5: `gb.presentation`** (Dual-Mode Presentation) - `gb/presentation/presentation.cppm` (`gb_presentation` target)
   - Dual-mode (`UiMode::ASCII` via `std::format`/`tabulate` and `UiMode::JSON` via `glaze`) view models, result renderers, and telegram/news bulletin formatters, re-exporting 8 submodules:
-    - `gb.presentation.core`: `UiMode`, `MessageView`, `ErrorView`, `make_output_message`, `present_to`, `render_json_envelope`, ANSI color/inverse terminal helpers
+    - `gb.presentation.core`: `UiMode`, `MessageView`, `ErrorView`, `make_output_message`, `present_to`, and ANSI color/inverse terminal helpers (Glaze JSON envelope helpers `render_json_envelope` and `render_json_combat_event` live in the internal `gb.presentation.json` module — `gb_presentation_json`, linked `PRIVATE` — so `gb.presentation` exports zero Glaze imports)
     - `gb.presentation.session`: `SessionView`, `PromptViewModel`, and `do_prompt` (canonical single emitter of `"session"` stanzas and ASCII prompts)
     - `gb.presentation.planet_views`: Planetary maps (`map`), orbital maps (`orbit`), surveys, sector analysis, production, routes, and planetary turn bulletins
     - `gb.presentation.navigation`: Navigation reports, course/order results, docking/landing/launching, cargo transfer summaries, and scope changes
@@ -139,7 +139,7 @@ Galactic Bloodshed uses **C++26 modules** to enforce architectural boundaries. S
 
 - **Tier 6: `commands` & `gb.creator`** (Application & Onboarding Layers)
   - **`commands`** (`gb/commands/commands.cppm`): Individual player command implementations authored with declarative `CommandDescriptor`s (`command_spec.cppm`), delegating domain rules to `gb.mechanics` and rendering all output through `g.present(...)` (`gb.presentation`)
-  - **`gb.creator`** (`gb/creator/creator.cppm`): Procedural galaxy generation (`UniverseGenerator`), player registration (`EnrollmentService`), and 1400-point species design (`RacegenEngine`, `RaceArchetype`). `UniverseGenerator` seeds Player 1 as a disembodied Deity at universe scope, while `EnrollmentService` enrolls mortal and guest empires starting at Player 2.
+  - **`gb.creator`** (`gb/creator/creator.cppm`): Procedural galaxy generation (`UniverseGenerator`), player registration (`EnrollmentService`), and 1400-point species design (`RacegenEngine`, `RaceArchetype`). `UniverseGenerator` seeds Player 1 as a disembodied Deity at universe scope, while `EnrollmentService` enrolls mortal and guest empires starting at Player 2. Its public module interface imports no Glaze modules (`glz::meta<RaceEnrollmentSpec>` stays private to `racegen_session.cc`).
 
 - **Tier 7: `gb.server`** (Server & Networking) - `gb/server/server_module.cppm` (`gb_server` target)
   - Asio-backed TCP server (`Server`), client sessions (`Session` with Telnet `IAC`/`TTYPE` terminal negotiation), authentication (`auth`), notifications (`notification`), and startup configuration (`server_config`), including opt-in command logging (`--log-commands`, toggled in memory via the deity `log` command) and plain-text file output (`--log-file`, reopened on `SIGHUP`)

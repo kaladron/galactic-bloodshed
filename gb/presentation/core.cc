@@ -5,6 +5,7 @@
 
 module gb.presentation.core;
 
+import gb.presentation.json;
 import std;
 
 namespace GB::presentation {

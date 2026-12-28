@@ -7,9 +7,8 @@
 module gb.presentation.combat;
 
 import gb.presentation.core;
+import gb.presentation.json;
 import gb.presentation.navigation;
-import glaze.json;
-import gb.repositories.glaze;
 import strong_id;
 import tabulate;
 

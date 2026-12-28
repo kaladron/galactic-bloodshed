@@ -1,16 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /// \file core.cppm
-/// \brief Core presentation dispatch (present_to / render_for_mode) and Glaze
-/// JSON envelope serialization.
+/// \brief Core presentation dispatch (present_to / render_for_mode), message
+/// and error views, and terminal capability helpers.
 
 export module gb.presentation.core;
 
 import strong_id;
-import glaze.json;
 import gb.entities;
 import gb.services;
-import gb.repositories.glaze;
 import std;
 
 export namespace GB::presentation {
@@ -48,34 +46,6 @@ struct ErrorView {
   std::string command;
   std::string message;
 };
-
-/// Wire-protocol JSON envelope wrapping a typed command result, view model, or
-/// asynchronous domain event without copying the payload.
-template <typename T>
-struct JsonEnvelope {
-  std::string_view type;
-  const T* data{nullptr};
-};
-
-/// Glaze serialization options for wire-protocol JSON envelopes, escaping C0
-/// control characters (`0x00`–`0x1F`) to valid RFC 8259 sequences.
-struct JsonEnvelopeOpts : glz::opts {
-  bool escape_control_characters = true;
-};
-
-/// Serializes `data` into a newline-delimited JSON envelope:
-/// `{"type":"<type>","data":<json>}\n`.
-/// Uses a single named return variable (`out`) for guaranteed NRVO.
-template <typename T>
-[[nodiscard]] std::string render_json_envelope(std::string_view type,
-                                               const T& data) {
-  std::string out;
-  const JsonEnvelope<T> envelope{.type = type, .data = &data};
-  if (const auto ec = glz::write<JsonEnvelopeOpts{}>(envelope, out); !ec) {
-    out.push_back('\n');
-  }
-  return out;
-}
 
 [[nodiscard]] inline std::string render_message(const MessageView& vm) {
   return vm.message;

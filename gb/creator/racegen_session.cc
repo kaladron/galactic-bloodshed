@@ -13,6 +13,27 @@ import std;
 
 module gb.creator;
 
+namespace glz {
+
+template <>
+struct meta<GB::creator::RaceEnrollmentSpec> {
+  using T = GB::creator::RaceEnrollmentSpec;
+  static constexpr auto value = object(
+      "name", &T::name, "password", &T::password, "governor_password",
+      &T::governor_password, "address", &T::address, "home_planet_type",
+      &T::home_planet_type, "preferred_sector", &T::preferred_sector,
+      "capital_coords", &T::capital_coords, "target_planet", &T::target_planet,
+      "candidate_stars", &T::candidate_stars, "is_guest", &T::is_guest, "mass",
+      &T::mass, "birthrate", &T::birthrate, "fighters", &T::fighters, "iq",
+      &T::iq, "iq_limit", &T::iq_limit, "metamorph", &T::metamorph, "absorb",
+      &T::absorb, "collective_iq", &T::collective_iq, "pods", &T::pods,
+      "adventurism", &T::adventurism, "number_sexes", &T::number_sexes,
+      "metabolism", &T::metabolism, "fertilize", &T::fertilize,
+      "sector_compatibilities", &T::sector_compatibilities);
+};
+
+}  // namespace glz
+
 namespace GB::creator {
 
 namespace {

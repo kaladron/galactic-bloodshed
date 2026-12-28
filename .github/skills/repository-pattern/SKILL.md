@@ -40,7 +40,7 @@ The repository never opens connections, manages transactions, or executes raw SQ
 
 ## Glaze Meta Specialization
 
-Every persisted struct needs a `glz::meta` specialization in `gb/repositories/glaze_schemas.cppm` (`gb.repositories.glaze`) that lists each serialized field by name. Strings drive the JSON shape:
+Shared and nested Glaze serialization traits live in `gb/repositories/glaze_schemas.cppm` (`gb.repositories.glaze`), while top-level `*_struct` `glz::meta` specializations (and single-repository helpers) live in their corresponding `gb/repositories/*_repository.cc` implementation unit (see `ARCHITECTURE.md`). Strings drive the JSON shape:
 
 ```cpp
 namespace glz {

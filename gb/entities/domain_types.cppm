@@ -1615,10 +1615,11 @@ constexpr void require_in_range(double value, double min_val, double max_val,
 }  // namespace entity_detail
 
 /// Pure aggregate storage record for a planetary destination (`star`,
-/// `planet`).
+/// `planet`). Defaults to `(0, 0)` so omitted JSON fields fail `PlanetTarget`
+/// validation instead of silently selecting `(1, 1)`.
 export struct planet_target_struct {
-  starnum_t star{1};
-  planetnum_t planet{1};
+  starnum_t star{0};
+  planetnum_t planet{0};
 
   [[nodiscard]] constexpr auto
   operator<=>(const planet_target_struct&) const noexcept = default;

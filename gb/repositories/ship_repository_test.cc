@@ -526,6 +526,7 @@ int main() {
     test::expect_true(trans_ship != nullptr);
     test::expect_true(repo.save(*trans_ship));
     auto trans_json = test::require_value(store.retrieve("tbl_ship", 208));
+    test::expect_contains(trans_json, R"("special":{"kind":"transport")");
     test::expect_contains(trans_json, "\"target_ship\":42");
     auto* trans = trans_ship->as<TransporterShip>();
     test::expect_true(trans != nullptr);
@@ -542,7 +543,8 @@ int main() {
     test::expect_true(waste != nullptr);
     test::expect_eq(waste->toxic_level(), 95);
 
-    // Standard ship (STYPE_CRUISER) serializes std::monostate as "special":null
+    // Standard ship (STYPE_CRUISER) serializes std::monostate as
+    // "special":{"kind":"none"}
     ship_struct std_cruiser_data{};
     std_cruiser_data.number = 210;
     std_cruiser_data.owner = 1;
@@ -553,11 +555,31 @@ int main() {
         ShipPersistence::to_struct(*std_cruiser).special));
     test::expect_true(repo.save(*std_cruiser));
     auto raw_json = test::require_value(store.retrieve("tbl_ship", 210));
-    test::expect_contains(raw_json, "\"special\":null");
+    test::expect_contains(raw_json, R"("special":{"kind":"none"})");
     auto loaded_cruiser = repo.find_ship(210);
     test::expect_true(loaded_cruiser != nullptr);
     test::expect_true(std::holds_alternative<std::monostate>(
         ShipPersistence::to_struct(*loaded_cruiser).special));
+    repo.delete_ship(210);
+
+    // Untargeted TransporterShip omits target_ship without mis-decoding as
+    // AimedAtData because SpecialData carries an explicit "kind" tag.
+    ship_struct empty_trans_data{};
+    empty_trans_data.number = 210;
+    empty_trans_data.owner = 1;
+    empty_trans_data.type = ShipType::OTYPE_TRANSDEV;
+    empty_trans_data.special = TransportData{};
+    auto empty_trans = ShipPersistence::from_struct(empty_trans_data);
+    test::expect_true(repo.save(*empty_trans));
+    auto empty_trans_json =
+        test::require_value(store.retrieve("tbl_ship", 210));
+    test::expect_contains(empty_trans_json,
+                          R"("special":{"kind":"transport"})");
+    auto loaded_empty_trans = repo.find_ship(210);
+    test::expect_ne(loaded_empty_trans, nullptr);
+    test::expect_ne(loaded_empty_trans->as<TransporterShip>(), nullptr);
+    test::expect_eq(loaded_empty_trans->as<TransporterShip>()->target_ship(),
+                    std::nullopt);
     repo.delete_ship(210);
 
     // FactoryShip + FactoryBlueprint Glaze schema roundtrip
@@ -570,8 +592,49 @@ int main() {
                                                      nullptr, "Dart");
     test::expect_true(repo.save(*fac_ship));
     auto fac_json = test::require_value(store.retrieve("tbl_ship", 211));
+    test::expect_contains(fac_json, R"("special":{"kind":"factory")");
     test::expect_contains(fac_json, "\"shipclass\":\"Dart\"");
     test::expect_contains(fac_json, "\"has_hyperdrive\":true");
+
+    // Verify explicit "kind" discriminator and full SQLite round-trip across
+    // all 10 SpecialData variants
+    const auto make_tagged = [&](ShipType type, SpecialData special) {
+      ship_struct data{};
+      data.number = 210;
+      data.owner = 1;
+      data.type = type;
+      data.special = std::move(special);
+      return ShipPersistence::from_struct(std::move(data));
+    };
+    for (const auto& [type, special, kind] :
+         std::array<std::tuple<ShipType, SpecialData, std::string_view>, 10>{{
+             {ShipType::STYPE_CRUISER, std::monostate{}, "none"},
+             {ShipType::STYPE_MIRROR, AimedAtData{.intensity = 50}, "aimed_at"},
+             {ShipType::OTYPE_VN, MindData{.progenitor = 1}, "mind"},
+             {ShipType::STYPE_POD, PodData{.decay = 2}, "pod"},
+             {ShipType::STYPE_MISSILE, ImpactData{.scatter = true}, "impact"},
+             {ShipType::STYPE_MINE, TriggerData{.radius = 10}, "trigger"},
+             {ShipType::OTYPE_TERRA, TerraformData{.index = 1}, "terraform"},
+             {ShipType::OTYPE_TRANSDEV, TransportData{.target_ship = 42},
+              "transport"},
+             {ShipType::OTYPE_TOXWC, WasteData{.toxic = 15}, "waste"},
+             {ShipType::OTYPE_FACTORY, FactoryBlueprint{}, "factory"},
+         }}) {
+      auto tagged_ship = make_tagged(type, special);
+      const std::size_t expected_idx =
+          ShipPersistence::to_struct(*tagged_ship).special.index();
+      test::expect_true(repo.save(*tagged_ship));
+      const auto tagged_json =
+          test::require_value(store.retrieve("tbl_ship", 210));
+      test::expect_contains(tagged_json,
+                            std::format(R"("special":{{"kind":"{}")", kind));
+      const auto reloaded_tagged = repo.find_ship(210);
+      test::expect_ne(reloaded_tagged, nullptr);
+      test::expect_eq(
+          ShipPersistence::to_struct(*reloaded_tagged).special.index(),
+          expected_idx);
+      repo.delete_ship(210);
+    }
     auto loaded_fac = repo.find_ship(211);
     test::expect_ne(loaded_fac, nullptr);
     test::expect_ne(loaded_fac->as<FactoryShip>(), nullptr);

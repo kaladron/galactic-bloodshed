@@ -221,32 +221,6 @@ struct meta<TransportData> {
   static constexpr auto value = object("target_ship", &T::target_ship);
 };
 
-struct RawTransportData {
-  std::variant<std::nullptr_t, shipnum_t> target_ship{nullptr};
-};
-
-template <>
-struct meta<RawTransportData> {
-  using T = RawTransportData;
-  static constexpr auto value = object("target_ship", &T::target_ship);
-};
-
-template <>
-struct to<JSON, TransportData> {
-  template <auto Opts>
-  static void op(const TransportData& t, is_context auto&& ctx, auto&& buf,
-                 auto&& ix) {
-    // Always emit "target_ship" (including null) so SpecialData std::variant
-    // deserialization never falls back to matching an empty "{}" as
-    // AimedAtData.
-    RawTransportData raw{};
-    if (t.target_ship) {
-      raw.target_ship = *t.target_ship;
-    }
-    serialize<JSON>::op<Opts>(raw, ctx, buf, ix);
-  }
-};
-
 template <>
 struct meta<WasteData> {
   using T = WasteData;
@@ -266,6 +240,14 @@ struct meta<FactoryBlueprint> {
       &T::primary_battery, "secondary_battery", &T::secondary_battery,
       "build_cost", &T::build_cost, "base_mass", &T::base_mass, "complexity",
       &T::complexity);
+};
+
+template <>
+struct meta<SpecialData> {
+  static constexpr std::string_view tag = "kind";
+  static constexpr auto ids =
+      std::array{"none",    "aimed_at",  "mind",      "pod",   "impact",
+                 "trigger", "terraform", "transport", "waste", "factory"};
 };
 
 template <>
@@ -338,20 +320,16 @@ struct meta<atmospheric_effect_struct> {
   static constexpr auto value = object("kind", &T::kind, "age", &T::age);
 };
 
-// Default-constructible wire DTOs for OrbitalFrame, ShipLocation, and
-// ShipDestination (PlanetId deletes its default constructor; 0 defaults ensure
-// missing JSON fields fail validation instead of fabricating (1, 1)).
-struct RawPlanetId {
-  starnum_t star{0};
-  planetnum_t planet{0};
-};
-
 template <>
-struct meta<RawPlanetId> {
-  using T = RawPlanetId;
+struct meta<planet_target_struct> {
+  using T = planet_target_struct;
   static constexpr auto value = object("star", &T::star, "planet", &T::planet);
 };
 
+// Default-constructible wire DTOs for OrbitalFrame, ShipLocation, and
+// ShipDestination (`PlanetId` deletes its default constructor;
+// `planet_target_struct` defaults to `(0, 0)` so omitted JSON fields fail
+// validation).
 template <>
 struct meta<DeepSpace> {
   static constexpr auto value = object();
@@ -364,7 +342,7 @@ struct meta<InStar> {
 };
 
 struct RawOrbitingPlanet {
-  RawPlanetId planet{};
+  planet_target_struct planet{};
 };
 
 template <>
@@ -396,7 +374,7 @@ struct meta<Moored> {
 };
 
 struct RawLanded {
-  RawPlanetId planet{};
+  planet_target_struct planet{};
   Coordinates sector;
 };
 
@@ -434,7 +412,7 @@ struct meta<StarDestination> {
 };
 
 struct RawPlanetDestination {
-  RawPlanetId planet{};
+  planet_target_struct planet{};
 };
 
 template <>
@@ -458,10 +436,6 @@ struct meta<RawShipDestination> {
   static constexpr auto ids = std::array{"none", "star", "planet", "ship"};
 };
 
-[[nodiscard]] inline RawPlanetId to_raw_planet_id(PlanetId p) noexcept {
-  return {.star = p.star(), .planet = p.planet()};
-}
-
 [[nodiscard]] inline RawOrbitalFrame
 to_raw_orbital_frame(const OrbitalFrame& frame) noexcept {
   return visit_nothrow(
@@ -469,7 +443,7 @@ to_raw_orbital_frame(const OrbitalFrame& frame) noexcept {
           [](const DeepSpace& d) -> RawOrbitalFrame { return d; },
           [](const InStar& s) -> RawOrbitalFrame { return s; },
           [](const OrbitingPlanet& p) -> RawOrbitalFrame {
-            return RawOrbitingPlanet{to_raw_planet_id(p.planet)};
+            return RawOrbitingPlanet{p.planet.to_struct()};
           },
       },
       frame);
@@ -481,8 +455,7 @@ from_raw_orbital_frame(const RawOrbitalFrame& frame) {
                         [](const DeepSpace& d) -> OrbitalFrame { return d; },
                         [](const InStar& s) -> OrbitalFrame { return s; },
                         [](const RawOrbitingPlanet& p) -> OrbitalFrame {
-                          return OrbitingPlanet{
-                              PlanetId{p.planet.star, p.planet.planet}};
+                          return OrbitingPlanet{PlanetId{p.planet}};
                         },
                     },
                     frame);
@@ -519,17 +492,16 @@ struct from<JSON, ShipLocation> {
     RawShipLocation raw{};
     parse<JSON>::op<Opts>(raw, ctx, it, end);
     if (bool(ctx.error)) return;
-    out = std::visit(
-        overloaded{
-            [](const Spaceborne& s) -> ShipLocation { return s; },
-            [](const Moored& m) -> ShipLocation { return m; },
-            [](const RawLanded& l) -> ShipLocation {
-              return Landed{.planet = PlanetId{l.planet.star, l.planet.planet},
-                            .sector = l.sector};
-            },
-            [](const Berthed& b) -> ShipLocation { return b; },
-        },
-        raw);
+    out = std::visit(overloaded{
+                         [](const Spaceborne& s) -> ShipLocation { return s; },
+                         [](const Moored& m) -> ShipLocation { return m; },
+                         [](const RawLanded& l) -> ShipLocation {
+                           return Landed{.planet = PlanetId{l.planet},
+                                         .sector = l.sector};
+                         },
+                         [](const Berthed& b) -> ShipLocation { return b; },
+                     },
+                     raw);
   }
 };
 
@@ -543,7 +515,7 @@ struct to<JSON, ShipLocation> {
             [](const Spaceborne& s) -> RawShipLocation { return s; },
             [](const Moored& m) -> RawShipLocation { return m; },
             [](const Landed& l) -> RawShipLocation {
-              return RawLanded{.planet = to_raw_planet_id(l.planet),
+              return RawLanded{.planet = l.planet.to_struct(),
                                .sector = l.sector};
             },
             [](const Berthed& b) -> RawShipLocation { return b; },
@@ -566,8 +538,7 @@ struct from<JSON, ShipDestination> {
             [](const NoDestination& n) -> ShipDestination { return n; },
             [](const StarDestination& s) -> ShipDestination { return s; },
             [](const RawPlanetDestination& p) -> ShipDestination {
-              return PlanetDestination{
-                  PlanetId{p.planet.star, p.planet.planet}};
+              return PlanetDestination{PlanetId{p.planet}};
             },
             [](const ShipTarget& t) -> ShipDestination { return t; },
         },
@@ -585,7 +556,7 @@ struct to<JSON, ShipDestination> {
             [](const NoDestination& n) -> RawShipDestination { return n; },
             [](const StarDestination& s) -> RawShipDestination { return s; },
             [](const PlanetDestination& p) -> RawShipDestination {
-              return RawPlanetDestination{to_raw_planet_id(p.planet)};
+              return RawPlanetDestination{p.planet.to_struct()};
             },
             [](const ShipTarget& t) -> RawShipDestination { return t; },
         },

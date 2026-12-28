@@ -117,7 +117,7 @@ The application/command layer must always go through `EntityManager`, never the 
 ## Checklist
 
 - [ ] Struct definition in the appropriate `gb/entities/*.cppm`
-- [ ] `glz::meta<Foo>` specialization in `gb/repositories/glaze_schemas.cppm` listing every persisted field
+- [ ] `glz::meta<Foo>` specialization in the corresponding `gb/repositories/*_repository.cc` (or `gb/repositories/glaze_schemas.cppm` for shared/nested types) listing every persisted field
 - [ ] Repository in `gb/repositories/` exposing `save` / `find` / `all` (and any composite-key methods)
 - [ ] `CREATE TABLE` registered in `gb/dal/schema.cc::initialize_schema`
 - [ ] `EntityManager` exposes `peek_foo` / `with_foo` / `mutate_foo` (or service methods for non-cached entities)

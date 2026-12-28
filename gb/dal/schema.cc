@@ -107,7 +107,7 @@ void initialize_schema(Database& db) {
     ) STORED,
     dest_planet INT GENERATED ALWAYS AS (json_extract(data, '$.destination.planet.planet')) STORED,
     dest_ship INT GENERATED ALWAYS AS (json_extract(data, '$.destination.ship')) STORED,
-    alive INT GENERATED ALWAYS AS (json_extract(data, '$.alive')) STORED CHECK (alive = 1),
+    alive INT NOT NULL GENERATED ALWAYS AS (json_extract(data, '$.alive')) STORED CHECK (alive = 1),
     protect_ship INT GENERATED ALWAYS AS (json_extract(data, '$.protect.ship')) STORED,
     aimed_shipno INT GENERATED ALWAYS AS (json_extract(data, '$.special.shipno')) STORED,
     aimed_snum INT GENERATED ALWAYS AS (json_extract(data, '$.special.snum')) STORED,

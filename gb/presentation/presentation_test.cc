@@ -1470,6 +1470,7 @@ void test_canonical_ship_view_projectors() {
   test::expect_contains(json_ship, R"("location":)");
   test::expect_contains(json_ship, R"("internal":)");
   test::expect_contains(json_ship, R"("factory":)");
+  test::expect_contains(json_ship, R"("special":{"kind":"factory")");
 
   const std::string json_deleted =
       GB::presentation::render_json_ship_view(deleted_view);

@@ -88,6 +88,18 @@ int main() {
   commod_repo.delete_commod(wide_id);
   test::expect_false(commod_repo.find_by_id(wide_id).has_value());
 
+  // planet_target_struct defaults to (0, 0) so omitted JSON fields fail fast
+  // instead of fabricating (1, 1).
+  static_assert(planet_target_struct{}.star == starnum_t{0});
+  static_assert(planet_target_struct{}.planet == planetnum_t{0});
+  test::expect_throws<std::invalid_argument>(
+      [] { (void)PlanetTarget{planet_target_struct{}}; });
+  test::expect_throws<std::invalid_argument>(
+      [] { (void)PlanetTarget{planet_target_struct{.star = starnum_t{1}}}; });
+  test::expect_throws<std::invalid_argument>([] {
+    (void)PlanetTarget{planet_target_struct{.planet = planetnum_t{1}}};
+  });
+
   // Database connection will be cleaned up automatically by Sql destructor
 
   std::println(std::cout, "Commod SQLite JSON storage test passed!");

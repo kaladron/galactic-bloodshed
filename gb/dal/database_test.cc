@@ -457,9 +457,12 @@ int main() {
           "tbl_ship", 1,
           R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"}},"destination":{"kind":"none"},"alive":0})");
     });
-    // Missing or unknown location/destination kind rejected
+    // Missing or unknown location/destination kind or missing/null alive
+    // rejected
     for (
         std::string_view bad_json : {
+            R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"}},"destination":{"kind":"none"}})",
+            R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"}},"destination":{"kind":"none"},"alive":null})",
             R"({"owner":1,"destination":{"kind":"none"},"alive":1})",
             R"({"owner":1,"location":{"kind":"bogus"},"destination":{"kind":"none"},"alive":1})",
             R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"}},"alive":1})",

@@ -17,7 +17,8 @@ namespace GB::commands {
 
 namespace {
 
-void notify_combat_shot(GameObj& g, starnum_t star_id, Recipient recipient,
+void notify_combat_shot(GameObj& g, starnum_t star_id,
+                        std::optional<Recipient> recipient,
                         const ShipShotResult& shot) {
   const std::string short_buf = GB::presentation::render_ship_shot_short(shot);
   const std::string long_buf = GB::presentation::render_ship_shot_long(shot);
@@ -26,8 +27,10 @@ void notify_combat_shot(GameObj& g, starnum_t star_id, Recipient recipient,
   }
   notify_star(g.session_registry, g.entity_manager, g.player(), g.governor(),
               star_id, short_buf);
-  warn_player(g.session_registry, g.entity_manager, recipient.player,
-              recipient.governor, long_buf);
+  if (recipient) {
+    warn_player(g.session_registry, g.entity_manager, recipient->player,
+                recipient->governor, long_buf);
+  }
 }
 
 }  // namespace
@@ -47,7 +50,7 @@ void notify_reactor_overload(EntityManager& em,
 }
 
 void notify_ship_combat_exchange(GameObj& g, const ShipCombatExchange& df,
-                                 Recipient other) {
+                                 std::optional<Recipient> other) {
   if (df.primary_overload) {
     notify_reactor_overload(g.entity_manager, *df.primary_overload);
   }

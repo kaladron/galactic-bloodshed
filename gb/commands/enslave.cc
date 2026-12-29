@@ -72,10 +72,12 @@ bool enslave(CommandArgs args, GameObj& g) {
   for (const Ship& s2 :
        ShipList::readonly_on_planet(g.entity_manager, *planet_id)) {
     if (s2.alive() && s2.active()) {
-      if (p_ref.sectors_owned_by(s2.owner()) && s2.owner() != Playernum) {
-        defense_strength += s2.destruct();
-      } else if (s2.owner() == Playernum) {
-        attack_strength += s2.destruct();
+      if (const auto owner = s2.owner()) {
+        if (p_ref.sectors_owned_by(*owner) && *owner != Playernum) {
+          defense_strength += s2.destruct();
+        } else if (*owner == Playernum) {
+          attack_strength += s2.destruct();
+        }
       }
     }
   }

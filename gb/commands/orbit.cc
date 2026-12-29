@@ -167,7 +167,7 @@ build_ship_entry(const GameObj& g, EntityManager& em, const Place& where,
       .coords = coords,
       .mirror_heading = mirror_heading,
       .symbol = ship.type_letter(),
-      .standout = (ship.owner() == r.governor(g.governor()).toggle.highlight),
+      .standout = ship.is_owned_by(r.governor(g.governor()).toggle.highlight),
       .shipno = ship.number(),
   };
 }

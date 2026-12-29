@@ -27,12 +27,13 @@ void collect_captured_ships(EntityManager& em, const Ship& ship,
   for (auto ship_handle : ShipList::in_carrier(em, ship.number())) {
     Ship& s = *ship_handle;
     /* make sure he gets all of the ships landed on it */
-    em.transfer_ship_ownership(s, ship.commander());
+    const Recipient cmd = ship.require_commander("collect_captured_ships");
+    em.transfer_ship_ownership(s, cmd);
     collect_captured_ships(em, s, out); /* recursive call */
     out.push_back(CapturedShipEvent{
         .ship_number = s.number(),
         .ship_display = std::format("{}", s),
-        .new_owner = s.commander(),
+        .new_owner = cmd,
     });
   }
 }
@@ -89,7 +90,8 @@ void domass(Ship& ship, EntityManager& entity_manager) {
 
 void doown(Ship& ship, EntityManager& entity_manager) {
   for (auto nested_ship : ShipList::in_carrier(entity_manager, ship.number())) {
-    entity_manager.transfer_ship_ownership(*nested_ship, ship.commander());
+    entity_manager.transfer_ship_ownership(*nested_ship,
+                                           ship.require_commander("doown"));
     doown(*nested_ship, entity_manager); /* recursive call */
   }
 }
@@ -214,22 +216,25 @@ bool do_merchant(EntityManager& em, Ship& s, Planet& p, std::string& telegram) {
   if (!channel) {
     return false;
   }
-  const player_t owner = s.owner();
-  const auto route_opt = p.colony(owner).find_route(*channel);
+  const auto owner = s.owner();
+  if (!owner) {
+    return false;
+  }
+  const auto route_opt = p.colony(*owner).find_route(*channel);
   if (!route_opt || !route_opt->active()) {
     return false;
   }
   const ShippingRoute route = *route_opt;
   const auto& smap = *em.peek_sectormap(p.id());
   const auto& sect = smap.get(route.landing_coords());
-  if (sect.get_owner() != 0 && sect.get_owner() != owner) {
+  if (sect.get_owner() != 0 && sect.get_owner() != *owner) {
     return false;
   }
 
   if (!merchant_land_ship(em, s, p, route.landing_coords(), telegram)) {
     return true;
   }
-  auto& colony = p.ensure_colony(owner);
+  auto& colony = p.ensure_colony(*owner);
   merchant_load_cargo(s, colony, route.load(), telegram);
   merchant_unload_cargo(s, colony, route.unload(), telegram);
   merchant_launch_to_next_stop(em, s, p, route, telegram);
@@ -344,10 +349,12 @@ void execute_hyperdrive_jump(EntityManager& em, Ship& s, bool is_update,
   const double fuse = compute_hyperjump_fuel(s, dist);
   if (s.fuel() < fuse) {
     if (send_messages) {
-      push_telegram(em, s.owner(), s.governor(),
-                    std::format("{} at system {} does not have {:.1f}f to do "
-                                "hyperspace jump.",
-                                s, prin_ship_orbits(em, s), fuse));
+      if (const auto cmd = s.commander()) {
+        push_telegram(em, cmd->player, cmd->governor,
+                      std::format("{} at system {} does not have {:.1f}f to do "
+                                  "hyperspace jump.",
+                                  s, prin_ship_orbits(em, s), fuse));
+      }
     }
     s.disengage_hyperdrive();
     return;
@@ -363,8 +370,11 @@ void execute_hyperdrive_jump(EntityManager& em, Ship& s, bool is_update,
   s.set_planet_defense(false);
   s.complete_hyperjump();
   if (send_messages) {
-    push_telegram(em, s.owner(), s.governor(),
-                  std::format("{} arrived at {}.", s, prin_ship_orbits(em, s)));
+    if (const auto cmd = s.commander()) {
+      push_telegram(
+          em, cmd->player, cmd->governor,
+          std::format("{} arrived at {}.", s, prin_ship_orbits(em, s)));
+    }
   }
 }
 
@@ -380,8 +390,10 @@ void handle_sublight_out_of_fuel(EntityManager& em, Ship& s,
   msg_OOF(em, s);
   if (unberthed_frame(s.location()) == OrbitalFrame{DeepSpace{}} &&
       is_expendable_or_probe_ship(s)) {
-    push_telegram(em, s.owner(), s.governor(),
-                  std::format("{} has been lost in deep space.", s));
+    if (const auto cmd = s.commander()) {
+      push_telegram(em, cmd->player, cmd->governor,
+                    std::format("{} has been lost in deep space.", s));
+    }
     kill_ship(em, s.owner(), s);
   }
 }
@@ -507,8 +519,10 @@ needs_interstellar_approach(const Ship& s,
 
 void explore_arrived_star(EntityManager& em, const Ship& s,
                           starnum_t deststar) {
+  const auto cmd = s.commander();
+  if (!cmd) return;
   em.mutate_star(deststar, [&](Star& dst_star) {
-    record_player_presence(dst_star, nullptr, s.commander());
+    record_player_presence(dst_star, nullptr, *cmd);
   });
 }
 
@@ -525,8 +539,11 @@ void handle_star_arrival(EntityManager& em, Ship& s, starnum_t deststar,
     explore_arrived_star(em, s, deststar);
   }
   if (send_messages && s.type() != ShipType::OTYPE_VN) {
-    push_telegram(em, s.owner(), s.governor(),
-                  std::format("{} arrived at {}.", s, prin_ship_orbits(em, s)));
+    if (const auto cmd = s.commander()) {
+      push_telegram(
+          em, cmd->player, cmd->governor,
+          std::format("{} arrived at {}.", s, prin_ship_orbits(em, s)));
+    }
   }
   if (std::holds_alternative<StarDestination>(s.destination())) {
     s.clear_destination();
@@ -534,10 +551,11 @@ void handle_star_arrival(EntityManager& em, Ship& s, starnum_t deststar,
 }
 
 void explore_arrived_planet(EntityManager& em, const Ship& s, PlanetId dest) {
+  const auto cmd = s.commander();
+  if (!cmd) return;
   em.mutate_star(dest.star(), [&](Star& dst_star) {
-    em.mutate_planet(dest, [&](Planet& p) {
-      record_player_presence(dst_star, &p, s.commander());
-    });
+    em.mutate_planet(
+        dest, [&](Planet& p) { record_player_presence(dst_star, &p, *cmd); });
   });
 }
 
@@ -578,7 +596,9 @@ void handle_planet_arrival(EntityManager& em, Ship& s, PlanetId dest,
     telegram += "\nEnslavement of the planet is now possible.";
   }
   if (send_messages && s.type() != ShipType::OTYPE_VN) {
-    push_telegram(em, s.owner(), s.governor(), telegram);
+    if (const auto cmd = s.commander()) {
+      push_telegram(em, cmd->player, cmd->governor, telegram);
+    }
   }
 }
 
@@ -657,9 +677,12 @@ void execute_destination_step(EntityManager& em, Ship& s, double fuse,
     s.clear_destination();
     s.set_evade(false);
     if (send_messages) {
-      push_telegram(em, s.owner(), s.governor(),
-                    std::format("{} at {} lost sight of destination ship #{}.",
-                                s, prin_ship_orbits(em, s), lost_dest));
+      if (const auto cmd = s.commander()) {
+        push_telegram(
+            em, cmd->player, cmd->governor,
+            std::format("{} at {} lost sight of destination ship #{}.", s,
+                        prin_ship_orbits(em, s), lost_dest));
+      }
     }
     return;
   }
@@ -729,9 +752,11 @@ void moveship(EntityManager& em, Ship& s, bool is_update, bool send_messages,
  *  code segments; so that code isn't duplicated.
  */
 void msg_OOF(EntityManager& em, const Ship& s) {
+  const auto cmd = s.commander();
+  if (!cmd) return;
   std::string telegram =
       std::format("{} is out of fuel at {}.", s, prin_ship_orbits(em, s));
-  push_telegram(em, s.owner(), s.governor(), telegram);
+  push_telegram(em, cmd->player, cmd->governor, telegram);
 }
 
 /* followable: returns 1 iff s1 can follow s2 */
@@ -740,12 +765,16 @@ bool followable(EntityManager& em, const Ship& s1, const Ship& s2) {
       std::holds_alternative<Berthed>(s2.location()))
     return false;
 
-  const double range = FOLLOW_RANGE_MULTIPLIER * gun_range(s1.tech());
-
-  const auto* r = em.peek_race(s2.owner());
   /* You can follow your own ships, your allies' ships, or nearby ships */
-  return (s1.owner() == s2.owner()) || r->is_allied_with(s1.owner()) ||
-         (s1.coordinates().distance_to(s2.coordinates()) <= range);
+  if (same_owner(s1, s2)) return true;
+  if (const auto s1_owner = s1.owner()) {
+    if (const auto s2_owner = s2.owner();
+        s2_owner && em.peek_race(*s2_owner)->is_allied_with(*s1_owner)) {
+      return true;
+    }
+  }
+  const double range = FOLLOW_RANGE_MULTIPLIER * gun_range(s1.tech());
+  return s1.coordinates().distance_to(s2.coordinates()) <= range;
 }
 
 namespace {
@@ -1262,9 +1291,8 @@ validate_ship_docking(EntityManager& em, const Ship& s, player_t player,
               ShipDockingTarget{
                   .host_id = host_id,
                   .target_ship_display = std::format("{}", s2),
-                  .foreign_owner = (s2.owner() != player)
-                                       ? std::optional<player_t>{s2.owner()}
-                                       : std::nullopt,
+                  .foreign_owner =
+                      !s2.is_owned_by(player) ? s2.owner() : std::nullopt,
               },
       };
     });
@@ -1383,8 +1411,8 @@ execute_ship_to_ship_cargo_transfer(EntityManager& em, Ship& s,
     }
     s2_delta = s2.mass() - old_s2_mass;
     result.target_ship_display = std::format("{}", s2);
-    result.target = s2.commander();
-    result.notify_target_owner = (s2.owner() != s.owner());
+    result.target = s2.require_commander("execute_ship_to_ship_cargo_transfer");
+    result.notify_target_owner = !same_owner(s2, s);
   });
   em.propagate_carried_mass_delta(s, s.mass() - old_s_mass);
   em.propagate_carried_mass_delta(*em.peek_ship(target_no), s2_delta);
@@ -1432,8 +1460,8 @@ execute_transporter_transfer(EntityManager& em, TransporterShip& s,
     TransporterTransferResult res{
         .sender_ship_display = std::format("{}", static_cast<const Ship&>(s)),
         .receiver_ship_display = std::format("{}", s2),
-        .receiver = s2.commander(),
-        .notify_receiver = (s2.owner() != s.owner()),
+        .receiver = s2.require_commander("execute_transporter_transfer"),
+        .notify_receiver = !same_owner(s2, s),
         .is_metamorph = is_metamorph,
     };
 
@@ -1452,7 +1480,7 @@ execute_transporter_transfer(EntityManager& em, TransporterShip& s,
     try_beam(ShipCargoType::Resource, s.resource(), 0.0);
     try_beam(ShipCargoType::Fuel, s.fuel_units(), 0.0);
     try_beam(ShipCargoType::Destruct, s.destruct(), 0.0);
-    if (s2.owner() == s.owner()) {
+    if (same_owner(s2, s)) {
       try_beam(ShipCargoType::Crew, s.popn(), race_mass);
       try_beam(ShipCargoType::Troops, s.troops(), race_mass);
     }
@@ -1894,7 +1922,8 @@ void resolve_planetary_defense_fire(
       strength = defender->defense_strength();
       if (strength <= 0) continue;
     }
-    if (!alien_race.is_at_war_with(s.owner())) continue;
+    const auto ship_owner = s.owner();
+    if (!ship_owner || !alien_race.is_at_war_with(*ship_owner)) continue;
 
     if (auto p2s_opt = shoot_planet_to_ship(em, alien_race, s, strength)) {
       salvos.push_back(PlanetaryDefenseSalvo{

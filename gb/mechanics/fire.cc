@@ -14,13 +14,15 @@ bool is_hostile_planet_defense(EntityManager& entity_manager,
   if (candidate.type() != ShipType::OTYPE_PLANDEF || !candidate.alive() ||
       !candidate.active() || !candidate.on() ||
       !std::holds_alternative<Landed>(candidate.location()) ||
-      candidate.owner() == attacker) {
+      candidate.is_owned_by(attacker)) {
     return false;
   }
   if (attacker > 0) {
+    const player_t candidate_owner =
+        candidate.require_owner("is_hostile_planet_defense");
     const auto& attacker_race = *entity_manager.peek_race(attacker);
-    const auto& owner_race = *entity_manager.peek_race(candidate.owner());
-    if (attacker_race.is_allied_with(candidate.owner()) &&
+    const auto& owner_race = *entity_manager.peek_race(candidate_owner);
+    if (attacker_race.is_allied_with(candidate_owner) &&
         owner_race.is_allied_with(attacker)) {
       return false;
     }
@@ -67,7 +69,7 @@ check_overload(EntityManager& entity_manager, Ship& ship, int cew,
     const auto frame = unberthed_frame(ship.location());
     return ReactorOverloadEvent{
         .outcome = outcome,
-        .owner = ship.commander(),
+        .owner = ship.require_commander("check_overload"),
         .scope = frame ? frame_scope(*frame) : ScopeLevel::LEVEL_SHIP,
         .star_id = enclosing_star(entity_manager.effective_ship_orbit(ship))
                        .value_or(starnum_t{0}),
@@ -125,7 +127,7 @@ execute_escort_shot(EntityManager& em, Ship& escort, Ship& shooter_ship) {
       check_overload(em, escort, 0, escort.check_retal_strength());
   if (overload) {
     return EscortRetaliationEvent{
-        .escort = escort.commander(),
+        .escort = escort.require_commander("execute_escort_shot"),
         .overload = overload,
     };
   }
@@ -135,7 +137,7 @@ execute_escort_shot(EntityManager& em, Ship& escort, Ship& shooter_ship) {
   }
   escort.consume_weapon_resources(strength);
   return EscortRetaliationEvent{
-      .escort = escort.commander(),
+      .escort = escort.require_commander("execute_escort_shot"),
       .shot = shot,
   };
 }
@@ -271,7 +273,7 @@ execute_ship_attack(EntityManager& em, Ship& from, shipnum_t target_id,
   const int cew_range_flag = is_cew ? 1 : 0;
   em.with_ship(target_id, [&](const Ship& to_peek) {
     result.exchange = ShipCombatExchange{
-        .shooter = from.commander(),
+        .shooter = from.require_commander("execute_ship_attack"),
         .target = to_peek.commander(),
         .star_id = from.orbited_star().value_or(0),
     };
@@ -510,7 +512,7 @@ execute_defensive_fire(EntityManager& em, Ship& attacker, Ship& defender) {
   }
 
   ShipCombatExchange exchange{
-      .shooter = defender.commander(),
+      .shooter = defender.require_commander("execute_defensive_fire"),
       .target = attacker.commander(),
       .star_id = defender.orbited_star().value_or(0),
   };

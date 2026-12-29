@@ -136,11 +136,13 @@ int main() {
     kill_ship(em, 1, *pod_handle);
     test::expect_eq(em.peek_race(2)->morale(), m2_before);
 
-    auto unowned = TestShipBuilder(ShipType::STYPE_SHUTTLE)
-                       .owned_by(0)
+    auto unowned = TestShipBuilder(ShipType::OTYPE_VN)
+                       .unowned()
                        .with_build_cost(50)
                        .build_in_memory();
-    apply_ship_kill_morale(em, 0, *unowned);
+    apply_ship_kill_morale(em, std::nullopt, *unowned);
+    test::expect_throws<std::invalid_argument>(
+        [&] { apply_ship_kill_morale(em, player_t{0}, *unowned); });
 
     auto scuttle_handle = TestShipBuilder(em, ShipType::STYPE_SHUTTLE)
                               .owned_by(2)

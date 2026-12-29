@@ -263,20 +263,21 @@ void ShipTacticalItem::populate_header(TacticalReportEntry& entry, GameObj& g,
 
 bool is_valid_ship_target(const Ship& s, const GameObj& g,
                           const TacticalContext& ctx, const Race& race) {
-  if (ctx.filter_player.has_value() && s.owner() != *ctx.filter_player) {
+  if (ctx.filter_player.has_value() && !s.is_owned_by(*ctx.filter_player)) {
     return false;
   }
   if (!ctx.shiplist.empty() && !listed(s.type(), ctx.shiplist)) {
     return false;
   }
-  if (!g.god() && s.owner() == g.player() &&
+  if (!g.god() && s.is_owned_by(g.player()) &&
       s.is_authorized_for(g.governor())) {
     return false;
   }
   if (!is_ship_visible_to(s, g.scope_context(), true)) {
     return false;
   }
-  if (ctx.enemies_only && race.is_allied_with(s.owner())) {
+  if (const auto owner = s.owner();
+      ctx.enemies_only && owner && race.is_allied_with(*owner)) {
     return false;
   }
   return true;
@@ -311,9 +312,11 @@ ShipTacticalItem::build_target_entry(GameObj& g, TacticalContext& ctx,
     prob = quadratic_hit_odds(prob);
   }
 
-  const char relation_indicator = race.is_at_war_with(s.owner())   ? '-'
-                                  : race.is_allied_with(s.owner()) ? '+'
-                                                                   : ' ';
+  const auto owner = s.owner();
+  const char relation_indicator = !owner                        ? ' '
+                                  : race.is_at_war_with(*owner) ? '-'
+                                  : race.is_allied_with(*owner) ? '+'
+                                                                : ' ';
   std::optional<Coordinates> landed_coords{std::nullopt};
   if (const auto* landed = std::get_if<Landed>(&s.location())) {
     landed_coords = landed->sector;

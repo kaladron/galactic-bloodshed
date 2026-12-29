@@ -1535,6 +1535,56 @@ void test_deleted_ship_delta_and_governor_visibility() {
   test::expect_contains(GB::presentation::render_json_ship_view(deity_view),
                         R"("governor":2)");
 
+  // Unowned autonomous ship omits both owner and governor even for Deity
+  const auto unowned_vn_id = TestShipBuilder(ctx.em, ShipType::OTYPE_VN)
+                                 .unowned()
+                                 .in_star_orbit(1)
+                                 .build();
+  const auto vn_deity_view =
+      test::require_value(GB::presentation::project_ship_view(
+          ctx.em, deity, *ctx.em.peek_ship(unowned_vn_id)));
+  test::expect_eq(vn_deity_view.owner, std::nullopt);
+  test::expect_eq(vn_deity_view.governor, std::nullopt);
+  const std::string vn_json =
+      GB::presentation::render_json_ship_view(vn_deity_view);
+  test::expect_not_contains(vn_json, R"("owner")");
+  test::expect_not_contains(vn_json, R"("governor")");
+  test::expect_contains(GB::presentation::render_berserker_bombard_news(
+                            {.ship_number = shipnum_t{7},
+                             .ship_letter = 'V',
+                             .ship_name = "0",
+                             .attacker = std::nullopt,
+                             .star_name = "Sol",
+                             .planet_name = "Earth"}),
+                        "V7 0 [auto] bombards Sol/Earth");
+  const GB::presentation::TacticalViewModel unowned_tac{
+      .entries = {{
+          .ship_header =
+              GB::presentation::TacticalShipHeader{.number = shipnum_t{1},
+                                                   .type_letter = 'C',
+                                                   .active = true,
+                                                   .name = "Cruiser"},
+          .targets = {{
+              .ship =
+                  GB::presentation::TacticalShipTargetRow{
+                      .number = shipnum_t{7},
+                      .relation_indicator = ' ',
+                      .owner = std::nullopt,
+                      .governor = governor_t{1},
+                      .type_letter = 'V',
+                      .name = "0",
+                      .active = true,
+                  },
+          }},
+      }},
+  };
+  const std::string tac_out = GB::presentation::render_tactical(unowned_tac);
+  test::expect_contains(tac_out, "auto");
+  test::expect_not_contains(tac_out, "auto,1");
+  test::expect_not_contains(tac_out, "1,1");
+  // Verify invariants hold with an unowned autonomous ship present.
+  ctx.verify_universe_invariants();
+
   // Deleted-ship JSON deltas across scope, sight, mine, carrier, and ownership
   const auto foreign_star_unseen =
       TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)

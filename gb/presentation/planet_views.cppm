@@ -139,7 +139,7 @@ struct PlanetView {
 struct SectorLandedShipView {
   shipnum_t id{0};
   char type_letter{' '};
-  player_t owner{0};
+  std::optional<player_t> owner{std::nullopt};
 };
 
 /// Detailed survey data of a sector.

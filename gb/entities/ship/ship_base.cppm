@@ -207,20 +207,41 @@ public:
     return true;
   }
 
-  [[nodiscard]] player_t owner() const noexcept {
+  [[nodiscard]] std::optional<player_t> owner() const noexcept {
     return data_.owner;
+  }
+  /// \brief Returns the owning player ID (`>= 1`), throwing `std::logic_error`
+  /// if the ship is an unowned autonomous hull.
+  [[nodiscard]] player_t require_owner(std::string_view operation) const {
+    if (!data_.owner.has_value()) {
+      throw std::logic_error(std::format("{} requires an owned ship (#{})",
+                                         operation, data_.number));
+    }
+    return *data_.owner;
   }
   /// \brief Returns true when the ship is owned by `player` (`>= 1`).
   [[nodiscard]] bool is_owned_by(player_t player) const noexcept {
-    return data_.owner > 0 && data_.owner == player;
+    return data_.owner.has_value() && *data_.owner == player;
   }
 
   [[nodiscard]] governor_t governor() const noexcept {
     return data_.governor;
   }
-  /// \brief Returns the ship's `(owner, governor)` recipient pair.
-  [[nodiscard]] Recipient commander() const noexcept {
-    return Recipient{.player = data_.owner, .governor = data_.governor};
+  /// \brief Returns the ship's `(owner, governor)` recipient pair, or
+  /// `std::nullopt` for unowned autonomous ships.
+  [[nodiscard]] std::optional<Recipient> commander() const noexcept {
+    if (!data_.owner.has_value()) {
+      return std::nullopt;
+    }
+    return Recipient{.player = *data_.owner, .governor = data_.governor};
+  }
+  /// \brief Returns the ship's `(owner, governor)` recipient pair, throwing
+  /// `std::logic_error` if the ship is an unowned autonomous hull.
+  [[nodiscard]] Recipient require_commander(std::string_view operation) const {
+    return Recipient{
+        .player = require_owner(operation),
+        .governor = data_.governor,
+    };
   }
   /// \brief Atomically assigns the ship's `(owner, governor)` pair (`>= 1`).
   ///
@@ -233,7 +254,12 @@ public:
     data_.governor = commander.governor;
   }
   /// \brief Assigns the ship's controlling governor (`>= 1`).
-  bool set_governor(governor_t gov) noexcept {
+  ///
+  /// Throws `std::logic_error` if the ship is unowned.
+  bool set_governor(governor_t gov) {
+    if (!data_.owner.has_value()) {
+      throw std::logic_error("Cannot assign governor to an unowned ship");
+    }
     if (gov < 1) return false;
     data_.governor = gov;
     return true;
@@ -2525,7 +2551,7 @@ export double tele_range(ShipType tech_level, double base_range);
 ///
 /// Two unowned ships are not treated as having the same owner.
 export [[nodiscard]] bool same_owner(const Ship& a, const Ship& b) noexcept {
-  return a.owner() > 0 && a.owner() == b.owner();
+  return a.owner().has_value() && a.owner() == b.owner();
 }
 
 export template <std::derived_from<Ship> T>
@@ -2535,11 +2561,19 @@ struct std::formatter<T> {
   }
 
   auto format(const T& s, auto& ctx) const {
-    if (s.name().empty()) {
-      return std::format_to(ctx.out(), "{}{} [{}]", s.type_letter(), s.number(),
-                            s.owner());
+    if (const auto owner = s.owner()) {
+      if (s.name().empty()) {
+        return std::format_to(ctx.out(), "{}{} [{}]", s.type_letter(),
+                              s.number(), *owner);
+      }
+      return std::format_to(ctx.out(), "{}{} {} [{}]", s.type_letter(),
+                            s.number(), s.name(), *owner);
     }
-    return std::format_to(ctx.out(), "{}{} {} [{}]", s.type_letter(),
-                          s.number(), s.name(), s.owner());
+    if (s.name().empty()) {
+      return std::format_to(ctx.out(), "{}{} [auto]", s.type_letter(),
+                            s.number());
+    }
+    return std::format_to(ctx.out(), "{}{} {} [auto]", s.type_letter(),
+                          s.number(), s.name());
   }
 };

@@ -26,7 +26,8 @@ advance_ground_vehicle(Ship& ship, const Planet& planet,
     return std::unexpected(outcome.error());
   }
   if (outcome->out_of_orders) {
-    push_telegram(entity_manager, ship.owner(), ship.governor(),
+    const Recipient cmd = ship.require_commander("advance_ground_vehicle");
+    push_telegram(entity_manager, cmd.player, cmd.governor,
                   std::format("{0} is out of orders at {1}.", ship,
                               prin_ship_orbits(entity_manager, ship)));
   }
@@ -69,17 +70,18 @@ execute_terraforming(Ship& ship, Planet& planet, SectorMap& smap,
   }
 
   auto& s = smap.get(ship.land_coords());
-  const auto& race = *entity_manager.peek_race(ship.owner());
+  const Recipient cmd = ship.require_commander("execute_terraforming");
+  const auto& race = *entity_manager.peek_race(cmd.player);
 
   if (s.get_condition() == race.likesbest()) {
-    push_telegram(entity_manager, ship.owner(), ship.governor(),
+    push_telegram(entity_manager, cmd.player, cmd.governor,
                   std::format(" T{} is full of zealots!!!", ship.number()));
     return std::unexpected(GroundActionError::SectorAlreadyOptimal);
   }
 
   if (s.get_condition() == SectorType::SEC_GAS) {
     push_telegram(
-        entity_manager, ship.owner(), ship.governor(),
+        entity_manager, cmd.player, cmd.governor,
         std::format(" T{} is trying to terraform gas.", ship.number()));
     return std::unexpected(GroundActionError::IncompatibleSector);
   }
@@ -120,12 +122,13 @@ execute_plowing(Ship& ship, Planet& planet, SectorMap& smap,
   }
 
   auto& s = smap.get(ship.land_coords());
-  const auto& race = *entity_manager.peek_race(ship.owner());
+  const Recipient cmd = ship.require_commander("execute_plowing");
+  const auto& race = *entity_manager.peek_race(cmd.player);
   if (!race.tolerates_sector(s)) {
     return std::unexpected(GroundActionError::IncompatibleSector);
   }
   if (s.get_fert() >= 100) {
-    push_telegram(entity_manager, ship.owner(), ship.governor(),
+    push_telegram(entity_manager, cmd.player, cmd.governor,
                   std::format(" K{} is full of zealots!!!", ship.number()));
     return std::unexpected(GroundActionError::SectorAlreadyOptimal);
   }
@@ -134,7 +137,7 @@ execute_plowing(Ship& ship, Planet& planet, SectorMap& smap,
       round_rand(10.0 * ship.hull_efficiency() * ship.crew_ratio());
   s.adjust_fertility(adjust);
   if (s.get_fert() >= 100) {
-    push_telegram(entity_manager, ship.owner(), ship.governor(),
+    push_telegram(entity_manager, cmd.player, cmd.governor,
                   std::format(" K{} is full of zealots!!!", ship.number()));
   }
   ship.consume_fuel(FUEL_COST_PLOW);
@@ -146,15 +149,16 @@ void process_plow_turn(EntityManager& entity_manager, Ship& ship,
                        Planet& planet, SectorMap& smap) {
   auto plow_res = execute_plowing(ship, planet, smap, entity_manager);
   if (!plow_res) {
+    const Recipient cmd = ship.require_commander("process_plow_turn");
     if (plow_res.error() == GroundActionError::NotLanded) {
-      push_telegram(entity_manager, ship.owner(), ship.governor(),
+      push_telegram(entity_manager, cmd.player, cmd.governor,
                     std::format("K{} is not landed.", ship.number()));
     } else if (plow_res.error() == GroundActionError::NotSwitchedOn) {
-      push_telegram(entity_manager, ship.owner(), ship.governor(),
+      push_telegram(entity_manager, cmd.player, cmd.governor,
                     std::format("K{} is not switched on.", ship.number()));
     } else if (plow_res.error() == GroundActionError::NoCrew) {
       push_telegram(
-          entity_manager, ship.owner(), ship.governor(),
+          entity_manager, cmd.player, cmd.governor,
           std::format("K{} does not have workers aboard.", ship.number()));
     }
   }
@@ -173,7 +177,8 @@ upgrade_sector_dome(EntityManager& entity_manager, Ship& ship,
 
   auto& s = smap.get(ship.land_coords());
   if (s.get_eff() >= 100) {
-    push_telegram(entity_manager, ship.owner(), ship.governor(),
+    const Recipient cmd = ship.require_commander("upgrade_sector_dome");
+    push_telegram(entity_manager, cmd.player, cmd.governor,
                   std::format(" Y{} is full of zealots!!!", ship.number()));
     return std::unexpected(GroundActionError::SectorAlreadyOptimal);
   }
@@ -188,19 +193,20 @@ void process_dome_turn(EntityManager& entity_manager, Ship& ship,
                        SectorMap& smap) {
   auto dome_res = upgrade_sector_dome(entity_manager, ship, smap);
   if (!dome_res) {
+    const Recipient cmd = ship.require_commander("process_dome_turn");
     if (dome_res.error() == GroundActionError::InsufficientResources) {
       push_telegram(
-          entity_manager, ship.owner(), ship.governor(),
+          entity_manager, cmd.player, cmd.governor,
           std::format("Y{} does not have enough resources.", ship.number()));
     } else if (dome_res.error() == GroundActionError::NotLanded) {
-      push_telegram(entity_manager, ship.owner(), ship.governor(),
+      push_telegram(entity_manager, cmd.player, cmd.governor,
                     std::format("Y{} is not landed.", ship.number()));
     } else if (dome_res.error() == GroundActionError::NotSwitchedOn) {
-      push_telegram(entity_manager, ship.owner(), ship.governor(),
+      push_telegram(entity_manager, cmd.player, cmd.governor,
                     std::format("Y{} is not switched on.", ship.number()));
     } else if (dome_res.error() == GroundActionError::NoCrew) {
       push_telegram(
-          entity_manager, ship.owner(), ship.governor(),
+          entity_manager, cmd.player, cmd.governor,
           std::format("Y{} does not have workers aboard.", ship.number()));
     }
   }
@@ -225,10 +231,11 @@ strip_mine_quarry(Ship& ship, Planet& planet, SectorMap& smap,
   auto& s = smap.get(ship.land_coords());
   /* nuke the sector */
   s.devastate();
-  const auto& race = *entity_manager.peek_race(ship.owner());
+  const player_t owner = ship.require_owner("strip_mine_quarry");
+  const auto& race = *entity_manager.peek_race(owner);
 
   const int prod = round_rand(race.metabolism() * ship.crew_ratio());
-  stats.record_production(ship.owner(), {.resources = prod});
+  stats.record_production(owner, {.resources = prod});
   const int tox = uniform_rand(0, uniform_rand(0, prod));
   planet.adjust_toxicity(tox);
   s.adjust_fertility(-prod);
@@ -249,31 +256,33 @@ void process_quarry_turn(EntityManager& entity_manager, Ship& ship,
       buf = std::format("q{} does not have workers aboard.", ship.number());
     }
     if (!buf.empty()) {
-      push_telegram(entity_manager, ship.owner(), ship.governor(), buf);
+      const Recipient cmd = ship.require_commander("process_quarry_turn");
+      push_telegram(entity_manager, cmd.player, cmd.governor, buf);
     }
   }
 }
 
 void process_weapon_plant_turn(EntityManager& entity_manager, Ship& ship,
                                TurnStats& stats) {
+  const Recipient cmd = ship.require_commander("process_weapon_plant_turn");
   if (!std::holds_alternative<Landed>(ship.location())) {
-    push_telegram(entity_manager, ship.owner(), ship.governor(),
+    push_telegram(entity_manager, cmd.player, cmd.governor,
                   std::format("W{} is not landed.", ship.number()));
     return;
   }
   if (ship.resource() < RES_COST_WPLANT) {
     push_telegram(
-        entity_manager, ship.owner(), ship.governor(),
+        entity_manager, cmd.player, cmd.governor,
         std::format("W{} does not have enough resources.", ship.number()));
     return;
   }
   if (!ship.has_fuel(FUEL_COST_WPLANT)) {
-    push_telegram(entity_manager, ship.owner(), ship.governor(),
+    push_telegram(entity_manager, cmd.player, cmd.governor,
                   std::format("W{} does not have enough fuel.", ship.number()));
     return;
   }
 
-  stats.record_production(ship.owner(),
+  stats.record_production(cmd.player,
                           {.destruct = do_weapon_plant(ship, entity_manager)});
 }
 
@@ -284,7 +293,8 @@ bool execute_berserker_bombardment(EntityManager& entity_manager, Ship& ship,
     return false;
   }
 
-  const auto& race = *entity_manager.peek_race(ship.owner());
+  const auto& race = *entity_manager.peek_race(
+      ship.require_owner("execute_berserker_bombardment"));
 
   int destroyed = berserker_bombard(entity_manager, ship, planet, race);
   if (destroyed == 0) {

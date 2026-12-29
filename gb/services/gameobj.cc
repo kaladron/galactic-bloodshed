@@ -71,7 +71,7 @@ std::expected<void, CommandableError> validate_commandable(const Ship& ship,
                                                            governor_t governor,
                                                            bool god) noexcept {
   if (!god) {
-    if (ship.owner() != player) {
+    if (!ship.is_owned_by(player)) {
       return std::unexpected(CommandableError::NotOwner);
     }
     if (!ship.is_authorized_for(governor)) {
@@ -311,7 +311,7 @@ void GameObj::set_default_scope(const Race::gov& gov) {
 bool GameObj::is_valid_ship_scope(const Ship& ship) const noexcept {
   if (!ship.alive()) return false;
   if (god_) return true;
-  return ship.owner() == player_;
+  return ship.is_owned_by(player_);
 }
 
 void GameObj::sync_celestial_coords_from_ship(const Ship& root) noexcept {
@@ -387,7 +387,7 @@ ShipScopeStatus GameObj::reconcile_ship_scope_internal() {
     reconcile_celestial_scope();
     return ShipScopeStatus::ShipMissing;
   }
-  if (!god_ && ship->owner() != player_) {
+  if (!god_ && !ship->is_owned_by(player_)) {
     step_up_from_ship_scope();
     reconcile_celestial_scope();
     return ShipScopeStatus::NotOwned;

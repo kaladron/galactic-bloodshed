@@ -69,10 +69,14 @@ void check_star_and_race_invariants(
         violations.push_back(
             std::format("Race '{}' references missing or dead Gov_ship #{}",
                         race.name(), *gov_ship_id));
-      } else if (it->second->owner() != race.player_id()) {
+      } else if (!it->second->is_owned_by(race.player_id())) {
+        const auto owner = it->second->owner();
+        const std::string owner_str =
+            owner ? std::format("player {}", owner->value)
+                  : std::string{"no one"};
         violations.push_back(std::format(
-            "Race '{}' references foreign Gov_ship #{} (owned by player {})",
-            race.name(), *gov_ship_id, it->second->owner().value));
+            "Race '{}' references foreign Gov_ship #{} (owned by {})",
+            race.name(), *gov_ship_id, owner_str));
       }
     }
   }
@@ -196,8 +200,10 @@ void check_star_inhabitation_invariants(
     }
   }
   for (const auto [_, ship] : live_ships) {
-    if (const auto star = enclosing_star(em.effective_ship_orbit(*ship))) {
-      expected[*star].insert(ship->owner());
+    if (const auto owner = ship->owner()) {
+      if (const auto star = enclosing_star(em.effective_ship_orbit(*ship))) {
+        expected[*star].insert(*owner);
+      }
     }
   }
   for (const Star& star : StarList::readonly(em)) {
@@ -226,15 +232,20 @@ void check_single_ship_invariants(
         std::format("Ship #{} failed polymorphic validate_invariants(): {}",
                     ship.number(), ex.what()));
   }
-  if (ship.owner().value < 1) {
-    violations.push_back(
-        std::format("Ship #{} has invalid owner 0", ship.number()));
+  if (const auto owner = ship.owner(); !owner.has_value()) {
+    if (!is_autonomous_ship_type(ship.type())) {
+      violations.push_back(
+          std::format("Non-autonomous ship #{} has no owner", ship.number()));
+    }
+  } else if (owner->value < 1) {
+    violations.push_back(std::format("Ship #{} has invalid owner {}",
+                                     ship.number(), owner->value));
   } else {
     try {
-      (void)em.peek_race(ship.owner());
+      (void)em.peek_race(*owner);
     } catch (const EntityNotFoundError&) {
       violations.push_back(std::format("Ship #{} has non-existent owner {}",
-                                       ship.number(), ship.owner().value));
+                                       ship.number(), owner->value));
     }
   }
   if (const auto* landed = std::get_if<Landed>(&ship.location())) {

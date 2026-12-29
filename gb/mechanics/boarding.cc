@@ -137,7 +137,8 @@ void finalize_boarding_ownership_and_morale(EntityManager& em, Ship& s,
 
   if (defender_wiped_out && both_ships_alive) {
     s.moor_together(s2);
-    em.transfer_ship_ownership(s2, s.commander());
+    em.transfer_ship_ownership(
+        s2, s.require_commander("finalize_boarding_ownership_and_morale"));
     add_ship_boarders(s2, what, report.surviving_boarders, race.mass());
     if (report.defender_civ_casualties + report.defender_mil_casualties > 0) {
       race.adjust_morale(alien, s2.capture_morale_value());
@@ -171,14 +172,16 @@ resolve_boarding_combat(EntityManager& em, Ship& s, Ship& s2,
                         double fuel) {
   BoardingOutcomeReport report{};
   report.what = what;
-  const player_t attacker_player = s.owner();
+  const player_t attacker_player = s.require_owner("resolve_boarding_combat");
+  const Recipient defender_cmd =
+      s2.require_commander("resolve_boarding_combat");
 
   bool unmoor_failed = false;
   em.mutate_race(attacker_player, [&](Race& race) {
-    em.mutate_race(s2.owner(), [&](Race& alien) {
+    em.mutate_race(defender_cmd.player, [&](Race& alien) {
       report.surviving_boarders =
           compute_boarders(s, s2, what, requested_boarders);
-      report.old_defender = s2.commander();
+      report.old_defender = defender_cmd;
       const auto frame = unberthed_frame(s.location());
       report.scope = frame ? frame_scope(*frame) : ScopeLevel::LEVEL_SHIP;
       report.star_id = (frame ? enclosing_star(*frame) : std::nullopt)
@@ -270,7 +273,7 @@ std::optional<AssaultError> validate_assault_attacker(const Ship& s,
 std::optional<AssaultError>
 validate_assault_target(const Ship& s, const Ship& s2, PopulationType what,
                         std::optional<population_t> requested_boarders) {
-  if (!s2.alive() || s2.owner() == 0) {
+  if (!s2.alive() || !s2.owner().has_value()) {
     return AssaultError{
         .reason = AssaultErrorReason::TargetNotFound,
         .abort_loop = true,
@@ -617,7 +620,8 @@ execute_landed_ship_boarding(EntityManager& em, shipnum_t target_shipno,
       throw std::logic_error(
           "execute_landed_ship_boarding requires a planet-located ship");
     }
-    const Recipient old_defender = ship.commander();
+    const Recipient old_defender =
+        ship.require_commander("execute_landed_ship_boarding");
     const auto& alien = *em.peek_race(old_defender.player);
     const auto& star = *em.peek_star(planet_id->star());
 
@@ -675,7 +679,7 @@ validate_capture_ship(EntityManager& em, PlanetId planet_id,
     return std::unexpected(
         CaptureError{.reason = CaptureErrorReason::ShipNotFound});
   }
-  if (ship_peek->owner() == player) {
+  if (ship_peek->is_owned_by(player)) {
     return std::unexpected(
         CaptureError{.reason = CaptureErrorReason::AlreadyOwned});
   }
@@ -694,7 +698,8 @@ validate_capture_ship(EntityManager& em, PlanetId planet_id,
         CaptureError{.reason = CaptureErrorReason::ShipNotFound});
   }
 
-  if (ship_peek->type() == ShipType::OTYPE_VN) {
+  if (!ship_peek->owner().has_value() ||
+      ship_peek->type() == ShipType::OTYPE_VN) {
     return std::unexpected(
         CaptureError{.reason = CaptureErrorReason::CannotCaptureVonNeumann});
   }

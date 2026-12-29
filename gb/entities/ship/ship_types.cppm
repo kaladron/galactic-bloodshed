@@ -809,8 +809,9 @@ export struct HyperDriveData {
 
 // POD struct containing all Ship data fields for serialization
 export struct ship_struct {
-  shipnum_t number{0};     ///< Ship's unique identification number
-  player_t owner{0};       ///< Owner player ID
+  shipnum_t number{0};  ///< Ship's unique identification number
+  std::optional<player_t> owner{
+      std::nullopt};       ///< Owner player ID (nullopt for autonomous ships)
   governor_t governor{1};  ///< Governor controlling the ship
   std::string name;        ///< Name of ship (optional)
   std::string shipclass;   ///< Ship class designated by player

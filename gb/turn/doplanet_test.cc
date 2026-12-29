@@ -3137,7 +3137,8 @@ void test_moveplanet_and_ground_mcdc() {
     s.set_shipclass("24");
     s.as<TerraformerShip>()->set_index(0);
     test::expect_true(advance_ground_vehicle(s, planet, ctx.em).has_value());
-    const auto teles = ctx.em.get_telegrams(s.owner(), s.governor());
+    const auto teles =
+        ctx.em.get_telegrams(test::require_value(s.owner()), s.governor());
     test::expect_false(teles.empty());
     test::expect_contains(teles.back().message, "is out of orders at");
     test::expect_false(teles.back().message.contains('%'));

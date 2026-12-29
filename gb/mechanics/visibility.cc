@@ -187,7 +187,7 @@ bool has_system_sight(EntityManager& em, const starnum_t snum,
                       const player_t player, const bool god) {
   if (god) return true;
   for (const Ship& s : ShipList::readonly(em, snum)) {
-    if (s.owner() == player && s.has_sight()) return true;
+    if (s.is_owned_by(player) && s.has_sight()) return true;
   }
   return false;
 }
@@ -196,7 +196,7 @@ bool has_planet_sight(EntityManager& em, const PlanetId planet,
                       const player_t player, const bool god) {
   if (god) return true;
   for (const Ship& s : ShipList::readonly_on_planet(em, planet)) {
-    if (s.owner() == player && s.has_sight()) return true;
+    if (s.is_owned_by(player) && s.has_sight()) return true;
   }
   return false;
 }

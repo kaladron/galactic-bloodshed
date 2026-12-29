@@ -26,7 +26,8 @@ void do_repair(Ship& ship, EntityManager& entity_manager) {
 }
 
 void do_habitat(Ship& ship, EntityManager& entity_manager) {
-  const auto& race = *entity_manager.peek_race(ship.owner());
+  const auto& race =
+      *entity_manager.peek_race(ship.require_owner("do_habitat"));
   const double old_hab_mass = ship.mass();
 
   /* In v5.0+ Habitats make resources out of fuel */
@@ -105,19 +106,20 @@ void do_pod(SporePodShip& ship, EntityManager& entity_manager) {
               return;
             }
 
+            const Recipient cmd = ship.require_commander("do_pod");
             auto i = star.get_random_planet_index();
             const std::optional<std::string> colonized =
-                (i > 0 && infect_planet(ship.owner(), PlanetId{in_star.star, i},
+                (i > 0 && infect_planet(cmd.player, PlanetId{in_star.star, i},
                                         entity_manager))
                     ? std::optional{star.get_planet_name(i)}
                     : std::nullopt;
             push_telegram(
-                entity_manager, ship.owner(), ship.governor(),
+                entity_manager, cmd.player, cmd.governor,
                 GB::presentation::render_spore_pod_explosion(
                     {.pod_display = std::format("{}", ship),
                      .orbit_path = prin_ship_orbits(entity_manager, ship),
                      .colonized_planet_name = colonized}));
-            kill_ship(entity_manager, ship.owner(), ship);
+            kill_ship(entity_manager, cmd.player, ship);
           },
           [&](const OrbitingPlanet&) {
             const auto& state = *entity_manager.peek_server_state();
@@ -125,11 +127,12 @@ void do_pod(SporePodShip& ship, EntityManager& entity_manager) {
               return;
             }
 
-            push_telegram(entity_manager, ship.owner(), ship.governor(),
+            const Recipient cmd = ship.require_commander("do_pod");
+            push_telegram(entity_manager, cmd.player, cmd.governor,
                           GB::presentation::render_spore_pod_decay(
                               std::format("{}", ship),
                               prin_ship_orbits(entity_manager, ship)));
-            kill_ship(entity_manager, ship.owner(), ship);
+            kill_ship(entity_manager, cmd.player, ship);
           },
           [](const DeepSpace&) {
             // Doesn't apply in deep space
@@ -170,13 +173,17 @@ void do_mirror(SpaceMirrorShip& ship, EntityManager& entity_manager,
                  .target_display = std::format("{}", target),
                  .damage_applied = dmg_res.damage_applied,
                  .destroyed = dmg_res.destroyed});
+        const Recipient mirror_cmd = ship.require_commander("do_mirror");
         if (dmg_res.destroyed) {
-          kill_ship(entity_manager, ship.owner(), target);
+          kill_ship(entity_manager, mirror_cmd.player, target);
         }
-        push_telegram(entity_manager, target.owner(), target.governor(),
-                      telegram);
-        if (target.commander() != ship.commander()) {
-          push_telegram(entity_manager, ship.owner(), ship.governor(),
+        const auto target_cmd = target.commander();
+        if (target_cmd) {
+          push_telegram(entity_manager, target_cmd->player,
+                        target_cmd->governor, telegram);
+        }
+        if (target_cmd != mirror_cmd) {
+          push_telegram(entity_manager, mirror_cmd.player, mirror_cmd.governor,
                         telegram);
         }
       });
@@ -212,7 +219,7 @@ void do_mirror(SpaceMirrorShip& ship, EntityManager& entity_manager,
 
 void do_god(Ship& ship, EntityManager& entity_manager) {
   /* gods have infinite power.... heh heh heh */
-  const auto& race = *entity_manager.peek_race(ship.owner());
+  const auto& race = *entity_manager.peek_race(ship.require_owner("do_god"));
   if (race.god()) {
     const double old_mass = ship.mass();
     ship.recharge_divine_supplies();
@@ -239,7 +246,7 @@ void do_ap(Ship& ship, EntityManager& entity_manager) {
     ship.power_off();
     return;
   }
-  const auto& race = *entity_manager.peek_race(ship.owner());
+  const auto& race = *entity_manager.peek_race(ship.require_owner("do_ap"));
   entity_manager.mutate_planet(landed->planet, [&](Planet& p) {
     p.shift_atmosphere_toward(race.conditions(),
                               ap_planet_factor(p) * ship.crew_ratio());
@@ -283,15 +290,17 @@ bool process_ship_supernova(Ship& ship, const Star& star,
 void synchronize_docked_carrier_ownership(Ship& ship, EntityManager& em) {
   if (auto carrier_num = ship.carrier_id()) {
     const auto& carrier = *em.peek_ship(*carrier_num);
-    if (ship.owner() != carrier.owner()) {
-      em.transfer_ship_ownership(ship, carrier.commander());
+    if (const auto carrier_cmd = carrier.commander();
+        carrier_cmd && !same_owner(ship, carrier)) {
+      em.transfer_ship_ownership(ship, *carrier_cmd);
     }
   }
 }
 
 void update_ship_inhabited_and_exploration(const Ship& ship,
                                            EntityManager& em) {
-  if (!ship.is_exploration_capable()) {
+  const auto cmd = ship.commander();
+  if (!ship.is_exploration_capable() || !cmd) {
     return;
   }
 
@@ -299,13 +308,13 @@ void update_ship_inhabited_and_exploration(const Ship& ship,
                  [](const DeepSpace&) {},
                  [&](const InStar& in_star) {
                    em.mutate_star(in_star.star, [&](Star& star) {
-                     record_player_presence(star, nullptr, ship.commander());
+                     record_player_presence(star, nullptr, *cmd);
                    });
                  },
                  [&](const OrbitingPlanet& orbiting) {
                    em.mutate_star(orbiting.planet.star(), [&](Star& star) {
                      em.mutate_planet(orbiting.planet, [&](Planet& planet) {
-                       record_player_presence(star, &planet, ship.commander());
+                       record_player_presence(star, &planet, *cmd);
                      });
                    });
                  },
@@ -315,8 +324,12 @@ void update_ship_inhabited_and_exploration(const Ship& ship,
 
 void accumulate_ship_power_stats(const Ship& ship, EntityManager& em,
                                  TurnStats& stats, bool update) {
+  const auto owner = ship.owner();
+  if (!owner) {
+    return;
+  }
   if (update) {
-    auto& pwr = stats.mutable_power_stats(ship.owner());
+    auto& pwr = stats.mutable_power_stats(*owner);
     pwr.increment_ships_owned();
     pwr.add_resource(ship.resource());
     pwr.add_fuel(ship.fuel_units());
@@ -326,8 +339,8 @@ void accumulate_ship_power_stats(const Ship& ship, EntityManager& em,
   }
 
   if (const auto star = enclosing_star(em.effective_ship_orbit(ship))) {
-    stats.add_star_ships(*star, ship.owner(), 1);
-    stats.add_star_popn(*star, ship.owner(), ship.popn());
+    stats.add_star_ships(*star, *owner, 1);
+    stats.add_star_popn(*star, *owner, ship.popn());
   }
 }
 
@@ -394,12 +407,12 @@ void dispatch_ship_subsystems(Ship& ship, bool update,
 
 void doship(Ship& ship, bool update, EntityManager& entity_manager,
             TurnStats& stats) {
-  const Race* owner_race =
-      (ship.owner() > 0) ? entity_manager.peek_race(ship.owner()) : nullptr;
+  const auto owner = ship.owner();
+  const Race* owner_race = owner ? entity_manager.peek_race(*owner) : nullptr;
   const double old_mass = ship.mass();
   if (!ship.prepare_for_flight(update, owner_race ? owner_race->mass() : 1.0)) {
     if (!ship.alive()) {
-      kill_ship(entity_manager, ship.owner(), ship);
+      kill_ship(entity_manager, owner, ship);
     }
     return;
   }
@@ -409,7 +422,9 @@ void doship(Ship& ship, bool update, EntityManager& entity_manager,
     return;
   }
 
-  ship.sync_factory_technology(*owner_race);
+  if (owner_race != nullptr) {
+    ship.sync_factory_technology(*owner_race);
+  }
 
   if (ship.active()) {
     moveship(entity_manager, ship, update, true, false);
@@ -438,7 +453,9 @@ bool intercept_missile_by_pdn(Ship& missile, EntityManager& entity_manager) {
       ShipList::readonly_on_planet(entity_manager, *planet_id);
 
   for (const Ship& s : scoped_ships) {
-    if (is_hostile_planet_defense(entity_manager, s, missile.owner())) {
+    if (is_hostile_planet_defense(
+            entity_manager, s,
+            missile.require_owner("intercept_missile_by_pdn"))) {
       /* attack the PDN instead */
       missile.set_coordinates(s.coordinates());
       missile.set_ship_destination(s.number());
@@ -468,9 +485,11 @@ void execute_missile_planet_strike(Ship& missile,
       if (auto result_opt = shoot_ship_to_planet(
               entity_manager, missile, p, missile.destruct_power(), bomb_coords,
               smap, false, guntype_t::HEAVY)) {
-        push_telegram(entity_manager, missile.owner(), missile.governor(),
+        const Recipient missile_cmd =
+            missile.require_commander("execute_missile_planet_strike");
+        push_telegram(entity_manager, missile_cmd.player, missile_cmd.governor,
                       GB::presentation::render_bombard_long(*result_opt));
-        kill_ship(entity_manager, missile.owner(), missile);
+        kill_ship(entity_manager, missile_cmd.player, missile);
         const std::string orbit_path =
             prin_ship_orbits(entity_manager, missile);
         const std::string sectors_destroyed_msg =
@@ -479,7 +498,7 @@ void execute_missile_planet_strike(Ship& missile,
         const auto& star = *entity_manager.peek_star(planet_id->star());
         for (const Race& race : RaceList::readonly(entity_manager)) {
           if (p.sectors_owned_by(race.player_id()) &&
-              race.player_id() != missile.owner()) {
+              race.player_id() != missile_cmd.player) {
             push_telegram(entity_manager, race.player_id(),
                           star.governor(race.player_id()),
                           sectors_destroyed_msg);
@@ -515,10 +534,14 @@ void execute_missile_ship_strike(Ship& missile, EntityManager& entity_manager) {
             GB::presentation::render_ship_shot_short(*s2sresult);
         const std::string long_buf =
             GB::presentation::render_ship_shot_long(*s2sresult);
-        push_telegram(entity_manager, missile.owner(), missile.governor(),
+        const Recipient missile_cmd =
+            missile.require_commander("execute_missile_ship_strike");
+        push_telegram(entity_manager, missile_cmd.player, missile_cmd.governor,
                       long_buf);
-        push_telegram(entity_manager, target.owner(), target.governor(),
-                      long_buf);
+        if (const auto target_cmd = target.commander()) {
+          push_telegram(entity_manager, target_cmd->player,
+                        target_cmd->governor, long_buf);
+        }
         post(entity_manager, short_buf, NewsType::COMBAT);
       }
       kill_ship(entity_manager, missile.owner(), missile);
@@ -549,7 +572,8 @@ void doabm(Ship& ship, EntityManager& entity_manager) {
 
   if (const auto* landed = std::get_if<Landed>(&ship.location())) {
     const auto& planet = *entity_manager.peek_planet(landed->planet);
-    const auto& owner_race = *entity_manager.peek_race(ship.owner());
+    const Recipient abm_cmd = ship.require_commander("doabm");
+    const auto& owner_race = *entity_manager.peek_race(abm_cmd.player);
 
     // 1. Identify threat missiles and mines in orbit
     std::vector<shipnum_t> threats;
@@ -559,12 +583,13 @@ void doabm(Ship& ship, EntityManager& entity_manager) {
           target.type() != ShipType::STYPE_MINE) {
         continue;
       }
-      if (target.owner() == ship.owner()) continue;
+      if (same_owner(target, ship)) continue;
 
       // Check alliance status
-      const auto& target_race = *entity_manager.peek_race(target.owner());
-      if (owner_race.is_allied_with(target.owner()) &&
-          target_race.is_allied_with(ship.owner())) {
+      const player_t target_owner = target.require_owner("doabm");
+      const auto& target_race = *entity_manager.peek_race(target_owner);
+      if (owner_race.is_allied_with(target_owner) &&
+          target_race.is_allied_with(abm_cmd.player)) {
         /* mutually allied missiles don't get shot up */
         continue;
       }
@@ -591,9 +616,10 @@ void doabm(Ship& ship, EntityManager& entity_manager) {
               GB::presentation::render_ship_shot_short(*s2sresult);
           const std::string long_buf =
               GB::presentation::render_ship_shot_long(*s2sresult);
-          push_telegram(entity_manager, ship.owner(), ship.governor(),
+          push_telegram(entity_manager, abm_cmd.player, abm_cmd.governor,
                         long_buf);
-          push_telegram(entity_manager, target.owner(), target.governor(),
+          const Recipient target_cmd = target.require_commander("doabm");
+          push_telegram(entity_manager, target_cmd.player, target_cmd.governor,
                         long_buf);
           post(entity_manager, short_buf, NewsType::COMBAT);
         }
@@ -607,6 +633,7 @@ resource_t do_weapon_plant(Ship& ship, EntityManager& entity_manager,
   if (max_output <= 0) {
     return 0;
   }
-  const auto& race = *entity_manager.peek_race(ship.owner());
+  const auto& race =
+      *entity_manager.peek_race(ship.require_owner("do_weapon_plant"));
   return ship.produce_ordnance(race.tech(), max_output);
 }

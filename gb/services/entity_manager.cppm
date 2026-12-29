@@ -278,7 +278,7 @@ export class ShipList;
 /// rendering can filter deleted-ship tombstones under the same fog-of-war rules
 /// used for live ships.
 export struct ShipContactSnapshot {
-  player_t owner{0};
+  std::optional<player_t> owner{std::nullopt};
   ScopeLevel level{ScopeLevel::LEVEL_UNIV};
   starnum_t snum{0};
   planetnum_t pnum{0};
@@ -652,6 +652,7 @@ public:
   EntityHandle<Ship> create_ship(std::unique_ptr<SimulatedShip>) = delete (
       "SimulatedShip is a transient simulation clone and cannot be persisted");
   EntityHandle<Ship> create_ship(ShipType type, player_t owner = 1);
+  EntityHandle<Ship> create_autonomous_ship(ShipType type);
   void delete_ship(shipnum_t num);
   EntityHandle<Commod> create_commod(player_t owner, governor_t governor,
                                      CommodType type, resource_t amount,

@@ -130,18 +130,21 @@ static void process_ships(TurnState& state) {
         throw std::logic_error(
             "domine reported detonation outside a star system");
       }
+      const Recipient mine_cmd = ship.require_commander("process_ships");
       const std::string notice =
           GB::presentation::render_mine_detonation_notice(*report);
       post(state.entity_manager, notice, NewsType::COMBAT);
-      telegram_star(state.entity_manager, *star_opt, ship.owner(),
-                    ship.governor(), notice);
+      telegram_star(state.entity_manager, *star_opt, mine_cmd.player,
+                    mine_cmd.governor, notice);
       for (const auto& victim : report->ship_victims) {
         post(state.entity_manager,
              GB::presentation::render_ship_shot_short(victim.shot),
              NewsType::COMBAT);
-        push_telegram(state.entity_manager, victim.victim.player,
-                      victim.victim.governor,
-                      GB::presentation::render_ship_shot_long(victim.shot));
+        if (victim.victim) {
+          push_telegram(state.entity_manager, victim.victim->player,
+                        victim.victim->governor,
+                        GB::presentation::render_ship_shot_long(victim.shot));
+        }
       }
       if (report->planet_strike) {
         const std::string planet_msg =
@@ -150,7 +153,7 @@ static void process_ships(TurnState& state) {
         for (player_t i : report->planet_strike->nuked_players) {
           push_telegram(state.entity_manager, i, star.governor(i), planet_msg);
         }
-        push_telegram(state.entity_manager, ship.owner(), ship.governor(),
+        push_telegram(state.entity_manager, mine_cmd.player, mine_cmd.governor,
                       planet_msg);
       }
     }
@@ -287,8 +290,8 @@ static void process_ship_turns(TurnState& state, bool update) {
     if (update) {
       for (const Ship& s : ShipList::readonly(
                state.entity_manager, ShipList::IterationType::AllAlive)) {
-        if (s.requires_maintenance()) {
-          state.entity_manager.mutate_race(s.owner(), [&](Race& r) {
+        if (const auto owner = s.owner(); owner && s.requires_maintenance()) {
+          state.entity_manager.mutate_race(*owner, [&](Race& r) {
             if (s.popn()) {
               r.governor(s.governor()).record_maintenance(s.build_cost());
             }
@@ -326,10 +329,11 @@ static void process_planet_updates(TurnState& state) {
   std::flat_map<starnum_t, std::flat_set<player_t>> ship_inhabited{};
   for (const Ship& s : ShipList::readonly(state.entity_manager,
                                           ShipList::IterationType::AllAlive)) {
-    if (!s.is_exploration_capable()) continue;
+    const auto owner = s.owner();
+    if (!owner || !s.is_exploration_capable()) continue;
     if (const auto star =
             enclosing_star(state.entity_manager.effective_ship_orbit(s))) {
-      ship_inhabited[*star].insert(s.owner());
+      ship_inhabited[*star].insert(*owner);
     }
   }
 
@@ -446,11 +450,13 @@ void calculate_victory_scores(EntityManager& entity_manager) {
 
   for (const Ship& ship :
        ShipList::readonly(entity_manager, ShipList::IterationType::AllAlive)) {
-    victory[ship.owner()].shipcost += static_cast<double>(ship.build_cost());
-    victory[ship.owner()].shiptech += ship.tech();
-    victory[ship.owner()].res += static_cast<double>(ship.resource());
-    victory[ship.owner()].des += static_cast<double>(ship.destruct());
-    victory[ship.owner()].fuel += ship.fuel();
+    const auto owner = ship.owner();
+    if (!owner) continue;
+    victory[*owner].shipcost += static_cast<double>(ship.build_cost());
+    victory[*owner].shiptech += ship.tech();
+    victory[*owner].res += static_cast<double>(ship.resource());
+    victory[*owner].des += static_cast<double>(ship.destruct());
+    victory[*owner].fuel += ship.fuel();
   }
   /* now that we have the info.. calculate the raw score */
 

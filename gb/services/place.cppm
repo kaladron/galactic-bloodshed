@@ -175,7 +175,7 @@ Place::validate_ship_access(const Ship& ship, const ScopeContext& ctx,
   }
   if (ctx.god) return {};
   if (policy.ship_access == ShipAccess::RequireOwned &&
-      ship.owner() != ctx.player) {
+      !ship.is_owned_by(ctx.player)) {
     return std::unexpected(PlaceError{
         .kind = PlaceErrorKind::DontOwnShip,
         .target = std::format("{}", ship.number()),

@@ -77,7 +77,7 @@ bool place_bid(CommandArgs& args, GameObj& g) {
   /* check to see if there is an undamaged gov center or space port here */
   bool has_starport = false;
   for (const Ship& s : ShipList::readonly(g)) {
-    if ((s.owner() == g.player()) && s.is_operational_starport()) {
+    if (s.is_owned_by(g.player()) && s.is_operational_starport()) {
       has_starport = true;
       break;
     }

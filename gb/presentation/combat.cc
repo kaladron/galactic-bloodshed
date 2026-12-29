@@ -554,9 +554,12 @@ std::string render_tactical(const TacticalViewModel& vm) {
             t.landed_coords ? std::format("{}", *t.landed_coords) : "";
         const std::string status_suffix = t.active ? "" : " INACTIVE";
 
+        const std::string owner_str =
+            t.owner ? std::format("{}{},{}", t.relation_indicator, *t.owner,
+                                  t.governor)
+                    : std::format("{}auto", t.relation_indicator);
         tactical_table.add_row(
-            {std::format("{}", t.number),
-             std::format("{}{},{}", t.relation_indicator, t.owner, t.governor),
+            {std::format("{}", t.number), owner_str,
              std::format("{}", t.type_letter), std::format("{:.14}", t.name),
              std::format("{:.0f}", t.distance),
              std::format("{}", t.range_50_pct), std::format("{}", t.size),
@@ -1146,8 +1149,10 @@ render_berserker_bombard_victim_alert(const BerserkerBombardNotice& vm) {
 }
 
 std::string render_berserker_bombard_news(const BerserkerBombardNotice& vm) {
+  const std::string attacker_str =
+      vm.attacker ? std::format("{}", *vm.attacker) : std::string{"auto"};
   return std::format("{}{} {} [{}] bombards {}/{}\n", vm.ship_letter,
-                     vm.ship_number, vm.ship_name, vm.attacker, vm.star_name,
+                     vm.ship_number, vm.ship_name, attacker_str, vm.star_name,
                      vm.planet_name);
 }
 

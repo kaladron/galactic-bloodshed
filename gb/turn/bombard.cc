@@ -10,6 +10,19 @@ import std;
 
 module gb.turn;
 
+namespace {
+
+bool has_any_active_pdn(EntityManager& entity_manager, PlanetId planet_id) {
+  return std::ranges::any_of(
+      ShipList::readonly_on_planet(entity_manager, planet_id),
+      [](const Ship& s) noexcept {
+        return s.type() == ShipType::OTYPE_PLANDEF && s.alive() && s.active() &&
+               s.on() && std::holds_alternative<Landed>(s.location());
+      });
+}
+
+}  // namespace
+
 bool check_orbital_pdn_defense(EntityManager& entity_manager,
                                const Planet& planet, player_t attacker) {
   return has_planet_defense(entity_manager, planet.id(), attacker);
@@ -25,8 +38,10 @@ find_bombardment_target(EntityManager& entity_manager, const Ship& ship,
     const std::optional<player_t> programmed_target =
         bers ? bers->target() : std::nullopt;
 
+    const auto owner = ship.owner();
     const auto candidates = smap.shuffle_if([&](const Sector& s) noexcept {
-      return s.is_bombardable_by(ship.owner());
+      return owner ? s.is_bombardable_by(*owner)
+                   : (s.is_owned() && !s.is_wasted());
     });
 
     // 1. Look for a programmed Berserker target first
@@ -74,15 +89,17 @@ void dispatch_bombardment_alerts(EntityManager& entity_manager,
   };
 
   /* tell the bombarding player about it.. */
-  push_telegram(
-      entity_manager, ship.owner(), ship.governor(),
-      GB::presentation::render_berserker_bombard_owner_report(notice, result));
+  if (const auto cmd = ship.commander()) {
+    push_telegram(entity_manager, cmd->player, cmd->governor,
+                  GB::presentation::render_berserker_bombard_owner_report(
+                      notice, result));
+  }
 
   /* notify other player. */
   const std::string telegram_alert =
       GB::presentation::render_berserker_bombard_victim_alert(notice);
   for (player_t i : result.nuked_players) {
-    if (i != ship.owner()) {
+    if (!ship.is_owned_by(i)) {
       push_telegram(entity_manager, i, star.governor(i), telegram_alert);
     }
   }
@@ -129,10 +146,16 @@ int berserker_bombard(EntityManager& entity_manager, Ship& ship, Planet& planet,
   const auto& star = *entity_manager.peek_star(planet_id->star());
 
   /* check to see if PDNs are present */
-  if (check_orbital_pdn_defense(entity_manager, planet, ship.owner())) {
-    push_telegram(entity_manager, ship.owner(), ship.governor(),
-                  GB::presentation::render_berserker_pdn_cancelled(
-                      prin_ship_orbits(entity_manager, ship)));
+  const auto owner = ship.owner();
+  const bool blocked_by_pdn =
+      owner ? check_orbital_pdn_defense(entity_manager, planet, *owner)
+            : has_any_active_pdn(entity_manager, planet.id());
+  if (blocked_by_pdn) {
+    if (const auto cmd = ship.commander()) {
+      push_telegram(entity_manager, cmd->player, cmd->governor,
+                    GB::presentation::render_berserker_pdn_cancelled(
+                        prin_ship_orbits(entity_manager, ship)));
+    }
     return 0;
   }
 
@@ -143,14 +166,16 @@ int berserker_bombard(EntityManager& entity_manager, Ship& ship, Planet& planet,
     /* there were no sectors worth bombing. */
     if (!ship.notified()) {
       ship.set_notified(true);
-      push_telegram(
-          entity_manager, ship.owner(), ship.governor(),
-          GB::presentation::render_berserker_saturation_report(
-              {.ship_number = ship.number(),
-               .ship_letter = ship.type_letter(),
-               .ship_name = ship.name(),
-               .star_name = star.get_name(),
-               .planet_name = star.get_planet_name(planet_id->planet())}));
+      if (const auto cmd = ship.commander()) {
+        push_telegram(
+            entity_manager, cmd->player, cmd->governor,
+            GB::presentation::render_berserker_saturation_report(
+                {.ship_number = ship.number(),
+                 .ship_letter = ship.type_letter(),
+                 .ship_name = ship.name(),
+                 .star_name = star.get_name(),
+                 .planet_name = star.get_planet_name(planet_id->planet())}));
+      }
     }
     return 0;
   }
@@ -160,11 +185,13 @@ int berserker_bombard(EntityManager& entity_manager, Ship& ship, Planet& planet,
     /* no weapons! */
     if (!ship.notified()) {
       ship.set_notified(true);
-      push_telegram(entity_manager, ship.owner(), ship.governor(),
-                    GB::presentation::render_berserker_no_weapons(
-                        {.ship_number = ship.number(),
-                         .ship_letter = ship.type_letter(),
-                         .ship_name = ship.name()}));
+      if (const auto cmd = ship.commander()) {
+        push_telegram(entity_manager, cmd->player, cmd->governor,
+                      GB::presentation::render_berserker_no_weapons(
+                          {.ship_number = ship.number(),
+                           .ship_letter = ship.type_letter(),
+                           .ship_name = ship.name()}));
+      }
     }
     return 0;
   }

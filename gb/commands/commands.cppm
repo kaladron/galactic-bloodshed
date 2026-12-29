@@ -135,7 +135,7 @@ bool present_orbit_map(CommandArgs args, GameObj& g);
 void notify_reactor_overload(EntityManager& em,
                              const ReactorOverloadEvent& event);
 void notify_ship_combat_exchange(GameObj& g, const ShipCombatExchange& exchange,
-                                 Recipient other);
+                                 std::optional<Recipient> other);
 bool dispatch_cargo_transfer(Ship& s, char commod, std::int64_t amt,
                              bool default_to_lower_limit, GameObj& g,
                              bool& should_return_early);

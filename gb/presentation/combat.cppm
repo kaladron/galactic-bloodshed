@@ -158,7 +158,7 @@ struct TacticalPlanetHeader {
 struct TacticalShipTargetRow {
   shipnum_t number{0};
   char relation_indicator{' '};
-  player_t owner{0};
+  std::optional<player_t> owner{std::nullopt};
   governor_t governor{0};
   char type_letter{' '};
   std::string name;
@@ -351,7 +351,7 @@ struct BerserkerBombardNotice {
   shipnum_t ship_number{0};
   char ship_letter{' '};
   std::string ship_name;
-  player_t attacker{0};
+  std::optional<player_t> attacker{std::nullopt};
   std::string star_name;
   std::string planet_name;
   Coordinates target;

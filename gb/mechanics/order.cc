@@ -268,11 +268,15 @@ set_ship_follow_destination(EntityManager& em, Ship& ship,
 std::expected<OrderUpdate, OrderError>
 set_planet_order_destination(EntityManager& em, Ship& ship, PlanetId planet) {
   /* to foil cheaters */
-  if (ship.orbited_star() != planet.star() &&
-      !em.peek_star(planet.star())->is_explored_by(ship.owner())) {
-    return std::unexpected(OrderError{
-        .reason = OrderErrorReason::SystemUnexplored,
-    });
+  if (ship.orbited_star() != planet.star()) {
+    const auto owner = ship.owner();
+    const bool explored =
+        owner && em.peek_star(planet.star())->is_explored_by(*owner);
+    if (!explored) {
+      return std::unexpected(OrderError{
+          .reason = OrderErrorReason::SystemUnexplored,
+      });
+    }
   }
   ship.set_destination(PlanetDestination{planet});
   return OrderUpdate{};

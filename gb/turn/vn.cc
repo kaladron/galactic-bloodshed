@@ -198,7 +198,9 @@ StealResult steal_planetary_resources(EntityManager& em, AutonomousShip& ship) {
        .ship_number = ship.number(),
        .orbit_path = prin_ship_orbits(em, ship)});
   push_telegram_race(em, f, buf);
-  if (f != ship.owner()) push_telegram(em, ship.owner(), ship.governor(), buf);
+  if (const auto cmd = ship.commander(); cmd && cmd->player != f) {
+    push_telegram(em, cmd->player, cmd->governor, buf);
+  }
   return StealResult{.victim = f, .amount = prod};
 }
 
@@ -294,9 +296,11 @@ shipnum_t construct_replicated_berserker(EntityManager& em,
                                                      stats.VN_brain.most_mad);
   parent.consume_fuel(parent.fuel() * VN_REPLICATION_FUEL_SHARE);
 
-  push_telegram(em, parent.owner(), parent.governor(),
-                GB::presentation::render_berserker_constructed_telegram(
-                    std::format("{}", parent), std::format("{}", s2)));
+  if (const auto cmd = parent.commander()) {
+    push_telegram(em, cmd->player, cmd->governor,
+                  GB::presentation::render_berserker_constructed_telegram(
+                      std::format("{}", parent), std::format("{}", s2)));
+  }
   return s2.number();
 }
 

@@ -16,8 +16,8 @@ namespace {
 
 const Ship* resolve_owned_scoped_ship(GameObj& g) {
   const Ship* ship = g.entity_manager.peek_ship(g.shipno());
-  if (!g.god() &&
-      (ship->owner() != g.player() || !ship->is_authorized_for(g.governor()))) {
+  if (!g.god() && (!ship->is_owned_by(g.player()) ||
+                   !ship->is_authorized_for(g.governor()))) {
     g.out << std::format("You don't own ship #{}.\n", ship->number());
     return nullptr;
   }

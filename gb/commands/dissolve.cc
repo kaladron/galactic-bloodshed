@@ -23,7 +23,7 @@ std::vector<shipnum_t> destroy_empire_ships(GameObj& g, player_t playernum) {
   for (auto ship_handle :
        ShipList(g.entity_manager, ShipList::IterationType::AllAlive)) {
     Ship& ship = *ship_handle;
-    if (ship.owner() != playernum) {
+    if (!ship.is_owned_by(playernum)) {
       continue;
     }
     destroyed.push_back(ship.number());

@@ -402,6 +402,17 @@ int main() {
     auto des_bers = repo.find_ship(shipnum_t{101});
     test::expect_true(des_bers != nullptr);
     test::expect_eq(des_bers->as<BerserkerShip>()->progenitor(), std::nullopt);
+
+    // Unowned autonomous ship round-trips with owner omitted in JSON
+    auto auto_vn = ShipFactory::create_autonomous(ShipType::OTYPE_VN);
+    auto_vn->set_number(shipnum_t{103});
+    test::expect_true(repo.save(*auto_vn));
+    const auto auto_json = test::require_value(store.retrieve("tbl_ship", 103));
+    test::expect_not_contains(auto_json, R"("owner")");
+    auto des_auto = repo.find_ship(shipnum_t{103});
+    test::expect_true(des_auto != nullptr);
+    test::expect_eq(des_auto->owner(), std::nullopt);
+    test::expect_eq(des_auto->commander(), std::nullopt);
     std::println(
         std::cout,
         "  ✓ ShipPersistence hydrates and deserializes polymorphic subclasses");
@@ -409,6 +420,10 @@ int main() {
     // 5. EntityManager polymorphic integration and monadic mutation
     EntityManager em(db);
     em.create_ship(ShipPersistence::from_struct(vn_data));
+    auto em_auto_bers = em.create_autonomous_ship(ShipType::OTYPE_BERS);
+    test::expect_eq(em_auto_bers->owner(), std::nullopt);
+    test::expect_throws<std::invalid_argument>(
+        [&]() { (void)em.create_autonomous_ship(ShipType::STYPE_CRUISER); });
 
     // Mutate as VonNeumannShip
     bool mutated =
@@ -467,6 +482,7 @@ int main() {
     // SporePodShip
     ship_struct pod_data{};
     pod_data.number = 202;
+    pod_data.owner = 1;
     pod_data.type = ShipType::STYPE_POD;
     pod_data.special = PodData{.decay = 10, .temperature = 25};
     auto pod_ship = ShipPersistence::from_struct(pod_data);
@@ -479,6 +495,7 @@ int main() {
     // CanisterShip
     ship_struct canist_data{};
     canist_data.number = 203;
+    canist_data.owner = 1;
     canist_data.type = ShipType::OTYPE_CANIST;
     auto canist_ship = ShipPersistence::from_struct(canist_data);
     test::expect_true(canist_ship != nullptr);
@@ -491,6 +508,7 @@ int main() {
     // MissileShip
     ship_struct missile_data{};
     missile_data.number = 204;
+    missile_data.owner = 1;
     missile_data.type = ShipType::STYPE_MISSILE;
     missile_data.special = ImpactData{.coords = {12, 34}, .scatter = true};
     auto missile_ship = ShipPersistence::from_struct(missile_data);
@@ -503,6 +521,7 @@ int main() {
     // MineShip
     ship_struct mine_data{};
     mine_data.number = 205;
+    mine_data.owner = 1;
     mine_data.type = ShipType::STYPE_MINE;
     mine_data.mode = true;
     mine_data.special = TriggerData{.radius = 50};
@@ -516,6 +535,7 @@ int main() {
     // TerraformerShip
     ship_struct terra_data{};
     terra_data.number = 206;
+    terra_data.owner = 1;
     terra_data.type = ShipType::OTYPE_TERRA;
     terra_data.special = TerraformData{.index = 3};
     auto terra_ship = ShipPersistence::from_struct(terra_data);
@@ -527,6 +547,7 @@ int main() {
     // GroundPlowShip
     ship_struct plow_data{};
     plow_data.number = 207;
+    plow_data.owner = 1;
     plow_data.type = ShipType::OTYPE_PLOW;
     plow_data.special = TerraformData{.index = 5};
     auto plow_ship = ShipPersistence::from_struct(plow_data);
@@ -560,6 +581,7 @@ int main() {
     // ToxicWasteShip
     ship_struct waste_data{};
     waste_data.number = 209;
+    waste_data.owner = 1;
     waste_data.type = ShipType::OTYPE_TOXWC;
     waste_data.special = WasteData{.toxic = 95};
     auto waste_ship = ShipPersistence::from_struct(waste_data);

@@ -32,17 +32,21 @@ bool detonate(CommandArgs args, GameObj& g) {
     }
     const starnum_t star_id = *star_opt;
 
+    const Recipient mine_cmd = s.require_commander("detonate");
     const std::string notice =
         GB::presentation::render_mine_detonation_notice(*report);
     post(g.entity_manager, notice, NewsType::COMBAT);
-    telegram_star(g.entity_manager, star_id, s.owner(), s.governor(), notice);
+    telegram_star(g.entity_manager, star_id, mine_cmd.player, mine_cmd.governor,
+                  notice);
     for (const auto& victim : report->ship_victims) {
       post(g.entity_manager,
            GB::presentation::render_ship_shot_short(victim.shot),
            NewsType::COMBAT);
-      push_telegram(g.entity_manager, victim.victim.player,
-                    victim.victim.governor,
-                    GB::presentation::render_ship_shot_long(victim.shot));
+      if (victim.victim) {
+        push_telegram(g.entity_manager, victim.victim->player,
+                      victim.victim->governor,
+                      GB::presentation::render_ship_shot_long(victim.shot));
+      }
     }
     if (report->planet_strike) {
       const std::string planet_msg =
@@ -51,7 +55,8 @@ bool detonate(CommandArgs args, GameObj& g) {
       for (player_t i : report->planet_strike->nuked_players) {
         push_telegram(g.entity_manager, i, star.governor(i), planet_msg);
       }
-      push_telegram(g.entity_manager, s.owner(), s.governor(), planet_msg);
+      push_telegram(g.entity_manager, mine_cmd.player, mine_cmd.governor,
+                    planet_msg);
     }
     g.present(*report);
     any_detonated = true;

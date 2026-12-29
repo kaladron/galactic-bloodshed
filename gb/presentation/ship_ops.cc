@@ -655,7 +655,7 @@ std::optional<ShipView> project_ship_view(EntityManager& em,
   };
 
   std::optional<ShipInternalView> internal_view = std::nullopt;
-  const bool is_owner = (ship.owner() == viewer.player);
+  const bool is_owner = ship.is_owned_by(viewer.player);
   if (viewer.can_see(is_owner)) {
     ShipCargoView cargo{
         .resource = ship.resource(),
@@ -736,7 +736,7 @@ std::optional<ShipView> project_ship_view(EntityManager& em,
       .id = ship.number(),
       .alive = true,
       .owner = ship.owner(),
-      .governor = viewer.can_see(is_owner)
+      .governor = (ship.owner().has_value() && viewer.can_see(is_owner))
                       ? std::optional<governor_t>{ship.governor()}
                       : std::nullopt,
       .name = ship.name(),

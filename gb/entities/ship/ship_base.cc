@@ -121,7 +121,11 @@ ship_size_t calculate_hull_size(const HullSpec& spec) noexcept {
 }  // namespace ship_detail
 
 void Ship::validate_numeric_invariants() const {
-  ship_detail::require_non_negative(data_.owner.value, "owner");
+  entity_detail::require_positive(data_.owner, "Ship owner");
+  if (!data_.owner.has_value() && !is_autonomous_ship_type(data_.type)) {
+    throw std::invalid_argument(
+        "Only autonomous ships (VN/Berserker) may be unowned");
+  }
   entity_detail::require_positive(data_.governor, "Ship governor");
   for (const auto& [value, name] :
        std::array<std::pair<double, std::string_view>, 7>{
@@ -571,10 +575,6 @@ bool Ship::process_radiation(bool update, double race_mass) {
 bool Ship::prepare_for_flight(bool update, double race_mass) {
   /* ship is active */
   set_active(true);
-
-  if (owner() == 0) {
-    mark_destroyed();
-  }
 
   if (!alive()) {
     return false;

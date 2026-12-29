@@ -28,7 +28,8 @@ bool is_hostile_defending_afv(EntityManager& em, const Race& attacker_race,
       ship.retal_strength() == 0 || landed->sector != target_coords) {
     return false;
   }
-  return !is_mutually_allied(em, attacker_race, ship.owner());
+  return !is_mutually_allied(em, attacker_race,
+                             ship.require_owner("is_hostile_defending_afv"));
 }
 
 void resolve_afv_sector_engagement(
@@ -68,7 +69,7 @@ MechDefendResult mech_defend(EntityManager& em, const Race& attacker_race,
     if (!is_hostile_defending_afv(em, attacker_race, ship, target_coords)) {
       continue;
     }
-    const auto& alien_race = *em.peek_race(ship.owner());
+    const auto& alien_race = *em.peek_race(ship.require_owner("mech_defend"));
     const auto& star = *em.peek_star(p.star_id());
     resolve_afv_sector_engagement(em, attacker_race, ship, alien_race,
                                   star.recipient_for(alien_race.player_id()),
@@ -732,7 +733,7 @@ void resolve_afv_duel(EntityManager& em, Ship& attacker, Ship& defender,
                                            0, false)) {
       defender.consume_destruct(def_strength);
       shots.push_back({
-          .defender = defender.commander(),
+          .defender = defender.require_commander("resolve_afv_duel"),
           .shot = std::move(*def_shot),
       });
     }
@@ -740,7 +741,7 @@ void resolve_afv_duel(EntityManager& em, Ship& attacker, Ship& defender,
                                            att_strength, 0, true)) {
       attacker.consume_destruct(att_strength);
       shots.push_back({
-          .defender = defender.commander(),
+          .defender = defender.require_commander("resolve_afv_duel"),
           .shot = std::move(*att_shot),
       });
     }

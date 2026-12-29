@@ -32,7 +32,8 @@ money_t do_revoke(Race& race, const governor_t src_gov,
   for (auto ship_handle :
        ShipList(entity_manager, ShipList::IterationType::AllAlive)) {
     const auto& ship_ro = ship_handle.peek();
-    if (ship_ro.owner() == race.player_id() && ship_ro.governor() == src_gov) {
+    if (ship_ro.is_owned_by(race.player_id()) &&
+        ship_ro.governor() == src_gov) {
       auto& ship = *ship_handle;
       ship.set_governor(tgt_gov);
       push_telegram(entity_manager, race.player_id(), Race::leader_id,

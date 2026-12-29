@@ -953,7 +953,8 @@ void test_detonate_mine_against_ships() {
     const auto victims = detonate_mine_against_ships(mine, ctx.em);
     test::expect_eq(victims.size(), 2u);
     for (const auto& victim : victims) {
-      test::expect_eq(victim.victim.player, races.newcomer);
+      test::expect_eq(test::require_value(victim.victim).player,
+                      races.newcomer);
       test::expect_false(victim.shot.target_alive);
     }
   });
@@ -2034,13 +2035,13 @@ void test_prepare_ship_for_flight() {
                        .build_in_memory();
   test::expect_false(dead_ship->prepare_for_flight(true));
 
-  // 2. Unowned ship (owner == 0) is marked dead and returns false
-  auto unowned_ship = TestShipBuilder(ShipType::STYPE_SHUTTLE)
-                          .owned_by(0)
-                          .with_alive(true)
-                          .build_in_memory();
-  test::expect_false(unowned_ship->prepare_for_flight(true));
-  test::expect_false(unowned_ship->alive());
+  // 2. Unowned autonomous VN stays alive and returns true (no owner==0 kill)
+  auto unowned_vn = TestShipBuilder(ShipType::OTYPE_VN)
+                        .unowned()
+                        .with_alive(true)
+                        .build_in_memory();
+  test::expect_true(unowned_vn->prepare_for_flight(true));
+  test::expect_true(unowned_vn->alive());
 
   // 3. Derelict uncrewed manned ship gets redirected to LEVEL_UNIV
   shipnum_t derelict_id = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
@@ -2450,7 +2451,8 @@ void test_doship_mcdc_branches() {
   }
   test::expect_eq(hazard_stats.power_stats(p2).ships_owned(), 0U);
 
-  // Environmental (destroyer == 0) kill_ship on crewed ship and unattributed VN
+  // Environmental (destroyer == std::nullopt) kill_ship on crewed ship and
+  // unattributed VN
   shipnum_t env_ship = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
                            .owned_by(p1)
                            .in_star_orbit(2)
@@ -2462,9 +2464,9 @@ void test_doship_mcdc_branches() {
   {
     auto barrier = ctx.em.create_deletion_barrier();
     ctx.em.mutate_ship(env_ship,
-                       [&](Ship& s) { kill_ship(ctx.em, player_t{0}, s); });
+                       [&](Ship& s) { kill_ship(ctx.em, std::nullopt, s); });
     ctx.em.mutate_ship(env_vn,
-                       [&](Ship& s) { kill_ship(ctx.em, player_t{0}, s); });
+                       [&](Ship& s) { kill_ship(ctx.em, std::nullopt, s); });
   }
 
   // 8. Online Habitat FactoryShip retains its expanded hangar size across

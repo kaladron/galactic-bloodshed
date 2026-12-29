@@ -18,11 +18,11 @@ struct SalvoHitRoll {
 static std::pair<radiation_t, radiation_t> do_radiation(Ship& ship, double tech,
                                                         hit_count_t hits);
 static ShipShotResult
-do_damage(EntityManager& em, ShipShotAttackerKind attacker_kind, player_t who,
-          std::string attacker_display, Ship& ship, double tech,
-          weapon_power_t strength, hit_count_t hits, armor_t defense,
-          guntype_t caliber, double range, ShipShotWeaponKind weapon,
-          hit_odds_t hit_probability);
+do_damage(EntityManager& em, ShipShotAttackerKind attacker_kind,
+          std::optional<player_t> who, std::string attacker_display, Ship& ship,
+          double tech, weapon_power_t strength, hit_count_t hits,
+          armor_t defense, guntype_t caliber, double range,
+          ShipShotWeaponKind weapon, hit_odds_t hit_probability);
 
 static std::tuple<bool, speed_t, ship_size_t>
 ship_disposition(const Ship& ship);
@@ -93,7 +93,7 @@ shoot_ship_to_ship(EntityManager& em, const Ship& attacker, Ship& target,
         do_radiation(target, attacker.tech(), hits);
     return ShipShotResult{
         .attacker_kind = ShipShotAttackerKind::Ship,
-        .attacker_player = attacker.owner(),
+        .attacker_player = attacker.owner().value_or(player_t{0}),
         .attacker_display = std::format("{}", attacker),
         .target_location_display = dispshiploc(em, target),
         .target_display = std::format("{}", target),
@@ -299,11 +299,11 @@ static std::pair<radiation_t, radiation_t> do_radiation(Ship& ship, double tech,
 }
 
 static ShipShotResult
-do_damage(EntityManager& em, ShipShotAttackerKind attacker_kind, player_t who,
-          std::string attacker_display, Ship& ship, double tech,
-          weapon_power_t strength, hit_count_t hits, armor_t defense,
-          guntype_t caliber, double range, ShipShotWeaponKind weapon,
-          hit_odds_t hit_probability) {
+do_damage(EntityManager& em, ShipShotAttackerKind attacker_kind,
+          std::optional<player_t> who, std::string attacker_display, Ship& ship,
+          double tech, weapon_power_t strength, hit_count_t hits,
+          armor_t defense, guntype_t caliber, double range,
+          ShipShotWeaponKind weapon, hit_odds_t hit_probability) {
   std::optional<armor_t> armor_reduced_to = std::nullopt;
   /* ship may lose some armor */
   if (ship.armor() && success(hits * gun_caliber(caliber))) {
@@ -331,7 +331,8 @@ do_damage(EntityManager& em, ShipShotAttackerKind attacker_kind, player_t who,
 
   const auto damage_result = ship.apply_damage(damage);
 
-  const double race_mass = em.peek_race(ship.owner())->mass();
+  const auto ship_owner = ship.owner();
+  const double race_mass = ship_owner ? em.peek_race(*ship_owner)->mass() : 1.0;
   const auto collateral = do_collateral(ship, damage, race_mass);
 
   /* set laser strength for ships to maximum safe limit */
@@ -346,7 +347,7 @@ do_damage(EntityManager& em, ShipShotAttackerKind attacker_kind, player_t who,
 
   return ShipShotResult{
       .attacker_kind = attacker_kind,
-      .attacker_player = who,
+      .attacker_player = who.value_or(player_t{0}),
       .attacker_display = std::move(attacker_display),
       .target_location_display = dispshiploc(em, ship),
       .target_display = std::format("{}", ship),
@@ -595,12 +596,14 @@ bool check_mine_proximity_trigger(const Ship& mine,
   }
 
   const auto& mine_data = *mine.as<MineShip>();
-  const auto& race = *entity_manager.peek_race(mine.owner());
+  const auto& race = *entity_manager.peek_race(
+      mine.require_owner("check_mine_proximity_trigger"));
   for (const auto& s : *scoped_ships) {
     if (s.number() == mine.number()) {
       continue;
     }
-    if (s.owner() == mine.owner() || race.is_allied_with(s.owner())) {
+    const auto s_owner = s.owner();
+    if (same_owner(s, mine) || (s_owner && race.is_allied_with(*s_owner))) {
       continue;
     }
     double range = mine.coordinates().distance_to(s.coordinates());
@@ -629,7 +632,7 @@ detonate_mine_against_ships(Ship& mine, EntityManager& entity_manager) {
 
   for (shipnum_t victim_num : victims) {
     entity_manager.mutate_ship(victim_num, [&](Ship& s) {
-      const Recipient victim = s.commander();
+      const std::optional<Recipient> victim = s.commander();
       if (auto s2sresult = shoot_ship_to_ship(
               entity_manager, mine, s, mine.destruct_power(), 0, false)) {
         victim_reports.push_back(MineShipVictimReport{
@@ -719,7 +722,15 @@ constexpr bool is_morale_exempt_ship(ShipType type) noexcept {
   return type == ShipType::STYPE_POD || type == ShipType::OTYPE_FACTORY;
 }
 
-void apply_kill_ship_mechanics_recursive(EntityManager& em, player_t destroyer,
+constexpr void require_valid_destroyer(std::optional<player_t> destroyer) {
+  if (destroyer && *destroyer < 1) {
+    throw std::invalid_argument(std::format(
+        "Destroyer player ID must be >= 1 (got {})", destroyer->value));
+  }
+}
+
+void apply_kill_ship_mechanics_recursive(EntityManager& em,
+                                         std::optional<player_t> destroyer,
                                          Ship& ship) {
   record_autonomous_ship_kill(em, destroyer, ship);
   apply_ship_kill_morale(em, destroyer, ship);
@@ -732,12 +743,14 @@ void apply_kill_ship_mechanics_recursive(EntityManager& em, player_t destroyer,
 }
 }  // namespace
 
-void record_autonomous_ship_kill(EntityManager& em, player_t destroyer,
+void record_autonomous_ship_kill(EntityManager& em,
+                                 std::optional<player_t> destroyer,
                                  Ship& ship) {
+  require_valid_destroyer(destroyer);
   auto* auto_ship = ship.as<AutonomousShip>();
   if (!auto_ship) return;
-  if (destroyer != 0) {
-    auto_ship->set_who_killed(destroyer);
+  if (destroyer) {
+    auto_ship->set_who_killed(*destroyer);
   }
   if (const auto killer = auto_ship->who_killed()) {
     em.mutate_universe([&](Universe& universe) {
@@ -747,16 +760,21 @@ void record_autonomous_ship_kill(EntityManager& em, player_t destroyer,
   }
 }
 
-void apply_ship_kill_morale(EntityManager& em, player_t destroyer,
+void apply_ship_kill_morale(EntityManager& em,
+                            std::optional<player_t> destroyer,
                             const Ship& ship) {
-  if (ship.owner() == 0 || is_morale_exempt_ship(ship.type())) {
+  require_valid_destroyer(destroyer);
+  const auto owner = ship.owner();
+  if (!owner || is_morale_exempt_ship(ship.type())) {
     return;
   }
-  if (destroyer != ship.owner()) {
-    if (destroyer == 0 || ship.type() == ShipType::OTYPE_VN) return;
-    if (em.peek_race(ship.owner())->god()) return;
-    em.mutate_race(ship.owner(), [&](Race& victim) {
-      em.mutate_race(destroyer, [&](Race& killer) {
+  if (destroyer != owner) {
+    if (!destroyer || ship.type() == ShipType::OTYPE_VN) {
+      return;
+    }
+    if (em.peek_race(*owner)->god()) return;
+    em.mutate_race(*owner, [&](Race& victim) {
+      em.mutate_race(*destroyer, [&](Race& killer) {
         killer.adjust_morale(victim,
                              std::saturate_cast<int>(ship.build_cost()));
       });
@@ -765,7 +783,7 @@ void apply_ship_kill_morale(EntityManager& em, player_t destroyer,
   }
   if (std::holds_alternative<Spaceborne>(ship.location()) &&
       ship.max_crew_capacity()) {
-    em.mutate_race(ship.owner(), [&](Race& victim) {
+    em.mutate_race(*owner, [&](Race& victim) {
       const auto loss =
           std::mul_sat<long>(2, std::saturate_cast<long>(ship.build_cost()));
       victim.adjust_morale(-loss);
@@ -785,7 +803,8 @@ void apply_toxic_waste_fallout(EntityManager& em, const Ship& ship) {
   });
 }
 
-void kill_ship(EntityManager& em, player_t destroyer, Ship& ship) {
+void kill_ship(EntityManager& em, std::optional<player_t> destroyer,
+               Ship& ship) {
   if (em.is_read_only()) {
     throw ReadOnlyError("ReadOnlyScope blocked kill_ship");
   }

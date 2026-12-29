@@ -912,6 +912,7 @@ public:
   TestShipBuilder& numbered(shipnum_t num)
     requires(!HasEntityManager);
   TestShipBuilder& owned_by(player_t owner, governor_t gov = 1);
+  TestShipBuilder& unowned();
   TestShipBuilder& named(std::string_view name);
   TestShipBuilder& with_tech(double tech);
   TestShipBuilder& with_alive(bool alive);

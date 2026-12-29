@@ -125,13 +125,14 @@ export struct ScopeContext {
   /// Returns true if the ship belongs to the viewer's empire (or viewer is a
   /// Deity).
   [[nodiscard]] bool owns_ship(const Ship& ship) const noexcept {
-    return can_see(ship.owner() == player);
+    return can_see(ship.is_owned_by(player));
   }
 
   /// Returns true if the ship belongs to the viewer's empire and governor is
   /// authorized (or viewer is a Deity).
   [[nodiscard]] bool can_command_ship(const Ship& ship) const noexcept {
-    return can_see(ship.owner() == player && ship.is_authorized_for(governor));
+    return can_see(ship.is_owned_by(player) &&
+                   ship.is_authorized_for(governor));
   }
 
   /// Returns the enclosing star system ID when this scope is inside a star

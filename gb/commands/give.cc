@@ -48,7 +48,7 @@ bool give(CommandArgs args, GameObj& g) {
 
   bool ok = false;
   g.entity_manager.mutate_ship(*shipno, [&](Ship& ship) {
-    if (ship.owner() != Playernum) {
+    if (!ship.is_owned_by(Playernum)) {
       g.out << std::format("You don't own ship #{}.\n", *shipno);
       return;
     }

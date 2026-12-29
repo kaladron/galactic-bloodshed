@@ -67,11 +67,12 @@ void test_laser_overload_thresholds() {
   test::expect_eq(ship.max_safe_laser_strength(), 0);
   test::expect_eq(ship.laser_explosion_threshold(), 0);
   test::expect_throws<std::invalid_argument>([]() {
-    (void)ShipPersistence::from_struct(
-        ship_struct{.tech = -40.0, .type = ShipType::STYPE_CRUISER});
+    (void)ShipPersistence::from_struct(ship_struct{
+        .owner = player_t{1}, .tech = -40.0, .type = ShipType::STYPE_CRUISER});
   });
   test::expect_throws<std::invalid_argument>([]() {
     (void)ShipPersistence::from_struct(ship_struct{
+        .owner = player_t{1},
         .tech = std::numeric_limits<double>::quiet_NaN(),
         .type = ShipType::STYPE_CRUISER,
     });
@@ -847,21 +848,29 @@ void test_decomposed_ship_mass() {
 
   // Hydration rejects negative or non-finite crew_mass / carried_mass
   test::expect_throws<std::invalid_argument>([]() {
-    (void)ShipPersistence::from_struct(
-        ship_struct{.crew_mass = -1.0, .type = ShipType::STYPE_SHUTTLE});
-  });
-  test::expect_throws<std::invalid_argument>([]() {
-    (void)ShipPersistence::from_struct(
-        ship_struct{.carried_mass = -1.0, .type = ShipType::STYPE_SHUTTLE});
+    (void)ShipPersistence::from_struct(ship_struct{
+        .owner = player_t{1},
+        .crew_mass = -1.0,
+        .type = ShipType::STYPE_SHUTTLE,
+    });
   });
   test::expect_throws<std::invalid_argument>([]() {
     (void)ShipPersistence::from_struct(ship_struct{
+        .owner = player_t{1},
+        .carried_mass = -1.0,
+        .type = ShipType::STYPE_SHUTTLE,
+    });
+  });
+  test::expect_throws<std::invalid_argument>([]() {
+    (void)ShipPersistence::from_struct(ship_struct{
+        .owner = player_t{1},
         .crew_mass = std::numeric_limits<double>::quiet_NaN(),
         .type = ShipType::STYPE_SHUTTLE,
     });
   });
   test::expect_throws<std::invalid_argument>([]() {
     (void)ShipPersistence::from_struct(ship_struct{
+        .owner = player_t{1},
         .carried_mass = std::numeric_limits<double>::infinity(),
         .type = ShipType::STYPE_SHUTTLE,
     });
@@ -878,6 +887,7 @@ void test_decomposed_ship_mass() {
   ship.adjust_carried_mass(std::numeric_limits<double>::quiet_NaN());
   expect_near(ship.carried_mass(), 0.0);
   ship_struct max_crew_raw{};
+  max_crew_raw.owner = player_t{1};
   max_crew_raw.type = ShipType::STYPE_SHUTTLE;
   max_crew_raw.max_crew = std::numeric_limits<population_t>::max();
   max_crew_raw.popn = std::numeric_limits<population_t>::max();
@@ -1458,10 +1468,27 @@ void test_ship_location_transitions() {
         ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, 3);
     auto other_ship =
         ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, 2);
-    auto unowned_a =
-        ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, 0);
-    auto unowned_b =
-        ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, 0);
+    auto unowned_a = ShipFactory::create_autonomous(ShipType::OTYPE_VN);
+    auto unowned_b = ShipFactory::create_autonomous(ShipType::OTYPE_BERS);
+    test::expect_eq(unowned_a->owner(), std::nullopt);
+    test::expect_eq(unowned_a->commander(), std::nullopt);
+    test::expect_eq(cmd_ship->require_owner("test_op"),
+                    test::require_value(cmd_ship->owner()));
+    test::expect_eq(cmd_ship->require_commander("test_op"),
+                    test::require_value(cmd_ship->commander()));
+    test::expect_throws<std::logic_error>(
+        [&]() { (void)unowned_a->require_owner("test_op"); });
+    test::expect_throws<std::logic_error>(
+        [&]() { (void)unowned_a->require_commander("test_op"); });
+    test::expect_throws<std::logic_error>(
+        [&]() { (void)unowned_a->set_governor(governor_t{2}); });
+    test::expect_throws<std::invalid_argument>([]() {
+      (void)ShipFactory::create_autonomous(ShipType::STYPE_CRUISER);
+    });
+    test::expect_eq(std::format("{}", *unowned_a),
+                    "v0 V.Neumann Machine [auto]");
+    unowned_a->set_name("");
+    test::expect_eq(std::format("{}", *unowned_a), "v0 [auto]");
     test::expect_true(same_owner(*cmd_ship, *peer_ship));
     test::expect_false(same_owner(*cmd_ship, *other_ship));
     test::expect_false(same_owner(*cmd_ship, *unowned_a));
@@ -4617,14 +4644,26 @@ void test_shuttle_and_nvi_invariants() {
       (void)ShipPersistence::from_struct(
           ship_struct{.owner = -1, .type = bad_type});
     });
+    test::expect_throws<std::invalid_argument>([bad_type]() {
+      (void)ShipPersistence::from_struct(
+          ship_struct{.owner = player_t{0}, .type = bad_type});
+    });
+    test::expect_throws<std::invalid_argument>([bad_type]() {
+      (void)ShipPersistence::from_struct(
+          ship_struct{.owner = std::nullopt, .type = bad_type});
+    });
   }
   test::expect_throws<std::invalid_argument>([]() {
     (void)ShipPersistence::from_struct(
-        ship_struct{.governor = 0, .type = ShipType::STYPE_SHUTTLE});
+        ship_struct{.owner = player_t{0}, .type = ShipType::OTYPE_VN});
   });
   test::expect_throws<std::invalid_argument>([]() {
-    (void)ShipPersistence::from_struct(
-        ship_struct{.armor = -1, .type = ShipType::STYPE_CRUISER});
+    (void)ShipPersistence::from_struct(ship_struct{
+        .owner = player_t{1}, .governor = 0, .type = ShipType::STYPE_SHUTTLE});
+  });
+  test::expect_throws<std::invalid_argument>([]() {
+    (void)ShipPersistence::from_struct(ship_struct{
+        .owner = player_t{1}, .armor = -1, .type = ShipType::STYPE_CRUISER});
   });
 
   // Subclass SpecialData variant mismatches fail NVI validate_invariants()
@@ -4643,8 +4682,8 @@ void test_shuttle_and_nvi_invariants() {
   }};
   for (const auto& [stype, wrong_special] : mismatched_specs) {
     test::expect_throws<std::invalid_argument>([&]() {
-      (void)ShipPersistence::from_struct(
-          ship_struct{.special = wrong_special, .type = stype});
+      (void)ShipPersistence::from_struct(ship_struct{
+          .owner = player_t{1}, .special = wrong_special, .type = stype});
     });
   }
 
@@ -4706,8 +4745,12 @@ void test_shuttle_and_nvi_invariants() {
            {.special = FactoryBlueprint{.max_fuel = -1.0},
             .type = ShipType::OTYPE_FACTORY},
        })) {
+    ship_struct copy = bad;
+    if (!copy.owner.has_value()) {
+      copy.owner = player_t{1};
+    }
     test::expect_throws<std::invalid_argument>(
-        [&]() { (void)ShipPersistence::from_struct(bad); });
+        [&]() { (void)ShipPersistence::from_struct(copy); });
   }
 
   // Invalid ShipType values throw descriptive std::invalid_argument instead of
@@ -4734,19 +4777,23 @@ void test_shuttle_and_nvi_invariants() {
       (void)holds_expected_special_data(bad_type, std::monostate{});
     });
     expect_names_raw([&]() {
-      (void)ShipPersistence::from_struct(ship_struct{.type = bad_type});
+      (void)ShipPersistence::from_struct(
+          ship_struct{.owner = player_t{1}, .type = bad_type});
+    });
+    expect_names_raw([&]() {
+      (void)ShipPersistence::from_struct(ship_struct{
+          .owner = player_t{1}, .special = PodData{}, .type = bad_type});
     });
     expect_names_raw([&]() {
       (void)ShipPersistence::from_struct(
-          ship_struct{.special = PodData{}, .type = bad_type});
+          ship_struct{.owner = player_t{1},
+                      .build_type = bad_type,
+                      .type = ShipType::STYPE_CRUISER});
     });
     expect_names_raw([&]() {
       (void)ShipPersistence::from_struct(
-          ship_struct{.build_type = bad_type, .type = ShipType::STYPE_CRUISER});
-    });
-    expect_names_raw([&]() {
-      (void)ShipPersistence::from_struct(
-          ship_struct{.special = FactoryBlueprint{.build_type = bad_type},
+          ship_struct{.owner = player_t{1},
+                      .special = FactoryBlueprint{.build_type = bad_type},
                       .type = ShipType::OTYPE_FACTORY});
     });
     expect_names_raw([&]() {

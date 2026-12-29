@@ -66,6 +66,14 @@ TestShipBuilder<HasEntityManager>::owned_by(player_t owner, governor_t gov) {
 
 template <bool HasEntityManager>
 TestShipBuilder<HasEntityManager>&
+TestShipBuilder<HasEntityManager>::unowned() {
+  ship_.owner = std::nullopt;
+  ship_.governor = Race::leader_id;
+  return *this;
+}
+
+template <bool HasEntityManager>
+TestShipBuilder<HasEntityManager>&
 TestShipBuilder<HasEntityManager>::named(std::string_view name) {
   ship_.name = name;
   return *this;
@@ -480,9 +488,9 @@ template <bool HasEntityManager>
 std::unique_ptr<Ship> TestShipBuilder<HasEntityManager>::finalize_ship() {
   auto ship_obj = ShipPersistence::from_struct(std::move(ship_));
   double race_mass = 1.0;
-  if (em_ != nullptr) {
+  if (const auto owner = ship_obj->owner(); em_ != nullptr && owner) {
     try {
-      if (const auto* r = em_->peek_race(ship_obj->owner())) {
+      if (const auto* r = em_->peek_race(*owner)) {
         race_mass = r->mass();
       }
     } catch (const EntityNotFoundError&) {

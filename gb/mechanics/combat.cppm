@@ -175,7 +175,7 @@ people_attack_mech(EntityManager& em, Ship& ship, population_t civ,
                    const Sector& sect, Coordinates target_coords);
 
 export struct MineShipVictimReport {
-  Recipient victim{};
+  std::optional<Recipient> victim{std::nullopt};
   ShipShotResult shot{};
 };
 
@@ -272,7 +272,7 @@ export struct EscortRetaliationEvent {
 
 export struct ShipCombatExchange {
   Recipient shooter{};
-  Recipient target{};
+  std::optional<Recipient> target{std::nullopt};
   starnum_t star_id{0};
   std::optional<ReactorOverloadEvent> primary_overload{std::nullopt};
   bool primary_overload_fizzled{false};
@@ -541,14 +541,14 @@ export struct DefendError {
 };
 
 export struct DefendPlanetRetaliationEvent {
-  Recipient ship_commander{};
+  std::optional<Recipient> ship_commander{std::nullopt};
   std::optional<ReactorOverloadEvent> overload{std::nullopt};
   std::optional<BombardResult> bombard{std::nullopt};
 };
 
 export struct DefendPlanetResult {
   starnum_t star_id{0};
-  Recipient target{};
+  std::optional<Recipient> target{std::nullopt};
   ShipShotResult planet_shot{};
   std::vector<DefendPlanetRetaliationEvent> ship_retaliation;
 };
@@ -741,12 +741,14 @@ execute_afv_walk(EntityManager& em, shipnum_t shipno, char direction,
 
 /// \brief Records autonomous (Von Neumann / Berserker) destruction attribution
 /// and updates the global Von Neumann vengeance target table.
-export void record_autonomous_ship_kill(EntityManager& em, player_t destroyer,
+export void record_autonomous_ship_kill(EntityManager& em,
+                                        std::optional<player_t> destroyer,
                                         Ship& ship);
 
 /// \brief Applies combat kill morale transfers or scuttle morale penalties when
 /// a ship is destroyed.
-export void apply_ship_kill_morale(EntityManager& em, player_t destroyer,
+export void apply_ship_kill_morale(EntityManager& em,
+                                   std::optional<player_t> destroyer,
                                    const Ship& ship);
 
 /// \brief Applies planetary toxicity fallout when an orbiting ToxicWasteShip is
@@ -756,4 +758,5 @@ export void apply_toxic_waste_fallout(EntityManager& em, const Ship& ship);
 /// \brief Applies gameplay destruction effects (morale, Von Neumann tracking,
 /// toxic waste fallout) across a ship and any docked craft, then retires the
 /// ship hierarchy via EntityManager::destroy_ship.
-export void kill_ship(EntityManager& em, player_t destroyer, Ship& ship);
+export void kill_ship(EntityManager& em, std::optional<player_t> destroyer,
+                      Ship& ship);

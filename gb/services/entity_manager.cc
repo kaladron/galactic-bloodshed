@@ -440,6 +440,10 @@ EntityHandle<Ship> EntityManager::create_ship(ShipType type, player_t owner) {
   return create_ship(ShipFactory::create_from_template(type, owner));
 }
 
+EntityHandle<Ship> EntityManager::create_autonomous_ship(ShipType type) {
+  return create_ship(ShipFactory::create_autonomous(type));
+}
+
 void EntityManager::delete_ship(shipnum_t num) {
   queue_deletion_impl(*this, pending_ship_deletions_, num, "delete_ship");
   if (!tracking_mutations_ || pending_deleted_ships_.contains(num)) {
@@ -1046,7 +1050,7 @@ std::vector<shipnum_t> EntityManager::ships_in_hangar(shipnum_t carrier_id) {
 std::vector<shipnum_t> EntityManager::ships_by_owner(player_t owner_id) {
   return reconcile_ship_query(
       storage_->ships.find_by_owner(owner_id),
-      [owner_id](const Ship& s) { return s.owner() == owner_id; });
+      [owner_id](const Ship& s) { return s.is_owned_by(owner_id); });
 }
 
 std::vector<shipnum_t> EntityManager::ships_at_scope(ScopeLevel scope) {
@@ -1218,13 +1222,13 @@ void EntityManager::transfer_ship_ownership(Ship& ship, Recipient new_owner) {
     throw ReadOnlyError(
         "ReadOnlyScope blocked EntityManager::transfer_ship_ownership");
   }
-  const player_t old_owner = ship.owner();
+  const std::optional<player_t> old_owner = ship.owner();
   ship.set_commander(new_owner);
-  if (old_owner == new_owner.player || old_owner == 0 || ship.number() == 0) {
+  if (!old_owner || *old_owner == new_owner.player || ship.number() == 0) {
     return;
   }
-  if (peek_race(old_owner)->gov_ship() == ship.number()) {
-    mutate_race(old_owner, [](Race& r) { r.clear_gov_ship(); });
+  if (peek_race(*old_owner)->gov_ship() == ship.number()) {
+    mutate_race(*old_owner, [](Race& r) { r.clear_gov_ship(); });
   }
 }
 
@@ -1233,7 +1237,7 @@ void EntityManager::destroy_ship(Ship& ship) {
     throw ReadOnlyError("ReadOnlyScope blocked EntityManager::destroy_ship");
   }
   const shipnum_t num = ship.number();
-  const player_t owner = ship.owner();
+  const std::optional<player_t> owner = ship.owner();
   ship.mark_destroyed();
   ship.set_notified(false); /* prepare the ship for recycling */
   if (num != 0 && !std::ranges::contains(pending_ship_deletions_, num)) {
@@ -1244,8 +1248,8 @@ void EntityManager::destroy_ship(Ship& ship) {
     }
   }
 
-  if (owner != 0 && num != 0 && peek_race(owner)->gov_ship() == num) {
-    mutate_race(owner, [](Race& r) { r.clear_gov_ship(); });
+  if (owner && num != 0 && peek_race(*owner)->gov_ship() == num) {
+    mutate_race(*owner, [](Race& r) { r.clear_gov_ship(); });
   }
 
   /* symmetrically unmoor any partner ship before retiring */

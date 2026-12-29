@@ -422,6 +422,8 @@ std::unique_ptr<Ship> FactoryShip::instantiate_blueprint() const {
     ship_class.clear();
   }
   ship_struct proto_data{
+      .owner = data_.owner,
+      .governor = data_.governor,
       .shipclass = std::move(ship_class),
       .armor = bp.armor,
       .max_crew = bp.max_crew,
@@ -450,8 +452,10 @@ std::unique_ptr<Ship> FactoryShip::instantiate_blueprint() const {
   return proto;
 }
 
-std::unique_ptr<Ship> ShipFactory::create_from_template(ShipType type,
-                                                        player_t owner) {
+namespace {
+
+std::unique_ptr<Ship> build_from_template(ShipType type,
+                                          std::optional<player_t> owner) {
   validate_ship_type(type);
   const auto& tmpl = ship_template(type);
   const auto primary =
@@ -485,9 +489,20 @@ std::unique_ptr<Ship> ShipFactory::create_from_template(ShipType type,
       .max_hangar = tmpl.max_hangar,
   };
 
-  auto ship = create(std::move(data));
+  auto ship = ShipPersistence::from_struct(std::move(data));
   ship->recalculate_hull_stats();
   return ship;
+}
+
+}  // namespace
+
+std::unique_ptr<Ship> ShipFactory::create_from_template(ShipType type,
+                                                        player_t owner) {
+  return build_from_template(type, owner);
+}
+
+std::unique_ptr<Ship> ShipFactory::create_autonomous(ShipType type) {
+  return build_from_template(type, std::nullopt);
 }
 
 std::expected<char, GroundMovementError> get_ground_order(const Ship& ship,

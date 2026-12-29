@@ -136,9 +136,11 @@ resolve_fuel_trip_target(std::optional<std::string_view> dest_arg, GameObj& g,
     dest_coords = tmpship->coordinates();
   } else if (tmpdest.level == ScopeLevel::LEVEL_PLAN) {
     const auto& dest_star = *g.entity_manager.peek_star(tmpdest.snum);
+    const auto ship_owner = ship.owner();
+    const bool explored = ship_owner && dest_star.is_explored_by(*ship_owner);
     if (enclosing_star(g.entity_manager.effective_ship_orbit(ship)) !=
             tmpdest.snum &&
-        !viewer.can_see(dest_star.is_explored_by(ship.owner()))) {
+        !viewer.can_see(explored)) {
       g.out << "You haven't explored the destination system.\n";
       return std::nullopt;
     }

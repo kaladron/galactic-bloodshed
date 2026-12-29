@@ -1184,7 +1184,7 @@ upgrade_single_ship(EntityManager& entity_manager, Ship& dirship,
         planet.colony(race.player_id()).commodity(CommodType::RESOURCE);
   } else if (const auto* berthed = std::get_if<Berthed>(&dirship.location())) {
     const auto& carrier = *entity_manager.peek_ship(berthed->carrier);
-    if (carrier.owner() == race.player_id()) {
+    if (carrier.is_owned_by(race.player_id())) {
       available += carrier.resource();
     }
   }

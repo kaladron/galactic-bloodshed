@@ -821,6 +821,9 @@ export class ShipFactory {
 public:
   [[nodiscard]] static std::unique_ptr<Ship>
   create_from_template(ShipType type, player_t owner = 1);
+  /// \brief Instantiates an unowned autonomous ship (`OTYPE_VN` or
+  /// `OTYPE_BERS`) from its canonical template.
+  [[nodiscard]] static std::unique_ptr<Ship> create_autonomous(ShipType type);
 };
 
 /// Persistence hydration boundary between aggregate `ship_struct` storage

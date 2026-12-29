@@ -215,7 +215,7 @@ struct ShipInternalView {
 struct ShipView {
   shipnum_t id{0};
   bool alive{true};
-  player_t owner{0};
+  std::optional<player_t> owner{std::nullopt};
   /// Populated only for the owning race or deity; omitted in JSON otherwise.
   std::optional<governor_t> governor{std::nullopt};
   std::string name;

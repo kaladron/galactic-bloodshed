@@ -525,6 +525,31 @@ int main() {
             "dest_planet IS NULL AND dest_ship IS NULL",
             {}),
         (std::vector<std::int64_t>{12}));
+    // NULL/omitted owner is permitted only for autonomous VN/Berserker hulls
+    store.store(
+        "tbl_ship", 13,
+        std::format(
+            R"({{"owner":null,"type":{},"location":{{"kind":"spaceborne","frame":{{"kind":"deep_space"}},"order":{{"kind":"none"}}}},"alive":1}})",
+            std::to_underlying(ShipType::OTYPE_VN)));
+    store.store(
+        "tbl_ship", 14,
+        std::format(
+            R"({{"type":{},"location":{{"kind":"spaceborne","frame":{{"kind":"deep_space"}},"order":{{"kind":"none"}}}},"alive":1}})",
+            std::to_underlying(ShipType::OTYPE_BERS)));
+    test::expect_eq(
+        store.query_ids("tbl_ship", "owner IS NULL ORDER BY id", {}),
+        (std::vector<std::int64_t>{13, 14}));
+    for (
+        std::string_view bad_owner_json : {
+            R"({"owner":null,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}},"alive":1})",
+            R"({"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}},"alive":1})",
+            // Omitted or null type must not bypass CHECK via SQL 3-valued NULL
+            R"({"owner":null,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}},"alive":1})",
+            R"({"type":null,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}},"alive":1})",
+        }) {
+      test::expect_throws<SqliteError>(
+          [&] { store.store("tbl_ship", 15, std::string{bad_owner_json}); });
+    }
     std::println(std::cout,
                  "✓ tbl_ship CHECK (alive = 1), tag CHECKs, and FKs enforced");
   }

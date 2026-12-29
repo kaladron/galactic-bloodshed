@@ -371,10 +371,6 @@ void dispatch_ship_subsystems(Ship& ship, bool update,
       case ShipType::OTYPE_VN: /* Von Neumann machine */
       case ShipType::OTYPE_BERS:
         if (auto* auto_ship = ship.as<AutonomousShip>()) {
-          if (auto_ship->progenitor() == 0) {
-            // TODO(jeffbailey): Why is setting this to 1 correct?
-            auto_ship->set_progenitor(1);
-          }
           do_VN(entity_manager, *auto_ship, stats);
         }
         break;

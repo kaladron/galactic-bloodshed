@@ -395,6 +395,13 @@ int main() {
     test::expect_eq(des_vn->target(), player_t{4});
     test::expect_false(des_vn->is_busy());
     test::expect_eq(des_vn->progenitor(), player_t{1});
+
+    // Absent progenitor round-trips as std::nullopt rather than Player 1
+    bers_ship->as<BerserkerShip>()->set_progenitor(std::nullopt);
+    test::expect_true(repo.save(*bers_ship));
+    auto des_bers = repo.find_ship(shipnum_t{101});
+    test::expect_true(des_bers != nullptr);
+    test::expect_eq(des_bers->as<BerserkerShip>()->progenitor(), std::nullopt);
     std::println(
         std::cout,
         "  ✓ ShipPersistence hydrates and deserializes polymorphic subclasses");

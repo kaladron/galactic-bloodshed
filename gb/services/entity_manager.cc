@@ -1219,8 +1219,7 @@ void EntityManager::transfer_ship_ownership(Ship& ship, Recipient new_owner) {
         "ReadOnlyScope blocked EntityManager::transfer_ship_ownership");
   }
   const player_t old_owner = ship.owner();
-  ship.set_owner(new_owner.player);
-  ship.set_governor(new_owner.governor);
+  ship.set_commander(new_owner);
   if (old_owner == new_owner.player || old_owner == 0 || ship.number() == 0) {
     return;
   }

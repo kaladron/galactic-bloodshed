@@ -80,7 +80,8 @@ void initialize_schema(Database& db) {
   CREATE TABLE tbl_ship(
     id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id >= 1),
     data TEXT NOT NULL CHECK (json_valid(data)),
-    owner INT NOT NULL GENERATED ALWAYS AS (json_extract(data, '$.owner')) STORED,
+    owner INT GENERATED ALWAYS AS (json_extract(data, '$.owner')) STORED,
+    type INT GENERATED ALWAYS AS (json_extract(data, '$.type')) STORED,
     location_kind TEXT NOT NULL GENERATED ALWAYS AS (json_extract(data, '$.location.kind')) STORED,
     frame_kind TEXT GENERATED ALWAYS AS (json_extract(data, '$.location.frame.kind')) STORED,
     orbit_star INT GENERATED ALWAYS AS (
@@ -141,6 +142,8 @@ void initialize_schema(Database& db) {
         (order_kind = 'ship' AND dest_star IS NULL AND dest_planet IS NULL AND dest_ship IS NOT NULL)
       ))
     ),
+    -- 24 = OTYPE_VN, 25 = OTYPE_BERS (pinned in gb/entities/ship/ship_types.cppm).
+    CHECK (owner IS NOT NULL OR (type IS NOT NULL AND type IN (24, 25))),
     FOREIGN KEY(owner) REFERENCES tbl_race(id),
     FOREIGN KEY(orbit_star) REFERENCES tbl_star(id),
     FOREIGN KEY(orbit_star, orbit_planet) REFERENCES tbl_planet(star_id, planet_order),

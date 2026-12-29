@@ -33,7 +33,8 @@ struct HullSpec {
 
 /// \brief Ensures `special` holds the active variant alternative required by
 /// `type` for `owner`.
-inline void ensure_valid_special_data(ShipType type, player_t owner,
+inline void ensure_valid_special_data(ShipType type,
+                                      std::optional<player_t> owner,
                                       SpecialData& special) {
   if (!holds_expected_special_data(type, special)) {
     special = default_special_data(type, owner);
@@ -209,11 +210,9 @@ public:
   [[nodiscard]] player_t owner() const noexcept {
     return data_.owner;
   }
-  /// \brief Assigns the ship's owning player (`>= 1`).
-  bool set_owner(player_t owner) noexcept {
-    if (owner < 1) return false;
-    data_.owner = owner;
-    return true;
+  /// \brief Returns true when the ship is owned by `player` (`>= 1`).
+  [[nodiscard]] bool is_owned_by(player_t player) const noexcept {
+    return data_.owner > 0 && data_.owner == player;
   }
 
   [[nodiscard]] governor_t governor() const noexcept {
@@ -222,6 +221,16 @@ public:
   /// \brief Returns the ship's `(owner, governor)` recipient pair.
   [[nodiscard]] Recipient commander() const noexcept {
     return Recipient{.player = data_.owner, .governor = data_.governor};
+  }
+  /// \brief Atomically assigns the ship's `(owner, governor)` pair (`>= 1`).
+  ///
+  /// Validates both IDs before mutating either field and throws
+  /// `std::invalid_argument` if either is `< 1`.
+  void set_commander(Recipient commander) {
+    entity_detail::require_positive(commander.player, "Ship owner");
+    entity_detail::require_positive(commander.governor, "Ship governor");
+    data_.owner = commander.player;
+    data_.governor = commander.governor;
   }
   /// \brief Assigns the ship's controlling governor (`>= 1`).
   bool set_governor(governor_t gov) noexcept {
@@ -1439,7 +1448,7 @@ public:
   /// authorized for governor.
   [[nodiscard]] bool is_commandable_by(player_t player,
                                        governor_t gov) const noexcept {
-    return alive() && active() && owner() == player && is_authorized_for(gov);
+    return alive() && active() && is_owned_by(player) && is_authorized_for(gov);
   }
 
   /// Initializes pure domain state for a newly constructed ship from template
@@ -2511,6 +2520,13 @@ export double raw_cost(const Ship&);
 export resource_t cost(const Ship&);
 export double complexity(const Ship&);
 export double tele_range(ShipType tech_level, double base_range);
+
+/// \brief Returns true when both ships are owned by the same player (`>= 1`).
+///
+/// Two unowned ships are not treated as having the same owner.
+export [[nodiscard]] bool same_owner(const Ship& a, const Ship& b) noexcept {
+  return a.owner() > 0 && a.owner() == b.owner();
+}
 
 export template <std::derived_from<Ship> T>
 struct std::formatter<T> {

@@ -511,8 +511,7 @@ int main() {
         can_build_on_ship(ShipType::STYPE_STATION, r1, *shuttle).has_value());
 
     // build_at_ship error paths
-    probe->set_owner(mortal);
-    probe->set_governor(1);
+    probe->set_commander(Recipient{mortal, governor_t{1}});
     probe->mark_destroyed();
     auto dead_res = build_at_ship(mortal, 1, false, *probe);
     test::expect_false(dead_res.has_value());
@@ -521,13 +520,13 @@ int main() {
         "Has been destroyed.");
     probe->admin_override_alive(true);
 
-    probe->set_owner(foreign);
+    probe->set_commander(Recipient{foreign, Race::leader_id});
     auto unowned_res = build_at_ship(mortal, 1, false, *probe);
     test::expect_false(unowned_res.has_value());
     test::expect_contains(
         GB::presentation::format_ship_build_error(unowned_res.error()),
         "You do not own this ship.");
-    probe->set_owner(mortal);
+    probe->set_commander(Recipient{mortal, Race::leader_id});
 
     auto gov_res = build_at_ship(mortal, 2, false, *probe);
     test::expect_false(gov_res.has_value());
@@ -549,8 +548,7 @@ int main() {
         GB::presentation::format_ship_build_error(cannot_build_res.error()),
         "This ship cannot construct other ships.");
 
-    shuttle->set_owner(mortal);
-    shuttle->set_governor(1);
+    shuttle->set_commander(Recipient{mortal, governor_t{1}});
     shuttle->admin_override_alive(true);
     shuttle->set_active(true);
     shuttle->admin_override_popn(0);
@@ -587,8 +585,7 @@ int main() {
     test::expect_true(build_at_ship(mortal, 1, false, *shuttle).has_value());
 
     auto factory = getship(ShipType::OTYPE_FACTORY, r1);
-    factory->set_owner(mortal);
-    factory->set_governor(1);
+    factory->set_commander(Recipient{mortal, governor_t{1}});
     factory->admin_override_alive(true);
     factory->set_active(true);
     factory->admin_override_popn(10);
@@ -640,7 +637,7 @@ int main() {
 
     auto carrier = getship(ShipType::STYPE_CARRIER, r1);
     carrier->set_number(11);
-    carrier->set_owner(mortal);
+    carrier->set_commander(Recipient{mortal, Race::leader_id});
     carrier->set_max_resource(1000);
     carrier->admin_override_resource(1000);
     {

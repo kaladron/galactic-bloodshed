@@ -259,8 +259,7 @@ CreatedShipSummary create_ship_by_planet(EntityManager& entity_manager,
       CommodType::RESOURCE, newship.build_cost());
 
   newship.set_number(entity_manager.next_available_ship_number());
-  newship.set_owner(Playernum);
-  newship.set_governor(Governor);
+  newship.set_commander(Recipient{Playernum, Governor});
 
   std::optional<Percentage> prev_tox{std::nullopt};
   std::optional<Percentage> new_tox{std::nullopt};
@@ -285,8 +284,7 @@ CreatedShipSummary create_ship_by_ship(EntityManager& entity_manager,
                                        const Race& race, bool outside,
                                        Ship& newship, Ship& builder) {
   newship.set_number(entity_manager.next_available_ship_number());
-  newship.set_owner(Playernum);
-  newship.set_governor(Governor);
+  newship.set_commander(Recipient{Playernum, Governor});
   if (outside) {
     newship.undock_into_frame(entity_manager.effective_ship_orbit(builder));
   } else {

@@ -1430,6 +1430,7 @@ void test_ship_location_transitions() {
   []<typename S = Ship> {
     static_assert(!requires(const S& s) { s.storbits(); });
     static_assert(!requires(const S& s) { s.pnumorbits(); });
+    static_assert(!requires(S& s) { s.set_owner(player_t{1}); });
   }();
   static_assert(noexcept(ship.commander()));
   static_assert(std::same_as<decltype(LaunchShipResult::observers),
@@ -1446,9 +1447,32 @@ void test_ship_location_transitions() {
     test::expect_true(cmd_ship->set_governor(governor_t{4}));
     test::expect_eq(cmd_ship->commander(),
                     (Recipient{player_t{2}, governor_t{4}}));
-    test::expect_true(cmd_ship->set_owner(player_t{3}));
+    cmd_ship->set_commander(Recipient{player_t{3}, governor_t{4}});
     test::expect_eq(cmd_ship->commander(),
                     (Recipient{player_t{3}, governor_t{4}}));
+    test::expect_true(cmd_ship->is_owned_by(player_t{3}));
+    test::expect_false(cmd_ship->is_owned_by(player_t{2}));
+    test::expect_false(cmd_ship->is_owned_by(player_t{0}));
+
+    auto peer_ship =
+        ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, 3);
+    auto other_ship =
+        ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, 2);
+    auto unowned_a =
+        ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, 0);
+    auto unowned_b =
+        ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, 0);
+    test::expect_true(same_owner(*cmd_ship, *peer_ship));
+    test::expect_false(same_owner(*cmd_ship, *other_ship));
+    test::expect_false(same_owner(*cmd_ship, *unowned_a));
+    test::expect_false(same_owner(*unowned_a, *unowned_b));
+    test::expect_false(unowned_a->is_owned_by(player_t{0}));
+
+    static_assert(is_autonomous_ship_type(ShipType::OTYPE_VN));
+    static_assert(is_autonomous_ship_type(ShipType::OTYPE_BERS));
+    static_assert(!is_autonomous_ship_type(ShipType::STYPE_CRUISER));
+    static_assert(!is_autonomous_ship_type(ShipType::STYPE_POD));
+    static_assert(!is_autonomous_ship_type(ShipType::OTYPE_BERSCTLC));
   }
   deep_carrier->set_number(ship.number());
   test::expect_throws<std::logic_error>(
@@ -2166,12 +2190,10 @@ void test_blueprint_complexity_defense_and_capture() {
 
   // Also verify 2-level nested doown()
   ctx.em.mutate_ship(shuttle_id, [&](Ship& s) {
-    s.set_owner(foreign);
-    s.set_governor(2);
+    s.set_commander(Recipient{foreign, governor_t{2}});
   });
   ctx.em.mutate_ship(f1_id, [&](Ship& f) {
-    f.set_owner(foreign);
-    f.set_governor(2);
+    f.set_commander(Recipient{foreign, governor_t{2}});
   });
   ctx.em.mutate_ship(carrier_id, [&](Ship& c) { doown(c, ctx.em); });
   test::expect_eq(ctx.em.peek_ship(shuttle_id)->owner(), mortal);
@@ -2226,7 +2248,7 @@ void test_moveship_and_followable() {
                      [&](Race& r2) { r2.rescind_alliance_with(mortal); });
 
   SimulatedShip same_owner_s2{*ctx.em.peek_ship(s2_id)};
-  same_owner_s2.set_owner(mortal);
+  same_owner_s2.set_commander(Recipient{mortal, Race::leader_id});
   test::expect_true(
       followable(ctx.em, *ctx.em.peek_ship(s1_id), same_owner_s2));
 
@@ -2619,7 +2641,7 @@ void test_moveship_and_followable() {
   // Follow ship in planet orbit from star orbit (resolves to LEVEL_PLAN arrival
   // while destination() is ShipTarget), then follow within same planet orbit
   ctx.em.mutate_ship(s2_id, [&](Ship& s2) {
-    s2.set_owner(mortal);
+    s2.set_commander(Recipient{mortal, Race::leader_id});
     s2.enter_planet_orbit(PlanetId{1, 1});
     s2.set_coordinates(p0_coords);
   });
@@ -2647,7 +2669,7 @@ void test_moveship_and_followable() {
   // Cross-system pursuit where target is in LEVEL_STAR or LEVEL_PLAN of star 2
   const auto star2_coords = ctx.em.peek_star(2)->coordinates();
   ctx.em.mutate_ship(s2_id, [&](Ship& s2) {
-    s2.set_owner(mortal);
+    s2.set_commander(Recipient{mortal, Race::leader_id});
     s2.enter_star_orbit(2);
     s2.set_coordinates(star2_coords + SystemCoordinates{0.0, 200.0});
   });
@@ -2676,7 +2698,9 @@ void test_moveship_and_followable() {
                                               .order = ShipTarget{s2_id}}});
     test::expect_eq(s1.orbited_star(), starnum_t{2});
   });
-  ctx.em.mutate_ship(s2_id, [&](Ship& s2) { s2.set_owner(foreign); });
+  ctx.em.mutate_ship(s2_id, [&](Ship& s2) {
+    s2.set_commander(Recipient{foreign, Race::leader_id});
+  });
 
   // Move target ship out of range so follower loses sight
   ctx.em.mutate_ship(
@@ -3132,8 +3156,7 @@ void test_subclass_special_data_clamping() {
   carrier.dock_into_carrier(99);
   test::expect_false(carrier.moored_ship_id().has_value());
 
-  carrier.set_owner(1);
-  carrier.set_governor(1);
+  carrier.set_commander(Recipient{player_t{1}, governor_t{1}});
   carrier.mark_destroyed();
   carrier.set_active(true);
   test::expect_false(carrier.is_commandable_by(1, 1));
@@ -4362,15 +4385,26 @@ void test_ship_ownership_and_governorate_lockdown() {
   test::expect_eq(cruiser->owner(), player_t{1});
   test::expect_eq(cruiser->governor(), governor_t{1});
 
-  test::expect_false(cruiser->set_owner(player_t{0}));
-  test::expect_false(cruiser->set_owner(player_t{-2}));
-  test::expect_eq(cruiser->owner(), player_t{1});
-  test::expect_true(cruiser->set_owner(player_t{3}));
-  test::expect_eq(cruiser->owner(), player_t{3});
+  // set_commander validates both player and governor before mutating either
+  test::expect_throws<std::invalid_argument>(
+      [&]() { cruiser->set_commander(Recipient{player_t{0}, governor_t{4}}); });
+  test::expect_throws<std::invalid_argument>([&]() {
+    cruiser->set_commander(Recipient{player_t{-2}, governor_t{4}});
+  });
+  test::expect_throws<std::invalid_argument>(
+      [&]() { cruiser->set_commander(Recipient{player_t{3}, governor_t{0}}); });
+  test::expect_throws<std::invalid_argument>([&]() {
+    cruiser->set_commander(Recipient{player_t{3}, governor_t{-1}});
+  });
+  test::expect_eq(cruiser->commander(),
+                  (Recipient{player_t{1}, governor_t{1}}));
+  cruiser->set_commander(Recipient{player_t{3}, governor_t{2}});
+  test::expect_eq(cruiser->commander(),
+                  (Recipient{player_t{3}, governor_t{2}}));
 
   test::expect_false(cruiser->set_governor(governor_t{0}));
   test::expect_false(cruiser->set_governor(governor_t{-1}));
-  test::expect_eq(cruiser->governor(), governor_t{1});
+  test::expect_eq(cruiser->governor(), governor_t{2});
   test::expect_true(cruiser->set_governor(governor_t{4}));
   test::expect_eq(cruiser->governor(), governor_t{4});
 }
@@ -4815,6 +4849,15 @@ void test_ship_detail_internalization() {
       std::holds_alternative<MindData>(std::as_const(*repaired).special()));
   test::expect_eq(std::as_const(*repaired).as<BerserkerShip>()->progenitor(),
                   player_t{4});
+  // Unowned/unknown progenitor stays std::nullopt instead of defaulting to 1
+  const auto unknown_vn = ShipPersistence::from_struct(ship_struct{
+      .special = MindData{.progenitor = std::nullopt},
+      .type = ShipType::OTYPE_VN,
+  });
+  test::expect_eq(unknown_vn->as<VonNeumannShip>()->progenitor(), std::nullopt);
+  const auto default_mind =
+      std::get<MindData>(default_special_data(ShipType::OTYPE_VN));
+  test::expect_eq(default_mind.progenitor, std::nullopt);
   repaired->set_tech(1e20);
   test::expect_eq(repaired->max_safe_laser_strength(),
                   std::numeric_limits<weapon_power_t>::max());

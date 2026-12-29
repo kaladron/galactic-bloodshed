@@ -216,7 +216,7 @@ std::unique_ptr<Ship> ShipFactory::create(ship_struct data) {
 void AutonomousShip::validate_subclass_invariants() const {
   require_special<MindData>(data_.special, "AutonomousShip");
   const auto& m = std::get<MindData>(data_.special);
-  if (m.progenitor < 1) {
+  if (m.progenitor && *m.progenitor < 1) {
     throw std::invalid_argument("AutonomousShip progenitor must be >= 1");
   }
   if ((m.target_player && *m.target_player < 1) ||

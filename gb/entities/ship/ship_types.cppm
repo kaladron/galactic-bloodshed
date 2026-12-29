@@ -548,6 +548,18 @@ export [[nodiscard]] constexpr bool is_valid_ship_type(ShipType type) noexcept {
   return raw >= 0 && raw < NUMSTYPES;
 }
 
+/// Returns whether `type` is a self-replicating autonomous hull (`OTYPE_VN` or
+/// `OTYPE_BERS`) permitted to be unowned.
+export [[nodiscard]] constexpr bool
+is_autonomous_ship_type(ShipType type) noexcept {
+  return type == ShipType::OTYPE_VN || type == ShipType::OTYPE_BERS;
+}
+
+static_assert(
+    std::to_underlying(ShipType::OTYPE_VN) == 24 &&
+        std::to_underlying(ShipType::OTYPE_BERS) == 25,
+    "Keep in sync with tbl_ship CHECK constraint in gb/dal/schema.cc");
+
 /// Validates that `type` is a known ShipType, throwing `std::invalid_argument`
 /// naming the raw integer value otherwise.
 export constexpr void
@@ -610,7 +622,8 @@ export struct AimedAtData {
 
 /// Brain parameters for Von Neumann machines and Berserkers.
 export struct MindData {
-  player_t progenitor{1};  ///< Original race that created this strain
+  std::optional<player_t> progenitor{
+      std::nullopt};  ///< Original race that created this strain
   std::optional<player_t> target_player{
       std::nullopt};            ///< Target player to destroy (for Berserkers)
   std::uint32_t generation{0};  ///< Reproduction generation counter
@@ -695,11 +708,13 @@ export using SpecialData =
 /// ShipType and owner. Intentionally omits a `default:` label so the compiler
 /// enforces exhaustive coverage across all ShipType enumerators.
 export [[nodiscard]] constexpr SpecialData
-default_special_data(ShipType type, player_t owner = 1) {
+default_special_data(ShipType type,
+                     std::optional<player_t> owner = std::nullopt) {
   switch (type) {
     case ShipType::OTYPE_VN:
     case ShipType::OTYPE_BERS:
-      return MindData{.progenitor = (owner > 0) ? owner : player_t{1},
+      return MindData{.progenitor =
+                          (owner && *owner > 0) ? owner : std::nullopt,
                       .target_player = std::nullopt,
                       .generation = 1,
                       .busy = true,

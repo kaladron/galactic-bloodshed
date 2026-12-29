@@ -43,10 +43,10 @@ public:
     mind().busy = busy;
   }
 
-  [[nodiscard]] player_t progenitor() const noexcept {
+  [[nodiscard]] std::optional<player_t> progenitor() const noexcept {
     return mind().progenitor;
   }
-  void set_progenitor(player_t p) noexcept {
+  void set_progenitor(std::optional<player_t> p) noexcept {
     mind().progenitor = p;
   }
   [[nodiscard]] std::optional<player_t> target() const noexcept {

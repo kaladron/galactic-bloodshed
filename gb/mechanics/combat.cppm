@@ -733,11 +733,6 @@ export struct WalkGarrisonRound {
   PeopleAttackMechResult people_counterattack{};
 };
 
-export struct WalkObserverTarget {
-  player_t player{0};
-  governor_t governor{0};
-};
-
 export struct WalkResult {
   starnum_t star_id{0};
   std::string ship_display;
@@ -748,7 +743,7 @@ export struct WalkResult {
   bool unarmed_against_garrison{false};
   std::vector<WalkGarrisonRound> garrison_rounds;
   bool advanced{false};
-  std::vector<WalkObserverTarget> move_observers;
+  std::vector<Recipient> move_observers;
 };
 
 /// \brief Validates and executes an AFV sector walk, including defending AFV

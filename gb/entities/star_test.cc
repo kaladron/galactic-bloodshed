@@ -315,13 +315,19 @@ int main() {
     star.deduct_AP(player_t{4}, std::numeric_limits<ap_t>::max());
     test::expect_false(cstar.has_AP(player_t{4}));
 
+    test::expect_eq(cstar.recipient_for(player_t{1}),
+                    (Recipient{player_t{1}, Race::leader_id}));
     star.set_governor(player_t{1}, 3);
     test::expect_eq(cstar.governor(player_t{1}), 3);
+    test::expect_eq(cstar.recipient_for(player_t{1}),
+                    (Recipient{player_t{1}, governor_t{3}}));
     test::expect_eq(StarPersistence::to_struct(cstar).governor.size(), 1zu);
 
     // Resetting governor to Race::leader_id erases the sparse entry
     star.set_governor(player_t{1}, Race::leader_id);
     test::expect_eq(cstar.governor(player_t{1}), Race::leader_id);
+    test::expect_eq(cstar.recipient_for(player_t{1}),
+                    (Recipient{player_t{1}, Race::leader_id}));
     test::expect_true(StarPersistence::to_struct(cstar).governor.empty());
 
     // Ground assaults: ignore count == 0, saturate UINT32_MAX, prune empty map
@@ -365,6 +371,8 @@ int main() {
         [&]() { star.deduct_AP(player_t{0}, 5); });
     test::expect_throws<std::out_of_range>(
         [&]() { (void)star.governor(player_t{0}); });
+    test::expect_throws<std::out_of_range>(
+        [&]() { (void)star.recipient_for(player_t{0}); });
     test::expect_throws<std::out_of_range>(
         [&]() { star.set_governor(player_t{0}, 2); });
     test::expect_throws<std::out_of_range>(

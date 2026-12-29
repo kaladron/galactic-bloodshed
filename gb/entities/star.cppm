@@ -261,6 +261,11 @@ public:
     const auto it = data_.governor.find(playernum);
     return (it != data_.governor.end()) ? it->second : Race::leader_id;
   }
+  /// \brief Returns `playernum` paired with the governor managing this system
+  /// for that empire (defaulting to `Race::leader_id`).
+  [[nodiscard]] Recipient recipient_for(player_t playernum) const {
+    return Recipient{.player = playernum, .governor = governor(playernum)};
+  }
   void set_governor(player_t playernum, governor_t gov) {
     entity_detail::require_id_in_range(playernum, "Player ID");
     entity_detail::require_id_in_range(gov, "Governor ID");

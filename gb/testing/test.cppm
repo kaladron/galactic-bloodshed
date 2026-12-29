@@ -37,6 +37,10 @@ struct is_std_variant<std::variant<Ts...>> : std::true_type {};
   return std::format("({},{})", pid.star(), pid.planet());
 }
 
+[[nodiscard]] inline std::string format_or_fallback(const Recipient& r) {
+  return std::format("[{},{}]", r.player, r.governor);
+}
+
 [[nodiscard]] inline std::string format_or_fallback(const OrbitalFrame& frame) {
   return std::visit(
       overloaded{

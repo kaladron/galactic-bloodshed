@@ -338,7 +338,15 @@ void test_race_accessor_and_reconcile() {
 
   GameObj deity_g(ctx.em, registry, races.deity, governor_t{1});
   deity_g.set_god(true);
+  test::expect_eq(deity_g.emulated_deity(), std::nullopt);
   deity_g.emulate(races.empire, governor_t{1});
+  []<typename G = GameObj> {
+    static_assert(!requires { typename G::EmulatedIdentity; });
+  }();
+  static_assert(std::same_as<decltype(deity_g.emulated_deity()),
+                             std::optional<Recipient>>);
+  test::expect_eq(deity_g.emulated_deity(),
+                  (Recipient{races.deity, governor_t{1}}));
   test::expect_throws<std::invalid_argument>(
       [&]() { deity_g.set_player(player_t{0}); });
   test::expect_throws<EntityNotFoundError>(

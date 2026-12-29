@@ -143,7 +143,7 @@ void GameObj::emulate(player_t target_player, governor_t target_governor) {
         "GameObj::emulate called while already emulating another empire");
   }
   std::ignore = entity_manager.peek_race(target_player);
-  emulated_deity_ = EmulatedIdentity{
+  emulated_deity_ = Recipient{
       .player = player_,
       .governor = governor_,
   };

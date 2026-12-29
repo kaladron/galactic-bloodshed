@@ -1431,6 +1431,25 @@ void test_ship_location_transitions() {
     static_assert(!requires(const S& s) { s.storbits(); });
     static_assert(!requires(const S& s) { s.pnumorbits(); });
   }();
+  static_assert(noexcept(ship.commander()));
+  static_assert(std::same_as<decltype(LaunchShipResult::observers),
+                             std::vector<Recipient>>);
+  static_assert(std::same_as<decltype(LandShipResult::observers),
+                             std::vector<Recipient>>);
+  static_assert(std::same_as<decltype(WalkResult::move_observers),
+                             std::vector<Recipient>>);
+  {
+    auto cmd_ship =
+        ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, 2);
+    test::expect_eq(cmd_ship->commander(),
+                    (Recipient{player_t{2}, Race::leader_id}));
+    test::expect_true(cmd_ship->set_governor(governor_t{4}));
+    test::expect_eq(cmd_ship->commander(),
+                    (Recipient{player_t{2}, governor_t{4}}));
+    test::expect_true(cmd_ship->set_owner(player_t{3}));
+    test::expect_eq(cmd_ship->commander(),
+                    (Recipient{player_t{3}, governor_t{4}}));
+  }
   deep_carrier->set_number(ship.number());
   test::expect_throws<std::logic_error>(
       [&] { ship.moor_together(*deep_carrier); });

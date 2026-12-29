@@ -447,12 +447,6 @@ public:
   /// Emits the diagnostic message for a CommandableError on `ship` to `out`.
   void report_commandable_error(const Ship& ship, CommandableError error);
 
-  /// Native Deity identity saved while emulating another empire.
-  struct EmulatedIdentity {
-    player_t player;
-    governor_t governor;
-  };
-
   /// Returns the authenticated player ID (the originating Deity while
   /// emulating, or `player()` otherwise).
   [[nodiscard]] player_t real_player() const noexcept {
@@ -469,8 +463,7 @@ public:
   }
   /// Returns the native Deity identity if this session is currently emulating
   /// another empire, or `std::nullopt` otherwise.
-  [[nodiscard]] std::optional<EmulatedIdentity>
-  emulated_deity() const noexcept {
+  [[nodiscard]] std::optional<Recipient> emulated_deity() const noexcept {
     return emulated_deity_;
   }
 
@@ -549,5 +542,5 @@ private:
   UniverseCoordinates universe_center_{0.0, 0.0};
   SystemCoordinates system_center_{0.0, 0.0};
   std::vector<shipnum_t> carrier_ancestors_;
-  std::optional<EmulatedIdentity> emulated_deity_;
+  std::optional<Recipient> emulated_deity_;
 };

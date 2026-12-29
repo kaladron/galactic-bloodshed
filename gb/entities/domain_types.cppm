@@ -1681,6 +1681,15 @@ private:
 /// Canonical validated `(star, planet)` identifier (`>= (1, 1)`).
 export using PlanetId = PlanetTarget;
 
+/// \brief Identifies a `(player, governor)` recipient within an empire.
+export struct Recipient {
+  player_t player{0};
+  governor_t governor{0};
+
+  [[nodiscard]] constexpr auto
+  operator<=>(const Recipient&) const noexcept = default;
+};
+
 /// \brief Overload set helper for building inline `std::visit` visitors.
 export template <typename... Ts>
 struct overloaded : Ts... {

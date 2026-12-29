@@ -219,6 +219,10 @@ public:
   [[nodiscard]] governor_t governor() const noexcept {
     return data_.governor;
   }
+  /// \brief Returns the ship's `(owner, governor)` recipient pair.
+  [[nodiscard]] Recipient commander() const noexcept {
+    return Recipient{.player = data_.owner, .governor = data_.governor};
+  }
   /// \brief Assigns the ship's controlling governor (`>= 1`).
   bool set_governor(governor_t gov) noexcept {
     if (gov < 1) return false;

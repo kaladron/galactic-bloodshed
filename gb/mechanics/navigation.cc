@@ -1671,10 +1671,7 @@ launch_from_planet(EntityManager& em, Ship& s, PlanetId planet, player_t player,
     for (const Race& race : RaceList::readonly(em)) {
       const player_t i = race.player_id();
       if (p.colony(i).has_sectors() && i != player) {
-        res.observers.push_back(LaunchObserverTarget{
-            .player = i,
-            .governor = star.governor(i),
-        });
+        res.observers.push_back(star.recipient_for(i));
       }
     }
 
@@ -2038,10 +2035,7 @@ land_on_planet_sector(EntityManager& em, Ship& s, std::string_view target_arg,
       for (const Race& race : RaceList::readonly(em)) {
         const player_t i = race.player_id();
         if (p.sectors_owned_by(i) || i == player) {
-          res.observers.push_back(LandObserverTarget{
-              .player = i,
-              .governor = star.governor(i),
-          });
+          res.observers.push_back(star.recipient_for(i));
         }
       }
 
@@ -2083,10 +2077,7 @@ land_on_planet_sector(EntityManager& em, Ship& s, std::string_view target_arg,
     for (const Race& race : RaceList::readonly(em)) {
       const player_t i = race.player_id();
       if (p.sectors_owned_by(i) && i != player) {
-        res.observers.push_back(LandObserverTarget{
-            .player = i,
-            .governor = star.governor(i),
-        });
+        res.observers.push_back(star.recipient_for(i));
       }
     }
 

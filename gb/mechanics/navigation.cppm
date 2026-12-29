@@ -644,11 +644,6 @@ export enum class LaunchMode {
   LaunchedFromPlanet,
 };
 
-export struct LaunchObserverTarget {
-  player_t player{0};
-  governor_t governor{0};
-};
-
 export struct LaunchShipResult {
   LaunchMode mode{LaunchMode::LaunchedFromPlanet};
   std::string ship_display;
@@ -659,7 +654,7 @@ export struct LaunchShipResult {
   double planet_gravity{0.0};
   double fuel_used{0.0};
   std::optional<AtmosphericEffectKind> dispersed_effect;
-  std::vector<LaunchObserverTarget> observers;
+  std::vector<Recipient> observers;
 };
 
 export std::expected<LaunchShipResult, LaunchError>
@@ -759,11 +754,6 @@ export struct PlanetaryDefenseSalvo {
   ShipShotResult shot{};
 };
 
-export struct LandObserverTarget {
-  player_t player{0};
-  governor_t governor{0};
-};
-
 export struct LandShipResult {
   LandMode mode{LandMode::LandedOnPlanet};
   std::string ship_display;
@@ -783,7 +773,7 @@ export struct LandShipResult {
   LandSectorStatus sector_status{LandSectorStatus::Normal};
   std::string sector_owner_name;
   std::vector<PlanetaryDefenseSalvo> defense_salvos;
-  std::vector<LandObserverTarget> observers;
+  std::vector<Recipient> observers;
 };
 
 export std::expected<LandShipResult, LandError>

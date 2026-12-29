@@ -857,6 +857,26 @@ int main() {
         [&] { (void)sv[static_cast<SectorType>(-1)]; });
   }
 
+  // --- Recipient value type ---
+  {
+    static_assert(std::is_aggregate_v<Recipient>);
+    constexpr Recipient empty{};
+    static_assert(empty.player == player_t{0});
+    static_assert(empty.governor == governor_t{0});
+    constexpr Recipient p1_g1{.player = player_t{1}, .governor = governor_t{1}};
+    constexpr Recipient p1_g2{.player = player_t{1}, .governor = governor_t{2}};
+    constexpr Recipient p2_g1{.player = player_t{2}, .governor = governor_t{1}};
+    static_assert(noexcept(p1_g1 <=> p1_g2));
+    static_assert(p1_g1 == Recipient{player_t{1}, governor_t{1}});
+    static_assert(p1_g1 != p1_g2);
+    static_assert(p1_g1 < p1_g2);
+    static_assert(p1_g2 < p2_g1);
+    const std::flat_set<Recipient> unique{p2_g1, p1_g2, p1_g1, p1_g2};
+    test::expect_eq(unique.size(), 3zu);
+    test::expect_eq(*unique.begin(), p1_g1);
+    test::expect_eq(*std::prev(unique.end()), p2_g1);
+  }
+
   std::println(std::cout, "✓ All Coordinates & API Integration tests passed!");
   return 0;
 }

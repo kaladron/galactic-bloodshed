@@ -812,10 +812,7 @@ void advance_afv_to_sector(EntityManager& em, const Race& attacker_race,
   ship.consume_fuel(AFV_FUEL_COST);
   for (const auto [i, info] : planet.colonies()) {
     if (i != attacker_race.player_id() && info.has_sectors()) {
-      res.move_observers.push_back({
-          .player = i,
-          .governor = star.governor(i),
-      });
+      res.move_observers.push_back(star.recipient_for(i));
     }
   }
 }

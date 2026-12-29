@@ -286,8 +286,7 @@ void test_unload_ship_to_ship_and_alien_telegrams() {
           .amount = -5,
           .ship_display = "c2 Tender [1]",
           .target_ship_display = "c3 KlingonFreighter [2]",
-          .target_owner = alien_player,
-          .target_governor = 1,
+          .target = Recipient{alien_player, governor_t{1}},
           .notify_target_owner = true,
           .is_metamorph = metamorph,
       };

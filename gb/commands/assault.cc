@@ -52,8 +52,8 @@ ParsedAssaultArgs parse_assault_args(CommandArgs& args) {
 }
 
 void notify_boarding_outcome(GameObj& g, const BoardingOutcomeReport& b) {
-  warn_player(g.session_registry, g.entity_manager, b.old_defender_owner,
-              b.old_defender_gov,
+  warn_player(g.session_registry, g.entity_manager, b.old_defender.player,
+              b.old_defender.governor,
               GB::presentation::render_boarding_defender_telegram(b));
 
   const std::string news = GB::presentation::render_boarding_news(b);
@@ -92,8 +92,7 @@ bool assault(CommandArgs args, GameObj& g) {
 
     if (res->defensive_fire) {
       notify_ship_combat_exchange(g, *res->defensive_fire,
-                                  res->defensive_fire->shooter_owner,
-                                  res->defensive_fire->shooter_governor);
+                                  res->defensive_fire->shooter);
     }
     if (res->boarding) {
       notify_boarding_outcome(g, *res->boarding);

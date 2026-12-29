@@ -81,31 +81,32 @@ bool give(CommandArgs args, GameObj& g) {
     }
 
     /* give to the leader */
-    g.entity_manager.transfer_ship_ownership(ship, who, Race::leader_id);
+    const Recipient recipient{who, Race::leader_id};
+    g.entity_manager.transfer_ship_ownership(ship, recipient);
     g.present(capture_stuff(g.entity_manager, ship));
 
     /* set inhabited/explored bits when recipient gains exploration sight
      */
     if (ship.is_exploration_capable()) {
-      std::visit(overloaded{
-                     [](const DeepSpace&) {},
-                     [&](const InStar& in_star) {
-                       g.entity_manager.mutate_star(
-                           in_star.star, [&](Star& star) {
-                             record_player_presence(star, nullptr, who);
-                           });
-                     },
-                     [&](const OrbitingPlanet& orbiting) {
-                       g.entity_manager.mutate_star(
-                           orbiting.planet.star(), [&](Star& star) {
-                             g.entity_manager.mutate_planet(
-                                 orbiting.planet, [&](Planet& planet) {
-                                   record_player_presence(star, &planet, who);
-                                 });
-                           });
-                     },
-                 },
-                 orbit);
+      std::visit(
+          overloaded{
+              [](const DeepSpace&) {},
+              [&](const InStar& in_star) {
+                g.entity_manager.mutate_star(in_star.star, [&](Star& star) {
+                  record_player_presence(star, nullptr, recipient);
+                });
+              },
+              [&](const OrbitingPlanet& orbiting) {
+                g.entity_manager.mutate_star(
+                    orbiting.planet.star(), [&](Star& star) {
+                      g.entity_manager.mutate_planet(
+                          orbiting.planet, [&](Planet& planet) {
+                            record_player_presence(star, &planet, recipient);
+                          });
+                    });
+              },
+          },
+          orbit);
     }
 
     const auto result = presentation::make_give_result(

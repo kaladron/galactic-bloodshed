@@ -67,8 +67,7 @@ check_overload(EntityManager& entity_manager, Ship& ship, int cew,
     const auto frame = unberthed_frame(ship.location());
     return ReactorOverloadEvent{
         .outcome = outcome,
-        .owner = ship.owner(),
-        .governor = ship.governor(),
+        .owner = ship.commander(),
         .scope = frame ? frame_scope(*frame) : ScopeLevel::LEVEL_SHIP,
         .star_id = enclosing_star(entity_manager.effective_ship_orbit(ship))
                        .value_or(starnum_t{0}),
@@ -126,8 +125,7 @@ execute_escort_shot(EntityManager& em, Ship& escort, Ship& shooter_ship) {
       check_overload(em, escort, 0, escort.check_retal_strength());
   if (overload) {
     return EscortRetaliationEvent{
-        .escort_owner = escort.owner(),
-        .escort_governor = escort.governor(),
+        .escort = escort.commander(),
         .overload = overload,
     };
   }
@@ -137,8 +135,7 @@ execute_escort_shot(EntityManager& em, Ship& escort, Ship& shooter_ship) {
   }
   escort.consume_weapon_resources(strength);
   return EscortRetaliationEvent{
-      .escort_owner = escort.owner(),
-      .escort_governor = escort.governor(),
+      .escort = escort.commander(),
       .shot = shot,
   };
 }
@@ -274,10 +271,8 @@ execute_ship_attack(EntityManager& em, Ship& from, shipnum_t target_id,
   const int cew_range_flag = is_cew ? 1 : 0;
   em.with_ship(target_id, [&](const Ship& to_peek) {
     result.exchange = ShipCombatExchange{
-        .shooter_owner = from.owner(),
-        .shooter_governor = from.governor(),
-        .target_owner = to_peek.owner(),
-        .target_governor = to_peek.governor(),
+        .shooter = from.commander(),
+        .target = to_peek.commander(),
         .star_id = from.orbited_star().value_or(0),
     };
   });
@@ -359,8 +354,7 @@ void resolve_bombard_retaliation(EntityManager& em, Ship& from, Planet& p,
       std::ignore = col.try_withdraw(CommodType::DESTRUCT, retal_strength);
       if (auto shot = shoot_planet_to_ship(em, *alien, from, retal_strength)) {
         res.planet_retaliation.push_back({
-            .defender_player = i,
-            .defender_governor = star->governor(i),
+            .defender = star->recipient_for(i),
             .shot = std::move(*shot),
         });
       }
@@ -386,8 +380,7 @@ execute_planet_retaliation_shot(EntityManager& em, Ship& ship, Planet& p,
   auto [strength, overload] = check_overload(em, ship, 0, initial_strength);
   if (overload) {
     return DefendPlanetRetaliationEvent{
-        .ship_owner = ship.owner(),
-        .ship_governor = ship.governor(),
+        .ship_commander = ship.commander(),
         .overload = std::move(overload),
     };
   }
@@ -398,8 +391,7 @@ execute_planet_retaliation_shot(EntityManager& em, Ship& ship, Planet& p,
   }
   ship.consume_weapon_resources(strength);
   return DefendPlanetRetaliationEvent{
-      .ship_owner = ship.owner(),
-      .ship_governor = ship.governor(),
+      .ship_commander = ship.commander(),
       .bombard = std::move(bombard),
   };
 }
@@ -518,10 +510,8 @@ execute_defensive_fire(EntityManager& em, Ship& attacker, Ship& defender) {
   }
 
   ShipCombatExchange exchange{
-      .shooter_owner = defender.owner(),
-      .shooter_governor = defender.governor(),
-      .target_owner = attacker.owner(),
-      .target_governor = attacker.governor(),
+      .shooter = defender.commander(),
+      .target = attacker.commander(),
       .star_id = defender.orbited_star().value_or(0),
   };
 
@@ -747,8 +737,7 @@ defend_planet_against_ship(EntityManager& em, PlanetId planet, player_t player,
                                                            strength);
         res = DefendPlanetResult{
             .star_id = planet.star(),
-            .target_owner = target_ship.owner(),
-            .target_governor = target_ship.governor(),
+            .target = target_ship.commander(),
             .planet_shot = std::move(*p2s_opt),
         };
         resolve_defend_retaliation(em, target_ship, p, smap, sector_coords,

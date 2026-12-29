@@ -139,8 +139,8 @@ static void process_ships(TurnState& state) {
         post(state.entity_manager,
              GB::presentation::render_ship_shot_short(victim.shot),
              NewsType::COMBAT);
-        push_telegram(state.entity_manager, victim.victim_owner,
-                      victim.victim_governor,
+        push_telegram(state.entity_manager, victim.victim.player,
+                      victim.victim.governor,
                       GB::presentation::render_ship_shot_long(victim.shot));
       }
       if (report->planet_strike) {

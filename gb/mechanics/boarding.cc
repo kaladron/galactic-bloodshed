@@ -137,7 +137,7 @@ void finalize_boarding_ownership_and_morale(EntityManager& em, Ship& s,
 
   if (defender_wiped_out && both_ships_alive) {
     s.moor_together(s2);
-    em.transfer_ship_ownership(s2, s.owner(), s.governor());
+    em.transfer_ship_ownership(s2, s.commander());
     add_ship_boarders(s2, what, report.surviving_boarders, race.mass());
     if (report.defender_civ_casualties + report.defender_mil_casualties > 0) {
       race.adjust_morale(alien, s2.capture_morale_value());
@@ -152,14 +152,14 @@ void finalize_boarding_ownership_and_morale(EntityManager& em, Ship& s,
   }
 
   alien.increase_translation(attacker_player);
-  race.increase_translation(report.old_defender_owner);
+  race.increase_translation(report.old_defender.player);
 
   if (!report.surviving_boarders && !defender_wiped_out) {
     alien.increase_translation(attacker_player,
                                BOARDING_TRANSLATION_GAIN.value());
   }
   if (report.captured) {
-    race.increase_translation(report.old_defender_owner,
+    race.increase_translation(report.old_defender.player,
                               BOARDING_TRANSLATION_GAIN.value());
   }
 }
@@ -178,8 +178,7 @@ resolve_boarding_combat(EntityManager& em, Ship& s, Ship& s2,
     em.mutate_race(s2.owner(), [&](Race& alien) {
       report.surviving_boarders =
           compute_boarders(s, s2, what, requested_boarders);
-      report.old_defender_owner = s2.owner();
-      report.old_defender_gov = s2.governor();
+      report.old_defender = s2.commander();
       const auto frame = unberthed_frame(s.location());
       report.scope = frame ? frame_scope(*frame) : ScopeLevel::LEVEL_SHIP;
       report.star_id = (frame ? enclosing_star(*frame) : std::nullopt)
@@ -565,7 +564,8 @@ void finalize_landed_ship_capture(EntityManager& em, Ship& ship, Planet& planet,
 
   if (defenders_cleared && ship.alive() && res.surviving_boarders > 0) {
     res.captured = true;
-    em.transfer_ship_ownership(ship, attacker_player, attacker_governor);
+    em.transfer_ship_ownership(ship,
+                               Recipient{attacker_player, attacker_governor});
     if (what == PopulationType::CIV) {
       res.boarders_moved_in =
           std::min(res.surviving_boarders, ship.max_crew_capacity());
@@ -581,7 +581,7 @@ void finalize_landed_ship_capture(EntityManager& em, Ship& ship, Planet& planet,
     const int morale_delta = ship.capture_morale_value();
     if (res.had_defenders && morale_delta > 0) {
       em.mutate_race(attacker_player, [&](Race& r) {
-        em.mutate_race(res.old_defender_owner,
+        em.mutate_race(res.old_defender.player,
                        [&](Race& a) { r.adjust_morale(a, morale_delta); });
       });
     }
@@ -617,18 +617,17 @@ execute_landed_ship_boarding(EntityManager& em, shipnum_t target_shipno,
       throw std::logic_error(
           "execute_landed_ship_boarding requires a planet-located ship");
     }
-    const auto old_owner = ship.owner();
-    const auto& alien = *em.peek_race(old_owner);
+    const Recipient old_defender = ship.commander();
+    const auto& alien = *em.peek_race(old_defender.player);
     const auto& star = *em.peek_star(planet_id->star());
 
-    res.old_defender_owner = old_owner;
-    res.old_defender_gov = ship.governor();
+    res.old_defender = old_defender;
     res.defender_race_name = alien.name();
     res.star_id = planet_id->star();
     res.star_name = star.get_name();
     res.planet_name = star.get_planet_name(planet_id->planet());
     res.sector_coords = ship.land_coords();
-    res.allied_warning = race.is_allied_with(old_owner);
+    res.allied_warning = race.is_allied_with(old_defender.player);
     res.defender_allied_with_attacker = alien.is_allied_with(attacker_player);
     res.defender_at_war_with_attacker = alien.is_at_war_with(attacker_player);
 

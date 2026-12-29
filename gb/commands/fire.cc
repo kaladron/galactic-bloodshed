@@ -17,8 +17,7 @@ namespace GB::commands {
 
 namespace {
 
-void notify_combat_shot(GameObj& g, starnum_t star_id, player_t recipient_owner,
-                        governor_t recipient_governor,
+void notify_combat_shot(GameObj& g, starnum_t star_id, Recipient recipient,
                         const ShipShotResult& shot) {
   const std::string short_buf = GB::presentation::render_ship_shot_short(shot);
   const std::string long_buf = GB::presentation::render_ship_shot_long(shot);
@@ -27,8 +26,8 @@ void notify_combat_shot(GameObj& g, starnum_t star_id, player_t recipient_owner,
   }
   notify_star(g.session_registry, g.entity_manager, g.player(), g.governor(),
               star_id, short_buf);
-  warn_player(g.session_registry, g.entity_manager, recipient_owner,
-              recipient_governor, long_buf);
+  warn_player(g.session_registry, g.entity_manager, recipient.player,
+              recipient.governor, long_buf);
 }
 
 }  // namespace
@@ -37,32 +36,30 @@ void notify_reactor_overload(EntityManager& em,
                              const ReactorOverloadEvent& event) {
   const std::string message =
       GB::presentation::render_reactor_overload_event(event);
-  push_telegram(em, event.owner, event.governor, message);
+  push_telegram(em, event.owner.player, event.owner.governor, message);
   if (event.outcome == ReactorOverloadOutcome::ShipExploded) {
     post(em, message, NewsType::COMBAT);
     if (event.scope != ScopeLevel::LEVEL_UNIV) {
-      telegram_star(em, event.star_id, event.owner, event.governor, message);
+      telegram_star(em, event.star_id, event.owner.player, event.owner.governor,
+                    message);
     }
   }
 }
 
 void notify_ship_combat_exchange(GameObj& g, const ShipCombatExchange& df,
-                                 player_t other_owner,
-                                 governor_t other_governor) {
+                                 Recipient other) {
   if (df.primary_overload) {
     notify_reactor_overload(g.entity_manager, *df.primary_overload);
   }
   if (df.primary_shot) {
-    notify_combat_shot(g, df.star_id, other_owner, other_governor,
-                       *df.primary_shot);
+    notify_combat_shot(g, df.star_id, other, *df.primary_shot);
   }
 
   if (df.retaliation_overload) {
     notify_reactor_overload(g.entity_manager, *df.retaliation_overload);
   }
   if (df.retaliation_shot) {
-    notify_combat_shot(g, df.star_id, other_owner, other_governor,
-                       *df.retaliation_shot);
+    notify_combat_shot(g, df.star_id, other, *df.retaliation_shot);
   }
 
   for (const auto& escort : df.escort_shots) {
@@ -70,8 +67,7 @@ void notify_ship_combat_exchange(GameObj& g, const ShipCombatExchange& df,
       notify_reactor_overload(g.entity_manager, *escort.overload);
     }
     if (escort.shot) {
-      notify_combat_shot(g, df.star_id, escort.escort_owner,
-                         escort.escort_governor, *escort.shot);
+      notify_combat_shot(g, df.star_id, escort.escort, *escort.shot);
     }
   }
 }
@@ -102,8 +98,7 @@ bool fire(CommandArgs args, GameObj& g) {
       continue;
     }
 
-    notify_ship_combat_exchange(g, res->exchange, res->exchange.target_owner,
-                                res->exchange.target_governor);
+    notify_ship_combat_exchange(g, res->exchange, res->exchange.target);
     g.present(*res);
     any_fired = true;
   }

@@ -684,7 +684,7 @@ render_sector_ground_assault_telegram(const SectorGroundAssaultResult& res) {
       "/{}/{}: {} [{}] {}{} assaults {} [{}] {} {}\n", res.star_name,
       res.planet_name, res.attacker_race_name, res.attacker_player,
       res.from_condition_symbol, res.from_coords, res.defender_race_name,
-      res.defender_player, res.to_condition_symbol, res.to_coords,
+      res.defender.player, res.to_condition_symbol, res.to_coords,
       res.attacker_won ? "VICTORY" : "DEFEAT");
   telegram +=
       res.attacker_won ? "Sector CAPTURED!\n" : "You fought them off!\n";

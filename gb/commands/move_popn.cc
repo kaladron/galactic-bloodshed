@@ -36,15 +36,15 @@ bool dispatch_planet_sector_movement(CommandArgs args, GameObj& g,
       const auto attack_long =
           GB::presentation::render_mech_attack_people_long(round.mech_attack);
       push_telegram(g.entity_manager, g.player(), g.governor(), attack_long);
-      push_telegram(g.entity_manager, round.defender_player,
-                    round.defender_governor, attack_long);
+      push_telegram(g.entity_manager, round.defender.player,
+                    round.defender.governor, attack_long);
       if (round.people_counterattack) {
         const auto counter_long =
             GB::presentation::render_people_attack_mech_long(
                 *round.people_counterattack);
         push_telegram(g.entity_manager, g.player(), g.governor(), counter_long);
-        push_telegram(g.entity_manager, round.defender_player,
-                      round.defender_governor, counter_long);
+        push_telegram(g.entity_manager, round.defender.player,
+                      round.defender.governor, counter_long);
       }
     }
     if (const auto& assault_opt = step.assault; assault_opt.has_value()) {
@@ -53,12 +53,12 @@ bool dispatch_planet_sector_movement(CommandArgs args, GameObj& g,
               GB::presentation::render_sector_ground_assault_absorb_warning(
                   assault)) {
         warn_player(g.session_registry, g.entity_manager,
-                    assault.defender_player, assault.defender_governor,
+                    assault.defender.player, assault.defender.governor,
                     *absorb_warn);
       }
       warn_player(
-          g.session_registry, g.entity_manager, assault.defender_player,
-          assault.defender_governor,
+          g.session_registry, g.entity_manager, assault.defender.player,
+          assault.defender.governor,
           GB::presentation::render_sector_ground_assault_telegram(assault));
     }
   }

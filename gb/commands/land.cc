@@ -39,8 +39,8 @@ bool land(CommandArgs args, GameObj& g) {
       post(g.entity_manager, p_short, NewsType::COMBAT);
       notify_star(g.session_registry, g.entity_manager, 0, 0, res->star_id,
                   p_short);
-      warn_player(g.session_registry, g.entity_manager, salvo.defender_player,
-                  salvo.defender_governor, p_long);
+      warn_player(g.session_registry, g.entity_manager, salvo.defender.player,
+                  salvo.defender.governor, p_long);
     }
 
     if (const auto obs_msg =

@@ -686,8 +686,7 @@ public:
 
   // Business logic operations (service layer)
   std::optional<player_t> find_player_by_name(std::string_view name);
-  void transfer_ship_ownership(Ship& ship, player_t new_owner,
-                               governor_t new_gov);
+  void transfer_ship_ownership(Ship& ship, Recipient new_owner);
   void destroy_ship(Ship& ship);
   [[nodiscard]] std::optional<UniverseCoordinates>
   resolve_mirror_target_coordinates(const SpaceMirrorShip& mirror);

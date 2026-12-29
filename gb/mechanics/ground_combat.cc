@@ -33,7 +33,7 @@ bool is_hostile_defending_afv(EntityManager& em, const Race& attacker_race,
 
 void resolve_afv_sector_engagement(
     EntityManager& em, const Race& attacker_race, Ship& ship,
-    const Race& alien_race, governor_t alien_gov, const Sector& sect,
+    const Race& alien_race, Recipient defender, const Sector& sect,
     Coordinates target_coords, population_t& civ, population_t& mil,
     std::vector<MechDefendEngagementRound>& rounds) {
   while ((civ + mil) > 0 && ship.retal_strength() > 0) {
@@ -45,8 +45,7 @@ void resolve_afv_sector_engagement(
                                          alien_race, sect, target_coords);
     }
     rounds.push_back(MechDefendEngagementRound{
-        .defender_player = alien_race.player_id(),
-        .defender_governor = alien_gov,
+        .defender = defender,
         .mech_attack = std::move(mech_attack),
         .people_counterattack = std::move(counterattack),
     });
@@ -71,8 +70,8 @@ MechDefendResult mech_defend(EntityManager& em, const Race& attacker_race,
     }
     const auto& alien_race = *em.peek_race(ship.owner());
     const auto& star = *em.peek_star(p.star_id());
-    const governor_t oldgov = star.governor(alien_race.player_id());
-    resolve_afv_sector_engagement(em, attacker_race, ship, alien_race, oldgov,
+    resolve_afv_sector_engagement(em, attacker_race, ship, alien_race,
+                                  star.recipient_for(alien_race.player_id()),
                                   s2, target_coords, civ, mil, rounds);
   }
   *people = civ + mil;
@@ -423,8 +422,7 @@ execute_sector_ground_assault(EntityManager& em, PlanetId planet_id,
       .planet_name = star.get_planet_name(planet_id.planet()),
       .attacker_player = attacker_player,
       .attacker_race_name = race.name(),
-      .defender_player = defender_player,
-      .defender_governor = star.governor(defender_player),
+      .defender = star.recipient_for(defender_player),
       .defender_race_name = alien.name(),
       .from_coords = from_coords,
       .to_coords = to_coords,
@@ -734,8 +732,7 @@ void resolve_afv_duel(EntityManager& em, Ship& attacker, Ship& defender,
                                            0, false)) {
       defender.consume_destruct(def_strength);
       shots.push_back({
-          .defender_owner = defender.owner(),
-          .defender_governor = defender.governor(),
+          .defender = defender.commander(),
           .shot = std::move(*def_shot),
       });
     }
@@ -743,8 +740,7 @@ void resolve_afv_duel(EntityManager& em, Ship& attacker, Ship& defender,
                                            att_strength, 0, true)) {
       attacker.consume_destruct(att_strength);
       shots.push_back({
-          .defender_owner = defender.owner(),
-          .defender_governor = defender.governor(),
+          .defender = defender.commander(),
           .shot = std::move(*att_shot),
       });
     }
@@ -777,7 +773,7 @@ void engage_sector_defenders(EntityManager& em, const Race& attacker_race,
     return;
   }
   const auto oldowner = sect.get_owner();
-  const auto oldgov = star.governor(oldowner);
+  const Recipient defender = star.recipient_for(oldowner);
   const auto& alien = *em.peek_race(oldowner);
 
   while ((sect.get_popn() + sect.get_troops()) > 0 &&
@@ -790,8 +786,7 @@ void engage_sector_defenders(EntityManager& em, const Race& attacker_race,
         people_attack_mech(em, ship, sect.get_popn(), sect.get_troops(), alien,
                            attacker_race, sect, new_coords);
     res.garrison_rounds.push_back({
-        .defender_player = alien.player_id(),
-        .defender_governor = oldgov,
+        .defender = defender,
         .mech_attack = std::move(mech_res),
         .people_counterattack = std::move(people_res),
     });

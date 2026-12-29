@@ -629,13 +629,11 @@ detonate_mine_against_ships(Ship& mine, EntityManager& entity_manager) {
 
   for (shipnum_t victim_num : victims) {
     entity_manager.mutate_ship(victim_num, [&](Ship& s) {
-      const player_t victim_owner = s.owner();
-      const governor_t victim_governor = s.governor();
+      const Recipient victim = s.commander();
       if (auto s2sresult = shoot_ship_to_ship(
               entity_manager, mine, s, mine.destruct_power(), 0, false)) {
         victim_reports.push_back(MineShipVictimReport{
-            .victim_owner = victim_owner,
-            .victim_governor = victim_governor,
+            .victim = victim,
             .shot = std::move(*s2sresult),
         });
       }

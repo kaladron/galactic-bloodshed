@@ -297,19 +297,20 @@ void test_deferred_write_spatial_and_ownership_cache_overlay() {
   // Same-owner governor transfer preserves Gov_ship; ReadOnlyScope & unnumbered
   // local ships are guarded cleanly.
   ctx.em.mutate_ship(races.newcomer_gov_ship, [&](Ship& s) {
-    ctx.em.transfer_ship_ownership(s, races.newcomer, Race::leader_id);
+    ctx.em.transfer_ship_ownership(s,
+                                   Recipient{races.newcomer, Race::leader_id});
   });
   test::expect_eq(ctx.em.peek_race(races.newcomer)->gov_ship(),
                   races.newcomer_gov_ship);
   auto local_unnumbered =
       ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, 0);
-  ctx.em.transfer_ship_ownership(*local_unnumbered, races.nomad,
-                                 Race::leader_id);
+  ctx.em.transfer_ship_ownership(*local_unnumbered,
+                                 Recipient{races.nomad, Race::leader_id});
   {
     auto ro = ctx.em.create_read_only_scope();
     test::expect_throws<ReadOnlyError>([&]() {
-      ctx.em.transfer_ship_ownership(*local_unnumbered, races.empire,
-                                     Race::leader_id);
+      ctx.em.transfer_ship_ownership(*local_unnumbered,
+                                     Recipient{races.empire, Race::leader_id});
     });
   }
 
@@ -344,7 +345,8 @@ void test_deferred_write_spatial_and_ownership_cache_overlay() {
     // 3. Ownership transfer of empire's Gov_ship scrubs empire.Gov_ship and
     // updates ships_by_owner immediately so destroying it later succeeds.
     ctx.em.mutate_ship(races.empire_gov_ship, [&](Ship& s) {
-      ctx.em.transfer_ship_ownership(s, races.nomad, Race::leader_id);
+      ctx.em.transfer_ship_ownership(s,
+                                     Recipient{races.nomad, Race::leader_id});
     });
     test::expect_eq(ctx.em.peek_race(races.empire)->gov_ship(), std::nullopt);
     test::expect_false(std::ranges::contains(

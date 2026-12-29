@@ -25,8 +25,8 @@ void notify_defend_result(GameObj& g, const DefendPlanetResult& res) {
   }
   notify_star(g.session_registry, g.entity_manager, g.player(), g.governor(),
               res.star_id, p_short);
-  warn_player(g.session_registry, g.entity_manager, res.target_owner,
-              res.target_governor, p_long);
+  warn_player(g.session_registry, g.entity_manager, res.target.player,
+              res.target.governor, p_long);
 
   for (const auto& ret : res.ship_retaliation) {
     if (ret.overload) {
@@ -40,8 +40,9 @@ void notify_defend_result(GameObj& g, const DefendPlanetResult& res) {
       post(g.entity_manager, short_msg, NewsType::COMBAT);
       notify_star(g.session_registry, g.entity_manager, g.player(),
                   g.governor(), res.star_id, short_msg);
-      warn_player(g.session_registry, g.entity_manager, ret.ship_owner,
-                  ret.ship_governor, long_msg);
+      warn_player(g.session_registry, g.entity_manager,
+                  ret.ship_commander.player, ret.ship_commander.governor,
+                  long_msg);
     }
   }
 }

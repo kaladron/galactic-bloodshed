@@ -15,8 +15,7 @@ import std;
 export struct CapturedShipEvent {
   shipnum_t ship_number{0};
   std::string ship_display;
-  player_t new_owner{0};
-  governor_t new_governor{0};
+  Recipient new_owner{};
 };
 
 export struct CapturedShipsReport {
@@ -452,11 +451,9 @@ export inline constexpr std::array all_planet_sector_events = {
 export struct AlienSectorAssaultResult {
   bool requires_unload{false};
   PopulationType attacker_type{PopulationType::CIV};
-  player_t attacker_player{0};
-  governor_t attacker_governor{0};
+  Recipient attacker{};
   std::string attacker_race_name;
-  player_t defender_player{0};
-  governor_t defender_governor{0};
+  Recipient defender{};
   std::string defender_race_name;
   std::string star_name;
   std::string planet_name;
@@ -552,8 +549,7 @@ export struct ShipCargoTransferResult {
   std::int64_t amount{0};
   std::string ship_display;
   std::string target_ship_display;
-  player_t target_owner{0};
-  governor_t target_governor{0};
+  Recipient target{};
   bool notify_target_owner{false};
   bool is_metamorph{false};
   population_t resulting_popn{0};
@@ -591,8 +587,7 @@ export struct TransporterCommodityTransfer {
 export struct TransporterTransferResult {
   std::string sender_ship_display;
   std::string receiver_ship_display;
-  player_t receiver_owner{0};
-  governor_t receiver_governor{0};
+  Recipient receiver{};
   bool notify_receiver{false};
   bool is_metamorph{false};
   std::vector<TransporterCommodityTransfer> transfers;
@@ -749,8 +744,7 @@ export enum class LandSectorStatus {
 };
 
 export struct PlanetaryDefenseSalvo {
-  player_t defender_player{0};
-  governor_t defender_governor{0};
+  Recipient defender{};
   ShipShotResult shot{};
 };
 
@@ -784,5 +778,5 @@ land_single_ship(EntityManager& em, Ship& s, std::string_view target_arg,
 /// \brief Records an empire's presence in a star system (and optional planet),
 /// assigning initial star governor control if not yet inhabited and marking
 /// star/planet exploration and inhabitation bits.
-export void record_player_presence(Star& star, Planet* planet, player_t player,
-                                   governor_t governor = Race::leader_id);
+export void record_player_presence(Star& star, Planet* planet,
+                                   Recipient recipient);

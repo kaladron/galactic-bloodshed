@@ -953,7 +953,7 @@ void test_detonate_mine_against_ships() {
     const auto victims = detonate_mine_against_ships(mine, ctx.em);
     test::expect_eq(victims.size(), 2u);
     for (const auto& victim : victims) {
-      test::expect_eq(victim.victim_owner, races.newcomer);
+      test::expect_eq(victim.victim.player, races.newcomer);
       test::expect_false(victim.shot.target_alive);
     }
   });

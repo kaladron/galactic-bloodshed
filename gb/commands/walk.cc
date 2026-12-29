@@ -19,8 +19,8 @@ void notify_walk_result(GameObj& g, const WalkResult& res) {
   for (const auto& duel : res.afv_duel_shots) {
     const auto short_buf = GB::presentation::render_ship_shot_short(duel.shot);
     const auto long_buf = GB::presentation::render_ship_shot_long(duel.shot);
-    warn_player(g.session_registry, g.entity_manager, duel.defender_owner,
-                duel.defender_governor, long_buf);
+    warn_player(g.session_registry, g.entity_manager, duel.defender.player,
+                duel.defender.governor, long_buf);
     if (!duel.shot.target_alive) {
       post(g.entity_manager, short_buf, NewsType::COMBAT);
     }
@@ -33,8 +33,8 @@ void notify_walk_result(GameObj& g, const WalkResult& res) {
         GB::presentation::render_mech_attack_people_short(round.mech_attack);
     const auto long_buf =
         GB::presentation::render_mech_attack_people_long(round.mech_attack);
-    warn_player(g.session_registry, g.entity_manager, round.defender_player,
-                round.defender_governor, long_buf);
+    warn_player(g.session_registry, g.entity_manager, round.defender.player,
+                round.defender.governor, long_buf);
     notify_star(g.session_registry, g.entity_manager, g.player(), g.governor(),
                 res.star_id, short_buf);
     post(g.entity_manager, short_buf, NewsType::COMBAT);
@@ -43,8 +43,8 @@ void notify_walk_result(GameObj& g, const WalkResult& res) {
         round.people_counterattack);
     const auto long_buf2 = GB::presentation::render_people_attack_mech_long(
         round.people_counterattack);
-    warn_player(g.session_registry, g.entity_manager, round.defender_player,
-                round.defender_governor, long_buf2);
+    warn_player(g.session_registry, g.entity_manager, round.defender.player,
+                round.defender.governor, long_buf2);
     notify_star(g.session_registry, g.entity_manager, g.player(), g.governor(),
                 res.star_id, short_buf2);
     if (!round.people_counterattack.mech_alive) {

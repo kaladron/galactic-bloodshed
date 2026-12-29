@@ -15,9 +15,7 @@ module commands;
 
 namespace {
 
-void notify_retaliation_shot(GameObj& g, starnum_t star_id,
-                             player_t recipient_owner,
-                             governor_t recipient_governor,
+void notify_retaliation_shot(GameObj& g, starnum_t star_id, Recipient recipient,
                              const ShipShotResult& shot) {
   const std::string short_buf = GB::presentation::render_ship_shot_short(shot);
   const std::string long_buf = GB::presentation::render_ship_shot_long(shot);
@@ -26,8 +24,8 @@ void notify_retaliation_shot(GameObj& g, starnum_t star_id,
   }
   notify_star(g.session_registry, g.entity_manager, g.player(), g.governor(),
               star_id, short_buf);
-  warn_player(g.session_registry, g.entity_manager, recipient_owner,
-              recipient_governor, long_buf);
+  warn_player(g.session_registry, g.entity_manager, recipient.player,
+              recipient.governor, long_buf);
 }
 
 void notify_bombard_result(GameObj& g, const BombardShipResult& res) {
@@ -50,16 +48,14 @@ void notify_bombard_result(GameObj& g, const BombardShipResult& res) {
     }
   }
   for (const auto& salvo : res.planet_retaliation) {
-    notify_retaliation_shot(g, res.star_id, salvo.defender_player,
-                            salvo.defender_governor, salvo.shot);
+    notify_retaliation_shot(g, res.star_id, salvo.defender, salvo.shot);
   }
   for (const auto& prot : res.protector_retaliation) {
     if (prot.overload) {
       GB::commands::notify_reactor_overload(g.entity_manager, *prot.overload);
     }
     if (prot.shot) {
-      notify_retaliation_shot(g, res.star_id, prot.escort_owner,
-                              prot.escort_governor, *prot.shot);
+      notify_retaliation_shot(g, res.star_id, prot.escort, *prot.shot);
     }
   }
 }

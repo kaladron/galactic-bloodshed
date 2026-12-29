@@ -50,8 +50,8 @@ ParsedCaptureArgs parse_capture_args(GB::commands::CommandArgs& args) {
 }
 
 void notify_capture_result(GameObj& g, const LandedBoardingResult& res) {
-  warn_player(g.session_registry, g.entity_manager, res.old_defender_owner,
-              res.old_defender_gov,
+  warn_player(g.session_registry, g.entity_manager, res.old_defender.player,
+              res.old_defender.governor,
               GB::presentation::render_capture_defender_telegram(res));
 
   const auto news = GB::presentation::render_capture_news(res);

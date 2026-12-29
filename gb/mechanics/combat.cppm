@@ -25,8 +25,7 @@ export enum class ReactorOverloadOutcome {
 
 export struct ReactorOverloadEvent {
   ReactorOverloadOutcome outcome{ReactorOverloadOutcome::CrystalDamaged};
-  player_t owner{0};
-  governor_t governor{0};
+  Recipient owner{};
   ScopeLevel scope{ScopeLevel::LEVEL_UNIV};
   starnum_t star_id{0};
   std::string location_display;
@@ -149,8 +148,7 @@ export struct PeopleAttackMechResult {
 };
 
 export struct MechDefendEngagementRound {
-  player_t defender_player{0};
-  governor_t defender_governor{0};
+  Recipient defender{};
   MechAttackPeopleResult mech_attack{};
   std::optional<PeopleAttackMechResult> people_counterattack{std::nullopt};
 };
@@ -177,8 +175,7 @@ people_attack_mech(EntityManager& em, Ship& ship, population_t civ,
                    const Sector& sect, Coordinates target_coords);
 
 export struct MineShipVictimReport {
-  player_t victim_owner{0};
-  governor_t victim_governor{0};
+  Recipient victim{};
   ShipShotResult shot{};
 };
 
@@ -268,17 +265,14 @@ dock_single_ship(EntityManager& em, Ship& s, shipnum_t target_id,
                  player_t player, governor_t governor, bool god = false);
 
 export struct EscortRetaliationEvent {
-  player_t escort_owner{0};
-  governor_t escort_governor{0};
+  Recipient escort{};
   std::optional<ReactorOverloadEvent> overload{std::nullopt};
   std::optional<ShipShotResult> shot{std::nullopt};
 };
 
 export struct ShipCombatExchange {
-  player_t shooter_owner{0};
-  governor_t shooter_governor{0};
-  player_t target_owner{0};
-  governor_t target_governor{0};
+  Recipient shooter{};
+  Recipient target{};
   starnum_t star_id{0};
   std::optional<ReactorOverloadEvent> primary_overload{std::nullopt};
   bool primary_overload_fizzled{false};
@@ -295,8 +289,7 @@ execute_defensive_fire(EntityManager& em, Ship& attacker, Ship& defender);
 
 export struct BoardingOutcomeReport {
   PopulationType what{PopulationType::MIL};
-  player_t old_defender_owner{0};
-  governor_t old_defender_gov{0};
+  Recipient old_defender{};
   ScopeLevel scope{ScopeLevel::LEVEL_STAR};
   starnum_t star_id{0};
   std::string attacker_display;
@@ -377,8 +370,7 @@ export struct LandedBoardingResult {
   PopulationType what{PopulationType::CIV};
   player_t attacker_player{0};
   std::string attacker_race_name;
-  player_t old_defender_owner{0};
-  governor_t old_defender_gov{0};
+  Recipient old_defender{};
   std::string defender_race_name;
   starnum_t star_id{0};
   std::string star_name;
@@ -549,16 +541,14 @@ export struct DefendError {
 };
 
 export struct DefendPlanetRetaliationEvent {
-  player_t ship_owner{0};
-  governor_t ship_governor{0};
+  Recipient ship_commander{};
   std::optional<ReactorOverloadEvent> overload{std::nullopt};
   std::optional<BombardResult> bombard{std::nullopt};
 };
 
 export struct DefendPlanetResult {
   starnum_t star_id{0};
-  player_t target_owner{0};
-  governor_t target_governor{0};
+  Recipient target{};
   ShipShotResult planet_shot{};
   std::vector<DefendPlanetRetaliationEvent> ship_retaliation;
 };
@@ -616,8 +606,7 @@ export struct SectorGroundAssaultResult {
   std::string planet_name;
   player_t attacker_player{0};
   std::string attacker_race_name;
-  player_t defender_player{0};
-  governor_t defender_governor{0};
+  Recipient defender{};
   std::string defender_race_name;
   Coordinates from_coords;
   char from_condition_symbol{' '};
@@ -721,14 +710,12 @@ export struct WalkError {
 };
 
 export struct AfvDuelShot {
-  player_t defender_owner{0};
-  governor_t defender_governor{0};
+  Recipient defender{};
   ShipShotResult shot{};
 };
 
 export struct WalkGarrisonRound {
-  player_t defender_player{0};
-  governor_t defender_governor{0};
+  Recipient defender{};
   MechAttackPeopleResult mech_attack{};
   PeopleAttackMechResult people_counterattack{};
 };

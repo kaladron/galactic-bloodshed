@@ -421,8 +421,8 @@ std::string render_alien_assault_defender_telegram(
     const AlienSectorAssaultResult& assault) {
   std::string telegram = std::format(
       "/{}/{}: {} [{}] {} assaults {} [{}] {}({}) {}\n", assault.star_name,
-      assault.planet_name, assault.attacker_race_name, assault.attacker_player,
-      assault.ship_display, assault.defender_race_name, assault.defender_player,
+      assault.planet_name, assault.attacker_race_name, assault.attacker.player,
+      assault.ship_display, assault.defender_race_name, assault.defender.player,
       assault.sector_condition_symbol, assault.sector_coords,
       assault.attacker_won ? "VICTORY" : "DEFEAT");
   if (assault.attacker_won) {
@@ -441,10 +441,10 @@ std::string render_alien_assault_defender_telegram(
 std::string render_alien_assault_news(const AlienSectorAssaultResult& assault) {
   return std::format("/{}/{}: {} [{}] {} {} by {} [{}] on sector {}.\n",
                      assault.star_name, assault.planet_name,
-                     assault.attacker_race_name, assault.attacker_player,
+                     assault.attacker_race_name, assault.attacker.player,
                      assault.ship_display,
                      assault.attacker_won ? "CAPTURED" : "failed to capture",
-                     assault.defender_race_name, assault.defender_player,
+                     assault.defender_race_name, assault.defender.player,
                      assault.sector_coords);
 }
 

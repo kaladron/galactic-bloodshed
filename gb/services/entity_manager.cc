@@ -1213,16 +1213,15 @@ void scrub_ship_foreign_keys(EntityManager& em, shipnum_t target_id) {
 }
 }  // namespace
 
-void EntityManager::transfer_ship_ownership(Ship& ship, player_t new_owner,
-                                            governor_t new_gov) {
+void EntityManager::transfer_ship_ownership(Ship& ship, Recipient new_owner) {
   if (is_read_only()) {
     throw ReadOnlyError(
         "ReadOnlyScope blocked EntityManager::transfer_ship_ownership");
   }
   const player_t old_owner = ship.owner();
-  ship.set_owner(new_owner);
-  ship.set_governor(new_gov);
-  if (old_owner == new_owner || old_owner == 0 || ship.number() == 0) {
+  ship.set_owner(new_owner.player);
+  ship.set_governor(new_owner.governor);
+  if (old_owner == new_owner.player || old_owner == 0 || ship.number() == 0) {
     return;
   }
   if (peek_race(old_owner)->gov_ship() == ship.number()) {

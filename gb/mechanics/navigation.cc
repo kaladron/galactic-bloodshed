@@ -27,13 +27,12 @@ void collect_captured_ships(EntityManager& em, const Ship& ship,
   for (auto ship_handle : ShipList::in_carrier(em, ship.number())) {
     Ship& s = *ship_handle;
     /* make sure he gets all of the ships landed on it */
-    em.transfer_ship_ownership(s, ship.owner(), ship.governor());
+    em.transfer_ship_ownership(s, ship.commander());
     collect_captured_ships(em, s, out); /* recursive call */
     out.push_back(CapturedShipEvent{
         .ship_number = s.number(),
         .ship_display = std::format("{}", s),
-        .new_owner = s.owner(),
-        .new_governor = s.governor(),
+        .new_owner = s.commander(),
     });
   }
 }
@@ -90,8 +89,7 @@ void domass(Ship& ship, EntityManager& entity_manager) {
 
 void doown(Ship& ship, EntityManager& entity_manager) {
   for (auto nested_ship : ShipList::in_carrier(entity_manager, ship.number())) {
-    entity_manager.transfer_ship_ownership(*nested_ship, ship.owner(),
-                                           ship.governor());
+    entity_manager.transfer_ship_ownership(*nested_ship, ship.commander());
     doown(*nested_ship, entity_manager); /* recursive call */
   }
 }
@@ -510,7 +508,7 @@ needs_interstellar_approach(const Ship& s,
 void explore_arrived_star(EntityManager& em, const Ship& s,
                           starnum_t deststar) {
   em.mutate_star(deststar, [&](Star& dst_star) {
-    record_player_presence(dst_star, nullptr, s.owner(), s.governor());
+    record_player_presence(dst_star, nullptr, s.commander());
   });
 }
 
@@ -538,7 +536,7 @@ void handle_star_arrival(EntityManager& em, Ship& s, starnum_t deststar,
 void explore_arrived_planet(EntityManager& em, const Ship& s, PlanetId dest) {
   em.mutate_star(dest.star(), [&](Star& dst_star) {
     em.mutate_planet(dest, [&](Planet& p) {
-      record_player_presence(dst_star, &p, s.owner(), s.governor());
+      record_player_presence(dst_star, &p, s.commander());
     });
   });
 }
@@ -1022,8 +1020,7 @@ unload_onto_alien_sector(EntityManager& em, Planet& planet, SectorMap& smap,
                          governor_t attacker_gov) {
   AlienSectorAssaultResult res{
       .attacker_type = what,
-      .attacker_player = attacker_player,
-      .attacker_governor = attacker_gov,
+      .attacker = Recipient{attacker_player, attacker_gov},
       .ship_display = std::format("{}", ship),
       .sector_coords = ship.land_coords(),
       .sector_condition_symbol = sect.condition_symbol(),
@@ -1035,7 +1032,7 @@ unload_onto_alien_sector(EntityManager& em, Planet& planet, SectorMap& smap,
   }
 
   const player_t defender_owner = sect.get_owner();
-  res.defender_player = defender_owner;
+  res.defender = Recipient{.player = defender_owner};
   res.unloaded_people = people;
 
   em.mutate_race(attacker_player, [&](Race& race) {
@@ -1047,8 +1044,7 @@ unload_onto_alien_sector(EntityManager& em, Planet& planet, SectorMap& smap,
       race.increase_translation(defender_owner);
 
       const auto& star = *em.peek_star(planet.star_id());
-      const governor_t defender_gov = star.governor(defender_owner);
-      res.defender_governor = defender_gov;
+      res.defender = star.recipient_for(defender_owner);
       res.attacker_race_name = race.name();
       res.defender_race_name = alien.name();
       res.star_name = star.get_name();
@@ -1387,8 +1383,7 @@ execute_ship_to_ship_cargo_transfer(EntityManager& em, Ship& s,
     }
     s2_delta = s2.mass() - old_s2_mass;
     result.target_ship_display = std::format("{}", s2);
-    result.target_owner = s2.owner();
-    result.target_governor = s2.governor();
+    result.target = s2.commander();
     result.notify_target_owner = (s2.owner() != s.owner());
   });
   em.propagate_carried_mass_delta(s, s.mass() - old_s_mass);
@@ -1437,8 +1432,7 @@ execute_transporter_transfer(EntityManager& em, TransporterShip& s,
     TransporterTransferResult res{
         .sender_ship_display = std::format("{}", static_cast<const Ship&>(s)),
         .receiver_ship_display = std::format("{}", s2),
-        .receiver_owner = s2.owner(),
-        .receiver_governor = s2.governor(),
+        .receiver = s2.commander(),
         .notify_receiver = (s2.owner() != s.owner()),
         .is_metamorph = is_metamorph,
     };
@@ -1904,8 +1898,7 @@ void resolve_planetary_defense_fire(
 
     if (auto p2s_opt = shoot_planet_to_ship(em, alien_race, s, strength)) {
       salvos.push_back(PlanetaryDefenseSalvo{
-          .defender_player = i,
-          .defender_governor = star.governor(i),
+          .defender = star.recipient_for(i),
           .shot = std::move(*p2s_opt),
       });
     }
@@ -2127,15 +2120,14 @@ land_single_ship(EntityManager& em, Ship& s, std::string_view target_arg,
   return land_on_planet_sector(em, s, target_arg, player, scope_planet, god);
 }
 
-void record_player_presence(Star& star, Planet* planet, player_t player,
-                            governor_t governor) {
-  if (player < 1) return;
-  if (!star.is_inhabited_by(player)) {
-    star.set_governor(player, governor);
+void record_player_presence(Star& star, Planet* planet, Recipient recipient) {
+  if (recipient.player < 1) return;
+  if (!star.is_inhabited_by(recipient.player)) {
+    star.set_governor(recipient.player, recipient.governor);
   }
-  star.mark_explored_by(player);
-  star.mark_inhabited_by(player);
+  star.mark_explored_by(recipient.player);
+  star.mark_inhabited_by(recipient.player);
   if (planet != nullptr) {
-    planet->mark_explored_by(player);
+    planet->mark_explored_by(recipient.player);
   }
 }

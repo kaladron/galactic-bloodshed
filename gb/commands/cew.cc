@@ -36,8 +36,7 @@ bool cew(CommandArgs args, GameObj& g) {
       continue;
     }
 
-    notify_ship_combat_exchange(g, res->exchange, res->exchange.target_owner,
-                                res->exchange.target_governor);
+    notify_ship_combat_exchange(g, res->exchange, res->exchange.target);
     g.present(*res);
     any_fired = true;
   }

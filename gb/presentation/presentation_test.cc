@@ -97,8 +97,7 @@ void test_render_json_envelope_and_polymorphic_presenter() {
               CapturedShipEvent{
                   .ship_number = shipnum_t{12},
                   .ship_display = "f12 Fighter",
-                  .new_owner = player_t{1},
-                  .new_governor = governor_t{0},
+                  .new_owner = Recipient{player_t{1}, governor_t{0}},
               },
           },
   };
@@ -120,8 +119,7 @@ void test_render_json_envelope_and_polymorphic_presenter() {
 
   const ReactorOverloadEvent exploded{
       .outcome = ReactorOverloadOutcome::ShipExploded,
-      .owner = player_t{1},
-      .governor = governor_t{0},
+      .owner = Recipient{player_t{1}, governor_t{0}},
       .scope = ScopeLevel::LEVEL_STAR,
       .star_id = starnum_t{1},
       .location_display = "/Sol",
@@ -140,8 +138,7 @@ void test_render_json_envelope_and_polymorphic_presenter() {
 
   const ReactorOverloadEvent damaged_crystal{
       .outcome = ReactorOverloadOutcome::CrystalDamaged,
-      .owner = player_t{1},
-      .governor = governor_t{0},
+      .owner = Recipient{player_t{1}, governor_t{0}},
       .scope = ScopeLevel::LEVEL_STAR,
       .star_id = starnum_t{1},
       .location_display = "/Sol",

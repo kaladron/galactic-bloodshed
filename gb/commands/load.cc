@@ -24,8 +24,8 @@ void dispatch_transporter(const Race& race, GameObj& g, TransporterShip& s) {
   }
   g.present(*res);
   if (auto tele = GB::presentation::render_transporter_telegram(*res)) {
-    warn_player(g.session_registry, g.entity_manager, res->receiver_owner,
-                res->receiver_governor, *tele);
+    warn_player(g.session_registry, g.entity_manager, res->receiver.player,
+                res->receiver.governor, *tele);
   }
 }
 
@@ -36,8 +36,8 @@ void dispatch_ship_to_ship_transfer(Ship& s, ShipCargoType cargo,
       g.entity_manager, s, cargo, amt, race.mass(), race.metamorph());
   if (auto tele =
           GB::presentation::render_ship_cargo_transfer_telegram(result)) {
-    warn_player(g.session_registry, g.entity_manager, result.target_owner,
-                result.target_governor, *tele);
+    warn_player(g.session_registry, g.entity_manager, result.target.player,
+                result.target.governor, *tele);
   }
   g.present(result);
 }
@@ -56,17 +56,17 @@ bool dispatch_planet_transfer(Ship& s, PlanetId planet, ShipCargoType cargo,
               GB::presentation::render_alien_assault_absorption_telegram(
                   assault)) {
         warn_player(g.session_registry, g.entity_manager,
-                    assault.defender_player, assault.defender_governor,
+                    assault.defender.player, assault.defender.governor,
                     *absorb_tele);
       }
       warn_player(
-          g.session_registry, g.entity_manager, assault.defender_player,
-          assault.defender_governor,
+          g.session_registry, g.entity_manager, assault.defender.player,
+          assault.defender.governor,
           GB::presentation::render_alien_assault_defender_telegram(assault));
       const auto news = GB::presentation::render_alien_assault_news(assault);
       post(g.entity_manager, news, NewsType::COMBAT);
-      notify_star(g.session_registry, g.entity_manager, assault.attacker_player,
-                  assault.attacker_governor, g.snum(), news);
+      notify_star(g.session_registry, g.entity_manager, assault.attacker.player,
+                  assault.attacker.governor, g.snum(), news);
     }
     return true;
   }

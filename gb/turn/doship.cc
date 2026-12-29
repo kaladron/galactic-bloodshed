@@ -73,7 +73,7 @@ void do_meta_infect(player_t who, Planet& p, EntityManager& entity_manager,
 
     // Infection succeeds
     entity_manager.mutate_star(p.star_id(), [&](Star& st) {
-      record_player_presence(st, &p, who, st.governor(who));
+      record_player_presence(st, &p, st.recipient_for(who));
     });
     p.infect_sector(s, who, who_race.number_sexes(),
                     pod_terraform ? who_race.likesbest() : s.get_type());
@@ -175,8 +175,7 @@ void do_mirror(SpaceMirrorShip& ship, EntityManager& entity_manager,
         }
         push_telegram(entity_manager, target.owner(), target.governor(),
                       telegram);
-        if (target.owner() != ship.owner() ||
-            target.governor() != ship.governor()) {
+        if (target.commander() != ship.commander()) {
           push_telegram(entity_manager, ship.owner(), ship.governor(),
                         telegram);
         }
@@ -285,7 +284,7 @@ void synchronize_docked_carrier_ownership(Ship& ship, EntityManager& em) {
   if (auto carrier_num = ship.carrier_id()) {
     const auto& carrier = *em.peek_ship(*carrier_num);
     if (ship.owner() != carrier.owner()) {
-      em.transfer_ship_ownership(ship, carrier.owner(), carrier.governor());
+      em.transfer_ship_ownership(ship, carrier.commander());
     }
   }
 }
@@ -300,15 +299,13 @@ void update_ship_inhabited_and_exploration(const Ship& ship,
                  [](const DeepSpace&) {},
                  [&](const InStar& in_star) {
                    em.mutate_star(in_star.star, [&](Star& star) {
-                     record_player_presence(star, nullptr, ship.owner(),
-                                            ship.governor());
+                     record_player_presence(star, nullptr, ship.commander());
                    });
                  },
                  [&](const OrbitingPlanet& orbiting) {
                    em.mutate_star(orbiting.planet.star(), [&](Star& star) {
                      em.mutate_planet(orbiting.planet, [&](Planet& planet) {
-                       record_player_presence(star, &planet, ship.owner(),
-                                              ship.governor());
+                       record_player_presence(star, &planet, ship.commander());
                      });
                    });
                  },

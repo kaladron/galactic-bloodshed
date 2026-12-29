@@ -64,7 +64,7 @@ bool enslave(CommandArgs args, GameObj& g) {
     return false;
   }
 
-  if (!g.deduct_ap(s.storbits(), AP_COUNT)) {
+  if (!g.deduct_ap(planet_id->star(), AP_COUNT)) {
     g.out << "You don't have enough action points.\n";
     return false;
   }
@@ -82,11 +82,11 @@ bool enslave(CommandArgs args, GameObj& g) {
 
   const bool enslaved = defense_strength <= 2 * attack_strength;
   if (enslaved) {
-    g.entity_manager.mutate_planet(s.storbits(), s.pnumorbits(),
+    g.entity_manager.mutate_planet(*planet_id,
                                    [&](Planet& p) { p.enslave_to(Playernum); });
   }
 
-  const auto& star = *g.entity_manager.peek_star(s.storbits());
+  const auto& star = *g.entity_manager.peek_star(planet_id->star());
   GB::presentation::EnslaveResult result{
       .enslaved = enslaved,
       .orbit_path = prin_ship_orbits(g.entity_manager, s),
@@ -98,7 +98,7 @@ bool enslave(CommandArgs args, GameObj& g) {
   g.present(result);
 
   const std::string telegram = GB::presentation::render_enslave_telegram(
-      star.get_name(), star.get_planet_name(s.pnumorbits()),
+      star.get_name(), star.get_planet_name(planet_id->planet()),
       std::format("{}", s), result);
   for (const auto [i, info] : p_ref.colonies()) {
     if (info.has_sectors() && i != Playernum) {

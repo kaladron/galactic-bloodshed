@@ -488,7 +488,7 @@ void test_assault_combat_boobytrap_and_unmooring() {
 
   // 8. Target ship already landed/in hangar cannot be assaulted
   ctx.em.mutate_ship(1, [](Ship& s) {
-    s.enter_planet_orbit(1, 1);
+    s.enter_planet_orbit(PlanetId{1, 1});
     s.admin_override_troops(20);
   });
   shipnum_t landed_target = TestShipBuilder(ctx.em, ShipType::STYPE_CARGO)
@@ -647,7 +647,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
   // 3. Defensive laser fire with crystal mounted, plus laser self-retaliation
   // and planet-orbit laser escort retaliation
   ctx.em.mutate_ship(heavy_attacker, [](Ship& s) {
-    s.enter_planet_orbit(1, 1);
+    s.enter_planet_orbit(PlanetId{1, 1});
     s.admin_override_troops(20);
     s.install_laser();
     s.install_crystal_mount();
@@ -656,7 +656,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
     s.set_auto_retaliate(true);
   });
   ctx.em.mutate_ship(escort_ship, [&](Ship& s) {
-    s.enter_planet_orbit(1, 1);
+    s.enter_planet_orbit(PlanetId{1, 1});
     s.install_laser();
     s.install_crystal_mount();
     s.mount_crystal();
@@ -707,7 +707,7 @@ void test_assault_defensive_fire_and_escort_retaliation() {
     s.set_tech(100000.0);
   });
 
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   g.out.str("");
   ctx.assert_dispatch_success(g,
                               std::format("assault #{} #{}",

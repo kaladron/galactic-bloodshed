@@ -94,7 +94,7 @@ int main() {
   test::expect_eq(formatted, "5,10");
 
   // --- Planet is_valid & wrap tests ---
-  Planet planet{1, 1, PlanetType::EARTH, {10, 8}};
+  Planet planet{PlanetId{1, 1}, PlanetType::EARTH, {10, 8}};
 
   test::expect_true(planet.is_valid({0, 0}));
   test::expect_true(planet.is_valid({9, 7}));
@@ -109,6 +109,9 @@ int main() {
 
   // --- Sector & SectorMap tests ---
   SectorMap smap(planet);  // Initialize empty grid (10x8 = 80 sectors)
+  test::expect_eq(smap.planet_id(), planet.id());
+  test::expect_eq(smap.star_id(), planet.star_id());
+  test::expect_eq(smap.planet_order(), planet.planet_order());
   test::expect_true(smap.in_bounds(Coordinates{5, 5}));
   test::expect_false(smap.in_bounds(Coordinates{10, 5}));
 
@@ -333,7 +336,7 @@ int main() {
     test::expect_eq(star.coordinates(), UniverseCoordinates(2500.0, 5000.0));
 
     // Planet in-system and absolute coordinates
-    Planet test_planet(1, 1, PlanetType::EARTH, Coordinates{10, 10});
+    Planet test_planet(PlanetId{1, 1}, PlanetType::EARTH, Coordinates{10, 10});
     test_planet.set_system_coordinates({150.0, -200.0});
     test::expect_eq(test_planet.system_coordinates(),
                     SystemCoordinates(150.0, -200.0));
@@ -401,7 +404,7 @@ int main() {
         [&]() { test::expect_eq(Place::ship(0).shipno, 0); });
 
     // 2. Empty and ':' keep current scope; '-' resets to LEVEL_UNIV
-    g.set_scope_planet(1, 1);
+    g.set_scope_planet(PlanetId{1, 1});
     auto p_empty = Place::resolve_visible(ctx.em, g.scope_context(), "");
     test::expect_true(p_empty.has_value());
     test::expect_eq(p_empty->level, ScopeLevel::LEVEL_PLAN);
@@ -541,7 +544,8 @@ int main() {
     test::expect_true(
         Place::resolve_any_target(ctx.em, g.scope_context(), "..").has_value());
 
-    ctx.em.mutate_ship(fighter_id, [](Ship& f) { f.enter_planet_orbit(1, 1); });
+    ctx.em.mutate_ship(fighter_id,
+                       [](Ship& f) { f.enter_planet_orbit(PlanetId{1, 1}); });
     ctx.em.mutate_planet(1, 1, [&](Planet& p) { p.clear_explored_by(mortal); });
     auto p_unexp_plan_up =
         Place::resolve_visible(ctx.em, g.scope_context(), "..");
@@ -734,7 +738,7 @@ int main() {
 
   // --- SectorMap::adjacent tests ---
   {
-    Planet adj_planet{1, 1, PlanetType::EARTH, Coordinates{10, 8}};
+    Planet adj_planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{10, 8}};
     SectorMap adj_smap(adj_planet);
     adj_smap.clear_dirty();
 

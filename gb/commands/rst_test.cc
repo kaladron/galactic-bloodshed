@@ -102,7 +102,7 @@ void test_rst_dispatch() {
 
   // 6. factories command: factory report
   g.out.str("");
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   ctx.assert_dispatch_success(g, "factories");
   output = g.out.str();
   test::expect_true(output.contains("Cost") && output.contains("Weapons") &&

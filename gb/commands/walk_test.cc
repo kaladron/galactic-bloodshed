@@ -255,7 +255,7 @@ void test_walk_afv_and_sector_combat() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, p1, governor_t{1});
   ctx.setup_game_obj(g, p1, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // Execute walk into hostile sector (5, 6)
   ctx.assert_dispatch_success(g, std::format("walk {} k", armed_afv.value));

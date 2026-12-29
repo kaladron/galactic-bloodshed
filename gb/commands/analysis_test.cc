@@ -36,7 +36,7 @@ int main() {
   ctx.em.create_star(star);
 
   // Create a test planet with a 5x5 grid
-  Planet planet{1, 1, PlanetType::EARTH, Coordinates{5, 5}};
+  Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{5, 5}};
   planet.set_explored(true);
   planet.mark_explored_by(player_t{1});  // Player 1 has explored
   planet.mark_explored_by(player_t{2});  // Player 2 has explored
@@ -123,7 +123,7 @@ int main() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, player_t{1});
   ctx.setup_game_obj(g);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   std::println(std::cout,
                "\n========== Analysis Command Output Test ==========\n");
@@ -502,7 +502,7 @@ int main() {
   {
     GameObj g_p2(ctx.em, registry, player_t{2}, governor_t{1});
     ctx.setup_game_obj(g_p2, player_t{2}, governor_t{1});
-    g_p2.set_scope_planet(1, 1);
+    g_p2.set_scope_planet(PlanetId{1, 1});
     ctx.assert_dispatch_success(g_p2, "analysis /TestStar");
     test::expect_contains(g_p2.out.str(), "Analysis of /TestStar/TestPlanet:");
 
@@ -534,7 +534,7 @@ int main() {
     ctx.assert_dispatch_rejected(g, "analysis");
     test::expect_contains(g.out.str(), "You can only analyze planets");
 
-    g.set_scope_planet(1, 1);
+    g.set_scope_planet(PlanetId{1, 1});
     g.set_ui_mode(UiMode::JSON);
     ctx.assert_dispatch_success(g, "analysis");
     test::expect_contains(g.out.str(), R"("type":"message")");

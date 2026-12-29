@@ -26,7 +26,7 @@ void test_mobilize_dispatch() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, 1, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. Query mobilization (no args)
   ctx.assert_dispatch_success(g, "mobilize");

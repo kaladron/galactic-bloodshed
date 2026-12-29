@@ -27,7 +27,7 @@ bool technology(CommandArgs args, GameObj& g) {
         .investment = info.tech_invest(),
         .tech_production = tech_prod(info.tech_invest(), info.popn()),
         .planet = GB::presentation::project_planet_view(
-            g.entity_manager, g.scope_context(), g.snum(), g.pnum()),
+            g.entity_manager, g.scope_context(), planet.id()),
     });
     return true;
   }

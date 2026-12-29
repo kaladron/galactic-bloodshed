@@ -154,8 +154,8 @@ void test_process_command_fail_fast_logging_and_rollback() {
     Server server(io, 0, ctx.em);
     GameObj g(ctx.em, server, player_t{2}, governor_t{1});
     ctx.setup_game_obj(g, 2, 1);
-    g.set_scope_planet(99,
-                       1);  // Non-existent star triggers EntityNotFoundError
+    g.set_scope_planet(
+        PlanetId{99, 1});  // Non-existent star triggers EntityNotFoundError
 
     std::ostringstream log_buf;
     GB::log::ScopedSink sink{log_buf};
@@ -201,7 +201,7 @@ void test_process_command_fail_fast_logging_and_rollback() {
     Server server(io, 0, ctx.em);
     GameObj g(ctx.em, server, races.nomad, governor_t{1});
     ctx.setup_game_obj(g, races.nomad, 1);
-    g.set_scope_planet(1, 1);
+    g.set_scope_planet(PlanetId{1, 1});
 
     std::ostringstream log_buf;
     GB::log::ScopedSink sink{log_buf};
@@ -302,7 +302,7 @@ void test_process_command_fail_fast_logging_and_rollback() {
     Server server(io, 0, ctx.em);
     GameObj g(ctx.em, server, player_t{2}, governor_t{1});
     ctx.setup_game_obj(g, 2, 1);
-    g.set_scope_planet(1, 1);
+    g.set_scope_planet(PlanetId{1, 1});
 
     server.process_command(g, std::format("cs #{}", fac_id));
     test::expect_eq(g.level(), ScopeLevel::LEVEL_SHIP);

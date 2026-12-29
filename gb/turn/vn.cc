@@ -92,7 +92,7 @@ void select_berserker_destination(EntityManager& em, AutonomousShip& ship,
 
   const auto& star = *em.peek_star(dest_star_id);
   if (const auto pnum = star.get_random_planet_index(); pnum > 0) {
-    ship.set_planet_destination(dest_star_id, pnum);
+    ship.set_planet_destination(PlanetId{dest_star_id, pnum});
   } else {
     ship.set_star_destination(dest_star_id);
   }
@@ -111,8 +111,8 @@ void select_berserker_destination(EntityManager& em, AutonomousShip& ship,
 /// \param em Entity manager for entity queries and mutations.
 /// \param ship Autonomous Von Neumann machine to assign orders to.
 void select_vn_destination(EntityManager& em, AutonomousShip& ship) {
-  auto [closest, second_closest] =
-      find_closest_stars(em, ship.storbits(), ship.coordinates());
+  auto [closest, second_closest] = find_closest_stars(
+      em, ship.orbited_star().value_or(starnum_t{0}), ship.coordinates());
 
   const auto& star_min = *em.peek_star(closest);
   const auto& star_min2 = *em.peek_star(second_closest);
@@ -130,7 +130,7 @@ void select_vn_destination(EntityManager& em, AutonomousShip& ship) {
 
   const auto& dest_star = *em.peek_star(dest_star_id);
   if (const auto pnum = dest_star.get_random_planet_index(); pnum > 0) {
-    ship.set_planet_destination(dest_star_id, pnum);
+    ship.set_planet_destination(PlanetId{dest_star_id, pnum});
   } else {
     ship.set_star_destination(dest_star_id);
   }
@@ -156,6 +156,8 @@ void order_VN(EntityManager& em, Ship& ship) {
 /// \param ship Autonomous ship performing the theft.
 /// \return StealResult containing victim ID and quantity stolen.
 StealResult steal_planetary_resources(EntityManager& em, AutonomousShip& ship) {
+  const auto planet_id = ship.orbited_planet_id();
+  if (!planet_id) return StealResult{};
   const resource_t vn_cost = ship_template(ShipType::OTYPE_VN).build_cost;
   const resource_t max_take =
       (ship.type() == ShipType::OTYPE_BERS)
@@ -173,7 +175,7 @@ StealResult steal_planetary_resources(EntityManager& em, AutonomousShip& ship) {
 
   resource_t prod = 0;
   player_t f = 0;
-  em.mutate_planet(ship.storbits(), ship.pnumorbits(), [&](Planet& planet_mut) {
+  em.mutate_planet(*planet_id, [&](Planet& planet_mut) {
     auto victim = planet_mut.select_victim_to_steal_from(race_order);
     if (!victim) return;
     f = *victim;
@@ -207,15 +209,13 @@ StealResult steal_planetary_resources(EntityManager& em, AutonomousShip& ship) {
 /// \param ship Autonomous machine attempting launch.
 /// \return True if the machine launched into space, false otherwise.
 bool try_launch_unassigned_vn(EntityManager& em, AutonomousShip& ship) {
-  if (ship.is_busy()) {
-    return false;
-  }
-  if (!ship.is_fully_fueled()) {
+  const auto* landed = std::get_if<Landed>(&ship.location());
+  if (landed == nullptr || ship.is_busy() || !ship.is_fully_fueled()) {
     return false;
   }
 
-  const auto& star = *em.peek_star(ship.storbits());
-  const auto& planet = *em.peek_planet(ship.storbits(), ship.pnumorbits());
+  const auto& star = *em.peek_star(landed->planet.star());
+  const auto& planet = *em.peek_planet(landed->planet);
   // Disperse newly launched probes within a +/-10.0 unit orbital departure box
   // so multiple machines do not stack identically at the planet's center.
   const SystemCoordinates launch_offset{uniform_rand(-10.0, 10.0),
@@ -354,7 +354,7 @@ bool attempt_planet_landing(EntityManager& em, AutonomousShip& ship,
   const auto candidates = smap.shuffle_if(&Sector::has_resource);
   if (!candidates.empty()) {
     const Sector& sect = candidates.front();
-    const auto& star = *em.peek_star(ship.storbits());
+    const auto& star = *em.peek_star(planet.star_id());
     ship.set_coordinates(planet.absolute_coordinates(star));
     ship.land_on_planet(sect.coords());
     ship.set_busy(true);

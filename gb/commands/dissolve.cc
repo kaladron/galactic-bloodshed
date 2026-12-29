@@ -43,8 +43,7 @@ void dissolve_empire_colonies(GameObj& g, player_t playernum, bool waste) {
          PlanetList::readonly(g.entity_manager, star.star_id(), star)) {
       if (planet.has_colony(playernum)) {
         g.entity_manager.mutate_planet_and_sectors(
-            star.star_id(), planet.planet_order(),
-            [&](Planet& pl, SectorMap& smap) {
+            planet.id(), [&](Planet& pl, SectorMap& smap) {
               if (pl.slaved_to() == playernum) {
                 pl.free_slaves();
               }
@@ -59,7 +58,7 @@ void dissolve_empire_colonies(GameObj& g, player_t playernum, bool waste) {
               pl.sync_demographics(smap);
             });
       } else if (planet.slaved_to() == playernum) {
-        g.entity_manager.mutate_planet(star.star_id(), planet.planet_order(),
+        g.entity_manager.mutate_planet(planet.id(),
                                        [](Planet& pl) { pl.free_slaves(); });
       }
     }

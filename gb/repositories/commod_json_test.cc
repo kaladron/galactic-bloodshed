@@ -18,8 +18,8 @@ int main() {
 
   // Create JsonStore and Repository for initial save
   JsonStore store(ctx.db);
-  PlanetRepository(store).save(Planet{1, 2});
-  PlanetRepository(store).save(Planet{2, 3});
+  PlanetRepository(store).save(Planet{PlanetId{1, 2}});
+  PlanetRepository(store).save(Planet{PlanetId{2, 3}});
   CommodRepository commod_repo(store);
 
   Commod test_commod{42, 1, 2, CommodType::RESOURCE, 500, PlanetTarget{1, 2}};

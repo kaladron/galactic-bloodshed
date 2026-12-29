@@ -15,47 +15,47 @@ void test_turnstats_defaults() {
   TurnStats stats{};
 
   // Check default values at minimum valid 1-based coordinates
-  test::expect_eq(stats.temp_add(starnum_t{1}, planetnum_t{1}), 0);
-  test::expect_false(stats.is_intimidated(starnum_t{1}, planetnum_t{1}));
+  const PlanetId origin{starnum_t{1}, planetnum_t{1}};
+  test::expect_eq(stats.temp_add(origin), 0);
+  test::expect_false(stats.is_intimidated(origin));
 
   // Arbitrary high valid indices work without fixed compile-time bounds
-  const starnum_t high_star{500};
-  const planetnum_t high_planet{50};
-  test::expect_eq(stats.temp_add(high_star, high_planet), 0);
-  test::expect_false(stats.is_intimidated(high_star, high_planet));
+  const PlanetId high{starnum_t{500}, planetnum_t{50}};
+  test::expect_eq(stats.temp_add(high), 0);
+  test::expect_false(stats.is_intimidated(high));
 }
 
 void test_turnstats_temperature_operations() {
   TurnStats stats{};
   const starnum_t snum{2};
   const planetnum_t pnum{3};
+  const PlanetId target{snum, pnum};
 
   // Direct set
-  stats.set_temp_add(snum, pnum, 25);
-  test::expect_eq(stats.temp_add(snum, pnum), 25);
+  stats.set_temp_add(target, 25);
+  test::expect_eq(stats.temp_add(target), 25);
 
   // Delta additions
-  stats.add_temp(snum, pnum, 15);
-  test::expect_eq(stats.temp_add(snum, pnum), 40);
+  stats.add_temp(target, 15);
+  test::expect_eq(stats.temp_add(target), 40);
 
-  stats.add_temp(snum, pnum, -60);
-  test::expect_eq(stats.temp_add(snum, pnum), -20);
+  stats.add_temp(target, -60);
+  test::expect_eq(stats.temp_add(target), -20);
 
   // Other planets unaffected
-  test::expect_eq(stats.temp_add(starnum_t{1}, planetnum_t{1}), 0);
-  test::expect_eq(stats.temp_add(snum, planetnum_t{1}), 0);
+  test::expect_eq(stats.temp_add(PlanetId{starnum_t{1}, planetnum_t{1}}), 0);
+  test::expect_eq(stats.temp_add(PlanetId{snum, planetnum_t{1}}), 0);
 }
 
 void test_turnstats_status_flags() {
   TurnStats stats{};
-  const starnum_t snum{5};
-  const planetnum_t pnum{2};
+  const PlanetId target{starnum_t{5}, planetnum_t{2}};
 
   // Intimidation flag
-  stats.set_intimidated(snum, pnum);
-  test::expect_true(stats.is_intimidated(snum, pnum));
-  stats.set_intimidated(snum, pnum, false);
-  test::expect_false(stats.is_intimidated(snum, pnum));
+  stats.set_intimidated(target);
+  test::expect_true(stats.is_intimidated(target));
+  stats.set_intimidated(target, false);
+  test::expect_false(stats.is_intimidated(target));
 }
 
 void test_turnstats_bounds_checking() {
@@ -66,28 +66,28 @@ void test_turnstats_bounds_checking() {
   const planetnum_t zero_planet{0};
 
   // Star out of bounds (0 is invalid 1-based star ID)
-  test::expect_throws<std::out_of_range>(
-      [&]() { (void)stats.temp_add(zero_star, valid_planet); });
-  test::expect_throws<std::out_of_range>(
-      [&]() { stats.set_temp_add(zero_star, valid_planet, 10); });
-  test::expect_throws<std::out_of_range>(
-      [&]() { stats.add_temp(zero_star, valid_planet, 10); });
-  test::expect_throws<std::out_of_range>(
-      [&]() { (void)stats.is_intimidated(zero_star, valid_planet); });
-  test::expect_throws<std::out_of_range>(
-      [&]() { stats.set_intimidated(zero_star, valid_planet); });
+  test::expect_throws<std::invalid_argument>(
+      [&]() { (void)stats.temp_add(PlanetId{zero_star, valid_planet}); });
+  test::expect_throws<std::invalid_argument>(
+      [&]() { stats.set_temp_add(PlanetId{zero_star, valid_planet}, 10); });
+  test::expect_throws<std::invalid_argument>(
+      [&]() { stats.add_temp(PlanetId{zero_star, valid_planet}, 10); });
+  test::expect_throws<std::invalid_argument>(
+      [&]() { (void)stats.is_intimidated(PlanetId{zero_star, valid_planet}); });
+  test::expect_throws<std::invalid_argument>(
+      [&]() { stats.set_intimidated(PlanetId{zero_star, valid_planet}); });
 
   // Planet out of bounds (0 is invalid 1-based planet ID)
-  test::expect_throws<std::out_of_range>(
-      [&]() { (void)stats.temp_add(valid_star, zero_planet); });
-  test::expect_throws<std::out_of_range>(
-      [&]() { stats.set_temp_add(valid_star, zero_planet, 10); });
-  test::expect_throws<std::out_of_range>(
-      [&]() { stats.add_temp(valid_star, zero_planet, 10); });
-  test::expect_throws<std::out_of_range>(
-      [&]() { (void)stats.is_intimidated(valid_star, zero_planet); });
-  test::expect_throws<std::out_of_range>(
-      [&]() { stats.set_intimidated(valid_star, zero_planet); });
+  test::expect_throws<std::invalid_argument>(
+      [&]() { (void)stats.temp_add(PlanetId{valid_star, zero_planet}); });
+  test::expect_throws<std::invalid_argument>(
+      [&]() { stats.set_temp_add(PlanetId{valid_star, zero_planet}, 10); });
+  test::expect_throws<std::invalid_argument>(
+      [&]() { stats.add_temp(PlanetId{valid_star, zero_planet}, 10); });
+  test::expect_throws<std::invalid_argument>(
+      [&]() { (void)stats.is_intimidated(PlanetId{valid_star, zero_planet}); });
+  test::expect_throws<std::invalid_argument>(
+      [&]() { stats.set_intimidated(PlanetId{valid_star, zero_planet}); });
 }
 
 void test_turnstats_record_production() {

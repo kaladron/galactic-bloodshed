@@ -512,7 +512,7 @@ constexpr double Race::sector_combat_factor(const Sector& sect) const {
 export class SectorMap {
 public:
   explicit SectorMap(const Planet& planet)
-      : star_id_(planet.star_id()), planet_order_(planet.planet_order()),
+      : planet_id_(planet.id()),
         dimensions_(sector_detail::validated_dimensions(planet.dimensions())),
         grid_(static_cast<std::size_t>(dimensions_.x) *
               static_cast<std::size_t>(dimensions_.y)),
@@ -527,11 +527,14 @@ public:
   }
 
   // Accessors for planet identity
-  [[nodiscard]] starnum_t star_id() const noexcept {
-    return star_id_;
+  [[nodiscard]] constexpr PlanetId planet_id() const noexcept {
+    return planet_id_;
   }
-  [[nodiscard]] planetnum_t planet_order() const noexcept {
-    return planet_order_;
+  [[nodiscard]] constexpr starnum_t star_id() const noexcept {
+    return planet_id_.star();
+  }
+  [[nodiscard]] constexpr planetnum_t planet_order() const noexcept {
+    return planet_id_.planet();
   }
   [[nodiscard]] constexpr Coordinates dimensions() const noexcept {
     return dimensions_;
@@ -1374,8 +1377,7 @@ private:
             static_cast<std::size_t>(dimensions_.x));
   }
 
-  starnum_t star_id_;
-  planetnum_t planet_order_;
+  PlanetId planet_id_;
   Coordinates dimensions_{0, 0};
   std::vector<Sector> grid_;
   std::vector<bool> dirty_;

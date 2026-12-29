@@ -73,8 +73,8 @@ int main() {
         .with_all_sectors(SectorType::SEC_WASTED, 100, 100, 100, 2)
         .build();
 
-    ship.enter_planet_orbit(1, 2);
-    ship.set_planet_destination(1, 2);
+    ship.enter_planet_orbit(PlanetId{1, 2});
+    ship.set_planet_destination(PlanetId{1, 2});
     ship.set_notified(false);
     ctx.em.mutate_planet(1, 2, [&](Planet& peaceful_planet) {
       int wasted_destroyed =
@@ -87,8 +87,8 @@ int main() {
   // Test 4: Ship with no weapons (destruct == 0) notifies player of lack of
   // weapons
   {
-    ship.enter_planet_orbit(1, 1);
-    ship.set_planet_destination(1, 1);
+    ship.enter_planet_orbit(PlanetId{1, 1});
+    ship.set_planet_destination(PlanetId{1, 1});
     ship.set_notified(false);
     ship.admin_override_destruct(0);
     // Disable PDN defense
@@ -253,8 +253,8 @@ int main() {
                         .in_planet_orbit(1, 4)
                         .build_handle();
 
-    auto target =
-        test::require_value(find_bombardment_target(ctx.em, *gen_ship, race1));
+    auto target = test::require_value(
+        find_bombardment_target(ctx.em, *gen_ship, PlanetId{1, 4}, race1));
     test::expect_eq(target, (Coordinates{2, 2}));
 
     // 2. Programmed berserker specifically targeting Race 3 prioritizes Race 3
@@ -265,8 +265,8 @@ int main() {
                          .with_special(MindData{.target_player = player_t{3}})
                          .build_handle();
 
-    auto prog_target =
-        test::require_value(find_bombardment_target(ctx.em, *prog_ship, race1));
+    auto prog_target = test::require_value(
+        find_bombardment_target(ctx.em, *prog_ship, PlanetId{1, 4}, race1));
     test::expect_eq(prog_target, (Coordinates{1, 1}));
 
     // 3. If no war target exists, falls back to foreign colony
@@ -279,7 +279,7 @@ int main() {
                             .build_handle();
 
     auto neutral_target = test::require_value(
-        find_bombardment_target(ctx.em, *neutral_ship, race4));
+        find_bombardment_target(ctx.em, *neutral_ship, PlanetId{1, 4}, race4));
     test::expect_true(neutral_target == (Coordinates{1, 1}) ||
                       neutral_target == (Coordinates{2, 2}) ||
                       neutral_target == (Coordinates{3, 3}));
@@ -305,8 +305,8 @@ int main() {
         .nuked_players = {player_t{2}},
     };
 
-    dispatch_bombardment_alerts(ctx.em, *alert_ship, star, Coordinates{5, 5},
-                                player_t{2}, 3, result);
+    dispatch_bombardment_alerts(ctx.em, *alert_ship, star, PlanetId{1, 1},
+                                Coordinates{5, 5}, player_t{2}, 3, result);
 
     // Attacker (Player 1) received bombardment report
     test::expect_true(ctx.em.has_telegrams(player_t{1}, governor_t{1}));

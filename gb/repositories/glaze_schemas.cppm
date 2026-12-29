@@ -325,6 +325,38 @@ struct meta<planet_target_struct> {
   static constexpr auto value = object("star", &T::star, "planet", &T::planet);
 };
 
+template <>
+struct from<JSON, std::optional<PlanetId>> {
+  template <auto Opts>
+  static void op(std::optional<PlanetId>& out, is_context auto&& ctx, auto&& it,
+                 auto&& end) {
+    std::optional<planet_target_struct> raw{};
+    parse<JSON>::op<Opts>(raw, ctx, it, end);
+    if (bool(ctx.error)) return;
+    if (!raw) {
+      out.reset();
+      return;
+    }
+    const auto parsed = PlanetId::try_from(raw->star, raw->planet);
+    if (!parsed) {
+      ctx.error = error_code::constraint_violated;
+      return;
+    }
+    out = *parsed;
+  }
+};
+
+template <>
+struct to<JSON, std::optional<PlanetId>> {
+  template <auto Opts>
+  static void op(const std::optional<PlanetId>& value, is_context auto&& ctx,
+                 auto&& buf, auto&& ix) {
+    const std::optional<planet_target_struct> raw =
+        value ? std::optional{value->to_struct()} : std::nullopt;
+    serialize<JSON>::op<Opts>(raw, ctx, buf, ix);
+  }
+};
+
 // Default-constructible wire DTOs for OrbitalFrame, FlightOrder, and
 // ShipLocation (`PlanetId` deletes its default constructor;
 // `planet_target_struct` defaults to `(0, 0)` so omitted JSON fields fail

@@ -319,7 +319,7 @@ void test_deferred_write_spatial_and_ownership_cache_overlay() {
     // 1. Mid-turn spatial move: nomad cruiser moves from /Sol star orbit to
     // /Vega/Vega-Prime planet orbit without flushing SQLite.
     ctx.em.mutate_ship(races.nomad_cruiser,
-                       [](Ship& s) { s.enter_planet_orbit(2, 1); });
+                       [](Ship& s) { s.enter_planet_orbit(PlanetId{2, 1}); });
     test::expect_false(
         std::ranges::contains(ctx.em.ships_in_star(1), races.nomad_cruiser));
     test::expect_true(std::ranges::contains(
@@ -332,7 +332,7 @@ void test_deferred_write_spatial_and_ownership_cache_overlay() {
     // 2. Mid-turn carrier berth: nomad shuttle moves to /Sol/Earth and docks
     // into empire cruiser.
     ctx.em.mutate_ship(races.nomad_shuttle,
-                       [](Ship& s) { s.enter_planet_orbit(1, 1); });
+                       [](Ship& s) { s.enter_planet_orbit(PlanetId{1, 1}); });
     test::expect_true(
         ctx.em.dock_carrier(races.nomad_shuttle, races.empire_cruiser)
             .has_value());

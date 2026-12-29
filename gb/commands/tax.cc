@@ -27,7 +27,8 @@ bool tax(CommandArgs args, GameObj& g) {
   if (!new_tax) {
     g.present(GB::presentation::TaxStatusViewModel{
         .planet = GB::presentation::project_planet_view(
-            g.entity_manager, g.scope_context(), g.snum(), g.pnum())});
+            g.entity_manager, g.scope_context(),
+            PlanetId{g.snum(), g.pnum()})});
     return true;
   }
 

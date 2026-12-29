@@ -47,7 +47,7 @@ void test_build_happy_paths() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, builder_player, governor_t{1});
   ctx.setup_game_obj(g, builder_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. Build info queries (0 AP, zero DB writes including peek_ship_exam)
   const auto before_info = ctx.db.total_changes();
@@ -83,8 +83,8 @@ void test_build_happy_paths() {
       ship->location() ==
       ShipLocation{Landed{.planet = PlanetId{starnum_t{1}, planetnum_t{1}},
                           .sector = Coordinates{5, 5}}});
-  test::expect_eq(ship->storbits(), 1);
-  test::expect_eq(ship->pnumorbits(), 1);
+  test::expect_eq(ship->orbited_planet_id(),
+                  PlanetId{starnum_t{1}, planetnum_t{1}});
   test::expect_eq(ship->land_coords(), Coordinates(5, 5));
 }
 
@@ -98,7 +98,7 @@ void test_build_insufficient_ap() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, builder_player, governor_t{1});
   ctx.setup_game_obj(g, builder_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   ctx.assert_dispatch_rejected(g, "build : 5,5 1");
   test::expect_contains(g.out.str(), "action points");
@@ -111,7 +111,7 @@ void test_build_domain_errors() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, builder_player, governor_t{1});
   ctx.setup_game_obj(g, builder_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. Missing type argument at planet scope
   ctx.assert_dispatch_rejected(g, "build");
@@ -175,7 +175,7 @@ void test_build_info_queries() {
   test::expect_contains(g.out.str(), "Syntax: build ");
 
   // Exact "?" token required for info query
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "build ?foo");
   test::expect_contains(g.out.str(), "No such ship type.");
@@ -274,7 +274,7 @@ void test_factory_all_classes_and_toxic_waste() {
   ctx.setup_game_obj(g, builder_player, 1);
 
   // 1. Planetary `build w` preserves extracted 20% toxic payload on new ship
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   ctx.assert_dispatch_success(g, "build w 5,5 1", 1);
   test::expect_eq(static_cast<int>(ctx.em.peek_planet(1, 1)->toxic()), 30);
   const auto* waste_ship = ctx.em.peek_ship(1)->as<ToxicWasteShip>();

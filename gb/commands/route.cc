@@ -32,7 +32,7 @@ std::optional<int> parse_route_index(std::string_view arg, GameObj& g) {
 void show_all_routes(GameObj& g) {
   g.present(GB::presentation::RouteListViewModel{
       .planet = GB::presentation::project_planet_view(
-          g.entity_manager, g.scope_context(), g.snum(), g.pnum())});
+          g.entity_manager, g.scope_context(), PlanetId{g.snum(), g.pnum()})});
 }
 
 /**
@@ -41,7 +41,7 @@ void show_all_routes(GameObj& g) {
 void show_single_route(GameObj& g, int route_num) {
   g.present(GB::presentation::RouteListViewModel{
       .planet = GB::presentation::project_planet_view(
-          g.entity_manager, g.scope_context(), g.snum(), g.pnum()),
+          g.entity_manager, g.scope_context(), PlanetId{g.snum(), g.pnum()}),
       .route_num = route_num});
 }
 

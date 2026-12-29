@@ -612,36 +612,38 @@ execute_landed_ship_boarding(EntityManager& em, shipnum_t target_shipno,
   };
 
   em.mutate_ship(target_shipno, [&](Ship& ship) {
+    const auto planet_id = ship.orbited_planet_id();
+    if (!planet_id) {
+      throw std::logic_error(
+          "execute_landed_ship_boarding requires a planet-located ship");
+    }
     const auto old_owner = ship.owner();
     const auto& alien = *em.peek_race(old_owner);
-    const auto& star = *em.peek_star(ship.storbits());
+    const auto& star = *em.peek_star(planet_id->star());
 
     res.old_defender_owner = old_owner;
     res.old_defender_gov = ship.governor();
     res.defender_race_name = alien.name();
-    res.star_id = ship.storbits();
+    res.star_id = planet_id->star();
     res.star_name = star.get_name();
-    res.planet_name = star.get_planet_name(ship.pnumorbits());
+    res.planet_name = star.get_planet_name(planet_id->planet());
     res.sector_coords = ship.land_coords();
     res.allied_warning = race.is_allied_with(old_owner);
     res.defender_allied_with_attacker = alien.is_allied_with(attacker_player);
     res.defender_at_war_with_attacker = alien.is_at_war_with(attacker_player);
 
-    em.mutate_planet_and_sectors(
-        ship.storbits(), ship.pnumorbits(),
-        [&](Planet& planet, SectorMap& smap) {
-          auto& sect = smap.get(ship.land_coords());
-          if (ship.popn() + ship.troops() > 0) {
-            resolve_manned_landed_boarding(em, ship, sect, race, alien,
-                                           boarders, what, attacker_player,
-                                           res);
-          } else if (ship.destruct() > 0) {
-            resolve_booby_trap_boarding(em, ship, boarders, attacker_player,
-                                        res);
-          }
-          finalize_landed_ship_capture(em, ship, planet, sect, race, what,
-                                       attacker_player, attacker_governor, res);
-        });
+    em.mutate_planet_and_sectors(*planet_id, [&](Planet& planet,
+                                                 SectorMap& smap) {
+      auto& sect = smap.get(ship.land_coords());
+      if (ship.popn() + ship.troops() > 0) {
+        resolve_manned_landed_boarding(em, ship, sect, race, alien, boarders,
+                                       what, attacker_player, res);
+      } else if (ship.destruct() > 0) {
+        resolve_booby_trap_boarding(em, ship, boarders, attacker_player, res);
+      }
+      finalize_landed_ship_capture(em, ship, planet, sect, race, what,
+                                   attacker_player, attacker_governor, res);
+    });
 
     res.location_display = dispshiploc(em, ship);
     res.ship_display = std::format("{}", ship);
@@ -656,9 +658,9 @@ execute_landed_ship_boarding(EntityManager& em, shipnum_t target_shipno,
 namespace {
 
 std::expected<Coordinates, CaptureError>
-validate_capture_ship(EntityManager& em, starnum_t snum, planetnum_t pnum,
+validate_capture_ship(EntityManager& em, PlanetId planet_id,
                       shipnum_t target_shipno, player_t player, bool god) {
-  const auto& planet = *em.peek_planet(snum, pnum);
+  const auto& planet = *em.peek_planet(planet_id);
   if (planet.is_enslaved_to_foreign(player)) {
     return std::unexpected(
         CaptureError{.reason = CaptureErrorReason::PlanetEnslaved});
@@ -682,13 +684,12 @@ validate_capture_ship(EntityManager& em, starnum_t snum, planetnum_t pnum,
   // Collapse non-landed, other-planet, and unseen foreign ships into
   // ShipNotFound so capture #N cannot enumerate foreign ship existence or type.
   const auto* landed = std::get_if<Landed>(&ship_peek->location());
-  if (landed == nullptr || landed->planet.star() != snum ||
-      landed->planet.planet() != pnum) {
+  if (landed == nullptr || landed->planet != planet_id) {
     return std::unexpected(
         CaptureError{.reason = CaptureErrorReason::ShipNotFound});
   }
   const bool has_sight = planet.colony(player).has_sectors() ||
-                         has_planet_sight(em, snum, pnum, player, god);
+                         has_planet_sight(em, planet_id, player, god);
   if (!is_ship_visible_to(*ship_peek, player, god, has_sight)) {
     return std::unexpected(
         CaptureError{.reason = CaptureErrorReason::ShipNotFound});
@@ -724,17 +725,18 @@ resolve_capture_boarders(const Sector& sect,
 
 }  // namespace
 
-std::expected<LandedBoardingResult, CaptureError> capture_landed_ship(
-    EntityManager& em, starnum_t snum, planetnum_t pnum,
-    shipnum_t target_shipno, std::optional<population_t> requested_boarders,
-    PopulationType what, player_t player, governor_t governor, bool god) {
+std::expected<LandedBoardingResult, CaptureError>
+capture_landed_ship(EntityManager& em, PlanetId planet, shipnum_t target_shipno,
+                    std::optional<population_t> requested_boarders,
+                    PopulationType what, player_t player, governor_t governor,
+                    bool god) {
   auto land_coords_res =
-      validate_capture_ship(em, snum, pnum, target_shipno, player, god);
+      validate_capture_ship(em, planet, target_shipno, player, god);
   if (!land_coords_res) {
     return std::unexpected(land_coords_res.error());
   }
 
-  const auto& smap = *em.peek_sectormap(snum, pnum);
+  const auto& smap = *em.peek_sectormap(planet);
   auto boarders_res = resolve_capture_boarders(
       smap.get(*land_coords_res), requested_boarders, what, player);
   if (!boarders_res) {
@@ -742,7 +744,7 @@ std::expected<LandedBoardingResult, CaptureError> capture_landed_ship(
   }
 
   constexpr ap_t ap_cost = 1;
-  if (!try_deduct_ap(em, player, god, snum, ap_cost)) {
+  if (!try_deduct_ap(em, player, god, planet.star(), ap_cost)) {
     return std::unexpected(CaptureError{
         .reason = CaptureErrorReason::InsufficientAp,
         .required_ap = ap_cost,

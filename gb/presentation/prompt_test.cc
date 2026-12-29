@@ -52,7 +52,7 @@ void test_prompt_planet_scope() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, player_t{1}, governor_t{1});
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   std::string prompt = do_prompt(g);
   test::expect_eq(prompt, " ( [50] /Sol/Earth )\n");
@@ -65,7 +65,7 @@ void test_prompt_ship_orbiting_scopes() {
       .with_planet_names({"Earth"})
       .build();
   {
-    Planet p{1, 1};
+    Planet p{PlanetId{1, 1}};
     SectorMap smap(p);
     ctx.em.create_planet(std::move(p), std::move(smap));
     ctx.em.mutate_universe([](Universe& u) { u.set_AP(player_t{1}, 100); });
@@ -128,7 +128,7 @@ void test_prompt_nested_docked_ships() {
       .with_planet_names({"Earth"})
       .build();
   {
-    Planet p{1, 1};
+    Planet p{PlanetId{1, 1}};
     SectorMap smap(p);
     ctx.em.create_planet(std::move(p), std::move(smap));
     ctx.em.mutate_universe([](Universe& u) { u.set_AP(player_t{1}, 100); });
@@ -303,7 +303,7 @@ void test_prompt_json_mode() {
   test::expect_contains(out, "\"star\":\"Sol\"");
   test::expect_contains(out, "\"path\":\"/Sol\"");
 
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   out = do_prompt(g);
   test::expect_contains(out, "\"type\":\"session\"");
   test::expect_contains(out, "\"level\":2");

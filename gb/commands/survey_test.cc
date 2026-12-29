@@ -26,7 +26,7 @@ void test_survey_no_args_planet_scope() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   ctx.assert_dispatch_success(g, "survey");
 
@@ -46,7 +46,7 @@ void test_survey_sector_range_with_header() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   ctx.assert_dispatch_success(g, "survey 0:2,0:2");
 
@@ -126,7 +126,7 @@ void test_survey_sectors_json_and_landed_ships() {
   GameObj g(ctx.em, registry, races.empire, governor_t{2});
   ctx.setup_game_obj(g, races.empire, 2);
   g.set_ui_mode(GB::presentation::UiMode::JSON);
-  g.set_scope_planet(2, 2);
+  g.set_scope_planet(PlanetId{2, 2});
 
   ctx.assert_dispatch_success(g, "survey 0:0,0:0");
   test::expect_contains(g.out.str(), R"("type":"sectors")");
@@ -186,7 +186,7 @@ void test_survey_planet_star_and_universe_json() {
   g.set_ui_mode(GB::presentation::UiMode::JSON);
 
   // Planet overview in JSON mode
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   ctx.assert_dispatch_success(g, "survey");
   std::string planet_json = g.out.str();
   test::expect_contains(planet_json, R"("type":"planet")");
@@ -281,7 +281,7 @@ void test_survey_location_and_scope_errors() {
   // Invalid coordinate range format at planet scope
   g.out.str("");
   g.out.clear();
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   ctx.assert_dispatch_success(g, "survey 0,bad");
   test::expect_contains(g.out.str(), "Invalid coordinate format.");
 
@@ -317,7 +317,7 @@ void test_survey_sector_presence_crystals_and_cloaking() {
   GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_ui_mode(GB::presentation::UiMode::JSON);
-  g.set_scope_planet(2, 2);
+  g.set_scope_planet(PlanetId{2, 2});
 
   // Survey sectors in JSON mode on unexplored planet with no sight returns
   // nullopt grid
@@ -358,7 +358,7 @@ void test_survey_sector_presence_crystals_and_cloaking() {
   // Without crystal discovery or God, crystals are hidden; with discovery or
   // God, shown
   g.set_ui_mode(GB::presentation::UiMode::ASCII);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   ctx.em.mutate_race(races.empire, [](Race& r) {
     r.set_discovery(&TechDiscoveries::crystal, false);
     r.set_metamorph(true);
@@ -407,7 +407,7 @@ void test_survey_sector_presence_crystals_and_cloaking() {
   ctx.assert_dispatch_success(g, "survey 0:0,0:0");
   test::expect_contains(g.out.str(), "yes");
 
-  g.set_scope_planet(2, 2);
+  g.set_scope_planet(PlanetId{2, 2});
   g.set_ui_mode(GB::presentation::UiMode::JSON);
   g.out.str("");
   g.out.clear();
@@ -420,7 +420,7 @@ void test_survey_sector_presence_crystals_and_cloaking() {
     smap.get({1, 0}).set_mobilization(77);
   });
   g.set_god(false);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   g.set_ui_mode(GB::presentation::UiMode::ASCII);
   g.out.str("");
   ctx.assert_dispatch_success(g, "survey 1:1,0:0");
@@ -487,7 +487,7 @@ void test_survey_atmospheric_effects_ascii_and_json() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. No active atmospheric effects -> omitted in both ASCII and JSON
   ctx.assert_dispatch_success(g, "survey");
@@ -527,7 +527,7 @@ void test_survey_atmospheric_effects_ascii_and_json() {
     p.add_atmospheric_effect(AtmosphericEffectKind::Greenhouse);
     p.add_atmospheric_effect(AtmosphericEffectKind::Greenhouse);
   });
-  g.set_scope_planet(2, 1);
+  g.set_scope_planet(PlanetId{2, 1});
   g.out.str("");
   ctx.assert_dispatch_success(g, "survey");
   test::expect_contains(
@@ -546,7 +546,7 @@ void test_survey_atmospheric_effects_ascii_and_json() {
   // atmospheric_effects in JSON
   ctx.setup_game_obj(g, races.newcomer, 1);
   g.set_ui_mode(GB::presentation::UiMode::JSON);
-  g.set_scope_planet(2, 1);
+  g.set_scope_planet(PlanetId{2, 1});
   g.out.str("");
   ctx.assert_dispatch_success(g, "survey");
   test::expect_false(g.out.str().contains("atmospheric_effects"));

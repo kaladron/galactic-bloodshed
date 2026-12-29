@@ -255,76 +255,74 @@ format_sector_type_name(std::optional<SectorType> sector_type) {
 
 void do_analysis(AnalysisViewModel& vm, GameObj& g, const PlayerFilter& filter,
                  Mode mode, std::optional<SectorType> sector_type,
-                 starnum_t Starnum, planetnum_t Planetnum) {
-  g.entity_manager.with_planet(Starnum, Planetnum, [&](const Planet& planet) {
+                 PlanetId planet_id) {
+  g.entity_manager.with_planet(planet_id, [&](const Planet& planet) {
     if (!g.scope_context().can_see_planet(planet)) {
       return;
     }
 
     auto total_sect = planet.num_sectors();
 
-    g.entity_manager.with_sectormap(
-        Starnum, Planetnum, [&](const SectorMap& smap) {
-          auto stats = accumulate_statistics(g, smap);
-          auto tops =
-              find_top_sectors(g, smap, planet, mode, filter, sector_type);
+    g.entity_manager.with_sectormap(planet_id, [&](const SectorMap& smap) {
+      auto stats = accumulate_statistics(g, smap);
+      auto tops = find_top_sectors(g, smap, planet, mode, filter, sector_type);
 
-          AnalysisPlanetReport report{
-              .is_top_five = (mode == Mode::TopFive),
-              .care_count = CARE,
-              .sector_type_name = format_sector_type_name(sector_type),
-              .filter_description = filter.describe(),
-              .troops = to_entries(tops.troops),
-              .res = to_entries(tops.res),
-              .eff = to_entries(tops.eff),
-              .frt = to_entries(tops.frt),
-              .mob = to_entries(tops.mob),
-              .popn = to_entries(tops.popn),
-              .m_popn = to_entries(tops.m_popn),
-          };
-          g.entity_manager.with_star(Starnum, [&](const Star& star) {
-            report.star_name = star.get_name();
-            report.planet_name = star.get_planet_name(Planetnum);
-          });
+      AnalysisPlanetReport report{
+          .is_top_five = (mode == Mode::TopFive),
+          .care_count = CARE,
+          .sector_type_name = format_sector_type_name(sector_type),
+          .filter_description = filter.describe(),
+          .troops = to_entries(tops.troops),
+          .res = to_entries(tops.res),
+          .eff = to_entries(tops.eff),
+          .frt = to_entries(tops.frt),
+          .mob = to_entries(tops.mob),
+          .popn = to_entries(tops.popn),
+          .m_popn = to_entries(tops.m_popn),
+      };
+      g.entity_manager.with_star(planet_id.star(), [&](const Star& star) {
+        report.star_name = star.get_name();
+        report.planet_name = star.get_planet_name(planet_id.planet());
+      });
 
-          auto make_row = [](std::string label, const PlayerSectorStats& ps) {
-            return AnalysisStatsRow{
-                .label = std::move(label),
-                .sectors = ps.t_sect,
-                .popn = ps.popn,
-                .troops = ps.troops,
-                .avg_eff = static_cast<double>(ps.eff) / ps.t_sect,
-                .avg_mob = static_cast<double>(ps.mob) / ps.t_sect,
-                .res = ps.res,
-                .crystals = ps.crys,
-                .by_type = ps.sect,
-            };
-          };
+      auto make_row = [](std::string label, const PlayerSectorStats& ps) {
+        return AnalysisStatsRow{
+            .label = std::move(label),
+            .sectors = ps.t_sect,
+            .popn = ps.popn,
+            .troops = ps.troops,
+            .avg_eff = static_cast<double>(ps.eff) / ps.t_sect,
+            .avg_mob = static_cast<double>(ps.mob) / ps.t_sect,
+            .res = ps.res,
+            .crystals = ps.crys,
+            .by_type = ps.sect,
+        };
+      };
 
-          if (stats.unowned.t_sect != 0) {
-            report.rows.push_back(make_row("0", stats.unowned));
-          }
+      if (stats.unowned.t_sect != 0) {
+        report.rows.push_back(make_row("0", stats.unowned));
+      }
 
-          for (const auto [p, ps] : stats.players) {
-            if (ps.t_sect != 0) {
-              report.rows.push_back(make_row(std::format("{}", p), ps));
-            }
-          }
+      for (const auto [p, ps] : stats.players) {
+        if (ps.t_sect != 0) {
+          report.rows.push_back(make_row(std::format("{}", p), ps));
+        }
+      }
 
-          report.rows.push_back(AnalysisStatsRow{
-              .label = "Tl",
-              .sectors = total_sect,
-              .popn = stats.total_popn,
-              .troops = stats.total_troops,
-              .avg_eff = static_cast<double>(stats.total_eff) / total_sect,
-              .avg_mob = static_cast<double>(stats.total_mob) / total_sect,
-              .res = stats.total_res,
-              .crystals = stats.total_crys,
-              .by_type = stats.sect,
-          });
+      report.rows.push_back(AnalysisStatsRow{
+          .label = "Tl",
+          .sectors = total_sect,
+          .popn = stats.total_popn,
+          .troops = stats.total_troops,
+          .avg_eff = static_cast<double>(stats.total_eff) / total_sect,
+          .avg_mob = static_cast<double>(stats.total_mob) / total_sect,
+          .res = stats.total_res,
+          .crystals = stats.total_crys,
+          .by_type = stats.sect,
+      });
 
-          vm.planets.push_back(std::move(report));
-        });
+      vm.planets.push_back(std::move(report));
+    });
   });
 }
 
@@ -415,14 +413,14 @@ bool analysis(CommandArgs args, GameObj& g) {
       g.out << "You can only analyze planets.\n";
       return false;
     case ScopeLevel::LEVEL_PLAN:
-      do_analysis(vm, g, filter, mode, sector_type, where.snum, where.pnum);
+      do_analysis(vm, g, filter, mode, sector_type,
+                  PlanetId{where.snum, where.pnum});
       break;
     case ScopeLevel::LEVEL_STAR: {
       const auto& star = *g.entity_manager.peek_star(where.snum);
       for (const auto& planet :
            PlanetList::readonly(g.entity_manager, where.snum, star)) {
-        do_analysis(vm, g, filter, mode, sector_type, where.snum,
-                    planet.planet_order());
+        do_analysis(vm, g, filter, mode, sector_type, planet.id());
       }
       break;
     }

@@ -17,7 +17,7 @@ namespace {
 
 void dispatch_transporter(const Race& race, GameObj& g, TransporterShip& s) {
   const auto res = execute_transporter_transfer(
-      g.entity_manager, s, g.snum(), g.pnum(), race.mass(), race.metamorph());
+      g.entity_manager, s, g.planet_id(), race.mass(), race.metamorph());
   if (!res) {
     g.out << GB::presentation::format_transporter_error(res.error());
     return;
@@ -42,11 +42,11 @@ void dispatch_ship_to_ship_transfer(Ship& s, ShipCargoType cargo,
   g.present(result);
 }
 
-bool dispatch_planet_transfer(Ship& s, ShipCargoType cargo, std::int64_t amt,
-                              const Race& race, GameObj& g) {
+bool dispatch_planet_transfer(Ship& s, PlanetId planet, ShipCargoType cargo,
+                              std::int64_t amt, const Race& race, GameObj& g) {
   const auto result = execute_planet_cargo_transfer(
-      g.entity_manager, s, g.player(), g.governor(), g.snum(), g.pnum(), cargo,
-      amt, race.mass());
+      g.entity_manager, s, g.player(), g.governor(), planet, cargo, amt,
+      race.mass());
   g.present(result);
 
   if (result.assault.has_value()) {
@@ -82,8 +82,10 @@ bool dispatch_cargo_transfer(Ship& s, char commod, std::int64_t amt,
                              bool& should_return_early) {
   const player_t Playernum = g.player();
 
-  const auto dock_ctx = validate_ship_docking(g.entity_manager, s, Playernum,
-                                              g.level(), g.snum(), g.pnum());
+  const std::optional<PlanetId> scope_planet =
+      (g.level() == ScopeLevel::LEVEL_PLAN) ? g.planet_id() : std::nullopt;
+  const auto dock_ctx =
+      validate_ship_docking(g.entity_manager, s, Playernum, scope_planet);
   if (!dock_ctx) {
     g.out << GB::presentation::format_ship_docking_error(dock_ctx.error());
     return false;
@@ -111,13 +113,13 @@ bool dispatch_cargo_transfer(Ship& s, char commod, std::int64_t amt,
           s, s2, cargo, ship_target->foreign_owner.has_value());
     });
   } else {
+    const PlanetId planet{g.snum(), g.pnum()};
     if (amt > 0 || (amt == 0 && !default_to_lower_limit)) {
-      const auto& planet_ref =
-          *g.entity_manager.peek_planet(g.snum(), g.pnum());
+      const auto& planet_ref = *g.entity_manager.peek_planet(planet);
       require_not_foreign_enslaved(g, planet_ref);
     }
     lim = compute_planet_transfer_limits(g.entity_manager, s, Playernum, cargo,
-                                         g.snum(), g.pnum());
+                                         planet);
   }
 
   if (amt < lim.lolim || amt > lim.uplim) {
@@ -146,7 +148,8 @@ bool dispatch_cargo_transfer(Ship& s, char commod, std::int64_t amt,
   const auto& race = g.race();
   if (ship_target != nullptr) {
     dispatch_ship_to_ship_transfer(s, cargo, amt, race, g);
-  } else if (dispatch_planet_transfer(s, cargo, amt, race, g)) {
+  } else if (dispatch_planet_transfer(s, PlanetId{g.snum(), g.pnum()}, cargo,
+                                      amt, race, g)) {
     should_return_early = true;
     return true;
   }

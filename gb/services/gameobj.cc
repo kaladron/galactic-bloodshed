@@ -251,14 +251,10 @@ void GameObj::set_scope_star(starnum_t star) {
   carrier_ancestors_.clear();
 }
 
-void GameObj::set_scope_planet(starnum_t star, planetnum_t planet) {
-  if (star <= 0 || planet <= 0) {
-    throw std::invalid_argument(
-        "set_scope_planet requires positive star and planet IDs");
-  }
+void GameObj::set_scope_planet(PlanetId planet) noexcept {
   level_ = ScopeLevel::LEVEL_PLAN;
-  snum_ = star;
-  pnum_ = planet;
+  snum_ = planet.star();
+  pnum_ = planet.planet();
   shipno_ = 0;
   carrier_ancestors_.clear();
 }
@@ -286,7 +282,7 @@ void GameObj::set_scope(const Place& where) {
       set_scope_star(where.snum);
       break;
     case ScopeLevel::LEVEL_PLAN:
-      set_scope_planet(where.snum, where.pnum);
+      set_scope_planet(PlanetId{where.snum, where.pnum});
       break;
     case ScopeLevel::LEVEL_SHIP:
       set_scope_ship(where.shipno);
@@ -303,7 +299,7 @@ void GameObj::set_default_scope(const Race::gov& gov) {
       set_scope_star(gov.default_star());
       break;
     case ScopeLevel::LEVEL_PLAN:
-      set_scope_planet(gov.default_star(), gov.default_planet());
+      set_scope_planet(PlanetId{gov.default_star(), gov.default_planet()});
       break;
     case ScopeLevel::LEVEL_SHIP:
       throw std::invalid_argument(

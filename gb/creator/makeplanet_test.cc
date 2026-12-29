@@ -39,8 +39,8 @@ void test_makeplanet_types() {
     std::optional<SectorMap> smap;
 
     // TEST: Generate planet with makeplanet()
-    Planet planet =
-        GB::creator::makeplanet(500.0, 6000, ptype, star_id, pnum, smap);
+    Planet planet = GB::creator::makeplanet(500.0, 6000, ptype,
+                                            PlanetId{star_id, pnum}, smap);
 
     // Verify: Planet type, location, and dimensions
     test::expect_eq(planet.type(), ptype);
@@ -78,13 +78,13 @@ void test_makeplanet_determinism() {
 
   seed_rand(42);
   std::optional<SectorMap> smap1;
-  Planet p1 =
-      GB::creator::makeplanet(500.0, 6000, PlanetType::EARTH, 1, 1, smap1);
+  Planet p1 = GB::creator::makeplanet(500.0, 6000, PlanetType::EARTH,
+                                      PlanetId{1, 1}, smap1);
 
   seed_rand(42);
   std::optional<SectorMap> smap2;
-  Planet p2 =
-      GB::creator::makeplanet(500.0, 6000, PlanetType::EARTH, 1, 1, smap2);
+  Planet p2 = GB::creator::makeplanet(500.0, 6000, PlanetType::EARTH,
+                                      PlanetId{1, 1}, smap2);
 
   test::expect_eq(p1.dimensions(), p2.dimensions());
   test::expect_eq(p1.temp(), p2.temp());
@@ -113,8 +113,8 @@ void test_asteroid_generation() {
   for (unsigned int s = 1; s <= 50; ++s) {
     seed_rand(s);
     std::optional<SectorMap> smap;
-    Planet p =
-        GB::creator::makeplanet(200.0, 5000, PlanetType::ASTEROID, 1, 1, smap);
+    Planet p = GB::creator::makeplanet(200.0, 5000, PlanetType::ASTEROID,
+                                       PlanetId{1, 1}, smap);
     test::expect_ge(p.dimensions().x, 2);
     test::expect_le(p.dimensions().x, 4);
     test::expect_ge(p.dimensions().y, 1);
@@ -137,7 +137,8 @@ void test_cold_planet_polar_icing() {
   seed_rand(12345);
   std::optional<SectorMap> smap;
   // Very distant from cold star -> extreme cold
-  Planet p = GB::creator::makeplanet(3000.0, 0, PlanetType::EARTH, 1, 1, smap);
+  Planet p = GB::creator::makeplanet(3000.0, 0, PlanetType::EARTH,
+                                     PlanetId{1, 1}, smap);
   const auto& map = test::require_value(smap);
 
   const int maxy = p.dimensions().y;
@@ -171,7 +172,7 @@ void test_multipass_surface_generation() {
     seed_rand(999);
     std::optional<SectorMap> smap;
     // Warm star so equatorial/temperate continents are not iced over
-    Planet p = GB::creator::makeplanet(100.0, 9000, type, 1, 1, smap);
+    Planet p = GB::creator::makeplanet(100.0, 9000, type, PlanetId{1, 1}, smap);
     const auto& map = test::require_value(smap);
     test::expect_eq(map.num_sectors(), p.num_sectors());
 
@@ -198,8 +199,8 @@ void test_atmosphere_rng_invariants() {
   seed_rand(2026);
   for (int i = 0; i < 500; ++i) {
     std::optional<SectorMap> smap;
-    Planet forest =
-        GB::creator::makeplanet(300.0, 5000, PlanetType::FOREST, 1, 1, smap);
+    Planet forest = GB::creator::makeplanet(300.0, 5000, PlanetType::FOREST,
+                                            PlanetId{1, 1}, smap);
     test::expect_ge(forest.conditions().oxygen, 10);
     test::expect_le(forest.conditions().methane, 1);
   }
@@ -208,7 +209,8 @@ void test_atmosphere_rng_invariants() {
        {PlanetType::GASGIANT, PlanetType::MARS, PlanetType::ICEBALL}) {
     for (int i = 0; i < 100; ++i) {
       std::optional<SectorMap> smap;
-      Planet p = GB::creator::makeplanet(400.0, 5000, type, 1, 1, smap);
+      Planet p =
+          GB::creator::makeplanet(400.0, 5000, type, PlanetId{1, 1}, smap);
       const auto& c = p.conditions();
       test::expect_ge(c.other, 0);
       const int sum = c.hydrogen.value() + c.helium.value() +

@@ -159,7 +159,7 @@ void test_detonate_domain_errors() {
 
   // 5. Mine in planetary orbit detonating against planet surface
   ctx.em.mutate_ship(1, [](Ship& s) {
-    s.enter_planet_orbit(1, 1);
+    s.enter_planet_orbit(PlanetId{1, 1});
     s.set_max_destruct(30);
     s.admin_override_destruct(30);
   });

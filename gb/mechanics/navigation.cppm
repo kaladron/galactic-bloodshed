@@ -429,10 +429,11 @@ export struct CargoTransferLimits {
   std::int64_t uplim{0};
 };
 
-export CargoTransferLimits
-compute_planet_transfer_limits(EntityManager& em, const Ship& s,
-                               player_t player, ShipCargoType cargo,
-                               starnum_t snum, planetnum_t pnum);
+export CargoTransferLimits compute_planet_transfer_limits(EntityManager& em,
+                                                          const Ship& s,
+                                                          player_t player,
+                                                          ShipCargoType cargo,
+                                                          PlanetId planet);
 
 export enum class PlanetSectorEvent {
   None,
@@ -492,11 +493,9 @@ export struct PlanetCargoTransferResult {
   std::optional<AlienSectorAssaultResult> assault{std::nullopt};
 };
 
-export PlanetCargoTransferResult
-execute_planet_cargo_transfer(EntityManager& em, Ship& s, player_t player,
-                              governor_t governor, starnum_t snum,
-                              planetnum_t pnum, ShipCargoType cargo,
-                              std::int64_t amt, double race_mass);
+export PlanetCargoTransferResult execute_planet_cargo_transfer(
+    EntityManager& em, Ship& s, player_t player, governor_t governor,
+    PlanetId planet, ShipCargoType cargo, std::int64_t amt, double race_mass);
 
 export enum class ShipDockingErrorReason {
   Inactive,
@@ -541,7 +540,7 @@ export struct ShipDockingStatus {
 
 export std::expected<ShipDockingStatus, ShipDockingError>
 validate_ship_docking(EntityManager& em, const Ship& s, player_t player,
-                      ScopeLevel scope_level, starnum_t snum, planetnum_t pnum);
+                      std::optional<PlanetId> scope_planet);
 
 export CargoTransferLimits compute_ship_transfer_limits(const Ship& s,
                                                         const Ship& s2,
@@ -601,8 +600,8 @@ export struct TransporterTransferResult {
 
 export std::expected<TransporterTransferResult, TransporterError>
 execute_transporter_transfer(EntityManager& em, TransporterShip& s,
-                             starnum_t snum, planetnum_t pnum, double race_mass,
-                             bool is_metamorph);
+                             std::optional<PlanetId> scope_planet,
+                             double race_mass, bool is_metamorph);
 
 export enum class LaunchErrorReason {
   NotDesignedToLaunch,
@@ -789,8 +788,8 @@ export struct LandShipResult {
 
 export std::expected<LandShipResult, LandError>
 land_single_ship(EntityManager& em, Ship& s, std::string_view target_arg,
-                 player_t player, governor_t governor, starnum_t snum,
-                 planetnum_t pnum, bool god);
+                 player_t player, governor_t governor,
+                 std::optional<PlanetId> scope_planet, bool god);
 
 /// \brief Records an empire's presence in a star system (and optional planet),
 /// assigning initial star governor control if not yet inhabited and marking

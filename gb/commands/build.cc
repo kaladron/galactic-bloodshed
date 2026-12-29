@@ -56,7 +56,7 @@ struct PlanetBuildPlan {
 
 std::optional<PlanetBuildPlan>
 validate_planet_build(GB::commands::CommandArgs& args, GameObj& g,
-                      starnum_t snum, planetnum_t pnum) {
+                      PlanetId planet_id) {
   const auto& race = g.race();
   const auto what_tok = args.next();
   if (!what_tok) {
@@ -82,8 +82,8 @@ validate_planet_build(GB::commands::CommandArgs& args, GameObj& g,
     g.out << "Build where?\n";
     return std::nullopt;
   }
-  const auto& planet = *g.entity_manager.peek_planet(snum, pnum);
-  const auto& star = *g.entity_manager.peek_star(snum);
+  const auto& planet = *g.entity_manager.peek_planet(planet_id);
+  const auto& star = *g.entity_manager.peek_star(planet_id.star());
   if (!race.god()) {
     if (const auto res =
             can_build_at_planet(g.player(), g.governor(), star, planet);
@@ -103,7 +103,7 @@ validate_planet_build(GB::commands::CommandArgs& args, GameObj& g,
     g.out << "Illegal sector.\n";
     return std::nullopt;
   }
-  const auto& sectormap = *g.entity_manager.peek_sectormap(snum, pnum);
+  const auto& sectormap = *g.entity_manager.peek_sectormap(planet_id);
   const auto& sector = sectormap.get(build_coords);
   auto result = can_build_on_sector(g.entity_manager, *what, race, planet,
                                     sector, build_coords);
@@ -116,16 +116,16 @@ validate_planet_build(GB::commands::CommandArgs& args, GameObj& g,
 }
 
 bool execute_single_planet_build(GameObj& g, const PlanetBuildPlan& plan,
-                                 starnum_t snum, planetnum_t pnum) {
+                                 PlanetId planet_id) {
   const player_t Playernum = g.player();
   const governor_t Governor = g.governor();
   const auto& race = g.race();
   auto newship = getship(plan.what, race);
   bool built = false;
 
-  g.entity_manager.mutate_planet(snum, pnum, [&](Planet& planet) {
+  g.entity_manager.mutate_planet(planet_id, [&](Planet& planet) {
     if (!race.god()) {
-      const auto& sectormap = *g.entity_manager.peek_sectormap(snum, pnum);
+      const auto& sectormap = *g.entity_manager.peek_sectormap(planet_id);
       if (const auto site_ok = validate_sector_build_site(
               g.entity_manager, plan.what, race, planet,
               sectormap.get(plan.coords), plan.coords);
@@ -139,16 +139,16 @@ bool execute_single_planet_build(GameObj& g, const PlanetBuildPlan& plan,
       g.out << std::format("You need {}r to construct this ship.\n", shipcost);
       return;
     }
-    if (const auto ap_ok = g.try_deduct_ap(snum, 1); !ap_ok) {
+    if (const auto ap_ok = g.try_deduct_ap(planet_id.star(), 1); !ap_ok) {
       g.out << GB::presentation::format_ap_shortfall(ap_ok.error());
       return;
     }
     g.present(create_ship_by_planet(g.entity_manager, Playernum, Governor, race,
-                                    *newship, planet, snum, pnum, plan.coords));
+                                    *newship, planet, plan.coords));
     std::pair<population_t, fuel_t> loaded{0, 0.0};
     if (g.current_governor().toggle.autoload &&
         plan.what != ShipType::OTYPE_TRANSDEV && !race.god()) {
-      g.entity_manager.mutate_sectormap(snum, pnum, [&](SectorMap& sectormap) {
+      g.entity_manager.mutate_sectormap(planet_id, [&](SectorMap& sectormap) {
         auto& sector = sectormap.get(plan.coords);
         loaded = autoload_at_planet(Playernum, *newship, planet, sector);
       });
@@ -164,15 +164,14 @@ bool execute_single_planet_build(GameObj& g, const PlanetBuildPlan& plan,
 }
 
 bool execute_planet_build_command(GB::commands::CommandArgs& args, GameObj& g) {
-  starnum_t snum = g.snum();
-  planetnum_t pnum = g.pnum();
-  auto plan = validate_planet_build(args, g, snum, pnum);
+  const PlanetId planet_id{g.snum(), g.pnum()};
+  auto plan = validate_planet_build(args, g, planet_id);
   if (!plan) {
     return false;
   }
   bool any_built = false;
   for (int _ : std::views::iota(0, plan->count)) {
-    if (!execute_single_planet_build(g, *plan, snum, pnum)) {
+    if (!execute_single_planet_build(g, *plan, planet_id)) {
       break;
     }
     any_built = true;
@@ -189,8 +188,8 @@ struct ShipBuildPlan {
 
 std::optional<ShipBuildPlan>
 validate_factory_ship_build(GB::commands::CommandArgs& args, GameObj& g,
-                            const FactoryShip& builder, ScopeLevel build_level,
-                            starnum_t snum, planetnum_t pnum) {
+                            const FactoryShip& builder,
+                            std::optional<PlanetId> planet_id) {
   const auto& race = g.race();
   const int count = parse_optional_build_count(args);
   if (!builder.has_design()) {
@@ -212,7 +211,7 @@ validate_factory_ship_build(GB::commands::CommandArgs& args, GameObj& g,
     g.out << build_ok.error();
     return std::nullopt;
   }
-  if (build_level == ScopeLevel::LEVEL_SHIP) {
+  if (!planet_id) {
     if (!ship_template(what).has_engines()) {
       g.out << "Ground-only units cannot be built inside a Habitat.\n";
       return std::nullopt;
@@ -220,8 +219,8 @@ validate_factory_ship_build(GB::commands::CommandArgs& args, GameObj& g,
     return ShipBuildPlan{
         .what = what, .land_coords = bcoords, .count = count, .outside = false};
   }
-  const auto& planet = *g.entity_manager.peek_planet(snum, pnum);
-  const auto& star = *g.entity_manager.peek_star(snum);
+  const auto& planet = *g.entity_manager.peek_planet(*planet_id);
+  const auto& star = *g.entity_manager.peek_star(planet_id->star());
   if (const auto res =
           can_build_at_planet(g.player(), g.governor(), star, planet);
       !res) {
@@ -229,7 +228,7 @@ validate_factory_ship_build(GB::commands::CommandArgs& args, GameObj& g,
     g.out << "You can't build that here.\n";
     return std::nullopt;
   }
-  const auto& sectormap = *g.entity_manager.peek_sectormap(snum, pnum);
+  const auto& sectormap = *g.entity_manager.peek_sectormap(*planet_id);
   const auto& sector = sectormap.get(bcoords);
   auto result = validate_sector_build_site(g.entity_manager, what, race, planet,
                                            sector, bcoords);
@@ -330,11 +329,11 @@ bool execute_single_habitat_factory_build(GameObj& g,
 
 bool execute_single_factory_build(GameObj& g, const FactoryShip& builder,
                                   const ShipBuildPlan& plan,
-                                  ScopeLevel build_level, starnum_t snum,
-                                  planetnum_t pnum) {
-  if (build_level == ScopeLevel::LEVEL_SHIP) {
+                                  std::optional<PlanetId> planet_id) {
+  if (!planet_id) {
     return execute_single_habitat_factory_build(g, builder);
   }
+  const PlanetId pid = *planet_id;
   const player_t Playernum = g.player();
   const governor_t Governor = g.governor();
   const auto& race = g.race();
@@ -342,9 +341,9 @@ bool execute_single_factory_build(GameObj& g, const FactoryShip& builder,
   std::pair<population_t, fuel_t> loaded{0, 0.0};
   bool success = false;
 
-  g.entity_manager.mutate_planet(snum, pnum, [&](Planet& planet) {
+  g.entity_manager.mutate_planet(pid, [&](Planet& planet) {
     if (!race.god()) {
-      const auto& sectormap = *g.entity_manager.peek_sectormap(snum, pnum);
+      const auto& sectormap = *g.entity_manager.peek_sectormap(pid);
       if (const auto site_ok = validate_sector_build_site(
               g.entity_manager, plan.what, race, planet,
               sectormap.get(plan.land_coords), plan.land_coords);
@@ -358,16 +357,15 @@ bool execute_single_factory_build(GameObj& g, const FactoryShip& builder,
       g.out << std::format("You need {}r to construct this ship.\n", shipcost);
       return;
     }
-    if (const auto ap_ok = g.try_deduct_ap(snum, 1); !ap_ok) {
+    if (const auto ap_ok = g.try_deduct_ap(pid.star(), 1); !ap_ok) {
       g.out << GB::presentation::format_ap_shortfall(ap_ok.error());
       return;
     }
     g.present(create_ship_by_planet(g.entity_manager, Playernum, Governor, race,
-                                    *newship, planet, snum, pnum,
-                                    plan.land_coords));
+                                    *newship, planet, plan.land_coords));
     if (g.current_governor().toggle.autoload &&
         plan.what != ShipType::OTYPE_TRANSDEV && !race.god()) {
-      g.entity_manager.mutate_sectormap(snum, pnum, [&](SectorMap& sectormap) {
+      g.entity_manager.mutate_sectormap(pid, [&](SectorMap& sectormap) {
         auto& sector = sectormap.get(plan.land_coords);
         loaded = autoload_at_planet(Playernum, *newship, planet, sector);
       });
@@ -448,11 +446,14 @@ bool execute_ship_build_command(GB::commands::CommandArgs& args, GameObj& g) {
     return false;
   }
   const auto [build_level, snum, pnum] = *build_loc;
+  const std::optional<PlanetId> factory_planet =
+      (build_level == ScopeLevel::LEVEL_PLAN)
+          ? std::optional<PlanetId>{PlanetId{snum, pnum}}
+          : std::nullopt;
 
   const auto* factory = builder_ref.as<FactoryShip>();
   std::optional<ShipBuildPlan> plan =
-      factory ? validate_factory_ship_build(args, g, *factory, build_level,
-                                            snum, pnum)
+      factory ? validate_factory_ship_build(args, g, *factory, factory_planet)
               : validate_non_factory_ship_build(args, g, builder_ref);
   if (!plan) {
     return false;
@@ -464,7 +465,7 @@ bool execute_ship_build_command(GB::commands::CommandArgs& args, GameObj& g) {
         factory
             ? execute_single_factory_build(
                   g, *g.entity_manager.peek_ship(builder_id)->as<FactoryShip>(),
-                  *plan, build_level, snum, pnum)
+                  *plan, factory_planet)
             : execute_single_non_factory_ship_build(g, builder_id, *plan);
     if (!built) {
       break;

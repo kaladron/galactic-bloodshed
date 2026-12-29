@@ -1900,16 +1900,16 @@ std::string render_dirty_entities_json(EntityManager& em,
     }
   }
 
-  for (const auto& [snum, pnum] : dirty.planets) {
-    const PlanetView pv = project_planet_view(em, viewer, snum, pnum);
+  for (const PlanetId planet_id : dirty.planets) {
+    const PlanetView pv = project_planet_view(em, viewer, planet_id);
     if (pv.environment.has_value()) {
       out += render_json_planet_view(pv);
     }
   }
 
-  for (const auto [planet_key, coords] : dirty.sectors) {
-    const auto grid_opt = project_sector_grid_view(em, viewer, planet_key.first,
-                                                   planet_key.second, &coords);
+  for (const auto [planet_id, coords] : dirty.sectors) {
+    const auto grid_opt =
+        project_sector_grid_view(em, viewer, planet_id, &coords);
     if (grid_opt.has_value()) {
       out += render_json_sector_grid_view(*grid_opt);
     }

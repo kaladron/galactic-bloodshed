@@ -54,7 +54,7 @@ void test_unload_happy_path() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, trader_player, governor_t{1});
   ctx.setup_game_obj(g, trader_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   const auto trader_commodity = [&](CommodType type) {
     return ctx.em.peek_planet(1, 1)->colony(trader_player).commodity(type);
@@ -123,7 +123,7 @@ void test_unload_syntax_and_errors() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, trader_player, governor_t{1});
   ctx.setup_game_obj(g, trader_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. Min args check (< 3 args) and max args check (> 4 args)
   ctx.assert_dispatch_rejected(g, "unload #1");
@@ -341,7 +341,7 @@ void test_unload_onto_alien_sector() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, trader_player, governor_t{1});
   ctx.setup_game_obj(g, trader_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 0. Zero Star AP rejects hostile sector disembarkation without combat
   const ap_t saved_ap = ctx.em.peek_star(1)->AP(trader_player);

@@ -213,7 +213,7 @@ void test_transaction_rollback_clears_pending_deletions(TestContext& ctx) {
   });
   {
     JsonStore store(ctx.db);
-    PlanetRepository(store).save(Planet{1, 1});
+    PlanetRepository(store).save(Planet{PlanetId{1, 1}});
   }
 
   const shipnum_t ship_id = TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)

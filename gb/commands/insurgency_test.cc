@@ -73,7 +73,7 @@ void test_insurgency_happy_path_success() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, instigator, governor_t{1});
   ctx.setup_game_obj(g, instigator, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   ctx.assert_dispatch_success(g, "insurgency 3 500000", 10);
   test::expect_contains(g.out.str(), "Success!  You liberate");
@@ -136,7 +136,7 @@ void test_insurgency_failed_revolt() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, instigator, governor_t{1});
   ctx.setup_game_obj(g, instigator, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   ctx.assert_dispatch_success(g, "insurgency 3 100", 10);
   test::expect_contains(g.out.str(), "The insurgency failed!");
@@ -153,7 +153,7 @@ void test_insurgency_insufficient_ap() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, instigator, governor_t{1});
   ctx.setup_game_obj(g, instigator, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   ctx.assert_dispatch_rejected(g, "insurgency 3 5000");
   test::expect_contains(g.out.str(), "action points");
@@ -185,7 +185,7 @@ void test_insurgency_role_and_scope_rejections() {
   });
   g.out.str("");
   ctx.setup_game_obj(g, instigator, 2);  // Instigator, Gov 2
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   ctx.assert_dispatch_rejected(g, "insurgency 3 5000");
   test::expect_contains(g.out.str(), "not authorized");
   std::println(std::cout, "    ✓ Role and scope rejections verified");
@@ -198,7 +198,7 @@ void test_insurgency_domain_errors() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, instigator, governor_t{1});
   ctx.setup_game_obj(g, instigator, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. Arity checks (< 3 args and > 3 args)
   ctx.assert_dispatch_rejected(g, "insurgency 3");

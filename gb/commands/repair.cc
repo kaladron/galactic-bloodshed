@@ -35,9 +35,9 @@ bool repair(CommandArgs args, GameObj& g) {
     }
   }
 
-  const auto& planet_ref =
-      *g.entity_manager.peek_planet(where.snum, where.pnum);
-  const auto& star_ref = *g.entity_manager.peek_star(where.snum);
+  const PlanetId planet_id{where.snum, where.pnum};
+  const auto& planet_ref = *g.entity_manager.peek_planet(planet_id);
+  const auto& star_ref = *g.entity_manager.peek_star(planet_id.star());
   require_star_control(g, star_ref);
   require_not_foreign_enslaved(g, planet_ref);
   if (!planet_ref.colony(Playernum).has_sectors()) {
@@ -59,24 +59,22 @@ bool repair(CommandArgs args, GameObj& g) {
   const auto [low, high] = bounds;
   int sectors = 0;
   resource_t cost = 0;
-  g.entity_manager.mutate_sectormap(
-      where.snum, where.pnum, [&](SectorMap& smap) {
-        g.entity_manager.mutate_planet(where.snum, where.pnum, [&](Planet& p) {
-          auto colony = p.find_colony_mut(Playernum);
-          if (!colony) {
-            return;
-          }
-          for (Sector& s : smap.within_box(low, high)) {
-            if (s.is_repairable_by(Playernum) &&
-                colony->try_withdraw(CommodType::RESOURCE,
-                                     SECTOR_REPAIR_COST)) {
-              s.repair();
-              cost += SECTOR_REPAIR_COST;
-              sectors += 1;
-            }
-          }
-        });
-      });
+  g.entity_manager.mutate_sectormap(planet_id, [&](SectorMap& smap) {
+    g.entity_manager.mutate_planet(planet_id, [&](Planet& p) {
+      auto colony = p.find_colony_mut(Playernum);
+      if (!colony) {
+        return;
+      }
+      for (Sector& s : smap.within_box(low, high)) {
+        if (s.is_repairable_by(Playernum) &&
+            colony->try_withdraw(CommodType::RESOURCE, SECTOR_REPAIR_COST)) {
+          s.repair();
+          cost += SECTOR_REPAIR_COST;
+          sectors += 1;
+        }
+      }
+    });
+  });
 
   g.present(GB::presentation::make_output_message(std::format(
       "{} sectors repaired at a cost of {} resources.\n", sectors, cost)));

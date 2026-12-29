@@ -95,7 +95,7 @@ void test_center_happy_path() {
   test::expect_eq(g.universe_center(), UniverseCoordinates(0.0, 0.0));
   test::expect_eq(g.system_center(), SystemCoordinates(0.0, 0.0));
 
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   ctx.assert_dispatch_success(g, "center Earth");
   test::expect_eq(g.system_center(), earth_coords);
   ctx.assert_dispatch_success(g, "center Sol");
@@ -103,7 +103,7 @@ void test_center_happy_path() {
   test::expect_eq(g.system_center(), SystemCoordinates(0.0, 0.0));
 
   // 8. No-arg center across all 4 scope levels and '.' / '..' targets
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   g.set_universe_center({99.0, 99.0});
   g.set_system_center({88.0, 88.0});
   ctx.assert_dispatch_success(g, "center");
@@ -127,7 +127,7 @@ void test_center_happy_path() {
   test::expect_eq(g.universe_center(), UniverseCoordinates(0.0, 0.0));
   test::expect_eq(g.system_center(), SystemCoordinates(0.0, 0.0));
 
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   g.set_system_center({0.0, 0.0});
   ctx.assert_dispatch_success(g, "center .");
   test::expect_eq(g.system_center(), earth_coords);
@@ -179,7 +179,7 @@ void test_center_domain_errors() {
   ctx.assert_dispatch_rejected(g, "center ..");
   test::expect_contains(g.out.str(), "center: bad scope.");
 
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "center Vega");
   test::expect_contains(g.out.str(), "center: bad scope.");

@@ -48,7 +48,7 @@ void tech_report_star(TechStatusViewModel& vm, GameObj& g, const Star& star,
         .max_gain = max_gain,
     });
     vm.planets.push_back(GB::presentation::project_planet_view(
-        g.entity_manager, g.scope_context(), snum, pl.planet_order()));
+        g.entity_manager, g.scope_context(), pl.id()));
 
     vm.total_invest += col.tech_invest();
     vm.total_gain += gain;

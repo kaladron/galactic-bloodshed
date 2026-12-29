@@ -531,13 +531,13 @@ bool SightContext::has_star_sight(EntityManager& em, player_t player,
 }
 
 bool SightContext::has_planet_sight(EntityManager& em, player_t player,
-                                    starnum_t snum, planetnum_t pnum) {
-  const auto key = std::make_tuple(player, snum, pnum);
+                                    PlanetId planet) {
+  const auto key = std::pair{player, planet};
   const auto it = planet_cache_.find(key);
   if (it != planet_cache_.end()) {
     return it->second;
   }
-  const bool sight = ::has_planet_sight(em, snum, pnum, player, false);
+  const bool sight = ::has_planet_sight(em, planet, player, false);
   planet_cache_.emplace(key, sight);
   return sight;
 }
@@ -548,7 +548,8 @@ bool resolve_contact_sight(EntityManager& em,
                            const ShipContactSnapshot& contact, player_t player,
                            SightContext& sight) {
   if (contact.level == ScopeLevel::LEVEL_PLAN) {
-    return sight.has_planet_sight(em, player, contact.snum, contact.pnum);
+    return sight.has_planet_sight(em, player,
+                                  PlanetId{contact.snum, contact.pnum});
   }
   return sight.has_star_sight(em, player, contact.snum);
 }

@@ -24,7 +24,7 @@ int main() {
   Race race = make_test_race({.player = 1, .name = "TestRace", .tech = 50.0});
 
   // Create a test planet with sectors
-  Planet planet{1, 1, PlanetType::EARTH, Coordinates{10, 10}};
+  Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{10, 10}};
   {
     JsonStore store(db);
     RaceRepository(store).save(race);
@@ -131,19 +131,22 @@ int main() {
     // Create first ship - a probe at different location
     auto probe1 = ShipFactory::create_from_template(ShipType::OTYPE_PROBE, 1);
     probe1->set_number(100);
-    probe1->enter_planet_orbit(planet.star_id(), planet.planet_order());
+    probe1->enter_planet_orbit(
+        PlanetId{planet.star_id(), planet.planet_order()});
     probe1->set_land_coords({1, 1});
 
     // Create second ship - another probe at different location
     auto probe2 = ShipFactory::create_from_template(ShipType::OTYPE_PROBE, 1);
     probe2->set_number(101);
-    probe2->enter_planet_orbit(planet.star_id(), planet.planet_order());
+    probe2->enter_planet_orbit(
+        PlanetId{planet.star_id(), planet.planet_order()});
     probe2->set_land_coords({2, 2});
 
     // Create third ship - a quarry at coordinates (3, 3)
     auto quarry = ShipFactory::create_from_template(ShipType::OTYPE_QUARRY, 1);
     quarry->set_number(102);
-    quarry->enter_planet_orbit(planet.star_id(), planet.planet_order());
+    quarry->enter_planet_orbit(
+        PlanetId{planet.star_id(), planet.planet_order()});
     quarry->set_land_coords({3, 3});
 
     // Add all ships to repository
@@ -181,7 +184,8 @@ int main() {
     auto dead_quarry =
         ShipFactory::create_from_template(ShipType::OTYPE_QUARRY, 1);
     dead_quarry->set_number(2);
-    dead_quarry->enter_planet_orbit(planet.star_id(), planet.planet_order());
+    dead_quarry->enter_planet_orbit(
+        PlanetId{planet.star_id(), planet.planet_order()});
     dead_quarry->set_land_coords({7, 7});
 
     JsonStore store(db);
@@ -405,7 +409,7 @@ int main() {
     CreatedShipSummary tox_summary{};
     ctx.em.mutate_planet(1, 1, [&](Planet& p) {
       tox_summary = create_ship_by_planet(ctx.em, mortal, 1, r1, *tox_ship, p,
-                                          1, 1, Coordinates{2, 2});
+                                          Coordinates{2, 2});
     });
     test::expect_true(tox_summary.previous_toxicity.has_value());
     test::expect_true(tox_summary.updated_toxicity.has_value());
@@ -420,9 +424,9 @@ int main() {
     auto terra_ship = getship(ShipType::OTYPE_TERRA, r1);
     auto plow_ship = getship(ShipType::OTYPE_PLOW, r1);
     ctx.em.mutate_planet(1, 1, [&](Planet& p) {
-      create_ship_by_planet(ctx.em, mortal, 1, r1, *terra_ship, p, 1, 1,
+      create_ship_by_planet(ctx.em, mortal, 1, r1, *terra_ship, p,
                             Coordinates{2, 2});
-      create_ship_by_planet(ctx.em, mortal, 1, r1, *plow_ship, p, 1, 1,
+      create_ship_by_planet(ctx.em, mortal, 1, r1, *plow_ship, p,
                             Coordinates{2, 2});
     });
     test::expect_eq(terra_ship->shipclass(), "5");
@@ -579,7 +583,7 @@ int main() {
 
     // Non-factory ship with on() = false and in orbit succeeds
     shuttle->power_off();
-    shuttle->enter_planet_orbit(starnum_t{1}, planetnum_t{1});
+    shuttle->enter_planet_orbit(PlanetId{starnum_t{1}, planetnum_t{1}});
     test::expect_true(build_at_ship(mortal, 1, false, *shuttle).has_value());
 
     auto factory = getship(ShipType::OTYPE_FACTORY, r1);
@@ -596,7 +600,7 @@ int main() {
         GB::presentation::format_ship_build_error(offline_res.error()),
         "online");
     factory->power_on();
-    factory->enter_planet_orbit(starnum_t{1}, planetnum_t{1});
+    factory->enter_planet_orbit(PlanetId{starnum_t{1}, planetnum_t{1}});
     auto not_landed_res = build_at_ship(mortal, 1, false, *factory);
     test::expect_false(not_landed_res.has_value());
     test::expect_contains(

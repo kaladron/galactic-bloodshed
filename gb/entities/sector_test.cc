@@ -284,7 +284,7 @@ void test_sector_transfer_autoclaim() {
 }
 
 void test_sectormap_range_views() {
-  Planet planet{1, 1, PlanetType::EARTH, Coordinates{2, 2}};
+  Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{2, 2}};
   SectorMap smap(planet);
 
   // Setup sectors:
@@ -606,7 +606,7 @@ void test_sector_update_efficiency() {
   race.set_like(SectorType::SEC_LAND, 1.0);
   race.set_like(SectorType::SEC_GAS, 1.0);
 
-  Planet planet{1, 1};
+  Planet planet{PlanetId{1, 1}};
   planet.ensure_colony(1).set_tax(0);  // 100% chance of development
 
   // 1. Unowned sector does not mutate or throw
@@ -1090,15 +1090,15 @@ void test_sector_hydration_setters_and_helpers() {
 
   // 5. SectorMap guards negative dimensions and empty get_random()
   test::expect_throws<std::invalid_argument>([]() {
-    Planet bad_x{1, 1, PlanetType::EARTH, Coordinates{-1, 2}};
+    Planet bad_x{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{-1, 2}};
     (void)SectorMap(bad_x);
   });
   test::expect_throws<std::invalid_argument>([]() {
-    Planet bad_y{1, 1, PlanetType::EARTH, Coordinates{2, -1}};
+    Planet bad_y{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{2, -1}};
     (void)SectorMap(bad_y);
   });
 
-  Planet empty_zero{1, 1, PlanetType::EARTH, Coordinates{0, 0}};
+  Planet empty_zero{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{0, 0}};
   SectorMap empty_map(empty_zero);
   test::expect_eq(empty_map.num_sectors(), 0);
   test::expect_eq(empty_map.dimensions(), Coordinates{0, 0});
@@ -1108,12 +1108,12 @@ void test_sector_hydration_setters_and_helpers() {
   test::expect_throws<std::out_of_range>(
       [&]() { (void)const_empty.get_random(); });
 
-  Planet zero_x{1, 1, PlanetType::EARTH, Coordinates{0, 3}};
+  Planet zero_x{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{0, 3}};
   SectorMap zero_x_map(zero_x);
   test::expect_eq(zero_x_map.dimensions(), Coordinates{0, 0});
   test::expect_eq(zero_x_map.num_sectors(), 0);
 
-  Planet zero_y{1, 1, PlanetType::EARTH, Coordinates{3, 0}};
+  Planet zero_y{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{3, 0}};
   SectorMap zero_y_map(zero_y);
   test::expect_eq(zero_y_map.dimensions(), Coordinates{0, 0});
   test::expect_eq(zero_y_map.num_sectors(), 0);

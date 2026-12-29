@@ -58,7 +58,7 @@ void test_give_dispatch() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, donor, governor_t{1});
   ctx.setup_game_obj(g, donor, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. Happy path: give ship in planet orbit to mutual ally
   ctx.assert_dispatch_success(

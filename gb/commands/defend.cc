@@ -63,9 +63,9 @@ bool defend(CommandArgs args, GameObj& g) {
     requested_strength = args.positive<weapon_power_t>("strength");
   }
 
-  auto res = defend_planet_against_ship(g.entity_manager, g.snum(), g.pnum(),
-                                        g.player(), *toshiptmp, sector_arg,
-                                        requested_strength);
+  auto res = defend_planet_against_ship(
+      g.entity_manager, PlanetId{g.snum(), g.pnum()}, g.player(), *toshiptmp,
+      sector_arg, requested_strength);
   if (!res) {
     g.out << GB::presentation::format_defend_error(res.error());
     return false;

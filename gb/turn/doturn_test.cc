@@ -45,7 +45,7 @@ Star createTestStar(starnum_t id = 1) {
 }
 
 Planet createTestPlanet(starnum_t star_id = 1, planetnum_t pnum = 1) {
-  Planet planet(star_id, pnum, PlanetType::EARTH, Coordinates{5, 5});
+  Planet planet(PlanetId{star_id, pnum}, PlanetType::EARTH, Coordinates{5, 5});
   planet.set_system_coordinates({1000.0, 1000.0});
   planet.free_slaves();
   planet.set_toxic(0);
@@ -342,7 +342,7 @@ void test_do_turn_victory_scores_with_derelict_and_multiple_players() {
 }
 
 void test_planet_deposit_commodity() {
-  Planet planet(1, 1, PlanetType::EARTH, Coordinates{5, 5});
+  Planet planet(PlanetId{1, 1}, PlanetType::EARTH, Coordinates{5, 5});
   const player_t p{1};
 
   planet.deposit_commodity(CommodType::RESOURCE, 150, p);
@@ -1445,7 +1445,7 @@ void test_end_to_end_multi_turn_game_lifecycle() {
     spec.password = "pass";
     spec.governor_password = "gov";
     spec.address = "empire@galaxy.org";
-    spec.target_planet = std::make_pair(home_star, home_pnum);
+    spec.target_planet = PlanetId{home_star, home_pnum};
 
     enrolled[i] = enrollment.enroll_player(spec);
     test::expect_true(enrolled[i].success, enrolled[i].message);
@@ -1483,12 +1483,13 @@ void test_end_to_end_multi_turn_game_lifecycle() {
   });
 
   // 4. Construct a fleet with hierarchical ship relationships
-  shipnum_t carrier_id =
-      TestShipBuilder(em, ShipType::STYPE_CARRIER)
-          .owned_by(2, 1)
-          .named("UNS Valiant")
-          .in_planet_orbit(enrolled[0].star, enrolled[0].pnum)
-          .build();
+  const PlanetId home0 = test::require_value(enrolled[0].home_planet);
+  const PlanetId home1 = test::require_value(enrolled[1].home_planet);
+  shipnum_t carrier_id = TestShipBuilder(em, ShipType::STYPE_CARRIER)
+                             .owned_by(2, 1)
+                             .named("UNS Valiant")
+                             .in_planet_orbit(home0.star(), home0.planet())
+                             .build();
   shipnum_t fighter_id = TestShipBuilder(em, ShipType::STYPE_FIGHTER)
                              .owned_by(2, 1)
                              .named("Viper 1")
@@ -1497,7 +1498,7 @@ void test_end_to_end_multi_turn_game_lifecycle() {
   shipnum_t escort_id = TestShipBuilder(em, ShipType::STYPE_CRUISER)
                             .owned_by(2, 1)
                             .named("UNS Escort")
-                            .in_star_orbit(enrolled[0].star)
+                            .in_star_orbit(home0.star())
                             .build();
   em.mutate_ship(escort_id, [&](Ship& s) {
     test::expect_true(s.set_protect_ship(carrier_id));
@@ -1506,15 +1507,12 @@ void test_end_to_end_multi_turn_game_lifecycle() {
   TestShipBuilder(em, ShipType::STYPE_DREADNT)
       .owned_by(3, 1)
       .named("IKS Negh'Var")
-      .in_star_orbit(enrolled[1].star)
+      .in_star_orbit(home1.star())
       .build();
 
   // 5. Post a market commodity lot from Player 2 with a bid from Player 3
-  Commod lot{1,   2,
-             1,   CommodType::RESOURCE,
-             200, PlanetTarget{enrolled[0].star, enrolled[0].pnum}};
-  lot.place_bid(
-      MarketBid{3, 1, 300, PlanetTarget{enrolled[1].star, enrolled[1].pnum}});
+  Commod lot{1, 2, 1, CommodType::RESOURCE, 200, home0};
+  lot.place_bid(MarketBid{3, 1, 300, home1});
   CommodRepository(store).save(lot);
 
   em.clear_cache();

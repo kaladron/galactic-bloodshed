@@ -27,8 +27,8 @@ int main() {
   stars.save(Star{3, "Star3"});
   stars.save(Star{4, "Star4"});
   PlanetRepository planets(store);
-  planets.save(Planet{1, 2});
-  planets.save(Planet{3, 2});
+  planets.save(Planet{PlanetId{1, 2}});
+  planets.save(Planet{PlanetId{3, 2}});
   ShipRepository repo(store);
 
   // Create a test ship using ship_struct (POD, copyable)

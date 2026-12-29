@@ -27,26 +27,25 @@ bool map(CommandArgs args, GameObj& g) {
       g.out << "Bad scope.\n";
       return false;
     case ScopeLevel::LEVEL_PLAN: {
-      const auto& p = *g.entity_manager.peek_planet(where->snum, where->pnum);
+      const PlanetId planet_id{where->snum, where->pnum};
+      const auto& p = *g.entity_manager.peek_planet(planet_id);
       const auto viewer = g.scope_context();
       if (g.ui_mode() == UiMode::ASCII && !viewer.can_see_planet(p) &&
-          !has_planet_sight(g.entity_manager, where->snum, where->pnum,
-                            g.player(), g.god())) {
-        const auto& star = *g.entity_manager.peek_star(where->snum);
+          !has_planet_sight(g.entity_manager, planet_id, g.player(), g.god())) {
+        const auto& star = *g.entity_manager.peek_star(planet_id.star());
         g.out << std::format("You have not explored {} yet.\n",
-                             star.get_planet_name(where->pnum));
+                             star.get_planet_name(planet_id.planet()));
         return false;
       }
-      auto ascii_map =
-          build_planet_map(g.entity_manager, where->snum, where->pnum, p,
-                           g.player(), g.governor(), g.race(), g.god());
+      auto ascii_map = build_planet_map(g.entity_manager, p, g.player(),
+                                        g.governor(), g.race(), g.god());
       ascii_map.use_color = g.color();
       g.present(GB::presentation::PlanetMapOutputViewModel{
           .ascii_map = std::move(ascii_map),
-          .planet = GB::presentation::project_planet_view(
-              g.entity_manager, viewer, where->snum, where->pnum),
+          .planet = GB::presentation::project_planet_view(g.entity_manager,
+                                                          viewer, planet_id),
           .sectors = GB::presentation::project_sector_grid_view(
-              g.entity_manager, viewer, where->snum, where->pnum),
+              g.entity_manager, viewer, planet_id),
       });
       return true;
     }

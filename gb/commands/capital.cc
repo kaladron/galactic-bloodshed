@@ -52,7 +52,11 @@ bool capital(CommandArgs args, GameObj& g) {
       g.out << "Try landing this ship first!\n";
       return false;
     }
-    const starnum_t snum = carrier ? carrier->storbits() : s.storbits();
+    const auto snum_opt = carrier ? carrier->orbited_star() : s.orbited_star();
+    if (!snum_opt) {
+      throw std::logic_error("Valid capital site must have an enclosing star");
+    }
+    const starnum_t snum = *snum_opt;
 
     if (s.type() != ShipType::OTYPE_GOV) {
       g.out << std::format("That ship is not a {}.\n",

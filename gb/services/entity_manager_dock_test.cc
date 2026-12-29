@@ -548,7 +548,7 @@ void test_carrier_colocation_orbit_sync_and_mass_propagation() {
   em.sync_carrier_descendants(*em.peek_ship(super_id));
   test::expect_true(em.effective_ship_orbit(*em.peek_ship(craft_id)) ==
                     OrbitalFrame{DeepSpace{}});
-  test::expect_eq(em.peek_ship(craft_id)->storbits(), starnum_t{0});
+  test::expect_eq(em.peek_ship(craft_id)->orbited_star(), std::nullopt);
   test::expect_eq(em.peek_ship(craft_id)->coordinates(),
                   (UniverseCoordinates{4200.0, -1800.0}));
 

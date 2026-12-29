@@ -88,8 +88,7 @@ bool SectorRepository::save_map(SectorMap& map,
                                 std::flat_set<Coordinates>* out_saved) {
   bool success = true;
   for (const auto [coord, sector] : map.consume_dirty_sectors()) {
-    if (!save_sector(sector, PlanetId{map.star_id(), map.planet_order()},
-                     coord)) {
+    if (!save_sector(sector, map.planet_id(), coord)) {
       success = false;
     } else if (out_saved != nullptr) {
       out_saved->insert(coord);

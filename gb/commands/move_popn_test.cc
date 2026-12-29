@@ -58,7 +58,7 @@ void test_move_popn_happy_paths() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, p1, governor_t{1});
   ctx.setup_game_obj(g, p1, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. Test move command - 'k' moves south (y+1)
   ctx.assert_dispatch_success(g, "move 5,5 k 500");
@@ -97,14 +97,14 @@ void test_move_popn_insufficient_ap() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, p1, governor_t{1});
   ctx.setup_game_obj(g, p1, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   ctx.assert_dispatch_rejected(g, "move 5,5 k 500");
   test::expect_contains(g.out.str(), "action points");
 
   // Deity bypasses Star AP check even when AP is 0
   g.set_god(true);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   g.out.str("");
   ctx.assert_dispatch_success(g, "move 5,5 k 100");
   test::expect_eq(ctx.em.peek_star(1)->AP(p1), 0u);
@@ -132,7 +132,7 @@ void test_move_popn_role_and_scope_rejections() {
     s.set_governor(p1, 1);  // Star governed by Gov 1
   });
   ctx.setup_game_obj(g, p1, 2);  // Gov 2
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   ctx.assert_dispatch_rejected(g, "move 5,5 k 500");
   test::expect_contains(g.out.str(), "not authorized");
@@ -147,7 +147,7 @@ void test_move_popn_domain_errors() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, p1, governor_t{1});
   ctx.setup_game_obj(g, p1, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. Min args check (< 3 args) and max args check (> 4 args)
   ctx.assert_dispatch_rejected(g, "move 5,5");
@@ -225,7 +225,7 @@ void test_move_popn_assault_and_unowned() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, p1, governor_t{1});
   ctx.setup_game_obj(g, p1, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. Move into unowned sector (owner == 0) -> does not trigger assault
   ctx.em.mutate_star(1, [](Star& s) { s.clear_all_ground_assaults(); });
@@ -248,7 +248,7 @@ void test_move_popn_negative_and_default_counts() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, p1, governor_t{1});
   ctx.setup_game_obj(g, p1, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. Move with default count (all 1000 civs)
   ctx.assert_dispatch_success(g, "move 5,5 k");
@@ -298,7 +298,7 @@ void test_move_popn_multistep_path() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, p1, governor_t{1});
   ctx.setup_game_obj(g, p1, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // Multi-step move: 'kk' moves south twice (5,5 -> 5,6 -> 5,7)
   ctx.assert_dispatch_success(g, "move 5,5 kk 300");
@@ -318,7 +318,7 @@ void test_move_popn_enslaved_and_origin_validations() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, p1, governor_t{1});
   ctx.setup_game_obj(g, p1, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. Enslaved planet check
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.enslave_to(p2); });
@@ -386,7 +386,7 @@ void test_move_popn_assault_metamorph_and_wiped() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, p1, governor_t{1});
   ctx.setup_game_obj(g, p1, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // Assault and conquer with metamorph attacker
   ctx.assert_dispatch_success(g, "move 5,5 k 500");
@@ -459,7 +459,7 @@ void test_move_popn_command_matrix() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, p1, governor_t{1});
   ctx.setup_game_obj(g, p1, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   TestCommandMatrix(ctx, "move")
       .with_valid_command("move 5,5 k 10")

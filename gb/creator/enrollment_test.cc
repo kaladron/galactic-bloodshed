@@ -96,7 +96,7 @@ void test_seed_deity_and_first_mortal_enrollment() {
   test::expect_true(enrolled_race != nullptr);
   if (enrolled_race) {
     test::expect_false(enrolled_race->god());
-    const auto* home = em.peek_planet(result.star, result.pnum);
+    const auto* home = em.peek_planet(test::require_value(result.home_planet));
     test::expect_eq(home->colony(player_t{2}).sectors_owned(), 1U);
     test::expect_eq(home->colony(player_t{2}).popn(),
                     enrolled_race->number_sexes());
@@ -192,8 +192,8 @@ void test_enroll_first_race_mortal_success() {
   auto result = service.enroll_player(spec);
   test::expect_true(result.success);
   test::expect_eq(result.player_num, player_t{2});
-  test::expect_eq(result.star, starnum_t{1});
-  test::expect_eq(result.pnum, planetnum_t{1});
+  test::expect_eq(test::require_value(result.home_planet),
+                  PlanetId{starnum_t{1}, planetnum_t{1}});
   test::expect_gt(result.gov_ship, shipnum_t{0});
 
   // Verify Race entity
@@ -240,8 +240,8 @@ void test_enroll_first_race_mortal_success() {
         ship->location() ==
         ShipLocation{Landed{.planet = PlanetId{starnum_t{1}, planetnum_t{1}},
                             .sector = result.capital_coords}});
-    test::expect_eq(ship->storbits(), starnum_t{1});
-    test::expect_eq(ship->pnumorbits(), planetnum_t{1});
+    test::expect_eq(ship->orbited_planet_id(),
+                    PlanetId{starnum_t{1}, planetnum_t{1}});
     test::expect_eq(ship->land_coords(), result.capital_coords);
   }
 
@@ -314,8 +314,8 @@ void test_enroll_second_race_mortal_success() {
   auto mortal_result = service.enroll_player(mortal_spec);
   test::expect_true(mortal_result.success);
   test::expect_eq(mortal_result.player_num, player_t{3});
-  test::expect_eq(mortal_result.star, starnum_t{3});
-  test::expect_eq(mortal_result.pnum, planetnum_t{2});
+  test::expect_eq(test::require_value(mortal_result.home_planet),
+                  PlanetId{starnum_t{3}, planetnum_t{2}});
 
   const auto* mortal_race = em.peek_race(player_t{3});
   test::expect_true(mortal_race != nullptr);
@@ -380,8 +380,8 @@ void test_enroll_gas_giant_cold_success() {
   auto result = service.enroll_player(spec);
   test::expect_true(result.success);
   test::expect_eq(result.player_num, player_t{2});
-  test::expect_eq(result.star, starnum_t{1});
-  test::expect_eq(result.pnum, planetnum_t{2});
+  test::expect_eq(test::require_value(result.home_planet),
+                  PlanetId{starnum_t{1}, planetnum_t{2}});
 
   const auto* race = em.peek_race(player_t{2});
   test::expect_true(race != nullptr);
@@ -423,9 +423,10 @@ void test_enroll_explicit_capital_coords() {
     test::expect_eq(ship->land_coords(), explicit_coords);
   }
 
-  em.with_sectormap(result.star, result.pnum, [&](const SectorMap& smap) {
-    test::expect_eq(smap.get(explicit_coords).get_owner(), player_t{2});
-  });
+  em.with_sectormap(
+      test::require_value(result.home_planet), [&](const SectorMap& smap) {
+        test::expect_eq(smap.get(explicit_coords).get_owner(), player_t{2});
+      });
 
   std::println(std::cout, "  ✓ Explicit capital coordinates passed");
 }
@@ -440,19 +441,13 @@ void test_find_suitable_planet_shuffle() {
 
   // Sol (star 1) has Earth and Gas Giant, Vega (star 3) has Iceball and Desert.
   // Star 2 has Mars, but only 1 planet, so it is skipped.
-  auto found_earth = service.find_suitable_planet(PlanetType::EARTH);
-  test::expect_true(found_earth.has_value());
-  if (found_earth) {
-    test::expect_eq(found_earth->first, starnum_t{1});
-    test::expect_eq(found_earth->second, planetnum_t{1});
-  }
+  const auto found_earth =
+      test::require_value(service.find_suitable_planet(PlanetType::EARTH));
+  test::expect_eq(found_earth, PlanetId{starnum_t{1}, planetnum_t{1}});
 
-  auto found_desert = service.find_suitable_planet(PlanetType::DESERT);
-  test::expect_true(found_desert.has_value());
-  if (found_desert) {
-    test::expect_eq(found_desert->first, starnum_t{3});
-    test::expect_eq(found_desert->second, planetnum_t{2});
-  }
+  const auto found_desert =
+      test::require_value(service.find_suitable_planet(PlanetType::DESERT));
+  test::expect_eq(found_desert, PlanetId{starnum_t{3}, planetnum_t{2}});
 
   // Single planet star (Mars on star 2) should not be found
   auto found_mars = service.find_suitable_planet(PlanetType::MARS);
@@ -508,6 +503,7 @@ void test_enroll_validation_and_budget_rejection() {
   };
   auto res_birthrate = service.enroll_player(bad_birthrate);
   test::expect_false(res_birthrate.success);
+  test::expect_false(res_birthrate.home_planet.has_value());
   test::expect_contains(res_birthrate.message, "Birthrate");
 
   // 2. Reject Metamorph with IQ Limit < 50
@@ -594,11 +590,12 @@ void test_enroll_validation_and_budget_rejection() {
   test::expect_true(res_sea.success);
   test::expect_eq(em.peek_race(res_sea.player_num)->likesbest(),
                   SectorType::SEC_SEA);
-  em.with_sectormap(res_sea.star, res_sea.pnum, [&](const SectorMap& smap) {
+  const PlanetId sea_home = test::require_value(res_sea.home_planet);
+  em.with_sectormap(sea_home, [&](const SectorMap& smap) {
     test::expect_eq(smap.get(res_sea.capital_coords).get_condition(),
                     SectorType::SEC_SEA);
   });
-  test::expect_gt(em.peek_planet(res_sea.star, res_sea.pnum)->maxpopn(), 0);
+  test::expect_gt(em.peek_planet(sea_home)->maxpopn(), 0);
 
   std::println(std::cout,
                "  ✓ EnrollmentService validation and budget rejection passed");
@@ -706,10 +703,11 @@ void test_preferred_sector_tiebreak_and_uncommon_preference() {
   test::expect_true(res1.success, res1.message);
   test::expect_eq(em.peek_race(res1.player_num)->likesbest(),
                   SectorType::SEC_SEA);
-  em.with_sectormap(res1.star, res1.pnum, [&](const SectorMap& smap) {
-    test::expect_eq(smap.get(res1.capital_coords).get_condition(),
-                    SectorType::SEC_SEA);
-  });
+  em.with_sectormap(
+      test::require_value(res1.home_planet), [&](const SectorMap& smap) {
+        test::expect_eq(smap.get(res1.capital_coords).get_condition(),
+                        SectorType::SEC_SEA);
+      });
 
   // 2. Explicit preferred_sector = SEC_LAND overrides SEC_SEA on an identical
   // mixed ocean/land Earth world
@@ -726,10 +724,11 @@ void test_preferred_sector_tiebreak_and_uncommon_preference() {
   test::expect_true(res2.success, res2.message);
   test::expect_eq(em.peek_race(res2.player_num)->likesbest(),
                   SectorType::SEC_LAND);
-  em.with_sectormap(res2.star, res2.pnum, [&](const SectorMap& smap) {
-    test::expect_eq(smap.get(res2.capital_coords).get_condition(),
-                    SectorType::SEC_LAND);
-  });
+  em.with_sectormap(
+      test::require_value(res2.home_planet), [&](const SectorMap& smap) {
+        test::expect_eq(smap.get(res2.capital_coords).get_condition(),
+                        SectorType::SEC_LAND);
+      });
 
   // 3. Explicit uncommon 100% preferred_sector = SEC_FOREST on Earth (with
   // 100% SEC_LAND satisfying the homeworld common-sector requirement) sets
@@ -747,10 +746,11 @@ void test_preferred_sector_tiebreak_and_uncommon_preference() {
   test::expect_true(res3.success, res3.message);
   test::expect_eq(em.peek_race(res3.player_num)->likesbest(),
                   SectorType::SEC_FOREST);
-  em.with_sectormap(res3.star, res3.pnum, [&](const SectorMap& smap) {
-    test::expect_eq(smap.get(res3.capital_coords).get_condition(),
-                    SectorType::SEC_FOREST);
-  });
+  em.with_sectormap(
+      test::require_value(res3.home_planet), [&](const SectorMap& smap) {
+        test::expect_eq(smap.get(res3.capital_coords).get_condition(),
+                        SectorType::SEC_FOREST);
+      });
 
   // 4. Default preferred_sector on Mars skips uncommon SEC_SEA and selects
   // common SEC_LAND
@@ -759,7 +759,7 @@ void test_preferred_sector_tiebreak_and_uncommon_preference() {
       .password = "marspass",
       .address = "ares@olympus.org",
       .home_planet_type = PlanetType::MARS,
-      .target_planet = std::pair{starnum_t{3}, planetnum_t{2}},
+      .target_planet = PlanetId{starnum_t{3}, planetnum_t{2}},
       .sector_compatibilities = {.land = 1.0, .mount = 1.0, .plated = 1.0},
   };
   auto res4 = service.enroll_player(mars_default);

@@ -51,7 +51,7 @@ void test_disarm_command() {
   test::expect_contains(g.out.str(), "Invalid scope for this command.");
 
   // 2. Bad sector format, illegal coordinates, unowned sector
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "disarm bad_coords 10");

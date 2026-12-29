@@ -77,7 +77,7 @@ void test_capture_happy_path() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // Execute capture command - capture #1 50 military
   ctx.assert_dispatch_success(g, "capture #1 50 military", 1);
@@ -110,7 +110,7 @@ void test_capture_insufficient_ap() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   ctx.assert_dispatch_rejected(g, "capture #1 50 military");
   test::expect_contains(g.out.str(), "action points");
@@ -136,7 +136,7 @@ void test_capture_role_and_scope_rejections() {
     s.set_governor(attacker, 1);  // Star governed by Gov 1
   });
   ctx.setup_game_obj(g, attacker, 2);  // Attacker, Gov 2
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   ctx.assert_dispatch_rejected(g, "capture #1");
   test::expect_contains(g.out.str(), "not authorized");
 
@@ -150,7 +150,7 @@ void test_capture_domain_errors() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. Min args check (< 2 args) and max args check (> 4 args)
   ctx.assert_dispatch_rejected(g, "capture");
@@ -290,7 +290,7 @@ void test_capture_hides_foreign_ship_types_and_locations() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   const auto initial_ap = ctx.em.peek_star(1)->AP(attacker);
   const auto dreadnought_type =
@@ -357,7 +357,7 @@ void test_capture_hides_foreign_ship_types_and_locations() {
 
   // On a planet where the caller owns no sectors and has only a blind ship
   // (no sight), landed foreign ships and Von Neumann probes stay hidden
-  g.set_scope_planet(1, 2);
+  g.set_scope_planet(PlanetId{1, 2});
   (void)TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
       .owned_by(attacker, 1)
       .in_planet_orbit(1, 2)
@@ -369,14 +369,14 @@ void test_capture_hides_foreign_ship_types_and_locations() {
   // Deity bypasses sight for a landed ship, but still gets ShipNotFound for an
   // orbiting foreign ship
   const auto god_landed = capture_landed_ship(
-      ctx.em, starnum_t{1}, planetnum_t{2}, other_planet, std::nullopt,
-      PopulationType::CIV, attacker, governor_t{1}, /*god=*/true);
+      ctx.em, PlanetId{starnum_t{1}, planetnum_t{2}}, other_planet,
+      std::nullopt, PopulationType::CIV, attacker, governor_t{1}, /*god=*/true);
   test::expect_false(god_landed.has_value());
   test::expect_eq(god_landed.error().reason,
                   CaptureErrorReason::SectorNotOwned);
   const auto god_orbit = capture_landed_ship(
-      ctx.em, starnum_t{1}, planetnum_t{1}, same_planet_orbit, std::nullopt,
-      PopulationType::CIV, attacker, governor_t{1}, /*god=*/true);
+      ctx.em, PlanetId{starnum_t{1}, planetnum_t{1}}, same_planet_orbit,
+      std::nullopt, PopulationType::CIV, attacker, governor_t{1}, /*god=*/true);
   test::expect_false(god_orbit.has_value());
   test::expect_eq(god_orbit.error().reason, CaptureErrorReason::ShipNotFound);
 
@@ -409,7 +409,7 @@ void test_capture_civilian_victory() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // Capture with civilians
   ctx.assert_dispatch_success(
@@ -524,7 +524,7 @@ void test_capture_default_boarders_and_allied_ship() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // Capture without specifying count or type (defaults to all available civs)
   ctx.assert_dispatch_success(g, std::format("capture #{}", target_ship.value));
@@ -568,7 +568,7 @@ void test_capture_booby_trap_robot_ship() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   ctx.assert_dispatch_success(
       g, std::format("capture #{} 10 military", target_ship.value));
@@ -629,7 +629,7 @@ void test_capture_boarders_wiped_and_ship_destroyed() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // Send 1 civilian against dreadnought -> wiped out
   ctx.assert_dispatch_success(
@@ -653,7 +653,7 @@ void test_capture_command_matrix() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, attacker, governor_t{1});
   ctx.setup_game_obj(g, attacker, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   TestCommandMatrix(ctx, "capture")
       .with_valid_command("capture #1 5 military")

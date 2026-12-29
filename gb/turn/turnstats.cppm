@@ -43,16 +43,6 @@ export struct TurnStats {
     }
   }
 
-  /// \brief Checks that star and planet numbers are valid 1-based IDs (>= 1),
-  /// throwing std::out_of_range if not.
-  static constexpr void check_planet_bounds(starnum_t snum, planetnum_t pnum) {
-    check_star_bounds(snum);
-    if (pnum < 1) {
-      throw std::out_of_range(
-          std::format("Planet index {} out of range (must be >= 1)", pnum));
-    }
-  }
-
   // --- Per-Star Player Census ---
 
   [[nodiscard]] const StarPlayerStats& star_player_stats(starnum_t snum,
@@ -84,38 +74,32 @@ export struct TurnStats {
   // --- Planetary Simulation Tracking ---
 
   /// \brief Returns the temperature adjustment for the specified planet.
-  [[nodiscard]] temp_delta_t temp_add(starnum_t snum, planetnum_t pnum) const {
-    check_planet_bounds(snum, pnum);
-    auto it = planet_turn_info_.find({snum, pnum});
+  [[nodiscard]] temp_delta_t temp_add(PlanetId planet) const {
+    auto it = planet_turn_info_.find(planet);
     return it != planet_turn_info_.end() ? it->second.temp_add : 0;
   }
 
   /// \brief Directly sets the temperature adjustment for the specified planet.
-  void set_temp_add(starnum_t snum, planetnum_t pnum, temp_delta_t temp) {
-    check_planet_bounds(snum, pnum);
-    planet_turn_info_[{snum, pnum}].temp_add = temp;
+  void set_temp_add(PlanetId planet, temp_delta_t temp) {
+    planet_turn_info_[planet].temp_add = temp;
   }
 
   /// \brief Adds a delta to the temperature adjustment for the specified
   /// planet.
-  void add_temp(starnum_t snum, planetnum_t pnum, temp_delta_t delta) {
-    check_planet_bounds(snum, pnum);
-    planet_turn_info_[{snum, pnum}].temp_add += delta;
+  void add_temp(PlanetId planet, temp_delta_t delta) {
+    planet_turn_info_[planet].temp_add += delta;
   }
 
   /// \brief Returns whether slave revolts are intimidated on the specified
   /// planet.
-  [[nodiscard]] bool is_intimidated(starnum_t snum, planetnum_t pnum) const {
-    check_planet_bounds(snum, pnum);
-    auto it = planet_turn_info_.find({snum, pnum});
+  [[nodiscard]] bool is_intimidated(PlanetId planet) const {
+    auto it = planet_turn_info_.find(planet);
     return it != planet_turn_info_.end() ? it->second.intimidated : false;
   }
 
   /// \brief Sets whether slave revolts are intimidated on the specified planet.
-  void set_intimidated(starnum_t snum, planetnum_t pnum,
-                       bool intimidated = true) {
-    check_planet_bounds(snum, pnum);
-    planet_turn_info_[{snum, pnum}].intimidated = intimidated;
+  void set_intimidated(PlanetId planet, bool intimidated = true) {
+    planet_turn_info_[planet].intimidated = intimidated;
   }
 
   // --- Per-Player Power & Per-Planet Production / Compatibility ---
@@ -237,8 +221,7 @@ private:
 
   std::flat_map<std::pair<starnum_t, player_t>, StarPlayerStats>
       star_player_stats_;
-  std::flat_map<std::pair<starnum_t, planetnum_t>, PlanetTurnInfo>
-      planet_turn_info_;
+  std::flat_map<PlanetId, PlanetTurnInfo> planet_turn_info_;
   std::flat_map<player_t, Power> power_;
   std::flat_map<player_t, Stockpile> prod_;
   std::flat_map<player_t, double> compat_;

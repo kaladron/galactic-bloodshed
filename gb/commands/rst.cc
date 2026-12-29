@@ -236,10 +236,9 @@ void collect_ship_report(GameObj& g, RstViewModel& vm, const Ship& s,
 }
 
 void collect_planet_ships(GameObj& g, RstViewModel& vm, player_t,
-                          starnum_t snum, planetnum_t pnum,
-                          const ReportSet& rep_on) {
+                          PlanetId planet_id, const ReportSet& rep_on) {
   for (const Ship& ship :
-       ShipList::readonly_on_planet(g.entity_manager, PlanetId{snum, pnum})) {
+       ShipList::readonly_on_planet(g.entity_manager, planet_id)) {
     collect_ship_report(g, vm, ship, rep_on);
   }
 }
@@ -254,8 +253,7 @@ void collect_star_ships(GameObj& g, RstViewModel& vm, player_t player_num,
 
   for (const auto& planet :
        PlanetList::readonly(g.entity_manager, snum, *star)) {
-    collect_planet_ships(g, vm, player_num, snum, planet.planet_order(),
-                         rep_on);
+    collect_planet_ships(g, vm, player_num, planet.id(), rep_on);
   }
 }
 
@@ -329,7 +327,8 @@ bool run_rst(GB::commands::CommandArgs args, GameObj& g, const RstMode& mode) {
     }
 
     case ScopeLevel::LEVEL_PLAN:
-      collect_planet_ships(g, vm, g.player(), g.snum(), g.pnum(), report_types);
+      collect_planet_ships(g, vm, g.player(), PlanetId{g.snum(), g.pnum()},
+                           report_types);
       break;
 
     case ScopeLevel::LEVEL_STAR:

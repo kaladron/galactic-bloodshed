@@ -306,9 +306,8 @@ export struct ShipContactSnapshot {
 
 export struct DirtyEntitySet {
   std::flat_set<starnum_t> stars;
-  std::flat_set<std::pair<starnum_t, planetnum_t>> planets;
-  std::flat_map<std::pair<starnum_t, planetnum_t>, std::flat_set<Coordinates>>
-      sectors;
+  std::flat_set<PlanetId> planets;
+  std::flat_map<PlanetId, std::flat_set<Coordinates>> sectors;
   std::flat_set<shipnum_t> ships;
   std::flat_map<shipnum_t, ShipContactSnapshot> deleted_ships;
   std::flat_set<player_t> races;

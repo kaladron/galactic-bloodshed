@@ -64,7 +64,7 @@ struct BuildTestFixture {
         g.set_scope_star(star_id);
         break;
       case ScopeLevel::LEVEL_PLAN:
-        g.set_scope_planet(star_id, planet_id);
+        g.set_scope_planet(PlanetId{star_id, planet_id});
         break;
       case ScopeLevel::LEVEL_SHIP:
         g.set_scope_ship(shipno);

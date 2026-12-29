@@ -23,8 +23,8 @@ void test_ship_visibility_helpers() {
   // Initially neither mortal race has a ship in Vega (Star 2)
   test::expect_false(has_system_sight(ctx.em, 2, viewer, false));
   test::expect_true(has_system_sight(ctx.em, 2, viewer, true));
-  test::expect_false(has_planet_sight(ctx.em, 2, 1, viewer, false));
-  test::expect_true(has_planet_sight(ctx.em, 2, 1, viewer, true));
+  test::expect_false(has_planet_sight(ctx.em, PlanetId{2, 1}, viewer, false));
+  test::expect_true(has_planet_sight(ctx.em, PlanetId{2, 1}, viewer, true));
 
   // Add a viewer cruiser with crew (has_sight() == true) in Vega star orbit
   const shipnum_t p1_cruiser = TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
@@ -41,8 +41,8 @@ void test_ship_visibility_helpers() {
                                    .in_planet_orbit(2, 1)
                                    .with_crew(50, 10)
                                    .build();
-  test::expect_true(has_planet_sight(ctx.em, 2, 1, foreign, false));
-  test::expect_false(has_planet_sight(ctx.em, 2, 1, viewer, false));
+  test::expect_true(has_planet_sight(ctx.em, PlanetId{2, 1}, foreign, false));
+  test::expect_false(has_planet_sight(ctx.em, PlanetId{2, 1}, viewer, false));
 
   // Verify is_ship_visible_to rules
   const Ship& s1 = *ctx.em.peek_ship(p1_cruiser);

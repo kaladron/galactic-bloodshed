@@ -179,7 +179,7 @@ void test_cs_viewport_coordinates() {
   ctx.setup_game_obj(g, p, 1);
 
   // 1. Planet to star and universe viewport coordinates
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   const auto* earth = ctx.em.peek_planet(1, 1);
   const auto* sol = ctx.em.peek_star(1);

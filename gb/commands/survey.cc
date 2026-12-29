@@ -63,20 +63,19 @@ parse_survey_location(GB::commands::CommandArgs args, GameObj& g) {
 }
 
 // Helper: Survey planet sectors (detailed sector-by-sector view)
-bool survey_planet_sectors(GameObj& g, const Place& where,
+bool survey_planet_sectors(GameObj& g, PlanetId planet_id,
                            const std::string& range_arg, bool all) {
   const auto& race = g.race();
   const auto viewer = g.scope_context();
-  const auto& star = *g.entity_manager.peek_star(where.snum);
-  const auto& p = *g.entity_manager.peek_planet(where.snum, where.pnum);
+  const auto& star = *g.entity_manager.peek_star(planet_id.star());
+  const auto& p = *g.entity_manager.peek_planet(planet_id);
   if (g.ui_mode() == UiMode::ASCII && !viewer.can_see_planet(p) &&
-      !has_planet_sight(g.entity_manager, where.snum, where.pnum, g.player(),
-                        g.god())) {
+      !has_planet_sight(g.entity_manager, planet_id, g.player(), g.god())) {
     g.out << std::format("You have not explored {} yet.\n",
-                         star.get_planet_name(where.pnum));
+                         star.get_planet_name(planet_id.planet()));
     return false;
   }
-  const auto* smap = g.entity_manager.peek_sectormap(where.snum, where.pnum);
+  const auto* smap = g.entity_manager.peek_sectormap(planet_id);
 
   // Determine sector range
   std::pair<Coordinates, Coordinates> bounds{
@@ -98,7 +97,7 @@ bool survey_planet_sectors(GameObj& g, const Place& where,
   GB::presentation::SurveySectorViewModel vm{
       .dimensions = p.dimensions(),
       .star_name = star.get_name(),
-      .planet_name = star.get_planet_name(where.pnum),
+      .planet_name = star.get_planet_name(planet_id.planet()),
       .resource_stock = stock.resources,
       .fuel_stock = stock.fuel,
       .destruct_stock = stock.destruct,
@@ -137,29 +136,27 @@ bool survey_planet_sectors(GameObj& g, const Place& where,
   }
 
   vm.planet = GB::presentation::project_planet_view(g.entity_manager, viewer,
-                                                    where.snum, where.pnum);
-  vm.grid = GB::presentation::project_sector_grid_view(g.entity_manager, viewer,
-                                                       where.snum, where.pnum,
-                                                       all ? nullptr : &filter);
+                                                    planet_id);
+  vm.grid = GB::presentation::project_sector_grid_view(
+      g.entity_manager, viewer, planet_id, all ? nullptr : &filter);
 
   g.present(vm);
   return true;
 }
 
 // Helper: Survey planet overview (conditions, stats, etc.)
-bool survey_planet_overview(GameObj& g, const Place& where) {
+bool survey_planet_overview(GameObj& g, PlanetId planet_id) {
   const auto& race = g.race();
   const auto viewer = g.scope_context();
-  const auto& star = *g.entity_manager.peek_star(where.snum);
-  const auto& p = *g.entity_manager.peek_planet(where.snum, where.pnum);
+  const auto& star = *g.entity_manager.peek_star(planet_id.star());
+  const auto& p = *g.entity_manager.peek_planet(planet_id);
   if (g.ui_mode() == UiMode::ASCII && !viewer.can_see_planet(p) &&
-      !has_planet_sight(g.entity_manager, where.snum, where.pnum, g.player(),
-                        g.god())) {
+      !has_planet_sight(g.entity_manager, planet_id, g.player(), g.god())) {
     g.out << std::format("You have not explored {} yet.\n",
-                         star.get_planet_name(where.pnum));
+                         star.get_planet_name(planet_id.planet()));
     return false;
   }
-  const auto* smap = g.entity_manager.peek_sectormap(where.snum, where.pnum);
+  const auto* smap = g.entity_manager.peek_sectormap(planet_id);
 
   sector_count_t crystal_count = 0;
   int total_fert = 0;
@@ -175,7 +172,7 @@ bool survey_planet_overview(GameObj& g, const Place& where) {
   const Stockpile stock = p.colony(g.player()).stockpile();
   const int num_sects = std::max(1, p.num_sectors());
   const GB::presentation::SurveyPlanetOverviewViewModel vm{
-      .planet_name = star.get_planet_name(where.pnum),
+      .planet_name = star.get_planet_name(planet_id.planet()),
       .star_name = star.get_name(),
       .gravity = p.gravity(),
       .absolute_coords = p.absolute_coordinates(star),
@@ -199,7 +196,7 @@ bool survey_planet_overview(GameObj& g, const Place& where) {
       .maxpopn = p.maxpopn(),
       .slaved_to = p.slaved_to(),
       .planet = GB::presentation::project_planet_view(g.entity_manager, viewer,
-                                                      where.snum, where.pnum),
+                                                      planet_id),
   };
   g.present(vm);
   return true;
@@ -245,12 +242,14 @@ bool survey(CommandArgs args, GameObj& g) {
 
   // Dispatch based on scope level
   switch (req->where.level) {
-    case ScopeLevel::LEVEL_PLAN:
+    case ScopeLevel::LEVEL_PLAN: {
+      const PlanetId planet_id{req->where.snum, req->where.pnum};
       if (!req->range_arg.empty() || req->all_sectors) {
-        return survey_planet_sectors(g, req->where, req->range_arg,
+        return survey_planet_sectors(g, planet_id, req->range_arg,
                                      req->all_sectors);
       }
-      return survey_planet_overview(g, req->where);
+      return survey_planet_overview(g, planet_id);
+    }
 
     case ScopeLevel::LEVEL_STAR:
       return survey_star(g, req->where);

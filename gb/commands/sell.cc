@@ -21,10 +21,9 @@ bool sell(CommandArgs args, GameObj& g) {
   const player_t Playernum = g.player();
   const governor_t Governor = g.governor();
 
-  auto snum = g.snum();
-  auto pnum = g.pnum();
+  const PlanetId planet_id{g.snum(), g.pnum()};
 
-  const auto& p_peek = *g.entity_manager.peek_planet(snum, pnum);
+  const auto& p_peek = *g.entity_manager.peek_planet(planet_id);
 
   /* check to see if there is an undamaged gov center or space port here */
   bool has_starport = false;
@@ -54,17 +53,17 @@ bool sell(CommandArgs args, GameObj& g) {
   amount = std::min(amount, available);
 
   const ap_t APcount = std::min<ap_t>(20, std::saturate_cast<ap_t>(amount));
-  if (!g.deduct_ap(snum, APcount)) {
+  if (!g.deduct_ap(planet_id.star(), APcount)) {
     g.out << std::format("You don't have {} action points there.\n", APcount);
     return false;
   }
 
-  g.entity_manager.mutate_planet(snum, pnum, [&](Planet& p) {
+  g.entity_manager.mutate_planet(planet_id, [&](Planet& p) {
     std::ignore = p.ensure_colony(Playernum).try_withdraw(item, amount);
   });
 
-  auto commod_handle = g.entity_manager.create_commod(
-      Playernum, Governor, item, amount, PlanetTarget{snum, pnum});
+  auto commod_handle = g.entity_manager.create_commod(Playernum, Governor, item,
+                                                      amount, planet_id);
   const commodnum_t commodno = commod_handle->id();
 
   g.present(GB::presentation::SellResult{

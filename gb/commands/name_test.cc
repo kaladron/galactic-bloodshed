@@ -109,7 +109,7 @@ void test_name_planet_persistence() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, 1, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   std::println(std::cout, "  Testing: Rename planet to 'New-Earth'");
   {
@@ -379,7 +379,7 @@ void test_name_permissions_scope_and_json() {
 
   // TEST: Non-god naming planet -> rejected
   {
-    g.set_scope_planet(1, 1);
+    g.set_scope_planet(PlanetId{1, 1});
     g.out.str("");
     ctx.assert_dispatch_rejected(g, "name planet Forbidden");
     test::expect_contains(g.out.str(), "Only deity can use this command.");

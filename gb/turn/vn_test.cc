@@ -24,7 +24,7 @@ int main() {
   // 1. select_victim_to_steal_from candidate priority ordering tests
   // =========================================================================
   {
-    Planet planet{1, 1};
+    Planet planet{PlanetId{1, 1}};
 
     // Set up resources on planet colonies for various players
     planet.ensure_colony(1);
@@ -104,12 +104,12 @@ int main() {
         .with_planet_names({"P1"})
         .build();
 
-    planet_repo.save(Planet{1, 1});
-    planet_repo.save(Planet{1, 2});
-    planet_repo.save(Planet{2, 1});
-    planet_repo.save(Planet{2, 2});
-    planet_repo.save(Planet{3, 1});
-    planet_repo.save(Planet{4, 1});
+    planet_repo.save(Planet{PlanetId{1, 1}});
+    planet_repo.save(Planet{PlanetId{1, 2}});
+    planet_repo.save(Planet{PlanetId{2, 1}});
+    planet_repo.save(Planet{PlanetId{2, 2}});
+    planet_repo.save(Planet{PlanetId{3, 1}});
+    planet_repo.save(Planet{PlanetId{4, 1}});
 
     // Test search from Star 1: Closest is Star 2 (dist 10), second closest is
     // Star 3 (dist 25)
@@ -317,7 +317,7 @@ int main() {
   {
     std::println(std::cout, "\nTest: roam_to_adjacent_sector");
 
-    Planet planet(1, 1, PlanetType::EARTH, Coordinates{10, 10});
+    Planet planet(PlanetId{1, 1}, PlanetType::EARTH, Coordinates{10, 10});
 
     auto vn_ship = TestShipBuilder(ShipType::OTYPE_VN)
                        .numbered(303)
@@ -367,7 +367,7 @@ int main() {
 
     auto vn_ship =
         ShipFactory::create_from_template(ShipType::OTYPE_VN, player_t{1});
-    vn_ship->enter_planet_orbit(1, 1);
+    vn_ship->enter_planet_orbit(PlanetId{1, 1});
     auto* vn = vn_ship->as<VonNeumannShip>();
     test::expect_true(vn != nullptr);
     test::expect_eq(vn->max_resource_capacity(), 20);
@@ -439,7 +439,7 @@ int main() {
   {
     std::println(std::cout, "\nTest: construct_replicated_vn");
 
-    Planet planet(1, 1, PlanetType::EARTH, Coordinates{10, 10});
+    Planet planet(PlanetId{1, 1}, PlanetType::EARTH, Coordinates{10, 10});
 
     auto parent_ship = TestShipBuilder(ShipType::OTYPE_VN)
                            .numbered(401)
@@ -468,8 +468,7 @@ int main() {
 
     const auto* child = em.peek_ship(child_num);
     test::expect_true(child != nullptr);
-    test::expect_eq(child->storbits(), planet.star_id());
-    test::expect_eq(child->pnumorbits(), planet.planet_order());
+    test::expect_eq(child->orbited_planet_id(), std::optional{planet.id()});
     test::expect_eq(child->type(), ShipType::OTYPE_VN);
     test::expect_eq(child->tech(), 520.0);
     test::expect_eq(child->armor(), 3);
@@ -527,7 +526,7 @@ int main() {
   {
     std::println(std::cout, "\nTest: construct_replicated_berserker");
 
-    Planet planet(1, 1, PlanetType::EARTH, Coordinates{10, 10});
+    Planet planet(PlanetId{1, 1}, PlanetType::EARTH, Coordinates{10, 10});
 
     auto parent_ship = TestShipBuilder(ShipType::OTYPE_VN)
                            .numbered(402)
@@ -561,8 +560,7 @@ int main() {
     const auto* bers = em.peek_ship(bers_num);
     test::expect_true(bers != nullptr);
     test::expect_eq(bers->owner(), player_t{1});
-    test::expect_eq(bers->storbits(), planet.star_id());
-    test::expect_eq(bers->pnumorbits(), planet.planet_order());
+    test::expect_eq(bers->orbited_planet_id(), std::optional{planet.id()});
     test::expect_eq(bers->type(), ShipType::OTYPE_BERS);
     test::expect_eq(bers->speed(),
                     ship_template(ShipType::OTYPE_BERS).base_speed);
@@ -604,7 +602,7 @@ int main() {
   {
     std::println(std::cout, "\nTest: replicate_machines");
 
-    Planet planet(1, 1, PlanetType::EARTH, Coordinates{10, 10});
+    Planet planet(PlanetId{1, 1}, PlanetType::EARTH, Coordinates{10, 10});
 
     const auto vn_cost = ship_template(ShipType::OTYPE_VN).build_cost;
     auto parent_ship = TestShipBuilder(ShipType::OTYPE_VN)
@@ -681,8 +679,9 @@ int main() {
     test::expect_true(try_launch_unassigned_vn(em, *vn));
     test::expect_false(std::holds_alternative<Landed>(vn->location()));
     test::expect_true(vn->destination() == ShipDestination{NoDestination{}});
-    const auto& host_star = *em.peek_star(vn->storbits());
-    const auto& host_planet = *em.peek_planet(vn->storbits(), vn->pnumorbits());
+    const PlanetId host_id = test::require_value(vn->orbited_planet_id());
+    const auto& host_star = *em.peek_star(host_id.star());
+    const auto& host_planet = *em.peek_planet(host_id);
     test::expect_true(vn->coordinates().distance_to(
                           host_planet.absolute_coordinates(host_star)) <= 15.0);
 
@@ -697,8 +696,8 @@ int main() {
   {
     std::println(std::cout, "\nTest: attempt_planet_landing");
 
-    Planet gas_giant(1, 1, PlanetType::GASGIANT, Coordinates{5, 5});
-    Planet rocky_planet(1, 1, PlanetType::EARTH, Coordinates{5, 5});
+    Planet gas_giant(PlanetId{1, 1}, PlanetType::GASGIANT, Coordinates{5, 5});
+    Planet rocky_planet(PlanetId{1, 1}, PlanetType::EARTH, Coordinates{5, 5});
 
     SectorMap empty_smap(rocky_planet);
     for (Sector& s : empty_smap) {
@@ -745,7 +744,8 @@ int main() {
     test::expect_eq(std::get<Landed>(vn->location()).planet,
                     (PlanetId{starnum_t{1}, planetnum_t{1}}));
     test::expect_true(vn->destination() == ShipDestination{NoDestination{}});
-    const auto& landing_star = *em.peek_star(vn->storbits());
+    const auto& landing_star =
+        *em.peek_star(test::require_value(vn->orbited_star()));
     test::expect_eq(vn->coordinates(),
                     rocky_planet.absolute_coordinates(landing_star));
 
@@ -925,7 +925,7 @@ int main() {
     std::println(std::cout, "\nTest: planet_doVN");
 
     TurnStats stats{};
-    Planet planet(1, 1, PlanetType::EARTH, Coordinates{5, 5});
+    Planet planet(PlanetId{1, 1}, PlanetType::EARTH, Coordinates{5, 5});
     SectorMap smap(planet);
     for (Sector& s : smap) {
       s.set_resource(0);
@@ -1109,7 +1109,7 @@ int main() {
 
     // 5. replicate_machines coin flip, attempt_planet_landing, and planet_doVN
     {
-      Planet planet(1, 1, PlanetType::EARTH, Coordinates{5, 5});
+      Planet planet(PlanetId{1, 1}, PlanetType::EARTH, Coordinates{5, 5});
       SectorMap smap(planet);
       TurnStats stats{};
       auto vn_ship = TestShipBuilder(ShipType::OTYPE_VN)

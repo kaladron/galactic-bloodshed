@@ -23,7 +23,7 @@ int main() {
 
   // Create and save a basic planet
   std::println(std::cout, "Save and retrieve basic planet...");
-  Planet planet1{1, 2, PlanetType::EARTH, Coordinates{20, 15}};
+  Planet planet1{PlanetId{1, 2}, PlanetType::EARTH, Coordinates{20, 15}};
   planet1.set_system_coordinates({100.5, 200.7});
   planet1.admin_override_demographics({
       .popn = 100000,
@@ -58,7 +58,7 @@ int main() {
   // Save planet with conditions
   std::println(std::cout,
                "\nTest 2: Save planet with atmospheric conditions...");
-  Planet planet2{2, 1, PlanetType::ICEBALL, Coordinates{15, 15}};
+  Planet planet2{PlanetId{2, 1}, PlanetType::ICEBALL, Coordinates{15, 15}};
   planet2.set_system_coordinates({50.0, 75.0});
   planet2.set_rtemp(45);
   planet2.set_temp(50);
@@ -93,7 +93,7 @@ int main() {
 
   // Save planet with player info
   std::println(std::cout, "\nTest 3: Save planet with player info...");
-  Planet planet3{3, 1, PlanetType::ASTEROID, Coordinates{25, 15}};
+  Planet planet3{PlanetId{3, 1}, PlanetType::ASTEROID, Coordinates{25, 15}};
   planet3.set_system_coordinates({123.4, 567.8});
 
   // Initialize Colony for player 1
@@ -180,7 +180,7 @@ int main() {
 
   // Save planet with routes
   std::println(std::cout, "\nTest 4: Save planet with shipping routes...");
-  Planet planet4{4, 3, PlanetType::EARTH, Coordinates{30, 15}};
+  Planet planet4{PlanetId{4, 3}, PlanetType::EARTH, Coordinates{30, 15}};
   planet4.set_system_coordinates({10.0, 20.0});
 
   // Initialize sparse shipping routes (channels 1 and 2) for player 1
@@ -267,10 +267,10 @@ int main() {
 
   // Multiple planets in same star system
   std::println(std::cout, "\nTest 6: Multiple planets in same star...");
-  Planet planet5{5, 1, PlanetType::GASGIANT, Coordinates{10, 10}};
+  Planet planet5{PlanetId{5, 1}, PlanetType::GASGIANT, Coordinates{10, 10}};
   planet5.set_system_coordinates({200.0, 300.0});
 
-  Planet planet6{5, 2, PlanetType::WATER, Coordinates{12, 12}};
+  Planet planet6{PlanetId{5, 2}, PlanetType::WATER, Coordinates{12, 12}};
   planet6.set_system_coordinates({250.0, 350.0});
 
   // Save both to star 5
@@ -293,7 +293,7 @@ int main() {
 
   // Multiple players on same planet
   std::println(std::cout, "\nTest 8: Multiple players on same planet...");
-  Planet planet7{6, 1, PlanetType::EARTH, Coordinates{20, 15}};
+  Planet planet7{PlanetId{6, 1}, PlanetType::EARTH, Coordinates{20, 15}};
   planet7.set_system_coordinates({111.1, 222.2});
 
   planet7.ensure_colony(1).deposit(CommodType::FUEL, 1000);

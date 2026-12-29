@@ -66,7 +66,7 @@ void test_order_happy_path() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, fleet_player, governor_t{1});
   ctx.setup_game_obj(g, fleet_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   std::println(std::cout, "Set ship defense order");
   {
@@ -155,7 +155,7 @@ void test_order_combat_and_movement_options() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, fleet_player, governor_t{1});
   ctx.setup_game_obj(g, fleet_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // Speed, primary, secondary, salvo, laser, focus, merchant
   ctx.assert_dispatch_success(g, "order #1 speed 7");
@@ -271,7 +271,7 @@ void test_order_specialty_ships() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, fleet_player, governor_t{1});
   ctx.setup_game_obj(g, fleet_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. Missile orders (impact and scatter)
   const auto missile_id = TestShipBuilder(ctx.em, ShipType::STYPE_MISSILE)
@@ -401,7 +401,7 @@ void test_order_specialty_ships() {
     test::expect_contains(g.out.str(), "No such ship.");
     GameObj god_g(ctx.em, registry, player_t{1}, governor_t{1});
     ctx.setup_game_obj(god_g, 1, 1);
-    god_g.set_scope_planet(1, 1);
+    god_g.set_scope_planet(PlanetId{1, 1});
     ctx.assert_dispatch_success(god_g, std::format("order #{} destination #{}",
                                                    deity_cmd_ship.value,
                                                    dead_id.value));
@@ -461,7 +461,7 @@ void test_order_specialty_ships() {
   g.out.str("");
   ctx.assert_dispatch_success(g, std::format("order #{} aim /", tele_id.value));
   test::expect_contains(g.out.str(), "There is nothing out here to aim at.");
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 5. Terraformer move sequence (valid, cycling, truncation, invalid)
   const auto terra_id = TestShipBuilder(ctx.em, ShipType::OTYPE_TERRA)
@@ -515,7 +515,7 @@ void test_order_factory_activation_and_errors() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, fleet_player, governor_t{1});
   ctx.setup_game_obj(g, fleet_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. Landed Factory on Earth (starts damaged at 75% like newly built
   // factories; can be turned off while offline and activated while damaged,
@@ -593,14 +593,14 @@ void test_order_factory_activation_and_errors() {
   uncol_fac->set_blueprint_build_cost(50);
   const auto uncol_arg = std::format("#{}", uncol_fact->number());
   uncol_fact.save();
-  g.set_scope_planet(1, 2);
+  g.set_scope_planet(PlanetId{1, 2});
   g.out.str("");
   ctx.assert_dispatch_success(g, std::format("order {} on", uncol_arg));
   test::expect_contains(g.out.str(),
                         std::format("You don't have {} resources on the planet",
                                     expected_plan_cost));
   test::expect_false(ctx.em.peek_planet(1, 2)->has_colony(fleet_player));
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // Cannot turn off an online factory
   g.out.str("");
@@ -648,7 +648,7 @@ void test_order_factory_activation_and_errors() {
                           .with_active(false)
                           .with_radiation(75)
                           .build();
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   g.out.str("");
   ctx.assert_dispatch_success(g, std::format("order #{} evade on", rad_id));
   test::expect_contains(g.out.str(), "is irradiated");
@@ -750,7 +750,7 @@ void test_navigation_and_combat_order_mcdc_and_json() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, fleet_player, governor_t{1});
   ctx.setup_game_obj(g, fleet_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. Navigate with turns == 0, 'off', or omitted args disables navigation;
   // invalid bearing/turns reject cleanly without clearing an active course;
@@ -1028,7 +1028,7 @@ void test_special_ship_order_mcdc_and_notices() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, fleet_player, governor_t{1});
   ctx.setup_game_obj(g, fleet_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. SpaceMirrorShip preserves configured intensity across aim updates, and
   // tests fuel shortage, docked mirror rejection, missing/invalid aim arg,
@@ -1085,7 +1085,7 @@ void test_special_ship_order_mcdc_and_notices() {
   test::expect_contains(g.out.str(), "docked; use undock or launch first.");
 
   ctx.em.mutate_ship(mirror_id, [](Ship& s) {
-    s.enter_planet_orbit(1, 1);
+    s.enter_planet_orbit(PlanetId{1, 1});
     s.consume_fuel(s.fuel());
   });
   g.out.str("");
@@ -1315,8 +1315,9 @@ void test_special_ship_order_mcdc_and_notices() {
     s.as<FactoryShip>()->set_blueprint_build_cost(50);
   });
 
-  g.set_scope_planet(1, 1);
-  ctx.em.mutate_ship(f_err_id, [](Ship& s) { s.enter_planet_orbit(1, 1); });
+  g.set_scope_planet(PlanetId{1, 1});
+  ctx.em.mutate_ship(f_err_id,
+                     [](Ship& s) { s.enter_planet_orbit(PlanetId{1, 1}); });
   ctx.assert_dispatch_success(g, std::format("order {} jump", f_err_arg));
   test::expect_contains(g.out.str(), "does not have hyper drive capability");
   ctx.assert_dispatch_success(g, std::format("order {} laser on 5", f_err_arg));
@@ -1410,7 +1411,7 @@ void test_order_speed_validation_clamping_and_max() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, fleet_player, governor_t{1});
   ctx.setup_game_obj(g, fleet_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // Shuttle template has max_speed == 4; Battleship (#1) has max_speed == 9.
   const auto shuttle_id = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
@@ -1520,7 +1521,7 @@ void test_order_salvo_battery_and_intensity_validation() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, fleet_player, governor_t{1});
   ctx.setup_game_obj(g, fleet_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // Battleship (#1): primary=4, secondary=2. Destroyer: primary=2.
   const auto dd_id = TestShipBuilder(ctx.em, ShipType::STYPE_DESTROYER)

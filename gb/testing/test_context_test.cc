@@ -251,7 +251,7 @@ void test_test_ship_builder() {
   test::expect_eq(bb->fuel(), static_cast<double>(battle_tmpl.max_fuel));
   test::expect_true(bb->location() ==
                     ShipLocation{Spaceborne{InStar{starnum_t{1}}}});
-  test::expect_eq(bb->storbits(), starnum_t{1});
+  test::expect_eq(bb->orbited_star(), starnum_t{1});
   test::expect_eq(bb->coordinates(), UniverseCoordinates(10.0, 20.0));
   test::expect_true(std::holds_alternative<Spaceborne>(bb->location()));
 
@@ -275,8 +275,8 @@ void test_test_ship_builder() {
       lander->location() ==
       ShipLocation{Landed{.planet = PlanetId{starnum_t{1}, planetnum_t{1}},
                           .sector = lander->land_coords()}});
-  test::expect_eq(lander->storbits(), starnum_t{1});
-  test::expect_eq(lander->pnumorbits(), planetnum_t{1});
+  test::expect_eq(lander->orbited_planet_id(),
+                  PlanetId{starnum_t{1}, planetnum_t{1}});
   test::expect_true(std::holds_alternative<Landed>(lander->location()));
   test::expect_false(std::holds_alternative<Spaceborne>(lander->location()));
   test::expect_eq(lander->land_coords().x, 3);
@@ -313,8 +313,8 @@ void test_test_ship_builder() {
   test::expect_true(shuttle->location() ==
                     ShipLocation{Spaceborne{OrbitingPlanet{
                         PlanetId{starnum_t{1}, planetnum_t{1}}}}});
-  test::expect_eq(shuttle->storbits(), starnum_t{1});
-  test::expect_eq(shuttle->pnumorbits(), planetnum_t{1});
+  test::expect_eq(shuttle->orbited_planet_id(),
+                  PlanetId{starnum_t{1}, planetnum_t{1}});
   test::expect_eq(shuttle->coordinates(), UniverseCoordinates(100.0, 0.0));
 
   // Verify lander also resolved planet coordinates
@@ -581,7 +581,7 @@ void test_test_command_matrix() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   static auto matrix_cmd_handler = [](GB::commands::CommandArgs args,
                                       GameObj& g) {

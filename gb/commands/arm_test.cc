@@ -64,7 +64,7 @@ void test_arm_command() {
   // 2. Guest rejection
   ctx.em.mutate_race(p1, [](Race& r) { r.set_role(RaceRole::Guest); });
   ctx.setup_game_obj(g, p1, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "arm 5,5 100");
   test::expect_contains(g.out.str(), "Guest races cannot use this command.");
@@ -140,7 +140,7 @@ void test_arm_command() {
   // 9. Default max amount (2-arg invocation) in JSON mode
   ctx.em.mutate_race(p1, [](Race& r) { r.leader().set_money(500000); });
   ctx.setup_game_obj(g, p1, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   g.set_ui_mode(GB::presentation::UiMode::JSON);
   g.out.str("");
   ctx.assert_dispatch_success(g, "arm 5,5");
@@ -180,7 +180,7 @@ void test_arm_command() {
     p.sync_demographics(*ctx.em.peek_sectormap(1, 1));
   });
   ctx.setup_game_obj(g, p1, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "arm 5,5");
   test::expect_contains(g.out.str(), "9223372036854775807 money");

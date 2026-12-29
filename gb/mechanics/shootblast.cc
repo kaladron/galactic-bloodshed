@@ -782,10 +782,9 @@ void apply_toxic_waste_fallout(EntityManager& em, const Ship& ship) {
   const auto target_planet = resolve_ship_planet_orbit(em, ship);
   if (!target_planet) return;
 
-  em.mutate_planet(target_planet->first, target_planet->second,
-                   [&](Planet& planet) {
-                     planet.adjust_toxicity(tox->toxic_level().value());
-                   });
+  em.mutate_planet(*target_planet, [&](Planet& planet) {
+    planet.adjust_toxicity(tox->toxic_level().value());
+  });
 }
 
 void kill_ship(EntityManager& em, player_t destroyer, Ship& ship) {

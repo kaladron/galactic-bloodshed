@@ -35,8 +35,7 @@ void append_planet_production(GameObj& g, const Star& star_ref,
       .tox_thresh = col.tox_thresh().value_or(0),
   });
   vm.planets.push_back(GB::presentation::project_planet_view(
-      g.entity_manager, g.scope_context(), star_ref.star_id(),
-      pl.planet_order()));
+      g.entity_manager, g.scope_context(), pl.id()));
 }
 
 void append_star_production(GameObj& g, starnum_t star,
@@ -73,7 +72,7 @@ bool production(CommandArgs args, GameObj& g) {
         const auto& star_ref = *g.entity_manager.peek_star(where->snum);
         if (star_ref.is_explored_by(g.player())) {
           const auto& pl =
-              *g.entity_manager.peek_planet(where->snum, where->pnum);
+              *g.entity_manager.peek_planet(PlanetId{where->snum, where->pnum});
           append_planet_production(g, star_ref, pl, vm);
         }
       } else {

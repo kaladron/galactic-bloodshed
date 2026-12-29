@@ -85,7 +85,7 @@ void test_revoke_validation_and_transfers() {
   Star s{1, "Sol"};
   s.set_planet_name(1, "Earth");
   s.set_governor(player_t{1}, governor_t{2});
-  Planet p(1, 1, PlanetType::EARTH);
+  Planet p(PlanetId{1, 1}, PlanetType::EARTH);
   SectorMap smap(p);
   ctx.em.create_star(s);
   ctx.em.create_planet(std::move(p), std::move(smap));

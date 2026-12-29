@@ -244,7 +244,7 @@ void test_fire_domain_errors_and_surface_geometry() {
   ctx.em.mutate_ship(1, [](Ship& s) { s.set_active(true); });
 
   // 5. AFV and surface combat geometry checks
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   const auto afv_id = TestShipBuilder(ctx.em, ShipType::OTYPE_AFV)
                           .owned_by(attacker, 1)
                           .in_planet_orbit(1, 1)
@@ -265,7 +265,7 @@ void test_fire_domain_errors_and_surface_geometry() {
   // Land target #2 on a DIFFERENT planet (Star 2, Planet 1, and Star 1,
   // Planet 2) -> rejected
   ctx.em.mutate_ship(2, [](Ship& s) {
-    s.enter_planet_orbit(2, 1);
+    s.enter_planet_orbit(PlanetId{2, 1});
     s.land_on_planet({0, 0});
   });
   g.out.str("");
@@ -276,7 +276,7 @@ void test_fire_domain_errors_and_surface_geometry() {
       "planet!");
 
   ctx.em.mutate_ship(2, [](Ship& s) {
-    s.enter_planet_orbit(1, 2);
+    s.enter_planet_orbit(PlanetId{1, 2});
     s.land_on_planet({0, 0});
   });
   g.out.str("");
@@ -288,7 +288,7 @@ void test_fire_domain_errors_and_surface_geometry() {
 
   // Land target #2 on same planet, non-adjacent sector (5, 5) -> rejected
   ctx.em.mutate_ship(2, [](Ship& s) {
-    s.enter_planet_orbit(1, 1);
+    s.enter_planet_orbit(PlanetId{1, 1});
     s.land_on_planet({5, 5});
   });
   g.out.str("");

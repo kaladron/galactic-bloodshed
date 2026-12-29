@@ -25,7 +25,7 @@ void test_bless_matrix() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, races.deity, governor_t{1});
   ctx.setup_game_obj(g, races.deity, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   TestCommandMatrix(ctx, "bless")
       .with_valid_command("bless 4 technology 10")
@@ -48,7 +48,7 @@ void test_bless_role_and_scope_rejection() {
 
   // 1. Role Rejection: Mortal player is rejected
   ctx.setup_game_obj(g, races.empire, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   ctx.assert_dispatch_rejected(g, "bless 4 technology 5");
   test::expect_contains(g.out.str(), "Only deity can use this command.");
 
@@ -68,7 +68,7 @@ void test_bless_race_characteristics() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, races.deity, governor_t{1});
   ctx.setup_game_obj(g, races.deity, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // Integer attributes
   ctx.assert_dispatch_success(g, "bless 4 money 500");
@@ -175,7 +175,7 @@ void test_bless_race_characteristics() {
                        [&](Planet& p) { p.mark_explored_by(races.deity); });
   ctx.em.mutate_race(races.deity, [](Race& r) { r.set_role(RaceRole::God); });
   g.set_god(true);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // Sector preferences
   auto expect_near = [](double actual, double expected, double eps = 1e-6) {
@@ -240,7 +240,7 @@ void test_bless_planet_and_star() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, races.deity, governor_t{1});
   ctx.setup_game_obj(g, races.deity, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // explorebit / noexplorebit on newcomer (who has not explored Sol/Earth)
   ctx.assert_dispatch_success(g, "bless 2 explorebit 0");
@@ -280,7 +280,7 @@ void test_bless_commodities() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, races.deity, governor_t{1});
   ctx.setup_game_obj(g, races.deity, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   const auto empire_commodity = [&](CommodType type) {
     return ctx.em.peek_planet(1, 1)->colony(races.empire).commodity(type);
@@ -349,7 +349,7 @@ void test_bless_error_handling() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, races.deity, governor_t{1});
   ctx.setup_game_obj(g, races.deity, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // Extra trailing arguments
   ctx.assert_dispatch_rejected(g, "bless 2 technology 10 extra");

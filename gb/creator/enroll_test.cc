@@ -258,34 +258,29 @@ void test_find_suitable_planet_deterministic_search() {
   std::vector<starnum_t> order1 = {1, 2, 4, 3, 5, 6};
   const auto res1 = test::require_value(
       service.find_suitable_planet(PlanetType::EARTH, order1));
-  test::expect_eq(res1.first, starnum_t{4});
-  test::expect_eq(res1.second, planetnum_t{1});
+  test::expect_eq(res1, PlanetId{starnum_t{4}, planetnum_t{1}});
 
   // Test 2: Given order [1, 2, 3, 4, 5, 6], should skip 1 and 2, and select
   // Star 3 (first valid candidate in order)
   std::vector<starnum_t> order2 = {1, 2, 3, 4, 5, 6};
   const auto res2 = test::require_value(
       service.find_suitable_planet(PlanetType::EARTH, order2));
-  test::expect_eq(res2.first, starnum_t{3});
-  test::expect_eq(res2.second, planetnum_t{2});
+  test::expect_eq(res2, PlanetId{starnum_t{3}, planetnum_t{2}});
 
   // Test 3: Gas Giant enrollment regression test (cold gas giant at -80C)
   const auto res_gas = test::require_value(
       service.find_suitable_planet(PlanetType::GASGIANT, order2));
-  test::expect_eq(res_gas.first, starnum_t{5});
-  test::expect_eq(res_gas.second, planetnum_t{2});
+  test::expect_eq(res_gas, PlanetId{starnum_t{5}, planetnum_t{2}});
 
   // Test 4: Cryogenic Iceball enrollment (cold iceball at -120C)
   const auto res_ice = test::require_value(
       service.find_suitable_planet(PlanetType::ICEBALL, order2));
-  test::expect_eq(res_ice.first, starnum_t{6});
-  test::expect_eq(res_ice.second, planetnum_t{1});
+  test::expect_eq(res_ice, PlanetId{starnum_t{6}, planetnum_t{1}});
 
   // Test 5: Hot Desert enrollment (warm desert world at 150C)
   const auto res_desert = test::require_value(
       service.find_suitable_planet(PlanetType::DESERT, order2));
-  test::expect_eq(res_desert.first, starnum_t{6});
-  test::expect_eq(res_desert.second, planetnum_t{2});
+  test::expect_eq(res_desert, PlanetId{starnum_t{6}, planetnum_t{2}});
 
   // Test 6: Looking for FOREST -> no matching planet -> returns std::nullopt
   auto res_none = service.find_suitable_planet(PlanetType::FOREST, order2);
@@ -370,8 +365,8 @@ void test_enroll_valid_race_success() {
     const auto* gov_ship = em.peek_ship(*gov_ship_id);
     test::expect_true(gov_ship != nullptr);
     if (gov_ship) {
-      test::expect_eq(gov_ship->storbits(), starnum_t{1});
-      test::expect_eq(gov_ship->pnumorbits(), planetnum_t{2});
+      test::expect_eq(gov_ship->orbited_planet_id(),
+                      PlanetId{starnum_t{1}, planetnum_t{2}});
     }
   }
 

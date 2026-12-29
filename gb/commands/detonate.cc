@@ -21,17 +21,21 @@ bool detonate(CommandArgs args, GameObj& g) {
   for (auto ship_handle :
        ScopedCommandableShips(g, args.word("ship"), /*require_active=*/true)) {
     Ship& s = *ship_handle;
+    const auto star_opt = s.orbited_star();
     auto report = detonate_ship_mine(g.entity_manager, s);
     if (!report) {
       g.out << GB::presentation::render_detonate_error(report.error());
       continue;
     }
+    if (!star_opt) {
+      throw std::logic_error("Detonated mine must have an enclosing star");
+    }
+    const starnum_t star_id = *star_opt;
 
     const std::string notice =
         GB::presentation::render_mine_detonation_notice(*report);
     post(g.entity_manager, notice, NewsType::COMBAT);
-    telegram_star(g.entity_manager, s.storbits(), s.owner(), s.governor(),
-                  notice);
+    telegram_star(g.entity_manager, star_id, s.owner(), s.governor(), notice);
     for (const auto& victim : report->ship_victims) {
       post(g.entity_manager,
            GB::presentation::render_ship_shot_short(victim.shot),
@@ -43,7 +47,7 @@ bool detonate(CommandArgs args, GameObj& g) {
     if (report->planet_strike) {
       const std::string planet_msg =
           GB::presentation::render_mine_planet_strike_telegram(*report);
-      const auto& star = *g.entity_manager.peek_star(s.storbits());
+      const auto& star = *g.entity_manager.peek_star(star_id);
       for (player_t i : report->planet_strike->nuked_players) {
         push_telegram(g.entity_manager, i, star.governor(i), planet_msg);
       }

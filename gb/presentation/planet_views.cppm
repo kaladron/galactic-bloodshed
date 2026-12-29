@@ -179,11 +179,10 @@ struct SectorGridView {
 
 [[nodiscard]] PlanetView project_planet_view(EntityManager& em,
                                              const ScopeContext& viewer,
-                                             starnum_t snum, planetnum_t pnum);
+                                             PlanetId planet);
 
 [[nodiscard]] std::optional<SectorGridView> project_sector_grid_view(
-    EntityManager& em, const ScopeContext& viewer, starnum_t snum,
-    planetnum_t pnum,
+    EntityManager& em, const ScopeContext& viewer, PlanetId planet,
     const std::flat_set<Coordinates>* coords_filter = nullptr);
 
 [[nodiscard]] std::string render_json_star_view(const StarView& vm);

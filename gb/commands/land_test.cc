@@ -52,7 +52,7 @@ void test_land_on_planet() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, pilot_player, governor_t{1});
   ctx.setup_game_obj(g, pilot_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   ctx.em.mutate_ship(1, [](Ship& s) {
     s.set_ship_destination(1);
@@ -93,7 +93,7 @@ void test_cannot_land_docked_ship() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, pilot_player, governor_t{1});
   ctx.setup_game_obj(g, pilot_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // First land the ship so it is docked
   ctx.assert_dispatch_success(g, "land #1 5,5", 1);
@@ -129,7 +129,7 @@ void test_land_on_friendly_carrier() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, pilot_player, governor_t{1});
   ctx.setup_game_obj(g, pilot_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // Spaceborne shuttle in orbit cannot teleport onto a landed mothership
   ctx.assert_dispatch_rejected(g, "land #1 #2");
@@ -163,7 +163,7 @@ void test_land_insufficient_ap() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, pilot_player, governor_t{1});
   ctx.setup_game_obj(g, pilot_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   ctx.assert_dispatch_rejected(g, "land #1 5,5");
   test::expect_contains(g.out.str(), "action points");
@@ -179,7 +179,7 @@ void test_land_domain_errors() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, pilot_player, governor_t{1});
   ctx.setup_game_obj(g, pilot_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. Min/max args check (< 3 or > 3 args)
   ctx.assert_dispatch_rejected(g, "land #1");
@@ -201,7 +201,7 @@ void test_land_spaceborne_on_carrier_and_edge_cases() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, pilot_player, governor_t{1});
   ctx.setup_game_obj(g, pilot_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // Carrier in planet orbit at same coordinates as shuttle #1
   const auto carrier_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
@@ -248,9 +248,10 @@ void test_land_spaceborne_on_carrier_and_edge_cases() {
   ctx.assert_dispatch_rejected(g, std::format("land #1 #{}", carrier_id.value));
   test::expect_contains(g.out.str(), "not in the same star system");
 
-  ctx.em.mutate_ship(1, [](Ship& s) { s.enter_planet_orbit(1, 1); });
-  ctx.em.mutate_ship(carrier_id, [](Ship& c) { c.enter_planet_orbit(1, 2); });
-  g.set_scope_planet(1, 1);
+  ctx.em.mutate_ship(1, [](Ship& s) { s.enter_planet_orbit(PlanetId{1, 1}); });
+  ctx.em.mutate_ship(carrier_id,
+                     [](Ship& c) { c.enter_planet_orbit(PlanetId{1, 2}); });
+  g.set_scope_planet(PlanetId{1, 1});
   ctx.assert_dispatch_rejected(g, std::format("land #1 #{}", carrier_id.value));
   test::expect_contains(g.out.str(), "not landed on the same planet");
 
@@ -292,13 +293,13 @@ void test_land_spaceborne_on_carrier_and_edge_cases() {
       ctx.em.undock_carrier(1, ScopeLevel::LEVEL_UNIV).has_value());
 
   // Restore both to planet orbit, test distance > DIST_TO_DOCK
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   ctx.em.mutate_ship(1, [&](Ship& s) {
-    s.enter_planet_orbit(1, 1);
+    s.enter_planet_orbit(PlanetId{1, 1});
     s.set_coordinates({0.0, 0.0});
   });
   ctx.em.mutate_ship(carrier_id, [](Ship& c) {
-    c.enter_planet_orbit(1, 1);
+    c.enter_planet_orbit(PlanetId{1, 1});
     c.set_coordinates({50.0, 0.0});
   });
   ctx.assert_dispatch_rejected(g, std::format("land #1 #{}", carrier_id.value));
@@ -343,7 +344,7 @@ void test_land_mothership_loading_edge_cases() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, pilot_player, governor_t{1});
   ctx.setup_game_obj(g, pilot_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // Land shuttle #1 at (5, 5)
   ctx.assert_dispatch_success(g, "land #1 5,5", 1);
@@ -361,7 +362,7 @@ void test_land_mothership_loading_edge_cases() {
 
   // 2. Different star system
   ctx.em.mutate_ship(carrier_id, [](Ship& c) {
-    c.enter_planet_orbit(2, 1);
+    c.enter_planet_orbit(PlanetId{2, 1});
     c.land_on_planet({5, 5});
   });
   ctx.assert_dispatch_rejected(g, std::format("land #1 #{}", carrier_id.value));
@@ -369,7 +370,7 @@ void test_land_mothership_loading_edge_cases() {
 
   // 3. Different planet (/Sol/Mars already exists at (1, 2) in with_galaxy)
   ctx.em.mutate_ship(carrier_id, [](Ship& c) {
-    c.enter_planet_orbit(1, 2);
+    c.enter_planet_orbit(PlanetId{1, 2});
     c.land_on_planet({5, 5});
   });
   ctx.assert_dispatch_rejected(g, std::format("land #1 #{}", carrier_id.value));
@@ -377,7 +378,7 @@ void test_land_mothership_loading_edge_cases() {
 
   // 4. Different sector
   ctx.em.mutate_ship(carrier_id, [](Ship& c) {
-    c.enter_planet_orbit(1, 1);
+    c.enter_planet_orbit(PlanetId{1, 1});
     c.land_on_planet({4, 4});
   });
   ctx.assert_dispatch_rejected(g, std::format("land #1 #{}", carrier_id.value));
@@ -418,7 +419,7 @@ void test_land_planet_preconditions_and_crashes() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, pilot_player, governor_t{1});
   ctx.setup_game_obj(g, pilot_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. Out-of-bounds coordinates do NOT deduct Star AP
   const ap_t ap_before = ctx.em.peek_star(1)->AP(pilot_player);
@@ -526,7 +527,7 @@ void test_land_planet_preconditions_and_crashes() {
   ctx.em.mutate_star(1, [](Star& st) { st.set_AP(1, 0); });
   GameObj god_g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(god_g, 1, 1);
-  god_g.set_scope_planet(1, 1);
+  god_g.set_scope_planet(PlanetId{1, 1});
   const auto crash_fuel_id = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
                                  .owned_by(1, 1)
                                  .in_planet_orbit(1, 1)
@@ -615,11 +616,11 @@ void test_land_json_and_remaining_conditions() {
                           .owned_by(pilot_player, 1)
                           .in_planet_orbit(1, 1)
                           .build();
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   ctx.assert_dispatch_rejected(g, std::format("land #{} 5,5", hab_id.value));
   test::expect_contains(g.out.str(), "This ship is not equipped to land.");
 
-  ctx.em.mutate_ship(1, [](Ship& s) { s.enter_planet_orbit(1, 1); });
+  ctx.em.mutate_ship(1, [](Ship& s) { s.enter_planet_orbit(PlanetId{1, 1}); });
   g.set_scope_univ();
   ctx.assert_dispatch_rejected(g, "land #1 5,5");
   test::expect_contains(g.out.str(), "You have to cs to the planet it orbits.");
@@ -628,7 +629,7 @@ void test_land_json_and_remaining_conditions() {
   ctx.assert_dispatch_rejected(g, "land #1 5,5");
   test::expect_contains(g.out.str(), "You have to cs to the planet it orbits.");
 
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   ctx.em.mutate_ship(1, [](Ship& s) { s.set_max_speed(0); });
   ctx.assert_dispatch_rejected(g, "land #1 5,5");
   test::expect_contains(g.out.str(), "This ship is not rated for maneuvering.");

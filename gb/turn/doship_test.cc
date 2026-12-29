@@ -425,7 +425,7 @@ void test_do_meta_infect() {
   Star star = createTestStar(starnum_t{1});
   StarRepository(store).save(star);
 
-  Planet planet{1, 1, PlanetType::EARTH, Coordinates{2, 2}};
+  Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{2, 2}};
   PlanetRepository(store).save(planet);
 
   SectorMap smap(planet);
@@ -446,14 +446,14 @@ void test_do_meta_infect() {
   seed_rand(42);
   for (int attempt = 0;
        attempt < 16 && !planet.colony(player_t{1}).has_sectors(); ++attempt) {
-    do_meta_infect(player_t{1}, starnum_t{1}, planetnum_t{1}, planet, em);
+    do_meta_infect(player_t{1}, planet, em);
   }
   test::expect_gt(planet.sectors_owned_by(player_t{1}), 0);
   test::expect_true(planet.is_explored_by(player_t{1}));
 
   // Verify pod_terraform = false preserves native sector type vs
   // pod_terraform = true terraforming to race.likesbest
-  Planet pod_planet{1, 2, PlanetType::WATER, Coordinates{1, 1}};
+  Planet pod_planet{PlanetId{1, 2}, PlanetType::WATER, Coordinates{1, 1}};
   PlanetRepository(store).save(pod_planet);
   SectorMap pod_smap(pod_planet);
   pod_smap.get({0, 0}).set_owner(0);
@@ -461,18 +461,18 @@ void test_do_meta_infect() {
   pod_smap.get({0, 0}).set_condition(SectorType::SEC_WASTED);
   SectorRepository(store).save_map(pod_smap);
 
-  do_meta_infect(1, 1, 2, pod_planet, em, /*pod_terraform=*/false);
+  do_meta_infect(1, pod_planet, em, /*pod_terraform=*/false);
   test::expect_eq(em.peek_sectormap(1, 2)->get({0, 0}).get_condition(),
                   SectorType::SEC_SEA);
 
   em.mutate_sectormap(1, 2, [](SectorMap& m) { m.get({0, 0}).set_owner(0); });
-  do_meta_infect(1, 1, 2, pod_planet, em, /*pod_terraform=*/true);
+  do_meta_infect(1, pod_planet, em, /*pod_terraform=*/true);
   test::expect_eq(em.peek_sectormap(1, 2)->get({0, 0}).get_condition(),
                   SectorType::SEC_LAND);
 
   // Infecting an already-owned enemy sector decrements victim demographics and
   // keeps planet and colony totals synchronized
-  Planet enemy_planet{1, 3, PlanetType::EARTH, Coordinates{1, 1}};
+  Planet enemy_planet{PlanetId{1, 3}, PlanetType::EARTH, Coordinates{1, 1}};
   SectorMap enemy_smap(enemy_planet);
   auto& enemy_sec = enemy_smap.get({0, 0});
   enemy_sec.colonize(player_t{2}, 500);
@@ -483,8 +483,7 @@ void test_do_meta_infect() {
   PlanetRepository(store).save(enemy_planet);
   SectorRepository(store).save_map(enemy_smap);
 
-  do_meta_infect(player_t{1}, starnum_t{1}, planetnum_t{3}, enemy_planet, em,
-                 /*pod_terraform=*/true);
+  do_meta_infect(player_t{1}, enemy_planet, em, /*pod_terraform=*/true);
   test::expect_eq(enemy_planet.colony(2).sectors_owned(), 0U);
   test::expect_eq(enemy_planet.colony(2).popn(), 0);
   test::expect_eq(enemy_planet.colony(2).mob_points(), 0U);
@@ -1115,7 +1114,7 @@ void test_doabm_intercept() {
   Star star = createTestStar(starnum_t{1});
   StarRepository(store).save(star);
 
-  Planet planet{1, 1, PlanetType::EARTH, Coordinates{4, 4}};
+  Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{4, 4}};
   PlanetRepository(store).save(planet);
 
   // 1. Hostile enemy missile in orbit
@@ -1194,38 +1193,38 @@ void test_do_oap() {
                          .build();
 
   test::expect_false(ctx.em.peek_ship(oap_id)->has_switch());
-  test::expect_false(stats.is_intimidated(1, 1));
+  test::expect_false(stats.is_intimidated(PlanetId{1, 1}));
   ctx.em.mutate_ship(oap_id, [&](Ship& oap) {
     do_oap(oap, stats);
-    test::expect_true(stats.is_intimidated(1, 1));
+    test::expect_true(stats.is_intimidated(PlanetId{1, 1}));
   });
 
   // 2. Integration via doship() update pass (with default on() == false)
-  stats.set_intimidated(1, 1, false);
+  stats.set_intimidated(PlanetId{1, 1}, false);
   ctx.em.mutate_ship(oap_id, [&](Ship& oap) {
     doship(oap, /*update=*/false, ctx.em, stats);
-    test::expect_false(stats.is_intimidated(1, 1));
+    test::expect_false(stats.is_intimidated(PlanetId{1, 1}));
 
     doship(oap, /*update=*/true, ctx.em, stats);
-    test::expect_true(stats.is_intimidated(1, 1));
+    test::expect_true(stats.is_intimidated(PlanetId{1, 1}));
   });
 
   // 3. Domain guards: landed, star orbit, inactive, and switch-equipped ship
   // power state
   {
     // Landed OAP does not intimidate
-    stats.set_intimidated(1, 1, false);
+    stats.set_intimidated(PlanetId{1, 1}, false);
     shipnum_t landed_oap = TestShipBuilder(ctx.em, ShipType::STYPE_OAP)
                                .owned_by(races.empire)
                                .landed_on(1, 1, Coordinates{0, 0})
                                .build();
     ctx.em.mutate_ship(landed_oap, [&](Ship& oap) {
       do_oap(oap, stats);
-      test::expect_false(stats.is_intimidated(1, 1));
+      test::expect_false(stats.is_intimidated(PlanetId{1, 1}));
     });
 
     // Switch-equipped ship (has_switch() == true) requires on() == true
-    stats.set_intimidated(1, 1, false);
+    stats.set_intimidated(PlanetId{1, 1}, false);
     shipnum_t switch_ship = TestShipBuilder(ctx.em, ShipType::OTYPE_AP)
                                 .owned_by(races.empire)
                                 .in_planet_orbit(1, 1)
@@ -1234,25 +1233,25 @@ void test_do_oap() {
     ctx.em.mutate_ship(switch_ship, [&](Ship& s) {
       test::expect_true(s.has_switch());
       do_oap(s, stats);
-      test::expect_false(stats.is_intimidated(1, 1));
+      test::expect_false(stats.is_intimidated(PlanetId{1, 1}));
       s.power_on();
       do_oap(s, stats);
-      test::expect_true(stats.is_intimidated(1, 1));
+      test::expect_true(stats.is_intimidated(PlanetId{1, 1}));
     });
 
     // Star-orbiting OAP does not intimidate a planet
-    stats.set_intimidated(1, 1, false);
+    stats.set_intimidated(PlanetId{1, 1}, false);
     shipnum_t star_oap = TestShipBuilder(ctx.em, ShipType::STYPE_OAP)
                              .owned_by(races.empire)
                              .in_star_orbit(1)
                              .build();
     ctx.em.mutate_ship(star_oap, [&](Ship& oap) {
       do_oap(oap, stats);
-      test::expect_false(stats.is_intimidated(1, 1));
+      test::expect_false(stats.is_intimidated(PlanetId{1, 1}));
     });
 
     // Inactive OAP does not intimidate
-    stats.set_intimidated(1, 1, false);
+    stats.set_intimidated(PlanetId{1, 1}, false);
     shipnum_t inactive_oap = TestShipBuilder(ctx.em, ShipType::STYPE_OAP)
                                  .owned_by(races.empire)
                                  .in_planet_orbit(1, 1)
@@ -1260,7 +1259,7 @@ void test_do_oap() {
                                  .build();
     ctx.em.mutate_ship(inactive_oap, [&](Ship& oap) {
       do_oap(oap, stats);
-      test::expect_false(stats.is_intimidated(1, 1));
+      test::expect_false(stats.is_intimidated(PlanetId{1, 1}));
     });
   }
 }
@@ -1457,7 +1456,7 @@ void test_do_mirror() {
   ctx.em.mutate_as<SpaceMirrorShip>(
       mirror_plan_id,
       [&](SpaceMirrorShip& mirror) { do_mirror(mirror, ctx.em, stats); });
-  const auto temp_after_same_system = stats.temp_add(1, 1);
+  const auto temp_after_same_system = stats.temp_add(PlanetId{1, 1});
   test::expect_gt(temp_after_same_system, 0);
 
   // Aimed at a planet in a different star system does not heat local planet
@@ -1467,7 +1466,7 @@ void test_do_mirror() {
                                       mirror.set_intensity(50);
                                       do_mirror(mirror, ctx.em, stats);
                                     });
-  test::expect_eq(stats.temp_add(1, 1), temp_after_same_system);
+  test::expect_eq(stats.temp_add(PlanetId{1, 1}), temp_after_same_system);
 
   // 3. Space mirror aimed at star
   int initial_stability = ctx.em.peek_star(1)->stability();
@@ -1513,11 +1512,11 @@ void test_do_mirror() {
                                     .with_aim(AimedAtData::unaimed())
                                     .build();
 
-  auto temp_before = stats.temp_add(1, 1);
+  auto temp_before = stats.temp_add(PlanetId{1, 1});
   ctx.em.mutate_as<SpaceMirrorShip>(
       mirror_unaimed_id,
       [&](SpaceMirrorShip& mirror) { do_mirror(mirror, ctx.em, stats); });
-  test::expect_eq(stats.temp_add(1, 1), temp_before);
+  test::expect_eq(stats.temp_add(PlanetId{1, 1}), temp_before);
 }
 
 void test_ship_domain_operations() {
@@ -1737,7 +1736,7 @@ void test_process_ship_supernova() {
   Star star{1, "NovaStar"};
   star.set_nova_stage(2);
   StarRepository(store).save(star);
-  Planet planet{1, 1, PlanetType::EARTH, Coordinates{2, 2}};
+  Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{2, 2}};
   PlanetRepository(store).save(planet);
   ServerState state{.segments = 1};
 
@@ -1799,7 +1798,7 @@ void test_exploration_domain_methods() {
   test::expect_false(uncrewed->is_exploration_capable());
 
   // Planet exploration
-  Planet planet{1, 1, PlanetType::EARTH, Coordinates{2, 2}};
+  Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{2, 2}};
   test::expect_false(planet.is_explored_by(player_t{1}));
   planet.mark_explored_by(player_t{1});
   test::expect_true(planet.is_explored_by(player_t{1}));
@@ -1820,7 +1819,7 @@ void test_update_ship_inhabited_and_exploration() {
   star.set_planet_name(2, "Planet2");
   StarRepository(store).save(star);
 
-  Planet planet{1, 1, PlanetType::EARTH, Coordinates{2, 2}};
+  Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{2, 2}};
   PlanetRepository(store).save(planet);
 
   // 1. Probe in star orbit explores star
@@ -1848,7 +1847,7 @@ void test_update_ship_inhabited_and_exploration() {
   test::expect_true(planet_after_manned.is_explored_by(player_t{1}));
 
   // 3. Uncrewed cargo ship does not explore
-  Planet planet2{1, 2, PlanetType::EARTH, Coordinates{2, 2}};
+  Planet planet2{PlanetId{1, 2}, PlanetType::EARTH, Coordinates{2, 2}};
   PlanetRepository(store).save(planet2);
 
   auto cargo_handle = TestShipBuilder(em, ShipType::STYPE_CARGO)
@@ -1875,7 +1874,7 @@ void test_synchronize_docked_carrier_ownership() {
 
   Star star = createTestStar(starnum_t{1});
   StarRepository(store).save(star);
-  Planet planet{1, 1, PlanetType::EARTH, Coordinates{2, 2}};
+  Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{2, 2}};
   PlanetRepository(store).save(planet);
 
   // Carrier owned by Player 1
@@ -1967,7 +1966,7 @@ void test_special_subsystems_extended() {
   Star star = createTestStar(starnum_t{1});
   StarRepository(store).save(star);
 
-  Planet planet{1, 1, PlanetType::EARTH, Coordinates{2, 2}};
+  Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{2, 2}};
   planet.set_rtemp(10);
   planet.set_condition(AtmosphereConditions::OXYGEN, 10);
   PlanetRepository(store).save(planet);
@@ -2140,13 +2139,13 @@ void test_dispatch_ship_subsystems() {
                          .build();
   ctx.em.mutate_ship(oap_id, [&](Ship& s) {
     dispatch_ship_subsystems(s, false, ctx.em, stats);
-    test::expect_false(stats.is_intimidated(1, 1));
+    test::expect_false(stats.is_intimidated(PlanetId{1, 1}));
   });
 
   // 2. Update pass (update == true) executes update-only subsystems
   ctx.em.mutate_ship(oap_id, [&](Ship& s) {
     dispatch_ship_subsystems(s, true, ctx.em, stats);
-    test::expect_true(stats.is_intimidated(1, 1));
+    test::expect_true(stats.is_intimidated(PlanetId{1, 1}));
   });
 }
 
@@ -2262,15 +2261,15 @@ void test_doship_mcdc_branches() {
           .in_planet_orbit(2, 2)
           .targeting_planet(2, 2)
           .build();
-  test::expect_false(has_planet_defense(ctx.em, 2, 2, p1));
+  test::expect_false(has_planet_defense(ctx.em, PlanetId{2, 2}, p1));
   ctx.em.mutate_ship(pdn_check_id, [](Ship& s) { s.power_on(); });
-  test::expect_true(has_planet_defense(ctx.em, 2, 2, p1));
+  test::expect_true(has_planet_defense(ctx.em, PlanetId{2, 2}, p1));
   ctx.em.mutate_ship(friendly_missile, [&](Ship& m) {
     test::expect_false(intercept_missile_by_pdn(m, ctx.em));
   });
   ctx.em.mutate_race(p1, [&](Race& r) { r.declare_alliance_with(p2); });
   ctx.em.mutate_race(p2, [&](Race& r) { r.declare_alliance_with(p1); });
-  test::expect_false(has_planet_defense(ctx.em, 2, 2, p1));
+  test::expect_false(has_planet_defense(ctx.em, PlanetId{2, 2}, p1));
   ctx.em.mutate_ship(pdn_check_id, [&](Ship& s) { ctx.em.destroy_ship(s); });
   ctx.em.mutate_ship(friendly_missile,
                      [&](Ship& s) { ctx.em.destroy_ship(s); });
@@ -2296,7 +2295,7 @@ void test_doship_mcdc_branches() {
     // Offline landed AP (Landed, on = F)
     do_ap(s, ctx.em);
     // Unlanded AP (not Landed)
-    s.enter_planet_orbit(2, 2);
+    s.enter_planet_orbit(PlanetId{2, 2});
     do_ap(s, ctx.em);
   });
 
@@ -2346,7 +2345,7 @@ void test_doship_mcdc_branches() {
 
   // 5. dispatch_ship_subsystems bombard & repair_capacity MC/DC vectors
   ctx.em.mutate_ship(carrier_id, [&](Ship& s) {
-    s.enter_planet_orbit(1, 1);
+    s.enter_planet_orbit(PlanetId{1, 1});
     s.set_bombard(false);
     dispatch_ship_subsystems(s, false, ctx.em, stats);
 
@@ -2354,10 +2353,12 @@ void test_doship_mcdc_branches() {
     s.set_star_destination(1);  // StarDestination, not PlanetDestination
     dispatch_ship_subsystems(s, false, ctx.em, stats);
 
-    s.set_planet_destination(2, 1);  // destination star != orbited star
+    s.set_planet_destination(
+        PlanetId{2, 1});  // destination star != orbited star
     dispatch_ship_subsystems(s, false, ctx.em, stats);
 
-    s.set_planet_destination(1, 2);  // destination planet != orbited planet
+    s.set_planet_destination(
+        PlanetId{1, 2});  // destination planet != orbited planet
     dispatch_ship_subsystems(s, false, ctx.em, stats);
 
     s.enter_star_orbit(1);  // InStar, not OrbitingPlanet
@@ -2393,7 +2394,7 @@ void test_doship_mcdc_branches() {
     m.power_on();
     m.place_on_planet(PlanetId{2, 2}, {0, 0});
     domissile(m, ctx.em);  // Not Spaceborne
-    m.enter_planet_orbit(2, 2);
+    m.enter_planet_orbit(PlanetId{2, 2});
   });
 
   TestShipBuilder(ctx.em, ShipType::STYPE_MINE)

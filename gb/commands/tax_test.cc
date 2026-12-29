@@ -24,7 +24,7 @@ void test_tax_happy_paths() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. Query current tax rate
   ctx.assert_dispatch_success(g, "tax");
@@ -71,7 +71,7 @@ void test_tax_role_and_scope_rejections() {
 
   // 1. Guest race rejection
   ctx.setup_game_obj(g, races.nomad, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   ctx.assert_dispatch_rejected(g, "tax 20");
   test::expect_contains(g.out.str(), "Guest races cannot use this command.");
 
@@ -110,7 +110,7 @@ void test_tax_domain_errors() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. Domain error: No government center active
   ctx.assert_dispatch_rejected(g, "tax 20");

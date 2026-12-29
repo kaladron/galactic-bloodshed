@@ -15,7 +15,7 @@ import std;
 
 int main() {
   // Create a test planet with known dimensions
-  Planet planet{1, 1, PlanetType::EARTH, Coordinates{10, 8}};
+  Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{10, 8}};
 
   // Test numeric direction mappings (1-9, excluding 5)
 
@@ -182,7 +182,7 @@ int main() {
   // Test edge cases with different planet sizes
 
   // Test with minimal planet size
-  Planet small_planet{1, 2, PlanetType::ASTEROID, Coordinates{2, 3}};
+  Planet small_planet{PlanetId{1, 2}, PlanetType::ASTEROID, Coordinates{2, 3}};
 
   {
     // Test wrapping on small planet
@@ -258,7 +258,7 @@ int main() {
     auto& registry = get_test_session_registry();
     GameObj g(ctx.em, registry, attacker_id, governor_t{1});
     ctx.setup_game_obj(g, attacker_id, 1);
-    g.set_scope_planet(1, 1);
+    g.set_scope_planet(PlanetId{1, 1});
 
     // Create a hostile defender AFV landed at (3, 3) with 1 destruct
     const shipnum_t afv_id = TestShipBuilder(ctx.em, ShipType::OTYPE_AFV)
@@ -453,8 +453,8 @@ int main() {
       const double expected_fuel =
           fighter.docking_fuel_cost(*ctx.em.peek_ship(carrier_id));
       const auto land_res = land_single_ship(
-          ctx.em, fighter, std::format("#{}", carrier_id.value), pilot, 1, 1, 0,
-          false);
+          ctx.em, fighter, std::format("#{}", carrier_id.value), pilot, 1,
+          std::nullopt, false);
       test::expect_true(land_res.has_value());
       test::expect_true(std::abs(land_res->fuel_used - expected_fuel) < 1e-12);
     });

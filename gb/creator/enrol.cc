@@ -17,9 +17,14 @@ void print_enrollment_summary(EntityManager& entity_manager,
   std::println(std::cout, "\nYou are player {}.\n", result.player_num);
   std::println(std::cout, "Your race has been created on sector {},{} on",
                result.capital_coords.x, result.capital_coords.y);
-  entity_manager.with_star(result.star, [&](const Star& home_star) {
+  if (!result.home_planet) {
+    throw std::logic_error(
+        "print_enrollment_summary requires a populated home_planet");
+  }
+  const PlanetId home = *result.home_planet;
+  entity_manager.with_star(home.star(), [&](const Star& home_star) {
     std::println(std::cout, "{}/{}.\n", home_star.get_name(),
-                 home_star.get_planet_name(result.pnum));
+                 home_star.get_planet_name(home.planet()));
   });
 }
 
@@ -196,10 +201,8 @@ int main(int argc, char* argv[]) {
   char role_char = (!role_line.empty()) ? role_line[0] : 'n';
   bool is_guest = (role_char == 'g' || role_char == 'G');
 
-  starnum_t star{0};
-  planetnum_t pnum{0};
+  std::optional<PlanetId> found_planet;
   PlanetType ppref = archetype.default_planet;
-  bool found = false;
   std::flat_set<PlanetType> exhausted_planet_types;
 
   do {
@@ -220,14 +223,9 @@ int main(int argc, char* argv[]) {
 
     std::println(std::cout, "Looking for type {} planet...", ppref);
 
-    found = false;
-    if (auto found_loc = service.find_suitable_planet(ppref)) {
-      star = found_loc->first;
-      pnum = found_loc->second;
-      found = true;
-    }
+    found_planet = service.find_suitable_planet(ppref);
 
-    if (!found) {
+    if (!found_planet) {
       std::println(std::cout, "planet type not found in any free systems.");
       exhausted_planet_types.insert(ppref);
       if (exhausted_planet_types.size() >= habitable_planet_types.size()) {
@@ -237,7 +235,7 @@ int main(int argc, char* argv[]) {
       }
       std::println(std::cout, "  Try a different one...");
     }
-  } while (!found);
+  } while (!found_planet);
 
   RacegenEngine engine;
   RaceEnrollmentSpec spec;
@@ -249,7 +247,7 @@ int main(int argc, char* argv[]) {
     spec.governor_password = gov_password;
     spec.address = email_address;
     spec.is_guest = is_guest;
-    spec.target_planet = std::make_pair(star, pnum);
+    spec.target_planet = *found_planet;
 
     const auto cost = engine.calculate_cost(spec);
 

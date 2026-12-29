@@ -69,7 +69,7 @@ void test_orbit_happy_path() {
     test::expect_eq(saved_ship->owner(), player_t{1});
     test::expect_true(saved_ship->location() ==
                       ShipLocation{Spaceborne{InStar{starnum_t{1}}}});
-    test::expect_eq(saved_ship->storbits(), 1);
+    test::expect_eq(saved_ship->orbited_star(), starnum_t{1});
     std::println(std::cout, "    ✓ Orbit display works correctly");
   }
 
@@ -91,7 +91,7 @@ void test_orbit_happy_path() {
   // TEST: Orbit display at planet level
   std::println(std::cout, "Orbit at planet level");
   {
-    g.set_scope_planet(1, 1);
+    g.set_scope_planet(PlanetId{1, 1});
 
     g.out.str("");
     ctx.assert_dispatch_success(g, "orbit");
@@ -308,7 +308,7 @@ void test_orbit_visibility_and_filtering() {
   // 3. Planet scope: landed ship and enemy orbital mine are hidden (and do not
   // crash in ASCII or JSON mode); enemy fighter is visible when #3 has sight,
   // hidden when #3 has no crew, and -s / -3 flags work.
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   g.out.str("");
   ctx.assert_dispatch_success(g, "orbit");
   test::expect_contains(g.out.str(), "s #3");

@@ -83,11 +83,11 @@ void EnrollmentService::seed_deity(std::string_view password,
   entity_manager_.create_race(deity);
 }
 
-std::optional<std::pair<starnum_t, planetnum_t>>
+std::optional<PlanetId>
 EnrollmentService::find_suitable_planet(PlanetType ppref,
                                         std::span<const starnum_t> star_order) {
-  auto check_star = [&](starnum_t star, const Star& star_data)
-      -> std::optional<std::pair<starnum_t, planetnum_t>> {
+  auto check_star = [&](starnum_t star,
+                        const Star& star_data) -> std::optional<PlanetId> {
     /* skip over inhabited stars - or stars with just one planet! */
     if (star_data.is_inhabited() || star_data.numplanets() < 2) {
       return std::nullopt;
@@ -104,7 +104,7 @@ EnrollmentService::find_suitable_planet(PlanetType ppref,
           }
         }
         if (vacant) {
-          return std::make_pair(star, planet.planet_order());
+          return planet.id();
         }
       }
     }
@@ -129,8 +129,7 @@ EnrollmentService::find_suitable_planet(PlanetType ppref,
 
 Race EnrollmentService::build_race(player_t playernum,
                                    const RaceEnrollmentSpec& spec,
-                                   starnum_t home_star,
-                                   planetnum_t home_planet) {
+                                   PlanetId home) {
   auto [default_pref, default_compat] =
       default_sector_compatibilities_for_planet(spec.home_planet_type);
   const SectorType pref = resolve_preferred_sector(spec);
@@ -145,7 +144,7 @@ Race EnrollmentService::build_race(player_t playernum,
   // Self-translation always returns 100%; foreign translation entries are
   // populated sparsely upon contact or language discovery.
   race.set_turn(0);
-  race.init_leader(PlanetId{home_star, home_planet}, spec.governor_password);
+  race.init_leader(home, spec.governor_password);
 
   // Racial characteristics
   race.set_mass(spec.mass);
@@ -203,25 +202,19 @@ EnrollmentService::enroll_player(const RaceEnrollmentSpec& spec) {
   }
 
   // 3. Find candidate planet
-  starnum_t star{0};
-  planetnum_t pnum{0};
-  if (spec.target_planet.has_value()) {
-    star = spec.target_planet->first;
-    pnum = spec.target_planet->second;
-  } else {
-    auto found_loc =
-        find_suitable_planet(spec.home_planet_type, spec.candidate_stars);
-    if (!found_loc) {
-      return EnrollmentResult{
-          .success = false,
-          .message = std::format(
-              "Didn't find any free {}; choose another home planet type.",
-              spec.home_planet_type),
-      };
-    }
-    star = found_loc->first;
-    pnum = found_loc->second;
+  const std::optional<PlanetId> found_home =
+      spec.target_planet
+          ? spec.target_planet
+          : find_suitable_planet(spec.home_planet_type, spec.candidate_stars);
+  if (!found_home) {
+    return EnrollmentResult{
+        .success = false,
+        .message = std::format(
+            "Didn't find any free {}; choose another home planet type.",
+            spec.home_planet_type),
+    };
   }
+  const PlanetId home = *found_home;
 
   // 4. Determine preferred sector and capital coordinates
   const SectorType pref = resolve_preferred_sector(spec);
@@ -229,7 +222,7 @@ EnrollmentService::enroll_player(const RaceEnrollmentSpec& spec) {
   if (spec.capital_coords.has_value()) {
     capital_coords = *spec.capital_coords;
   } else {
-    entity_manager_.with_sectormap(star, pnum, [&](const SectorMap& smap) {
+    entity_manager_.with_sectormap(home, [&](const SectorMap& smap) {
       for (const Sector& sector : smap.shuffle()) {
         if (sector.is_colonizable_by(pref)) {
           capital_coords = sector.coords();
@@ -254,8 +247,8 @@ EnrollmentService::enroll_player(const RaceEnrollmentSpec& spec) {
 
   // 5. Build and persist race first (with Gov_ship = std::nullopt) so parent
   // tbl_race(id) exists before child ship and sector foreign keys are inserted.
-  Race race = build_race(playernum, spec, star, pnum);
-  entity_manager_.with_planet(star, pnum, [&](const Planet& p) {
+  Race race = build_race(playernum, spec, home);
+  entity_manager_.with_planet(home, [&](const Planet& p) {
     race.set_temp(p.rtemp());
     for (AtmosphereConditions c : all_atmosphere_conditions) {
       race.set_condition(c, p.conditions(c));
@@ -275,12 +268,12 @@ EnrollmentService::enroll_player(const RaceEnrollmentSpec& spec) {
     ss.admin_override_damage(0);
     ss.set_tech(100.0);
     ss.set_shipclass("Standard");
-    entity_manager_.with_star(star, [&](const Star& s) {
-      entity_manager_.with_planet(star, pnum, [&](const Planet& p) {
+    entity_manager_.with_star(home.star(), [&](const Star& s) {
+      entity_manager_.with_planet(home, [&](const Planet& p) {
         ss.set_coordinates(p.absolute_coordinates(s));
       });
     });
-    ss.place_on_planet(PlanetId{star, pnum}, capital_coords);
+    ss.place_on_planet(home, capital_coords);
     ss.power_on();
 
     shipno = ss.number();
@@ -291,8 +284,8 @@ EnrollmentService::enroll_player(const RaceEnrollmentSpec& spec) {
                               [&](Race& r) { r.set_gov_ship(shipno); });
 
   // 8. Mutate Sector and Planet
-  entity_manager_.mutate_sectormap(star, pnum, [&](SectorMap& smap) {
-    entity_manager_.mutate_planet(star, pnum, [&](Planet& planet) {
+  entity_manager_.mutate_sectormap(home, [&](SectorMap& smap) {
+    entity_manager_.mutate_planet(home, [&](Planet& planet) {
       auto& sect = smap.get(capital_coords);
       if (!spec.capital_coords.has_value()) {
         sect.set_condition(race.likesbest());
@@ -311,7 +304,7 @@ EnrollmentService::enroll_player(const RaceEnrollmentSpec& spec) {
   });
 
   // 9. Mutate star
-  entity_manager_.mutate_star(star, [&](Star& s) {
+  entity_manager_.mutate_star(home.star(), [&](Star& s) {
     s.mark_explored_by(playernum);
     s.mark_inhabited_by(playernum);
     s.set_AP(playernum, 5);
@@ -320,8 +313,7 @@ EnrollmentService::enroll_player(const RaceEnrollmentSpec& spec) {
   return EnrollmentResult{
       .success = true,
       .player_num = playernum,
-      .star = star,
-      .pnum = pnum,
+      .home_planet = home,
       .capital_coords = capital_coords,
       .gov_ship = shipno,
       .message = "Success",

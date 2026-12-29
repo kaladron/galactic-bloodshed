@@ -191,7 +191,7 @@ void test_fix_command_dispatch() {
   // 2. Deity happy path - planet fix and read-only inspection
   ctx.setup_game_obj(g, 1, 1);
   g.set_god(true);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   g.out.str("");
   ctx.assert_dispatch_success(g, "fix planet temperature 100");
   test::expect_contains(g.out.str(), "temperature = 100");
@@ -225,7 +225,7 @@ void test_fix_command_dispatch() {
   ctx.assert_dispatch_rejected(g, "fix planet temperature 100");
   test::expect_contains(g.out.str(), "Change scope to the planet first.");
 
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "fix planet temperature abc");
@@ -284,7 +284,7 @@ void test_fix_command_dispatch() {
   }
 
   // 7. Ship scope error, invalid numeric value, and all ship options
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "fix ship fuel 100");
   test::expect_contains(g.out.str(),

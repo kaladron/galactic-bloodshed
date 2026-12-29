@@ -34,7 +34,7 @@ export bool check_orbital_pdn_defense(EntityManager& entity_manager,
 /// \return Target coordinates if a candidate sector exists, nullopt otherwise.
 export std::optional<Coordinates>
 find_bombardment_target(EntityManager& entity_manager, const Ship& ship,
-                        const Race& attacker_race);
+                        PlanetId planet_id, const Race& attacker_race);
 
 /// \brief Dispatches telegram reports and alerts to the attacker and victim
 /// races, and posts public combat news.
@@ -47,7 +47,8 @@ find_bombardment_target(EntityManager& entity_manager, const Ship& ship,
 /// \param result Combat bombardment resolution details.
 export void dispatch_bombardment_alerts(EntityManager& entity_manager,
                                         const Ship& ship, const Star& star,
-                                        Coordinates target, player_t old_owner,
+                                        PlanetId planet_id, Coordinates target,
+                                        player_t old_owner,
                                         int sectors_destroyed,
                                         const BombardResult& result);
 

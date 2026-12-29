@@ -27,9 +27,9 @@ bool arm(CommandArgs args, GameObj& g) {
     requested_amount = args.positive<population_t>("civilians");
   }
 
-  auto res =
-      arm_sector_militia(g.entity_manager, g.snum(), g.pnum(), *coords_opt,
-                         requested_amount, g.player(), g.governor());
+  auto res = arm_sector_militia(g.entity_manager, PlanetId{g.snum(), g.pnum()},
+                                *coords_opt, requested_amount, g.player(),
+                                g.governor());
   if (!res) {
     g.out << GB::presentation::format_militia_error(res.error());
     return false;

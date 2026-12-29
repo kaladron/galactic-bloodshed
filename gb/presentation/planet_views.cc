@@ -1053,15 +1053,14 @@ std::string render_for_mode(UiMode mode, const TechnologyViewModel& vm) {
 namespace {
 
 bool mortal_has_planet_visual_sight(EntityManager& em, player_t player,
-                                    starnum_t snum, planetnum_t pnum,
-                                    const Colony& pinfo) {
-  return pinfo.has_sectors() || has_planet_sight(em, snum, pnum, player, false);
+                                    PlanetId planet, const Colony& pinfo) {
+  return pinfo.has_sectors() || has_planet_sight(em, planet, player, false);
 }
 
-bool mortal_can_see_planet(EntityManager& em, player_t player, starnum_t snum,
-                           planetnum_t pnum, const Colony& pinfo) {
+bool mortal_can_see_planet(EntityManager& em, player_t player, PlanetId planet,
+                           const Colony& pinfo) {
   return pinfo.explored() ||
-         mortal_has_planet_visual_sight(em, player, snum, pnum, pinfo);
+         mortal_has_planet_visual_sight(em, player, planet, pinfo);
 }
 
 bool mortal_can_see_aliens(const Planet& planet, const Race& race) noexcept {
@@ -1123,9 +1122,9 @@ StarView project_star_view(EntityManager& em, const ScopeContext& viewer,
 }
 
 PlanetView project_planet_view(EntityManager& em, const ScopeContext& viewer,
-                               starnum_t snum, planetnum_t pnum) {
-  const auto& star = *em.peek_star(snum);
-  const auto& planet = *em.peek_planet(snum, pnum);
+                               PlanetId planet_id) {
+  const auto& star = *em.peek_star(planet_id.star());
+  const auto& planet = *em.peek_planet(planet_id);
   const auto& race = *em.peek_race(viewer.player);
   const auto& pinfo = planet.colony(viewer.player);
   const bool explored = pinfo.explored();
@@ -1134,8 +1133,8 @@ PlanetView project_planet_view(EntityManager& em, const ScopeContext& viewer,
   std::optional<ColonyView> colony = std::nullopt;
 
   if (viewer.can_see(
-          mortal_can_see_planet(em, viewer.player, snum, pnum, pinfo))) {
-    const auto* smap = em.peek_sectormap(snum, pnum);
+          mortal_can_see_planet(em, viewer.player, planet_id, pinfo))) {
+    const auto* smap = em.peek_sectormap(planet_id);
     int total_fert = 0;
     resource_t total_resource = 0;
     int crystal_count = 0;
@@ -1252,10 +1251,10 @@ PlanetView project_planet_view(EntityManager& em, const ScopeContext& viewer,
   }
 
   return PlanetView{
-      .snum = snum,
-      .pnum = pnum,
+      .snum = planet_id.star(),
+      .pnum = planet_id.planet(),
       .star_name = star.get_name(),
-      .name = star.get_planet_name(pnum),
+      .name = star.get_planet_name(planet_id.planet()),
       .system_coords = planet.system_coordinates(),
       .explored = explored,
       .environment = std::move(environment),
@@ -1265,24 +1264,24 @@ PlanetView project_planet_view(EntityManager& em, const ScopeContext& viewer,
 
 std::optional<SectorGridView>
 project_sector_grid_view(EntityManager& em, const ScopeContext& viewer,
-                         starnum_t snum, planetnum_t pnum,
+                         PlanetId planet_id,
                          const std::flat_set<Coordinates>* coords_filter) {
-  const auto& planet = *em.peek_planet(snum, pnum);
+  const auto& planet = *em.peek_planet(planet_id);
   const auto& pinfo = planet.colony(viewer.player);
   const bool has_local_sight =
-      mortal_has_planet_visual_sight(em, viewer.player, snum, pnum, pinfo);
+      mortal_has_planet_visual_sight(em, viewer.player, planet_id, pinfo);
   if (!viewer.can_see(pinfo.explored() || has_local_sight)) {
     return std::nullopt;
   }
 
-  const auto* smap = em.peek_sectormap(snum, pnum);
+  const auto* smap = em.peek_sectormap(planet_id);
   const auto& race = *em.peek_race(viewer.player);
   const double compat = planet.compatibility(race);
 
   // Gate each landed ship on local visual sight (matching ASCII map) while
   // keeping a mortal's own landed ships visible via is_ship_visible_to().
   std::flat_map<Coordinates, std::vector<SectorLandedShipView>> landed_ships;
-  for (const Ship& s : ShipList::readonly_on_planet(em, PlanetId{snum, pnum})) {
+  for (const Ship& s : ShipList::readonly_on_planet(em, planet_id)) {
     const auto* landed = std::get_if<Landed>(&s.location());
     if (landed == nullptr) continue;
     if (!viewer.can_see(
@@ -1347,8 +1346,8 @@ project_sector_grid_view(EntityManager& em, const ScopeContext& viewer,
   }
 
   return SectorGridView{
-      .snum = snum,
-      .pnum = pnum,
+      .snum = planet_id.star(),
+      .pnum = planet_id.planet(),
       .dimensions = planet.dimensions(),
       .partial = (coords_filter != nullptr),
       .sectors = std::move(sectors),

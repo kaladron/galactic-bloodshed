@@ -244,10 +244,9 @@ CreatedShipSummary create_ship_by_planet(EntityManager& entity_manager,
                                          player_t Playernum,
                                          governor_t Governor, const Race& race,
                                          Ship& newship, Planet& planet,
-                                         starnum_t snum, planetnum_t pnum,
                                          Coordinates land_coords) {
   newship.set_tech(race.tech());
-  const auto& star = *entity_manager.peek_star(snum);
+  const auto& star = *entity_manager.peek_star(planet.star_id());
   newship.set_coordinates(planet.absolute_coordinates(star));
   if (newship.shipclass().empty()) {
     newship.set_shipclass(((newship.type() == ShipType::OTYPE_TERRA) ||
@@ -255,7 +254,7 @@ CreatedShipSummary create_ship_by_planet(EntityManager& entity_manager,
                               ? "5"
                               : "Standard");
   }
-  newship.place_on_planet(PlanetId{snum, pnum}, land_coords);
+  newship.place_on_planet(planet.id(), land_coords);
   std::ignore = planet.ensure_colony(Playernum).try_withdraw(
       CommodType::RESOURCE, newship.build_cost());
 
@@ -359,12 +358,9 @@ std::tuple<money_t, double> shipping_cost(EntityManager& em, const starnum_t to,
   return {fcost, dist};
 }
 
-std::optional<std::pair<starnum_t, planetnum_t>>
-resolve_ship_planet_orbit(EntityManager& em, const Ship& ship) {
-  if (const auto planet = enclosing_planet(em.effective_ship_orbit(ship))) {
-    return std::pair{planet->star(), planet->planet()};
-  }
-  return std::nullopt;
+std::optional<PlanetId> resolve_ship_planet_orbit(EntityManager& em,
+                                                  const Ship& ship) {
+  return enclosing_planet(em.effective_ship_orbit(ship));
 }
 
 std::expected<ScrapShipResult, ScrapError>

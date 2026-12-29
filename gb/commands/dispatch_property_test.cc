@@ -67,7 +67,7 @@ void apply_scope(GameObj& g, ScopeLevel level, shipnum_t ship_id) {
       g.set_scope_star(starnum_t{1});
       return;
     case ScopeLevel::LEVEL_PLAN:
-      g.set_scope_planet(starnum_t{1}, planetnum_t{1});
+      g.set_scope_planet(PlanetId{starnum_t{1}, planetnum_t{1}});
       return;
     case ScopeLevel::LEVEL_SHIP:
       g.set_scope_ship(ship_id);

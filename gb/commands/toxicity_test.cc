@@ -25,7 +25,7 @@ void test_toxicity_dispatch() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(g, 1, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. Valid threshold update
   ctx.assert_dispatch_success(g, "toxicity 75");
@@ -81,7 +81,7 @@ void test_toxicity_dispatch() {
   test::expect_contains(g.out.str(), "Invalid scope");
   ctx.em.mutate_race(1, [](Race& r) { r.appoint_governor(2); });
   ctx.setup_game_obj(g, 1, 2);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   ctx.assert_dispatch_rejected(g, "toxicity 50");
   test::expect_contains(g.out.str(), "not authorized");
   std::println(std::cout, "    ✓ Invalid scope rejected");

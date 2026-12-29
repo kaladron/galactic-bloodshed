@@ -372,9 +372,8 @@ public:
   /// `std::invalid_argument` if `star <= 0`.
   void set_scope_star(starnum_t star);
 
-  /// Sets scope to `(star, planet)`, clearing child ship coordinates. Throws
-  /// `std::invalid_argument` if `star <= 0` or `planet <= 0`.
-  void set_scope_planet(starnum_t star, planetnum_t planet);
+  /// Sets scope to `planet`, clearing child ship coordinates.
+  void set_scope_planet(PlanetId planet) noexcept;
 
   /// Sets scope to `ship`, peeking the ship in `entity_manager` and syncing its
   /// ancestor carrier chain and enclosing celestial coordinates. Throws

@@ -321,7 +321,7 @@ export struct RaceEnrollmentSpec {
   PlanetType home_planet_type{PlanetType::EARTH};
   std::optional<SectorType> preferred_sector{std::nullopt};
   std::optional<Coordinates> capital_coords{std::nullopt};
-  std::optional<std::pair<starnum_t, planetnum_t>> target_planet{std::nullopt};
+  std::optional<PlanetId> target_planet{std::nullopt};
   std::vector<starnum_t> candidate_stars;
   bool is_guest{false};
 
@@ -360,8 +360,7 @@ load_race_spec(const std::filesystem::path& path = DEFAULT_RACEGEN_FILENAME);
 export struct EnrollmentResult {
   bool success{false};
   player_t player_num{0};
-  starnum_t star{0};
-  planetnum_t pnum{0};
+  std::optional<PlanetId> home_planet{std::nullopt};
   Coordinates capital_coords{0, 0};
   shipnum_t gov_ship{0};
   std::string message;
@@ -384,12 +383,11 @@ public:
   /// planet coordinates without persisting it or commissioning a flagship.
   [[nodiscard]] Race build_race(player_t playernum,
                                 const RaceEnrollmentSpec& spec,
-                                starnum_t home_star = 1,
-                                planetnum_t home_planet = 1);
+                                PlanetId home = PlanetId{1, 1});
 
   /// Discovers a vacant candidate planet of the requested type in an
   /// uninhabited multi-planet system.
-  std::optional<std::pair<starnum_t, planetnum_t>>
+  std::optional<PlanetId>
   find_suitable_planet(PlanetType ppref,
                        std::span<const starnum_t> star_order = {});
 
@@ -419,8 +417,7 @@ export constexpr int calculate_temperature(double dist, int stemp) noexcept {
 }
 
 /// Generates an individual planet for a star system with procedural terrain.
-export Planet makeplanet(double dist, short stemp, PlanetType type,
-                         starnum_t star_id, planetnum_t planet_order,
+export Planet makeplanet(double dist, short stemp, PlanetType type, PlanetId id,
                          std::optional<SectorMap>& out_smap);
 
 /// Outcome of inspecting a target SQLite database path before creation.

@@ -64,7 +64,7 @@ int main() {
     auto partner_ptr =
         ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, 1);
     partner_ptr->set_number(shipnum_t{3});
-    partner_ptr->enter_planet_orbit(starnum_t{1}, planetnum_t{1});
+    partner_ptr->enter_planet_orbit(PlanetId{starnum_t{1}, planetnum_t{1}});
     ship.moor_together(*partner_ptr);
     test::expect_true(std::holds_alternative<Moored>(ship.location()));
     test::expect_false(std::holds_alternative<Landed>(ship.location()));

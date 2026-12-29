@@ -126,8 +126,7 @@ void check_planet_and_sector_invariants(EntityManager& em, InvariantMode mode,
     for (const Planet& planet :
          PlanetList::readonly(em, star.star_id(), star)) {
       try {
-        const auto& smap =
-            *em.peek_sectormap(planet.star_id(), planet.planet_order());
+        const auto& smap = *em.peek_sectormap(planet.id());
 
         population_t total_pop = 0;
         population_t total_troops = 0;

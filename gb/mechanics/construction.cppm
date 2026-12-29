@@ -71,7 +71,6 @@ build_at_ship(player_t playernum, governor_t governor, bool god,
 export CreatedShipSummary create_ship_by_planet(EntityManager& entity_manager,
                                                 player_t, governor_t,
                                                 const Race&, Ship&, Planet&,
-                                                starnum_t, planetnum_t,
                                                 Coordinates land_coords);
 export std::expected<void, PlanetBuildError>
 can_build_at_planet(player_t playernum, governor_t governor, const Star& star,
@@ -103,8 +102,8 @@ export CreatedShipSummary create_ship_by_ship(EntityManager& entity_manager,
                                               const Race& race, bool outside,
                                               Ship& newship, Ship& builder);
 
-export std::optional<std::pair<starnum_t, planetnum_t>>
-resolve_ship_planet_orbit(EntityManager& em, const Ship& ship);
+export std::optional<PlanetId> resolve_ship_planet_orbit(EntityManager& em,
+                                                         const Ship& ship);
 
 export enum class ScrapError {
   NoCrew,

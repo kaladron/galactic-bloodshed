@@ -70,7 +70,7 @@ MechDefendResult mech_defend(EntityManager& em, const Race& attacker_race,
       continue;
     }
     const auto& alien_race = *em.peek_race(ship.owner());
-    const auto& star = *em.peek_star(ship.storbits());
+    const auto& star = *em.peek_star(p.star_id());
     const governor_t oldgov = star.governor(alien_race.player_id());
     resolve_afv_sector_engagement(em, attacker_race, ship, alien_race, oldgov,
                                   s2, target_coords, civ, mil, rounds);
@@ -280,17 +280,18 @@ GroundAttackResult ground_attack(const GroundAttackParams& p) {
 
 namespace {
 
-std::optional<MilitiaError>
-validate_militia_sector(EntityManager& em, starnum_t snum, planetnum_t pnum,
-                        Coordinates coords, player_t player) {
-  const auto& planet_peek = *em.peek_planet(snum, pnum);
+std::optional<MilitiaError> validate_militia_sector(EntityManager& em,
+                                                    PlanetId planet,
+                                                    Coordinates coords,
+                                                    player_t player) {
+  const auto& planet_peek = *em.peek_planet(planet);
   if (planet_peek.is_enslaved_to_foreign(player)) {
     return MilitiaError{.reason = MilitiaErrorReason::PlanetEnslaved};
   }
   if (!planet_peek.is_valid(coords)) {
     return MilitiaError{.reason = MilitiaErrorReason::InvalidCoordinates};
   }
-  const auto& smap_peek = *em.peek_sectormap(snum, pnum);
+  const auto& smap_peek = *em.peek_sectormap(planet);
   const auto& sect_peek = smap_peek.get(coords);
   if (sect_peek.get_owner() != player) {
     return MilitiaError{.reason = MilitiaErrorReason::SectorNotOwned};
@@ -301,16 +302,15 @@ validate_militia_sector(EntityManager& em, starnum_t snum, planetnum_t pnum,
 }  // namespace
 
 std::expected<ArmSectorResult, MilitiaError>
-arm_sector_militia(EntityManager& em, starnum_t snum, planetnum_t pnum,
-                   Coordinates coords,
+arm_sector_militia(EntityManager& em, PlanetId planet, Coordinates coords,
                    std::optional<population_t> requested_amount,
                    player_t player, governor_t governor) {
-  if (auto err = validate_militia_sector(em, snum, pnum, coords, player)) {
+  if (auto err = validate_militia_sector(em, planet, coords, player)) {
     return std::unexpected(*err);
   }
 
-  const auto& planet_peek = *em.peek_planet(snum, pnum);
-  const auto& smap_peek = *em.peek_sectormap(snum, pnum);
+  const auto& planet_peek = *em.peek_planet(planet);
+  const auto& smap_peek = *em.peek_sectormap(planet);
   const auto& sect_peek = smap_peek.get(coords);
   const auto& race_peek = *em.peek_race(player);
 
@@ -348,10 +348,10 @@ arm_sector_militia(EntityManager& em, starnum_t snum, planetnum_t pnum,
   population_t final_troops = 0;
 
   em.mutate_planet_and_sectors(
-      snum, pnum, [&](Planet& planet, SectorMap& smap) {
+      planet, [&](Planet& planet_mut, SectorMap& smap) {
         auto& sect = smap.get(coords);
-        planet.enlist_troops(sect, amount);
-        std::ignore = planet.ensure_colony(player).try_withdraw(
+        planet_mut.enlist_troops(sect, amount);
+        std::ignore = planet_mut.ensure_colony(player).try_withdraw(
             CommodType::DESTRUCT, cost);
         final_popn = sect.get_popn();
         final_troops = sect.get_troops();
@@ -366,14 +366,15 @@ arm_sector_militia(EntityManager& em, starnum_t snum, planetnum_t pnum,
   };
 }
 
-std::expected<DisarmSectorResult, MilitiaError> disarm_sector_militia(
-    EntityManager& em, starnum_t snum, planetnum_t pnum, Coordinates coords,
-    std::optional<population_t> requested_amount, player_t player) {
-  if (auto err = validate_militia_sector(em, snum, pnum, coords, player)) {
+std::expected<DisarmSectorResult, MilitiaError>
+disarm_sector_militia(EntityManager& em, PlanetId planet, Coordinates coords,
+                      std::optional<population_t> requested_amount,
+                      player_t player) {
+  if (auto err = validate_militia_sector(em, planet, coords, player)) {
     return std::unexpected(*err);
   }
 
-  const auto& smap_peek = *em.peek_sectormap(snum, pnum);
+  const auto& smap_peek = *em.peek_sectormap(planet);
   const auto& sect_peek = smap_peek.get(coords);
 
   const population_t amount =
@@ -384,10 +385,10 @@ std::expected<DisarmSectorResult, MilitiaError> disarm_sector_militia(
   population_t final_popn = 0;
   population_t final_troops = 0;
 
-  em.mutate_planet_and_sectors(snum, pnum,
-                               [&](Planet& planet, SectorMap& smap) {
+  em.mutate_planet_and_sectors(planet,
+                               [&](Planet& planet_mut, SectorMap& smap) {
                                  auto& sect = smap.get(coords);
-                                 planet.demobilize_troops(sect, amount);
+                                 planet_mut.demobilize_troops(sect, amount);
                                  final_popn = sect.get_popn();
                                  final_troops = sect.get_troops();
                                });
@@ -400,25 +401,26 @@ std::expected<DisarmSectorResult, MilitiaError> disarm_sector_militia(
 }
 
 SectorGroundAssaultResult
-execute_sector_ground_assault(EntityManager& em, starnum_t snum,
-                              planetnum_t pnum, player_t attacker_player,
-                              Coordinates from_coords, Coordinates to_coords,
-                              population_t people, PopulationType what) {
-  const auto& star = *em.peek_star(snum);
-  const auto& smap_peek = *em.peek_sectormap(snum, pnum);
+execute_sector_ground_assault(EntityManager& em, PlanetId planet_id,
+                              player_t attacker_player, Coordinates from_coords,
+                              Coordinates to_coords, population_t people,
+                              PopulationType what) {
+  const auto& star = *em.peek_star(planet_id.star());
+  const auto& smap_peek = *em.peek_sectormap(planet_id);
   const player_t defender_player = smap_peek.get(to_coords).get_owner();
 
   Race race = *em.peek_race(attacker_player);
   Race alien = *em.peek_race(defender_player);
 
-  em.mutate_star(snum, [&](Star& s) { s.record_ground_assault(race, alien); });
+  em.mutate_star(planet_id.star(),
+                 [&](Star& s) { s.record_ground_assault(race, alien); });
 
   alien.increase_translation(attacker_player);
   race.increase_translation(defender_player);
 
   SectorGroundAssaultResult res{
       .star_name = star.get_name(),
-      .planet_name = star.get_planet_name(pnum),
+      .planet_name = star.get_planet_name(planet_id.planet()),
       .attacker_player = attacker_player,
       .attacker_race_name = race.name(),
       .defender_player = defender_player,
@@ -430,95 +432,94 @@ execute_sector_ground_assault(EntityManager& em, starnum_t snum,
       .initial_attacker_popn = people,
   };
 
-  em.mutate_planet_and_sectors(
-      snum, pnum, [&](Planet& planet, SectorMap& smap) {
-        auto& sect = smap.get(from_coords);
-        auto& sect2 = smap.get(to_coords);
+  em.mutate_planet_and_sectors(planet_id, [&](Planet& planet, SectorMap& smap) {
+    auto& sect = smap.get(from_coords);
+    auto& sect2 = smap.get(to_coords);
 
-        res.from_condition_symbol = sect.condition_symbol();
-        res.to_condition_symbol = sect2.condition_symbol();
-        res.initial_defender_civ = sect2.get_popn();
-        res.initial_defender_mil = sect2.get_troops();
+    res.from_condition_symbol = sect.condition_symbol();
+    res.to_condition_symbol = sect2.condition_symbol();
+    res.initial_defender_civ = sect2.get_popn();
+    res.initial_defender_mil = sect2.get_troops();
 
-        if (what == PopulationType::CIV) {
-          sect.subtract_popn(people);
-        } else {
-          sect.subtract_troops(people);
-        }
+    if (what == PopulationType::CIV) {
+      sect.subtract_popn(people);
+    } else {
+      sect.subtract_troops(people);
+    }
 
-        const auto outcome = ground_attack({
-            .attacker = race,
-            .defender = alien,
-            .attacker_force = people,
-            .attacker_type = what,
-            .defender_civ = res.initial_defender_civ,
-            .defender_mil = res.initial_defender_mil,
-            .attacker_defense_bonus = sect.defense_bonus(),
-            .defender_defense_bonus = sect2.defense_bonus(),
-            .attacker_compatibility = race.sector_compatibility(sect),
-            .defender_compatibility = alien.sector_compatibility(sect2),
-        });
-        const population_t surviving = outcome.surviving_attackers;
-        res.surviving_attackers = surviving;
-        res.attack_strength = outcome.attack_strength;
-        res.defense_strength = outcome.defense_strength;
-        res.attacker_casualties = outcome.attacker_casualties;
-        res.defender_civ_casualties = outcome.defender_civ_casualties;
-        res.defender_mil_casualties = outcome.defender_mil_casualties;
+    const auto outcome = ground_attack({
+        .attacker = race,
+        .defender = alien,
+        .attacker_force = people,
+        .attacker_type = what,
+        .defender_civ = res.initial_defender_civ,
+        .defender_mil = res.initial_defender_mil,
+        .attacker_defense_bonus = sect.defense_bonus(),
+        .defender_defense_bonus = sect2.defense_bonus(),
+        .attacker_compatibility = race.sector_compatibility(sect),
+        .defender_compatibility = alien.sector_compatibility(sect2),
+    });
+    const population_t surviving = outcome.surviving_attackers;
+    res.surviving_attackers = surviving;
+    res.attack_strength = outcome.attack_strength;
+    res.defense_strength = outcome.defense_strength;
+    res.attacker_casualties = outcome.attacker_casualties;
+    res.defender_civ_casualties = outcome.defender_civ_casualties;
+    res.defender_mil_casualties = outcome.defender_mil_casualties;
 
-        sect2.set_popn_exact(outcome.surviving_defender_civ);
-        sect2.set_troops(outcome.surviving_defender_mil);
+    sect2.set_popn_exact(outcome.surviving_defender_civ);
+    sect2.set_troops(outcome.surviving_defender_mil);
 
-        if (sect2.is_empty()) {
-          population_t absorbed = 0;
-          if (race.absorb()) {
-            res.attacker_absorbed_bodies = true;
-            absorbed = uniform_rand(0, res.initial_defender_civ +
-                                           res.initial_defender_mil);
-            res.absorbed_bodies = absorbed;
-          }
-          if (what == PopulationType::CIV) {
-            sect2.set_popn_exact(surviving + absorbed);
-          } else {
-            sect2.set_popn_exact(absorbed);
-            sect2.set_troops(surviving);
-          }
-          if (!sect2.is_empty()) {
-            sect2.claim(attacker_player);
-            race.adjust_morale(alien, alien.fighters());
-          } else {
-            sect2.clear_owner();
-          }
-        } else {
-          if (alien.absorb()) {
-            res.defender_absorbed_bodies = true;
-            const population_t absorbed =
-                uniform_rand(0, res.initial_attacker_popn - surviving);
-            res.absorbed_bodies = absorbed;
-            sect2.add_popn(absorbed);
-          }
-          if (what == PopulationType::CIV) {
-            sect.add_popn(surviving);
-          } else {
-            sect.add_troops(surviving);
-          }
-          alien.adjust_morale(race, race.fighters());
-        }
+    if (sect2.is_empty()) {
+      population_t absorbed = 0;
+      if (race.absorb()) {
+        res.attacker_absorbed_bodies = true;
+        absorbed = uniform_rand(0, res.initial_defender_civ +
+                                       res.initial_defender_mil);
+        res.absorbed_bodies = absorbed;
+      }
+      if (what == PopulationType::CIV) {
+        sect2.set_popn_exact(surviving + absorbed);
+      } else {
+        sect2.set_popn_exact(absorbed);
+        sect2.set_troops(surviving);
+      }
+      if (!sect2.is_empty()) {
+        sect2.claim(attacker_player);
+        race.adjust_morale(alien, alien.fighters());
+      } else {
+        sect2.clear_owner();
+      }
+    } else {
+      if (alien.absorb()) {
+        res.defender_absorbed_bodies = true;
+        const population_t absorbed =
+            uniform_rand(0, res.initial_attacker_popn - surviving);
+        res.absorbed_bodies = absorbed;
+        sect2.add_popn(absorbed);
+      }
+      if (what == PopulationType::CIV) {
+        sect.add_popn(surviving);
+      } else {
+        sect.add_troops(surviving);
+      }
+      alien.adjust_morale(race, race.fighters());
+    }
 
-        res.attacker_won = (sect2.get_owner() == attacker_player);
-        res.all_origin_forces_wiped =
-            (sect.get_popn() + sect.get_troops() + surviving == 0);
-        if (res.all_origin_forces_wiped) {
-          race.increase_translation(defender_player);
-        }
-        if (surviving == 0) {
-          alien.increase_translation(attacker_player);
-        }
+    res.attacker_won = (sect2.get_owner() == attacker_player);
+    res.all_origin_forces_wiped =
+        (sect.get_popn() + sect.get_troops() + surviving == 0);
+    if (res.all_origin_forces_wiped) {
+      race.increase_translation(defender_player);
+    }
+    if (surviving == 0) {
+      alien.increase_translation(attacker_player);
+    }
 
-        sect.clear_owner_if_empty();
-        res.stop_movement = !res.attacker_won;
-        planet.sync_demographics(smap);
-      });
+    sect.clear_owner_if_empty();
+    res.stop_movement = !res.attacker_won;
+    planet.sync_demographics(smap);
+  });
 
   em.mutate_race(attacker_player, [&](Race& r) { r = race; });
   em.mutate_race(defender_player, [&](Race& a) { a = alien; });
@@ -526,10 +527,10 @@ execute_sector_ground_assault(EntityManager& em, starnum_t snum,
 }
 
 std::expected<MovePopnResult, MovePopnError> execute_planet_sector_movement(
-    EntityManager& em, starnum_t snum, planetnum_t pnum, player_t player,
-    bool god, std::string_view origin_str, std::string_view path,
+    EntityManager& em, PlanetId planet_id, player_t player, bool god,
+    std::string_view origin_str, std::string_view path,
     std::optional<population_t> requested_count, PopulationType what) {
-  const auto& planet_peek = *em.peek_planet(snum, pnum);
+  const auto& planet_peek = *em.peek_planet(planet_id);
   if (planet_peek.is_enslaved_to_foreign(player)) {
     return std::unexpected(
         MovePopnError{.reason = MovePopnErrorReason::PlanetEnslaved});
@@ -547,7 +548,7 @@ std::expected<MovePopnResult, MovePopnError> execute_planet_sector_movement(
 
   MovePopnResult res{.what = what};
   for (const char dir_char : path) {
-    const auto& smap_peek = *em.peek_sectormap(snum, pnum);
+    const auto& smap_peek = *em.peek_sectormap(planet_id);
     const auto& sect_curr = smap_peek.get(curr_coords);
     if (sect_curr.get_owner() != player) {
       res.stop_reason = MovePopnStopReason::SectorNotOwned;
@@ -587,7 +588,7 @@ std::expected<MovePopnResult, MovePopnError> execute_planet_sector_movement(
     }
 
     MovePopnStepResult step{.moved_people = people};
-    const auto& sect2_peek = em.peek_sectormap(snum, pnum)->get(next_coords);
+    const auto& sect2_peek = em.peek_sectormap(planet_id)->get(next_coords);
     const bool is_assault =
         (sect2_peek.get_owner() != 0 && sect2_peek.get_owner() != player);
     const double log_people = std::log1p(static_cast<double>(people));
@@ -596,7 +597,7 @@ std::expected<MovePopnResult, MovePopnError> execute_planet_sector_movement(
                                : log_people * std::numbers::log10e;
     const ap_t ap_cost =
         MOVE_FACTOR * (static_cast<int>(pop_log) + (is_assault ? 1 : 0)) + 1;
-    if (!try_deduct_ap(em, player, god, snum, ap_cost)) {
+    if (!try_deduct_ap(em, player, god, planet_id.star(), ap_cost)) {
       res.steps.push_back(std::move(step));
       res.stop_reason = MovePopnStopReason::InsufficientAp;
       res.required_ap = ap_cost;
@@ -606,7 +607,7 @@ std::expected<MovePopnResult, MovePopnError> execute_planet_sector_movement(
 
     const population_t initial_people = people;
     const auto& race_peek = *em.peek_race(player);
-    em.mutate_sectormap(snum, pnum, [&](SectorMap& smap_mut) {
+    em.mutate_sectormap(planet_id, [&](SectorMap& smap_mut) {
       auto& sect2_mut = smap_mut.get(next_coords);
       step.mech_defense = mech_defend(em, race_peek, &people, what, planet_peek,
                                       next_coords, sect2_mut);
@@ -614,7 +615,7 @@ std::expected<MovePopnResult, MovePopnError> execute_planet_sector_movement(
     if (people < initial_people) {
       const population_t lost = initial_people - people;
       em.mutate_planet_and_sectors(
-          snum, pnum, [&](Planet& planet, SectorMap& smap) {
+          planet_id, [&](Planet& planet, SectorMap& smap) {
             auto& sect = smap.get(curr_coords);
             const population_t civ_delta =
                 (what == PopulationType::CIV) ? -lost : 0;
@@ -632,11 +633,11 @@ std::expected<MovePopnResult, MovePopnError> execute_planet_sector_movement(
     bool stop_after_step = false;
     if (is_assault) {
       step.assault = execute_sector_ground_assault(
-          em, snum, pnum, player, curr_coords, next_coords, people, what);
+          em, planet_id, player, curr_coords, next_coords, people, what);
       stop_after_step = step.assault->stop_movement;
     } else {
       em.mutate_planet_and_sectors(
-          snum, pnum, [&](Planet& planet, SectorMap& smap) {
+          planet_id, [&](Planet& planet, SectorMap& smap) {
             auto& sect = smap.get(curr_coords);
             auto& sect2 = smap.get(next_coords);
             planet.move_sector_population(sect, sect2, player, people, what);
@@ -658,8 +659,7 @@ std::expected<MovePopnResult, MovePopnError> execute_planet_sector_movement(
 namespace {
 
 struct ValidatedAfvLocation {
-  starnum_t snum;
-  planetnum_t pnum;
+  PlanetId planet;
   Coordinates land_coords;
 };
 
@@ -684,7 +684,8 @@ validate_walk_afv(EntityManager& em, shipnum_t shipno, player_t player,
     return std::unexpected(
         WalkError{.reason = WalkErrorReason::ShipCannotWalk});
   }
-  if (!std::holds_alternative<Landed>(ship_peek->location())) {
+  const auto* landed = std::get_if<Landed>(&ship_peek->location());
+  if (landed == nullptr) {
     return std::unexpected(WalkError{.reason = WalkErrorReason::NotLanded});
   }
   if (!ship_peek->popn()) {
@@ -697,8 +698,7 @@ validate_walk_afv(EntityManager& em, shipnum_t shipno, player_t player,
     });
   }
   return ValidatedAfvLocation{
-      .snum = ship_peek->storbits(),
-      .pnum = ship_peek->pnumorbits(),
+      .planet = landed->planet,
       .land_coords = ship_peek->land_coords(),
   };
 }
@@ -752,10 +752,9 @@ void resolve_afv_duel(EntityManager& em, Ship& attacker, Ship& defender,
 }
 
 void engage_defending_afvs(EntityManager& em, const Race& attacker_race,
-                           Ship& ship, starnum_t snum, planetnum_t pnum,
-                           Coordinates new_coords,
+                           Ship& ship, PlanetId planet, Coordinates new_coords,
                            std::vector<AfvDuelShot>& shots) {
-  for (auto ship_handle : ShipList::on_planet(em, PlanetId{snum, pnum})) {
+  for (auto ship_handle : ShipList::on_planet(em, planet)) {
     auto& ship2 = *ship_handle;
     if (is_hostile_defending_afv(em, attacker_race, ship2, new_coords)) {
       resolve_afv_duel(em, ship, ship2, shots);
@@ -831,38 +830,38 @@ execute_afv_walk(EntityManager& em, shipnum_t shipno, char direction,
   if (!ship_res) {
     return std::unexpected(ship_res.error());
   }
-  const auto [snum, pnum, old_coords] = *ship_res;
+  const auto [planet_id, old_coords] = *ship_res;
 
   const auto& attacker_race = *em.peek_race(player);
-  const auto& planet_peek = *em.peek_planet(snum, pnum);
-  const auto& smap_peek = *em.peek_sectormap(snum, pnum);
+  const auto& planet_peek = *em.peek_planet(planet_id);
+  const auto& smap_peek = *em.peek_sectormap(planet_id);
 
   auto new_coords = resolve_walk_destination(attacker_race, planet_peek,
                                              smap_peek, old_coords, direction);
   if (!new_coords) {
     return std::unexpected(new_coords.error());
   }
-  if (!try_deduct_ap(em, player, god, snum, ap_cost)) {
+  if (!try_deduct_ap(em, player, god, planet_id.star(), ap_cost)) {
     return std::unexpected(WalkError{
         .reason = WalkErrorReason::InsufficientAp,
         .required_ap = ap_cost,
     });
   }
 
-  const auto& star = *em.peek_star(snum);
+  const auto& star = *em.peek_star(planet_id.star());
   WalkResult res{
-      .star_id = snum,
+      .star_id = planet_id.star(),
       .old_coords = old_coords,
       .new_coords = *new_coords,
   };
   em.mutate_ship(shipno, [&](Ship& ship) {
-    engage_defending_afvs(em, attacker_race, ship, snum, pnum, *new_coords,
+    engage_defending_afvs(em, attacker_race, ship, planet_id, *new_coords,
                           res.afv_duel_shots);
     if (!can_afv_operate(ship)) {
       return;
     }
     em.mutate_planet_and_sectors(
-        snum, pnum, [&](Planet& planet, SectorMap& smap) {
+        planet_id, [&](Planet& planet, SectorMap& smap) {
           auto& sect = smap.get(*new_coords);
           if (!is_mutually_allied(em, attacker_race, sect.get_owner())) {
             engage_sector_defenders(em, attacker_race, ship, star, sect,

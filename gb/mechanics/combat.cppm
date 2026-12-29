@@ -16,8 +16,7 @@ import std;
 export bool is_hostile_planet_defense(EntityManager& entity_manager,
                                       const Ship& candidate, player_t attacker);
 
-export bool has_planet_defense(EntityManager&, starnum_t, planetnum_t,
-                               player_t);
+export bool has_planet_defense(EntityManager&, PlanetId, player_t);
 
 export enum class ReactorOverloadOutcome {
   CrystalDamaged,
@@ -433,10 +432,9 @@ export struct CaptureError {
 };
 
 /// \brief Validates preconditions, deducts AP, and executes a ground-to-ship
-/// boarding assault against a landed enemy ship on `(snum, pnum)`.
+/// boarding assault against a landed enemy ship on `planet`.
 export std::expected<LandedBoardingResult, CaptureError>
-capture_landed_ship(EntityManager& em, starnum_t snum, planetnum_t pnum,
-                    shipnum_t target_shipno,
+capture_landed_ship(EntityManager& em, PlanetId planet, shipnum_t target_shipno,
                     std::optional<population_t> requested_boarders,
                     PopulationType what, player_t player, governor_t governor,
                     bool god = false);
@@ -569,9 +567,8 @@ export struct DefendPlanetResult {
 /// against an orbiting ship, including target self-retaliation and escort
 /// orbital bombardment retaliation.
 export std::expected<DefendPlanetResult, DefendError>
-defend_planet_against_ship(EntityManager& em, starnum_t snum, planetnum_t pnum,
-                           player_t player, shipnum_t toship,
-                           std::string_view sector_arg,
+defend_planet_against_ship(EntityManager& em, PlanetId planet, player_t player,
+                           shipnum_t toship, std::string_view sector_arg,
                            std::optional<weapon_power_t> requested_strength);
 
 export enum class MilitiaErrorReason {
@@ -604,15 +601,15 @@ export struct DisarmSectorResult {
 
 /// \brief Validates and executes sector civilian-to-militia mobilization.
 export std::expected<ArmSectorResult, MilitiaError>
-arm_sector_militia(EntityManager& em, starnum_t snum, planetnum_t pnum,
-                   Coordinates coords,
+arm_sector_militia(EntityManager& em, PlanetId planet, Coordinates coords,
                    std::optional<population_t> requested_amount,
                    player_t player, governor_t governor);
 
 /// \brief Validates and executes sector militia-to-civilian demobilization.
-export std::expected<DisarmSectorResult, MilitiaError> disarm_sector_militia(
-    EntityManager& em, starnum_t snum, planetnum_t pnum, Coordinates coords,
-    std::optional<population_t> requested_amount, player_t player);
+export std::expected<DisarmSectorResult, MilitiaError>
+disarm_sector_militia(EntityManager& em, PlanetId planet, Coordinates coords,
+                      std::optional<population_t> requested_amount,
+                      player_t player);
 
 export struct SectorGroundAssaultResult {
   std::string star_name;
@@ -647,10 +644,10 @@ export struct SectorGroundAssaultResult {
 /// \brief Resolves a sector-to-sector planetary ground assault during move or
 /// deploy.
 export SectorGroundAssaultResult
-execute_sector_ground_assault(EntityManager& em, starnum_t snum,
-                              planetnum_t pnum, player_t attacker_player,
-                              Coordinates from_coords, Coordinates to_coords,
-                              population_t people, PopulationType what);
+execute_sector_ground_assault(EntityManager& em, PlanetId planet,
+                              player_t attacker_player, Coordinates from_coords,
+                              Coordinates to_coords, population_t people,
+                              PopulationType what);
 
 export enum class MovePopnErrorReason {
   PlanetEnslaved,
@@ -692,8 +689,8 @@ export struct MovePopnResult {
 /// \brief Validates and executes a multi-step planetary sector movement or
 /// deployment path.
 export std::expected<MovePopnResult, MovePopnError>
-execute_planet_sector_movement(EntityManager& em, starnum_t snum,
-                               planetnum_t pnum, player_t player, bool god,
+execute_planet_sector_movement(EntityManager& em, PlanetId planet,
+                               player_t player, bool god,
                                std::string_view origin_str,
                                std::string_view path,
                                std::optional<population_t> requested_count,

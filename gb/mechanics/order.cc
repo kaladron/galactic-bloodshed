@@ -83,17 +83,15 @@ TelescopeSurveyResult survey_aim_target(EntityManager& em, player_t player,
             .outcome = TelescopeSurveyOutcome::NothingAtUniv,
         };
       }
-      const starnum_t aimed_star = *star_opt;
-      const planetnum_t aimed_planet = *planet_opt;
-      const auto& str = *em.peek_star(aimed_star);
-      const auto& p = *em.peek_planet(aimed_star, aimed_planet);
+      const PlanetId aimed{*star_opt, *planet_opt};
+      const auto& str = *em.peek_star(aimed.star());
+      const auto& p = *em.peek_planet(aimed);
       const double dist = coords.distance_to(p.absolute_coordinates(str));
       if (dist <= mirror.tele_range()) {
-        em.mutate_star(aimed_star,
+        em.mutate_star(aimed.star(),
                        [&](Star& star) { star.mark_explored_by(player); });
-        em.mutate_planet(aimed_star, aimed_planet, [&](Planet& planet) {
-          planet.mark_explored_by(player);
-        });
+        em.mutate_planet(
+            aimed, [&](Planet& planet) { planet.mark_explored_by(player); });
         return TelescopeSurveyResult{
             .outcome = TelescopeSurveyOutcome::PlanetSurveyed,
             .distance = dist,
@@ -270,7 +268,7 @@ set_ship_follow_destination(EntityManager& em, Ship& ship,
 std::expected<OrderUpdate, OrderError>
 set_planet_order_destination(EntityManager& em, Ship& ship, PlanetId planet) {
   /* to foil cheaters */
-  if (ship.storbits() != planet.star() &&
+  if (ship.orbited_star() != planet.star() &&
       !em.peek_star(planet.star())->is_explored_by(ship.owner())) {
     return std::unexpected(OrderError{
         .reason = OrderErrorReason::SystemUnexplored,
@@ -698,28 +696,32 @@ activate_factory_on_habitat(EntityManager& em, FactoryShip& factory,
 std::expected<resource_t, OrderError>
 activate_factory_on_planet(EntityManager& em, player_t player,
                            const FactoryShip& factory) {
+  const auto planet_id = factory.orbited_planet_id();
+  if (!planet_id) {
+    throw std::logic_error(
+        "activate_factory_on_planet requires a planet-located factory");
+  }
   std::expected<resource_t, OrderError> result{0};
-  em.mutate_planet(
-      factory.storbits(), factory.pnumorbits(), [&](Planet& planet) {
-        if (planet.is_enslaved_to_foreign(player)) {
-          result = std::unexpected(OrderError{
-              .reason = OrderErrorReason::PlanetEnslaved,
-              .enslaving_player = *planet.slaved_to(),
-          });
-          return;
-        }
-        const resource_t oncost =
-            PLAN_FACT_ON_COST * factory.blueprint().build_cost;
-        auto col = planet.find_colony_mut(player);
-        if (!col || !col->try_withdraw(CommodType::RESOURCE, oncost)) {
-          result = std::unexpected(OrderError{
-              .reason = OrderErrorReason::InsufficientPlanetResourcesForFactory,
-              .required_resources = oncost,
-          });
-          return;
-        }
-        result = oncost;
+  em.mutate_planet(*planet_id, [&](Planet& planet) {
+    if (planet.is_enslaved_to_foreign(player)) {
+      result = std::unexpected(OrderError{
+          .reason = OrderErrorReason::PlanetEnslaved,
+          .enslaving_player = *planet.slaved_to(),
       });
+      return;
+    }
+    const resource_t oncost =
+        PLAN_FACT_ON_COST * factory.blueprint().build_cost;
+    auto col = planet.find_colony_mut(player);
+    if (!col || !col->try_withdraw(CommodType::RESOURCE, oncost)) {
+      result = std::unexpected(OrderError{
+          .reason = OrderErrorReason::InsufficientPlanetResourcesForFactory,
+          .required_resources = oncost,
+      });
+      return;
+    }
+    result = oncost;
+  });
   return result;
 }
 

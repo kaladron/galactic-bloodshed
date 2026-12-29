@@ -112,7 +112,7 @@ void test_route_command_dispatch() {
   test::expect_contains(g.out.str(), "Invalid scope for this command");
 
   // 2. Command dispatch happy paths at PLAN scope
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // Viewing all routes when none are active emits Done without a table
   g.out.str("");
@@ -252,7 +252,7 @@ void test_route_command_dispatch() {
 
   // 8. Unexplored planet route view & deactivate safety (no null optional
   // dereference and zero Colony map insertion on Mars)
-  g.set_scope_planet(1, 2);
+  g.set_scope_planet(PlanetId{1, 2});
   test::expect_false(ctx.em.peek_planet(1, 2)->has_colony(races.empire));
   g.out.str("");
   ctx.assert_dispatch_success(g, "route");
@@ -266,7 +266,7 @@ void test_route_command_dispatch() {
 
   // 9. Fog-of-war exploration checks prevent unexplored star/planet probing,
   // while Deity retains omniscient targeting
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "route 1 /Antares/Antares-Prime");
   const std::string unexp_real = g.out.str();
@@ -283,7 +283,7 @@ void test_route_command_dispatch() {
   test::expect_contains(g.out.str(), "Illegal destination");
 
   ctx.setup_game_obj(g, races.deity, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   g.out.str("");
   ctx.assert_dispatch_success(g, "route 1 /Antares/Antares-Prime");
   {
@@ -304,7 +304,7 @@ void test_route_json_mode() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   g.set_ui_mode(UiMode::JSON);
 
   g.out.str("");
@@ -347,7 +347,7 @@ void test_route_json_mode() {
   g.set_ui_mode(GB::presentation::UiMode::ASCII);
   ctx.em.mutate_race(races.empire, [](Race& r) { r.appoint_governor(2); });
   ctx.setup_game_obj(g, races.empire, 2);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   ctx.assert_dispatch_success(g, "route 2");
   ctx.assert_dispatch_rejected(g, "route 2 deactivate");
   test::expect_contains(g.out.str(), "not authorized");

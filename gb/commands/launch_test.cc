@@ -45,7 +45,7 @@ void test_launch_happy_paths() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, pilot_player, governor_t{1});
   ctx.setup_game_obj(g, pilot_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. Launch landed ship from planet (costs 1 Star AP)
   ctx.assert_dispatch_success(g, "launch #1", 1);
@@ -135,7 +135,7 @@ void test_launch_insufficient_ap() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, pilot_player, governor_t{1});
   ctx.setup_game_obj(g, pilot_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   ctx.assert_dispatch_rejected(g, "launch #1");
   test::expect_contains(g.out.str(), "action points");
@@ -150,7 +150,7 @@ void test_launch_domain_errors() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, pilot_player, governor_t{1});
   ctx.setup_game_obj(g, pilot_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. Min/max args check (< 2 or > 2 args)
   ctx.assert_dispatch_rejected(g, "launch");
@@ -174,7 +174,7 @@ void test_launch_canister_ships() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, pilot_player, governor_t{1});
   ctx.setup_game_obj(g, pilot_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. Launching landed Dust canister disperses effect on planet and destroys
   // ship
@@ -275,7 +275,8 @@ void test_launch_canister_ships() {
                         "Canisters can only be launched in planetary orbit.");
 
   // 3c. Orbiting carrier in LEVEL_PLAN disperses & destroys canisters cleanly
-  ctx.em.mutate_ship(carrier_id, [](Ship& c) { c.enter_planet_orbit(1, 1); });
+  ctx.em.mutate_ship(carrier_id,
+                     [](Ship& c) { c.enter_planet_orbit(PlanetId{1, 1}); });
   ctx.em.sync_carrier_descendants(*ctx.em.peek_ship(carrier_id));
   ctx.assert_dispatch_success(g, std::format("launch #{}", orb_green.value), 0);
   test::expect_contains(g.out.str(), "Orbiting Sol/Earth.");
@@ -310,7 +311,7 @@ void test_canister_relaunch_no_ghost_ships() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   ctx.assert_dispatch_success(g, "build h 0,0");
   ctx.assert_dispatch_success(g, "load h f");
@@ -375,19 +376,20 @@ void test_launch_from_carrier_all_scopes() {
                           .sector = Coordinates{7, 8}}});
   test::expect_true(deployed->destination() ==
                     ShipDestination{NoDestination{}});
-  test::expect_eq(deployed->storbits(), starnum_t{2});
-  test::expect_eq(deployed->pnumorbits(), planetnum_t{1});
+  test::expect_eq(deployed->orbited_planet_id(),
+                  PlanetId{starnum_t{2}, planetnum_t{1}});
   test::expect_false(deployed->docked_host_id().has_value());
   test::expect_eq(deployed->land_coords(), (Coordinates{7, 8}));
   test::expect_eq(deployed->coordinates(), (UniverseCoordinates{200.0, 300.0}));
 
   // 3. Dock shuttle #1 at (1, 1), move carrier to LEVEL_PLAN orbit at Star 2
   // Planet 1 (Vega/Vega-Prime) -> shuttle launches into LEVEL_PLAN at (2, 1)
-  ctx.em.mutate_ship(carrier_id, [](Ship& c) { c.enter_planet_orbit(1, 1); });
+  ctx.em.mutate_ship(carrier_id,
+                     [](Ship& c) { c.enter_planet_orbit(PlanetId{1, 1}); });
   ctx.em.mutate_ship(
       1, [&](Ship& s) { s.dock_into_carrier(*ctx.em.peek_ship(carrier_id)); });
   ctx.em.mutate_ship(carrier_id, [](Ship& c) {
-    c.enter_planet_orbit(2, 1);
+    c.enter_planet_orbit(PlanetId{2, 1});
     c.set_coordinates({210.0, 310.0});
     c.load_docked_craft(10, 10.0);
   });
@@ -397,8 +399,8 @@ void test_launch_from_carrier_all_scopes() {
   test::expect_true(orbiter->location() ==
                     ShipLocation{Spaceborne{OrbitingPlanet{
                         PlanetId{starnum_t{2}, planetnum_t{1}}}}});
-  test::expect_eq(orbiter->storbits(), starnum_t{2});
-  test::expect_eq(orbiter->pnumorbits(), planetnum_t{1});
+  test::expect_eq(orbiter->orbited_planet_id(),
+                  PlanetId{starnum_t{2}, planetnum_t{1}});
   test::expect_true(orbiter->destination() == ShipDestination{NoDestination{}});
   test::expect_false(orbiter->docked_host_id().has_value());
   test::expect_eq(orbiter->coordinates(), (UniverseCoordinates{210.0, 310.0}));
@@ -448,7 +450,7 @@ void test_launch_planet_fuel_precheck_preserves_ap_and_coords() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, pilot_player, governor_t{1});
   ctx.setup_game_obj(g, pilot_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   const auto no_fuel_id = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
                               .owned_by(pilot_player, 1)
@@ -552,13 +554,13 @@ void test_launch_mcdc_undock_observers_and_json() {
 
   // Insufficient Star AP when undocking moored ship in LEVEL_PLAN (and Deity
   // bypass for both undock and planet launch)
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   const auto plan_s2 = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
                            .owned_by(pilot_player, 1)
                            .in_planet_orbit(1, 1)
                            .build();
   ctx.em.mutate_ship(1, [&](Ship& s1) {
-    s1.enter_planet_orbit(1, 1);
+    s1.enter_planet_orbit(PlanetId{1, 1});
     ctx.em.mutate_ship(plan_s2, [&](Ship& s2) { s1.moor_together(s2); });
   });
   ctx.em.mutate_star(1, [](Star& st) {
@@ -568,7 +570,7 @@ void test_launch_mcdc_undock_observers_and_json() {
   ctx.assert_dispatch_rejected(g, "undock #1");
   test::expect_contains(g.out.str(), "You don't have 1 action points there.");
 
-  god_g.set_scope_planet(1, 1);
+  god_g.set_scope_planet(PlanetId{1, 1});
   ctx.assert_dispatch_success(god_g, "undock #1", 0, 0);
   ctx.em.mutate_ship(1, [](Ship& s1) {
     s1.place_on_planet(PlanetId{1, 1}, {5, 5});
@@ -653,7 +655,7 @@ void test_launch_mcdc_undock_observers_and_json() {
   ctx.em.mutate_ship(pdn_id,
                      [&](Ship& s) { s.dock_into_carrier(landed_mothership); });
   ctx.em.mutate_ship(landed_mothership, [](Ship& m) {
-    m.enter_planet_orbit(1, 1);
+    m.enter_planet_orbit(PlanetId{1, 1});
     m.admin_override_hangar(25);
   });
   ctx.em.sync_carrier_descendants(*ctx.em.peek_ship(landed_mothership));
@@ -679,7 +681,7 @@ void test_launch_mcdc_undock_observers_and_json() {
                            .in_planet_orbit(1, 1)
                            .with_fuel(50.0)
                            .build();
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   ctx.assert_dispatch_rejected(
       g, std::format("land #{} #{}", orb_ftr.value, landed_mothership.value));
   ctx.em.mutate_ship(orb_ftr, [](Ship& s) { s.set_active(false); });

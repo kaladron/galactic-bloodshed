@@ -309,7 +309,7 @@ void test_dispatch_and_matrix_validation() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   ctx.assert_dispatch_success(g, "mobilize 45");
   ctx.assert_dispatch_rejected(g, "mobilize 150");

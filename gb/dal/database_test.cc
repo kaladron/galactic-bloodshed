@@ -217,13 +217,13 @@ int main() {
 
     PlanetRepository planets(store);
 
-    Planet earth{1, 1, PlanetType::EARTH, Coordinates{10, 10}};
+    Planet earth{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{10, 10}};
     planets.save(earth);
 
-    Planet asteroid{1, 2, PlanetType::ASTEROID, Coordinates{5, 5}};
+    Planet asteroid{PlanetId{1, 2}, PlanetType::ASTEROID, Coordinates{5, 5}};
     planets.save(asteroid);
 
-    Planet forest{1, 3, PlanetType::FOREST, Coordinates{10, 10}};
+    Planet forest{PlanetId{1, 3}, PlanetType::FOREST, Coordinates{10, 10}};
     planets.save(forest);
 
     test::expect_eq(db.count_non_asteroid_planets(), 2);
@@ -280,7 +280,7 @@ int main() {
     store.store("tbl_star", 2, "{}");
     store.store("tbl_star", 5, "{}");
     PlanetRepository(store).save(
-        Planet{2, 3, PlanetType::EARTH, Coordinates{5, 5}});
+        Planet{PlanetId{2, 3}, PlanetType::EARTH, Coordinates{5, 5}});
 
     // Ship 1: Player 1, spaceborne orbiting star 2 planet 3, no flight order
     store.store(

@@ -170,7 +170,7 @@ void test_role_star_control() {
   // enslaver itself and Deity allowed)
   Race r2 = make_test_race({.player = 2, .name = "Enslaver"});
   ctx.em.create_race(r2);
-  Planet planet{1, 1, PlanetType::EARTH, {4, 4}};
+  Planet planet{PlanetId{1, 1}, PlanetType::EARTH, {4, 4}};
   planet.enslave_to(player_t{2});
   planet.mark_explored_by(player_t{1});
   planet.mark_explored_by(player_t{2});
@@ -194,7 +194,7 @@ void test_role_star_control() {
   test::expect_true(
       GB::commands::dispatch_command(g, enslaved_desc, "mock_enslaved"));
 
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   g.out.str("");
   test::expect_false(
       GB::commands::dispatch_command(g, enslaved_desc, "mock_enslaved"));
@@ -231,7 +231,7 @@ void test_scope_validation() {
   test::expect_contains(g.out.str(), "Invalid scope for this command");
 
   // Allowed at PLAN
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   g.out.str("");
   test::expect_true(GB::commands::dispatch_command(g, desc, "mock_plan_only"));
   test::expect_contains(g.out.str(), "handler executed successfully");
@@ -587,7 +587,7 @@ void test_json_dirty_entity_auto_emission() {
   GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
   g.set_scope_star(1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. ASCII mode: mutations are not tracked or emitted as JSON
   g.set_ui_mode(UiMode::ASCII);
@@ -835,7 +835,7 @@ void test_json_dirty_entity_auto_emission() {
   test::expect_false(out.contains(R"("shipping_cost":0)"));
 
   // 11b. LEVEL_PLAN scope
-  g.set_scope_planet(2, 1);
+  g.set_scope_planet(PlanetId{2, 1});
   GB::commands::CommandDescriptor commod_plan_cmd{
       .name = "commod_plan",
       .scopes = GB::commands::AllowedScopes::any(),
@@ -943,7 +943,7 @@ void test_guest_read_only_scope_enforcement() {
   RecordingSessionRegistry registry;
   GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
   ctx.setup_game_obj(g, 2, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. Read-only modes (including examine and silenced Guest broadcasts)
   // succeed under Guest ReadOnlyScope with zero DB writes and zero live socket
@@ -1060,7 +1060,7 @@ void test_access_denied_truncates_partial_output() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   for (UiMode mode : {UiMode::ASCII, UiMode::JSON}) {
     g.set_ui_mode(mode);
@@ -1087,7 +1087,7 @@ void test_access_denied_truncates_partial_output() {
           .owned_by(races.deity, 1)
           .landed_on(1, 1, {0, 0})
           .build();
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   test::expect_true(GB::commands::dispatch_command(
       g, std::format("load #{} r 5", deity_shuttle)));
   g.set_scope_star(1);

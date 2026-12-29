@@ -38,7 +38,7 @@ void setup_test_world(TestContext& ctx) {
   ctx.em.create_star(star0);
 
   // Create planet on star 1
-  Planet planet0{1, 1, PlanetType::EARTH, Coordinates{5, 5}};
+  Planet planet0{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{5, 5}};
   planet0.set_explored(true);
   planet0.mark_explored_by(1);
   planet0.admin_override_colony_demographics(1, {.popn = 5000,
@@ -92,7 +92,7 @@ void setup_test_world(TestContext& ctx) {
   ctx.em.create_star(star1);
 
   // Create planet on star 2
-  Planet planet1{2, 1, PlanetType::EARTH, Coordinates{3, 3}};
+  Planet planet1{PlanetId{2, 1}, PlanetType::EARTH, Coordinates{3, 3}};
   planet1.set_explored(true);
   planet1.admin_override_colony_demographics(1, {.numsectsowned = 1});
 
@@ -112,7 +112,7 @@ void test_map_dispatch() {
   ctx.setup_game_obj(g, 1, 1);
 
   // 1. Happy path: Map at planet scope (stable star, ASCII mode)
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   ctx.assert_dispatch_success(g, "map");
   test::expect_contains(g.out.str(), "     TestPlanet\n");
   test::expect_contains(g.out.str(), "   01234\n");
@@ -148,7 +148,7 @@ void test_map_dispatch() {
 
   // 2. Happy path: Map at planet scope (unstable star warning requires
   // TECH_SEE_STABILITY or Deity)
-  g.set_scope_planet(2, 1);
+  g.set_scope_planet(PlanetId{2, 1});
   g.out.str("");
   ctx.assert_dispatch_success(g, "map");
   test::expect_contains(g.out.str(),
@@ -312,7 +312,7 @@ void test_show_map_rendering_options() {
 
   const auto* race1 = ctx.em.peek_race(1);
   const auto* planet1 = ctx.em.peek_planet(1, 1);
-  const auto vm1 = build_planet_map(ctx.em, 1, 1, *planet1, 1, 1, *race1);
+  const auto vm1 = build_planet_map(ctx.em, *planet1, 1, 1, *race1);
   const std::string out1 = GB::presentation::render_ascii_planet_map(vm1);
   test::expect_contains(out1, "Tons of biomass");
   test::expect_contains(out1, "(75% TOXIC)");
@@ -330,8 +330,8 @@ void test_show_map_rendering_options() {
   });
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.set_explored(false); });
 
-  const auto vm2 = build_planet_map(ctx.em, 1, 1, *ctx.em.peek_planet(1, 1), 1,
-                                    1, *ctx.em.peek_race(1));
+  const auto vm2 = build_planet_map(ctx.em, *ctx.em.peek_planet(1, 1), 1, 1,
+                                    *ctx.em.peek_race(1));
   const std::string out2 = GB::presentation::render_ascii_planet_map(vm2);
   test::expect_contains(out2, "Aliens:???");
   // Sector (0,0) and (3,3) are owned by player 1 (highlight=1, inverse=true)
@@ -340,8 +340,8 @@ void test_show_map_rendering_options() {
 
   // Unexplored planet with high tech (>= TECH_EXPLORE) still reveals aliens
   ctx.em.mutate_race(1, [](Race& r) { r.set_tech(TECH_EXPLORE); });
-  const auto vm3 = build_planet_map(ctx.em, 1, 1, *ctx.em.peek_planet(1, 1), 1,
-                                    1, *ctx.em.peek_race(1));
+  const auto vm3 = build_planet_map(ctx.em, *ctx.em.peek_planet(1, 1), 1, 1,
+                                    *ctx.em.peek_race(1));
   test::expect_false(vm3.aliens_unknown);
   test::expect_eq(vm3.aliens.size(), 2UZ);
 }
@@ -353,7 +353,7 @@ void test_ship_visual_iq_and_wide_map() {
   // Create a wide planet (12x2) on star 1, planet 2 where player 1 owns 0
   // sectors
   ctx.em.mutate_star(1, [](Star& s) { s.set_planet_name(2, "WidePlanet"); });
-  Planet wide{1, 2, PlanetType::EARTH, Coordinates{12, 2}};
+  Planet wide{PlanetId{1, 2}, PlanetType::EARTH, Coordinates{12, 2}};
   wide.set_explored(true);
   wide.admin_override_colony_demographics(1, {.numsectsowned = 0});
   SectorMap wide_smap(wide);
@@ -390,8 +390,8 @@ void test_ship_visual_iq_and_wide_map() {
       .landed_on(1, 2, Coordinates{99, 99})
       .build();
 
-  const auto vm_no_iq = build_planet_map(
-      ctx.em, 1, 2, *ctx.em.peek_planet(1, 2), 1, 3, *ctx.em.peek_race(1));
+  const auto vm_no_iq = build_planet_map(ctx.em, *ctx.em.peek_planet(1, 2), 1,
+                                         3, *ctx.em.peek_race(1));
   // Without visual IQ, landed ships at (1,0), (2,0), (3,0) are hidden ('*')
   test::expect_eq(vm_no_iq.sectors[1].glyph, CHAR_LAND);
   test::expect_eq(vm_no_iq.sectors[2].glyph, CHAR_LAND);
@@ -409,8 +409,8 @@ void test_ship_visual_iq_and_wide_map() {
       .with_crew(5, 0)
       .in_planet_orbit(1, 2)
       .build();
-  const auto vm_with_iq = build_planet_map(
-      ctx.em, 1, 2, *ctx.em.peek_planet(1, 2), 1, 3, *ctx.em.peek_race(1));
+  const auto vm_with_iq = build_planet_map(ctx.em, *ctx.em.peek_planet(1, 2), 1,
+                                           3, *ctx.em.peek_race(1));
   // Now landed ships at (1,0), (2,0), (3,0) are visible
   test::expect_eq(vm_with_iq.sectors[1].glyph, ':');
   test::expect_eq(vm_with_iq.sectors[2].glyph, ':');
@@ -418,8 +418,8 @@ void test_ship_visual_iq_and_wide_map() {
 
   // 3. Geography toggle skips ship scanning entirely
   ctx.em.mutate_race(1, [](Race& r) { r.governor(3).toggle.geography = true; });
-  const auto vm_geo = build_planet_map(ctx.em, 1, 2, *ctx.em.peek_planet(1, 2),
-                                       1, 3, *ctx.em.peek_race(1));
+  const auto vm_geo = build_planet_map(ctx.em, *ctx.em.peek_planet(1, 2), 1, 3,
+                                       *ctx.em.peek_race(1));
   test::expect_eq(vm_geo.sectors[1].glyph, CHAR_LAND);
 }
 

@@ -142,7 +142,8 @@ resolve_fuel_trip_target(std::optional<std::string_view> dest_arg, GameObj& g,
       g.out << "You haven't explored the destination system.\n";
       return std::nullopt;
     }
-    const auto& p = *g.entity_manager.peek_planet(tmpdest.snum, tmpdest.pnum);
+    const auto& p =
+        *g.entity_manager.peek_planet(PlanetId{tmpdest.snum, tmpdest.pnum});
     if (!viewer.can_see_planet(p)) {
       g.out << std::format("You have not explored {} yet.\n",
                            dest_star.get_planet_name(tmpdest.pnum));

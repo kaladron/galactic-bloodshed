@@ -434,7 +434,7 @@ int main() {
     test::expect_true(session->ui_mode() == UiMode::ASCII);
     test::expect_throws<std::logic_error>(
         [&]() { (void)session->authenticate(4, 1, false); });
-    session->game_obj().set_scope_planet(4, 5);
+    session->game_obj().set_scope_planet(PlanetId{4, 5});
     session->touch();
 
     test::expect_true(session->authenticated());
@@ -470,9 +470,9 @@ int main() {
     test::expect_throws<std::invalid_argument>(
         [&]() { session->game_obj().set_scope_star(0); });
     test::expect_throws<std::invalid_argument>(
-        [&]() { session->game_obj().set_scope_planet(0, 1); });
+        [&]() { session->game_obj().set_scope_planet(PlanetId{0, 1}); });
     test::expect_throws<std::invalid_argument>(
-        [&]() { session->game_obj().set_scope_planet(1, 0); });
+        [&]() { session->game_obj().set_scope_planet(PlanetId{1, 0}); });
     test::expect_throws<std::invalid_argument>(
         [&]() { session->game_obj().set_scope_ship(0); });
 

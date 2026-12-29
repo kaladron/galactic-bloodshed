@@ -17,7 +17,8 @@ void center_on_place(GameObj& g, const Place& where) {
   const auto& star = *g.entity_manager.peek_star(where.snum);
   g.set_universe_center(star.coordinates());
   if (where.level == ScopeLevel::LEVEL_PLAN) {
-    const auto& planet = *g.entity_manager.peek_planet(where.snum, where.pnum);
+    const auto& planet =
+        *g.entity_manager.peek_planet(PlanetId{where.snum, where.pnum});
     g.set_system_center(planet.system_coordinates());
   } else {
     g.set_system_center({0.0, 0.0});

@@ -21,7 +21,7 @@ int main() {
   StarRepository stars(store);
   stars.save(Star{5, "Star5"});
   stars.save(Star{10, "Star10"});
-  PlanetRepository(store).save(Planet{10, 3});
+  PlanetRepository(store).save(Planet{PlanetId{10, 3}});
 
   // Create test ships via TestShipBuilder
   const shipnum_t ship1_id = TestShipBuilder(ctx.em, ShipType::OTYPE_FACTORY)
@@ -162,7 +162,7 @@ int main() {
       count++;
       Ship& ship = *handle;
       test::expect_true(ship.alive());
-      test::expect_eq(ship.storbits(), 5);
+      test::expect_eq(ship.orbited_star(), starnum_t{5});
     }
     test::expect_eq(count, 2);
     std::println(std::cout,
@@ -180,7 +180,7 @@ int main() {
 
     auto& plan_registry = get_test_session_registry();
     GameObj g_plan(ctx.em, plan_registry, player_t{1});
-    g_plan.set_scope_planet(10, 3);
+    g_plan.set_scope_planet(PlanetId{10, 3});
 
     ShipList list(ctx.em, g_plan, ShipList::IterationType::Scope);
     int count = 0;
@@ -188,8 +188,8 @@ int main() {
       count++;
       Ship& ship = *handle;
       test::expect_true(ship.alive());
-      test::expect_eq(ship.storbits(), 10);
-      test::expect_eq(ship.pnumorbits(), 3);
+      test::expect_eq(ship.orbited_planet_id(),
+                      PlanetId{starnum_t{10}, planetnum_t{3}});
     }
     test::expect_eq(count, 1);
     std::println(std::cout,
@@ -458,7 +458,7 @@ int main() {
 
     int count = 0;
     for (const Ship& ship : ships) {
-      test::expect_eq(ship.storbits(), 5);
+      test::expect_eq(ship.orbited_star(), starnum_t{5});
       count++;
     }
 

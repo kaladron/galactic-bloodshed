@@ -71,7 +71,7 @@ void set_trip_destination(const Place& tmpdest, SimulatedShip& tmpship) {
       tmpship.set_star_destination(tmpdest.snum);
       break;
     case ScopeLevel::LEVEL_PLAN:
-      tmpship.set_planet_destination(tmpdest.snum, tmpdest.pnum);
+      tmpship.set_planet_destination(PlanetId{tmpdest.snum, tmpdest.pnum});
       break;
     case ScopeLevel::LEVEL_SHIP:
       tmpship.set_ship_destination(tmpdest.shipno);

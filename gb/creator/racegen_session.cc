@@ -400,10 +400,16 @@ bool RacegenSession::do_enroll(std::string_view) {
   std::println(out_, "Enrolling player '{}'...", spec_.name);
   auto res = enroll();
   if (res.success) {
+    if (!res.home_planet) {
+      throw std::logic_error(
+          "RacegenSession::do_enroll: successful enrollment missing "
+          "home_planet");
+    }
+    const PlanetId home = *res.home_planet;
     std::println(out_, "Enrollment successful!");
     std::println(out_, "  Player ID    : {}", res.player_num);
-    std::println(out_, "  Home Star    : {}", res.star);
-    std::println(out_, "  Home Planet  : {}", res.pnum);
+    std::println(out_, "  Home Star    : {}", home.star());
+    std::println(out_, "  Home Planet  : {}", home.planet());
     std::println(out_, "  Capital      : ({}, {})", res.capital_coords.x,
                  res.capital_coords.y);
     std::println(out_, "  Gov Ship     : #{}", res.gov_ship);

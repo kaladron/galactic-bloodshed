@@ -770,14 +770,13 @@ export class Planet {
 public:
   Planet() = delete ("Planet requires star_id and planet_order");
 
-  constexpr Planet(starnum_t star_id, planetnum_t planet_order,
-                   PlanetType type = PlanetType::EARTH,
-                   Coordinates dimensions = {10, 10})
+  explicit constexpr Planet(PlanetId id, PlanetType type = PlanetType::EARTH,
+                            Coordinates dimensions = {10, 10})
       : Planet(planet_struct{
             .dimensions = dimensions,
             .type = type,
-            .star_id = star_id,
-            .planet_order = planet_order,
+            .star_id = id.star(),
+            .planet_order = id.planet(),
         }) {}
   Planet(const Planet&) =
       delete ("Planet is move-only; pass by reference or std::move");

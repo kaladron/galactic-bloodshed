@@ -30,7 +30,8 @@ bool mobilize(CommandArgs args, GameObj& g) {
   if (!sum_mob) {
     g.present(GB::presentation::MobilizeStatusViewModel{
         .planet = GB::presentation::project_planet_view(
-            g.entity_manager, g.scope_context(), g.snum(), g.pnum())});
+            g.entity_manager, g.scope_context(),
+            PlanetId{g.snum(), g.pnum()})});
     return true;
   }
 

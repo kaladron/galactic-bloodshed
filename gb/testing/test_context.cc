@@ -265,7 +265,7 @@ TestRaces TestContext::with_races() {
           .address = "newcomers@antares.org",
           .home_planet_type = PlanetType::EARTH,
           .capital_coords = Coordinates{0, 0},
-          .target_planet = std::pair{starnum_t{3}, planetnum_t{1}},
+          .target_planet = PlanetId{starnum_t{3}, planetnum_t{1}},
           .sector_compatibilities = {.land = 1.0, .plated = 1.0},
       });
   test::expect_true(enroll_res.success, enroll_res.message);
@@ -280,7 +280,7 @@ TestRaces TestContext::with_races() {
       .home_planet_type = PlanetType::EARTH,
       .sector_compatibilities = {.land = 1.0, .plated = 1.0},
   };
-  Race nomad = enrollment.build_race(3, nomad_spec, 1, 1);
+  Race nomad = enrollment.build_race(3, nomad_spec, PlanetId{1, 1});
   nomad.set_tech(50.0);
   nomad.leader().set_money(2'000);
   nomad.leader().homesystem = 0;
@@ -318,7 +318,7 @@ TestRaces TestContext::with_races() {
       .home_planet_type = PlanetType::EARTH,
       .sector_compatibilities = {.land = 1.0, .plated = 1.0},
   };
-  Race empire = enrollment.build_race(4, empire_spec, 1, 1);
+  Race empire = enrollment.build_race(4, empire_spec, PlanetId{1, 1});
   empire.set_tech(100.0);
   empire.leader().set_money(10'000);
   em.create_race(empire);
@@ -444,8 +444,7 @@ TestContext& TestContext::with_universe(
         cfg.num_stars >= 1 ? starnum_t{static_cast<starnum_t::value_type>(
                                  ((pid.value - 2) % cfg.num_stars.value) + 1)}
                            : starnum_t{0};
-    Race r = enrollment.build_race(
-        pid, spec, home_star, home_star > 0 ? planetnum_t{1} : planetnum_t{0});
+    Race r = enrollment.build_race(pid, spec, PlanetId{home_star, 1});
     r.set_tech(100.0);
     r.leader().set_money(10'000);
     em.create_race(r);

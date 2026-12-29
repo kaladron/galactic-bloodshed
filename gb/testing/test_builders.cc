@@ -154,7 +154,7 @@ TestShipBuilder<HasEntityManager>::in_planet_orbit(
   } else if (em_ != nullptr) {
     try {
       const auto* star = em_->peek_star(snum);
-      const auto* planet = em_->peek_planet(snum, pnum);
+      const auto* planet = em_->peek_planet(PlanetId{snum, pnum});
       ship_.coordinates = planet->absolute_coordinates(*star);
     } catch (const EntityNotFoundError&) {
       // Star or planet not present in EntityManager (isolated unit tests)
@@ -191,7 +191,7 @@ TestShipBuilder<HasEntityManager>::landed_on(starnum_t snum, planetnum_t pnum,
   if (em_ != nullptr) {
     try {
       const auto* star = em_->peek_star(snum);
-      const auto* planet = em_->peek_planet(snum, pnum);
+      const auto* planet = em_->peek_planet(PlanetId{snum, pnum});
       ship_.coordinates = planet->absolute_coordinates(*star);
     } catch (const EntityNotFoundError&) {
       // Star or planet not present in EntityManager (isolated unit tests)
@@ -627,7 +627,7 @@ TestWorldBuilder& TestWorldBuilder::add_planet(
     pnum = planetnum_t{
         static_cast<planetnum_t::value_type>(star->numplanets() + 1)};
   }
-  Planet p{snum, pnum, type, Coordinates{maxx, maxy}};
+  Planet p{PlanetId{snum, pnum}, type, Coordinates{maxx, maxy}};
   p.set_explored(true);
   for (player_t pid : registered_races_) {
     auto& col = p.ensure_colony(pid);
@@ -768,7 +768,7 @@ TestPlanetBuilder::TestPlanetBuilder(EntityManager& em, Database& db,
             pnum = planetnum_t{1};
           }
         }
-        return Planet{snum, pnum, type, dims};
+        return Planet{PlanetId{snum, pnum}, type, dims};
       }()),
       smap_(planet_) {
   for (int y = 0; y < dims.y; ++y) {
@@ -965,5 +965,5 @@ planetnum_t TestPlanetBuilder::build() {
 
 const Planet* TestPlanetBuilder::build_and_peek() {
   planetnum_t pnum = build();
-  return em_.peek_planet(snum_, pnum);
+  return em_.peek_planet(PlanetId{snum_, pnum});
 }

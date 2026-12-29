@@ -298,8 +298,7 @@ void Makesurface(const Planet& p, SectorMap& smap) {
 }
 }  // namespace
 
-Planet makeplanet(double dist, short stemp, PlanetType type, starnum_t star_id,
-                  planetnum_t planet_order,
+Planet makeplanet(double dist, short stemp, PlanetType type, PlanetId id,
                   std::optional<SectorMap>& out_smap) {
   int maxx = uniform_rand(xmin[type], xmax[type]);
   auto f = static_cast<double>(maxx) / RATIOXY;
@@ -309,7 +308,7 @@ Planet makeplanet(double dist, short stemp, PlanetType type, starnum_t star_id,
   if (type == PlanetType::ASTEROID)
     maxy = uniform_rand(1, 3); /* Asteroids have funny shapes. */
 
-  Planet planet{star_id, planet_order, type, Coordinates{maxx, maxy}};
+  Planet planet{id, type, Coordinates{maxx, maxy}};
   planet.set_expltimer(5);
   const temperature_t initial_temp = calculate_temperature(dist, stemp);
   planet.set_rtemp(initial_temp);

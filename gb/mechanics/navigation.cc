@@ -110,7 +110,7 @@ namespace {
     telegram += "\t\tNot enough fuel to land!\n";
     return false;
   }
-  const auto& star = *em.peek_star(s.storbits());
+  const auto& star = *em.peek_star(p.star_id());
   s.set_coordinates(p.absolute_coordinates(star));
   s.consume_fuel(fuel);
   s.land_on_planet(dest_coords);
@@ -197,11 +197,11 @@ void merchant_launch_to_next_stop(EntityManager& em, Ship& s, const Planet& p,
     return;
   }
   s.launch_to_orbit(ScopeLevel::LEVEL_PLAN);
-  s.set_planet_destination(dest->star(), dest->planet());
+  s.set_planet_destination(*dest);
   s.consume_fuel(fuel);
   telegram +=
       std::format("\t\tDestination set to {}\n", format_ship_dest(em, s));
-  if (s.hyper_drive().has && s.storbits() != dest->star()) {
+  if (s.hyper_drive().has && s.orbited_star() != dest->star()) {
     s.discharge_hyperdrive();
     s.engage_hyperdrive();
     telegram += "\t\tJump orders set\n";
@@ -222,7 +222,7 @@ bool do_merchant(EntityManager& em, Ship& s, Planet& p, std::string& telegram) {
     return false;
   }
   const ShippingRoute route = *route_opt;
-  const auto& smap = *em.peek_sectormap(s.storbits(), s.pnumorbits());
+  const auto& smap = *em.peek_sectormap(p.id());
   const auto& sect = smap.get(route.landing_coords());
   if (sect.get_owner() != 0 && sect.get_owner() != owner) {
     return false;
@@ -439,20 +439,19 @@ void resolve_ship_destination_target(EntityManager& em,
                                      const shipnum_t target_id, const Ship& s,
                                      ResolvedDestination& res) {
   res.target_ship = em.peek_ship(target_id);
-  res.star = res.target_ship->storbits();
-  res.pnum = res.target_ship->pnumorbits();
+  res.star = res.target_ship->orbited_star().value_or(0);
+  res.pnum = res.target_ship->orbited_planet().value_or(0);
   res.coords = res.target_ship->coordinates();
 
   if (const auto dsh_frame = unberthed_frame(res.target_ship->location())) {
     std::visit(overloaded{
                    [&](const OrbitingPlanet& orbiting) {
-                     if (s.storbits() != orbiting.planet.star() ||
-                         s.pnumorbits() != orbiting.planet.planet()) {
+                     if (s.orbited_planet_id() != orbiting.planet) {
                        res.level = ScopeLevel::LEVEL_PLAN;
                      }
                    },
                    [&](const InStar& in_star) {
-                     if (s.storbits() != in_star.star) {
+                     if (s.orbited_star() != in_star.star) {
                        res.level = ScopeLevel::LEVEL_STAR;
                      }
                    },
@@ -467,7 +466,7 @@ needs_interstellar_approach(const Ship& s,
                             const ResolvedDestination& dest) noexcept {
   if (dest.level == ScopeLevel::LEVEL_STAR) return true;
   if (dest.level != ScopeLevel::LEVEL_PLAN) return false;
-  return s.storbits() != dest.star;
+  return s.orbited_star() != dest.star;
 }
 
 [[nodiscard]] ResolvedDestination resolve_destination_target(EntityManager& em,
@@ -496,7 +495,7 @@ needs_interstellar_approach(const Ship& s,
     res.coords = em.peek_star(res.star)->coordinates();
   } else if (res.level == ScopeLevel::LEVEL_PLAN) {
     const auto& dest_star = *em.peek_star(res.star);
-    const auto& dest_planet = *em.peek_planet(res.star, res.pnum);
+    const auto& dest_planet = *em.peek_planet(PlanetId{res.star, res.pnum});
     res.coords = dest_planet.absolute_coordinates(dest_star);
   }
   return res;
@@ -536,21 +535,19 @@ void handle_star_arrival(EntityManager& em, Ship& s, starnum_t deststar,
   }
 }
 
-void explore_arrived_planet(EntityManager& em, const Ship& s,
-                            starnum_t deststar, planetnum_t destpnum) {
-  em.mutate_star(deststar, [&](Star& dst_star) {
-    em.mutate_planet(deststar, destpnum, [&](Planet& p) {
+void explore_arrived_planet(EntityManager& em, const Ship& s, PlanetId dest) {
+  em.mutate_star(dest.star(), [&](Star& dst_star) {
+    em.mutate_planet(dest, [&](Planet& p) {
       record_player_presence(dst_star, &p, s.owner(), s.governor());
     });
   });
 }
 
-void handle_planet_landing_distance(EntityManager& em, Ship& s,
-                                    starnum_t deststar, planetnum_t destpnum,
+void handle_planet_landing_distance(EntityManager& em, Ship& s, PlanetId dest,
                                     bool checking_fuel, std::string& telegram) {
   telegram += std::format("{} within landing distance of {}.", s,
                           prin_ship_orbits(em, s));
-  em.mutate_planet(deststar, destpnum, [&](Planet& dpl_planet) {
+  em.mutate_planet(dest, [&](Planet& dpl_planet) {
     const bool merch =
         checking_fuel ? false : do_merchant(em, s, dpl_planet, telegram);
     if (!merch && std::holds_alternative<PlanetDestination>(s.destination()) &&
@@ -560,24 +557,22 @@ void handle_planet_landing_distance(EntityManager& em, Ship& s,
   });
 }
 
-void handle_planet_arrival(EntityManager& em, Ship& s, starnum_t deststar,
-                           planetnum_t destpnum, bool send_messages,
-                           bool checking_fuel) {
-  const auto& dst = *em.peek_star(deststar);
-  const auto& dpl = *em.peek_planet(deststar, destpnum);
+void handle_planet_arrival(EntityManager& em, Ship& s, PlanetId dest,
+                           bool send_messages, bool checking_fuel) {
+  const auto& dst = *em.peek_star(dest.star());
+  const auto& dpl = *em.peek_planet(dest);
   const double dist =
       s.coordinates().distance_to(dpl.absolute_coordinates(dst));
   if (dist > PLORBITSIZE) return;
 
   if (can_ship_explore(s, checking_fuel)) {
-    explore_arrived_planet(em, s, deststar, destpnum);
+    explore_arrived_planet(em, s, dest);
   }
-  s.enter_planet_orbit(destpnum);
+  s.enter_planet_orbit(dest);
 
   std::string telegram;
   if (dist <= DIST_TO_LAND) {
-    handle_planet_landing_distance(em, s, deststar, destpnum, checking_fuel,
-                                   telegram);
+    handle_planet_landing_distance(em, s, dest, checking_fuel, telegram);
   } else {
     telegram += std::format("{} arriving at {}.", s, prin_ship_orbits(em, s));
   }
@@ -595,8 +590,7 @@ void handle_ship_arrival(Ship& s, const Ship& dsh) {
   if (const auto dsh_frame = unberthed_frame(dsh.location())) {
     std::visit(overloaded{
                    [&](const OrbitingPlanet& orbiting) {
-                     s.enter_planet_orbit(orbiting.planet.star(),
-                                          orbiting.planet.planet());
+                     s.enter_planet_orbit(orbiting.planet);
                    },
                    [&](const InStar& in_star) {
                      s.enter_star_orbit(in_star.star);
@@ -617,15 +611,15 @@ void handle_ship_arrival(Ship& s, const Ship& dsh) {
       frame ? frame_scope(*frame) : ScopeLevel::LEVEL_SHIP;
   if (ship_level != dest.level) return false;
   if (dest.level == ScopeLevel::LEVEL_STAR) {
-    return s.storbits() == dest.star;
+    return s.orbited_star() == dest.star;
   }
-  return s.pnumorbits() == dest.pnum;
+  return s.orbited_planet() == dest.pnum;
 }
 
 [[nodiscard]] double adjust_approach_distance(const Ship& s,
                                               const ResolvedDestination& dest,
                                               double truedist) noexcept {
-  if (dest.level == ScopeLevel::LEVEL_STAR && s.storbits() != dest.star) {
+  if (dest.level == ScopeLevel::LEVEL_STAR && s.orbited_star() != dest.star) {
     return truedist - SYSTEMSIZE * 0.90;
   }
   const auto frame = unberthed_frame(s.location());
@@ -642,7 +636,7 @@ void dispatch_destination_arrival(EntityManager& em, Ship& s,
   if (needs_interstellar_approach(s, dest)) {
     handle_star_arrival(em, s, dest.star, send_messages, checking_fuel);
   } else if (dest.level == ScopeLevel::LEVEL_PLAN) {
-    handle_planet_arrival(em, s, dest.star, dest.pnum, send_messages,
+    handle_planet_arrival(em, s, PlanetId{dest.star, dest.pnum}, send_messages,
                           checking_fuel);
   } else if (dest.level == ScopeLevel::LEVEL_SHIP) {
     handle_ship_arrival(s, *dest.target_ship);
@@ -945,49 +939,50 @@ GrantShipResult grant_ship_governor(EntityManager& em, Ship& ship,
   };
 }
 
-CargoTransferLimits
-compute_planet_transfer_limits(EntityManager& em, const Ship& s,
-                               player_t player, ShipCargoType cargo,
-                               starnum_t snum, planetnum_t pnum) {
+CargoTransferLimits compute_planet_transfer_limits(EntityManager& em,
+                                                   const Ship& s,
+                                                   player_t player,
+                                                   ShipCargoType cargo,
+                                                   PlanetId planet) {
   CargoTransferLimits lim{};
   switch (cargo) {
     case ShipCargoType::Crystal:
-      em.with_planet(snum, pnum, [&](const Planet& p) {
+      em.with_planet(planet, [&](const Planet& p) {
         lim.uplim = std::min(p.colony(player).commodity(CommodType::CRYSTAL),
                              s.available_crystals_capacity());
         lim.lolim = -s.crystals();
       });
       break;
     case ShipCargoType::Crew:
-      em.with_sectormap(snum, pnum, [&](const SectorMap& smap) {
+      em.with_sectormap(planet, [&](const SectorMap& smap) {
         const auto& sect = smap.get(s.land_coords());
         lim.uplim = std::min(sect.get_popn(), s.available_crew_capacity());
         lim.lolim = -s.popn();
       });
       break;
     case ShipCargoType::Troops:
-      em.with_sectormap(snum, pnum, [&](const SectorMap& smap) {
+      em.with_sectormap(planet, [&](const SectorMap& smap) {
         const auto& sect = smap.get(s.land_coords());
         lim.uplim = std::min(sect.get_troops(), s.available_crew_capacity());
         lim.lolim = -s.troops();
       });
       break;
     case ShipCargoType::Destruct:
-      em.with_planet(snum, pnum, [&](const Planet& p) {
+      em.with_planet(planet, [&](const Planet& p) {
         lim.uplim = std::min(p.colony(player).commodity(CommodType::DESTRUCT),
                              s.available_destruct_capacity());
         lim.lolim = -s.destruct();
       });
       break;
     case ShipCargoType::Fuel:
-      em.with_planet(snum, pnum, [&](const Planet& p) {
+      em.with_planet(planet, [&](const Planet& p) {
         lim.uplim = std::min(p.colony(player).commodity(CommodType::FUEL),
                              s.available_fuel_capacity());
         lim.lolim = -s.fuel_units();
       });
       break;
     case ShipCargoType::Resource:
-      em.with_planet(snum, pnum, [&](const Planet& p) {
+      em.with_planet(planet, [&](const Planet& p) {
         const resource_t avail =
             p.colony(player).commodity(CommodType::RESOURCE);
         lim.uplim = s.can_strap_cargo_to_hull()
@@ -1024,8 +1019,7 @@ AlienSectorAssaultResult
 unload_onto_alien_sector(EntityManager& em, Planet& planet, SectorMap& smap,
                          Ship& ship, Sector& sect, PopulationType what,
                          population_t people, player_t attacker_player,
-                         governor_t attacker_gov, starnum_t snum,
-                         planetnum_t pnum) {
+                         governor_t attacker_gov) {
   AlienSectorAssaultResult res{
       .attacker_type = what,
       .attacker_player = attacker_player,
@@ -1046,19 +1040,19 @@ unload_onto_alien_sector(EntityManager& em, Planet& planet, SectorMap& smap,
 
   em.mutate_race(attacker_player, [&](Race& race) {
     em.mutate_race(defender_owner, [&](Race& alien) {
-      em.mutate_star(snum,
+      em.mutate_star(planet.star_id(),
                      [&](Star& s) { s.record_ground_assault(race, alien); });
 
       alien.increase_translation(attacker_player);
       race.increase_translation(defender_owner);
 
-      const auto& star = *em.peek_star(snum);
+      const auto& star = *em.peek_star(planet.star_id());
       const governor_t defender_gov = star.governor(defender_owner);
       res.defender_governor = defender_gov;
       res.attacker_race_name = race.name();
       res.defender_race_name = alien.name();
       res.star_name = star.get_name();
-      res.planet_name = star.get_planet_name(pnum);
+      res.planet_name = star.get_planet_name(planet.planet_order());
 
       if (what == PopulationType::CIV) {
         ship.remove_popn(people, race.mass());
@@ -1145,11 +1139,9 @@ unload_onto_alien_sector(EntityManager& em, Planet& planet, SectorMap& smap,
 
 }  // namespace
 
-PlanetCargoTransferResult
-execute_planet_cargo_transfer(EntityManager& em, Ship& s, player_t player,
-                              governor_t governor, starnum_t snum,
-                              planetnum_t pnum, ShipCargoType cargo,
-                              std::int64_t amt, double race_mass) {
+PlanetCargoTransferResult execute_planet_cargo_transfer(
+    EntityManager& em, Ship& s, player_t player, governor_t governor,
+    PlanetId planet, ShipCargoType cargo, std::int64_t amt, double race_mass) {
   PlanetCargoTransferResult result{
       .commodity = cargo,
       .amount = amt,
@@ -1157,7 +1149,7 @@ execute_planet_cargo_transfer(EntityManager& em, Ship& s, player_t player,
       .sector_coords = s.land_coords(),
   };
 
-  em.mutate_planet_and_sectors(snum, pnum, [&](Planet& p, SectorMap& smap) {
+  em.mutate_planet_and_sectors(planet, [&](Planet& p, SectorMap& smap) {
     auto& sect = smap.get(s.land_coords());
     switch (cargo) {
       case ShipCargoType::Crew:
@@ -1166,8 +1158,8 @@ execute_planet_cargo_transfer(EntityManager& em, Ship& s, player_t player,
                                         ? PopulationType::CIV
                                         : PopulationType::MIL;
         if (sect.get_owner() != 0 && sect.get_owner() != player) {
-          result.assault = unload_onto_alien_sector(
-              em, p, smap, s, sect, what, -amt, player, governor, snum, pnum);
+          result.assault = unload_onto_alien_sector(em, p, smap, s, sect, what,
+                                                    -amt, player, governor);
           return;
         }
         const bool was_empty = sect.is_empty();
@@ -1236,8 +1228,7 @@ execute_planet_cargo_transfer(EntityManager& em, Ship& s, player_t player,
 
 std::expected<ShipDockingStatus, ShipDockingError>
 validate_ship_docking(EntityManager& em, const Ship& s, player_t player,
-                      ScopeLevel scope_level, starnum_t snum,
-                      planetnum_t pnum) {
+                      std::optional<PlanetId> scope_planet) {
   if (!s.active()) {
     return std::unexpected(ShipDockingError{
         .reason = ShipDockingErrorReason::Inactive,
@@ -1298,9 +1289,7 @@ validate_ship_docking(EntityManager& em, const Ship& s, player_t player,
           },
           [&](const Landed& landed)
               -> std::expected<ShipDockingStatus, ShipDockingError> {
-            if (scope_level != ScopeLevel::LEVEL_PLAN ||
-                landed.planet.star() != snum ||
-                landed.planet.planet() != pnum) {
+            if (scope_planet != landed.planet) {
               return std::unexpected(ShipDockingError{
                   .reason = ShipDockingErrorReason::WrongPlanetScope,
                   .ship_display = std::format("{}", s),
@@ -1413,13 +1402,13 @@ execute_ship_to_ship_cargo_transfer(EntityManager& em, Ship& s,
 
 std::expected<TransporterTransferResult, TransporterError>
 execute_transporter_transfer(EntityManager& em, TransporterShip& s,
-                             starnum_t snum, planetnum_t pnum, double race_mass,
-                             bool is_metamorph) {
+                             std::optional<PlanetId> scope_planet,
+                             double race_mass, bool is_metamorph) {
   const auto* landed = std::get_if<Landed>(&s.location());
   if (landed == nullptr) {
     return std::unexpected(TransporterError::OriginNotLanded);
   }
-  if (landed->planet.star() != snum || landed->planet.planet() != pnum) {
+  if (scope_planet != landed->planet) {
     return std::unexpected(TransporterError::WrongPlanetScope);
   }
   if (s.damage() > 0) {
@@ -1618,14 +1607,15 @@ undock_moored_ship(EntityManager& em, Ship& s, const shipnum_t partner_id,
 }
 
 std::expected<LaunchShipResult, LaunchError>
-launch_from_planet(EntityManager& em, Ship& s, player_t player, bool god) {
-  const auto& star = *em.peek_star(s.storbits());
+launch_from_planet(EntityManager& em, Ship& s, PlanetId planet, player_t player,
+                   bool god) {
+  const auto& star = *em.peek_star(planet.star());
   const std::string star_name = star.get_name();
-  const std::string planet_name = star.get_planet_name(s.pnumorbits());
+  const std::string planet_name = star.get_planet_name(planet.planet());
 
   bool destroy_canister = false;
   std::optional<std::expected<LaunchShipResult, LaunchError>> outcome;
-  em.mutate_planet(s.storbits(), s.pnumorbits(), [&](Planet& p) {
+  em.mutate_planet(planet, [&](Planet& p) {
     const double gravity = p.gravity();
     const double fuel = gravity * s.mass() * LAUNCH_GRAV_MASS_FACTOR;
     if (s.fuel() < fuel) {
@@ -1640,7 +1630,7 @@ launch_from_planet(EntityManager& em, Ship& s, player_t player, bool god) {
       return;
     }
 
-    if (!try_deduct_ap(em, player, god, s.storbits(), 1)) {
+    if (!try_deduct_ap(em, player, god, planet.star(), 1)) {
       outcome = std::unexpected(LaunchError{
           .reason = LaunchErrorReason::InsufficientStarAp,
           .star_name = star_name,
@@ -1719,7 +1709,8 @@ launch_single_ship(EntityManager& em, Ship& s, player_t player, bool god) {
           [&](const Moored& moored) {
             return undock_moored_ship(em, s, moored.partner, player, god);
           },
-          [&](const Landed&) -> std::expected<LaunchShipResult, LaunchError> {
+          [&](const Landed& landed)
+              -> std::expected<LaunchShipResult, LaunchError> {
             if (!s.can_launch_into_space()) {
               return std::unexpected(LaunchError{
                   .reason = LaunchErrorReason::NotDesignedToLaunch,
@@ -1731,7 +1722,7 @@ launch_single_ship(EntityManager& em, Ship& s, player_t player, bool god) {
                   .ship_display = std::format("{}", s),
               });
             }
-            return launch_from_planet(em, s, player, god);
+            return launch_from_planet(em, s, landed.planet, player, god);
           },
       },
       s.location());
@@ -1742,18 +1733,19 @@ namespace {
 std::expected<LandShipResult, LandError>
 load_landed_onto_mothership(EntityManager& em, Ship& s,
                             const Ship& mothership) {
-  if (!std::holds_alternative<Landed>(mothership.location())) {
+  const auto* mothership_landed = std::get_if<Landed>(&mothership.location());
+  if (mothership_landed == nullptr) {
     return std::unexpected(LandError{
         .reason = LandErrorReason::MothershipNotLanded,
         .target_ship_display = std::format("{}", mothership),
     });
   }
-  if (mothership.storbits() != s.storbits()) {
+  if (s.orbited_star() != mothership_landed->planet.star()) {
     return std::unexpected(LandError{
         .reason = LandErrorReason::NotInSameStarSystem,
     });
   }
-  if (mothership.pnumorbits() != s.pnumorbits()) {
+  if (s.orbited_planet() != mothership_landed->planet.planet()) {
     return std::unexpected(LandError{
         .reason = LandErrorReason::NotOnSamePlanet,
     });
@@ -1930,7 +1922,7 @@ void resolve_planetary_defense_fire(
 
 std::expected<LandShipResult, LandError>
 land_on_planet_sector(EntityManager& em, Ship& s, std::string_view target_arg,
-                      player_t player, starnum_t snum, planetnum_t pnum,
+                      player_t player, std::optional<PlanetId> scope_planet,
                       bool god) {
   const auto* spaceborne = std::get_if<Spaceborne>(&s.location());
   if (spaceborne == nullptr) {
@@ -1953,12 +1945,13 @@ land_on_planet_sector(EntityManager& em, Ship& s, std::string_view target_arg,
         .ship_display = std::format("{}", s),
     });
   }
+  const PlanetId planet_id = *planet_opt;
   if (!s.can_land()) {
     return std::unexpected(LandError{
         .reason = LandErrorReason::NotEquippedToLand,
     });
   }
-  if (planet_opt->star() != snum || planet_opt->planet() != pnum) {
+  if (scope_planet != planet_id) {
     return std::unexpected(LandError{
         .reason = LandErrorReason::WrongPlanetScope,
     });
@@ -1969,12 +1962,12 @@ land_on_planet_sector(EntityManager& em, Ship& s, std::string_view target_arg,
     });
   }
 
-  const auto& star = *em.peek_star(s.storbits());
+  const auto& star = *em.peek_star(planet_id.star());
   const std::string star_name = star.get_name();
-  const std::string planet_name = star.get_planet_name(s.pnumorbits());
+  const std::string planet_name = star.get_planet_name(planet_id.planet());
 
   std::optional<std::expected<LandShipResult, LandError>> outcome;
-  em.mutate_planet(s.storbits(), s.pnumorbits(), [&](Planet& p) {
+  em.mutate_planet(planet_id, [&](Planet& p) {
     const double gravity = p.gravity();
     const double dist =
         s.coordinates().distance_to(p.absolute_coordinates(star));
@@ -2002,7 +1995,7 @@ land_on_planet_sector(EntityManager& em, Ship& s, std::string_view target_arg,
       return;
     }
 
-    if (!try_deduct_ap(em, player, god, s.storbits(), 1)) {
+    if (!try_deduct_ap(em, player, god, planet_id.star(), 1)) {
       outcome = std::unexpected(LandError{
           .reason = LandErrorReason::InsufficientStarAp,
           .star_name = star_name,
@@ -2017,7 +2010,7 @@ land_on_planet_sector(EntityManager& em, Ship& s, std::string_view target_arg,
     LandShipResult res{
         .mode = LandMode::LandedOnPlanet,
         .ship_display = std::format("{}", s),
-        .star_id = s.storbits(),
+        .star_id = planet_id.star(),
         .star_name = star_name,
         .planet_name = planet_name,
         .planet_gravity = gravity,
@@ -2035,7 +2028,7 @@ land_on_planet_sector(EntityManager& em, Ship& s, std::string_view target_arg,
 
     if (auto [did_crash, roll] = s.roll_landing_crash(fuel); did_crash) {
       sector_count_t numdest = 0;
-      em.mutate_sectormap(s.storbits(), s.pnumorbits(), [&](SectorMap& smap) {
+      em.mutate_sectormap(planet_id, [&](SectorMap& smap) {
         auto result_opt = shoot_ship_to_planet(
             em, s, p, round_rand<weapon_power_t>(s.destruct(), 3),
             target_coords, smap, false, guntype_t::HEAVY);
@@ -2068,7 +2061,7 @@ land_on_planet_sector(EntityManager& em, Ship& s, std::string_view target_arg,
     s.land_on_planet(target_coords);
     em.sync_carrier_descendants(s);
 
-    em.with_sectormap(s.storbits(), s.pnumorbits(), [&](const SectorMap& smap) {
+    em.with_sectormap(planet_id, [&](const SectorMap& smap) {
       const auto& sector = smap.get(target_coords);
       if (sector.is_wasted()) {
         res.sector_status = LandSectorStatus::Wasteland;
@@ -2110,8 +2103,8 @@ land_on_planet_sector(EntityManager& em, Ship& s, std::string_view target_arg,
 
 std::expected<LandShipResult, LandError>
 land_single_ship(EntityManager& em, Ship& s, std::string_view target_arg,
-                 player_t player, governor_t governor, starnum_t snum,
-                 planetnum_t pnum, bool god) {
+                 player_t player, governor_t governor,
+                 std::optional<PlanetId> scope_planet, bool god) {
   if (s.is_overloaded()) {
     return std::unexpected(LandError{
         .reason = LandErrorReason::Overloaded,
@@ -2140,7 +2133,7 @@ land_single_ship(EntityManager& em, Ship& s, std::string_view target_arg,
   if (target_arg.starts_with('#')) {
     return land_friendly_ship(em, s, target_arg, player, governor, god);
   }
-  return land_on_planet_sector(em, s, target_arg, player, snum, pnum, god);
+  return land_on_planet_sector(em, s, target_arg, player, scope_planet, god);
 }
 
 void record_player_presence(Star& star, Planet* planet, player_t player,

@@ -23,7 +23,7 @@ void test_shoot_planet_to_ship_invalid_cases() {
       ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, player_t{2});
   Ship& ship = *ship_ptr;
   ship.set_number(1);
-  ship.enter_planet_orbit(1, 1);
+  ship.enter_planet_orbit(PlanetId{1, 1});
 
   // Test 1: Zero strength -> returns std::nullopt
   auto dam1 = shoot_planet_to_ship(ctx.em, race, ship, 0);
@@ -54,7 +54,7 @@ void test_shoot_planet_to_ship_valid_attack() {
       ShipFactory::create_from_template(ShipType::OTYPE_CANIST, races.newcomer);
   Ship& ship = *ship_ptr;
   ship.set_number(1);
-  ship.enter_planet_orbit(1, 1);
+  ship.enter_planet_orbit(PlanetId{1, 1});
   ship.power_on();
   ship.set_tech(10.0);
   ship.set_size(10);
@@ -82,7 +82,7 @@ void test_shoot_ship_to_planet_invalid_cases() {
   TestContext ctx;
   ctx.with_galaxy();
 
-  Planet planet{1, 1, PlanetType::EARTH, Coordinates{5, 5}};
+  Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{5, 5}};
 
   SectorMap smap(planet);
 
@@ -90,7 +90,7 @@ void test_shoot_ship_to_planet_invalid_cases() {
       ShipFactory::create_from_template(ShipType::STYPE_DESTROYER, player_t{1});
   Ship& ship = *ship_ptr;
   ship.set_number(1);
-  ship.enter_planet_orbit(1, 1);
+  ship.enter_planet_orbit(PlanetId{1, 1});
   ship.power_on();
 
   // Test 1: Zero strength -> returns std::nullopt
@@ -124,7 +124,7 @@ void test_shoot_ship_to_planet_invalid_cases() {
   auto offline_mine =
       ShipFactory::create_from_template(ShipType::STYPE_MINE, player_t{1});
   offline_mine->set_number(2);
-  offline_mine->enter_planet_orbit(1, 1);
+  offline_mine->enter_planet_orbit(PlanetId{1, 1});
   offline_mine->power_off();
   auto res5 =
       shoot_ship_to_planet(ctx.em, *offline_mine, planet, 10, Coordinates{0, 0},
@@ -141,7 +141,7 @@ void test_shoot_ship_to_planet_valid_attack() {
   const auto races = ctx.with_races();
   TestWorldBuilder(ctx).add_race("Vulcans", 100.0, false, player_t{5});
 
-  Planet planet{1, 1, PlanetType::EARTH, Coordinates{10, 10}};
+  Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{10, 10}};
 
   SectorMap smap(planet);
   auto& s = smap.get(Coordinates{1, 1});
@@ -161,7 +161,7 @@ void test_shoot_ship_to_planet_valid_attack() {
       ShipFactory::create_from_template(ShipType::OTYPE_CANIST, races.empire);
   Ship& ship = *ship_ptr;
   ship.set_number(1);
-  ship.enter_planet_orbit(1, 1);
+  ship.enter_planet_orbit(PlanetId{1, 1});
   ship.power_on();
   ship.set_tech(10.0);
   ship.set_size(10);
@@ -189,7 +189,7 @@ void test_shoot_ship_to_planet_cylindrical_seam_symmetry() {
   TestContext ctx;
   const auto races = ctx.with_races();
 
-  Planet planet{1, 1, PlanetType::EARTH, Coordinates{10, 10}};
+  Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{10, 10}};
 
   // Case A: Target at x = 0, sector at seam boundary x = 9 (dx = 1, dy = 0)
   SectorMap smap_a(planet);
@@ -214,7 +214,7 @@ void test_shoot_ship_to_planet_cylindrical_seam_symmetry() {
       ShipFactory::create_from_template(ShipType::OTYPE_CANIST, races.empire);
   Ship& ship = *ship_ptr;
   ship.set_number(1);
-  ship.enter_planet_orbit(1, 1);
+  ship.enter_planet_orbit(PlanetId{1, 1});
   ship.power_on();
   ship.set_tech(10.0);
   ship.set_size(10);
@@ -250,13 +250,13 @@ void test_shoot_ship_to_planet_sub10_and_plated_casualties() {
   TestContext ctx;
   const auto races = ctx.with_races();
 
-  Planet planet{1, 1, PlanetType::EARTH, Coordinates{5, 5}};
+  Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{5, 5}};
 
   auto ship_ptr =
       ShipFactory::create_from_template(ShipType::OTYPE_CANIST, races.empire);
   Ship& ship = *ship_ptr;
   ship.set_number(1);
-  ship.enter_planet_orbit(1, 1);
+  ship.enter_planet_orbit(PlanetId{1, 1});
   ship.power_on();
 
   // 1. Sub-10 fac (strength=9, HEAVY => fac = 0.3 * 9 * 3 = 8.1 > 5.0 * 1):
@@ -401,7 +401,7 @@ void test_zero_body_ship_combat() {
       ShipFactory::create_from_template(ShipType::OTYPE_CANIST, races.newcomer);
   Ship& ship = *ship_ptr;
   ship.set_number(1);
-  ship.enter_planet_orbit(1, 1);
+  ship.enter_planet_orbit(PlanetId{1, 1});
   ship.power_on();
   ship.set_tech(10.0);
   ship.set_size(0);

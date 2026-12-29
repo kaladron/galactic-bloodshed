@@ -57,13 +57,14 @@ resolve_scope_coords(const Place& place, EntityManager& em, GameObj& g) {
       return ship->coordinates();
     }
     case ScopeLevel::LEVEL_PLAN: {
-      const auto& p = *em.peek_planet(place.snum, place.pnum);
-      const auto& star = *em.peek_star(place.snum);
+      const PlanetId planet_id{place.snum, place.pnum};
+      const auto& p = *em.peek_planet(planet_id);
+      const auto& star = *em.peek_star(planet_id.star());
       if (!viewer.can_see_star(star) || !viewer.can_see_planet(p)) {
         g.out << std::format("You have not explored {} yet.\n",
                              !viewer.can_see_star(star)
                                  ? star.get_name()
-                                 : star.get_planet_name(place.pnum));
+                                 : star.get_planet_name(planet_id.planet()));
         return std::nullopt;
       }
       return p.absolute_coordinates(star);

@@ -240,7 +240,7 @@ bool present_orbit_map(CommandArgs args, GameObj& g) {
               g, ScopeLevel::LEVEL_STAR, p,
               star.get_planet_name(p.planet_order()), race, vp, *opts));
           vm.planet_views.push_back(GB::presentation::project_planet_view(
-              g.entity_manager, viewer, where.snum, p.planet_order()));
+              g.entity_manager, viewer, p.id()));
         }
       }
       const bool iq =
@@ -264,16 +264,17 @@ bool present_orbit_map(CommandArgs args, GameObj& g) {
     }
     case ScopeLevel::LEVEL_PLAN: {
       const auto viewer = g.scope_context();
-      const auto& plan_star = *g.entity_manager.peek_star(where.snum);
-      const auto& p = *g.entity_manager.peek_planet(where.snum, where.pnum);
+      const PlanetId planet_id{where.snum, where.pnum};
+      const auto& plan_star = *g.entity_manager.peek_star(planet_id.star());
+      const auto& p = *g.entity_manager.peek_planet(planet_id);
       vm.planets.push_back(build_planet_entry(
-          g, ScopeLevel::LEVEL_PLAN, p, plan_star.get_planet_name(where.pnum),
-          race, vp, *opts));
+          g, ScopeLevel::LEVEL_PLAN, p,
+          plan_star.get_planet_name(planet_id.planet()), race, vp, *opts));
       vm.planet_views.push_back(GB::presentation::project_planet_view(
-          g.entity_manager, viewer, where.snum, where.pnum));
+          g.entity_manager, viewer, planet_id));
 
-      const bool iq = has_planet_sight(g.entity_manager, where.snum, where.pnum,
-                                       g.player(), g.god());
+      const bool iq =
+          has_planet_sight(g.entity_manager, planet_id, g.player(), g.god());
       if (opts->show_ships) {
         for (const Ship& s :
              ShipList::readonly_on_planet(g.entity_manager, p.id())) {

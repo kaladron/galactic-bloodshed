@@ -37,9 +37,9 @@ void populate_base_entities(EntityManager& em, JsonStore& store) {
   }
 
   PlanetRepository planet_repo(store);
-  planet_repo.save(Planet{1, 1});
+  planet_repo.save(Planet{PlanetId{1, 1}});
   for (planetnum_t pn = 1; pn <= 2; pn++) {
-    planet_repo.save(Planet{2, pn});
+    planet_repo.save(Planet{PlanetId{2, pn}});
   }
 
   CommodRepository commod_repo(store);
@@ -423,7 +423,7 @@ void test_sparse_entity_lists() {
   // mid-iteration deletion skipping on both mutable and readonly iterators)
   {
     StarRepository(store).save(Star{1, "Star1"});
-    PlanetRepository(store).save(Planet{1, 1});
+    PlanetRepository(store).save(Planet{PlanetId{1, 1}});
     CommodRepository commods(store);
     commods.save(Commod{1, 1, 1, CommodType::RESOURCE, 50, PlanetTarget{1, 1}});
     commods.save(Commod{6, 4, 1, CommodType::CRYSTAL, 200, PlanetTarget{1, 1}});

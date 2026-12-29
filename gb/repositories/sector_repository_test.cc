@@ -20,14 +20,14 @@ int main() {
   // Create JsonStore and SectorRepository
   JsonStore store(ctx.db);
   PlanetRepository planets(store);
-  planets.save(Planet{5, 1, PlanetType::EARTH, Coordinates{10, 10}});
-  planets.save(Planet{5, 2, PlanetType::EARTH, Coordinates{10, 10}});
-  planets.save(Planet{9, 1, PlanetType::EARTH, Coordinates{4, 4}});
-  planets.save(Planet{10, 3, PlanetType::EARTH, Coordinates{3, 3}});
+  planets.save(Planet{PlanetId{5, 1}, PlanetType::EARTH, Coordinates{10, 10}});
+  planets.save(Planet{PlanetId{5, 2}, PlanetType::EARTH, Coordinates{10, 10}});
+  planets.save(Planet{PlanetId{9, 1}, PlanetType::EARTH, Coordinates{4, 4}});
+  planets.save(Planet{PlanetId{10, 3}, PlanetType::EARTH, Coordinates{3, 3}});
   SectorRepository repo(store);
 
   // Create a test planet to associate sectors with
-  Planet test_planet{5, 1, PlanetType::EARTH, Coordinates{10, 10}};
+  Planet test_planet{PlanetId{5, 1}, PlanetType::EARTH, Coordinates{10, 10}};
 
   // Create a test sector via make_test_sector
   const Sector test_sector = make_test_sector({
@@ -138,7 +138,7 @@ int main() {
 
   // Sectors on different planets don't interfere
   std::println(std::cout, "Different planets...");
-  Planet planet2{5, 2, PlanetType::EARTH, Coordinates{10, 10}};
+  Planet planet2{PlanetId{5, 2}, PlanetType::EARTH, Coordinates{10, 10}};
 
   const Sector sector_p2 = make_test_sector({
       .coords = {5, 7},  // Same coordinates as sector on planet 1
@@ -158,7 +158,7 @@ int main() {
 
   // Save and load SectorMap (bulk operation)
   std::println(std::cout, "Save and load SectorMap (bulk)...");
-  Planet small_planet{10, 3, PlanetType::EARTH, Coordinates{3, 3}};
+  Planet small_planet{PlanetId{10, 3}, PlanetType::EARTH, Coordinates{3, 3}};
 
   // Create a sector map with all sectors initialized
   SectorMap test_map(small_planet);  // true = initialize all sectors
@@ -297,7 +297,7 @@ int main() {
 
   // Test SectorMap dirty tracking and partial save
   std::println(std::cout, "Test SectorMap dirty tracking and partial save...");
-  Planet dp_planet{9, 1, PlanetType::EARTH, Coordinates{4, 4}};
+  Planet dp_planet{PlanetId{9, 1}, PlanetType::EARTH, Coordinates{4, 4}};
 
   // Initialize and save 4x4 (16 sectors) map
   SectorMap dirty_test_map(dp_planet);
@@ -395,7 +395,7 @@ int main() {
         "star_id = ? AND planet_order = ? AND xpos = ? AND ypos = ?",
         {test_planet.star_id(), test_planet.planet_order(), 10, 0}));
 
-    const Planet max_planet{10, 4, PlanetType::GASGIANT,
+    const Planet max_planet{PlanetId{10, 4}, PlanetType::GASGIANT,
                             Coordinates{MAX_X, MAX_Y}};
     test::expect_true(planets.save(max_planet));
     const Sector corner = make_test_sector(

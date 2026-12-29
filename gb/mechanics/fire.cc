@@ -32,16 +32,13 @@ bool is_hostile_planet_defense(EntityManager& entity_manager,
  * @brief Checks to see if there are any planetary defense networks on the
  * planet.
  *
- * @param star_id The star id.
- * @param planet_order The planet order.
+ * @param planet The planet identifier.
  * @param Playernum The player number.
  * @return True if there are planetary defense networks, false otherwise.
  */
-bool has_planet_defense(EntityManager& entity_manager, const starnum_t star_id,
-                        const planetnum_t planet_order,
+bool has_planet_defense(EntityManager& entity_manager, const PlanetId planet,
                         const player_t Playernum) {
-  for (const Ship& s : ShipList::readonly_on_planet(
-           entity_manager, PlanetId{star_id, planet_order})) {
+  for (const Ship& s : ShipList::readonly_on_planet(entity_manager, planet)) {
     if (is_hostile_planet_defense(entity_manager, s, Playernum)) {
       return true;
     }
@@ -281,7 +278,7 @@ execute_ship_attack(EntityManager& em, Ship& from, shipnum_t target_id,
         .shooter_governor = from.governor(),
         .target_owner = to_peek.owner(),
         .target_governor = to_peek.governor(),
-        .star_id = from.storbits(),
+        .star_id = from.orbited_star().value_or(0),
     };
   });
 
@@ -324,8 +321,7 @@ resolve_bombard_coords(EntityManager& em, const Ship& from, const Planet& p,
                        std::optional<std::string_view> coords_arg,
                        player_t player) {
   const auto* from_landed = std::get_if<Landed>(&from.location());
-  if (from_landed == nullptr &&
-      has_planet_defense(em, p.star_id(), p.planet_order(), player)) {
+  if (from_landed == nullptr && has_planet_defense(em, p.id(), player)) {
     return std::unexpected(BombardErrorReason::PlanetaryDefenseNetworksPresent);
   }
   Coordinates target_coords{};
@@ -339,9 +335,7 @@ resolve_bombard_coords(EntityManager& em, const Ship& from, const Planet& p,
       return std::unexpected(BombardErrorReason::IllegalSector);
     }
   } else {
-    target_coords = em.peek_sectormap(from.storbits(), from.pnumorbits())
-                        ->get_random()
-                        .coords();
+    target_coords = em.peek_sectormap(p.id())->get_random().coords();
   }
   if (from_landed != nullptr &&
       !p.is_adjacent(from_landed->sector, target_coords)) {
@@ -357,7 +351,7 @@ void resolve_bombard_retaliation(EntityManager& em, Ship& from, Planet& p,
     return;
   }
   if (!p.is_enslaved()) {
-    const auto* star = em.peek_star(from.storbits());
+    const auto* star = em.peek_star(p.star_id());
     for (player_t i : res.bombard->nuked_players) {
       const auto* alien = em.peek_race(i);
       auto& col = p.ensure_colony(i);
@@ -411,7 +405,7 @@ execute_planet_retaliation_shot(EntityManager& em, Ship& ship, Planet& p,
 }
 
 std::expected<weapon_power_t, DefendError>
-validate_defend_target(EntityManager& em, starnum_t snum, planetnum_t pnum,
+validate_defend_target(EntityManager& em, PlanetId planet_id,
                        shipnum_t toship) {
   const auto to = em.find_ship(toship);
   if (!to) {
@@ -428,7 +422,7 @@ validate_defend_target(EntityManager& em, starnum_t snum, planetnum_t pnum,
     return std::unexpected(
         DefendError{.reason = DefendErrorReason::ShipNotInPlanetOrbit});
   }
-  if (planet->star() != snum || planet->planet() != pnum) {
+  if (*planet != planet_id) {
     return std::unexpected(
         DefendError{.reason = DefendErrorReason::TargetNotOrbitingThisPlanet});
   }
@@ -441,7 +435,7 @@ validate_defend_target(EntityManager& em, starnum_t snum, planetnum_t pnum,
 
 std::expected<std::pair<Coordinates, weapon_power_t>, DefendError>
 validate_defend_sector_and_strength(
-    EntityManager& em, starnum_t snum, planetnum_t pnum, player_t player,
+    EntityManager& em, PlanetId planet_id, player_t player,
     std::string_view sector_arg,
     std::optional<weapon_power_t> requested_strength) {
   auto coords_opt = Coordinates::parse(sector_arg);
@@ -451,7 +445,7 @@ validate_defend_sector_and_strength(
   }
   const Coordinates sector_coords = *coords_opt;
 
-  const auto& p_peek = *em.peek_planet(snum, pnum);
+  const auto& p_peek = *em.peek_planet(planet_id);
   const auto& col = p_peek.colony(player);
   if (!col.has_sectors()) {
     return std::unexpected(
@@ -465,7 +459,7 @@ validate_defend_sector_and_strength(
     return std::unexpected(
         DefendError{.reason = DefendErrorReason::IllegalSector});
   }
-  if (em.peek_sectormap(snum, pnum)->get(sector_coords).get_owner() != player) {
+  if (em.peek_sectormap(planet_id)->get(sector_coords).get_owner() != player) {
     return std::unexpected(
         DefendError{.reason = DefendErrorReason::SectorNotOwned});
   }
@@ -486,8 +480,7 @@ validate_defend_sector_and_strength(
   return std::pair{sector_coords, strength};
 }
 
-void resolve_defend_retaliation(EntityManager& em, starnum_t snum,
-                                planetnum_t pnum, Ship& target_ship, Planet& p,
+void resolve_defend_retaliation(EntityManager& em, Ship& target_ship, Planet& p,
                                 SectorMap& smap, Coordinates sector_coords,
                                 weapon_power_t retal, DefendPlanetResult& res) {
   if (res.planet_shot.damage <= 0) {
@@ -499,7 +492,7 @@ void resolve_defend_retaliation(EntityManager& em, starnum_t snum,
       res.ship_retaliation.push_back(std::move(*ev));
     }
   }
-  for (auto ship_handle : ShipList::on_planet(em, PlanetId{snum, pnum})) {
+  for (auto ship_handle : ShipList::on_planet(em, p.id())) {
     Ship& ship = *ship_handle;
     if (!is_eligible_escort(ship, target_ship.number(), 0)) {
       continue;
@@ -529,7 +522,7 @@ execute_defensive_fire(EntityManager& em, Ship& attacker, Ship& defender) {
       .shooter_governor = defender.governor(),
       .target_owner = attacker.owner(),
       .target_governor = attacker.governor(),
-      .star_id = defender.storbits(),
+      .star_id = defender.orbited_star().value_or(0),
   };
 
   auto [strength, overload] = check_overload(em, defender, 0, initial_strength);
@@ -703,12 +696,10 @@ bombard_single_ship(EntityManager& em, Ship& from,
       deduct_fire_ap(em, from, player, god);
       return;
     }
-    em.mutate_sectormap(
-        from.storbits(), from.pnumorbits(), [&](SectorMap& smap) {
-          res.bombard =
-              shoot_ship_to_planet(em, from, p, effective_strength, *coords,
-                                   smap, false, guntype_t::NONE);
-        });
+    em.mutate_sectormap(*planet_id, [&](SectorMap& smap) {
+      res.bombard = shoot_ship_to_planet(em, from, p, effective_strength,
+                                         *coords, smap, false, guntype_t::NONE);
+    });
     if (!res.bombard) {
       err = BombardErrorReason::IllegalAttack;
       return;
@@ -729,16 +720,15 @@ bombard_single_ship(EntityManager& em, Ship& from,
 }
 
 std::expected<DefendPlanetResult, DefendError>
-defend_planet_against_ship(EntityManager& em, starnum_t snum, planetnum_t pnum,
-                           player_t player, shipnum_t toship,
-                           std::string_view sector_arg,
+defend_planet_against_ship(EntityManager& em, PlanetId planet, player_t player,
+                           shipnum_t toship, std::string_view sector_arg,
                            std::optional<weapon_power_t> requested_strength) {
-  auto retal = validate_defend_target(em, snum, pnum, toship);
+  auto retal = validate_defend_target(em, planet, toship);
   if (!retal) {
     return std::unexpected(retal.error());
   }
   auto sector_and_strength = validate_defend_sector_and_strength(
-      em, snum, pnum, player, sector_arg, requested_strength);
+      em, planet, player, sector_arg, requested_strength);
   if (!sector_and_strength) {
     return std::unexpected(sector_and_strength.error());
   }
@@ -747,8 +737,8 @@ defend_planet_against_ship(EntityManager& em, starnum_t snum, planetnum_t pnum,
   const auto& race = *em.peek_race(player);
   std::optional<DefendPlanetResult> res;
   em.mutate_ship(toship, [&](Ship& target_ship) {
-    em.mutate_planet(snum, pnum, [&](Planet& p) {
-      em.mutate_sectormap(snum, pnum, [&](SectorMap& smap) {
+    em.mutate_planet(planet, [&](Planet& p) {
+      em.mutate_sectormap(planet, [&](SectorMap& smap) {
         auto p2s_opt = shoot_planet_to_ship(em, race, target_ship, strength);
         if (!p2s_opt) {
           return;
@@ -756,13 +746,13 @@ defend_planet_against_ship(EntityManager& em, starnum_t snum, planetnum_t pnum,
         std::ignore = p.ensure_colony(player).try_withdraw(CommodType::DESTRUCT,
                                                            strength);
         res = DefendPlanetResult{
-            .star_id = target_ship.storbits(),
+            .star_id = planet.star(),
             .target_owner = target_ship.owner(),
             .target_governor = target_ship.governor(),
             .planet_shot = std::move(*p2s_opt),
         };
-        resolve_defend_retaliation(em, snum, pnum, target_ship, p, smap,
-                                   sector_coords, *retal, *res);
+        resolve_defend_retaliation(em, target_ship, p, smap, sector_coords,
+                                   *retal, *res);
       });
     });
   });

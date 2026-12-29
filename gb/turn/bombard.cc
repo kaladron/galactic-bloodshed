@@ -12,56 +12,54 @@ module gb.turn;
 
 bool check_orbital_pdn_defense(EntityManager& entity_manager,
                                const Planet& planet, player_t attacker) {
-  return has_planet_defense(entity_manager, planet.star_id(),
-                            planet.planet_order(), attacker);
+  return has_planet_defense(entity_manager, planet.id(), attacker);
 }
 
 std::optional<Coordinates>
 find_bombardment_target(EntityManager& entity_manager, const Ship& ship,
-                        const Race& attacker_race) {
+                        PlanetId planet_id, const Race& attacker_race) {
   std::optional<Coordinates> target;
 
-  entity_manager.with_sectormap(
-      ship.storbits(), ship.pnumorbits(), [&](const SectorMap& smap) {
-        const auto* bers = ship.as<BerserkerShip>();
-        const std::optional<player_t> programmed_target =
-            bers ? bers->target() : std::nullopt;
+  entity_manager.with_sectormap(planet_id, [&](const SectorMap& smap) {
+    const auto* bers = ship.as<BerserkerShip>();
+    const std::optional<player_t> programmed_target =
+        bers ? bers->target() : std::nullopt;
 
-        const auto candidates = smap.shuffle_if([&](const Sector& s) noexcept {
-          return s.is_bombardable_by(ship.owner());
-        });
+    const auto candidates = smap.shuffle_if([&](const Sector& s) noexcept {
+      return s.is_bombardable_by(ship.owner());
+    });
 
-        // 1. Look for a programmed Berserker target first
-        if (programmed_target.has_value()) {
-          for (const Sector& sect : candidates) {
-            if (sect.get_owner() == *programmed_target) {
-              target = sect.coords();
-              return;
-            }
-          }
+    // 1. Look for a programmed Berserker target first
+    if (programmed_target.has_value()) {
+      for (const Sector& sect : candidates) {
+        if (sect.get_owner() == *programmed_target) {
+          target = sect.coords();
+          return;
         }
+      }
+    }
 
-        // 2. Look for an active enemy colony at war with the attacker
-        for (const Sector& sect : candidates) {
-          if (attacker_race.is_at_war_with(sect.get_owner())) {
-            target = sect.coords();
-            return;
-          }
-        }
+    // 2. Look for an active enemy colony at war with the attacker
+    for (const Sector& sect : candidates) {
+      if (attacker_race.is_at_war_with(sect.get_owner())) {
+        target = sect.coords();
+        return;
+      }
+    }
 
-        // 3. If no enemy colonies exist, fall back to any foreign colony
-        if (!candidates.empty()) {
-          target = candidates.front().coords();
-        }
-      });
+    // 3. If no enemy colonies exist, fall back to any foreign colony
+    if (!candidates.empty()) {
+      target = candidates.front().coords();
+    }
+  });
 
   return target;
 }
 
 void dispatch_bombardment_alerts(EntityManager& entity_manager,
                                  const Ship& ship, const Star& star,
-                                 Coordinates target, player_t old_owner,
-                                 int sectors_destroyed,
+                                 PlanetId planet_id, Coordinates target,
+                                 player_t old_owner, int sectors_destroyed,
                                  const BombardResult& result) {
   const GB::presentation::BerserkerBombardNotice notice{
       .ship_number = ship.number(),
@@ -69,7 +67,7 @@ void dispatch_bombardment_alerts(EntityManager& entity_manager,
       .ship_name = ship.name(),
       .attacker = ship.owner(),
       .star_name = star.get_name(),
-      .planet_name = star.get_planet_name(ship.pnumorbits()),
+      .planet_name = star.get_planet_name(planet_id.planet()),
       .target = target,
       .old_owner = old_owner,
       .sectors_destroyed = sectors_destroyed,
@@ -139,7 +137,8 @@ int berserker_bombard(EntityManager& entity_manager, Ship& ship, Planet& planet,
   }
 
   /* look for someone to bombard-check for war */
-  const auto target = find_bombardment_target(entity_manager, ship, r);
+  const auto target =
+      find_bombardment_target(entity_manager, ship, *planet_id, r);
   if (!target.has_value()) {
     /* there were no sectors worth bombing. */
     if (!ship.notified()) {
@@ -151,7 +150,7 @@ int berserker_bombard(EntityManager& entity_manager, Ship& ship, Planet& planet,
                .ship_letter = ship.type_letter(),
                .ship_name = ship.name(),
                .star_name = star.get_name(),
-               .planet_name = star.get_planet_name(ship.pnumorbits())}));
+               .planet_name = star.get_planet_name(planet_id->planet())}));
     }
     return 0;
   }
@@ -174,25 +173,23 @@ int berserker_bombard(EntityManager& entity_manager, Ship& ship, Planet& planet,
 
   // save owner of destroyed sector
   player_t oldown = 0;
-  entity_manager.with_sectormap(
-      ship.storbits(), ship.pnumorbits(),
-      [&](const SectorMap& smap) { oldown = smap.get(*target).get_owner(); });
+  entity_manager.with_sectormap(*planet_id, [&](const SectorMap& smap) {
+    oldown = smap.get(*target).get_owner();
+  });
 
   std::optional<BombardResult> opt_result;
-  entity_manager.mutate_sectormap(
-      ship.storbits(), ship.pnumorbits(), [&](SectorMap& smap) {
-        opt_result =
-            shoot_ship_to_planet(entity_manager, ship, planet, str, *target,
-                                 smap, false, guntype_t::NONE);
-      });
+  entity_manager.mutate_sectormap(*planet_id, [&](SectorMap& smap) {
+    opt_result = shoot_ship_to_planet(entity_manager, ship, planet, str,
+                                      *target, smap, false, guntype_t::NONE);
+  });
   if (!opt_result) return 0;
   ship.consume_destruct(str);
   const auto& result = *opt_result;
   /* (0=dont get smap) */
   const auto numdest = result.sectors_destroyed;
 
-  dispatch_bombardment_alerts(entity_manager, ship, star, *target, oldown,
-                              numdest, result);
+  dispatch_bombardment_alerts(entity_manager, ship, star, *planet_id, *target,
+                              oldown, numdest, result);
 
   return numdest;
 }

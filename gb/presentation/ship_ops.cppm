@@ -93,17 +93,16 @@ public:
   [[nodiscard]] bool has_star_sight(EntityManager& em, player_t player,
                                     starnum_t snum);
   [[nodiscard]] bool has_planet_sight(EntityManager& em, player_t player,
-                                      starnum_t snum, planetnum_t pnum);
+                                      PlanetId planet);
 
 private:
   std::flat_map<std::pair<player_t, starnum_t>, bool,
                 std::less<std::pair<player_t, starnum_t>>,
                 std::vector<std::pair<player_t, starnum_t>>, std::deque<bool>>
       star_cache_;
-  std::flat_map<std::tuple<player_t, starnum_t, planetnum_t>, bool,
-                std::less<std::tuple<player_t, starnum_t, planetnum_t>>,
-                std::vector<std::tuple<player_t, starnum_t, planetnum_t>>,
-                std::deque<bool>>
+  std::flat_map<std::pair<player_t, PlanetId>, bool,
+                std::less<std::pair<player_t, PlanetId>>,
+                std::vector<std::pair<player_t, PlanetId>>, std::deque<bool>>
       planet_cache_;
 };
 

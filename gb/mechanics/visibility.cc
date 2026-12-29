@@ -46,8 +46,7 @@ struct LandedShipGrid {
   }
 };
 
-LandedShipGrid scan_planet_ships_for_map(EntityManager& em, starnum_t snum,
-                                         planetnum_t pnum, const Planet& p,
+LandedShipGrid scan_planet_ships_for_map(EntityManager& em, const Planet& p,
                                          const SectorMap& smap,
                                          const ScopeContext& viewer,
                                          const Race& race) {
@@ -56,7 +55,7 @@ LandedShipGrid scan_planet_ships_for_map(EntityManager& em, starnum_t snum,
     return grid;
   }
   grid.has_visual_iq = viewer.can_see(p.colony(viewer.player).has_sectors());
-  for (const Ship& s : ShipList::readonly_on_planet(em, PlanetId{snum, pnum})) {
+  for (const Ship& s : ShipList::readonly_on_planet(em, p.id())) {
     if (viewer.can_command_ship(s) && s.has_sight()) {
       grid.has_visual_iq = true;
     }
@@ -106,8 +105,7 @@ collect_planet_aliens(const Planet& p, const ScopeContext& viewer,
 
 }  // namespace
 
-PlanetMapViewModel build_planet_map(EntityManager& em, const starnum_t snum,
-                                    const planetnum_t pnum, const Planet& p,
+PlanetMapViewModel build_planet_map(EntityManager& em, const Planet& p,
                                     const player_t playernum,
                                     const governor_t governor, const Race& race,
                                     const bool god) {
@@ -116,9 +114,9 @@ PlanetMapViewModel build_planet_map(EntityManager& em, const starnum_t snum,
       .governor = governor,
       .god = god || race.god(),
   };
-  const auto& smap = *em.peek_sectormap(snum, pnum);
+  const auto& smap = *em.peek_sectormap(p.id());
   const LandedShipGrid grid =
-      scan_planet_ships_for_map(em, snum, pnum, p, smap, viewer, race);
+      scan_planet_ships_for_map(em, p, smap, viewer, race);
 
   std::vector<PlanetMapCell> sectors;
   sectors.reserve(static_cast<std::size_t>(smap.num_sectors()));
@@ -128,7 +126,7 @@ PlanetMapViewModel build_planet_map(EntityManager& em, const starnum_t snum,
                                             grid.has_visual_iq));
   }
 
-  const auto& star = *em.peek_star(snum);
+  const auto& star = *em.peek_star(p.star_id());
   const auto& pinfo = p.colony(playernum);
   const Stockpile stock = pinfo.stockpile();
   const bool aliens_unknown =
@@ -137,7 +135,7 @@ PlanetMapViewModel build_planet_map(EntityManager& em, const starnum_t snum,
       std::lround(p.toxic().complement().as_fraction() * p.maxpopn()));
 
   return PlanetMapViewModel{
-      .planet_name = star.get_planet_name(pnum),
+      .planet_name = star.get_planet_name(p.planet_order()),
       .dimensions = p.dimensions(),
       .sectors = std::move(sectors),
       .planet_type_name = std::string(p.type_name()),
@@ -194,11 +192,10 @@ bool has_system_sight(EntityManager& em, const starnum_t snum,
   return false;
 }
 
-bool has_planet_sight(EntityManager& em, const starnum_t snum,
-                      const planetnum_t pnum, const player_t player,
-                      const bool god) {
+bool has_planet_sight(EntityManager& em, const PlanetId planet,
+                      const player_t player, const bool god) {
   if (god) return true;
-  for (const Ship& s : ShipList::readonly_on_planet(em, PlanetId{snum, pnum})) {
+  for (const Ship& s : ShipList::readonly_on_planet(em, planet)) {
     if (s.owner() == player && s.has_sight()) return true;
   }
   return false;

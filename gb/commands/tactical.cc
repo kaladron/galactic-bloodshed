@@ -71,8 +71,7 @@ public:
     return std::nullopt;
   }
 
-  [[nodiscard]] virtual std::optional<std::pair<starnum_t, planetnum_t>>
-  planet_id() const {
+  [[nodiscard]] virtual std::optional<PlanetId> planet_id() const {
     return std::nullopt;
   }
 
@@ -90,11 +89,12 @@ public:
   [[nodiscard]] virtual bool
   should_report_tactical(const ScopeContext& viewer) const = 0;
 
-  TacticalReportEntry build_report_entry(
-      GameObj& g, TacticalContext& ctx, const Race& race,
-      const std::vector<std::unique_ptr<TacticalItem>>& items,
-      const TacticalParams& params, std::flat_set<shipnum_t>& ship_ids,
-      std::flat_set<std::pair<starnum_t, planetnum_t>>& planet_ids) const;
+  TacticalReportEntry
+  build_report_entry(GameObj& g, TacticalContext& ctx, const Race& race,
+                     const std::vector<std::unique_ptr<TacticalItem>>& items,
+                     const TacticalParams& params,
+                     std::flat_set<shipnum_t>& ship_ids,
+                     std::flat_set<PlanetId>& planet_ids) const;
 };
 
 class ShipTacticalItem : public TacticalItem {
@@ -130,9 +130,8 @@ public:
   PlanetTacticalItem(const Planet* planet, UniverseCoordinates coords)
       : TacticalItem(coords), planet_(planet) {}
 
-  [[nodiscard]] std::optional<std::pair<starnum_t, planetnum_t>>
-  planet_id() const override {
-    return std::pair{planet_->star_id(), planet_->planet_order()};
+  [[nodiscard]] std::optional<PlanetId> planet_id() const override {
+    return planet_->id();
   }
 
   void populate_header(TacticalReportEntry& entry, GameObj& g,
@@ -163,10 +162,10 @@ void add_tactical_ship(std::vector<std::unique_ptr<TacticalItem>>& items,
 
 void plan_get_tactical_items(GameObj& g,
                              std::vector<std::unique_ptr<TacticalItem>>& items,
-                             player_t, starnum_t snum, planetnum_t pnum) {
-  const auto* star = g.entity_manager.peek_star(snum);
+                             player_t, PlanetId planet_id) {
+  const auto* star = g.entity_manager.peek_star(planet_id.star());
 
-  const auto* planet = g.entity_manager.peek_planet(snum, pnum);
+  const auto* planet = g.entity_manager.peek_planet(planet_id);
 
   // Add planet to tactical list
   items.push_back(std::make_unique<PlanetTacticalItem>(
@@ -174,7 +173,7 @@ void plan_get_tactical_items(GameObj& g,
 
   if (g.scope_context().can_see_planet(*planet)) {
     for (const Ship& ship :
-         ShipList::readonly_on_planet(g.entity_manager, PlanetId{snum, pnum})) {
+         ShipList::readonly_on_planet(g.entity_manager, planet_id)) {
       add_tactical_ship(items, &ship);
     }
   }
@@ -193,8 +192,7 @@ void star_get_tactical_items(GameObj& g,
 
     for (const auto& planet :
          PlanetList::readonly(g.entity_manager, snum, *star)) {
-      plan_get_tactical_items(g, items, player_num, snum,
-                              planet.planet_order());
+      plan_get_tactical_items(g, items, player_num, planet.id());
     }
   }
 }
@@ -203,7 +201,7 @@ TacticalReportEntry TacticalItem::build_report_entry(
     GameObj& g, TacticalContext& ctx, const Race& race,
     const std::vector<std::unique_ptr<TacticalItem>>& items,
     const TacticalParams& params, std::flat_set<shipnum_t>& ship_ids,
-    std::flat_set<std::pair<starnum_t, planetnum_t>>& planet_ids) const {
+    std::flat_set<PlanetId>& planet_ids) const {
   TacticalReportEntry entry{};
   populate_header(entry, g, g.player(), params);
   if (auto snum = ship_number(); snum.has_value()) {
@@ -420,7 +418,7 @@ void generate_tactical_reports(
 
   TacticalViewModel vm{};
   std::flat_set<shipnum_t> ship_ids;
-  std::flat_set<std::pair<starnum_t, planetnum_t>> planet_ids;
+  std::flat_set<PlanetId> planet_ids;
 
   const auto viewer = g.scope_context();
   for (const auto& item : items) {
@@ -441,9 +439,9 @@ void generate_tactical_reports(
       vm.ships.push_back(std::move(*sv));
     }
   }
-  for (const auto& [snum, pnum] : planet_ids) {
+  for (const PlanetId planet_id : planet_ids) {
     vm.planets.push_back(GB::presentation::project_planet_view(
-        g.entity_manager, g.scope_context(), snum, pnum));
+        g.entity_manager, g.scope_context(), planet_id));
   }
 
   g.present(vm);
@@ -454,19 +452,17 @@ void collect_ship_area_items(GameObj& g,
                              const Ship& ship) {
   add_tactical_ship(items, &ship);
   if (const auto frame = unberthed_frame(ship.location())) {
-    std::visit(overloaded{
-                   [](const DeepSpace&) {},
-                   [&](const InStar& in_star) {
-                     star_get_tactical_items(g, items, g.player(),
-                                             in_star.star);
-                   },
-                   [&](const OrbitingPlanet& orbiting) {
-                     plan_get_tactical_items(g, items, g.player(),
-                                             orbiting.planet.star(),
-                                             orbiting.planet.planet());
-                   },
-               },
-               *frame);
+    std::visit(
+        overloaded{
+            [](const DeepSpace&) {},
+            [&](const InStar& in_star) {
+              star_get_tactical_items(g, items, g.player(), in_star.star);
+            },
+            [&](const OrbitingPlanet& orbiting) {
+              plan_get_tactical_items(g, items, g.player(), orbiting.planet);
+            },
+        },
+        *frame);
   }
 }
 
@@ -549,7 +545,8 @@ bool collect_scoped_tactical_items(
     case ScopeLevel::LEVEL_UNIV:
       std::unreachable();
     case ScopeLevel::LEVEL_PLAN:
-      plan_get_tactical_items(g, items, g.player(), g.snum(), g.pnum());
+      plan_get_tactical_items(g, items, g.player(),
+                              PlanetId{g.snum(), g.pnum()});
       return true;
     case ScopeLevel::LEVEL_STAR:
       star_get_tactical_items(g, items, g.player(), g.snum());

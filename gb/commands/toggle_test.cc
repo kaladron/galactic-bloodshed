@@ -21,7 +21,7 @@ void test_toggle_database_persistence() {
   GameObj g(ctx.em, registry, self_id, governor_t{1});
   ctx.setup_game_obj(g, self_id, 1);
   const auto& leader = ctx.em.peek_race(self_id)->leader();
-  g.set_scope_planet(leader.homesystem, leader.homeplanetnum);
+  g.set_scope_planet(PlanetId{leader.homesystem, leader.homeplanetnum});
 
   // TEST 1: Display all toggle settings (no argument)
   {

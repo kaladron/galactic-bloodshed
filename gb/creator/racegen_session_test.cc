@@ -496,6 +496,34 @@ void test_standalone_save_and_load_race_spec() {
     test::expect_eq(load_res->mass, 1.25);
     test::expect_eq(load_res->fighters, 11);
     test::expect_eq(load_res->home_planet_type, PlanetType::ICEBALL);
+    test::expect_false(load_res->target_planet.has_value());
+  }
+
+  // Round-trip explicit target_planet and reject zero/omitted PlanetId fields
+  spec.target_planet = PlanetId{starnum_t{3}, planetnum_t{2}};
+  test::expect_true(GB::creator::save_race_spec(spec, tmp_file).has_value(),
+                    "save_race_spec with target_planet must succeed");
+  const auto loaded_target = GB::creator::load_race_spec(tmp_file);
+  test::expect_true(loaded_target.has_value(),
+                    "load_race_spec with target_planet must succeed");
+  test::expect_eq(test::require_value(loaded_target.value().target_planet),
+                  PlanetId{starnum_t{3}, planetnum_t{2}});
+
+  std::ifstream json_in(tmp_file);
+  const std::string valid_json((std::istreambuf_iterator<char>(json_in)),
+                               std::istreambuf_iterator<char>());
+  const std::string_view valid_needle = R"({"star":3,"planet":2})";
+  const auto pos = valid_json.find(valid_needle);
+  test::expect_ne(pos, std::string::npos);
+  for (const std::string_view bad :
+       {R"({"star":0,"planet":2})", R"({"star":3,"planet":0})", R"({})"}) {
+    std::string bad_json = valid_json;
+    bad_json.replace(pos, valid_needle.size(), bad);
+    {
+      std::ofstream json_out(tmp_file);
+      json_out << bad_json;
+    }
+    test::expect_false(GB::creator::load_race_spec(tmp_file).has_value());
   }
 
   // Test error on nonexistent file

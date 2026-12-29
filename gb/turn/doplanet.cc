@@ -288,9 +288,9 @@ bool execute_berserker_bombardment(EntityManager& entity_manager, Ship& ship,
 
   int destroyed = berserker_bombard(entity_manager, ship, planet, race);
   if (destroyed == 0) {
-    const auto& dest_star = *entity_manager.peek_star(ship.storbits());
-    ship.set_planet_destination(ship.storbits(),
-                                dest_star.get_random_planet_index());
+    const auto& dest_star = *entity_manager.peek_star(planet.star_id());
+    ship.set_planet_destination(
+        PlanetId{planet.star_id(), dest_star.get_random_planet_index()});
     return false;
   }
 
@@ -488,11 +488,10 @@ void notify_atmosphere_dissipated(EntityManager& entity_manager,
 
 void process_planet_climate(EntityManager& entity_manager, Planet& planet,
                             const Star& star, TurnStats& stats) {
-  const starnum_t starnum = star.star_id();
-  const planetnum_t planetnum = planet.planet_order();
+  const PlanetId planet_id = planet.id();
   const AtmosphericTickResult atm = planet.tick_atmospheric_effects();
   if (atm.temp_modifier != 0) {
-    stats.add_temp(starnum, planetnum, atm.temp_modifier);
+    stats.add_temp(planet_id, atm.temp_modifier);
   }
   notify_atmosphere_dissipated(entity_manager, star, planet,
                                AtmosphericEffectKind::Dust,
@@ -500,7 +499,7 @@ void process_planet_climate(EntityManager& entity_manager, Planet& planet,
   notify_atmosphere_dissipated(entity_manager, star, planet,
                                AtmosphericEffectKind::Greenhouse,
                                atm.greenhouse_dissipated);
-  planet.update_climate(stats.temp_add(starnum, planetnum));
+  planet.update_climate(stats.temp_add(planet_id));
 }
 
 std::optional<shipnum_t>
@@ -664,8 +663,7 @@ EnslavementResult process_enslavement_and_revolts(EntityManager& entity_manager,
   }
 
   const player_t master = *master_opt;
-  const bool intimidated =
-      stats.is_intimidated(star.star_id(), planet.planet_order());
+  const bool intimidated = stats.is_intimidated(planet.id());
   if (!planet.is_slave_revolt_triggered() || (intimidated && bool_rand())) {
     divert_slave_tribute(entity_manager, planet, stats, master);
     return EnslavementResult{
@@ -794,7 +792,6 @@ void send_planet_turn_telegrams(EntityManager& entity_manager, const Star& star,
                                 const std::optional<Coordinates>& envir_damage,
                                 const TurnStats& stats) {
   const planetnum_t planetnum = planet.planet_order();
-  const starnum_t starnum = star.star_id();
 
   for (const Race& race : RaceList::readonly(entity_manager)) {
     const player_t p = race.player_id();
@@ -810,7 +807,7 @@ void send_planet_turn_telegrams(EntityManager& entity_manager, const Star& star,
               GB::presentation::PlanetTurnAutoreportViewModel{
                   .star_name = star.get_name(),
                   .planet_name = star.get_planet_name(planetnum),
-                  .temp_changed = stats.temp_add(starnum, planetnum) != 0,
+                  .temp_changed = stats.temp_add(planet.id()) != 0,
                   .rest_temp = planet.rtemp(),
                   .current_temp = planet.temp(),
                   .production = prod,
@@ -844,32 +841,29 @@ void doplanet(EntityManager& entity_manager, const Star& star, Planet& planet,
               TurnStats& stats) {
   reset_planet_turn_state(entity_manager, planet, stats);
 
-  entity_manager.mutate_sectormap(
-      star.star_id(), planet.planet_order(), [&](SectorMap& smap) {
-        process_planetary_ships(entity_manager, planet, smap, stats);
-        process_planet_climate(entity_manager, planet, star, stats);
+  entity_manager.mutate_sectormap(planet.id(), [&](SectorMap& smap) {
+    process_planetary_ships(entity_manager, planet, smap, stats);
+    process_planet_climate(entity_manager, planet, star, stats);
 
-        process_planet_production(entity_manager, star, planet, smap, stats);
+    process_planet_production(entity_manager, star, planet, smap, stats);
 
-        planet.sync_demographics(smap);
+    planet.sync_demographics(smap);
 
-        process_island_exploration(entity_manager, star, planet, smap, stats);
+    process_island_exploration(entity_manager, star, planet, smap, stats);
 
-        const auto envir_damage =
-            planet.process_toxic_environmental_damage(smap);
+    const auto envir_damage = planet.process_toxic_environmental_damage(smap);
 
-        send_planet_turn_telegrams(entity_manager, star, planet, envir_damage,
-                                   stats);
+    send_planet_turn_telegrams(entity_manager, star, planet, envir_damage,
+                               stats);
 
-        do_recover(entity_manager, star, planet);
+    do_recover(entity_manager, star, planet);
 
-        process_enslavement_and_revolts(entity_manager, star, planet, smap,
-                                        stats);
+    process_enslavement_and_revolts(entity_manager, star, planet, smap, stats);
 
-        recalculate_census(entity_manager, star, planet, smap, stats);
+    recalculate_census(entity_manager, star, planet, smap, stats);
 
-        process_planet_economy(entity_manager, star, planet, smap, stats);
-      });
+    process_planet_economy(entity_manager, star, planet, smap, stats);
+  });
 }
 
 /**

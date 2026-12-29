@@ -32,7 +32,7 @@ Race createTestRace(player_t playernum = player_t{1}) {
 }
 
 Planet createTestPlanet(Coordinates dimensions = Coordinates{10, 10}) {
-  Planet planet(1, 1, PlanetType::EARTH, dimensions);
+  Planet planet(PlanetId{1, 1}, PlanetType::EARTH, dimensions);
   planet.free_slaves();
   planet.set_toxic(0);
   planet.set_rtemp(50);
@@ -1079,7 +1079,7 @@ void test_execute_berserker_bombardment() {
     ship.land_on_planet({0, 0});
     test::expect_false(execute_berserker_bombardment(em, ship, planet));
     ship.launch_to_orbit();
-    ship.set_planet_destination(1, 1);
+    ship.set_planet_destination(PlanetId{1, 1});
 
     // 2. Successful bombardment decrements VN hits
     test::expect_true(execute_berserker_bombardment(em, ship, planet));
@@ -1115,8 +1115,8 @@ void test_refuel_gasgiant_orbiters() {
   StarRepository stars(store);
   stars.save(star);
 
-  Planet gas_giant(1, 1, PlanetType::GASGIANT, Coordinates{0, 0});
-  Planet earth(1, 2, PlanetType::EARTH, Coordinates{0, 0});
+  Planet gas_giant(PlanetId{1, 1}, PlanetType::GASGIANT, Coordinates{0, 0});
+  Planet earth(PlanetId{1, 2}, PlanetType::EARTH, Coordinates{0, 0});
   PlanetRepository planets(store);
   planets.save(gas_giant);
   planets.save(earth);
@@ -1583,10 +1583,10 @@ void test_process_planet_climate() {
     planet.add_atmospheric_effect(AtmosphericEffectKind::Greenhouse);
 
     TurnStats stats{};
-    stats.set_temp_add(1, 1, 150);
+    stats.set_temp_add(PlanetId{1, 1}, 150);
 
     process_planet_climate(ctx.em, planet, star, stats);
-    test::expect_eq(stats.temp_add(1, 1), 160);
+    test::expect_eq(stats.temp_add(PlanetId{1, 1}), 160);
     test::expect_ge(planet.temp(), 175);
     test::expect_le(planet.temp(), 185);
     test::expect_eq(planet.atmospheric_effects().size(), 1U);
@@ -1595,7 +1595,7 @@ void test_process_planet_climate() {
 
   // 2. Expiring dust & greenhouse effects notify colony owners (not
   // uncolonized races) and retire from Planet::atmospheric_effects
-  Planet p_exp{1, 1, PlanetType::EARTH, Coordinates{10, 10}};
+  Planet p_exp{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{10, 10}};
   p_exp.admin_override_colony_demographics(races.empire, {.numsectsowned = 1});
   p_exp.add_atmospheric_effect(AtmosphericEffectKind::Dust);
   p_exp.add_atmospheric_effect(AtmosphericEffectKind::Greenhouse);
@@ -1605,7 +1605,7 @@ void test_process_planet_climate() {
   TurnStats exp_stats{};
   process_planet_climate(ctx.em, p_exp, star, exp_stats);
   test::expect_true(p_exp.atmospheric_effects().empty());
-  test::expect_eq(exp_stats.temp_add(1, 1), 0);
+  test::expect_eq(exp_stats.temp_add(PlanetId{1, 1}), 0);
 
   const auto empire_tels =
       ctx.em.get_telegrams(races.empire, star.governor(races.empire));
@@ -1625,12 +1625,12 @@ void test_process_planet_climate() {
     doplanet(ctx.em, star, mars, mars_stats);
     test::expect_eq(mars.atmospheric_effects().size(), 1U);
     test::expect_eq(mars.atmospheric_effects()[0].age, 1);
-    test::expect_eq(mars_stats.temp_add(1, 2), -10);
+    test::expect_eq(mars_stats.temp_add(PlanetId{1, 2}), -10);
   });
 }
 
 void test_process_toxic_environmental_damage() {
-  Planet planet(1, 1, PlanetType::EARTH, Coordinates{10, 10});
+  Planet planet(PlanetId{1, 1}, PlanetType::EARTH, Coordinates{10, 10});
 
   SectorMap smap(planet);
   for (int y = 0; y < planet.dimensions().y; ++y) {
@@ -1671,7 +1671,7 @@ void test_process_toxic_environmental_damage() {
 }
 
 void test_process_supernova_sector_devastation() {
-  Planet planet(1, 1, PlanetType::EARTH, Coordinates{10, 10});
+  Planet planet(PlanetId{1, 1}, PlanetType::EARTH, Coordinates{10, 10});
 
   SectorMap smap(planet);
   for (int y = 0; y < planet.dimensions().y; ++y) {
@@ -2401,7 +2401,7 @@ void test_process_enslavement_and_revolts() {
   planet.sync_demographics(smap);
 
   TurnStats stats3{};
-  stats3.set_intimidated(star.star_id(), planet.planet_order(), false);
+  stats3.set_intimidated(planet.id(), false);
 
   auto res3 = process_enslavement_and_revolts(em, star, planet, smap, stats3);
   test::expect_eq(res3.outcome, EnslavementOutcome::SlaveRevolt);
@@ -2434,7 +2434,7 @@ void test_process_enslavement_and_revolts() {
     planet.sync_demographics(smap);
 
     TurnStats trial_stats{};
-    trial_stats.set_intimidated(star.star_id(), planet.planet_order(), true);
+    trial_stats.set_intimidated(planet.id(), true);
     trial_stats.record_production(player_t{2}, Stockpile{.resources = 10});
     const auto before_res = planet.colony(1).commodity(CommodType::RESOURCE);
     const auto out =
@@ -2977,7 +2977,7 @@ void test_send_planet_turn_telegrams() {
   stats.record_production(
       player_t{1},
       Stockpile{.resources = 40, .destruct = 10, .fuel = 20, .crystals = 3});
-  stats.set_temp_add(star.star_id(), planet.planet_order(), 50);
+  stats.set_temp_add(planet.id(), 50);
   stats.tot_captured = 3;
 
   send_planet_turn_telegrams(em, star, planet, Coordinates{1, 1}, stats);
@@ -3088,14 +3088,14 @@ void test_send_planet_turn_telegrams_nova() {
 
 void test_planet_turn_simulation_defaults() {
   TurnStats stats{};
-  test::expect_eq(stats.temp_add(1, 1), 0);
-  test::expect_false(stats.is_intimidated(1, 1));
+  test::expect_eq(stats.temp_add(PlanetId{1, 1}), 0);
+  test::expect_false(stats.is_intimidated(PlanetId{1, 1}));
 
-  stats.set_temp_add(1, 1, -25);
-  stats.set_intimidated(1, 1, true);
+  stats.set_temp_add(PlanetId{1, 1}, -25);
+  stats.set_intimidated(PlanetId{1, 1}, true);
 
-  test::expect_eq(stats.temp_add(1, 1), -25);
-  test::expect_true(stats.is_intimidated(1, 1));
+  test::expect_eq(stats.temp_add(PlanetId{1, 1}), -25);
+  test::expect_true(stats.is_intimidated(PlanetId{1, 1}));
 }
 
 void test_moveplanet_and_ground_mcdc() {

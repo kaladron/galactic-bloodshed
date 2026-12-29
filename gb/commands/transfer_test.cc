@@ -31,7 +31,7 @@ void test_transfer_dead_drop_to_unexplored_race() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, sender_id, governor_t{1});
   ctx.setup_game_obj(g, sender_id, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   ctx.assert_dispatch_success(
       g, std::format("transfer {} r 125", recipient_name), 1);
@@ -78,7 +78,7 @@ int main() {
   ctx.em.create_star(star);
 
   // Create test planet with resources for player 1
-  Planet planet{1, 1, PlanetType::EARTH, Coordinates{10, 10}};
+  Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{10, 10}};
   planet.mark_explored_by(1);
   planet.admin_override_colony_demographics(1, {.numsectsowned = 5});
   planet.ensure_colony(1).deposit_stockpile(
@@ -113,7 +113,7 @@ int main() {
   // 3. Guest rejection
   ctx.em.mutate_race(1, [](Race& r) { r.set_role(RaceRole::Guest); });
   ctx.setup_game_obj(g);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "transfer Receiver r 100");
   test::expect_contains(g.out.str(), "Guest races cannot use this command.");
@@ -122,7 +122,7 @@ int main() {
   // Restore non-guest race
   ctx.em.mutate_race(1, [](Race& r) { r.set_role(RaceRole::Mortal); });
   ctx.setup_game_obj(g);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   std::println(std::cout, "Transfer resources");
   {
@@ -242,11 +242,11 @@ int main() {
     // Subordinate governor without star control and enslaved planet rejected
     ctx.em.mutate_race(1, [](Race& r) { r.appoint_governor(2); });
     ctx.setup_game_obj(g, 1, 2);
-    g.set_scope_planet(1, 1);
+    g.set_scope_planet(PlanetId{1, 1});
     ctx.assert_dispatch_rejected(g, "transfer Receiver r 10");
     test::expect_contains(g.out.str(), "not authorized");
     ctx.setup_game_obj(g, 1, 1);
-    g.set_scope_planet(1, 1);
+    g.set_scope_planet(PlanetId{1, 1});
     ctx.em.mutate_planet(1, 1, [](Planet& p) { p.enslave_to(player_t{2}); });
     ctx.assert_dispatch_rejected(g, "transfer Receiver r 10");
     test::expect_contains(g.out.str(), "enslaved to player 2");
@@ -257,11 +257,11 @@ int main() {
     ctx.em.create_race(race3);
     ctx.em.mutate_star(1, [](Star& s) { s.set_AP(3, 10); });
     ctx.setup_game_obj(g, 3, 1);
-    g.set_scope_planet(1, 1);
+    g.set_scope_planet(PlanetId{1, 1});
     ctx.assert_dispatch_rejected(g, "transfer Receiver r 10");
     test::expect_false(ctx.em.peek_planet(1, 1)->has_colony(3));
     ctx.setup_game_obj(g, 1, 1);
-    g.set_scope_planet(1, 1);
+    g.set_scope_planet(PlanetId{1, 1});
 
     // Should not have changed (command fails with error message)
     ctx.em.clear_cache();

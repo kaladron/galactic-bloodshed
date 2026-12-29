@@ -223,7 +223,7 @@ void test_scrap_landed_sectors_and_spaceborne() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, scrap_player, governor_t{1});
   ctx.setup_game_obj(g, scrap_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. Landed on owned sector (5, 5) with crew, troops, fuel, destruct,
   // crystals
@@ -408,7 +408,7 @@ void test_scrap_toxic_waste_warning() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, scrap_player, governor_t{1});
   ctx.setup_game_obj(g, scrap_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // Create Toxic Waste Canister landed on planet
   auto tox_id = TestShipBuilder(ctx.em, ShipType::OTYPE_TOXWC)
@@ -488,7 +488,7 @@ void test_scrap_query_and_scope_reconciliation() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, scrap_player, governor_t{1});
   ctx.setup_game_obj(g, scrap_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // Starting #1 Shuttle, then build #2 Factory, #3 Terraformer, #4 Waste
   // Canister, and #5 Cruiser
@@ -625,7 +625,7 @@ void test_scrap_query_and_scope_reconciliation() {
   // Unexplored planet -> explored star; unexplored star -> UNIV
   ctx.em.mutate_planet(2, 1,
                        [](Planet& p) { p.clear_explored_by(scrap_player); });
-  g.set_scope_planet(2, 1);
+  g.set_scope_planet(PlanetId{2, 1});
   g.reconcile_scope();
   test::expect_eq(g.level(), ScopeLevel::LEVEL_STAR);
   test::expect_eq(g.snum(), starnum_t{2});

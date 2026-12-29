@@ -79,10 +79,10 @@ export void do_oap(Ship& ship, TurnStats& stats);
 /// stars.
 export void do_mirror(SpaceMirrorShip& ship, EntityManager& entity_manager,
                       TurnStats& stats);
-export void do_meta_infect(player_t who, starnum_t star, planetnum_t pnum,
-                           Planet& p, EntityManager& entity_manager,
+export void do_meta_infect(player_t who, Planet& p,
+                           EntityManager& entity_manager,
                            bool pod_terraform = POD_TERRAFORM);
-export int infect_planet(player_t who, starnum_t star, planetnum_t pnum,
+export int infect_planet(player_t who, PlanetId planet_id,
                          EntityManager& entity_manager);
 export void do_ap(Ship& ship, EntityManager& entity_manager);
 

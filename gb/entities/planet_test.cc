@@ -14,20 +14,20 @@ import std;
 int main() {
   // Test 1: Planet primary-key constructor, validation, and dimensions
   {
-    Planet pk_planet{3, 2, PlanetType::MARS, Coordinates{16, 8}};
+    Planet pk_planet{PlanetId{3, 2}, PlanetType::MARS, Coordinates{16, 8}};
     test::expect_eq(pk_planet.star_id(), starnum_t{3});
     test::expect_eq(pk_planet.planet_order(), planetnum_t{2});
     test::expect_eq(pk_planet.type(), PlanetType::MARS);
     test::expect_eq(pk_planet.dimensions(), Coordinates{16, 8});
 
     test::expect_throws<std::invalid_argument>(
-        []() { (void)Planet{starnum_t{0}, planetnum_t{1}}; });
+        []() { (void)Planet{PlanetId{starnum_t{0}, planetnum_t{1}}}; });
     test::expect_throws<std::invalid_argument>(
-        []() { (void)Planet{starnum_t{1}, planetnum_t{0}}; });
+        []() { (void)Planet{PlanetId{starnum_t{1}, planetnum_t{0}}}; });
     test::expect_throws<std::invalid_argument>(
         []() { (void)PlanetPersistence::from_struct(planet_struct{}); });
 
-    Planet planet{1, 1, PlanetType::EARTH, Coordinates{0, 0}};
+    Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{0, 0}};
     test::expect_eq(planet.star_id(), starnum_t{1});
     test::expect_eq(planet.planet_order(), planetnum_t{1});
     test::expect_eq(planet.dimensions(), Coordinates(0, 0));
@@ -43,7 +43,7 @@ int main() {
 
   // Test 2: Bounds checking with is_valid
   {
-    Planet planet{1, 1, PlanetType::EARTH, Coordinates{0, 0}};
+    Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{0, 0}};
     planet.set_dimensions(Coordinates(10, 8));
 
     test::expect_true(planet.is_valid({0, 0}));
@@ -59,7 +59,7 @@ int main() {
 
   // Test 3: Toroidal coordinate wrapping
   {
-    Planet planet{1, 1, PlanetType::EARTH, Coordinates{0, 0}};
+    Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{0, 0}};
     planet.set_dimensions(Coordinates(10, 8));
 
     // Within bounds: unchanged
@@ -76,13 +76,13 @@ int main() {
     test::expect_eq(planet.wrap({-11, 3}), Coordinates(9, 3));
 
     // Zero width safety check
-    Planet uninit_planet{1, 1, PlanetType::EARTH, Coordinates{0, 0}};
+    Planet uninit_planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{0, 0}};
     test::expect_eq(uninit_planet.wrap({5, 3}), Coordinates(5, 3));
   }
 
   // Test 4: Planet gravity calculation
   {
-    Planet planet{1, 1, PlanetType::EARTH, Coordinates{0, 0}};
+    Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{0, 0}};
     planet.set_dimensions(Coordinates(20, 10));
     const double expected_gravity = 20.0 * 10.0 * GRAV_FACTOR;
     test::expect_true(std::abs(planet.gravity() - expected_gravity) < 1e-6);
@@ -90,7 +90,7 @@ int main() {
 
   // Test 5: Coordinate adjacency on planet surface
   {
-    Planet planet{1, 1, PlanetType::EARTH, Coordinates{0, 0}};
+    Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{0, 0}};
     planet.set_dimensions(Coordinates(10, 8));
 
     // Direct and diagonal neighbors
@@ -268,7 +268,7 @@ int main() {
     }
 
     static_assert([]() consteval {
-      Planet pl{1, 1, PlanetType::EARTH, Coordinates{6, 6}};
+      Planet pl{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{6, 6}};
       if (pl.colony(2).has_route(1) || !pl.colony(2).routes().empty()) {
         return false;
       }
@@ -318,7 +318,7 @@ int main() {
     test::expect_eq(hashed_ids.size(), 3U);
     test::expect_true(hashed_ids.contains(PlanetId{2, 3}));
 
-    Planet route_pl{1, 1, PlanetType::EARTH, Coordinates{6, 6}};
+    Planet route_pl{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{6, 6}};
     test::expect_eq(route_pl.id(), PlanetId{1, 1});
     // Non-inserting no-op clears on uncolonized planet
     route_pl.deactivate_route(2, 1);
@@ -524,7 +524,7 @@ int main() {
 
   // Test 6: Planet compatibility with race conditions
   {
-    Planet planet{1, 1, PlanetType::EARTH, Coordinates{0, 0}};
+    Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{0, 0}};
     for (AtmosphereConditions c : all_atmosphere_conditions) {
       planet.set_condition(c, 50);
     }
@@ -562,7 +562,7 @@ int main() {
 
   // Test 7: Colony defaults and optional tox_thresh behavior
   {
-    Planet planet{1, 1, PlanetType::EARTH, Coordinates{0, 0}};
+    Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{0, 0}};
     auto& info = planet.ensure_colony(player_t{1});
 
     // Verify initial default states
@@ -751,7 +751,7 @@ int main() {
 
   // Test 8: Planet exploration timer and explored flag
   {
-    Planet planet{1, 1, PlanetType::EARTH, Coordinates{0, 0}};
+    Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{0, 0}};
     test::expect_eq(planet.expltimer(), 0U);
     test::expect_false(planet.explored());
 
@@ -764,7 +764,7 @@ int main() {
 
   // Test 10: Planet sparse colony map, non-inserting reads, and bounds checking
   {
-    Planet planet{1, 1, PlanetType::EARTH, Coordinates{0, 0}};
+    Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{0, 0}};
     const Planet& cplanet = planet;
     Race r1{};
     r1.set_player_id(player_t{1});
@@ -803,7 +803,7 @@ int main() {
 
   // Test 11: Planet::update_climate and atmospheric effects lifecycle
   {
-    Planet planet{1, 1, PlanetType::EARTH, Coordinates{0, 0}};
+    Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{0, 0}};
     planet.set_rtemp(75);
 
     planet.update_climate(10);
@@ -879,7 +879,7 @@ int main() {
 
   // Test 12: Enslavement, revolt threshold, and slave liberation
   {
-    Planet planet{1, 1, PlanetType::EARTH, Coordinates{0, 0}};
+    Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{0, 0}};
     test::expect_false(planet.is_enslaved());
     test::expect_false(planet.is_slave_revolt_triggered());
 
@@ -1373,7 +1373,7 @@ int main() {
 
   // Test 20: Planet system_coordinates and absolute_coordinates
   {
-    Planet planet{1, 1, PlanetType::EARTH, Coordinates{10, 10}};
+    Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{10, 10}};
     planet.set_system_coordinates({-120.0, 250.0});
     test::expect_eq(planet.system_coordinates(),
                     SystemCoordinates(-120.0, 250.0));
@@ -1396,7 +1396,7 @@ int main() {
 
   // Test 21: Planet compat_cost_multiplier & is_common_sector parity
   {
-    Planet earth{1, 1, PlanetType::EARTH, Coordinates{10, 10}};
+    Planet earth{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{10, 10}};
     test::expect_true(earth.is_common_sector(SectorType::SEC_SEA));
     test::expect_true(earth.is_common_sector(SectorType::SEC_LAND));
     test::expect_false(earth.is_common_sector(SectorType::SEC_GAS));
@@ -1457,7 +1457,7 @@ int main() {
 
   // Test 22: is_enslaved_to_foreign predicate
   {
-    Planet planet{1, 1, PlanetType::EARTH, Coordinates{10, 10}};
+    Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{10, 10}};
     test::expect_false(planet.is_enslaved());
     test::expect_false(planet.is_enslaved_to_foreign(player_t{1}));
     test::expect_false(planet.is_enslaved_to_foreign(player_t{2}));
@@ -1475,7 +1475,7 @@ int main() {
 
   // Test 23: adjust_sector_population colonization and abandonment
   {
-    Planet planet{1, 1, PlanetType::EARTH, Coordinates{10, 10}};
+    Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{10, 10}};
     Sector sect{};
     sect.set_mobilization(25);
     test::expect_false(sect.is_owned());
@@ -1527,7 +1527,7 @@ int main() {
 
   // Test 24: move_sector_population between friendly and empty sectors
   {
-    Planet planet{1, 1, PlanetType::EARTH, Coordinates{10, 10}};
+    Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{10, 10}};
     Sector from_sect{};
     from_sect.set_mobilization(30);
     Sector to_sect{};
@@ -1565,7 +1565,7 @@ int main() {
 
   // Test 25: sync_demographics full reconciliation from SectorMap
   {
-    Planet planet{1, 1, PlanetType::EARTH, Coordinates{5, 5}};
+    Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{5, 5}};
     SectorMap smap(planet);
 
     // Setup 2 sectors for player 1, 1 sector for player 2
@@ -1611,12 +1611,12 @@ int main() {
   // Test 26: Zero-dimension adjacent_coordinates and non-positive
   // move_sector_population
   {
-    Planet zero_planet{1, 1, PlanetType::EARTH, Coordinates{0, 0}};
+    Planet zero_planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{0, 0}};
     test::expect_true(zero_planet.adjacent_coordinates({2, 2}).empty());
     test::expect_eq(zero_planet.random_adjacent_coordinates({2, 2}),
                     Coordinates(2, 2));
 
-    Planet planet{1, 1, PlanetType::EARTH, Coordinates{5, 5}};
+    Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{5, 5}};
     Sector s1{};
     Sector s2{};
     planet.adjust_sector_population(s1, player_t{1}, 100, 0);
@@ -1707,7 +1707,7 @@ int main() {
                         p.system_coordinates().y != old_py);
 
       // Corrupted zero orbital radius fails fast instead of producing NaN
-      Planet zero_p{1, 1, PlanetType::EARTH, Coordinates{5, 5}};
+      Planet zero_p{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{5, 5}};
       zero_p.set_system_coordinates({0.0, 0.0});
       test::expect_throws<std::domain_error>(
           [&]() { moveplanet(ctx.em, *star0, zero_p); });
@@ -1731,7 +1731,7 @@ int main() {
     static_assert(!std::constructible_from<Temperature, unsigned int>);
     static_assert(Temperature{std::int8_t{-50}}.value() == -50);
 
-    Planet planet{1, 1, PlanetType::ICEBALL, Coordinates{5, 5}};
+    Planet planet{PlanetId{1, 1}, PlanetType::ICEBALL, Coordinates{5, 5}};
     planet.set_rtemp(-200);
     planet.set_temp(-260);
     test::expect_eq(planet.rtemp().value(), -200);
@@ -1799,7 +1799,7 @@ int main() {
     test::expect_false(Race::is_valid_password("has\ttab"));
     test::expect_true(Race::is_valid_password("cleanpass"));
 
-    Planet planet{1, 1, PlanetType::GASGIANT, Coordinates{5, 5}};
+    Planet planet{PlanetId{1, 1}, PlanetType::GASGIANT, Coordinates{5, 5}};
     test::expect_eq(planet.type_symbol(), '~');
     test::expect_eq(planet.type_name(), "Jovian");
 
@@ -1824,8 +1824,8 @@ int main() {
     planet.update_toxicity();
     test::expect_eq(planet.toxic(), 2);
 
-    test::expect_throws<std::invalid_argument>([] { Planet{1, 0}; });
-    Planet zero_y{1, 1, PlanetType::EARTH, {5, 0}};
+    test::expect_throws<std::invalid_argument>([] { Planet{PlanetId{1, 0}}; });
+    Planet zero_y{PlanetId{1, 1}, PlanetType::EARTH, {5, 0}};
     test::expect_true(zero_y.adjacent_coordinates({0, 0}).empty());
 
     Sector sect{};
@@ -1867,7 +1867,7 @@ int main() {
       std::flat_set<player_t> players{2, 4};
       if (!players.contains(2) || players.contains(3)) return false;
 
-      Planet pl{1, 1, PlanetType::EARTH, Coordinates{4, 4}};
+      Planet pl{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{4, 4}};
       if (pl.has_colony(2) || pl.colony(2).commodity(CommodType::RESOURCE) != 0)
         return false;
       if (pl.find_colony(2).has_value() || !pl.colonies().empty()) return false;
@@ -1895,7 +1895,7 @@ int main() {
       return !pl.has_colony(2) && pl.colonies().size() == 1;
     }());
 
-    Planet planet{1, 1, PlanetType::EARTH, Coordinates{5, 5}};
+    Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{5, 5}};
     const Planet& cplanet = planet;
     Race r{};
     r.set_player_id(2);
@@ -1970,7 +1970,7 @@ int main() {
   // Test 30: infect_sector, enlist/demobilize_troops, recalculate_mobilization,
   // reset_turn_state, and admin_override_colony_demographics
   {
-    Planet planet{1, 1, PlanetType::EARTH, Coordinates{5, 5}};
+    Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{5, 5}};
     Sector sect{};
     sect.set_mobilization(30);
 
@@ -2099,7 +2099,7 @@ int main() {
   // Test 31: Validated non-colony mutators (orbit, climate, toxicity,
   // atmosphere, exploration, type, slavery, maxpopn)
   {
-    Planet planet{1, 1, PlanetType::EARTH, Coordinates{10, 10}};
+    Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{10, 10}};
     constexpr double nan = std::numeric_limits<double>::quiet_NaN();
     constexpr double inf = std::numeric_limits<double>::infinity();
 
@@ -2219,7 +2219,7 @@ int main() {
     constexpr double inf = std::numeric_limits<double>::infinity();
 
     // set_dimensions bounds, overflow, and existing route preservation
-    Planet planet{1, 1, PlanetType::EARTH, Coordinates{10, 10}};
+    Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{10, 10}};
     planet.configure_route(player_t{1}, 1,
                            {.active = true,
                             .destination = PlanetTarget{2, 1},
@@ -2310,7 +2310,7 @@ int main() {
     test::expect_eq(PlanetPersistence::from_struct(make_valid()).slaved_to(),
                     player_t{2});
 
-    Planet source{1, 2, PlanetType::MARS, Coordinates{6, 6}};
+    Planet source{PlanetId{1, 2}, PlanetType::MARS, Coordinates{6, 6}};
     source.set_system_coordinates({10.0, -20.0});
     source.enslave_to(player_t{2});
     source.add_atmospheric_effect(AtmosphericEffectKind::Dust);

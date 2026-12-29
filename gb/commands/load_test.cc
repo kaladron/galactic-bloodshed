@@ -59,7 +59,7 @@ void test_load_happy_path() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, trader_player, governor_t{1});
   ctx.setup_game_obj(g, trader_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   std::println(std::cout, "Load fuel from planet to ship");
   {
@@ -160,7 +160,7 @@ void test_load_syntax_and_errors() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, trader_player, governor_t{1});
   ctx.setup_game_obj(g, trader_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. Min args check (< 3 args) and max args check (> 4 args)
   ctx.assert_dispatch_rejected(g, "load");
@@ -192,7 +192,7 @@ void test_load_transporter() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, trader_player, governor_t{1});
   ctx.setup_game_obj(g, trader_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // Target receiver transporter ship 2
   const auto trans2_id = TestShipBuilder(ctx.em, ShipType::OTYPE_TRANSDEV)
@@ -500,7 +500,7 @@ void test_planet_crew_load_and_unload() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, trader_player, governor_t{1});
   ctx.setup_game_obj(g, trader_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. Unload civilians onto empty sector -> sector COLONIZED
   g.out.str("");
@@ -609,7 +609,7 @@ void test_load_from_alien_sector_rejected() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, trader_player, governor_t{1});
   ctx.setup_game_obj(g, trader_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   ctx.assert_dispatch_success(g, std::format("load #{} c 5", assault_id.value));
   test::expect_contains(g.out.str(),
@@ -624,7 +624,7 @@ void test_transporter_edge_cases() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, trader_player, governor_t{1});
   ctx.setup_game_obj(g, trader_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   const auto recv_id = TestShipBuilder(ctx.em, ShipType::OTYPE_TRANSDEV)
                            .owned_by(alien_player, 1)
@@ -696,18 +696,18 @@ void test_transporter_edge_cases() {
   ctx.em.mutate_ship(send_id, [&](Ship& s) {
     auto& trans = static_cast<TransporterShip&>(s);
     const auto wrong_star =
-        execute_transporter_transfer(ctx.em, trans, 2, 1, 1.0, false);
+        execute_transporter_transfer(ctx.em, trans, PlanetId{2, 1}, 1.0, false);
     test::expect_false(wrong_star.has_value());
     test::expect_eq(wrong_star.error(), TransporterError::WrongPlanetScope);
 
     const auto wrong_plan =
-        execute_transporter_transfer(ctx.em, trans, 1, 2, 1.0, false);
+        execute_transporter_transfer(ctx.em, trans, PlanetId{1, 2}, 1.0, false);
     test::expect_false(wrong_plan.has_value());
     test::expect_eq(wrong_plan.error(), TransporterError::WrongPlanetScope);
 
     s.launch_to_orbit(ScopeLevel::LEVEL_PLAN);
     const auto not_landed =
-        execute_transporter_transfer(ctx.em, trans, 1, 1, 1.0, false);
+        execute_transporter_transfer(ctx.em, trans, PlanetId{1, 1}, 1.0, false);
     test::expect_false(not_landed.has_value());
     test::expect_eq(not_landed.error(), TransporterError::OriginNotLanded);
 
@@ -784,7 +784,7 @@ void test_docking_and_validation_edge_cases() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, trader_player, governor_t{1});
   ctx.setup_game_obj(g, trader_player, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 1. Irradiated and inactive ship rejection
   shipnum_t rad_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARGO)
@@ -807,7 +807,7 @@ void test_docking_and_validation_edge_cases() {
   g.out.str("");
   ctx.assert_dispatch_rejected(g, std::format("load #{} r 10", orb_id.value));
   test::expect_contains(g.out.str(), "is not landed or docked");
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 3. Wrong planet scope rejection (attempting to load landed ship from star
   // scope, wrong star, and wrong planet)
@@ -822,24 +822,31 @@ void test_docking_and_validation_edge_cases() {
       g, std::format("load #{} r 10", wrong_plan_id.value));
   test::expect_contains(g.out.str(),
                         "Change scope to the planet this ship is landed on");
-  g.set_scope_planet(1, 1);
+  g.set_scope_ship(wrong_plan_id);
+  test::expect_eq(g.planet_id(), PlanetId{1, 1});
+  g.out.str("");
+  ctx.assert_dispatch_rejected(
+      g, std::format("load #{} r 10", wrong_plan_id.value));
+  test::expect_contains(g.out.str(),
+                        "Change scope to the planet this ship is landed on");
+  g.set_scope_planet(PlanetId{1, 1});
   const Ship& wrong_plan_ship = *ctx.em.peek_ship(wrong_plan_id);
-  const auto landed_ok = validate_ship_docking(
-      ctx.em, wrong_plan_ship, trader_player, ScopeLevel::LEVEL_PLAN, 1, 1);
+  const auto landed_ok = validate_ship_docking(ctx.em, wrong_plan_ship,
+                                               trader_player, PlanetId{1, 1});
   test::expect_true(landed_ok.has_value());
   const auto* landed_target =
       std::get_if<LandedDockingTarget>(&landed_ok->target);
   test::expect_ne(landed_target, nullptr);
   test::expect_eq(landed_target->land_coords, Coordinates(1, 1));
 
-  const auto wrong_star = validate_ship_docking(
-      ctx.em, wrong_plan_ship, trader_player, ScopeLevel::LEVEL_PLAN, 2, 1);
+  const auto wrong_star = validate_ship_docking(ctx.em, wrong_plan_ship,
+                                                trader_player, PlanetId{2, 1});
   test::expect_false(wrong_star.has_value());
   test::expect_eq(wrong_star.error().reason,
                   ShipDockingErrorReason::WrongPlanetScope);
 
-  const auto wrong_plan = validate_ship_docking(
-      ctx.em, wrong_plan_ship, trader_player, ScopeLevel::LEVEL_PLAN, 1, 2);
+  const auto wrong_plan = validate_ship_docking(ctx.em, wrong_plan_ship,
+                                                trader_player, PlanetId{1, 2});
   test::expect_false(wrong_plan.has_value());
   test::expect_eq(wrong_plan.error().reason,
                   ShipDockingErrorReason::WrongPlanetScope);
@@ -1030,17 +1037,15 @@ void test_docking_and_validation_edge_cases() {
     test::expect_throws<std::logic_error>([&] { s.set_star_destination(1); });
   });
   test::expect_eq(ctx.em.peek_ship(carrier_id)->moored_ship_id(), shuttle_id);
-  const auto own_dock =
-      validate_ship_docking(ctx.em, *ctx.em.peek_ship(shuttle_id),
-                            trader_player, ScopeLevel::LEVEL_STAR, 1, 0);
+  const auto own_dock = validate_ship_docking(
+      ctx.em, *ctx.em.peek_ship(shuttle_id), trader_player, std::nullopt);
   test::expect_true(own_dock.has_value());
   const auto* own_target = std::get_if<ShipDockingTarget>(&own_dock->target);
   test::expect_ne(own_target, nullptr);
   test::expect_eq(own_target->host_id, carrier_id);
   test::expect_eq(own_target->foreign_owner, std::nullopt);
-  const auto foreign_dock =
-      validate_ship_docking(ctx.em, *ctx.em.peek_ship(shuttle_id), alien_player,
-                            ScopeLevel::LEVEL_STAR, 1, 0);
+  const auto foreign_dock = validate_ship_docking(
+      ctx.em, *ctx.em.peek_ship(shuttle_id), alien_player, std::nullopt);
   test::expect_true(foreign_dock.has_value());
   const auto* foreign_target =
       std::get_if<ShipDockingTarget>(&foreign_dock->target);
@@ -1085,9 +1090,8 @@ void test_docking_and_validation_edge_cases() {
   // via ShipTarget) is rejected as TargetNotDocked without auto-undocking.
   ctx.em.mutate_ship(carrier_id,
                      [&](Ship& s) { s.set_ship_destination(stray_free); });
-  const auto follow_res =
-      validate_ship_docking(ctx.em, *ctx.em.peek_ship(stray_free),
-                            trader_player, ScopeLevel::LEVEL_STAR, 1, 0);
+  const auto follow_res = validate_ship_docking(
+      ctx.em, *ctx.em.peek_ship(stray_free), trader_player, std::nullopt);
   test::expect_false(follow_res.has_value());
   test::expect_eq(follow_res.error().reason,
                   ShipDockingErrorReason::TargetNotDocked);
@@ -1102,9 +1106,8 @@ void test_docking_and_validation_edge_cases() {
       Moored{.frame = InStar{starnum_t{1}}, .partner = shuttle_id}};
   ctx.em.mutate_ship(shuttle_id,
                      [&](Ship& s) { s.dock_into_carrier(stray_host); });
-  const auto berthed_res =
-      validate_ship_docking(ctx.em, *ctx.em.peek_ship(stray_host),
-                            trader_player, ScopeLevel::LEVEL_STAR, 1, 0);
+  const auto berthed_res = validate_ship_docking(
+      ctx.em, *ctx.em.peek_ship(stray_host), trader_player, std::nullopt);
   test::expect_false(berthed_res.has_value());
   test::expect_eq(berthed_res.error().reason,
                   ShipDockingErrorReason::TargetNotDocked);

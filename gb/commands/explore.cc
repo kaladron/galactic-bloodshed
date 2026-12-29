@@ -79,7 +79,7 @@ bool explore(CommandArgs args, GameObj& g) {
       }
       star_entry.planets.push_back(std::move(row));
       vm.planet_views.push_back(GB::presentation::project_planet_view(
-          g.entity_manager, viewer, star_ref.star_id(), pnum));
+          g.entity_manager, viewer, pl.id()));
     }
 
     vm.stars.push_back(std::move(star_entry));

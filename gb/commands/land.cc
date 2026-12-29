@@ -25,7 +25,7 @@ bool land(CommandArgs args, GameObj& g) {
        ScopedCommandableShips(g, ship_selector, /*require_active=*/true)) {
     auto res =
         land_single_ship(g.entity_manager, *ship_handle, target_arg, g.player(),
-                         g.governor(), g.snum(), g.pnum(), g.god());
+                         g.governor(), g.planet_id(), g.god());
     if (!res) {
       g.out << GB::presentation::format_land_error(res.error());
       continue;

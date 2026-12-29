@@ -103,7 +103,7 @@ int main() {
     test::expect_contains(g.out.str(), "No such type of commodity.");
   }
 
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   std::println(std::cout, "Place initial bid on commodity and list in JSON");
   {
@@ -126,7 +126,7 @@ int main() {
     test::expect_false(g.out.str().contains("Sol /Mars"));
     GameObj god_g(ctx.em, registry, player_t{1}, governor_t{1});
     ctx.setup_game_obj(god_g, 1, 1);
-    god_g.set_scope_planet(1, 1);
+    god_g.set_scope_planet(PlanetId{1, 1});
     ctx.assert_dispatch_success(god_g, "bid");
     test::expect_contains(god_g.out.str(), "Sol /Mars");
 
@@ -303,7 +303,7 @@ int main() {
     ctx.em.mutate_race(buyer, [](Race& r) { r.set_role(RaceRole::Guest); });
     GameObj g2(ctx.em, registry, buyer, governor_t{1});
     ctx.setup_game_obj(g2, buyer, 1);
-    g2.set_scope_planet(1, 1);
+    g2.set_scope_planet(PlanetId{1, 1});
     ctx.assert_dispatch_rejected(g2, "bid 4 500");
     test::expect_contains(g2.out.str(), "Guest races cannot use this command.");
   }

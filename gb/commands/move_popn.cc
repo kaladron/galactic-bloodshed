@@ -24,8 +24,8 @@ bool dispatch_planet_sector_movement(CommandArgs args, GameObj& g,
   }
 
   const auto res = execute_planet_sector_movement(
-      g.entity_manager, g.snum(), g.pnum(), g.player(), g.god(), origin, path,
-      requested_count, what);
+      g.entity_manager, PlanetId{g.snum(), g.pnum()}, g.player(), g.god(),
+      origin, path, requested_count, what);
   if (!res) {
     g.out << GB::presentation::format_move_popn_error(res.error());
     return false;

@@ -74,7 +74,7 @@ bool capture(CommandArgs args, GameObj& g) {
   }
 
   const auto parsed = parse_capture_args(args);
-  auto res = capture_landed_ship(g.entity_manager, g.snum(), g.pnum(),
+  auto res = capture_landed_ship(g.entity_manager, PlanetId{g.snum(), g.pnum()},
                                  *target_shipno, parsed.boarders, parsed.what,
                                  g.player(), g.governor(), g.god());
   if (!res) {

@@ -27,8 +27,9 @@ bool disarm(CommandArgs args, GameObj& g) {
     requested_amount = args.positive<population_t>("troops");
   }
 
-  auto res = disarm_sector_militia(g.entity_manager, g.snum(), g.pnum(),
-                                   *coords_opt, requested_amount, g.player());
+  auto res =
+      disarm_sector_militia(g.entity_manager, PlanetId{g.snum(), g.pnum()},
+                            *coords_opt, requested_amount, g.player());
   if (!res) {
     g.out << GB::presentation::format_militia_error(res.error());
     return false;

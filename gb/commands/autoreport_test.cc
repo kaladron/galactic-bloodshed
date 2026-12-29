@@ -23,7 +23,7 @@ void test_autoreport_dispatch() {
   ctx.setup_game_obj(g, races.empire, 1);
 
   // 1. Happy path: toggle autoreport ON at planet scope without args
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   ctx.assert_dispatch_success(g, "autoreport");
   test::expect_contains(g.out.str(), "has been set");
@@ -108,7 +108,7 @@ void test_autoreport_dispatch() {
   test::expect_eq(ctx.em.peek_planet(2, 1)->colony(races.empire).autorep(), 0);
   // Governor standing in uncontrolled Vega cannot toggle Vega-Prime directly,
   // but CAN target controlled /Sol/Earth explicitly
-  g.set_scope_planet(2, 1);
+  g.set_scope_planet(PlanetId{2, 1});
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "autoreport");
   test::expect_contains(g.out.str(),
@@ -122,7 +122,7 @@ void test_autoreport_dispatch() {
 
   // 9. UiMode::JSON output
   g.set_ui_mode(UiMode::JSON);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   g.out.str("");
   ctx.assert_dispatch_success(g, "autoreport");
   test::expect_contains(g.out.str(), R"("type":"message")");

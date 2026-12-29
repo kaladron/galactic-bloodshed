@@ -668,7 +668,7 @@ void test_canonical_session_message_error_views() {
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, races.empire, governor_t{1});
   ctx.setup_game_obj(g, races.empire, 1);
-  g.set_scope_planet(1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // SessionView intentionally does not satisfy HasModeRenderOverload so
   // commands cannot emit duplicate {"type":"session"} stanzas via g.present().
@@ -802,7 +802,7 @@ void test_canonical_star_planet_sector_projectors() {
   // 2. project_planet_view
   // Unseen planet for mortal (Vega-Prime = star 2, planet 1)
   const auto pv_blind =
-      GB::presentation::project_planet_view(ctx.em, viewer1, 2, 1);
+      GB::presentation::project_planet_view(ctx.em, viewer1, PlanetId{2, 1});
   test::expect_eq(pv_blind.snum, 2);
   test::expect_eq(pv_blind.pnum, 1);
   test::expect_eq(pv_blind.star_name, "Vega");
@@ -826,7 +826,7 @@ void test_canonical_star_planet_sector_projectors() {
       .build();
 
   const auto pv_orbit =
-      GB::presentation::project_planet_view(ctx.em, viewer1, 2, 1);
+      GB::presentation::project_planet_view(ctx.em, viewer1, PlanetId{2, 1});
   test::expect_false(pv_orbit.explored);
   const auto& pv_orbit_env = test::require_value(pv_orbit.environment);
   test::expect_true(pv_orbit_env.aliens_unknown);
@@ -846,7 +846,7 @@ void test_canonical_star_planet_sector_projectors() {
   ctx.em.mutate_race(viewer_id,
                      [](Race& r) { r.set_tech(15.0); });  // >= TECH_EXPLORE
   const auto pv_orbit_high_tech =
-      GB::presentation::project_planet_view(ctx.em, viewer1, 2, 1);
+      GB::presentation::project_planet_view(ctx.em, viewer1, PlanetId{2, 1});
   test::expect_false(
       test::require_value(pv_orbit_high_tech.environment).aliens_unknown);
 
@@ -856,7 +856,7 @@ void test_canonical_star_planet_sector_projectors() {
     p.admin_override_colony_demographics(viewer_id, {.numsectsowned = 1});
   });
   const auto pv_unexp_owned =
-      GB::presentation::project_planet_view(ctx.em, viewer1, 2, 1);
+      GB::presentation::project_planet_view(ctx.em, viewer1, PlanetId{2, 1});
   test::expect_true(pv_unexp_owned.environment.has_value());
   test::expect_true(pv_unexp_owned.colony.has_value());
   ctx.em.mutate_planet(2, 1, [&](Planet& p) {
@@ -873,7 +873,7 @@ void test_canonical_star_planet_sector_projectors() {
     smap.get(Coordinates{0, 0}).set_crystals(5);
   });
   const auto pv_no_crystal =
-      GB::presentation::project_planet_view(ctx.em, viewer1, 1, 1);
+      GB::presentation::project_planet_view(ctx.em, viewer1, PlanetId{1, 1});
   test::expect_false(test::require_value(pv_no_crystal.environment)
                          .crystal_sectors.has_value());
   test::expect_true(pv_no_crystal.colony.has_value());
@@ -912,7 +912,7 @@ void test_canonical_star_planet_sector_projectors() {
   });
 
   const auto pv_full =
-      GB::presentation::project_planet_view(ctx.em, viewer1, 1, 1);
+      GB::presentation::project_planet_view(ctx.em, viewer1, PlanetId{1, 1});
   test::expect_true(pv_full.explored);
   test::expect_true(pv_full.environment.has_value());
   if (pv_full.environment) {
@@ -951,7 +951,7 @@ void test_canonical_star_planet_sector_projectors() {
   // Test neutral alien presence:
   ctx.em.mutate_race(viewer_id, [&](Race& r) { r.make_peace_with(alien_id); });
   const auto pv_neutral =
-      GB::presentation::project_planet_view(ctx.em, viewer1, 1, 1);
+      GB::presentation::project_planet_view(ctx.em, viewer1, PlanetId{1, 1});
   test::expect_false(
       test::require_value(pv_neutral.environment).aliens[0].at_war);
 
@@ -976,7 +976,7 @@ void test_canonical_star_planet_sector_projectors() {
     p.add_atmospheric_effect(AtmosphericEffectKind::Dust);
   });
   const auto pv_atm =
-      GB::presentation::project_planet_view(ctx.em, viewer1, 1, 1);
+      GB::presentation::project_planet_view(ctx.em, viewer1, PlanetId{1, 1});
   if (pv_atm.environment && pv_atm.environment->atmospheric_effects) {
     const auto& atm = *pv_atm.environment->atmospheric_effects;
     test::expect_eq(atm.dust_count, 1);
@@ -993,7 +993,7 @@ void test_canonical_star_planet_sector_projectors() {
   test::expect_false(pv_json_atm.contains(R"("age")"));
 
   const auto pv_unseen_atm =
-      GB::presentation::project_planet_view(ctx.em, viewer1, 3, 1);
+      GB::presentation::project_planet_view(ctx.em, viewer1, PlanetId{3, 1});
   test::expect_false(pv_unseen_atm.environment.has_value());
   test::expect_false(GB::presentation::render_json_planet_view(pv_unseen_atm)
                          .contains("atmospheric_effects"));
@@ -1005,13 +1005,14 @@ void test_canonical_star_planet_sector_projectors() {
 
   // 3. project_sector_grid_view
   // Unseen planet returns std::nullopt (Star 3, Planet 1 for mortal viewer1)
-  const auto grid_mortal_unseen =
-      GB::presentation::project_sector_grid_view(ctx.em, viewer1, 3, 1);
+  const auto grid_mortal_unseen = GB::presentation::project_sector_grid_view(
+      ctx.em, viewer1, PlanetId{3, 1});
   test::expect_false(grid_mortal_unseen.has_value());
 
   // Full grid on Earth (1, 1)
-  const auto& grid_full_val = test::require_value(
-      GB::presentation::project_sector_grid_view(ctx.em, viewer1, 1, 1));
+  const auto& grid_full_val =
+      test::require_value(GB::presentation::project_sector_grid_view(
+          ctx.em, viewer1, PlanetId{1, 1}));
   test::expect_false(grid_full_val.partial);
   test::expect_eq(grid_full_val.snum, 1);
   test::expect_eq(grid_full_val.pnum, 1);
@@ -1046,7 +1047,7 @@ void test_canonical_star_planet_sector_projectors() {
                                           Coordinates{2, 0}};
   const auto& grid_filtered_val =
       test::require_value(GB::presentation::project_sector_grid_view(
-          ctx.em, viewer1, 1, 1, &filter));
+          ctx.em, viewer1, PlanetId{1, 1}, &filter));
   test::expect_true(grid_filtered_val.partial);
   test::expect_eq(grid_filtered_val.sectors.size(), 3);
 
@@ -1114,7 +1115,7 @@ void test_sector_grid_landed_ship_visibility() {
   // (a) & (c) No local sight: enemy landed ship omitted, own blind ship kept
   const auto& grid_no_sight =
       test::require_value(GB::presentation::project_sector_grid_view(
-          ctx.em, mortal, 1, 2, &filter));
+          ctx.em, mortal, PlanetId{1, 2}, &filter));
   test::expect_eq(grid_no_sight.sectors.size(), 1U);
   test::expect_eq(grid_no_sight.sectors[0].ships.size(), 1U);
   test::expect_eq(grid_no_sight.sectors[0].ships[0].id, own_blind_ship);
@@ -1137,8 +1138,9 @@ void test_sector_grid_landed_ship_visibility() {
   test::expect_contains(mortal_delta, own_id_json);
 
   // (d) Deity sees both landed ships without local sight
-  const auto& grid_deity = test::require_value(
-      GB::presentation::project_sector_grid_view(ctx.em, deity, 1, 2, &filter));
+  const auto& grid_deity =
+      test::require_value(GB::presentation::project_sector_grid_view(
+          ctx.em, deity, PlanetId{1, 2}, &filter));
   test::expect_eq(grid_deity.sectors[0].ships.size(), 2U);
   const std::string deity_delta =
       GB::presentation::render_dirty_entities_json(ctx.em, deity, dirty);
@@ -1151,7 +1153,7 @@ void test_sector_grid_landed_ship_visibility() {
       .build();
   const auto& grid_probe_sight =
       test::require_value(GB::presentation::project_sector_grid_view(
-          ctx.em, mortal, 1, 2, &filter));
+          ctx.em, mortal, PlanetId{1, 2}, &filter));
   test::expect_eq(grid_probe_sight.sectors[0].ships.size(), 2U);
 
   // (b2) Local sight via owned sector alone (no ships) also reveals enemy ship
@@ -1164,7 +1166,7 @@ void test_sector_grid_landed_ship_visibility() {
                                    .build();
   const auto& grid_colony_sight =
       test::require_value(GB::presentation::project_sector_grid_view(
-          ctx.em, mortal, 2, 1, &filter));
+          ctx.em, mortal, PlanetId{2, 1}, &filter));
   test::expect_eq(grid_colony_sight.sectors[0].ships.size(), 1U);
   test::expect_eq(grid_colony_sight.sectors[0].ships[0].id, enemy_on_colony);
 }
@@ -1200,8 +1202,8 @@ void test_canonical_ship_view_projectors() {
   test::expect_true(sight.has_star_sight(ctx.em, viewer_id, 1));
   test::expect_true(sight.has_star_sight(ctx.em, viewer_id, 1));
   // Planet sight miss then hit
-  test::expect_true(sight.has_planet_sight(ctx.em, viewer_id, 1, 1));
-  test::expect_true(sight.has_planet_sight(ctx.em, viewer_id, 1, 1));
+  test::expect_true(sight.has_planet_sight(ctx.em, viewer_id, PlanetId{1, 1}));
+  test::expect_true(sight.has_planet_sight(ctx.em, viewer_id, PlanetId{1, 1}));
 
   // 2. project_deleted_ship_view
   const auto deleted_view = GB::presentation::project_deleted_ship_view(99);
@@ -1386,7 +1388,8 @@ void test_canonical_ship_view_projectors() {
   test::expect_false(s1_star_internal.navigation.dest_planet.has_value());
 
   // - LEVEL_PLAN destination
-  ctx.em.mutate_ship(s1_id, [](Ship& s) { s.set_planet_destination(1, 1); });
+  ctx.em.mutate_ship(s1_id,
+                     [](Ship& s) { s.set_planet_destination(PlanetId{1, 1}); });
   const auto s1_proj_plan =
       test::require_value(GB::presentation::project_ship_view(
           ctx.em, viewer1, *ctx.em.peek_ship(s1_id)));

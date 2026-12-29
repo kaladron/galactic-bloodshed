@@ -123,12 +123,17 @@ static void process_ships(TurnState& state) {
   for (auto ship_handle :
        ShipList(state.entity_manager, ShipList::IterationType::AllAlive)) {
     Ship& ship = *ship_handle;
+    const auto star_opt = ship.orbited_star();
     if (const auto report =
             domine(ship, /*detonate=*/false, state.entity_manager)) {
+      if (!star_opt) {
+        throw std::logic_error(
+            "domine reported detonation outside a star system");
+      }
       const std::string notice =
           GB::presentation::render_mine_detonation_notice(*report);
       post(state.entity_manager, notice, NewsType::COMBAT);
-      telegram_star(state.entity_manager, ship.storbits(), ship.owner(),
+      telegram_star(state.entity_manager, *star_opt, ship.owner(),
                     ship.governor(), notice);
       for (const auto& victim : report->ship_victims) {
         post(state.entity_manager,
@@ -141,7 +146,7 @@ static void process_ships(TurnState& state) {
       if (report->planet_strike) {
         const std::string planet_msg =
             GB::presentation::render_mine_planet_strike_telegram(*report);
-        const auto& star = *state.entity_manager.peek_star(ship.storbits());
+        const auto& star = *state.entity_manager.peek_star(*star_opt);
         for (player_t i : report->planet_strike->nuked_players) {
           push_telegram(state.entity_manager, i, star.governor(i), planet_msg);
         }
@@ -223,10 +228,9 @@ void process_market_transactions(EntityManager& entity_manager) {
           o_gov.record_market_profit(bid->amount());
         });
 
-        entity_manager.mutate_planet(
-            dest.star(), dest.planet(), [&](Planet& planet) {
-              planet.deposit_commodity(c_ro.type(), c_ro.amount(), bidder);
-            });
+        entity_manager.mutate_planet(dest, [&](Planet& planet) {
+          planet.deposit_commodity(c_ro.type(), c_ro.amount(), bidder);
+        });
 
         const auto& star = *entity_manager.peek_star(dest.star());
         const GB::presentation::MarketLotSettlementNotice notice{

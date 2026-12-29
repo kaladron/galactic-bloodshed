@@ -74,7 +74,7 @@ void test_entity_manager_composite_keys() {
 
   std::println(std::cout, "Test: EntityManager composite keys (Planet)");
 
-  Planet planet{1, 2};
+  Planet planet{PlanetId{1, 2}};
   planet.admin_override_demographics({.popn = 10000});
   JsonStore store(db);
   StarRepository(store).save(Star{1, "Sol"});
@@ -820,7 +820,7 @@ void test_entity_manager_with_scoped_peeks() {
   test::expect_eq(star_name, "AlphaCentauri");
 
   // 3. with_planet
-  Planet p{1, 1, PlanetType::EARTH, Coordinates{5, 5}};
+  Planet p{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{5, 5}};
   p.admin_override_demographics({.popn = 5000});
   PlanetRepository planets(store);
   planets.save(p);
@@ -1242,18 +1242,18 @@ void test_entity_manager_count_non_asteroid_planets() {
 
   test::expect_eq(em.count_non_asteroid_planets(), 0);
 
-  Planet earth{1, 1, PlanetType::EARTH};
+  Planet earth{PlanetId{1, 1}, PlanetType::EARTH};
   planets.save(earth);
 
   test::expect_eq(em.count_non_asteroid_planets(), 1);
 
-  Planet asteroid{1, 2, PlanetType::ASTEROID};
+  Planet asteroid{PlanetId{1, 2}, PlanetType::ASTEROID};
   planets.save(asteroid);
 
   // Asteroid must not increment the non-asteroid count
   test::expect_eq(em.count_non_asteroid_planets(), 1);
 
-  Planet gas_giant{2, 1, PlanetType::GASGIANT};
+  Planet gas_giant{PlanetId{2, 1}, PlanetType::GASGIANT};
   planets.save(gas_giant);
 
   test::expect_eq(em.count_non_asteroid_planets(), 2);
@@ -1438,7 +1438,7 @@ void test_entity_manager_mutation_tracking() {
   // uncached snapshot capture, duplicate delete_ship, and missing ship ID).
   em.mutate_ship(ship_id, [](Ship& s) {
     s.set_name("MutatedShip3");
-    s.enter_planet_orbit(1, 1);
+    s.enter_planet_orbit(PlanetId{1, 1});
   });
   em.mutate_commod(commod_id, [](Commod& c) {
     c.place_bid(MarketBid{1, 1, 400, PlanetTarget{1, 1}});
@@ -1595,14 +1595,14 @@ void test_entity_manager_create_and_seed_gateways() {
   test::expect_eq(em.peek_star(1)->get_name(), "Sol");
 
   // Mismatched SectorMap fails fast
-  Planet bad_planet{1, 1, PlanetType::EARTH, Coordinates{2, 2}};
-  Planet other_planet{1, 2, PlanetType::MARS, Coordinates{2, 2}};
+  Planet bad_planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{2, 2}};
+  Planet other_planet{PlanetId{1, 2}, PlanetType::MARS, Coordinates{2, 2}};
   SectorMap wrong_smap(other_planet);
   test::expect_throws<std::invalid_argument>(
       [&] { em.create_planet(std::move(bad_planet), std::move(wrong_smap)); });
 
   // Empty name preserves existing Star::pnames slot
-  Planet earth{1, 1, PlanetType::EARTH, Coordinates{2, 2}};
+  Planet earth{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{2, 2}};
   SectorMap earth_smap(earth);
   earth_smap.get(Coordinates{0, 0}).set_coords({0, 0});
   {
@@ -1613,13 +1613,13 @@ void test_entity_manager_create_and_seed_gateways() {
   test::expect_eq(em.peek_sectormap(1, 1)->dimensions(), Coordinates{2, 2});
 
   // Empty name auto-fills unset slot; explicit name overrides
-  Planet mars{1, 2, PlanetType::MARS, Coordinates{2, 2}};
+  Planet mars{PlanetId{1, 2}, PlanetType::MARS, Coordinates{2, 2}};
   SectorMap mars_smap(mars);
   mars_smap.get(Coordinates{0, 0}).set_coords({0, 0});
   em.create_planet(std::move(mars), std::move(mars_smap));
   test::expect_eq(em.peek_star(1)->get_planet_name(planetnum_t{2}), "Planet-2");
 
-  Planet venus{1, 3, PlanetType::DESERT, Coordinates{2, 2}};
+  Planet venus{PlanetId{1, 3}, PlanetType::DESERT, Coordinates{2, 2}};
   SectorMap venus_smap(venus);
   venus_smap.get(Coordinates{0, 0}).set_coords({0, 0});
   em.create_planet(std::move(venus), std::move(venus_smap), "Venus");
@@ -1997,7 +1997,7 @@ void test_entity_manager_planet_id_overloads() {
   test::expect_eq(g.planet_id(), std::nullopt);
   g.set_scope_star(starnum_t{1});
   test::expect_eq(g.planet_id(), std::nullopt);
-  g.set_scope_planet(starnum_t{1}, planetnum_t{1});
+  g.set_scope_planet(PlanetId{starnum_t{1}, planetnum_t{1}});
   test::expect_eq(g.planet_id(), pid);
 
   const shipnum_t star_ship = TestShipBuilder(em, ShipType::STYPE_POD)

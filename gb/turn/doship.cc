@@ -51,9 +51,9 @@ void do_habitat(Ship& ship, EntityManager& entity_manager) {
   entity_manager.propagate_carried_mass_delta(ship, ship.mass() - old_hab_mass);
 }
 
-void do_meta_infect(player_t who, starnum_t star, planetnum_t pnum, Planet& p,
-                    EntityManager& entity_manager, bool pod_terraform) {
-  entity_manager.mutate_sectormap(star, pnum, [&](SectorMap& smap) {
+void do_meta_infect(player_t who, Planet& p, EntityManager& entity_manager,
+                    bool pod_terraform) {
+  entity_manager.mutate_sectormap(p.id(), [&](SectorMap& smap) {
     auto& s = smap.get_random();
 
     if (s.is_owned()) {
@@ -72,7 +72,7 @@ void do_meta_infect(player_t who, starnum_t star, planetnum_t pnum, Planet& p,
     const auto& who_race = *entity_manager.peek_race(who);
 
     // Infection succeeds
-    entity_manager.mutate_star(star, [&](Star& st) {
+    entity_manager.mutate_star(p.star_id(), [&](Star& st) {
       record_player_presence(st, &p, who, st.governor(who));
     });
     p.infect_sector(s, who, who_race.number_sexes(),
@@ -80,11 +80,11 @@ void do_meta_infect(player_t who, starnum_t star, planetnum_t pnum, Planet& p,
   });
 }
 
-int infect_planet(player_t who, starnum_t star, planetnum_t pnum,
+int infect_planet(player_t who, PlanetId planet_id,
                   EntityManager& entity_manager) {
   if (success(SPORE_SUCCESS_RATE)) {
-    entity_manager.mutate_planet(star, pnum, [&](Planet& planet) {
-      do_meta_infect(who, star, pnum, planet, entity_manager);
+    entity_manager.mutate_planet(planet_id, [&](Planet& planet) {
+      do_meta_infect(who, planet, entity_manager);
     });
     return 1;
   }
@@ -107,8 +107,8 @@ void do_pod(SporePodShip& ship, EntityManager& entity_manager) {
 
             auto i = star.get_random_planet_index();
             const std::optional<std::string> colonized =
-                (i > 0 &&
-                 infect_planet(ship.owner(), in_star.star, i, entity_manager))
+                (i > 0 && infect_planet(ship.owner(), PlanetId{in_star.star, i},
+                                        entity_manager))
                     ? std::optional{star.get_planet_name(i)}
                     : std::nullopt;
             push_telegram(
@@ -138,15 +138,6 @@ void do_pod(SporePodShip& ship, EntityManager& entity_manager) {
       *frame);
 }
 
-namespace {
-
-constexpr bool is_in_star_system(const Ship& s) noexcept {
-  const auto frame = unberthed_frame(s.location());
-  return frame && enclosing_star(*frame).has_value();
-}
-
-}  // namespace
-
 bool is_targeting_orbited_planet(const Ship& ship) noexcept {
   const auto frame = unberthed_frame(ship.location());
   const auto planet = frame ? enclosing_planet(*frame) : std::nullopt;
@@ -155,9 +146,11 @@ bool is_targeting_orbited_planet(const Ship& ship) noexcept {
 
 void do_mirror(SpaceMirrorShip& ship, EntityManager& entity_manager,
                TurnStats& stats) {
-  if (!is_in_star_system(ship)) {
+  const auto ship_star_opt = ship.orbited_star();
+  if (!ship_star_opt) {
     return;
   }
+  const starnum_t ship_star = *ship_star_opt;
 
   switch (ship.aimed_level()) {
     case ScopeLevel::LEVEL_SHIP: { /* ship aimed at is a legal ship now */
@@ -167,8 +160,7 @@ void do_mirror(SpaceMirrorShip& ship, EntityManager& entity_manager,
       }
       /* if in the same system */
       entity_manager.mutate_ship(*target_ship_opt, [&](Ship& target) {
-        if (!is_in_star_system(target) ||
-            ship.storbits() != target.storbits()) {
+        if (target.orbited_star() != ship_star_opt) {
           return;
         }
         const auto dmg_res = ship.strike_ship(target);
@@ -193,26 +185,24 @@ void do_mirror(SpaceMirrorShip& ship, EntityManager& entity_manager,
     }
     case ScopeLevel::LEVEL_PLAN: {
       const auto target_planet_opt = ship.aimed_planet();
-      if (ship.aimed_star() != ship.storbits() || !target_planet_opt) {
+      if (ship.aimed_star() != ship_star_opt || !target_planet_opt) {
         break;
       }
-      const planetnum_t target_planet = *target_planet_opt;
-      const auto& star = *entity_manager.peek_star(ship.storbits());
-      const auto& planet =
-          *entity_manager.peek_planet(ship.storbits(), target_planet);
-      stats.add_temp(ship.storbits(), target_planet,
+      const PlanetId target_planet{ship_star, *target_planet_opt};
+      const auto& star = *entity_manager.peek_star(ship_star);
+      const auto& planet = *entity_manager.peek_planet(target_planet);
+      stats.add_temp(target_planet,
                      ship.heat_planet_delta(planet.absolute_coordinates(star)));
       break;
     }
     case ScopeLevel::LEVEL_STAR:
       /* have to be in the same system as the star; otherwise
          it's not too fair.. */
-      if (ship.aimed_star() == ship.storbits() &&
-          entity_manager.peek_star(ship.storbits())->nova_stage() == 0) {
+      if (ship.aimed_star() == ship_star_opt &&
+          entity_manager.peek_star(ship_star)->nova_stage() == 0) {
         if (const int delta = uniform_rand(0, 1); delta > 0) {
-          entity_manager.mutate_star(ship.storbits(), [delta](Star& star) {
-            star.destabilize(delta);
-          });
+          entity_manager.mutate_star(
+              ship_star, [delta](Star& star) { star.destabilize(delta); });
         }
       }
       break;
@@ -238,8 +228,8 @@ constexpr double ap_planet_factor(const Planet& p) {
 
 void do_ap(Ship& ship, EntityManager& entity_manager) {
   /* if landed on planet, change conditions to be like race */
-  if (!std::holds_alternative<Landed>(ship.location()) || !ship.on() ||
-      !ship.popn()) {
+  const auto* landed = std::get_if<Landed>(&ship.location());
+  if (landed == nullptr || !ship.on() || !ship.popn()) {
     return;
   }
   if (!ship.try_consume_fuel(ATMOSPHERE_PROCESSOR_FUEL_USE)) {
@@ -251,11 +241,10 @@ void do_ap(Ship& ship, EntityManager& entity_manager) {
     return;
   }
   const auto& race = *entity_manager.peek_race(ship.owner());
-  entity_manager.mutate_planet(
-      ship.storbits(), ship.pnumorbits(), [&](Planet& p) {
-        p.shift_atmosphere_toward(race.conditions(),
-                                  ap_planet_factor(p) * ship.crew_ratio());
-      });
+  entity_manager.mutate_planet(landed->planet, [&](Planet& p) {
+    p.shift_atmosphere_toward(race.conditions(),
+                              ap_planet_factor(p) * ship.crew_ratio());
+  });
 }
 
 void do_oap(Ship& ship, TurnStats& stats) {
@@ -276,7 +265,7 @@ void do_oap(Ship& ship, TurnStats& stats) {
   if (ship.has_switch() && !ship.on()) {
     return;
   }
-  stats.set_intimidated(orbit_planet->star(), orbit_planet->planet(), true);
+  stats.set_intimidated(*orbit_planet, true);
 }
 
 bool process_ship_supernova(Ship& ship, const Star& star,

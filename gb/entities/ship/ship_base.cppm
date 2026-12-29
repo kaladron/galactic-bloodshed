@@ -722,9 +722,6 @@ public:
     return NoDestination{};
   }
 
-  [[nodiscard]] starnum_t storbits() const noexcept {
-    return orbited_star().value_or(0);
-  }
   /// Returns the directly orbited star, or `std::nullopt` for deep-space and
   /// `Berthed` ships (resolve a berthed ship's enclosing orbit via
   /// `EntityManager::effective_ship_orbit()`).
@@ -743,9 +740,6 @@ public:
         location_);
   }
 
-  [[nodiscard]] planetnum_t pnumorbits() const noexcept {
-    return orbited_planet().value_or(0);
-  }
   /// Returns the directly orbited planet, or `std::nullopt` for non-planetary
   /// and `Berthed` ships (resolve a berthed ship's enclosing orbit via
   /// `EntityManager::effective_ship_orbit()`).
@@ -764,7 +758,10 @@ public:
         location_);
   }
   [[nodiscard]] std::optional<PlanetId> orbited_planet_id() const noexcept {
-    return PlanetId::try_from(storbits(), pnumorbits());
+    if (const auto frame = unberthed_frame(location_)) {
+      return enclosing_planet(*frame);
+    }
+    return std::nullopt;
   }
 
   // Combat
@@ -1219,14 +1216,13 @@ public:
   /// system. Throws `std::logic_error` if `Moored`.
   void enter_planet_orbit(planetnum_t planet) {
     require_not_moored("enter_planet_orbit");
-    enter_planet_orbit(orbited_star().value_or(0), planet);
+    enter_planet_orbit(PlanetId{orbited_star().value_or(0), planet});
   }
 
-  /// Places the ship into orbit around the specified planet in the specified
-  /// star system. Throws `std::logic_error` if `Moored`.
-  void enter_planet_orbit(starnum_t star, planetnum_t planet) {
-    enter_spaceborne(OrbitingPlanet{PlanetId{star, planet}},
-                     "enter_planet_orbit");
+  /// Places the ship into orbit around the specified planet. Throws
+  /// `std::logic_error` if `Moored`.
+  void enter_planet_orbit(PlanetId planet) {
+    enter_spaceborne(OrbitingPlanet{planet}, "enter_planet_orbit");
   }
 
   /// Lands the ship on the specified sector of its currently orbited planet.
@@ -1419,8 +1415,8 @@ public:
 
   /// Sets navigation destination to a planet, clearing any ship destination.
   /// Requires a `Spaceborne` ship.
-  void set_planet_destination(starnum_t star, planetnum_t planet) {
-    set_destination(PlanetDestination{PlanetId{star, planet}});
+  void set_planet_destination(PlanetId planet) {
+    set_destination(PlanetDestination{planet});
   }
 
   /// Sets navigation destination to follow or intercept another ship, disabling

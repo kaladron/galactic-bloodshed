@@ -101,7 +101,7 @@ void test_launch_happy_paths() {
   // without mutating the Spaceborne partner's active destination.
   ship_struct stray_raw =
       ShipPersistence::to_struct(*ShipFactory::create_from_template(
-          ShipType::STYPE_SHUTTLE, pilot_player));
+          ShipType::STYPE_SHUTTLE, Recipient{pilot_player, Race::leader_id}));
   stray_raw.governor = governor_t{1};
   stray_raw.location = Moored{.frame = planet_frame, .partner = partner_id};
   const shipnum_t stray_id =

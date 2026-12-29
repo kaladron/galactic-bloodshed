@@ -12,7 +12,8 @@ import std;
 
 template <bool HasEntityManager>
 void TestShipBuilder<HasEntityManager>::init(ShipType type) {
-  auto ship = ShipFactory::create_from_template(type, 1);
+  auto ship = ShipFactory::create_from_template(
+      type, Recipient{player_t{1}, Race::leader_id});
   ship_ = ShipPersistence::to_struct(*ship);
   ship_.number = 0;
   ship_.on = ship_template(type).has_switch;

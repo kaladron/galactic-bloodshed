@@ -303,7 +303,7 @@ void test_deferred_write_spatial_and_ownership_cache_overlay() {
   test::expect_eq(ctx.em.peek_race(races.newcomer)->gov_ship(),
                   races.newcomer_gov_ship);
   auto local_unnumbered = ShipFactory::create_from_template(
-      ShipType::STYPE_SHUTTLE, races.newcomer);
+      ShipType::STYPE_SHUTTLE, Recipient{races.newcomer, Race::leader_id});
   ctx.em.transfer_ship_ownership(*local_unnumbered,
                                  Recipient{races.nomad, Race::leader_id});
   {

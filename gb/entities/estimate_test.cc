@@ -76,8 +76,8 @@ void test_ship_visibility_helpers() {
                                 .owned_by(foreign, 1)
                                 .in_deep_space()
                                 .build();
-  auto dead_ship =
-      ShipFactory::create_from_template(ShipType::STYPE_CRUISER, foreign);
+  auto dead_ship = ShipFactory::create_from_template(
+      ShipType::STYPE_CRUISER, Recipient{foreign, Race::leader_id});
   dead_ship->mark_destroyed();
 
   test::expect_false(

@@ -37,8 +37,8 @@ void test_mech_attack_people() {
   Sector sect{};
   sect.set_condition(SectorType::SEC_LAND);
 
-  auto ship_ptr =
-      ShipFactory::create_from_template(ShipType::OTYPE_AFV, player_t{1});
+  auto ship_ptr = ShipFactory::create_from_template(
+      ShipType::OTYPE_AFV, Recipient{player_t{1}, Race::leader_id});
   Ship& ship = *ship_ptr;
   ship.set_number(1);
   ship.set_tech(10.0);
@@ -134,8 +134,8 @@ void test_people_attack_mech() {
   Sector sect{};
   sect.set_condition(SectorType::SEC_LAND);
 
-  auto ship_ptr =
-      ShipFactory::create_from_template(ShipType::OTYPE_AFV, defender_id);
+  auto ship_ptr = ShipFactory::create_from_template(
+      ShipType::OTYPE_AFV, Recipient{defender_id, Race::leader_id});
   Ship& ship = *ship_ptr;
   ship.set_tech(10.0);
   ship.set_armor(5);

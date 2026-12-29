@@ -358,9 +358,8 @@ void test_scrap_domain_errors() {
                                  .owned_by(scrap_player, governor_t{1})
                                  .in_star_orbit(1)
                                  .build();
-  auto stray_template =
-      ShipFactory::create_from_template(ShipType::STYPE_FIGHTER, scrap_player);
-  stray_template->set_governor(governor_t{1});
+  auto stray_template = ShipFactory::create_from_template(
+      ShipType::STYPE_FIGHTER, Recipient{scrap_player, Race::leader_id});
   stray_template->admin_override_popn(5);
   ship_struct stray_raw = ShipPersistence::to_struct(*stray_template);
   stray_raw.location =

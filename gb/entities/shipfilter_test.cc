@@ -61,17 +61,18 @@ int main() {
     EntityManager em(db);
 
     // Create test ships
-    auto pod_ptr = ShipFactory::create_from_template(ShipType::STYPE_POD, 1);
+    auto pod_ptr = ShipFactory::create_from_template(
+        ShipType::STYPE_POD, Recipient{player_t{1}, Race::leader_id});
     pod_ptr->set_number(1);
     const Ship& pod = *pod_ptr;
 
-    auto destroyer_ptr =
-        ShipFactory::create_from_template(ShipType::STYPE_DESTROYER, 1);
+    auto destroyer_ptr = ShipFactory::create_from_template(
+        ShipType::STYPE_DESTROYER, Recipient{player_t{1}, Race::leader_id});
     destroyer_ptr->set_number(2);
     const Ship& destroyer = *destroyer_ptr;
 
-    auto fighter_ptr =
-        ShipFactory::create_from_template(ShipType::STYPE_FIGHTER, 1);
+    auto fighter_ptr = ShipFactory::create_from_template(
+        ShipType::STYPE_FIGHTER, Recipient{player_t{1}, Race::leader_id});
     fighter_ptr->set_number(3);
     const Ship& fighter = *fighter_ptr;
 

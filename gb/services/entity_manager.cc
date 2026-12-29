@@ -436,8 +436,9 @@ EntityHandle<Ship> EntityManager::create_ship(std::unique_ptr<Ship> ship) {
   return get_ship(num);
 }
 
-EntityHandle<Ship> EntityManager::create_ship(ShipType type, player_t owner) {
-  return create_ship(ShipFactory::create_from_template(type, owner));
+EntityHandle<Ship> EntityManager::create_ship(ShipType type,
+                                              Recipient commander) {
+  return create_ship(ShipFactory::create_from_template(type, commander));
 }
 
 EntityHandle<Ship> EntityManager::create_autonomous_ship(ShipType type) {

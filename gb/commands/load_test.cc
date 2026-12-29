@@ -1064,8 +1064,8 @@ void test_docking_and_validation_edge_cases() {
 
   const auto make_stray_moored = [&](const ShipType type,
                                      const shipnum_t partner_id) {
-    auto tmpl = ShipFactory::create_from_template(type, trader_player);
-    tmpl->set_governor(governor_t{1});
+    auto tmpl = ShipFactory::create_from_template(
+        type, Recipient{trader_player, Race::leader_id});
     ship_struct raw = ShipPersistence::to_struct(*tmpl);
     raw.location = Moored{.frame = InStar{starnum_t{1}}, .partner = partner_id};
     return ctx.em.create_ship(ShipPersistence::from_struct(std::move(raw)))

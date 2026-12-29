@@ -299,8 +299,8 @@ void test_rst_filters_scopes_and_json() {
                                   .with_build_type(ShipType::STYPE_CARRIER)
                                   .with_on(true)
                                   .build();
-  const auto carrier_ref =
-      ShipFactory::create_from_template(ShipType::STYPE_CARRIER, 1);
+  const auto carrier_ref = ShipFactory::create_from_template(
+      ShipType::STYPE_CARRIER, Recipient{player_t{1}, Race::leader_id});
   g.out.str("");
   ctx.assert_dispatch_success(g, std::format("stock #{}", carrier_fac_id));
   test::expect_contains(g.out.str(), "0:0");

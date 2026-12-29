@@ -129,21 +129,24 @@ int main() {
   // Fail - quarry already exists at location (3rd ship in list)
   {
     // Create first ship - a probe at different location
-    auto probe1 = ShipFactory::create_from_template(ShipType::OTYPE_PROBE, 1);
+    auto probe1 = ShipFactory::create_from_template(
+        ShipType::OTYPE_PROBE, Recipient{player_t{1}, Race::leader_id});
     probe1->set_number(100);
     probe1->enter_planet_orbit(
         PlanetId{planet.star_id(), planet.planet_order()});
     probe1->set_land_coords({1, 1});
 
     // Create second ship - another probe at different location
-    auto probe2 = ShipFactory::create_from_template(ShipType::OTYPE_PROBE, 1);
+    auto probe2 = ShipFactory::create_from_template(
+        ShipType::OTYPE_PROBE, Recipient{player_t{1}, Race::leader_id});
     probe2->set_number(101);
     probe2->enter_planet_orbit(
         PlanetId{planet.star_id(), planet.planet_order()});
     probe2->set_land_coords({2, 2});
 
     // Create third ship - a quarry at coordinates (3, 3)
-    auto quarry = ShipFactory::create_from_template(ShipType::OTYPE_QUARRY, 1);
+    auto quarry = ShipFactory::create_from_template(
+        ShipType::OTYPE_QUARRY, Recipient{player_t{1}, Race::leader_id});
     quarry->set_number(102);
     quarry->enter_planet_orbit(
         PlanetId{planet.star_id(), planet.planet_order()});
@@ -181,8 +184,8 @@ int main() {
   // Success - destroyed quarry at location doesn't block
   {
     // Create and then destroy a quarry at (7, 7)
-    auto dead_quarry =
-        ShipFactory::create_from_template(ShipType::OTYPE_QUARRY, 1);
+    auto dead_quarry = ShipFactory::create_from_template(
+        ShipType::OTYPE_QUARRY, Recipient{player_t{1}, Race::leader_id});
     dead_quarry->set_number(2);
     dead_quarry->enter_planet_orbit(
         PlanetId{planet.star_id(), planet.planet_order()});
@@ -560,8 +563,8 @@ int main() {
 
     shuttle->admin_override_popn(10);
     shuttle->set_number(shipnum_t{10});
-    auto moor_partner =
-        ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, 1);
+    auto moor_partner = ShipFactory::create_from_template(
+        ShipType::STYPE_SHUTTLE, Recipient{player_t{1}, Race::leader_id});
     moor_partner->set_number(shipnum_t{99});
     shuttle->moor_together(*moor_partner);
     auto docked_res = build_at_ship(mortal, 1, false, *shuttle);

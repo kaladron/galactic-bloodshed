@@ -266,7 +266,8 @@ shipnum_t construct_replicated_vn(EntityManager& em, AutonomousShip& parent,
   const auto& tmpl = ship_template(ShipType::OTYPE_VN);
   parent.consume_resource(tmpl.build_cost);
 
-  auto ship_handle = em.create_ship(ShipType::OTYPE_VN, 1);
+  auto ship_handle = em.create_ship(ShipType::OTYPE_VN,
+                                    Recipient{player_t{1}, Race::leader_id});
   Ship& s2 = *ship_handle;
   s2.as<VonNeumannShip>()->initialize_replicated_from(parent, planet.id());
 
@@ -290,7 +291,8 @@ shipnum_t construct_replicated_berserker(EntityManager& em,
   const auto& tmpl = ship_template(ShipType::OTYPE_BERS);
   parent.consume_resource(tmpl.build_cost);
 
-  auto ship_handle = em.create_ship(ShipType::OTYPE_BERS, 1);
+  auto ship_handle = em.create_ship(ShipType::OTYPE_BERS,
+                                    Recipient{player_t{1}, Race::leader_id});
   Ship& s2 = *ship_handle;
   s2.as<BerserkerShip>()->initialize_replicated_from(parent, planet.id(),
                                                      stats.VN_brain.most_mad);

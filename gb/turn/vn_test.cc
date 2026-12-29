@@ -301,7 +301,8 @@ int main() {
 
     // Uncustomized template VN (max_resource = 20) accumulates mined resources
     // past the 20-unit manual cargo limit up to replication threshold
-    auto tmpl_vn = ShipFactory::create_from_template(ShipType::OTYPE_VN, 1);
+    auto tmpl_vn = ShipFactory::create_from_template(
+        ShipType::OTYPE_VN, Recipient{player_t{1}, Race::leader_id});
     sector.set_resource(300);
     test::expect_eq(tmpl_vn->as<VonNeumannShip>()->mine_sector(sector), 150);
     test::expect_eq(tmpl_vn->resource(), 150);
@@ -365,8 +366,8 @@ int main() {
       p.ensure_colony(2).deposit(CommodType::RESOURCE, 1000);
     });
 
-    auto vn_ship =
-        ShipFactory::create_from_template(ShipType::OTYPE_VN, player_t{1});
+    auto vn_ship = ShipFactory::create_from_template(
+        ShipType::OTYPE_VN, Recipient{player_t{1}, Race::leader_id});
     vn_ship->enter_planet_orbit(PlanetId{1, 1});
     auto* vn = vn_ship->as<VonNeumannShip>();
     test::expect_true(vn != nullptr);
@@ -970,8 +971,8 @@ int main() {
 
     // 5. Newly replicated (busy = false, underfueled) VN offspring mines fuel
     // to full capacity, launches on do_VN, and picks a star destination
-    auto offspring_vn =
-        ShipFactory::create_from_template(ShipType::OTYPE_VN, player_t{1});
+    auto offspring_vn = ShipFactory::create_from_template(
+        ShipType::OTYPE_VN, Recipient{player_t{1}, Race::leader_id});
     offspring_vn->place_on_planet(PlanetId{1, 1}, Coordinates{1, 1});
     offspring_vn->as<VonNeumannShip>()->set_busy(false);
     offspring_vn->add_fuel(25.0);
@@ -988,8 +989,8 @@ int main() {
 
     // 6. Landed rearming Berserker mines until full fuel + destruct, then
     // clears busy so it can launch
-    auto rearm_bers =
-        ShipFactory::create_from_template(ShipType::OTYPE_BERS, player_t{1});
+    auto rearm_bers = ShipFactory::create_from_template(
+        ShipType::OTYPE_BERS, Recipient{player_t{1}, Race::leader_id});
     rearm_bers->place_on_planet(PlanetId{1, 1}, Coordinates{3, 3});
     rearm_bers->as<BerserkerShip>()->set_busy(true);
     rearm_bers->add_fuel(950.0);

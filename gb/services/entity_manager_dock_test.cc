@@ -324,8 +324,9 @@ void test_moor_and_unmoor_ships() {
 
   // Unmooring a synthetic non-reciprocal Moored row fails fast without
   // mutating a Spaceborne (ShipTarget) or Berthed partner.
-  ship_struct stray_raw = ShipPersistence::to_struct(
-      *ShipFactory::create_from_template(ShipType::STYPE_CARRIER, player_t{1}));
+  ship_struct stray_raw =
+      ShipPersistence::to_struct(*ShipFactory::create_from_template(
+          ShipType::STYPE_CARRIER, Recipient{player_t{1}, Race::leader_id}));
   stray_raw.location = Moored{.frame = InStar{starnum_t{1}}, .partner = s2_id};
   const shipnum_t stray_id =
       em.create_ship(ShipPersistence::from_struct(std::move(stray_raw)))

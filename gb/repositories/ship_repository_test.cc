@@ -715,8 +715,8 @@ int main() {
       "\nTest 11: ShipFactory::create_from_template canonical construction...");
   {
     // 1. Standard cargo ship
-    auto cargo =
-        ShipFactory::create_from_template(ShipType::STYPE_CARGO, player_t{2});
+    auto cargo = ShipFactory::create_from_template(
+        ShipType::STYPE_CARGO, Recipient{player_t{2}, Race::leader_id});
     test::expect_true(cargo != nullptr);
     test::expect_eq(cargo->owner(), player_t{2});
     test::expect_eq(cargo->type(), ShipType::STYPE_CARGO);
@@ -732,8 +732,8 @@ int main() {
     test::expect_true(cargo->build_cost() > 0);
 
     // 2. Combat ship with primary and secondary batteries
-    auto battle =
-        ShipFactory::create_from_template(ShipType::STYPE_BATTLE, player_t{1});
+    auto battle = ShipFactory::create_from_template(
+        ShipType::STYPE_BATTLE, Recipient{player_t{1}, Race::leader_id});
     test::expect_true(battle != nullptr);
     test::expect_eq(battle->type(), ShipType::STYPE_BATTLE);
     test::expect_eq(battle->armor(), 7);
@@ -749,8 +749,8 @@ int main() {
                     ship_template(ShipType::STYPE_BATTLE).base_tech);
 
     // 3. Autonomous VN ship with progenitor
-    auto vn =
-        ShipFactory::create_from_template(ShipType::OTYPE_VN, player_t{3});
+    auto vn = ShipFactory::create_from_template(
+        ShipType::OTYPE_VN, Recipient{player_t{3}, Race::leader_id});
     test::expect_true(vn != nullptr);
     auto* vn_ptr = vn->as<VonNeumannShip>();
     test::expect_true(vn_ptr != nullptr);
@@ -758,8 +758,8 @@ int main() {
     test::expect_eq(vn_ptr->progenitor(), player_t{3});
 
     // 4. Toxic waste specialty ship
-    auto tox =
-        ShipFactory::create_from_template(ShipType::OTYPE_TOXWC, player_t{1});
+    auto tox = ShipFactory::create_from_template(
+        ShipType::OTYPE_TOXWC, Recipient{player_t{1}, Race::leader_id});
     test::expect_true(tox != nullptr);
     test::expect_true(tox->as<ToxicWasteShip>() != nullptr);
     test::expect_eq(tox->speed(),
@@ -982,8 +982,8 @@ int main() {
                     R"("build_type":99)");
       test::expect_true(store.store("tbl_ship", 51, *valid_json));
 
-      auto unnumbered =
-          ShipFactory::create_from_template(ShipType::STYPE_POD, 1);
+      auto unnumbered = ShipFactory::create_from_template(
+          ShipType::STYPE_POD, Recipient{player_t{1}, Race::leader_id});
       test::expect_throws<std::logic_error>(
           [&]() { (void)repo.save(*unnumbered); });
 

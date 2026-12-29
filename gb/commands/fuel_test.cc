@@ -256,8 +256,8 @@ void test_fuel_matrix() {
   // speed overrides, even when earlier ships were scrapped (id > num_ships()).
   shipnum_t probe_id = 0;
   {
-    auto probe = ctx.em.create_ship(ShipType::OTYPE_PROBE, pilot_player);
-    probe->set_governor(1);
+    auto probe = ctx.em.create_ship(ShipType::OTYPE_PROBE,
+                                    Recipient{pilot_player, Race::leader_id});
     probe->enter_star_orbit(1);
     const auto star_coords = ctx.em.peek_star(1)->coordinates();
     probe->set_coordinates(star_coords + SystemCoordinates{514.11, 0.0});

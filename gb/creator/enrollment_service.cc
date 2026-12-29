@@ -260,8 +260,8 @@ EnrollmentService::enroll_player(const RaceEnrollmentSpec& spec) {
   // construction lifecycle, overriding initial damage to 0 and tech to 100.
   shipnum_t shipno{0};
   {
-    auto ship_handle =
-        entity_manager_.create_ship(ShipType::OTYPE_GOV, playernum);
+    auto ship_handle = entity_manager_.create_ship(
+        ShipType::OTYPE_GOV, Recipient{playernum, Race::leader_id});
     Ship& ss = *ship_handle;
     ss.initialize_constructed_state(race, Race::leader_id, 0.0,
                                     ss.max_crew_capacity());

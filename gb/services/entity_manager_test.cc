@@ -730,29 +730,47 @@ void test_entity_manager_create_ship() {
   test::expect_eq(peek->fuel(), 100.0);
 
   // Test create_ship from template
+  []<typename EM = EntityManager> {
+    static_assert(!requires(EM& e) { e.create_ship(ShipType::STYPE_CARGO); });
+    static_assert(!requires(EM& e) {
+      e.create_ship(ShipType::STYPE_CARGO, player_t{2});
+    });
+  }();
+  test::expect_throws<std::invalid_argument>([&] {
+    (void)em.create_ship(ShipType::STYPE_CARGO,
+                         Recipient{player_t{0}, governor_t{1}});
+  });
+  test::expect_throws<std::invalid_argument>([&] {
+    (void)em.create_ship(ShipType::STYPE_CARGO,
+                         Recipient{player_t{2}, governor_t{0}});
+  });
   shipnum_t cargo_num;
   {
-    auto cargo_handle = em.create_ship(ShipType::STYPE_CARGO, player_t{2});
+    auto cargo_handle = em.create_ship(ShipType::STYPE_CARGO,
+                                       Recipient{player_t{2}, governor_t{3}});
     test::expect_ne(cargo_handle.get(), nullptr);
     cargo_num = cargo_handle->number();
     test::expect_gt(cargo_num, new_ship_num);
     test::expect_eq(cargo_handle->owner(), 2);
+    test::expect_eq(cargo_handle->governor(), governor_t{3});
     test::expect_eq(cargo_handle->name(), "Cargo Ship");
     test::expect_eq(cargo_handle->max_resource(), 1000);
     test::expect_true(cargo_handle->alive());
   }
 
+  em.clear_cache();
   const auto* peek_cargo = em.peek_ship(cargo_num);
   test::expect_ne(peek_cargo, nullptr);
   test::expect_eq(peek_cargo->owner(), 2);
+  test::expect_eq(peek_cargo->governor(), governor_t{3});
   test::expect_eq(peek_cargo->type(), ShipType::STYPE_CARGO);
   test::expect_eq(peek_cargo->max_resource(), 1000);
 
   // Test create_ship from std::unique_ptr<Ship>
   shipnum_t battle_num;
   {
-    auto ship_ptr =
-        ShipFactory::create_from_template(ShipType::STYPE_BATTLE, player_t{3});
+    auto ship_ptr = ShipFactory::create_from_template(
+        ShipType::STYPE_BATTLE, Recipient{player_t{3}, Race::leader_id});
     auto battle_handle = em.create_ship(std::move(ship_ptr));
     test::expect_ne(battle_handle.get(), nullptr);
     battle_num = battle_handle->number();
@@ -773,8 +791,8 @@ void test_entity_manager_create_ship() {
   // Explicit-ID create_ship rejects an already-cached ship without
   // invalidating existing pointers or overwriting the database row.
   {
-    auto dup =
-        ShipFactory::create_from_template(ShipType::STYPE_POD, player_t{2});
+    auto dup = ShipFactory::create_from_template(
+        ShipType::STYPE_POD, Recipient{player_t{2}, Race::leader_id});
     test::expect_true(dup->set_number(battle_num));
     dup->set_name("Duplicate");
     test::expect_throws<std::logic_error>(
@@ -1001,7 +1019,8 @@ void test_deletion_barrier() {
   // 5. Active handle at drain time throws EntityInUseError
   shipnum_t handle_ship_id;
   {
-    auto new_ship = em.create_ship(ShipType::STYPE_SHUTTLE, player_t{1});
+    auto new_ship = em.create_ship(ShipType::STYPE_SHUTTLE,
+                                   Recipient{player_t{1}, Race::leader_id});
     handle_ship_id = new_ship->number();
   }
   em.mutate_ship(handle_ship_id, [&](Ship&) {
@@ -1019,13 +1038,16 @@ void test_deletion_barrier() {
   // 6. Safe inline deletion during ShipList iteration
   shipnum_t s1, s2, s3;
   {
-    auto ship1 = em.create_ship(ShipType::STYPE_SHUTTLE, player_t{1});
+    auto ship1 = em.create_ship(ShipType::STYPE_SHUTTLE,
+                                Recipient{player_t{1}, Race::leader_id});
     s1 = ship1->number();
 
-    auto ship2 = em.create_ship(ShipType::STYPE_SHUTTLE, player_t{1});
+    auto ship2 = em.create_ship(ShipType::STYPE_SHUTTLE,
+                                Recipient{player_t{1}, Race::leader_id});
     s2 = ship2->number();
 
-    auto ship3 = em.create_ship(ShipType::STYPE_SHUTTLE, player_t{1});
+    auto ship3 = em.create_ship(ShipType::STYPE_SHUTTLE,
+                                Recipient{player_t{1}, Race::leader_id});
     s3 = ship3->number();
   }
   {
@@ -1378,7 +1400,8 @@ void test_entity_manager_mutation_tracking() {
   // Create & mutate ship
   shipnum_t ship_id = 0;
   {
-    auto sh = em.create_ship(ShipType::STYPE_SHUTTLE, 1);
+    auto sh = em.create_ship(ShipType::STYPE_SHUTTLE,
+                             Recipient{player_t{1}, Race::leader_id});
     ship_id = sh->number();
   }
   em.mutate_ship(ship_id, [](Ship& s) { s.set_name("MutatedShip1"); });
@@ -1471,7 +1494,8 @@ void test_entity_manager_mutation_tracking() {
   // alive ship)
   shipnum_t ship2_id = 0;
   {
-    auto sh2 = em.create_ship(ShipType::STYPE_SHUTTLE, 1);
+    auto sh2 = em.create_ship(ShipType::STYPE_SHUTTLE,
+                              Recipient{player_t{1}, Race::leader_id});
     ship2_id = sh2->number();
   }
   // Mutate ship2
@@ -1523,7 +1547,9 @@ void test_entity_manager_read_only_scope() {
   JsonStore raw_store(db);
   em.create_race(make_test_race({.player = 1, .name = "GuestRace"}));
   StarRepository(raw_store).save(Star{1, "Sol"});
-  const shipnum_t sid = em.create_ship(ShipType::OTYPE_PROBE, 1)->number();
+  const shipnum_t sid = em.create_ship(ShipType::OTYPE_PROBE,
+                                       Recipient{player_t{1}, Race::leader_id})
+                            ->number();
   auto probe_copy = TestShipBuilder(ShipType::OTYPE_PROBE)
                         .numbered(sid)
                         .owned_by(1)
@@ -1537,8 +1563,10 @@ void test_entity_manager_read_only_scope() {
     test::expect_throws<ReadOnlyError>(
         [&] { em.mutate_star(1, [&](Star&) { lambda_ran = true; }); });
     test::expect_false(lambda_ran);
-    test::expect_throws<ReadOnlyError>(
-        [&] { em.create_ship(ShipType::OTYPE_PROBE, 1); });
+    test::expect_throws<ReadOnlyError>([&] {
+      em.create_ship(ShipType::OTYPE_PROBE,
+                     Recipient{player_t{1}, Race::leader_id});
+    });
     test::expect_throws<ReadOnlyError>([&] { em.delete_ship(sid); });
     test::expect_throws<ReadOnlyError>([&] { em.destroy_ship(*probe_copy); });
     test::expect_true(probe_copy->alive());
@@ -1698,8 +1726,8 @@ void test_entity_manager_retired_ships() {
     test::expect_eq(em.retired_ship_count(), 1u);
     test::expect_false(doomed_ptr->alive());
 
-    auto replacement =
-        ShipFactory::create_from_template(ShipType::STYPE_POD, races.empire);
+    auto replacement = ShipFactory::create_from_template(
+        ShipType::STYPE_POD, Recipient{races.empire, Race::leader_id});
     test::expect_true(replacement->set_number(doomed_id));
     replacement->set_name("Reborn");
     (void)em.create_ship(std::move(replacement));

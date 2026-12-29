@@ -313,7 +313,8 @@ CreatedShipSummary create_ship_by_ship(EntityManager& entity_manager,
 }
 
 std::unique_ptr<Ship> getship(ShipType i, const Race& r) {
-  auto ship = ShipFactory::create_from_template(i, r.player_id());
+  auto ship = ShipFactory::create_from_template(
+      i, Recipient{r.player_id(), Race::leader_id});
   const auto& tmpl = ship_template(i);
   if (r.god() && tmpl.can_mount) {
     ship->install_crystal_mount();

@@ -651,7 +651,7 @@ public:
   EntityHandle<Ship> create_ship(std::unique_ptr<Ship> ship);
   EntityHandle<Ship> create_ship(std::unique_ptr<SimulatedShip>) = delete (
       "SimulatedShip is a transient simulation clone and cannot be persisted");
-  EntityHandle<Ship> create_ship(ShipType type, player_t owner = 1);
+  EntityHandle<Ship> create_ship(ShipType type, Recipient commander);
   EntityHandle<Ship> create_autonomous_ship(ShipType type);
   void delete_ship(shipnum_t num);
   EntityHandle<Commod> create_commod(player_t owner, governor_t governor,

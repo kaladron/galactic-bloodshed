@@ -200,11 +200,10 @@ int main() {
   {
     std::println(std::cout, "Factory ship (has ABIL_REPAIR ability)");
 
-    auto ship_ptr =
-        ShipFactory::create_from_template(ShipType::OTYPE_FACTORY, 1);
+    auto ship_ptr = ShipFactory::create_from_template(
+        ShipType::OTYPE_FACTORY, Recipient{player_t{1}, Race::leader_id});
     Ship& ship = *ship_ptr;
     ship.set_number(4);
-    ship.set_governor(1);
     ship.set_name("Factory1");
     ship.power_on();
     ship.admin_override_damage(60);

@@ -819,8 +819,10 @@ export class ShipFactory {
   [[nodiscard]] static std::unique_ptr<Ship> create(ship_struct data);
 
 public:
+  /// \brief Instantiates an owned ship from its canonical template with the
+  /// given `(owner, governor)` commander (both IDs must be `>= 1`).
   [[nodiscard]] static std::unique_ptr<Ship>
-  create_from_template(ShipType type, player_t owner = 1);
+  create_from_template(ShipType type, Recipient commander);
   /// \brief Instantiates an unowned autonomous ship (`OTYPE_VN` or
   /// `OTYPE_BERS`) from its canonical template.
   [[nodiscard]] static std::unique_ptr<Ship> create_autonomous(ShipType type);

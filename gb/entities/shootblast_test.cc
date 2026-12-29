@@ -19,8 +19,8 @@ void test_shoot_planet_to_ship_invalid_cases() {
   race.set_player_id(player_t{1});
   race.set_tech(100.0);
 
-  auto ship_ptr =
-      ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, player_t{2});
+  auto ship_ptr = ShipFactory::create_from_template(
+      ShipType::STYPE_SHUTTLE, Recipient{player_t{2}, Race::leader_id});
   Ship& ship = *ship_ptr;
   ship.set_number(1);
   ship.enter_planet_orbit(PlanetId{1, 1});
@@ -50,8 +50,8 @@ void test_shoot_planet_to_ship_valid_attack() {
   const auto races = ctx.with_races();
 
   // Create a target ship in planet scope
-  auto ship_ptr =
-      ShipFactory::create_from_template(ShipType::OTYPE_CANIST, races.newcomer);
+  auto ship_ptr = ShipFactory::create_from_template(
+      ShipType::OTYPE_CANIST, Recipient{races.newcomer, Race::leader_id});
   Ship& ship = *ship_ptr;
   ship.set_number(1);
   ship.enter_planet_orbit(PlanetId{1, 1});
@@ -86,8 +86,8 @@ void test_shoot_ship_to_planet_invalid_cases() {
 
   SectorMap smap(planet);
 
-  auto ship_ptr =
-      ShipFactory::create_from_template(ShipType::STYPE_DESTROYER, player_t{1});
+  auto ship_ptr = ShipFactory::create_from_template(
+      ShipType::STYPE_DESTROYER, Recipient{player_t{1}, Race::leader_id});
   Ship& ship = *ship_ptr;
   ship.set_number(1);
   ship.enter_planet_orbit(PlanetId{1, 1});
@@ -121,8 +121,8 @@ void test_shoot_ship_to_planet_invalid_cases() {
   test::expect_false(res4.has_value());
 
   // Test 5: Ship with switch turned off -> returns std::nullopt
-  auto offline_mine =
-      ShipFactory::create_from_template(ShipType::STYPE_MINE, player_t{1});
+  auto offline_mine = ShipFactory::create_from_template(
+      ShipType::STYPE_MINE, Recipient{player_t{1}, Race::leader_id});
   offline_mine->set_number(2);
   offline_mine->enter_planet_orbit(PlanetId{1, 1});
   offline_mine->power_off();
@@ -157,8 +157,8 @@ void test_shoot_ship_to_planet_valid_attack() {
   far_sec.set_popn_exact(100);
   far_sec.set_mobilization(50);
 
-  auto ship_ptr =
-      ShipFactory::create_from_template(ShipType::OTYPE_CANIST, races.empire);
+  auto ship_ptr = ShipFactory::create_from_template(
+      ShipType::OTYPE_CANIST, Recipient{races.empire, Race::leader_id});
   Ship& ship = *ship_ptr;
   ship.set_number(1);
   ship.enter_planet_orbit(PlanetId{1, 1});
@@ -210,8 +210,8 @@ void test_shoot_ship_to_planet_cylindrical_seam_symmetry() {
   s_b.set_condition(SectorType::SEC_LAND);
   s_b.set_type(SectorType::SEC_LAND);
 
-  auto ship_ptr =
-      ShipFactory::create_from_template(ShipType::OTYPE_CANIST, races.empire);
+  auto ship_ptr = ShipFactory::create_from_template(
+      ShipType::OTYPE_CANIST, Recipient{races.empire, Race::leader_id});
   Ship& ship = *ship_ptr;
   ship.set_number(1);
   ship.enter_planet_orbit(PlanetId{1, 1});
@@ -252,8 +252,8 @@ void test_shoot_ship_to_planet_sub10_and_plated_casualties() {
 
   Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{5, 5}};
 
-  auto ship_ptr =
-      ShipFactory::create_from_template(ShipType::OTYPE_CANIST, races.empire);
+  auto ship_ptr = ShipFactory::create_from_template(
+      ShipType::OTYPE_CANIST, Recipient{races.empire, Race::leader_id});
   Ship& ship = *ship_ptr;
   ship.set_number(1);
   ship.enter_planet_orbit(PlanetId{1, 1});
@@ -397,8 +397,8 @@ void test_zero_body_ship_combat() {
 
   // Target ship with 0 size and 0 armor (shipbody() == 0, effective_armor()
   // == 0)
-  auto ship_ptr =
-      ShipFactory::create_from_template(ShipType::OTYPE_CANIST, races.newcomer);
+  auto ship_ptr = ShipFactory::create_from_template(
+      ShipType::OTYPE_CANIST, Recipient{races.newcomer, Race::leader_id});
   Ship& ship = *ship_ptr;
   ship.set_number(1);
   ship.enter_planet_orbit(PlanetId{1, 1});
@@ -468,7 +468,8 @@ void test_do_collateral_casualties() {
       std::cout,
       "Test: do_collateral casualty tracking and mass synchronization");
 
-  auto ship_ptr = ShipFactory::create_from_template(ShipType::STYPE_HABITAT, 1);
+  auto ship_ptr = ShipFactory::create_from_template(
+      ShipType::STYPE_HABITAT, Recipient{player_t{1}, Race::leader_id});
   Ship& ship = *ship_ptr;
   ship.set_max_crew(100);
   ship.add_popn(50, 2.0);
@@ -498,8 +499,8 @@ void test_do_collateral_casualties() {
   test::expect_eq(ship.mass(), ship.base_mass());
 
   // O(1) binomial collateral damage on 10,000,000-colonist habitat ship
-  auto mega_hab_ptr =
-      ShipFactory::create_from_template(ShipType::STYPE_HABITAT, 1);
+  auto mega_hab_ptr = ShipFactory::create_from_template(
+      ShipType::STYPE_HABITAT, Recipient{player_t{1}, Race::leader_id});
   Ship& mega_hab = *mega_hab_ptr;
   mega_hab.set_max_crew(11'000'000);
   mega_hab.add_popn(10'000'000, 1.0);

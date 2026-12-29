@@ -455,7 +455,7 @@ std::unique_ptr<Ship> FactoryShip::instantiate_blueprint() const {
 namespace {
 
 std::unique_ptr<Ship> build_from_template(ShipType type,
-                                          std::optional<player_t> owner) {
+                                          std::optional<Recipient> commander) {
   validate_ship_type(type);
   const auto& tmpl = ship_template(type);
   const auto primary =
@@ -466,8 +466,11 @@ std::unique_ptr<Ship> build_from_template(ShipType type,
       primary.has_guns() ? ActiveBattery::PRIMARY
                          : (secondary.has_guns() ? ActiveBattery::SECONDARY
                                                  : ActiveBattery::NONE);
+  const std::optional<player_t> owner =
+      commander ? std::optional{commander->player} : std::nullopt;
   ship_struct data{
       .owner = owner,
+      .governor = commander ? commander->governor : governor_t{1},
       .name = std::string(tmpl.name),
       .armor = tmpl.base_armor,
       .max_crew = tmpl.max_crew,
@@ -497,8 +500,8 @@ std::unique_ptr<Ship> build_from_template(ShipType type,
 }  // namespace
 
 std::unique_ptr<Ship> ShipFactory::create_from_template(ShipType type,
-                                                        player_t owner) {
-  return build_from_template(type, owner);
+                                                        Recipient commander) {
+  return build_from_template(type, commander);
 }
 
 std::unique_ptr<Ship> ShipFactory::create_autonomous(ShipType type) {

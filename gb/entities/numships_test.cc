@@ -19,17 +19,18 @@ int main() {
   test::expect_eq(initial_count, 0);
 
   // Create test ships
-  auto test_ship1 =
-      ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE, 1);
+  auto test_ship1 = ShipFactory::create_from_template(
+      ShipType::STYPE_SHUTTLE, Recipient{player_t{1}, Race::leader_id});
   test_ship1->set_number(1);
   test_ship1->set_name("TestShip1");
 
-  auto test_ship2 = ShipFactory::create_from_template(ShipType::STYPE_CARGO, 1);
+  auto test_ship2 = ShipFactory::create_from_template(
+      ShipType::STYPE_CARGO, Recipient{player_t{1}, Race::leader_id});
   test_ship2->set_number(2);
   test_ship2->set_name("TestShip2");
 
-  auto test_ship3 =
-      ShipFactory::create_from_template(ShipType::STYPE_FIGHTER, 2);
+  auto test_ship3 = ShipFactory::create_from_template(
+      ShipType::STYPE_FIGHTER, Recipient{player_t{2}, Race::leader_id});
   test_ship3->set_number(3);
   test_ship3->set_name("TestShip3");
 

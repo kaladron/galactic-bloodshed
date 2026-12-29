@@ -49,7 +49,7 @@ int main() {
 
   // Test 1: Bombardment prioritizes war target (Race 2 at 5,5)
   ctx.em.mutate_planet(1, 1, [&](Planet& planet) {
-    int destroyed = berserker_bombard(ctx.em, ship, planet, race1);
+    int destroyed = berserker_bombard(ctx.em, ship, planet, &race1);
     test::expect_gt(destroyed, 0);
   });
 
@@ -62,7 +62,7 @@ int main() {
       .build();
 
   ctx.em.mutate_planet(1, 1, [&](Planet& planet) {
-    int pdn_destroyed = berserker_bombard(ctx.em, ship, planet, race1);
+    int pdn_destroyed = berserker_bombard(ctx.em, ship, planet, &race1);
     test::expect_eq(pdn_destroyed, 0);
   });
 
@@ -78,7 +78,7 @@ int main() {
     ship.set_notified(false);
     ctx.em.mutate_planet(1, 2, [&](Planet& peaceful_planet) {
       int wasted_destroyed =
-          berserker_bombard(ctx.em, ship, peaceful_planet, race1);
+          berserker_bombard(ctx.em, ship, peaceful_planet, &race1);
       test::expect_eq(wasted_destroyed, 0);
     });
     test::expect_eq(ship.notified(), 1);
@@ -95,7 +95,7 @@ int main() {
     ctx.em.mutate_ship(2, [&](Ship& s) { ctx.em.destroy_ship(s); });
 
     ctx.em.mutate_planet(1, 1, [&](Planet& planet) {
-      int no_weapon_destroyed = berserker_bombard(ctx.em, ship, planet, race1);
+      int no_weapon_destroyed = berserker_bombard(ctx.em, ship, planet, &race1);
       test::expect_eq(no_weapon_destroyed, 0);
     });
     test::expect_eq(ship.notified(), 1);
@@ -254,7 +254,7 @@ int main() {
                         .build_handle();
 
     auto target = test::require_value(
-        find_bombardment_target(ctx.em, *gen_ship, PlanetId{1, 4}, race1));
+        find_bombardment_target(ctx.em, *gen_ship, PlanetId{1, 4}, &race1));
     test::expect_eq(target, (Coordinates{2, 2}));
 
     // 2. Programmed berserker specifically targeting Race 3 prioritizes Race 3
@@ -266,7 +266,7 @@ int main() {
                          .build_handle();
 
     auto prog_target = test::require_value(
-        find_bombardment_target(ctx.em, *prog_ship, PlanetId{1, 4}, race1));
+        find_bombardment_target(ctx.em, *prog_ship, PlanetId{1, 4}, &race1));
     test::expect_eq(prog_target, (Coordinates{1, 1}));
 
     // 3. If no war target exists, falls back to foreign colony
@@ -279,7 +279,7 @@ int main() {
                             .build_handle();
 
     auto neutral_target = test::require_value(
-        find_bombardment_target(ctx.em, *neutral_ship, PlanetId{1, 4}, race4));
+        find_bombardment_target(ctx.em, *neutral_ship, PlanetId{1, 4}, &race4));
     test::expect_true(neutral_target == (Coordinates{1, 1}) ||
                       neutral_target == (Coordinates{2, 2}) ||
                       neutral_target == (Coordinates{3, 3}));
@@ -343,19 +343,98 @@ int main() {
                         .build_handle();
     ctx.em.mutate_planet(1, 4, [&](Planet& target_planet) {
       test::expect_eq(
-          berserker_bombard(ctx.em, *off_bers, target_planet, race1), 0);
+          berserker_bombard(ctx.em, *off_bers, target_planet, &race1), 0);
       test::expect_eq(off_bers->destruct(), 500);
 
       off_bers->power_on();
       off_bers->mark_destroyed();
       test::expect_eq(
-          berserker_bombard(ctx.em, *off_bers, target_planet, race1), 0);
+          berserker_bombard(ctx.em, *off_bers, target_planet, &race1), 0);
       off_bers->admin_override_alive(true);
       off_bers->enter_star_orbit(1);
       test::expect_eq(
-          berserker_bombard(ctx.em, *off_bers, target_planet, race1), 0);
+          berserker_bombard(ctx.em, *off_bers, target_planet, &race1), 0);
       test::expect_eq(off_bers->destruct(), 500);
     });
+  }
+
+  // =========================================================================
+  // Test 10: Unowned autonomous Berserker (attacker_race == nullptr)
+  // =========================================================================
+  {
+    ctx.create_planet(1, PlanetType::EARTH, Coordinates{10, 10}, 5)
+        .named("WildPlanet")
+        .with_colony(2, 100, Coordinates{1, 1})
+        .with_colony(3, 100, Coordinates{6, 8})
+        .build();
+
+    auto prog_wild = TestShipBuilder(ctx.em, ShipType::OTYPE_BERS)
+                         .unowned()
+                         .with_special(MindData{.target_player = player_t{3}})
+                         .in_planet_orbit(1, 5)
+                         .build_handle();
+    test::expect_eq(test::require_value(find_bombardment_target(
+                        ctx.em, *prog_wild, PlanetId{1, 5}, nullptr)),
+                    (Coordinates{6, 8}));
+
+    auto untargeted_wild = TestShipBuilder(ctx.em, ShipType::OTYPE_BERS)
+                               .unowned()
+                               .in_planet_orbit(1, 5)
+                               .build_handle();
+    const auto fallback = test::require_value(find_bombardment_target(
+        ctx.em, *untargeted_wild, PlanetId{1, 5}, nullptr));
+    test::expect_true(fallback == (Coordinates{1, 1}) ||
+                      fallback == (Coordinates{6, 8}));
+
+    auto wild_bers = TestShipBuilder(ctx.em, ShipType::OTYPE_BERS)
+                         .unowned()
+                         .named("3")
+                         .with_alive(true)
+                         .with_on(true)
+                         .with_guns(guntype_t::HEAVY, 5, ActiveBattery::PRIMARY)
+                         .with_destruct(100)
+                         .with_special(MindData{.target_player = player_t{3}})
+                         .in_planet_orbit(1, 5)
+                         .build_handle();
+    ctx.em.purge_all_telegrams();
+    const auto news_before = ctx.em.get_news_since(NewsType::COMBAT, 0);
+    const news_id_t last_news_id =
+        news_before.empty() ? news_id_t{0} : news_before.back().id;
+    ctx.em.mutate_planet(1, 5, [&](Planet& wild_planet) {
+      const int destroyed =
+          berserker_bombard(ctx.em, *wild_bers, wild_planet, nullptr);
+      test::expect_gt(destroyed, 0);
+    });
+    test::expect_false(ctx.em.has_telegrams(player_t{1}, governor_t{1}));
+    test::expect_true(ctx.em.has_telegrams(player_t{3}, governor_t{1}));
+    const auto new_combat_news =
+        ctx.em.get_news_since(NewsType::COMBAT, last_news_id);
+    test::expect_false(new_combat_news.empty());
+    test::expect_contains(new_combat_news.back().message, "[auto]");
+
+    // Any active landed PDN (even belonging to a peaceful race) cancels an
+    // unowned Berserker's bombardment even when a valid target remains, without
+    // sending an owner telegram (re-seed after the prior full-radius strike).
+    ctx.em.mutate_sectormap(PlanetId{1, 5}, [](SectorMap& smap) {
+      auto& sect = smap.get(Coordinates{1, 1});
+      sect.set_condition(SectorType::SEC_LAND);
+      sect.colonize(player_t{2}, 100);
+    });
+    test::expect_true(
+        find_bombardment_target(ctx.em, *wild_bers, PlanetId{1, 5}, nullptr)
+            .has_value());
+    ctx.em.purge_all_telegrams();
+    TestShipBuilder(ctx.em, ShipType::OTYPE_PLANDEF)
+        .owned_by(3)
+        .with_alive(true)
+        .with_on(true)
+        .landed_on(1, 5, Coordinates{0, 0})
+        .build();
+    ctx.em.mutate_planet(1, 5, [&](Planet& wild_planet) {
+      test::expect_eq(
+          berserker_bombard(ctx.em, *wild_bers, wild_planet, nullptr), 0);
+    });
+    test::expect_false(ctx.em.has_telegrams(player_t{1}, governor_t{1}));
   }
 
   std::println(std::cout, "berserker_bombard_test: All tests passed!");

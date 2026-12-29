@@ -25,16 +25,19 @@ export bool check_orbital_pdn_defense(EntityManager& entity_manager,
 /// \brief Identifies a suitable planetary sector to bombard.
 ///
 /// Priority order:
-/// 1. Hostile colony owned by a race at war with attacker or programmed target.
-/// 2. Any foreign colony bombardable by the attacker.
+/// 1. Programmed Berserker target empire.
+/// 2. Active enemy colony at war with `attacker_race` (when non-null).
+/// 3. Any remaining bombardable occupied sector.
 ///
 /// \param entity_manager Entity manager for sectormap access.
 /// \param ship Bombarding ship (used for owner, target, and location).
-/// \param attacker_race Attacking player's race for diplomatic state checks.
+/// \param planet_id Target planet identifier.
+/// \param attacker_race Attacking player's race for diplomatic state checks, or
+/// nullptr for unowned autonomous ships.
 /// \return Target coordinates if a candidate sector exists, nullopt otherwise.
 export std::optional<Coordinates>
 find_bombardment_target(EntityManager& entity_manager, const Ship& ship,
-                        PlanetId planet_id, const Race& attacker_race);
+                        PlanetId planet_id, const Race* attacker_race);
 
 /// \brief Dispatches telegram reports and alerts to the attacker and victim
 /// races, and posts public combat news.
@@ -57,7 +60,8 @@ export void dispatch_bombardment_alerts(EntityManager& entity_manager,
 /// \param entity_manager Entity manager for spatial queries and mutations.
 /// \param ship Berserker ship executing bombardment.
 /// \param planet Target planet in orbit.
-/// \param r Attacking race for alliance and diplomatic state checks.
+/// \param r Attacking race for diplomatic state checks, or nullptr for unowned
+/// autonomous ships.
 /// \return Count of planetary sectors destroyed.
 export int berserker_bombard(EntityManager& entity_manager, Ship& ship,
-                             Planet& planet, const Race& r);
+                             Planet& planet, const Race* r);

@@ -293,8 +293,8 @@ bool execute_berserker_bombardment(EntityManager& entity_manager, Ship& ship,
     return false;
   }
 
-  const auto& race = *entity_manager.peek_race(
-      ship.require_owner("execute_berserker_bombardment"));
+  const auto owner = ship.owner();
+  const Race* race = owner ? entity_manager.peek_race(*owner) : nullptr;
 
   int destroyed = berserker_bombard(entity_manager, ship, planet, race);
   if (destroyed == 0) {

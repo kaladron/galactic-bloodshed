@@ -118,7 +118,7 @@ During universe creation, `makeuniv` automatically seeds **Player 1 (`Deity`)** 
 - **Universe Scope Origin (`/`)**: The Deity leader (Governor 1) begins at Universe scope (`/`) with home star system $0$ and home planet $0$.
 - **Zero Territorial Footprint**: No home star, home planet, surface sectors, colonists, or Governmental Center flagship are allocated to Player 1. Every generated star system remains uninhabited and available for mortal colonization.
 - **Fair Host Participation**: Decoupling the Deity role from mortal empires allows the game host to enroll and play a separate, balanced mortal civilization (starting at Player 2) while reserving Player 1 strictly for server administration.
-- **Autonomous Machine Alignment**: Self-replicating Von Neumann probes (`v`) and Berserker warships (`V`) operate under the autonomous System/Deity account (Player 1) while preserving their ancestral creator in `progenitor` (see [Autonomous Machine AI](von_neumann.md)).
+- **Autonomous Machine Alignment**: Replicated Von Neumann probes (`v`) and Berserker warships (`V`) are unowned rather than assigned to Player 1 (Deity), while preserving their ancestral creator's progenitor lineage (generation-1 seed probes stay owned by their builder until replication; see [Autonomous Machine AI](von_neumann.md)).
 
 ---
 

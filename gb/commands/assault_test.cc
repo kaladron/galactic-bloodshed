@@ -209,16 +209,34 @@ void test_assault_validation_and_ap_invariants() {
   test::expect_eq(ctx.em.peek_star(1)->AP(attacker), 5);
   ctx.em.mutate_ship(1, [](Ship& s) { s.admin_override_troops(10); });
 
-  // 5. Cannot assault Von Neumann machines
+  // 5. Cannot assault Von Neumann machines or Berserkers (owned or unowned)
   shipnum_t vn_id = TestShipBuilder(ctx.em, ShipType::OTYPE_VN)
                         .owned_by(defender, 1)
                         .named("VNProbe")
                         .in_star_orbit(1, 100.0, 200.0)
                         .build();
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, std::format("assault #1 #{}", vn_id.value));
-  test::expect_contains(g.out.str(), "You can't assault Von Neumann machines.");
-  test::expect_eq(ctx.em.peek_star(1)->AP(attacker), 5);
+  const shipnum_t unowned_vn_id = TestShipBuilder(ctx.em, ShipType::OTYPE_VN)
+                                      .unowned()
+                                      .in_star_orbit(1, 100.0, 200.0)
+                                      .build();
+  const shipnum_t owned_bers_id = TestShipBuilder(ctx.em, ShipType::OTYPE_BERS)
+                                      .owned_by(defender, 1)
+                                      .in_star_orbit(1, 100.0, 200.0)
+                                      .build();
+  const shipnum_t unowned_bers_id =
+      TestShipBuilder(ctx.em, ShipType::OTYPE_BERS)
+          .unowned()
+          .in_star_orbit(1, 100.0, 200.0)
+          .build();
+  for (const shipnum_t target_id :
+       {vn_id, unowned_vn_id, owned_bers_id, unowned_bers_id}) {
+    g.out.str("");
+    ctx.assert_dispatch_rejected(
+        g, std::format("assault #1 #{}", target_id.value));
+    test::expect_contains(g.out.str(),
+                          "You can't assault Von Neumann machines.");
+    test::expect_eq(ctx.em.peek_star(1)->AP(attacker), 5);
+  }
 
   // 6. Cannot use a docked ship or hangar-berthed ship to assault
   test::expect_true(ctx.em.moor_ships(shipnum_t{1}, shipnum_t{2}).has_value());

@@ -14,7 +14,7 @@ flowchart TD
     Rep -->|Yes| Hostile{"Total Galactic Hostility > 100\nand 50% Coin Flip?"}
     Hostile -->|No| SpawnVN["Construct Replicated VN Probe ('v')\n(+20 Tech, +1 Armor, 50% Parent Fuel)"]
     Hostile -->|Yes| SpawnBers["Construct Berserker Dreadnought ('V')\n(+100 Tech, +11 Armor, 500 Destruct, Hyperdrive)"]
-    SpawnVN --> SysOwn["Assigned to Autonomous System (Empire #1)\nPreserves Original Progenitor Lineage"]
+    SpawnVN --> SysOwn["Unowned (Autonomous, [auto])\nPreserves Original Progenitor Lineage"]
     SpawnBers --> SysOwn
     SysOwn --> BusyFlip["Parent Flips 50% Busy Coin\n(Continue Mining or Prepare for Launch)"]
     Rep -->|No| LaunchCheck{"5. Ready for Deep Space?\n(Not Busy and Fuel Tank Full)"}
@@ -38,17 +38,17 @@ Autonomous machines maintain a strict separation between **operational ownership
 | Lifecycle Stage | Operational Owner | Progenitor Identity | Strategic & Scoring Implications |
 | :--- | :--- | :--- | :--- |
 | **Generation-1 Seed Probe (`build v`)** | Constructing Empire | Constructing Empire | Owned by the builder, but completely autonomous (cannot be steered, unloaded, or boarded). |
-| **Replicated VN Offspring (`v`)** | Autonomous System (Empire #1) | Inherited from Parent | Operates as an independent rogue machine; does not count toward the mortal progenitor's ship count, power rating, or victory score. |
-| **Replicated Berserker (`V`)** | Autonomous System (Empire #1) | Inherited from Parent | Prevents mortal empires from commanding, disarming, or unloading God-tier Berserker dreadnoughts, and ensures Berserkers do not spare their mortal progenitor's colonies during orbital bombardment. |
+| **Replicated VN Offspring (`v`)** | Unowned (displayed as `[auto]`) | Inherited from Parent | Operates as an independent rogue machine belonging to no empire (not Empire #1 / Deity); does not count toward any empire's ship count, star inhabitation, power rating, or victory score. |
+| **Replicated Berserker (`V`)** | Unowned (displayed as `[auto]`) | Inherited from Parent | Prevents any empire from commanding, disarming, or unloading Berserker dreadnoughts, keeps them off the Deity account, and ensures Berserkers do not spare their mortal progenitor's colonies during orbital bombardment. |
 
-Whenever a generation-1 seed probe owned by a mortal empire spawns a Berserker directly, the parent machine transmits an automated construction telegram to the mortal owner announcing the new Berserker's designation before the offspring enters autonomous System control.
+Whenever a generation-1 seed probe owned by a mortal empire spawns a Berserker directly, the parent machine transmits an automated construction telegram to the mortal owner announcing the new Berserker's designation before the offspring begins unowned autonomous operation. (Unowned parent probes send no construction telegram.)
 
 ### Command, Logistics, and Combat Immunities
 Even when an empire owns a generation-1 Von Neumann probe, the machine's autonomous AI enforces strict operational immunities:
 - **No Manual Navigation**: Von Neumann probes reject manual navigation orders (`order`); their destinations and throttle settings are governed exclusively by internal machine logic.
 - **No Cargo Unloading**: Players cannot unload minerals or propellant from a Von Neumann machine (`unload` is rejected).
-- **Boarding & Capture Immunity**: Because Von Neumann probes are solid-state robotic chassis with zero crew compartments ($`\text{Max Crew} = 0`$), they cannot be boarded in space (`assault`) or captured on planetary surfaces (`capture`).
-- **Morale Neutrality**: Destroying a Von Neumann probe in combat neither awards morale to the attacker nor inflicts a morale penalty on the machine's owner.
+- **Boarding & Capture Immunity**: Because Von Neumann probes and Berserkers are solid-state robotic chassis with zero crew compartments ($`\text{Max Crew} = 0`$), neither can be boarded in space (`assault`) or captured on planetary surfaces (`capture`), whether owned or unowned.
+- **Morale Neutrality**: Destroying a Von Neumann probe or Berserker in combat neither awards morale to the attacker nor inflicts a morale penalty on the machine's owner (if any).
 
 ### Generational Hardware Evolution
 Each autonomous machine carries an internal cybernetic mind tracking its lineage and mission state:
@@ -150,19 +150,20 @@ When $\text{Total Galactic Hostility} > 100$, all landed Von Neumann probes ente
 When a newly launched, unassigned (`busy = false`) machine selects its next interstellar destination during the naval phase (marking itself `busy = true` once routed so in-flight machines retain their locked destination):
 - **Von Neumann Probes (`v`)**:
   1. Compute the **closest** and **second-closest** star systems to the probe's current coordinates (excluding its current star system).
-  2. If the closest star system is not already marked as inhabited by the autonomous System (`Empire #1`), target a random planet in the closest star system.
-  3. Otherwise, if the second-closest star system is not inhabited by `Empire #1`, target a random planet in the second-closest star system.
-  4. If both nearest stars are already occupied by `Empire #1`, select a random star system in the galaxy and target a random planet within it.
+  2. If the closest star system does not already contain a live autonomous machine (a Von Neumann probe or Berserker, whether in star orbit, orbiting a planet, or landed), target a random planet in the closest star system.
+  3. Otherwise, if the second-closest star system does not contain a live autonomous machine, target a random planet in the second-closest star system.
+  4. If both nearest stars already host a live autonomous machine, select a random star system in the galaxy and target a random planet within it.
 - **Berserker Warships (`V`)**:
   1. Lock onto the galaxy's **Primary Aggressor** and flip a $50/50$ coin between that empire's recorded `Primary Star` and `Secondary Star` (falling back to the other slot if only one is recorded, or to a random star system in the galaxy if no star is recorded).
   2. Target a random planet in the selected star system, arm orbital bombardment, and engage the pre-charged crystal hyperdrive.
 
 ### Orbital Bombardment, PDN Deterrence, and Vendetta Decay
 During the planetary simulation phase, a Berserker in planetary orbit with stored destruct ammo ($\text{Destruct} > 0$) and active bombardment orders executes an orbital strike against its target planet:
-1. **Planetary Defense Network (PDN) Deterrence**: If any operational PDN belonging to another empire is present on the planet, the Berserker cancels its bombardment run and dispatches a deterrence notice.
+1. **Planetary Defense Network (PDN) Deterrence**: For an unowned Berserker, **any** operational landed PDN on the planet cancels the bombardment run. For an owned Berserker, any operational landed PDN belonging to a non-mutually-allied foreign empire cancels the run and dispatches a deterrence notice to the owner.
 2. **Sector Targeting Priority**:
-   - **Priority 1**: Surface sectors owned by an empire at war with the Berserker's owner, or owned by the Berserker's programmed target empire.
-   - **Priority 2**: Any other surface sector owned by a foreign empire.
+   - **Priority 1**: Surface sectors owned by the Berserker's programmed target empire.
+   - **Priority 2**: For an owned Berserker, surface sectors owned by an empire at war with the Berserker's owner.
+   - **Priority 3**: Any other non-wasted occupied surface sector (excluding the owner's own sectors when the Berserker is owned).
 3. **Strike Execution & Retargeting**:
    - The Berserker fires with strength:
 

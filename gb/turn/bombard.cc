@@ -30,7 +30,7 @@ bool check_orbital_pdn_defense(EntityManager& entity_manager,
 
 std::optional<Coordinates>
 find_bombardment_target(EntityManager& entity_manager, const Ship& ship,
-                        PlanetId planet_id, const Race& attacker_race) {
+                        PlanetId planet_id, const Race* attacker_race) {
   std::optional<Coordinates> target;
 
   entity_manager.with_sectormap(planet_id, [&](const SectorMap& smap) {
@@ -55,10 +55,12 @@ find_bombardment_target(EntityManager& entity_manager, const Ship& ship,
     }
 
     // 2. Look for an active enemy colony at war with the attacker
-    for (const Sector& sect : candidates) {
-      if (attacker_race.is_at_war_with(sect.get_owner())) {
-        target = sect.coords();
-        return;
+    if (attacker_race != nullptr) {
+      for (const Sector& sect : candidates) {
+        if (attacker_race->is_at_war_with(sect.get_owner())) {
+          target = sect.coords();
+          return;
+        }
       }
     }
 
@@ -131,11 +133,12 @@ void dispatch_bombardment_alerts(EntityManager& entity_manager,
  * messaging.
  * \param ship The berserker ship performing the bombardment.
  * \param planet The planet being bombarded.
- * \param r The race to which the ship belongs.
+ * \param r The race to which the ship belongs, or nullptr for unowned
+ * autonomous ships.
  * \return The number of sectors destroyed during the bombardment.
  */
 int berserker_bombard(EntityManager& entity_manager, Ship& ship, Planet& planet,
-                      const Race& r) {
+                      const Race* r) {
   const auto planet_id =
       unberthed_frame(ship.location()).and_then(enclosing_planet);
   if (!ship.alive() || !ship.on() || !planet_id) {

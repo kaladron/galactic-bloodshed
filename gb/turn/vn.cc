@@ -10,6 +10,20 @@ import std;
 
 module gb.turn;
 
+namespace {
+
+bool star_has_autonomous_ship(EntityManager& em, starnum_t star_id,
+                              shipnum_t exclude_ship) {
+  return std::ranges::any_of(
+      ShipList::readonly(em, em.ships_in_star_system(star_id)),
+      [exclude_ship](const Ship& s) noexcept {
+        return s.number() != exclude_ship && s.alive() &&
+               is_autonomous_ship_type(s.type());
+      });
+}
+
+}  // namespace
+
 /// \brief Finds the closest and second-closest star systems to the specified
 /// coordinates, excluding the current star system.
 ///
@@ -105,8 +119,8 @@ void select_berserker_destination(EntityManager& em, AutonomousShip& ship,
 /// \brief Selects and assigns a destination target for an autonomous Von
 /// Neumann machine.
 ///
-/// Identifies nearest star systems and routes to uninhabited systems, avoiding
-/// stars already occupied by Player 1.
+/// Identifies nearest star systems and routes away from stars that already
+/// contain a live autonomous machine (Von Neumann probe or Berserker).
 ///
 /// \param em Entity manager for entity queries and mutations.
 /// \param ship Autonomous Von Neumann machine to assign orders to.
@@ -114,14 +128,11 @@ void select_vn_destination(EntityManager& em, AutonomousShip& ship) {
   auto [closest, second_closest] = find_closest_stars(
       em, ship.orbited_star().value_or(starnum_t{0}), ship.coordinates());
 
-  const auto& star_min = *em.peek_star(closest);
-  const auto& star_min2 = *em.peek_star(second_closest);
-
-  // Avoid stars already occupied by VN (Player 1); if both nearest are
-  // occupied, pick a random star.
+  // Avoid stars already containing a live autonomous machine; if both nearest
+  // are occupied, pick a random star.
   starnum_t dest_star_id = closest;
-  if (star_min.is_inhabited_by(player_t{1})) {
-    if (star_min2.is_inhabited_by(player_t{1})) {
+  if (star_has_autonomous_ship(em, closest, ship.number())) {
+    if (star_has_autonomous_ship(em, second_closest, ship.number())) {
       dest_star_id = uniform_rand(1, em.num_stars().value);
     } else {
       dest_star_id = second_closest;
@@ -266,8 +277,7 @@ shipnum_t construct_replicated_vn(EntityManager& em, AutonomousShip& parent,
   const auto& tmpl = ship_template(ShipType::OTYPE_VN);
   parent.consume_resource(tmpl.build_cost);
 
-  auto ship_handle = em.create_ship(ShipType::OTYPE_VN,
-                                    Recipient{player_t{1}, Race::leader_id});
+  auto ship_handle = em.create_autonomous_ship(ShipType::OTYPE_VN);
   Ship& s2 = *ship_handle;
   s2.as<VonNeumannShip>()->initialize_replicated_from(parent, planet.id());
 
@@ -291,8 +301,7 @@ shipnum_t construct_replicated_berserker(EntityManager& em,
   const auto& tmpl = ship_template(ShipType::OTYPE_BERS);
   parent.consume_resource(tmpl.build_cost);
 
-  auto ship_handle = em.create_ship(ShipType::OTYPE_BERS,
-                                    Recipient{player_t{1}, Race::leader_id});
+  auto ship_handle = em.create_autonomous_ship(ShipType::OTYPE_BERS);
   Ship& s2 = *ship_handle;
   s2.as<BerserkerShip>()->initialize_replicated_from(parent, planet.id(),
                                                      stats.VN_brain.most_mad);

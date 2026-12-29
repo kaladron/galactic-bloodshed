@@ -273,7 +273,7 @@ std::optional<AssaultError> validate_assault_attacker(const Ship& s,
 std::optional<AssaultError>
 validate_assault_target(const Ship& s, const Ship& s2, PopulationType what,
                         std::optional<population_t> requested_boarders) {
-  if (!s2.alive() || !s2.owner().has_value()) {
+  if (!s2.alive()) {
     return AssaultError{
         .reason = AssaultErrorReason::TargetNotFound,
         .abort_loop = true,
@@ -282,7 +282,7 @@ validate_assault_target(const Ship& s, const Ship& s2, PopulationType what,
   if (!ships_co_located_in_space(s, s2)) {
     return AssaultError{.reason = AssaultErrorReason::NotInSameScope};
   }
-  if (s2.type() == ShipType::OTYPE_VN) {
+  if (!s2.owner().has_value() || is_autonomous_ship_type(s2.type())) {
     return AssaultError{.reason = AssaultErrorReason::CannotAssaultVonNeumann};
   }
   if (std::holds_alternative<Landed>(s2.location())) {
@@ -699,7 +699,7 @@ validate_capture_ship(EntityManager& em, PlanetId planet_id,
   }
 
   if (!ship_peek->owner().has_value() ||
-      ship_peek->type() == ShipType::OTYPE_VN) {
+      is_autonomous_ship_type(ship_peek->type())) {
     return std::unexpected(
         CaptureError{.reason = CaptureErrorReason::CannotCaptureVonNeumann});
   }

@@ -176,14 +176,31 @@ void test_capture_domain_errors() {
   test::expect_eq(g.out.str(), "No such ship.\n");
   ctx.em.mutate_ship(1, [](Ship& s) { s.land_on_planet({5, 5}); });
 
-  // 4. Von Neumann machine rejection
+  // 4. Von Neumann machine and Berserker rejection (owned or unowned)
   shipnum_t vn_id = TestShipBuilder(ctx.em, ShipType::OTYPE_VN)
                         .owned_by(defender, 1)
                         .landed_on(1, 1, Coordinates(5, 5))
                         .build();
-  g.out.str("");
-  ctx.assert_dispatch_rejected(g, std::format("capture #{}", vn_id.value));
-  test::expect_contains(g.out.str(), "Von Neumann");
+  const shipnum_t unowned_vn_id = TestShipBuilder(ctx.em, ShipType::OTYPE_VN)
+                                      .unowned()
+                                      .landed_on(1, 1, Coordinates(5, 5))
+                                      .build();
+  const shipnum_t owned_bers_id = TestShipBuilder(ctx.em, ShipType::OTYPE_BERS)
+                                      .owned_by(defender, 1)
+                                      .landed_on(1, 1, Coordinates(5, 5))
+                                      .build();
+  const shipnum_t unowned_bers_id =
+      TestShipBuilder(ctx.em, ShipType::OTYPE_BERS)
+          .unowned()
+          .landed_on(1, 1, Coordinates(5, 5))
+          .build();
+  for (const shipnum_t target_id :
+       {vn_id, unowned_vn_id, owned_bers_id, unowned_bers_id}) {
+    g.out.str("");
+    ctx.assert_dispatch_rejected(g,
+                                 std::format("capture #{}", target_id.value));
+    test::expect_contains(g.out.str(), "Von Neumann");
+  }
 
   // 5. Unowned landing sector (must preserve Star AP)
   const auto initial_ap = ctx.em.peek_star(1)->AP(attacker);

@@ -144,6 +144,16 @@ int main() {
     test::expect_throws<std::invalid_argument>(
         [&] { apply_ship_kill_morale(em, player_t{0}, *unowned); });
 
+    // Destroying an owned Berserker or VN does not alter either race's morale
+    const auto m1_before = em.peek_race(1)->morale();
+    auto owned_bers = TestShipBuilder(ShipType::OTYPE_BERS)
+                          .owned_by(2)
+                          .with_build_cost(1000)
+                          .build_in_memory();
+    apply_ship_kill_morale(em, player_t{1}, *owned_bers);
+    test::expect_eq(em.peek_race(1)->morale(), m1_before);
+    test::expect_eq(em.peek_race(2)->morale(), m2_before);
+
     auto scuttle_handle = TestShipBuilder(em, ShipType::STYPE_SHUTTLE)
                               .owned_by(2)
                               .with_max_crew(10)

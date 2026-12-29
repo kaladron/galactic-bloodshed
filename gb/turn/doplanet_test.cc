@@ -1097,6 +1097,33 @@ void test_execute_berserker_bombardment() {
     test::expect_eq(
         test::require_value(destination_planet(ship.destination())).star(),
         starnum_t{1});
+
+    // 4. Unowned Berserker bombards without an owner race, decrements VN hits,
+    // and emits no owner telegram to Player 1
+    em.mutate_sectormap(planet.star_id(), planet.planet_order(),
+                        [](SectorMap& smap) {
+                          auto& sect = smap.get(Coordinates{2, 2});
+                          sect.set_condition(SectorType::SEC_LAND);
+                          sect.colonize(player_t{2}, 100);
+                        });
+    em.purge_all_telegrams();
+    auto unowned_bers =
+        TestShipBuilder(em, ShipType::OTYPE_BERS)
+            .unowned()
+            .with_destruct(100)
+            .with_special(
+                MindData{.progenitor = player_t{2}, .who_killed = player_t{2}})
+            .in_planet_orbit(1, 1)
+            .targeting_planet(1, 1)
+            .with_active(true)
+            .with_alive(true)
+            .with_on(true)
+            .with_guns(guntype_t::HEAVY, 10, ActiveBattery::PRIMARY)
+            .build_handle();
+    unowned_bers->set_bombard(true);
+    test::expect_true(execute_berserker_bombardment(em, *unowned_bers, planet));
+    test::expect_eq(em.peek_universe()->vn_hits(2), 3U);
+    test::expect_false(em.has_telegrams(player_t{1}, governor_t{1}));
   });
 }
 

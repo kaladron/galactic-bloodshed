@@ -217,8 +217,19 @@ int main() {
     auto* vn = vn_ship->as<VonNeumannShip>();
     test::expect_true(vn != nullptr);
 
-    // Case A: Closest star (Star 2) is not inhabited by Player 1 -> routes to
-    // Star 2
+    // Case A: Star 2 has no live autonomous ship (marking Player 1 inhabited,
+    // placing a non-autonomous ship, or placing a dead VN must not deter it) ->
+    // routes to Star 2
+    em.mutate_star(2, [](Star& s) { s.mark_inhabited_by(player_t{1}); });
+    TestShipBuilder(em, ShipType::STYPE_SHUTTLE)
+        .owned_by(2)
+        .landed_on(2, 1, Coordinates{0, 0})
+        .build();
+    const auto dead_vn_id = TestShipBuilder(em, ShipType::OTYPE_VN)
+                                .unowned()
+                                .landed_on(2, 1, Coordinates{1, 1})
+                                .build();
+    em.mutate_ship(dead_vn_id, [&](Ship& s) { em.destroy_ship(s); });
     select_vn_destination(em, *vn);
     test::expect_eq(
         test::require_value(destination_planet(vn->destination())).star(),
@@ -226,9 +237,12 @@ int main() {
     test::expect_true(vn->is_busy());
     test::expect_eq(vn->speed(), ship_template(ShipType::OTYPE_VN).base_speed);
 
-    // Case B: Star 2 is inhabited by Player 1 -> routes to Star 3 (second
-    // closest)
-    em.mutate_star(2, [](Star& s) { s.mark_inhabited_by(player_t{1}); });
+    // Case B: Star 2 hosts a live unowned VN landed on a planet -> routes to
+    // Star 3 (second closest)
+    TestShipBuilder(em, ShipType::OTYPE_VN)
+        .unowned()
+        .landed_on(2, 1, Coordinates{2, 2})
+        .build();
 
     select_vn_destination(em, *vn);
     test::expect_eq(
@@ -474,7 +488,8 @@ int main() {
     test::expect_eq(child->tech(), 520.0);
     test::expect_eq(child->armor(), 3);
     test::expect_eq(child->fuel(), 30.0);
-    test::expect_eq(child->owner(), player_t{1});
+    test::expect_eq(child->owner(), std::nullopt);
+    test::expect_eq(child->commander(), std::nullopt);
     test::expect_true(std::abs(child->mass() - child->local_mass()) < 1e-6);
 
     auto* child_vn = child->as<VonNeumannShip>();
@@ -484,10 +499,12 @@ int main() {
     test::expect_eq(child_vn->target(), player_t{2});
     test::expect_false(child_vn->is_busy());
     test::expect_false(child_vn->name().empty());
+    em.clear_cache();
+    test::expect_eq(em.peek_ship(child_num)->owner(), std::nullopt);
 
     // Mortal-built generation-1 seed VN (owner = 2, progenitor = 2) replicates
-    // into an autonomous System-owned (owner = 1) offspring while preserving
-    // the mortal creator's progenitor lineage (progenitor = 2).
+    // into an unowned autonomous offspring while preserving the mortal
+    // creator's progenitor lineage (progenitor = 2).
     auto mortal_seed_ship = TestShipBuilder(ShipType::OTYPE_VN)
                                 .numbered(411)
                                 .owned_by(2)
@@ -511,7 +528,8 @@ int main() {
         construct_replicated_vn(em, *mortal_seed, planet);
     const auto* seed_child = em.peek_ship(seed_child_num);
     test::expect_true(seed_child != nullptr);
-    test::expect_eq(seed_child->owner(), player_t{1});
+    test::expect_eq(seed_child->owner(), std::nullopt);
+    test::expect_eq(seed_child->commander(), std::nullopt);
     auto* seed_child_vn = seed_child->as<VonNeumannShip>();
     test::expect_true(seed_child_vn != nullptr);
     test::expect_eq(seed_child_vn->progenitor(), player_t{2});
@@ -560,7 +578,8 @@ int main() {
 
     const auto* bers = em.peek_ship(bers_num);
     test::expect_true(bers != nullptr);
-    test::expect_eq(bers->owner(), player_t{1});
+    test::expect_eq(bers->owner(), std::nullopt);
+    test::expect_eq(bers->commander(), std::nullopt);
     test::expect_eq(bers->orbited_planet_id(), std::optional{planet.id()});
     test::expect_eq(bers->type(), ShipType::OTYPE_BERS);
     test::expect_eq(bers->speed(),
@@ -591,6 +610,25 @@ int main() {
 
     auto p2_telegrams = em.get_telegrams(player_t{2}, Race::leader_id);
     test::expect_false(p2_telegrams.empty());
+
+    // Unowned parent VN also spawns an unowned Berserker without sending a
+    // construction telegram to Player 1.
+    em.purge_all_telegrams();
+    auto wild_parent_ship = TestShipBuilder(ShipType::OTYPE_VN)
+                                .numbered(403)
+                                .unowned()
+                                .with_resource(500)
+                                .with_fuel(40.0)
+                                .with_special(MindData{
+                                    .progenitor = player_t{2},
+                                    .generation = 3,
+                                    .busy = true,
+                                })
+                                .build_in_memory();
+    const shipnum_t wild_bers_num = construct_replicated_berserker(
+        em, *wild_parent_ship->as<VonNeumannShip>(), planet, bers_stats);
+    test::expect_eq(em.peek_ship(wild_bers_num)->owner(), std::nullopt);
+    test::expect_false(em.has_telegrams(player_t{1}, Race::leader_id));
 
     std::println(
         std::cout,
@@ -783,7 +821,7 @@ int main() {
                   .build_in_memory();
 
     order_VN(em, *vn);
-    // Star 2 was marked inhabited by Player 1 in earlier tests, so VN routes to
+    // Star 2 hosts a live autonomous VN from earlier tests, so VN routes to
     // Star 3
     test::expect_eq(
         test::require_value(destination_planet(vn->destination())).star(),
@@ -1043,11 +1081,14 @@ int main() {
       test::expect_false(bers->hyper_drive().on);
     }
 
-    // 3. select_vn_destination when both closest and second_closest are
-    // inhabited by player 1
+    // 3. select_vn_destination when both closest and second_closest already
+    // host a live autonomous ship (Star 2 has a landed VN; add an unowned
+    // Berserker in Star 3)
     {
-      em.mutate_star(2, [](Star& s) { s.mark_inhabited_by(player_t{1}); });
-      em.mutate_star(3, [](Star& s) { s.mark_inhabited_by(player_t{1}); });
+      TestShipBuilder(em, ShipType::OTYPE_BERS)
+          .unowned()
+          .in_star_orbit(3, UniverseCoordinates{25.0, 0.0})
+          .build();
       auto vn_ship = TestShipBuilder(ShipType::OTYPE_VN)
                          .numbered(902)
                          .owned_by(1)

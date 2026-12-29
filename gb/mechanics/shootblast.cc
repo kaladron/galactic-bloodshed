@@ -769,7 +769,7 @@ void apply_ship_kill_morale(EntityManager& em,
     return;
   }
   if (destroyer != owner) {
-    if (!destroyer || ship.type() == ShipType::OTYPE_VN) {
+    if (!destroyer || is_autonomous_ship_type(ship.type())) {
       return;
     }
     if (em.peek_race(*owner)->god()) return;

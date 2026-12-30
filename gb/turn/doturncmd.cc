@@ -56,32 +56,34 @@ private:
 static bool attack_planet(const Ship&);
 static void process_ships(TurnState& state);
 static void process_stars_and_planets(TurnState& state);
-static void process_races(TurnState& state, bool update);
+static void process_races(TurnState& state);
 static void process_ship_masses_and_ownership(TurnState& state);
-static void process_ship_turns(TurnState& state, bool update);
+static void process_ship_turns(TurnState& state, TurnStepKind step);
 static void process_abms_and_missiles(TurnState& state);
 static void process_planet_updates(TurnState& state);
-static void finalize_turn(TurnState& state, bool update);
 
 /**
  * Process one game turn - either a movement segment or a full update.
  *
  * The game operates on a cycle of multiple movement segments followed by
  * a full update:
- * - Movement segments (update=0): Ships move, repairs occur, missiles/ABMs
- *   process, but planets don't produce and races don't gain tech/APs
- * - Full updates (update=1): Everything from movement segments PLUS planet
- *   production, tech advances, AP calculations, discoveries, victory checks
+ * - Movement segments (TurnStepKind::Segment): Ships move, repairs occur,
+ *   missiles/ABMs process, but planets don't produce and races don't gain
+ *   tech/APs
+ * - Full updates (TurnStepKind::Update): Everything from movement segments PLUS
+ *   planet production, tech advances, AP calculations, discoveries, victory
+ *   checks
  *
  * Typically 2-6 movement segments occur between each full update. This allows
  * ship movement and combat to happen more frequently than economic/tech growth.
  *
  * @param entity_manager Database entity manager for persistent storage
- * @param update true for full update with production/tech, false for movement
- * only
+ * @param session_registry Session registry for player event notifications
+ * @param step Whether to execute a movement segment or a full update
  */
 void do_turn(EntityManager& entity_manager, SessionRegistry& session_registry,
-             bool update) {
+             TurnStepKind step) {
+  const bool is_update = (step == TurnStepKind::Update);
   const UpdateInProgressGuard update_guard(session_registry);
   session_registry.reconcile_connected_scopes();
   {
@@ -89,24 +91,24 @@ void do_turn(EntityManager& entity_manager, SessionRegistry& session_registry,
     TurnState state(entity_manager);
 
     process_ships(state);
-    if (update) {
+    if (is_update) {
       process_stars_and_planets(state);
+      process_races(state);
     }
-    process_races(state, update);
     output_ground_attacks(state.entity_manager);
     if constexpr (MARKET) {
-      if (update) {
+      if (is_update) {
         process_market_transactions(state.entity_manager);
       }
     }
     process_ship_masses_and_ownership(state);
-    process_ship_turns(state, update);
+    process_ship_turns(state, step);
     process_abms_and_missiles(state);
-    if (update) {
+    if (is_update) {
       process_planet_updates(state);
       calculate_victory_scores(state.entity_manager);
+      finalize_turn_update(state.entity_manager, state.stats);
     }
-    finalize_turn(state, update);
     defer_scope.commit();
   }
 
@@ -172,15 +174,13 @@ static void process_stars_and_planets(TurnState& state) {
   }
 }
 
-static void process_races(TurnState& state, bool update) {
-  if (update) {
-    update_von_neumann_target(state.entity_manager, state.stats);
+static void process_races(TurnState& state) {
+  update_von_neumann_target(state.entity_manager, state.stats);
 
-    for (auto race_handle : RaceList(state.entity_manager)) {
-      race_handle->reset_turn_accounting();
-      state.entity_manager.mutate_block(
-          race_handle->player_id(), [](Block& b) { b.set_systems_owned(0); });
-    }
+  for (auto race_handle : RaceList(state.entity_manager)) {
+    race_handle->reset_turn_accounting();
+    state.entity_manager.mutate_block(race_handle->player_id(),
+                                      [](Block& b) { b.set_systems_owned(0); });
   }
 }
 
@@ -270,13 +270,13 @@ static void process_ship_masses_and_ownership(TurnState& state) {
   }
 }
 
-static void process_ship_turns(TurnState& state, bool update) {
+static void process_ship_turns(TurnState& state, TurnStepKind step) {
   /* do all ships one turn - do slower ships first */
   for (const speed_t speed : speed_t::values()) {
     for (auto ship_handle :
          ShipList(state.entity_manager, ShipList::IterationType::AllAlive)) {
       if (ship_handle->speed() == speed) {
-        doship(*ship_handle, update, state.entity_manager, state.stats);
+        doship(*ship_handle, step, state.entity_manager, state.stats);
         if ((ship_handle->type() == ShipType::STYPE_MISSILE) &&
             !attack_planet(*ship_handle)) {
           domissile(*ship_handle, state.entity_manager);
@@ -287,7 +287,7 @@ static void process_ship_turns(TurnState& state, bool update) {
 
   if constexpr (MARKET) {
     /* do maintenance costs */
-    if (update) {
+    if (step == TurnStepKind::Update) {
       for (const Ship& s : ShipList::readonly(
                state.entity_manager, ShipList::IterationType::AllAlive)) {
         if (const auto owner = s.owner(); owner && s.requires_maintenance()) {
@@ -534,12 +534,6 @@ void finalize_turn_update(EntityManager& entity_manager, TurnStats& stats) {
   }
 
   sync_power_ratings(entity_manager, stats);
-}
-
-static void finalize_turn(TurnState& state, bool update) {
-  if (update) {
-    finalize_turn_update(state.entity_manager, state.stats);
-  }
 }
 
 bool compute_governed_status(const Race& race, EntityManager& entity_manager) {
@@ -819,7 +813,9 @@ void do_update(EntityManager& entity_manager, SessionRegistry& session_registry,
   GB::log::info("Next Segment {:2d} : {}", next_seg_num,
                 format_timestamp(next_seg_time));
 
-  if (!fakeit) do_turn(entity_manager, session_registry, true);
+  if (!fakeit) {
+    do_turn(entity_manager, session_registry, TurnStepKind::Update);
+  }
   clk = std::time(nullptr);
   std::string finish_msg = std::format("{}\nUpdate {} finished\n",
                                        format_timestamp(clk), updates_done);
@@ -874,7 +870,9 @@ void do_segment(EntityManager& entity_manager,
 
   session_registry.clear_pending_turn();
 
-  if (!fakeit) do_turn(entity_manager, session_registry, false);
+  if (!fakeit) {
+    do_turn(entity_manager, session_registry, TurnStepKind::Segment);
+  }
   if (update_rescheduled) {
     GB::log::info("Next Update {:3d} : {}", next_upd_num,
                   format_timestamp(next_upd_time));

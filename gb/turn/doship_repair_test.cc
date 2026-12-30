@@ -67,7 +67,7 @@ int main() {
     const resource_t resources_before = ship.resource();
 
     TurnStats stats;
-    doship(ship, true, em, stats);
+    doship(ship, TurnStepKind::Update, em, stats);
 
     {
       JsonStore store(db);
@@ -120,7 +120,7 @@ int main() {
     const resource_t resources_before = ship.resource();
 
     TurnStats stats;
-    doship(ship, true, em, stats);
+    doship(ship, TurnStepKind::Update, em, stats);
 
     {
       JsonStore store(db);
@@ -173,7 +173,7 @@ int main() {
     const resource_t resources_before = ship.resource();
 
     TurnStats stats;
-    doship(ship, true, em, stats);
+    doship(ship, TurnStepKind::Update, em, stats);
 
     {
       JsonStore store(db);
@@ -222,7 +222,7 @@ int main() {
     const resource_t resources_before = ship.resource();
 
     TurnStats stats;
-    doship(ship, true, em, stats);
+    doship(ship, TurnStepKind::Update, em, stats);
 
     {
       JsonStore store(db);

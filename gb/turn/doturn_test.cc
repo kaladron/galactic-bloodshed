@@ -134,15 +134,15 @@ void test_do_turn_segment_vs_update() {
 
   NullSessionRegistry session_registry;
 
-  // 1. Run a segment turn (update = false)
-  do_turn(em, session_registry, false);
+  // 1. Run a segment turn (TurnStepKind::Segment)
+  do_turn(em, session_registry, TurnStepKind::Segment);
 
   const auto* race_after_segment = em.peek_race(player_t{1});
   test::expect_ne(race_after_segment, nullptr);
   test::expect_eq(race_after_segment->turn(), 1);
 
-  // 2. Run a full update turn (update = true)
-  do_turn(em, session_registry, true);
+  // 2. Run a full update turn (TurnStepKind::Update)
+  do_turn(em, session_registry, TurnStepKind::Update);
 
   const auto* race_after_update = em.peek_race(player_t{1});
   test::expect_ne(race_after_update, nullptr);
@@ -204,7 +204,7 @@ void test_do_turn_market_and_maintenance() {
   NullSessionRegistry session_registry;
 
   // Run update turn
-  do_turn(em, session_registry, true);
+  do_turn(em, session_registry, TurnStepKind::Update);
 
   // First turn delivered lot
   const auto* c1 = em.peek_commod(1);
@@ -212,7 +212,7 @@ void test_do_turn_market_and_maintenance() {
   test::expect_true(c1->deliver());
 
   // Second turn processes trade
-  do_turn(em, session_registry, true);
+  do_turn(em, session_registry, TurnStepKind::Update);
 
   // Commod lot should be deleted after successful purchase
   test::expect_throws<EntityNotFoundError>([&]() { em.peek_commod(1); });
@@ -262,7 +262,7 @@ void test_do_turn_victory_scores_and_discoveries() {
   NullSessionRegistry session_registry;
 
   // Run full update turn
-  do_turn(em, session_registry, true);
+  do_turn(em, session_registry, TurnStepKind::Update);
 
   const auto* race_after = em.peek_race(player_t{1});
   test::expect_ne(race_after, nullptr);
@@ -331,7 +331,7 @@ void test_do_turn_victory_scores_with_derelict_and_multiple_players() {
   NullSessionRegistry session_registry;
 
   // Run full update turn
-  do_turn(em, session_registry, true);
+  do_turn(em, session_registry, TurnStepKind::Update);
 
   const auto* r1_after = em.peek_race(player_t{1});
   const auto* r2_after = em.peek_race(player_t{2});
@@ -1109,7 +1109,7 @@ void test_do_segment_execution() {
   RecordingSessionRegistry reg;
 
   // Baseline full update populates controlled_planets and planet_points once.
-  do_turn(ctx.em, reg, /*update=*/true);
+  do_turn(ctx.em, reg, TurnStepKind::Update);
   test::expect_eq(ctx.em.peek_race(races.empire)->controlled_planets(), 1);
   const ap_t baseline_points = ctx.em.peek_race(races.empire)->planet_points();
   test::expect_gt(baseline_points, 0);
@@ -1640,7 +1640,7 @@ void test_doturn_mcdc_branches() {
   test::expect_eq(stats.VN_brain.most_mad, races.newcomer);
 
   // 5. Asteroid majority ownership + uninhabited planet with orbiting ship +
-  // missiles targeting star vs planet during do_turn(update=true)
+  // missiles targeting star vs planet during do_turn(TurnStepKind::Update)
   ctx.em.mutate_planet(1, 1, [&](Planet& p) {
     p.set_type(PlanetType::ASTEROID);
     p.admin_override_colony_demographics(races.empire, {.numsectsowned = 20});
@@ -1676,7 +1676,7 @@ void test_doturn_mcdc_branches() {
       .owned_by(races.newcomer, 2)
       .in_planet_orbit(2, 2)
       .build();
-  do_turn(ctx.em, reg, true);
+  do_turn(ctx.em, reg, TurnStepKind::Update);
   test::expect_true(ctx.em.peek_star(2)->is_explored_by(races.newcomer));
   test::expect_true(ctx.em.peek_star(2)->is_inhabited_by(races.newcomer));
   test::expect_true(ctx.em.peek_star(2)->is_inhabited_by(races.nomad));
@@ -1783,7 +1783,7 @@ void test_update_in_progress_guard_and_block_vps() {
   reg.in_progress = true;
   reg.saw_in_progress = false;
   test::expect_throws<std::runtime_error>(
-      [&]() { do_turn(ctx.em, reg, true); });
+      [&]() { do_turn(ctx.em, reg, TurnStepKind::Update); });
   test::expect_true(reg.saw_in_progress);
   test::expect_true(reg.update_in_progress());
 }
@@ -1891,6 +1891,11 @@ int main() {
   std::println(std::cout, "PASS");
 
   std::println(std::cout, "  Testing do_turn segment vs update... ");
+  []<typename B = bool> {
+    static_assert(!requires(EntityManager& em, SessionRegistry& reg, B b) {
+      do_turn(em, reg, b);
+    });
+  }();
   test_do_turn_segment_vs_update();
   std::println(std::cout, "PASS");
 

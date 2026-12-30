@@ -313,12 +313,12 @@ void update_ship_inhabited_and_exploration(const Ship& ship,
 }
 
 void accumulate_ship_power_stats(const Ship& ship, EntityManager& em,
-                                 TurnStats& stats, bool update) {
+                                 TurnStats& stats, TurnStepKind step) {
   const auto owner = ship.owner();
   if (!owner) {
     return;
   }
-  if (update) {
+  if (step == TurnStepKind::Update) {
     auto& pwr = stats.mutable_power_stats(*owner);
     pwr.increment_ships_owned();
     pwr.add_resource(ship.resource());
@@ -346,7 +346,7 @@ bool evaluate_ship_hazards(Ship& ship, EntityManager& entity_manager) {
   return true;
 }
 
-void dispatch_ship_subsystems(Ship& ship, bool update,
+void dispatch_ship_subsystems(Ship& ship, TurnStepKind step,
                               EntityManager& entity_manager, TurnStats& stats) {
   /* repair ship by the amount of crew it has */
   /* industrial complexes can repair (robot ships
@@ -355,7 +355,7 @@ void dispatch_ship_subsystems(Ship& ship, bool update,
     do_repair(ship, entity_manager);
   }
 
-  if (update) {
+  if (step == TurnStepKind::Update) {
     // Only a subset of ship types run per-update hooks; others do nothing.
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wswitch-enum"
@@ -392,12 +392,14 @@ void dispatch_ship_subsystems(Ship& ship, bool update,
   }
 }
 
-void doship(Ship& ship, bool update, EntityManager& entity_manager,
+void doship(Ship& ship, TurnStepKind step, EntityManager& entity_manager,
             TurnStats& stats) {
+  const bool is_update = (step == TurnStepKind::Update);
   const auto owner = ship.owner();
   const Race* owner_race = owner ? entity_manager.peek_race(*owner) : nullptr;
   const double old_mass = ship.mass();
-  if (!ship.prepare_for_flight(update, owner_race ? owner_race->mass() : 1.0)) {
+  if (!ship.prepare_for_flight(is_update,
+                               owner_race ? owner_race->mass() : 1.0)) {
     if (!ship.alive()) {
       kill_ship(entity_manager, owner, ship);
     }
@@ -414,7 +416,7 @@ void doship(Ship& ship, bool update, EntityManager& entity_manager,
   }
 
   if (ship.active()) {
-    moveship(entity_manager, ship, update, true, false);
+    moveship(entity_manager, ship, is_update, true, false);
     if (!ship.alive()) {
       return;
     }
@@ -422,10 +424,10 @@ void doship(Ship& ship, bool update, EntityManager& entity_manager,
 
   synchronize_docked_carrier_ownership(ship, entity_manager);
   update_ship_inhabited_and_exploration(ship, entity_manager);
-  accumulate_ship_power_stats(ship, entity_manager, stats, update);
+  accumulate_ship_power_stats(ship, entity_manager, stats, step);
 
   if (ship.active()) {
-    dispatch_ship_subsystems(ship, update, entity_manager, stats);
+    dispatch_ship_subsystems(ship, step, entity_manager, stats);
   }
 }
 

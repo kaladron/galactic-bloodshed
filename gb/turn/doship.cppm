@@ -10,7 +10,8 @@ import gb.services;
 import :turnstats;
 import std;
 
-export void doship(Ship&, bool update, EntityManager&, TurnStats& stats);
+export void doship(Ship& ship, TurnStepKind step, EntityManager& entity_manager,
+                   TurnStats& stats);
 /// \brief Simulates turn-phase missile navigation, PDN interception, and
 /// terminal impacts against planetary surfaces or targeted ships.
 /// \param ship Missile ship executing turn processing.
@@ -112,10 +113,9 @@ export void update_ship_inhabited_and_exploration(const Ship& ship,
 /// \param ship Ship to tally.
 /// \param em Entity manager for resolving carrier orbital hierarchy.
 /// \param stats Turn statistics accumulator.
-/// \param update Whether this is a full turn update pass (true) or segment
-/// (false).
+/// \param step Whether this is a full turn update pass or a movement segment.
 export void accumulate_ship_power_stats(const Ship& ship, EntityManager& em,
-                                        TurnStats& stats, bool update);
+                                        TurnStats& stats, TurnStepKind step);
 
 /// \brief Evaluates environmental hazards (such as supernovae) against an
 /// active ship.
@@ -127,11 +127,10 @@ export bool evaluate_ship_hazards(Ship& ship, EntityManager& entity_manager);
 /// \brief Dispatches ship subsystem simulation routines (bombardment, repairs,
 /// and specialized ship role handlers).
 /// \param ship Active ship.
-/// \param update Whether this is a full turn update pass (true) or segment
-/// (false).
+/// \param step Whether this is a full turn update pass or a movement segment.
 /// \param entity_manager Entity manager for mutations.
 /// \param stats Turn stats accumulator.
-export void dispatch_ship_subsystems(Ship& ship, bool update,
+export void dispatch_ship_subsystems(Ship& ship, TurnStepKind step,
                                      EntityManager& entity_manager,
                                      TurnStats& stats);
 

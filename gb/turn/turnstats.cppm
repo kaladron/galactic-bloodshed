@@ -12,6 +12,12 @@ export module gb.turn:turnstats;
 
 import gb.entities;
 
+/// \brief Which kind of turn simulation step is being executed.
+export enum class TurnStepKind {
+  Segment,
+  Update,
+};
+
 /// \brief Per-star population and ship counts for a single player.
 export struct StarPlayerStats {
   population_t popn{0};

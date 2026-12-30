@@ -23,19 +23,12 @@ export enum class TurnTrigger {
   Forced,     ///< Explicit deity command (@@next, @@segment, @@update).
 };
 
-/// \brief Which kind of turn simulation step was executed.
-export enum class TurnStepKind {
-  Segment,
-  Update,
-};
-
 /// \brief Executes a turn simulation pass (movement segment or full turn
 /// update).
 /// \param em Entity manager for world queries and mutations.
 /// \param reg Session registry for player event notifications.
-/// \param update If true, executes a full update; if false, executes a movement
-/// segment.
-export void do_turn(EntityManager& em, SessionRegistry& reg, bool update);
+/// \param step Whether to execute a movement segment or a full turn update.
+export void do_turn(EntityManager& em, SessionRegistry& reg, TurnStepKind step);
 
 /// \brief Advances game simulation by one discrete interval (movement segment
 /// or full update) based on the current completed segment count.

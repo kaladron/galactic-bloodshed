@@ -799,7 +799,7 @@ void test_domissile_integration() {
   {
     auto barrier = ctx.em.create_deletion_barrier();
     ctx.em.mutate_ship(armed_flight_id, [&](Ship& m) {
-      doship(m, /*update=*/true, ctx.em, flight_stats);
+      doship(m, TurnStepKind::Update, ctx.em, flight_stats);
       test::expect_true(m.destination() ==
                         ShipDestination{PlanetDestination{
                             PlanetId{starnum_t{1}, planetnum_t{1}}}});
@@ -807,7 +807,7 @@ void test_domissile_integration() {
       test::expect_false(m.alive());
     });
     ctx.em.mutate_ship(unarmed_flight_id, [&](Ship& m) {
-      doship(m, /*update=*/true, ctx.em, flight_stats);
+      doship(m, TurnStepKind::Update, ctx.em, flight_stats);
       test::expect_true(m.destination() == ShipDestination{NoDestination{}});
       domissile(m, ctx.em);
       test::expect_true(m.alive());
@@ -1203,10 +1203,10 @@ void test_do_oap() {
   // 2. Integration via doship() update pass (with default on() == false)
   stats.set_intimidated(PlanetId{1, 1}, false);
   ctx.em.mutate_ship(oap_id, [&](Ship& oap) {
-    doship(oap, /*update=*/false, ctx.em, stats);
+    doship(oap, TurnStepKind::Segment, ctx.em, stats);
     test::expect_false(stats.is_intimidated(PlanetId{1, 1}));
 
-    doship(oap, /*update=*/true, ctx.em, stats);
+    doship(oap, TurnStepKind::Update, ctx.em, stats);
     test::expect_true(stats.is_intimidated(PlanetId{1, 1}));
   });
 
@@ -1660,7 +1660,7 @@ void test_do_repair() {
   const double child_before_rad = ctx.em.peek_ship(berthed_id)->mass();
   TurnStats rad_stats{};
   ctx.em.mutate_ship(berthed_id, [&](Ship& s) {
-    doship(s, /*update=*/true, ctx.em, rad_stats);
+    doship(s, TurnStepKind::Update, ctx.em, rad_stats);
   });
   const double rad_delta =
       ctx.em.peek_ship(berthed_id)->mass() - child_before_rad;
@@ -1879,7 +1879,7 @@ void test_accumulate_ship_power_stats() {
                        .with_crew(10, 4)
                        .build_in_memory();
 
-  accumulate_ship_power_stats(*star_ship, ctx.em, stats, true);
+  accumulate_ship_power_stats(*star_ship, ctx.em, stats, TurnStepKind::Update);
   test::expect_eq(stats.power_stats(player_t{1}).ships_owned(), 1U);
   test::expect_eq(stats.power_stats(player_t{1}).fuel(), 25);
   test::expect_eq(stats.power_stats(player_t{1}).destruct(), 5);
@@ -1899,7 +1899,7 @@ void test_accumulate_ship_power_stats() {
                        .with_crew(20, 0)
                        .build_in_memory();
 
-  accumulate_ship_power_stats(*univ_ship, ctx.em, stats, false);
+  accumulate_ship_power_stats(*univ_ship, ctx.em, stats, TurnStepKind::Segment);
   const auto deep_carrier = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
                                 .owned_by(races.nomad)
                                 .in_deep_space()
@@ -1913,7 +1913,7 @@ void test_accumulate_ship_power_stats() {
   test::expect_true(
       ctx.em.dock_carrier(deep_fighter, deep_carrier).has_value());
   accumulate_ship_power_stats(*ctx.em.peek_ship(deep_fighter), ctx.em, stats,
-                              true);
+                              TurnStepKind::Update);
   test::expect_true(ctx.em.mutate_ship(
       deep_fighter, [&](Ship& f) { return evaluate_ship_hazards(f, ctx.em); }));
   test::expect_eq(stats.star_player_stats(1, player_t{1}).num_ships, 1U);
@@ -2107,13 +2107,13 @@ void test_dispatch_ship_subsystems() {
                          .in_planet_orbit(1, 1)
                          .build();
   ctx.em.mutate_ship(oap_id, [&](Ship& s) {
-    dispatch_ship_subsystems(s, false, ctx.em, stats);
+    dispatch_ship_subsystems(s, TurnStepKind::Segment, ctx.em, stats);
     test::expect_false(stats.is_intimidated(PlanetId{1, 1}));
   });
 
   // 2. Update pass (update == true) executes update-only subsystems
   ctx.em.mutate_ship(oap_id, [&](Ship& s) {
-    dispatch_ship_subsystems(s, true, ctx.em, stats);
+    dispatch_ship_subsystems(s, TurnStepKind::Update, ctx.em, stats);
     test::expect_true(stats.is_intimidated(PlanetId{1, 1}));
   });
 }
@@ -2130,7 +2130,7 @@ void test_doship_pipeline_types() {
                              .in_star_orbit(1)
                              .build();
   ctx.em.mutate_ship(shuttle_id, [&](Ship& s) {
-    doship(s, true, ctx.em, stats);
+    doship(s, TurnStepKind::Update, ctx.em, stats);
     test::expect_true(s.alive());
     test::expect_true(s.active());
   });
@@ -2140,7 +2140,7 @@ void test_doship_pipeline_types() {
                              .in_star_orbit(1)
                              .build();
   ctx.em.mutate_ship(station_id, [&](Ship& s) {
-    doship(s, true, ctx.em, stats);
+    doship(s, TurnStepKind::Update, ctx.em, stats);
     test::expect_true(s.alive());
   });
 
@@ -2149,7 +2149,7 @@ void test_doship_pipeline_types() {
                             .in_planet_orbit(1, 1)
                             .build();
   ctx.em.mutate_ship(canist_id, [&](Ship& s) {
-    doship(s, true, ctx.em, stats);
+    doship(s, TurnStepKind::Update, ctx.em, stats);
     test::expect_true(s.alive());
   });
 
@@ -2161,7 +2161,7 @@ void test_doship_pipeline_types() {
                              .with_on(true)
                              .build();
   ctx.em.mutate_ship(habitat_id, [&](Ship& s) {
-    doship(s, true, ctx.em, stats);
+    doship(s, TurnStepKind::Update, ctx.em, stats);
     test::expect_true(s.alive());
   });
 
@@ -2171,7 +2171,7 @@ void test_doship_pipeline_types() {
                          .with_pod(10, 1)
                          .build();
   ctx.em.mutate_ship(pod_id, [&](Ship& s) {
-    doship(s, true, ctx.em, stats);
+    doship(s, TurnStepKind::Update, ctx.em, stats);
     test::expect_true(s.alive());
   });
 }
@@ -2313,22 +2313,22 @@ void test_doship_mcdc_branches() {
   ctx.em.mutate_ship(carrier_id, [&](Ship& s) {
     s.enter_planet_orbit(PlanetId{1, 1});
     s.set_bombard(false);
-    dispatch_ship_subsystems(s, false, ctx.em, stats);
+    dispatch_ship_subsystems(s, TurnStepKind::Segment, ctx.em, stats);
 
     s.set_bombard(true);
     s.set_star_destination(1);  // StarDestination, not PlanetDestination
-    dispatch_ship_subsystems(s, false, ctx.em, stats);
+    dispatch_ship_subsystems(s, TurnStepKind::Segment, ctx.em, stats);
 
     s.set_planet_destination(
         PlanetId{2, 1});  // destination star != orbited star
-    dispatch_ship_subsystems(s, false, ctx.em, stats);
+    dispatch_ship_subsystems(s, TurnStepKind::Segment, ctx.em, stats);
 
     s.set_planet_destination(
         PlanetId{1, 2});  // destination planet != orbited planet
-    dispatch_ship_subsystems(s, false, ctx.em, stats);
+    dispatch_ship_subsystems(s, TurnStepKind::Segment, ctx.em, stats);
 
     s.enter_star_orbit(1);  // InStar, not OrbitingPlanet
-    dispatch_ship_subsystems(s, false, ctx.em, stats);
+    dispatch_ship_subsystems(s, TurnStepKind::Segment, ctx.em, stats);
     s.clear_destination();
   });
 
@@ -2340,7 +2340,7 @@ void test_doship_mcdc_branches() {
                              .with_on(false)
                              .build();
   ctx.em.mutate_ship(factory_id, [&](Ship& f) {
-    dispatch_ship_subsystems(f, false, ctx.em, stats);
+    dispatch_ship_subsystems(f, TurnStepKind::Segment, ctx.em, stats);
     test::expect_eq(f.damage(), 48);
   });
 
@@ -2410,7 +2410,7 @@ void test_doship_mcdc_branches() {
     auto barrier = ctx.em.create_deletion_barrier();
     ctx.em.mutate_ship(doomed_probe_id, [&](Ship& probe) {
       probe.set_star_destination(1);
-      doship(probe, /*update=*/true, ctx.em, hazard_stats);
+      doship(probe, TurnStepKind::Update, ctx.em, hazard_stats);
       test::expect_false(probe.alive());
     });
   }
@@ -2457,7 +2457,7 @@ void test_doship_mcdc_branches() {
   ctx.em.mutate_ship(fac_hab_id, [&](Ship& h) { domass(h, ctx.em); });
   test::expect_eq(ctx.em.peek_ship(fac_hab_id)->hangar(), expected_hab_size);
   ctx.em.mutate_ship(hab_fac_id, [&](Ship& f) {
-    doship(f, /*update=*/true, ctx.em, fac_stats);
+    doship(f, TurnStepKind::Update, ctx.em, fac_stats);
   });
   test::expect_eq(ctx.em.peek_ship(hab_fac_id)->size(), expected_hab_size);
   ctx.em.mutate_ship(fac_hab_id, [&](Ship& h) { domass(h, ctx.em); });
@@ -2468,6 +2468,18 @@ void test_doship_mcdc_branches() {
 
 int main() {
   std::println(std::cout, "Running doship unit tests...\n");
+  []<typename B = bool> {
+    static_assert(!requires(Ship& s, EntityManager& em, TurnStats& st, B b) {
+      doship(s, b, em, st);
+    });
+    static_assert(
+        !requires(const Ship& s, EntityManager& em, TurnStats& st, B b) {
+          accumulate_ship_power_stats(s, em, st, b);
+        });
+    static_assert(!requires(Ship& s, EntityManager& em, TurnStats& st, B b) {
+      dispatch_ship_subsystems(s, b, em, st);
+    });
+  }();
 
   std::println(std::cout, "  Testing domass and doown... ");
   test_domass_and_doown();

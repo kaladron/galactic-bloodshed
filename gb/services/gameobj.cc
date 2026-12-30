@@ -165,7 +165,7 @@ SessionStatus GameObj::end_emulation() {
   governor_ = origin.governor;
   const Race* deity_race = entity_manager.peek_race(origin.player);
   if (!deity_race->dissolved() && deity_race->has_governor(origin.governor)) {
-    god_ = deity_race->god();
+    god_ = deity_race->is_deity_race();
     reconcile_scope();
     return SessionStatus::EmulationRestored;
   }

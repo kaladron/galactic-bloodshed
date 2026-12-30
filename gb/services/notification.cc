@@ -37,8 +37,8 @@ void d_announce(SessionRegistry& registry, EntityManager& em, player_t sender,
   // Send to players who inhabit this star system, respecting gag
   for (const Race& race : RaceList::readonly(em)) {
     const player_t p = race.player_id();
-    // Must inhabit the star (or be God)
-    if (!star_ref.is_inhabited_by(p) && !race.god()) continue;
+    // Must inhabit the star (or be a Deity race slot)
+    if (!star_ref.is_inhabited_by(p) && !race.is_deity_race()) continue;
 
     for (auto [g, gov] : race.active_governors()) {
       if (p == sender && g == sender_gov) continue;

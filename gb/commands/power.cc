@@ -35,7 +35,7 @@ void add_power_row(PowerViewModel& vm, EntityManager& em,
       em, viewer, i, rank > 0 ? std::optional<int>{rank} : std::nullopt));
 
   std::string know_col;
-  if (race.god()) {
+  if (viewer.god) {
     const auto* universe = em.peek_universe();
     know_col = std::format("{}", universe->vn_hits(i));
   } else {
@@ -72,7 +72,7 @@ bool power(CommandArgs args, GameObj& g) {
   const auto* race = &g.race();
   PowerViewModel vm{
       .show_rank_header = !target_player.has_value(),
-      .is_god = race->god(),
+      .is_god = g.god(),
   };
 
   if (!target_player) {

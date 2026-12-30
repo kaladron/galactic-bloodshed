@@ -1681,6 +1681,9 @@ private:
 /// Canonical validated `(star, planet)` identifier (`>= (1, 1)`).
 export using PlanetId = PlanetTarget;
 
+/// \brief Canonical governor ID of a race's leader.
+export constexpr governor_t leader_governor_id{1};
+
 /// \brief Identifies a `(player, governor)` recipient within an empire.
 export struct Recipient {
   player_t player{0};
@@ -1688,6 +1691,33 @@ export struct Recipient {
 
   [[nodiscard]] constexpr auto
   operator<=>(const Recipient&) const noexcept = default;
+};
+
+/// \brief Session actor identity and active deity privilege for authorization
+/// and visibility checks (distinct from `Race::is_deity_race()`).
+export struct Actor {
+  player_t player{0};
+  governor_t governor{0};
+  bool god{false};
+
+  /// Returns true if the actor holds deity session privileges or the mortal
+  /// visibility condition holds.
+  [[nodiscard]] constexpr bool can_see(bool mortal_visible) const noexcept {
+    return god || mortal_visible;
+  }
+
+  /// Returns true if the actor is operating as the race leader.
+  [[nodiscard]] constexpr bool is_leader() const noexcept {
+    return governor == leader_governor_id;
+  }
+
+  /// Returns the actor's `(player, governor)` identity without privilege.
+  [[nodiscard]] constexpr Recipient recipient() const noexcept {
+    return Recipient{.player = player, .governor = governor};
+  }
+
+  [[nodiscard]] constexpr auto
+  operator<=>(const Actor&) const noexcept = default;
 };
 
 /// \brief Overload set helper for building inline `std::visit` visitors.

@@ -360,8 +360,10 @@ public:
   constexpr void set_role(RaceRole role) noexcept {
     role_ = role;
   }
-  /// Returns whether this race is a Deity (God) race.
-  [[nodiscard]] constexpr bool god() const noexcept {
+  /// Returns whether this race occupies a Deity (God) race slot.
+  /// For session authorization and visibility checks, inspect `Actor::god`,
+  /// `ScopeContext::god`, or `GameObj::god()` instead.
+  [[nodiscard]] constexpr bool is_deity_race() const noexcept {
     return role_ == RaceRole::God;
   }
   /// Returns whether this race is a Guest observer race.
@@ -401,7 +403,7 @@ public:
 
   /// Returns this race's translation knowledge [0, 100] toward `other`.
   [[nodiscard]] Percentage translation_for(player_t other) const noexcept {
-    if (god() || other == Playernum_) {
+    if (is_deity_race() || other == Playernum_) {
       return Percentage::clamped(100);
     }
     const auto it = translate_.find(other);
@@ -717,7 +719,7 @@ public:
     money_t profit_market_{0};
   };
   /// Canonical governor ID of the race leader.
-  static constexpr governor_t leader_id{1};
+  static constexpr governor_t leader_id = leader_governor_id;
 
   /// Returns true if `token` is a valid login or command password token
   /// (non-empty and containing no ASCII whitespace).

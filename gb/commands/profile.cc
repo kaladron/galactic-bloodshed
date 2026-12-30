@@ -33,7 +33,7 @@ bool profile(CommandArgs args, GameObj& g) {
     const GB::presentation::ProfileSelfViewModel vm{
         .race_name = race.name(),
         .player = race.player_id(),
-        .is_god = race.god(),
+        .is_god = race.is_deity_race(),
         .personal_info = race.info(),
         .home_star_name = std::move(home_star_name),
         .home_planet_name = std::move(home_planet_name),
@@ -80,7 +80,7 @@ bool profile(CommandArgs args, GameObj& g) {
   const GB::presentation::ProfileOtherViewModel vm{
       .race_name = r.name(),
       .player = p,
-      .show_deity_status = (race.god() && r.god()),
+      .show_deity_status = (g.god() && r.is_deity_race()),
       .personal_info = r.info(),
       .know = know,
       .is_metamorph =

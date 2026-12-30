@@ -187,7 +187,8 @@ bool send_to_player(GB::commands::CommandArgs args, GameObj& g) {
   }
 
   const auto playernum = g.player();
-  const ap_t ap_cost = (g.god() || who == playernum || alien.god()) ? 0 : 1;
+  const ap_t ap_cost =
+      (g.god() || who == playernum || alien.is_deity_race()) ? 0 : 1;
   if (!deduct_message_ap(g, ap_cost)) {
     return false;
   }

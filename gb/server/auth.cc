@@ -87,7 +87,7 @@ void check_connect(Session& session, std::string_view message) {
       const auto& gov = race.governor(Governor);
       GB::log::info("CONNECTED {} \"{}\" [{},{}]", race.name(), gov.name,
                     Playernum, Governor);
-      auto& g = session.authenticate(Playernum, Governor, race.god());
+      auto& g = session.authenticate(Playernum, Governor, race.is_deity_race());
 
       // Initialize scope to governor's persistent default and reconcile
       g.set_default_scope(gov);

@@ -143,36 +143,38 @@ void test_profile_dispatch() {
   std::println(std::cout,
                "    ✓ Other player profile (translate <= 50) verified");
 
-  // 5–6. Profile for other player when viewer is God (mortal Metamorph and
-  // mutual deity status; interim role swaps on p1/p2 until Step 3.12d/3.19)
-  {
-    const auto suppress = ctx.suppress_auto_invariants();
-    ctx.em.mutate_race(p1, [](Race& r) { r.set_role(RaceRole::God); });
-    g.set_god(true);
-    ctx.em.mutate_race(p2, [](Race& r) {
-      r.set_role(RaceRole::Mortal);
-      r.set_metamorph(true);
-    });
+  // 5–6. Profile for other player gates deity status on viewer g.god() &&
+  // target r.is_deity_race(), while self-profile reflects race.is_deity_race().
+  ctx.em.mutate_race(p1,
+                     [](Race& r) { r.set_translation(p2, Percentage{90}); });
+  ctx.em.mutate_race(p2, [](Race& r) {
+    r.set_role(RaceRole::Mortal);
+    r.set_metamorph(true);
+  });
+  g.set_god(true);
+  ctx.assert_dispatch_success(g, "profile");
+  test::expect_not_contains(g.out.str(), "*** Diety Status ***");
 
-    ctx.assert_dispatch_success(g, "profile 3");
-    out = g.out.str();
-    test::expect_false(out.contains("*** Deity Status ***"));
-    test::expect_contains(out, "Metamorphic Race");
-    std::println(std::cout,
-                 "    ✓ God viewing mortal Metamorph race profile verified");
+  ctx.assert_dispatch_success(g, "profile 3");
+  out = g.out.str();
+  test::expect_false(out.contains("*** Deity Status ***"));
+  test::expect_contains(out, "Metamorphic Race");
+  std::println(std::cout,
+               "    ✓ God viewing mortal Metamorph race profile verified");
 
-    // 6. Profile for other player with mutual deity status (race.god() &&
-    // r.god())
-    ctx.em.mutate_race(p2, [](Race& r) { r.set_role(RaceRole::God); });
+  // 6. Session g.god() reveals a Deity target slot; RaceRole::God without
+  // session g.god() does not.
+  ctx.assert_dispatch_success(g, "profile 1");
+  test::expect_contains(g.out.str(), "*** Deity Status ***");
 
-    ctx.assert_dispatch_success(g, "profile 3");
-    out = g.out.str();
-    test::expect_contains(out, "*** Deity Status ***");
-    std::println(std::cout, "    ✓ Mutual deity status verified");
-    ctx.em.mutate_race(p1, [](Race& r) { r.set_role(RaceRole::Mortal); });
-    ctx.em.mutate_race(p2, [](Race& r) { r.set_role(RaceRole::Mortal); });
-    g.set_god(false);
-  }
+  ctx.setup_game_obj(g, player_t{1}, 1);
+  g.set_god(false);
+  ctx.assert_dispatch_success(g, "profile 1");
+  test::expect_not_contains(g.out.str(), "*** Deity Status ***");
+  std::println(std::cout, "    ✓ Mutual deity status verified");
+
+  ctx.setup_game_obj(g, p1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
 
   // 7. JSON mode rendering for both self and other profile
   g.set_ui_mode(UiMode::JSON);

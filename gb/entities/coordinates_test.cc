@@ -879,6 +879,46 @@ int main() {
     test::expect_eq(*std::prev(unique.end()), p2_g1);
   }
 
+  // --- Actor value type ---
+  {
+    static_assert(std::is_aggregate_v<Actor>);
+    constexpr Actor empty{};
+    static_assert(empty.player == player_t{0});
+    static_assert(empty.governor == governor_t{0});
+    static_assert(!empty.god);
+    static_assert(!empty.is_leader());
+    static_assert(empty.recipient() == Recipient{});
+
+    constexpr Actor leader{
+        .player = player_t{2}, .governor = leader_governor_id, .god = false};
+    constexpr Actor subgov{
+        .player = player_t{2}, .governor = governor_t{3}, .god = false};
+    constexpr Actor deity{
+        .player = player_t{1}, .governor = leader_governor_id, .god = true};
+
+    static_assert(leader.is_leader());
+    static_assert(!subgov.is_leader());
+    static_assert(deity.is_leader());
+    static_assert(subgov.recipient() == Recipient{player_t{2}, governor_t{3}});
+
+    static_assert(!leader.can_see(false));
+    static_assert(leader.can_see(true));
+    static_assert(deity.can_see(false));
+    static_assert(deity.can_see(true));
+
+    static_assert(noexcept(leader <=> subgov));
+    constexpr Actor leader_god{
+        .player = player_t{2}, .governor = leader_governor_id, .god = true};
+    static_assert(leader ==
+                  Actor{player_t{2}, leader_governor_id, /*god=*/false});
+    static_assert(leader < leader_god);
+    static_assert(deity < leader);
+    const std::flat_set<Actor> unique{leader_god, leader, deity, leader};
+    test::expect_eq(unique.size(), 3zu);
+    test::expect_eq(*unique.begin(), deity);
+    test::expect_eq(*std::prev(unique.end()), leader_god);
+  }
+
   std::println(std::cout, "✓ All Coordinates & API Integration tests passed!");
   return 0;
 }

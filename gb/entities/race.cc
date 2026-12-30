@@ -418,7 +418,7 @@ race_struct RacePersistence::to_struct(const Race& race) {
       .likes = race.likes_,
       .likesbest = race.likesbest_,
       .dissolved = race.dissolved_,
-      .God = race.god(),
+      .God = race.is_deity_race(),
       .Guest = race.guest(),
       .Metamorph = race.metamorph_,
       .translate = race.translate_,

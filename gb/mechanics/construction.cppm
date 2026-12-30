@@ -138,7 +138,8 @@ export struct ScrapShipResult {
 };
 
 export std::expected<ScrapShipResult, ScrapError>
-scrap_single_ship(EntityManager& entity_manager, Ship& s, const Race& race);
+scrap_single_ship(EntityManager& entity_manager, Ship& s, const Race& race,
+                  bool god);
 
 export struct FactoryDesignStats {
   resource_t build_cost{0};

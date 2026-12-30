@@ -67,14 +67,14 @@ LandedShipGrid scan_planet_ships_for_map(EntityManager& em, const Planet& p,
   return grid;
 }
 
-PlanetMapCell build_map_sector_cell(player_t playernum, governor_t governor,
-                                    const Race& race, const Sector& sector,
+PlanetMapCell build_map_sector_cell(const Actor viewer, const Race& race,
+                                    const Sector& sector,
                                     std::optional<char> ship_glyph,
                                     bool has_visual_iq) {
-  const auto& toggle = race.governor(governor).toggle;
+  const auto& toggle = race.governor(viewer.governor).toggle;
   const char display_char = (ship_glyph && has_visual_iq)
                                 ? *ship_glyph
-                                : desshow(playernum, governor, race, sector);
+                                : desshow(viewer, race, sector);
   const bool inverse =
       (sector.get_owner() == toggle.highlight && toggle.inverse);
   return PlanetMapCell{
@@ -112,16 +112,17 @@ PlanetMapViewModel build_planet_map(EntityManager& em, const Planet& p,
   const ScopeContext viewer{
       .player = playernum,
       .governor = governor,
-      .god = god || race.god(),
+      .god = god,
   };
   const auto& smap = *em.peek_sectormap(p.id());
   const LandedShipGrid grid =
       scan_planet_ships_for_map(em, p, smap, viewer, race);
 
+  const Actor actor = viewer.actor();
   std::vector<PlanetMapCell> sectors;
   sectors.reserve(static_cast<std::size_t>(smap.num_sectors()));
   for (const Sector& sector : smap) {
-    sectors.push_back(build_map_sector_cell(playernum, governor, race, sector,
+    sectors.push_back(build_map_sector_cell(actor, race, sector,
                                             grid.ship_at(sector.coords()),
                                             grid.has_visual_iq));
   }
@@ -168,16 +169,15 @@ PlanetMapViewModel build_planet_map(EntityManager& em, const Planet& p,
   };
 }
 
-char desshow(const player_t Playernum, const governor_t Governor, const Race& r,
-             const Sector& s) {
-  const auto& gov = r.governor(Governor);
+char desshow(const Actor viewer, const Race& r, const Sector& s) {
+  const auto& gov = r.governor(viewer.governor);
   if (s.get_troops() && !gov.toggle.geography) {
-    return format_troop_sector_char(Playernum, r, s);
+    return format_troop_sector_char(viewer.player, r, s);
   }
   if (const auto digit = format_owned_sector_digit(gov, s)) {
     return *digit;
   }
-  if (s.get_crystals() && (r.discoveries().crystal || r.god())) {
+  if (s.get_crystals() && viewer.can_see(r.discoveries().crystal)) {
     return CHAR_CRYSTAL;
   }
   return s.condition_symbol();

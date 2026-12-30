@@ -351,8 +351,10 @@ std::optional<PlanetId> resolve_ship_planet_orbit(EntityManager& em,
   return enclosing_planet(em.effective_ship_orbit(ship));
 }
 
-std::expected<ScrapShipResult, ScrapError>
-scrap_single_ship(EntityManager& em, Ship& s, const Race& race) {
+std::expected<ScrapShipResult, ScrapError> scrap_single_ship(EntityManager& em,
+                                                             Ship& s,
+                                                             const Race& race,
+                                                             const bool god) {
   if (s.max_crew_capacity() > 0 && s.popn() == 0) {
     return std::unexpected(ScrapError::NoCrew);
   }
@@ -366,8 +368,8 @@ scrap_single_ship(EntityManager& em, Ship& s, const Race& race) {
   }
 
   const auto orbit = em.effective_ship_orbit(s);
-  if (const auto ap_ok = try_deduct_ap(em, race.player_id(), race.god(),
-                                       enclosing_star(orbit), 1);
+  if (const auto ap_ok =
+          try_deduct_ap(em, race.player_id(), god, enclosing_star(orbit), 1);
       !ap_ok) {
     return std::unexpected(ap_ok.error().pool == APPool::Universe
                                ? ScrapError::InsufficientUniverseAp

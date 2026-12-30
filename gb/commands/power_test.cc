@@ -98,7 +98,18 @@ void test_power_dispatch() {
   test::expect_contains(g.out.str(), "Syntax: power [<player>]");
   std::println(std::cout, "    ✓ power rejected non-existent/dissolved/extra");
 
+  // Power report god view follows session g.god(), not RaceRole::God.
+  g.set_god(true);
+  ctx.assert_dispatch_success(g, "power");
+  test::expect_contains(g.out.str(), "VNs");
+  test::expect_not_contains(g.out.str(), "know");
+  g.set_god(false);
+
   ctx.em.mutate_race(p1, [](Race& r) { r.set_role(RaceRole::God); });
+  ctx.assert_dispatch_success(g, "power");
+  test::expect_contains(g.out.str(), "know");
+  test::expect_not_contains(g.out.str(), "VNs");
+
   ctx.setup_game_obj(g, p1, 1);
   ctx.assert_dispatch_success(g, "power");
   test::expect_contains(g.out.str(), "VNs");

@@ -31,7 +31,7 @@ void TestContext::setup_game_obj(GameObj& g, player_t player, governor_t gov) {
   if (!em.peek_race(player)->has_governor(gov)) {
     em.mutate_race(player, [&](Race& r) { r.appoint_governor(gov); });
   }
-  g.set_god(g.race().god());
+  g.set_god(g.race().is_deity_race());
   g.reconcile_scope();
 }
 

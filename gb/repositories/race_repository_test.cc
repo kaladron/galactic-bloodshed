@@ -217,7 +217,7 @@ int main() {
   auto loaded_god = repo.find_by_player(2);
   test::expect_true(loaded_god.has_value());
   if (loaded_god) {
-    test::expect_true(loaded_god->god());
+    test::expect_true(loaded_god->is_deity_race());
     test::expect_false(loaded_god->guest());
   }
 
@@ -232,7 +232,7 @@ int main() {
   auto loaded_guest = repo.find_by_player(5);
   test::expect_true(loaded_guest.has_value());
   if (loaded_guest) {
-    test::expect_false(loaded_guest->god());
+    test::expect_false(loaded_guest->is_deity_race());
     test::expect_true(loaded_guest->guest());
   }
 

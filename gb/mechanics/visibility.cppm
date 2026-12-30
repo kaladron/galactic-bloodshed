@@ -62,21 +62,21 @@ export struct PlanetMapViewModel {
   operator==(const PlanetMapViewModel&) const noexcept = default;
 };
 
-export char desshow(player_t, governor_t, const Race&, const Sector&);
+export char desshow(Actor viewer, const Race& r, const Sector& s);
 export PlanetMapViewModel build_planet_map(EntityManager& em, const Planet& p,
                                            player_t playernum,
                                            governor_t governor,
-                                           const Race& race, bool god = false);
+                                           const Race& race, bool god);
 
 /// Returns true if `player` (or `god`) has an active ship with visual sight
 /// in star system `snum`.
 export [[nodiscard]] bool has_system_sight(EntityManager& em, starnum_t snum,
-                                           player_t player, bool god = false);
+                                           player_t player, bool god);
 
 /// Returns true if `player` (or `god`) has an active ship with visual sight
 /// at `planet`.
 export [[nodiscard]] bool has_planet_sight(EntityManager& em, PlanetId planet,
-                                           player_t player, bool god = false);
+                                           player_t player, bool god);
 
 /// Returns true if a live or deleted ship described by `contact` is visible to
 /// mortal `viewer` (given `has_sight_at_location` for its star or planet

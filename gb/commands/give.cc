@@ -26,7 +26,7 @@ bool give(CommandArgs args, GameObj& g) {
   }
   const Race& alien = *alien_opt;
   const auto& race = g.race();
-  if (alien.guest() || alien.god()) {
+  if (alien.guest() || alien.is_deity_race()) {
     g.out << "You can't give this player anything.\n";
     return false;
   }

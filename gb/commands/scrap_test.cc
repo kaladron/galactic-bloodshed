@@ -5,6 +5,7 @@
 
 import commands;
 import gb.entities;
+import gb.mechanics;
 import gb.presentation.session;
 import gb.presentation.ship_ops;
 import gb.services;
@@ -723,6 +724,38 @@ void test_scrap_query_and_scope_reconciliation() {
   ctx.verify_universe_invariants();
 }
 
+void test_scrap_god_ap_follows_session() {
+  TestContext ctx;
+  setup_scrap_galaxy(ctx);
+  ctx.em.mutate_star(1, [](Star& s) {
+    s.set_AP(player_t{1}, 0);
+    s.set_AP(scrap_player, 0);
+  });
+  const auto probe = TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)
+                         .owned_by(scrap_player, governor_t{1})
+                         .in_star_orbit(1)
+                         .build();
+
+  // RaceRole::God without god=true does not bypass star AP deduction.
+  const Race deity = *ctx.em.peek_race(player_t{1});
+  ctx.em.mutate_ship(probe, [&](Ship& s) {
+    const auto res = scrap_single_ship(ctx.em, s, deity, /*god=*/false);
+    test::expect_false(res.has_value());
+    test::expect_eq(res.error(), ScrapError::InsufficientStarAp);
+  });
+  test::expect_true(ctx.em.peek_ship(probe)->alive());
+
+  // Mortal race with g.god()==true bypasses star AP via scrap.cc forwarding.
+  auto& registry = get_test_session_registry();
+  GameObj g(ctx.em, registry, scrap_player, governor_t{1});
+  ctx.setup_game_obj(g, scrap_player, governor_t{1});
+  g.set_scope_star(1);
+  g.set_god(true);
+  ctx.assert_dispatch_success(g, std::format("scrap #{}", probe.value), 0);
+  test::expect_eq(ctx.em.peek_star(1)->AP(scrap_player), 0);
+  ctx.verify_universe_invariants();
+}
+
 }  // namespace
 
 int main() {
@@ -733,6 +766,7 @@ int main() {
   test_scrap_insufficient_ap();
   test_scrap_domain_errors();
   test_scrap_query_and_scope_reconciliation();
+  test_scrap_god_ap_follows_session();
 
   std::println(std::cout, "✓ scrap_test passed!");
   return 0;

@@ -338,7 +338,7 @@ bool bless(CommandArgs args, GameObj& g) {
   const std::string_view prop = args.word("property");
   const std::string_view val_str = args.word("value");
 
-  if (g.entity_manager.peek_race(who)->god() && prop != "password") {
+  if (g.entity_manager.peek_race(who)->is_deity_race() && prop != "password") {
     g.out << "Cannot modify a deity race except for its password.\n";
     return false;
   }

@@ -42,7 +42,7 @@ validate_emulation_target(GameObj& g, player_t new_player, governor_t new_gov) {
     g.out << std::format("Player {} has dissolved.\n", new_player);
     return std::nullopt;
   }
-  if (race->god()) {
+  if (race->is_deity_race()) {
     g.out << "You cannot emulate a deity empire.\n";
     return std::nullopt;
   }

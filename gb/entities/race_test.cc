@@ -113,8 +113,12 @@ static_assert(
     !std::is_reference_v<decltype(std::declval<const Race&>().gov_ship())>);
 static_assert(
     !std::is_reference_v<decltype(std::declval<const Race&>().role())>);
-static_assert(
-    !std::is_reference_v<decltype(std::declval<const Race&>().god())>);
+static_assert(!std::is_reference_v<
+              decltype(std::declval<const Race&>().is_deity_race())>);
+static_assert([]<typename R = Race>() {
+  return !requires(const R& r) { r.god(); };
+}());
+static_assert(Race::leader_id == leader_governor_id);
 static_assert(
     !std::is_reference_v<decltype(std::declval<const Race&>().guest())>);
 static_assert(std::is_const_v<std::remove_reference_t<
@@ -578,17 +582,17 @@ int main() {
     test::expect_true(race.is_active_mortal());
 
     test::expect_eq(race.role(), RaceRole::Mortal);
-    test::expect_false(race.god());
+    test::expect_false(race.is_deity_race());
     test::expect_false(race.guest());
     race.set_role(RaceRole::God);
     test::expect_eq(race.role(), RaceRole::God);
-    test::expect_true(race.god());
+    test::expect_true(race.is_deity_race());
     test::expect_false(race.guest());
     test::expect_false(race.is_active_mortal());
     test::expect_eq(race.translation_for(player_t{2}), Percentage{100});
     race.set_role(RaceRole::Guest);
     test::expect_eq(race.role(), RaceRole::Guest);
-    test::expect_false(race.god());
+    test::expect_false(race.is_deity_race());
     test::expect_true(race.guest());
     test::expect_false(race.is_active_mortal());
     test::expect_eq(race.translation_for(player_t{2}), Percentage{0});
@@ -1131,7 +1135,7 @@ int main() {
     };
     const Race guest = RacePersistence::from_struct(guest_raw);
     test::expect_true(guest.guest());
-    test::expect_false(guest.god());
+    test::expect_false(guest.is_deity_race());
     test::expect_true(guest.has_governor(Race::leader_id));
 
     // Mortal role (both God and Guest false)

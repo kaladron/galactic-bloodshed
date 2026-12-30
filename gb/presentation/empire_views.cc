@@ -1602,7 +1602,8 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
   const Percentage know =
       is_self ? Percentage{100} : viewer_race.translation_for(target_player);
 
-  const bool is_god = viewer.can_see(is_self) ? target_race.god() : false;
+  const bool is_god =
+      viewer.can_see(is_self) ? target_race.is_deity_race() : false;
 
   RaceStatsView stats_view{};
   if (viewer.can_see(is_self)) {

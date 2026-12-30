@@ -149,16 +149,16 @@ void test_bless_race_characteristics() {
 
   ctx.assert_dispatch_success(g, "bless 4 guest 0");
   test::expect_true(ctx.em.peek_race(races.empire)->guest());
-  test::expect_false(ctx.em.peek_race(races.empire)->god());
+  test::expect_false(ctx.em.peek_race(races.empire)->is_deity_race());
 
   // Promoting a mortal/guest to deity is no longer supported
   ctx.assert_dispatch_rejected(g, "bless 4 god 0");
   test::expect_contains(g.out.str(), "No such commodity.");
-  test::expect_false(ctx.em.peek_race(races.empire)->god());
+  test::expect_false(ctx.em.peek_race(races.empire)->is_deity_race());
   test::expect_true(ctx.em.peek_race(races.empire)->guest());
 
   ctx.assert_dispatch_success(g, "bless 4 mortal 0");
-  test::expect_false(ctx.em.peek_race(races.empire)->god());
+  test::expect_false(ctx.em.peek_race(races.empire)->is_deity_race());
   test::expect_false(ctx.em.peek_race(races.empire)->guest());
 
   // Deity race is immutable via bless except for password
@@ -170,7 +170,7 @@ void test_bless_race_characteristics() {
     test::expect_contains(
         g.out.str(), "Cannot modify a deity race except for its password.");
   }
-  test::expect_true(ctx.em.peek_race(races.deity)->god());
+  test::expect_true(ctx.em.peek_race(races.deity)->is_deity_race());
   test::expect_true(g.god());
   test::expect_false(ctx.em.peek_planet(1, 1)->has_colony(races.deity));
   ctx.assert_dispatch_success(g, "bless 1 password newgodpass");

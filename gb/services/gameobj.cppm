@@ -89,18 +89,22 @@ export using GB::presentation::UiMode;
 /// Pure snapshot of a session's player, governor, god flag, and scope location.
 export struct ScopeContext {
   player_t player{0};
-  governor_t governor{Race::leader_id};
+  governor_t governor{0};
   bool god{false};
   ScopeLevel level{ScopeLevel::LEVEL_UNIV};
   starnum_t snum{0};
   planetnum_t pnum{0};
   shipnum_t shipno{0};
 
+  /// Returns the viewer's identity and session privilege without scope state.
+  [[nodiscard]] constexpr Actor actor() const noexcept {
+    return Actor{.player = player, .governor = governor, .god = god};
+  }
+
   /// Returns true if the viewer has deity privileges or the mortal visibility
   /// condition holds.
   [[nodiscard]] constexpr bool can_see(bool mortal_visible) const noexcept {
-    if (god) return true;
-    return mortal_visible;
+    return actor().can_see(mortal_visible);
   }
 
   /// Returns true if the viewer has explored the star system (or is a Deity).
@@ -327,6 +331,11 @@ public:
   }
   [[nodiscard]] bool color() const noexcept {
     return color_;
+  }
+  /// Returns a pure value snapshot of the session's active actor identity and
+  /// deity privilege (without scope state).
+  [[nodiscard]] Actor actor() const noexcept {
+    return Actor{.player = player_, .governor = governor_, .god = god_};
   }
   /// Returns a pure value snapshot of the session's current scope and identity.
   [[nodiscard]] ScopeContext scope_context() const noexcept {

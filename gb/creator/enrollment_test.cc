@@ -73,13 +73,13 @@ void test_seed_deity_and_first_mortal_enrollment() {
   const auto* deity = em.peek_race(player_t{1});
   test::expect_true(deity != nullptr);
   if (deity) {
-    test::expect_true(deity->god());
+    test::expect_true(deity->is_deity_race());
     test::expect_false(deity->guest());
     test::expect_false(deity->gov_ship().has_value());
     test::expect_eq(deity->leader().default_level(), ScopeLevel::LEVEL_UNIV);
   }
 
-  // 2. Enroll player -> enrolled_race->god() is false
+  // 2. Enroll player -> enrolled_race->is_deity_race() is false
   GB::creator::RaceEnrollmentSpec spec{
       .name = "MortalRace",
       .password = "pass",
@@ -95,7 +95,7 @@ void test_seed_deity_and_first_mortal_enrollment() {
   const auto* enrolled_race = em.peek_race(player_t{2});
   test::expect_true(enrolled_race != nullptr);
   if (enrolled_race) {
-    test::expect_false(enrolled_race->god());
+    test::expect_false(enrolled_race->is_deity_race());
     const auto* home = em.peek_planet(test::require_value(result.home_planet));
     test::expect_eq(home->colony(player_t{2}).sectors_owned(), 1U);
     test::expect_eq(home->colony(player_t{2}).popn(),
@@ -201,7 +201,7 @@ void test_enroll_first_race_mortal_success() {
   test::expect_true(race != nullptr);
   if (race) {
     test::expect_eq(race->name(), std::string("Terrans"));
-    test::expect_false(race->god());
+    test::expect_false(race->is_deity_race());
     test::expect_eq(race->player_id(), player_t{2});
     test::expect_eq(race->gov_ship(), result.gov_ship);
     test::expect_eq(race->number_sexes(), 2u);
@@ -321,7 +321,7 @@ void test_enroll_second_race_mortal_success() {
   test::expect_true(mortal_race != nullptr);
   if (mortal_race) {
     test::expect_eq(mortal_race->name(), std::string("DesertFolk"));
-    test::expect_false(mortal_race->god());
+    test::expect_false(mortal_race->is_deity_race());
     test::expect_eq(mortal_race->temp(), 140);
   }
 
@@ -353,7 +353,7 @@ void test_enroll_guest_race_success() {
   if (guest_race) {
     test::expect_eq(guest_race->name(), std::string("GuestTraveler"));
     test::expect_true(guest_race->guest());
-    test::expect_false(guest_race->god());
+    test::expect_false(guest_race->is_deity_race());
   }
 
   std::println(std::cout, "  ✓ Enroll guest race success passed");

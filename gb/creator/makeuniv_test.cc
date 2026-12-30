@@ -89,7 +89,7 @@ void test_universe_generator_in_memory() {
   const auto* race = em.peek_race(player_t{1});
   test::expect_true(race != nullptr);
   if (race) {
-    test::expect_true(race->god());
+    test::expect_true(race->is_deity_race());
     test::expect_false(race->guest());
     test::expect_false(race->gov_ship().has_value());
     test::expect_eq(race->leader().default_level(), ScopeLevel::LEVEL_UNIV);

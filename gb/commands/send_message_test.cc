@@ -256,7 +256,8 @@ void test_send_universe_scope_deity_messaging() {
   test::expect_eq(g.out.str(), "Invalid scope for this command.\n");
   g.set_scope_univ();
 
-  // 2. Mortal sending to Deity (alien.god() == true, ap_cost == 0): succeeds
+  // 2. Mortal sending to Deity (alien.is_deity_race() == true, ap_cost == 0):
+  // succeeds
   // from LEVEL_UNIV
   ctx.em.mutate_race(p2, [](Race& r) { r.set_role(RaceRole::God); });
   g.out.str("");

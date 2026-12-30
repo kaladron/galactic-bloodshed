@@ -339,7 +339,15 @@ void test_race_accessor_and_reconcile() {
   GameObj deity_g(ctx.em, registry, races.deity, governor_t{1});
   deity_g.set_god(true);
   test::expect_eq(deity_g.emulated_deity(), std::nullopt);
-  deity_g.emulate(races.empire, governor_t{1});
+  test::expect_eq(
+      deity_g.actor(),
+      (Actor{.player = races.deity, .governor = governor_t{1}, .god = true}));
+  test::expect_eq(deity_g.scope_context().actor(), deity_g.actor());
+  test::expect_true(deity_g.actor().is_leader());
+
+  ctx.em.mutate_race(races.empire,
+                     [](Race& r) { (void)r.appoint_governor(governor_t{2}); });
+  deity_g.emulate(races.empire, governor_t{2});
   []<typename G = GameObj> {
     static_assert(!requires { typename G::EmulatedIdentity; });
   }();
@@ -347,6 +355,12 @@ void test_race_accessor_and_reconcile() {
                              std::optional<Recipient>>);
   test::expect_eq(deity_g.emulated_deity(),
                   (Recipient{races.deity, governor_t{1}}));
+  test::expect_eq(
+      deity_g.actor(),
+      (Actor{.player = races.empire, .governor = governor_t{2}, .god = false}));
+  test::expect_eq(deity_g.scope_context().actor(), deity_g.actor());
+  test::expect_false(deity_g.actor().is_leader());
+  test::expect_false(deity_g.actor().can_see(false));
   test::expect_throws<std::invalid_argument>(
       [&]() { deity_g.set_player(player_t{0}); });
   test::expect_throws<EntityNotFoundError>(
@@ -354,6 +368,10 @@ void test_race_accessor_and_reconcile() {
   test::expect_true(deity_g.is_emulating());
   test::expect_eq(deity_g.real_player(), races.deity);
   test::expect_eq(deity_g.player(), races.empire);
+  test::expect_eq(deity_g.end_emulation(), SessionStatus::EmulationRestored);
+  test::expect_eq(
+      deity_g.actor(),
+      (Actor{.player = races.deity, .governor = governor_t{1}, .god = true}));
 }
 
 }  // namespace
@@ -369,6 +387,12 @@ int main() {
   static_assert(!std::is_copy_assignable_v<SessionRegistry>);
   static_assert(!std::is_move_constructible_v<SessionRegistry>);
   static_assert(!std::is_move_assignable_v<SessionRegistry>);
+  static_assert(ScopeContext{}.governor == governor_t{0});
+  static_assert(!ScopeContext{}.god);
+  static_assert(!ScopeContext{.player = player_t{2}}.actor().is_leader());
+  static_assert(ScopeContext{.player = player_t{2}, .governor = Race::leader_id}
+                    .actor()
+                    .is_leader());
 
   test_deduct_ap_star();
   test_deduct_univ_ap();

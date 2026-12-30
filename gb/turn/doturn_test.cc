@@ -1414,7 +1414,7 @@ void test_end_to_end_multi_turn_game_lifecycle() {
   EntityManager em(db);
   const auto* deity = em.peek_race(player_t{1});
   test::expect_ne(deity, nullptr);
-  test::expect_true(deity->god());
+  test::expect_true(deity->is_deity_race());
   test::expect_false(deity->guest());
 
   GB::creator::EnrollmentService enrollment(em);

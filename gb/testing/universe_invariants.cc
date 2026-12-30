@@ -25,7 +25,7 @@ struct OwnerSectorTotals {
 std::flat_set<player_t> collect_deity_races(EntityManager& em) {
   std::flat_set<player_t> deities;
   for (const Race& race : RaceList::readonly(em)) {
-    if (race.god()) {
+    if (race.is_deity_race()) {
       deities.insert(race.player_id());
     }
   }
@@ -268,7 +268,7 @@ void check_single_ship_invariants(
   } else {
     try {
       const auto* owner_race = em.peek_race(*owner);
-      if (owner_race->god()) {
+      if (owner_race->is_deity_race()) {
         violations.push_back(
             std::format("Ship #{} is owned by Deity race '{}' (player {})",
                         ship.number(), owner_race->name(), owner->value));

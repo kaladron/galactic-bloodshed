@@ -54,7 +54,7 @@ void test_something() {
 - **Galaxy & Race Archetypes**: `ctx.with_galaxy()` provisions 3 two-planet star systems (`Sol`, `Vega`, `Antares`) with Player 1 seeded as the disembodied `Deity` (`RaceRole::God`) and zero mortal colonies or omniscient exploration cheats; `ctx.with_races()` populates three mortal archetypes (`races.newcomer` = 2, `races.nomad` = 3, `races.empire` = 4) constructed via `EnrollmentService` and persisted via `EntityManager::create_race()` (which auto-seeds matching `block` and `power` entries).
 - **Populated Planets**: `ctx.with_populated_planet(snum, pnum, owner, popn)` colonizes and seeds population on a planet sector while keeping planet and sectormap populations synchronized.
 - **`TestShipBuilder`**: Fluent builder with canonical `ShipTemplate` defaults (armor, crew capacity, cargo, weapons, speed), eliminating magic numbers in test setups.
-- **`ctx.setup_game_obj(g, player, gov)`**: Sets player and governor (appointing `gov` if absent) and syncs `g.god()` from `g.race().god()`.
+- **`ctx.setup_game_obj(g, player, gov)`**: Sets player and governor (appointing `gov` if absent) and syncs `g.god()` from `g.race().is_deity_race()`.
 - **Command Dispatch & AP Assertions**: `ctx.assert_dispatch_success(...)` and `ctx.assert_dispatch_rejected(...)` automatically verify action point deductions and rollbacks.
 
 ---

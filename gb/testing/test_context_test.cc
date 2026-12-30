@@ -710,11 +710,11 @@ void test_procedural_universe_fixture() {
   // Verify Player 1 is Deity and Player 2 is mortal Federation
   const auto* deity = ctx.em.peek_race(1);
   test::expect_true(deity != nullptr);
-  test::expect_true(deity->god());
+  test::expect_true(deity->is_deity_race());
   const auto* r2 = ctx.em.peek_race(2);
   test::expect_true(r2 != nullptr);
   test::expect_eq(r2->name(), "Federation");
-  test::expect_false(r2->god());
+  test::expect_false(r2->is_deity_race());
 
   test::expect_no_throw([&]() { ctx.verify_universe_invariants(); },
                         "Procedural universe must satisfy universe invariants");
@@ -753,7 +753,7 @@ void test_galaxy_and_archetype_races_fixture() {
     test::expect_eq(antares->numplanets(), 2);
 
     const auto* deity = ctx.em.peek_race(1);
-    test::expect_true(deity->god());
+    test::expect_true(deity->is_deity_race());
     test::expect_eq(deity->leader().default_level(), ScopeLevel::LEVEL_UNIV);
     test::expect_eq(deity->leader().default_star(), starnum_t{0});
     test::expect_eq(deity->leader().default_planet(), planetnum_t{0});

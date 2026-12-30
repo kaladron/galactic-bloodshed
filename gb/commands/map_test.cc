@@ -236,55 +236,62 @@ void test_sector_char_and_desshow_branches() {
   test::expect_eq(s.condition_symbol(), CHAR_LAND);
   s.set_troops_exact(10);
 
+  const Actor viewer{
+      .player = player_t{1}, .governor = governor_t{1}, .god = false};
+  const Actor god_viewer{
+      .player = player_t{1}, .governor = governor_t{1}, .god = true};
+
   s.set_owner(1);
-  test::expect_eq(desshow(1, 1, r, s), CHAR_MY_TROOPS);
+  test::expect_eq(desshow(viewer, r, s), CHAR_MY_TROOPS);
   s.set_owner(2);
-  test::expect_eq(desshow(1, 1, r, s), CHAR_ALLIED_TROOPS);
+  test::expect_eq(desshow(viewer, r, s), CHAR_ALLIED_TROOPS);
   s.set_owner(3);
-  test::expect_eq(desshow(1, 1, r, s), CHAR_ATWAR_TROOPS);
+  test::expect_eq(desshow(viewer, r, s), CHAR_ATWAR_TROOPS);
   s.set_owner(4);
-  test::expect_eq(desshow(1, 1, r, s), CHAR_NEUTRAL_TROOPS);
+  test::expect_eq(desshow(viewer, r, s), CHAR_NEUTRAL_TROOPS);
 
   // Geography toggle hides both troops and owner digits
   r.leader().toggle.geography = true;
-  test::expect_eq(desshow(1, 1, r, s), CHAR_LAND);
+  test::expect_eq(desshow(viewer, r, s), CHAR_LAND);
   s.set_troops_exact(0);
-  test::expect_eq(desshow(1, 1, r, s), CHAR_LAND);
+  test::expect_eq(desshow(viewer, r, s), CHAR_LAND);
   r.leader().toggle.geography = false;
 
   // 3. desshow() owned digits (single digit, double digits on even/odd x,
   // owner_val < 10 with double_digits, inverse highlight)
   s.set_owner(12);
   r.leader().toggle.double_digits = false;
-  test::expect_eq(desshow(1, 1, r, s), '2');
+  test::expect_eq(desshow(viewer, r, s), '2');
 
   r.leader().toggle.double_digits = true;
   s.set_coords({0, 0});  // Even x, owner 12 >= 10 -> tens digit ('1')
-  test::expect_eq(desshow(1, 1, r, s), '1');
+  test::expect_eq(desshow(viewer, r, s), '1');
   s.set_coords({1, 0});  // Odd x, owner 12 >= 10 -> ones digit ('2')
-  test::expect_eq(desshow(1, 1, r, s), '2');
+  test::expect_eq(desshow(viewer, r, s), '2');
 
   // Even x, owner_val < 10 with double_digits -> ones digit ('4')
   s.set_coords({0, 0});
   s.set_owner(4);
-  test::expect_eq(desshow(1, 1, r, s), '4');
+  test::expect_eq(desshow(viewer, r, s), '4');
 
   // Inverse = true, but owner (4) != highlight (12) -> still shows digit '4'
   r.leader().toggle.inverse = true;
   r.leader().toggle.highlight = 12;
-  test::expect_eq(desshow(1, 1, r, s), '4');
+  test::expect_eq(desshow(viewer, r, s), '4');
 
-  // Inverse highlight on owner 12 falls through to crystal / terrain char
+  // Inverse highlight on owner 12 falls through to crystal / terrain char;
+  // crystal visibility follows actor.god, not RaceRole::God.
   s.set_owner(12);
   s.set_crystals(true);
   r.set_discovery(&TechDiscoveries::crystal, true);
   r.set_role(RaceRole::Mortal);
-  test::expect_eq(desshow(1, 1, r, s), CHAR_CRYSTAL);
+  test::expect_eq(desshow(viewer, r, s), CHAR_CRYSTAL);
   r.set_discovery(&TechDiscoveries::crystal, false);
   r.set_role(RaceRole::God);
-  test::expect_eq(desshow(1, 1, r, s), CHAR_CRYSTAL);
+  test::expect_eq(desshow(viewer, r, s), CHAR_LAND);
   r.set_role(RaceRole::Mortal);
-  test::expect_eq(desshow(1, 1, r, s), CHAR_LAND);
+  test::expect_eq(desshow(god_viewer, r, s), CHAR_CRYSTAL);
+  test::expect_eq(desshow(viewer, r, s), CHAR_LAND);
 }
 
 void test_show_map_rendering_options() {
@@ -312,7 +319,7 @@ void test_show_map_rendering_options() {
 
   const auto* race1 = ctx.em.peek_race(1);
   const auto* planet1 = ctx.em.peek_planet(1, 1);
-  const auto vm1 = build_planet_map(ctx.em, *planet1, 1, 1, *race1);
+  const auto vm1 = build_planet_map(ctx.em, *planet1, 1, 1, *race1, false);
   const std::string out1 = GB::presentation::render_ascii_planet_map(vm1);
   test::expect_contains(out1, "Tons of biomass");
   test::expect_contains(out1, "(75% TOXIC)");
@@ -331,17 +338,37 @@ void test_show_map_rendering_options() {
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.set_explored(false); });
 
   const auto vm2 = build_planet_map(ctx.em, *ctx.em.peek_planet(1, 1), 1, 1,
-                                    *ctx.em.peek_race(1));
+                                    *ctx.em.peek_race(1), false);
   const std::string out2 = GB::presentation::render_ascii_planet_map(vm2);
   test::expect_contains(out2, "Aliens:???");
   // Sector (0,0) and (3,3) are owned by player 1 (highlight=1, inverse=true)
   test::expect_contains(out2, "00 \x1b[7m:\x1b[27m****\n");
   test::expect_contains(out2, "03 ***\x1b[7mx\x1b[27m*\n");
 
+  // build_planet_map honors the explicit god parameter rather than
+  // RaceRole::God for both alien presence and crystal glyphs.
+  ctx.em.mutate_race(1, [](Race& r) {
+    r.set_role(RaceRole::God);
+    r.set_discovery(&TechDiscoveries::crystal, false);
+  });
+  const auto vm_god_race_mortal_session = build_planet_map(
+      ctx.em, *ctx.em.peek_planet(1, 1), 1, 1, *ctx.em.peek_race(1), false);
+  test::expect_true(vm_god_race_mortal_session.aliens_unknown);
+  test::expect_eq(vm_god_race_mortal_session.sectors[3 * 5 + 3].glyph,
+                  CHAR_LAND);
+  ctx.em.mutate_race(1, [](Race& r) { r.set_role(RaceRole::Mortal); });
+  const auto vm_mortal_race_god_session = build_planet_map(
+      ctx.em, *ctx.em.peek_planet(1, 1), 1, 1, *ctx.em.peek_race(1), true);
+  test::expect_false(vm_mortal_race_god_session.aliens_unknown);
+  test::expect_eq(vm_mortal_race_god_session.sectors[3 * 5 + 3].glyph,
+                  CHAR_CRYSTAL);
+  ctx.em.mutate_race(
+      1, [](Race& r) { r.set_discovery(&TechDiscoveries::crystal, true); });
+
   // Unexplored planet with high tech (>= TECH_EXPLORE) still reveals aliens
   ctx.em.mutate_race(1, [](Race& r) { r.set_tech(TECH_EXPLORE); });
   const auto vm3 = build_planet_map(ctx.em, *ctx.em.peek_planet(1, 1), 1, 1,
-                                    *ctx.em.peek_race(1));
+                                    *ctx.em.peek_race(1), false);
   test::expect_false(vm3.aliens_unknown);
   test::expect_eq(vm3.aliens.size(), 2UZ);
 }
@@ -391,7 +418,7 @@ void test_ship_visual_iq_and_wide_map() {
       .build();
 
   const auto vm_no_iq = build_planet_map(ctx.em, *ctx.em.peek_planet(1, 2), 1,
-                                         3, *ctx.em.peek_race(1));
+                                         3, *ctx.em.peek_race(1), false);
   // Without visual IQ, landed ships at (1,0), (2,0), (3,0) are hidden ('*')
   test::expect_eq(vm_no_iq.sectors[1].glyph, CHAR_LAND);
   test::expect_eq(vm_no_iq.sectors[2].glyph, CHAR_LAND);
@@ -410,7 +437,7 @@ void test_ship_visual_iq_and_wide_map() {
       .in_planet_orbit(1, 2)
       .build();
   const auto vm_with_iq = build_planet_map(ctx.em, *ctx.em.peek_planet(1, 2), 1,
-                                           3, *ctx.em.peek_race(1));
+                                           3, *ctx.em.peek_race(1), false);
   // Now landed ships at (1,0), (2,0), (3,0) are visible
   test::expect_eq(vm_with_iq.sectors[1].glyph, ':');
   test::expect_eq(vm_with_iq.sectors[2].glyph, ':');
@@ -419,7 +446,7 @@ void test_ship_visual_iq_and_wide_map() {
   // 3. Geography toggle skips ship scanning entirely
   ctx.em.mutate_race(1, [](Race& r) { r.governor(3).toggle.geography = true; });
   const auto vm_geo = build_planet_map(ctx.em, *ctx.em.peek_planet(1, 2), 1, 3,
-                                       *ctx.em.peek_race(1));
+                                       *ctx.em.peek_race(1), false);
   test::expect_eq(vm_geo.sectors[1].glyph, CHAR_LAND);
 }
 

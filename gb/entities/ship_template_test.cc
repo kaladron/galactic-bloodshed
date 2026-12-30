@@ -60,7 +60,7 @@ static_assert(verify_ship_build_tiers_and_programmed());
 int main() {
   std::println(std::cout, "Testing ShipTemplate invariants...");
   test::expect_eq(ship_templates.size(), static_cast<std::size_t>(NUMSTYPES));
-  test::expect_eq(NUMSTYPES, 47);
+  test::expect_eq(NUMSTYPES, 46);
 
   std::set<char> seen_letters;
   for (int t = 0; t < NUMSTYPES; ++t) {
@@ -94,7 +94,7 @@ int main() {
   }
   test::expect_eq(seen_letters.size(), static_cast<std::size_t>(NUMSTYPES));
   std::println(std::cout,
-               "  ✓ All 47 ship templates have valid metadata and unique "
+               "  ✓ All 46 ship templates have valid metadata and unique "
                "letters");
 
   std::println(std::cout, "Testing get_all_ship_letters helper...");
@@ -106,6 +106,7 @@ int main() {
     }
     test::expect_false(is_valid_ship_letter('?'));
     test::expect_false(is_valid_ship_letter('$'));
+    test::expect_false(is_valid_ship_letter('!'));
   }
 
   std::println(std::cout, "Testing specific ship template properties...");

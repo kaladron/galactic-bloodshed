@@ -68,7 +68,7 @@ flowchart TD
 | Guide | Scope & Key Mechanics |
 | :--- | :--- |
 | **[Starships, Orbital Hierarchies, and Naval Mechanics](ships.md)** | Reference frames, carrier hangar berthing vs spaceborne mooring, arbitrary multi-tier carrier nesting, cycle prevention, atomic cargo transfers, dynamic displacement formulas, joint crew/troop berthing, peak-dose radiation, and vessel decommissioning (`scrap`). |
-| **[Ship Classes, Technical Specifications, and Construction Catalog](ship_types.md)** | Complete technical specifications and operational capabilities across all 47 starship and installation classes, including armor, speeds, fuel tanks, gun mounts, and technology requirements. |
+| **[Ship Classes, Technical Specifications, and Construction Catalog](ship_types.md)** | Complete technical specifications and operational capabilities across all 46 starship and installation classes, including armor, speeds, fuel tanks, gun mounts, and technology requirements. |
 | **[Interstellar Navigation, Propulsion, and Hyperspace Mechanics](navigation.md)** | Sub-light impulse engines, course plotting, planetary surface launch escape costs, landing de-orbit maneuvers, carrier recovery and surface berthing, flight computer fuel projections, and crystal-powered FTL hyperspace jumps. |
 | **[Tactical Combat, Naval Gunnery, and Planetary Warfare](combat.md)** | Kinetic gun calibers (Light, Medium, Heavy) and caliber multipliers, direct-fire combat lasers, concentrated energy weapons (CEW), guided missiles, proximity space mines, hit probability ballistics, armor mitigation, critical hits, automated retaliation, and escort screening nets. |
 

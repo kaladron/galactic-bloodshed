@@ -1265,43 +1265,11 @@ void test_do_oap() {
   }
 }
 
-void test_do_ap_and_god() {
+void test_do_ap() {
   TestContext ctx;
   const auto races = ctx.with_races();
 
-  // 1. Test do_god fills Deity ship to maximum capacity and propagates mass
-  // delta to enclosing carrier when berthed
-  shipnum_t deity_carrier_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
-                                   .owned_by(races.deity)
-                                   .in_star_orbit(1)
-                                   .with_max_hangar(500)
-                                   .build();
-  shipnum_t god_ship_id = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
-                              .owned_by(races.deity)
-                              .in_star_orbit(1)
-                              .with_fuel(0.0)
-                              .with_destruct(0)
-                              .with_resource(0)
-                              .build();
-  test::expect_true(
-      ctx.em.dock_carrier(god_ship_id, deity_carrier_id).has_value());
-  const double carrier_mass_before_god =
-      ctx.em.peek_ship(deity_carrier_id)->mass();
-  const double god_mass_before = ctx.em.peek_ship(god_ship_id)->mass();
-
-  ctx.em.mutate_ship(god_ship_id, [&](Ship& god_ship) {
-    do_god(god_ship, ctx.em);
-    test::expect_eq(god_ship.fuel(), god_ship.max_fuel_capacity());
-    test::expect_eq(god_ship.destruct(), god_ship.max_destruct_capacity());
-    test::expect_eq(god_ship.resource(), god_ship.max_resource_capacity());
-  });
-  const double god_delta =
-      ctx.em.peek_ship(god_ship_id)->mass() - god_mass_before;
-  test::expect_gt(god_delta, 0.0);
-  expect_near(ctx.em.peek_ship(deity_carrier_id)->mass(),
-              carrier_mass_before_god + god_delta);
-
-  // 2. Test do_ap (modifies planetary atmosphere gases without altering temp)
+  // Test do_ap (modifies planetary atmosphere gases without altering temp)
   ctx.em.mutate_race(races.empire, [](Race& r) {
     r.set_condition(AtmosphereConditions::METHANE, 80);
   });
@@ -2277,8 +2245,7 @@ void test_doship_mcdc_branches() {
   ctx.em.mutate_race(p1, [&](Race& r) { r.rescind_alliance_with(p2); });
   ctx.em.mutate_race(p2, [&](Race& r) { r.rescind_alliance_with(p1); });
 
-  // 2. do_ap out-of-fuel notification, offline/unlanded guards, and non-god
-  // do_god guard
+  // 2. do_ap out-of-fuel notification and offline/unlanded guards
   shipnum_t ap_id = TestShipBuilder(ctx.em, ShipType::OTYPE_AP)
                         .owned_by(p1)
                         .landed_on(2, 2, {0, 0})
@@ -2288,8 +2255,6 @@ void test_doship_mcdc_branches() {
                         .with_on(true)
                         .build();
   ctx.em.mutate_ship(ap_id, [&](Ship& s) {
-    do_god(s, ctx.em);
-    test::expect_eq(s.resource(), 0);
     do_ap(s, ctx.em);
     test::expect_true(s.notified());
     test::expect_false(s.on());
@@ -2565,8 +2530,8 @@ int main() {
   test_do_oap();
   std::println(std::cout, "PASS");
 
-  std::println(std::cout, "  Testing do_ap and do_god... ");
-  test_do_ap_and_god();
+  std::println(std::cout, "  Testing do_ap... ");
+  test_do_ap();
   std::println(std::cout, "PASS");
 
   std::println(std::cout, "  Testing do_pod... ");

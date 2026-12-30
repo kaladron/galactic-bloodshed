@@ -253,11 +253,12 @@ void test_ships_build_and_order_help_parity() {
 
   const std::string ships_md = read_all("ships");
   for (std::string_view canonical_ship :
-       {"Godship", "Von Neumann Machine", "Berserker", "Tractor-Repulsor Beam",
+       {"Von Neumann Machine", "Berserker", "Tractor-Repulsor Beam",
         "Mind Control Laser", "Berserker Control Center", "Berserker Autofac",
         R"(order \ aim)"}) {
     test::expect_contains(ships_md, canonical_ship);
   }
+  test::expect_eq(ships_md.find("Godship"), std::string::npos);
 
   const std::string build_md = read_all("build");
   test::expect_contains(build_md, "25%");

@@ -441,106 +441,103 @@ export enum class ShipType : int {
   /// \brief Specialized liquid fuel transport ('t') supplying operational
   /// fleets.
   STYPE_TANKER = 14,
-  /// \brief Invulnerable deity administration vessel ('!') with infinite fuel
-  /// and ordnance recharge.
-  STYPE_GOD = 15,
   /// \brief Autonomous proximity space mine ('+') detonating when hostile
   /// vessels enter detection radius.
-  STYPE_MINE = 16,
+  STYPE_MINE = 15,
   /// \brief Orbital space mirror ('M') focusing stellar radiation to warm
   /// planets or scorch targets.
-  STYPE_MIRROR = 17,
+  STYPE_MIRROR = 16,
   /// \brief Orbital space telescope ('=') providing long-range stellar
   /// surveillance.
-  OTYPE_STELE = 18,
+  OTYPE_STELE = 17,
   /// \brief Surface-based ground telescope ('\') providing deep-space tracking
   /// from planetary soil.
-  OTYPE_GTELE = 19,
+  OTYPE_GTELE = 18,
   /// \brief Orbital tractor-repulsor beam projector ('-') manipulating local
   /// ship vectors.
-  OTYPE_TRACT = 20,
+  OTYPE_TRACT = 19,
   /// \brief Atmospheric processor ('a') actively terraforming atmospheric
   /// composition over time.
-  OTYPE_AP = 21,
+  OTYPE_AP = 20,
   /// \brief Atmospheric dust canister ('g') cooling planetary climates through
   /// aerosol dispersal.
-  OTYPE_CANIST = 22,
+  OTYPE_CANIST = 21,
   /// \brief Greenhouse gas canister ('h') warming planetary climates through
   /// thermal trapping.
-  OTYPE_GREEN = 23,
+  OTYPE_GREEN = 22,
   /// \brief Self-replicating Von Neumann machine ('v') harvesting resources to
   /// build planetary copies.
-  OTYPE_VN = 24,
+  OTYPE_VN = 23,
   /// \brief Rogue autonomous Berserker war machine ('V') hunting and destroying
   /// alien life.
-  OTYPE_BERS = 25,
+  OTYPE_BERS = 24,
   /// \brief Planetary Government Center ('@') anchoring planetary
   /// administration and sector taxation.
-  OTYPE_GOV = 26,
+  OTYPE_GOV = 25,
   /// \brief Orbital Mind Control Laser ('l') projecting pacification beams onto
   /// rebellious populations.
-  OTYPE_OMCL = 27,
+  OTYPE_OMCL = 26,
   /// \brief Hazardous toxic waste canister ('w') dumping nuclear and chemical
   /// slag onto planet surfaces.
-  OTYPE_TOXWC = 28,
+  OTYPE_TOXWC = 27,
   /// \brief Unmanned automated space probe (':') for expendable planetary and
   /// system reconnaissance.
-  OTYPE_PROBE = 29,
+  OTYPE_PROBE = 28,
   /// \brief Orbital gamma-ray laser weapon ('G') delivering high-energy
   /// directed-energy surface strikes.
-  OTYPE_GR = 30,
+  OTYPE_GR = 29,
   /// \brief Surface industrial manufacturing factory ('F') producing weapons
   /// and consumer goods.
-  OTYPE_FACTORY = 31,
+  OTYPE_FACTORY = 30,
   /// \brief Mobile planetary terraforming device ('T') engineering surface soil
   /// and vegetation.
-  OTYPE_TERRA = 32,
+  OTYPE_TERRA = 31,
   /// \brief Berserker control center (';') coordinating autonomous machine
   /// fleets.
-  OTYPE_BERSCTLC = 33,
+  OTYPE_BERSCTLC = 32,
   /// \brief Automated Berserker assembly complex ('Z') continuously fabricating
   /// robotic war machines.
-  OTYPE_AUTOFAC = 34,
+  OTYPE_AUTOFAC = 33,
   /// \brief AVPM orbital matter transporter ('[') beaming cargo and resources
   /// directly to surfaces.
-  OTYPE_TRANSDEV = 35,
+  OTYPE_TRANSDEV = 34,
   /// \brief Guided orbital bombardment or anti-ship missile ('^') detonating on
   /// impact.
-  STYPE_MISSILE = 36,
+  STYPE_MISSILE = 35,
   /// \brief Planetary surface defense battery network ('P') firing at hostile
   /// ships in orbit.
-  OTYPE_PLANDEF = 37,
+  OTYPE_PLANDEF = 36,
   /// \brief Heavy surface mineral extraction quarry ('q') harvesting planetary
   /// metals and resources.
-  OTYPE_QUARRY = 38,
+  OTYPE_QUARRY = 37,
   /// \brief Surface-crawling mechanized space plow ('K') excavating and
   /// restructuring terrain sectors.
-  OTYPE_PLOW = 39,
+  OTYPE_PLOW = 38,
   /// \brief Pressurized environmental biodome ('Y') shielding delicate
   /// colonists from hostile climates.
-  OTYPE_DOME = 40,
+  OTYPE_DOME = 39,
   /// \brief Heavy surface weapons plant ('W') fabricating ordnance and
   /// destructive munitions.
-  OTYPE_WPLANT = 41,
+  OTYPE_WPLANT = 40,
   /// \brief Commercial orbital spaceport ('J') facilitating interstellar trade
   /// and passenger embarkation.
-  OTYPE_PORT = 42,
+  OTYPE_PORT = 41,
   /// \brief Anti-Ballistic Missile battery ('&') intercepting incoming missiles
   /// and orbital strikes.
-  OTYPE_ABM = 43,
+  OTYPE_ABM = 42,
   /// \brief Armored fighting vehicle / mechanized combat walker ('R') for
   /// planetary ground warfare.
-  OTYPE_AFV = 44,
+  OTYPE_AFV = 43,
   /// \brief Fortified military command bunker ('b') protecting troops and
   /// leadership from bombardment.
-  OTYPE_BUNKER = 45,
+  OTYPE_BUNKER = 44,
   /// \brief Surface assault transport and planetary landing craft ('L').
-  STYPE_LANDER = 46,
+  STYPE_LANDER = 45,
 };
 
 export inline constexpr int NUMSTYPES =
     std::to_underlying(ShipType::STYPE_LANDER) + 1;
-static_assert(NUMSTYPES == 47);
+static_assert(NUMSTYPES == 46);
 
 /// Returns whether `type` is a valid ShipType enumerator (`0..NUMSTYPES - 1`).
 export [[nodiscard]] constexpr bool is_valid_ship_type(ShipType type) noexcept {
@@ -556,8 +553,8 @@ is_autonomous_ship_type(ShipType type) noexcept {
 }
 
 static_assert(
-    std::to_underlying(ShipType::OTYPE_VN) == 24 &&
-        std::to_underlying(ShipType::OTYPE_BERS) == 25,
+    std::to_underlying(ShipType::OTYPE_VN) == 23 &&
+        std::to_underlying(ShipType::OTYPE_BERS) == 24,
     "Keep in sync with tbl_ship CHECK constraint in gb/dal/schema.cc");
 
 /// Validates that `type` is a known ShipType, throwing `std::invalid_argument`
@@ -756,7 +753,6 @@ default_special_data(ShipType type,
     case ShipType::STYPE_OAP:
     case ShipType::STYPE_CARGO:
     case ShipType::STYPE_TANKER:
-    case ShipType::STYPE_GOD:
     case ShipType::OTYPE_AP:
     case ShipType::OTYPE_GOV:
     case ShipType::OTYPE_OMCL:

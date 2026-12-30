@@ -296,17 +296,16 @@ int main() {
     test::expect_false(unprog_res.has_value());
     test::expect_contains(unprog_res.error(), "not been programmed");
 
+    test::expect_false(get_build_type('!').has_value());
     Race god_race = low_tech;
     god_race.set_role(RaceRole::God);
     god_race.set_tech(9999.0);
-    for (const ShipType blocked : {ShipType::STYPE_GOD, ShipType::OTYPE_BERS}) {
-      auto mortal_res = can_build_this(blocked, low_tech);
-      test::expect_false(mortal_res.has_value());
-      test::expect_contains(mortal_res.error(), "cannot be built by players");
-      auto god_res = can_build_this(blocked, god_race);
-      test::expect_false(god_res.has_value());
-      test::expect_contains(god_res.error(), "cannot be built by players");
-    }
+    auto mortal_res = can_build_this(ShipType::OTYPE_BERS, low_tech);
+    test::expect_false(mortal_res.has_value());
+    test::expect_contains(mortal_res.error(), "cannot be built by players");
+    auto god_res = can_build_this(ShipType::OTYPE_BERS, god_race);
+    test::expect_false(god_res.has_value());
+    test::expect_contains(god_res.error(), "cannot be built by players");
 
     auto vn_res = can_build_this(ShipType::OTYPE_VN, low_tech);
     test::expect_false(vn_res.has_value());

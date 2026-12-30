@@ -398,7 +398,6 @@ void test_build_info_and_json_presentation() {
       GB::commands::dispatch_command(g, GB::commands::build_cmd, "build ?"));
   test::expect_contains(g.out.str(), "Spore pod");
   test::expect_not_contains(g.out.str(), "Berserker");
-  test::expect_not_contains(g.out.str(), "GODSHIP");
 
   // 2. "build ? <type>" for unprogrammed ship ('-'), 0 builders ('F'), 1
   // builder ('D'), and multiple builders (':') with custom ShipExam description

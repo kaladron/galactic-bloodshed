@@ -609,40 +609,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = false,
      .requires_maintenance = true},
 
-    // 15: STYPE_GOD (GODSHIP, '!')
-    {.type = ShipType::STYPE_GOD,
-     .name = "GODSHIP",
-     .letter = '!',
-     .base_tech = 9999,
-     .max_resource = 20000,
-     .max_hangar = 1000,
-     .max_destruct = 20000,
-     .max_guns = 1000,
-     .max_primary_caliber = guntype_t::HEAVY,
-     .max_secondary_caliber = guntype_t::HEAVY,
-     .max_fuel = 20000,
-     .max_crew = 1000,
-     .base_armor = 100,
-     .build_cost = 10,
-     .base_speed = 9,
-     .base_damage = 0,
-     .buildable_at = {.planet = true},
-     .constructs = {.ship_hangar = true, .orbital_hull = true},
-     .can_modify = true,
-     .can_mount_laser = true,
-     .can_mount = true,
-     .can_hyperjump = true,
-     .can_land = true,
-     .has_switch = false,
-     .has_cew = true,
-     .can_cloak = false,
-     .is_player_buildable = false,
-     .is_programmed = true,
-     .is_starport = true,
-     .can_repair = true,
-     .requires_maintenance = false},
-
-    // 16: STYPE_MINE (Space Mine, '+')
+    // 15: STYPE_MINE (Space Mine, '+')
     {.type = ShipType::STYPE_MINE,
      .name = "Space Mine",
      .letter = '+',
@@ -674,7 +641,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = false,
      .requires_maintenance = false},
 
-    // 17: STYPE_MIRROR (Space Mirror, 'M')
+    // 16: STYPE_MIRROR (Space Mirror, 'M')
     {.type = ShipType::STYPE_MIRROR,
      .name = "Space Mirror",
      .letter = 'M',
@@ -706,7 +673,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = true,
      .requires_maintenance = true},
 
-    // 18: OTYPE_STELE (Space Telescope, '=')
+    // 17: OTYPE_STELE (Space Telescope, '=')
     {.type = ShipType::OTYPE_STELE,
      .name = "Space Telescope",
      .letter = '=',
@@ -738,7 +705,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = false,
      .requires_maintenance = true},
 
-    // 19: OTYPE_GTELE (Ground Telescope, '\')
+    // 18: OTYPE_GTELE (Ground Telescope, '\')
     {.type = ShipType::OTYPE_GTELE,
      .name = "Ground Telescope",
      .letter = '\\',
@@ -770,7 +737,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = true,
      .requires_maintenance = false},
 
-    // 20: OTYPE_TRACT (* T-R beam, '-')
+    // 19: OTYPE_TRACT (* T-R beam, '-')
     {.type = ShipType::OTYPE_TRACT,
      .name = "* T-R beam",
      .letter = '-',
@@ -802,7 +769,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = true,
      .requires_maintenance = false},
 
-    // 21: OTYPE_AP (Atmosph Processor, 'a')
+    // 20: OTYPE_AP (Atmosph Processor, 'a')
     {.type = ShipType::OTYPE_AP,
      .name = "Atmosph Processor",
      .letter = 'a',
@@ -834,7 +801,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = true,
      .requires_maintenance = false},
 
-    // 22: OTYPE_CANIST (Dust Canister, 'g')
+    // 21: OTYPE_CANIST (Dust Canister, 'g')
     {.type = ShipType::OTYPE_CANIST,
      .name = "Dust Canister",
      .letter = 'g',
@@ -866,7 +833,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = true,
      .requires_maintenance = false},
 
-    // 23: OTYPE_GREEN (Greenhouse Gases, 'h')
+    // 22: OTYPE_GREEN (Greenhouse Gases, 'h')
     {.type = ShipType::OTYPE_GREEN,
      .name = "Greenhouse Gases",
      .letter = 'h',
@@ -898,7 +865,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = true,
      .requires_maintenance = false},
 
-    // 24: OTYPE_VN (V.Neumann Machine, 'v')
+    // 23: OTYPE_VN (V.Neumann Machine, 'v')
     {.type = ShipType::OTYPE_VN,
      .name = "V.Neumann Machine",
      .letter = 'v',
@@ -930,7 +897,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = false,
      .requires_maintenance = false},
 
-    // 25: OTYPE_BERS (Berserker, 'V')
+    // 24: OTYPE_BERS (Berserker, 'V')
     {.type = ShipType::OTYPE_BERS,
      .name = "Berserker",
      .letter = 'V',
@@ -962,7 +929,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = true,
      .requires_maintenance = false},
 
-    // 26: OTYPE_GOV (Govrnmnt. Center, '@')
+    // 25: OTYPE_GOV (Govrnmnt. Center, '@')
     {.type = ShipType::OTYPE_GOV,
      .name = "Govrnmnt. Center",
      .letter = '@',
@@ -994,7 +961,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = true,
      .requires_maintenance = false},
 
-    // 27: OTYPE_OMCL (Mind Control Lsr, 'l')
+    // 26: OTYPE_OMCL (Mind Control Lsr, 'l')
     {.type = ShipType::OTYPE_OMCL,
      .name = "Mind Control Lsr",
      .letter = 'l',
@@ -1026,7 +993,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = false,
      .requires_maintenance = false},
 
-    // 28: OTYPE_TOXWC (Tox Waste Canistr, 'w')
+    // 27: OTYPE_TOXWC (Tox Waste Canistr, 'w')
     {.type = ShipType::OTYPE_TOXWC,
      .name = "Tox Waste Canistr",
      .letter = 'w',
@@ -1058,7 +1025,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = false,
      .requires_maintenance = false},
 
-    // 29: OTYPE_PROBE (Space Probe, ':')
+    // 28: OTYPE_PROBE (Space Probe, ':')
     {.type = ShipType::OTYPE_PROBE,
      .name = "Space Probe",
      .letter = ':',
@@ -1090,7 +1057,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = false,
      .requires_maintenance = false},
 
-    // 30: OTYPE_GR (Gamma Ray Laser, 'G')
+    // 29: OTYPE_GR (Gamma Ray Laser, 'G')
     {.type = ShipType::OTYPE_GR,
      .name = "Gamma Ray Laser",
      .letter = 'G',
@@ -1122,7 +1089,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = true,
      .requires_maintenance = true},
 
-    // 31: OTYPE_FACTORY (Factory, 'F')
+    // 30: OTYPE_FACTORY (Factory, 'F')
     {.type = ShipType::OTYPE_FACTORY,
      .name = "Factory",
      .letter = 'F',
@@ -1155,7 +1122,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = true,
      .requires_maintenance = true},
 
-    // 32: OTYPE_TERRA (Terraform Device, 'T')
+    // 31: OTYPE_TERRA (Terraform Device, 'T')
     {.type = ShipType::OTYPE_TERRA,
      .name = "Terraform Device",
      .letter = 'T',
@@ -1187,7 +1154,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = true,
      .requires_maintenance = true},
 
-    // 33: OTYPE_BERSCTLC (Bers Cntrl Center, ';')
+    // 32: OTYPE_BERSCTLC (Bers Cntrl Center, ';')
     {.type = ShipType::OTYPE_BERSCTLC,
      .name = "Bers Cntrl Center",
      .letter = ';',
@@ -1219,7 +1186,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = true,
      .requires_maintenance = false},
 
-    // 34: OTYPE_AUTOFAC (Bers Autofac, 'Z')
+    // 33: OTYPE_AUTOFAC (Bers Autofac, 'Z')
     {.type = ShipType::OTYPE_AUTOFAC,
      .name = "Bers Autofac",
      .letter = 'Z',
@@ -1251,7 +1218,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = true,
      .requires_maintenance = false},
 
-    // 35: OTYPE_TRANSDEV (AVPM Transporter, '[')
+    // 34: OTYPE_TRANSDEV (AVPM Transporter, '[')
     {.type = ShipType::OTYPE_TRANSDEV,
      .name = "AVPM Transporter",
      .letter = '[',
@@ -1283,7 +1250,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = true,
      .requires_maintenance = false},
 
-    // 36: STYPE_MISSILE (Missile, '^')
+    // 35: STYPE_MISSILE (Missile, '^')
     {.type = ShipType::STYPE_MISSILE,
      .name = "Missile",
      .letter = '^',
@@ -1315,7 +1282,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = false,
      .requires_maintenance = false},
 
-    // 37: OTYPE_PLANDEF (Planet Def Net, 'P')
+    // 36: OTYPE_PLANDEF (Planet Def Net, 'P')
     {.type = ShipType::OTYPE_PLANDEF,
      .name = "Planet Def Net",
      .letter = 'P',
@@ -1347,7 +1314,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = true,
      .requires_maintenance = true},
 
-    // 38: OTYPE_QUARRY (Quarry, 'q')
+    // 37: OTYPE_QUARRY (Quarry, 'q')
     {.type = ShipType::OTYPE_QUARRY,
      .name = "Quarry",
      .letter = 'q',
@@ -1379,7 +1346,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = true,
      .requires_maintenance = true},
 
-    // 39: OTYPE_PLOW (Space Plow, 'K')
+    // 38: OTYPE_PLOW (Space Plow, 'K')
     {.type = ShipType::OTYPE_PLOW,
      .name = "Space Plow",
      .letter = 'K',
@@ -1411,7 +1378,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = false,
      .requires_maintenance = false},
 
-    // 40: OTYPE_DOME (Dome, 'Y')
+    // 39: OTYPE_DOME (Dome, 'Y')
     {.type = ShipType::OTYPE_DOME,
      .name = "Dome",
      .letter = 'Y',
@@ -1443,7 +1410,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = true,
      .requires_maintenance = false},
 
-    // 41: OTYPE_WPLANT (Weapons Plant, 'W')
+    // 40: OTYPE_WPLANT (Weapons Plant, 'W')
     {.type = ShipType::OTYPE_WPLANT,
      .name = "Weapons Plant",
      .letter = 'W',
@@ -1475,7 +1442,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = true,
      .requires_maintenance = false},
 
-    // 42: OTYPE_PORT (Space Port, 'J')
+    // 41: OTYPE_PORT (Space Port, 'J')
     {.type = ShipType::OTYPE_PORT,
      .name = "Space Port",
      .letter = 'J',
@@ -1507,7 +1474,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = true,
      .requires_maintenance = true},
 
-    // 43: OTYPE_ABM (ABM Battery, '&')
+    // 42: OTYPE_ABM (ABM Battery, '&')
     {.type = ShipType::OTYPE_ABM,
      .name = "ABM Battery",
      .letter = '&',
@@ -1539,7 +1506,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = true,
      .requires_maintenance = true},
 
-    // 44: OTYPE_AFV (Mech, 'R')
+    // 43: OTYPE_AFV (Mech, 'R')
     {.type = ShipType::OTYPE_AFV,
      .name = "Mech",
      .letter = 'R',
@@ -1571,7 +1538,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = true,
      .requires_maintenance = true},
 
-    // 45: OTYPE_BUNKER (Bunker, 'b')
+    // 44: OTYPE_BUNKER (Bunker, 'b')
     {.type = ShipType::OTYPE_BUNKER,
      .name = "Bunker",
      .letter = 'b',
@@ -1603,7 +1570,7 @@ export inline constexpr std::array<ShipTemplate, NUMSTYPES> ship_templates = {{
      .can_repair = true,
      .requires_maintenance = true},
 
-    // 46: STYPE_LANDER (Lander, 'L')
+    // 45: STYPE_LANDER (Lander, 'L')
     {.type = ShipType::STYPE_LANDER,
      .name = "Lander",
      .letter = 'L',

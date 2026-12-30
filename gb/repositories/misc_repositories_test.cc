@@ -380,7 +380,7 @@ void test_ship_exam_repository() {
   test::expect_false(repo.find_by_type(ShipType::STYPE_POD).has_value());
   test::expect_true(repo.find_by_type(ShipType::STYPE_SHUTTLE).has_value());
 
-  // Test seed_from_file using pkg_data_path("exam.dat"): verify all 47
+  // Test seed_from_file using pkg_data_path("exam.dat"): verify all 46
   // canonical ShipType headings, build-damage parity with ship_templates, and
   // absence of non-canonical mod drift.
   {
@@ -401,7 +401,6 @@ void test_ship_exam_repository() {
             "Orbital Assault Platform",
             "Cargo Ship",
             "Tanker",
-            "Godship",
             "Space Mine",
             "Space Mirror",
             "Space Telescope",

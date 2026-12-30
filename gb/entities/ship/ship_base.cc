@@ -676,12 +676,6 @@ population_t Ship::breed_crew(double birthrate, double race_mass) {
   return popn() - before;
 }
 
-void Ship::recharge_divine_supplies() noexcept {
-  data_.fuel = static_cast<double>(max_fuel_capacity());
-  data_.destruct = max_destruct_capacity();
-  data_.resource = max_resource_capacity();
-}
-
 DamageResult Ship::apply_supernova_damage(int nova_stage,
                                           segments_t segments) noexcept {
   if (nova_stage <= 0 || segments <= 0) {

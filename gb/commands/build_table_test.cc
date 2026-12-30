@@ -118,7 +118,6 @@ int main() {
             "Orbital Assault Platform",
             "Cargo Ship",
             "Tanker",
-            "Godship",
             "Space Mine",
             "Space Mirror",
             "Space Telescope",
@@ -176,7 +175,7 @@ int main() {
     }
     std::println(
         std::cout,
-        "✓ build ? <letter> verified across all 47 canonical ship types");
+        "✓ build ? <letter> verified across all 46 canonical ship types");
   }
 
   std::println(std::cout, "\n✓ All build table tests passed!");

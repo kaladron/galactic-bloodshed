@@ -2,7 +2,7 @@
 
 ## Overview
 
-In **Galactic Bloodshed**, an empire's starfleet encompasses 47 distinct vessel and installation classes, ranging from light exploratory probes and planetary terraformers to massive fleet carriers, mobile factories, orbital fortresses, and ground defense fortifications.
+In **Galactic Bloodshed**, an empire's starfleet encompasses 46 distinct vessel and installation classes, ranging from light exploratory probes and planetary terraformers to massive fleet carriers, mobile factories, orbital fortresses, and ground defense fortifications.
 
 Each vessel class is defined by standard baseline characteristics:
 - **Classification Letter**: A unique single-character symbol identifying the vessel on tactical maps, system sensor sweeps, and order rosters.
@@ -18,7 +18,7 @@ Each vessel class is defined by standard baseline characteristics:
 
 ```mermaid
 flowchart TD
-    Fleet["Starfleet & Installations (47 Classes)"] --> Explore["Exploration & Colonization\nSpore Pod (p), Shuttle (s), Explorer (e), Probe (:)"]
+    Fleet["Starfleet & Installations (46 Classes)"] --> Explore["Exploration & Colonization\nSpore Pod (p), Shuttle (s), Explorer (e), Probe (:)"]
     Fleet --> Combat["Warships & Ordnance\nFighter (f), Destroyer (d), Cruiser (C), Interceptor (I),\nBattleship (B), Dreadnaught (D), Carrier (X), Mine (+), Missile (^)"]
     Fleet --> Logistics["Logistics & Assault\nCargo Ship (c), Tanker (t), Lander (L)"]
     Fleet --> Orbital["Orbital Stations & Bastions\nHabitat (H), Station (S), OAP (O), Space Port (J),\nSpace Mirror (M), AVPM ([), Mind Control Laser* (l)"]
@@ -179,7 +179,6 @@ Autonomous self-replicating robotic units and automated combat machines.
 | **Berserker** | `V` | 999 | 100 | 15 | 6 | 1000 | 500 | 40 (H/M) | Automated planetary saturation bombardment warship |
 | **Bers Cntrl Center** | `;` | 9999 | 3 | 10 | 0 | 0 | 50 | 0 | *Unimplemented Berserker command center stub (not player-buildable)* |
 | **Bers Autofac** | `Z` | 9999 | 8 | 10 | 0 | 1000 | 1000 | 0 | *Unimplemented Berserker autofactory stub (not player-buildable)* |
-| **GODSHIP** | `!` | 9999 | 10 | 100 | 9 | 20000 | 20000 | 1000 | Omnipotent deity administrative vessel |
 
 ### Tactical Notes
 - **Von Neumann Machine (`v`)**: Unmanned self-replicating exploration probe. Navigates autonomously to uninhabited star systems, enters planetary orbit, lands on mineral-rich surface sectors, extracts resources and fuel, roams adjacent sectors, and fabricates replica probes to seed subsequent star systems.

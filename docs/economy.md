@@ -151,7 +151,7 @@ flowchart TD
     Clearance -->|No| Cancel["Bid Cleared\nLot Remains on Market"]
 ```
 
-- **Starport Requirement**: Both `sell` and `bid` require an undamaged operational starport owned by the empire at the planet: a landed Space Port (`J`) or Government Center (`@`), or an orbital Habitat (`H`), Station (`S`), or God Ship (`!`).
+- **Starport Requirement**: Both `sell` and `bid` require an undamaged operational starport owned by the empire at the planet: a landed Space Port (`J`) or Government Center (`@`), or an orbital Habitat (`H`) or Station (`S`).
 - **Placing Bids (`bid [<lot> <bid>]`)**: Viewing open market lots (`bid` with no arguments) lists all lots and current high bids. Placing a bid (`bid <lot> <bid>`, costing $0\text{ AP}$ at planetary scope) requires a bid of at least $1$ on an unbid lot, or at least $\text{Current Bid} + \max(1, \lfloor \text{Current Bid} \times 10\% \rfloor)$ to outbid an existing offer, and cannot exceed the governor's available treasury. Whenever a new bid supersedes a previous high bidder, the outbid governor receives an immediate notification (delivered live to their active session or persisted as a telegram if offline).
 
 ### Freight Shipping Fees

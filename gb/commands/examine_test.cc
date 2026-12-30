@@ -155,7 +155,7 @@ void test_examine_seeded_catalog_alignment() {
   g.set_scope_star(1);
 
   const std::array<std::pair<ShipType, std::string_view>, 8> samples = {{
-      {ShipType::STYPE_GOD, "Godship"},
+      {ShipType::STYPE_TANKER, "Tanker"},
       {ShipType::STYPE_MINE, "Space Mine"},
       {ShipType::OTYPE_TRACT, "Tractor-Repulsor Beam"},
       {ShipType::OTYPE_VN, "Von Neumann Machine"},

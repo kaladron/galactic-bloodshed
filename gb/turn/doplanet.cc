@@ -339,7 +339,7 @@ recover_conquered_stockpiles(EntityManager& entity_manager, const Star& star,
     if (!cinfo) continue;
     if (cinfo->has_sectors()) {
       owners.push_back(race.player_id());
-    } else if (!race.god()) { /* Can't steal from God */
+    } else {
       defeated.push_back(race.player_id());
       total_stolen += cinfo->stockpile();
     }
@@ -359,7 +359,7 @@ recover_conquered_stockpiles(EntityManager& entity_manager, const Star& star,
     planet.ensure_colony(item.player).deposit_stockpile(item.share);
   }
 
-  // 2. Drain stockpiles from defeated non-god races
+  // 2. Drain stockpiles from defeated races
   for (const player_t victim : defeated) {
     planet.ensure_colony(victim).drain_stockpile();
   }

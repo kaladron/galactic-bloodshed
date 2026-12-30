@@ -2037,7 +2037,8 @@ void test_recover_conquered_stockpiles() {
   // Defeated player's stockpiles drained
   test::expect_true(planet.colony(3).stockpile().empty());
 
-  // 4. God race (Player 1 as God) without sectors -> protected from theft
+  // 4. RaceRole::God without sectors is no longer exempt from stockpile
+  // recovery
   {
     Planet god_planet = createTestPlanet();
     god_planet.ensure_colony(1).deposit_stockpile(Stockpile{
@@ -2045,10 +2046,11 @@ void test_recover_conquered_stockpiles() {
     god_planet.admin_override_colony_demographics(player_t{2},
                                                   {.numsectsowned = 5});
 
-    auto god_report = recover_conquered_stockpiles(em, star, god_planet);
-    test::expect_false(god_report.has_value());
-    test::expect_eq(god_planet.colony(1).commodity(CommodType::RESOURCE), 500U);
-    test::expect_eq(god_planet.colony(2).commodity(CommodType::RESOURCE), 0U);
+    const auto god_report =
+        test::require_value(recover_conquered_stockpiles(em, star, god_planet));
+    test::expect_eq(god_report.total_stolen.resources, 500U);
+    test::expect_true(god_planet.colony(1).stockpile().empty());
+    test::expect_eq(god_planet.colony(2).commodity(CommodType::RESOURCE), 500U);
   }
 }
 

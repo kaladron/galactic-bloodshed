@@ -154,13 +154,26 @@ int main() {
     test::expect_eq(em.peek_race(1)->morale(), m1_before);
     test::expect_eq(em.peek_race(2)->morale(), m2_before);
 
+    // Non-autonomous ship owned by RaceRole::God is no longer exempt from
+    // morale transfer (autonomous hulls are guarded by type/null owner)
+    em.mutate_race(2, [](Race& r) { r.set_role(RaceRole::God); });
+    auto god_cruiser = TestShipBuilder(ShipType::STYPE_CRUISER)
+                           .owned_by(2)
+                           .with_build_cost(100)
+                           .build_in_memory();
+    apply_ship_kill_morale(em, player_t{1}, *god_cruiser);
+    test::expect_eq(em.peek_race(1)->morale(), m1_before + 100);
+    test::expect_eq(em.peek_race(2)->morale(), m2_before - 100);
+    em.mutate_race(2, [](Race& r) { r.set_role(RaceRole::Mortal); });
+    const auto m2_before_scuttle = em.peek_race(2)->morale();
+
     auto scuttle_handle = TestShipBuilder(em, ShipType::STYPE_SHUTTLE)
                               .owned_by(2)
                               .with_max_crew(10)
                               .build_handle();
     scuttle_handle->set_build_cost(25);
     apply_ship_kill_morale(em, 2, *scuttle_handle);
-    test::expect_eq(em.peek_race(2)->morale(), m2_before - 50);
+    test::expect_eq(em.peek_race(2)->morale(), m2_before_scuttle - 50);
     em.destroy_ship(*scuttle_handle);
     std::println(std::cout, "✓ Morale adjustment occurs on kill");
   }

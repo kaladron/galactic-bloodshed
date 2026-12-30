@@ -24,9 +24,9 @@ one update--it will be sold the following update.
     When you place a bid, you must be at a planet scope and that 
 planet must be under your control. Furthermore, you must have a 
 ship which is able to receive shipments on or in orbit around 
-the planet. Currently, only five ships can serve as shipping 
-docks: @, a government center; S, a station; H, a habitat; J, a 
-space port; and !, a god-ship. Upon winning a bid, the goods 
+the planet. Currently, only four ships can serve as shipping
+docks: @, a government center; S, a station; H, a habitat; and J, a
+space port. Upon winning a bid, the goods
 will be delivered to this scope.
     With the defaults, you must bid 10% higher than the previous 
 bid on a lot for your offer to be accepted, but this value can be 

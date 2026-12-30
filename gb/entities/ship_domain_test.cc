@@ -550,7 +550,6 @@ void test_dynamic_base_mass() {
 
   // Secondary-only battery, standard-cost Deity blueprint, and
   // is_player_buildable template flags
-  static_assert(!ship_template(ShipType::STYPE_GOD).is_player_buildable);
   static_assert(!ship_template(ShipType::OTYPE_BERS).is_player_buildable);
   static_assert(!ship_template(ShipType::OTYPE_BERSCTLC).is_player_buildable);
   static_assert(!ship_template(ShipType::OTYPE_BERSCTLC).is_programmed);
@@ -2131,7 +2130,7 @@ void test_blueprint_complexity_defense_and_capture() {
   }
 
   // Verify exhaustive SpecialData, unmodified complexity == base_tech, and
-  // base_mass invariants across all 47 ship templates
+  // base_mass invariants across all 46 ship templates
   for (const auto& tmpl : ship_templates) {
     auto tmpl_ship = ShipFactory::create_from_template(
         tmpl.type, Recipient{player_t{1}, Race::leader_id});
@@ -3737,16 +3736,6 @@ void test_ship_turn_mutators() {
   test::expect_le(hab->popn(), hab->max_crew_capacity());
   expect_near(hab->crew_mass(), static_cast<double>(hab->popn()) * 2.5);
   expect_near(hab->mass(), hab->local_mass());
-
-  // 5. recharge_divine_supplies(): fills fuel, destruct, and resource to max
-  cruiser->admin_override_fuel(1.0);
-  cruiser->admin_override_destruct(0);
-  cruiser->admin_override_resource(0);
-  cruiser->recharge_divine_supplies();
-  expect_near(cruiser->fuel(), cruiser->max_fuel_capacity());
-  test::expect_eq(cruiser->destruct(), cruiser->max_destruct_capacity());
-  test::expect_eq(cruiser->resource(), cruiser->max_resource_capacity());
-  expect_near(cruiser->mass(), cruiser->local_mass());
 }
 
 void test_ship_order_hangar_and_aim_lockdown() {

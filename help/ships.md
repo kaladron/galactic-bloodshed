@@ -419,11 +419,6 @@ Von Neumann Machine
 star systems, strip-mines surface sectors, constructs replicas in orbit, and
 dispatches offspring to other systems.
 
-Godship
-
-    An omnipotent administrative starship available only to deities (`!`),
-replenishing its fuel, destruct, and crew reserves each update.
-
 Berserker
 
     An autonomous robotic war machine (`V`), spawned only by autonomous machine

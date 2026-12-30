@@ -1929,7 +1929,7 @@ public:
   // =========================================================================
 
   // =========================================================================
-  // ADMIN / DEITY OVERRIDES (Commands: fix, do_god)
+  // ADMIN / DEITY OVERRIDES (Command: fix)
   // =========================================================================
 
   /// \brief Applies supernova radiation and blast damage scaled by armor
@@ -2398,10 +2398,6 @@ public:
   /// \brief Breeds aboard civilian crew according to race birthrate while
   /// maintaining biological crew_mass. Returns crew added.
   population_t breed_crew(double birthrate, double race_mass);
-
-  /// \brief Recharges fuel, destruct, and resource stores to full hull
-  /// capacity for deity-owned ships.
-  void recharge_divine_supplies() noexcept;
 
 private:
   [[nodiscard]] constexpr weapon_power_t

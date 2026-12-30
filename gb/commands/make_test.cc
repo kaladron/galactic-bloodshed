@@ -115,10 +115,10 @@ void test_make_designations_and_errors() {
   test::expect_contains(g.out.str(),
                         "This kind of ship does not require a factory");
 
-  // 6. Non-player-buildable ship rejection for both mortal and Deity ('!', 'V')
-  // and non-free blueprint cost for Deity
+  // 6. Removed '!' letter and non-player-buildable 'V' rejected for both mortal
+  // and Deity, and non-free blueprint cost for Deity
   ctx.assert_dispatch_rejected(g, "make !");
-  test::expect_contains(g.out.str(), "Nice try!");
+  test::expect_contains(g.out.str(), "Illegal ship letter.");
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "make V");
   test::expect_contains(g.out.str(), "Nice try!");
@@ -134,7 +134,7 @@ void test_make_designations_and_errors() {
   ctx.setup_game_obj(god_g, races.deity, 1);
   god_g.set_scope_ship(deity_factory_id);
   ctx.assert_dispatch_rejected(god_g, "make !");
-  test::expect_contains(god_g.out.str(), "Nice try!");
+  test::expect_contains(god_g.out.str(), "Illegal ship letter.");
   god_g.out.str("");
   ctx.assert_dispatch_rejected(god_g, "make V");
   test::expect_contains(god_g.out.str(), "Nice try!");

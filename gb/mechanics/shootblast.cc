@@ -772,7 +772,6 @@ void apply_ship_kill_morale(EntityManager& em,
     if (!destroyer || is_autonomous_ship_type(ship.type())) {
       return;
     }
-    if (em.peek_race(*owner)->god()) return;
     em.mutate_race(*owner, [&](Race& victim) {
       em.mutate_race(*destroyer, [&](Race& killer) {
         killer.adjust_morale(victim,

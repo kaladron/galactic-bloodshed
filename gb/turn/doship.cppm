@@ -86,10 +86,6 @@ export int infect_planet(player_t who, PlanetId planet_id,
                          EntityManager& entity_manager);
 export void do_ap(Ship& ship, EntityManager& entity_manager);
 
-/// \brief Recharges fuel, destruct ordnance, and resources for divine/deity
-/// ships.
-export void do_god(Ship& ship, EntityManager& entity_manager);
-
 /// \brief Processes supernova radiation and blast wave damage on ships in the
 /// system.
 /// \param ship Ship in the star system.

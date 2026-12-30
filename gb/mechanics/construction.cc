@@ -35,7 +35,7 @@ validate_sector_build_site(EntityManager& entity_manager, const ShipType what,
   if (sector.is_wasted()) {
     return std::unexpected("You can't build on wasted sectors.\n");
   }
-  if (sector.get_owner() != race.player_id() && !race.god()) {
+  if (sector.get_owner() != race.player_id()) {
     return std::unexpected("You don't own that sector.\n");
   }
   if (what == ShipType::OTYPE_QUARRY) {
@@ -58,7 +58,7 @@ can_build_on_sector(EntityManager& entity_manager, const ShipType what,
       !site_ok) {
     return site_ok;
   }
-  if (!ship_template(what).can_build_on_planet() && !race.god()) {
+  if (!ship_template(what).can_build_on_planet()) {
     return std::unexpected(std::format(
         "This ship type cannot be built on a planet.\nUse 'build ? {}' to find "
         "out where it can be built.\n",
@@ -101,8 +101,8 @@ std::expected<void, std::string> can_build_this(const ShipType what,
   if (!tmpl.is_programmed) {
     return std::unexpected("This ship type has not been programmed.\n");
   }
-  if (tmpl.is_god_only && !race.god()) {
-    return std::unexpected("Only Gods can build this type of ship.\n");
+  if (!tmpl.is_player_buildable) {
+    return std::unexpected("This ship type cannot be built by players.\n");
   }
   if (what == ShipType::OTYPE_VN && !race.discoveries().vn) {
     return std::unexpected("You have not discovered VN technology.\n");
@@ -110,7 +110,7 @@ std::expected<void, std::string> can_build_this(const ShipType what,
   if (what == ShipType::OTYPE_TRANSDEV && !race.discoveries().avpm) {
     return std::unexpected("You have not discovered AVPM technology.\n");
   }
-  if (tmpl.base_tech > race.tech() && !race.god()) {
+  if (tmpl.base_tech > race.tech()) {
     std::string error = std::format(
         "You are not advanced enough to build this ship.\n{:.1f} engineering "
         "technology needed. You have {:.1f}.\n",
@@ -120,10 +120,9 @@ std::expected<void, std::string> can_build_this(const ShipType what,
   return {};
 }
 
-std::expected<void, std::string>
-can_build_on_ship(ShipType what, const Race& race, const Ship& builder) {
-  if (!ship_template(what).can_be_built_by(builder.get_template()) &&
-      !race.god()) {
+std::expected<void, std::string> can_build_on_ship(ShipType what,
+                                                   const Ship& builder) {
+  if (!ship_template(what).can_be_built_by(builder.get_template())) {
     std::string error = std::format(
         "This ship type cannot be built by a {}.\nUse 'build ? {}' to find out "
         "where it can be built.\n",
@@ -315,17 +314,7 @@ CreatedShipSummary create_ship_by_ship(EntityManager& entity_manager,
 std::unique_ptr<Ship> getship(ShipType i, const Race& r) {
   auto ship = ShipFactory::create_from_template(
       i, Recipient{r.player_id(), Race::leader_id});
-  const auto& tmpl = ship_template(i);
-  if (r.god() && tmpl.can_mount) {
-    ship->install_crystal_mount();
-  }
-  if (r.god() && tmpl.can_hyperjump) {
-    ship->install_hyperdrive();
-  }
-  if (r.god() && tmpl.can_mount_laser) {
-    ship->install_laser();
-  }
-  ship->recalculate_hull_stats(r.god());
+  ship->recalculate_hull_stats();
   return ship;
 }
 
@@ -711,8 +700,7 @@ finalize_factory_design_stats(FactoryShip& dirship, const Race& race,
     dirship.restore_blueprint(original_bp);
     return std::nullopt;
   }
-  const ship_size_t design_size =
-      dirship.recalculate_blueprint_stats(race.god());
+  const ship_size_t design_size = dirship.recalculate_blueprint_stats();
   const auto& bp = dirship.blueprint();
   return FactoryDesignStats{
       .build_cost = bp.build_cost,
@@ -774,8 +762,8 @@ configure_factory_blueprint(FactoryShip& dirship, const Race& race,
     return std::unexpected(FactoryMakeError::IllegalShipLetter);
   }
   const auto& itmpl = ship_template(*i);
-  if (itmpl.is_god_only && !race.god()) {
-    return std::unexpected(FactoryMakeError::GodOnlyShip);
+  if (!itmpl.is_player_buildable) {
+    return std::unexpected(FactoryMakeError::NotPlayerBuildable);
   }
   if (!itmpl.can_be_built_by(ship_template(ShipType::OTYPE_FACTORY))) {
     return std::unexpected(FactoryMakeError::DoesNotRequireFactory);
@@ -1094,7 +1082,7 @@ void commit_ship_upgrade(EntityManager& entity_manager, Ship& dirship,
     dirship.install_laser();
   }
 
-  dirship.recalculate_hull_stats(race.god());
+  dirship.recalculate_hull_stats();
   const resource_t from_ship = std::min(netcost, dirship.resource());
   const resource_t remaining = netcost - from_ship;
   dirship.consume_resource(from_ship);
@@ -1150,7 +1138,7 @@ upgrade_single_ship(EntityManager& entity_manager, Ship& dirship,
   }
 
   const double complex = complexity(candidate);
-  if (complex > race.tech() && !race.god()) {
+  if (complex > race.tech()) {
     return std::unexpected(UpgradeError{
         .reason = UpgradeErrorReason::InsufficientTech,
         .required_tech = complex,
@@ -1163,18 +1151,16 @@ upgrade_single_ship(EntityManager& entity_manager, Ship& dirship,
     return std::unexpected(hangar_ok.error());
   }
 
-  const resource_t newcost = race.god() ? 0 : cost(candidate);
-  const resource_t oldcost = race.god() ? 0 : dirship.build_cost();
+  const resource_t newcost = cost(candidate);
+  const resource_t oldcost = dirship.build_cost();
   if (newcost < oldcost) {
     return std::unexpected(
         UpgradeError{.reason = UpgradeErrorReason::CannotDowngrade});
   }
 
-  resource_t netcost =
-      race.god() ? 0
-                 : std::mul_sat<resource_t>(SHIP_MODIFICATION_COST_MULTIPLIER,
-                                            newcost - oldcost);
-  if (!race.god() && netcost == 0) {
+  auto netcost = std::mul_sat<resource_t>(SHIP_MODIFICATION_COST_MULTIPLIER,
+                                          newcost - oldcost);
+  if (netcost == 0) {
     netcost = 1;
   }
 

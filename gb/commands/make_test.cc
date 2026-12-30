@@ -115,8 +115,12 @@ void test_make_designations_and_errors() {
   test::expect_contains(g.out.str(),
                         "This kind of ship does not require a factory");
 
-  // 6. God-only ship rejection for mortal race ('!') and check for Deity race
+  // 6. Non-player-buildable ship rejection for both mortal and Deity ('!', 'V')
+  // and non-free blueprint cost for Deity
   ctx.assert_dispatch_rejected(g, "make !");
+  test::expect_contains(g.out.str(), "Nice try!");
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, "make V");
   test::expect_contains(g.out.str(), "Nice try!");
 
   shipnum_t deity_factory_id = TestShipBuilder(ctx.em, ShipType::OTYPE_FACTORY)
@@ -130,10 +134,12 @@ void test_make_designations_and_errors() {
   ctx.setup_game_obj(god_g, races.deity, 1);
   god_g.set_scope_ship(deity_factory_id);
   ctx.assert_dispatch_rejected(god_g, "make !");
-  test::expect_contains(god_g.out.str(),
-                        "This kind of ship does not require a factory");
+  test::expect_contains(god_g.out.str(), "Nice try!");
+  god_g.out.str("");
+  ctx.assert_dispatch_rejected(god_g, "make V");
+  test::expect_contains(god_g.out.str(), "Nice try!");
   ctx.assert_dispatch_success(god_g, "make C");
-  test::expect_eq(ctx.em.peek_ship(deity_factory_id)
+  test::expect_gt(ctx.em.peek_ship(deity_factory_id)
                       ->as<FactoryShip>()
                       ->blueprint()
                       .build_cost,

@@ -397,6 +397,8 @@ void test_build_info_and_json_presentation() {
   test::expect_true(
       GB::commands::dispatch_command(g, GB::commands::build_cmd, "build ?"));
   test::expect_contains(g.out.str(), "Spore pod");
+  test::expect_not_contains(g.out.str(), "Berserker");
+  test::expect_not_contains(g.out.str(), "GODSHIP");
 
   // 2. "build ? <type>" for unprogrammed ship ('-'), 0 builders ('F'), 1
   // builder ('D'), and multiple builders (':') with custom ShipExam description
@@ -454,7 +456,7 @@ void test_planet_and_factory_mcdc_branches() {
     test::expect_contains(g.out.str(), "Syntax: build ");
   }
 
-  // 2. Planet build on wasted sector rejected for mortal, allowed for Deity
+  // 2. Planet build on wasted sector rejected for both mortal and Deity
   fixture.em.mutate_sectormap(
       fixture.star_id, fixture.planet_id, [&](SectorMap& smap) {
         smap.get(Coordinates{6, 6}).set_owner(fixture.builder_id);
@@ -466,18 +468,40 @@ void test_planet_and_factory_mcdc_branches() {
                                                     "build : 6,6 1"));
   test::expect_contains(g.out.str(), "You can't build on wasted sectors.\n");
 
-  // Deity (player 1) bypasses can_build_this, can_build_on_planet,
-  // can_build_at_planet, and can_build_on_sector, and skips autoloading even
-  // when autoload toggle is on
+  // Deity (player 1) does not bypass can_build_this, can_build_on_planet, or
+  // can_build_on_sector
   fixture.em.mutate_race(fixture.deity_id, [](Race& r) {
     r.set_pods(false);
     r.governor(1).toggle.autoload = true;
   });
   fixture.init_game_obj(g, ScopeLevel::LEVEL_PLAN, 0, fixture.deity_id);
+  g.out.str("");
+  test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
+                                                    "build p 6,6 1"));
+  test::expect_contains(g.out.str(),
+                        "Only Metamorphic races can build Spore Pods.\n");
+  g.out.str("");
+  test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
+                                                    "build : 6,6 1"));
+  test::expect_contains(g.out.str(), "engineering technology needed");
+  fixture.em.mutate_race(fixture.deity_id, [](Race& r) { r.set_tech(500.0); });
+  g.out.str("");
+  test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
+                                                    "build H 6,6 1"));
+  test::expect_contains(g.out.str(),
+                        "This ship cannot be built by a planet.\n");
+  g.out.str("");
+  test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
+                                                    "build : 6,6 1"));
+  test::expect_contains(g.out.str(), "You can't build on wasted sectors.\n");
+  fixture.em.mutate_race(fixture.deity_id, [](Race& r) { r.set_tech(0.0); });
+
+  // Mortal planet build in UiMode::JSON emits message envelope
+  fixture.init_game_obj(g);
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
   test::expect_true(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                   "build p 6,6 1"));
+                                                   "build : 5,5 1"));
   test::expect_contains(g.out.str(), R"("type":"message")");
   g.set_ui_mode(UiMode::ASCII);
 
@@ -560,7 +584,7 @@ void test_planet_and_factory_mcdc_branches() {
       GB::commands::dispatch_command(g, GB::commands::build_cmd, "build 1"));
   test::expect_contains(g.out.str(), "engineering technology needed");
 
-  // Deity (player 1) bypasses tech check on factory
+  // Deity (player 1) does not bypass tech check on factory
   shipnum_t god_fac_id =
       TestShipBuilder(fixture.em, ShipType::OTYPE_FACTORY)
           .owned_by(fixture.deity_id, 1)
@@ -574,8 +598,9 @@ void test_planet_and_factory_mcdc_branches() {
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, god_fac_id,
                         fixture.deity_id);
   g.out.str("");
-  test::expect_true(
+  test::expect_false(
       GB::commands::dispatch_command(g, GB::commands::build_cmd, "build 1"));
+  test::expect_contains(g.out.str(), "engineering technology needed");
 
   // Restore mortal with high tech
   fixture.em.mutate_race(fixture.builder_id, [](Race& r) {
@@ -932,7 +957,7 @@ void test_multi_build_loop_revalidation() {
   test::expect_eq(fixture.get_ship(hab_id)->popn(), 0);
 
   // 4. Factory berthed inside a non-Habitat carrier or validated without EM
-  // rejects with FactoryNotLanded; Deity builds bypass tech/crew/site checks
+  // rejects with FactoryNotLanded; Deity builds do not bypass tech/site checks
   const shipnum_t carrier_id =
       TestShipBuilder(fixture.em, ShipType::STYPE_CARRIER)
           .owned_by(fixture.builder_id, 1)
@@ -987,11 +1012,11 @@ void test_multi_build_loop_revalidation() {
           .build();
   fixture.init_game_obj(g, ScopeLevel::LEVEL_SHIP, god_hab_id,
                         fixture.deity_id);
-  test::expect_true(
+  test::expect_false(
       GB::commands::dispatch_command(g, GB::commands::build_cmd, "build s 1"));
   fixture.init_game_obj(g, ScopeLevel::LEVEL_PLAN, 0, fixture.deity_id);
-  test::expect_true(GB::commands::dispatch_command(g, GB::commands::build_cmd,
-                                                   "build d 4,4 1"));
+  test::expect_false(GB::commands::dispatch_command(g, GB::commands::build_cmd,
+                                                    "build d 4,4 1"));
 }
 
 int main() {

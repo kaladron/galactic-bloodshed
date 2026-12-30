@@ -163,7 +163,7 @@ std::string format_factory_make_error(FactoryMakeError err) {
   switch (err) {
     case FactoryMakeError::IllegalShipLetter:
       return "Illegal ship letter.\n";
-    case FactoryMakeError::GodOnlyShip:
+    case FactoryMakeError::NotPlayerBuildable:
       return "Nice try!\n";
     case FactoryMakeError::DoesNotRequireFactory:
       return "This kind of ship does not require a factory to construct.\n";
@@ -364,8 +364,8 @@ ShipSpecsTableViewModel build_ship_specs_table_vm(const Race& race) {
   const auto sorted_ships = get_sorted_ship_types();
   for (ShipType i : sorted_ships) {
     const auto& tmpl = ship_template(i);
-    if ((!tmpl.is_god_only || race.god()) &&
-        (race.pods() || i != ShipType::STYPE_POD) && tmpl.is_programmed) {
+    if (tmpl.is_player_buildable && (race.pods() || i != ShipType::STYPE_POD) &&
+        tmpl.is_programmed) {
       vm.rows.push_back(build_ship_spec_row(i, race));
     }
   }

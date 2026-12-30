@@ -426,8 +426,9 @@ replenishing its fuel, destruct, and crew reserves each update.
 
 Berserker
 
-    A deity-spawned autonomous robotic war machine (`V`) that pursues target
-races across star systems and executes automated planetary bombardment.
+    An autonomous robotic war machine (`V`), spawned only by autonomous machine
+war mobilization (not player-buildable), that pursues target races across star
+systems and executes automated planetary bombardment.
 
 Tractor-Repulsor Beam
 
@@ -441,10 +442,10 @@ construction.
 
 Berserker Control Center
 
-    An automated machine-intelligence command installation (`;`). Deity-only;
-not currently programmed for construction.
+    An automated machine-intelligence command installation (`;`). Not
+player-buildable; not currently programmed for construction.
 
 Berserker Autofac
 
-    An automated deep-space Berserker fabrication facility (`Z`). Deity-only;
-not currently programmed for construction.
+    An automated deep-space Berserker fabrication facility (`Z`). Not
+player-buildable; not currently programmed for construction.

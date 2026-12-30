@@ -8,7 +8,7 @@ When threatened or destroyed by spacefaring empires, the collective machine netw
 
 ```mermaid
 flowchart TD
-    Seed["1. Seed Probe Construction\nMortal Empire (Tech >= 80) or Deity Builds 'v'"] --> Land["2. Surface Landing & Strip-Mining\nExtract 50% Sector Minerals (Min 1) + Equal Fuel"]
+    Seed["1. Seed Probe Construction\nMortal Empire (Tech >= 80) Builds 'v'"] --> Land["2. Surface Landing & Strip-Mining\nExtract 50% Sector Minerals (Min 1) + Equal Fuel"]
     Land --> Raid["3. Colony Stockpile Raids\nSiphon up to 100 Resources from Local Colonies"]
     Raid --> Rep{"4. Self-Replication Cycle\nStored Minerals >= 100?"}
     Rep -->|Yes| Hostile{"Total Galactic Hostility > 100\nand 50% Coin Flip?"}
@@ -30,7 +30,7 @@ flowchart TD
 
 ### Seed Construction vs. Berserker Restriction
 - **Von Neumann Probes (`v`)**: Any mortal empire that reaches the Von Neumann technology threshold ($80.0$ engineering technology) and discovers Von Neumann technology can construct a generation-1 seed probe on a planetary sector ($100$ resources, base armor $1$, speed $4$, $0$ crew, $20$ resource capacity, $50$ fuel capacity).
-- **Berserker Warships (`V`)**: Berserkers have a base technology rating of $999.0$ and are restricted to Deity creation or autonomous machine war mobilization. Mortal empires can never directly build or factory-program a Berserker hull.
+- **Berserker Warships (`V`)**: Berserkers have a base technology rating of $999.0$ and are produced exclusively by autonomous machine war mobilization. No empire can directly build or factory-program a Berserker hull.
 
 ### Ownership vs. Progenitor Lineage
 Autonomous machines maintain a strict separation between **operational ownership** and **ancestral progenitor lineage**:

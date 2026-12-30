@@ -583,7 +583,7 @@ public:
   /// Recomputes `build_cost`, `base_mass`, and `complexity` on the stored
   /// blueprint using `Ship`'s canonical hull formulas, returning the
   /// manufactured ship's physical size.
-  ship_size_t recalculate_blueprint_stats(bool free_build = false);
+  ship_size_t recalculate_blueprint_stats();
 
   /// Computes the physical hull volume of the manufactured vessel design.
   [[nodiscard]] ship_size_t blueprint_size() const noexcept;

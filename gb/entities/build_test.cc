@@ -86,7 +86,7 @@ int main() {
                  "Test 4 passed: Rejects sector owned by another player");
   }
 
-  // Success - God can build on alien sector
+  // Fail - God cannot bypass ownership on alien sector
   {
     Race god_race = race;
     god_race.set_role(RaceRole::God);
@@ -96,11 +96,13 @@ int main() {
     alien_sector.set_condition(SectorType::SEC_LAND);
     auto result = can_build_on_sector(em, ShipType::OTYPE_PROBE, god_race,
                                       planet, alien_sector, {0, 0});
-    test::expect_true(result.has_value());
-    std::println(std::cout, "Test 5 passed: God can build on alien sector");
+    test::expect_false(result.has_value());
+    test::expect_eq(result.error(), "You don't own that sector.\n");
+    std::println(std::cout,
+                 "Test 5 passed: Rejects God building on alien sector");
   }
 
-  // Fail - ship type cannot be built on planet (non-God), but God can
+  // Fail - ship type cannot be built on planet for either mortal or God
   {
     auto result = can_build_on_sector(em, ShipType::STYPE_HABITAT, race, planet,
                                       good_sector, {0, 0});
@@ -111,10 +113,11 @@ int main() {
     god_race.set_role(RaceRole::God);
     auto god_result = can_build_on_sector(em, ShipType::STYPE_HABITAT, god_race,
                                           planet, good_sector, {0, 0});
-    test::expect_true(god_result.has_value());
+    test::expect_false(god_result.has_value());
+    test::expect_contains(god_result.error(), "cannot be built on a planet");
     std::println(std::cout,
                  "Test 6 passed: Rejects ship type that can't be built on "
-                 "planets for mortals, allows for Gods");
+                 "planets for mortals and Gods");
   }
 
   // Success - quarry at new location
@@ -293,14 +296,17 @@ int main() {
     test::expect_false(unprog_res.has_value());
     test::expect_contains(unprog_res.error(), "not been programmed");
 
-    auto god_res = can_build_this(ShipType::STYPE_GOD, low_tech);
-    test::expect_false(god_res.has_value());
-    test::expect_contains(god_res.error(), "Only Gods");
-
     Race god_race = low_tech;
     god_race.set_role(RaceRole::God);
-    test::expect_true(
-        can_build_this(ShipType::STYPE_GOD, god_race).has_value());
+    god_race.set_tech(9999.0);
+    for (const ShipType blocked : {ShipType::STYPE_GOD, ShipType::OTYPE_BERS}) {
+      auto mortal_res = can_build_this(blocked, low_tech);
+      test::expect_false(mortal_res.has_value());
+      test::expect_contains(mortal_res.error(), "cannot be built by players");
+      auto god_res = can_build_this(blocked, god_race);
+      test::expect_false(god_res.has_value());
+      test::expect_contains(god_res.error(), "cannot be built by players");
+    }
 
     auto vn_res = can_build_this(ShipType::OTYPE_VN, low_tech);
     test::expect_false(vn_res.has_value());
@@ -470,13 +476,15 @@ int main() {
     const auto& r1 = *ctx.em.peek_race(mortal);
     const auto& god_race = *ctx.em.peek_race(races.deity);
 
-    // getship with God race covering mount/hyperdrive/laser templates
+    // getship with God race does not auto-install mount/hyperdrive/laser or
+    // zero build_cost
     auto god_probe = getship(ShipType::OTYPE_PROBE, god_race);
     auto god_dread = getship(ShipType::STYPE_DREADNT, god_race);
     test::expect_false(god_probe->mount());
-    test::expect_true(god_dread->mount());
-    test::expect_true(god_dread->hyper_drive().has);
-    test::expect_true(god_dread->laser());
+    test::expect_false(god_dread->mount());
+    test::expect_false(god_dread->hyper_drive().has);
+    test::expect_false(god_dread->laser());
+    test::expect_gt(god_dread->build_cost(), 0);
 
     // can_build_at_planet: enslaved planet
     ctx.em.mutate_planet(1, 1, [&](Planet& p) { p.enslave_to(foreign); });
@@ -502,16 +510,13 @@ int main() {
                                           *ctx.em.peek_planet(1, 1))
                           .has_value());
 
-    // can_build_on_ship (mortal vs God)
+    // can_build_on_ship checks template buildability without deity bypass
     auto probe = getship(ShipType::OTYPE_PROBE, r1);
     auto shuttle = getship(ShipType::STYPE_SHUTTLE, r1);
     test::expect_false(
-        can_build_on_ship(ShipType::STYPE_FIGHTER, r1, *probe).has_value());
+        can_build_on_ship(ShipType::STYPE_FIGHTER, *probe).has_value());
     test::expect_true(
-        can_build_on_ship(ShipType::STYPE_FIGHTER, god_race, *probe)
-            .has_value());
-    test::expect_true(
-        can_build_on_ship(ShipType::STYPE_STATION, r1, *shuttle).has_value());
+        can_build_on_ship(ShipType::STYPE_STATION, *shuttle).has_value());
 
     // build_at_ship error paths
     probe->set_commander(Recipient{mortal, governor_t{1}});

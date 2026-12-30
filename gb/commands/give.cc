@@ -26,13 +26,12 @@ bool give(CommandArgs args, GameObj& g) {
   }
   const Race& alien = *alien_opt;
   const auto& race = g.race();
-  if (alien.guest() && !race.god()) {
+  if (alien.guest() || alien.god()) {
     g.out << "You can't give this player anything.\n";
     return false;
   }
   /* check to see if both players are mutually allied */
-  if (!race.god() &&
-      !(race.is_allied_with(who) && alien.is_allied_with(Playernum))) {
+  if (!(race.is_allied_with(who) && alien.is_allied_with(Playernum))) {
     g.out << "You two are not mutually allied.\n";
     return false;
   }
@@ -57,14 +56,13 @@ bool give(CommandArgs args, GameObj& g) {
       return;
     }
 
-    if ((ship.popn() + ship.troops()) && !race.god()) {
+    if (ship.popn() + ship.troops()) {
       g.out << "You can't give this ship away while it has crew/mil on "
                "board.\n";
       return;
     }
     if (!ShipList::readonly_in_carrier(g.entity_manager, ship.number())
-             .empty() &&
-        !race.god()) {
+             .empty()) {
       g.out << "You can't give away this ship, it has other ships "
                "loaded on it.\n";
       return;
@@ -117,12 +115,10 @@ bool give(CommandArgs args, GameObj& g) {
         presentation::render_give_recipient_telegram(
             race.name(), Playernum, result.ship_desc, result.orbit_path));
 
-    if (!race.god()) {
-      post(g.entity_manager,
-           presentation::render_give_news(race.name(), Playernum, alien.name(),
-                                          who),
-           NewsType::TRANSFER);
-    }
+    post(g.entity_manager,
+         presentation::render_give_news(race.name(), Playernum, alien.name(),
+                                        who),
+         NewsType::TRANSFER);
     ok = true;
   });
   return ok;

@@ -256,10 +256,10 @@ ship_size_t Ship::calculate_size() const noexcept {
   });
 }
 
-void Ship::recalculate_hull_stats(bool free_build) {
+void Ship::recalculate_hull_stats() {
   data_.size = calculate_size();
   data_.base_mass = base_mass();
-  data_.build_cost = free_build ? 0 : ::cost(*this);
+  data_.build_cost = ::cost(*this);
   data_.complexity = ::complexity(*this);
 }
 
@@ -449,17 +449,12 @@ void Ship::initialize_constructed_state(const Race& race, governor_t gov,
   data_.speed = max_speed_capacity();
   data_.owner = race.player_id();
   data_.governor = gov;
-  admin_override_fuel(race.god() ? max_fuel_capacity() : load_fuel);
-  data_.popn = race.god() ? max_crew_capacity() : load_crew;
-  if (race.god()) {
-    data_.resource = max_resource_capacity();
-    data_.destruct = max_destruct_capacity();
-    data_.mounted = data_.mount;
-  }
+  admin_override_fuel(load_fuel);
+  data_.popn = load_crew;
   data_.alive = true;
   data_.active = true;
   data_.protect.retaliate = active_guns() > 0;
-  admin_override_damage(race.god() ? 0 : get_template().base_damage.value());
+  admin_override_damage(get_template().base_damage.value());
   data_.retaliate = active_guns();
   sync_crew_mass(race.mass());
   data_.carried_mass = 0.0;

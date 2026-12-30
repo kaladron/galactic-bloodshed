@@ -548,14 +548,35 @@ void test_dynamic_base_mass() {
   test::expect_eq(proto_cruiser->guns(), ActiveBattery::PRIMARY);
   test::expect_eq(fac->blueprint_size(), proto_cruiser->size());
 
-  // Secondary-only battery and free_build Deity blueprint
+  // Secondary-only battery, standard-cost Deity blueprint, and
+  // is_player_buildable template flags
+  static_assert(!ship_template(ShipType::STYPE_GOD).is_player_buildable);
+  static_assert(!ship_template(ShipType::OTYPE_BERS).is_player_buildable);
+  static_assert(!ship_template(ShipType::OTYPE_BERSCTLC).is_player_buildable);
+  static_assert(!ship_template(ShipType::OTYPE_BERSCTLC).is_programmed);
+  static_assert(!ship_template(ShipType::OTYPE_AUTOFAC).is_player_buildable);
+  static_assert(!ship_template(ShipType::OTYPE_AUTOFAC).is_programmed);
+  static_assert(ship_template(ShipType::STYPE_CRUISER).is_player_buildable);
+  static_assert(ship_template(ShipType::OTYPE_VN).is_player_buildable);
   fac->set_blueprint_primary_battery(GunBattery{});
   auto proto_sec = fac->instantiate_blueprint();
   test::expect_eq(proto_sec->guns(), ActiveBattery::SECONDARY);
   Race deity{};
+  deity.set_player_id(1);
   deity.set_role(RaceRole::God);
   fac->configure_blueprint(ShipType::OTYPE_TERRA, &deity, "mod 7");
-  test::expect_eq(fac->blueprint().build_cost, 0);
+  test::expect_gt(fac->blueprint().build_cost, 0);
+  auto god_cruiser = ShipFactory::create_from_template(
+      ShipType::STYPE_CRUISER, Recipient{player_t{1}, Race::leader_id});
+  god_cruiser->install_crystal_mount();
+  god_cruiser->initialize_constructed_state(deity, Race::leader_id, 10.0, 5);
+  expect_near(god_cruiser->fuel(), 10.0);
+  test::expect_eq(god_cruiser->popn(), 5);
+  test::expect_eq(god_cruiser->resource(), 0);
+  test::expect_eq(god_cruiser->destruct(), 0);
+  test::expect_false(god_cruiser->mounted());
+  test::expect_eq(god_cruiser->damage(),
+                  ship_template(ShipType::STYPE_CRUISER).base_damage.value());
   test::expect_eq(fac->instantiate_blueprint()->guns(), ActiveBattery::NONE);
   test::expect_true(fac->instantiate_blueprint()->shipclass().empty());
   fac->configure_blueprint(ShipType::OTYPE_PLOW, &disc, "mod 7");

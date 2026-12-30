@@ -177,8 +177,8 @@ Autonomous self-replicating robotic units and automated combat machines.
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | **V.Neumann Machine** | `v` | 80 | 100 | 1 | 4 | 50 | 0 | 0 | Autonomous robotic surface miner & self-replicator |
 | **Berserker** | `V` | 999 | 100 | 15 | 6 | 1000 | 500 | 40 (H/M) | Automated planetary saturation bombardment warship |
-| **Bers Cntrl Center** | `;` | 9999 | 3 | 10 | 0 | 0 | 50 | 0 | *Unimplemented deity/Berserker command center stub* |
-| **Bers Autofac** | `Z` | 9999 | 8 | 10 | 0 | 1000 | 1000 | 0 | *Unimplemented deity/Berserker autofactory stub* |
+| **Bers Cntrl Center** | `;` | 9999 | 3 | 10 | 0 | 0 | 50 | 0 | *Unimplemented Berserker command center stub (not player-buildable)* |
+| **Bers Autofac** | `Z` | 9999 | 8 | 10 | 0 | 1000 | 1000 | 0 | *Unimplemented Berserker autofactory stub (not player-buildable)* |
 | **GODSHIP** | `!` | 9999 | 10 | 100 | 9 | 20000 | 20000 | 1000 | Omnipotent deity administrative vessel |
 
 ### Tactical Notes

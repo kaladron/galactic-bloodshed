@@ -323,8 +323,7 @@ void FactoryShip::configure_blueprint(ShipType build_type, const Race* race,
       .secondary_battery =
           GunBattery::create(itmpl.max_guns, shipdata_secondary(build_type)),
   };
-  const bool free_build = race ? race->god() : false;
-  recalculate_blueprint_stats(free_build);
+  recalculate_blueprint_stats();
 }
 
 void FactoryShip::restore_blueprint(FactoryBlueprint bp) {
@@ -386,12 +385,12 @@ void BerserkerShip::initialize_replicated_from(
   inherit_berserker_mind_from(parent, target_player);
 }
 
-ship_size_t FactoryShip::recalculate_blueprint_stats(bool free_build) {
+ship_size_t FactoryShip::recalculate_blueprint_stats() {
   auto proto = instantiate_blueprint();
   auto& bp = blueprint_mut();
   bp.base_mass = proto->base_mass();
   bp.complexity = ::complexity(*proto);
-  bp.build_cost = free_build ? 0 : ::cost(*proto);
+  bp.build_cost = ::cost(*proto);
   return proto->size();
 }
 

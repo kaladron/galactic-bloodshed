@@ -10,6 +10,7 @@
    You can give another player a ship if you are both mutually allied.
 The ship becomes immediately under the new player's control. Ship must
 be without crew and military. Spore pods cannot have their ownership changed.
+Ships cannot be given to guests or the Deity.
 
 ## See Also
     declare, relations

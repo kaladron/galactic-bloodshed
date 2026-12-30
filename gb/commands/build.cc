@@ -69,11 +69,11 @@ validate_planet_build(GB::commands::CommandArgs& args, GameObj& g,
     return std::nullopt;
   }
   auto buildresult = can_build_this(*what, race);
-  if (!buildresult && !race.god()) {
+  if (!buildresult) {
     g.out << buildresult.error();
     return std::nullopt;
   }
-  if (!ship_template(*what).can_build_on_planet() && !race.god()) {
+  if (!ship_template(*what).can_build_on_planet()) {
     g.out << "This ship cannot be built by a planet.\n";
     return std::nullopt;
   }
@@ -84,14 +84,12 @@ validate_planet_build(GB::commands::CommandArgs& args, GameObj& g,
   }
   const auto& planet = *g.entity_manager.peek_planet(planet_id);
   const auto& star = *g.entity_manager.peek_star(planet_id.star());
-  if (!race.god()) {
-    if (const auto res =
-            can_build_at_planet(g.player(), g.governor(), star, planet);
-        !res) {
-      g.out << GB::presentation::format_planet_build_error(res.error());
-      g.out << "You can't build that here.\n";
-      return std::nullopt;
-    }
+  if (const auto res =
+          can_build_at_planet(g.player(), g.governor(), star, planet);
+      !res) {
+    g.out << GB::presentation::format_planet_build_error(res.error());
+    g.out << "You can't build that here.\n";
+    return std::nullopt;
   }
   auto coords_opt = Coordinates::parse(*coords_tok);
   if (!coords_opt) {
@@ -107,7 +105,7 @@ validate_planet_build(GB::commands::CommandArgs& args, GameObj& g,
   const auto& sector = sectormap.get(build_coords);
   auto result = can_build_on_sector(g.entity_manager, *what, race, planet,
                                     sector, build_coords);
-  if (!result && !race.god()) {
+  if (!result) {
     g.out << result.error();
     return std::nullopt;
   }
@@ -124,15 +122,13 @@ bool execute_single_planet_build(GameObj& g, const PlanetBuildPlan& plan,
   bool built = false;
 
   g.entity_manager.mutate_planet(planet_id, [&](Planet& planet) {
-    if (!race.god()) {
-      const auto& sectormap = *g.entity_manager.peek_sectormap(planet_id);
-      if (const auto site_ok = validate_sector_build_site(
-              g.entity_manager, plan.what, race, planet,
-              sectormap.get(plan.coords), plan.coords);
-          !site_ok) {
-        g.out << site_ok.error();
-        return;
-      }
+    const auto& sectormap = *g.entity_manager.peek_sectormap(planet_id);
+    if (const auto site_ok = validate_sector_build_site(
+            g.entity_manager, plan.what, race, planet,
+            sectormap.get(plan.coords), plan.coords);
+        !site_ok) {
+      g.out << site_ok.error();
+      return;
     }
     const resource_t shipcost = newship->build_cost();
     if (shipcost > planet.colony(Playernum).commodity(CommodType::RESOURCE)) {
@@ -147,7 +143,7 @@ bool execute_single_planet_build(GameObj& g, const PlanetBuildPlan& plan,
                                     *newship, planet, plan.coords));
     std::pair<population_t, fuel_t> loaded{0, 0.0};
     if (g.current_governor().toggle.autoload &&
-        plan.what != ShipType::OTYPE_TRANSDEV && !race.god()) {
+        plan.what != ShipType::OTYPE_TRANSDEV) {
       g.entity_manager.mutate_sectormap(planet_id, [&](SectorMap& sectormap) {
         auto& sector = sectormap.get(plan.coords);
         loaded = autoload_at_planet(Playernum, *newship, planet, sector);
@@ -198,7 +194,7 @@ validate_factory_ship_build(GB::commands::CommandArgs& args, GameObj& g,
   }
   const auto& bp = builder.blueprint();
   double tech = bp.complexity;
-  if (tech > race.tech() && !race.god()) {
+  if (tech > race.tech()) {
     g.out << std::format(
         "You are not advanced enough to build this ship.\n"
         "{:.1f} engineering technology needed. You have {:.1f}.\n",
@@ -207,7 +203,7 @@ validate_factory_ship_build(GB::commands::CommandArgs& args, GameObj& g,
   }
   Coordinates bcoords = builder.land_coords();
   ShipType what = bp.build_type;
-  if (const auto build_ok = can_build_on_ship(what, race, builder); !build_ok) {
+  if (const auto build_ok = can_build_on_ship(what, builder); !build_ok) {
     g.out << build_ok.error();
     return std::nullopt;
   }
@@ -232,7 +228,7 @@ validate_factory_ship_build(GB::commands::CommandArgs& args, GameObj& g,
   const auto& sector = sectormap.get(bcoords);
   auto result = validate_sector_build_site(g.entity_manager, what, race, planet,
                                            sector, bcoords);
-  if (!result && !race.god()) {
+  if (!result) {
     g.out << result.error();
     return std::nullopt;
   }
@@ -260,7 +256,7 @@ validate_non_factory_ship_build(GB::commands::CommandArgs& args, GameObj& g,
     g.out << "No such ship type.\n";
     return std::nullopt;
   }
-  auto build_on_ship_result = can_build_on_ship(*what, race, builder);
+  auto build_on_ship_result = can_build_on_ship(*what, builder);
   if (!build_on_ship_result) {
     g.out << build_on_ship_result.error();
     return std::nullopt;
@@ -312,7 +308,7 @@ bool execute_single_habitat_factory_build(GameObj& g,
     g.present(create_ship_by_ship(g.entity_manager, Playernum, Governor, race,
                                   false, *newship, habitat));
     const auto [load_crew, load_fuel] =
-        (g.current_governor().toggle.autoload && !race.god())
+        g.current_governor().toggle.autoload
             ? autoload_at_ship(*newship, habitat, race.mass())
             : std::pair<population_t, fuel_t>{0, 0.0};
 
@@ -342,15 +338,13 @@ bool execute_single_factory_build(GameObj& g, const FactoryShip& builder,
   bool success = false;
 
   g.entity_manager.mutate_planet(pid, [&](Planet& planet) {
-    if (!race.god()) {
-      const auto& sectormap = *g.entity_manager.peek_sectormap(pid);
-      if (const auto site_ok = validate_sector_build_site(
-              g.entity_manager, plan.what, race, planet,
-              sectormap.get(plan.land_coords), plan.land_coords);
-          !site_ok) {
-        g.out << site_ok.error();
-        return;
-      }
+    const auto& sectormap = *g.entity_manager.peek_sectormap(pid);
+    if (const auto site_ok = validate_sector_build_site(
+            g.entity_manager, plan.what, race, planet,
+            sectormap.get(plan.land_coords), plan.land_coords);
+        !site_ok) {
+      g.out << site_ok.error();
+      return;
     }
     const resource_t shipcost = newship->build_cost();
     if (shipcost > planet.colony(Playernum).commodity(CommodType::RESOURCE)) {
@@ -364,7 +358,7 @@ bool execute_single_factory_build(GameObj& g, const FactoryShip& builder,
     g.present(create_ship_by_planet(g.entity_manager, Playernum, Governor, race,
                                     *newship, planet, plan.land_coords));
     if (g.current_governor().toggle.autoload &&
-        plan.what != ShipType::OTYPE_TRANSDEV && !race.god()) {
+        plan.what != ShipType::OTYPE_TRANSDEV) {
       g.entity_manager.mutate_sectormap(pid, [&](SectorMap& sectormap) {
         auto& sector = sectormap.get(plan.land_coords);
         loaded = autoload_at_planet(Playernum, *newship, planet, sector);
@@ -418,7 +412,7 @@ bool execute_single_non_factory_ship_build(GameObj& g, shipnum_t builder_id,
     g.present(create_ship_by_ship(g.entity_manager, Playernum, Governor, race,
                                   plan.outside, *newship, builder));
     const auto [load_crew, load_fuel] =
-        (g.current_governor().toggle.autoload && !race.god())
+        g.current_governor().toggle.autoload
             ? autoload_at_ship(*newship, builder, race.mass())
             : std::pair<population_t, fuel_t>{0, 0.0};
 

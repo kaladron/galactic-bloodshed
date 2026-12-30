@@ -683,28 +683,31 @@ void test_upgrade_json_god_mode_and_edge_cases() {
   test::expect_eq(ctx.em.peek_ship(ship1_id)->resource(), res_before_reject);
   test::expect_eq(ctx.em.peek_star(1)->AP(races.empire), ap_before_reject);
 
-  // 6. God mode + UiMode::JSON: Deity upgrades for free even with 0 tech (and
-  // FixedStar AP bypassed for Deity)
+  // 6. God mode + UiMode::JSON: Deity does not bypass tech or resource cost
+  // (FixedStar AP dispatch bypass stays until Step 4.4/4.13)
   ctx.em.mutate_race(races.deity, [](Race& r) { r.set_tech(0.0); });
   const auto deity_ship_id = TestShipBuilder(ctx.em, ctype)
                                  .owned_by(races.deity, 1)
                                  .named("DeityCruiser")
                                  .in_star_orbit(1, 100.0, 200.0)
-                                 .with_resource(500)
+                                 .with_resource(50000)
                                  .with_armor(ship_template(ctype).base_armor)
                                  .build();
   GameObj god_g(ctx.em, registry, races.deity, governor_t{1});
   ctx.setup_game_obj(god_g, races.deity, 1);
   god_g.set_scope_ship(deity_ship_id);
   god_g.set_ui_mode(UiMode::JSON);
+  ctx.assert_dispatch_rejected(god_g, "upgrade armor 50");
+  test::expect_contains(god_g.out.str(), "technology");
+
+  ctx.em.mutate_race(races.deity, [](Race& r) { r.set_tech(2000.0); });
+  god_g.out.str("");
   const auto res_before_god = ctx.em.peek_ship(deity_ship_id)->resource();
   ctx.assert_dispatch_success(god_g, "upgrade armor 50", 0);
   test::expect_contains(god_g.out.str(), R"("type":"message")");
-  test::expect_contains(god_g.out.str(),
-                        "Characteristic modified at a cost of 0 resources.");
   test::expect_contains(god_g.out.str(), R"("type":"ship")");
   test::expect_eq(ctx.em.peek_ship(deity_ship_id)->armor(), 50);
-  test::expect_eq(ctx.em.peek_ship(deity_ship_id)->resource(), res_before_god);
+  test::expect_lt(ctx.em.peek_ship(deity_ship_id)->resource(), res_before_god);
 
   // 7. Mortal zero-cargo Fighter upgrades using planetary and carrier stores,
   // and Gamma Ray Laser rejects CEW upgrades

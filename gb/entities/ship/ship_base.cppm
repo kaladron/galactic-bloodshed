@@ -434,7 +434,7 @@ public:
 
   /// \brief Synchronizes derived hull size, base_mass, mass (preserving loaded
   /// cargo and hangar craft deltas), build_cost, and complexity.
-  void recalculate_hull_stats(bool free_build = false);
+  void recalculate_hull_stats();
 
   /// \brief Synchronizes stored empty-hull baseline mass with `base_mass()`.
   void sync_base_mass() noexcept {

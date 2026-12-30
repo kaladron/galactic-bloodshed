@@ -290,7 +290,7 @@ void test_factory_all_classes_and_toxic_waste() {
 
   const auto& fac_tmpl = ship_template(ShipType::OTYPE_FACTORY);
   for (const auto& tmpl : ship_templates) {
-    if (!tmpl.can_be_built_by(fac_tmpl) || tmpl.is_god_only ||
+    if (!tmpl.can_be_built_by(fac_tmpl) || !tmpl.is_player_buildable ||
         tmpl.type == ShipType::STYPE_POD) {
       continue;
     }

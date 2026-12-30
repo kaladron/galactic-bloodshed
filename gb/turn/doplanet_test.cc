@@ -1279,7 +1279,8 @@ void test_process_planetary_ships() {
                            .with_on(true)
                            .build_handle();
 
-  process_planetary_ships(em, planet, smap, stats);
+  PlanetTurn turn{em, star, planet, smap, stats};
+  process_planetary_ships(turn);
 
   // Verify tanker refueled
   const auto* t_after = em.peek_ship(tanker_handle->number());
@@ -1317,7 +1318,10 @@ void test_do_recover() {
   planet.admin_override_colony_demographics(player_t{1}, {.numsectsowned = 5});
   planet.admin_override_colony_demographics(player_t{2}, {.numsectsowned = 5});
 
-  do_recover(em, star, planet);
+  SectorMap smap(planet);
+  TurnStats stats{};
+  PlanetTurn turn{em, star, planet, smap, stats};
+  do_recover(turn);
 
   test::expect_eq(planet.colony(1).commodity(CommodType::RESOURCE) +
                       planet.colony(2).commodity(CommodType::RESOURCE),
@@ -1612,7 +1616,9 @@ void test_process_planet_climate() {
     TurnStats stats{};
     stats.set_temp_add(PlanetId{1, 1}, 150);
 
-    process_planet_climate(ctx.em, planet, star, stats);
+    SectorMap smap(planet);
+    PlanetTurn turn{ctx.em, star, planet, smap, stats};
+    process_planet_climate(turn);
     test::expect_eq(stats.temp_add(PlanetId{1, 1}), 160);
     test::expect_ge(planet.temp(), 175);
     test::expect_le(planet.temp(), 185);
@@ -1630,7 +1636,9 @@ void test_process_planet_climate() {
     (void)p_exp.tick_atmospheric_effects();
   }
   TurnStats exp_stats{};
-  process_planet_climate(ctx.em, p_exp, star, exp_stats);
+  SectorMap exp_smap(p_exp);
+  PlanetTurn exp_turn{ctx.em, star, p_exp, exp_smap, exp_stats};
+  process_planet_climate(exp_turn);
   test::expect_true(p_exp.atmospheric_effects().empty());
   test::expect_eq(exp_stats.temp_add(PlanetId{1, 1}), 0);
 
@@ -2314,7 +2322,8 @@ void test_process_island_exploration() {
   TurnStats stats{};
 
   // 1. Timer countdown test (expltimer = 3 -> 2, no exploration)
-  auto disc1 = process_island_exploration(em, star, planet, smap, stats);
+  PlanetTurn turn{em, star, planet, smap, stats};
+  auto disc1 = process_island_exploration(turn);
   test::expect_false(disc1.has_value());
   test::expect_eq(planet.expltimer(), 2);
   test::expect_false(stats.Claims);
@@ -2324,13 +2333,14 @@ void test_process_island_exploration() {
   planet.set_expltimer(0);
   Star nova_star = star;
   nova_star.set_nova_stage(1);
-  auto disc2 = process_island_exploration(em, nova_star, planet, smap, stats);
+  PlanetTurn nova_turn{em, nova_star, planet, smap, stats};
+  auto disc2 = process_island_exploration(nova_turn);
   test::expect_false(disc2.has_value());
   test::expect_false(stats.Claims);
 
   // 3. Discovery test (expltimer = 0, normal star)
   planet.set_expltimer(0);
-  auto disc3 = process_island_exploration(em, star, planet, smap, stats);
+  auto disc3 = process_island_exploration(turn);
   test::expect_true(disc3.has_value());
   if (disc3.has_value()) {
     test::expect_eq(disc3->player, player_t{1});
@@ -2383,7 +2393,8 @@ void test_process_enslavement_and_revolts() {
   // 1. Not enslaved: outcome is None
   planet.free_slaves();
   TurnStats stats1{};
-  auto res1 = process_enslavement_and_revolts(em, star, planet, smap, stats1);
+  PlanetTurn turn1{em, star, planet, smap, stats1};
+  auto res1 = process_enslavement_and_revolts(turn1);
   test::expect_eq(res1.outcome, EnslavementOutcome::None);
 
   // 2. Peaceful production diversion:
@@ -2400,7 +2411,8 @@ void test_process_enslavement_and_revolts() {
   stats2.record_production(
       player_t{2}, Stockpile{.resources = 50, .destruct = 8, .fuel = 25});
 
-  auto res2 = process_enslavement_and_revolts(em, star, planet, smap, stats2);
+  PlanetTurn turn2{em, star, planet, smap, stats2};
+  auto res2 = process_enslavement_and_revolts(turn2);
   test::expect_eq(res2.outcome, EnslavementOutcome::ProductionDiverted);
   test::expect_eq(res2.master, player_t{1});
   const Stockpile master_stock = planet.colony(1).stockpile();
@@ -2432,7 +2444,8 @@ void test_process_enslavement_and_revolts() {
   TurnStats stats3{};
   stats3.set_intimidated(planet.id(), false);
 
-  auto res3 = process_enslavement_and_revolts(em, star, planet, smap, stats3);
+  PlanetTurn turn3{em, star, planet, smap, stats3};
+  auto res3 = process_enslavement_and_revolts(turn3);
   test::expect_eq(res3.outcome, EnslavementOutcome::SlaveRevolt);
   test::expect_eq(res3.master, player_t{1});
   test::expect_false(planet.is_enslaved());
@@ -2466,8 +2479,8 @@ void test_process_enslavement_and_revolts() {
     trial_stats.set_intimidated(planet.id(), true);
     trial_stats.record_production(player_t{2}, Stockpile{.resources = 10});
     const auto before_res = planet.colony(1).commodity(CommodType::RESOURCE);
-    const auto out =
-        process_enslavement_and_revolts(em, star, planet, smap, trial_stats);
+    PlanetTurn trial_turn{em, star, planet, smap, trial_stats};
+    const auto out = process_enslavement_and_revolts(trial_turn);
     if (out.outcome == EnslavementOutcome::ProductionDiverted) {
       ++suppressed_count;
       test::expect_true(planet.is_enslaved());
@@ -2714,7 +2727,8 @@ void test_recalculate_census() {
   stats.set_compat(player_t{1}, 100.0);
   stats.set_compat(player_t{2}, 80.0);
 
-  recalculate_census(em, star, planet, smap, stats);
+  PlanetTurn turn{em, star, planet, smap, stats};
+  recalculate_census(turn);
 
   test::expect_eq(planet.total_resources(), 100);
   test::expect_eq(planet.popn(), 600);
@@ -2813,7 +2827,8 @@ void test_process_planet_economy() {
   stats.record_production(player_t{2},
                           Stockpile{.resources = 7, .destruct = 3});
 
-  process_planet_economy(em, star, planet, smap, stats);
+  PlanetTurn turn{em, star, planet, smap, stats};
+  process_planet_economy(turn);
 
   // Stockpiles increased by production deposits; mobilization computed from
   // live sectors (20 + 30 = 50 across 2 sectors -> 25% readiness)
@@ -2880,7 +2895,8 @@ void test_process_planet_economy_automated_waste_can() {
   smap.get({0, 0}).colonize(player_t{1}, 100);
 
   TurnStats stats{};
-  process_planet_economy(em, star, planet, smap, stats);
+  PlanetTurn turn{em, star, planet, smap, stats};
+  process_planet_economy(turn);
 
   // Toxicity reduced by TOXMAX (20): 50 - 20 = 30, and Shipcost(OTYPE_TOXWC)
   // deducted from planetary resources (500 - 10 = 490).
@@ -2976,7 +2992,8 @@ void test_process_planet_production() {
   TurnStats stats{};
   stats.set_compat(player_t{1}, 100.0);
 
-  process_planet_production(em, star, planet, smap, stats);
+  PlanetTurn turn{em, star, planet, smap, stats};
+  process_planet_production(turn);
   test::expect_gt(stats.production(player_t{1}).resources, 0);
 }
 
@@ -3009,7 +3026,9 @@ void test_send_planet_turn_telegrams() {
   stats.set_temp_add(planet.id(), 50);
   stats.tot_captured = 3;
 
-  send_planet_turn_telegrams(em, star, planet, Coordinates{1, 1}, stats);
+  SectorMap smap(planet);
+  PlanetTurn turn{em, star, planet, smap, stats};
+  send_planet_turn_telegrams(turn, Coordinates{1, 1});
 
   test::expect_eq(planet.colony(player_t{1}).autorep(), 1);
   auto telegrams = em.get_telegrams(1, 1);
@@ -3054,7 +3073,9 @@ void test_send_planet_turn_telegrams_nova() {
                                               {.numsectsowned = 0});
 
     TurnStats stats{};
-    send_planet_turn_telegrams(em, star, planet, std::nullopt, stats);
+    SectorMap smap(planet);
+    PlanetTurn turn{em, star, planet, smap, stats};
+    send_planet_turn_telegrams(turn, std::nullopt);
 
     auto tele1 = em.get_telegrams(player_t{1}, governor_t{1});
     test::expect_false(tele1.empty());
@@ -3079,7 +3100,9 @@ void test_send_planet_turn_telegrams_nova() {
                                                     {.numsectsowned = 3});
 
     TurnStats stats{};
-    send_planet_turn_telegrams(em, star, planet_water, std::nullopt, stats);
+    SectorMap smap_water(planet_water);
+    PlanetTurn turn_water{em, star, planet_water, smap_water, stats};
+    send_planet_turn_telegrams(turn_water, std::nullopt);
 
     auto tele = em.get_telegrams(player_t{1}, governor_t{1});
     test::expect_true(
@@ -3090,7 +3113,9 @@ void test_send_planet_turn_telegrams_nova() {
     planet_forest.admin_override_colony_demographics(player_t{1},
                                                      {.numsectsowned = 3});
 
-    send_planet_turn_telegrams(em, star, planet_forest, std::nullopt, stats);
+    SectorMap smap_forest(planet_forest);
+    PlanetTurn turn_forest{em, star, planet_forest, smap_forest, stats};
+    send_planet_turn_telegrams(turn_forest, std::nullopt);
     auto tele_f = em.get_telegrams(player_t{1}, governor_t{1});
     test::expect_true(
         tele_f.back().message.contains("Seas and rivers are boiling!"));
@@ -3104,7 +3129,9 @@ void test_send_planet_turn_telegrams_nova() {
                                                      {.numsectsowned = 5});
 
     TurnStats stats{};
-    send_planet_turn_telegrams(em, star, planet_desert, std::nullopt, stats);
+    SectorMap smap_desert(planet_desert);
+    PlanetTurn turn_desert{em, star, planet_desert, smap_desert, stats};
+    send_planet_turn_telegrams(turn_desert, std::nullopt);
 
     auto tele = em.get_telegrams(player_t{1}, governor_t{1});
     test::expect_true(tele.back().message.contains("BULLETIN from /"));
@@ -3236,15 +3263,16 @@ void test_moveplanet_and_ground_mcdc() {
   ctx.em.mutate_planet(1, 1, [&](Planet& p) {
     ctx.em.mutate_sectormap(1, 1, [&](SectorMap& smap) {
       TurnStats stats{};
+      PlanetTurn turn{ctx.em, *ctx.em.peek_star(1), p, smap, stats};
       // destruct == 0 -> planet_doVN
-      process_planetary_ships(ctx.em, p, smap, stats);
+      process_planetary_ships(turn);
 
       // destruct > 0, bombard == false -> planet_doVN
       ctx.em.mutate_ship(bers_id, [](Ship& b) {
         b.add_destruct(10);
         b.set_bombard(false);
       });
-      process_planetary_ships(ctx.em, p, smap, stats);
+      process_planetary_ships(turn);
 
       // destruct > 0, bombard == true, not targeting orbited planet ->
       // execute_berserker_bombardment returns false
@@ -3252,30 +3280,27 @@ void test_moveplanet_and_ground_mcdc() {
         b.set_bombard(true);
         b.set_star_destination(2);
       });
-      process_planetary_ships(ctx.em, p, smap, stats);
+      process_planetary_ships(turn);
 
       // landed Berserker with destruct > 0 and bombard == true -> planet_doVN
       ctx.em.mutate_ship(
           bers_id, [](Ship& b) { b.place_on_planet(PlanetId{1, 1}, {0, 0}); });
-      process_planetary_ships(ctx.em, p, smap, stats);
+      process_planetary_ships(turn);
 
       // process_planet_economy & send_planet_turn_telegrams when !has_colony(2)
       // with orphaned production deposits resources without phantom mob points
       stats.record_production(2, Stockpile{.resources = 5});
       p.remove_colony(2);
-      send_planet_turn_telegrams(ctx.em, *ctx.em.peek_star(1), p, std::nullopt,
-                                 stats);
+      send_planet_turn_telegrams(turn, std::nullopt);
       p.remove_colony(2);
-      process_planet_economy(ctx.em, *ctx.em.peek_star(1), p, smap, stats);
+      process_planet_economy(turn);
       test::expect_eq(p.colony(2).commodity(CommodType::RESOURCE), 5);
       test::expect_eq(p.colony(2).mob_points(), 0U);
 
       p.set_expltimer(0);
       p.admin_override_colony_demographics(1, {.numsectsowned = 1});
       smap.get({0, 0}).set_owner(0);
-      test::expect_false(process_island_exploration(
-                             ctx.em, *ctx.em.peek_star(1), p, smap, stats)
-                             .has_value());
+      test::expect_false(process_island_exploration(turn).has_value());
     });
   });
 
@@ -3495,6 +3520,13 @@ int main() {
   std::println(std::cout, "  Testing moveplanet and ground MC/DC branches... ");
   test_moveplanet_and_ground_mcdc();
   std::println(std::cout, "PASS");
+
+  static_assert(std::is_aggregate_v<PlanetTurn>);
+  static_assert(!std::is_default_constructible_v<PlanetTurn>);
+  static_assert(!std::is_copy_assignable_v<PlanetTurn>);
+  static_assert(
+      std::is_const_v<
+          std::remove_reference_t<decltype(std::declval<PlanetTurn>().star)>>);
 
   std::println(std::cout, "All doplanet tests passed!");
   return 0;

@@ -418,18 +418,16 @@ void dispatch_recovery_telegrams(EntityManager& entity_manager,
   }
 }
 
-void do_recover(EntityManager& entity_manager, const Star& star,
-                Planet& planet) {
+void do_recover(PlanetTurn& turn) {
   const auto report =
-      recover_conquered_stockpiles(entity_manager, star, planet);
+      recover_conquered_stockpiles(turn.em, turn.star, turn.planet);
   if (report.has_value()) {
-    dispatch_recovery_telegrams(entity_manager, star, *report);
+    dispatch_recovery_telegrams(turn.em, turn.star, *report);
   }
 }
 
-void process_planetary_ships(EntityManager& entity_manager, Planet& planet,
-                             SectorMap& smap, TurnStats& stats) {
-  for (auto ship_handle : ShipList::on_planet(entity_manager, planet.id())) {
+void process_planetary_ships(PlanetTurn& turn) {
+  for (auto ship_handle : ShipList::on_planet(turn.em, turn.planet.id())) {
     auto& ship = *ship_handle;
     if (ship.rad() == 0) {
       /* planet level functions - do these here because they use the sector map
@@ -439,36 +437,37 @@ void process_planetary_ships(EntityManager& entity_manager, Planet& planet,
 #pragma clang diagnostic ignored "-Wswitch-enum"
       switch (ship.type()) {
         case ShipType::OTYPE_VN:
-          planet_doVN(ship, planet, smap, entity_manager, stats);
+          planet_doVN(ship, turn.planet, turn.smap, turn.em, turn.stats);
           break;
         case ShipType::OTYPE_BERS:
           if (std::holds_alternative<Landed>(ship.location()) ||
               !ship.destruct() || !ship.bombard())
-            planet_doVN(ship, planet, smap, entity_manager, stats);
+            planet_doVN(ship, turn.planet, turn.smap, turn.em, turn.stats);
           else
-            execute_berserker_bombardment(entity_manager, ship, planet);
+            execute_berserker_bombardment(turn.em, ship, turn.planet);
           break;
         case ShipType::OTYPE_TERRA:
-          execute_terraforming(ship, planet, smap, entity_manager);
+          execute_terraforming(ship, turn.planet, turn.smap, turn.em);
           break;
         case ShipType::OTYPE_PLOW:
-          process_plow_turn(entity_manager, ship, planet, smap);
+          process_plow_turn(turn.em, ship, turn.planet, turn.smap);
           break;
         case ShipType::OTYPE_DOME:
-          process_dome_turn(entity_manager, ship, smap);
+          process_dome_turn(turn.em, ship, turn.smap);
           break;
         case ShipType::OTYPE_WPLANT:
-          process_weapon_plant_turn(entity_manager, ship, stats);
+          process_weapon_plant_turn(turn.em, ship, turn.stats);
           break;
         case ShipType::OTYPE_QUARRY:
-          process_quarry_turn(entity_manager, ship, planet, smap, stats);
+          process_quarry_turn(turn.em, ship, turn.planet, turn.smap,
+                              turn.stats);
           break;
         default:
           break;
       }
 #pragma clang diagnostic pop
       /* add fuel for ships orbiting a gas giant */
-      ship.refuel_from_gas_giant(planet);
+      ship.refuel_from_gas_giant(turn.planet);
     }
   }
 }
@@ -496,20 +495,19 @@ void notify_atmosphere_dissipated(EntityManager& entity_manager,
 
 }  // namespace
 
-void process_planet_climate(EntityManager& entity_manager, Planet& planet,
-                            const Star& star, TurnStats& stats) {
-  const PlanetId planet_id = planet.id();
-  const AtmosphericTickResult atm = planet.tick_atmospheric_effects();
+void process_planet_climate(PlanetTurn& turn) {
+  const PlanetId planet_id = turn.planet.id();
+  const AtmosphericTickResult atm = turn.planet.tick_atmospheric_effects();
   if (atm.temp_modifier != 0) {
-    stats.add_temp(planet_id, atm.temp_modifier);
+    turn.stats.add_temp(planet_id, atm.temp_modifier);
   }
-  notify_atmosphere_dissipated(entity_manager, star, planet,
+  notify_atmosphere_dissipated(turn.em, turn.star, turn.planet,
                                AtmosphericEffectKind::Dust,
                                atm.dust_dissipated);
-  notify_atmosphere_dissipated(entity_manager, star, planet,
+  notify_atmosphere_dissipated(turn.em, turn.star, turn.planet,
                                AtmosphericEffectKind::Greenhouse,
                                atm.greenhouse_dissipated);
-  planet.update_climate(stats.temp_add(planet_id));
+  turn.planet.update_climate(turn.stats.temp_add(planet_id));
 }
 
 std::optional<shipnum_t>
@@ -545,50 +543,48 @@ build_automated_waste_can(EntityManager& entity_manager, const Star& star,
   return ship.number();
 }
 
-std::optional<IslandDiscovery>
-process_island_exploration(EntityManager& entity_manager, const Star& star,
-                           Planet& planet, SectorMap& smap, TurnStats& stats) {
-  if (planet.decrement_expltimer() > 0 || star.nova_stage()) {
+std::optional<IslandDiscovery> process_island_exploration(PlanetTurn& turn) {
+  if (turn.planet.decrement_expltimer() > 0 || turn.star.nova_stage()) {
     return std::nullopt;
   }
 
-  planet.set_expltimer(5);
-  PlanetExplorationContext exploration{planet};
+  turn.planet.set_expltimer(5);
+  PlanetExplorationContext exploration{turn.planet};
   bool allexp = false;
   int timer = 20;
   std::optional<IslandDiscovery> discovery;
 
-  for (const Race& race : RaceList::readonly(entity_manager)) {
+  for (const Race& race : RaceList::readonly(turn.em)) {
     const player_t p = race.player_id();
-    if (stats.Claims || allexp) {
+    if (turn.stats.Claims || allexp) {
       break;
     }
-    if (planet.sectors_owned_by(p) == 0) {
+    if (turn.planet.sectors_owned_by(p) == 0) {
       continue;
     }
 
-    while (!stats.Claims && !allexp && timer > 0) {
+    while (!turn.stats.Claims && !allexp && timer > 0) {
       timer -= 1;
       bool all_sectors_explored_for_player = true;
-      for (Sector& s : smap.shuffle()) {
+      for (Sector& s : turn.smap.shuffle()) {
         all_sectors_explored_for_player &=
             exploration.is_explored(s.coords(), p);
         if (exploration.is_explored(s.coords(), p) && bool_rand() &&
             s.is_colonizable_by(race)) {
-          stats.Claims = true;
+          turn.stats.Claims = true;
           s.colonize(p, race.number_sexes());
-          stats.tot_captured = 1;
+          turn.stats.tot_captured = 1;
           discovery = IslandDiscovery{.coords = s.coords(), .player = p};
           break;
         }
-        exploration.explore_sector(planet, s, p);
+        exploration.explore_sector(turn.planet, s, p);
       }
       allexp = all_sectors_explored_for_player;
     }
   }
 
   if (discovery.has_value()) {
-    planet.sync_demographics(smap);
+    turn.planet.sync_demographics(turn.smap);
   }
 
   return discovery;
@@ -662,76 +658,72 @@ EnslavementResult execute_slave_revolt(EntityManager& entity_manager,
   };
 }
 
-EnslavementResult process_enslavement_and_revolts(EntityManager& entity_manager,
-                                                  const Star& star,
-                                                  Planet& planet,
-                                                  SectorMap& smap,
-                                                  TurnStats& stats) {
-  const auto master_opt = planet.slaved_to();
+EnslavementResult process_enslavement_and_revolts(PlanetTurn& turn) {
+  const auto master_opt = turn.planet.slaved_to();
   if (!master_opt) {
     return EnslavementResult{.outcome = EnslavementOutcome::None};
   }
 
   const player_t master = *master_opt;
-  const bool intimidated = stats.is_intimidated(planet.id());
-  if (!planet.is_slave_revolt_triggered() || (intimidated && bool_rand())) {
-    divert_slave_tribute(entity_manager, planet, stats, master);
+  const bool intimidated = turn.stats.is_intimidated(turn.planet.id());
+  if (!turn.planet.is_slave_revolt_triggered() ||
+      (intimidated && bool_rand())) {
+    divert_slave_tribute(turn.em, turn.planet, turn.stats, master);
     return EnslavementResult{
         .outcome = EnslavementOutcome::ProductionDiverted,
         .master = master,
     };
   }
 
-  return execute_slave_revolt(entity_manager, star, planet, smap, intimidated);
+  return execute_slave_revolt(turn.em, turn.star, turn.planet, turn.smap,
+                              intimidated);
 }
 
-void recalculate_census(EntityManager& entity_manager, const Star& star,
-                        Planet& planet, const SectorMap& smap,
-                        TurnStats& stats) {
-  planet.sync_demographics(smap);
+void recalculate_census(PlanetTurn& turn) {
+  turn.planet.sync_demographics(turn.smap);
   population_t total_maxpopn = 0;
 
-  const auto toxic = planet.toxic();
-  const auto star_id = star.star_id();
+  const auto toxic = turn.planet.toxic();
+  const auto star_id = turn.star.star_id();
 
-  for (const Sector& s : smap) {
+  for (const Sector& s : turn.smap) {
     if (!s.is_owned()) {
       continue;
     }
 
     const player_t owner = s.get_owner();
-    const auto& owner_race = *entity_manager.peek_race(owner);
+    const auto& owner_race = *turn.em.peek_race(owner);
     total_maxpopn = std::add_sat(
-        total_maxpopn, maxsupport(owner_race, s, stats.compat(owner), toxic));
+        total_maxpopn,
+        maxsupport(owner_race, s, turn.stats.compat(owner), toxic));
 
-    auto& power = stats.mutable_power_stats(owner);
+    auto& power = turn.stats.mutable_power_stats(owner);
     power.add_troops(s.get_troops());
     power.add_popn(s.get_popn());
-    stats.add_star_popn(star_id, owner, s.get_popn());
+    turn.stats.add_star_popn(star_id, owner, s.get_popn());
   }
-  planet.set_maxpopn(total_maxpopn);
+  turn.planet.set_maxpopn(total_maxpopn);
 }
 
-void process_planet_economy(EntityManager& entity_manager, const Star& star,
-                            Planet& planet, SectorMap& smap, TurnStats& stats) {
-  planet.recalculate_mobilization(smap);
+void process_planet_economy(PlanetTurn& turn) {
+  turn.planet.recalculate_mobilization(turn.smap);
 
-  for (auto race_handle : RaceList(entity_manager)) {
+  for (auto race_handle : RaceList(turn.em)) {
     auto& race = *race_handle;
     const player_t player = race.player_id();
-    const bool has_sectors = planet.sectors_owned_by(race) > 0;
-    const Stockpile& prod = stats.production(player);
+    const bool has_sectors = turn.planet.sectors_owned_by(race) > 0;
+    const Stockpile& prod = turn.stats.production(player);
     if (!has_sectors && prod.empty()) {
       continue;
     }
-    auto& info = planet.ensure_colony(race);
+    auto& info = turn.planet.ensure_colony(race);
 
     info.deposit_production(prod);
     if (!has_sectors) {
       continue;
     }
 
-    auto& gov = race.governor(star.governor(player));
+    auto& gov = race.governor(turn.star.governor(player));
 
     // Tax the population - set new tax rate when done
     info.collect_tax(gov, race);
@@ -740,14 +732,14 @@ void process_planet_economy(EntityManager& entity_manager, const Star& star,
     info.invest_tech(gov, race);
 
     // Build automated waste canisters if ordered
-    build_automated_waste_can(entity_manager, star, planet, smap, race);
+    build_automated_waste_can(turn.em, turn.star, turn.planet, turn.smap, race);
   }
 
-  planet.update_toxicity();
+  turn.planet.update_toxicity();
 
-  for (const auto [p, col] : planet.colonies()) {
+  for (const auto [p, col] : turn.planet.colonies()) {
     const Stockpile stock = col.stockpile();
-    auto& pwr = stats.mutable_power_stats(p);
+    auto& pwr = turn.stats.mutable_power_stats(p);
     pwr.add_resource(stock.resources);
     pwr.add_destruct(stock.destruct);
     pwr.add_fuel(stock.fuel);
@@ -768,22 +760,20 @@ void reset_planet_turn_state(EntityManager& entity_manager, Planet& planet,
   }
 }
 
-void process_planet_production(EntityManager& entity_manager, const Star& star,
-                               Planet& planet, SectorMap& smap,
-                               TurnStats& stats) {
-  if (star.nova_stage()) {
-    smap.process_supernova_devastation(star);
+void process_planet_production(PlanetTurn& turn) {
+  if (turn.star.nova_stage()) {
+    turn.smap.process_supernova_devastation(turn.star);
     return;
   }
 
-  for (Sector& p : smap.shuffle_if(&Sector::is_occupied)) {
-    produce(entity_manager, star, planet, p, stats);
+  for (Sector& p : turn.smap.shuffle_if(&Sector::is_occupied)) {
+    produce(turn.em, turn.star, turn.planet, p, turn.stats);
     if (p.is_owned()) {
-      const auto& race = *entity_manager.peek_race(p.get_owner());
-      planet.ensure_colony(p.get_owner())
+      const auto& race = *turn.em.peek_race(p.get_owner());
+      turn.planet.ensure_colony(p.get_owner())
           .add_estimated_capacity(p.estimated_production(race));
     }
-    spread(entity_manager, planet, p, smap, stats);
+    spread(turn.em, turn.planet, p, turn.smap, turn.stats);
     p.clear_owner_if_empty();
   }
 }
@@ -797,51 +787,49 @@ namespace {
 
 }  // namespace
 
-void send_planet_turn_telegrams(EntityManager& entity_manager, const Star& star,
-                                Planet& planet,
-                                const std::optional<Coordinates>& envir_damage,
-                                const TurnStats& stats) {
-  const planetnum_t planetnum = planet.planet_order();
+void send_planet_turn_telegrams(
+    PlanetTurn& turn, const std::optional<Coordinates>& envir_damage) {
+  const planetnum_t planetnum = turn.planet.planet_order();
 
-  for (const Race& race : RaceList::readonly(entity_manager)) {
+  for (const Race& race : RaceList::readonly(turn.em)) {
     const player_t p = race.player_id();
-    const auto& prod = stats.production(p);
-    if (!planet.has_colony(p) && prod.empty()) {
+    const auto& prod = turn.stats.production(p);
+    if (!turn.planet.has_colony(p) && prod.empty()) {
       continue;
     }
-    auto& col = planet.ensure_colony(race);
+    auto& col = turn.planet.ensure_colony(race);
     col.record_turn_commodities(prod);
     if (col.consume_autoreport()) {
       const std::string telegram_msg =
           GB::presentation::render_planet_turn_autoreport(
               GB::presentation::PlanetTurnAutoreportViewModel{
-                  .star_name = star.get_name(),
-                  .planet_name = star.get_planet_name(planetnum),
-                  .temp_changed = stats.temp_add(planet.id()) != 0,
-                  .rest_temp = planet.rtemp(),
-                  .current_temp = planet.temp(),
+                  .star_name = turn.star.get_name(),
+                  .planet_name = turn.star.get_planet_name(planetnum),
+                  .temp_changed = turn.stats.temp_add(turn.planet.id()) != 0,
+                  .rest_temp = turn.planet.rtemp(),
+                  .current_temp = turn.planet.temp(),
                   .production = prod,
-                  .sectors_captured = stats.tot_captured,
-                  .nova_stage = star.nova_stage(),
+                  .sectors_captured = turn.stats.tot_captured,
+                  .nova_stage = turn.star.nova_stage(),
                   .envir_damage = envir_damage,
-                  .slaved_to = planet.slaved_to(),
+                  .slaved_to = turn.planet.slaved_to(),
               });
-      push_telegram(entity_manager, p, star.governor(p), telegram_msg);
+      push_telegram(turn.em, p, turn.star.governor(p), telegram_msg);
     }
   }
 
   // Find out who is on this planet, for nova notification
-  if (star.nova_stage() == 1) {
+  if (turn.star.nova_stage() == 1) {
     const std::string bulletin = GB::presentation::render_planet_nova_bulletin(
         GB::presentation::PlanetNovaBulletinViewModel{
-            .star_name = star.get_name(),
-            .planet_name = star.get_planet_name(planetnum),
-            .seas_boiling = has_surface_water(planet.type()),
+            .star_name = turn.star.get_name(),
+            .planet_name = turn.star.get_planet_name(planetnum),
+            .seas_boiling = has_surface_water(turn.planet.type()),
         });
-    for (const Race& race : RaceList::readonly(entity_manager)) {
+    for (const Race& race : RaceList::readonly(turn.em)) {
       const player_t p = race.player_id();
-      if (planet.sectors_owned_by(p)) {
-        push_telegram(entity_manager, p, star.governor(p), bulletin);
+      if (turn.planet.sectors_owned_by(p)) {
+        push_telegram(turn.em, p, turn.star.governor(p), bulletin);
       }
     }
   }
@@ -852,27 +840,33 @@ void doplanet(EntityManager& entity_manager, const Star& star, Planet& planet,
   reset_planet_turn_state(entity_manager, planet, stats);
 
   entity_manager.mutate_sectormap(planet.id(), [&](SectorMap& smap) {
-    process_planetary_ships(entity_manager, planet, smap, stats);
-    process_planet_climate(entity_manager, planet, star, stats);
+    PlanetTurn turn{
+        .em = entity_manager,
+        .star = star,
+        .planet = planet,
+        .smap = smap,
+        .stats = stats,
+    };
+    process_planetary_ships(turn);
+    process_planet_climate(turn);
 
-    process_planet_production(entity_manager, star, planet, smap, stats);
+    process_planet_production(turn);
 
     planet.sync_demographics(smap);
 
-    process_island_exploration(entity_manager, star, planet, smap, stats);
+    process_island_exploration(turn);
 
     const auto envir_damage = planet.process_toxic_environmental_damage(smap);
 
-    send_planet_turn_telegrams(entity_manager, star, planet, envir_damage,
-                               stats);
+    send_planet_turn_telegrams(turn, envir_damage);
 
-    do_recover(entity_manager, star, planet);
+    do_recover(turn);
 
-    process_enslavement_and_revolts(entity_manager, star, planet, smap, stats);
+    process_enslavement_and_revolts(turn);
 
-    recalculate_census(entity_manager, star, planet, smap, stats);
+    recalculate_census(turn);
 
-    process_planet_economy(entity_manager, star, planet, smap, stats);
+    process_planet_economy(turn);
   });
 }
 

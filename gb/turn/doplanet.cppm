@@ -11,8 +11,18 @@ import gb.entities;
 import gb.services;
 import :turnstats;
 
-export void doplanet(EntityManager&, const Star& star, Planet& planet,
-                     TurnStats& stats);
+/// \brief Borrowed context shared across `doplanet()`'s sector-map passes.
+/// `star` is read-only; no planetary pass mutates the enclosing star.
+export struct PlanetTurn {
+  EntityManager& em;
+  const Star& star;
+  Planet& planet;
+  SectorMap& smap;
+  TurnStats& stats;
+};
+
+export void doplanet(EntityManager& entity_manager, const Star& star,
+                     Planet& planet, TurnStats& stats);
 
 export void moveplanet(EntityManager& entity_manager, const Star& star,
                        Planet& planet);
@@ -90,16 +100,12 @@ export bool execute_berserker_bombardment(EntityManager& entity_manager,
 /// \brief Processes all planetary ships (VN replication, berserker bombardment,
 /// terraforming, plowing, dome construction, weapon plants, quarrying, and gas
 /// refueling).
-export void process_planetary_ships(EntityManager& entity_manager,
-                                    Planet& planet, SectorMap& smap,
-                                    TurnStats& stats);
+export void process_planetary_ships(PlanetTurn& turn);
 
 /// \brief Advances active planetary atmospheric canister timers, sends
 /// dissipation telegrams to colonies, composes their net temperature delta with
 /// space mirror variance, and updates planetary temperature.
-export void process_planet_climate(EntityManager& entity_manager,
-                                   Planet& planet, const Star& star,
-                                   TurnStats& stats);
+export void process_planet_climate(PlanetTurn& turn);
 
 /// \brief If automated waste canister threshold is set and conditions met,
 /// builds a toxic waste canister ship, reduces planetary toxicity, and places
@@ -151,8 +157,7 @@ export void dispatch_recovery_telegrams(EntityManager& entity_manager,
                                         const Star& star,
                                         const RecoveryReport& report);
 
-export void do_recover(EntityManager& entity_manager, const Star& star,
-                       Planet& planet);
+export void do_recover(PlanetTurn& turn);
 
 /// \brief Represents an island sector discovered and colonized during
 /// exploration.
@@ -169,8 +174,7 @@ export struct IslandDiscovery {
 /// each race. If a candidate island sector matching race preferences is
 /// discovered, colonizes it and returns the discovery details.
 export std::optional<IslandDiscovery>
-process_island_exploration(EntityManager& entity_manager, const Star& star,
-                           Planet& planet, SectorMap& smap, TurnStats& stats);
+process_island_exploration(PlanetTurn& turn);
 
 /// \brief Outcome of turn-based enslavement processing.
 export enum class EnslavementOutcome {
@@ -213,25 +217,18 @@ export EnslavementResult execute_slave_revolt(EntityManager& entity_manager,
 /// slave revolts. Diverts production to the master when the garrison exceeds
 /// 0.1% of planet population or when an orbiting OAP suppresses the uprising
 /// (50% chance); otherwise executes a slave revolt.
-export EnslavementResult
-process_enslavement_and_revolts(EntityManager& entity_manager, const Star& star,
-                                Planet& planet, SectorMap& smap,
-                                TurnStats& stats);
+export EnslavementResult process_enslavement_and_revolts(PlanetTurn& turn);
 
 /// \brief Recalculates planetary population, troop counts, maximum supportable
 /// population, and total mineral resources across all sectors. Updates
 /// per-player colony info and empire-wide power statistics in TurnStats.
-export void recalculate_census(EntityManager& entity_manager, const Star& star,
-                               Planet& planet, const SectorMap& smap,
-                               TurnStats& stats);
+export void recalculate_census(PlanetTurn& turn);
 
 /// \brief Executes the post-production planetary economy pass: deposits
 /// production into stockpiles, collects taxes, invests in technology,
 /// constructs automated waste canisters, updates environmental toxicity, and
 /// updates empire-wide power metrics and combat readiness.
-export void process_planet_economy(EntityManager& entity_manager,
-                                   const Star& star, Planet& planet,
-                                   SectorMap& smap, TurnStats& stats);
+export void process_planet_economy(PlanetTurn& turn);
 
 /// \brief Resets transient planetary turn statistics and colony info for all
 /// races before turn production starts.
@@ -240,12 +237,10 @@ export void reset_planet_turn_state(EntityManager& entity_manager,
 
 /// \brief Executes sector production and population spread across all sectors
 /// on a planet, or processes supernova devastation if the star is in nova.
-export void process_planet_production(EntityManager& entity_manager,
-                                      const Star& star, Planet& planet,
-                                      SectorMap& smap, TurnStats& stats);
+export void process_planet_production(PlanetTurn& turn);
 
 /// \brief Sends autoreport and emergency nova bulletin telegrams to planetary
 /// colonies.
-export void send_planet_turn_telegrams(
-    EntityManager& entity_manager, const Star& star, Planet& planet,
-    const std::optional<Coordinates>& envir_damage, const TurnStats& stats);
+export void
+send_planet_turn_telegrams(PlanetTurn& turn,
+                           const std::optional<Coordinates>& envir_damage);

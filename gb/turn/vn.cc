@@ -184,35 +184,35 @@ StealResult steal_planetary_resources(EntityManager& em, AutonomousShip& ship) {
     race_order.push_back(player_t{id});
   }
 
-  resource_t prod = 0;
-  player_t f = 0;
-  em.mutate_planet(*planet_id, [&](Planet& planet_mut) {
-    auto victim = planet_mut.select_victim_to_steal_from(race_order);
-    if (!victim) return;
-    f = *victim;
-    prod = planet_mut.ensure_colony(f).withdraw_up_to(CommodType::RESOURCE,
-                                                      max_take);
-  });
+  const auto stolen = em.mutate_planet(
+      *planet_id, [&](Planet& planet_mut) -> std::optional<StealResult> {
+        const auto victim = planet_mut.select_victim_to_steal_from(race_order);
+        if (!victim) return std::nullopt;
+        const resource_t amount =
+            planet_mut.ensure_colony(*victim).withdraw_up_to(
+                CommodType::RESOURCE, max_take);
+        return StealResult{.victim = *victim, .amount = amount};
+      });
 
-  if (f == 0) return StealResult{};
+  if (!stolen) return StealResult{};
 
   if (ship.type() == ShipType::OTYPE_VN) {
-    ship.accumulate_replication_resources(prod);
+    ship.accumulate_replication_resources(stolen->amount);
   } else if (ship.type() == ShipType::OTYPE_BERS) {
-    ship.add_destruct(prod);
+    ship.add_destruct(stolen->amount);
   }
 
   const std::string buf = GB::presentation::render_vn_theft_telegram(
-      {.amount = prod,
-       .victim = f,
+      {.amount = stolen->amount,
+       .victim = stolen->victim,
        .ship_letter = ship.type_letter(),
        .ship_number = ship.number(),
        .orbit_path = prin_ship_orbits(em, ship)});
-  push_telegram_race(em, f, buf);
-  if (const auto cmd = ship.commander(); cmd && cmd->player != f) {
+  push_telegram_race(em, stolen->victim, buf);
+  if (const auto cmd = ship.commander(); cmd && cmd->player != stolen->victim) {
     push_telegram(em, cmd->player, cmd->governor, buf);
   }
-  return StealResult{.victim = f, .amount = prod};
+  return *stolen;
 }
 
 /// \brief Attempts to launch an unassigned, fully fueled Von Neumann machine

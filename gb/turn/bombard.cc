@@ -31,46 +31,42 @@ bool check_orbital_pdn_defense(EntityManager& entity_manager,
 std::optional<Coordinates>
 find_bombardment_target(EntityManager& entity_manager, const Ship& ship,
                         PlanetId planet_id, const Race* attacker_race) {
-  std::optional<Coordinates> target;
+  return entity_manager.with_sectormap(
+      planet_id, [&](const SectorMap& smap) -> std::optional<Coordinates> {
+        const auto* bers = ship.as<BerserkerShip>();
+        const std::optional<player_t> programmed_target =
+            bers ? bers->target() : std::nullopt;
 
-  entity_manager.with_sectormap(planet_id, [&](const SectorMap& smap) {
-    const auto* bers = ship.as<BerserkerShip>();
-    const std::optional<player_t> programmed_target =
-        bers ? bers->target() : std::nullopt;
+        const auto owner = ship.owner();
+        const auto candidates = smap.shuffle_if([&](const Sector& s) noexcept {
+          return owner ? s.is_bombardable_by(*owner)
+                       : (s.is_owned() && !s.is_wasted());
+        });
 
-    const auto owner = ship.owner();
-    const auto candidates = smap.shuffle_if([&](const Sector& s) noexcept {
-      return owner ? s.is_bombardable_by(*owner)
-                   : (s.is_owned() && !s.is_wasted());
-    });
-
-    // 1. Look for a programmed Berserker target first
-    if (programmed_target.has_value()) {
-      for (const Sector& sect : candidates) {
-        if (sect.get_owner() == *programmed_target) {
-          target = sect.coords();
-          return;
+        // 1. Look for a programmed Berserker target first
+        if (programmed_target.has_value()) {
+          for (const Sector& sect : candidates) {
+            if (sect.get_owner() == *programmed_target) {
+              return sect.coords();
+            }
+          }
         }
-      }
-    }
 
-    // 2. Look for an active enemy colony at war with the attacker
-    if (attacker_race != nullptr) {
-      for (const Sector& sect : candidates) {
-        if (attacker_race->is_at_war_with(sect.get_owner())) {
-          target = sect.coords();
-          return;
+        // 2. Look for an active enemy colony at war with the attacker
+        if (attacker_race != nullptr) {
+          for (const Sector& sect : candidates) {
+            if (attacker_race->is_at_war_with(sect.get_owner())) {
+              return sect.coords();
+            }
+          }
         }
-      }
-    }
 
-    // 3. If no enemy colonies exist, fall back to any foreign colony
-    if (!candidates.empty()) {
-      target = candidates.front().coords();
-    }
-  });
-
-  return target;
+        // 3. If no enemy colonies exist, fall back to any foreign colony
+        if (!candidates.empty()) {
+          return candidates.front().coords();
+        }
+        return std::nullopt;
+      });
 }
 
 void dispatch_bombardment_alerts(EntityManager& entity_manager,
@@ -202,16 +198,16 @@ int berserker_bombard(EntityManager& entity_manager, Ship& ship, Planet& planet,
   // Enemy planet retaliates along with defending forces
 
   // save owner of destroyed sector
-  player_t oldown = 0;
-  entity_manager.with_sectormap(*planet_id, [&](const SectorMap& smap) {
-    oldown = smap.get(*target).get_owner();
-  });
+  const player_t oldown =
+      entity_manager.with_sectormap(*planet_id, [&](const SectorMap& smap) {
+        return smap.get(*target).get_owner();
+      });
 
-  std::optional<BombardResult> opt_result;
-  entity_manager.mutate_sectormap(*planet_id, [&](SectorMap& smap) {
-    opt_result = shoot_ship_to_planet(entity_manager, ship, planet, str,
-                                      *target, smap, false, guntype_t::NONE);
-  });
+  const auto opt_result =
+      entity_manager.mutate_sectormap(*planet_id, [&](SectorMap& smap) {
+        return shoot_ship_to_planet(entity_manager, ship, planet, str, *target,
+                                    smap, false, guntype_t::NONE);
+      });
   if (!opt_result) return 0;
   ship.consume_destruct(str);
   const auto& result = *opt_result;

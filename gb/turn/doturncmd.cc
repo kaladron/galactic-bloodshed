@@ -788,23 +788,26 @@ void do_update(EntityManager& entity_manager, SessionRegistry& session_registry,
     session_registry.flush_all();
   }
 
-  std::time_t next_seg_time = 0;
-  std::time_t next_upd_time = 0;
-  segments_t next_seg_num = 1;
-  turn_t updates_done = 0;
-
-  entity_manager.mutate_server_state([&](ServerState& state) {
-    auto calc = compute_update_schedule(state, clk, trigger);
-    state.next_segment_time = calc.next_segment_time;
-    state.next_update_time = calc.next_update_time;
-    state.nsegments_done = calc.nsegments_done;
-    state.record_update_completed(clk, !fakeit);
-
-    next_seg_time = state.next_segment_time;
-    next_upd_time = state.next_update_time;
-    next_seg_num = state.next_segment_number();
-    updates_done = state.nupdates_done;
-  });
+  struct UpdateScheduleResult {
+    std::time_t next_seg_time{0};
+    std::time_t next_upd_time{0};
+    segments_t next_seg_num{1};
+    turn_t updates_done{0};
+  };
+  const auto [next_seg_time, next_upd_time, next_seg_num, updates_done] =
+      entity_manager.mutate_server_state([&](ServerState& state) {
+        auto calc = compute_update_schedule(state, clk, trigger);
+        state.next_segment_time = calc.next_segment_time;
+        state.next_update_time = calc.next_update_time;
+        state.nsegments_done = calc.nsegments_done;
+        state.record_update_completed(clk, !fakeit);
+        return UpdateScheduleResult{
+            .next_seg_time = state.next_segment_time,
+            .next_upd_time = state.next_update_time,
+            .next_seg_num = state.next_segment_number(),
+            .updates_done = state.nupdates_done,
+        };
+      });
 
   session_registry.clear_pending_turn();
 
@@ -847,26 +850,31 @@ void do_segment(EntityManager& entity_manager,
     session_registry.flush_all();
   }
 
-  std::time_t next_seg_time = 0;
-  std::time_t next_upd_time = 0;
-  segments_t next_seg_num = 1;
-  turn_t next_upd_num = 1;
-  bool update_rescheduled = false;
-
-  entity_manager.mutate_server_state([&](ServerState& state) {
-    const std::time_t prev_update_time = state.next_update_time;
-    auto calc = compute_segment_schedule(state, clk, trigger, target_segment);
-    state.next_segment_time = calc.next_segment_time;
-    state.next_update_time = calc.next_update_time;
-    state.nsegments_done = calc.nsegments_done;
-    state.record_segment_completed(clk);
-
-    update_rescheduled = (state.next_update_time != prev_update_time);
-    next_seg_time = state.next_segment_time;
-    next_upd_time = state.next_update_time;
-    next_seg_num = state.next_segment_number();
-    next_upd_num = state.nupdates_done + 1;
-  });
+  struct SegmentScheduleResult {
+    std::time_t next_seg_time{0};
+    std::time_t next_upd_time{0};
+    segments_t next_seg_num{1};
+    turn_t next_upd_num{1};
+    bool update_rescheduled{false};
+  };
+  const auto [next_seg_time, next_upd_time, next_seg_num, next_upd_num,
+              update_rescheduled] =
+      entity_manager.mutate_server_state([&](ServerState& state) {
+        const std::time_t prev_update_time = state.next_update_time;
+        auto calc =
+            compute_segment_schedule(state, clk, trigger, target_segment);
+        state.next_segment_time = calc.next_segment_time;
+        state.next_update_time = calc.next_update_time;
+        state.nsegments_done = calc.nsegments_done;
+        state.record_segment_completed(clk);
+        return SegmentScheduleResult{
+            .next_seg_time = state.next_segment_time,
+            .next_upd_time = state.next_update_time,
+            .next_seg_num = state.next_segment_number(),
+            .next_upd_num = state.nupdates_done + 1,
+            .update_rescheduled = (state.next_update_time != prev_update_time),
+        };
+      });
 
   session_registry.clear_pending_turn();
 

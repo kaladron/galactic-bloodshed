@@ -18,7 +18,7 @@ void test_bless_matrix() {
   const auto races = ctx.with_races();
 
   const shipnum_t ship_id = TestShipBuilder(ctx.em, ShipType::STYPE_POD)
-                                .owned_by(races.deity, 1)
+                                .owned_by(races.empire, 1)
                                 .in_planet_orbit(1, 1)
                                 .build();
 
@@ -151,11 +151,9 @@ void test_bless_race_characteristics() {
   test::expect_true(ctx.em.peek_race(races.empire)->guest());
   test::expect_false(ctx.em.peek_race(races.empire)->god());
 
-  ctx.assert_dispatch_success(g, "bless 4 god 0");
-  test::expect_true(ctx.em.peek_race(races.empire)->god());
-  test::expect_false(ctx.em.peek_race(races.empire)->guest());
-
-  ctx.assert_dispatch_success(g, "bless 4 guest 0");
+  // Promoting a mortal/guest to deity is no longer supported
+  ctx.assert_dispatch_rejected(g, "bless 4 god 0");
+  test::expect_contains(g.out.str(), "No such commodity.");
   test::expect_false(ctx.em.peek_race(races.empire)->god());
   test::expect_true(ctx.em.peek_race(races.empire)->guest());
 
@@ -163,19 +161,21 @@ void test_bless_race_characteristics() {
   test::expect_false(ctx.em.peek_race(races.empire)->god());
   test::expect_false(ctx.em.peek_race(races.empire)->guest());
 
-  // Self-blessing mortal drops g.god() immediately and reconciles unexplored
-  // planet scope
-  ctx.em.mutate_star(1, [&](Star& s) { s.mark_explored_by(races.deity); });
-  ctx.em.mutate_planet(1, 1,
-                       [&](Planet& p) { p.clear_explored_by(races.deity); });
-  ctx.assert_dispatch_success(g, "bless 1 mortal 0");
-  test::expect_false(g.god());
-  test::expect_eq(g.level(), ScopeLevel::LEVEL_STAR);
-  ctx.em.mutate_planet(1, 1,
-                       [&](Planet& p) { p.mark_explored_by(races.deity); });
-  ctx.em.mutate_race(races.deity, [](Race& r) { r.set_role(RaceRole::God); });
-  g.set_god(true);
-  g.set_scope_planet(PlanetId{1, 1});
+  // Deity race is immutable via bless except for password
+  for (std::string_view cmd :
+       {"bless 1 mortal 0", "bless 1 guest 0", "bless 1 god 0",
+        "bless 1 money 100", "bless 1 r 100", "bless 1 ap 10",
+        "bless 1 explorebit 0"}) {
+    ctx.assert_dispatch_rejected(g, cmd);
+    test::expect_contains(
+        g.out.str(), "Cannot modify a deity race except for its password.");
+  }
+  test::expect_true(ctx.em.peek_race(races.deity)->god());
+  test::expect_true(g.god());
+  test::expect_false(ctx.em.peek_planet(1, 1)->has_colony(races.deity));
+  ctx.assert_dispatch_success(g, "bless 1 password newgodpass");
+  test::expect_eq(ctx.em.peek_race(races.deity)->password(), "newgodpass");
+  ctx.assert_dispatch_success(g, "bless 1 password godpass");
 
   // Sector preferences
   auto expect_near = [](double actual, double expected, double eps = 1e-6) {
@@ -255,20 +255,22 @@ void test_bless_planet_and_star() {
   ctx.assert_dispatch_success(g, "bless 3 noexplorebit 0");
   test::expect_false(ctx.em.peek_planet(1, 1)->has_colony(races.nomad));
 
-  // planetpopulation
-  ctx.assert_dispatch_success(g, "bless 2 planetpopulation 2500");
-  test::expect_eq(ctx.em.peek_planet(1, 1)->colony(races.newcomer).popn(),
-                  2500);
+  // noexplorebit rejected while the player still owns sectors on the planet
+  test::expect_gt(ctx.em.peek_planet(1, 1)->sectors_owned_by(races.empire), 0);
+  ctx.assert_dispatch_rejected(g, "bless 4 noexplorebit 0");
+  test::expect_contains(
+      g.out.str(),
+      "Cannot clear explored bit while the player owns sectors on this "
+      "planet.");
+  test::expect_true(ctx.em.peek_planet(1, 1)->is_explored_by(races.empire));
 
-  // inhabited bit - verify latent bug fix (marks target race 2, not deity race
-  // 1)
-  ctx.assert_dispatch_success(g, "bless 2 inhabited 0");
-  test::expect_true(ctx.em.peek_star(1)->is_inhabited_by(races.newcomer));
-
-  // numsectsowned
-  ctx.assert_dispatch_success(g, "bless 2 numsectsowned 42");
-  test::expect_eq(ctx.em.peek_planet(1, 1)->sectors_owned_by(races.newcomer),
-                  42);
+  // Removed legacy cached-counter overrides are rejected
+  for (std::string_view cmd :
+       {"bless 2 planetpopulation 2500", "bless 2 inhabited 0",
+        "bless 2 numsectsowned 42"}) {
+    ctx.assert_dispatch_rejected(g, cmd);
+    test::expect_contains(g.out.str(), "No such commodity.");
+  }
 
   ctx.verify_universe_invariants();
 }
@@ -391,16 +393,6 @@ void test_bless_error_handling() {
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "bless 2 water 101");
   test::expect_contains(g.out.str(), "Invalid preference percentage.");
-
-  ctx.assert_dispatch_rejected(g, "bless 2 planetpopulation bad");
-  test::expect_contains(g.out.str(), "Invalid population count.");
-  ctx.assert_dispatch_rejected(g, "bless 2 planetpopulation -1");
-  test::expect_contains(g.out.str(), "Invalid population count.");
-
-  ctx.assert_dispatch_rejected(g, "bless 2 numsectsowned bad");
-  test::expect_contains(g.out.str(), "Invalid sector count.");
-  ctx.assert_dispatch_rejected(g, "bless 2 numsectsowned -1");
-  test::expect_contains(g.out.str(), "Invalid sector count.");
 
   ctx.assert_dispatch_rejected(g, "bless 2 fuel bad");
   test::expect_contains(g.out.str(), "Invalid amount.");

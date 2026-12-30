@@ -262,7 +262,7 @@ Governors can automate turn-by-turn industrial surveillance across their planeta
 
 ## 11. Divine Intervention and Deity Blessings (`bless`)
 
-Game administrators and deities wield absolute administrative power via the `bless` command (`bless <player> <what> <+amount>`, costing $0$ APs, scoped exclusively to planetary level). Blessings allow targeted divine interventions to adjust player species attributes, tune environmental preferences, manipulate planetary exploration metadata, or grant emergency stockpiles.
+Game administrators and deities use the `bless` command (`bless <player> <what> <+amount>`, costing $0$ APs, scoped exclusively to planetary level) to adjust player species attributes, tune environmental preferences, toggle planetary exploration flags, or grant emergency stockpiles. Only `password` may be modified on a Deity race; Player 1 remains the sole immutable Deity.
 
 ### Blessing Categories
 
@@ -274,9 +274,8 @@ Deities can grant or adjust core racial statistics:
 - **Combat & Biological Attributes**: Sets racial fighting prowess (`fight`), intelligence (`IQ`), maximum IQ threshold (`maxiq`), and fertilization speed (`fertility`).
 - **Physiological Dimensions**: Overwrites species mass (`mass`), metabolic rate (`metabolism`), reproductive birth rate (`birthrate`), and colonization drive percentage (`adventurism`).
 - **Racial Privileges & Governance Class**:
-  - `god`: Elevates a race to divine status.
-  - `guest`: Marks a race with guest privileges.
-  - `mortal`: Strips divine and guest privileges, returning the race to standard mortal status.
+  - `guest`: Marks a mortal race with guest privileges.
+  - `mortal`: Returns a guest race to standard mortal status.
   - `pods` / `nopods`: Grants or revokes spore pod colonization ability.
   - `collectiveiq` / `nocollectiveiq`: Grants or revokes gestalt collective intelligence scaling.
   - `password`: Overwrites race access credentials.
@@ -284,11 +283,9 @@ Deities can grant or adjust core racial statistics:
 #### 2. Sector Environmental Preferences
 Deities can modify species habitat preferences across all 8 sector types (`water`, `land`, `mountain`, `gas`, `ice`, `forest`, `desert`, `plated`), setting the compatibility percentage ($0\%\dots100\%$).
 
-#### 3. Planetary and Stellar State
-At planetary scope, deities can adjust surface and orbital tracking variables:
-- **Exploration Flags (`explorebit` / `noexplorebit`)**: Marks or clears exploration awareness for the target player on the current planet and its parent star.
-- **Stellar Inhabitation (`inhabited`)**: Marks the parent star system as inhabited by the target player.
-- **Colony Summary Overrides**: Directly updates the colony population and owned-sector summary records for the target player on the current world.
+#### 3. Planetary and Stellar Exploration
+At planetary scope, deities can adjust exploration flags:
+- **Exploration Flags (`explorebit` / `noexplorebit`)**: Marks or clears exploration awareness for the target player on the current planet (and marks the parent star on `explorebit`). Clearing exploration with `noexplorebit` is rejected while the player owns sectors on the planet.
 
 #### 4. Commodity Grants and Action Points
 Deities can inject resources into local stockpiles or grant system authority:

@@ -22,6 +22,16 @@ struct OwnerSectorTotals {
   std::uint32_t mob_points{0};
 };
 
+std::flat_set<player_t> collect_deity_races(EntityManager& em) {
+  std::flat_set<player_t> deities;
+  for (const Race& race : RaceList::readonly(em)) {
+    if (race.god()) {
+      deities.insert(race.player_id());
+    }
+  }
+  return deities;
+}
+
 void check_star_and_race_invariants(
     EntityManager& em, std::vector<std::string>& violations,
     const std::flat_map<shipnum_t, const Ship*>& live_ships) {
@@ -125,10 +135,18 @@ void check_colony_totals(const Planet& planet,
 }
 
 void check_planet_and_sector_invariants(EntityManager& em, InvariantMode mode,
+                                        const std::flat_set<player_t>& deities,
                                         std::vector<std::string>& violations) {
   for (const Star& star : StarList::readonly(em)) {
     for (const Planet& planet :
          PlanetList::readonly(em, star.star_id(), star)) {
+      for (const auto [owner, _] : planet.colonies()) {
+        if (deities.contains(owner)) {
+          violations.push_back(std::format(
+              "Planet ({}, {}) has a colony record for Deity player {}",
+              planet.star_id(), planet.planet_order(), owner.value));
+        }
+      }
       try {
         const auto& smap = *em.peek_sectormap(planet.id());
 
@@ -157,6 +175,13 @@ void check_planet_and_sector_invariants(EntityManager& em, InvariantMode mode,
           total_pop += sect.get_popn();
           total_troops += sect.get_troops();
           if (sect.is_owned()) {
+            if (deities.contains(sect.get_owner())) {
+              violations.push_back(
+                  std::format("Sector ({}, {}) on planet ({}, {}) is owned by "
+                              "Deity player {}",
+                              c.x, c.y, planet.star_id(), planet.planet_order(),
+                              sect.get_owner().value));
+            }
             auto& entry = owner_sums[sect.get_owner()];
             entry.popn += sect.get_popn();
             entry.troops += sect.get_troops();
@@ -242,7 +267,12 @@ void check_single_ship_invariants(
                                      ship.number(), owner->value));
   } else {
     try {
-      (void)em.peek_race(*owner);
+      const auto* owner_race = em.peek_race(*owner);
+      if (owner_race->god()) {
+        violations.push_back(
+            std::format("Ship #{} is owned by Deity race '{}' (player {})",
+                        ship.number(), owner_race->name(), owner->value));
+      }
     } catch (const EntityNotFoundError&) {
       violations.push_back(std::format("Ship #{} has non-existent owner {}",
                                        ship.number(), owner->value));
@@ -346,9 +376,10 @@ void check_commod_invariants(EntityManager& em,
 std::vector<std::string>
 find_universe_invariant_violations(EntityManager& em, InvariantMode mode) {
   std::vector<std::string> violations;
+  const auto deities = collect_deity_races(em);
   const auto live_ships = collect_and_check_ships(em, violations);
   check_star_and_race_invariants(em, violations, live_ships);
-  check_planet_and_sector_invariants(em, mode, violations);
+  check_planet_and_sector_invariants(em, mode, deities, violations);
   if (mode == InvariantMode::FullPostTurn) {
     check_star_inhabitation_invariants(em, violations, live_ships);
   }

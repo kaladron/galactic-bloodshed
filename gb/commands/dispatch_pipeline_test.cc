@@ -1075,8 +1075,12 @@ void test_access_denied_truncates_partial_output() {
     test::expect_false(g.out.str().contains("(0,0)"));
   }
 
-  // Deity bypasses both require_not_foreign_enslaved (load on foreign-enslaved
-  // planet) and require_star_control (cross-star autoreport)
+  ctx.verify_universe_invariants();
+
+  // Interim: Deity bypasses both require_not_foreign_enslaved (load on
+  // foreign-enslaved planet) and require_star_control (cross-star autoreport)
+  // until Step 4.4/4.5 blocks Deity from gameplay commands and removes those
+  // bypasses.
   g.set_ui_mode(UiMode::ASCII);
   ctx.setup_game_obj(g, races.deity, 1);
   ctx.em.mutate_planet(1, 1, [&](Planet& p) {
@@ -1093,8 +1097,6 @@ void test_access_denied_truncates_partial_output() {
   g.set_scope_star(1);
   test::expect_true(
       GB::commands::dispatch_command(g, "autoreport /Vega/Vega-Prime"));
-
-  ctx.verify_universe_invariants();
 }
 
 void test_usage_error_and_command_args() {

@@ -123,27 +123,34 @@ void test_make_designations_and_errors() {
   ctx.assert_dispatch_rejected(g, "make V");
   test::expect_contains(g.out.str(), "Nice try!");
 
-  shipnum_t deity_factory_id = TestShipBuilder(ctx.em, ShipType::OTYPE_FACTORY)
-                                   .owned_by(races.deity, 1)
-                                   .named("DeityFactory")
-                                   .in_star_orbit(1)
-                                   .with_crew(50, 0)
-                                   .with_on(false)
-                                   .build();
-  GameObj god_g(ctx.em, registry, races.deity, governor_t{1});
-  ctx.setup_game_obj(god_g, races.deity, 1);
-  god_g.set_scope_ship(deity_factory_id);
-  ctx.assert_dispatch_rejected(god_g, "make !");
-  test::expect_contains(god_g.out.str(), "Illegal ship letter.");
-  god_g.out.str("");
-  ctx.assert_dispatch_rejected(god_g, "make V");
-  test::expect_contains(god_g.out.str(), "Nice try!");
-  ctx.assert_dispatch_success(god_g, "make C");
-  test::expect_gt(ctx.em.peek_ship(deity_factory_id)
-                      ->as<FactoryShip>()
-                      ->blueprint()
-                      .build_cost,
-                  0);
+  // Interim Deity-owned factory checks until Step 4.4 adds `no_gods` to `make`
+  {
+    const auto suppress = ctx.suppress_auto_invariants();
+    shipnum_t deity_factory_id =
+        TestShipBuilder(ctx.em, ShipType::OTYPE_FACTORY)
+            .owned_by(races.deity, 1)
+            .named("DeityFactory")
+            .in_star_orbit(1)
+            .with_crew(50, 0)
+            .with_on(false)
+            .build();
+    GameObj god_g(ctx.em, registry, races.deity, governor_t{1});
+    ctx.setup_game_obj(god_g, races.deity, 1);
+    god_g.set_scope_ship(deity_factory_id);
+    ctx.assert_dispatch_rejected(god_g, "make !");
+    test::expect_contains(god_g.out.str(), "Illegal ship letter.");
+    god_g.out.str("");
+    ctx.assert_dispatch_rejected(god_g, "make V");
+    test::expect_contains(god_g.out.str(), "Nice try!");
+    ctx.assert_dispatch_success(god_g, "make C");
+    test::expect_gt(ctx.em.peek_ship(deity_factory_id)
+                        ->as<FactoryShip>()
+                        ->blueprint()
+                        .build_cost,
+                    0);
+    ctx.em.mutate_ship(deity_factory_id,
+                       [&](Ship& s) { ctx.em.destroy_ship(s); });
+  }
 
   // 7. Designate cruiser ('C') and inspect with 0 args
   ctx.assert_dispatch_success(g, "make C");

@@ -7,12 +7,12 @@
    bless <player> <property> <amount>
 
 ## Description
-   Modifies racial attributes, planet exploration/colony metadata, or system
-commodities for `<player>`. Requires deity privileges and planet scope, and
-notifies the target race leader.
+   Modifies racial attributes, planet exploration flags, or system commodities
+for `<player>`. Requires deity privileges and planet scope, and notifies the
+target race leader. A deity race may only have its `password` modified.
 
    Racial flags (3rd argument still required on the command line):
-     pods, nopods, collectiveiq, nocollectiveiq, guest, god, mortal
+     pods, nopods, collectiveiq, nocollectiveiq, guest, mortal
 
    Racial attributes and sector preferences:
      password <str>, money <+amt>, morale <+amt>, technology <+amt>,
@@ -20,9 +20,9 @@ notifies the target race leader.
      metabolism <val>, adventurism <val>, birthrate <val>,
      water/land/mountain/gas/ice/forest/desert/plated <pct>
 
-   Planet and star properties (at current planet/star):
-     explorebit, noexplorebit, inhabited, planetpopulation <val>,
-     numsectsowned <val>
+   Planet exploration flags (at current planet; `noexplorebit` requires the
+   player to own no sectors on that planet):
+     explorebit, noexplorebit
 
    Planetary stockpiles and star AP (`+amount` or `-amount`):
      r/resource/resources, d/destruct, f/fuel, x/crystal/crystals,

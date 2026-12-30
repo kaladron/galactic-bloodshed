@@ -127,7 +127,7 @@ struct RaceFlagProp {
   void (*apply)(Race&);
 };
 
-constexpr std::array<RaceFlagProp, 7> race_flag_props{{
+constexpr std::array<RaceFlagProp, 6> race_flag_props{{
     {.name = "pods",
      .property = BlessProperty::Pods,
      .apply = [](Race& r) { r.set_pods(true); }},
@@ -143,9 +143,6 @@ constexpr std::array<RaceFlagProp, 7> race_flag_props{{
     {.name = "guest",
      .property = BlessProperty::Guest,
      .apply = [](Race& r) { r.set_role(RaceRole::Guest); }},
-    {.name = "god",
-     .property = BlessProperty::God,
-     .apply = [](Race& r) { r.set_role(RaceRole::God); }},
     {.name = "mortal",
      .property = BlessProperty::Mortal,
      .apply = [](Race& r) { r.set_role(RaceRole::Mortal); }},
@@ -155,15 +152,7 @@ std::optional<bool> bless_race_flags(player_t who, std::string_view prop,
                                      GameObj& g) {
   for (const auto& entry : race_flag_props) {
     if (entry.name == prop) {
-      bool new_god = false;
-      g.entity_manager.mutate_race(who, [&](Race& race) {
-        entry.apply(race);
-        new_god = race.god();
-      });
-      if (who == g.player()) {
-        g.sync_god_from_race(new_god);
-      }
-      g.session_registry.sync_race_god(who, new_god);
+      g.entity_manager.mutate_race(who, [&](Race& race) { entry.apply(race); });
       emit_blessing(g, {.target_player = who, .property = entry.property});
       return true;
     }
@@ -264,7 +253,7 @@ std::optional<bool> bless_race_property(player_t who, std::string_view prop,
 }
 
 std::optional<bool> bless_planet_or_star(player_t who, std::string_view prop,
-                                         std::string_view val_str, GameObj& g) {
+                                         GameObj& g) {
   if (prop == "explorebit") {
     g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& planet) {
       planet.mark_explored_by(who);
@@ -276,44 +265,16 @@ std::optional<bool> bless_planet_or_star(player_t who, std::string_view prop,
   }
 
   if (prop == "noexplorebit") {
+    if (g.entity_manager.peek_planet(g.snum(), g.pnum())
+            ->sectors_owned_by(who) > 0) {
+      g.out << "Cannot clear explored bit while the player owns sectors on "
+               "this planet.\n";
+      return false;
+    }
     g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& planet) {
       planet.clear_explored_by(who);
     });
     emit_planet_blessing(g, who, BlessProperty::NoExploreBit);
-    return true;
-  }
-
-  if (prop == "planetpopulation") {
-    auto val = parse_bless_int(val_str);
-    if (!val || *val < 0) {
-      g.out << "Invalid population count.\n";
-      return false;
-    }
-    g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& planet) {
-      planet.admin_override_colony_demographics(who, {.popn = *val});
-    });
-    emit_planet_blessing(g, who, BlessProperty::PlanetPopulation, *val);
-    return true;
-  }
-
-  if (prop == "inhabited") {
-    g.entity_manager.mutate_star(
-        g.snum(), [&](Star& star) { star.mark_inhabited_by(who); });
-    emit_planet_blessing(g, who, BlessProperty::Inhabited);
-    return true;
-  }
-
-  if (prop == "numsectsowned") {
-    auto val = parse_bless_int(val_str);
-    if (!val || *val < 0) {
-      g.out << "Invalid sector count.\n";
-      return false;
-    }
-    g.entity_manager.mutate_planet(g.snum(), g.pnum(), [&](Planet& planet) {
-      planet.admin_override_colony_demographics(
-          who, {.numsectsowned = static_cast<sector_count_t>(*val)});
-    });
-    emit_planet_blessing(g, who, BlessProperty::NumSectsOwned, *val);
     return true;
   }
 
@@ -377,11 +338,16 @@ bool bless(CommandArgs args, GameObj& g) {
   const std::string_view prop = args.word("property");
   const std::string_view val_str = args.word("value");
 
+  if (g.entity_manager.peek_race(who)->god() && prop != "password") {
+    g.out << "Cannot modify a deity race except for its password.\n";
+    return false;
+  }
+
   if (auto res = bless_race_property(who, prop, val_str, g); res.has_value()) {
     return *res;
   }
 
-  if (auto res = bless_planet_or_star(who, prop, val_str, g); res.has_value()) {
+  if (auto res = bless_planet_or_star(who, prop, g); res.has_value()) {
     return *res;
   }
 

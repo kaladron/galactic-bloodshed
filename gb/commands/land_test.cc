@@ -521,9 +521,6 @@ void test_land_planet_preconditions_and_crashes() {
       1, 1, [](Planet& p) { p.ensure_colony(rival_player).drain_stockpile(); });
 
   // 4. Crash from insufficient fuel with Deity AP bypass on uncolonized planet
-  ctx.em.mutate_planet(1, 1, [](Planet& p) {
-    p.admin_override_colony_demographics(1, {.numsectsowned = 0});
-  });
   ctx.em.mutate_star(1, [](Star& st) { st.set_AP(1, 0); });
   GameObj god_g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(god_g, 1, 1);

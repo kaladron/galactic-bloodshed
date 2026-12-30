@@ -58,29 +58,34 @@ void test_profile_dispatch() {
   std::println(std::cout, "    ✓ Baseline self profile verified");
 
   // 2. Profile for self without capital, with metamorphosis, deity, and
-  // discoveries
-  ctx.em.mutate_race(p1, [](Race& r) {
-    r.set_role(RaceRole::God);
-    r.clear_gov_ship();
-    r.set_morale(100);
-    r.set_metamorph(true);
-    r.set_discoveries({
-        .hyperdrive = true,
-        .laser = true,
-        .cew = true,
-        .vn = true,
-        .tractor_beam = true,
-        .transporter = true,
-        .avpm = true,
-        .cloak = true,
-        .wormhole = true,
-        .crystal = true,
+  // discoveries (interim role swap on p1 until Step 3.19)
+  {
+    const auto suppress = ctx.suppress_auto_invariants();
+    ctx.em.mutate_race(p1, [](Race& r) {
+      r.set_role(RaceRole::God);
+      r.clear_gov_ship();
+      r.set_morale(100);
+      r.set_metamorph(true);
+      r.set_discoveries({
+          .hyperdrive = true,
+          .laser = true,
+          .cew = true,
+          .vn = true,
+          .tractor_beam = true,
+          .transporter = true,
+          .avpm = true,
+          .cloak = true,
+          .wormhole = true,
+          .crystal = true,
+      });
     });
-  });
-  g.set_god(true);
+    g.set_god(true);
 
-  ctx.assert_dispatch_success(g, "profile");
-  out = g.out.str();
+    ctx.assert_dispatch_success(g, "profile");
+    out = g.out.str();
+    ctx.em.mutate_race(p1, [](Race& r) { r.set_role(RaceRole::Mortal); });
+    g.set_god(false);
+  }
   test::expect_contains(out, "*** Diety Status ***");
   test::expect_contains(out, "NO DESIGNATED CAPITAL!!");
   test::expect_contains(out, "Morale: 100");
@@ -138,30 +143,36 @@ void test_profile_dispatch() {
   std::println(std::cout,
                "    ✓ Other player profile (translate <= 50) verified");
 
-  // 5. Profile for other player when viewer is God and target is mortal
-  // Metamorph (race.God && !r.God)
-  ctx.em.mutate_race(p1, [](Race& r) { r.set_role(RaceRole::God); });
-  g.set_god(true);
-  ctx.em.mutate_race(p2, [](Race& r) {
-    r.set_role(RaceRole::Mortal);
-    r.set_metamorph(true);
-  });
+  // 5–6. Profile for other player when viewer is God (mortal Metamorph and
+  // mutual deity status; interim role swaps on p1/p2 until Step 3.12d/3.19)
+  {
+    const auto suppress = ctx.suppress_auto_invariants();
+    ctx.em.mutate_race(p1, [](Race& r) { r.set_role(RaceRole::God); });
+    g.set_god(true);
+    ctx.em.mutate_race(p2, [](Race& r) {
+      r.set_role(RaceRole::Mortal);
+      r.set_metamorph(true);
+    });
 
-  ctx.assert_dispatch_success(g, "profile 3");
-  out = g.out.str();
-  test::expect_false(out.contains("*** Deity Status ***"));
-  test::expect_contains(out, "Metamorphic Race");
-  std::println(std::cout,
-               "    ✓ God viewing mortal Metamorph race profile verified");
+    ctx.assert_dispatch_success(g, "profile 3");
+    out = g.out.str();
+    test::expect_false(out.contains("*** Deity Status ***"));
+    test::expect_contains(out, "Metamorphic Race");
+    std::println(std::cout,
+                 "    ✓ God viewing mortal Metamorph race profile verified");
 
-  // 6. Profile for other player with mutual deity status (race.god() &&
-  // r.god())
-  ctx.em.mutate_race(p2, [](Race& r) { r.set_role(RaceRole::God); });
+    // 6. Profile for other player with mutual deity status (race.god() &&
+    // r.god())
+    ctx.em.mutate_race(p2, [](Race& r) { r.set_role(RaceRole::God); });
 
-  ctx.assert_dispatch_success(g, "profile 3");
-  out = g.out.str();
-  test::expect_contains(out, "*** Deity Status ***");
-  std::println(std::cout, "    ✓ Mutual deity status verified");
+    ctx.assert_dispatch_success(g, "profile 3");
+    out = g.out.str();
+    test::expect_contains(out, "*** Deity Status ***");
+    std::println(std::cout, "    ✓ Mutual deity status verified");
+    ctx.em.mutate_race(p1, [](Race& r) { r.set_role(RaceRole::Mortal); });
+    ctx.em.mutate_race(p2, [](Race& r) { r.set_role(RaceRole::Mortal); });
+    g.set_god(false);
+  }
 
   // 7. JSON mode rendering for both self and other profile
   g.set_ui_mode(UiMode::JSON);

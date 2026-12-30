@@ -220,51 +220,57 @@ void test_give_dispatch() {
 
   // 15. Deity does not bypass guest, alliance, crew, or loaded carrier
   // restrictions, and gifting a ship to a Deity race is rejected even when
-  // mutually allied
-  ctx.em.mutate_race(donor, [](Race& r) {
-    r.set_role(RaceRole::God);
-    r.rescind_alliance_with(recipient);
-  });
-  ctx.em.mutate_race(recipient, [](Race& r) { r.set_role(RaceRole::Guest); });
-  g.set_god(true);
-  g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, std::format("give Klingons #{}", crewed_id.value));
-  test::expect_contains(g.out.str(), "You can't give this player anything.");
-
-  ctx.em.mutate_race(recipient, [](Race& r) { r.set_role(RaceRole::Mortal); });
-  g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, std::format("give Klingons #{}", crewed_id.value));
-  test::expect_contains(g.out.str(), "You two are not mutually allied.");
-
-  ctx.em.mutate_race(donor,
-                     [](Race& r) { r.declare_alliance_with(recipient); });
-  g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, std::format("give Klingons #{}", crewed_id.value));
-  test::expect_contains(g.out.str(), "crew/mil on board");
-
-  g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, std::format("give Klingons #{}", carrier_id.value));
-  test::expect_contains(g.out.str(), "other ships loaded on it");
-
-  // Mortal donor cannot gift a ship to a Deity race
-  ctx.em.mutate_race(donor, [](Race& r) { r.set_role(RaceRole::Mortal); });
-  ctx.em.mutate_race(recipient, [](Race& r) { r.set_role(RaceRole::God); });
-  g.set_god(false);
+  // mutually allied (interim role swap on existing mortal fixtures until
+  // Step 3.19/4.4)
   const shipnum_t json_probe_id = TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)
                                       .owned_by(donor, 1)
                                       .in_star_orbit(1)
                                       .build();
-  g.out.str("");
-  ctx.assert_dispatch_rejected(
-      g, std::format("give Klingons #{}", json_probe_id.value));
-  test::expect_contains(g.out.str(), "You can't give this player anything.");
+  {
+    const auto suppress = ctx.suppress_auto_invariants();
+    ctx.em.mutate_race(donor, [](Race& r) {
+      r.set_role(RaceRole::God);
+      r.rescind_alliance_with(recipient);
+    });
+    ctx.em.mutate_race(recipient, [](Race& r) { r.set_role(RaceRole::Guest); });
+    g.set_god(true);
+    g.out.str("");
+    ctx.assert_dispatch_rejected(
+        g, std::format("give Klingons #{}", crewed_id.value));
+    test::expect_contains(g.out.str(), "You can't give this player anything.");
+
+    ctx.em.mutate_race(recipient,
+                       [](Race& r) { r.set_role(RaceRole::Mortal); });
+    g.out.str("");
+    ctx.assert_dispatch_rejected(
+        g, std::format("give Klingons #{}", crewed_id.value));
+    test::expect_contains(g.out.str(), "You two are not mutually allied.");
+
+    ctx.em.mutate_race(donor,
+                       [](Race& r) { r.declare_alliance_with(recipient); });
+    g.out.str("");
+    ctx.assert_dispatch_rejected(
+        g, std::format("give Klingons #{}", crewed_id.value));
+    test::expect_contains(g.out.str(), "crew/mil on board");
+
+    g.out.str("");
+    ctx.assert_dispatch_rejected(
+        g, std::format("give Klingons #{}", carrier_id.value));
+    test::expect_contains(g.out.str(), "other ships loaded on it");
+
+    // Mortal donor cannot gift a ship to a Deity race
+    ctx.em.mutate_race(donor, [](Race& r) { r.set_role(RaceRole::Mortal); });
+    ctx.em.mutate_race(recipient, [](Race& r) { r.set_role(RaceRole::God); });
+    g.set_god(false);
+    g.out.str("");
+    ctx.assert_dispatch_rejected(
+        g, std::format("give Klingons #{}", json_probe_id.value));
+    test::expect_contains(g.out.str(), "You can't give this player anything.");
+    ctx.em.mutate_race(recipient,
+                       [](Race& r) { r.set_role(RaceRole::Mortal); });
+  }
 
   // Valid mutually-allied mortal transfer in UiMode::JSON
-  ctx.em.mutate_race(recipient, [](Race& r) { r.set_role(RaceRole::Mortal); });
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
   ctx.assert_dispatch_success(

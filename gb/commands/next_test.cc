@@ -106,7 +106,7 @@ void test_next_cadence_and_matrix() {
     state.nsegments_done = 1;
   });
   const shipnum_t probe_id = TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)
-                                 .owned_by(races.deity, 1)
+                                 .owned_by(races.empire, 1)
                                  .in_deep_space()
                                  .build();
   for (const Place& place :

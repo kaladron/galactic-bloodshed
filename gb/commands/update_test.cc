@@ -54,7 +54,7 @@ void test_update_matrix() {
   ctx.assert_dispatch_rejected(g, "@@update extra");
   test::expect_contains(g.out.str(), "Syntax: @@update");
   const auto probe_id = TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)
-                            .owned_by(1, 1)
+                            .owned_by(2, 1)
                             .in_deep_space()
                             .build();
   for (const Place& place :
@@ -74,11 +74,13 @@ void test_update_matrix() {
 
 void test_update_population_growth_persistence() {
   TestContext ctx;
-  ctx.with_galaxy().with_populated_planet(1, 1, 1, 100, Coordinates{0, 0});
+  ctx.with_galaxy();
+  TestWorldBuilder(ctx).add_race("Settlers", 100.0, false, player_t{2});
+  ctx.with_populated_planet(1, 1, 2, 100, Coordinates{0, 0});
 
-  // Ensure Player 1 is a deity with viable reproduction traits
-  ctx.em.mutate_race(player_t{1}, [](Race& r) {
-    r.set_role(RaceRole::God);
+  // Give the mortal colony race viable reproduction traits while Player 1
+  // remains the disembodied Deity triggering @@update
+  ctx.em.mutate_race(player_t{2}, [](Race& r) {
     r.set_like(SectorType::SEC_LAND, 1.0);
     r.set_like(SectorType::SEC_PLATED, 1.0);
     r.set_birthrate(0.5);

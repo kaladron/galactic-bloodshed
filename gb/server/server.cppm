@@ -48,7 +48,6 @@ public:
   }
   void flush_all() override;
   void reconcile_connected_scopes() override;
-  void sync_race_god(player_t race, bool god) override;
   [[nodiscard]] bool is_connected(player_t race, governor_t gov) const override;
   [[nodiscard]] bool is_emulated(player_t race, governor_t gov) const override;
   void restore_emulators(player_t race, governor_t gov,

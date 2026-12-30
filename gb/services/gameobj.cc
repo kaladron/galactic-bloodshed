@@ -174,14 +174,6 @@ SessionStatus GameObj::end_emulation() {
   return SessionStatus::Invalidated;
 }
 
-void GameObj::sync_god_from_race(bool race_god) {
-  if (emulated_deity_.has_value()) {
-    return;
-  }
-  god_ = race_god;
-  reconcile_scope();
-}
-
 SessionStatus GameObj::reconcile_session() {
   if (emulated_deity_.has_value()) {
     const auto origin = *emulated_deity_;

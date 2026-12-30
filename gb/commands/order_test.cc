@@ -386,13 +386,14 @@ void test_order_specialty_ships() {
                            .owned_by(fleet_player)
                            .in_planet_orbit(1, 1)
                            .build();
-  const auto deity_cmd_ship = TestShipBuilder(ctx.em, ShipType::STYPE_BATTLE)
-                                  .owned_by(1, 1)
-                                  .in_planet_orbit(1, 1)
-                                  .with_crew(100, 0)
-                                  .with_speed(5)
-                                  .build();
   {
+    const auto suppress = ctx.suppress_auto_invariants();
+    const auto deity_cmd_ship = TestShipBuilder(ctx.em, ShipType::STYPE_BATTLE)
+                                    .owned_by(1, 1)
+                                    .in_planet_orbit(1, 1)
+                                    .with_crew(100, 0)
+                                    .with_speed(5)
+                                    .build();
     auto scope = ctx.em.create_deferred_write_scope();
     ctx.em.mutate_ship(dead_id, [](Ship& s) { s.mark_destroyed(); });
     g.out.str("");
@@ -407,6 +408,8 @@ void test_order_specialty_ships() {
                                                    dead_id.value));
     test::expect_contains(god_g.out.str(), "You don't own ship");
     scope.rollback();
+    ctx.em.mutate_ship(deity_cmd_ship,
+                       [&](Ship& s) { ctx.em.destroy_ship(s); });
   }
 
   // 4. Space Mirror aim & intensity, plus Telescope survey

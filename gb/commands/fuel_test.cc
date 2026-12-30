@@ -204,18 +204,22 @@ void test_fuel_matrix() {
   ctx.assert_dispatch_rejected(
       g, std::format("fuel #{} /Sol/Mars", ship_num.value));
   test::expect_contains(g.out.str(), "You have not explored Mars yet.");
-  const shipnum_t deity_ship =
-      TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
-          .owned_by(deity_player, 1)
-          .in_star_orbit(1, SystemCoordinates{0.0, 0.0})
-          .with_speed(2)
-          .with_fuel(100.0)
-          .build();
-  GameObj god_g(ctx.em, registry, deity_player, governor_t{1});
-  ctx.setup_game_obj(god_g, deity_player, 1);
-  god_g.set_scope_star(1);
-  ctx.assert_dispatch_success(
-      god_g, std::format("fuel #{} /Sol/Mars", deity_ship.value));
+  {
+    const auto suppress = ctx.suppress_auto_invariants();
+    const shipnum_t deity_ship =
+        TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
+            .owned_by(deity_player, 1)
+            .in_star_orbit(1, SystemCoordinates{0.0, 0.0})
+            .with_speed(2)
+            .with_fuel(100.0)
+            .build();
+    GameObj god_g(ctx.em, registry, deity_player, governor_t{1});
+    ctx.setup_game_obj(god_g, deity_player, 1);
+    god_g.set_scope_star(1);
+    ctx.assert_dispatch_success(
+        god_g, std::format("fuel #{} /Sol/Mars", deity_ship.value));
+    ctx.em.mutate_ship(deity_ship, [&](Ship& s) { ctx.em.destroy_ship(s); });
+  }
   ctx.em.mutate_ship(ship_num,
                      [&](Ship& s) { s.set_ship_destination(near_target); });
 

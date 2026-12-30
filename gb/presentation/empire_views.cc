@@ -1354,7 +1354,7 @@ std::optional<std::string> try_render_bless_race_trait(const BlessResult& vm) {
     return std::format("Deity changed your race password to `{}`\n",
                        std::get<std::string>(vm.value));
   }
-  constexpr std::array<std::pair<BlessProperty, std::string_view>, 7>
+  constexpr std::array<std::pair<BlessProperty, std::string_view>, 6>
       bless_flag_messages{{
           {BlessProperty::Pods, "Deity gave you pod ability.\n"},
           {BlessProperty::NoPods, "Deity took away pod ability.\n"},
@@ -1363,7 +1363,6 @@ std::optional<std::string> try_render_bless_race_trait(const BlessResult& vm) {
           {BlessProperty::NoCollectiveIq,
            "Deity took away collective intelligence.\n"},
           {BlessProperty::Guest, "Deity turned you into a guest race.\n"},
-          {BlessProperty::God, "Deity turned you into a deity race.\n"},
           {BlessProperty::Mortal, "Deity turned you into a mortal race.\n"},
       }};
   for (const auto& [prop, msg] : bless_flag_messages) {
@@ -1466,19 +1465,6 @@ std::string render_bless_notification(const BlessResult& vm) {
   if (vm.property == BlessProperty::NoExploreBit) {
     return std::format("Deity reset your explored bit at /{}/{}.\n",
                        vm.star_name, vm.planet_name);
-  }
-  if (vm.property == BlessProperty::PlanetPopulation) {
-    return std::format("Deity set your population variable to {} at /{}/{}.\n",
-                       std::get<int>(vm.value), vm.star_name, vm.planet_name);
-  }
-  if (vm.property == BlessProperty::Inhabited) {
-    return std::format("Deity has set your inhabited bit for /{}/{}.\n",
-                       vm.star_name, vm.planet_name);
-  }
-  if (vm.property == BlessProperty::NumSectsOwned) {
-    return std::format(
-        "Deity set your \"numsectsowned\" variable at /{}/{} to {}.\n",
-        vm.star_name, vm.planet_name, std::get<int>(vm.value));
   }
   constexpr std::array<std::pair<BlessProperty, std::string_view>, 4>
       planet_commod_props{{

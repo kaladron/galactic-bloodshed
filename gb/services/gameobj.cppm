@@ -478,10 +478,6 @@ public:
   /// `std::logic_error` if not currently emulating.
   [[nodiscard]] SessionStatus end_emulation();
 
-  /// Updates `god()` from the bound race's `God` flag (unless currently
-  /// emulating another empire as a mortal) and reconciles the active scope.
-  void sync_god_from_race(bool race_god);
-
   /// Verifies that `player()` / `governor()` still refer to a non-dissolved
   /// race and appointed governor. Restores a saved Deity emulation origin
   /// (`SessionStatus::EmulationRestored`) or marks `disconnect_requested()`

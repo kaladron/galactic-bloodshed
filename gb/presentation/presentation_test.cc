@@ -429,26 +429,6 @@ void test_bless_presentation() {
       "Deity reset your explored bit at /Sol/Earth.\n");
   test::expect_eq(
       render_bless_notification({.target_player = 2,
-                                 .property = BlessProperty::PlanetPopulation,
-                                 .value = 2500,
-                                 .star_name = "Sol",
-                                 .planet_name = "Earth"}),
-      "Deity set your population variable to 2500 at /Sol/Earth.\n");
-  test::expect_eq(
-      render_bless_notification({.target_player = 2,
-                                 .property = BlessProperty::Inhabited,
-                                 .star_name = "Sol",
-                                 .planet_name = "Earth"}),
-      "Deity has set your inhabited bit for /Sol/Earth.\n");
-  test::expect_eq(
-      render_bless_notification({.target_player = 2,
-                                 .property = BlessProperty::NumSectsOwned,
-                                 .value = 42,
-                                 .star_name = "Sol",
-                                 .planet_name = "Earth"}),
-      "Deity set your \"numsectsowned\" variable at /Sol/Earth to 42.\n");
-  test::expect_eq(
-      render_bless_notification({.target_player = 2,
                                  .property = BlessProperty::Resources,
                                  .value = 100,
                                  .star_name = "Sol",

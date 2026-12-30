@@ -173,9 +173,9 @@ void test_fix_command_dispatch() {
   TestWorldBuilder(ctx).add_race("Klingons", 100.0, false, player_t{2});
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.set_temp(50); });
 
-  // Create ship
+  // Create ship owned by mortal Klingons
   const auto ship1_id = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
-                            .owned_by(1, 1)
+                            .owned_by(2, 1)
                             .with_max_fuel(200.0)
                             .with_fuel(50.0)
                             .build();

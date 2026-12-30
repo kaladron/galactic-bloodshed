@@ -684,30 +684,35 @@ void test_upgrade_json_god_mode_and_edge_cases() {
   test::expect_eq(ctx.em.peek_star(1)->AP(races.empire), ap_before_reject);
 
   // 6. God mode + UiMode::JSON: Deity does not bypass tech or resource cost
-  // (FixedStar AP dispatch bypass stays until Step 4.4/4.13)
-  ctx.em.mutate_race(races.deity, [](Race& r) { r.set_tech(0.0); });
-  const auto deity_ship_id = TestShipBuilder(ctx.em, ctype)
-                                 .owned_by(races.deity, 1)
-                                 .named("DeityCruiser")
-                                 .in_star_orbit(1, 100.0, 200.0)
-                                 .with_resource(50000)
-                                 .with_armor(ship_template(ctype).base_armor)
-                                 .build();
+  // (interim Deity-owned ship until Step 4.4/4.13 adds `no_gods`)
   GameObj god_g(ctx.em, registry, races.deity, governor_t{1});
-  ctx.setup_game_obj(god_g, races.deity, 1);
-  god_g.set_scope_ship(deity_ship_id);
-  god_g.set_ui_mode(UiMode::JSON);
-  ctx.assert_dispatch_rejected(god_g, "upgrade armor 50");
-  test::expect_contains(god_g.out.str(), "technology");
+  {
+    const auto suppress = ctx.suppress_auto_invariants();
+    ctx.em.mutate_race(races.deity, [](Race& r) { r.set_tech(0.0); });
+    const auto deity_ship_id = TestShipBuilder(ctx.em, ctype)
+                                   .owned_by(races.deity, 1)
+                                   .named("DeityCruiser")
+                                   .in_star_orbit(1, 100.0, 200.0)
+                                   .with_resource(50000)
+                                   .with_armor(ship_template(ctype).base_armor)
+                                   .build();
+    ctx.setup_game_obj(god_g, races.deity, 1);
+    god_g.set_scope_ship(deity_ship_id);
+    god_g.set_ui_mode(UiMode::JSON);
+    ctx.assert_dispatch_rejected(god_g, "upgrade armor 50");
+    test::expect_contains(god_g.out.str(), "technology");
 
-  ctx.em.mutate_race(races.deity, [](Race& r) { r.set_tech(2000.0); });
-  god_g.out.str("");
-  const auto res_before_god = ctx.em.peek_ship(deity_ship_id)->resource();
-  ctx.assert_dispatch_success(god_g, "upgrade armor 50", 0);
-  test::expect_contains(god_g.out.str(), R"("type":"message")");
-  test::expect_contains(god_g.out.str(), R"("type":"ship")");
-  test::expect_eq(ctx.em.peek_ship(deity_ship_id)->armor(), 50);
-  test::expect_lt(ctx.em.peek_ship(deity_ship_id)->resource(), res_before_god);
+    ctx.em.mutate_race(races.deity, [](Race& r) { r.set_tech(2000.0); });
+    god_g.out.str("");
+    const auto res_before_god = ctx.em.peek_ship(deity_ship_id)->resource();
+    ctx.assert_dispatch_success(god_g, "upgrade armor 50", 0);
+    test::expect_contains(god_g.out.str(), R"("type":"message")");
+    test::expect_contains(god_g.out.str(), R"("type":"ship")");
+    test::expect_eq(ctx.em.peek_ship(deity_ship_id)->armor(), 50);
+    test::expect_lt(ctx.em.peek_ship(deity_ship_id)->resource(),
+                    res_before_god);
+    ctx.em.mutate_ship(deity_ship_id, [&](Ship& s) { ctx.em.destroy_ship(s); });
+  }
 
   // 7. Mortal zero-cargo Fighter upgrades using planetary and carrier stores,
   // and Gamma Ray Laser rejects CEW upgrades
@@ -814,16 +819,21 @@ void test_upgrade_json_god_mode_and_edge_cases() {
   test::expect_eq(ctx.em.peek_ship(deep_ship)->armor(), 6);
   test::expect_eq(ctx.em.peek_universe()->get_AP(races.empire), 4);
 
-  const shipnum_t deity_deep_ship =
-      TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
-          .owned_by(races.deity, 1)
-          .in_deep_space()
-          .with_resource(200)
-          .build();
-  god_g.set_ui_mode(UiMode::ASCII);
-  god_g.set_scope_ship(deity_deep_ship);
-  ctx.assert_dispatch_success(god_g, "upgrade armor 6", 0, 0);
-  test::expect_eq(ctx.em.peek_ship(deity_deep_ship)->armor(), 6);
+  {
+    const auto suppress = ctx.suppress_auto_invariants();
+    const shipnum_t deity_deep_ship =
+        TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
+            .owned_by(races.deity, 1)
+            .in_deep_space()
+            .with_resource(200)
+            .build();
+    god_g.set_ui_mode(UiMode::ASCII);
+    god_g.set_scope_ship(deity_deep_ship);
+    ctx.assert_dispatch_success(god_g, "upgrade armor 6", 0, 0);
+    test::expect_eq(ctx.em.peek_ship(deity_deep_ship)->armor(), 6);
+    ctx.em.mutate_ship(deity_deep_ship,
+                       [&](Ship& s) { ctx.em.destroy_ship(s); });
+  }
 
   std::println(std::cout,
                "    ✓ JSON output, God mode, battery activation, and edge "

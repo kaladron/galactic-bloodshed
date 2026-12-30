@@ -859,13 +859,8 @@ void test_server_fail_fast_boundaries() {
     test::expect_true(ml_it != infos.end());
     test::expect_eq(ml_it->snum, starnum_t{1});
 
-    // Server::sync_race_god updates live mortal session authority while
-    // preserving emulated mortal identity
-    server.sync_race_god(2, true);
-    const auto infos_god = server.get_connected_sessions();
-    const auto ml_god = std::ranges::find_if(
-        infos_god, [](const SessionInfo& s) { return s.player == 2; });
-    test::expect_true(ml_god != infos_god.end() && ml_god->god);
+    // Emulating an offline mortal governor drops session god authority while
+    // keeping real player identity as 1
     ctx.em.mutate_race(2, [](Race& r) {
       r.appoint_governor(4, {.name = "OfflineSub4", .password = "subword4"});
     });
@@ -875,11 +870,9 @@ void test_server_fail_fast_boundaries() {
     server.process_commands();
     io.poll();
     (void)drain_socket(deity1);
-    server.sync_race_god(2, true);
     test::expect_true(std::ranges::any_of(
         server.get_connected_sessions(),
         [](const SessionInfo& s) { return s.player == 1 && !s.god; }));
-    server.sync_race_god(2, false);
 
     // An unauthenticated client at the login prompt must not be touched (or
     // throw on variant access) when disconnect_race evicts another empire.

@@ -133,7 +133,7 @@ void test_demographic_and_inhabited_desyncs_caught() {
                        .guns = 9});
   });
   test::expect_true(test::find_universe_invariant_violations(ctx.em).empty(),
-                    "Standard mode permits bless/test colony overrides");
+                    "Standard mode permits test colony overrides");
   const auto full_errs = test::find_universe_invariant_violations(
       ctx.em, test::InvariantMode::FullPostTurn);
   test::expect_ge(full_errs.size(), 3zu);
@@ -303,6 +303,47 @@ void test_ship_cycle_bounds_and_invariants_caught() {
   }
 }
 
+void test_deity_owns_nothing_caught() {
+  // 1. Ship owned by RaceRole::God
+  {
+    TestContext ctx;
+    const auto races = ctx.with_races();
+    TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)
+        .owned_by(races.deity, 1)
+        .in_star_orbit(1)
+        .build();
+    const auto errs = test::find_universe_invariant_violations(ctx.em);
+    test::expect_true(std::ranges::any_of(errs, [](std::string_view e) {
+      return e.contains("owned by Deity race");
+    }));
+  }
+
+  // 2. Colony record owned by RaceRole::God (even with 0 sectors)
+  {
+    TestContext ctx;
+    const auto races = ctx.with_races();
+    ctx.em.mutate_planet(
+        1, 2, [&](Planet& p) { (void)p.ensure_colony(races.deity); });
+    const auto errs = test::find_universe_invariant_violations(ctx.em);
+    test::expect_true(std::ranges::any_of(errs, [](std::string_view e) {
+      return e.contains("colony record for Deity player 1");
+    }));
+  }
+
+  // 3. Sector owned by RaceRole::God
+  {
+    TestContext ctx;
+    const auto races = ctx.with_races();
+    ctx.em.mutate_sectormap(1, 2, [&](SectorMap& smap) {
+      smap.get({0, 0}).set_owner(races.deity);
+    });
+    const auto errs = test::find_universe_invariant_violations(ctx.em);
+    test::expect_true(std::ranges::any_of(errs, [](std::string_view e) {
+      return e.contains("is owned by Deity player 1");
+    }));
+  }
+}
+
 void test_dispatch_and_matrix_validation() {
   TestContext ctx;
   const auto races = ctx.with_races();
@@ -342,6 +383,7 @@ int main() {
   test_demographic_and_inhabited_desyncs_caught();
   test_sector_wasted_and_unowned_desyncs_caught();
   test_ship_cycle_bounds_and_invariants_caught();
+  test_deity_owns_nothing_caught();
   test_dispatch_and_matrix_validation();
 
   std::println(std::cout, "\n✅ All universe_invariants tests passed!");

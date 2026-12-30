@@ -80,7 +80,7 @@ void test_segment_matrix() {
 
   // --- Case 4: Scope Testing and JSON mode ---
   const auto probe_id = TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)
-                            .owned_by(1, 1)
+                            .owned_by(2, 1)
                             .in_deep_space()
                             .build();
   for (const Place& place :

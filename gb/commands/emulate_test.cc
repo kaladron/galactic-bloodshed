@@ -30,10 +30,11 @@ void test_emulate_matrix() {
   GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
 
   // --- Case 1: Happy Path (God user emulating player 2 governor 2) ---
-  // Deity scoped to a Player-1 ship on unexplored planet steps up to explored
-  // star when dropping god privileges via emulate!
+  // Deity scoped to a foreign mortal ship on an unexplored planet steps up to
+  // the explored star when dropping god privileges via emulate.
+  TestWorldBuilder(ctx).add_race("Observers", 100.0, false, player_t{5});
   const shipnum_t deity_ship = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
-                                   .owned_by(1, 1)
+                                   .owned_by(5, 1)
                                    .in_planet_orbit(3, 1)
                                    .build();
   ctx.em.mutate_planet(3, 1, [](Planet& p) { p.clear_explored_by(2); });

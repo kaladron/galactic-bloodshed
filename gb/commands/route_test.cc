@@ -282,17 +282,21 @@ void test_route_command_dispatch() {
   test::expect_contains(g.out.str(), "You have not explored Mars yet.");
   test::expect_contains(g.out.str(), "Illegal destination");
 
-  ctx.setup_game_obj(g, races.deity, 1);
-  g.set_scope_planet(PlanetId{1, 1});
-  g.out.str("");
-  ctx.assert_dispatch_success(g, "route 1 /Antares/Antares-Prime");
+  // Interim Deity route behavior until Step 4.4 blocks Deity from `route`
   {
-    const auto god_rt =
-        ctx.em.peek_planet(1, 1)->colony(races.deity).find_route(1);
-    test::expect_true(god_rt.has_value());
-    if (god_rt) {
-      test::expect_eq(god_rt->destination(),
-                      std::optional<PlanetTarget>{PlanetTarget{3, 1}});
+    const auto suppress = ctx.suppress_auto_invariants();
+    ctx.setup_game_obj(g, races.deity, 1);
+    g.set_scope_planet(PlanetId{1, 1});
+    g.out.str("");
+    ctx.assert_dispatch_success(g, "route 1 /Antares/Antares-Prime");
+    {
+      const auto god_rt =
+          ctx.em.peek_planet(1, 1)->colony(races.deity).find_route(1);
+      test::expect_true(god_rt.has_value());
+      if (god_rt) {
+        test::expect_eq(god_rt->destination(),
+                        std::optional<PlanetTarget>{PlanetTarget{3, 1}});
+      }
     }
   }
 }

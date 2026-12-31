@@ -939,8 +939,7 @@ public:
             ActiveBattery active_battery = ActiveBattery::PRIMARY);
   TestShipBuilder& with_secondary_guns(guntype_t sectype, gun_count_t count);
   TestShipBuilder& with_retaliate(weapon_power_t retaliate);
-  TestShipBuilder& with_cew(weapon_power_t cew_power,
-                            weapon_range_t range = 1000);
+  TestShipBuilder& with_cew(CewStrength cew_power, CewRange range = 1000);
   TestShipBuilder& with_crew(population_t civilians, population_t military);
   TestShipBuilder& with_max_crew(population_t max_crew);
   TestShipBuilder& with_speed(speed_t speed);

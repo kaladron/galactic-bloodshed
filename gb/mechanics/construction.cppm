@@ -176,8 +176,8 @@ export struct FactorySpecsViewModel {
   bool can_mount_laser{false};
   bool laser{false};
   bool has_cew{false};
-  weapon_power_t cew{0};
-  weapon_range_t cew_range{0};
+  CewStrength cew{0};
+  CewRange cew_range{0};
 };
 
 export enum class FactoryMakeError {

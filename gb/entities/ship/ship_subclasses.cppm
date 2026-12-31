@@ -540,11 +540,11 @@ public:
     validate_ship_type(build_type, "Ship blueprint.build_type");
     blueprint_mut().build_type = build_type;
   }
-  /// \brief Sets CEW weapon power and range on the blueprint (`>= 0`).
-  void set_blueprint_cew(weapon_power_t power, weapon_range_t range) noexcept {
+  /// \brief Sets CEW weapon power and range on the blueprint.
+  void set_blueprint_cew(CewStrength power, CewRange range) noexcept {
     auto& bp = blueprint_mut();
-    bp.cew = std::max<weapon_power_t>(0, power);
-    bp.cew_range = std::max<weapon_range_t>(0, range);
+    bp.cew = power;
+    bp.cew_range = range;
   }
   /// \brief Sets the primary weapon battery on the stored blueprint.
   void set_blueprint_primary_battery(GunBattery battery) noexcept {

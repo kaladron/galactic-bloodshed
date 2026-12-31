@@ -163,8 +163,8 @@ struct ShipWeaponsView {
   bool laser_on{false};
   bool laser_focused{false};
   int laser_strength{0};
-  weapon_power_t cew_power{0};
-  weapon_range_t cew_range{0};
+  CewStrength cew_power{0};
+  CewRange cew_range{0};
   int safe_cew{0};
   weapon_power_t retaliate_salvo{0};
 };
@@ -190,8 +190,8 @@ struct ShipFactoryBlueprintView {
   GunBattery primary;
   GunBattery secondary;
   bool has_laser{false};
-  weapon_power_t cew_power{0};
-  weapon_range_t cew_range{0};
+  CewStrength cew_power{0};
+  CewRange cew_range{0};
   bool on{false};
 };
 
@@ -306,8 +306,8 @@ struct RstWeaponsRow {
   bool active{false};
   std::string name;
   bool has_laser{false};
-  weapon_power_t cew{0};
-  weapon_range_t cew_range{0};
+  CewStrength cew{0};
+  CewRange cew_range{0};
   int safe_cew{0};
   std::string battery_summary;
   damage_t damage{0};
@@ -335,8 +335,8 @@ struct RstFactoryRow {
   std::string primary_guns;
   std::string secondary_guns;
   bool has_laser{false};
-  weapon_power_t cew{0};
-  weapon_range_t cew_range{0};
+  CewStrength cew{0};
+  CewRange cew_range{0};
   damage_t damage{0};
   bool on{false};
 };

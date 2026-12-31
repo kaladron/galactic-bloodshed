@@ -614,7 +614,7 @@ public:
   void destroy_hyperdrive() noexcept {
     data_.hyper_drive.has = false;
     data_.hyper_drive.on = false;
-    data_.hyper_drive.charge = 0;
+    data_.hyper_drive.charge = charge_t{};
   }
 
   /// \brief Engages the hyperdrive jump order on a `Spaceborne` ship and
@@ -656,7 +656,7 @@ public:
   /// \return True if the drive held non-zero charge before discharging.
   bool discharge_hyperdrive() noexcept {
     const bool discharged = data_.hyper_drive.charge > 0;
-    data_.hyper_drive.charge = 0;
+    data_.hyper_drive.charge = charge_t{};
     return discharged;
   }
 
@@ -664,31 +664,31 @@ public:
   /// drive.
   void complete_hyperjump() noexcept {
     data_.hyper_drive.on = false;
-    data_.hyper_drive.charge = 0;
+    data_.hyper_drive.charge = charge_t{};
   }
 
-  [[nodiscard]] weapon_power_t cew() const noexcept {
+  [[nodiscard]] CewStrength cew() const noexcept {
     return data_.cew;
   }
 
-  /// \brief Configures Confined Energy Weapon firing strength (clamped >= 0).
-  void set_cew_strength(weapon_power_t strength) noexcept {
-    data_.cew = std::max<weapon_power_t>(0, strength);
+  /// \brief Configures Confined Energy Weapon firing strength.
+  void set_cew_strength(CewStrength strength) noexcept {
+    data_.cew = strength;
   }
 
-  [[nodiscard]] weapon_range_t cew_range() const noexcept {
+  [[nodiscard]] CewRange cew_range() const noexcept {
     return data_.cew_range;
   }
 
-  /// \brief Configures Confined Energy Weapon effective range (clamped >= 0).
-  void set_cew_range(weapon_range_t range) noexcept {
-    data_.cew_range = std::max<weapon_range_t>(0, range);
+  /// \brief Configures Confined Energy Weapon effective range.
+  void set_cew_range(CewRange range) noexcept {
+    data_.cew_range = range;
   }
 
   /// \brief Destroys the Confined Energy Weapon emitter on critical hit.
   void destroy_cew() noexcept {
-    data_.cew = 0;
-    data_.cew_range = 0;
+    data_.cew = CewStrength{};
+    data_.cew_range = CewRange{};
   }
 
   [[nodiscard]] bool cloak() const noexcept {

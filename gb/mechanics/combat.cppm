@@ -454,13 +454,13 @@ export struct FireError {
   bool abort_loop{false};
   std::string ship_display;
   std::string target_display;
-  weapon_power_t cew_strength{0};
+  CewStrength cew_strength{0};
   std::optional<weapon_power_t> clamped_strength{std::nullopt};
   bool clamped_is_laser{false};
 };
 
 export struct FireShipResult {
-  std::optional<weapon_power_t> cew_strength{std::nullopt};
+  std::optional<CewStrength> cew_strength{std::nullopt};
   std::optional<weapon_power_t> clamped_strength{std::nullopt};
   bool clamped_is_laser{false};
   ShipCombatExchange exchange{};

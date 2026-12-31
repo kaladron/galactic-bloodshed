@@ -219,13 +219,13 @@ std::optional<FireError> validate_surface_combat_geometry(EntityManager& em,
 }
 
 std::optional<FireError> validate_cew_fire(const Ship& from, const Ship& to) {
-  if (!from.cew()) {
+  if (from.cew() == 0) {
     return FireError{.reason = FireErrorReason::NotEquippedForCew};
   }
   if (!from.mounted()) {
     return FireError{.reason = FireErrorReason::NoCrystalMounted};
   }
-  if (from.fuel() < static_cast<double>(from.cew())) {
+  if (from.fuel() < from.cew().as_double()) {
     return FireError{
         .reason = FireErrorReason::InsufficientCewFuel,
         .cew_strength = from.cew(),
@@ -617,7 +617,7 @@ cew_single_ship(EntityManager& em, Ship& from, shipnum_t target_id,
   FireShipResult result{
       .cew_strength = from.cew(),
   };
-  const weapon_power_t initial_strength = from.cew() / 2;
+  const weapon_power_t initial_strength = from.cew().value() / 2;
   if (auto attack_err = execute_ship_attack(
           em, from, target_id, initial_strength, true, player, god, result)) {
     return std::unexpected(FireError{

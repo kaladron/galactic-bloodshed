@@ -278,14 +278,12 @@ void FactoryShip::validate_subclass_invariants() const {
     ship_detail::require_finite_non_negative(value, name);
   }
   for (const auto& [value, name] :
-       std::array<std::pair<std::int64_t, std::string_view>, 8>{
+       std::array<std::pair<std::int64_t, std::string_view>, 6>{
            {{bp.armor, "blueprint.armor"},
             {bp.max_crew, "blueprint.max_crew"},
             {bp.max_resource, "blueprint.max_resource"},
             {bp.max_destruct, "blueprint.max_destruct"},
             {bp.max_hangar, "blueprint.max_hangar"},
-            {bp.cew, "blueprint.cew"},
-            {bp.cew_range, "blueprint.cew_range"},
             {bp.build_cost, "blueprint.build_cost"}}}) {
     ship_detail::require_non_negative(value, name);
   }
@@ -334,8 +332,6 @@ void FactoryShip::restore_blueprint(FactoryBlueprint bp) {
   bp.max_destruct = std::max<resource_t>(0, bp.max_destruct);
   bp.max_fuel = ship_detail::sanitize_non_negative_double(bp.max_fuel);
   bp.max_hangar = std::max<hangar_t>(0, bp.max_hangar);
-  bp.cew = std::max<weapon_power_t>(0, bp.cew);
-  bp.cew_range = std::max<weapon_range_t>(0, bp.cew_range);
   bp.build_cost = std::max<resource_t>(0, bp.build_cost);
   bp.base_mass = ship_detail::sanitize_non_negative_double(bp.base_mass);
   bp.complexity = ship_detail::sanitize_non_negative_double(bp.complexity);

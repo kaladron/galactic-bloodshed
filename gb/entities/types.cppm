@@ -41,8 +41,8 @@ export using gun_count_t =
 export using gun_caliber_t =
     std::int32_t;  ///< Gun battery caliber multiplier (0=none, 1=light,
                    ///< 2=medium, 3=heavy)
-export using charge_t =
-    std::int32_t;  ///< Faster-than-light hyperdrive charge accumulator
+export using charge_t = Bounded<"charge", std::int32_t, 0,
+                                1>;  ///< Hyperdrive charge accumulator [0..1]
 export using bearing_t =
     Modular<"bearing", std::int32_t,
             360>;  ///< Course navigation heading angle in degrees [0..359]
@@ -51,8 +51,14 @@ export using compass_octant_t =
             8>;  ///< 8-way compass octant heading (0=N..7=NW)
 export using hangar_t = std::int32_t;  ///< Internal carried ship hangar space
 export using ship_size_t = std::int32_t;  ///< Ship physical size / volume
+export using CewStrength =
+    Bounded<"cew_strength", std::int32_t, 0,
+            10000>;  ///< Confined energy weapon emitter strength [0..10000]
+export using CewRange =
+    Bounded<"cew_range", std::int32_t, 0,
+            10000>;  ///< Confined energy weapon optimal range [0..10000]
 export using weapon_power_t =
-    std::int32_t;  ///< Concentrated energy weapon / laser power setting
+    std::int32_t;  ///< Laser, salvo, or firing-strength weapon power setting
 export using weapon_range_t =
     std::int32_t;  ///< Tactical weapon or mine proximity trigger range
 export using hit_count_t =

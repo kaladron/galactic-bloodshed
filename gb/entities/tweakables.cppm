@@ -179,6 +179,8 @@ export constexpr double PLORBITSIZE = 50;
 export constexpr double DEFAULT_MAP_ZOOM = 0.5;
 
 export constexpr charge_t HYPER_DRIVE_READY_CHARGE = 1;
+static_assert(charge_t::min() == 0 &&
+              HYPER_DRIVE_READY_CHARGE == charge_t::max());
 export constexpr double HYPER_DRIVE_FUEL_USE = 5.0;
 export constexpr double HYPER_DIST_FACTOR = 200.0;
 

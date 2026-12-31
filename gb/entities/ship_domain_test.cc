@@ -4190,9 +4190,31 @@ void test_ship_directed_energy_and_cloak_lockdown() {
   test::expect_eq(cruiser->fire_laser(), 0);
   test::expect_false(cruiser->focus());
 
-  // CEW clamping (>= 0) and critical-hit destruction, plus cloak lifecycle
-  cruiser->set_cew_strength(-3);
-  cruiser->set_cew_range(-10);
+  // CewStrength / CewRange boundary contract (try_from, clamped, fail-fast)
+  // and critical-hit destruction, plus cloak lifecycle
+  static_assert(!std::is_convertible_v<CewStrength, CewRange>);
+  static_assert(!std::is_convertible_v<CewRange, CewStrength>);
+  test::expect_eq(CewStrength::try_from(-1), std::nullopt);
+  test::expect_eq(CewStrength::try_from(CewStrength::max() + 1), std::nullopt);
+  test::expect_eq(CewStrength::try_from(0), std::optional<CewStrength>{0});
+  test::expect_eq(CewStrength::try_from(CewStrength::max()),
+                  std::optional<CewStrength>{CewStrength::max()});
+  test::expect_eq(CewRange::try_from(-1), std::nullopt);
+  test::expect_eq(CewRange::try_from(CewRange::max() + 1), std::nullopt);
+  test::expect_eq(CewRange::try_from(0), std::optional<CewRange>{0});
+  test::expect_eq(CewRange::try_from(CewRange::max()),
+                  std::optional<CewRange>{CewRange::max()});
+  test::expect_throws<std::out_of_range>([] { (void)CewStrength{-3}; });
+  test::expect_throws<std::out_of_range>([] { (void)CewRange{-10}; });
+  test::expect_throws<std::out_of_range>([] { (void)CewStrength{50000}; });
+  test::expect_throws<std::out_of_range>([] { (void)CewRange{50000}; });
+  test::expect_throws<std::out_of_range>(
+      [] { (void)CewStrength{std::numeric_limits<std::int32_t>::max()}; });
+  test::expect_throws<std::out_of_range>(
+      [] { (void)CewRange{std::numeric_limits<std::int32_t>::max()}; });
+
+  cruiser->set_cew_strength(CewStrength::clamped(-3));
+  cruiser->set_cew_range(CewRange::clamped(-10));
   test::expect_eq(cruiser->cew(), 0);
   test::expect_eq(cruiser->cew_range(), 0);
   cruiser->set_cew_strength(15);
@@ -4200,19 +4222,15 @@ void test_ship_directed_energy_and_cloak_lockdown() {
   test::expect_eq(cruiser->cew(), 15);
   test::expect_eq(cruiser->cew_range(), 200);
 
-  // Large CEW values must widen before multiplying (no 32-bit signed overflow),
-  // and saturate_trunc / checked_trunc must handle NaN, Inf, and 2^63 cleanly.
-  cruiser->set_cew_strength(50000);
-  cruiser->set_cew_range(50000);
-  test::expect_gt(raw_cost(*cruiser), 7'500'000.0);
-  test::expect_gt(cost(*cruiser), resource_t{7'500'000});
-
-  constexpr auto max_power = std::numeric_limits<weapon_power_t>::max();
-  constexpr auto max_range = std::numeric_limits<weapon_range_t>::max();
-  cruiser->set_cew_strength(max_power);
-  cruiser->set_cew_range(max_range);
+  // Max CEW values must widen before multiplying, and saturate_trunc /
+  // checked_trunc must handle NaN, Inf, and 2^63 cleanly.
+  cruiser->set_cew_strength(CewStrength::clamped(50000));
+  cruiser->set_cew_range(CewRange::clamped(50000));
+  test::expect_eq(cruiser->cew(), CewStrength::max());
+  test::expect_eq(cruiser->cew_range(), CewRange::max());
   test::expect_true(std::isfinite(raw_cost(*cruiser)));
-  test::expect_gt(cost(*cruiser), resource_t{0});
+  test::expect_gt(raw_cost(*cruiser), 300'000.0);
+  test::expect_gt(cost(*cruiser), resource_t{300'000});
 
   const double prev_fuel = cruiser->fuel();
   cruiser->set_max_fuel(std::numeric_limits<double>::max());
@@ -4631,7 +4649,7 @@ void test_factory_blueprint_and_replication_lockdown() {
   auto fac_ptr = ShipFactory::create_from_template(
       ShipType::OTYPE_FACTORY, Recipient{player_t{1}, Race::leader_id});
   auto& fac = *fac_ptr->as<FactoryShip>();
-  fac.set_blueprint_cew(-5, -10);
+  fac.set_blueprint_cew(CewStrength::clamped(-5), CewRange::clamped(-10));
   test::expect_eq(fac.blueprint().cew, 0);
   test::expect_eq(fac.blueprint().cew_range, 0);
   fac.set_blueprint_cew(15, 250);
@@ -4652,8 +4670,8 @@ void test_factory_blueprint_and_replication_lockdown() {
       .max_fuel = -5.0,
       .max_speed = speed_t{4},
       .max_hangar = -3,
-      .cew = -2,
-      .cew_range = -9,
+      .cew = CewStrength::clamped(-2),
+      .cew_range = CewRange::clamped(-9),
       .build_cost = -100,
       .base_mass = std::numeric_limits<double>::quiet_NaN(),
       .complexity = std::numeric_limits<double>::infinity(),
@@ -4786,6 +4804,18 @@ void test_shuttle_and_nvi_invariants() {
   }
 
   // Equipment, spatial/destination, & subclass payload invariant rejections
+  test::expect_eq(charge_t::try_from(-1), std::nullopt);
+  test::expect_eq(charge_t::try_from(0), std::optional<charge_t>{0});
+  test::expect_eq(charge_t::try_from(HYPER_DRIVE_READY_CHARGE.value()),
+                  std::optional<charge_t>{HYPER_DRIVE_READY_CHARGE});
+  test::expect_eq(charge_t::try_from(HYPER_DRIVE_READY_CHARGE.value() + 1),
+                  std::nullopt);
+  test::expect_eq(charge_t::clamped(-5), charge_t{0});
+  test::expect_eq(charge_t::clamped(5), HYPER_DRIVE_READY_CHARGE);
+  test::expect_throws<std::out_of_range>([] { (void)charge_t{-1}; });
+  test::expect_throws<std::out_of_range>(
+      [] { (void)charge_t{HYPER_DRIVE_READY_CHARGE.value() + 1}; });
+
   ship_struct bad_gun{.type = ShipType::STYPE_CRUISER};
   bad_gun.primary_battery = GunBattery{2, static_cast<guntype_t>(99)};
   for (const auto& bad : std::to_array<ship_struct>({
@@ -4795,11 +4825,6 @@ void test_shuttle_and_nvi_invariants() {
            {.hyper_drive = {.on = true, .has = false},
             .type = ShipType::STYPE_CRUISER},
            {.hyper_drive = {.charge = 1, .has = false},
-            .type = ShipType::STYPE_CRUISER},
-           {.hyper_drive = {.charge = -1, .has = true},
-            .type = ShipType::STYPE_CRUISER},
-           {.hyper_drive = {.charge = HYPER_DRIVE_READY_CHARGE + 1,
-                            .has = true},
             .type = ShipType::STYPE_CRUISER},
            {.location = Spaceborne{.order = NavigateCourse{.turns = 0}},
             .type = ShipType::STYPE_CRUISER},

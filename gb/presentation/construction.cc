@@ -226,17 +226,17 @@ std::string render_factory_specs(const FactorySpecsViewModel& vm) {
   table.add_row(
       {std::format("Mass:  {:.1f}", vm.base_mass),
        std::format("Hangar:   {:4}", vm.max_hangar),
-       vm.has_cew ? std::format("CEW: {}", vm.cew ? "yes" : "no") : ""});
+       vm.has_cew ? std::format("CEW: {}", vm.cew > 0 ? "yes" : "no") : ""});
   table.add_row({std::format("Size:  {}", vm.design_size),
                  std::format("Destruct: {:4}", vm.max_destruct),
-                 (vm.has_cew && vm.cew)
+                 (vm.has_cew && vm.cew > 0)
                      ? std::format("   Opt Range: {:4}", vm.cew_range)
                      : ""});
   table.add_row(
       {std::format("Tech:  {:.1f} ({:.1f})", vm.complexity, vm.race_tech),
        std::format("Speed:    {:4}", vm.max_speed),
-       (vm.has_cew && vm.cew) ? std::format("   Energy:    {:4d}", vm.cew)
-                              : ""});
+       (vm.has_cew && vm.cew > 0) ? std::format("   Energy:    {:4d}", vm.cew)
+                                  : ""});
 
   out += std::format("{}\n", table.str());
 

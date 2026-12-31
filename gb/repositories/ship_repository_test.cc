@@ -1020,6 +1020,41 @@ int main() {
       test::expect_throws<std::runtime_error>(
           [&]() { (void)repo.find_ship(51); });
       test::expect_true(store.store("tbl_ship", 51, *valid_json));
+
+      // CewStrength, CewRange, and charge_t round-trip at bounds and fail fast
+      // when out-of-range in stored JSON.
+      {
+        auto cew_ship = repo.find_ship(51);
+        test::expect_ne(cew_ship, nullptr);
+        cew_ship->set_cew_strength(CewStrength::max());
+        cew_ship->set_cew_range(CewRange{1500});
+        cew_ship->install_hyperdrive();
+        cew_ship->charge_hyperdrive();
+        test::expect_true(repo.save(*cew_ship));
+        const auto reloaded = repo.find_ship(51);
+        test::expect_ne(reloaded, nullptr);
+        test::expect_eq(reloaded->cew(), CewStrength::max());
+        test::expect_eq(reloaded->cew_range(), CewRange{1500});
+        test::expect_eq(reloaded->hyper_drive().charge,
+                        HYPER_DRIVE_READY_CHARGE);
+
+        const std::string cew_json =
+            test::require_value(store.retrieve("tbl_ship", 51));
+        for (const auto& [needle, bad] :
+             std::array<std::pair<std::string_view, std::string_view>, 3>{
+                 {{R"("cew":10000)", R"("cew":10001)"},
+                  {R"("cew_range":1500)", R"("cew_range":-1)"},
+                  {R"("charge":1)", R"("charge":2)"}}}) {
+          std::string mutated = cew_json;
+          const auto pos = mutated.find(needle);
+          test::expect_ne(pos, std::string::npos);
+          mutated.replace(pos, needle.size(), bad);
+          test::expect_true(store.store("tbl_ship", 51, mutated));
+          test::expect_throws<std::out_of_range>(
+              [&]() { (void)repo.find_ship(51); });
+        }
+        test::expect_true(store.store("tbl_ship", 51, *valid_json));
+      }
     }
   }
 

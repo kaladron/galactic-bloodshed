@@ -139,7 +139,7 @@ void Ship::validate_numeric_invariants() const {
     ship_detail::require_finite_non_negative(value, name);
   }
   for (const auto& [value, name] :
-       std::array<std::pair<std::int64_t, std::string_view>, 17>{
+       std::array<std::pair<std::int64_t, std::string_view>, 15>{
            {{data_.armor, "armor"},
             {data_.size, "size"},
             {data_.build_cost, "build_cost"},
@@ -153,8 +153,6 @@ void Ship::validate_numeric_invariants() const {
             {data_.troops, "troops"},
             {data_.crystals, "crystals"},
             {data_.hangar, "hangar"},
-            {data_.cew, "cew"},
-            {data_.cew_range, "cew_range"},
             {data_.fire_laser, "fire_laser"},
             {data_.retaliate, "retaliate"}}}) {
     ship_detail::require_non_negative(value, name);
@@ -177,11 +175,6 @@ void Ship::validate_equipment_invariants() const {
     throw std::invalid_argument(
         "Ship without hyperdrive must have hyper_drive.on == false and "
         "charge == 0");
-  }
-  if (data_.hyper_drive.charge < 0 ||
-      data_.hyper_drive.charge > HYPER_DRIVE_READY_CHARGE) {
-    throw std::invalid_argument(
-        "Ship hyper_drive.charge must be within [0, HYPER_DRIVE_READY_CHARGE]");
   }
 }
 
@@ -289,7 +282,8 @@ double raw_cost(const Ship& s) {
   factor += scale_cost(HANGAR_COST, s.max_hangar());
   const double armor = s.armor();
   factor += ARMOR_COST * armor * std::sqrt(armor);
-  factor += scale_cost(CEW_COST, s.cew(), s.cew_range());
+  factor +=
+      scale_cost(CEW_COST, s.cew().as_double(), s.cew_range().as_double());
   /* additional advantages/disadvantages */
 
   double advantage = 0.0;

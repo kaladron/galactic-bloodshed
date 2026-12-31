@@ -427,8 +427,9 @@ void append_factory_table(std::string& out,
          speed_indicator,
          std::format("{}/{}", row.primary_guns, row.secondary_guns),
          row.has_laser ? "yes" : " no",
-         row.cew ? std::format("{}", row.cew) : "----",
-         row.cew ? std::format("{}", row.cew_range) : "-----", damage_status});
+         row.cew > 0 ? std::format("{}", row.cew) : "----",
+         row.cew > 0 ? std::format("{}", row.cew_range) : "-----",
+         damage_status});
   }
 
   if (has_rows) {

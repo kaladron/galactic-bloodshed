@@ -27,14 +27,14 @@ do_damage(EntityManager& em, ShipShotAttackerKind attacker_kind,
 static std::tuple<bool, speed_t, ship_size_t>
 ship_disposition(const Ship& ship);
 static SalvoHitRoll roll_cew_hits(double dist, weapon_power_t cew_strength,
-                                  weapon_range_t cew_range);
+                                  CewRange cew_range);
 static SalvoHitRoll roll_salvo_hits(double dist, bool focus,
                                     weapon_power_t guns, double tech,
                                     damage_t fdam, bool fevade, bool tevade,
                                     speed_t fspeed, speed_t tspeed,
                                     ship_size_t tbody, guntype_t caliber,
                                     armor_t defense);
-static hit_odds_t cew_hit_odds(double dist, weapon_range_t cew_range);
+static hit_odds_t cew_hit_odds(double dist, CewRange cew_range);
 static CriticalHitResult do_critical_hits(hit_count_t penetrate, Ship& ship,
                                           guntype_t caliber);
 
@@ -392,7 +392,7 @@ ship_disposition(const Ship& ship) {
 }
 
 static SalvoHitRoll roll_cew_hits(double dist, weapon_power_t cew_strength,
-                                  weapon_range_t cew_range) {
+                                  CewRange cew_range) {
   const hit_odds_t prob = cew_hit_odds(dist, cew_range);
   return {
       .hits = success(prob) ? cew_strength : 0,
@@ -484,9 +484,9 @@ hit_odds(double range, double tech, damage_t fdam, bool fev, bool tev,
   return {odds, factor};
 }
 
-static hit_odds_t cew_hit_odds(double range, weapon_range_t cew_range) {
-  const double factor = (range + 1.0) / (static_cast<double>(cew_range) +
-                                         1.0); /* maximum chance */
+static hit_odds_t cew_hit_odds(double range, CewRange cew_range) {
+  const double factor =
+      (range + 1.0) / (cew_range.as_double() + 1.0); /* maximum chance */
   const double raw_odds =
       100.0 * std::exp(-50.0 * (factor - 1.0) * (factor - 1.0));
   return Percentage::clamped(
@@ -505,7 +505,7 @@ static CriticalHitResult do_critical_hits(hit_count_t penetrate, Ship& ship,
   }
 
   CriticalHitSystemsDamage systems{};
-  if (ship.cew() && success(critdam)) {
+  if (ship.cew() > 0 && success(critdam)) {
     systems.cew_destroyed = true;
     ship.destroy_cew();
   }

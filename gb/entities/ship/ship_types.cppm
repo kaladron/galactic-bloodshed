@@ -669,8 +669,8 @@ export struct FactoryBlueprint {
   hangar_t max_hangar{0};
   bool mount{false};
   bool has_hyperdrive{false};
-  weapon_power_t cew{0};
-  weapon_range_t cew_range{0};
+  CewStrength cew{0};
+  CewRange cew_range{0};
   bool cloak{false};
   bool laser{false};
   GunBattery primary_battery;
@@ -846,8 +846,8 @@ export struct ship_struct {
 
   bool mount{false};             ///< Crystal mount equipped
   HyperDriveData hyper_drive;    ///< Hyperspace jump drive systems
-  weapon_power_t cew{0};         ///< Concentrated energy weapon power rating
-  weapon_range_t cew_range{0};   ///< CEW beam operational range
+  CewStrength cew{0};            ///< Concentrated energy weapon power rating
+  CewRange cew_range{0};         ///< CEW beam operational range
   bool cloak{false};             ///< Cloaking device equipped
   bool laser{false};             ///< Combat laser weapon equipped
   bool focus{false};             ///< Laser focus mode enabled

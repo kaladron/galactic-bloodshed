@@ -528,8 +528,10 @@ namespace {
 constexpr double MAX_FACTORY_SHIP_COST = 65535.0;
 constexpr armor_t MAX_FACTORY_ARMOR = 100;
 constexpr int MAX_FACTORY_CAPACITY = 10000;
-constexpr weapon_power_t MAX_FACTORY_CEW_STRENGTH = MAX_FACTORY_CAPACITY;
-constexpr weapon_range_t MAX_FACTORY_CEW_RANGE = MAX_FACTORY_CAPACITY;
+constexpr CewStrength MAX_FACTORY_CEW_STRENGTH = CewStrength::max();
+constexpr CewRange MAX_FACTORY_CEW_RANGE = CewRange::max();
+static_assert(CewStrength::max() == MAX_FACTORY_CAPACITY);
+static_assert(CewRange::max() == MAX_FACTORY_CAPACITY);
 constexpr gun_count_t MAX_FACTORY_GUNS = MAX_FACTORY_CAPACITY;
 constexpr speed_t MIN_FACTORY_SPEED = 1;
 constexpr speed_t MAX_FACTORY_SPEED = 9;
@@ -644,10 +646,10 @@ modify_cew(FactoryBlueprint& bp, const Race& race, const ShipTemplate& btmpl,
   }
   switch (change.attr) {
     case CewAttr::Strength:
-      bp.cew = std::min(change.value, MAX_FACTORY_CEW_STRENGTH);
+      bp.cew = CewStrength::clamped(change.value);
       return {};
     case CewAttr::Range:
-      bp.cew_range = std::min(change.value, MAX_FACTORY_CEW_RANGE);
+      bp.cew_range = CewRange::clamped(change.value);
       return {};
   }
   std::unreachable();
@@ -906,13 +908,14 @@ upgrade_cew(Ship& ship, const Ship& dirship, const Race& race,
   }
   switch (change.attr) {
     case CewAttr::Strength:
-      return apply_checked_upgrade<weapon_power_t>(
-          dirship.cew(), change.value, MAX_FACTORY_CEW_STRENGTH,
-          [&](weapon_power_t target) { ship.set_cew_strength(target); });
+      return apply_checked_upgrade<int>(
+          dirship.cew().value(), change.value, MAX_FACTORY_CEW_STRENGTH.value(),
+          [&](int target) { ship.set_cew_strength(CewStrength{target}); });
     case CewAttr::Range:
-      return apply_checked_upgrade<weapon_range_t>(
-          dirship.cew_range(), change.value, MAX_FACTORY_CEW_RANGE,
-          [&](weapon_range_t target) { ship.set_cew_range(target); });
+      return apply_checked_upgrade<int>(
+          dirship.cew_range().value(), change.value,
+          MAX_FACTORY_CEW_RANGE.value(),
+          [&](int target) { ship.set_cew_range(CewRange{target}); });
   }
   std::unreachable();
 }

@@ -279,8 +279,8 @@ TestShipBuilder<HasEntityManager>::with_retaliate(weapon_power_t retaliate) {
 
 template <bool HasEntityManager>
 TestShipBuilder<HasEntityManager>&
-TestShipBuilder<HasEntityManager>::with_cew(weapon_power_t cew_power,
-                                            weapon_range_t range) {
+TestShipBuilder<HasEntityManager>::with_cew(CewStrength cew_power,
+                                            CewRange range) {
   ship_.cew = cew_power;
   ship_.cew_range = range;
   ship_.mount = true;

@@ -2046,6 +2046,288 @@ void test_entity_manager_planet_id_overloads() {
                "verified");
 }
 
+void test_entity_manager_mutate_all() {
+  std::println(std::cout, "Test: EntityManager mutate_all");
+  TestContext ctx;
+  const TestRaces races = ctx.with_races();
+  EntityManager& em = ctx.em;
+  const PlanetId pid{starnum_t{1}, planetnum_t{1}};
+
+  shipnum_t ship_id{0};
+  {
+    auto sh = em.create_ship(ShipType::STYPE_SHUTTLE,
+                             Recipient{races.empire, Race::leader_id});
+    ship_id = sh->number();
+  }
+  commodnum_t commod_id{0};
+  {
+    auto ch = em.create_commod(races.empire, Race::leader_id,
+                               CommodType::RESOURCE, 100, PlanetTarget{1, 1});
+    commod_id = ch->id();
+  }
+
+  // 1. Two distinct same-type entities persist atomically (void and value
+  //    returns, lvalue const keys, move-only return, and const value return).
+  const EntityKey<Race> empire_key{races.empire};
+  const EntityKey<Race> nomad_key{races.nomad};
+  const int sum =
+      em.mutate_all(empire_key, nomad_key, [](Race& emp, Race& nom) {
+        emp.set_name("EmpireA");
+        nom.set_name("NomadB");
+        return 42;
+      });
+  test::expect_eq(sum, 42);
+  em.clear_cache();
+  test::expect_eq(em.peek_race(races.empire)->name(), "EmpireA");
+  test::expect_eq(em.peek_race(races.nomad)->name(), "NomadB");
+
+  auto boxed = em.mutate_all(empire_key, nomad_key, [](Race&, Race&) {
+    return std::make_unique<int>(99);
+  });
+  test::expect_eq(*boxed, 99);
+
+  int captures = 0;
+  const std::string tag =
+      em.mutate_all(empire_key, nomad_key,
+                    [captures](Race&, Race&) mutable -> const std::string {
+                      ++captures;
+                      return std::format("ok-{}", captures);
+                    });
+  test::expect_eq(tag, "ok-1");
+
+  // 2. All 11 entity types, including shared ID types (Planet/SectorMap via
+  //    PlanetId; Race/Block/Power via player_t) and both distinct singletons.
+  em.mutate_all(EntityKey<Ship>{ship_id}, EntityKey<Planet>{pid},
+                EntityKey<SectorMap>{pid}, EntityKey<Star>{starnum_t{1}},
+                [&](Ship& s, Planet& pl, SectorMap& sm, Star& st) {
+                  s.set_name("ShuttleX");
+                  pl.admin_override_demographics({.popn = 2500});
+                  sm.get(Coordinates{0, 0}).set_popn_exact(77);
+                  st.set_name("StarX");
+                });
+  em.mutate_all(EntityKey<Race>{player_t{1}}, EntityKey<Block>{player_t{1}},
+                EntityKey<Power>{player_t{1}}, EntityKey<Commod>{commod_id},
+                EntityKey<ShipExam>{ShipType::STYPE_POD}, EntityKey<Universe>{},
+                EntityKey<ServerState>{},
+                [](Race& r, Block& b, Power& p, Commod& c, ShipExam& ex,
+                   Universe& u, ServerState& ss) {
+                  r.set_name("DeityX");
+                  b.set_name("BlockX");
+                  p.set_troops(123);
+                  c.place_bid(MarketBid{player_t{2}, Race::leader_id, 200,
+                                        PlanetTarget{1, 1}});
+                  ex.name = "PodExamX";
+                  u.set_AP(player_t{2}, 55);
+                  ss.segments = 19;
+                });
+  em.clear_cache();
+  test::expect_eq(em.peek_ship(ship_id)->name(), "ShuttleX");
+  test::expect_eq(em.peek_planet(pid)->popn(), population_t{2500});
+  test::expect_eq(em.peek_sectormap(pid)->get(Coordinates{0, 0}).get_popn(),
+                  population_t{77});
+  test::expect_eq(em.peek_star(starnum_t{1})->get_name(), "StarX");
+  test::expect_eq(em.peek_race(player_t{1})->name(), "DeityX");
+  test::expect_eq(em.peek_block(player_t{1})->name(), "BlockX");
+  test::expect_eq(em.peek_power(player_t{1})->troops(), 123);
+  test::expect_eq(em.peek_commod(commod_id)->bid(), money_t{200});
+  test::expect_eq(em.peek_ship_exam(ShipType::STYPE_POD)->name, "PodExamX");
+  test::expect_eq(em.peek_universe()->AP(player_t{2}), 55);
+  test::expect_eq(em.peek_server_state()->segments, 19);
+
+  // 3. Standalone rollback on throw reverts both SQLite and in-memory cache,
+  //    including nested mutations on other entities, without leaking refcounts.
+  test::expect_throws<std::runtime_error>([&]() {
+    em.mutate_all(empire_key, nomad_key, [&](Race& emp, Race& nom) {
+      emp.set_name("RolledBackEmp");
+      nom.set_name("RolledBackNom");
+      em.mutate_star(starnum_t{1}, [](Star& st) { st.set_name("BadStar"); });
+      throw std::runtime_error("abort mutate_all");
+    });
+  });
+  test::expect_eq(em.peek_race(races.empire)->name(), "EmpireA");
+  test::expect_eq(em.peek_race(races.nomad)->name(), "NomadB");
+  test::expect_eq(em.peek_star(starnum_t{1})->get_name(), "StarX");
+  em.clear_cache();
+  test::expect_eq(em.peek_race(races.empire)->name(), "EmpireA");
+  test::expect_eq(em.peek_race(races.nomad)->name(), "NomadB");
+  test::expect_eq(em.peek_star(starnum_t{1})->get_name(), "StarX");
+
+  // 4. Reuses an active outer Transaction (including nested disjoint
+  //    mutate_all) without triggering non-reentrant transaction errors.
+  {
+    auto txn = em.begin_transaction();
+    em.mutate_all(empire_key, nomad_key, [&](Race& emp, Race& nom) {
+      emp.set_name("TxnEmp");
+      nom.set_name("TxnNom");
+      em.mutate_all(EntityKey<Ship>{ship_id}, EntityKey<Star>{starnum_t{1}},
+                    [](Ship& s, Star& st) {
+                      s.set_name("TxnShip");
+                      st.set_name("TxnStar");
+                    });
+    });
+    txn.commit();
+  }
+  em.clear_cache();
+  test::expect_eq(em.peek_race(races.empire)->name(), "TxnEmp");
+  test::expect_eq(em.peek_ship(ship_id)->name(), "TxnShip");
+  test::expect_eq(em.peek_star(starnum_t{1})->get_name(), "TxnStar");
+
+  test::expect_throws<std::runtime_error>([&]() {
+    auto txn = em.begin_transaction();
+    em.mutate_all(empire_key, nomad_key, [](Race& emp, Race& nom) {
+      emp.set_name("TxnAbortEmp");
+      nom.set_name("TxnAbortNom");
+      throw std::runtime_error("abort inside txn");
+    });
+    txn.commit();
+  });
+  test::expect_eq(em.peek_race(races.empire)->name(), "TxnEmp");
+  test::expect_eq(em.peek_race(races.nomad)->name(), "TxnNom");
+
+  // 5. Reuses an active DeferredWriteScope (defers flush and rolls back on
+  //    unwind without throwing).
+  {
+    auto deferred = em.create_deferred_write_scope();
+    const auto changes_before = ctx.db.total_changes();
+    em.mutate_all(empire_key, nomad_key, [](Race& emp, Race& nom) {
+      emp.set_name("DefEmp");
+      nom.set_name("DefNom");
+    });
+    test::expect_eq(ctx.db.total_changes(), changes_before);
+    deferred.commit();
+  }
+  em.clear_cache();
+  test::expect_eq(em.peek_race(races.empire)->name(), "DefEmp");
+  test::expect_eq(em.peek_race(races.nomad)->name(), "DefNom");
+
+  test::expect_throws<std::runtime_error>([&]() {
+    auto deferred = em.create_deferred_write_scope();
+    em.mutate_all(empire_key, nomad_key, [](Race& emp, Race& nom) {
+      emp.set_name("DefAbortEmp");
+      nom.set_name("DefAbortNom");
+      throw std::runtime_error("abort inside deferred");
+    });
+    deferred.commit();
+  });
+  test::expect_eq(em.peek_race(races.empire)->name(), "DefEmp");
+  test::expect_eq(em.peek_race(races.nomad)->name(), "DefNom");
+
+  // 6. Duplicate-ID guard rejects adjacent, non-adjacent, trailing, PlanetId,
+  //    ShipType, and missing-ID duplicates before invoking fn or loading rows.
+  bool called = false;
+  auto mark_called = [&](auto&...) { called = true; };
+  test::expect_throws<std::invalid_argument>(
+      [&]() { em.mutate_all(empire_key, empire_key, mark_called); });
+  test::expect_throws<std::invalid_argument>([&]() {
+    em.mutate_all(empire_key, EntityKey<Star>{starnum_t{1}}, empire_key,
+                  mark_called);
+  });
+  test::expect_throws<std::invalid_argument>([&]() {
+    em.mutate_all(EntityKey<Star>{starnum_t{1}}, nomad_key, nomad_key,
+                  mark_called);
+  });
+  test::expect_throws<std::invalid_argument>([&]() {
+    em.mutate_all(EntityKey<Race>{player_t{999}},
+                  EntityKey<Race>{player_t{999}}, mark_called);
+  });
+  test::expect_throws<std::invalid_argument>([&]() {
+    em.mutate_all(EntityKey<Planet>{pid}, EntityKey<Planet>{pid}, mark_called);
+  });
+  test::expect_throws<std::invalid_argument>([&]() {
+    em.mutate_all(EntityKey<ShipExam>{ShipType::STYPE_POD},
+                  EntityKey<ShipExam>{ShipType::STYPE_POD}, mark_called);
+  });
+  test::expect_false(called);
+
+  // 7. Already-active outer mutable handles throw EntityInUseError for every
+  //    entity kind without invoking fn.
+  em.mutate_race(races.empire, [&](Race&) {
+    test::expect_throws<EntityInUseError>(
+        [&]() { em.mutate_all(empire_key, nomad_key, mark_called); });
+  });
+  em.mutate_ship(ship_id, [&](Ship&) {
+    test::expect_throws<EntityInUseError>([&]() {
+      em.mutate_all(empire_key, EntityKey<Ship>{ship_id}, mark_called);
+    });
+  });
+  em.mutate_planet(pid, [&](Planet&) {
+    test::expect_throws<EntityInUseError>([&]() {
+      em.mutate_all(EntityKey<Planet>{pid}, nomad_key, mark_called);
+    });
+  });
+  em.mutate_star(starnum_t{1}, [&](Star&) {
+    test::expect_throws<EntityInUseError>([&]() {
+      em.mutate_all(EntityKey<Star>{starnum_t{1}}, nomad_key, mark_called);
+    });
+  });
+  em.mutate_sectormap(pid, [&](SectorMap&) {
+    test::expect_throws<EntityInUseError>([&]() {
+      em.mutate_all(EntityKey<SectorMap>{pid}, nomad_key, mark_called);
+    });
+  });
+  em.mutate_commod(commod_id, [&](Commod&) {
+    test::expect_throws<EntityInUseError>([&]() {
+      em.mutate_all(EntityKey<Commod>{commod_id}, nomad_key, mark_called);
+    });
+  });
+  em.mutate_block(player_t{1}, [&](Block&) {
+    test::expect_throws<EntityInUseError>([&]() {
+      em.mutate_all(EntityKey<Block>{player_t{1}}, nomad_key, mark_called);
+    });
+  });
+  em.mutate_power(player_t{1}, [&](Power&) {
+    test::expect_throws<EntityInUseError>([&]() {
+      em.mutate_all(EntityKey<Power>{player_t{1}}, nomad_key, mark_called);
+    });
+  });
+  em.mutate_ship_exam(ShipType::STYPE_POD, [&](ShipExam&) {
+    test::expect_throws<EntityInUseError>([&]() {
+      em.mutate_all(EntityKey<ShipExam>{ShipType::STYPE_POD}, nomad_key,
+                    mark_called);
+    });
+  });
+  em.mutate_universe([&](Universe&) {
+    test::expect_throws<EntityInUseError>([&]() {
+      em.mutate_all(EntityKey<Universe>{}, EntityKey<ServerState>{},
+                    mark_called);
+    });
+  });
+  em.mutate_server_state([&](ServerState&) {
+    test::expect_throws<EntityInUseError>([&]() {
+      em.mutate_all(EntityKey<Universe>{}, EntityKey<ServerState>{},
+                    mark_called);
+    });
+  });
+  test::expect_false(called);
+
+  // 8. Missing entity throws EntityNotFoundError without invoking fn or
+  //    leaking earlier handles' refcounts.
+  test::expect_throws<EntityNotFoundError>([&]() {
+    em.mutate_all(empire_key, EntityKey<Race>{player_t{999}}, mark_called);
+  });
+  test::expect_false(called);
+
+  // 9. ReadOnlyScope blocks mutate_all (including ahead of duplicate-key
+  //    rejection) with zero DB writes.
+  {
+    auto ro = em.create_read_only_scope();
+    const auto changes_before = ctx.db.total_changes();
+    test::expect_throws<ReadOnlyError>(
+        [&]() { em.mutate_all(empire_key, nomad_key, mark_called); });
+    test::expect_throws<ReadOnlyError>(
+        [&]() { em.mutate_all(empire_key, empire_key, mark_called); });
+    test::expect_eq(ctx.db.total_changes(), changes_before);
+  }
+  test::expect_false(called);
+
+  // Confirm no refcounts leaked from any failed call above.
+  em.mutate_all(empire_key, nomad_key,
+                [](Race& emp, Race&) { emp.set_name("FinalEmp"); });
+  test::expect_eq(em.peek_race(races.empire)->name(), "FinalEmp");
+
+  std::println(std::cout, "  ✓ EntityManager mutate_all verified");
+}
+
 int main() {
   test_entity_manager_basic();
   test_entity_manager_caching();
@@ -2080,6 +2362,7 @@ int main() {
   test_entity_manager_find_methods();
   test_entity_manager_next_available_player_id();
   test_entity_manager_planet_id_overloads();
+  test_entity_manager_mutate_all();
 
   static_assert(std::same_as<decltype(std::declval<EntityManager&>().find_race(
                                  player_t{1})),
@@ -2254,6 +2537,56 @@ int main() {
     static_assert(!requires(EM& em, Bad fn) { em.mutate_server_state(fn); });
     static_assert(!requires(EM& em, Bad fn) {
       em.mutate_ship_exam(ShipType::STYPE_POD, fn);
+    });
+
+    // mutate_all enforces EntityKey arguments, >= 2 keys, distinct singletons,
+    // matching callback signatures, and SafeEntityReturn.
+    static_assert(!std::is_default_constructible_v<EntityKey<Race>>);
+    static_assert(!std::is_constructible_v<EntityKey<Race>, shipnum_t>);
+    static_assert(std::is_trivially_copyable_v<EntityKey<Race>>);
+    static_assert(std::is_default_constructible_v<EntityKey<Universe>>);
+    static_assert(requires(EM& em, Ok fn) {
+      em.mutate_all(EntityKey<Race>{1}, EntityKey<Race>{2}, fn);
+    });
+    static_assert(requires(EM& em, Val fn) {
+      em.mutate_all(EntityKey<Race>{1}, EntityKey<Star>{1}, fn);
+    });
+    static_assert(requires(EM& em, Ok fn) {
+      em.mutate_all(EntityKey<Universe>{}, EntityKey<ServerState>{}, fn);
+    });
+    static_assert(std::same_as<decltype(std::declval<EM&>().mutate_all(
+                                   EntityKey<Race>{1}, EntityKey<Race>{2},
+                                   std::declval<Ok>())),
+                               void>);
+    static_assert(std::same_as<decltype(std::declval<EM&>().mutate_all(
+                                   EntityKey<Race>{1}, EntityKey<Race>{2},
+                                   std::declval<Val>())),
+                               std::optional<int>>);
+    static_assert(!requires(EM& em, Ok fn) { em.mutate_all(fn); });
+    static_assert(
+        !requires(EM& em, Ok fn) { em.mutate_all(EntityKey<Race>{1}, fn); });
+    static_assert(!requires(EM& em) {
+      em.mutate_all(EntityKey<Race>{1}, EntityKey<Race>{2});
+    });
+    static_assert(!requires(EM& em, Ok fn) {
+      em.mutate_all(EntityKey<Universe>{}, EntityKey<Universe>{}, fn);
+    });
+    static_assert(!requires(EM& em, Ok fn) {
+      em.mutate_all(EntityKey<ServerState>{}, EntityKey<Race>{1},
+                    EntityKey<ServerState>{}, fn);
+    });
+    static_assert(!requires(EM& em, Ok fn) {
+      em.mutate_all(player_t{1}, player_t{2}, fn);
+    });
+    using RacePairFn = decltype([](Race&, Race&) {});
+    static_assert(!requires(EM& em, RacePairFn fn) {
+      em.mutate_all(EntityKey<Race>{1}, EntityKey<Star>{1}, fn);
+    });
+    static_assert(!requires(EM& em, Bad fn) {
+      em.mutate_all(EntityKey<Race>{1}, EntityKey<Race>{2}, fn);
+    });
+    static_assert(!requires(EM& em, View fn) {
+      em.mutate_all(EntityKey<Race>{1}, EntityKey<Race>{2}, fn);
     });
   }();
 

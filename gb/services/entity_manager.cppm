@@ -143,6 +143,216 @@ concept SafeEntityCallback =
     std::invocable<Fn, Args...> &&
     SafeEntityReturn<std::invoke_result_t<Fn, Args...>>;
 
+namespace entity_key_detail {
+
+struct SingletonKeyTag {
+  constexpr bool operator==(const SingletonKeyTag&) const noexcept = default;
+};
+
+template <typename Entity>
+struct Traits {
+  static constexpr bool supported = false;
+};
+
+template <>
+struct Traits<Race> {
+  static constexpr bool supported = true;
+  using id_type = player_t;
+  static constexpr std::string_view name = "Race";
+};
+
+template <>
+struct Traits<Ship> {
+  static constexpr bool supported = true;
+  using id_type = shipnum_t;
+  static constexpr std::string_view name = "Ship";
+};
+
+template <>
+struct Traits<Planet> {
+  static constexpr bool supported = true;
+  using id_type = PlanetId;
+  static constexpr std::string_view name = "Planet";
+};
+
+template <>
+struct Traits<Star> {
+  static constexpr bool supported = true;
+  using id_type = starnum_t;
+  static constexpr std::string_view name = "Star";
+};
+
+template <>
+struct Traits<SectorMap> {
+  static constexpr bool supported = true;
+  using id_type = PlanetId;
+  static constexpr std::string_view name = "SectorMap";
+};
+
+template <>
+struct Traits<Commod> {
+  static constexpr bool supported = true;
+  using id_type = commodnum_t;
+  static constexpr std::string_view name = "Commod";
+};
+
+template <>
+struct Traits<Block> {
+  static constexpr bool supported = true;
+  using id_type = player_t;
+  static constexpr std::string_view name = "Block";
+};
+
+template <>
+struct Traits<Power> {
+  static constexpr bool supported = true;
+  using id_type = player_t;
+  static constexpr std::string_view name = "Power";
+};
+
+template <>
+struct Traits<ShipExam> {
+  static constexpr bool supported = true;
+  using id_type = ShipType;
+  static constexpr std::string_view name = "ShipExam";
+};
+
+template <>
+struct Traits<Universe> {
+  static constexpr bool supported = true;
+  using id_type = SingletonKeyTag;
+  static constexpr std::string_view name = "Universe";
+};
+
+template <>
+struct Traits<ServerState> {
+  static constexpr bool supported = true;
+  using id_type = SingletonKeyTag;
+  static constexpr std::string_view name = "ServerState";
+};
+
+template <typename Entity>
+concept SupportedEntity = Traits<Entity>::supported;
+
+template <typename Entity>
+concept SingletonEntity =
+    SupportedEntity<Entity> &&
+    std::same_as<typename Traits<Entity>::id_type, SingletonKeyTag>;
+
+}  // namespace entity_key_detail
+
+/// \brief Type-tagged key identifying a persistent entity for
+/// `EntityManager::mutate_all`. Disambiguates entities sharing an ID type
+/// (`Race`/`Block`/`Power` via `player_t`; `Planet`/`SectorMap` via `PlanetId`)
+/// and prevents omitted IDs or cross-entity ID swaps.
+export template <entity_key_detail::SupportedEntity Entity>
+struct EntityKey {
+  using entity_type = Entity;
+  using id_type = entity_key_detail::Traits<Entity>::id_type;
+  static constexpr bool is_singleton = false;
+  static constexpr std::string_view name =
+      entity_key_detail::Traits<Entity>::name;
+
+  id_type id;
+
+  explicit constexpr EntityKey(id_type key_id) noexcept : id(key_id) {}
+  constexpr bool operator==(const EntityKey&) const noexcept = default;
+};
+
+template <entity_key_detail::SingletonEntity Entity>
+struct EntityKey<Entity> {
+  using entity_type = Entity;
+  static constexpr bool is_singleton = true;
+  static constexpr std::string_view name =
+      entity_key_detail::Traits<Entity>::name;
+
+  constexpr EntityKey() noexcept = default;
+  constexpr bool operator==(const EntityKey&) const noexcept = default;
+};
+
+namespace entity_key_detail {
+
+template <typename T>
+inline constexpr bool is_entity_key_v = false;
+
+template <typename Entity>
+inline constexpr bool is_entity_key_v<EntityKey<Entity>> = true;
+
+template <typename Target, typename... Keys>
+inline constexpr std::size_t key_count_v =
+    (std::size_t{std::same_as<Target, Keys>} + ... + 0);
+
+template <typename... Keys>
+concept DistinctSingletons =
+    ((!Keys::is_singleton || key_count_v<Keys, Keys...> == 1) && ...);
+
+template <typename KeysTuple, typename Fn>
+inline constexpr bool valid_mutate_all_split_v = false;
+
+template <typename... Keys, typename Fn>
+  requires(sizeof...(Keys) >= 2) &&
+              (is_entity_key_v<std::remove_cvref_t<Keys>> && ...) &&
+              DistinctSingletons<std::remove_cvref_t<Keys>...>
+inline constexpr bool valid_mutate_all_split_v<std::tuple<Keys...>, Fn> =
+    SafeEntityCallback<Fn, typename std::remove_cvref_t<Keys>::entity_type&...>;
+
+template <typename Tuple, typename Seq>
+struct PrefixTuple;
+
+template <typename Tuple, std::size_t... Is>
+struct PrefixTuple<Tuple, std::index_sequence<Is...>> {
+  using type = std::tuple<std::tuple_element_t<Is, Tuple>...>;
+};
+
+template <typename... Args>
+constexpr bool check_mutate_all_args() noexcept {
+  if constexpr (sizeof...(Args) < 3) {
+    return false;
+  } else {
+    using All = std::tuple<Args...>;
+    using Keys = typename PrefixTuple<
+        All, std::make_index_sequence<sizeof...(Args) - 1>>::type;
+    using Fn = std::tuple_element_t<sizeof...(Args) - 1, All>;
+    return valid_mutate_all_split_v<Keys, Fn>;
+  }
+}
+
+template <typename... Args>
+concept ValidMutateAllArgs = check_mutate_all_args<Args...>();
+
+template <typename Key>
+std::string format_entity_key(const Key& key) {
+  if constexpr (Key::is_singleton) {
+    return std::string(Key::name);
+  } else if constexpr (std::same_as<typename Key::id_type, PlanetId>) {
+    return std::format("{}({}, {})", Key::name, key.id.star(), key.id.planet());
+  } else if constexpr (std::is_enum_v<typename Key::id_type>) {
+    return std::format("{}({})", Key::name, std::to_underlying(key.id));
+  } else {
+    return std::format("{}({})", Key::name, key.id);
+  }
+}
+
+template <typename First, typename... Rest>
+void check_distinct_keys(const First& first, const Rest&... rest) {
+  auto check_one = [&first](const auto& other) {
+    using Other = std::remove_cvref_t<decltype(other)>;
+    if constexpr (std::same_as<First, Other>) {
+      if (first == other) {
+        throw std::invalid_argument(
+            std::format("EntityManager::mutate_all: duplicate entity key {}",
+                        format_entity_key(first)));
+      }
+    }
+  };
+  (check_one(rest), ...);
+  if constexpr (sizeof...(Rest) >= 2) {
+    check_distinct_keys(rest...);
+  }
+}
+
+}  // namespace entity_key_detail
+
 // Forward declaration
 export class EntityManager;
 
@@ -641,6 +851,37 @@ public:
     return std::forward<Fn>(fn)(*handle);
   }
 
+  /// \brief Atomically mutates two or more distinct entities in a single scope.
+  ///
+  /// Accepts two or more `EntityKey<E>` values followed by a trailing callback
+  /// satisfying `SafeEntityCallback<Fn, Es&...>`. Duplicate singleton keys are
+  /// rejected at compile time. Before acquiring any handle or opening a
+  /// transaction, checks:
+  /// 1. `ReadOnlyScope` (`ReadOnlyError`),
+  /// 2. pairwise duplicate keys of the same entity type
+  ///    (`std::invalid_argument`; callers handling user input must still reject
+  ///    self-targeting as a domain error before calling), and
+  /// 3. already-active outer mutable handles (`EntityInUseError`).
+  ///
+  /// When neither an outer `Transaction` nor a `DeferredWriteScope` is active,
+  /// wraps handle acquisition and persistence in a `Transaction` so all saves
+  /// commit together and an exception rolls back both SQLite and the evicted
+  /// in-memory cache entries. Inside an active `Transaction` or
+  /// `DeferredWriteScope`, reuses the enclosing scope (callers must let
+  /// exceptions unwind that enclosing scope rather than swallowing them after
+  /// mutating cached entities in place).
+  template <typename... Args>
+    requires entity_key_detail::ValidMutateAllArgs<Args...>
+  decltype(auto) mutate_all(Args&&... args) {
+    return [&]<std::size_t... Is>(std::index_sequence<Is...>, auto forwarded)
+               -> decltype(auto) {
+      return mutate_all_impl(
+          std::get<sizeof...(Args) - 1>(std::move(forwarded)),
+          std::get<Is>(forwarded)...);
+    }(std::make_index_sequence<sizeof...(Args) - 1>{},
+               std::forward_as_tuple(std::forward<Args>(args)...));
+  }
+
   // Create new entities
   EntityHandle<Race> create_race(const Race& race = {});
   EntityHandle<Star> create_star(const Star& star);
@@ -860,6 +1101,127 @@ public:
   [[nodiscard]] bool is_read_only() const noexcept;
 
 private:
+  // Internal multi-entity mutation helpers (used by mutate_all)
+  [[nodiscard]] bool has_active_entity_handle(EntityKey<Race> k) const {
+    return race_refcount.contains(k.id);
+  }
+  [[nodiscard]] bool has_active_entity_handle(EntityKey<Ship> k) const {
+    return ship_refcount.contains(k.id);
+  }
+  [[nodiscard]] bool has_active_entity_handle(EntityKey<Planet> k) const {
+    return planet_refcount.contains(k.id);
+  }
+  [[nodiscard]] bool has_active_entity_handle(EntityKey<Star> k) const {
+    return star_refcount.contains(k.id);
+  }
+  [[nodiscard]] bool has_active_entity_handle(EntityKey<SectorMap> k) const {
+    return sectormap_refcount.contains(k.id);
+  }
+  [[nodiscard]] bool has_active_entity_handle(EntityKey<Commod> k) const {
+    return commod_refcount.contains(k.id);
+  }
+  [[nodiscard]] bool has_active_entity_handle(EntityKey<Block> k) const {
+    return block_refcount.contains(k.id);
+  }
+  [[nodiscard]] bool has_active_entity_handle(EntityKey<Power> k) const {
+    return power_refcount.contains(k.id);
+  }
+  [[nodiscard]] bool has_active_entity_handle(EntityKey<ShipExam> k) const {
+    return ship_exam_refcount.contains(k.id);
+  }
+  [[nodiscard]] bool has_active_entity_handle(EntityKey<Universe>) const {
+    return global_universe_refcount > 0;
+  }
+  [[nodiscard]] bool has_active_entity_handle(EntityKey<ServerState>) const {
+    return server_state_refcount > 0;
+  }
+
+  template <typename Entity>
+  void require_inactive_entity_handle(const EntityKey<Entity>& key) const {
+    if (has_active_entity_handle(key)) {
+      throw EntityInUseError(std::format(
+          "EntityManager::mutate_all: {} already has an active mutable handle",
+          entity_key_detail::format_entity_key(key)));
+    }
+  }
+
+  [[nodiscard]] EntityHandle<Race> acquire_entity_handle(EntityKey<Race> k) {
+    return get_race(k.id);
+  }
+  [[nodiscard]] EntityHandle<Ship> acquire_entity_handle(EntityKey<Ship> k) {
+    return get_ship(k.id);
+  }
+  [[nodiscard]] EntityHandle<Planet>
+  acquire_entity_handle(EntityKey<Planet> k) {
+    return get_planet(k.id);
+  }
+  [[nodiscard]] EntityHandle<Star> acquire_entity_handle(EntityKey<Star> k) {
+    return get_star(k.id);
+  }
+  [[nodiscard]] EntityHandle<SectorMap>
+  acquire_entity_handle(EntityKey<SectorMap> k) {
+    return get_sectormap(k.id);
+  }
+  [[nodiscard]] EntityHandle<Commod>
+  acquire_entity_handle(EntityKey<Commod> k) {
+    return get_commod(k.id);
+  }
+  [[nodiscard]] EntityHandle<Block> acquire_entity_handle(EntityKey<Block> k) {
+    return get_block(k.id);
+  }
+  [[nodiscard]] EntityHandle<Power> acquire_entity_handle(EntityKey<Power> k) {
+    return get_power(k.id);
+  }
+  [[nodiscard]] EntityHandle<ShipExam>
+  acquire_entity_handle(EntityKey<ShipExam> k) {
+    return get_ship_exam(k.id);
+  }
+  [[nodiscard]] EntityHandle<Universe>
+  acquire_entity_handle(EntityKey<Universe>) {
+    return get_universe();
+  }
+  [[nodiscard]] EntityHandle<ServerState>
+  acquire_entity_handle(EntityKey<ServerState>) {
+    return get_server_state();
+  }
+
+  template <typename Fn, typename... Keys>
+  decltype(auto) mutate_all_impl(Fn&& fn, Keys... keys) {
+    if (is_read_only()) {
+      throw ReadOnlyError("ReadOnlyScope blocked EntityManager::mutate_all");
+    }
+    entity_key_detail::check_distinct_keys(keys...);
+    (require_inactive_entity_handle(keys), ...);
+
+    std::optional<Transaction> txn;
+    if (active_transactions_ == 0 && !is_deferred_write()) {
+      txn.emplace(*this);
+    }
+
+    using Result = std::invoke_result_t<Fn, typename Keys::entity_type&...>;
+    auto invoke_with_handles = [&]() -> std::remove_cv_t<Result> {
+      std::tuple<EntityHandle<typename Keys::entity_type>...> handles{
+          acquire_entity_handle(keys)...};
+      return std::apply(
+          [&](auto&... hs) -> decltype(auto) {
+            return std::invoke(std::forward<Fn>(fn), *hs...);
+          },
+          handles);
+    };
+    if constexpr (std::is_void_v<Result>) {
+      invoke_with_handles();
+      if (txn) {
+        txn->commit();
+      }
+    } else {
+      auto result = invoke_with_handles();
+      if (txn) {
+        txn->commit();
+      }
+      return result;
+    }
+  }
+
   // Release methods called by EntityHandle destructor
   void release_race(player_t player);
   void release_ship(shipnum_t num);

@@ -358,6 +358,9 @@ public:
   decltype(auto) mutate_server_state(Fn&& fn);
   template <typename Fn>
   decltype(auto) mutate_ship_exam(ShipType ship_type, Fn&& fn);
+  // Multi-entity scoped mutation (2+ EntityKey<E> followed by trailing Fn)
+  template <typename... Args>
+  decltype(auto) mutate_all(Args&&... args);
 
   // Non-throwing read-only lookups for untrusted IDs or sparse scans
   // (returns std::nullopt when absent or queued for deletion)
@@ -424,6 +427,17 @@ g.entity_manager.mutate_ship(shipno, [](Ship& ship) {
 });
 // Auto-save happens automatically when the mutation lambda completes
 ```
+
+**Multi-Entity Mutations (`mutate_all`)**: When updating two or more entities together, prefer `mutate_all` (with `EntityKey<E>` arguments and a trailing callback) — or `mutate_planet_and_sectors` for a single planet and its sector map, or named helper functions for complex bodies — over deeply nested `mutate_*` lambdas:
+
+```cpp
+g.entity_manager.mutate_all(
+    EntityKey<Race>{attacker}, EntityKey<Race>{defender},
+    EntityKey<Star>{star_id},
+    [](Race& race, Race& alien, Star& star) { /* ... */ });
+```
+
+`mutate_all` requires the callback's return type to satisfy `SafeEntityReturn`, rejects duplicate singleton keys (`Universe`, `ServerState`) at compile time, and checks `ReadOnlyScope` (`ReadOnlyError`), pairwise duplicate keys of the same entity type (`std::invalid_argument`), and already-active outer mutable handles (`EntityInUseError`) before acquiring any handle or opening a transaction. Callers handling user input (such as paying or docking to self) must still reject self-targeting as a domain error before calling `mutate_all`. When called outside an active `Transaction` or `DeferredWriteScope`, `mutate_all` wraps all handle saves in a single `Transaction` so an exception rolls back both SQLite and the evicted cache entries; inside an enclosing `Transaction` or `DeferredWriteScope`, it reuses that scope (so callers must let exceptions unwind the enclosing scope rather than swallowing them after mutating cached entities in place).
 
 #### Read-Only & Monadic Scoped Access
 

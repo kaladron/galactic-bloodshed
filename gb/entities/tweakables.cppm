@@ -244,10 +244,10 @@ export constexpr double VN_RES_TAKE =
     0.5;  // amt of resource of a sector the VN's take
 export constexpr int VN_BERSERKER_ANGER_THRESHOLD = 100;
 export constexpr double VN_REPLICATION_FUEL_SHARE = 0.5;
-export constexpr armor_t VN_REPLICATION_ARMOR_BONUS = 1;
+export constexpr std::int32_t VN_REPLICATION_ARMOR_BONUS = 1;
 export constexpr double VN_REPLICATION_TECH_BONUS = 20.0;
 export constexpr double BERSERKER_REPLICATION_FUEL_MULTIPLIER = 5.0;
-export constexpr armor_t BERSERKER_REPLICATION_ARMOR_BONUS = 11;
+export constexpr std::int32_t BERSERKER_REPLICATION_ARMOR_BONUS = 11;
 export constexpr double BERSERKER_REPLICATION_TECH_BONUS = 100.0;
 export constexpr resource_t BERSERKER_INITIAL_DESTRUCT = 500;
 
@@ -316,7 +316,7 @@ export constexpr double AFV_FUEL_COST = 1.0;
 export constexpr double MECH_ATTACK = 3.0;
 
 // Ground and boarding combat constants
-export constexpr armor_t LANDING_DEFENSE_MULTIPLIER = 2;
+export constexpr std::int32_t LANDING_DEFENSE_MULTIPLIER = 2;
 export constexpr Percentage BOARDING_TRANSLATION_GAIN{25};
 export constexpr double COMBAT_TECH_SCALE = 0.01;
 export constexpr double MECH_ARMOR_SCALE = 0.01;

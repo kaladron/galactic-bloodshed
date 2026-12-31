@@ -32,7 +32,8 @@ export using victory_score_t =
 
 // Semantic domain metric types
 export using armor_t =
-    std::int32_t;  ///< Armor defense rating absorbing combat damage
+    Bounded<"armor", std::int32_t, 0,
+            100>;  ///< Armor defense rating absorbing combat damage [0..100]
 export using speed_t =
     Bounded<"speed", std::int32_t, 0,
             9>;  ///< Bounded tactical engine speed throttle [0..9]
@@ -49,7 +50,9 @@ export using bearing_t =
 export using compass_octant_t =
     Modular<"compass_octant", std::int32_t,
             8>;  ///< 8-way compass octant heading (0=N..7=NW)
-export using hangar_t = std::int32_t;  ///< Internal carried ship hangar space
+export using hangar_t =
+    Bounded<"hangar", std::int32_t, 0,
+            10000>;  ///< Internal carried ship hangar space [0..10000]
 export using ship_size_t = std::int32_t;  ///< Ship physical size / volume
 export using CewStrength =
     Bounded<"cew_strength", std::int32_t, 0,

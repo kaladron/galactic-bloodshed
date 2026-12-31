@@ -94,7 +94,8 @@ namespace {
 constexpr double calculate_mech_combat_strength(
     const Ship& ship, const weapon_power_t retal_strength,
     const Race& mech_owner, const Race& opponent, const Sector& sect) {
-  const double armor_factor = MECH_ARMOR_SCALE * (ship.armor() + 1.0);
+  const double armor_factor =
+      MECH_ARMOR_SCALE * (ship.armor().as_double() + 1.0);
   return MECH_ATTACK * ship.tech() * static_cast<double>(retal_strength) *
          armor_factor * ship.hull_efficiency() *
          mech_owner.sector_combat_factor(sect) *

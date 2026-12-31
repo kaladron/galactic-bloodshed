@@ -11,8 +11,8 @@ import std;
 module gb.entities;
 
 double Ship::base_mass() const noexcept {
-  return 1.0 + MASS_ARMOR * armor() + MASS_SIZE * shipbody() +
-         MASS_HANGAR * max_hangar() +
+  return 1.0 + MASS_ARMOR * armor().as_double() + MASS_SIZE * shipbody() +
+         MASS_HANGAR * max_hangar().as_double() +
          MASS_GUNS * primary_battery().mass_contribution() +
          MASS_GUNS * secondary_battery().mass_contribution();
 }
@@ -114,7 +114,7 @@ ship_size_t calculate_hull_size(const HullSpec& spec) noexcept {
       SIZE_GUNS * static_cast<double>(spec.secondary_guns) +
       SIZE_CREW * spec.max_crew + SIZE_RESOURCE * spec.max_resource +
       SIZE_FUEL * spec.max_fuel + SIZE_DESTRUCT * spec.max_destruct +
-      spec.max_hangar;
+      spec.max_hangar.as_double();
   return static_cast<ship_size_t>(std::floor(calculated));
 }
 
@@ -139,20 +139,17 @@ void Ship::validate_numeric_invariants() const {
     ship_detail::require_finite_non_negative(value, name);
   }
   for (const auto& [value, name] :
-       std::array<std::pair<std::int64_t, std::string_view>, 15>{
-           {{data_.armor, "armor"},
-            {data_.size, "size"},
+       std::array<std::pair<std::int64_t, std::string_view>, 12>{
+           {{data_.size, "size"},
             {data_.build_cost, "build_cost"},
             {data_.max_crew, "max_crew"},
             {data_.max_resource, "max_resource"},
             {data_.max_destruct, "max_destruct"},
-            {data_.max_hangar, "max_hangar"},
             {data_.destruct, "destruct"},
             {data_.resource, "resource"},
             {data_.popn, "popn"},
             {data_.troops, "troops"},
             {data_.crystals, "crystals"},
-            {data_.hangar, "hangar"},
             {data_.fire_laser, "fire_laser"},
             {data_.retaliate, "retaliate"}}}) {
     ship_detail::require_non_negative(value, name);
@@ -279,8 +276,8 @@ double raw_cost(const Ship& s) {
   factor += scale_cost(AMMO_COST, s.max_destruct());
   const double max_speed = s.max_speed().as_double();
   factor += SPEED_COST * max_speed * std::sqrt(max_speed);
-  factor += scale_cost(HANGAR_COST, s.max_hangar());
-  const double armor = s.armor();
+  factor += scale_cost(HANGAR_COST, s.max_hangar().as_double());
+  const double armor = s.armor().as_double();
   factor += ARMOR_COST * armor * std::sqrt(armor);
   factor +=
       scale_cost(CEW_COST, s.cew().as_double(), s.cew_range().as_double());
@@ -413,8 +410,8 @@ double complexity(const Ship& s) {
   cost.add(s.max_fuel(), tmpl.max_fuel);
   cost.add(s.max_destruct(), tmpl.max_destruct);
   cost.add(s.max_speed().as_double(), tmpl.base_speed.as_double());
-  cost.add(s.max_hangar(), tmpl.max_hangar);
-  cost.add(s.armor(), tmpl.base_armor);
+  cost.add(s.max_hangar().as_double(), tmpl.max_hangar.as_double());
+  cost.add(s.armor().as_double(), tmpl.base_armor.as_double());
 
   const double base_tech = tmpl.base_tech;
   const auto [advantage, disadvantage] = cost.get();
@@ -680,7 +677,7 @@ DamageResult Ship::apply_supernova_damage(int nova_stage,
     };
   }
   const unsigned long denom =
-      (static_cast<unsigned long>(effective_armor()) + 1UL) *
+      (static_cast<unsigned long>(effective_armor().value()) + 1UL) *
       static_cast<unsigned long>(segments);
   const int dmg = static_cast<int>(std::min<unsigned long>(
       100UL, (5UL * static_cast<unsigned long>(nova_stage)) / denom));

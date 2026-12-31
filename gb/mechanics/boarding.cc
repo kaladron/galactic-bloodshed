@@ -497,7 +497,7 @@ constexpr double calculate_boarding_defense_strength(const Ship& ship,
                                                      const Race& attacker) {
   return crew_defense_force(ship, defender) *
          (COMBAT_TECH_SCALE * defender.tech()) *
-         (ship.effective_armor() + COMBAT_FLOOR_EPSILON) *
+         (ship.effective_armor().as_double() + COMBAT_FLOOR_EPSILON) *
          ship.hull_efficiency() *
          morale_factor(std::sub_sat(defender.morale(), attacker.morale()));
 }

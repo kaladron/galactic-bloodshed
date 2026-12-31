@@ -3210,6 +3210,18 @@ void test_subclass_special_data_clamping() {
   test::expect_true(carrier.can_fit_in_hangar(10));
   test::expect_false(carrier.can_fit_in_hangar(20));
 
+  // Saturation regression: adding craft_size past hangar_t::max() must not
+  // report a fit when max_hangar is itself at hangar_t::max().
+  auto max_carrier = TestShipBuilder(ShipType::STYPE_CARRIER)
+                         .with_max_hangar(hangar_t::max())
+                         .with_hangar(5000)
+                         .build_in_memory();
+  test::expect_true(max_carrier->can_fit_in_hangar(5000));
+  test::expect_false(max_carrier->can_fit_in_hangar(5001));
+  test::expect_false(max_carrier->can_fit_in_hangar(9000));
+  test::expect_false(
+      max_carrier->can_fit_in_hangar(std::numeric_limits<ship_size_t>::max()));
+
   auto fac_ptr = ShipFactory::create_from_template(
       ShipType::OTYPE_FACTORY, Recipient{player_t{1}, Race::leader_id});
   auto& fac = *fac_ptr->as<FactoryShip>();
@@ -3798,6 +3810,22 @@ void test_ship_order_hangar_and_aim_lockdown() {
   test::expect_eq(carrier->hangar(), hangar_t{8});
   carrier->adjust_hangar(-3);
   test::expect_eq(carrier->hangar(), hangar_t{5});
+  carrier->adjust_hangar(std::numeric_limits<ship_size_t>::min());
+  test::expect_eq(carrier->hangar(), hangar_t{0});
+  carrier->adjust_hangar(std::numeric_limits<ship_size_t>::max());
+  test::expect_eq(carrier->hangar(), hangar_t{8});
+
+  static_assert(!std::is_convertible_v<hangar_t, armor_t>);
+  test::expect_eq(hangar_t::try_from(-1), std::nullopt);
+  test::expect_eq(hangar_t::try_from(hangar_t::max() + 1), std::nullopt);
+  test::expect_eq(hangar_t::try_from(0), std::optional<hangar_t>{0});
+  test::expect_eq(hangar_t::try_from(hangar_t::max()),
+                  std::optional<hangar_t>{hangar_t::max()});
+  test::expect_eq(hangar_t::clamped(-5), hangar_t{0});
+  test::expect_eq(hangar_t::clamped(hangar_t::max() + 50), hangar_t::max());
+  test::expect_throws<std::out_of_range>([] { (void)hangar_t{-1}; });
+  test::expect_throws<std::out_of_range>(
+      [] { (void)hangar_t{hangar_t::max() + 1}; });
 
   // 3. can_aim() delegates cleanly to
   // ShipTypeTraits<SpaceMirrorShip>::matches()
@@ -4568,8 +4596,20 @@ void test_ship_tech_complexity_and_armor_lockdown() {
   test::expect_true(cruiser->set_tech(0.0));
   expect_near(cruiser->tech(), 0.0);
 
-  cruiser->set_armor(-5);
+  static_assert(!std::is_convertible_v<armor_t, hangar_t>);
+  test::expect_eq(armor_t::try_from(-1), std::nullopt);
+  test::expect_eq(armor_t::try_from(armor_t::max() + 1), std::nullopt);
+  test::expect_eq(armor_t::try_from(0), std::optional<armor_t>{0});
+  test::expect_eq(armor_t::try_from(armor_t::max()),
+                  std::optional<armor_t>{armor_t::max()});
+  test::expect_throws<std::out_of_range>([] { (void)armor_t{-1}; });
+  test::expect_throws<std::out_of_range>(
+      [] { (void)armor_t{armor_t::max() + 1}; });
+
+  cruiser->set_armor(armor_t::clamped(-5));
   test::expect_eq(cruiser->armor(), 0);
+  cruiser->set_armor(armor_t::clamped(armor_t::max() + 50));
+  test::expect_eq(cruiser->armor(), armor_t::max());
   cruiser->set_armor(15);
   test::expect_eq(cruiser->armor(), 15);
 }
@@ -4658,18 +4698,18 @@ void test_factory_blueprint_and_replication_lockdown() {
 
   fac.set_blueprint_build_cost(-25);
   test::expect_eq(fac.blueprint().build_cost, 0);
-  fac.set_blueprint_max_hangar(-8);
+  fac.set_blueprint_max_hangar(hangar_t::clamped(-8));
   test::expect_eq(fac.blueprint().max_hangar, 0);
 
   FactoryBlueprint dirty_bp{
       .build_type = ShipType::STYPE_CRUISER,
-      .armor = -4,
+      .armor = armor_t::clamped(-4),
       .max_crew = -10,
       .max_resource = -20,
       .max_destruct = -30,
       .max_fuel = -5.0,
       .max_speed = speed_t{4},
-      .max_hangar = -3,
+      .max_hangar = hangar_t::clamped(-3),
       .cew = CewStrength::clamped(-2),
       .cew_range = CewRange::clamped(-9),
       .build_cost = -100,
@@ -4728,6 +4768,21 @@ void test_factory_blueprint_and_replication_lockdown() {
   unguided_bers->initialize_replicated_from(
       parent, PlanetId{starnum_t{2}, planetnum_t{3}}, std::nullopt);
   test::expect_eq(unguided_bers->name(), "0");
+
+  // Replicated autonomous armor bonuses saturate at armor_t::max().
+  parent.set_armor(armor_t{95});
+  auto capped_bers_ptr = ShipFactory::create_from_template(
+      ShipType::OTYPE_BERS, Recipient{player_t{1}, Race::leader_id});
+  capped_bers_ptr->as<BerserkerShip>()->initialize_replicated_from(
+      parent, PlanetId{starnum_t{2}, planetnum_t{3}}, std::nullopt);
+  test::expect_eq(capped_bers_ptr->armor(), armor_t::max());
+
+  parent.set_armor(armor_t::max());
+  auto capped_vn_ptr = ShipFactory::create_from_template(
+      ShipType::OTYPE_VN, Recipient{player_t{1}, Race::leader_id});
+  capped_vn_ptr->as<VonNeumannShip>()->initialize_replicated_from(
+      parent, PlanetId{starnum_t{2}, planetnum_t{3}});
+  test::expect_eq(capped_vn_ptr->armor(), armor_t::max());
   test::expect_eq(unguided_bers->target(), std::nullopt);
 }
 
@@ -4779,7 +4834,7 @@ void test_shuttle_and_nvi_invariants() {
   });
   test::expect_throws<std::invalid_argument>([]() {
     (void)ShipPersistence::from_struct(ship_struct{
-        .owner = player_t{1}, .armor = -1, .type = ShipType::STYPE_CRUISER});
+        .owner = player_t{1}, .size = -1, .type = ShipType::STYPE_CRUISER});
   });
 
   // Subclass SpecialData variant mismatches fail NVI validate_invariants()
@@ -4863,7 +4918,7 @@ void test_shuttle_and_nvi_invariants() {
            {.special = TriggerData{.radius = -1}, .type = ShipType::STYPE_MINE},
            {.special = TransportData{.target_ship = shipnum_t{0}},
             .type = ShipType::OTYPE_TRANSDEV},
-           {.special = FactoryBlueprint{.armor = -1},
+           {.special = FactoryBlueprint{.max_crew = -1},
             .type = ShipType::OTYPE_FACTORY},
            {.special = FactoryBlueprint{.max_fuel = -1.0},
             .type = ShipType::OTYPE_FACTORY},

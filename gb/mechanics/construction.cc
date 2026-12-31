@@ -526,10 +526,11 @@ std::expected<ScrapShipResult, ScrapError> scrap_single_ship(EntityManager& em,
 namespace {
 
 constexpr double MAX_FACTORY_SHIP_COST = 65535.0;
-constexpr armor_t MAX_FACTORY_ARMOR = 100;
+constexpr armor_t MAX_FACTORY_ARMOR = armor_t::max();
 constexpr int MAX_FACTORY_CAPACITY = 10000;
 constexpr CewStrength MAX_FACTORY_CEW_STRENGTH = CewStrength::max();
 constexpr CewRange MAX_FACTORY_CEW_RANGE = CewRange::max();
+static_assert(hangar_t::max() == MAX_FACTORY_CAPACITY);
 static_assert(CewStrength::max() == MAX_FACTORY_CAPACITY);
 static_assert(CewRange::max() == MAX_FACTORY_CAPACITY);
 constexpr gun_count_t MAX_FACTORY_GUNS = MAX_FACTORY_CAPACITY;
@@ -576,7 +577,7 @@ modify_scalar(FactoryBlueprint& bp, const ShipTemplate& btmpl,
               const ScalarAttributeChange& change) {
   switch (change.attr) {
     case ShipScalarAttr::Armor:
-      bp.armor = std::min<armor_t>(change.value, MAX_FACTORY_ARMOR);
+      bp.armor = armor_t::clamped(change.value);
       return {};
     case ShipScalarAttr::Crew:
       if (!btmpl.max_crew) break;
@@ -588,8 +589,8 @@ modify_scalar(FactoryBlueprint& bp, const ShipTemplate& btmpl,
           std::min<resource_t>(change.value, MAX_FACTORY_CAPACITY);
       return {};
     case ShipScalarAttr::Hangar:
-      if (!btmpl.max_hangar) break;
-      bp.max_hangar = std::min<hangar_t>(change.value, MAX_FACTORY_CAPACITY);
+      if (btmpl.max_hangar == 0) break;
+      bp.max_hangar = hangar_t::clamped(change.value);
       return {};
     case ShipScalarAttr::Fuel:
       if (btmpl.max_fuel <= 0.0) break;
@@ -961,9 +962,9 @@ upgrade_scalar(Ship& ship, const Ship& dirship, const ShipTemplate& btmpl,
                const ScalarAttributeChange& change) {
   switch (change.attr) {
     case ShipScalarAttr::Armor:
-      return apply_checked_upgrade<armor_t>(
-          dirship.armor(), change.value, MAX_FACTORY_ARMOR,
-          [&](armor_t target) { ship.set_armor(target); });
+      return apply_checked_upgrade<int>(
+          dirship.armor().value(), change.value, MAX_FACTORY_ARMOR.value(),
+          [&](int target) { ship.set_armor(armor_t{target}); });
     case ShipScalarAttr::Crew:
       if (!btmpl.max_crew) break;
       return apply_checked_upgrade<population_t>(
@@ -975,10 +976,12 @@ upgrade_scalar(Ship& ship, const Ship& dirship, const ShipTemplate& btmpl,
           dirship.max_resource(), change.value, MAX_FACTORY_CAPACITY,
           [&](resource_t target) { ship.set_max_resource(target); });
     case ShipScalarAttr::Hangar:
-      if (!btmpl.max_hangar) break;
-      return apply_checked_upgrade<hangar_t>(
-          dirship.max_hangar(), change.value, MAX_FACTORY_CAPACITY,
-          [&](hangar_t target) { ship.admin_override_max_hangar(target); });
+      if (btmpl.max_hangar == 0) break;
+      return apply_checked_upgrade<int>(
+          dirship.max_hangar().value(), change.value, MAX_FACTORY_CAPACITY,
+          [&](int target) {
+            ship.admin_override_max_hangar(hangar_t{target});
+          });
     case ShipScalarAttr::Fuel:
       if (btmpl.max_fuel <= 0.0) break;
       return apply_checked_upgrade<fuel_t>(
@@ -1033,9 +1036,10 @@ check_carrier_hangar_capacity(EntityManager& entity_manager,
   return entity_manager.with_ship(
       berthed->carrier,
       [&](const Ship& carrier) -> std::expected<void, UpgradeError> {
-        const long available_space = static_cast<long>(carrier.max_hangar()) -
-                                     (static_cast<long>(carrier.hangar()) -
-                                      static_cast<long>(dirship.size()));
+        const long available_space =
+            static_cast<long>(carrier.max_hangar().value()) -
+            (static_cast<long>(carrier.hangar().value()) -
+             static_cast<long>(dirship.size()));
         const long needed_size = static_cast<long>(candidate.calculate_size());
         if (available_space < needed_size) {
           return std::unexpected(UpgradeError{

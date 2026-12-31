@@ -78,7 +78,9 @@ export struct ShipShotResult {
   radiation_t total_radiation{0};
   std::optional<armor_t> armor_reduced_to{std::nullopt};
   hit_count_t penetrations{0};
-  armor_t effective_armor{0};
+  /// Combined effective armor plus terrain defense after salvo saturation; may
+  /// exceed `armor_t::max()` on defended surface sectors.
+  std::int32_t effective_armor{0};
   armor_t defense{0};
   double penetration_probability{0.0};
   CriticalHitResult critical{};

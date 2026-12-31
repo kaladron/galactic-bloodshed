@@ -337,13 +337,18 @@ void test_hit_odds_sizing() {
   test::expect_ge(odds_huge, odds_std);
   test::expect_gt(factor_huge, factor_std);
 
-  // Negative target defense clamps raw > 100% odds to 100% without invariant
-  // warnings or float-to-int overflow
+  // Negative target defense is rejected by armor_t; clamped/minimum and
+  // saturating defense values stay in [0, 100]% without invariant warnings.
+  test::expect_throws<std::out_of_range>([]() {
+    (void)hit_odds(0.0, 100.0, 0, false, false, 0, 0, 100, guntype_t::LIGHT,
+                   -20);
+  });
   std::ostringstream odds_logs;
   {
     GB::log::ScopedSink sink{odds_logs};
     auto [odds_neg, factor_neg] =
-        hit_odds(0.0, 100.0, 0, false, false, 0, 0, 100, guntype_t::LIGHT, -20);
+        hit_odds(0.0, 100.0, 0, false, false, 0, 0, 100, guntype_t::LIGHT,
+                 armor_t::clamped(-20));
     test::expect_eq(odds_neg, 100);
     test::expect_gt(factor_neg, 0);
 
@@ -351,6 +356,11 @@ void test_hit_odds_sizing() {
         hit_odds(0.0, 100.0, 0, false, false, 0, 0, 100, guntype_t::LIGHT,
                  std::numeric_limits<armor_t>::min());
     test::expect_eq(odds_min_def, 100);
+
+    auto [odds_max_def, _] =
+        hit_odds(0.0, 100.0, 0, false, false, 0, 0, 100, guntype_t::LIGHT,
+                 std::numeric_limits<armor_t>::max());
+    test::expect_eq(odds_max_def, 0);
   }
   test::expect_eq(odds_logs.str(), "");
 
@@ -798,6 +808,44 @@ void test_critical_hit_systems_and_mine_guards() {
   test::expect_true(fac_h->as<FactoryShip>()->blueprint().has_hyperdrive);
   test::expect_eq(fac_h->as<FactoryShip>()->blueprint().build_cost,
                   saved_bp.build_cost);
+
+  // Max armor (100) landed on a plated sector (defense = 8) must keep combined
+  // effective_armor at 108 instead of throwing or clamping to armor_t::max(),
+  // and heavy salvos whose saturation exceeds armor_t::max() must saturate to
+  // 0 without throwing.
+  ctx.em.mutate_sectormap(starnum_t{1}, planetnum_t{1}, [](SectorMap& smap) {
+    smap.get(Coordinates{0, 0}).set_condition(SectorType::SEC_PLATED);
+  });
+  auto plated_target_h = TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
+                             .owned_by(races.newcomer, 1)
+                             .landed_on(1, 1, {0, 0})
+                             .with_armor(armor_t::max())
+                             .with_damage(0)
+                             .with_on(true)
+                             .build_handle();
+  auto zero_hit_attacker_h =
+      TestShipBuilder(ctx.em, ShipType::STYPE_DESTROYER)
+          .owned_by(races.empire, 1)
+          .in_star_orbit(1)
+          .with_size(100)
+          .with_tech(500.0)
+          .with_damage(100)
+          .with_guns(guntype_t::HEAVY, 50, ActiveBattery::PRIMARY)
+          .with_on(true)
+          .build_handle();
+  zero_hit_attacker_h->set_coordinates(plated_target_h->coordinates());
+  const auto plated_shot = test::require_value(shoot_ship_to_ship(
+      ctx.em, *zero_hit_attacker_h, *plated_target_h, 1, 0, false));
+  test::expect_eq(plated_shot.hits, 0);
+  test::expect_eq(plated_shot.defense, armor_t{8});
+  test::expect_eq(plated_shot.effective_armor, armor_t::max() + 8);
+
+  plated_target_h->enter_star_orbit(1);
+  plated_target_h->set_coordinates(attacker.coordinates());
+  const auto heavy_salvo = test::require_value(
+      shoot_ship_to_ship(ctx.em, attacker, *plated_target_h, 1000, 0, false));
+  test::expect_eq(heavy_salvo.hits, 1000);
+  test::expect_eq(heavy_salvo.effective_armor, 0);
 
   std::println(std::cout,
                "  ✓ critical hit subsystem destruction and mine guards passed");

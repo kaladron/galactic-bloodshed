@@ -72,8 +72,8 @@ void test_upgrade_command() {
 
     const auto* ship_before = ctx.em.peek_ship(ship_id);
     test::expect_ne(ship_before, nullptr);
-    int initial_armor = ship_before->armor();
-    int target_armor = initial_armor + 2;
+    const armor_t initial_armor = ship_before->armor();
+    const armor_t target_armor = initial_armor + 2;
     const resource_t initial_resource = ship_before->resource();
     const auto* star_before = ctx.em.peek_star(1);
     test::expect_eq(star_before->AP(races.empire), 10);

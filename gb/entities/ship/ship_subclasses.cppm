@@ -125,9 +125,9 @@ protected:
   /// \brief Shared replication setup for spawned Von Neumann / Berserker
   /// offspring: identity, coordinates, combat stats, fuel share, and landing.
   void deploy_replicated_hull(std::string_view name,
-                              const AutonomousShip& parent, armor_t armor_bonus,
-                              double tech_bonus, double fuel_multiplier,
-                              PlanetId planet);
+                              const AutonomousShip& parent,
+                              std::int32_t armor_bonus, double tech_bonus,
+                              double fuel_multiplier, PlanetId planet);
 };
 
 export class VonNeumannShip : public AutonomousShip {
@@ -566,9 +566,9 @@ public:
   void set_blueprint_build_cost(resource_t cost) noexcept {
     blueprint_mut().build_cost = std::max<resource_t>(0, cost);
   }
-  /// \brief Sets blueprint hangar bay capacity (clamped `>= 0`).
+  /// \brief Sets blueprint hangar bay capacity.
   void set_blueprint_max_hangar(hangar_t max_h) noexcept {
-    blueprint_mut().max_hangar = std::max<hangar_t>(0, max_h);
+    blueprint_mut().max_hangar = max_h;
   }
   [[nodiscard]] bool has_design() const noexcept {
     return blueprint().is_configured();

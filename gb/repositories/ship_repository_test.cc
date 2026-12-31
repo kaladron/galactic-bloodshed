@@ -42,7 +42,7 @@ int main() {
   test_data.fuel = 5000.0;
   test_data.crew_mass = 350.0;
   test_data.carried_mass = 50.0;
-  test_data.armor = 250;
+  test_data.armor = 80;
   test_data.size = 1000;
   test_data.max_crew = 500;
   test_data.max_resource = 2000;
@@ -1021,31 +1021,42 @@ int main() {
           [&]() { (void)repo.find_ship(51); });
       test::expect_true(store.store("tbl_ship", 51, *valid_json));
 
-      // CewStrength, CewRange, and charge_t round-trip at bounds and fail fast
-      // when out-of-range in stored JSON.
+      // CewStrength, CewRange, charge_t, armor_t, and hangar_t round-trip at
+      // bounds and fail fast when out-of-range in stored JSON.
       {
-        auto cew_ship = repo.find_ship(51);
-        test::expect_ne(cew_ship, nullptr);
-        cew_ship->set_cew_strength(CewStrength::max());
-        cew_ship->set_cew_range(CewRange{1500});
-        cew_ship->install_hyperdrive();
-        cew_ship->charge_hyperdrive();
-        test::expect_true(repo.save(*cew_ship));
+        auto bounded_ship = repo.find_ship(51);
+        test::expect_ne(bounded_ship, nullptr);
+        bounded_ship->set_cew_strength(CewStrength::max());
+        bounded_ship->set_cew_range(CewRange{1500});
+        bounded_ship->install_hyperdrive();
+        bounded_ship->charge_hyperdrive();
+        bounded_ship->set_armor(armor_t::max());
+        bounded_ship->admin_override_max_hangar(hangar_t::max());
+        bounded_ship->admin_override_hangar(hangar_t{4200});
+        test::expect_true(repo.save(*bounded_ship));
         const auto reloaded = repo.find_ship(51);
         test::expect_ne(reloaded, nullptr);
         test::expect_eq(reloaded->cew(), CewStrength::max());
         test::expect_eq(reloaded->cew_range(), CewRange{1500});
         test::expect_eq(reloaded->hyper_drive().charge,
                         HYPER_DRIVE_READY_CHARGE);
+        test::expect_eq(reloaded->armor(), armor_t::max());
+        test::expect_eq(reloaded->max_hangar(), hangar_t::max());
+        test::expect_eq(reloaded->hangar(), hangar_t{4200});
 
-        const std::string cew_json =
+        const std::string bounded_json =
             test::require_value(store.retrieve("tbl_ship", 51));
         for (const auto& [needle, bad] :
-             std::array<std::pair<std::string_view, std::string_view>, 3>{
+             std::array<std::pair<std::string_view, std::string_view>, 8>{
                  {{R"("cew":10000)", R"("cew":10001)"},
                   {R"("cew_range":1500)", R"("cew_range":-1)"},
-                  {R"("charge":1)", R"("charge":2)"}}}) {
-          std::string mutated = cew_json;
+                  {R"("charge":1)", R"("charge":2)"},
+                  {R"("armor":100)", R"("armor":101)"},
+                  {R"("armor":100)", R"("armor":-1)"},
+                  {R"("hangar":4200)", R"("hangar":10001)"},
+                  {R"("hangar":4200)", R"("hangar":-1)"},
+                  {R"("max_hangar":10000)", R"("max_hangar":10001)"}}}) {
+          std::string mutated = bounded_json;
           const auto pos = mutated.find(needle);
           test::expect_ne(pos, std::string::npos);
           mutated.replace(pos, needle.size(), bad);

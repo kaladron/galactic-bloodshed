@@ -675,7 +675,8 @@ activate_factory_on_habitat(EntityManager& em, FactoryShip& factory,
         const ship_size_t new_size = factory.online_habitat_size();
         const int hangar_needed =
             new_size -
-            ((habitat.max_hangar() - habitat.hangar()) + factory.size());
+            ((habitat.max_hangar().value() - habitat.hangar().value()) +
+             factory.size());
         if (hangar_needed > 0) {
           return std::unexpected(OrderError{
               .reason = OrderErrorReason::InsufficientHabitatHangarForFactory,

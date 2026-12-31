@@ -12,8 +12,8 @@ flowchart TD
     Land --> Raid["3. Colony Stockpile Raids\nSiphon up to 100 Resources from Local Colonies"]
     Raid --> Rep{"4. Self-Replication Cycle\nStored Minerals >= 100?"}
     Rep -->|Yes| Hostile{"Total Galactic Hostility > 100\nand 50% Coin Flip?"}
-    Hostile -->|No| SpawnVN["Construct Replicated VN Probe ('v')\n(+20 Tech, +1 Armor, 50% Parent Fuel)"]
-    Hostile -->|Yes| SpawnBers["Construct Berserker Dreadnought ('V')\n(+100 Tech, +11 Armor, 500 Destruct, Hyperdrive)"]
+    Hostile -->|No| SpawnVN["Construct Replicated VN Probe ('v')\n(+20 Tech, +1 Armor up to 100, 50% Parent Fuel)"]
+    Hostile -->|Yes| SpawnBers["Construct Berserker Dreadnought ('V')\n(+100 Tech, +11 Armor up to 100, 500 Destruct, Hyperdrive)"]
     SpawnVN --> SysOwn["Unowned (Autonomous, [auto])\nPreserves Original Progenitor Lineage"]
     SpawnBers --> SysOwn
     SysOwn --> BusyFlip["Parent Flips 50% Busy Coin\n(Continue Mining or Prepare for Launch)"]
@@ -55,8 +55,8 @@ Each autonomous machine carries an internal cybernetic mind tracking its lineage
 - **Progenitor**: The ancestral empire that constructed the generation-1 seed machine.
 - **Generational Counter**: Starts at $`g = 1`$ for newly built probes. Every replicated Von Neumann probe or newly mobilized Berserker increments the generation counter ($`g_{\text{child}} = g_{\text{parent}} + 1`$).
 - **Iterative Hardware Upgrades**:
-  - **Replicated Von Neumann Probe**: $`\text{Tech}_{\text{child}} = \text{Tech}_{\text{parent}} + 20.0`$ and $`\text{Armor}_{\text{child}} = \text{Armor}_{\text{parent}} + 1`$.
-  - **Replicated Berserker Warship**: $`\text{Tech}_{\text{child}} = \text{Tech}_{\text{parent}} + 100.0`$ and $`\text{Armor}_{\text{child}} = \text{Armor}_{\text{parent}} + 11`$.
+  - **Replicated Von Neumann Probe**: $`\text{Tech}_{\text{child}} = \text{Tech}_{\text{parent}} + 20.0`$ and $`\text{Armor}_{\text{child}} = \min(100, \text{Armor}_{\text{parent}} + 1)`$.
+  - **Replicated Berserker Warship**: $`\text{Tech}_{\text{child}} = \text{Tech}_{\text{parent}} + 100.0`$ and $`\text{Armor}_{\text{child}} = \min(100, \text{Armor}_{\text{parent}} + 11)`$.
 - **Hull Designations**: Replicated Von Neumann probes assign themselves random binary hull names between $3$ and $10$ bits in length (e.g. `"1010011"`, `"01101"`), while replicated Berserkers name themselves with the lowercase hexadecimal empire ID of their primary target (or `"0"` if untargeted).
 
 ---
@@ -140,7 +140,7 @@ When $\text{Total Galactic Hostility} > 100$, all landed Von Neumann probes ente
 | Subsystem / Metric | Specification | Tactical Capabilities |
 | :--- | :--- | :--- |
 | **Hull & Guns** | $40$ Heavy Primary Guns | High-caliber spinal battery with automated defensive retaliation enabled. |
-| **Armor Plating** | $`\text{Armor}_{\text{parent}} + 11`$ (Base $15$) | Capital-grade armor plating resistant to conventional fleet fire. |
+| **Armor Plating** | $`\min(100, \text{Armor}_{\text{parent}} + 11)`$ (Base $15$) | Capital-grade armor plating resistant to conventional fleet fire. |
 | **Technology Level** | $`\text{Tech}_{\text{parent}} + 100.0`$ | Massive technological leap over parent probe. |
 | **Destructive Munitions** | $500$ Destruct Ammo | Fully loaded munitions magazine for orbital bombardment and naval combat. |
 | **Propulsion & Hyperdrive** | Speed $6$, Crystal-Mounted Hyperdrive | Pre-charged hyperdrive ready for immediate interstellar jump. |

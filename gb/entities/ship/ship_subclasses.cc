@@ -278,12 +278,10 @@ void FactoryShip::validate_subclass_invariants() const {
     ship_detail::require_finite_non_negative(value, name);
   }
   for (const auto& [value, name] :
-       std::array<std::pair<std::int64_t, std::string_view>, 6>{
-           {{bp.armor, "blueprint.armor"},
-            {bp.max_crew, "blueprint.max_crew"},
+       std::array<std::pair<std::int64_t, std::string_view>, 4>{
+           {{bp.max_crew, "blueprint.max_crew"},
             {bp.max_resource, "blueprint.max_resource"},
             {bp.max_destruct, "blueprint.max_destruct"},
-            {bp.max_hangar, "blueprint.max_hangar"},
             {bp.build_cost, "blueprint.build_cost"}}}) {
     ship_detail::require_non_negative(value, name);
   }
@@ -326,12 +324,10 @@ void FactoryShip::configure_blueprint(ShipType build_type, const Race* race,
 
 void FactoryShip::restore_blueprint(FactoryBlueprint bp) {
   validate_ship_type(bp.build_type, "Ship blueprint.build_type");
-  bp.armor = std::max<armor_t>(0, bp.armor);
   bp.max_crew = std::max<population_t>(0, bp.max_crew);
   bp.max_resource = std::max<resource_t>(0, bp.max_resource);
   bp.max_destruct = std::max<resource_t>(0, bp.max_destruct);
   bp.max_fuel = ship_detail::sanitize_non_negative_double(bp.max_fuel);
-  bp.max_hangar = std::max<hangar_t>(0, bp.max_hangar);
   bp.build_cost = std::max<resource_t>(0, bp.build_cost);
   bp.base_mass = ship_detail::sanitize_non_negative_double(bp.base_mass);
   bp.complexity = ship_detail::sanitize_non_negative_double(bp.complexity);
@@ -340,7 +336,7 @@ void FactoryShip::restore_blueprint(FactoryBlueprint bp) {
 
 void AutonomousShip::deploy_replicated_hull(std::string_view offspring_name,
                                             const AutonomousShip& parent,
-                                            armor_t armor_bonus,
+                                            std::int32_t armor_bonus,
                                             double tech_bonus,
                                             double fuel_multiplier,
                                             PlanetId planet) {

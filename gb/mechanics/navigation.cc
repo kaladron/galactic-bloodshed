@@ -14,10 +14,10 @@ armor_t getdefense(EntityManager& em, const Ship& ship) {
   if (const auto* landed = std::get_if<Landed>(&ship.location())) {
     const auto* smap = em.peek_sectormap(landed->planet);
     const auto& sect = smap->get(landed->sector);
-    return LANDING_DEFENSE_MULTIPLIER * sect.defense_bonus();
+    return armor_t{LANDING_DEFENSE_MULTIPLIER * sect.defense_bonus()};
   }
   // No defense
-  return 0;
+  return armor_t{};
 }
 
 namespace {
@@ -1104,7 +1104,7 @@ unload_onto_alien_sector(EntityManager& em, Planet& planet, SectorMap& smap,
           .attacker_type = what,
           .defender_civ = initial_defender_civ,
           .defender_mil = initial_defender_mil,
-          .attacker_defense_bonus = ship.armor(),
+          .attacker_defense_bonus = ship.armor().value(),
           .defender_defense_bonus = sect.defense_bonus(),
           .attacker_compatibility = ship.hull_efficiency(),
           .defender_compatibility = alien.sector_compatibility(sect),

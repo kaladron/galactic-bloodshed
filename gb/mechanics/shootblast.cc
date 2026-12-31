@@ -277,13 +277,11 @@ static std::pair<radiation_t, radiation_t> do_radiation(Ship& ship, double tech,
                                                         hit_count_t hits) {
   const double fac = p_factor(tech, ship.tech());
 
-  const armor_t armor_reduction = hits / HITS_PER_ARMOR_PENETRATION;
-  const armor_t arm = ship.effective_armor() > armor_reduction
-                          ? ship.effective_armor() - armor_reduction
-                          : 0;
+  const hit_count_t armor_reduction = hits / HITS_PER_ARMOR_PENETRATION;
+  const armor_t arm = ship.effective_armor() - armor_reduction;
   const auto body = std::max<ship_size_t>(1, ship.shipbody());
 
-  const double r = std::pow(fac, static_cast<double>(arm));
+  const double r = std::pow(fac, arm.as_double());
   const hit_count_t penetrate = binomial_rand(hits, r);
 
   const radiation_t dosage =
@@ -306,20 +304,24 @@ do_damage(EntityManager& em, ShipShotAttackerKind attacker_kind,
           ShipShotWeaponKind weapon, hit_odds_t hit_probability) {
   std::optional<armor_t> armor_reduced_to = std::nullopt;
   /* ship may lose some armor */
-  if (ship.armor() && success(hits * gun_caliber(caliber))) {
+  if (ship.armor() > 0 && success(hits * gun_caliber(caliber))) {
     ship.set_armor(ship.armor() - 1);
     armor_reduced_to = ship.armor();
   }
 
   const double fac = p_factor(tech, ship.tech());
-  const armor_t total_defense = ship.effective_armor() + defense;
-  const armor_t saturation = hits / HITS_PER_ARMOR_PENETRATION;
-  const armor_t arm =
-      total_defense > saturation ? total_defense - saturation : 0;
+  // Keep combined armor + terrain defense and salvo saturation in plain int so
+  // max-armor ships on defended sectors (up to 108) are not clamped to 100 and
+  // large salvos do not overflow armor_t.
+  const std::int32_t total_defense =
+      ship.effective_armor().value() + defense.value();
+  const hit_count_t saturation = hits / HITS_PER_ARMOR_PENETRATION;
+  const std::int32_t arm =
+      std::max<std::int32_t>(0, total_defense - saturation);
   const auto body_size = std::max<ship_size_t>(1, ship.shipbody());
   const double body = std::sqrt(0.1 * static_cast<double>(body_size));
 
-  const double r = std::pow(fac, static_cast<double>(arm));
+  const double r = std::pow(fac, arm);
   const hit_count_t penetrate = binomial_rand(hits, r);
 
   damage_t damage = Percentage::clamped(
@@ -477,7 +479,7 @@ hit_odds(double range, double tech, damage_t fdam, bool fev, bool tev,
         (static_cast<double>(factor) * 100.0) /
         (static_cast<double>(factor) + std::max(0.0, range));
     const double mitigated =
-        raw_odds * std::max(0.0, 1.0 - 0.1 * static_cast<double>(defense));
+        raw_odds * std::max(0.0, 1.0 - 0.1 * defense.as_double());
     odds = Percentage::clamped(
         static_cast<int>(std::clamp(mitigated, 0.0, 100.0)));
   }
@@ -526,8 +528,8 @@ static CriticalHitResult do_critical_hits(hit_count_t penetrate, Ship& ship,
     ship.set_max_speed(uniform_rand(0, ship.max_speed().value() - 1));
     systems.reduced_max_speed = ship.max_speed();
   }
-  if (ship.armor() && success(critdam)) {
-    ship.set_armor(uniform_rand(0, ship.armor() - 1));
+  if (ship.armor() > 0 && success(critdam)) {
+    ship.set_armor(uniform_rand(0, ship.armor().value() - 1));
     systems.reduced_armor = ship.armor();
   }
   return {

@@ -650,51 +650,49 @@ order_intensity(const IntensityOrder& order, Ship& ship) {
 std::expected<resource_t, OrderError>
 activate_factory_on_habitat(EntityManager& em, FactoryShip& factory,
                             const shipnum_t carrier_no) {
-  std::expected<resource_t, OrderError> result{0};
-  em.mutate_ship(carrier_no, [&](Ship& habitat) {
-    if (habitat.type() != ShipType::STYPE_HABITAT) {
-      result = std::unexpected(OrderError{
-          .reason = OrderErrorReason::FactoryBeingTransported,
+  return em.mutate_ship(
+      carrier_no, [&](Ship& habitat) -> std::expected<resource_t, OrderError> {
+        if (habitat.type() != ShipType::STYPE_HABITAT) {
+          return std::unexpected(OrderError{
+              .reason = OrderErrorReason::FactoryBeingTransported,
+          });
+        }
+        if (!ship_template(factory.blueprint().build_type).has_engines()) {
+          return std::unexpected(OrderError{
+              .reason = OrderErrorReason::GroundUnitInHabitatFactory,
+          });
+        }
+        const resource_t oncost =
+            HAB_FACT_ON_COST * factory.blueprint().build_cost;
+        if (habitat.resource() < oncost) {
+          return std::unexpected(OrderError{
+              .reason =
+                  OrderErrorReason::InsufficientHabitatResourcesForFactory,
+              .required_resources = oncost,
+              .habitat_ship = carrier_no,
+          });
+        }
+        const ship_size_t new_size = factory.online_habitat_size();
+        const int hangar_needed =
+            new_size -
+            ((habitat.max_hangar() - habitat.hangar()) + factory.size());
+        if (hangar_needed > 0) {
+          return std::unexpected(OrderError{
+              .reason = OrderErrorReason::InsufficientHabitatHangarForFactory,
+              .habitat_ship = carrier_no,
+              .hangar_needed = hangar_needed,
+          });
+        }
+        const double old_hab_mass = habitat.mass();
+        const double old_fact_mass = factory.mass();
+        habitat.consume_resource(oncost);
+        habitat.adjust_hangar(-factory.size());
+        factory.set_size(new_size);
+        habitat.adjust_hangar(factory.size());
+        habitat.adjust_carried_mass(factory.mass() - old_fact_mass);
+        em.propagate_carried_mass_delta(habitat, habitat.mass() - old_hab_mass);
+        return oncost;
       });
-      return;
-    }
-    if (!ship_template(factory.blueprint().build_type).has_engines()) {
-      result = std::unexpected(OrderError{
-          .reason = OrderErrorReason::GroundUnitInHabitatFactory,
-      });
-      return;
-    }
-    const resource_t oncost = HAB_FACT_ON_COST * factory.blueprint().build_cost;
-    if (habitat.resource() < oncost) {
-      result = std::unexpected(OrderError{
-          .reason = OrderErrorReason::InsufficientHabitatResourcesForFactory,
-          .required_resources = oncost,
-          .habitat_ship = carrier_no,
-      });
-      return;
-    }
-    const ship_size_t new_size = factory.online_habitat_size();
-    const int hangar_needed =
-        new_size - ((habitat.max_hangar() - habitat.hangar()) + factory.size());
-    if (hangar_needed > 0) {
-      result = std::unexpected(OrderError{
-          .reason = OrderErrorReason::InsufficientHabitatHangarForFactory,
-          .habitat_ship = carrier_no,
-          .hangar_needed = hangar_needed,
-      });
-      return;
-    }
-    const double old_hab_mass = habitat.mass();
-    const double old_fact_mass = factory.mass();
-    habitat.consume_resource(oncost);
-    habitat.adjust_hangar(-factory.size());
-    factory.set_size(new_size);
-    habitat.adjust_hangar(factory.size());
-    habitat.adjust_carried_mass(factory.mass() - old_fact_mass);
-    result = oncost;
-    em.propagate_carried_mass_delta(habitat, habitat.mass() - old_hab_mass);
-  });
-  return result;
 }
 
 std::expected<resource_t, OrderError>
@@ -705,28 +703,25 @@ activate_factory_on_planet(EntityManager& em, player_t player,
     throw std::logic_error(
         "activate_factory_on_planet requires a planet-located factory");
   }
-  std::expected<resource_t, OrderError> result{0};
-  em.mutate_planet(*planet_id, [&](Planet& planet) {
-    if (planet.is_enslaved_to_foreign(player)) {
-      result = std::unexpected(OrderError{
-          .reason = OrderErrorReason::PlanetEnslaved,
-          .enslaving_player = *planet.slaved_to(),
+  return em.mutate_planet(
+      *planet_id, [&](Planet& planet) -> std::expected<resource_t, OrderError> {
+        if (planet.is_enslaved_to_foreign(player)) {
+          return std::unexpected(OrderError{
+              .reason = OrderErrorReason::PlanetEnslaved,
+              .enslaving_player = *planet.slaved_to(),
+          });
+        }
+        const resource_t oncost =
+            PLAN_FACT_ON_COST * factory.blueprint().build_cost;
+        auto col = planet.find_colony_mut(player);
+        if (!col || !col->try_withdraw(CommodType::RESOURCE, oncost)) {
+          return std::unexpected(OrderError{
+              .reason = OrderErrorReason::InsufficientPlanetResourcesForFactory,
+              .required_resources = oncost,
+          });
+        }
+        return oncost;
       });
-      return;
-    }
-    const resource_t oncost =
-        PLAN_FACT_ON_COST * factory.blueprint().build_cost;
-    auto col = planet.find_colony_mut(player);
-    if (!col || !col->try_withdraw(CommodType::RESOURCE, oncost)) {
-      result = std::unexpected(OrderError{
-          .reason = OrderErrorReason::InsufficientPlanetResourcesForFactory,
-          .required_resources = oncost,
-      });
-      return;
-    }
-    result = oncost;
-  });
-  return result;
 }
 
 std::expected<OrderUpdate, OrderError> order_on(EntityManager& em,

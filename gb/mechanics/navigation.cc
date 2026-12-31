@@ -971,55 +971,59 @@ CargoTransferLimits compute_planet_transfer_limits(EntityManager& em,
                                                    player_t player,
                                                    ShipCargoType cargo,
                                                    PlanetId planet) {
-  CargoTransferLimits lim{};
   switch (cargo) {
     case ShipCargoType::Crystal:
-      em.with_planet(planet, [&](const Planet& p) {
-        lim.uplim = std::min(p.colony(player).commodity(CommodType::CRYSTAL),
-                             s.available_crystals_capacity());
-        lim.lolim = -s.crystals();
+      return em.with_planet(planet, [&](const Planet& p) {
+        return CargoTransferLimits{
+            .lolim = -s.crystals(),
+            .uplim = std::min(p.colony(player).commodity(CommodType::CRYSTAL),
+                              s.available_crystals_capacity()),
+        };
       });
-      break;
     case ShipCargoType::Crew:
-      em.with_sectormap(planet, [&](const SectorMap& smap) {
+      return em.with_sectormap(planet, [&](const SectorMap& smap) {
         const auto& sect = smap.get(s.land_coords());
-        lim.uplim = std::min(sect.get_popn(), s.available_crew_capacity());
-        lim.lolim = -s.popn();
+        return CargoTransferLimits{
+            .lolim = -s.popn(),
+            .uplim = std::min(sect.get_popn(), s.available_crew_capacity()),
+        };
       });
-      break;
     case ShipCargoType::Troops:
-      em.with_sectormap(planet, [&](const SectorMap& smap) {
+      return em.with_sectormap(planet, [&](const SectorMap& smap) {
         const auto& sect = smap.get(s.land_coords());
-        lim.uplim = std::min(sect.get_troops(), s.available_crew_capacity());
-        lim.lolim = -s.troops();
+        return CargoTransferLimits{
+            .lolim = -s.troops(),
+            .uplim = std::min(sect.get_troops(), s.available_crew_capacity()),
+        };
       });
-      break;
     case ShipCargoType::Destruct:
-      em.with_planet(planet, [&](const Planet& p) {
-        lim.uplim = std::min(p.colony(player).commodity(CommodType::DESTRUCT),
-                             s.available_destruct_capacity());
-        lim.lolim = -s.destruct();
+      return em.with_planet(planet, [&](const Planet& p) {
+        return CargoTransferLimits{
+            .lolim = -s.destruct(),
+            .uplim = std::min(p.colony(player).commodity(CommodType::DESTRUCT),
+                              s.available_destruct_capacity()),
+        };
       });
-      break;
     case ShipCargoType::Fuel:
-      em.with_planet(planet, [&](const Planet& p) {
-        lim.uplim = std::min(p.colony(player).commodity(CommodType::FUEL),
-                             s.available_fuel_capacity());
-        lim.lolim = -s.fuel_units();
+      return em.with_planet(planet, [&](const Planet& p) {
+        return CargoTransferLimits{
+            .lolim = -s.fuel_units(),
+            .uplim = std::min(p.colony(player).commodity(CommodType::FUEL),
+                              s.available_fuel_capacity()),
+        };
       });
-      break;
     case ShipCargoType::Resource:
-      em.with_planet(planet, [&](const Planet& p) {
+      return em.with_planet(planet, [&](const Planet& p) {
         const resource_t avail =
             p.colony(player).commodity(CommodType::RESOURCE);
-        lim.uplim = s.can_strap_cargo_to_hull()
-                        ? avail
-                        : std::min(avail, s.available_resource_capacity());
-        lim.lolim = -s.resource();
+        return CargoTransferLimits{
+            .lolim = -s.resource(),
+            .uplim = s.can_strap_cargo_to_hull()
+                         ? avail
+                         : std::min(avail, s.available_resource_capacity()),
+        };
       });
-      break;
   }
-  return lim;
 }
 
 namespace {
@@ -1174,48 +1178,60 @@ PlanetCargoTransferResult execute_planet_cargo_transfer(
       .sector_coords = s.land_coords(),
   };
 
-  em.mutate_planet_and_sectors(planet, [&](Planet& p, SectorMap& smap) {
-    auto& sect = smap.get(s.land_coords());
-    switch (cargo) {
-      case ShipCargoType::Crew:
-      case ShipCargoType::Troops: {
-        const PopulationType what = (cargo == ShipCargoType::Crew)
-                                        ? PopulationType::CIV
-                                        : PopulationType::MIL;
-        if (sect.get_owner() != 0 && sect.get_owner() != player) {
-          result.assault = unload_onto_alien_sector(em, p, smap, s, sect, what,
-                                                    -amt, player, governor);
-          return;
-        }
-        const bool was_empty = sect.is_empty();
-        const population_t civ_delta =
-            (cargo == ShipCargoType::Crew) ? -amt : 0;
-        const population_t mil_delta =
-            (cargo == ShipCargoType::Troops) ? -amt : 0;
-        p.adjust_sector_population(sect, player, civ_delta, mil_delta);
-        const bool is_now_empty = sect.is_empty();
+  struct PlanetCargoOutcome {
+    PlanetSectorEvent sector_event{PlanetSectorEvent::None};
+    std::optional<AlienSectorAssaultResult> assault{std::nullopt};
+  };
 
-        if (was_empty) {
-          if (!is_now_empty) {
-            result.sector_event = (cargo == ShipCargoType::Crew)
-                                      ? PlanetSectorEvent::Colonized
-                                      : PlanetSectorEvent::Occupied;
+  auto cargo_outcome = em.mutate_planet_and_sectors(
+      planet, [&](Planet& p, SectorMap& smap) -> PlanetCargoOutcome {
+        auto& sect = smap.get(s.land_coords());
+        switch (cargo) {
+          case ShipCargoType::Crew:
+          case ShipCargoType::Troops: {
+            const PopulationType what = (cargo == ShipCargoType::Crew)
+                                            ? PopulationType::CIV
+                                            : PopulationType::MIL;
+            if (sect.get_owner() != 0 && sect.get_owner() != player) {
+              return {
+                  .assault = unload_onto_alien_sector(
+                      em, p, smap, s, sect, what, -amt, player, governor),
+              };
+            }
+            const bool was_empty = sect.is_empty();
+            const population_t civ_delta =
+                (cargo == ShipCargoType::Crew) ? -amt : 0;
+            const population_t mil_delta =
+                (cargo == ShipCargoType::Troops) ? -amt : 0;
+            p.adjust_sector_population(sect, player, civ_delta, mil_delta);
+            const bool is_now_empty = sect.is_empty();
+
+            if (was_empty) {
+              if (!is_now_empty) {
+                return {
+                    .sector_event = (cargo == ShipCargoType::Crew)
+                                        ? PlanetSectorEvent::Colonized
+                                        : PlanetSectorEvent::Occupied,
+                };
+              }
+            } else if (is_now_empty) {
+              return {.sector_event = PlanetSectorEvent::Evacuated};
+            }
+            return {};
           }
-        } else if (is_now_empty) {
-          result.sector_event = PlanetSectorEvent::Evacuated;
+          case ShipCargoType::Destruct:
+          case ShipCargoType::Crystal:
+          case ShipCargoType::Fuel:
+          case ShipCargoType::Resource:
+            if (amt != 0) {
+              p.ensure_colony(player).deposit(ship_cargo_to_commod(cargo),
+                                              -amt);
+            }
+            return {};
         }
-        break;
-      }
-      case ShipCargoType::Destruct:
-      case ShipCargoType::Crystal:
-      case ShipCargoType::Fuel:
-      case ShipCargoType::Resource:
-        if (amt != 0) {
-          p.ensure_colony(player).deposit(ship_cargo_to_commod(cargo), -amt);
-        }
-        break;
-    }
-  });
+      });
+  result.sector_event = cargo_outcome.sector_event;
+  result.assault = std::move(cargo_outcome.assault);
 
   if (result.assault.has_value()) {
     result.resulting_popn = s.popn();
@@ -1391,7 +1407,6 @@ execute_ship_to_ship_cargo_transfer(EntityManager& em, Ship& s,
 
   const resource_t old_destruct = s.destruct();
   const double old_s_mass = s.mass();
-  double s2_delta = 0.0;
   const auto target_opt = s.docked_host_id();
   if (!target_opt) {
     throw std::logic_error(
@@ -1399,17 +1414,17 @@ execute_ship_to_ship_cargo_transfer(EntityManager& em, Ship& s,
         "host");
   }
   const shipnum_t target_no = *target_opt;
-  em.mutate_ship(target_no, [&](Ship& s2) {
+  const double s2_delta = em.mutate_ship(target_no, [&](Ship& s2) {
     const double old_s2_mass = s2.mass();
     if (amt > 0) {
       s2.transfer_cargo_to(s, cargo, amt, race_mass);
     } else {
       s.transfer_cargo_to(s2, cargo, -amt, race_mass);
     }
-    s2_delta = s2.mass() - old_s2_mass;
     result.target_ship_display = std::format("{}", s2);
     result.target = s2.require_commander("execute_ship_to_ship_cargo_transfer");
     result.notify_target_owner = !same_owner(s2, s);
+    return s2.mass() - old_s2_mass;
   });
   em.propagate_carried_mass_delta(s, s.mass() - old_s_mass);
   em.propagate_carried_mass_delta(*em.peek_ship(target_no), s2_delta);
@@ -2017,13 +2032,14 @@ land_on_planet_sector(EntityManager& em, Ship& s, std::string_view target_arg,
         }
 
         if (auto [did_crash, roll] = s.roll_landing_crash(fuel); did_crash) {
-          sector_count_t numdest = 0;
-          em.mutate_sectormap(planet_id, [&](SectorMap& smap) {
-            auto result_opt = shoot_ship_to_planet(
-                em, s, p, round_rand<weapon_power_t>(s.destruct(), 3),
-                target_coords, smap, false, guntype_t::HEAVY);
-            numdest = result_opt ? result_opt->sectors_destroyed : 0;
-          });
+          const sector_count_t numdest =
+              em.mutate_sectormap(planet_id, [&](SectorMap& smap) {
+                auto result_opt = shoot_ship_to_planet(
+                    em, s, p, round_rand<weapon_power_t>(s.destruct(), 3),
+                    target_coords, smap, false, guntype_t::HEAVY);
+                return result_opt ? result_opt->sectors_destroyed
+                                  : sector_count_t{0};
+              });
 
           for (const Race& race : RaceList::readonly(em)) {
             const player_t i = race.player_id();
@@ -2047,24 +2063,32 @@ land_on_planet_sector(EntityManager& em, Ship& s, std::string_view target_arg,
         s.land_on_planet(target_coords);
         em.sync_carrier_descendants(s);
 
-        em.with_sectormap(planet_id, [&](const SectorMap& smap) {
-          const auto& sector = smap.get(target_coords);
-          if (sector.is_wasted()) {
-            res.sector_status = LandSectorStatus::Wasteland;
-            return;
-          }
-          if (sector.get_owner() != 0 && sector.get_owner() != player) {
-            const auto* alien = em.peek_race(sector.get_owner());
-            const auto* caller_race = em.peek_race(player);
-            res.sector_owner_name = alien->name();
-            if (caller_race->is_allied_with(sector.get_owner()) &&
-                alien->is_allied_with(player)) {
-              res.sector_status = LandSectorStatus::AlliedSector;
-            } else {
-              res.sector_status = LandSectorStatus::AlienSector;
-            }
-          }
-        });
+        struct LandSectorInfo {
+          LandSectorStatus status{LandSectorStatus::Normal};
+          std::string owner_name;
+        };
+        auto sector_info = em.with_sectormap(
+            planet_id, [&](const SectorMap& smap) -> LandSectorInfo {
+              const auto& sector = smap.get(target_coords);
+              if (sector.is_wasted()) {
+                return {.status = LandSectorStatus::Wasteland};
+              }
+              if (sector.get_owner() != 0 && sector.get_owner() != player) {
+                const auto* alien = em.peek_race(sector.get_owner());
+                const auto* caller_race = em.peek_race(player);
+                const bool allied =
+                    caller_race->is_allied_with(sector.get_owner()) &&
+                    alien->is_allied_with(player);
+                return {
+                    .status = allied ? LandSectorStatus::AlliedSector
+                                     : LandSectorStatus::AlienSector,
+                    .owner_name = alien->name(),
+                };
+              }
+              return {};
+            });
+        res.sector_status = sector_info.status;
+        res.sector_owner_name = std::move(sector_info.owner_name);
 
         for (const Race& race : RaceList::readonly(em)) {
           const player_t i = race.player_id();

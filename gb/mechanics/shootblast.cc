@@ -631,16 +631,21 @@ detonate_mine_against_ships(Ship& mine, EntityManager& entity_manager) {
   }
 
   for (shipnum_t victim_num : victims) {
-    entity_manager.mutate_ship(victim_num, [&](Ship& s) {
-      const std::optional<Recipient> victim = s.commander();
-      if (auto s2sresult = shoot_ship_to_ship(
-              entity_manager, mine, s, mine.destruct_power(), 0, false)) {
-        victim_reports.push_back(MineShipVictimReport{
-            .victim = victim,
-            .shot = std::move(*s2sresult),
-        });
-      }
-    });
+    if (auto report = entity_manager.mutate_ship(
+            victim_num, [&](Ship& s) -> std::optional<MineShipVictimReport> {
+              const std::optional<Recipient> victim = s.commander();
+              auto s2sresult = shoot_ship_to_ship(
+                  entity_manager, mine, s, mine.destruct_power(), 0, false);
+              if (!s2sresult) {
+                return std::nullopt;
+              }
+              return MineShipVictimReport{
+                  .victim = victim,
+                  .shot = std::move(*s2sresult),
+              };
+            })) {
+      victim_reports.push_back(std::move(*report));
+    }
   }
   return victim_reports;
 }
@@ -654,19 +659,17 @@ detonate_mine_against_planet(Ship& mine, EntityManager& entity_manager) {
   }
 
   /* pick a random sector to nuke */
-  std::optional<BombardResult> result_opt;
-  entity_manager.mutate_planet(*planet_id, [&](Planet& planet) {
-    entity_manager.mutate_sectormap(*planet_id, [&](SectorMap& smap) {
+  return entity_manager.mutate_planet(*planet_id, [&](Planet& planet) {
+    return entity_manager.mutate_sectormap(*planet_id, [&](SectorMap& smap) {
       const auto* landed = std::get_if<Landed>(&mine.location());
       const Coordinates target_coords =
           landed != nullptr ? landed->sector : smap.get_random().coords();
 
-      result_opt = shoot_ship_to_planet(entity_manager, mine, planet,
-                                        mine.destruct_power(), target_coords,
-                                        smap, false, guntype_t::LIGHT);
+      return shoot_ship_to_planet(entity_manager, mine, planet,
+                                  mine.destruct_power(), target_coords, smap,
+                                  false, guntype_t::LIGHT);
     });
   });
-  return result_opt;
 }
 
 std::optional<MineDetonationReport> domine(Ship& ship, bool detonate,

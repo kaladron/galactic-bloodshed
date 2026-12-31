@@ -271,8 +271,8 @@ execute_ship_attack(EntityManager& em, Ship& from, shipnum_t target_id,
   }
 
   const int cew_range_flag = is_cew ? 1 : 0;
-  em.with_ship(target_id, [&](const Ship& to_peek) {
-    result.exchange = ShipCombatExchange{
+  result.exchange = em.with_ship(target_id, [&](const Ship& to_peek) {
+    return ShipCombatExchange{
         .shooter = from.require_commander("execute_ship_attack"),
         .target = to_peek.commander(),
         .star_id = from.orbited_star().value_or(0),
@@ -288,21 +288,19 @@ execute_ship_attack(EntityManager& em, Ship& from, shipnum_t target_id,
     return std::nullopt;
   }
 
-  bool fired = false;
-
-  em.mutate_ship(target_id, [&](Ship& to_ship) {
+  const bool fired = em.mutate_ship(target_id, [&](Ship& to_ship) {
     const auto retal = to_ship.check_retal_strength();
     result.exchange.primary_shot =
         shoot_ship_to_ship(em, from, to_ship, strength, cew_range_flag);
     if (!result.exchange.primary_shot) {
-      return;
+      return false;
     }
-    fired = true;
     const damage_t damage = result.exchange.primary_shot->damage;
     from.consume_weapon_resources(strength, is_cew);
     resolve_target_self_retaliation(em, to_ship, from, retal, damage,
                                     result.exchange);
     resolve_escort_retaliation(em, to_ship, from, damage, result.exchange);
+    return true;
   });
 
   if (!fired) {
@@ -667,39 +665,37 @@ bombard_single_ship(EntityManager& em, Ship& from,
     res.clamped_is_laser = from.is_laser_on();
   }
 
-  std::optional<BombardErrorReason> err;
-  em.mutate_planet(*planet_id, [&](Planet& p) {
-    auto coords = resolve_bombard_coords(em, from, p, coords_arg, player);
-    if (!coords) {
-      err = coords.error();
-      return;
-    }
-    if (strength <= 0) {
-      err = BombardErrorReason::NoAttack;
-      return;
-    }
-    if (check_fire_ap(em, from, player, god)) {
-      err = BombardErrorReason::InsufficientAp;
-      return;
-    }
-    auto [effective_strength, overload] = check_overload(em, from, 0, strength);
-    if (overload) {
-      res.bomber_overload = std::move(overload);
-      deduct_fire_ap(em, from, player, god);
-      return;
-    }
-    em.mutate_sectormap(*planet_id, [&](SectorMap& smap) {
-      res.bombard = shoot_ship_to_planet(em, from, p, effective_strength,
-                                         *coords, smap, false, guntype_t::NONE);
-    });
-    if (!res.bombard) {
-      err = BombardErrorReason::IllegalAttack;
-      return;
-    }
-    deduct_fire_ap(em, from, player, god);
-    from.consume_weapon_resources(effective_strength);
-    resolve_bombard_retaliation(em, from, p, res);
-  });
+  const auto err = em.mutate_planet(
+      *planet_id, [&](Planet& p) -> std::optional<BombardErrorReason> {
+        auto coords = resolve_bombard_coords(em, from, p, coords_arg, player);
+        if (!coords) {
+          return coords.error();
+        }
+        if (strength <= 0) {
+          return BombardErrorReason::NoAttack;
+        }
+        if (check_fire_ap(em, from, player, god)) {
+          return BombardErrorReason::InsufficientAp;
+        }
+        auto [effective_strength, overload] =
+            check_overload(em, from, 0, strength);
+        if (overload) {
+          res.bomber_overload = std::move(overload);
+          deduct_fire_ap(em, from, player, god);
+          return std::nullopt;
+        }
+        res.bombard = em.mutate_sectormap(*planet_id, [&](SectorMap& smap) {
+          return shoot_ship_to_planet(em, from, p, effective_strength, *coords,
+                                      smap, false, guntype_t::NONE);
+        });
+        if (!res.bombard) {
+          return BombardErrorReason::IllegalAttack;
+        }
+        deduct_fire_ap(em, from, player, god);
+        from.consume_weapon_resources(effective_strength);
+        resolve_bombard_retaliation(em, from, p, res);
+        return std::nullopt;
+      });
 
   if (err) {
     return std::unexpected(BombardError{
@@ -727,30 +723,29 @@ defend_planet_against_ship(EntityManager& em, PlanetId planet, player_t player,
   const auto [sector_coords, strength] = *sector_and_strength;
 
   const auto& race = *em.peek_race(player);
-  std::optional<DefendPlanetResult> res;
-  em.mutate_ship(toship, [&](Ship& target_ship) {
-    em.mutate_planet(planet, [&](Planet& p) {
-      em.mutate_sectormap(planet, [&](SectorMap& smap) {
-        auto p2s_opt = shoot_planet_to_ship(em, race, target_ship, strength);
-        if (!p2s_opt) {
-          return;
-        }
-        std::ignore = p.ensure_colony(player).try_withdraw(CommodType::DESTRUCT,
-                                                           strength);
-        res = DefendPlanetResult{
-            .star_id = planet.star(),
-            .target = target_ship.commander(),
-            .planet_shot = std::move(*p2s_opt),
-        };
-        resolve_defend_retaliation(em, target_ship, p, smap, sector_coords,
-                                   *retal, *res);
-      });
+  return em.mutate_ship(toship, [&](Ship& target_ship) {
+    return em.mutate_planet(planet, [&](Planet& p) {
+      return em.mutate_sectormap(
+          planet,
+          [&](SectorMap& smap)
+              -> std::expected<DefendPlanetResult, DefendError> {
+            auto p2s_opt =
+                shoot_planet_to_ship(em, race, target_ship, strength);
+            if (!p2s_opt) {
+              return std::unexpected(
+                  DefendError{.reason = DefendErrorReason::TargetOutOfRange});
+            }
+            std::ignore = p.ensure_colony(player).try_withdraw(
+                CommodType::DESTRUCT, strength);
+            DefendPlanetResult res{
+                .star_id = planet.star(),
+                .target = target_ship.commander(),
+                .planet_shot = std::move(*p2s_opt),
+            };
+            resolve_defend_retaliation(em, target_ship, p, smap, sector_coords,
+                                       *retal, res);
+            return res;
+          });
     });
   });
-
-  if (!res) {
-    return std::unexpected(
-        DefendError{.reason = DefendErrorReason::TargetOutOfRange});
-  }
-  return *res;
 }

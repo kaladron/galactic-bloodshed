@@ -170,67 +170,66 @@ resolve_boarding_combat(EntityManager& em, Ship& s, Ship& s2,
                         PopulationType what,
                         std::optional<population_t> requested_boarders,
                         double fuel) {
-  BoardingOutcomeReport report{};
-  report.what = what;
   const player_t attacker_player = s.require_owner("resolve_boarding_combat");
   const Recipient defender_cmd =
       s2.require_commander("resolve_boarding_combat");
 
-  bool unmoor_failed = false;
-  em.mutate_race(attacker_player, [&](Race& race) {
-    em.mutate_race(defender_cmd.player, [&](Race& alien) {
-      report.surviving_boarders =
-          compute_boarders(s, s2, what, requested_boarders);
-      report.old_defender = defender_cmd;
-      const auto frame = unberthed_frame(s.location());
-      report.scope = frame ? frame_scope(*frame) : ScopeLevel::LEVEL_SHIP;
-      report.star_id = (frame ? enclosing_star(*frame) : std::nullopt)
-                           .value_or(starnum_t{0});
-      report.target_max_crew = s2.max_crew();
-      report.boobytrap_triggered = (!s2.max_crew() && s2.destruct() > 0);
+  return em.mutate_race(attacker_player, [&](Race& race) {
+    return em.mutate_race(
+        defender_cmd.player,
+        [&](Race& alien)
+            -> std::expected<BoardingOutcomeReport, AssaultErrorReason> {
+          BoardingOutcomeReport report{};
+          report.what = what;
+          report.surviving_boarders =
+              compute_boarders(s, s2, what, requested_boarders);
+          report.old_defender = defender_cmd;
+          const auto frame = unberthed_frame(s.location());
+          report.scope = frame ? frame_scope(*frame) : ScopeLevel::LEVEL_SHIP;
+          report.star_id = (frame ? enclosing_star(*frame) : std::nullopt)
+                               .value_or(starnum_t{0});
+          report.target_max_crew = s2.max_crew();
+          report.boobytrap_triggered = (!s2.max_crew() && s2.destruct() > 0);
 
-      remove_ship_boarders(s, what, report.surviving_boarders, race.mass());
+          remove_ship_boarders(s, what, report.surviving_boarders, race.mass());
 
-      report.attack_strength =
-          boarding_force(report.surviving_boarders, what, race) *
-          (COMBAT_TECH_SCALE * race.tech()) *
-          morale_factor(std::sub_sat(race.morale(), alien.morale()));
-      report.defense_strength =
-          crew_defense_force(s2, alien) * (COMBAT_TECH_SCALE * alien.tech()) *
-          morale_factor(std::sub_sat(alien.morale(), race.morale()));
+          report.attack_strength =
+              boarding_force(report.surviving_boarders, what, race) *
+              (COMBAT_TECH_SCALE * race.tech()) *
+              morale_factor(std::sub_sat(race.morale(), alien.morale()));
+          report.defense_strength =
+              crew_defense_force(s2, alien) *
+              (COMBAT_TECH_SCALE * alien.tech()) *
+              morale_factor(std::sub_sat(alien.morale(), race.morale()));
 
-      report.hyperdrive_deactivated = maneuver_ship_to_target(em, s, s2, fuel);
+          report.hyperdrive_deactivated =
+              maneuver_ship_to_target(em, s, s2, fuel);
 
-      if (std::holds_alternative<Moored>(s2.location())) {
-        if (auto res = em.unmoor_ships(s2.number()); !res) {
-          unmoor_failed = true;
-          return;
-        }
-      }
+          if (std::holds_alternative<Moored>(s2.location())) {
+            if (auto res = em.unmoor_ships(s2.number()); !res) {
+              return std::unexpected(AssaultErrorReason::UnmoorFailed);
+            }
+          }
 
-      apply_boarding_casualties(em, s, s2, alien, report.attack_strength,
-                                report.defense_strength, attacker_player,
-                                report);
-      finalize_boarding_ownership_and_morale(em, s, s2, race, alien, what,
-                                             attacker_player, report);
+          apply_boarding_casualties(em, s, s2, alien, report.attack_strength,
+                                    report.defense_strength, attacker_player,
+                                    report);
+          finalize_boarding_ownership_and_morale(em, s, s2, race, alien, what,
+                                                 attacker_player, report);
 
-      report.attacker_display = std::format("{}", s);
-      report.target_display = std::format("{}", s2);
-      report.attacker_orbit_display = prin_ship_orbits(em, s);
-      report.target_orbit_display = prin_ship_orbits(em, s2);
-      report.attacker_total_damage = s.damage();
-      report.attacker_alive = s.alive();
-      report.defender_total_damage = s2.damage();
-      report.defender_alive = s2.alive();
-      report.defender_has_remaining_crew = (s2.popn() + s2.troops() > 0);
-      report.attacker_has_remaining_crew = (s.popn() + s.troops() > 0);
-    });
+          report.attacker_display = std::format("{}", s);
+          report.target_display = std::format("{}", s2);
+          report.attacker_orbit_display = prin_ship_orbits(em, s);
+          report.target_orbit_display = prin_ship_orbits(em, s2);
+          report.attacker_total_damage = s.damage();
+          report.attacker_alive = s.alive();
+          report.defender_total_damage = s2.damage();
+          report.defender_alive = s2.alive();
+          report.defender_has_remaining_crew = (s2.popn() + s2.troops() > 0);
+          report.attacker_has_remaining_crew = (s.popn() + s.troops() > 0);
+          return report;
+        });
   });
-
-  if (unmoor_failed) {
-    return std::unexpected(AssaultErrorReason::UnmoorFailed);
-  }
-  return report;
 }
 
 std::optional<AssaultError> validate_assault_attacker(const Ship& s,
@@ -403,12 +402,12 @@ dock_single_ship(EntityManager& em, Ship& s, shipnum_t target_id,
       .initial_fuel = s.fuel(),
   };
 
-  em.mutate_ship(target_id, [&](Ship& target) {
-    result.hyperdrive_deactivated =
-        maneuver_ship_to_target(em, s, target, fuel);
+  result.hyperdrive_deactivated = em.mutate_ship(target_id, [&](Ship& target) {
+    const bool deactivated = maneuver_ship_to_target(em, s, target, fuel);
     s.moor_together(target);
     s.set_notified(false);
     target.set_notified(false);
+    return deactivated;
   });
 
   return result;
@@ -450,27 +449,27 @@ assault_single_ship(EntityManager& em, Ship& s, shipnum_t target_id,
       .initial_fuel = s.fuel(),
   };
 
-  std::optional<AssaultErrorReason> boarding_err;
-  em.mutate_ship(target_id, [&](Ship& s2) {
-    result.defensive_fire = execute_defensive_fire(em, s, s2);
-    if (!s2.alive()) {
-      result.abort_loop = true;
-      return;
-    }
-    if (!s.alive() || !has_boarding_population(s, what)) {
-      return;
-    }
+  const auto boarding_err = em.mutate_ship(
+      target_id, [&](Ship& s2) -> std::optional<AssaultErrorReason> {
+        result.defensive_fire = execute_defensive_fire(em, s, s2);
+        if (!s2.alive()) {
+          result.abort_loop = true;
+          return std::nullopt;
+        }
+        if (!s.alive() || !has_boarding_population(s, what)) {
+          return std::nullopt;
+        }
 
-    auto boarding_res =
-        resolve_boarding_combat(em, s, s2, what, requested_boarders, fuel);
-    if (!boarding_res) {
-      boarding_err = boarding_res.error();
-      return;
-    }
-    result.boarding = *boarding_res;
-    s.set_notified(false);
-    s2.set_notified(false);
-  });
+        auto boarding_res =
+            resolve_boarding_combat(em, s, s2, what, requested_boarders, fuel);
+        if (!boarding_res) {
+          return boarding_res.error();
+        }
+        result.boarding = *boarding_res;
+        s.set_notified(false);
+        s2.set_notified(false);
+        return std::nullopt;
+      });
 
   if (boarding_err) {
     return std::unexpected(AssaultError{.reason = *boarding_err});
@@ -607,14 +606,13 @@ execute_landed_ship_boarding(EntityManager& em, shipnum_t target_shipno,
                              player_t attacker_player,
                              governor_t attacker_governor) {
   const auto& race = *em.peek_race(attacker_player);
-  LandedBoardingResult res{
-      .what = what,
-      .attacker_player = attacker_player,
-      .attacker_race_name = race.name(),
-      .surviving_boarders = boarders,
-  };
-
-  em.mutate_ship(target_shipno, [&](Ship& ship) {
+  return em.mutate_ship(target_shipno, [&](Ship& ship) {
+    LandedBoardingResult res{
+        .what = what,
+        .attacker_player = attacker_player,
+        .attacker_race_name = race.name(),
+        .surviving_boarders = boarders,
+    };
     const auto planet_id = ship.orbited_planet_id();
     if (!planet_id) {
       throw std::logic_error(
@@ -653,9 +651,8 @@ execute_landed_ship_boarding(EntityManager& em, shipnum_t target_shipno,
     res.ship_total_damage = ship.damage();
     res.ship_alive = ship.alive();
     res.defender_has_remaining_crew = (ship.popn() + ship.troops() > 0);
+    return res;
   });
-
-  return res;
 }
 
 namespace {

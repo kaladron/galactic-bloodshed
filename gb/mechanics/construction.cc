@@ -482,8 +482,7 @@ std::expected<ScrapShipResult, ScrapError> scrap_single_ship(EntityManager& em,
 
   if (reclaim_host_id) {
     const shipnum_t dest_ship = *reclaim_host_id;
-    double s2_gain = 0.0;
-    em.mutate_ship(dest_ship, [&](Ship& s2) {
+    const double s2_gain = em.mutate_ship(dest_ship, [&](Ship& s2) {
       const double old_mass = s2.mass();
       s2.add_crystals(xtalval);
       s2.add_fuel(fuelval);
@@ -491,7 +490,7 @@ std::expected<ScrapShipResult, ScrapError> scrap_single_ship(EntityManager& em,
       s2.add_resource(scrapval);
       s2.add_troops(troopval, race.mass());
       s2.add_popn(crewval, race.mass());
-      s2_gain = s2.mass() - old_mass;
+      return s2.mass() - old_mass;
     });
     em.propagate_carried_mass_delta(*em.peek_ship(dest_ship), s2_gain);
   }
@@ -499,24 +498,26 @@ std::expected<ScrapShipResult, ScrapError> scrap_single_ship(EntityManager& em,
   kill_ship(em, race.player_id(), s);
 
   if (landed) {
-    em.mutate_sectormap(landed->planet, [&](SectorMap& smap) {
-      em.mutate_planet(landed->planet, [&](Planet& planet) {
-        auto& sector = smap.get(landed->sector);
-        const bool was_unowned = !sector.is_owned();
-        planet.adjust_sector_population(sector, race.player_id(), crewval,
-                                        troopval);
-        if (was_unowned && sector.is_owned()) {
-          result.colonized_sector = landed->sector;
-        }
-        planet.ensure_colony(race.player_id())
-            .deposit_stockpile({
-                .resources = scrapval,
-                .destruct = destval,
-                .fuel = static_cast<resource_t>(fuelval),
-                .crystals = xtalval,
-            });
-      });
-    });
+    result.colonized_sector =
+        em.mutate_sectormap(landed->planet, [&](SectorMap& smap) {
+          return em.mutate_planet(
+              landed->planet,
+              [&](Planet& planet) -> std::optional<Coordinates> {
+                auto& sector = smap.get(landed->sector);
+                const bool was_unowned = !sector.is_owned();
+                planet.adjust_sector_population(sector, race.player_id(),
+                                                crewval, troopval);
+                const bool colonized = was_unowned && sector.is_owned();
+                planet.ensure_colony(race.player_id())
+                    .deposit_stockpile({
+                        .resources = scrapval,
+                        .destruct = destval,
+                        .fuel = static_cast<resource_t>(fuelval),
+                        .crystals = xtalval,
+                    });
+                return colonized ? std::optional{landed->sector} : std::nullopt;
+              });
+        });
   }
 
   return result;
@@ -1026,25 +1027,23 @@ check_carrier_hangar_capacity(EntityManager& entity_manager,
   if (berthed == nullptr) {
     return {};
   }
-  std::optional<UpgradeError> err;
-  entity_manager.with_ship(berthed->carrier, [&](const Ship& carrier) {
-    const long available_space = static_cast<long>(carrier.max_hangar()) -
-                                 (static_cast<long>(carrier.hangar()) -
-                                  static_cast<long>(dirship.size()));
-    const long needed_size = static_cast<long>(candidate.calculate_size());
-    if (available_space < needed_size) {
-      err = UpgradeError{
-          .reason = UpgradeErrorReason::InsufficientCarrierHangar,
-          .carrier_letter = carrier.type_letter(),
-          .carrier_shipno = berthed->carrier,
-          .more_hangar_needed = needed_size - available_space,
-      };
-    }
-  });
-  if (err) {
-    return std::unexpected(*err);
-  }
-  return {};
+  return entity_manager.with_ship(
+      berthed->carrier,
+      [&](const Ship& carrier) -> std::expected<void, UpgradeError> {
+        const long available_space = static_cast<long>(carrier.max_hangar()) -
+                                     (static_cast<long>(carrier.hangar()) -
+                                      static_cast<long>(dirship.size()));
+        const long needed_size = static_cast<long>(candidate.calculate_size());
+        if (available_space < needed_size) {
+          return std::unexpected(UpgradeError{
+              .reason = UpgradeErrorReason::InsufficientCarrierHangar,
+              .carrier_letter = carrier.type_letter(),
+              .carrier_shipno = berthed->carrier,
+              .more_hangar_needed = needed_size - available_space,
+          });
+        }
+        return {};
+      });
 }
 
 void commit_ship_upgrade(EntityManager& entity_manager, Ship& dirship,
@@ -1098,16 +1097,16 @@ void commit_ship_upgrade(EntityManager& entity_manager, Ship& dirship,
 
   if (const auto* berthed = std::get_if<Berthed>(&dirship.location())) {
     const shipnum_t carrier_id = berthed->carrier;
-    double carrier_delta = 0.0;
-    entity_manager.mutate_ship(carrier_id, [&](Ship& carrier) {
-      const double old_carrier_mass = carrier.mass();
-      if (remaining > 0) {
-        carrier.consume_resource(remaining);
-      }
-      carrier.unload_docked_craft(old_size, old_mass);
-      carrier.load_docked_craft(dirship);
-      carrier_delta = carrier.mass() - old_carrier_mass;
-    });
+    const double carrier_delta =
+        entity_manager.mutate_ship(carrier_id, [&](Ship& carrier) {
+          const double old_carrier_mass = carrier.mass();
+          if (remaining > 0) {
+            carrier.consume_resource(remaining);
+          }
+          carrier.unload_docked_craft(old_size, old_mass);
+          carrier.load_docked_craft(dirship);
+          return carrier.mass() - old_carrier_mass;
+        });
     entity_manager.propagate_ancestor_mass_delta(carrier_id, carrier_delta);
   }
 }

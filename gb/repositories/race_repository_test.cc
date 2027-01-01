@@ -262,10 +262,12 @@ int main() {
   test::expect_throws<std::runtime_error>(
       [&]() { (void)repo.find_by_player(9); });
   // Round-trip bounded racial stats at min/max and reject out-of-range JSON
-  for (const auto& [fighters, iq, iq_limit, sexes] :
-       std::array<std::tuple<int, int, int, int>, 2>{{
-           {fighters_t::min(), iq_t::min(), iq_t::min(), sexes_t::min()},
-           {fighters_t::max(), iq_t::max(), iq_t::max(), sexes_t::max()},
+  for (const auto& [fighters, iq, iq_limit, sexes, planet_points] :
+       std::array<std::tuple<int, int, int, int, int>, 2>{{
+           {fighters_t::min(), iq_t::min(), iq_t::min(), sexes_t::min(),
+            ap_t::min()},
+           {fighters_t::max(), iq_t::max(), iq_t::max(), sexes_t::max(),
+            ap_t::max()},
        }}) {
     Race bounded_race{};
     bounded_race.set_player_id(9);
@@ -275,6 +277,7 @@ int main() {
     bounded_race.set_iq(iq);
     bounded_race.set_iq_limit(iq_limit);
     bounded_race.set_number_sexes(sexes);
+    bounded_race.set_planet_points(planet_points);
     test::expect_true(repo.save(bounded_race));
     const auto reloaded = repo.find_by_player(9);
     test::expect_true(reloaded.has_value());
@@ -283,6 +286,7 @@ int main() {
       test::expect_eq(reloaded->iq(), iq);
       test::expect_eq(reloaded->iq_limit(), iq_limit);
       test::expect_eq(reloaded->number_sexes(), sexes);
+      test::expect_eq(reloaded->planet_points(), planet_points);
     }
   }
   for (const std::string_view bad_field : {
@@ -294,6 +298,8 @@ int main() {
            R"("IQ_limit":221)",
            R"("number_sexes":0)",
            R"("number_sexes":54)",
+           R"("planet_points":-1)",
+           R"("planet_points":256)",
        }) {
     store.store(
         "tbl_race", 9,

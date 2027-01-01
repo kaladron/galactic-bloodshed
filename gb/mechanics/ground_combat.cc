@@ -585,8 +585,8 @@ std::expected<MovePopnResult, MovePopnError> execute_planet_sector_movement(
     const double pop_log = (what == PopulationType::CIV)
                                ? log_people
                                : log_people * std::numbers::log10e;
-    const ap_t ap_cost =
-        MOVE_FACTOR * (static_cast<int>(pop_log) + (is_assault ? 1 : 0)) + 1;
+    const ap_t ap_cost = ap_t::clamped(
+        MOVE_FACTOR * (static_cast<int>(pop_log) + (is_assault ? 1 : 0)) + 1);
     if (!try_deduct_ap(em, player, god, planet_id.star(), ap_cost)) {
       res.steps.push_back(std::move(step));
       res.stop_reason = MovePopnStopReason::InsufficientAp;

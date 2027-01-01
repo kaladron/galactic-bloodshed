@@ -140,7 +140,7 @@ public:
     if (const auto it = AP_.find(p); it != AP_.end()) {
       return it->second;
     }
-    return 0;
+    return ap_t{};
   }
 
   [[nodiscard]] ap_t AP(player_t p) const {
@@ -158,26 +158,27 @@ public:
 
   void set_AP(player_t p, ap_t amount) {
     entity_detail::require_id_in_range(p, "Player ID");
-    if (amount <= 0) {
+    if (amount == 0) {
       AP_.erase(p);
     } else {
       AP_[p] = amount;
     }
   }
 
-  void add_AP(player_t p, ap_t amount) {
-    set_AP(p, std::max<ap_t>(0, std::add_sat(get_AP(p), amount)));
+  /// \brief Adds or subtracts action points, saturating to `[0, LIMIT_APs]` and
+  /// pruning zero entries.
+  void add_AP(player_t p, ap_delta_t amount) {
+    set_AP(p, get_AP(p) + amount);
   }
 
-  /// \brief Adds action points with saturating arithmetic, capped at `cap`
-  /// (defaults to `LIMIT_APs`) and floored at 0.
-  void add_AP_capped(player_t p, ap_t amount, ap_t cap = LIMIT_APs) {
-    set_AP(p,
-           std::min(cap, std::max<ap_t>(0, std::add_sat(get_AP(p), amount))));
+  /// \brief Adds or subtracts action points with saturating arithmetic, capped
+  /// at `cap` (defaults to `LIMIT_APs`) and floored at 0.
+  void add_AP_capped(player_t p, ap_delta_t amount, ap_t cap = LIMIT_APs) {
+    set_AP(p, std::min(cap, get_AP(p) + amount));
   }
 
   void deduct_AP(player_t p, ap_t amount) {
-    set_AP(p, std::max<ap_t>(0, std::sub_sat(get_AP(p), amount)));
+    set_AP(p, get_AP(p) - amount.value());
   }
 
   [[nodiscard]] bool has_vn_target(player_t p) const {
@@ -266,7 +267,6 @@ private:
   explicit Universe(const universe_struct& in) {
     for (const auto [player, ap] : in.AP) {
       entity_detail::require_positive(player, "Universe AP player ID");
-      entity_detail::require_non_negative(ap, "Universe AP");
       if (ap > 0) {
         AP_.emplace(player, ap);
       }

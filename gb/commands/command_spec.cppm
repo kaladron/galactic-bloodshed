@@ -78,27 +78,27 @@ export enum class APModel {
 
 export struct APCost {
   APModel model = APModel::Free;
-  ap_t amount = 0;
+  ap_t amount;
 
   [[nodiscard]] constexpr bool is_fixed() const noexcept {
     return model == APModel::FixedStar || model == APModel::FixedUniv ||
            model == APModel::FixedStarOrUniv;
   }
 
-  static constexpr APCost free() {
-    return {APModel::Free, 0};
+  static constexpr APCost free() noexcept {
+    return {APModel::Free, ap_t{}};
   }
-  static constexpr APCost fixed_star(ap_t cost) {
+  static constexpr APCost fixed_star(ap_t cost) noexcept {
     return {APModel::FixedStar, cost};
   }
-  static constexpr APCost fixed_univ(ap_t cost) {
+  static constexpr APCost fixed_univ(ap_t cost) noexcept {
     return {APModel::FixedUniv, cost};
   }
-  static constexpr APCost fixed_star_or_univ(ap_t cost) {
+  static constexpr APCost fixed_star_or_univ(ap_t cost) noexcept {
     return {APModel::FixedStarOrUniv, cost};
   }
-  static constexpr APCost dynamic() {
-    return {APModel::Dynamic, 0};
+  static constexpr APCost dynamic() noexcept {
+    return {APModel::Dynamic, ap_t{}};
   }
 };
 

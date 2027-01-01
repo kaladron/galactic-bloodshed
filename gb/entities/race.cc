@@ -556,16 +556,6 @@ void Race::set_victory_score(victory_score_t score) {
   victory_score_ = score;
 }
 
-void Race::set_planet_points(ap_t points) {
-  entity_detail::require_non_negative(points, "Race planet_points");
-  planet_points_ = points;
-}
-
-void Race::add_planet_points(ap_t points) {
-  entity_detail::require_non_negative(points, "Race planet_points addition");
-  planet_points_ = std::add_sat(planet_points_, points);
-}
-
 void Race::set_tech(double value) {
   entity_detail::require_finite_non_negative(value, "Race tech");
   tech_ = value;
@@ -692,7 +682,6 @@ void RacePersistence::restore_turn_state(Race& race,
   entity_detail::require_non_negative(victory_turns, "Race victory_turns");
   entity_detail::require_non_negative(turn, "Race turn");
   entity_detail::require_non_negative(victory_score, "Race victory_score");
-  entity_detail::require_non_negative(planet_points, "Race planet_points");
   race.controlled_planets_ = controlled_planets;
   race.victory_turns_ = victory_turns;
   race.turn_ = turn;

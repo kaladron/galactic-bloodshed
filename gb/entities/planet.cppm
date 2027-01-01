@@ -1705,19 +1705,26 @@ ap_t Planet::get_points() const {
     case PlanetType::ASTEROID:
       return ASTEROID_POINTS;
     case PlanetType::EARTH:
-      return uniform_rand(EARTH_POINTS_LOW, EARTH_POINTS_HIGH);
+      return ap_t{
+          uniform_rand(EARTH_POINTS_LOW.value(), EARTH_POINTS_HIGH.value())};
     case PlanetType::MARS:
-      return uniform_rand(MARS_POINTS_LOW, MARS_POINTS_HIGH);
+      return ap_t{
+          uniform_rand(MARS_POINTS_LOW.value(), MARS_POINTS_HIGH.value())};
     case PlanetType::ICEBALL:
-      return uniform_rand(ICEBALL_POINTS_LOW, ICEBALL_POINTS_HIGH);
+      return ap_t{uniform_rand(ICEBALL_POINTS_LOW.value(),
+                               ICEBALL_POINTS_HIGH.value())};
     case PlanetType::GASGIANT:
-      return uniform_rand(GASGIANT_POINTS_LOW, GASGIANT_POINTS_HIGH);
+      return ap_t{uniform_rand(GASGIANT_POINTS_LOW.value(),
+                               GASGIANT_POINTS_HIGH.value())};
     case PlanetType::WATER:
-      return uniform_rand(WATER_POINTS_LOW, WATER_POINTS_HIGH);
+      return ap_t{
+          uniform_rand(WATER_POINTS_LOW.value(), WATER_POINTS_HIGH.value())};
     case PlanetType::FOREST:
-      return uniform_rand(FOREST_POINTS_LOW, FOREST_POINTS_HIGH);
+      return ap_t{
+          uniform_rand(FOREST_POINTS_LOW.value(), FOREST_POINTS_HIGH.value())};
     case PlanetType::DESERT:
-      return uniform_rand(DESERT_POINTS_LOW, DESERT_POINTS_HIGH);
+      return ap_t{
+          uniform_rand(DESERT_POINTS_LOW.value(), DESERT_POINTS_HIGH.value())};
   }
 }
 

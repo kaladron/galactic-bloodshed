@@ -37,11 +37,6 @@ void check_star_and_race_invariants(
     const std::flat_map<shipnum_t, const Ship*>& live_ships) {
   for (const Star& star : StarList::readonly(em)) {
     for (const Race& race : RaceList::readonly(em)) {
-      if (star.AP(race.player_id()) < 0) {
-        violations.push_back(std::format(
-            "Star '{}' has negative AP {} for race '{}'", star.get_name(),
-            star.AP(race.player_id()), race.name()));
-      }
       if (star.governor(race.player_id()).value < 1) {
         violations.push_back(std::format(
             "Star '{}' has invalid governor {} for race '{}'", star.get_name(),

@@ -61,10 +61,14 @@ int main() {
   }
   std::println(std::cout, "    ✓ Non-positive/invalid allocation rejected");
 
-  // 4. Over-allocation rejection (more than universe has)
+  // 4. Over-allocation rejection (more than universe has, including >
+  // LIMIT_APs)
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "allocate 100");
   test::expect_contains(g.out.str(), "Illegal value (100) - maximum = 50");
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, "allocate 500");
+  test::expect_contains(g.out.str(), "Illegal value (500) - maximum = 50");
   std::println(std::cout, "    ✓ Over-allocation rejected");
 
   // 5. Successful allocation
@@ -90,12 +94,16 @@ int main() {
   test::expect_contains(g.out.str(), R"("ap":40)");
   g.set_ui_mode(UiMode::ASCII);
 
-  // 6b. Deity-blessed star AP above LIMIT_APs yields maximum = 0 (not negative)
-  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(1, LIMIT_APs + 45); });
+  // 6b. Star AP at LIMIT_APs yields maximum = 0 (not negative), and exceeding
+  // LIMIT_APs fails fast
+  ctx.em.mutate_star(1, [](Star& s) {
+    s.set_AP(1, LIMIT_APs);
+    test::expect_throws<std::out_of_range>([&]() { s.set_AP(1, 256); });
+  });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "allocate 10");
   test::expect_contains(g.out.str(), "Illegal value (10) - maximum = 0");
-  test::expect_eq(ctx.em.peek_star(1)->AP(1), LIMIT_APs + 45);
+  test::expect_eq(ctx.em.peek_star(1)->AP(1), LIMIT_APs);
   ctx.em.mutate_star(1, [](Star& s) { s.set_AP(1, 40); });
 
   // 7. Guest race rejection

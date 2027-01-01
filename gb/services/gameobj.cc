@@ -13,7 +13,7 @@ std::expected<void, APShortfall> check_ap(EntityManager& em, player_t player,
                                           bool god,
                                           std::optional<starnum_t> star_id,
                                           ap_t amount) {
-  if (amount <= 0 || god) {
+  if (amount == 0 || god) {
     return {};
   }
   if (star_id) {
@@ -37,7 +37,7 @@ std::expected<void, APShortfall> try_deduct_ap(EntityManager& em,
   if (const auto ok = check_ap(em, player, god, star_id, amount); !ok) {
     return ok;
   }
-  if (amount <= 0 || god) {
+  if (amount == 0 || god) {
     return {};
   }
   if (star_id) {

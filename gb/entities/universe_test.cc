@@ -93,51 +93,57 @@ void test_universe_AP_methods() {
   test::expect_false(const_universe.has_any_AP());
 
   // Set AP for player 1
-  universe.set_AP(1, 1000);
+  universe.set_AP(1, 100);
   test::expect_true(const_universe.has_AP(1));
   test::expect_true(const_universe.has_any_AP());
-  test::expect_eq(const_universe.get_AP(1), 1000);
-  test::expect_eq(const_universe.AP(1), 1000);
+  test::expect_eq(const_universe.get_AP(1), 100);
+  test::expect_eq(const_universe.AP(1), 100);
+  test::expect_throws<std::out_of_range>([&]() { universe.set_AP(1, -1); });
+  test::expect_throws<std::out_of_range>([&]() { universe.set_AP(1, 256); });
 
   // Deduct AP
-  universe.deduct_AP(1, 300);
-  test::expect_eq(const_universe.get_AP(1), 700);
+  universe.deduct_AP(1, 30);
+  test::expect_eq(const_universe.get_AP(1), 70);
 
   // Deduct more than available (should clamp to 0 and erase sparse entry)
-  universe.deduct_AP(1, 1000);
+  universe.deduct_AP(1, 200);
   test::expect_eq(const_universe.get_AP(1), 0);
   test::expect_false(const_universe.has_AP(1));
+  test::expect_throws<std::out_of_range>([&]() { universe.deduct_AP(1, -1); });
 
-  // Add AP and verify saturation at ap_t max and floor at 0
+  // Add AP and verify saturation at LIMIT_APs and floor at 0
   universe.add_AP(1, 500);
-  test::expect_eq(const_universe.get_AP(1), 500);
-  universe.add_AP(1, std::numeric_limits<ap_t>::max());
-  test::expect_eq(const_universe.get_AP(1), std::numeric_limits<ap_t>::max());
-  universe.deduct_AP(1, std::numeric_limits<ap_t>::max());
+  test::expect_eq(const_universe.get_AP(1), LIMIT_APs);
+  universe.add_AP(1, std::numeric_limits<ap_delta_t>::max());
+  test::expect_eq(const_universe.get_AP(1), LIMIT_APs);
+  universe.deduct_AP(1, LIMIT_APs);
   test::expect_eq(const_universe.get_AP(1), 0);
-  universe.add_AP(1, 500);
+  universe.add_AP(1, 120);
+  universe.add_AP(1, std::numeric_limits<ap_delta_t>::min());
+  test::expect_false(const_universe.has_AP(1));
+  universe.add_AP(1, 120);
 
   // add_AP_capped respects explicit cap, default LIMIT_APs, and saturation
   universe.add_AP_capped(4, 100, LIMIT_APs);
   test::expect_eq(const_universe.get_AP(4), 100);
-  universe.add_AP_capped(4, std::numeric_limits<ap_t>::max(), LIMIT_APs);
+  universe.add_AP_capped(4, std::numeric_limits<ap_delta_t>::max(), LIMIT_APs);
   test::expect_eq(const_universe.get_AP(4), LIMIT_APs);
   universe.add_AP_capped(4, -1000, LIMIT_APs);
   test::expect_false(const_universe.has_AP(4));
 
   // Test multiple players
-  universe.set_AP(2, 2000);
-  universe.set_AP(3, 3000);
-  test::expect_eq(const_universe.get_AP(2), 2000);
-  test::expect_eq(const_universe.get_AP(3), 3000);
-  test::expect_eq(const_universe.get_AP(1), 500);
+  universe.set_AP(2, 200);
+  universe.set_AP(3, 255);
+  test::expect_eq(const_universe.get_AP(2), 200);
+  test::expect_eq(const_universe.get_AP(3), 255);
+  test::expect_eq(const_universe.get_AP(1), 120);
 
   // Invalid player ID 0 throws std::out_of_range
   test::expect_throws<std::out_of_range>(
       [&]() { (void)const_universe.get_AP(0); });
   test::expect_throws<std::out_of_range>(
       [&]() { (void)const_universe.has_AP(0); });
-  test::expect_throws<std::out_of_range>([&]() { universe.set_AP(0, 999); });
+  test::expect_throws<std::out_of_range>([&]() { universe.set_AP(0, 10); });
 
   std::println(std::cout, "  ✓ AP methods work correctly");
 }
@@ -245,10 +251,13 @@ void test_universe_hydration() {
     bad.AP.emplace(player_t{0}, 10);
     (void)UniversePersistence::from_struct(bad);
   });
-  test::expect_throws<std::invalid_argument>([]() {
+  test::expect_throws<std::out_of_range>([]() {
     universe_struct bad{};
     bad.AP.emplace(player_t{1}, -5);
-    (void)UniversePersistence::from_struct(bad);
+  });
+  test::expect_throws<std::out_of_range>([]() {
+    universe_struct bad{};
+    bad.AP.emplace(player_t{1}, 256);
   });
   test::expect_throws<std::invalid_argument>([]() {
     universe_struct bad{};
@@ -303,22 +312,22 @@ void test_universe_persistence() {
   EntityManager em(db);
   {
     Universe u{};
-    u.set_AP(1, 1000);
-    u.set_AP(2, 2000);
+    u.set_AP(1, 100);
+    u.set_AP(2, 200);
     u.set_vn_target(1, VnTargetRecord(5, starnum_t{3}, starnum_t{7}));
     em.seed_universe(u);
   }
   const auto* universe = em.peek_universe();
   test::expect_ne(universe, nullptr);
-  test::expect_eq(universe->get_AP(1), 1000);
-  test::expect_eq(universe->get_AP(2), 2000);
+  test::expect_eq(universe->get_AP(1), 100);
+  test::expect_eq(universe->get_AP(2), 200);
   test::expect_eq(universe->vn_hits(1), 5U);
   test::expect_eq(universe->vn_primary_star(1), starnum_t{3});
   test::expect_eq(universe->vn_secondary_star(1), starnum_t{7});
 
   // Modify via EntityManager
   em.mutate_universe([](Universe& universe_mut) {
-    universe_mut.set_AP(1, 1500);
+    universe_mut.set_AP(1, 150);
     universe_mut.record_vn_kill(1, starnum_t{9}, true);
   });
 
@@ -328,8 +337,8 @@ void test_universe_persistence() {
   // Retrieve and verify modification
   const auto* universe2 = em.peek_universe();
   test::expect_ne(universe2, nullptr);
-  test::expect_eq(universe2->get_AP(1), 1500);
-  test::expect_eq(universe2->get_AP(2), 2000);
+  test::expect_eq(universe2->get_AP(1), 150);
+  test::expect_eq(universe2->get_AP(2), 200);
   test::expect_eq(universe2->vn_hits(1), 6U);
   test::expect_eq(universe2->vn_primary_star(1), starnum_t{9});
   test::expect_eq(universe2->vn_secondary_star(1), starnum_t{7});

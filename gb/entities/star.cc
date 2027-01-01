@@ -22,7 +22,6 @@ void hydrate_ap(const std::flat_map<player_t, ap_t>& in,
                 std::flat_map<player_t, ap_t>& out) {
   for (const auto [player, ap] : in) {
     entity_detail::require_positive(player, "Star AP player ID");
-    entity_detail::require_non_negative(ap, "Star AP");
     if (ap > 0) {
       out.emplace(player, ap);
     }

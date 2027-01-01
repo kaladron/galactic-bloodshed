@@ -426,10 +426,16 @@ int main() {
     test::expect_eq(race.planet_points(), 15);
     race.set_planet_points(40);
     test::expect_eq(race.planet_points(), 40);
-    test::expect_throws<std::invalid_argument>(
+    race.add_planet_points(250);
+    test::expect_eq(race.planet_points(), LIMIT_APs);
+    test::expect_throws<std::out_of_range>(
         [&]() { race.add_planet_points(-1); });
-    test::expect_throws<std::invalid_argument>(
+    test::expect_throws<std::out_of_range>(
+        [&]() { race.add_planet_points(256); });
+    test::expect_throws<std::out_of_range>(
         [&]() { race.set_planet_points(-1); });
+    test::expect_throws<std::out_of_range>(
+        [&]() { race.set_planet_points(256); });
 
     race.increment_turn();
     test::expect_eq(race.turn(), 1);
@@ -469,8 +475,11 @@ int main() {
     test::expect_throws<std::invalid_argument>([&]() {
       RacePersistence::restore_turn_state(race, 0, 0, 0, -1, false, 0);
     });
-    test::expect_throws<std::invalid_argument>([&]() {
+    test::expect_throws<std::out_of_range>([&]() {
       RacePersistence::restore_turn_state(race, 0, 0, 0, 0, false, -1);
+    });
+    test::expect_throws<std::out_of_range>([&]() {
+      RacePersistence::restore_turn_state(race, 0, 0, 0, 0, false, 256);
     });
     RacePersistence::restore_turn_state(race, 2, 1, 7, 900, true, 30);
     test::expect_eq(race.controlled_planets(), 2);

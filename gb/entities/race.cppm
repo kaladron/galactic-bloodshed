@@ -596,11 +596,14 @@ public:
   [[nodiscard]] constexpr ap_t planet_points() const noexcept {
     return planet_points_;
   }
-  /// Sets global planet AP points. Throws `std::invalid_argument` if `< 0`.
-  void set_planet_points(ap_t points);
-  /// Adds non-negative planet AP points (saturating). Throws
-  /// `std::invalid_argument` if `points < 0`.
-  void add_planet_points(ap_t points);
+  /// Sets global planet AP points.
+  constexpr void set_planet_points(ap_t points) noexcept {
+    planet_points_ = points;
+  }
+  /// Adds planet AP points, saturating at `ap_t::max()`.
+  constexpr void add_planet_points(ap_t points) noexcept {
+    planet_points_ += points.value();
+  }
 
   struct gov {
     friend class Race;
@@ -933,7 +936,7 @@ public:
   /// tallies, and player update votes at the start of a turn update.
   void reset_turn_accounting() noexcept {
     controlled_planets_ = 0;
-    planet_points_ = 0;
+    planet_points_ = ap_t{};
     votes_ = false;
     for (auto [_, gov] : governors_) {
       gov.reset_turn_ledgers();
@@ -1138,7 +1141,7 @@ private:
   turn_t turn_{0};
   victory_score_t victory_score_{0};
   bool votes_{false};
-  ap_t planet_points_{0};
+  ap_t planet_points_;
   double tech_{0.0};
   TechDiscoveries discoveries_{};
   std::flat_map<player_t, Percentage> translate_;

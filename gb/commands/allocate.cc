@@ -12,7 +12,7 @@ import std;
 
 namespace GB::commands {
 bool allocate(CommandArgs args, GameObj& g) {
-  const ap_t alloc = args.positive<ap_t>("action points");
+  const auto requested = args.positive<ap_delta_t>("action points");
 
   const auto star_id = g.enclosing_star();
   if (!star_id) {
@@ -23,19 +23,19 @@ bool allocate(CommandArgs args, GameObj& g) {
 
   const auto& univ = *g.entity_manager.peek_universe();
   const auto& star_ref = *g.entity_manager.peek_star(*star_id);
-  const ap_t headroom =
-      std::max<ap_t>(0, std::sub_sat<ap_t>(LIMIT_APs, star_ref.AP(Playernum)));
+  const ap_t headroom = LIMIT_APs - star_ref.AP(Playernum).value();
   const ap_t maxalloc = std::min(univ.get_AP(Playernum), headroom);
 
-  if (alloc > maxalloc) {
-    g.out << std::format("Illegal value ({}) - maximum = {}\n", alloc,
+  if (requested > maxalloc) {
+    g.out << std::format("Illegal value ({}) - maximum = {}\n", requested,
                          maxalloc);
     return false;
   }
+  const ap_t alloc{requested};
   g.entity_manager.mutate_universe(
       [&](Universe& u) { u.deduct_AP(Playernum, alloc); });
   g.entity_manager.mutate_star(*star_id, [&](Star& star) {
-    star.add_AP_capped(Playernum, alloc, LIMIT_APs);
+    star.add_AP_capped(Playernum, alloc.value(), LIMIT_APs);
   });
   g.present(GB::presentation::make_output_message("Allocated\n"));
   return true;

@@ -529,9 +529,12 @@ void test_action_points_computation_and_distribution() {
   PlanetRepository planet_repo(store);
   planet_repo.save(planet);
 
-  // 1. Ungoverned race: APs reduced by 20x
+  // 1. Ungoverned race: APs reduced by 20x (clamped only after dividing by 20)
   ap_t ungoverned_ap = compute_star_action_points(10, 10000, race, em);
   test::expect_ge(ungoverned_ap, 0);
+  const ap_t ungoverned_huge =
+      compute_star_action_points(3000, 10000, race, em);
+  test::expect_ge(ungoverned_huge, 15);
 
   // 2. Setup governed ship
   ShipRepository ship_repo(store);
@@ -544,6 +547,7 @@ void test_action_points_computation_and_distribution() {
 
   ap_t governed_ap = compute_star_action_points(10, 10000, race, em);
   test::expect_gt(governed_ap, ungoverned_ap);
+  test::expect_eq(compute_star_action_points(3000, 10000, race, em), LIMIT_APs);
 
   // 3. Universe Action Point Distribution
   Universe u{};

@@ -232,7 +232,7 @@ void test_universe_repository() {
   // Test data - Universe is typically a singleton
   Universe sd{};
   for (player_t p : all_players()) {
-    sd.set_AP(p, static_cast<ap_t>((p.value - 1) * 10));
+    sd.set_AP(p, (p.value - 1) * 2);
   }
   sd.set_vn_target(1, VnTargetRecord(1, starnum_t{5}, starnum_t{10}));
   sd.set_vn_target(2, VnTargetRecord(2, std::nullopt, starnum_t{15}));
@@ -241,7 +241,7 @@ void test_universe_repository() {
   test::expect_true(repo.save(sd));
   auto retrieved = test::require_value(repo.get_global_data());
   test::expect_eq(retrieved.get_AP(1), 0);
-  test::expect_eq(retrieved.get_AP(6), 50);
+  test::expect_eq(retrieved.get_AP(6), 10);
   test::expect_eq(retrieved.vn_primary_star(1), starnum_t{5});
 
   // Update global data
@@ -252,7 +252,7 @@ void test_universe_repository() {
 
   // Map preservation
   for (player_t p : all_players()) {
-    test::expect_eq(retrieved.get_AP(p), static_cast<ap_t>((p.value - 1) * 10));
+    test::expect_eq(retrieved.get_AP(p), (p.value - 1) * 2);
   }
 
   // VN target records preserved
@@ -262,6 +262,17 @@ void test_universe_repository() {
   test::expect_eq(retrieved.vn_secondary_star(1), starnum_t{10});
   test::expect_eq(retrieved.vn_secondary_star(2), starnum_t{15});
 
+  Universe max_ap{};
+  max_ap.set_AP(1, LIMIT_APs);
+  test::expect_true(repo.save(max_ap));
+  test::expect_eq(test::require_value(repo.get_global_data()).get_AP(1),
+                  LIMIT_APs);
+  for (const std::string_view bad_ap :
+       {R"({"AP":{"1":-5}})", R"({"AP":{"1":256}})"}) {
+    test::expect_true(store.store("tbl_universe", 1, bad_ap));
+    test::expect_throws<std::out_of_range>(
+        [&]() { (void)repo.get_global_data(); });
+  }
   test::expect_true(store.store("tbl_universe", 1, R"({"AP":"bad"})"));
   test::expect_throws<std::runtime_error>(
       [&]() { (void)repo.get_global_data(); });

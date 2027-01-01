@@ -386,7 +386,8 @@ static void process_planet_updates(TurnState& state) {
             player,
             compute_star_action_points(static_cast<int>(star_stats.num_ships),
                                        star_stats.popn, race,
-                                       state.entity_manager),
+                                       state.entity_manager)
+                .value(),
             LIMIT_APs);
       }
       // Compute victory points for the block
@@ -565,15 +566,15 @@ ap_t compute_star_action_points(int num_ships, population_t popn,
                                 const Race& race,
                                 EntityManager& entity_manager) {
   const double popn_val = std::max(0.0, static_cast<double>(popn));
-  const ap_t APs = round_rand(static_cast<double>(num_ships) / 10.0 +
-                              STAR_AP_POPULATION_SCALE * std::log1p(popn_val) *
-                                  std::numbers::log10e);
+  const int raw_aps = round_rand(
+      static_cast<double>(num_ships) / 10.0 +
+      STAR_AP_POPULATION_SCALE * std::log1p(popn_val) * std::numbers::log10e);
 
   if (compute_governed_status(race, entity_manager)) {
-    return APs;
+    return ap_t::clamped(raw_aps);
   }
   /* dont have an active gov center */
-  return round_rand(APs, 20);
+  return ap_t::clamped(round_rand(raw_aps, 20));
 }
 
 void distribute_universe_action_points(EntityManager& entity_manager) {
@@ -581,7 +582,7 @@ void distribute_universe_action_points(EntityManager& entity_manager) {
     for (const Race& race : RaceList::readonly(entity_manager)) {
       const player_t player = race.player_id();
       if (compute_governed_status(race, entity_manager)) {
-        sdata.add_AP_capped(player, race.planet_points(), LIMIT_APs);
+        sdata.add_AP_capped(player, race.planet_points().value(), LIMIT_APs);
       }
     }
   });

@@ -20,7 +20,10 @@ export using telegram_id_t = ID<"telegram", std::int64_t>;
 
 export using segments_t = std::int32_t;
 export using turn_t = std::int32_t;  ///< Full update turn counter
-export using ap_t = std::int32_t;
+export using ap_t =
+    Bounded<"ap", std::int32_t, 0, 255>;  ///< Action points [0..255]
+export using ap_delta_t =
+    std::int32_t;  ///< Signed action point adjustment delta
 export using planet_count_t =
     std::int32_t;  ///< Cardinality / tally of planets or star systems
 export using resource_t = std::int64_t;

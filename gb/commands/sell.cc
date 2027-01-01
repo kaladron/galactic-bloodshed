@@ -52,7 +52,7 @@ bool sell(CommandArgs args, GameObj& g) {
   }
   amount = std::min(amount, available);
 
-  const ap_t APcount = std::min<ap_t>(20, std::saturate_cast<ap_t>(amount));
+  const ap_t APcount = ap_t::clamped(std::min<resource_t>(20, amount));
   if (!g.deduct_ap(planet_id.star(), APcount)) {
     g.out << std::format("You don't have {} action points there.\n", APcount);
     return false;

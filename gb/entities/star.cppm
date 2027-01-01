@@ -223,7 +223,7 @@ public:
   [[nodiscard]] ap_t AP(player_t playernum) const {
     entity_detail::require_id_in_range(playernum, "Player ID");
     const auto it = data_.AP.find(playernum);
-    return (it != data_.AP.end()) ? it->second : 0;
+    return (it != data_.AP.end()) ? it->second : ap_t{};
   }
   [[nodiscard]] bool has_AP(player_t playernum) const {
     entity_detail::require_id_in_range(playernum, "Player ID");
@@ -234,24 +234,25 @@ public:
   }
   void set_AP(player_t playernum, ap_t amount) {
     entity_detail::require_id_in_range(playernum, "Player ID");
-    if (amount <= 0) {
+    if (amount == 0) {
       data_.AP.erase(playernum);
     } else {
       data_.AP[playernum] = amount;
     }
   }
-  void add_AP(player_t playernum, ap_t amount) {
-    set_AP(playernum, std::max<ap_t>(0, std::add_sat(AP(playernum), amount)));
+  /// \brief Adds or subtracts action points, saturating to `[0, LIMIT_APs]` and
+  /// pruning zero entries.
+  void add_AP(player_t playernum, ap_delta_t amount) {
+    set_AP(playernum, AP(playernum) + amount);
   }
-  /// \brief Adds action points with saturating arithmetic, capped at `cap`
-  /// (defaults to `LIMIT_APs`) and floored at 0.
-  void add_AP_capped(player_t playernum, ap_t amount, ap_t cap = LIMIT_APs) {
-    set_AP(
-        playernum,
-        std::min(cap, std::max<ap_t>(0, std::add_sat(AP(playernum), amount))));
+  /// \brief Adds or subtracts action points with saturating arithmetic, capped
+  /// at `cap` (defaults to `LIMIT_APs`) and floored at 0.
+  void add_AP_capped(player_t playernum, ap_delta_t amount,
+                     ap_t cap = LIMIT_APs) {
+    set_AP(playernum, std::min(cap, AP(playernum) + amount));
   }
   void deduct_AP(player_t playernum, ap_t amount) {
-    set_AP(playernum, std::max<ap_t>(0, std::sub_sat(AP(playernum), amount)));
+    set_AP(playernum, AP(playernum) - amount.value());
   }
 
   // Governor managing the system for each empire (1-based player ID, defaults

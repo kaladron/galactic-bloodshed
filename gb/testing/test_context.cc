@@ -82,13 +82,15 @@ void TestContext::assert_dispatch_success(
 
   if (expected_star_ap_deducted > 0 && has_star) {
     ap_t final_star_ap = em.peek_star(snum)->AP(g.player());
-    test::expect_eq(final_star_ap, initial_star_ap - expected_star_ap_deducted,
+    test::expect_eq(final_star_ap,
+                    initial_star_ap.value() - expected_star_ap_deducted.value(),
                     "Star AP deduction mismatch");
   }
 
   if (expected_univ_ap_deducted > 0) {
     ap_t final_univ_ap = em.peek_universe()->get_AP(g.player());
-    test::expect_eq(final_univ_ap, initial_univ_ap - expected_univ_ap_deducted,
+    test::expect_eq(final_univ_ap,
+                    initial_univ_ap.value() - expected_univ_ap_deducted.value(),
                     "Universe AP deduction mismatch");
   }
 

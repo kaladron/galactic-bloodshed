@@ -281,26 +281,34 @@ int main() {
     test::expect_eq(cstar.AP(player_t{1}), 42);
     test::expect_eq(cstar.AP(player_t{2}), 99);
 
-    // Non-positive set_AP prunes sparse entries
+    // Zero set_AP prunes sparse entries; out-of-range values fail fast
     star.set_AP(player_t{1}, 0);
     test::expect_false(cstar.has_AP(player_t{1}));
     test::expect_eq(cstar.AP(player_t{1}), 0);
-    star.set_AP(player_t{2}, -10);
+    test::expect_throws<std::out_of_range>(
+        [&]() { star.set_AP(player_t{2}, -10); });
+    test::expect_throws<std::out_of_range>(
+        [&]() { star.set_AP(player_t{2}, 256); });
+    star.set_AP(player_t{2}, 0);
     test::expect_false(cstar.has_AP(player_t{2}));
     test::expect_false(cstar.has_any_AP());
 
-    // add_AP saturates at INT32_MAX and floors/prunes at 0
+    // add_AP saturates at LIMIT_APs and floors/prunes at 0 (including
+    // INT32_MIN)
     star.add_AP(player_t{1}, 50);
     test::expect_eq(cstar.AP(player_t{1}), 50);
-    star.add_AP(player_t{1}, std::numeric_limits<ap_t>::max());
-    test::expect_eq(cstar.AP(player_t{1}), std::numeric_limits<ap_t>::max());
-    star.add_AP(player_t{1}, -std::numeric_limits<ap_t>::max());
+    star.add_AP(player_t{1}, std::numeric_limits<ap_delta_t>::max());
+    test::expect_eq(cstar.AP(player_t{1}), LIMIT_APs);
+    star.add_AP(player_t{1}, std::numeric_limits<ap_delta_t>::min());
     test::expect_false(cstar.has_AP(player_t{1}));
 
-    // add_AP_capped respects default LIMIT_APs, saturation, and zero pruning
+    // add_AP_capped respects default LIMIT_APs, custom cap, saturation, and
+    // zero pruning
     star.add_AP_capped(player_t{3}, 100);
     test::expect_eq(cstar.AP(player_t{3}), 100);
-    star.add_AP_capped(player_t{3}, std::numeric_limits<ap_t>::max(),
+    star.add_AP_capped(player_t{3}, 100, 150);
+    test::expect_eq(cstar.AP(player_t{3}), 150);
+    star.add_AP_capped(player_t{3}, std::numeric_limits<ap_delta_t>::max(),
                        LIMIT_APs);
     test::expect_eq(cstar.AP(player_t{3}), LIMIT_APs);
     star.add_AP_capped(player_t{3}, -500);
@@ -312,8 +320,19 @@ int main() {
     test::expect_eq(cstar.AP(player_t{4}), 20);
     star.deduct_AP(player_t{4}, 20);
     test::expect_false(cstar.has_AP(player_t{4}));
-    star.deduct_AP(player_t{4}, std::numeric_limits<ap_t>::max());
+    star.deduct_AP(player_t{4}, LIMIT_APs);
     test::expect_false(cstar.has_AP(player_t{4}));
+    test::expect_throws<std::out_of_range>(
+        [&]() { star.deduct_AP(player_t{4}, -1); });
+
+    static_assert(!std::convertible_to<ap_t, std::int32_t>);
+    static_assert(!std::convertible_to<ap_t, iq_t>);
+    static_assert(std::same_as<ap_delta_t, std::int32_t>);
+    static_assert(noexcept(ap_t{}) && ap_t{}.value() == 0);
+    static_assert(!ap_t::try_from(-1).has_value() && ap_t::try_from(0) == 0 &&
+                  ap_t::try_from(LIMIT_APs.value()) == LIMIT_APs &&
+                  !ap_t::try_from(LIMIT_APs.value() + 1).has_value());
+    static_assert(ap_t::clamped(-5) == 0 && ap_t::clamped(500) == LIMIT_APs);
 
     test::expect_eq(cstar.recipient_for(player_t{1}),
                     (Recipient{player_t{1}, Race::leader_id}));
@@ -576,7 +595,8 @@ int main() {
     expect_bad([](star_struct& s) { s.governor[player_t{0}] = governor_t{1}; });
     expect_bad([](star_struct& s) { s.governor[player_t{1}] = governor_t{0}; });
     expect_bad([](star_struct& s) { s.AP[player_t{0}] = 10; });
-    expect_bad([](star_struct& s) { s.AP[player_t{1}] = -5; });
+    test::expect_throws<std::out_of_range>([]() { (void)ap_t{-5}; });
+    test::expect_throws<std::out_of_range>([]() { (void)ap_t{256}; });
     expect_bad([](star_struct& s) { s.explored.insert(player_t{0}); });
     expect_bad([](star_struct& s) { s.inhabited.insert(player_t{0}); });
     expect_bad([](star_struct& s) {

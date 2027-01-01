@@ -27,7 +27,7 @@ target race leader. A deity race may only have its `password` modified.
 
    Planetary stockpiles and star AP (`+amount` or `-amount`):
      r/resource/resources, d/destruct, f/fuel, x/crystal/crystals,
-     a/ap/action
+     a/ap/action (capped at 255 AP, floored at 0)
 
 ## See Also
    fix, emulate, profile

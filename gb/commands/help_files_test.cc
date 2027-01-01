@@ -326,7 +326,7 @@ void test_command_help_ap_header_parity() {
         case GB::commands::APModel::FixedStar:
         case GB::commands::APModel::FixedUniv:
         case GB::commands::APModel::FixedStarOrUniv:
-          test::expect_eq(ap_text, std::to_string(desc->ap.amount));
+          test::expect_eq(ap_text, std::to_string(desc->ap.amount.value()));
           break;
         case GB::commands::APModel::Dynamic:
           test::expect_ne(ap_text, std::string{"0"});

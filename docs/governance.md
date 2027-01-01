@@ -66,7 +66,7 @@ Action Points (APs) represent the bureaucratic throughput and logistical capacit
 flowchart LR
     Colonies["Planetary Population & Starfleet Presence"] --> SysCalc["Calculate Raw System APs\nLogarithmic Population + Fleet Scaling"]
     SysCalc --> GovCheck{"Active Capital Center\nOperational & Docked?"}
-    GovCheck -->|Governed| FullSys["Full System AP Allocation\n(Up to 250 APs)"]
+    GovCheck -->|Governed| FullSys["Full System AP Allocation\n(Up to 255 APs)"]
     GovCheck -->|Anarchy| SlashSys["95% AP Penalty\n(Raw APs / 20)"]
     
     Planets["Total Colonized Planet Points"] --> UnivCheck{"Governed Status"}
@@ -79,14 +79,14 @@ During each full turn update, each star system generates Action Points based on 
 
 $$\text{Raw APs} = \left\lfloor \frac{N_{\text{ships}}}{10} + 5 \log_{10}\left(1 + \max(0, P)\right) + \text{Uniform}(0, 1) \right\rfloor$$
 
-$$\text{Final System APs} = \begin{cases} \min(250, \text{Current APs} + \text{Raw APs}) & \text{if Governed} \\ \min\left(250, \text{Current APs} + \max\left(1, \left\lfloor \frac{\text{Raw APs}}{20} \right\rfloor\right)\right) & \text{if in Anarchy} \end{cases}$$
+$$\text{Final System APs} = \begin{cases} \min(255, \text{Current APs} + \text{Raw APs}) & \text{if Governed} \\ \min\left(255, \text{Current APs} + \max\left(1, \left\lfloor \frac{\text{Raw APs}}{20} \right\rfloor\right)\right) & \text{if in Anarchy} \end{cases}$$
 
 ### Universe Action Points
 Universe-level Action Points are pooled globally from an empire's planetary network:
 
 $$\Delta \text{AP}_{\text{univ}} = \text{Total Colonized Planet Points}$$
 
-Governed empires accumulate these points into their universe-level pool (capped at $250$ APs). Empires in a state of anarchy receive **$0$ Universe APs**.
+Governed empires accumulate these points into their universe-level pool (capped at $255$ APs). Empires in a state of anarchy receive **$0$ Universe APs**.
 
 ---
 
@@ -290,7 +290,7 @@ At planetary scope, deities can adjust exploration flags:
 #### 4. Commodity Grants and Action Points
 Deities can inject resources into local stockpiles or grant system authority:
 - **Planetary Stockpiles**: Injects resources (`resource` / `r`), destruct (`destruct` / `d`), fuel (`fuel` / `f`), or crystals (`crystal` / `x`) directly into the recipient's planetary storage.
-- **Stellar Action Points (`ap` / `a`)**: Instantly credits Action Points to the recipient in the host star system.
+- **Stellar Action Points (`ap` / `a`)**: Adjusts Action Points for the recipient in the host star system (capped at 255, floored at 0).
 
 ---
 

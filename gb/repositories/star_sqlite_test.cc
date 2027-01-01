@@ -28,7 +28,7 @@ int main() {
   // Initialize governor and AP maps
   for (player_t p : all_players()) {
     test_star_obj.set_governor(p, static_cast<governor_t>(p.value));
-    test_star_obj.set_AP(p, (p.value - 1) * 100);
+    test_star_obj.set_AP(p, (p.value - 1) * 2);
   }
 
   // Initialize explored and inhabited sets

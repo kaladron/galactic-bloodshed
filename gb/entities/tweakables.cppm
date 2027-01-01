@@ -134,6 +134,7 @@ export constexpr int MAX_ROUTES = 4;
 
 // Number of AP's to add to each player in each system.
 export constexpr ap_t LIMIT_APs = 255;  // max # of APs you can have
+static_assert(LIMIT_APs == ap_t::max());
 
 export constexpr char CHAR_LAND = '*';
 export constexpr char CHAR_SEA = '.';

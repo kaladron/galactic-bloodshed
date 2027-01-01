@@ -316,8 +316,8 @@ bool bless_commodity(player_t who, CommodityAlias commod, int amount,
       planet.ensure_colony(who).deposit(*commod.commodity, amount);
     });
   } else {
-    g.entity_manager.mutate_star(g.snum(),
-                                 [&](Star& s) { s.add_AP(who, amount); });
+    g.entity_manager.mutate_star(
+        g.snum(), [&](Star& s) { s.add_AP_capped(who, amount); });
   }
   emit_planet_blessing(g, who, commod.property, amount);
   return true;

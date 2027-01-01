@@ -57,7 +57,7 @@ $$\text{Raw APs} = \left\lfloor \frac{N_{\text{ships}}}{10} + 5 \log_{10}\left(1
 #### Governance Efficiency Modifier
 Operating without an active, operational Government Center palace or docked flagship severely impairs bureaucratic coordination:
 
-$$\text{Final System APs} = \begin{cases} \min(250, \text{Current APs} + \text{Raw APs}) & \text{if Governed} \\ \min\left(250, \text{Current APs} + \max\left(1, \left\lfloor \frac{\text{Raw APs}}{20} \right\rfloor\right)\right) & \text{if in Anarchy} \end{cases}$$
+$$\text{Final System APs} = \begin{cases} \min(255, \text{Current APs} + \text{Raw APs}) & \text{if Governed} \\ \min\left(255, \text{Current APs} + \max\left(1, \left\lfloor \frac{\text{Raw APs}}{20} \right\rfloor\right)\right) & \text{if in Anarchy} \end{cases}$$
 
 ### Universe Action Points
 

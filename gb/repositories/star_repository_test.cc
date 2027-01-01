@@ -34,7 +34,7 @@ int main() {
     }
     for (player_t p : all_players()) {
       star.set_governor(p, static_cast<governor_t>(p.value));
-      star.set_AP(p, (p.value - 1) * 100);
+      star.set_AP(p, (p.value - 1) * 2);
     }
     planetnum_t pnum{1};
     for (std::string_view pname : {"Mercury", "Venus", "Earth", "Mars",
@@ -92,7 +92,7 @@ int main() {
 
   // Verify AP map using accessor
   for (player_t p : all_players()) {
-    test::expect_eq(retrieved->AP(p), (p.value - 1) * 100);
+    test::expect_eq(retrieved->AP(p), (p.value - 1) * 2);
   }
 
   // Verify planet names
@@ -180,6 +180,19 @@ int main() {
   store.store("tbl_star", 99, R"({"star_id":99,"name":"Bad","explored":[0]})");
   test::expect_throws<std::invalid_argument>(
       [&]() { (void)repo.find_by_number(99); });
+  Star max_ap_star{99};
+  max_ap_star.set_name("MaxAP");
+  max_ap_star.set_AP(player_t{1}, LIMIT_APs);
+  test::expect_true(repo.save(max_ap_star));
+  test::expect_eq(test::require_value(repo.find_by_number(99)).AP(player_t{1}),
+                  LIMIT_APs);
+  for (const std::string_view bad_ap :
+       {R"({"star_id":99,"name":"Bad","AP":{"1":-5}})",
+        R"({"star_id":99,"name":"Bad","AP":{"1":256}})"}) {
+    store.store("tbl_star", 99, bad_ap);
+    test::expect_throws<std::out_of_range>(
+        [&]() { (void)repo.find_by_number(99); });
+  }
   store.store("tbl_star", 99, R"({"star_id":"bad"})");
   test::expect_throws<std::runtime_error>(
       [&]() { (void)repo.find_by_number(99); });

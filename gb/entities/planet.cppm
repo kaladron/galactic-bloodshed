@@ -376,13 +376,11 @@ normalize_tox_thresh(std::optional<Percentage> value) noexcept {
 
 constexpr void validate_colony_demographics(population_t popn,
                                             population_t troops,
-                                            sector_count_t sectors_owned,
-                                            gun_count_t guns) {
-  if (popn < 0 || troops < 0 || sectors_owned < 0 || guns < 0) {
+                                            sector_count_t sectors_owned) {
+  if (popn < 0 || troops < 0 || sectors_owned < 0) {
     throw std::invalid_argument(std::format(
-        "Invalid colony demographics (popn={}, troops={}, sectors_owned={}, "
-        "guns={})",
-        popn, troops, sectors_owned, guns));
+        "Invalid colony demographics (popn={}, troops={}, sectors_owned={})",
+        popn, troops, sectors_owned));
   }
 }
 
@@ -424,7 +422,7 @@ public:
     const resource_t avail_destruct =
         std::max<resource_t>(0, commodity(CommodType::DESTRUCT));
     return std::min<weapon_power_t>(
-        guns_, std::saturate_cast<weapon_power_t>(avail_destruct));
+        guns_.value(), std::saturate_cast<weapon_power_t>(avail_destruct));
   }
 
   // Exploration state, fiscal/policy settings (tax, target tax, mobilization
@@ -616,7 +614,7 @@ private:
         mob_set_(in.mob_set), tox_thresh_(normalize_tox_thresh(in.tox_thresh)),
         explored_(in.explored), autorep_(in.autorep), tax_(in.tax),
         newtax_(in.newtax), stockpile_(in.stockpile) {
-    validate_colony_demographics(popn_, troops_, numsectsowned_, guns_);
+    validate_colony_demographics(popn_, troops_, numsectsowned_);
     validate_stockpile(stockpile_);
     validate_tech_invest(tech_invest_);
     validate_turn_production(last_production_);
@@ -660,7 +658,7 @@ private:
   sector_count_t numsectsowned_ = 0;
   std::uint32_t mob_points_ = 0;
   Percentage comread_{0};  // combat readiness (mobilization)
-  gun_count_t guns_ = 0;   // number of planet guns (mob/5)
+  gun_count_t guns_;       // number of planet guns (mob/5)
   TurnProduction last_production_{};
   money_t tech_invest_ = 0;
   Percentage mob_set_{0};                                // mobilization target
@@ -1459,13 +1457,13 @@ public:
   }
 
   /// \brief Administrative/test-fixture override of per-colony demographic
-  /// summary fields (`popn`, `troops`, `numsectsowned`, `guns` must be `>= 0`).
+  /// summary fields (`popn`, `troops`, `numsectsowned` must be `>= 0`).
   constexpr void admin_override_colony_demographics(
       player_t player, const ColonyDemographicOverride& overrides) {
     entity_detail::require_id_in_range(player, "Player ID");
-    validate_colony_demographics(
-        overrides.popn.value_or(0), overrides.troops.value_or(0),
-        overrides.numsectsowned.value_or(0), overrides.guns.value_or(0));
+    validate_colony_demographics(overrides.popn.value_or(0),
+                                 overrides.troops.value_or(0),
+                                 overrides.numsectsowned.value_or(0));
     auto& col = colonies_[player];
     if (overrides.popn) col.popn_ = *overrides.popn;
     if (overrides.troops) col.troops_ = *overrides.troops;
@@ -1734,7 +1732,7 @@ export inline double tech_prod(const money_t investment,
 }
 
 export constexpr gun_count_t planet_guns(resource_t points) noexcept {
-  if (points < 0) return 0; /* shouldn't happen */
-  return static_cast<gun_count_t>(
-      std::min<resource_t>(PLAN_FIRE_LIM, points / MOB_POINTS_PER_PLANET_GUN));
+  if (points < 0) return gun_count_t{}; /* shouldn't happen */
+  return gun_count_t::clamped(std::min<resource_t>(
+      PLAN_FIRE_LIM.value(), points / MOB_POINTS_PER_PLANET_GUN));
 }

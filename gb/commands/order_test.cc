@@ -1575,6 +1575,12 @@ void test_order_salvo_battery_and_intensity_validation() {
                         "Specify a nonnegative number of guns (or 'max').\n");
 
   g.out.str("");
+  ctx.assert_dispatch_rejected(g, "order #1 salvo 10001");
+  test::expect_contains(
+      g.out.str(),
+      "Specify a number of guns between 0 and 10000 (or 'max').\n");
+
+  g.out.str("");
   ctx.assert_dispatch_success(g, "order Bd salvo 4");
   test::expect_contains(g.out.str(),
                         "max salvo is 2 (requested 4); salvo set to 2.\n");
@@ -1614,6 +1620,14 @@ void test_order_salvo_battery_and_intensity_validation() {
     test::expect_eq(ctx.em.peek_ship(1)->guns(), PRIMARY);
     test::expect_eq(ctx.em.peek_ship(1)->notified(), 1);
   }
+
+  g.out.str("");
+  ctx.assert_dispatch_rejected(g, "order #1 secondary 10001");
+  test::expect_contains(
+      g.out.str(),
+      "Specify a number of guns between 0 and 10000 (or 'max').\n");
+  test::expect_eq(ctx.em.peek_ship(1)->guns(), PRIMARY);
+  test::expect_eq(ctx.em.peek_ship(1)->notified(), 1);
 
   // 3. order intensity: STYPE_MIRROR accepts 0..100, rejects out-of-range
   // without mutating state/notified(), and rejects telescopes & other hulls.

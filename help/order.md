@@ -89,8 +89,8 @@ Currently the orders that can be changed are:
 	argument is given the current salvo strength is kept (clamped with a
 	warning if the new battery has fewer guns). Use 'max' to set the
 	salvo to the selected battery's full gun count without warnings.
-	Syntax: order <shipnumber> primary [<strength | max>]
-	Syntax: order <shipnumber> secondary [<strength | max>]
+	Syntax: order <shipnumber> primary [<0..10000 | max>]
+	Syntax: order <shipnumber> secondary [<0..10000 | max>]
 
   bombard -- When enabled on an orbiting warship, automatically bombards
 	enemy or neutral planetary sectors during updates.
@@ -134,9 +134,10 @@ Currently the orders that can be changed are:
 
   salvo -- Controls the strength of retaliate/defense/protect responses.
 	By default it is set to the number of guns of the active battery.
-	Values above the active battery's gun count are clamped with a
-	warning; use 'max' to set each ship to its full active battery.
-	Syntax: order <shipnumber> salvo <number of guns | max>
+	Values between 0 and 10000 are accepted; values above the active
+	battery's gun count are clamped with a warning. Use 'max' to set each
+	ship to its full active battery.
+	Syntax: order <shipnumber> salvo <0..10000 | max>
 
   defense -- If this is set 'on' it will retaliate
 	if the planet that it is in orbit around or landed on is

@@ -232,7 +232,7 @@ export struct ScalarAttributeChange {
 /// Invariant: `strength` is non-negative (`>= 0`).
 export struct BatteryStrengthChange {
   BatterySlot slot{BatterySlot::Primary};
-  gun_count_t strength{0};
+  int strength{0};
 };
 
 export struct BatteryCaliberChange {

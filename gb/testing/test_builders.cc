@@ -272,7 +272,7 @@ TestShipBuilder<HasEntityManager>::with_secondary_guns(guntype_t sectype,
 
 template <bool HasEntityManager>
 TestShipBuilder<HasEntityManager>&
-TestShipBuilder<HasEntityManager>::with_retaliate(weapon_power_t retaliate) {
+TestShipBuilder<HasEntityManager>::with_retaliate(gun_count_t retaliate) {
   ship_.retaliate = retaliate;
   return *this;
 }

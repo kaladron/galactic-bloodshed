@@ -54,7 +54,7 @@ ShipSpecChange parse_battery_change(GB::commands::CommandArgs& args,
                                     BatterySlot slot) {
   const std::string_view prop = args.word("gun characteristic");
   if (prop == "strength") {
-    const auto strength = args.non_negative<gun_count_t>("strength");
+    const auto strength = args.non_negative<int>("strength");
     args.expect_end();
     return BatteryStrengthChange{.slot = slot, .strength = strength};
   }

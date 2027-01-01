@@ -2066,8 +2066,12 @@ int main() {
     test::expect_throws<std::invalid_argument>([&] {
       planet.admin_override_colony_demographics(2, {.numsectsowned = -1});
     });
-    test::expect_throws<std::invalid_argument>(
+    test::expect_throws<std::out_of_range>(
         [&] { planet.admin_override_colony_demographics(2, {.guns = -1}); });
+    test::expect_throws<std::out_of_range>([&] {
+      planet.admin_override_colony_demographics(
+          2, {.guns = gun_count_t::max() + 1});
+    });
     test::expect_throws<std::invalid_argument>([] {
       (void)PlanetPersistence::from_struct(colony_struct{.popn = -1});
     });
@@ -2077,8 +2081,12 @@ int main() {
     test::expect_throws<std::invalid_argument>([] {
       (void)PlanetPersistence::from_struct(colony_struct{.numsectsowned = -1});
     });
-    test::expect_throws<std::invalid_argument>([] {
+    test::expect_throws<std::out_of_range>([] {
       (void)PlanetPersistence::from_struct(colony_struct{.guns = -1});
+    });
+    test::expect_throws<std::out_of_range>([] {
+      (void)PlanetPersistence::from_struct(
+          colony_struct{.guns = gun_count_t::max() + 1});
     });
 
     // reset_turn_state clears planet & colony turn demographic accumulators

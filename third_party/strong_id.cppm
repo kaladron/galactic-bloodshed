@@ -281,9 +281,8 @@ class Bounded {
     }
   }
 
-  template <strong_id_detail::Numeric U>
-  [[nodiscard]] static constexpr T
-  clamp_value(U v) noexcept(!std::floating_point<U>) {
+  template <strong_id_detail::NumericIntegral U>
+  [[nodiscard]] static constexpr T clamp_value(U v) noexcept {
     using strong_id_detail::BoundStatus;
     const auto converted = convert(v);
     switch (converted.status) {
@@ -294,10 +293,24 @@ class Bounded {
       case BoundStatus::Above:
         return Max;
       case BoundStatus::InvalidNaN:
-        if constexpr (std::floating_point<U>) {
-          throw std::invalid_argument("Bounded: value must not be NaN");
-        }
         std::unreachable();
+    }
+    std::unreachable();
+  }
+
+  template <std::floating_point U>
+  [[nodiscard]] static constexpr T clamp_value(U v) {
+    using strong_id_detail::BoundStatus;
+    const auto converted = convert(v);
+    switch (converted.status) {
+      case BoundStatus::InRange:
+        return converted.value;
+      case BoundStatus::Below:
+        return Min;
+      case BoundStatus::Above:
+        return Max;
+      case BoundStatus::InvalidNaN:
+        throw std::invalid_argument("Bounded: value must not be NaN");
     }
     std::unreachable();
   }
@@ -359,9 +372,16 @@ public:
     return Bounded{UncheckedTag{}, converted.value};
   }
 
-  template <strong_id_detail::Numeric U>
-  [[nodiscard]] static constexpr Bounded
-  clamped(U v) noexcept(!std::floating_point<U>) {
+  // Split integral/floating overloads instead of writing a concept-dependent
+  // `noexcept(!std::floating_point<U>)`, which crashes Clang 22.1.8 ASTReader
+  // when profiling FunctionProtoType across C++26 module BMIs.
+  template <strong_id_detail::NumericIntegral U>
+  [[nodiscard]] static constexpr Bounded clamped(U v) noexcept {
+    return Bounded{UncheckedTag{}, clamp_value(v)};
+  }
+
+  template <std::floating_point U>
+  [[nodiscard]] static constexpr Bounded clamped(U v) {
     return Bounded{UncheckedTag{}, clamp_value(v)};
   }
 

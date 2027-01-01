@@ -545,11 +545,11 @@ CollateralDamage do_collateral(Ship& ship, damage_t damage, double race_mass) {
   const population_t casualties = binomial_rand(ship.popn(), p);
   const population_t casualties1 = binomial_rand(ship.troops(), p);
   auto applied = ship.apply_casualties(casualties, casualties1, race_mass);
-  const gun_count_t primgundamage =
-      binomial_rand(ship.primary_battery().count(), p);
+  const auto primgundamage = gun_count_t::clamped(
+      binomial_rand(ship.primary_battery().count().value(), p));
   const auto prim_lost = ship.damage_primary_guns(primgundamage);
-  const gun_count_t secgundamage =
-      binomial_rand(ship.secondary_battery().count(), p);
+  const auto secgundamage = gun_count_t::clamped(
+      binomial_rand(ship.secondary_battery().count().value(), p));
   const auto sec_lost = ship.damage_secondary_guns(secgundamage);
   return {
       .civilian_casualties = applied.crew,

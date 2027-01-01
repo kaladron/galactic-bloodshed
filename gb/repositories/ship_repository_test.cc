@@ -1021,8 +1021,8 @@ int main() {
           [&]() { (void)repo.find_ship(51); });
       test::expect_true(store.store("tbl_ship", 51, *valid_json));
 
-      // CewStrength, CewRange, charge_t, armor_t, and hangar_t round-trip at
-      // bounds and fail fast when out-of-range in stored JSON.
+      // CewStrength, CewRange, charge_t, armor_t, hangar_t, and gun_count_t
+      // round-trip at bounds and fail fast when out-of-range in stored JSON.
       {
         auto bounded_ship = repo.find_ship(51);
         test::expect_ne(bounded_ship, nullptr);
@@ -1033,6 +1033,9 @@ int main() {
         bounded_ship->set_armor(armor_t::max());
         bounded_ship->admin_override_max_hangar(hangar_t::max());
         bounded_ship->admin_override_hangar(hangar_t{4200});
+        bounded_ship->set_primary_battery(gun_count_t::max(), guntype_t::HEAVY);
+        bounded_ship->set_active_battery(ActiveBattery::PRIMARY);
+        bounded_ship->set_retaliate(gun_count_t{1234});
         test::expect_true(repo.save(*bounded_ship));
         const auto reloaded = repo.find_ship(51);
         test::expect_ne(reloaded, nullptr);
@@ -1043,11 +1046,14 @@ int main() {
         test::expect_eq(reloaded->armor(), armor_t::max());
         test::expect_eq(reloaded->max_hangar(), hangar_t::max());
         test::expect_eq(reloaded->hangar(), hangar_t{4200});
+        test::expect_eq(reloaded->primary_battery().count(),
+                        gun_count_t::max());
+        test::expect_eq(reloaded->retaliate(), gun_count_t{1234});
 
         const std::string bounded_json =
             test::require_value(store.retrieve("tbl_ship", 51));
         for (const auto& [needle, bad] :
-             std::array<std::pair<std::string_view, std::string_view>, 8>{
+             std::array<std::pair<std::string_view, std::string_view>, 12>{
                  {{R"("cew":10000)", R"("cew":10001)"},
                   {R"("cew_range":1500)", R"("cew_range":-1)"},
                   {R"("charge":1)", R"("charge":2)"},
@@ -1055,7 +1061,11 @@ int main() {
                   {R"("armor":100)", R"("armor":-1)"},
                   {R"("hangar":4200)", R"("hangar":10001)"},
                   {R"("hangar":4200)", R"("hangar":-1)"},
-                  {R"("max_hangar":10000)", R"("max_hangar":10001)"}}}) {
+                  {R"("max_hangar":10000)", R"("max_hangar":10001)"},
+                  {R"("count":10000)", R"("count":10001)"},
+                  {R"("count":10000)", R"("count":-1)"},
+                  {R"("retaliate":1234)", R"("retaliate":10001)"},
+                  {R"("retaliate":1234)", R"("retaliate":-1)"}}}) {
           std::string mutated = bounded_json;
           const auto pos = mutated.find(needle);
           test::expect_ne(pos, std::string::npos);

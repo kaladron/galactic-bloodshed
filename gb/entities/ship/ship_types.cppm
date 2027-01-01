@@ -295,7 +295,7 @@ char_to_ship_cargo(char c) noexcept {
 /// - A battery with guntype_t::NONE caliber has 0 guns.
 /// - count > 0 if and only if caliber != guntype_t::NONE.
 export class GunBattery {
-  gun_count_t count_{0};
+  gun_count_t count_;
   guntype_t caliber_{guntype_t::NONE};
 
 public:
@@ -338,14 +338,13 @@ public:
   /// \brief Returns the mass contribution of this battery (count * caliber
   /// multiplier).
   [[nodiscard]] constexpr double mass_contribution() const noexcept {
-    return static_cast<double>(count_) *
-           static_cast<double>(caliber_multiplier());
+    return count_.as_double() * static_cast<double>(caliber_multiplier());
   }
 
   /// \brief Atomically sets count and caliber, maintaining domain invariants.
   constexpr void set(gun_count_t new_count, guntype_t new_caliber) noexcept {
-    if (new_count <= 0 || new_caliber == guntype_t::NONE) {
-      count_ = 0;
+    if (new_count == 0 || new_caliber == guntype_t::NONE) {
+      count_ = gun_count_t{};
       caliber_ = guntype_t::NONE;
     } else {
       count_ = new_count;
@@ -358,13 +357,12 @@ public:
   /// \return The actual number of guns destroyed (clamped to available count).
   /// If all guns are destroyed, the caliber is automatically cleared to NONE.
   constexpr gun_count_t damage(gun_count_t hits) noexcept {
-    if (hits <= 0) {
-      return 0;
+    if (hits == 0) {
+      return gun_count_t{};
     }
     const gun_count_t lost = std::min(hits, count_);
-    count_ -= lost;
-    if (count_ <= 0) {
-      count_ = 0;
+    count_ -= lost.value();
+    if (count_ == 0) {
       caliber_ = guntype_t::NONE;
     }
     return lost;
@@ -856,9 +854,9 @@ export struct ship_struct {
   ShipLocation location{
       Spaceborne{DeepSpace{}}};  ///< Physical location, attachment, and order
 
-  damage_t damage{0};           ///< Structural damage percentage (0-100)
-  radiation_t rad{0};           ///< Radiation contamination level
-  weapon_power_t retaliate{0};  ///< Salvo size / max power used in retaliation
+  damage_t damage{0};        ///< Structural damage percentage (0-100)
+  radiation_t rad{0};        ///< Radiation contamination level
+  gun_count_t retaliate{0};  ///< Salvo size / max guns used in retaliation
 
   ShipType type{ShipType::STYPE_POD};  ///< Operational ship type classification
   speed_t speed{0};                    ///< Current impulse speed throttle

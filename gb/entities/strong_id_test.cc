@@ -259,6 +259,10 @@ int main() {
     static_assert(!can_try_from.template operator()<char>());
     static_assert(!can_clamped.template operator()<bool>());
     static_assert(!can_clamped.template operator()<char>());
+    static_assert(can_clamped.template operator()<std::int8_t>());
+    static_assert(can_clamped.template operator()<double>());
+    static_assert(noexcept(offset_t::clamped(1)));
+    static_assert(!noexcept(offset_t::clamped(1.0)));
     static_assert(can_try_from.template operator()<std::int8_t>());
     static_assert(can_try_from.template operator()<double>());
     static_assert(!std::constructible_from<offset_t, bool>);

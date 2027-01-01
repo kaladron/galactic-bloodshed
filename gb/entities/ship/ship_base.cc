@@ -110,11 +110,10 @@ void require_valid_flight_order(const FlightOrder& order) {
 
 ship_size_t calculate_hull_size(const HullSpec& spec) noexcept {
   const double calculated =
-      1.0 + SIZE_GUNS * static_cast<double>(spec.primary_guns) +
-      SIZE_GUNS * static_cast<double>(spec.secondary_guns) +
-      SIZE_CREW * spec.max_crew + SIZE_RESOURCE * spec.max_resource +
-      SIZE_FUEL * spec.max_fuel + SIZE_DESTRUCT * spec.max_destruct +
-      spec.max_hangar.as_double();
+      1.0 + SIZE_GUNS * spec.primary_guns.as_double() +
+      SIZE_GUNS * spec.secondary_guns.as_double() + SIZE_CREW * spec.max_crew +
+      SIZE_RESOURCE * spec.max_resource + SIZE_FUEL * spec.max_fuel +
+      SIZE_DESTRUCT * spec.max_destruct + spec.max_hangar.as_double();
   return static_cast<ship_size_t>(std::floor(calculated));
 }
 
@@ -139,7 +138,7 @@ void Ship::validate_numeric_invariants() const {
     ship_detail::require_finite_non_negative(value, name);
   }
   for (const auto& [value, name] :
-       std::array<std::pair<std::int64_t, std::string_view>, 12>{
+       std::array<std::pair<std::int64_t, std::string_view>, 11>{
            {{data_.size, "size"},
             {data_.build_cost, "build_cost"},
             {data_.max_crew, "max_crew"},
@@ -150,8 +149,7 @@ void Ship::validate_numeric_invariants() const {
             {data_.popn, "popn"},
             {data_.troops, "troops"},
             {data_.crystals, "crystals"},
-            {data_.fire_laser, "fire_laser"},
-            {data_.retaliate, "retaliate"}}}) {
+            {data_.fire_laser, "fire_laser"}}}) {
     ship_detail::require_non_negative(value, name);
   }
 }
@@ -268,8 +266,8 @@ template <typename... Factors>
 double raw_cost(const Ship& s) {
   /* compute how much it costs to build this ship */
   auto factor = static_cast<double>(ship_template(s.build_type()).build_cost);
-  factor += scale_cost(GUN_COST, s.primary_battery().count());
-  factor += scale_cost(GUN_COST, s.secondary_battery().count());
+  factor += scale_cost(GUN_COST, s.primary_battery().count().as_double());
+  factor += scale_cost(GUN_COST, s.secondary_battery().count().as_double());
   factor += scale_cost(CREW_COST, s.max_crew());
   factor += scale_cost(CARGO_COST, s.max_resource());
   factor += scale_cost(FUEL_COST, s.max_fuel());
@@ -402,9 +400,10 @@ double complexity(const Ship& s) {
   const auto& tmpl = ship_template(s.build_type());
   SystemCost cost;
 
-  cost.add(s.primary_battery().count(), tmpl.has_primary() ? tmpl.max_guns : 0);
-  cost.add(s.secondary_battery().count(),
-           tmpl.has_secondary() ? tmpl.max_guns : 0);
+  cost.add(s.primary_battery().count().as_double(),
+           tmpl.has_primary() ? tmpl.max_guns.as_double() : 0.0);
+  cost.add(s.secondary_battery().count().as_double(),
+           tmpl.has_secondary() ? tmpl.max_guns.as_double() : 0.0);
   cost.add(s.max_crew(), tmpl.max_crew);
   cost.add(s.max_resource(), tmpl.max_resource);
   cost.add(s.max_fuel(), tmpl.max_fuel);

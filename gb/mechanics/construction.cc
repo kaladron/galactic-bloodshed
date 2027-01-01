@@ -533,7 +533,8 @@ constexpr CewRange MAX_FACTORY_CEW_RANGE = CewRange::max();
 static_assert(hangar_t::max() == MAX_FACTORY_CAPACITY);
 static_assert(CewStrength::max() == MAX_FACTORY_CAPACITY);
 static_assert(CewRange::max() == MAX_FACTORY_CAPACITY);
-constexpr gun_count_t MAX_FACTORY_GUNS = MAX_FACTORY_CAPACITY;
+static_assert(gun_count_t::max() == MAX_FACTORY_CAPACITY);
+constexpr gun_count_t MAX_FACTORY_GUNS = gun_count_t::max();
 constexpr speed_t MIN_FACTORY_SPEED = 1;
 constexpr speed_t MAX_FACTORY_SPEED = 9;
 
@@ -618,7 +619,7 @@ modify_battery_strength(FactoryBlueprint& bp, const ShipTemplate& btmpl,
   }
   auto& bat = change.slot == BatterySlot::Primary ? bp.primary_battery
                                                   : bp.secondary_battery;
-  bat.set(std::min(change.strength, MAX_FACTORY_GUNS), bat.caliber());
+  bat.set(gun_count_t::clamped(change.strength), bat.caliber());
   return {};
 }
 
@@ -856,15 +857,16 @@ upgrade_battery_strength(Ship& ship, const Ship& dirship,
     return std::unexpected(
         UpgradeError{.reason = UpgradeErrorReason::NoCaliberDefined});
   }
-  const auto count = checked_upgrade_value<gun_count_t>(
-      current_battery.count(), change.strength, MAX_FACTORY_GUNS);
+  const auto count =
+      checked_upgrade_value<int>(current_battery.count().value(),
+                                 change.strength, MAX_FACTORY_GUNS.value());
   if (!count) {
     return std::unexpected(count.error());
   }
   if (is_primary) {
-    ship.set_primary_battery(*count, current_battery.caliber());
+    ship.set_primary_battery(gun_count_t{*count}, current_battery.caliber());
   } else {
-    ship.set_secondary_battery(*count, current_battery.caliber());
+    ship.set_secondary_battery(gun_count_t{*count}, current_battery.caliber());
   }
   return {};
 }

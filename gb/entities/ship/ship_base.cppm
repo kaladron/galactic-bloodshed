@@ -22,8 +22,8 @@ export class SimulatedShip;
 namespace ship_detail {
 
 struct HullSpec {
-  gun_count_t primary_guns{};
-  gun_count_t secondary_guns{};
+  gun_count_t primary_guns;
+  gun_count_t secondary_guns;
   population_t max_crew{};
   resource_t max_resource{};
   fuel_t max_fuel{};
@@ -812,7 +812,7 @@ public:
     return data_.rad;
   }
 
-  [[nodiscard]] weapon_power_t retaliate() const noexcept {
+  [[nodiscard]] gun_count_t retaliate() const noexcept {
     return data_.retaliate;
   }
 
@@ -1132,8 +1132,8 @@ public:
   gun_count_t damage_primary_guns(gun_count_t hits) noexcept {
     const auto destroyed = data_.primary_battery.damage(hits);
     if (data_.guns == ActiveBattery::PRIMARY) {
-      data_.retaliate = std::min<weapon_power_t>(data_.retaliate,
-                                                 data_.primary_battery.count());
+      data_.retaliate =
+          std::min(data_.retaliate, data_.primary_battery.count());
     }
     if (destroyed > 0) {
       data_.size = calculate_size();
@@ -1147,8 +1147,8 @@ public:
   gun_count_t damage_secondary_guns(gun_count_t hits) noexcept {
     const auto destroyed = data_.secondary_battery.damage(hits);
     if (data_.guns == ActiveBattery::SECONDARY) {
-      data_.retaliate = std::min<weapon_power_t>(
-          data_.retaliate, data_.secondary_battery.count());
+      data_.retaliate =
+          std::min(data_.retaliate, data_.secondary_battery.count());
     }
     if (destroyed > 0) {
       data_.size = calculate_size();
@@ -1158,10 +1158,10 @@ public:
 
   /// \brief Sets kinetic retaliation salvo limit clamped to the active gun
   /// battery's mounted count (or 0 if no guns are active).
-  void set_retaliate(weapon_power_t salvo) noexcept {
+  void set_retaliate(gun_count_t salvo) noexcept {
     const auto* battery = active_gun_battery();
     data_.retaliate =
-        battery ? std::clamp<weapon_power_t>(salvo, 0, battery->count()) : 0;
+        battery ? std::min(salvo, battery->count()) : gun_count_t{};
   }
 
   // Hangar
@@ -1659,12 +1659,12 @@ public:
     weapon_power_t avail =
         (type() == ShipType::STYPE_FIGHTER || type() == ShipType::OTYPE_AFV ||
          type() == ShipType::OTYPE_BERS)
-            ? battery->count()
+            ? battery->count().value()
             : std::min(std::saturate_cast<weapon_power_t>(
                            std::max<population_t>(0, popn())),
-                       battery->count());
+                       battery->count().value());
 
-    avail = std::min(retaliate(), avail);
+    avail = std::min(retaliate().value(), avail);
     return std::max<weapon_power_t>(0, std::min(destruct_power(), avail));
   }
 
@@ -1697,7 +1697,7 @@ public:
   /// capacity, hull efficiency, and available destruct munitions.
   [[nodiscard]] weapon_power_t bombardment_strength() const noexcept {
     const auto effective_guns = static_cast<weapon_power_t>(
-        static_cast<double>(max_guns_capacity()) * hull_efficiency());
+        max_guns_capacity().as_double() * hull_efficiency());
     return std::max<weapon_power_t>(0,
                                     std::min(effective_guns, destruct_power()));
   }
@@ -1747,7 +1747,7 @@ public:
   /// Active weapon battery strength based on selected gun mode.
   [[nodiscard]] gun_count_t active_guns() const noexcept {
     const auto* battery = active_gun_battery();
-    return battery ? battery->count() : 0;
+    return battery ? battery->count() : gun_count_t{};
   }
 
   /// Structural body size excluding maximum hangar bay space.

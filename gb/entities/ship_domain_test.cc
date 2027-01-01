@@ -3186,15 +3186,30 @@ void test_subclass_special_data_clamping() {
   mine.set_trigger_radius(25);
   test::expect_eq(mine.trigger_radius(), 25);
 
-  // 6. GunBattery negative count and damage hits guarded
-  auto neg_battery = GunBattery::create(-5, guntype_t::LIGHT);
+  // 6. gun_count_t boundary contract and GunBattery negative-count clamping
+  static_assert(!std::is_convertible_v<gun_count_t, armor_t>);
+  static_assert(!std::is_convertible_v<gun_count_t, hangar_t>);
+  test::expect_eq(gun_count_t::try_from(-1), std::nullopt);
+  test::expect_eq(gun_count_t::try_from(gun_count_t::max() + 1), std::nullopt);
+  test::expect_eq(gun_count_t::try_from(0), std::optional<gun_count_t>{0});
+  test::expect_eq(gun_count_t::try_from(gun_count_t::max()),
+                  std::optional<gun_count_t>{gun_count_t::max()});
+  test::expect_eq(gun_count_t::clamped(-5), gun_count_t{0});
+  test::expect_eq(gun_count_t::clamped(gun_count_t::max() + 50),
+                  gun_count_t::max());
+  test::expect_throws<std::out_of_range>([] { (void)gun_count_t{-1}; });
+  test::expect_throws<std::out_of_range>(
+      [] { (void)gun_count_t{gun_count_t::max() + 1}; });
+
+  auto neg_battery =
+      GunBattery::create(gun_count_t::clamped(-5), guntype_t::LIGHT);
   test::expect_eq(neg_battery.count(), 0);
   test::expect_true(neg_battery.caliber() == guntype_t::NONE);
 
   auto battery = GunBattery::create(4, guntype_t::MEDIUM);
-  test::expect_eq(battery.damage(-3), 0);
+  test::expect_eq(battery.damage(gun_count_t::clamped(-3)), 0);
   test::expect_eq(battery.count(), 4);
-  battery.set(-2, guntype_t::HEAVY);
+  battery.set(gun_count_t::clamped(-2), guntype_t::HEAVY);
   test::expect_eq(battery.count(), 0);
   test::expect_true(battery.caliber() == guntype_t::NONE);
 

@@ -38,7 +38,8 @@ export using speed_t =
     Bounded<"speed", std::int32_t, 0,
             9>;  ///< Bounded tactical engine speed throttle [0..9]
 export using gun_count_t =
-    std::int32_t;  ///< Number of gun mounts or battery power rating
+    Bounded<"gun_count", std::int32_t, 0,
+            10000>;  ///< Number of gun mounts or battery salvo count [0..10000]
 export using gun_caliber_t =
     std::int32_t;  ///< Gun battery caliber multiplier (0=none, 1=light,
                    ///< 2=medium, 3=heavy)

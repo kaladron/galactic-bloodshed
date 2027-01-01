@@ -166,7 +166,7 @@ struct ShipWeaponsView {
   CewStrength cew_power{0};
   CewRange cew_range{0};
   int safe_cew{0};
-  weapon_power_t retaliate_salvo{0};
+  gun_count_t retaliate_salvo{0};
 };
 
 /// Factory ship construction blueprint specifications.

@@ -852,7 +852,7 @@ std::string format_combat_options(const Ship& ship) {
   out += format_active_battery_option(ship);
   if (ship.fire_laser()) out += std::format("/laser {}", ship.fire_laser());
   if (ship.focus()) out += "/focus";
-  if (ship.retaliate()) out += std::format("/salvo {}", ship.retaliate());
+  if (ship.retaliate() > 0) out += std::format("/salvo {}", ship.retaliate());
   if (ship.protect().planet) out += "/defense";
   if (ship.protect().ship) {
     out += std::format("/prot {}", *ship.protect().ship);

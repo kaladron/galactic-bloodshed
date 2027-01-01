@@ -557,7 +557,7 @@ void domissile(Ship& ship, EntityManager& entity_manager) {
 
 void doabm(Ship& ship, EntityManager& entity_manager) {
   if (!ship.alive()) return;
-  if (!ship.on() || !ship.retaliate() || !ship.destruct()) return;
+  if (!ship.on() || ship.retaliate() == 0 || !ship.destruct()) return;
 
   if (const auto* landed = std::get_if<Landed>(&ship.location())) {
     const auto& planet = *entity_manager.peek_planet(landed->planet);
@@ -594,8 +594,9 @@ void doabm(Ship& ship, EntityManager& entity_manager) {
         if (!target.alive()) return;
 
         /* attack the missile/mine */
-        const weapon_power_t numdest = std::min(
-            {ship.retal_strength(), ship.destruct_power(), ship.retaliate()});
+        const weapon_power_t numdest =
+            std::min({ship.retal_strength(), ship.destruct_power(),
+                      ship.retaliate().value()});
         if (numdest <= 0) return;
         auto const& s2sresult =
             shoot_ship_to_ship(entity_manager, ship, target, numdest, 0);

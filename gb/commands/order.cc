@@ -97,15 +97,23 @@ ShipOrder parse_speed_order(GB::commands::CommandArgs& args) {
   return SpeedOrder{.target = *speed};
 }
 
+// Parse via gun_count_t::try_from so values above 10000 report UsageError.
 GunOrderTarget parse_gun_count_target(std::string_view tok) {
   if (tok == "max") {
     return MaxGuns{};
   }
-  if (const auto res = GB::commands::parse_non_negative<gun_count_t>(tok)) {
-    return *res;
+  const auto parsed =
+      GB::commands::parse_non_negative<gun_count_t::value_type>(tok);
+  if (!parsed) {
+    throw GB::commands::UsageError(
+        "Specify a nonnegative number of guns (or 'max').\n");
+  }
+  if (const auto count = gun_count_t::try_from(*parsed)) {
+    return *count;
   }
   throw GB::commands::UsageError(
-      "Specify a nonnegative number of guns (or 'max').\n");
+      std::format("Specify a number of guns between 0 and {} (or 'max').\n",
+                  gun_count_t::max()));
 }
 
 ShipOrder parse_salvo_order(GB::commands::CommandArgs& args) {

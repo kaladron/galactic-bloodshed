@@ -174,6 +174,18 @@ int main() {
         "tbl_planet", {{"star_id", 3}, {"planet_order", 1}}, bad_sects_json));
     test::expect_throws<std::invalid_argument>(
         [&] { (void)repo.find_by_location(PlanetId{3, 1}); });
+
+    for (const std::string_view bad_guns :
+         {R"("guns":-1)", R"("guns":10001)"}) {
+      std::string bad_guns_json = *valid_json;
+      const auto guns_pos = bad_guns_json.find(R"("guns":10)");
+      test::expect_ne(guns_pos, std::string::npos);
+      bad_guns_json.replace(guns_pos, 9, bad_guns);
+      test::expect_true(store.store_multi(
+          "tbl_planet", {{"star_id", 3}, {"planet_order", 1}}, bad_guns_json));
+      test::expect_throws<std::out_of_range>(
+          [&] { (void)repo.find_by_location(PlanetId{3, 1}); });
+    }
     test::expect_true(repo.save(planet3));
   }
   std::println(std::cout, "✓ Player info preserved correctly");

@@ -202,6 +202,7 @@ int Database::count_non_asteroid_planets() {
   }
   sqlite3* conn = impl_->conn;
 
+  // 1 = PlanetType::ASTEROID (pinned in gb/entities/domain_types.cppm).
   const char* sql = "SELECT COUNT(*) FROM tbl_planet WHERE "
                     "json_extract(data, '$.type') != 1";
 
@@ -219,4 +220,229 @@ int Database::count_non_asteroid_planets() {
   }
 
   return count;
+}
+
+Statement Database::prepare(std::string_view sql) {
+  if (!is_open()) {
+    throw SqliteError("Database connection is not open");
+  }
+  if (sql.empty()) {
+    throw SqliteError("SQLite prepare error: empty SQL statement");
+  }
+  if (sql.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+    throw SqliteError("SQLite prepare error: SQL statement exceeds int limit");
+  }
+
+  sqlite3_stmt* raw_stmt = nullptr;
+  const char* tail = nullptr;
+  const int rc = sqlite3_prepare_v2(
+      impl_->conn, sql.data(), static_cast<int>(sql.size()), &raw_stmt, &tail);
+  if (rc != SQLITE_OK) {
+    throw SqliteError(
+        std::format("SQLite prepare error: {}", sqlite3_errmsg(impl_->conn)),
+        rc);
+  }
+  SqliteStmtPtr stmt(raw_stmt);
+  if (tail != nullptr) {
+    const std::string_view remaining(
+        tail, static_cast<std::size_t>((sql.data() + sql.size()) - tail));
+    const bool has_trailing = std::ranges::any_of(remaining, [](char c) {
+      return !std::isspace(static_cast<unsigned char>(c));
+    });
+    if (has_trailing) {
+      throw SqliteError(
+          "SQLite prepare error: expected a single SQL statement");
+    }
+  }
+  if (!stmt) {
+    throw SqliteError("SQLite prepare error: empty SQL statement");
+  }
+
+  auto impl = std::make_unique<StatementImpl>(impl_.get(), nullptr);
+  impl->stmt = stmt.release();
+  return Statement(std::move(impl));
+}
+
+namespace {
+
+StatementImpl& require_stmt(const std::unique_ptr<StatementImpl>& impl) {
+  if (!impl || !impl->stmt || !impl->db || !impl->db->conn) {
+    throw SqliteError("SQLite statement is not initialized");
+  }
+  return *impl;
+}
+
+void check_bind(const StatementImpl& impl, int rc) {
+  if (rc != SQLITE_OK) {
+    throw SqliteError(
+        std::format("SQLite bind error: {}", sqlite3_errmsg(impl.db->conn)),
+        rc);
+  }
+}
+
+void require_column(const StatementImpl& impl, int col) {
+  if (!impl.has_row) {
+    throw SqliteError("SQLite column access without an active row");
+  }
+  if (col < 0 || col >= sqlite3_column_count(impl.stmt)) {
+    throw SqliteError(std::format("SQLite column index {} out of range", col));
+  }
+}
+
+void require_non_null_column(const StatementImpl& impl, int col) {
+  require_column(impl, col);
+  if (sqlite3_column_type(impl.stmt, col) == SQLITE_NULL) {
+    throw SqliteError(
+        std::format("SQLite column {} is unexpectedly NULL", col));
+  }
+}
+
+}  // namespace
+
+Statement::Statement(std::unique_ptr<StatementImpl> impl) noexcept
+    : impl_(std::move(impl)) {}
+
+Statement::~Statement() = default;
+
+Statement::Statement(Statement&&) noexcept = default;
+
+Statement& Statement::operator=(Statement&&) noexcept = default;
+
+void Statement::bind_null(int index) {
+  auto& s = require_stmt(impl_);
+  check_bind(s, sqlite3_bind_null(s.stmt, index));
+}
+
+void Statement::bind_int(int index, std::int32_t value) {
+  auto& s = require_stmt(impl_);
+  check_bind(s, sqlite3_bind_int(s.stmt, index, value));
+}
+
+void Statement::bind_int64(int index, std::int64_t value) {
+  auto& s = require_stmt(impl_);
+  check_bind(s, sqlite3_bind_int64(s.stmt, index, value));
+}
+
+void Statement::bind_bool(int index, bool value) {
+  bind_int(index, value ? 1 : 0);
+}
+
+void Statement::bind_text(int index, std::string_view value) {
+  auto& s = require_stmt(impl_);
+  if (value.size() >
+      static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+    throw SqliteError("SQLite bind error: text parameter exceeds int limit");
+  }
+  // Passing nullptr with length 0 would bind SQL NULL instead of empty text.
+  const char* data = value.empty() ? "" : value.data();
+  check_bind(s, sqlite3_bind_text(s.stmt, index, data,
+                                  static_cast<int>(value.size()),
+                                  SQLITE_TRANSIENT));
+}
+
+void Statement::bind_optional_int(int index,
+                                  std::optional<std::int32_t> value) {
+  if (value) {
+    bind_int(index, *value);
+  } else {
+    bind_null(index);
+  }
+}
+
+void Statement::bind_optional_int64(int index,
+                                    std::optional<std::int64_t> value) {
+  if (value) {
+    bind_int64(index, *value);
+  } else {
+    bind_null(index);
+  }
+}
+
+bool Statement::step() {
+  auto& s = require_stmt(impl_);
+  if (s.db->read_only_depth > 0 && sqlite3_stmt_readonly(s.stmt) == 0) {
+    throw ReadOnlyError("ReadOnlyScope blocked write statement");
+  }
+  const int rc = sqlite3_step(s.stmt);
+  if (rc == SQLITE_ROW) {
+    s.has_row = true;
+    return true;
+  }
+  s.has_row = false;
+  if (rc == SQLITE_DONE) {
+    return false;
+  }
+  throw SqliteError(
+      std::format("SQLite step error: {}", sqlite3_errmsg(s.db->conn)), rc);
+}
+
+void Statement::execute() {
+  if (step()) {
+    throw SqliteError("SQLite execute error: statement unexpectedly returned "
+                      "a row");
+  }
+}
+
+void Statement::reset() {
+  auto& s = require_stmt(impl_);
+  s.has_row = false;
+  // sqlite3_reset repeats any prior step() error while still resetting the VM,
+  // so ignore its return code to allow reuse after catching a step error.
+  (void)sqlite3_reset(s.stmt);
+  const int rc = sqlite3_clear_bindings(s.stmt);
+  if (rc != SQLITE_OK) {
+    throw SqliteError(
+        std::format("SQLite reset error: {}", sqlite3_errmsg(s.db->conn)), rc);
+  }
+}
+
+bool Statement::is_null(int col) const {
+  const auto& s = require_stmt(impl_);
+  require_column(s, col);
+  return sqlite3_column_type(s.stmt, col) == SQLITE_NULL;
+}
+
+std::int32_t Statement::column_int(int col) const {
+  const std::int64_t value = column_int64(col);
+  if (!std::in_range<std::int32_t>(value)) {
+    throw SqliteError(std::format(
+        "SQLite column {} value {} exceeds int32 range", col, value));
+  }
+  return static_cast<std::int32_t>(value);
+}
+
+std::int64_t Statement::column_int64(int col) const {
+  const auto& s = require_stmt(impl_);
+  require_non_null_column(s, col);
+  return sqlite3_column_int64(s.stmt, col);
+}
+
+bool Statement::column_bool(int col) const {
+  return column_int64(col) != 0;
+}
+
+std::string Statement::column_text(int col) const {
+  const auto& s = require_stmt(impl_);
+  require_non_null_column(s, col);
+  const auto* raw = sqlite3_column_text(s.stmt, col);
+  const int bytes = sqlite3_column_bytes(s.stmt, col);
+  if (!raw || bytes == 0) {
+    return {};
+  }
+  return std::string(reinterpret_cast<const char*>(raw),
+                     static_cast<std::size_t>(bytes));
+}
+
+std::optional<std::int32_t> Statement::column_optional_int(int col) const {
+  if (is_null(col)) {
+    return std::nullopt;
+  }
+  return column_int(col);
+}
+
+std::optional<std::int64_t> Statement::column_optional_int64(int col) const {
+  if (is_null(col)) {
+    return std::nullopt;
+  }
+  return column_int64(col);
 }

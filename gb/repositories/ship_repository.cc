@@ -127,7 +127,8 @@ std::vector<std::int64_t> ShipRepository::list_ids() {
 }
 
 shipnum_t ShipRepository::count_all_ships() {
-  return static_cast<shipnum_t>(list_ids().size());
+  return shipnum_t{
+      static_cast<shipnum_t::value_type>(store.count_where(table_name))};
 }
 
 std::vector<shipnum_t> ShipRepository::find_in_star_system(starnum_t star_id) {

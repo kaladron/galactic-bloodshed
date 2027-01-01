@@ -355,6 +355,13 @@ void test_universe_generator_deity_password_validation() {
     };
     GB::creator::UniverseGenerator gen(cfg);
     test::expect_throws<std::runtime_error>([&]() { gen.generate(db); });
+    // Failed generation rolls back all seeded rows atomically.
+    test::expect_false(db.is_in_transaction());
+    JsonStore store(db);
+    test::expect_eq(store.count_where("tbl_universe"), 0);
+    test::expect_eq(store.count_where("tbl_race"), 0);
+    test::expect_eq(store.count_where("tbl_star"), 0);
+    test::expect_eq(store.count_where("tbl_sector"), 0);
   }
 
   std::println(std::cout, "  ✓ Deity password validation (MC/DC) passed");

@@ -49,6 +49,10 @@ export enum class PlanetType : int {
   DESERT = 7,
 };
 
+static_assert(std::to_underlying(PlanetType::ASTEROID) == 1,
+              "Keep in sync with Database::count_non_asteroid_planets() in "
+              "gb/dal/database.cc");
+
 export constexpr std::array all_planet_types = {
     PlanetType::EARTH,   PlanetType::ASTEROID, PlanetType::MARS,
     PlanetType::ICEBALL, PlanetType::GASGIANT, PlanetType::WATER,

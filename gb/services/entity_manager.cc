@@ -817,7 +817,7 @@ player_t EntityManager::next_available_player_id() {
 
 starnum_t EntityManager::num_stars() {
   return starnum_t{static_cast<starnum_t::value_type>(
-      storage_->store.list_ids("tbl_star").size())};
+      storage_->store.count_where("tbl_star"))};
 }
 
 starnum_t EntityManager::max_star_id() {
@@ -915,8 +915,7 @@ bool EntityManager::seed_ship_exams(const std::string& path) {
 }
 
 shipnum_t EntityManager::num_ships() {
-  // Count ships by listing all IDs in the database
-  return storage_->store.list_ids("tbl_ship").size();
+  return storage_->ships.count_all_ships();
 }
 
 shipnum_t EntityManager::next_available_ship_number() {

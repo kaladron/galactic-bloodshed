@@ -245,6 +245,7 @@ UniverseGenerationResult UniverseGenerator::generate(Database& db) {
   Universe universe_data{};
 
   EntityManager entity_manager(db);
+  auto txn = entity_manager.begin_transaction();
   entity_manager.seed_universe(universe_data);
   EnrollmentService(entity_manager)
       .seed_deity(config_.deity_password, config_.deity_gov_password);
@@ -264,6 +265,7 @@ UniverseGenerationResult UniverseGenerator::generate(Database& db) {
         config_.exam_file));
   }
 
+  txn.commit();
   return result;
 }
 

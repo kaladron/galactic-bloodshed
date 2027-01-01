@@ -86,26 +86,17 @@ bool JsonStore::store(std::string_view table, const KeyValue& id,
   }
   require_writable(*this, "store", table);
 
-  std::string sql =
+  const std::string sql =
       std::format("INSERT INTO {} (id, data) VALUES (?, ?) "
                   "ON CONFLICT(id) DO UPDATE SET data = excluded.data",
                   table);
+  auto stmt = prepare_table_stmt(db.impl_->conn, table, sql);
 
-  sqlite3_stmt* stmt = nullptr;
-  int rc = sqlite3_prepare_v2(db.impl_->conn, sql.c_str(), -1, &stmt, nullptr);
-  if (rc != SQLITE_OK) {
-    throw SqliteError(std::format("SQLite prepare error in table '{}': {}",
-                                  table, sqlite3_errmsg(db.impl_->conn)),
-                      rc);
-  }
-
-  bind_key(stmt, id);
-  sqlite3_bind_text(stmt, 2, json.data(), static_cast<int>(json.size()),
+  bind_key(stmt.get(), id);
+  sqlite3_bind_text(stmt.get(), 2, json.data(), static_cast<int>(json.size()),
                     SQLITE_TRANSIENT);
 
-  rc = sqlite3_step(stmt);
-  sqlite3_finalize(stmt);
-
+  const int rc = sqlite3_step(stmt.get());
   if (rc != SQLITE_DONE) {
     throw SqliteError(std::format("SQLite step error storing to table '{}': {}",
                                   table, sqlite3_errmsg(db.impl_->conn)),
@@ -121,36 +112,27 @@ std::optional<std::string> JsonStore::retrieve(std::string_view table,
     throw SqliteError("Database connection is not open");
   }
 
-  std::string sql = std::format("SELECT data FROM {} WHERE id = ?", table);
+  const std::string sql =
+      std::format("SELECT data FROM {} WHERE id = ?", table);
+  auto stmt = prepare_table_stmt(db.impl_->conn, table, sql);
+  bind_key(stmt.get(), id);
 
-  sqlite3_stmt* stmt = nullptr;
-  int rc = sqlite3_prepare_v2(db.impl_->conn, sql.c_str(), -1, &stmt, nullptr);
-  if (rc != SQLITE_OK) {
-    throw SqliteError(std::format("SQLite prepare error in table '{}': {}",
-                                  table, sqlite3_errmsg(db.impl_->conn)),
-                      rc);
-  }
-
-  bind_key(stmt, id);
-
-  int step_rc = sqlite3_step(stmt);
-  std::optional<std::string> result;
-
+  const int step_rc = sqlite3_step(stmt.get());
   if (step_rc == SQLITE_ROW) {
     const char* data =
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0));
+        reinterpret_cast<const char*>(sqlite3_column_text(stmt.get(), 0));
     if (data) {
-      result = std::string(data);
+      return std::string(data);
     }
-  } else if (step_rc != SQLITE_DONE) {
-    sqlite3_finalize(stmt);
+    return std::nullopt;
+  }
+  if (step_rc != SQLITE_DONE) {
     throw SqliteError(std::format("SQLite step error querying table '{}': {}",
                                   table, sqlite3_errmsg(db.impl_->conn)),
                       step_rc);
   }
 
-  sqlite3_finalize(stmt);
-  return result;
+  return std::nullopt;
 }
 
 bool JsonStore::remove(std::string_view table, const KeyValue& id) {
@@ -159,21 +141,11 @@ bool JsonStore::remove(std::string_view table, const KeyValue& id) {
   }
   require_writable(*this, "remove", table);
 
-  std::string sql = std::format("DELETE FROM {} WHERE id = ?", table);
+  const std::string sql = std::format("DELETE FROM {} WHERE id = ?", table);
+  auto stmt = prepare_table_stmt(db.impl_->conn, table, sql);
+  bind_key(stmt.get(), id);
 
-  sqlite3_stmt* stmt = nullptr;
-  int rc = sqlite3_prepare_v2(db.impl_->conn, sql.c_str(), -1, &stmt, nullptr);
-  if (rc != SQLITE_OK) {
-    throw SqliteError(std::format("SQLite prepare error in table '{}': {}",
-                                  table, sqlite3_errmsg(db.impl_->conn)),
-                      rc);
-  }
-
-  bind_key(stmt, id);
-
-  rc = sqlite3_step(stmt);
-  sqlite3_finalize(stmt);
-
+  const int rc = sqlite3_step(stmt.get());
   if (rc != SQLITE_DONE) {
     throw SqliteError(
         std::format("SQLite step error deleting from table '{}': {}", table,
@@ -189,32 +161,23 @@ std::vector<std::int64_t> JsonStore::list_ids(std::string_view table) {
     throw SqliteError("Database connection is not open");
   }
 
+  const std::string sql = std::format("SELECT id FROM {} ORDER BY id", table);
+  auto stmt = prepare_table_stmt(db.impl_->conn, table, sql);
+
   std::vector<std::int64_t> ids;
-  std::string sql = std::format("SELECT id FROM {} ORDER BY id", table);
-
-  sqlite3_stmt* stmt = nullptr;
-  int rc = sqlite3_prepare_v2(db.impl_->conn, sql.c_str(), -1, &stmt, nullptr);
-  if (rc != SQLITE_OK) {
-    throw SqliteError(std::format("SQLite prepare error in table '{}': {}",
-                                  table, sqlite3_errmsg(db.impl_->conn)),
-                      rc);
-  }
-
-  int step_rc = sqlite3_step(stmt);
+  int step_rc = sqlite3_step(stmt.get());
   while (step_rc == SQLITE_ROW) {
-    ids.push_back(sqlite3_column_int64(stmt, 0));
-    step_rc = sqlite3_step(stmt);
+    ids.push_back(sqlite3_column_int64(stmt.get(), 0));
+    step_rc = sqlite3_step(stmt.get());
   }
 
   if (step_rc != SQLITE_DONE) {
-    sqlite3_finalize(stmt);
     throw SqliteError(
         std::format("SQLite step error listing IDs in table '{}': {}", table,
                     sqlite3_errmsg(db.impl_->conn)),
         step_rc);
   }
 
-  sqlite3_finalize(stmt);
   return ids;
 }
 
@@ -271,26 +234,17 @@ bool JsonStore::store_multi(
   std::string columns = key_columns + ", data";
   placeholders += ", ?";
 
-  std::string sql =
+  const std::string sql =
       std::format("INSERT INTO {} ({}) VALUES ({}) "
                   "ON CONFLICT({}) DO UPDATE SET data = excluded.data",
                   table, columns, placeholders, key_columns);
+  auto stmt = prepare_table_stmt(db.impl_->conn, table, sql);
 
-  sqlite3_stmt* stmt = nullptr;
-  int rc = sqlite3_prepare_v2(db.impl_->conn, sql.c_str(), -1, &stmt, nullptr);
-  if (rc != SQLITE_OK) {
-    throw SqliteError(std::format("SQLite prepare error in table '{}': {}",
-                                  table, sqlite3_errmsg(db.impl_->conn)),
-                      rc);
-  }
-
-  bind_keys(stmt, keys);
-  sqlite3_bind_text(stmt, static_cast<int>(keys.size() + 1), json.data(),
+  bind_keys(stmt.get(), keys);
+  sqlite3_bind_text(stmt.get(), static_cast<int>(keys.size() + 1), json.data(),
                     static_cast<int>(json.size()), SQLITE_TRANSIENT);
 
-  rc = sqlite3_step(stmt);
-  sqlite3_finalize(stmt);
-
+  const int rc = sqlite3_step(stmt.get());
   if (rc != SQLITE_DONE) {
     throw SqliteError(
         std::format("SQLite step error storing multi to table '{}': {}", table,
@@ -315,36 +269,27 @@ std::optional<std::string> JsonStore::retrieve_multi(
     where += std::format("{} = ?", keys[i].first);
   }
 
-  std::string sql = std::format("SELECT data FROM {} WHERE {}", table, where);
+  const std::string sql =
+      std::format("SELECT data FROM {} WHERE {}", table, where);
+  auto stmt = prepare_table_stmt(db.impl_->conn, table, sql);
+  bind_keys(stmt.get(), keys);
 
-  sqlite3_stmt* stmt = nullptr;
-  int rc = sqlite3_prepare_v2(db.impl_->conn, sql.c_str(), -1, &stmt, nullptr);
-  if (rc != SQLITE_OK) {
-    throw SqliteError(std::format("SQLite prepare error in table '{}': {}",
-                                  table, sqlite3_errmsg(db.impl_->conn)),
-                      rc);
-  }
-
-  bind_keys(stmt, keys);
-
-  int step_rc = sqlite3_step(stmt);
-  std::optional<std::string> result;
-
+  const int step_rc = sqlite3_step(stmt.get());
   if (step_rc == SQLITE_ROW) {
     const char* data =
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0));
+        reinterpret_cast<const char*>(sqlite3_column_text(stmt.get(), 0));
     if (data) {
-      result = std::string(data);
+      return std::string(data);
     }
-  } else if (step_rc != SQLITE_DONE) {
-    sqlite3_finalize(stmt);
+    return std::nullopt;
+  }
+  if (step_rc != SQLITE_DONE) {
     throw SqliteError(std::format("SQLite step error querying table '{}': {}",
                                   table, sqlite3_errmsg(db.impl_->conn)),
                       step_rc);
   }
 
-  sqlite3_finalize(stmt);
-  return result;
+  return std::nullopt;
 }
 
 namespace {

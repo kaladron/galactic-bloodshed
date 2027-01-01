@@ -26,7 +26,9 @@ public:
 };
 
 struct DatabaseImpl;
+struct StatementImpl;
 export class Database;
+export class Statement;
 export void initialize_schema(Database& db);
 
 export class Database {
@@ -96,8 +98,71 @@ public:
   // Total row modifications (INSERT/UPDATE/DELETE) on this connection
   [[nodiscard]] std::int64_t total_changes() const noexcept;
 
+  // Prepare a single SQL statement bound to this connection's lifetime
+  [[nodiscard]] Statement prepare(std::string_view sql);
+
   // Planet queries
   int count_non_asteroid_planets();
+};
+
+/// RAII wrapper around a single prepared SQLite statement.
+/// Must not outlive the owning `Database`; supports reuse via `reset()`.
+export class Statement {
+  std::unique_ptr<StatementImpl> impl_;
+
+  friend class Database;
+  explicit Statement(std::unique_ptr<StatementImpl> impl) noexcept;
+
+public:
+  ~Statement();
+
+  Statement(const Statement&) = delete (
+      "Statement owns a prepared SQLite statement handle; use std::move");
+  Statement& operator=(const Statement&) = delete (
+      "Statement owns a prepared SQLite statement handle; use std::move");
+  Statement(Statement&&) noexcept;
+  Statement& operator=(Statement&&) noexcept;
+
+  // 1-based parameter bindings.
+  void bind_null(int index);
+  void bind_int(int index, std::int32_t value);
+  void bind_int64(int index, std::int64_t value);
+  void bind_bool(int index, bool value);
+  void bind_text(int index, std::string_view value);
+  void bind_optional_int(int index, std::optional<std::int32_t> value);
+  void bind_optional_int64(int index, std::optional<std::int64_t> value);
+
+  template <FixedString Tag, typename T>
+  void bind_id(int index, ID<Tag, T> id) {
+    if (!std::in_range<std::int64_t>(id.value)) {
+      throw SqliteError("SQLite ID parameter exceeds int64 range");
+    }
+    bind_int64(index, static_cast<std::int64_t>(id.value));
+  }
+
+  template <FixedString Tag, typename T>
+  void bind_optional_id(int index, std::optional<ID<Tag, T>> id) {
+    if (id) {
+      bind_id(index, *id);
+    } else {
+      bind_null(index);
+    }
+  }
+
+  // Execution (enforces Database::ReadOnlyScope on write statements).
+  [[nodiscard]] bool step();
+  void execute();
+  void reset();
+
+  // 0-based column accessors (require an active row from step()).
+  [[nodiscard]] bool is_null(int col) const;
+  [[nodiscard]] std::int32_t column_int(int col) const;
+  [[nodiscard]] std::int64_t column_int64(int col) const;
+  [[nodiscard]] bool column_bool(int col) const;
+  [[nodiscard]] std::string column_text(int col) const;
+  [[nodiscard]] std::optional<std::int32_t> column_optional_int(int col) const;
+  [[nodiscard]] std::optional<std::int64_t>
+  column_optional_int64(int col) const;
 };
 
 export struct KeyValue {

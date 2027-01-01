@@ -602,7 +602,151 @@ int main() {
     std::println(std::cout, "✓ Database::copy_to snapshot and guards work");
   }
 
+  // Test Statement bindings, reuse, accessors, and error/read-only guards
+  {
+    Database db(":memory:");
+    initialize_schema(db);
+
+    // Reject empty, whitespace/comment-only, and multi-statement SQL
+    test::expect_throws<SqliteError>([&] { (void)db.prepare(""); });
+    test::expect_throws<SqliteError>([&] { (void)db.prepare("   "); });
+    test::expect_throws<SqliteError>([&] { (void)db.prepare("-- only"); });
+    test::expect_throws<SqliteError>(
+        [&] { (void)db.prepare("SELECT 1; SELECT 2;"); });
+    test::expect_throws<SqliteError>([&] { (void)db.prepare("SELECT FROM"); });
+
+    // Prepare write statement once and reuse across rows with reset()
+    db.prepare("CREATE TABLE t_stmt(id INTEGER PRIMARY KEY AUTOINCREMENT, "
+               "i INT NOT NULL, i64 INT NOT NULL, b INT NOT NULL, "
+               "txt TEXT NOT NULL, oi INT, oi64 INT, opt_id INT) STRICT")
+        .execute();
+
+    auto ins =
+        db.prepare("INSERT INTO t_stmt(i, i64, b, txt, oi, oi64, opt_id) "
+                   "VALUES(?, ?, ?, ?, ?, ?, ?) RETURNING id");
+    ins.bind_int(1, -42);
+    ins.bind_int64(2, 5'000'000'000LL);
+    ins.bind_bool(3, true);
+    ins.bind_text(4, "");
+    ins.bind_optional_int(5, std::nullopt);
+    ins.bind_optional_int64(6, 9'000'000'000LL);
+    ins.bind_optional_id(7, std::optional<player_t>{std::nullopt});
+    test::expect_true(ins.step());
+    const std::int64_t row1 = ins.column_int64(0);
+    test::expect_eq(row1, 1);
+    test::expect_false(ins.step());
+
+    ins.reset();
+    ins.bind_id(1, player_t{7});
+    ins.bind_int64(2, 12);
+    ins.bind_bool(3, false);
+    ins.bind_text(4, std::string_view("a\0b", 3));
+    ins.bind_optional_int(5, 99);
+    ins.bind_optional_int64(6, std::nullopt);
+    ins.bind_optional_id(7, std::optional<player_t>{player_t{3}});
+    // execute() rejects a statement that yields a row (RETURNING)
+    test::expect_throws<SqliteError>([&] { ins.execute(); });
+
+    // Read back both rows (empty text is non-NULL; embedded NUL is preserved)
+    auto sel = db.prepare(
+        "SELECT id, i, i64, b, txt, oi, oi64, opt_id FROM t_stmt ORDER BY id");
+    // Accessing columns before step() throws
+    test::expect_throws<SqliteError>([&] { (void)sel.column_int(0); });
+
+    test::expect_true(sel.step());
+    test::expect_eq(sel.column_int64(0), 1);
+    test::expect_eq(sel.column_int(1), -42);
+    test::expect_eq(sel.column_int64(2), 5'000'000'000LL);
+    test::expect_true(sel.column_bool(3));
+    test::expect_false(sel.is_null(4));
+    test::expect_eq(sel.column_text(4), "");
+    test::expect_true(sel.is_null(5));
+    test::expect_throws<SqliteError>([&] { (void)sel.column_int(5); });
+    test::expect_false(sel.column_optional_int(5).has_value());
+    test::expect_eq(sel.column_optional_int64(6), 9'000'000'000LL);
+    test::expect_false(sel.column_optional_int(7).has_value());
+    // Out-of-range column index and int32 overflow fail fast
+    test::expect_throws<SqliteError>([&] { (void)sel.column_int(-1); });
+    test::expect_throws<SqliteError>([&] { (void)sel.column_int(8); });
+    test::expect_throws<SqliteError>([&] { (void)sel.column_int(2); });
+
+    test::expect_true(sel.step());
+    test::expect_eq(sel.column_int(1), 7);
+    test::expect_false(sel.column_bool(3));
+    test::expect_eq(sel.column_text(4), std::string("a\0b", 3));
+    test::expect_eq(sel.column_optional_int(5), 99);
+    test::expect_false(sel.column_optional_int64(6).has_value());
+    test::expect_eq(sel.column_optional_int(7), 3);
+    test::expect_false(sel.step());
+    test::expect_throws<SqliteError>([&] { (void)sel.column_int(0); });
+
+    // Out-of-range bind index, uint64 ID overflow, and reuse after step error
+    auto ins_plain =
+        db.prepare("INSERT INTO t_stmt(i, i64, b, txt) VALUES(?, ?, ?, ?)");
+    test::expect_throws<SqliteError>([&] { ins_plain.bind_int(5, 1); });
+    test::expect_throws<SqliteError>([&] {
+      ins_plain.bind_id(1,
+                        shipnum_t{std::numeric_limits<std::uint64_t>::max()});
+    });
+    ins_plain.reset();
+    ins_plain.bind_null(1);
+    ins_plain.bind_int64(2, 0);
+    ins_plain.bind_bool(3, false);
+    ins_plain.bind_text(4, "bad");
+    test::expect_throws<SqliteError>([&] { ins_plain.execute(); });
+    ins_plain.reset();
+    ins_plain.bind_int(1, 3);
+    ins_plain.bind_int64(2, 4);
+    ins_plain.bind_bool(3, true);
+    ins_plain.bind_text(4, "ok");
+    ins_plain.execute();
+
+    // ReadOnlyScope blocks writes (including RETURNING) but allows SELECT
+    {
+      auto ro = db.create_read_only_scope();
+      ins.reset();
+      ins.bind_int(1, 1);
+      ins.bind_int64(2, 1);
+      ins.bind_bool(3, false);
+      ins.bind_text(4, "blocked");
+      ins.bind_null(5);
+      ins.bind_null(6);
+      ins.bind_null(7);
+      test::expect_throws<ReadOnlyError>([&] { (void)ins.step(); });
+
+      auto ro_sel = db.prepare("SELECT COUNT(*) FROM t_stmt");
+      test::expect_true(ro_sel.step());
+      test::expect_eq(ro_sel.column_int(0), 3);
+    }
+
+    // Move semantics (moved_db outlives moved_stmt in reverse destruction
+    // order)
+    ins = db.prepare("SELECT 1");
+    test::expect_true(ins.step());
+    test::expect_eq(ins.column_int(0), 1);
+    sel.reset();
+    {
+      Database moved_db = std::move(db);
+      auto moved_stmt = std::move(sel);
+      ins = moved_db.prepare("SELECT 1");
+      ins_plain = moved_db.prepare("SELECT 1");
+      test::expect_true(moved_stmt.step());
+      test::expect_eq(moved_stmt.column_int(0), 1);
+      // NOLINTBEGIN(bugprone-use-after-move)
+      test::expect_throws<SqliteError>([&] { sel.reset(); });
+      test::expect_throws<SqliteError>([&] { (void)db.prepare("SELECT 1"); });
+      // NOLINTEND(bugprone-use-after-move)
+      // Finalize outer statements before moved_db closes at scope exit
+      db = std::move(moved_db);
+    }
+    std::println(std::cout, "✓ Statement wrapper works and enforces guards");
+  }
+
   static_assert(!std::is_copy_constructible_v<Database>);
+  static_assert(!std::is_copy_constructible_v<Statement>);
+  static_assert(!std::is_copy_assignable_v<Statement>);
+  static_assert(std::is_move_constructible_v<Statement>);
+  static_assert(std::is_move_assignable_v<Statement>);
   static_assert(!std::is_copy_assignable_v<Database>);
   static_assert(std::is_move_constructible_v<Database>);
   static_assert(std::is_move_assignable_v<Database>);

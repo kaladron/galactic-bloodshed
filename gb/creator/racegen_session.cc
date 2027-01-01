@@ -115,6 +115,30 @@ std::optional<T> parse_number(std::string_view s) {
   }
 }
 
+template <typename BoundedT>
+std::optional<BoundedT>
+parse_bounded_attr(std::ostream& out, std::string_view val_trimmed,
+                   std::string_view invalid_label, std::string_view range_label,
+                   double min_bound, double max_bound) {
+  const auto num = parse_number<int>(val_trimmed);
+  if (!num) {
+    std::println(out, "Error: Invalid integer '{}' for {}.", val_trimmed,
+                 invalid_label);
+    return std::nullopt;
+  }
+  if (const auto parsed = BoundedT::try_from(*num)) {
+    return parsed;
+  }
+  if (*num < BoundedT::min()) {
+    std::println(out, "Error: {} must be at least {:.2f}.", range_label,
+                 min_bound);
+  } else {
+    std::println(out, "Error: {} may be at most {:.2f}.", range_label,
+                 max_bound);
+  }
+  return std::nullopt;
+}
+
 }  // namespace
 
 const std::array<RacegenSession::CommandDescriptor, 8>&
@@ -605,34 +629,28 @@ bool RacegenSession::modify_field(std::string_view field_name,
       return false;
     }
   } else if (field == "iq_limit") {
-    if (auto num = parse_number<int>(val_trimmed)) {
-      spec_.iq_limit = *num;
-    } else {
-      std::println(out_, "Error: Invalid integer '{}' for IQ limit.",
-                   val_trimmed);
-      return false;
-    }
+    const auto parsed = parse_bounded_attr<iq_t>(
+        out_, val_trimmed, "IQ limit", "IQ Limit",
+        spec_.collective_iq ? 50.0 : iq_t::min(), iq_t::max());
+    if (!parsed) return false;
+    spec_.iq_limit = *parsed;
   } else if (field == "iq") {
-    if (auto num = parse_number<int>(val_trimmed)) {
-      if (spec_.collective_iq) {
-        spec_.iq_limit = *num;
-        spec_.iq = 0;
-      } else {
-        spec_.iq = *num;
-        spec_.iq_limit = 0;
-      }
+    const std::string_view label = spec_.collective_iq ? "IQ Limit" : "IQ";
+    const auto parsed = parse_bounded_attr<iq_t>(out_, val_trimmed, "IQ", label,
+                                                 50.0, iq_t::max());
+    if (!parsed) return false;
+    if (spec_.collective_iq) {
+      spec_.iq_limit = *parsed;
+      spec_.iq = iq_t{};
     } else {
-      std::println(out_, "Error: Invalid integer '{}' for IQ.", val_trimmed);
-      return false;
+      spec_.iq = *parsed;
+      spec_.iq_limit = iq_t{};
     }
   } else if (field.starts_with("fight")) {
-    if (auto num = parse_number<int>(val_trimmed)) {
-      spec_.fighters = *num;
-    } else {
-      std::println(out_, "Error: Invalid integer '{}' for fighters.",
-                   val_trimmed);
-      return false;
-    }
+    const auto parsed = parse_bounded_attr<fighters_t>(
+        out_, val_trimmed, "fighters", "Fight", 1.0, fighters_t::max());
+    if (!parsed) return false;
+    spec_.fighters = *parsed;
   } else if (field.starts_with("pod")) {
     if (auto b = parse_bool(val_trimmed)) {
       spec_.pods = *b;
@@ -649,12 +667,10 @@ bool RacegenSession::modify_field(std::string_view field_name,
       return false;
     }
   } else if (field.starts_with("sex")) {
-    if (auto num = parse_number<int>(val_trimmed)) {
-      spec_.number_sexes = *num;
-    } else {
-      std::println(out_, "Error: Invalid integer '{}' for sexes.", val_trimmed);
-      return false;
-    }
+    const auto parsed = parse_bounded_attr<sexes_t>(
+        out_, val_trimmed, "sexes", "Sexes", sexes_t::min(), sexes_t::max());
+    if (!parsed) return false;
+    spec_.number_sexes = *parsed;
   } else if (field.starts_with("metab")) {
     if (auto num = parse_number<double>(val_trimmed)) {
       spec_.metabolism = *num;
@@ -724,7 +740,7 @@ void RacegenSession::print_race() {
                fmt_bool(spec_.collective_iq), cost_.collective_iq());
 
   std::string iq_name = spec_.collective_iq ? "IQ Limit" : "IQ";
-  int iq_val = spec_.collective_iq ? spec_.iq_limit : spec_.iq;
+  const iq_t iq_val = spec_.collective_iq ? spec_.iq_limit : spec_.iq;
   std::println(out_,
                "  {:<14}: {:>6}%   [Cost: {:>4}]    {:<14}: {:>7}  [Cost: "
                "{:>4}]",

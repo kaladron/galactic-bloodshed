@@ -144,7 +144,8 @@ void spread(EntityManager& entity_manager, const Planet& pl, Sector& s,
       return;
     }
     population_t people =
-        raw_migrants - race.number_sexes(); /* one family stays behind */
+        raw_migrants -
+        race.number_sexes().value(); /* one family stays behind */
 
     const auto neighbors = pl.adjacent_coordinates(s.coords());
     if (neighbors.empty()) {

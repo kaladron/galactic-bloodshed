@@ -373,13 +373,13 @@ void test_archetypes_valid_and_within_budget() {
     auto max_spec = default_spec;
     max_spec.mass = std::clamp(arch.base_mass + 0.025, 0.10, 3.00);
     max_spec.birthrate = std::clamp(arch.base_birthrate + 0.10, 0.20, 1.00);
-    max_spec.fighters = std::clamp(arch.base_fighters + 1, 1, 20);
+    max_spec.fighters =
+        std::clamp(arch.base_fighters.value() + 1, 1, fighters_t::max());
     if (arch.is_metamorphic) {
-      max_spec.iq_limit = static_cast<iq_t>(
-          std::clamp(static_cast<int>(arch.base_iq_limit) + 10, 50, 220));
+      max_spec.iq_limit =
+          std::clamp(arch.base_iq_limit.value() + 10, 50, iq_t::max());
     } else {
-      max_spec.iq = static_cast<iq_t>(
-          std::clamp(static_cast<int>(arch.base_iq) + 10, 50, 220));
+      max_spec.iq = std::clamp(arch.base_iq.value() + 10, 50, iq_t::max());
     }
     max_spec.adventurism = std::clamp(arch.base_adventurism + 0.10, 0.05, 0.99);
     max_spec.metabolism = std::clamp(arch.base_metabolism + 0.15, 0.10, 4.00);

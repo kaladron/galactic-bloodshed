@@ -290,7 +290,7 @@ EnrollmentService::enroll_player(const RaceEnrollmentSpec& spec) {
       if (!spec.capital_coords.has_value()) {
         sect.set_condition(race.likesbest());
       }
-      sect.colonize(playernum, race.number_sexes());
+      sect.colonize(playernum, race.number_sexes().value());
       sect.set_fert(100);
       sect.set_efficiency_bounded(10);
       sect.set_troops(0);

@@ -95,7 +95,7 @@ bool profile(CommandArgs args, GameObj& g) {
       .mass = race.estimate(r.mass(), p),
       .oxygen = race.estimate(r.conditions(AtmosphereConditions::OXYGEN), p),
       .gun_range = race.estimate(r.gun_range(), p),
-      .fighters = race.estimate(r.fighters(), p),
+      .fighters = race.estimate(r.fighters().value(), p),
       .helium = race.estimate(r.conditions(AtmosphereConditions::HELIUM), p),
       .space_tele_range =
           race.estimate(tele_range(ShipType::OTYPE_STELE, r.tech()), p),
@@ -104,12 +104,12 @@ bool profile(CommandArgs args, GameObj& g) {
           race.estimate(r.conditions(AtmosphereConditions::NITROGEN), p),
       .ground_tele_range =
           race.estimate(tele_range(ShipType::OTYPE_GTELE, r.tech()), p),
-      .number_sexes = race.estimate(r.number_sexes(), p),
+      .number_sexes = race.estimate(r.number_sexes().value(), p),
       .co2 = race.estimate(r.conditions(AtmosphereConditions::CO2), p),
       .adventurism = race.estimate(r.adventurism() * 100.0, p),
       .hydrogen =
           race.estimate(r.conditions(AtmosphereConditions::HYDROGEN), p),
-      .iq = race.estimate(r.iq(), p),
+      .iq = race.estimate(r.iq().value(), p),
       .sulfur = race.estimate(r.conditions(AtmosphereConditions::SULFUR), p),
       .tech = race.estimate(r.tech(), p),
       .other = race.estimate(r.conditions(AtmosphereConditions::OTHER), p),

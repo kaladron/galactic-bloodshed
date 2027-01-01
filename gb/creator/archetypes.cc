@@ -43,8 +43,8 @@ RaceArchetype::to_enrollment_spec(std::optional<PlanetType> planet_override,
     spec.mass = base_mass;
     spec.birthrate = base_birthrate;
     spec.fighters = base_fighters;
-    spec.iq = is_metamorphic ? 0 : base_iq;
-    spec.iq_limit = is_metamorphic ? base_iq_limit : 0;
+    spec.iq = is_metamorphic ? iq_t{} : base_iq;
+    spec.iq_limit = is_metamorphic ? base_iq_limit : iq_t{};
     spec.adventurism = base_adventurism;
     spec.number_sexes = min_sexes;
     spec.metabolism = base_metabolism;

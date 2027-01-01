@@ -41,7 +41,7 @@ int main() {
       .fertilize = 10,
       .iq = 150,
       .iq_limit = 200,
-      .fighters = 75,
+      .fighters = 15,
       .likesbest = SectorType::SEC_SEA,
   });
   test_race.set_gov_ship(100);
@@ -261,6 +261,46 @@ int main() {
   store.store("tbl_race", 9, R"({"Playernum":"bad"})");
   test::expect_throws<std::runtime_error>(
       [&]() { (void)repo.find_by_player(9); });
+  // Round-trip bounded racial stats at min/max and reject out-of-range JSON
+  for (const auto& [fighters, iq, iq_limit, sexes] :
+       std::array<std::tuple<int, int, int, int>, 2>{{
+           {fighters_t::min(), iq_t::min(), iq_t::min(), sexes_t::min()},
+           {fighters_t::max(), iq_t::max(), iq_t::max(), sexes_t::max()},
+       }}) {
+    Race bounded_race{};
+    bounded_race.set_player_id(9);
+    bounded_race.set_name("Bounds");
+    bounded_race.set_password("boundspw");
+    bounded_race.set_fighters(fighters);
+    bounded_race.set_iq(iq);
+    bounded_race.set_iq_limit(iq_limit);
+    bounded_race.set_number_sexes(sexes);
+    test::expect_true(repo.save(bounded_race));
+    const auto reloaded = repo.find_by_player(9);
+    test::expect_true(reloaded.has_value());
+    if (reloaded) {
+      test::expect_eq(reloaded->fighters(), fighters);
+      test::expect_eq(reloaded->iq(), iq);
+      test::expect_eq(reloaded->iq_limit(), iq_limit);
+      test::expect_eq(reloaded->number_sexes(), sexes);
+    }
+  }
+  for (const std::string_view bad_field : {
+           R"("fighters":-1)",
+           R"("fighters":21)",
+           R"("IQ":-1)",
+           R"("IQ":221)",
+           R"("IQ_limit":-1)",
+           R"("IQ_limit":221)",
+           R"("number_sexes":0)",
+           R"("number_sexes":54)",
+       }) {
+    store.store(
+        "tbl_race", 9,
+        std::format(R"({{"Playernum":9,"password":"ok",{}}})", bad_field));
+    test::expect_throws<std::out_of_range>(
+        [&]() { (void)repo.find_by_player(9); });
+  }
   store.remove("tbl_race", 9);
 
   Race invalid_race{};

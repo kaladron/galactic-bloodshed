@@ -116,7 +116,7 @@ constexpr double calculate_garrison_combat_strength(const population_t civ,
                                                     const Sector& sect) {
   const double weighted_personnel =
       (static_cast<double>(MILITARY_COMBAT_MULTIPLIER) *
-       static_cast<double>(mil) * garrison_race.fighters()) +
+       static_cast<double>(mil) * garrison_race.fighters().as_double()) +
       static_cast<double>(civ);
   return (GARRISON_FORCE_SCALE * weighted_personnel) *
          (COMBAT_TECH_SCALE * garrison_race.tech()) *
@@ -225,10 +225,10 @@ GroundAttackResult ground_attack(const GroundAttackParams& p) {
   const population_t attacker_divisor =
       (p.attacker_type == PopulationType::MIL) ? MILITARY_COMBAT_MULTIPLIER : 1;
   const population_t attacker_effective_scale =
-      p.attacker_force * attacker_divisor * p.attacker.fighters();
+      p.attacker_force * attacker_divisor * p.attacker.fighters().value();
   const population_t defender_effective_scale =
       (p.defender_civ + p.defender_mil * MILITARY_COMBAT_MULTIPLIER) *
-      p.defender.fighters();
+      p.defender.fighters().value();
 
   const double astrength =
       static_cast<double>(attacker_effective_scale) *
@@ -328,9 +328,10 @@ arm_sector_militia(EntityManager& em, PlanetId planet, Coordinates coords,
   }
 
   const fighters_t fighters = race_peek.fighters();
-  const auto enlist_cost = std::mul_sat<money_t>(fighters, amount);
+  const auto enlist_cost = std::mul_sat<money_t>(fighters.value(), amount);
   const bool cost_overflowed =
-      fighters > 0 && amount > std::numeric_limits<money_t>::max() / fighters;
+      fighters > 0 &&
+      amount > std::numeric_limits<money_t>::max() / fighters.value();
   if (cost_overflowed || enlist_cost > race_peek.governor(governor).money()) {
     return std::unexpected(MilitiaError{
         .reason = MilitiaErrorReason::InsufficientMoney,
@@ -474,7 +475,7 @@ execute_sector_ground_assault(EntityManager& em, PlanetId planet_id,
           }
           if (!sect2.is_empty()) {
             sect2.claim(attacker_player);
-            race.adjust_morale(alien, alien.fighters());
+            race.adjust_morale(alien, alien.fighters().value());
           } else {
             sect2.clear_owner();
           }
@@ -491,7 +492,7 @@ execute_sector_ground_assault(EntityManager& em, PlanetId planet_id,
           } else {
             sect.add_troops(surviving);
           }
-          alien.adjust_morale(race, race.fighters());
+          alien.adjust_morale(race, race.fighters().value());
         }
 
         res.attacker_won = (sect2.get_owner() == attacker_player);

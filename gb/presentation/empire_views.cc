@@ -1612,11 +1612,11 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
     stats_view.temp = target_race.temp().value();
     stats_view.birthrate = target_race.birthrate();
     stats_view.mass = target_race.mass();
-    stats_view.fighters = target_race.fighters();
+    stats_view.fighters = target_race.fighters().value();
     stats_view.metabolism = target_race.metabolism();
-    stats_view.number_sexes = target_race.number_sexes();
+    stats_view.number_sexes = target_race.number_sexes().value();
     stats_view.adventurism = target_race.adventurism();
-    stats_view.iq = target_race.iq();
+    stats_view.iq = target_race.iq().value();
     stats_view.tech = target_race.tech();
     stats_view.morale = target_race.morale();
     stats_view.gun_range = static_cast<std::int64_t>(target_race.gun_range());
@@ -1637,11 +1637,12 @@ RaceView project_race_view(EntityManager& em, const ScopeContext& viewer,
         viewer_race.estimate_value(target_race.fertilize(), target_player);
     stats_view.temp =
         viewer_race.estimate_value(target_race.temp(), target_player);
-    stats_view.fighters =
-        viewer_race.estimate_value(target_race.fighters(), target_player);
-    stats_view.number_sexes =
-        viewer_race.estimate_value(target_race.number_sexes(), target_player);
-    stats_view.iq = viewer_race.estimate_value(target_race.iq(), target_player);
+    stats_view.fighters = viewer_race.estimate_value(
+        target_race.fighters().value(), target_player);
+    stats_view.number_sexes = viewer_race.estimate_value(
+        target_race.number_sexes().value(), target_player);
+    stats_view.iq =
+        viewer_race.estimate_value(target_race.iq().value(), target_player);
     stats_view.morale =
         viewer_race.estimate_value(target_race.morale(), target_player);
     stats_view.gun_range = viewer_race.estimate_value(

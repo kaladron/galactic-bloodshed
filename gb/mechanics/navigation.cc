@@ -1137,7 +1137,7 @@ unload_onto_alien_sector(EntityManager& em, Planet& planet, SectorMap& smap,
         }
         if (!sect.is_empty()) {
           sect.set_owner(attacker_player);
-          race.adjust_morale(alien, alien.fighters());
+          race.adjust_morale(alien, alien.fighters().value());
         } else {
           sect.clear_owner();
         }
@@ -1155,7 +1155,7 @@ unload_onto_alien_sector(EntityManager& em, Planet& planet, SectorMap& smap,
         } else {
           ship.add_troops(surviving, race.mass());
         }
-        alien.adjust_morale(race, race.fighters());
+        alien.adjust_morale(race, race.fighters().value());
       }
 
       res.attacker_won = (sect.get_owner() == attacker_player);

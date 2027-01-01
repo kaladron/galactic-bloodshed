@@ -206,33 +206,37 @@ public:
   [[nodiscard]] constexpr fighters_t fighters() const noexcept {
     return fighters_;
   }
-  /// Sets the fight rating of this race. Throws `std::invalid_argument` if
-  /// `fighters < 0`.
-  void set_fighters(fighters_t fighters);
+  /// Sets the fight rating of this race.
+  constexpr void set_fighters(fighters_t fighters) noexcept {
+    fighters_ = fighters;
+  }
 
   /// Returns the race's current intelligence rating.
   [[nodiscard]] constexpr iq_t iq() const noexcept {
     return IQ_;
   }
-  /// Sets the race's intelligence rating. Throws `std::invalid_argument` if
-  /// `iq < 0`.
-  void set_iq(iq_t iq);
+  /// Sets the race's intelligence rating.
+  constexpr void set_iq(iq_t iq) noexcept {
+    IQ_ = iq;
+  }
 
   /// Returns the asymptotic IQ cap for collective-IQ races.
   [[nodiscard]] constexpr iq_t iq_limit() const noexcept {
     return IQ_limit_;
   }
-  /// Sets the asymptotic IQ cap for collective-IQ races. Throws
-  /// `std::invalid_argument` if `iq_limit < 0`.
-  void set_iq_limit(iq_t iq_limit);
+  /// Sets the asymptotic IQ cap for collective-IQ races.
+  constexpr void set_iq_limit(iq_t iq_limit) noexcept {
+    IQ_limit_ = iq_limit;
+  }
 
   /// Returns the number of reproductive sexes required for breeding (>= 1).
   [[nodiscard]] constexpr sexes_t number_sexes() const noexcept {
     return number_sexes_;
   }
-  /// Sets the number of reproductive sexes. Throws `std::invalid_argument` if
-  /// `sexes < 1`.
-  void set_number_sexes(sexes_t sexes);
+  /// Sets the number of reproductive sexes.
+  constexpr void set_number_sexes(sexes_t sexes) noexcept {
+    number_sexes_ = sexes;
+  }
 
   /// Returns the chance (%) that this race increases sector fertility by 1 each
   /// update.
@@ -990,7 +994,7 @@ public:
       const double x =
           (2.0 * std::numbers::inv_pi) *
           std::atan(static_cast<double>(total_popn) / MESO_POP_SCALE);
-      IQ_ = static_cast<iq_t>(static_cast<double>(IQ_limit_) * x * x);
+      IQ_ = iq_t::try_from(IQ_limit_.as_double() * x * x).value_or(IQ_limit_);
     }
   }
 
@@ -1111,10 +1115,10 @@ private:
   bool absorb_{false};
   bool collective_iq_{false};
   bool pods_{false};
-  fighters_t fighters_{0};
-  iq_t IQ_{0};
-  iq_t IQ_limit_{0};
-  sexes_t number_sexes_{1};
+  fighters_t fighters_;
+  iq_t IQ_;
+  iq_t IQ_limit_;
+  sexes_t number_sexes_;
   fertilize_t fertilize_{0};
   adventurism_t adventurism_{0.0};
   birthrate_t birthrate_{0.0};

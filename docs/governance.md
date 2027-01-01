@@ -271,7 +271,7 @@ Deities can grant or adjust core racial statistics:
 - **Treasury Capital (`money`)**: Deposits treasury funds directly into the target race's Prime Governor (Governor 1) treasury.
 - **Morale (`morale`)**: Adds or subtracts racial morale points.
 - **Scientific Progress (`technology`)**: Advances technological research levels.
-- **Combat & Biological Attributes**: Sets racial fighting prowess (`fight`), intelligence (`IQ`), maximum IQ threshold (`maxiq`), and fertilization speed (`fertility`).
+- **Combat & Biological Attributes**: Sets racial fighting prowess (`fight`, 0–20), intelligence (`IQ`, 0–220), maximum IQ threshold (`maxiq`, 0–220), and fertilization speed (`fertility`, 0–100); out-of-range values are clamped.
 - **Physiological Dimensions**: Overwrites species mass (`mass`), metabolic rate (`metabolism`), reproductive birth rate (`birthrate`), and colonization drive percentage (`adventurism`).
 - **Racial Privileges & Governance Class**:
   - `guest`: Marks a mortal race with guest privileges.

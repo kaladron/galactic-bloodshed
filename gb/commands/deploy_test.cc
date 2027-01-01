@@ -82,7 +82,7 @@ void test_deploy_military_assault() {
   setup_test_world(ctx);
 
   ctx.em.mutate_race(p1, [](Race& r) {
-    r.set_fighters(50);
+    r.set_fighters(20);
     r.set_tech(100.0);
     r.set_morale(150);
     r.set_absorb(true);
@@ -128,7 +128,7 @@ void test_deploy_military_assault() {
   ctx.verify_universe_invariants();
 
   ctx.em.mutate_race(p2, [](Race& r) {
-    r.set_fighters(100);
+    r.set_fighters(20);
     r.set_tech(200.0);
     r.set_morale(200);
     r.set_absorb(false);

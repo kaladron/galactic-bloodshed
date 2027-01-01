@@ -63,15 +63,15 @@ double get_attribute_value(const RaceEnrollmentSpec& spec,
     case RaceAttribute::Fertilize:
       return spec.fertilize.as_fraction();
     case RaceAttribute::IQ:
-      return static_cast<double>(std::max(spec.iq, spec.iq_limit));
+      return std::max(spec.iq, spec.iq_limit).as_double();
     case RaceAttribute::Fight:
-      return static_cast<double>(spec.fighters);
+      return spec.fighters.as_double();
     case RaceAttribute::Pods:
       return spec.pods ? 1.0 : 0.0;
     case RaceAttribute::Mass:
       return spec.mass;
     case RaceAttribute::Sexes:
-      return static_cast<double>(spec.number_sexes);
+      return spec.number_sexes.as_double();
     case RaceAttribute::Metabolism:
       return spec.metabolism;
   }
@@ -186,7 +186,7 @@ RacegenEngine::RacegenEngine() {
                                                        .l_factor = 6.0,
                                                        .minimum = 50.0,
                                                        .init = 150.0,
-                                                       .maximum = 220.0,
+                                                       .maximum = iq_t::max(),
                                                        .is_integral = 1};
   base_attr_[std::to_underlying(RaceAttribute::Fight)] = {.e_factor = 10.0,
                                                           .e_fudge = 0.4,
@@ -194,7 +194,8 @@ RacegenEngine::RacegenEngine() {
                                                           .l_factor = 65.0,
                                                           .minimum = 1.0,
                                                           .init = 4.0,
-                                                          .maximum = 20.0,
+                                                          .maximum =
+                                                              fighters_t::max(),
                                                           .is_integral = 1};
   base_attr_[std::to_underlying(RaceAttribute::Pods)] = {.e_factor = 0.0,
                                                          .e_fudge = 0.0,
@@ -212,14 +213,15 @@ RacegenEngine::RacegenEngine() {
                                                          .init = 1.0,
                                                          .maximum = 3.0,
                                                          .is_integral = 0};
-  base_attr_[std::to_underlying(RaceAttribute::Sexes)] = {.e_factor = 2.2,
-                                                          .e_fudge = -0.5,
-                                                          .e_hinge = 9.0,
-                                                          .l_factor = -3.0,
-                                                          .minimum = 1.0,
-                                                          .init = 2.0,
-                                                          .maximum = 53.0,
-                                                          .is_integral = 1};
+  base_attr_[std::to_underlying(RaceAttribute::Sexes)] = {
+      .e_factor = 2.2,
+      .e_fudge = -0.5,
+      .e_hinge = 9.0,
+      .l_factor = -3.0,
+      .minimum = sexes_t::min(),
+      .init = 2.0,
+      .maximum = sexes_t::max(),
+      .is_integral = 1};
   base_attr_[std::to_underlying(RaceAttribute::Metabolism)] = {
       .e_factor = 300.0,
       .e_fudge = 1.0,

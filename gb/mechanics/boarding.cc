@@ -17,7 +17,7 @@ constexpr double boarding_force(population_t boarders, PopulationType what,
   const double force_weight =
       (what == PopulationType::MIL)
           ? (static_cast<double>(MILITARY_COMBAT_MULTIPLIER) *
-             attacker.fighters())
+             attacker.fighters().as_double())
           : 1.0;
   return static_cast<double>(boarders) * force_weight;
 }
@@ -27,7 +27,7 @@ constexpr double crew_defense_force(const Ship& ship,
   return static_cast<double>(ship.popn()) +
          (static_cast<double>(ship.troops()) *
           static_cast<double>(MILITARY_COMBAT_MULTIPLIER) *
-          defender.fighters());
+          defender.fighters().as_double());
 }
 
 population_t compute_boarders(const Ship& s, const Ship& s2,
@@ -149,7 +149,7 @@ void finalize_boarding_ownership_and_morale(EntityManager& em, Ship& s,
     if (s.alive()) {
       add_ship_boarders(s, what, report.surviving_boarders, race.mass());
     }
-    alien.adjust_morale(race, race.fighters());
+    alien.adjust_morale(race, race.fighters().value());
   }
 
   alien.increase_translation(attacker_player);

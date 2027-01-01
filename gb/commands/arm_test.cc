@@ -24,8 +24,8 @@ void test_arm_command() {
   world.add_race("Klingons", 100.0, false, p2);
 
   ctx.em.mutate_race(p1, [](Race& r) {
-    r.set_fighters(100);
-    r.leader().set_money(20000);
+    r.set_fighters(20);
+    r.leader().set_money(4000);
   });
 
   ctx.em.mutate_star(1, [](Star& s) {
@@ -123,13 +123,13 @@ void test_arm_command() {
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "arm 5,5 500");
   test::expect_contains(g.out.str(),
-                        "You need 50000 money to enlist 500 troops.");
+                        "You need 10000 money to enlist 500 troops.");
 
   // 8. Arm command success in ASCII mode
   g.out.str("");
   ctx.assert_dispatch_success(g, "arm 5,5 100");
   test::expect_contains(g.out.str(), "100 population armed at a cost of 50");
-  test::expect_contains(g.out.str(), "This mobilization cost 10000 money.");
+  test::expect_contains(g.out.str(), "This mobilization cost 2000 money.");
 
   ctx.em.clear_cache();
   const auto* saved_smap = ctx.em.peek_sectormap(1, 1);

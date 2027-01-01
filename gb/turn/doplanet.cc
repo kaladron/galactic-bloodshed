@@ -572,7 +572,7 @@ std::optional<IslandDiscovery> process_island_exploration(PlanetTurn& turn) {
         if (exploration.is_explored(s.coords(), p) && bool_rand() &&
             s.is_colonizable_by(race)) {
           turn.stats.Claims = true;
-          s.colonize(p, race.number_sexes());
+          s.colonize(p, race.number_sexes().value());
           turn.stats.tot_captured = 1;
           discovery = IslandDiscovery{.coords = s.coords(), .player = p};
           break;

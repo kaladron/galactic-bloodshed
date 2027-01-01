@@ -16,9 +16,10 @@ target race leader. A deity race may only have its `password` modified.
 
    Racial attributes and sector preferences:
      password <str>, money <+amt>, morale <+amt>, technology <+amt>,
-     fertility <val>, IQ <val>, maxiq <val>, fight <val>, mass <val>,
-     metabolism <val>, adventurism <val>, birthrate <val>,
+     fertility <0..100>, IQ <0..220>, maxiq <0..220>, fight <0..20>,
+     mass <val>, metabolism <val>, adventurism <val>, birthrate <val>,
      water/land/mountain/gas/ice/forest/desert/plated <pct>
+     (`fertility`, `IQ`, `maxiq`, and `fight` are clamped to those ranges.)
 
    Planet exploration flags (at current planet; `noexplorebit` requires the
    player to own no sectors on that planet):

@@ -638,7 +638,7 @@ void test_capture_boarders_wiped_and_ship_destroyed() {
                               .build();
 
   ctx.em.mutate_race(defender, [](Race& r) {
-    r.set_fighters(100);
+    r.set_fighters(20);
     r.set_tech(200.0);
     r.set_morale(200);
   });

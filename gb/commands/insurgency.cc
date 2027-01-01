@@ -84,9 +84,10 @@ bool insurgency(CommandArgs args, GameObj& g) {
         (static_cast<double>(eligible) - static_cast<double>(them)) /
         POPULATION_DIFF_SCALE);
     const double attacker_troops =
-        g.race().fighters() * static_cast<double>(p.colony(Playernum).troops());
-    const double defender_troops =
-        alien->fighters() * static_cast<double>(p.colony(who).troops());
+        g.race().fighters().as_double() *
+        static_cast<double>(p.colony(Playernum).troops());
+    const double defender_troops = alien->fighters().as_double() *
+                                   static_cast<double>(p.colony(who).troops());
     x *= morale_factor(TROOP_STRENGTH_SCALE *
                        (attacker_troops - defender_troops)) /
          INSURGENCY_ODDS_DIVISOR;

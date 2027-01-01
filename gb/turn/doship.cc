@@ -63,7 +63,7 @@ void do_meta_infect(player_t who, Planet& p, EntityManager& entity_manager,
       }
       // Sector owned by someone else - check if we can take it
       const auto& owner_race = *entity_manager.peek_race(s.get_owner());
-      double fighters = owner_race.fighters();
+      double fighters = owner_race.fighters().as_double();
       double troops = s.get_troops() * fighters / 50.0;
       if (uniform_rand(1, 100) <= -100.0 * std::expm1(-troops)) {
         return;  // Failed to infect - defenders won
@@ -76,7 +76,7 @@ void do_meta_infect(player_t who, Planet& p, EntityManager& entity_manager,
     entity_manager.mutate_star(p.star_id(), [&](Star& st) {
       record_player_presence(st, &p, st.recipient_for(who));
     });
-    p.infect_sector(s, who, who_race.number_sexes(),
+    p.infect_sector(s, who, who_race.number_sexes().value(),
                     pod_terraform ? who_race.likesbest() : s.get_type());
   });
 }

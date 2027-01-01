@@ -109,27 +109,30 @@ export struct RaceArchetype {
                       1.00);
   }
   [[nodiscard]] fighters_t sample_fighters() const {
-    return std::clamp(base_fighters + uniform_rand(-1, 1), 1, 20);
+    return fighters_t::clamped(std::clamp(
+        base_fighters.value() + uniform_rand(-1, 1), 1, fighters_t::max()));
   }
   [[nodiscard]] iq_t sample_iq() const {
     if (is_metamorphic) {
-      return 0;
+      return iq_t{};
     }
-    return std::clamp(base_iq + uniform_rand(-10, 10), 50, 220);
+    return iq_t::clamped(
+        std::clamp(base_iq.value() + uniform_rand(-10, 10), 50, iq_t::max()));
   }
   [[nodiscard]] iq_t sample_iq_limit() const {
     if (!is_metamorphic) {
-      return 0;
+      return iq_t{};
     }
-    return std::clamp(base_iq_limit + uniform_rand(-10, 10), 50, 220);
+    return iq_t::clamped(std::clamp(
+        base_iq_limit.value() + uniform_rand(-10, 10), 50, iq_t::max()));
   }
   [[nodiscard]] adventurism_t sample_adventurism() const {
     return std::clamp(base_adventurism + 0.01 * uniform_rand(-10, 10), 0.05,
                       0.99);
   }
   [[nodiscard]] sexes_t sample_sexes() const {
-    sexes_t max_val = uniform_rand(min_sexes, max_sexes);
-    return uniform_rand(min_sexes, max_val);
+    const int max_val = uniform_rand(min_sexes.value(), max_sexes.value());
+    return sexes_t{uniform_rand(min_sexes.value(), max_val)};
   }
   [[nodiscard]] metabolism_t sample_metabolism() const {
     return std::clamp(base_metabolism + 0.01 * uniform_rand(-15, 15), 0.10,

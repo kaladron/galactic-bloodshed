@@ -73,13 +73,16 @@ export using temp_delta_t =
     std::int32_t;  ///< Thermal adjustment applied to planet temperature
 
 // Race biological and societal metric types
-export using iq_t = std::int32_t;  ///< Race intelligence rating
+export using iq_t = Bounded<"iq", std::int32_t, 0,
+                            220>;  ///< Race intelligence rating [0..220]
 export using fighters_t =
-    std::int32_t;  ///< Race military combat capability rating
-export using sexes_t = std::int32_t;  ///< Number of reproductive sexes
-export using birthrate_t = double;    ///< Natural reproduction rate multiplier
-export using mass_t = double;         ///< Biological mass per colonist unit
-export using metabolism_t = double;   ///< Resource and food consumption rate
+    Bounded<"fighters", std::int32_t, 0,
+            20>;  ///< Race military combat capability rating [0..20]
+export using sexes_t = Bounded<"sexes", std::int32_t, 1,
+                               53>;  ///< Number of reproductive sexes [1..53]
+export using birthrate_t = double;   ///< Natural reproduction rate multiplier
+export using mass_t = double;        ///< Biological mass per colonist unit
+export using metabolism_t = double;  ///< Resource and food consumption rate
 export using adventurism_t =
     double;  ///< Planetary colonization expansion drive
 

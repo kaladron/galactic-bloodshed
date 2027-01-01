@@ -68,13 +68,37 @@ void test_modify_attribute_bounds_rejection() {
   test::expect_true(out.str().contains("Adventurism must be at least 0.05"),
                     "output must contain error message");
 
-  // 2. Above maximum: Fighters maximum is 20
-  out.str("");
-  ok = session.modify_field("fighters", "50");
-  test::expect_false(ok, "must reject fighters above 20");
+  // 2. Bounded integer attributes reject values outside domain/racegen bounds
+  // without throwing or mutating spec_
+  const auto expect_rejected = [&](std::string_view field, std::string_view val,
+                                   std::string_view expected_err) {
+    out.str("");
+    test::expect_false(session.modify_field(field, val),
+                       std::format("must reject {} = {}", field, val));
+    test::expect_contains(out.str(), expected_err);
+  };
+  expect_rejected("fighters", "50", "Fight may be at most 20.00");
+  expect_rejected("fighters", "-1", "Fight must be at least 1.00");
+  expect_rejected("fighters", "0", "Fight must be at least 1.00");
   test::expect_eq(session.spec().fighters, 4, "fighters must roll back to 4");
-  test::expect_true(out.str().contains("Fight may be at most 20.00"),
-                    "output must report fight maximum bound error");
+
+  expect_rejected("iq", "-5", "IQ must be at least 50.00");
+  expect_rejected("iq", "300", "IQ may be at most 220.00");
+  test::expect_eq(session.spec().iq, 150);
+  expect_rejected("iq_limit", "-5", "IQ Limit must be at least 0.00");
+  expect_rejected("iq_limit", "300", "IQ Limit may be at most 220.00");
+  test::expect_eq(session.spec().iq_limit, 0);
+
+  expect_rejected("sexes", "0", "Sexes must be at least 1.00");
+  expect_rejected("sexes", "54", "Sexes may be at most 53.00");
+  test::expect_eq(session.spec().number_sexes, 2);
+
+  test::expect_true(session.modify_field("collective", "yes"));
+  expect_rejected("iq", "-5", "IQ Limit must be at least 50.00");
+  expect_rejected("iq_limit", "-5", "IQ Limit must be at least 50.00");
+  expect_rejected("iq", "300", "IQ Limit may be at most 220.00");
+  test::expect_eq(session.spec().iq_limit, 150);
+  test::expect_eq(session.spec().iq, 0);
 }
 
 void test_modify_metadata() {

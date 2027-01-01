@@ -740,8 +740,10 @@ int main() {
     test::expect_eq(trait_race.fighters(), 0);
     trait_race.set_fighters(12);
     test::expect_eq(trait_race.fighters(), 12);
-    test::expect_throws<std::invalid_argument>(
+    test::expect_throws<std::out_of_range>(
         [&]() { trait_race.set_fighters(-1); });
+    test::expect_throws<std::out_of_range>(
+        [&]() { trait_race.set_fighters(21); });
     test::expect_eq(trait_race.iq_limit(), 0);
     test::expect_eq(trait_race.number_sexes(), 1);
     test::expect_eq(trait_race.fertilize(), fertilize_t{0});
@@ -766,14 +768,53 @@ int main() {
     test::expect_gt(trait_race.iq(), 0);
     test::expect_le(trait_race.iq(), trait_race.iq_limit());
 
-    test::expect_throws<std::invalid_argument>(
-        [&]() { trait_race.set_iq(-1); });
-    test::expect_throws<std::invalid_argument>(
+    trait_race.update_collective_intelligence(0);
+    test::expect_eq(trait_race.iq(), 0);
+    trait_race.set_iq_limit(220);
+    trait_race.update_collective_intelligence(
+        std::numeric_limits<population_t>::max());
+    test::expect_eq(trait_race.iq(), 219);
+
+    test::expect_throws<std::out_of_range>([&]() { trait_race.set_iq(-1); });
+    test::expect_throws<std::out_of_range>([&]() { trait_race.set_iq(221); });
+    test::expect_throws<std::out_of_range>(
         [&]() { trait_race.set_iq_limit(-1); });
-    test::expect_throws<std::invalid_argument>(
+    test::expect_throws<std::out_of_range>(
+        [&]() { trait_race.set_iq_limit(221); });
+    test::expect_throws<std::out_of_range>(
         [&]() { trait_race.set_number_sexes(0); });
-    test::expect_throws<std::invalid_argument>(
+    test::expect_throws<std::out_of_range>(
         [&]() { trait_race.set_number_sexes(-2); });
+    test::expect_throws<std::out_of_range>(
+        [&]() { trait_race.set_number_sexes(54); });
+
+    static_assert(!std::convertible_to<iq_t, fighters_t>);
+    static_assert(!std::convertible_to<iq_t, sexes_t>);
+    static_assert(!std::convertible_to<fighters_t, sexes_t>);
+    static_assert(!std::convertible_to<iq_t, std::int32_t>);
+    static_assert(!std::convertible_to<fighters_t, std::int32_t>);
+    static_assert(!std::convertible_to<sexes_t, std::int32_t>);
+    static_assert(noexcept(iq_t{}) && iq_t{}.value() == 0);
+    static_assert(noexcept(fighters_t{}) && fighters_t{}.value() == 0);
+    static_assert(noexcept(sexes_t{}) && sexes_t{}.value() == 1);
+    static_assert(noexcept(std::declval<Race&>().set_iq(iq_t{})));
+    static_assert(noexcept(std::declval<Race&>().set_iq_limit(iq_t{})));
+    static_assert(noexcept(std::declval<Race&>().set_fighters(fighters_t{})));
+    static_assert(noexcept(std::declval<Race&>().set_number_sexes(sexes_t{})));
+    static_assert(!iq_t::try_from(-1).has_value() && iq_t::try_from(0) == 0 &&
+                  iq_t::try_from(220) == 220 &&
+                  !iq_t::try_from(221).has_value());
+    static_assert(iq_t::clamped(-5) == 0 && iq_t::clamped(500) == 220);
+    static_assert(!fighters_t::try_from(-1).has_value() &&
+                  fighters_t::try_from(0) == 0 &&
+                  fighters_t::try_from(20) == 20 &&
+                  !fighters_t::try_from(21).has_value());
+    static_assert(fighters_t::clamped(-5) == 0 &&
+                  fighters_t::clamped(80) == 20);
+    static_assert(!sexes_t::try_from(0).has_value() &&
+                  sexes_t::try_from(1) == 1 && sexes_t::try_from(53) == 53 &&
+                  !sexes_t::try_from(54).has_value());
+    static_assert(sexes_t::clamped(0) == 1 && sexes_t::clamped(99) == 53);
     test::expect_throws<std::invalid_argument>(
         [&]() { trait_race.set_likesbest(SectorType::SEC_WASTED); });
     test::expect_throws<std::invalid_argument>(
@@ -1074,7 +1115,7 @@ int main() {
     source.set_pods(true);
     source.set_fighters(12);
     source.set_iq(180);
-    source.set_iq_limit(240);
+    source.set_iq_limit(220);
     source.set_number_sexes(2);
     source.set_fertilize(45);
     source.set_adventurism(0.25);

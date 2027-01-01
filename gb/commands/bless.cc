@@ -71,17 +71,15 @@ constexpr std::array<RaceIntProp, 7> race_int_props{{
      .property = BlessProperty::Iq,
      .apply =
          [](Race& r, int amt) {
-           const iq_t clamped = std::max(iq_t{0}, amt);
-           r.set_iq(clamped);
-           return clamped;
+           r.set_iq(iq_t::clamped(amt));
+           return r.iq().value();
          }},
     {.name = "fight",
      .property = BlessProperty::Fight,
      .apply =
          [](Race& r, int amt) {
-           const fighters_t clamped = std::max(fighters_t{0}, amt);
-           r.set_fighters(clamped);
-           return clamped;
+           r.set_fighters(fighters_t::clamped(amt));
+           return r.fighters().value();
          }},
     {.name = "technology",
      .property = BlessProperty::Technology,
@@ -94,9 +92,8 @@ constexpr std::array<RaceIntProp, 7> race_int_props{{
      .property = BlessProperty::MaxIq,
      .apply =
          [](Race& r, int amt) {
-           const iq_t clamped = std::max(iq_t{0}, amt);
-           r.set_iq_limit(clamped);
-           return clamped;
+           r.set_iq_limit(iq_t::clamped(amt));
+           return r.iq_limit().value();
          }},
 }};
 

@@ -19,7 +19,7 @@ int main() {
   // Create JsonStore and ShipRepository
   JsonStore store(db);
   RaceRepository races(store);
-  for (player_t p = 1; p <= 5; ++p) {
+  for (player_t p = 2; p <= 5; ++p) {
     races.save(make_test_race({.player = p}));
   }
   StarRepository stars(store);
@@ -260,24 +260,24 @@ int main() {
     repo.delete_ship(1);
 
     // Setup test fleet:
-    // Ship 1: Owner 1, Star 1, LEVEL_STAR, alive = true
+    // Ship 1: Owner 2, Star 1, LEVEL_STAR, alive = true
     repo.save(*TestShipBuilder(ShipType::STYPE_CRUISER)
                    .numbered(1)
-                   .owned_by(1)
+                   .owned_by(2)
                    .in_star_orbit(1)
                    .build_in_memory());
 
-    // Ship 3: Owner 2, Star 1, Planet 2, LEVEL_PLAN, alive = true
+    // Ship 3: Owner 3, Star 1, Planet 2, LEVEL_PLAN, alive = true
     repo.save(*TestShipBuilder(ShipType::STYPE_CRUISER)
                    .numbered(3)
-                   .owned_by(2)
+                   .owned_by(3)
                    .in_planet_orbit(1, 2)
                    .build_in_memory());
 
-    // Ship 5: Owner 1, Berthed inside Ship 1's hangar, alive = true
+    // Ship 5: Owner 2, Berthed inside Ship 1's hangar, alive = true
     auto s5 = TestShipBuilder(ShipType::STYPE_FIGHTER)
                   .numbered(5)
-                  .owned_by(1)
+                  .owned_by(2)
                   .in_deep_space()
                   .build_in_memory();
     s5->dock_into_carrier(1);
@@ -303,10 +303,10 @@ int main() {
     std::println(std::cout, "  ✓ find_in_hangar matches carrier docked ships");
 
     // Test find_by_owner
-    auto p1_alive = repo.find_by_owner(player_t{1});
-    test::expect_eq(p1_alive.size(), 2);
-    test::expect_eq(p1_alive[0], 1);
-    test::expect_eq(p1_alive[1], 5);
+    auto p2_alive = repo.find_by_owner(player_t{2});
+    test::expect_eq(p2_alive.size(), 2);
+    test::expect_eq(p2_alive[0], 1);
+    test::expect_eq(p2_alive[1], 5);
     std::println(std::cout, "  ✓ find_by_owner matches player ships");
 
     // Test find_alive
@@ -322,7 +322,7 @@ int main() {
     constexpr shipnum_t wide_ship_id{5'000'000'000ULL};
     auto s_wide = TestShipBuilder(ShipType::STYPE_POD)
                       .numbered(wide_ship_id)
-                      .owned_by(1)
+                      .owned_by(2)
                       .in_deep_space()
                       .build_in_memory();
     test::expect_true(repo.save(*s_wide));
@@ -342,7 +342,7 @@ int main() {
     // 1. Factory instantiation
     ship_struct vn_data{};
     vn_data.number = 100;
-    vn_data.owner = 1;
+    vn_data.owner = 2;
     vn_data.type = ShipType::OTYPE_VN;
     auto vn_ship = ShipPersistence::from_struct(vn_data);
     test::expect_true(vn_ship != nullptr);
@@ -351,7 +351,7 @@ int main() {
     test::expect_true(vn_ship->as<BerserkerShip>() == nullptr);
 
     auto* vn = vn_ship->as<VonNeumannShip>();
-    test::expect_eq(vn->progenitor(), player_t{1});
+    test::expect_eq(vn->progenitor(), player_t{2});
     test::expect_eq(vn->generation(), 1);
     test::expect_true(vn->is_busy());
 
@@ -363,7 +363,7 @@ int main() {
     // 2. Berserker instantiation
     ship_struct bers_data{};
     bers_data.number = 101;
-    bers_data.owner = 1;
+    bers_data.owner = 2;
     bers_data.type = ShipType::OTYPE_BERS;
     auto bers_ship = ShipPersistence::from_struct(bers_data);
     test::expect_true(bers_ship != nullptr);
@@ -394,7 +394,7 @@ int main() {
     test::expect_true(des_vn != nullptr);
     test::expect_eq(des_vn->target(), player_t{4});
     test::expect_false(des_vn->is_busy());
-    test::expect_eq(des_vn->progenitor(), player_t{1});
+    test::expect_eq(des_vn->progenitor(), player_t{2});
 
     // Absent progenitor round-trips as std::nullopt rather than Player 1
     bers_ship->as<BerserkerShip>()->set_progenitor(std::nullopt);
@@ -463,7 +463,7 @@ int main() {
     // SpaceMirrorShip
     ship_struct mirror_data{};
     mirror_data.number = 201;
-    mirror_data.owner = 1;
+    mirror_data.owner = 2;
     mirror_data.type = ShipType::STYPE_MIRROR;
     mirror_data.special =
         AimedAtData::at_planet(PlanetId{starnum_t{3}, planetnum_t{2}}, 85);
@@ -482,7 +482,7 @@ int main() {
     // SporePodShip
     ship_struct pod_data{};
     pod_data.number = 202;
-    pod_data.owner = 1;
+    pod_data.owner = 2;
     pod_data.type = ShipType::STYPE_POD;
     pod_data.special = PodData{.decay = 10, .temperature = 25};
     auto pod_ship = ShipPersistence::from_struct(pod_data);
@@ -495,7 +495,7 @@ int main() {
     // CanisterShip
     ship_struct canist_data{};
     canist_data.number = 203;
-    canist_data.owner = 1;
+    canist_data.owner = 2;
     canist_data.type = ShipType::OTYPE_CANIST;
     auto canist_ship = ShipPersistence::from_struct(canist_data);
     test::expect_true(canist_ship != nullptr);
@@ -508,7 +508,7 @@ int main() {
     // MissileShip
     ship_struct missile_data{};
     missile_data.number = 204;
-    missile_data.owner = 1;
+    missile_data.owner = 2;
     missile_data.type = ShipType::STYPE_MISSILE;
     missile_data.special = ImpactData{.coords = {12, 34}, .scatter = true};
     auto missile_ship = ShipPersistence::from_struct(missile_data);
@@ -521,7 +521,7 @@ int main() {
     // MineShip
     ship_struct mine_data{};
     mine_data.number = 205;
-    mine_data.owner = 1;
+    mine_data.owner = 2;
     mine_data.type = ShipType::STYPE_MINE;
     mine_data.mode = true;
     mine_data.special = TriggerData{.radius = 50};
@@ -535,7 +535,7 @@ int main() {
     // TerraformerShip
     ship_struct terra_data{};
     terra_data.number = 206;
-    terra_data.owner = 1;
+    terra_data.owner = 2;
     terra_data.type = ShipType::OTYPE_TERRA;
     terra_data.special = TerraformData{.index = 3};
     auto terra_ship = ShipPersistence::from_struct(terra_data);
@@ -547,7 +547,7 @@ int main() {
     // GroundPlowShip
     ship_struct plow_data{};
     plow_data.number = 207;
-    plow_data.owner = 1;
+    plow_data.owner = 2;
     plow_data.type = ShipType::OTYPE_PLOW;
     plow_data.special = TerraformData{.index = 5};
     auto plow_ship = ShipPersistence::from_struct(plow_data);
@@ -560,12 +560,12 @@ int main() {
     // TransporterShip (seed target ship #42 first)
     repo.save(*TestShipBuilder(ShipType::STYPE_SHUTTLE)
                    .numbered(42)
-                   .owned_by(1)
+                   .owned_by(2)
                    .build_in_memory());
 
     ship_struct trans_data{};
     trans_data.number = 208;
-    trans_data.owner = 1;
+    trans_data.owner = 2;
     trans_data.type = ShipType::OTYPE_TRANSDEV;
     trans_data.special = TransportData{.target_ship = 42};
     auto trans_ship = ShipPersistence::from_struct(trans_data);
@@ -581,7 +581,7 @@ int main() {
     // ToxicWasteShip
     ship_struct waste_data{};
     waste_data.number = 209;
-    waste_data.owner = 1;
+    waste_data.owner = 2;
     waste_data.type = ShipType::OTYPE_TOXWC;
     waste_data.special = WasteData{.toxic = 95};
     auto waste_ship = ShipPersistence::from_struct(waste_data);
@@ -594,7 +594,7 @@ int main() {
     // "special":{"kind":"none"}
     ship_struct std_cruiser_data{};
     std_cruiser_data.number = 210;
-    std_cruiser_data.owner = 1;
+    std_cruiser_data.owner = 2;
     std_cruiser_data.type = ShipType::STYPE_CRUISER;
     std_cruiser_data.build_type = ShipType::STYPE_CRUISER;
     auto std_cruiser = ShipPersistence::from_struct(std_cruiser_data);
@@ -613,7 +613,7 @@ int main() {
     // AimedAtData because SpecialData carries an explicit "kind" tag.
     ship_struct empty_trans_data{};
     empty_trans_data.number = 210;
-    empty_trans_data.owner = 1;
+    empty_trans_data.owner = 2;
     empty_trans_data.type = ShipType::OTYPE_TRANSDEV;
     empty_trans_data.special = TransportData{};
     auto empty_trans = ShipPersistence::from_struct(empty_trans_data);
@@ -632,7 +632,7 @@ int main() {
     // FactoryShip + FactoryBlueprint Glaze schema roundtrip
     auto fac_ship = TestShipBuilder(ShipType::OTYPE_FACTORY)
                         .numbered(211)
-                        .owned_by(1)
+                        .owned_by(2)
                         .with_on(true)
                         .build_in_memory();
     fac_ship->as<FactoryShip>()->configure_blueprint(ShipType::STYPE_INTCPT,
@@ -648,7 +648,7 @@ int main() {
     const auto make_tagged = [&](ShipType type, SpecialData special) {
       ship_struct data{};
       data.number = 210;
-      data.owner = 1;
+      data.owner = 2;
       data.type = type;
       data.special = std::move(special);
       return ShipPersistence::from_struct(std::move(data));
@@ -657,7 +657,7 @@ int main() {
          std::array<std::tuple<ShipType, SpecialData, std::string_view>, 10>{{
              {ShipType::STYPE_CRUISER, std::monostate{}, "none"},
              {ShipType::STYPE_MIRROR, AimedAtData{.intensity = 50}, "aimed_at"},
-             {ShipType::OTYPE_VN, MindData{.progenitor = 1}, "mind"},
+             {ShipType::OTYPE_VN, MindData{.progenitor = 2}, "mind"},
              {ShipType::STYPE_POD, PodData{.decay = 2}, "pod"},
              {ShipType::STYPE_MISSILE, ImpactData{.scatter = true}, "impact"},
              {ShipType::STYPE_MINE, TriggerData{.radius = 10}, "trigger"},
@@ -734,7 +734,7 @@ int main() {
 
     // 2. Combat ship with primary and secondary batteries
     auto battle = ShipFactory::create_from_template(
-        ShipType::STYPE_BATTLE, Recipient{player_t{1}, Race::leader_id});
+        ShipType::STYPE_BATTLE, Recipient{player_t{2}, Race::leader_id});
     test::expect_true(battle != nullptr);
     test::expect_eq(battle->type(), ShipType::STYPE_BATTLE);
     test::expect_eq(battle->armor(), 7);
@@ -760,7 +760,7 @@ int main() {
 
     // 4. Toxic waste specialty ship
     auto tox = ShipFactory::create_from_template(
-        ShipType::OTYPE_TOXWC, Recipient{player_t{1}, Race::leader_id});
+        ShipType::OTYPE_TOXWC, Recipient{player_t{2}, Race::leader_id});
     test::expect_true(tox != nullptr);
     test::expect_true(tox->as<ToxicWasteShip>() != nullptr);
     test::expect_eq(tox->speed(),
@@ -780,7 +780,7 @@ int main() {
   {
     auto deep_space = TestShipBuilder(ShipType::STYPE_EXPLORER)
                           .numbered(50)
-                          .owned_by(1)
+                          .owned_by(2)
                           .in_deep_space()
                           .build_in_memory();
     test::expect_true(repo.save(*deep_space));
@@ -808,7 +808,7 @@ int main() {
 
     auto star_orbiter = TestShipBuilder(ShipType::STYPE_EXPLORER)
                             .numbered(51)
-                            .owned_by(1)
+                            .owned_by(2)
                             .in_star_orbit(3)
                             .build_in_memory();
     star_orbiter->set_star_destination(4);
@@ -830,7 +830,7 @@ int main() {
 
     auto planet_orbiter = TestShipBuilder(ShipType::STYPE_EXPLORER)
                               .numbered(52)
-                              .owned_by(1)
+                              .owned_by(2)
                               .in_planet_orbit(3, 2)
                               .targeting_planet(1, 2)
                               .build_in_memory();
@@ -854,7 +854,7 @@ int main() {
 
     auto chaser = TestShipBuilder(ShipType::STYPE_FIGHTER)
                       .numbered(53)
-                      .owned_by(1)
+                      .owned_by(2)
                       .in_star_orbit(3)
                       .targeting_ship(51)
                       .build_in_memory();
@@ -868,7 +868,7 @@ int main() {
 
     auto partner = TestShipBuilder(ShipType::STYPE_FIGHTER)
                        .numbered(54)
-                       .owned_by(1)
+                       .owned_by(2)
                        .in_star_orbit(3)
                        .build_in_memory();
     test::expect_true(repo.save(*partner));
@@ -886,7 +886,7 @@ int main() {
 
     auto lander = TestShipBuilder(ShipType::STYPE_SHUTTLE)
                       .numbered(55)
-                      .owned_by(1)
+                      .owned_by(2)
                       .landed_on(3, 2, {4, 5})
                       .build_in_memory();
     test::expect_true(repo.save(*lander));
@@ -906,7 +906,7 @@ int main() {
 
     auto berthed = TestShipBuilder(ShipType::STYPE_FIGHTER)
                        .numbered(56)
-                       .owned_by(1)
+                       .owned_by(2)
                        .build_in_memory();
     berthed->dock_into_carrier(*star_orbiter);
     test::expect_true(repo.save(*berthed));
@@ -926,14 +926,14 @@ int main() {
     // ship (58 -> 50) exercise the WITH RECURSIVE CTE in find_in_star_system.
     auto nested_berthed = TestShipBuilder(ShipType::STYPE_POD)
                               .numbered(57)
-                              .owned_by(1)
+                              .owned_by(2)
                               .build_in_memory();
     nested_berthed->dock_into_carrier(*berthed);
     test::expect_true(repo.save(*nested_berthed));
 
     auto deep_berthed = TestShipBuilder(ShipType::STYPE_POD)
                             .numbered(58)
-                            .owned_by(1)
+                            .owned_by(2)
                             .build_in_memory();
     deep_berthed->dock_into_carrier(shipnum_t{50});
     test::expect_true(repo.save(*deep_berthed));
@@ -1000,13 +1000,13 @@ int main() {
       }
 
       auto unnumbered = ShipFactory::create_from_template(
-          ShipType::STYPE_POD, Recipient{player_t{1}, Race::leader_id});
+          ShipType::STYPE_POD, Recipient{player_t{2}, Race::leader_id});
       test::expect_throws<std::logic_error>(
           [&]() { (void)repo.save(*unnumbered); });
 
       auto dead_ship = TestShipBuilder(ShipType::STYPE_POD)
                            .numbered(998)
-                           .owned_by(player_t{1})
+                           .owned_by(player_t{2})
                            .build_in_memory();
       dead_ship->mark_destroyed();
       test::expect_throws<std::logic_error>(

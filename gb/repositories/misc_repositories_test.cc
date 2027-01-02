@@ -21,7 +21,7 @@ void test_commod_repository() {
   CommodRepository repo(ctx.db);
 
   // Test data
-  Commod c1{1, 1, 2, CommodType::FUEL, 100, PlanetTarget{1, 1}};
+  Commod c1{1, 3, 2, CommodType::FUEL, 100, PlanetTarget{1, 1}};
   c1.mark_ready_for_delivery();
   c1.place_bid(MarketBid{4, 5, 75, PlanetTarget{2, 1}});
 
@@ -30,7 +30,7 @@ void test_commod_repository() {
   auto retrieved = repo.find_by_id(1);
   test::expect_true(retrieved.has_value());
   if (retrieved) {
-    test::expect_eq(retrieved->owner(), 1);
+    test::expect_eq(retrieved->owner(), 3);
     test::expect_eq(retrieved->governor(), 2);
     test::expect_eq(retrieved->amount(), 100);
     test::expect_eq(retrieved->bid(), 75);
@@ -78,23 +78,23 @@ void test_commod_repository() {
       [&] { (void)ctx.db.prepare("SELECT data FROM tbl_commod"); });
   for (const std::string_view bad_sql : {
            "INSERT INTO tbl_commod(id, owner, governor, type, amount, deliver, "
-           "star_from, planet_from) VALUES(0, 1, 1, 0, 10, 0, 1, 1)",
+           "star_from, planet_from) VALUES(0, 3, 1, 0, 10, 0, 1, 1)",
            "INSERT INTO tbl_commod(id, owner, governor, type, amount, deliver, "
-           "star_from, planet_from) VALUES(20, 1, 0, 0, 10, 0, 1, 1)",
+           "star_from, planet_from) VALUES(20, 3, 0, 0, 10, 0, 1, 1)",
            "INSERT INTO tbl_commod(id, owner, governor, type, amount, deliver, "
-           "star_from, planet_from) VALUES(21, 1, 1, 99, 10, 0, 1, 1)",
+           "star_from, planet_from) VALUES(21, 3, 1, 99, 10, 0, 1, 1)",
            "INSERT INTO tbl_commod(id, owner, governor, type, amount, deliver, "
-           "star_from, planet_from) VALUES(22, 1, 1, 0, 0, 0, 1, 1)",
+           "star_from, planet_from) VALUES(22, 3, 1, 0, 0, 0, 1, 1)",
            "INSERT INTO tbl_commod(id, owner, governor, type, amount, deliver, "
-           "star_from, planet_from) VALUES(23, 1, 1, 0, 10, 2, 1, 1)",
-           "INSERT INTO tbl_commod(id, owner, governor, type, amount, deliver, "
-           "star_from, planet_from, bidder, bid_governor, bid_amount, star_to, "
-           "planet_to) VALUES(24, 1, 1, 0, 10, 0, 1, 1, 2, 1, 0, 1, 1)",
+           "star_from, planet_from) VALUES(23, 3, 1, 0, 10, 2, 1, 1)",
            "INSERT INTO tbl_commod(id, owner, governor, type, amount, deliver, "
            "star_from, planet_from, bidder, bid_governor, bid_amount, star_to, "
-           "planet_to) VALUES(25, 1, 1, 0, 10, 0, 1, 1, 2, 0, 5, 1, 1)",
+           "planet_to) VALUES(24, 3, 1, 0, 10, 0, 1, 1, 2, 1, 0, 1, 1)",
            "INSERT INTO tbl_commod(id, owner, governor, type, amount, deliver, "
-           "star_from, planet_from) VALUES(26, 1, 1, 0, 'bad', 0, 1, 1)",
+           "star_from, planet_from, bidder, bid_governor, bid_amount, star_to, "
+           "planet_to) VALUES(25, 3, 1, 0, 10, 0, 1, 1, 2, 0, 5, 1, 1)",
+           "INSERT INTO tbl_commod(id, owner, governor, type, amount, deliver, "
+           "star_from, planet_from) VALUES(26, 3, 1, 0, 'bad', 0, 1, 1)",
        }) {
     test::expect_throws<SqliteError>(
         [&] { ctx.db.prepare(bad_sql).execute(); });
@@ -108,16 +108,16 @@ void test_commod_repository() {
   // CommodPersistence::from_struct rejects invalid storage records directly
   test::expect_throws<std::invalid_argument>([&] {
     (void)CommodPersistence::from_struct(commod_struct{
-        .id = 0, .owner = 1, .governor = 1, .amount = 10, .origin = {1, 1}});
+        .id = 0, .owner = 3, .governor = 1, .amount = 10, .origin = {1, 1}});
   });
   test::expect_throws<std::invalid_argument>([&] {
     (void)CommodPersistence::from_struct(commod_struct{
-        .id = 20, .owner = 1, .governor = 0, .amount = 10, .origin = {1, 1}});
+        .id = 20, .owner = 3, .governor = 0, .amount = 10, .origin = {1, 1}});
   });
   test::expect_throws<std::invalid_argument>([&] {
     (void)CommodPersistence::from_struct(
         commod_struct{.id = 21,
-                      .owner = 1,
+                      .owner = 3,
                       .governor = 1,
                       .type = static_cast<CommodType>(99),
                       .amount = 10,
@@ -125,12 +125,12 @@ void test_commod_repository() {
   });
   test::expect_throws<std::invalid_argument>([&] {
     (void)CommodPersistence::from_struct(commod_struct{
-        .id = 22, .owner = 1, .governor = 1, .amount = 0, .origin = {1, 1}});
+        .id = 22, .owner = 3, .governor = 1, .amount = 0, .origin = {1, 1}});
   });
   test::expect_throws<std::invalid_argument>([&] {
     (void)CommodPersistence::from_struct(commod_struct{
         .id = 23,
-        .owner = 1,
+        .owner = 3,
         .governor = 1,
         .amount = 10,
         .origin = {1, 1},
@@ -147,22 +147,22 @@ void test_block_repository() {
   initialize_schema(db);
   JsonStore store(db);
   RaceRepository races(store);
-  for (player_t p : {player_t{1}, player_t{3}}) {
+  for (player_t p : {player_t{2}, player_t{3}}) {
     races.save(make_test_race({.player = p}));
   }
   BlockRepository repo(store);
 
   // Test data
-  Block b1{player_t{1}, "Alliance Alpha"};
+  Block b1{player_t{2}, "Alliance Alpha"};
   b1.set_motto("United we stand");
-  b1.add_member(player_t{1});
+  b1.add_member(player_t{2});
   b1.set_systems_owned(10);
-  b1.accumulate_member_power(make_test_power(player_t{1}, {.money = 5000}));
+  b1.accumulate_member_power(make_test_power(player_t{2}, {.money = 5000}));
 
   // Save and retrieve
   test::expect_true(repo.save(b1));
-  auto retrieved = test::require_value(repo.find_by_id(1));
-  test::expect_eq(retrieved.Playernum(), 1);
+  auto retrieved = test::require_value(repo.find_by_id(2));
+  test::expect_eq(retrieved.Playernum(), 2);
   test::expect_eq(retrieved.name(), "Alliance Alpha");
   test::expect_eq(retrieved.systems_owned(), 10);
   test::expect_eq(retrieved.VPs(), 100);
@@ -171,7 +171,7 @@ void test_block_repository() {
   b1.set_systems_owned(200);
   b1.set_motto("Updated motto");
   test::expect_true(repo.save(b1));
-  retrieved = test::require_value(repo.find_by_id(1));
+  retrieved = test::require_value(repo.find_by_id(2));
   test::expect_eq(retrieved.systems_owned(), 200);
   test::expect_eq(retrieved.VPs(), 2000);
   test::expect_eq(retrieved.motto(), "Updated motto");
@@ -180,7 +180,7 @@ void test_block_repository() {
   Block b2{player_t{3}, "Beta Coalition"};
   b2.set_systems_owned(50);
   test::expect_true(repo.save(b2));
-  test::expect_true(repo.find_by_id(1).has_value());
+  test::expect_true(repo.find_by_id(2).has_value());
   test::expect_true(repo.find_by_id(3).has_value());
 
   // Remove
@@ -188,23 +188,23 @@ void test_block_repository() {
   test::expect_false(repo.find_by_id(3).has_value());
 
   // Corrupt JSON hydration checks
-  if (const auto valid_json = store.retrieve("tbl_block", 1)) {
+  if (const auto valid_json = store.retrieve("tbl_block", 2)) {
     auto corrupt_field = [&](std::string_view from, std::string_view to) {
       std::string bad_json = *valid_json;
       const auto pos = bad_json.find(from);
       test::expect_ne(pos, std::string::npos);
       bad_json.replace(pos, from.size(), to);
-      test::expect_true(store.store("tbl_block", 1, bad_json));
+      test::expect_true(store.store("tbl_block", 2, bad_json));
       test::expect_throws<std::invalid_argument>(
-          [&]() { (void)repo.find_by_id(1); });
+          [&]() { (void)repo.find_by_id(2); });
     };
     corrupt_field(R"("VPs":2000)", R"("VPs":999)");
     corrupt_field(R"("members":1)", R"("members":5)");
-    corrupt_field(R"("invited":[1])", R"("invited":[0])");
-    test::expect_true(store.store("tbl_block", 1, R"({"VPs":"bad"})"));
+    corrupt_field(R"("invited":[2])", R"("invited":[0])");
+    test::expect_true(store.store("tbl_block", 2, R"({"VPs":"bad"})"));
     test::expect_throws<std::runtime_error>(
-        [&]() { (void)repo.find_by_id(1); });
-    test::expect_true(store.store("tbl_block", 1, *valid_json));
+        [&]() { (void)repo.find_by_id(2); });
+    test::expect_true(store.store("tbl_block", 2, *valid_json));
   }
 
   std::println(std::cout, "✓ All BlockRepository tests passed");
@@ -216,13 +216,13 @@ void test_power_repository() {
   initialize_schema(db);
   JsonStore store(db);
   RaceRepository races(store);
-  for (player_t p : {player_t{1}, player_t{2}, player_t{5}}) {
+  for (player_t p : {player_t{2}, player_t{3}, player_t{5}}) {
     races.save(make_test_race({.player = p}));
   }
   PowerRepository repo(store);
 
   // Test data
-  Power p1 = make_test_power(player_t{1}, {.troops = 1000,
+  Power p1 = make_test_power(player_t{2}, {.troops = 1000,
                                            .popn = 5000,
                                            .resource = 2000,
                                            .fuel = 500,
@@ -233,7 +233,7 @@ void test_power_repository() {
 
   // Save and retrieve
   test::expect_true(repo.save(p1));
-  auto retrieved = test::require_value(repo.find_by_id(1));
+  auto retrieved = test::require_value(repo.find_by_id(2));
   test::expect_eq(retrieved.troops(), 1000);
   test::expect_eq(retrieved.popn(), 5000);
   test::expect_eq(retrieved.ships_owned(), 25);
@@ -243,15 +243,15 @@ void test_power_repository() {
   p1.set_troops(2000);
   p1.set_ships_owned(30);
   test::expect_true(repo.save(p1));
-  retrieved = test::require_value(repo.find_by_id(1));
+  retrieved = test::require_value(repo.find_by_id(2));
   test::expect_eq(retrieved.troops(), 2000);
   test::expect_eq(retrieved.ships_owned(), 30);
 
   // Multiple power entries (one per player)
   test::expect_true(repo.save(make_test_power(
-      player_t{2}, {.troops = 500, .popn = 2000, .ships_owned = 10})));
-  test::expect_true(repo.find_by_id(1).has_value());
+      player_t{3}, {.troops = 500, .popn = 2000, .ships_owned = 10})));
   test::expect_true(repo.find_by_id(2).has_value());
+  test::expect_true(repo.find_by_id(3).has_value());
 
   // Monotonic next available ID
   p1.set_id(5);
@@ -260,18 +260,18 @@ void test_power_repository() {
   test::expect_eq(next_id, 6);  // Should return max + 1 (6)
 
   // Corrupt JSON hydration checks
-  if (const auto valid_json = store.retrieve("tbl_power", 2)) {
+  if (const auto valid_json = store.retrieve("tbl_power", 3)) {
     std::string bad_json = *valid_json;
     const auto pos = bad_json.find(R"("troops":500)");
     test::expect_ne(pos, std::string::npos);
     bad_json.replace(pos, 12, R"("troops":-5)");
-    test::expect_true(store.store("tbl_power", 2, bad_json));
+    test::expect_true(store.store("tbl_power", 3, bad_json));
     test::expect_throws<std::invalid_argument>(
-        [&]() { (void)repo.find_by_id(2); });
-    test::expect_true(store.store("tbl_power", 2, R"({"troops":"bad"})"));
+        [&]() { (void)repo.find_by_id(3); });
+    test::expect_true(store.store("tbl_power", 3, R"({"troops":"bad"})"));
     test::expect_throws<std::runtime_error>(
-        [&]() { (void)repo.find_by_id(2); });
-    test::expect_true(store.store("tbl_power", 2, *valid_json));
+        [&]() { (void)repo.find_by_id(3); });
+    test::expect_true(store.store("tbl_power", 3, *valid_json));
   }
 
   std::println(std::cout, "✓ All PowerRepository tests passed");
@@ -289,21 +289,21 @@ void test_universe_repository() {
   for (player_t p : all_players()) {
     sd.set_AP(p, (p.value - 1) * 2);
   }
-  sd.set_vn_target(1, VnTargetRecord(1, starnum_t{5}, starnum_t{10}));
-  sd.set_vn_target(2, VnTargetRecord(2, std::nullopt, starnum_t{15}));
+  sd.set_vn_target(2, VnTargetRecord(1, starnum_t{5}, starnum_t{10}));
+  sd.set_vn_target(3, VnTargetRecord(2, std::nullopt, starnum_t{15}));
 
   // Save and retrieve global data
   test::expect_true(repo.save(sd));
   auto retrieved = test::require_value(repo.get_global_data());
   test::expect_eq(retrieved.get_AP(1), 0);
   test::expect_eq(retrieved.get_AP(6), 10);
-  test::expect_eq(retrieved.vn_primary_star(1), starnum_t{5});
+  test::expect_eq(retrieved.vn_primary_star(2), starnum_t{5});
 
   // Update global data
-  sd.set_vn_hits(1, 9);
+  sd.set_vn_hits(2, 9);
   test::expect_true(repo.save(sd));
   retrieved = test::require_value(repo.get_global_data());
-  test::expect_eq(retrieved.vn_hits(1), 9U);
+  test::expect_eq(retrieved.vn_hits(2), 9U);
 
   // Map preservation
   for (player_t p : all_players()) {
@@ -311,19 +311,19 @@ void test_universe_repository() {
   }
 
   // VN target records preserved
-  test::expect_eq(retrieved.vn_hits(2), 2U);
-  test::expect_eq(retrieved.vn_primary_star(1), starnum_t{5});
-  test::expect_eq(retrieved.vn_primary_star(2), std::nullopt);
-  test::expect_eq(retrieved.vn_secondary_star(1), starnum_t{10});
-  test::expect_eq(retrieved.vn_secondary_star(2), starnum_t{15});
+  test::expect_eq(retrieved.vn_hits(3), 2U);
+  test::expect_eq(retrieved.vn_primary_star(2), starnum_t{5});
+  test::expect_eq(retrieved.vn_primary_star(3), std::nullopt);
+  test::expect_eq(retrieved.vn_secondary_star(2), starnum_t{10});
+  test::expect_eq(retrieved.vn_secondary_star(3), starnum_t{15});
 
   Universe max_ap{};
-  max_ap.set_AP(1, LIMIT_APs);
+  max_ap.set_AP(2, LIMIT_APs);
   test::expect_true(repo.save(max_ap));
-  test::expect_eq(test::require_value(repo.get_global_data()).get_AP(1),
+  test::expect_eq(test::require_value(repo.get_global_data()).get_AP(2),
                   LIMIT_APs);
   for (const std::string_view bad_ap :
-       {R"({"AP":{"1":-5}})", R"({"AP":{"1":256}})"}) {
+       {R"({"AP":{"2":-5}})", R"({"AP":{"2":256}})"}) {
     test::expect_true(store.store("tbl_universe", 1, bad_ap));
     test::expect_throws<std::runtime_error>(
         [&]() { (void)repo.get_global_data(); });
@@ -581,7 +581,7 @@ void test_news_and_telegram_relational_constraints() {
   initialize_schema(db);
   JsonStore store(db);
   RaceRepository races(store);
-  test::expect_true(races.save(make_test_race({.player = player_t{1}})));
+  test::expect_true(races.save(make_test_race({.player = player_t{2}})));
 
   NewsRepository news(db);
   test::expect_true(news.get_since(NewsType::ANNOUNCE).empty());
@@ -601,17 +601,17 @@ void test_news_and_telegram_relational_constraints() {
   test::expect_eq(news_rows[0].message, "");
 
   TelegramRepository telegrams(db);
-  test::expect_true(telegrams.get(player_t{1}, governor_t{1}).empty());
+  test::expect_true(telegrams.get(player_t{2}, governor_t{1}).empty());
   test::expect_throws<SqliteError>(
       [&] { (void)db.prepare("SELECT data FROM tbl_telegram"); });
   test::expect_throws<SqliteError>([&] {
     db.prepare("INSERT INTO tbl_telegram(id, recipient_player, "
                "recipient_governor, message, timestamp) "
-               "VALUES('bad', 1, 1, 'x', 1)")
+               "VALUES('bad', 2, 1, 'x', 1)")
         .execute();
   });
-  const auto empty_tg_id = telegrams.add(player_t{1}, governor_t{1}, "");
-  const auto tg_rows = telegrams.get(player_t{1}, governor_t{1});
+  const auto empty_tg_id = telegrams.add(player_t{2}, governor_t{1}, "");
+  const auto tg_rows = telegrams.get(player_t{2}, governor_t{1});
   test::expect_eq(tg_rows.size(), 1u);
   test::expect_eq(tg_rows[0].id, empty_tg_id);
   test::expect_eq(tg_rows[0].message, "");
@@ -619,17 +619,17 @@ void test_news_and_telegram_relational_constraints() {
   {
     auto ro = db.create_read_only_scope();
     test::expect_eq(news.get_since(NewsType::ANNOUNCE).size(), 1u);
-    test::expect_eq(telegrams.count(player_t{1}, governor_t{1}), 1);
-    test::expect_eq(telegrams.get(player_t{1}, governor_t{1}).size(), 1u);
+    test::expect_eq(telegrams.count(player_t{2}, governor_t{1}), 1);
+    test::expect_eq(telegrams.get(player_t{2}, governor_t{1}).size(), 1u);
     test::expect_throws<ReadOnlyError>(
         [&] { (void)news.add(NewsType::ANNOUNCE, "blocked"); });
     test::expect_throws<ReadOnlyError>(
         [&] { (void)news.purge_type(NewsType::ANNOUNCE); });
     test::expect_throws<ReadOnlyError>([&] { (void)news.purge_all(); });
     test::expect_throws<ReadOnlyError>(
-        [&] { (void)telegrams.add(player_t{1}, governor_t{1}, "blocked"); });
+        [&] { (void)telegrams.add(player_t{2}, governor_t{1}, "blocked"); });
     test::expect_throws<ReadOnlyError>(
-        [&] { telegrams.delete_for_governor(player_t{1}, governor_t{1}); });
+        [&] { telegrams.delete_for_governor(player_t{2}, governor_t{1}); });
     test::expect_throws<ReadOnlyError>([&] { (void)telegrams.purge_all(); });
   }
 

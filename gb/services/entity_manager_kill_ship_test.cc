@@ -20,11 +20,11 @@ int main() {
 
   // Create test races
   Race attacker_race =
-      make_test_race({.player = 1, .name = "Attacker", .morale = 100});
+      make_test_race({.player = 2, .name = "Attacker", .morale = 100});
   attacker_race.clear_gov_ship();
 
   Race victim_race =
-      make_test_race({.player = 2, .name = "Victim", .morale = 100});
+      make_test_race({.player = 3, .name = "Victim", .morale = 100});
   victim_race.clear_gov_ship();
 
   JsonStore store(db);
@@ -51,14 +51,14 @@ int main() {
   // Basic ship kill
   {
     auto ship_handle = TestShipBuilder(em, ShipType::STYPE_FIGHTER)
-                           .owned_by(2)
+                           .owned_by(3)
                            .with_alive(true)
                            .build_handle();
     auto& ship = *ship_handle;
     ship.set_notified(true);
     ship.set_build_cost(100);
 
-    kill_ship(em, 1, ship);
+    kill_ship(em, 2, ship);
 
     test::expect_eq(ship.alive(), 0);
     test::expect_eq(ship.notified(), 0);
@@ -69,28 +69,28 @@ int main() {
   // 0)
   {
     auto ship_handle = TestShipBuilder(em, ShipType::OTYPE_VN)
-                           .owned_by(2)
+                           .owned_by(3)
                            .with_alive(true)
                            .build_handle();
     auto& ship = *ship_handle;
 
-    kill_ship(em, 1, ship);
+    kill_ship(em, 2, ship);
 
     auto* vn = ship.as<VonNeumannShip>();
     test::expect_ne(vn, nullptr);
-    test::expect_eq(vn->who_killed(), player_t{1});
+    test::expect_eq(vn->who_killed(), player_t{2});
     const auto* universe_after = em.peek_universe();
     test::expect_ne(universe_after, nullptr);
-    test::expect_eq(universe_after->vn_hits(1), 1U);
-    test::expect_eq(universe_after->vn_primary_star(1), std::nullopt);
-    test::expect_eq(universe_after->vn_secondary_star(1), std::nullopt);
+    test::expect_eq(universe_after->vn_hits(2), 1U);
+    test::expect_eq(universe_after->vn_primary_star(2), std::nullopt);
+    test::expect_eq(universe_after->vn_secondary_star(2), std::nullopt);
     std::println(std::cout, "✓ AutonomousShip who_killed tracking works");
   }
 
   // Gov_ship gets cleared when government ship is killed
   {
     auto ship_handle = TestShipBuilder(em, ShipType::STYPE_BATTLE)
-                           .owned_by(2)
+                           .owned_by(3)
                            .with_alive(true)
                            .build_handle();
     auto& ship = *ship_handle;
@@ -102,11 +102,11 @@ int main() {
     races.save(victim_race);
     em.clear_cache();  // Force reload
 
-    kill_ship(em, 1, ship);
+    kill_ship(em, 2, ship);
 
     // Clear cache and reload to see the persisted changes
     em.clear_cache();
-    const auto* victim = em.peek_race(2);
+    const auto* victim = em.peek_race(3);
     test::expect_ne(victim, nullptr);
     test::expect_eq(victim->gov_ship(), std::nullopt);
     std::println(std::cout, "✓ Gov_ship cleared when government ship killed");
@@ -114,27 +114,27 @@ int main() {
 
   // Morale adjustment for combat kills, scuttle penalties, and exemptions
   {
-    em.mutate_race(1, [](Race& r) { r.set_morale(1000); });
     em.mutate_race(2, [](Race& r) { r.set_morale(1000); });
+    em.mutate_race(3, [](Race& r) { r.set_morale(1000); });
 
     auto ship_handle = TestShipBuilder(em, ShipType::STYPE_DREADNT)
-                           .owned_by(2)
+                           .owned_by(3)
                            .with_alive(true)
                            .build_handle();
     auto& ship = *ship_handle;
     ship.set_build_cost(1000);
 
-    kill_ship(em, 1, ship);
+    kill_ship(em, 2, ship);
 
-    test::expect_gt(em.peek_race(1)->morale(), 1000);
-    test::expect_lt(em.peek_race(2)->morale(), 1000);
+    test::expect_gt(em.peek_race(2)->morale(), 1000);
+    test::expect_lt(em.peek_race(3)->morale(), 1000);
 
     // Pod death, docked scuttle, and unowned/natural kills do not alter morale
-    const auto m2_before = em.peek_race(2)->morale();
+    const auto m3_before = em.peek_race(3)->morale();
     auto pod_handle =
-        TestShipBuilder(em, ShipType::STYPE_POD).owned_by(2).build_handle();
-    kill_ship(em, 1, *pod_handle);
-    test::expect_eq(em.peek_race(2)->morale(), m2_before);
+        TestShipBuilder(em, ShipType::STYPE_POD).owned_by(3).build_handle();
+    kill_ship(em, 2, *pod_handle);
+    test::expect_eq(em.peek_race(3)->morale(), m3_before);
 
     auto unowned = TestShipBuilder(ShipType::OTYPE_VN)
                        .unowned()
@@ -145,35 +145,35 @@ int main() {
         [&] { apply_ship_kill_morale(em, player_t{0}, *unowned); });
 
     // Destroying an owned Berserker or VN does not alter either race's morale
-    const auto m1_before = em.peek_race(1)->morale();
+    const auto m2_before = em.peek_race(2)->morale();
     auto owned_bers = TestShipBuilder(ShipType::OTYPE_BERS)
-                          .owned_by(2)
+                          .owned_by(3)
                           .with_build_cost(1000)
                           .build_in_memory();
-    apply_ship_kill_morale(em, player_t{1}, *owned_bers);
-    test::expect_eq(em.peek_race(1)->morale(), m1_before);
+    apply_ship_kill_morale(em, player_t{2}, *owned_bers);
     test::expect_eq(em.peek_race(2)->morale(), m2_before);
+    test::expect_eq(em.peek_race(3)->morale(), m3_before);
 
     // Non-autonomous ship owned by RaceRole::God is no longer exempt from
     // morale transfer (autonomous hulls are guarded by type/null owner)
-    em.mutate_race(2, [](Race& r) { r.set_role(RaceRole::God); });
+    races.save(make_test_race(
+        {.player = 1, .name = "Deity", .role = RaceRole::God, .morale = 1000}));
     auto god_cruiser = TestShipBuilder(ShipType::STYPE_CRUISER)
-                           .owned_by(2)
+                           .owned_by(1)
                            .with_build_cost(100)
                            .build_in_memory();
-    apply_ship_kill_morale(em, player_t{1}, *god_cruiser);
-    test::expect_eq(em.peek_race(1)->morale(), m1_before + 100);
-    test::expect_eq(em.peek_race(2)->morale(), m2_before - 100);
-    em.mutate_race(2, [](Race& r) { r.set_role(RaceRole::Mortal); });
-    const auto m2_before_scuttle = em.peek_race(2)->morale();
+    apply_ship_kill_morale(em, player_t{2}, *god_cruiser);
+    test::expect_eq(em.peek_race(2)->morale(), m2_before + 100);
+    test::expect_eq(em.peek_race(1)->morale(), 900);
+    const auto m3_before_scuttle = em.peek_race(3)->morale();
 
     auto scuttle_handle = TestShipBuilder(em, ShipType::STYPE_SHUTTLE)
-                              .owned_by(2)
+                              .owned_by(3)
                               .with_max_crew(10)
                               .build_handle();
     scuttle_handle->set_build_cost(25);
-    apply_ship_kill_morale(em, 2, *scuttle_handle);
-    test::expect_eq(em.peek_race(2)->morale(), m2_before_scuttle - 50);
+    apply_ship_kill_morale(em, 3, *scuttle_handle);
+    test::expect_eq(em.peek_race(3)->morale(), m3_before_scuttle - 50);
     em.destroy_ship(*scuttle_handle);
     std::println(std::cout, "✓ Morale adjustment occurs on kill");
   }
@@ -181,34 +181,34 @@ int main() {
   // VN hitlist tracking
   {
     auto ship_handle = TestShipBuilder(em, ShipType::OTYPE_VN)
-                           .owned_by(2)
+                           .owned_by(3)
                            .with_alive(true)
                            .in_star_orbit(1)
-                           .with_special(MindData{.who_killed = 1})
+                           .with_special(MindData{.who_killed = 2})
                            .build_handle();
     auto& ship = *ship_handle;
 
-    kill_ship(em, 1, ship);
+    kill_ship(em, 2, ship);
 
     // Check VN hitlist was updated
     const auto* universe_after = em.peek_universe();
     test::expect_ne(universe_after, nullptr);
-    test::expect_eq(universe_after->vn_hits(1), 2U);
-    test::expect_eq(universe_after->vn_primary_star(1), starnum_t{1});
+    test::expect_eq(universe_after->vn_hits(2), 2U);
+    test::expect_eq(universe_after->vn_primary_star(2), starnum_t{1});
     std::println(std::cout, "✓ VN hitlist tracking works");
   }
 
   // TOXWC increases planet toxicity
   {
     auto ship_handle = TestShipBuilder(em, ShipType::OTYPE_TOXWC)
-                           .owned_by(2)
+                           .owned_by(3)
                            .with_alive(true)
                            .in_planet_orbit(1, 1)
                            .with_special(WasteData{.toxic = 20})
                            .build_handle();
     auto& ship = *ship_handle;
 
-    kill_ship(em, 1, ship);
+    kill_ship(em, 2, ship);
 
     // Check planet toxicity increased
     const auto* planet_after = em.peek_planet(1, 1);
@@ -225,14 +225,14 @@ int main() {
     // Phase 1: Create and set up docked ships, then release handles
     {
       auto ship1_handle = TestShipBuilder(em, ShipType::STYPE_CARRIER)
-                              .owned_by(1)
+                              .owned_by(2)
                               .with_alive(true)
                               .in_star_orbit(1)
                               .build_handle();
       ship1_num = ship1_handle->number();
 
       auto ship2_handle = TestShipBuilder(em, ShipType::STYPE_FIGHTER)
-                              .owned_by(1)
+                              .owned_by(2)
                               .with_alive(true)
                               .in_star_orbit(1)
                               .build_handle();
@@ -248,7 +248,7 @@ int main() {
     em.clear_cache();
 
     // Phase 3: Kill ship2 - should undock ship1
-    em.mutate_ship(ship2_num, [&](Ship& ship2) { kill_ship(em, 1, ship2); });
+    em.mutate_ship(ship2_num, [&](Ship& ship2) { kill_ship(em, 2, ship2); });
 
     // Phase 4: Verify ship1 was undocked
     em.clear_cache();
@@ -271,7 +271,7 @@ int main() {
     // Phase 1: Create carrier and fighters, set up landing relationship
     {
       auto carrier_handle = TestShipBuilder(em, ShipType::STYPE_CARRIER)
-                                .owned_by(1)
+                                .owned_by(2)
                                 .with_alive(true)
                                 .in_star_orbit(1)
                                 .build_handle();
@@ -279,7 +279,7 @@ int main() {
 
       // Create fighter1 landed on carrier
       auto fighter1_handle = TestShipBuilder(em, ShipType::STYPE_FIGHTER)
-                                 .owned_by(1)
+                                 .owned_by(2)
                                  .with_alive(true)
                                  .docked_to(carrier_num)
                                  .build_handle();
@@ -287,7 +287,7 @@ int main() {
 
       // Create fighter2 landed on carrier
       auto fighter2_handle = TestShipBuilder(em, ShipType::STYPE_FIGHTER)
-                                 .owned_by(1)
+                                 .owned_by(2)
                                  .with_alive(true)
                                  .docked_to(carrier_num)
                                  .build_handle();
@@ -301,7 +301,7 @@ int main() {
 
     // Phase 3: Kill the carrier - should recursively kill fighters
     em.mutate_ship(carrier_num,
-                   [&](Ship& carrier) { kill_ship(em, 1, carrier); });
+                   [&](Ship& carrier) { kill_ship(em, 2, carrier); });
 
     // Phase 4: Verify all ships are hard-deleted from database
     em.clear_cache();
@@ -354,14 +354,14 @@ int main() {
 
     {
       auto target_handle = TestShipBuilder(em, ShipType::STYPE_DESTROYER)
-                               .owned_by(2)
+                               .owned_by(3)
                                .with_alive(true)
                                .in_star_orbit(1)
                                .build_handle();
       target_id = target_handle->number();
 
       auto mirror_handle = TestShipBuilder(em, ShipType::STYPE_MIRROR)
-                               .owned_by(1)
+                               .owned_by(2)
                                .with_alive(true)
                                .in_star_orbit(1)
                                .with_aim(AimedAtData::at_ship(target_id, 75))
@@ -370,7 +370,7 @@ int main() {
 
       auto trans_handle =
           TestShipBuilder(em, ShipType::OTYPE_TRANSDEV)
-              .owned_by(1)
+              .owned_by(2)
               .with_alive(true)
               .landed_on(1, 1, {1, 1})
               .with_special(TransportData{.target_ship = target_id})
@@ -378,7 +378,7 @@ int main() {
       trans_id = trans_handle->number();
 
       auto escort_handle = TestShipBuilder(em, ShipType::STYPE_CRUISER)
-                               .owned_by(1)
+                               .owned_by(2)
                                .with_alive(true)
                                .in_star_orbit(1)
                                .build_handle();
@@ -386,7 +386,7 @@ int main() {
       escort_id = escort_handle->number();
 
       auto chaser_handle = TestShipBuilder(em, ShipType::STYPE_FIGHTER)
-                               .owned_by(1)
+                               .owned_by(2)
                                .with_alive(true)
                                .in_star_orbit(1)
                                .build_handle();
@@ -395,7 +395,7 @@ int main() {
     }
 
     em.clear_cache();
-    em.mutate_ship(target_id, [&](Ship& target) { kill_ship(em, 1, target); });
+    em.mutate_ship(target_id, [&](Ship& target) { kill_ship(em, 2, target); });
 
     em.clear_cache();
     const auto* mirror_after = em.peek_ship(mirror_id)->as<SpaceMirrorShip>();
@@ -425,7 +425,7 @@ int main() {
     shipnum_t deferred_ship_id{};
     {
       auto ship_handle = TestShipBuilder(em, ShipType::STYPE_FIGHTER)
-                             .owned_by(2)
+                             .owned_by(3)
                              .in_star_orbit(1)
                              .build_handle();
       deferred_ship_id = ship_handle->number();
@@ -434,7 +434,7 @@ int main() {
     {
       auto scope = em.create_deferred_write_scope();
       em.mutate_ship(deferred_ship_id,
-                     [&](Ship& target) { kill_ship(em, 1, target); });
+                     [&](Ship& target) { kill_ship(em, 2, target); });
       scope.commit();
     }
 
@@ -449,9 +449,9 @@ int main() {
   // ReadOnlyScope blocks kill_ship before mutating AutonomousShip in memory
   {
     auto vn_copy =
-        TestShipBuilder(ShipType::OTYPE_VN).owned_by(2).build_in_memory();
+        TestShipBuilder(ShipType::OTYPE_VN).owned_by(3).build_in_memory();
     auto ro = em.create_read_only_scope();
-    test::expect_throws<ReadOnlyError>([&] { kill_ship(em, 1, *vn_copy); });
+    test::expect_throws<ReadOnlyError>([&] { kill_ship(em, 2, *vn_copy); });
     test::expect_eq(vn_copy->as<VonNeumannShip>()->who_killed(), std::nullopt);
   }
 

@@ -23,9 +23,10 @@ void test_dock_carrier_happy_path() {
   TestContext ctx;
   ctx.with_galaxy();
   auto& em = ctx.em;
+  em.create_race(make_test_race({.player = 2}));
 
   const auto carrier_id = TestShipBuilder(em, ShipType::STYPE_CARRIER)
-                              .owned_by(1)
+                              .owned_by(2)
                               .with_alive(true)
                               .in_star_orbit(1)
                               .with_hangar(0)
@@ -34,7 +35,7 @@ void test_dock_carrier_happy_path() {
   const double carrier_initial_mass = em.peek_ship(carrier_id)->mass();
 
   const auto fighter_id = TestShipBuilder(em, ShipType::STYPE_FIGHTER)
-                              .owned_by(1)
+                              .owned_by(2)
                               .with_alive(true)
                               .in_star_orbit(1)
                               .with_size(10)
@@ -70,9 +71,10 @@ void test_dock_carrier_errors_and_nested_hierarchy() {
   TestContext ctx;
   ctx.with_galaxy();
   auto& em = ctx.em;
+  em.create_race(make_test_race({.player = 2}));
 
   const auto supercarrier_id = TestShipBuilder(em, ShipType::STYPE_CARRIER)
-                                   .owned_by(1)
+                                   .owned_by(2)
                                    .with_alive(true)
                                    .in_star_orbit(1)
                                    .with_hangar(0)
@@ -81,7 +83,7 @@ void test_dock_carrier_errors_and_nested_hierarchy() {
   const double supercarrier_base_mass = em.peek_ship(supercarrier_id)->mass();
 
   const auto subcarrier_id = TestShipBuilder(em, ShipType::STYPE_CARRIER)
-                                 .owned_by(1)
+                                 .owned_by(2)
                                  .with_alive(true)
                                  .in_star_orbit(1)
                                  .with_size(15)
@@ -91,7 +93,7 @@ void test_dock_carrier_errors_and_nested_hierarchy() {
   const double subcarrier_base_mass = em.peek_ship(subcarrier_id)->mass();
 
   const auto fighter1_id = TestShipBuilder(em, ShipType::STYPE_FIGHTER)
-                               .owned_by(1)
+                               .owned_by(2)
                                .with_alive(true)
                                .in_star_orbit(1)
                                .with_size(5)
@@ -101,7 +103,7 @@ void test_dock_carrier_errors_and_nested_hierarchy() {
   const double fighter1_mass = em.peek_ship(fighter1_id)->mass();
 
   const auto fighter2_id = TestShipBuilder(em, ShipType::STYPE_FIGHTER)
-                               .owned_by(1)
+                               .owned_by(2)
                                .with_alive(true)
                                .in_star_orbit(1)
                                .with_size(4)
@@ -182,9 +184,10 @@ void test_undock_carrier() {
   TestContext ctx;
   ctx.with_galaxy();
   auto& em = ctx.em;
+  em.create_race(make_test_race({.player = 2}));
 
   const auto carrier_id = TestShipBuilder(em, ShipType::STYPE_CARRIER)
-                              .owned_by(1)
+                              .owned_by(2)
                               .with_alive(true)
                               .in_star_orbit(1)
                               .with_hangar(0)
@@ -193,7 +196,7 @@ void test_undock_carrier() {
   const double carrier_initial_mass = em.peek_ship(carrier_id)->mass();
 
   const auto fighter_id = TestShipBuilder(em, ShipType::STYPE_FIGHTER)
-                              .owned_by(1)
+                              .owned_by(2)
                               .with_alive(true)
                               .in_star_orbit(1)
                               .with_size(10)
@@ -242,14 +245,15 @@ void test_moor_and_unmoor_ships() {
   TestContext ctx;
   ctx.with_galaxy();
   auto& em = ctx.em;
+  em.create_race(make_test_race({.player = 2}));
 
   const auto s1_id = TestShipBuilder(em, ShipType::STYPE_FIGHTER)
-                         .owned_by(1)
+                         .owned_by(2)
                          .with_alive(true)
                          .in_star_orbit(1)
                          .build();
   const auto s2_id = TestShipBuilder(em, ShipType::STYPE_FIGHTER)
-                         .owned_by(1)
+                         .owned_by(2)
                          .with_alive(true)
                          .in_star_orbit(1)
                          .build();
@@ -324,7 +328,7 @@ void test_moor_and_unmoor_ships() {
   // mutating a Spaceborne (ShipTarget) or Berthed partner.
   ship_struct stray_raw =
       ShipPersistence::to_struct(*ShipFactory::create_from_template(
-          ShipType::STYPE_CARRIER, Recipient{player_t{1}, Race::leader_id}));
+          ShipType::STYPE_CARRIER, Recipient{player_t{2}, Race::leader_id}));
   stray_raw.location = Moored{InStar{starnum_t{1}}, s2_id};
   const shipnum_t stray_id =
       em.create_ship(ShipPersistence::from_struct(std::move(stray_raw)))
@@ -351,9 +355,10 @@ void test_kill_ship_carrier_and_child_accounting() {
   TestContext ctx;
   ctx.with_galaxy();
   auto& em = ctx.em;
+  em.create_race(make_test_race({.player = 2}));
 
   const auto carrier_id = TestShipBuilder(em, ShipType::STYPE_CARRIER)
-                              .owned_by(1)
+                              .owned_by(2)
                               .with_alive(true)
                               .in_star_orbit(1)
                               .with_hangar(0)
@@ -362,7 +367,7 @@ void test_kill_ship_carrier_and_child_accounting() {
   const double carrier_initial_mass = em.peek_ship(carrier_id)->mass();
 
   const auto fighter_id = TestShipBuilder(em, ShipType::STYPE_FIGHTER)
-                              .owned_by(1)
+                              .owned_by(2)
                               .with_alive(true)
                               .in_star_orbit(1)
                               .with_size(10)
@@ -390,28 +395,28 @@ void test_kill_ship_carrier_and_child_accounting() {
   // Supercarrier (+ sibling escort) survives must not double-subtract nested
   // craft mass from Supercarrier
   const auto super_id = TestShipBuilder(em, ShipType::STYPE_CARRIER)
-                            .owned_by(1)
+                            .owned_by(2)
                             .with_alive(true)
                             .in_star_orbit(1)
                             .with_max_hangar(50)
                             .build();
   const double super_base_mass = em.peek_ship(super_id)->mass();
   const auto sibling_id = TestShipBuilder(em, ShipType::STYPE_FIGHTER)
-                              .owned_by(1)
+                              .owned_by(2)
                               .with_alive(true)
                               .in_star_orbit(1)
                               .with_size(10)
                               .build();
   const double sibling_mass = em.peek_ship(sibling_id)->mass();
   const auto sub_id = TestShipBuilder(em, ShipType::STYPE_CARRIER)
-                          .owned_by(1)
+                          .owned_by(2)
                           .with_alive(true)
                           .in_star_orbit(1)
                           .with_size(15)
                           .with_max_hangar(10)
                           .build();
   const auto craft_id = TestShipBuilder(em, ShipType::STYPE_FIGHTER)
-                            .owned_by(1)
+                            .owned_by(2)
                             .with_alive(true)
                             .in_star_orbit(1)
                             .with_size(5)
@@ -444,22 +449,23 @@ void test_ancestor_carriers_and_corrupt_db_cycles() {
   TestContext ctx;
   ctx.with_galaxy();
   auto& em = ctx.em;
+  em.create_race(make_test_race({.player = 2}));
 
   const auto carrier1_id = TestShipBuilder(em, ShipType::STYPE_CARRIER)
-                               .owned_by(1)
+                               .owned_by(2)
                                .with_alive(true)
                                .in_star_orbit(1)
                                .with_max_hangar(100)
                                .build();
   const auto carrier2_id = TestShipBuilder(em, ShipType::STYPE_CARRIER)
-                               .owned_by(1)
+                               .owned_by(2)
                                .with_alive(true)
                                .in_star_orbit(1)
                                .with_size(20)
                                .with_max_hangar(50)
                                .build();
   const auto fighter_id = TestShipBuilder(em, ShipType::STYPE_FIGHTER)
-                              .owned_by(1)
+                              .owned_by(2)
                               .with_alive(true)
                               .in_star_orbit(1)
                               .with_size(10)

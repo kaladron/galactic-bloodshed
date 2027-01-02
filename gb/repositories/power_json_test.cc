@@ -25,7 +25,7 @@ int main() {
   }
 
   // Initialize some test data for a few players
-  test_power.at(1) = make_test_power(player_t{1}, {.troops = 1000,
+  test_power.at(2) = make_test_power(player_t{2}, {.troops = 1000,
                                                    .popn = 50000,
                                                    .resource = 25000,
                                                    .fuel = 10000,
@@ -33,7 +33,7 @@ int main() {
                                                    .ships_owned = 20,
                                                    .planets_owned = 3,
                                                    .money = 100000});
-  test_power.at(2) = make_test_power(player_t{2}, {.troops = 800,
+  test_power.at(3) = make_test_power(player_t{3}, {.troops = 800,
                                                    .popn = 40000,
                                                    .resource = 20000,
                                                    .fuel = 8000,
@@ -48,7 +48,9 @@ int main() {
   RaceRepository race_repo(store);
   PowerRepository power_repo(store);
   for (player_t p : all_players()) {
-    race_repo.save(make_test_race({.player = p}));
+    race_repo.save(make_test_race(
+        {.player = p,
+         .role = p == player_t{1} ? RaceRole::God : RaceRole::Mortal}));
     power_repo.save(test_power.at(p));
   }
 

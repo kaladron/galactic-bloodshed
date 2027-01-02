@@ -19,7 +19,7 @@ int main() {
   {
     JsonStore store(db);
     RaceRepository races(store);
-    for (player_t p = 5; p <= 9; ++p) {
+    for (player_t p = 5; p <= 10; ++p) {
       races.save(
           make_test_race({.player = p, .name = std::format("Race{}", p)}));
     }
@@ -29,38 +29,39 @@ int main() {
 
   // Post telegram using EntityManager
   std::println(std::cout, "Post telegram");
-  em.post_telegram(1, 1, "First telegram to player 1, governor 1\n");
-  em.post_telegram(1, 1, "Second telegram to player 1, governor 1\n");
-  em.post_telegram(1, 2, "Telegram to player 1, governor 2\n");
+  em.post_telegram(10, 1, "First telegram to player 10, governor 1\n");
+  em.post_telegram(10, 1, "Second telegram to player 10, governor 1\n");
+  em.post_telegram(10, 2, "Telegram to player 10, governor 2\n");
   em.post_telegram(2, 1, "Telegram to player 2, governor 1\n");
   std::println(std::cout, "  ✓ Posted 4 telegrams");
 
   // Check if telegrams exist
   std::println(std::cout, "\nTest 2: Check telegram existence");
-  test::expect_true(em.has_telegrams(1, 1));
-  test::expect_true(em.has_telegrams(1, 2));
+  test::expect_true(em.has_telegrams(10, 1));
+  test::expect_true(em.has_telegrams(10, 2));
   test::expect_true(em.has_telegrams(2, 1));
-  test::expect_false(em.has_telegrams(3, 1));  // No telegrams for player 3
-  test::expect_false(em.has_telegrams(1, 3));  // No telegrams for governor 3
+  test::expect_false(em.has_telegrams(3, 1));   // No telegrams for player 3
+  test::expect_false(em.has_telegrams(10, 3));  // No telegrams for governor 3
   std::println(std::cout, "  ✓ has_telegrams() works correctly");
 
   // Retrieve telegrams
   std::println(std::cout, "\nTest 3: Retrieve telegrams");
-  auto telegrams_p1g1 = em.get_telegrams(1, 1);
-  test::expect_eq(telegrams_p1g1.size(), 2);
-  test::expect_eq(telegrams_p1g1[0].message,
-                  "First telegram to player 1, governor 1\n");
-  test::expect_eq(telegrams_p1g1[1].message,
-                  "Second telegram to player 1, governor 1\n");
-  test::expect_eq(telegrams_p1g1[0].recipient_player, 1);
-  test::expect_eq(telegrams_p1g1[0].recipient_governor, 1);
-  std::println(std::cout, "  ✓ Retrieved 2 telegrams for player 1, governor 1");
+  auto telegrams_p10g1 = em.get_telegrams(10, 1);
+  test::expect_eq(telegrams_p10g1.size(), 2);
+  test::expect_eq(telegrams_p10g1[0].message,
+                  "First telegram to player 10, governor 1\n");
+  test::expect_eq(telegrams_p10g1[1].message,
+                  "Second telegram to player 10, governor 1\n");
+  test::expect_eq(telegrams_p10g1[0].recipient_player, 10);
+  test::expect_eq(telegrams_p10g1[0].recipient_governor, 1);
+  std::println(std::cout,
+               "  ✓ Retrieved 2 telegrams for player 10, governor 1");
 
-  auto telegrams_p1g2 = em.get_telegrams(1, 2);
-  test::expect_eq(telegrams_p1g2.size(), 1);
-  test::expect_eq(telegrams_p1g2[0].message,
-                  "Telegram to player 1, governor 2\n");
-  std::println(std::cout, "  ✓ Retrieved 1 telegram for player 1, governor 2");
+  auto telegrams_p10g2 = em.get_telegrams(10, 2);
+  test::expect_eq(telegrams_p10g2.size(), 1);
+  test::expect_eq(telegrams_p10g2[0].message,
+                  "Telegram to player 10, governor 2\n");
+  std::println(std::cout, "  ✓ Retrieved 1 telegram for player 10, governor 2");
 
   auto telegrams_p2g1 = em.get_telegrams(2, 1);
   test::expect_eq(telegrams_p2g1.size(), 1);
@@ -70,7 +71,7 @@ int main() {
 
   // Verify timestamps are set
   std::println(std::cout, "\nTest 4: Verify timestamps");
-  for (const auto& telegram : telegrams_p1g1) {
+  for (const auto& telegram : telegrams_p10g1) {
     test::expect_gt(telegram.timestamp, 0);
     std::println(std::cout, "  ✓ Telegram ID {} has timestamp {}", telegram.id,
                  telegram.timestamp);
@@ -78,17 +79,17 @@ int main() {
 
   // Delete telegrams for specific governor
   std::println(std::cout, "\nTest 5: Delete telegrams for governor");
-  em.delete_telegrams(1, 1);
-  test::expect_false(em.has_telegrams(1, 1));
+  em.delete_telegrams(10, 1);
+  test::expect_false(em.has_telegrams(10, 1));
   test::expect_true(
-      em.has_telegrams(1, 2));  // Other governor still has telegrams
+      em.has_telegrams(10, 2));  // Other governor still has telegrams
   test::expect_true(
       em.has_telegrams(2, 1));  // Other player still has telegrams
-  std::println(std::cout, "  ✓ Deleted telegrams for player 1, governor 1");
+  std::println(std::cout, "  ✓ Deleted telegrams for player 10, governor 1");
 
   // Verify deletion
   std::println(std::cout, "\nTest 6: Verify deletion");
-  auto after_delete = em.get_telegrams(1, 1);
+  auto after_delete = em.get_telegrams(10, 1);
   test::expect_true(after_delete.empty());
   std::println(std::cout, "  ✓ No telegrams remain after deletion");
 
@@ -132,7 +133,7 @@ int main() {
   // Purge all telegrams
   std::println(std::cout, "\nTest 9: Purge all telegrams");
   em.purge_all_telegrams();
-  test::expect_false(em.has_telegrams(1, 2));
+  test::expect_false(em.has_telegrams(10, 2));
   test::expect_false(em.has_telegrams(2, 1));
   test::expect_false(em.has_telegrams(3, 1));
   test::expect_false(em.has_telegrams(4, 1));

@@ -46,14 +46,14 @@ int main() {
   });
   test_planet.set_toxic(25);
 
-  // Initialize Colony for player 1
-  test_planet.ensure_colony(1).deposit_stockpile({
+  // Initialize Colony for player 2
+  test_planet.ensure_colony(2).deposit_stockpile({
       .resources = 10000,
       .destruct = 250,
       .fuel = 500,
       .crystals = 100,
   });
-  test_planet.admin_override_colony_demographics(1, {
+  test_planet.admin_override_colony_demographics(2, {
                                                         .popn = 50000,
                                                         .troops = 2000,
                                                         .numsectsowned = 150,
@@ -61,31 +61,31 @@ int main() {
                                                         .comread = 80,
                                                         .guns = 10,
                                                     });
-  auto& col1 = test_planet.ensure_colony(1);
-  col1.set_last_production(TurnProduction{
+  auto& col2 = test_planet.ensure_colony(2);
+  col2.set_last_production(TurnProduction{
       .commodities =
           {.resources = 500, .destruct = 50, .fuel = 200, .crystals = 10},
       .money = 1000,
       .tech = 15.5,
       .estimated_capacity = 2500.75,
   });
-  col1.set_tech_invest(5000);
-  col1.set_mob_set(90);
-  col1.set_tox_thresh(30);
-  col1.set_explored(true);
-  col1.set_autorep(1);
-  col1.set_tax(15);
-  col1.set_newtax(18);
+  col2.set_tech_invest(5000);
+  col2.set_mob_set(90);
+  col2.set_tox_thresh(30);
+  col2.set_explored(true);
+  col2.set_autorep(1);
+  col2.set_tax(15);
+  col2.set_newtax(18);
 
-  // Initialize sparse shipping routes (channels 1 and 2) for player 1
-  test_planet.configure_route(1, 1,
+  // Initialize sparse shipping routes (channels 1 and 2) for player 2
+  test_planet.configure_route(2, 1,
                               {
                                   .active = true,
                                   .destination = PlanetTarget{5, 3},
                                   .load = CommodityManifest::parse("fdrx"),
                                   .landing_coords = {10, 15},
                               });
-  test_planet.configure_route(1, 2,
+  test_planet.configure_route(2, 2,
                               {
                                   .active = true,
                                   .destination = PlanetTarget{7, 2},
@@ -94,15 +94,15 @@ int main() {
                                   .landing_coords = {15, 18},
                               });
 
-  // Initialize Colony for player 2 (to test multiple players)
-  test_planet.ensure_colony(2).deposit_stockpile({
+  // Initialize Colony for player 3 (to test multiple players)
+  test_planet.ensure_colony(3).deposit_stockpile({
       .resources = 5000,
       .destruct = 150,
       .fuel = 300,
       .crystals = 20,
   });
   test_planet.admin_override_colony_demographics(
-      2, {.popn = 20000, .troops = 1000});
+      3, {.popn = 20000, .troops = 1000});
 
   // Save planet using repository
   JsonStore store(ctx.db);
@@ -151,57 +151,57 @@ int main() {
                   test_planet.conditions(AtmosphereConditions::METHANE));
   test::expect_eq(retrieved.toxic(), test_planet.toxic());
 
-  // Verify Colony for player 1
-  test::expect_eq(retrieved.colony(1).stockpile(),
-                  test_planet.colony(1).stockpile());
-  test::expect_eq(retrieved.colony(1).popn(), test_planet.colony(1).popn());
-  test::expect_eq(retrieved.colony(1).troops(), test_planet.colony(1).troops());
-  test::expect_eq(retrieved.colony(1).last_production(),
-                  test_planet.colony(1).last_production());
-  test::expect_eq(retrieved.colony(1).tech_invest(),
-                  test_planet.colony(1).tech_invest());
-  test::expect_eq(retrieved.colony(1).sectors_owned(),
-                  test_planet.colony(1).sectors_owned());
-  test::expect_eq(retrieved.colony(1).combat_readiness(),
-                  test_planet.colony(1).combat_readiness());
-  test::expect_eq(retrieved.colony(1).mob_set(),
-                  test_planet.colony(1).mob_set());
-  test::expect_eq(retrieved.colony(1).tox_thresh(),
-                  test_planet.colony(1).tox_thresh());
-  test::expect_eq(retrieved.colony(1).explored(),
-                  test_planet.colony(1).explored());
-  test::expect_eq(retrieved.colony(1).autorep(),
-                  test_planet.colony(1).autorep());
-  test::expect_eq(retrieved.colony(1).tax(), test_planet.colony(1).tax());
-  test::expect_eq(retrieved.colony(1).newtax(), test_planet.colony(1).newtax());
-  test::expect_eq(retrieved.colony(1).guns(), test_planet.colony(1).guns());
-  test::expect_eq(retrieved.colony(1).mob_points(),
-                  test_planet.colony(1).mob_points());
-
-  // Verify sparse shipping routes for player 1
-  test::expect_eq(retrieved.colony(1).routes().size(), 2U);
-  test::expect_eq(retrieved.colony(1).routes(), test_planet.colony(1).routes());
-
   // Verify Colony for player 2
   test::expect_eq(retrieved.colony(2).stockpile(),
                   test_planet.colony(2).stockpile());
   test::expect_eq(retrieved.colony(2).popn(), test_planet.colony(2).popn());
   test::expect_eq(retrieved.colony(2).troops(), test_planet.colony(2).troops());
+  test::expect_eq(retrieved.colony(2).last_production(),
+                  test_planet.colony(2).last_production());
+  test::expect_eq(retrieved.colony(2).tech_invest(),
+                  test_planet.colony(2).tech_invest());
+  test::expect_eq(retrieved.colony(2).sectors_owned(),
+                  test_planet.colony(2).sectors_owned());
+  test::expect_eq(retrieved.colony(2).combat_readiness(),
+                  test_planet.colony(2).combat_readiness());
+  test::expect_eq(retrieved.colony(2).mob_set(),
+                  test_planet.colony(2).mob_set());
+  test::expect_eq(retrieved.colony(2).tox_thresh(),
+                  test_planet.colony(2).tox_thresh());
+  test::expect_eq(retrieved.colony(2).explored(),
+                  test_planet.colony(2).explored());
+  test::expect_eq(retrieved.colony(2).autorep(),
+                  test_planet.colony(2).autorep());
+  test::expect_eq(retrieved.colony(2).tax(), test_planet.colony(2).tax());
+  test::expect_eq(retrieved.colony(2).newtax(), test_planet.colony(2).newtax());
+  test::expect_eq(retrieved.colony(2).guns(), test_planet.colony(2).guns());
+  test::expect_eq(retrieved.colony(2).mob_points(),
+                  test_planet.colony(2).mob_points());
+
+  // Verify sparse shipping routes for player 2
+  test::expect_eq(retrieved.colony(2).routes().size(), 2U);
+  test::expect_eq(retrieved.colony(2).routes(), test_planet.colony(2).routes());
+
+  // Verify Colony for player 3
+  test::expect_eq(retrieved.colony(3).stockpile(),
+                  test_planet.colony(3).stockpile());
+  test::expect_eq(retrieved.colony(3).popn(), test_planet.colony(3).popn());
+  test::expect_eq(retrieved.colony(3).troops(), test_planet.colony(3).troops());
 
   // Verify non-inserting colony reads never pollute in-memory or stored state
   test::expect_eq(retrieved.colonies().size(), 2U);
-  test::expect_false(retrieved.has_colony(3));
-  test::expect_false(retrieved.find_colony(3).has_value());
-  test::expect_eq(retrieved.colony(3).popn(), 0);
-  test::expect_false(retrieved.is_explored_by(3));
-  test::expect_eq(retrieved.sectors_owned_by(3), 0);
+  test::expect_false(retrieved.has_colony(4));
+  test::expect_false(retrieved.find_colony(4).has_value());
+  test::expect_eq(retrieved.colony(4).popn(), 0);
+  test::expect_false(retrieved.is_explored_by(4));
+  test::expect_eq(retrieved.sectors_owned_by(4), 0);
   test::expect_eq(retrieved.colonies().size(), 2U);
-  test::expect_false(retrieved.has_colony(3));
+  test::expect_false(retrieved.has_colony(4));
   const auto reloaded = planet_repo.find_by_location(PlanetId{1, 2});
   test::expect_true(reloaded.has_value());
   if (reloaded) {
     test::expect_eq(reloaded->colonies().size(), 2U);
-    test::expect_false(reloaded->has_colony(3));
+    test::expect_false(reloaded->has_colony(4));
   }
 
   // Database connection will be cleaned up automatically by Database destructor

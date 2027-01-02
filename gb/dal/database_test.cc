@@ -147,8 +147,8 @@ int main() {
     JsonStore store(db);
     TelegramRepository telegrams(db);
 
-    player_t p1{1};
-    player_t p2{2};
+    player_t p1{2};
+    player_t p2{3};
     governor_t g1{1};
     governor_t g2{2};
     store.store("tbl_race", p1.value, "{}");
@@ -159,7 +159,7 @@ int main() {
     const auto t1 = telegrams.add(p1, g1, "Hello Governor 1");
     const auto t2 = telegrams.add(p1, g1, "Fleet arriving soon");
     const auto t3 = telegrams.add(p1, g2, "Governor 2 secret dispatch");
-    const auto t4 = telegrams.add(p2, g1, "Message for Player 2");
+    const auto t4 = telegrams.add(p2, g1, "Message for Player 3");
     test::expect_gt(t1.value, 0);
     test::expect_true(t2 > t1 && t3 > t2 && t4 > t3);
     std::println(std::cout,
@@ -277,33 +277,33 @@ int main() {
     initialize_schema(db);
     JsonStore store(db);
 
-    store.store("tbl_race", 1, "{}");
     store.store("tbl_race", 2, "{}");
+    store.store("tbl_race", 3, "{}");
     store.store("tbl_star", 2, "{}");
     store.store("tbl_star", 5, "{}");
     PlanetRepository(store).save(
         Planet{PlanetId{2, 3}, PlanetType::EARTH, Coordinates{5, 5}});
 
-    // Ship 1: Player 1, spaceborne orbiting star 2 planet 3, no flight order
+    // Ship 1: Player 2, spaceborne orbiting star 2 planet 3, no flight order
     store.store(
         "tbl_ship", 1,
-        R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"orbiting_planet","planet":{"star":2,"planet":3}},"order":{"kind":"none"}}})");
-    // Ship 2: Player 1, landed on star 2 planet 3 at (1, 2)
+        R"({"owner":2,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"orbiting_planet","planet":{"star":2,"planet":3}},"order":{"kind":"none"}}})");
+    // Ship 2: Player 2, landed on star 2 planet 3 at (1, 2)
     store.store(
         "tbl_ship", 2,
-        R"({"owner":1,"type":6,"location":{"kind":"landed","planet":{"star":2,"planet":3},"sector":{"x":1,"y":2}}})");
-    // Ship 3: Player 2, spaceborne orbiting star 5, targeting ship 1
+        R"({"owner":2,"type":6,"location":{"kind":"landed","planet":{"star":2,"planet":3},"sector":{"x":1,"y":2}}})");
+    // Ship 3: Player 3, spaceborne orbiting star 5, targeting ship 1
     store.store(
         "tbl_ship", 3,
-        R"({"owner":2,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"in_star","star":5},"order":{"kind":"ship","ship":1}}})");
-    // Ship 4: Player 1, berthed inside ship 1 (no cached orbit)
+        R"({"owner":3,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"in_star","star":5},"order":{"kind":"ship","ship":1}}})");
+    // Ship 4: Player 2, berthed inside ship 1 (no cached orbit)
     store.store(
         "tbl_ship", 4,
-        R"({"owner":1,"type":6,"location":{"kind":"berthed","carrier":1}})");
-    // Ship 5: Player 1, moored to ship 1 in orbit of star 2 planet 3
+        R"({"owner":2,"type":6,"location":{"kind":"berthed","carrier":1}})");
+    // Ship 5: Player 2, moored to ship 1 in orbit of star 2 planet 3
     store.store(
         "tbl_ship", 5,
-        R"({"owner":1,"type":6,"location":{"kind":"moored","frame":{"kind":"orbiting_planet","planet":{"star":2,"planet":3}},"partner":1}})");
+        R"({"owner":2,"type":6,"location":{"kind":"moored","frame":{"kind":"orbiting_planet","planet":{"star":2,"planet":3}},"partner":1}})");
 
     // Verify alive generated column and idx_ship_alive index were removed
     test::expect_throws<SqliteError>(
@@ -323,15 +323,15 @@ int main() {
         "orbit_planet = ? AND carrier_id IS NULL AND moored_partner_id IS "
         "NULL AND order_kind = 'none' AND dest_star IS NULL AND dest_planet "
         "IS NULL AND dest_ship IS NULL",
-        {1, 1, 6, 2, 3});
+        {1, 2, 6, 2, 3});
     test::expect_eq(ship1_match.size(), 1u);
     test::expect_eq(ship1_match[0], 1);
     std::println(std::cout, "✓ tbl_ship generated columns extract correctly");
 
     // Verify index by owner
-    auto owner1_ships =
-        store.query_ids("tbl_ship", "owner = ? ORDER BY id", {1});
-    test::expect_eq(owner1_ships, (std::vector<std::int64_t>{1, 2, 4, 5}));
+    auto owner2_ships =
+        store.query_ids("tbl_ship", "owner = ? ORDER BY id", {2});
+    test::expect_eq(owner2_ships, (std::vector<std::int64_t>{1, 2, 4, 5}));
     std::println(std::cout, "✓ idx_ship_owner query matches expected rows");
 
     // Verify index by orbit (orbit_star, orbit_planet, location_kind)
@@ -467,9 +467,9 @@ int main() {
       store.store_multi("tbl_planet", {{"star_id", 1}, {"planet_order", 1}},
                         R"({"slaved_to":99})");
     });
-    store.store("tbl_race", 1, "{}");
+    store.store("tbl_race", 2, "{}");
     store.store_multi("tbl_planet", {{"star_id", 1}, {"planet_order", 1}},
-                      R"({"slaved_to":1})");
+                      R"({"slaved_to":2})");
 
     SectorRepository sectors(db);
     test::expect_throws<SqliteError>([&] {
@@ -490,7 +490,7 @@ int main() {
     test::expect_throws<SqliteError>(
         [&] { telegrams.add(player_t{99}, governor_t{1}, "Hi"); });
     test::expect_throws<SqliteError>(
-        [&] { telegrams.add(player_t{1}, governor_t{0}, "Hi"); });
+        [&] { telegrams.add(player_t{2}, governor_t{0}, "Hi"); });
     // Missing NOT NULL columns and out-of-range NewsType rejected on tbl_news
     for (const std::string_view bad_news : {
              "INSERT INTO tbl_news(id) VALUES(1)",
@@ -509,41 +509,41 @@ int main() {
              "deliver, star_from, planet_from) VALUES(1, 99, 1, 0, 10, 0, 1, "
              "1)",
              "INSERT INTO tbl_commod(id, owner, governor, type, amount, "
-             "deliver, star_from, planet_from) VALUES(1, 1, 1, 0, 10, 0, 1, "
+             "deliver, star_from, planet_from) VALUES(1, 2, 1, 0, 10, 0, 1, "
              "99)",
              "INSERT INTO tbl_commod(id, owner, governor, type, amount, "
-             "deliver) VALUES(1, 1, 1, 0, 10, 0)",
+             "deliver) VALUES(1, 2, 1, 0, 10, 0)",
              "INSERT INTO tbl_commod(id, owner, governor, type, amount, "
-             "deliver, star_from, planet_from) VALUES(1, 1, 1, -1, 10, 0, 1, "
+             "deliver, star_from, planet_from) VALUES(1, 2, 1, -1, 10, 0, 1, "
              "1)",
              "INSERT INTO tbl_commod(id, owner, governor, type, amount, "
-             "deliver, star_from, planet_from) VALUES(1, 1, 1, 4, 10, 0, 1, 1)",
+             "deliver, star_from, planet_from) VALUES(1, 2, 1, 4, 10, 0, 1, 1)",
              "INSERT INTO tbl_commod(id, owner, governor, type, amount, "
              "deliver, star_from, planet_from, bidder, bid_governor, "
              "bid_amount, star_to, planet_to) "
-             "VALUES(1, 1, 1, 0, 10, 0, 1, 1, 99, 1, 5, 1, 1)",
+             "VALUES(1, 2, 1, 0, 10, 0, 1, 1, 99, 1, 5, 1, 1)",
              "INSERT INTO tbl_commod(id, owner, governor, type, amount, "
              "deliver, star_from, planet_from, bidder, bid_governor, "
              "bid_amount, star_to, planet_to) "
-             "VALUES(1, 1, 1, 0, 10, 0, 1, 1, 1, 1, 5, 1, 99)",
+             "VALUES(1, 2, 1, 0, 10, 0, 1, 1, 2, 1, 5, 1, 99)",
              "INSERT INTO tbl_commod(id, owner, governor, type, amount, "
              "deliver, star_from, planet_from, bidder) "
-             "VALUES(1, 1, 1, 0, 10, 0, 1, 1, 1)",
+             "VALUES(1, 2, 1, 0, 10, 0, 1, 1, 2)",
              "INSERT INTO tbl_commod(id, owner, governor, type, amount, "
              "deliver, star_from, planet_from, star_to, planet_to) "
-             "VALUES(1, 1, 1, 0, 10, 0, 1, 1, 1, 1)",
+             "VALUES(1, 2, 1, 0, 10, 0, 1, 1, 1, 1)",
              "INSERT INTO tbl_commod(id, owner, governor, type, amount, "
              "deliver, star_from, planet_from, bidder, bid_amount, star_to, "
-             "planet_to) VALUES(1, 1, 1, 0, 10, 0, 1, 1, 1, 5, 1, 1)",
+             "planet_to) VALUES(1, 2, 1, 0, 10, 0, 1, 1, 2, 5, 1, 1)",
              "INSERT INTO tbl_commod(id, owner, governor, type, amount, "
              "deliver, star_from, planet_from, bidder, bid_governor, star_to, "
-             "planet_to) VALUES(1, 1, 1, 0, 10, 0, 1, 1, 1, 1, 1, 1)",
+             "planet_to) VALUES(1, 2, 1, 0, 10, 0, 1, 1, 2, 1, 1, 1)",
          }) {
       test::expect_throws<SqliteError>(
           [&] { db.prepare(bad_commod).execute(); });
     }
     test::expect_throws<SqliteError>(
-        [&] { store.store("tbl_race", 2, R"({"Gov_ship":999})"); });
+        [&] { store.store("tbl_race", 3, R"({"Gov_ship":999})"); });
     std::println(
         std::cout,
         "✓ FOREIGN KEY constraints reject orphan references across tables");
@@ -552,66 +552,66 @@ int main() {
     // Seed a valid host ship (#10) for attachment/target FK tests
     store.store(
         "tbl_ship", 10,
-        R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}}})");
+        R"({"owner":2,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}}})");
     // Missing or null type (even when owner is set), unknown location/order
     // kind, tag mismatches, and orphan aimed_pnum (MATCH SIMPLE) rejected
     for (
         std::string_view bad_json : {
-            R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}}})",
-            R"({"owner":1,"type":null,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}}})",
+            R"({"owner":2,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}}})",
+            R"({"owner":2,"type":null,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}}})",
             // Non-integer or out-of-range ShipType rejected by STRICT / CHECK
-            R"({"owner":1,"type":"bad","location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}}})",
-            R"({"owner":1,"type":1.5,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}}})",
-            R"({"owner":1,"type":-1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}}})",
-            R"({"owner":1,"type":46,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}}})",
-            R"({"owner":1,"type":6})",
-            R"({"owner":1,"type":6,"location":{"kind":"bogus"}})",
-            R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"}}})",
-            R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"bogus"}}})",
+            R"({"owner":2,"type":"bad","location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}}})",
+            R"({"owner":2,"type":1.5,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}}})",
+            R"({"owner":2,"type":-1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}}})",
+            R"({"owner":2,"type":46,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}}})",
+            R"({"owner":2,"type":6})",
+            R"({"owner":2,"type":6,"location":{"kind":"bogus"}})",
+            R"({"owner":2,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"}}})",
+            R"({"owner":2,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"bogus"}}})",
             // deep_space with stray star or planet
-            R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space","star":1},"order":{"kind":"none"}}})",
-            R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space","planet":{"star":1,"planet":1}},"order":{"kind":"none"}}})",
+            R"({"owner":2,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space","star":1},"order":{"kind":"none"}}})",
+            R"({"owner":2,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space","planet":{"star":1,"planet":1}},"order":{"kind":"none"}}})",
             // spaceborne missing frame or with stray attachment IDs
-            R"({"owner":1,"type":6,"location":{"kind":"spaceborne","order":{"kind":"none"}}})",
-            R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"},"carrier":10}})",
-            R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"},"partner":10}})",
+            R"({"owner":2,"type":6,"location":{"kind":"spaceborne","order":{"kind":"none"}}})",
+            R"({"owner":2,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"},"carrier":10}})",
+            R"({"owner":2,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"},"partner":10}})",
             // in_star missing star or with planet or nonexistent star
-            R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"in_star"},"order":{"kind":"none"}}})",
-            R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"in_star","star":1,"planet":{"star":1,"planet":1}},"order":{"kind":"none"}}})",
-            R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"in_star","star":99},"order":{"kind":"none"}}})",
+            R"({"owner":2,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"in_star"},"order":{"kind":"none"}}})",
+            R"({"owner":2,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"in_star","star":1,"planet":{"star":1,"planet":1}},"order":{"kind":"none"}}})",
+            R"({"owner":2,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"in_star","star":99},"order":{"kind":"none"}}})",
             // orbiting_planet missing planet or nonexistent planet
-            R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"orbiting_planet","planet":{"star":1}},"order":{"kind":"none"}}})",
-            R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"orbiting_planet","planet":{"star":1,"planet":99}},"order":{"kind":"none"}}})",
+            R"({"owner":2,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"orbiting_planet","planet":{"star":1}},"order":{"kind":"none"}}})",
+            R"({"owner":2,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"orbiting_planet","planet":{"star":1,"planet":99}},"order":{"kind":"none"}}})",
             // landed missing planet, with stray frame, or with order
-            R"({"owner":1,"type":6,"location":{"kind":"landed","planet":{"star":1}}})",
-            R"({"owner":1,"type":6,"location":{"kind":"landed","frame":{"kind":"deep_space"},"planet":{"star":1,"planet":1}}})",
-            R"({"owner":1,"type":6,"location":{"kind":"landed","planet":{"star":1,"planet":1},"order":{"kind":"none"}}})",
-            R"({"owner":1,"type":6,"location":{"kind":"landed","planet":{"star":1,"planet":1},"order":{"kind":"planet","planet":{"star":1,"planet":1}}}})",
+            R"({"owner":2,"type":6,"location":{"kind":"landed","planet":{"star":1}}})",
+            R"({"owner":2,"type":6,"location":{"kind":"landed","frame":{"kind":"deep_space"},"planet":{"star":1,"planet":1}}})",
+            R"({"owner":2,"type":6,"location":{"kind":"landed","planet":{"star":1,"planet":1},"order":{"kind":"none"}}})",
+            R"({"owner":2,"type":6,"location":{"kind":"landed","planet":{"star":1,"planet":1},"order":{"kind":"planet","planet":{"star":1,"planet":1}}}})",
             // moored missing frame/partner, orphan partner, or with order
-            R"({"owner":1,"type":6,"location":{"kind":"moored","partner":10}})",
-            R"({"owner":1,"type":6,"location":{"kind":"moored","frame":{"kind":"deep_space"}}})",
-            R"({"owner":1,"type":6,"location":{"kind":"moored","frame":{"kind":"deep_space"},"partner":999}})",
-            R"({"owner":1,"type":6,"location":{"kind":"moored","frame":{"kind":"deep_space"},"partner":10,"order":{"kind":"star","star":1}}})",
+            R"({"owner":2,"type":6,"location":{"kind":"moored","partner":10}})",
+            R"({"owner":2,"type":6,"location":{"kind":"moored","frame":{"kind":"deep_space"}}})",
+            R"({"owner":2,"type":6,"location":{"kind":"moored","frame":{"kind":"deep_space"},"partner":999}})",
+            R"({"owner":2,"type":6,"location":{"kind":"moored","frame":{"kind":"deep_space"},"partner":10,"order":{"kind":"star","star":1}}})",
             // berthed missing carrier, orphan carrier, stray frame/planet,
             // or with order
-            R"({"owner":1,"type":6,"location":{"kind":"berthed"}})",
-            R"({"owner":1,"type":6,"location":{"kind":"berthed","carrier":999}})",
-            R"({"owner":1,"type":6,"location":{"kind":"berthed","carrier":10,"frame":{"kind":"in_star","star":1}}})",
-            R"({"owner":1,"type":6,"location":{"kind":"berthed","carrier":10,"planet":{"star":1,"planet":1}}})",
-            R"({"owner":1,"type":6,"location":{"kind":"berthed","carrier":10,"order":{"kind":"ship","ship":10}}})",
+            R"({"owner":2,"type":6,"location":{"kind":"berthed"}})",
+            R"({"owner":2,"type":6,"location":{"kind":"berthed","carrier":999}})",
+            R"({"owner":2,"type":6,"location":{"kind":"berthed","carrier":10,"frame":{"kind":"in_star","star":1}}})",
+            R"({"owner":2,"type":6,"location":{"kind":"berthed","carrier":10,"planet":{"star":1,"planet":1}}})",
+            R"({"owner":2,"type":6,"location":{"kind":"berthed","carrier":10,"order":{"kind":"ship","ship":10}}})",
             // order tag and FK violations
-            R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none","star":1}}})",
-            R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"course","star":1}}})",
-            R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"star"}}})",
-            R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"star","star":99}}})",
-            R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"planet","planet":{"star":1}}}})",
-            R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"planet","planet":{"star":1,"planet":99}}}})",
-            R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"ship"}}})",
-            R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"ship","ship":999}}})",
+            R"({"owner":2,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none","star":1}}})",
+            R"({"owner":2,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"course","star":1}}})",
+            R"({"owner":2,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"star"}}})",
+            R"({"owner":2,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"star","star":99}}})",
+            R"({"owner":2,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"planet","planet":{"star":1}}}})",
+            R"({"owner":2,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"planet","planet":{"star":1,"planet":99}}}})",
+            R"({"owner":2,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"ship"}}})",
+            R"({"owner":2,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"ship","ship":999}}})",
             // aimed_pnum without aimed_snum or nonexistent aimed planet
-            R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}},"special":{"snum":null,"pnum":999}})",
-            R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}},"special":{"pnum":1}})",
-            R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}},"special":{"snum":1,"pnum":99}})",
+            R"({"owner":2,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}},"special":{"snum":null,"pnum":999}})",
+            R"({"owner":2,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}},"special":{"pnum":1}})",
+            R"({"owner":2,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}},"special":{"snum":1,"pnum":99}})",
         }) {
       test::expect_throws<SqliteError>(
           [&] { store.store("tbl_ship", 1, std::string{bad_json}); });
@@ -619,11 +619,11 @@ int main() {
     // Valid berthed row without cached orbit or order succeeds
     store.store(
         "tbl_ship", 11,
-        R"({"owner":1,"type":6,"location":{"kind":"berthed","carrier":10}})");
+        R"({"owner":2,"type":6,"location":{"kind":"berthed","carrier":10}})");
     // Valid spaceborne row with course order succeeds and leaves dest_* NULL
     store.store(
         "tbl_ship", 12,
-        R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"course","bearing":90,"turns":2}}})");
+        R"({"owner":2,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"course","bearing":90,"turns":2}}})");
     test::expect_eq(
         store.query_ids(
             "tbl_ship",
@@ -634,10 +634,10 @@ int main() {
     // Valid aimed_snum alone and (aimed_snum, aimed_pnum) pair succeed
     store.store(
         "tbl_ship", 16,
-        R"({"owner":1,"type":0,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}},"special":{"snum":1}})");
+        R"({"owner":2,"type":0,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}},"special":{"snum":1}})");
     store.store(
         "tbl_ship", 17,
-        R"({"owner":1,"type":45,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}},"special":{"snum":1,"pnum":1}})");
+        R"({"owner":2,"type":45,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}},"special":{"snum":1,"pnum":1}})");
     // NULL/omitted owner is permitted only for autonomous VN/Berserker hulls
     store.store(
         "tbl_ship", 13,

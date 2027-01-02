@@ -21,9 +21,9 @@ int main() {
   Universe test_stardata{};
 
   // Initialize some basic fields for testing
-  test_stardata.set_AP(1, 10);
-  test_stardata.set_AP(2, 20);
-  test_stardata.set_vn_target(1, VnTargetRecord(3, starnum_t{1}, starnum_t{2}));
+  test_stardata.set_AP(2, 10);
+  test_stardata.set_AP(3, 20);
+  test_stardata.set_vn_target(2, VnTargetRecord(3, starnum_t{1}, starnum_t{2}));
 
   // Test EntityManager - stores and retrieves universe data
   // First save using repository to create the database record
@@ -37,13 +37,13 @@ int main() {
   test::expect_ne(retrieved, nullptr);
 
   // Verify key fields
-  test::expect_eq(retrieved->get_AP(1), test_stardata.get_AP(1));
   test::expect_eq(retrieved->get_AP(2), test_stardata.get_AP(2));
-  test::expect_eq(retrieved->vn_hits(1), test_stardata.vn_hits(1));
-  test::expect_eq(retrieved->vn_primary_star(1),
-                  test_stardata.vn_primary_star(1));
-  test::expect_eq(retrieved->vn_secondary_star(1),
-                  test_stardata.vn_secondary_star(1));
+  test::expect_eq(retrieved->get_AP(3), test_stardata.get_AP(3));
+  test::expect_eq(retrieved->vn_hits(2), test_stardata.vn_hits(2));
+  test::expect_eq(retrieved->vn_primary_star(2),
+                  test_stardata.vn_primary_star(2));
+  test::expect_eq(retrieved->vn_secondary_star(2),
+                  test_stardata.vn_secondary_star(2));
 
   // Database connection will be cleaned up automatically by Sql destructor
 

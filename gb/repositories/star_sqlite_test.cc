@@ -35,7 +35,7 @@ int main() {
   for (player_t p : {player_t{2}, player_t{4}, player_t{6}}) {
     test_star_obj.mark_explored_by(p);
   }
-  for (player_t p : {player_t{1}, player_t{2}, player_t{5}, player_t{6}}) {
+  for (player_t p : {player_t{2}, player_t{3}, player_t{5}, player_t{6}}) {
     test_star_obj.mark_inhabited_by(p);
   }
 

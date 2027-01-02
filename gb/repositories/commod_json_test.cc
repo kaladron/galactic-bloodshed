@@ -22,7 +22,7 @@ int main() {
   PlanetRepository(store).save(Planet{PlanetId{2, 3}});
   CommodRepository commod_repo(ctx.db);
 
-  Commod test_commod{42, 1, 2, CommodType::RESOURCE, 500, PlanetTarget{1, 2}};
+  Commod test_commod{42, 2, 2, CommodType::RESOURCE, 500, PlanetTarget{1, 2}};
   test_commod.mark_ready_for_delivery();
   test_commod.place_bid(MarketBid{3, 4, 100, PlanetTarget{2, 3}});
 
@@ -54,9 +54,9 @@ int main() {
   test::expect_eq(retrieved_commod->min_next_bid(),
                   std::optional<money_t>{100 + UP_BID.value()});
   Commod zero_bid_commod{
-      43, 1, 1, CommodType::RESOURCE, 10, PlanetTarget{1, 2}};
+      43, 2, 1, CommodType::RESOURCE, 10, PlanetTarget{1, 2}};
   test::expect_eq(zero_bid_commod.min_next_bid(), std::optional<money_t>{1});
-  Commod max_bid_commod{44, 1, 1, CommodType::RESOURCE, 10, PlanetTarget{1, 2}};
+  Commod max_bid_commod{44, 2, 1, CommodType::RESOURCE, 10, PlanetTarget{1, 2}};
   max_bid_commod.place_bid(
       MarketBid{3, 1, std::numeric_limits<money_t>::max(), PlanetTarget{2, 3}});
   test::expect_eq(max_bid_commod.min_next_bid(), std::nullopt);
@@ -67,9 +67,9 @@ int main() {
   constexpr commodnum_t wrap_id{3'000'000'000LL};
   constexpr commodnum_t wide_id{5'000'000'000LL};
   test::expect_true(commod_repo.save(
-      Commod{wrap_id, 1, 1, CommodType::FUEL, 5, PlanetTarget{1, 2}}));
+      Commod{wrap_id, 2, 1, CommodType::FUEL, 5, PlanetTarget{1, 2}}));
   test::expect_true(commod_repo.save(
-      Commod{wide_id, 1, 1, CommodType::CRYSTAL, 15, PlanetTarget{1, 2}}));
+      Commod{wide_id, 2, 1, CommodType::CRYSTAL, 15, PlanetTarget{1, 2}}));
   const auto* wide_peek = ctx.em.peek_commod(wide_id);
   test::expect_ne(wide_peek, nullptr);
   test::expect_eq(wide_peek->id(), wide_id);

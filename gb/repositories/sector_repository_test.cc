@@ -39,7 +39,7 @@ int main() {
       .resource = 500,
       .popn = 10000,
       .troops = 250,
-      .owner = 1,
+      .owner = 2,
       .type = SectorType::SEC_LAND,
       .condition = SectorType::SEC_LAND,
   });
@@ -102,7 +102,7 @@ int main() {
       .coords = {3, 4},
       .eff = 60,
       .fert = 45,
-      .owner = 1,
+      .owner = 2,
       .type = SectorType::SEC_SEA,
   });
   repo.save_sector(sector2, test_planet.id(), 3, 4);
@@ -111,7 +111,7 @@ int main() {
       .coords = {8, 2},
       .eff = 80,
       .fert = 30,
-      .owner = 1,
+      .owner = 2,
       .type = SectorType::SEC_MOUNT,
   });
   repo.save_sector(sector3, test_planet.id(), 8, 2);
@@ -144,7 +144,7 @@ int main() {
       .coords = {5, 7},  // Same coordinates as sector on planet 1
       .eff = 70,
       .fert = 50,
-      .owner = 2,  // Different owner
+      .owner = 3,  // Different owner
       .type = SectorType::SEC_LAND,
   });
   repo.save_sector(sector_p2, planet2.id(), 5, 7);
@@ -152,8 +152,8 @@ int main() {
   // Both sectors should exist independently
   auto p1_sec = test::require_value(repo.find_sector(test_planet.id(), 5, 7));
   auto p2_sec = test::require_value(repo.find_sector(planet2.id(), 5, 7));
-  test::expect_eq(p1_sec.get_owner(), 1);
-  test::expect_eq(p2_sec.get_owner(), 2);
+  test::expect_eq(p1_sec.get_owner(), 2);
+  test::expect_eq(p2_sec.get_owner(), 3);
   std::println(std::cout, "  ✓ Sectors on different planets handled correctly");
 
   // Save and load SectorMap (bulk operation)
@@ -169,7 +169,7 @@ int main() {
       sec.set_efficiency_bounded(50 + x + y);
       sec.set_fert(40);
       sec.set_popn_exact(1000 + (x + y));  // Simple population value
-      sec.set_owner(1);
+      sec.set_owner(2);
       sec.set_type((x + y) % 2 == 0 ? SectorType::SEC_LAND
                                     : SectorType::SEC_SEA);
     }
@@ -240,7 +240,7 @@ int main() {
   // Domain-typed save_sector() and find_sector() round-trip
   std::println(std::cout, "save_sector() and find_sector() round-trip...");
   const Sector new_sec(Coordinates{9, 9}, Percentage{95}, Percentage{85},
-                       Percentage{30}, 200, 750, 20000, 500, player_t{1},
+                       Percentage{30}, 200, 750, 20000, 500, player_t{2},
                        SectorType::SEC_LAND, SectorType::SEC_LAND);
   test::expect_true(repo.save_sector(new_sec, test_planet.id(), 9, 9));
 
@@ -307,7 +307,7 @@ int main() {
   SectorMap dirty_test_map(dp_planet);
   for (auto& sec : dirty_test_map) {
     sec.set_popn_exact(100);
-    sec.set_owner(1);
+    sec.set_owner(2);
   }
   test::expect_eq(dirty_test_map.dirty_count(), 16);
   test::expect_true(dirty_test_map.is_any_dirty());
@@ -394,7 +394,7 @@ int main() {
   {
     const SectorMap sparse_map = repo.load_map(test_planet);
     test::expect_eq(sparse_map.dirty_count(), 0);
-    test::expect_eq(sparse_map.get(5, 7).get_owner(), 1);
+    test::expect_eq(sparse_map.get(5, 7).get_owner(), 2);
     test::expect_eq(sparse_map.get(5, 7).get_eff(), 90);
     test::expect_eq(sparse_map.get(3, 4).get_eff(), 60);
     test::expect_eq(sparse_map.get(8, 2).get_type(), SectorType::SEC_MOUNT);

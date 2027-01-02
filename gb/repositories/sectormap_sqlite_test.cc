@@ -25,7 +25,7 @@ void populate_sectormap(SectorMap& smap, const Planet& planet, int base_eff,
       sector.set_resource(resource_t{y} * 20);
       sector.set_popn_exact(population_t{base_popn} * (x + 1) * (y + 1));
       sector.set_troops(x + y);
-      sector.set_owner((x + y) % 2 + 1);
+      sector.set_owner((x + y) % 2 + 2);
 
       // Vary sector types
       if (x == 0 || x == planet.dimensions().x - 1 || y == 0 ||
@@ -301,7 +301,7 @@ void test_sectormap_dirty_tracking_views_persistence(EntityManager& em,
       initial_smap.get(Coordinates{x, y}).set_condition(SectorType::SEC_LAND);
     }
   }
-  initial_smap.get(Coordinates{1, 1}).colonize(1, 200);
+  initial_smap.get(Coordinates{1, 1}).colonize(2, 200);
   sectors.save_map(initial_smap);
 
   // 1. Test that smap.occupied() marks only the occupied sector dirty and

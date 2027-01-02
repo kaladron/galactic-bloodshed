@@ -14,6 +14,7 @@ int main() {
   TestContext ctx;
   ctx.with_galaxy();
   JsonStore store(ctx.db);
+  RaceRepository(store).save(make_test_race({.player = 2}));
   ShipRepository ship_repo(store);
 
   std::println(std::cout, "Testing monotonic ship ID management...");
@@ -26,7 +27,7 @@ int main() {
   // Create ships at 1, 2, 3, verify next is 4
   for (shipnum_t num : {shipnum_t{1}, shipnum_t{2}, shipnum_t{3}}) {
     auto ship = ShipFactory::create_from_template(
-        ShipType::STYPE_SHUTTLE, Recipient{player_t{1}, Race::leader_id});
+        ShipType::STYPE_SHUTTLE, Recipient{player_t{2}, Race::leader_id});
     ship->set_number(num);
     ship->set_name(std::format("Ship{}", num.value));
     ship_repo.save(*ship);
@@ -68,15 +69,15 @@ int main() {
   std::println(std::cout, "✓ Empty commod table returns ID 1");
 
   // Create some commods
-  Commod c1{1, 1, 1, CommodType::RESOURCE, 100, PlanetTarget{1, 1}};
+  Commod c1{1, 2, 1, CommodType::RESOURCE, 100, PlanetTarget{1, 1}};
   c1.mark_ready_for_delivery();
   commod_repo.save(c1);
 
-  Commod c2{2, 1, 1, CommodType::FUEL, 200, PlanetTarget{1, 1}};
+  Commod c2{2, 2, 1, CommodType::FUEL, 200, PlanetTarget{1, 1}};
   c2.mark_ready_for_delivery();
   commod_repo.save(c2);
 
-  Commod c4{4, 1, 1, CommodType::CRYSTAL, 300, PlanetTarget{1, 1}};
+  Commod c4{4, 2, 1, CommodType::CRYSTAL, 300, PlanetTarget{1, 1}};
   c4.mark_ready_for_delivery();
   commod_repo.save(c4);
 

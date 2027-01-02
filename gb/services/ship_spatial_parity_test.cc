@@ -24,7 +24,7 @@ void test_empty_universe_parity(TestContext& ctx) {
       ships_repo.find_on_planet(PlanetId{starnum_t{1}, planetnum_t{1}})
           .empty());
   test::expect_true(ships_repo.find_in_hangar(shipnum_t{1}).empty());
-  test::expect_true(ships_repo.find_by_owner(player_t{1}).empty());
+  test::expect_true(ships_repo.find_by_owner(player_t{2}).empty());
   test::expect_true(ships_repo.find_alive().empty());
 
   std::println(std::cout, "✓ Empty universe parity verified");
@@ -36,20 +36,20 @@ void test_star_spatial_parity(TestContext& ctx) {
 
   // Star 1 already exists in with_galaxy(); add ships in orbit
   const auto s1 = TestShipBuilder(ctx.em, ShipType::STYPE_BATTLE)
-                      .owned_by(1)
+                      .owned_by(2)
                       .in_star_orbit(1)
                       .with_alive(true)
                       .build();
 
   const auto s2 = TestShipBuilder(ctx.em, ShipType::STYPE_BATTLE)
-                      .owned_by(1)
+                      .owned_by(2)
                       .in_star_orbit(1)
                       .with_alive(true)
                       .build();
   ctx.em.mutate_ship(s2, [&](Ship& s) { ctx.em.destroy_ship(s); });
 
   const auto s3 = TestShipBuilder(ctx.em, ShipType::STYPE_BATTLE)
-                      .owned_by(2)
+                      .owned_by(3)
                       .in_star_orbit(1)
                       .with_alive(true)
                       .build();
@@ -76,8 +76,8 @@ void test_star_spatial_parity(TestContext& ctx) {
 
   // 4. Verify GameObj Star ScopeLevel matches
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, 1, 1);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, 2, 1);
   g.set_scope_star(1);
 
   std::vector<shipnum_t> shiplist_scope_alive;
@@ -98,20 +98,20 @@ void test_planet_spatial_parity(TestContext& ctx) {
 
   // Planet (Star 1, Planet 1) already exists in with_galaxy()
   const auto p1 = TestShipBuilder(ctx.em, ShipType::STYPE_BATTLE)
-                      .owned_by(1)
+                      .owned_by(2)
                       .in_planet_orbit(1, 1)
                       .with_alive(true)
                       .build();
 
   const auto p2 = TestShipBuilder(ctx.em, ShipType::STYPE_BATTLE)
-                      .owned_by(1)
+                      .owned_by(2)
                       .in_planet_orbit(1, 1)
                       .with_alive(true)
                       .build();
 
   // Destroyed ship on same planet (should be excluded)
   const auto p3 = TestShipBuilder(ctx.em, ShipType::STYPE_BATTLE)
-                      .owned_by(1)
+                      .owned_by(2)
                       .in_planet_orbit(1, 1)
                       .with_alive(true)
                       .build();
@@ -135,8 +135,8 @@ void test_planet_spatial_parity(TestContext& ctx) {
 
   // 4. Verify ShipList Scope iteration at planet scope
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, 1, 1);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, 2, 1);
   g.set_scope_planet(PlanetId{1, 1});
 
   std::vector<shipnum_t> shiplist_scope_alive;
@@ -157,19 +157,19 @@ void test_hangar_docked_parity(TestContext& ctx) {
 
   // Carrier ship contains docked fighters
   const auto carrier_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
-                              .owned_by(1)
+                              .owned_by(2)
                               .in_star_orbit(1)
                               .with_alive(true)
                               .build();
 
   const auto f1_id = TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
-                         .owned_by(1)
+                         .owned_by(2)
                          .docked_to(carrier_id)
                          .with_alive(true)
                          .build();
 
   const auto f2_id = TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
-                         .owned_by(1)
+                         .owned_by(2)
                          .docked_to(carrier_id)
                          .with_alive(true)
                          .build();
@@ -201,27 +201,28 @@ void test_hangar_docked_parity(TestContext& ctx) {
 void test_star_system_nested_berth_parity() {
   TestContext ctx;
   ctx.with_galaxy();
+  ctx.em.create_race(make_test_race({.player = 2}));
   JsonStore store(ctx.db);
   ShipRepository ships_repo(store);
 
   const auto carrier_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
-                              .owned_by(1)
+                              .owned_by(2)
                               .in_star_orbit(1)
                               .build();
   const auto sub_id = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
-                          .owned_by(1)
+                          .owned_by(2)
                           .docked_to(carrier_id)
                           .build();
   const auto pod_id = TestShipBuilder(ctx.em, ShipType::STYPE_POD)
-                          .owned_by(1)
+                          .owned_by(2)
                           .docked_to(sub_id)
                           .build();
   const auto deep_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARRIER)
-                           .owned_by(1)
+                           .owned_by(2)
                            .in_deep_space()
                            .build();
   const auto deep_pod_id = TestShipBuilder(ctx.em, ShipType::STYPE_POD)
-                               .owned_by(1)
+                               .owned_by(2)
                                .docked_to(deep_id)
                                .build();
 
@@ -247,18 +248,18 @@ void test_empire_and_global_parity(TestContext& ctx) {
   JsonStore store(ctx.db);
   ShipRepository ships_repo(store);
 
-  // Query player 1 ships via index
-  auto p1_indexed = ships_repo.find_by_owner(player_t{1});
+  // Query player 2 ships via index
+  auto p2_indexed = ships_repo.find_by_owner(player_t{2});
 
-  // Collect player 1 ships via ShipList AllAlive
-  std::vector<shipnum_t> p1_shiplist;
+  // Collect player 2 ships via ShipList AllAlive
+  std::vector<shipnum_t> p2_shiplist;
   for (const Ship& s :
        ShipList::readonly(ctx.em, ShipList::IterationType::AllAlive)) {
-    if (s.owner() == 1) {
-      p1_shiplist.push_back(s.number());
+    if (s.owner() == 2) {
+      p2_shiplist.push_back(s.number());
     }
   }
-  test::expect_eq(p1_indexed, p1_shiplist);
+  test::expect_eq(p2_indexed, p2_shiplist);
 
   // Query all alive ships via index
   auto all_alive_indexed = ships_repo.find_alive();
@@ -281,7 +282,9 @@ int main() {
 
   TestContext ctx;
   ctx.with_galaxy();
-  TestWorldBuilder(ctx).add_race("Foreign", 10.0, false, 2);
+  TestWorldBuilder(ctx)
+      .add_race("Fleet", 10.0, false, 2)
+      .add_race("Foreign", 10.0, false, 3);
   test_empty_universe_parity(ctx);
   test_star_spatial_parity(ctx);
   test_planet_spatial_parity(ctx);

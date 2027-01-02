@@ -29,7 +29,7 @@ int main() {
     for (player_t p : {player_t{2}, player_t{4}, player_t{6}}) {
       star.mark_explored_by(p);
     }
-    for (player_t p : {player_t{1}, player_t{2}, player_t{5}, player_t{6}}) {
+    for (player_t p : {player_t{2}, player_t{3}, player_t{5}, player_t{6}}) {
       star.mark_inhabited_by(p);
     }
     for (player_t p : all_players()) {
@@ -60,7 +60,7 @@ int main() {
       star_json.find("\"explored\":[2,4,6]") != std::string::npos,
       "star_struct::explored must serialize as a sorted JSON player ID array");
   test::expect_true(
-      star_json.find("\"inhabited\":[1,2,5,6]") != std::string::npos,
+      star_json.find("\"inhabited\":[2,3,5,6]") != std::string::npos,
       "star_struct::inhabited must serialize as a sorted JSON player ID array");
   std::println(std::cout, "  ✓ Star saved successfully");
 
@@ -182,13 +182,13 @@ int main() {
       [&]() { (void)repo.find_by_number(99); });
   Star max_ap_star{99};
   max_ap_star.set_name("MaxAP");
-  max_ap_star.set_AP(player_t{1}, LIMIT_APs);
+  max_ap_star.set_AP(player_t{2}, LIMIT_APs);
   test::expect_true(repo.save(max_ap_star));
-  test::expect_eq(test::require_value(repo.find_by_number(99)).AP(player_t{1}),
+  test::expect_eq(test::require_value(repo.find_by_number(99)).AP(player_t{2}),
                   LIMIT_APs);
   for (const std::string_view bad_ap :
-       {R"({"star_id":99,"name":"Bad","AP":{"1":-5}})",
-        R"({"star_id":99,"name":"Bad","AP":{"1":256}})"}) {
+       {R"({"star_id":99,"name":"Bad","AP":{"2":-5}})",
+        R"({"star_id":99,"name":"Bad","AP":{"2":256}})"}) {
     store.store("tbl_star", 99, bad_ap);
     test::expect_throws<std::runtime_error>(
         [&]() { (void)repo.find_by_number(99); });

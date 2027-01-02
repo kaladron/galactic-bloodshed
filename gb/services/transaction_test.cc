@@ -17,7 +17,7 @@ namespace {
 
 void test_transaction_commit(TestContext& ctx) {
   // Create test race
-  Race r = make_test_race({.player = 1, .name = "CommitRace", .tech = 100.0});
+  Race r = make_test_race({.player = 7, .name = "CommitRace", .tech = 100.0});
   {
     JsonStore store(ctx.db);
     RaceRepository repo(store);
@@ -29,7 +29,7 @@ void test_transaction_commit(TestContext& ctx) {
     auto txn = ctx.em.begin_transaction();
     test::expect_true(txn.is_active());
 
-    ctx.em.mutate_race(player_t{1}, [](Race& r) { r.set_tech(250.0); });
+    ctx.em.mutate_race(player_t{7}, [](Race& r) { r.set_tech(250.0); });
 
     txn.commit();
     test::expect_false(txn.is_active());
@@ -37,7 +37,7 @@ void test_transaction_commit(TestContext& ctx) {
 
   // Clear in-memory cache and verify DB contains updated tech
   ctx.em.clear_cache();
-  const auto* race = ctx.em.peek_race(player_t{1});
+  const auto* race = ctx.em.peek_race(player_t{7});
   test::expect_true(race != nullptr);
   test::expect_eq(race->tech(), 250.0);
 
@@ -78,7 +78,7 @@ void test_transaction_raii_rollback(TestContext& ctx) {
   {
     auto ship10 = TestShipBuilder(ShipType::STYPE_SHUTTLE)
                       .numbered(10)
-                      .owned_by(1)
+                      .owned_by(2)
                       .with_max_fuel(1000.0)
                       .with_fuel(500.0)
                       .build_in_memory();
@@ -217,13 +217,13 @@ void test_transaction_rollback_clears_pending_deletions(TestContext& ctx) {
   }
 
   const shipnum_t ship_id = TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)
-                                .owned_by(1, 1)
+                                .owned_by(2, 1)
                                 .in_deep_space()
                                 .build();
   commodnum_t commod_id{0};
   {
     auto ch =
-        ctx.em.create_commod(1, 1, CommodType::FUEL, 10, PlanetTarget{1, 1});
+        ctx.em.create_commod(2, 1, CommodType::FUEL, 10, PlanetTarget{1, 1});
     commod_id = ch->id();
   }
 

@@ -14,8 +14,8 @@ import std;
 namespace {
 
 void test_deferred_write_batch_persistence(TestContext& ctx) {
-  // Setup Race 1 and Star 1
-  Race r = make_test_race({.player = 1, .name = "BatchRace", .tech = 100.0});
+  // Setup Race 6 and Star 1
+  Race r = make_test_race({.player = 6, .name = "BatchRace", .tech = 100.0});
   {
     JsonStore store(ctx.db);
     RaceRepository repo(store);
@@ -31,13 +31,13 @@ void test_deferred_write_batch_persistence(TestContext& ctx) {
     test::expect_false(scope.is_committed());
 
     // Pass 1: mutate race tech
-    ctx.em.mutate_race(player_t{1}, [](Race& r) { r.set_tech(150.0); });
+    ctx.em.mutate_race(player_t{6}, [](Race& r) { r.set_tech(150.0); });
 
     // Pass 2: mutate star name
     ctx.em.mutate_star(starnum_t{1}, [](Star& s) { s.set_name("Alpha Sol"); });
 
     // Pass 3: further mutate race tech
-    ctx.em.mutate_race(player_t{1}, [](Race& r) { r.set_tech(200.0); });
+    ctx.em.mutate_race(player_t{6}, [](Race& r) { r.set_tech(200.0); });
 
     // Still uncommitted before scope exit
     test::expect_false(scope.is_committed());
@@ -48,7 +48,7 @@ void test_deferred_write_batch_persistence(TestContext& ctx) {
 
   // Clear cache and verify DB has final accumulated values
   ctx.em.clear_cache();
-  const auto* race = ctx.em.peek_race(player_t{1});
+  const auto* race = ctx.em.peek_race(player_t{6});
   test::expect_true(race != nullptr);
   test::expect_eq(race->tech(), 200.0);
 

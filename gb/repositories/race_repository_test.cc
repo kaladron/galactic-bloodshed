@@ -21,7 +21,7 @@ int main() {
 
   // Create a test race
   Race test_race = make_test_race({
-      .player = 1,
+      .player = 2,
       .name = "Test Race",
       .password = "secret123",
       .info = "A test civilization",
@@ -52,10 +52,10 @@ int main() {
   test_race.set_victory_score(5000);
   test_race.set_vote(true);
   test_race.set_planet_points(100);
-  test_race.set_translation(player_t{2}, 75);
-  test_race.declare_alliance_with(player_t{2});
-  test_race.declare_alliance_with(player_t{4});
-  test_race.declare_war_on(player_t{3});
+  test_race.set_translation(player_t{3}, 75);
+  test_race.declare_alliance_with(player_t{3});
+  test_race.declare_alliance_with(player_t{6});
+  test_race.declare_war_on(player_t{4});
   test_race.set_discoveries({
       .hyperdrive = true,
       .laser = true,
@@ -87,13 +87,13 @@ int main() {
   test::expect_true(saved, "Failed to save race");
   auto gov_ship = TestShipBuilder(ShipType::OTYPE_GOV)
                       .numbered(100)
-                      .owned_by(1)
+                      .owned_by(2)
                       .build_in_memory();
   ShipRepository(store).save(*gov_ship);
   test_race.set_gov_ship(100);
   saved = repo.save(test_race);
   test::expect_true(saved, "Failed to save race with Gov_ship");
-  auto race_json = store.retrieve("tbl_race", 1);
+  auto race_json = store.retrieve("tbl_race", 2);
   test::expect_true(race_json.has_value());
   if (!race_json.has_value()) {
     std::abort();
@@ -112,14 +112,14 @@ int main() {
           std::string::npos,
       "Race::gov::newspos must serialize as a named NewsValues JSON object");
   test::expect_true(
-      race_json->find("\"atwar\":[3],\"allied\":[2,4]") != std::string::npos,
+      race_json->find("\"atwar\":[4],\"allied\":[3,6]") != std::string::npos,
       "Race::atwar and Race::allied must serialize as sorted JSON player ID "
       "arrays");
   std::println(std::cout, "  ✓ Race saved successfully");
 
   // Retrieve by player number
   std::println(std::cout, "Retrieve race by player number...");
-  auto retrieved = repo.find_by_player(1);
+  auto retrieved = repo.find_by_player(2);
   test::expect_true(retrieved.has_value(), "Failed to retrieve race");
   if (!retrieved) return 1;
   std::println(std::cout, "  ✓ Race retrieved successfully");
@@ -164,19 +164,19 @@ int main() {
   test_race.set_info("ctrl:\x06\x01\x1b");
   test::expect_true(repo.save(test_race));
   const std::string ctrl_json =
-      test::require_value(store.retrieve("tbl_race", 1));
+      test::require_value(store.retrieve("tbl_race", 2));
   test::expect_false(ctrl_json.contains('\x06'));
-  const Race ctrl_round = test::require_value(repo.find_by_player(1));
+  const Race ctrl_round = test::require_value(repo.find_by_player(2));
   test::expect_eq(ctrl_round.info(), "ctrl:\x06\x01\x1b");
   test::expect_eq(retrieved->discoveries(), test_race.discoveries());
   test::expect_true(retrieved->conditions() == test_race.conditions());
   test::expect_true(retrieved->likes() == test_race.likes());
   test::expect_true(retrieved->at_war_players() == test_race.at_war_players());
   test::expect_true(retrieved->allied_players() == test_race.allied_players());
-  test::expect_eq(retrieved->translation_for(player_t{1}),
-                  test_race.translation_for(player_t{1}));
   test::expect_eq(retrieved->translation_for(player_t{2}),
                   test_race.translation_for(player_t{2}));
+  test::expect_eq(retrieved->translation_for(player_t{3}),
+                  test_race.translation_for(player_t{3}));
   test::expect_true(retrieved->translations() == test_race.translations());
   test::expect_eq(retrieved->leader().name, test_race.leader().name);
   test::expect_eq(retrieved->leader().money(), test_race.leader().money());
@@ -197,7 +197,7 @@ int main() {
 
   // Retrieve updated race
   std::println(std::cout, "Retrieve updated race...");
-  auto updated = repo.find_by_player(1);
+  auto updated = repo.find_by_player(2);
   test::expect_true(updated.has_value(), "Failed to retrieve updated race");
   if (!updated) return 1;
   test::expect_eq(updated->tech(), 50.0);
@@ -207,14 +207,14 @@ int main() {
   // Multiple races and list_ids
   std::println(std::cout, "Multiple races and listing IDs...");
   Race race2 = make_test_race({
-      .player = 2,
+      .player = 1,
       .name = "Vulcans",
       .password = "vulcanpass",
       .role = RaceRole::God,
       .tech = 100.0,
   });
   test::expect_true(repo.save(race2));
-  auto loaded_god = repo.find_by_player(2);
+  auto loaded_god = repo.find_by_player(1);
   test::expect_true(loaded_god.has_value());
   if (loaded_god) {
     test::expect_true(loaded_god->is_deity_race());
@@ -325,14 +325,14 @@ int main() {
   test::expect_eq(player_ids[2], 5);
   std::println(std::cout, "  ✓ list_ids returns all player IDs in order");
 
-  // Remove race
+  // Remove race (Guest race 5 has no ships referencing it)
   std::println(std::cout, "Remove race...");
-  test::expect_true(repo.remove(2));
-  test::expect_false(repo.find_by_player(player_t{2}).has_value());
+  test::expect_true(repo.remove(5));
+  test::expect_false(repo.find_by_player(player_t{5}).has_value());
   auto remaining = repo.list_ids();
   test::expect_eq(remaining.size(), 2);
   test::expect_eq(remaining[0], 1);
-  test::expect_eq(remaining[1], 5);
+  test::expect_eq(remaining[1], 2);
   std::println(std::cout, "  ✓ Race removal successfully deleted entity");
 
   std::println(std::cout, "\nAll RaceRepository tests passed!");

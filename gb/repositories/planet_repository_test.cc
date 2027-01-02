@@ -96,14 +96,14 @@ int main() {
   Planet planet3{PlanetId{3, 1}, PlanetType::ASTEROID, Coordinates{25, 15}};
   planet3.set_system_coordinates({123.4, 567.8});
 
-  // Initialize Colony for player 1
-  planet3.ensure_colony(1).deposit_stockpile({
+  // Initialize Colony for player 2
+  planet3.ensure_colony(2).deposit_stockpile({
       .resources = 10000,
       .destruct = 250,
       .fuel = 500,
       .crystals = 100,
   });
-  planet3.admin_override_colony_demographics(1, {
+  planet3.admin_override_colony_demographics(2, {
                                                     .popn = 50000,
                                                     .troops = 2000,
                                                     .numsectsowned = 150,
@@ -111,7 +111,7 @@ int main() {
                                                     .comread = 80,
                                                     .guns = 10,
                                                 });
-  auto& col3 = planet3.ensure_colony(1);
+  auto& col3 = planet3.ensure_colony(2);
   col3.set_last_production(TurnProduction{
       .commodities =
           {.resources = 500, .destruct = 50, .fuel = 200, .crystals = 10},
@@ -133,26 +133,26 @@ int main() {
   test::expect_true(retrieved3.has_value());
   if (retrieved3) {
     test::expect_eq(retrieved3->planet_order(), 1);
-    test::expect_eq(retrieved3->colony(1).popn(), 50000);
-    test::expect_eq(retrieved3->colony(1).troops(), 2000);
+    test::expect_eq(retrieved3->colony(2).popn(), 50000);
+    test::expect_eq(retrieved3->colony(2).troops(), 2000);
     test::expect_eq(
-        retrieved3->colony(1).stockpile(),
+        retrieved3->colony(2).stockpile(),
         Stockpile{
             .resources = 10000, .destruct = 250, .fuel = 500, .crystals = 100});
-    test::expect_eq(retrieved3->colony(1).last_production(),
-                    planet3.colony(1).last_production());
-    test::expect_eq(retrieved3->colony(1).tech_invest(), 5000);
-    test::expect_eq(retrieved3->colony(1).sectors_owned(), 150);
-    test::expect_eq(retrieved3->colony(1).combat_readiness(), 80);
-    test::expect_eq(retrieved3->colony(1).mob_set(), 90);
-    test::expect_eq(retrieved3->colony(1).tox_thresh(),
+    test::expect_eq(retrieved3->colony(2).last_production(),
+                    planet3.colony(2).last_production());
+    test::expect_eq(retrieved3->colony(2).tech_invest(), 5000);
+    test::expect_eq(retrieved3->colony(2).sectors_owned(), 150);
+    test::expect_eq(retrieved3->colony(2).combat_readiness(), 80);
+    test::expect_eq(retrieved3->colony(2).mob_set(), 90);
+    test::expect_eq(retrieved3->colony(2).tox_thresh(),
                     std::optional<std::uint32_t>{30});
-    test::expect_eq(retrieved3->colony(1).explored(), true);
-    test::expect_eq(retrieved3->colony(1).autorep(), 1);
-    test::expect_eq(retrieved3->colony(1).tax(), 15);
-    test::expect_eq(retrieved3->colony(1).newtax(), 18);
-    test::expect_eq(retrieved3->colony(1).guns(), 10);
-    test::expect_eq(retrieved3->colony(1).mob_points(), 50000);
+    test::expect_eq(retrieved3->colony(2).explored(), true);
+    test::expect_eq(retrieved3->colony(2).autorep(), 1);
+    test::expect_eq(retrieved3->colony(2).tax(), 15);
+    test::expect_eq(retrieved3->colony(2).newtax(), 18);
+    test::expect_eq(retrieved3->colony(2).guns(), 10);
+    test::expect_eq(retrieved3->colony(2).mob_points(), 50000);
   }
   if (const auto valid_json = store.retrieve_multi(
           "tbl_planet", {{"star_id", 3}, {"planet_order", 1}})) {
@@ -195,15 +195,15 @@ int main() {
   Planet planet4{PlanetId{4, 3}, PlanetType::EARTH, Coordinates{30, 15}};
   planet4.set_system_coordinates({10.0, 20.0});
 
-  // Initialize sparse shipping routes (channels 1 and 2) for player 1
-  planet4.configure_route(1, 1,
+  // Initialize sparse shipping routes (channels 1 and 2) for player 2
+  planet4.configure_route(2, 1,
                           {
                               .active = true,
                               .destination = PlanetTarget{5, 3},
                               .load = CommodityManifest::parse("fdrx"),
                               .landing_coords = {10, 10},
                           });
-  planet4.configure_route(1, 2,
+  planet4.configure_route(2, 2,
                           {
                               .active = true,
                               .destination = PlanetTarget{7, 2},
@@ -218,8 +218,8 @@ int main() {
   test::expect_true(retrieved4.has_value());
   if (retrieved4) {
     test::expect_eq(retrieved4->planet_order(), 3);
-    test::expect_eq(retrieved4->colony(1).routes().size(), 2U);
-    test::expect_eq(retrieved4->colony(1).routes(), planet4.colony(1).routes());
+    test::expect_eq(retrieved4->colony(2).routes().size(), 2U);
+    test::expect_eq(retrieved4->colony(2).routes(), planet4.colony(2).routes());
   }
   if (const auto valid_json = store.retrieve_multi(
           "tbl_planet", {{"star_id", 4}, {"planet_order", 3}})) {
@@ -308,12 +308,12 @@ int main() {
   Planet planet7{PlanetId{6, 1}, PlanetType::EARTH, Coordinates{20, 15}};
   planet7.set_system_coordinates({111.1, 222.2});
 
-  planet7.ensure_colony(1).deposit(CommodType::FUEL, 1000);
-  planet7.admin_override_colony_demographics(1, {.popn = 50000});
-  planet7.ensure_colony(2).deposit(CommodType::FUEL, 500);
-  planet7.admin_override_colony_demographics(2, {.popn = 30000});
-  planet7.ensure_colony(3).deposit(CommodType::FUEL, 250);
-  planet7.admin_override_colony_demographics(3, {.popn = 10000});
+  planet7.ensure_colony(2).deposit(CommodType::FUEL, 1000);
+  planet7.admin_override_colony_demographics(2, {.popn = 50000});
+  planet7.ensure_colony(3).deposit(CommodType::FUEL, 500);
+  planet7.admin_override_colony_demographics(3, {.popn = 30000});
+  planet7.ensure_colony(4).deposit(CommodType::FUEL, 250);
+  planet7.admin_override_colony_demographics(4, {.popn = 10000});
 
   test::expect_true(repo.save(planet7));
 
@@ -321,12 +321,12 @@ int main() {
   test::expect_true(retrieved7.has_value());
   if (retrieved7) {
     test::expect_eq(retrieved7->planet_order(), 1);
-    test::expect_eq(retrieved7->colony(1).commodity(CommodType::FUEL), 1000);
-    test::expect_eq(retrieved7->colony(1).popn(), 50000);
-    test::expect_eq(retrieved7->colony(2).commodity(CommodType::FUEL), 500);
-    test::expect_eq(retrieved7->colony(2).popn(), 30000);
-    test::expect_eq(retrieved7->colony(3).commodity(CommodType::FUEL), 250);
-    test::expect_eq(retrieved7->colony(3).popn(), 10000);
+    test::expect_eq(retrieved7->colony(2).commodity(CommodType::FUEL), 1000);
+    test::expect_eq(retrieved7->colony(2).popn(), 50000);
+    test::expect_eq(retrieved7->colony(3).commodity(CommodType::FUEL), 500);
+    test::expect_eq(retrieved7->colony(3).popn(), 30000);
+    test::expect_eq(retrieved7->colony(4).commodity(CommodType::FUEL), 250);
+    test::expect_eq(retrieved7->colony(4).popn(), 10000);
   }
   std::println(std::cout, "✓ Multiple players per planet preserved correctly");
 

@@ -1768,10 +1768,34 @@ export struct DeepSpace {
 
 /// \brief Reference frame orbiting a star system (not a specific planet).
 export struct InStar {
-  starnum_t star{0};  ///< 1-based star system ID (`>= 1`)
+  starnum_t star;  ///< 1-based star system ID (`>= 1`)
+
+  InStar() = delete ("InStar requires an explicit star ID (>= 1)");
+
+  explicit constexpr InStar(starnum_t star_id) : star(star_id) {
+    if (star < 1) {
+      throw std::invalid_argument(
+          std::format("InStar ({}) must be >= 1", star));
+    }
+  }
+
+  /// \brief Returns a validated `InStar` when `star_id >= 1`, or `std::nullopt`
+  /// otherwise.
+  [[nodiscard]] static constexpr std::optional<InStar>
+  try_from(starnum_t star_id) noexcept {
+    if (star_id < 1) {
+      return std::nullopt;
+    }
+    return InStar(unchecked_tag{}, star_id);
+  }
 
   [[nodiscard]] constexpr bool
   operator==(const InStar&) const noexcept = default;
+
+private:
+  struct unchecked_tag {};
+
+  constexpr InStar(unchecked_tag, starnum_t star_id) noexcept : star(star_id) {}
 };
 
 /// \brief Reference frame orbiting a specific planet.

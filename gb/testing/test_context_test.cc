@@ -981,18 +981,17 @@ void test_format_or_fallback_variants() {
           .frame = DeepSpace{},
           .order = NavigateCourse{.bearing = bearing_t{270}, .turns = 4}}}),
       "Spaceborne(DeepSpace, NavigateCourse(270, 4))");
-  test::expect_eq(test::format_or_fallback(ShipLocation{
-                      Moored{.frame = DeepSpace{}, .partner = shipnum_t{9}}}),
-                  "Moored(DeepSpace, #9)");
+  test::expect_eq(
+      test::format_or_fallback(ShipLocation{Moored{DeepSpace{}, shipnum_t{9}}}),
+      "Moored(DeepSpace, #9)");
   test::expect_eq(test::format_or_fallback(ShipLocation{
                       Landed{.planet = pid, .sector = Coordinates{4, 5}}}),
                   "Landed((2,3), (4,5))");
-  test::expect_eq(
-      test::format_or_fallback(ShipLocation{Berthed{.carrier = shipnum_t{7}}}),
-      "Berthed(#7)");
+  test::expect_eq(test::format_or_fallback(ShipLocation{Berthed{shipnum_t{7}}}),
+                  "Berthed(#7)");
 
   const std::optional<ShipLocation> opt_loc =
-      ShipLocation{Berthed{.carrier = shipnum_t{7}}};
+      ShipLocation{Berthed{shipnum_t{7}}};
   test::expect_eq(test::format_or_fallback(opt_loc), "Berthed(#7)");
   test::expect_eq(test::format_or_fallback(std::optional<ShipLocation>{}),
                   "nullopt");

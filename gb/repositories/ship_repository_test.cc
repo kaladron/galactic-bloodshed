@@ -880,9 +880,8 @@ int main() {
         R"("location":{"kind":"moored","frame":{"kind":"in_star","star":3},"partner":54})");
     test::expect_not_contains(raw_moored, R"("order":)");
     test::expect_not_contains(raw_moored, R"("destination":)");
-    test::expect_true(
-        repo.find_ship(53)->location() ==
-        ShipLocation{Moored{.frame = InStar{starnum_t{3}}, .partner = 54}});
+    test::expect_true(repo.find_ship(53)->location() ==
+                      ShipLocation{Moored{InStar{starnum_t{3}}, 54}});
 
     auto lander = TestShipBuilder(ShipType::STYPE_SHUTTLE)
                       .numbered(55)
@@ -918,8 +917,7 @@ int main() {
     test::expect_false(raw_berthed.contains(R"("storbits":)"));
     test::expect_false(raw_berthed.contains(R"("pnumorbits":)"));
     auto loaded_berthed = repo.find_ship(56);
-    test::expect_true(loaded_berthed->location() ==
-                      ShipLocation{Berthed{.carrier = 51}});
+    test::expect_true(loaded_berthed->location() == ShipLocation{Berthed{51}});
     test::expect_eq(loaded_berthed->orbited_star(), std::nullopt);
     test::expect_eq(loaded_berthed->orbited_planet(), std::nullopt);
 
@@ -1103,8 +1101,9 @@ int main() {
         test::expect_true(store.store("tbl_ship", 51, *valid_json));
       }
 
-      // Invalid PlanetId in OrbitalFrame, FlightOrder, and ShipLocation sets
-      // Glaze ctx.error (surfaced as std::runtime_error, not invalid_argument).
+      // Invalid or omitted IDs in OrbitalFrame, FlightOrder, and ShipLocation
+      // set Glaze ctx.error (surfaced as std::runtime_error, not
+      // invalid_argument).
       {
         Database raw_db(":memory:");
         raw_db
@@ -1115,9 +1114,20 @@ int main() {
         ShipRepository raw_repo(raw_store);
         for (
             const std::string_view bad_loc : {
+                R"({"location":{"kind":"spaceborne","frame":{"kind":"in_star","star":0},"order":{"kind":"none"}}})",
+                R"({"location":{"kind":"spaceborne","frame":{"kind":"in_star"},"order":{"kind":"none"}}})",
                 R"({"location":{"kind":"spaceborne","frame":{"kind":"orbiting_planet","planet":{"star":0,"planet":1}},"order":{"kind":"none"}}})",
+                R"({"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"star","star":0}}})",
+                R"({"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"star"}}})",
                 R"({"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"planet","planet":{"star":1,"planet":0}}}})",
+                R"({"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"ship","ship":0}}})",
+                R"({"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"ship"}}})",
+                R"({"location":{"kind":"moored","frame":{"kind":"deep_space"},"partner":0}})",
+                R"({"location":{"kind":"moored","frame":{"kind":"deep_space"}}})",
+                R"({"location":{"kind":"moored","frame":{"kind":"in_star","star":0},"partner":1}})",
                 R"({"location":{"kind":"landed","planet":{"star":0,"planet":0},"sector":{"x":0,"y":0}}})",
+                R"({"location":{"kind":"berthed","carrier":0}})",
+                R"({"location":{"kind":"berthed"}})",
             }) {
           test::expect_true(
               raw_store.store("tbl_ship", 1, std::string{bad_loc}));

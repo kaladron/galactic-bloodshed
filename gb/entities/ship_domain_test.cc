@@ -1243,9 +1243,9 @@ void test_ship_location_transitions() {
   test::expect_false(std::holds_alternative<Landed>(ship.location()));
   test::expect_false(std::holds_alternative<Spaceborne>(ship.location()));
   // Orbital frame is preserved while moored
-  test::expect_true(ship.location() ==
-                    ShipLocation{Moored{.frame = OrbitingPlanet{home_planet},
-                                        .partner = other_ship_no}});
+  test::expect_true(
+      ship.location() ==
+      ShipLocation{Moored{OrbitingPlanet{home_planet}, other_ship_no}});
   test::expect_eq(ship.orbited_planet_id(), home_planet);
   test::expect_true(ship.destination() == ShipDestination{NoDestination{}});
   // Not in a carrier hangar:
@@ -1256,7 +1256,7 @@ void test_ship_location_transitions() {
   // Unilateral exits from Moored throw without mutating location or coords;
   // clear_destination() / NoDestination remain Moored no-ops.
   const ShipLocation moored_loc{
-      Moored{.frame = OrbitingPlanet{home_planet}, .partner = other_ship_no}};
+      Moored{OrbitingPlanet{home_planet}, other_ship_no}};
   const UniverseCoordinates moored_coords{12.0, 34.0};
   ship.set_coordinates(moored_coords);
   auto landed_carrier = ShipFactory::create_from_template(
@@ -1321,7 +1321,7 @@ void test_ship_location_transitions() {
       [&] { landed_carrier->unmoor_together(ship); });
   ship_struct wrong_partner_raw = ShipPersistence::to_struct(partner);
   wrong_partner_raw.location =
-      Moored{.frame = OrbitingPlanet{home_planet}, .partner = shipnum_t{123}};
+      Moored{OrbitingPlanet{home_planet}, shipnum_t{123}};
   auto wrong_partner =
       ShipPersistence::from_struct(std::move(wrong_partner_raw));
   test::expect_throws<std::logic_error>(
@@ -1329,8 +1329,7 @@ void test_ship_location_transitions() {
   test::expect_throws<std::logic_error>(
       [&] { wrong_partner->unmoor_together(ship); });
   ship_struct wrong_frame_raw = ShipPersistence::to_struct(partner);
-  wrong_frame_raw.location =
-      Moored{.frame = DeepSpace{}, .partner = ship.number()};
+  wrong_frame_raw.location = Moored{DeepSpace{}, ship.number()};
   auto wrong_frame = ShipPersistence::from_struct(std::move(wrong_frame_raw));
   test::expect_throws<std::logic_error>(
       [&] { ship.unmoor_together(*wrong_frame); });
@@ -1538,8 +1537,7 @@ void test_ship_location_transitions() {
   partner.enter_star_orbit(home_planet.star());
   ship.moor_together(partner);
   test::expect_throws<std::logic_error>([&] { ship.moor_together(partner); });
-  check_round_trip(
-      Moored{.frame = InStar{home_planet.star()}, .partner = other_ship_no});
+  check_round_trip(Moored{InStar{home_planet.star()}, other_ship_no});
   ship.unmoor_together(partner);
   ship.place_on_planet(home_planet, Coordinates{4, 5});
   check_round_trip(Landed{.planet = home_planet, .sector = Coordinates{4, 5}});
@@ -3065,8 +3063,11 @@ void test_orbital_and_destination_transitions() {
   s.dock_into_carrier(carrier);
   test::expect_true(s.location() == ShipLocation{Berthed{shipnum_t{99}}});
   test::expect_eq(s.scope_move_distance(), 0.0);
-  test::expect_throws<std::invalid_argument>(
-      [&] { s.undock_into_frame(InStar{starnum_t{0}}); });
+  test::expect_throws<std::invalid_argument>([&] {
+    InStar bad_star{starnum_t{1}};
+    bad_star.star = starnum_t{0};
+    s.undock_into_frame(bad_star);
+  });
   auto nested_carrier = ShipFactory::create_from_template(
       ShipType::STYPE_CARRIER, Recipient{player_t{1}, Race::leader_id});
   nested_carrier->dock_into_carrier(shipnum_t{100});
@@ -3500,6 +3501,29 @@ void test_ship_constructor_lockdown_and_polymorphic_clone() {
 
   static_assert(std::is_aggregate_v<ship_struct>);
   static_assert(std::is_default_constructible_v<ship_struct>);
+  static_assert(!std::is_default_constructible_v<InStar>);
+  static_assert(!std::is_default_constructible_v<OrbitingPlanet>);
+  static_assert(!std::is_default_constructible_v<Moored>);
+  static_assert(!std::is_default_constructible_v<Landed>);
+  static_assert(!std::is_default_constructible_v<Berthed>);
+  static_assert(!std::is_default_constructible_v<StarDestination>);
+  static_assert(!std::is_default_constructible_v<PlanetDestination>);
+  static_assert(!std::is_default_constructible_v<ShipTarget>);
+  static_assert(std::is_default_constructible_v<OrbitalFrame>);
+  static_assert(std::is_default_constructible_v<FlightOrder>);
+  static_assert(std::is_default_constructible_v<ShipLocation>);
+  static_assert(!InStar::try_from(starnum_t{0}).has_value());
+  static_assert(InStar::try_from(starnum_t{1}) == InStar{starnum_t{1}});
+  static_assert(!Moored::try_from(DeepSpace{}, shipnum_t{0}).has_value());
+  static_assert(Moored::try_from(DeepSpace{}, shipnum_t{2}) ==
+                Moored{DeepSpace{}, shipnum_t{2}});
+  static_assert(!Berthed::try_from(shipnum_t{0}).has_value());
+  static_assert(Berthed::try_from(shipnum_t{3}) == Berthed{shipnum_t{3}});
+  static_assert(!StarDestination::try_from(starnum_t{0}).has_value());
+  static_assert(StarDestination::try_from(starnum_t{4}) ==
+                StarDestination{starnum_t{4}});
+  static_assert(!ShipTarget::try_from(shipnum_t{0}).has_value());
+  static_assert(ShipTarget::try_from(shipnum_t{5}) == ShipTarget{shipnum_t{5}});
   []<typename T = Ship, typename Sim = SimulatedShip, typename F = ShipFactory,
      typename SP = ShipPersistence> {
     static_assert(!requires(const T& s) { s.to_struct(); });
@@ -4906,23 +4930,10 @@ void test_shuttle_and_nvi_invariants() {
                                .sector = Coordinates{0, 0}},
             .type = ShipType::STYPE_CRUISER},
            {.hyper_drive = {.on = true, .has = true},
-            .location = Moored{.frame = DeepSpace{}, .partner = shipnum_t{1}},
+            .location = Moored{DeepSpace{}, shipnum_t{1}},
             .type = ShipType::STYPE_CRUISER},
            {.hyper_drive = {.on = true, .has = true},
-            .location = Berthed{.carrier = shipnum_t{1}},
-            .type = ShipType::STYPE_CRUISER},
-           {.location = Spaceborne{InStar{starnum_t{0}}},
-            .type = ShipType::STYPE_CRUISER},
-           {.location =
-                Moored{.frame = InStar{starnum_t{0}}, .partner = shipnum_t{1}},
-            .type = ShipType::STYPE_CRUISER},
-           {.location = Moored{.frame = DeepSpace{}, .partner = shipnum_t{0}},
-            .type = ShipType::STYPE_CRUISER},
-           {.location = Berthed{.carrier = shipnum_t{0}},
-            .type = ShipType::STYPE_CRUISER},
-           {.location = Spaceborne{.order = StarDestination{starnum_t{0}}},
-            .type = ShipType::STYPE_CRUISER},
-           {.location = Spaceborne{.order = ShipTarget{shipnum_t{0}}},
+            .location = Berthed{shipnum_t{1}},
             .type = ShipType::STYPE_CRUISER},
            {.special = MindData{.progenitor = 0}, .type = ShipType::OTYPE_VN},
            {.special = MindData{.target_player = 0},
@@ -4943,7 +4954,47 @@ void test_shuttle_and_nvi_invariants() {
       copy.owner = player_t{1};
     }
     test::expect_throws<std::invalid_argument>(
-        [&]() { (void)ShipPersistence::from_struct(copy); });
+        [&] { (void)ShipPersistence::from_struct(copy); });
+  }
+  // Spatial/destination ID wrappers reject 0 at construction, and
+  // ShipPersistence::from_struct still rejects public-field mutation back to 0.
+  test::expect_throws<std::invalid_argument>(
+      [] { (void)InStar{starnum_t{0}}; });
+  test::expect_throws<std::invalid_argument>(
+      [] { (void)Moored{DeepSpace{}, shipnum_t{0}}; });
+  test::expect_throws<std::invalid_argument>(
+      [] { (void)Berthed{shipnum_t{0}}; });
+  test::expect_throws<std::invalid_argument>(
+      [] { (void)StarDestination{starnum_t{0}}; });
+  test::expect_throws<std::invalid_argument>(
+      [] { (void)ShipTarget{shipnum_t{0}}; });
+  {
+    InStar bad_star{starnum_t{1}};
+    bad_star.star = starnum_t{0};
+    Moored bad_moored{DeepSpace{}, shipnum_t{1}};
+    bad_moored.partner = shipnum_t{0};
+    Berthed bad_berthed{shipnum_t{1}};
+    bad_berthed.carrier = shipnum_t{0};
+    StarDestination bad_star_dest{starnum_t{1}};
+    bad_star_dest.star = starnum_t{0};
+    ShipTarget bad_ship_target{shipnum_t{1}};
+    bad_ship_target.ship = shipnum_t{0};
+    for (const ShipLocation& bad_loc : std::array<ShipLocation, 6>{{
+             Spaceborne{bad_star},
+             Moored{bad_star, shipnum_t{1}},
+             bad_moored,
+             bad_berthed,
+             Spaceborne{.order = bad_star_dest},
+             Spaceborne{.order = bad_ship_target},
+         }}) {
+      test::expect_throws<std::invalid_argument>([&] {
+        (void)ShipPersistence::from_struct(ship_struct{
+            .owner = player_t{1},
+            .location = bad_loc,
+            .type = ShipType::STYPE_CRUISER,
+        });
+      });
+    }
   }
 
   // Invalid ShipType values throw descriptive std::invalid_argument instead of

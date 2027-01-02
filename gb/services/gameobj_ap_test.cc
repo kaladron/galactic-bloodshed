@@ -213,12 +213,10 @@ void test_orbital_frame_helpers() {
   static_assert(frame_scope(star) == ScopeLevel::LEVEL_STAR);
   static_assert(frame_scope(planet) == ScopeLevel::LEVEL_PLAN);
   static_assert(unberthed_frame(Spaceborne{star}) == star);
-  static_assert(
-      unberthed_frame(Moored{.frame = deep, .partner = shipnum_t{7}}) == deep);
+  static_assert(unberthed_frame(Moored{deep, shipnum_t{7}}) == deep);
   static_assert(
       unberthed_frame(Landed{.planet = target_planet, .sector = {}}) == planet);
-  static_assert(unberthed_frame(Berthed{.carrier = shipnum_t{9}}) ==
-                std::nullopt);
+  static_assert(unberthed_frame(Berthed{shipnum_t{9}}) == std::nullopt);
 
   test::expect_eq(enclosing_star(deep), std::nullopt);
   test::expect_eq(enclosing_star(star), std::optional<starnum_t>{starnum_t{3}});
@@ -232,12 +230,10 @@ void test_orbital_frame_helpers() {
   test::expect_eq(frame_scope(star), ScopeLevel::LEVEL_STAR);
   test::expect_eq(frame_scope(planet), ScopeLevel::LEVEL_PLAN);
   test::expect_true(unberthed_frame(Spaceborne{star}) == star);
-  test::expect_true(
-      unberthed_frame(Moored{.frame = deep, .partner = shipnum_t{7}}) == deep);
+  test::expect_true(unberthed_frame(Moored{deep, shipnum_t{7}}) == deep);
   test::expect_true(
       unberthed_frame(Landed{.planet = target_planet, .sector = {}}) == planet);
-  test::expect_false(
-      unberthed_frame(Berthed{.carrier = shipnum_t{9}}).has_value());
+  test::expect_false(unberthed_frame(Berthed{shipnum_t{9}}).has_value());
 }
 
 void test_find_and_resolve_active_player() {

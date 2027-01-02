@@ -363,8 +363,7 @@ void test_scrap_domain_errors() {
       ShipType::STYPE_FIGHTER, Recipient{scrap_player, Race::leader_id});
   stray_template->admin_override_popn(5);
   ship_struct stray_raw = ShipPersistence::to_struct(*stray_template);
-  stray_raw.location =
-      Moored{.frame = InStar{starnum_t{1}}, .partner = host_id};
+  stray_raw.location = Moored{InStar{starnum_t{1}}, host_id};
   const shipnum_t stray_id =
       ctx.em.create_ship(ShipPersistence::from_struct(std::move(stray_raw)))
           ->number();

@@ -220,7 +220,7 @@ TestShipBuilder<HasEntityManager>::in_deep_space(UniverseCoordinates coords) {
 template <bool HasEntityManager>
 TestShipBuilder<HasEntityManager>&
 TestShipBuilder<HasEntityManager>::docked_to(shipnum_t dest_ship) {
-  ship_.location = Berthed{.carrier = dest_ship};
+  ship_.location = Berthed{dest_ship};
   return *this;
 }
 

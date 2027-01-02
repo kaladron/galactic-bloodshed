@@ -1067,7 +1067,7 @@ void test_docking_and_validation_edge_cases() {
     auto tmpl = ShipFactory::create_from_template(
         type, Recipient{trader_player, Race::leader_id});
     ship_struct raw = ShipPersistence::to_struct(*tmpl);
-    raw.location = Moored{.frame = InStar{starnum_t{1}}, .partner = partner_id};
+    raw.location = Moored{InStar{starnum_t{1}}, partner_id};
     return ctx.em.create_ship(ShipPersistence::from_struct(std::move(raw)))
         ->number();
   };
@@ -1077,8 +1077,7 @@ void test_docking_and_validation_edge_cases() {
   ctx.em.mutate_ship(carrier_id, [](Ship& s) { s.clear_destination(); });
   const shipnum_t stray_free =
       make_stray_moored(ShipType::STYPE_SHUTTLE, carrier_id);
-  const ShipLocation stray_free_loc{
-      Moored{.frame = InStar{starnum_t{1}}, .partner = carrier_id}};
+  const ShipLocation stray_free_loc{Moored{InStar{starnum_t{1}}, carrier_id}};
   g.out.str("");
   ctx.assert_dispatch_rejected(g,
                                std::format("load #{} r 10", stray_free.value));
@@ -1102,8 +1101,7 @@ void test_docking_and_validation_edge_cases() {
   // also rejected as TargetNotDocked without auto-undocking.
   const shipnum_t stray_host =
       make_stray_moored(ShipType::STYPE_CARRIER, shuttle_id);
-  const ShipLocation stray_host_loc{
-      Moored{.frame = InStar{starnum_t{1}}, .partner = shuttle_id}};
+  const ShipLocation stray_host_loc{Moored{InStar{starnum_t{1}}, shuttle_id}};
   ctx.em.mutate_ship(shuttle_id,
                      [&](Ship& s) { s.dock_into_carrier(stray_host); });
   const auto berthed_res = validate_ship_docking(

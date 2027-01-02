@@ -1300,7 +1300,7 @@ public:
       throw std::invalid_argument("dock_into_carrier requires carrier >= 1");
     }
     require_not_moored("dock_into_carrier");
-    location_ = Berthed{.carrier = carrier};
+    location_ = Berthed{carrier};
     clear_flight_orders();
   }
 
@@ -1352,8 +1352,10 @@ public:
           "moor_together requires both ships to share an orbital frame");
     }
     const OrbitalFrame frame = self_space->frame;
-    dock_with_ship(frame, other.number());
-    other.dock_with_ship(frame, number());
+    const Moored self_moored{frame, other.number()};
+    const Moored other_moored{frame, number()};
+    dock_with_ship(self_moored);
+    other.dock_with_ship(other_moored);
   }
 
   /// Symmetrically unmoors this ship and `other` back into their shared orbital
@@ -2417,8 +2419,8 @@ private:
     data_.hyper_drive.on = false;
   }
 
-  void dock_with_ship(OrbitalFrame frame, shipnum_t other_ship) noexcept {
-    location_ = Moored{.frame = frame, .partner = other_ship};
+  void dock_with_ship(Moored moored) noexcept {
+    location_ = moored;
     clear_flight_orders();
   }
 

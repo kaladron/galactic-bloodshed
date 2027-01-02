@@ -77,10 +77,36 @@ export struct NoDestination {
 
 /// \brief Navigation destination targeting a star system.
 export struct StarDestination {
-  starnum_t star{0};  ///< 1-based destination star ID (`>= 1`)
+  starnum_t star;  ///< 1-based destination star ID (`>= 1`)
+
+  StarDestination() = delete (
+      "StarDestination requires an explicit destination star ID (>= 1)");
+
+  explicit constexpr StarDestination(starnum_t star_id) : star(star_id) {
+    if (star < 1) {
+      throw std::invalid_argument(
+          std::format("StarDestination ({}) must be >= 1", star));
+    }
+  }
+
+  /// \brief Returns a validated `StarDestination` when `star_id >= 1`, or
+  /// `std::nullopt` otherwise.
+  [[nodiscard]] static constexpr std::optional<StarDestination>
+  try_from(starnum_t star_id) noexcept {
+    if (star_id < 1) {
+      return std::nullopt;
+    }
+    return StarDestination(unchecked_tag{}, star_id);
+  }
 
   [[nodiscard]] constexpr bool
   operator==(const StarDestination&) const noexcept = default;
+
+private:
+  struct unchecked_tag {};
+
+  constexpr StarDestination(unchecked_tag, starnum_t star_id) noexcept
+      : star(star_id) {}
 };
 
 /// \brief Navigation destination targeting a planet.
@@ -93,10 +119,36 @@ export struct PlanetDestination {
 
 /// \brief Navigation destination following or intercepting another ship.
 export struct ShipTarget {
-  shipnum_t ship{0};  ///< 1-based target ship ID (`>= 1`)
+  shipnum_t ship;  ///< 1-based target ship ID (`>= 1`)
+
+  ShipTarget() =
+      delete ("ShipTarget requires an explicit target ship ID (>= 1)");
+
+  explicit constexpr ShipTarget(shipnum_t ship_id) : ship(ship_id) {
+    if (ship < 1) {
+      throw std::invalid_argument(
+          std::format("ShipTarget ({}) must be >= 1", ship));
+    }
+  }
+
+  /// \brief Returns a validated `ShipTarget` when `ship_id >= 1`, or
+  /// `std::nullopt` otherwise.
+  [[nodiscard]] static constexpr std::optional<ShipTarget>
+  try_from(shipnum_t ship_id) noexcept {
+    if (ship_id < 1) {
+      return std::nullopt;
+    }
+    return ShipTarget(unchecked_tag{}, ship_id);
+  }
 
   [[nodiscard]] constexpr bool
   operator==(const ShipTarget&) const noexcept = default;
+
+private:
+  struct unchecked_tag {};
+
+  constexpr ShipTarget(unchecked_tag, shipnum_t ship_id) noexcept
+      : ship(ship_id) {}
 };
 
 /// \brief Active automated sublight navigation course (`turns >= 1` when set).
@@ -146,11 +198,39 @@ export struct Spaceborne {
 
 /// \brief Ship moored ship-to-ship with `partner` inside `frame`.
 export struct Moored {
-  OrbitalFrame frame{DeepSpace{}};
-  shipnum_t partner{0};  ///< 1-based partner ship ID (`>= 1`)
+  OrbitalFrame frame;
+  shipnum_t partner;  ///< 1-based partner ship ID (`>= 1`)
+
+  Moored() = delete (
+      "Moored requires an explicit orbital frame and partner ship ID (>= 1)");
+
+  explicit constexpr Moored(OrbitalFrame orbital_frame, shipnum_t partner_id)
+      : frame(orbital_frame), partner(partner_id) {
+    if (partner < 1) {
+      throw std::invalid_argument(
+          std::format("Moored partner ({}) must be >= 1", partner));
+    }
+  }
+
+  /// \brief Returns a validated `Moored` when `partner_id >= 1`, or
+  /// `std::nullopt` otherwise.
+  [[nodiscard]] static constexpr std::optional<Moored>
+  try_from(OrbitalFrame orbital_frame, shipnum_t partner_id) noexcept {
+    if (partner_id < 1) {
+      return std::nullopt;
+    }
+    return Moored(unchecked_tag{}, orbital_frame, partner_id);
+  }
 
   [[nodiscard]] constexpr bool
   operator==(const Moored&) const noexcept = default;
+
+private:
+  struct unchecked_tag {};
+
+  constexpr Moored(unchecked_tag, OrbitalFrame orbital_frame,
+                   shipnum_t partner_id) noexcept
+      : frame(orbital_frame), partner(partner_id) {}
 };
 
 /// \brief Ship landed on a planetary surface sector.
@@ -164,10 +244,35 @@ export struct Landed {
 
 /// \brief Ship berthed inside a carrier ship's hangar.
 export struct Berthed {
-  shipnum_t carrier{0};  ///< 1-based carrier ship ID (`>= 1`)
+  shipnum_t carrier;  ///< 1-based carrier ship ID (`>= 1`)
+
+  Berthed() = delete ("Berthed requires an explicit carrier ship ID (>= 1)");
+
+  explicit constexpr Berthed(shipnum_t carrier_id) : carrier(carrier_id) {
+    if (carrier < 1) {
+      throw std::invalid_argument(
+          std::format("Berthed carrier ({}) must be >= 1", carrier));
+    }
+  }
+
+  /// \brief Returns a validated `Berthed` when `carrier_id >= 1`, or
+  /// `std::nullopt` otherwise.
+  [[nodiscard]] static constexpr std::optional<Berthed>
+  try_from(shipnum_t carrier_id) noexcept {
+    if (carrier_id < 1) {
+      return std::nullopt;
+    }
+    return Berthed(unchecked_tag{}, carrier_id);
+  }
 
   [[nodiscard]] constexpr bool
   operator==(const Berthed&) const noexcept = default;
+
+private:
+  struct unchecked_tag {};
+
+  constexpr Berthed(unchecked_tag, shipnum_t carrier_id) noexcept
+      : carrier(carrier_id) {}
 };
 
 /// \brief Physical location and attachment state of a ship.

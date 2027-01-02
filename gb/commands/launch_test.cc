@@ -103,7 +103,7 @@ void test_launch_happy_paths() {
       ShipPersistence::to_struct(*ShipFactory::create_from_template(
           ShipType::STYPE_SHUTTLE, Recipient{pilot_player, Race::leader_id}));
   stray_raw.governor = governor_t{1};
-  stray_raw.location = Moored{.frame = planet_frame, .partner = partner_id};
+  stray_raw.location = Moored{planet_frame, partner_id};
   const shipnum_t stray_id =
       ctx.em.create_ship(ShipPersistence::from_struct(std::move(stray_raw)))
           ->number();

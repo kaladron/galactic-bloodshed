@@ -276,12 +276,10 @@ void test_moor_and_unmoor_ships() {
 
   test::expect_true(std::holds_alternative<Moored>(s1_peek->location()));
   test::expect_true(std::holds_alternative<Moored>(s2_peek->location()));
-  test::expect_true(
-      s1_peek->location() ==
-      ShipLocation{Moored{.frame = InStar{starnum_t{1}}, .partner = s2_id}});
-  test::expect_true(
-      s2_peek->location() ==
-      ShipLocation{Moored{.frame = InStar{starnum_t{1}}, .partner = s1_id}});
+  test::expect_true(s1_peek->location() ==
+                    ShipLocation{Moored{InStar{starnum_t{1}}, s2_id}});
+  test::expect_true(s2_peek->location() ==
+                    ShipLocation{Moored{InStar{starnum_t{1}}, s1_id}});
   test::expect_eq(test::require_value(s1_peek->moored_ship_id()), s2_id);
   test::expect_eq(test::require_value(s2_peek->moored_ship_id()), s1_id);
   test::expect_false(s1_peek->carrier_id().has_value());
@@ -327,7 +325,7 @@ void test_moor_and_unmoor_ships() {
   ship_struct stray_raw =
       ShipPersistence::to_struct(*ShipFactory::create_from_template(
           ShipType::STYPE_CARRIER, Recipient{player_t{1}, Race::leader_id}));
-  stray_raw.location = Moored{.frame = InStar{starnum_t{1}}, .partner = s2_id};
+  stray_raw.location = Moored{InStar{starnum_t{1}}, s2_id};
   const shipnum_t stray_id =
       em.create_ship(ShipPersistence::from_struct(std::move(stray_raw)))
           ->number();

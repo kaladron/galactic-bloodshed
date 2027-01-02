@@ -353,17 +353,21 @@ struct to<JSON, std::optional<PlanetId>> {
 };
 
 // Default-constructible wire DTOs for OrbitalFrame, FlightOrder, and
-// ShipLocation (`PlanetId` deletes its default constructor;
-// `planet_target_struct` defaults to `(0, 0)` so omitted JSON fields fail
-// validation).
+// ShipLocation (`PlanetId` and the 1-based spatial/destination ID wrappers
+// delete their default constructors; raw fields default to `0` / `(0, 0)` so
+// omitted JSON fields fail validation with `constraint_violated`).
 template <>
 struct meta<DeepSpace> {
   static constexpr auto value = object();
 };
 
+struct RawInStar {
+  starnum_t star{0};
+};
+
 template <>
-struct meta<InStar> {
-  using T = InStar;
+struct meta<RawInStar> {
+  using T = RawInStar;
   static constexpr auto value = object("star", &T::star);
 };
 
@@ -377,7 +381,7 @@ struct meta<RawOrbitingPlanet> {
   static constexpr auto value = object("planet", &T::planet);
 };
 
-using RawOrbitalFrame = std::variant<DeepSpace, InStar, RawOrbitingPlanet>;
+using RawOrbitalFrame = std::variant<DeepSpace, RawInStar, RawOrbitingPlanet>;
 
 template <>
 struct meta<RawOrbitalFrame> {
@@ -392,9 +396,14 @@ struct meta<Spaceborne> {
   static constexpr auto value = object("frame", &T::frame, "order", &T::order);
 };
 
+struct RawMoored {
+  OrbitalFrame frame{DeepSpace{}};
+  shipnum_t partner{0};
+};
+
 template <>
-struct meta<Moored> {
-  using T = Moored;
+struct meta<RawMoored> {
+  using T = RawMoored;
   static constexpr auto value =
       object("frame", &T::frame, "partner", &T::partner);
 };
@@ -411,13 +420,18 @@ struct meta<RawLanded> {
       object("planet", &T::planet, "sector", &T::sector);
 };
 
+struct RawBerthed {
+  shipnum_t carrier{0};
+};
+
 template <>
-struct meta<Berthed> {
-  using T = Berthed;
+struct meta<RawBerthed> {
+  using T = RawBerthed;
   static constexpr auto value = object("carrier", &T::carrier);
 };
 
-using RawShipLocation = std::variant<Spaceborne, Moored, RawLanded, Berthed>;
+using RawShipLocation =
+    std::variant<Spaceborne, RawMoored, RawLanded, RawBerthed>;
 
 template <>
 struct meta<RawShipLocation> {
@@ -431,9 +445,13 @@ struct meta<NoDestination> {
   static constexpr auto value = object();
 };
 
+struct RawStarDestination {
+  starnum_t star{0};
+};
+
 template <>
-struct meta<StarDestination> {
-  using T = StarDestination;
+struct meta<RawStarDestination> {
+  using T = RawStarDestination;
   static constexpr auto value = object("star", &T::star);
 };
 
@@ -447,15 +465,19 @@ struct meta<RawPlanetDestination> {
   static constexpr auto value = object("planet", &T::planet);
 };
 
+struct RawShipTarget {
+  shipnum_t ship{0};
+};
+
 template <>
-struct meta<ShipTarget> {
-  using T = ShipTarget;
+struct meta<RawShipTarget> {
+  using T = RawShipTarget;
   static constexpr auto value = object("ship", &T::ship);
 };
 
 using RawFlightOrder =
-    std::variant<NoDestination, StarDestination, RawPlanetDestination,
-                 ShipTarget, NavigateCourse>;
+    std::variant<NoDestination, RawStarDestination, RawPlanetDestination,
+                 RawShipTarget, NavigateCourse>;
 
 template <>
 struct meta<RawFlightOrder> {
@@ -469,7 +491,7 @@ to_raw_orbital_frame(const OrbitalFrame& frame) noexcept {
   return visit_nothrow(
       overloaded{
           [](const DeepSpace& d) -> RawOrbitalFrame { return d; },
-          [](const InStar& s) -> RawOrbitalFrame { return s; },
+          [](const InStar& s) -> RawOrbitalFrame { return RawInStar{s.star}; },
           [](const OrbitingPlanet& p) -> RawOrbitalFrame {
             return RawOrbitingPlanet{p.planet.to_struct()};
           },
@@ -484,8 +506,10 @@ from_raw_orbital_frame(const RawOrbitalFrame& frame) noexcept {
           [](const DeepSpace& d) -> std::optional<OrbitalFrame> {
             return OrbitalFrame{d};
           },
-          [](const InStar& s) -> std::optional<OrbitalFrame> {
-            return OrbitalFrame{s};
+          [](const RawInStar& s) -> std::optional<OrbitalFrame> {
+            const auto parsed = InStar::try_from(s.star);
+            if (!parsed) return std::nullopt;
+            return OrbitalFrame{*parsed};
           },
           [](const RawOrbitingPlanet& p) -> std::optional<OrbitalFrame> {
             const auto id = PlanetId::try_from(p.planet.star, p.planet.planet);
@@ -536,8 +560,10 @@ struct from<JSON, FlightOrder> {
             [](const NoDestination& n) -> std::optional<FlightOrder> {
               return FlightOrder{n};
             },
-            [](const StarDestination& s) -> std::optional<FlightOrder> {
-              return FlightOrder{s};
+            [](const RawStarDestination& s) -> std::optional<FlightOrder> {
+              const auto parsed = StarDestination::try_from(s.star);
+              if (!parsed) return std::nullopt;
+              return FlightOrder{*parsed};
             },
             [](const RawPlanetDestination& p) -> std::optional<FlightOrder> {
               const auto id =
@@ -545,8 +571,10 @@ struct from<JSON, FlightOrder> {
               if (!id) return std::nullopt;
               return FlightOrder{PlanetDestination{*id}};
             },
-            [](const ShipTarget& t) -> std::optional<FlightOrder> {
-              return FlightOrder{t};
+            [](const RawShipTarget& t) -> std::optional<FlightOrder> {
+              const auto parsed = ShipTarget::try_from(t.ship);
+              if (!parsed) return std::nullopt;
+              return FlightOrder{*parsed};
             },
             [](const NavigateCourse& c) -> std::optional<FlightOrder> {
               return FlightOrder{c};
@@ -569,11 +597,15 @@ struct to<JSON, FlightOrder> {
     const RawFlightOrder raw = visit_nothrow(
         overloaded{
             [](const NoDestination& n) -> RawFlightOrder { return n; },
-            [](const StarDestination& s) -> RawFlightOrder { return s; },
+            [](const StarDestination& s) -> RawFlightOrder {
+              return RawStarDestination{s.star};
+            },
             [](const PlanetDestination& p) -> RawFlightOrder {
               return RawPlanetDestination{p.planet.to_struct()};
             },
-            [](const ShipTarget& t) -> RawFlightOrder { return t; },
+            [](const ShipTarget& t) -> RawFlightOrder {
+              return RawShipTarget{t.ship};
+            },
             [](const NavigateCourse& c) -> RawFlightOrder { return c; },
         },
         order);
@@ -594,8 +626,10 @@ struct from<JSON, ShipLocation> {
             [](const Spaceborne& s) -> std::optional<ShipLocation> {
               return ShipLocation{s};
             },
-            [](const Moored& m) -> std::optional<ShipLocation> {
-              return ShipLocation{m};
+            [](const RawMoored& m) -> std::optional<ShipLocation> {
+              const auto parsed = Moored::try_from(m.frame, m.partner);
+              if (!parsed) return std::nullopt;
+              return ShipLocation{*parsed};
             },
             [](const RawLanded& l) -> std::optional<ShipLocation> {
               const auto id =
@@ -603,8 +637,10 @@ struct from<JSON, ShipLocation> {
               if (!id) return std::nullopt;
               return ShipLocation{Landed{.planet = *id, .sector = l.sector}};
             },
-            [](const Berthed& b) -> std::optional<ShipLocation> {
-              return ShipLocation{b};
+            [](const RawBerthed& b) -> std::optional<ShipLocation> {
+              const auto parsed = Berthed::try_from(b.carrier);
+              if (!parsed) return std::nullopt;
+              return ShipLocation{*parsed};
             },
         },
         raw);
@@ -624,12 +660,16 @@ struct to<JSON, ShipLocation> {
     const RawShipLocation raw = visit_nothrow(
         overloaded{
             [](const Spaceborne& s) -> RawShipLocation { return s; },
-            [](const Moored& m) -> RawShipLocation { return m; },
+            [](const Moored& m) -> RawShipLocation {
+              return RawMoored{.frame = m.frame, .partner = m.partner};
+            },
             [](const Landed& l) -> RawShipLocation {
               return RawLanded{.planet = l.planet.to_struct(),
                                .sector = l.sector};
             },
-            [](const Berthed& b) -> RawShipLocation { return b; },
+            [](const Berthed& b) -> RawShipLocation {
+              return RawBerthed{b.carrier};
+            },
         },
         location);
     serialize<JSON>::op<Opts>(raw, ctx, buf, ix);

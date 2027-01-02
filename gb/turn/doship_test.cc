@@ -2037,8 +2037,7 @@ void test_prepare_ship_for_flight() {
   ctx.em.mutate_ship(docked_id, [&](Ship& s) {
     test::expect_true(s.prepare_for_flight(true));
     test::expect_true(s.location() ==
-                      ShipLocation{Moored{.frame = InStar{starnum_t{1}},
-                                          .partner = station_id}});
+                      ShipLocation{Moored{InStar{starnum_t{1}}, station_id}});
     test::expect_true(s.destination() == ShipDestination{NoDestination{}});
   });
 }

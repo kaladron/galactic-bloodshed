@@ -14,12 +14,12 @@ namespace {
 // Test disconnecting from the server via quit command
 void test_quit_command() {
   TestContext ctx;
-  Race race = make_test_race({.player = 1, .name = "TestRace"});
+  Race race = make_test_race({.player = 2, .name = "TestRace"});
   ctx.em.create_race(race);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1});
-  ctx.setup_game_obj(g, player_t{1});
+  GameObj g(ctx.em, registry, player_t{2});
+  ctx.setup_game_obj(g, player_t{2});
 
   // Happy Path: Player requests quit in ASCII and JSON modes
   ctx.assert_dispatch_rejected(g, "quit extra");

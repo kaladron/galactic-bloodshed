@@ -13,9 +13,10 @@ import std;
 void test_fix_ship_fuel_persistence() {
   TestContext ctx;
   ctx.with_galaxy();
+  ctx.em.create_race(make_test_race({.player = 2}));
 
   const auto ship_id = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
-                           .owned_by(1, 1)
+                           .owned_by(2, 1)
                            .with_max_fuel(200.0)
                            .with_fuel(50.0)
                            .build();
@@ -41,9 +42,10 @@ void test_fix_ship_fuel_persistence() {
 void test_fix_ship_damage_persistence() {
   TestContext ctx;
   ctx.with_galaxy();
+  ctx.em.create_race(make_test_race({.player = 2}));
 
   const auto ship_id = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
-                           .owned_by(1, 1)
+                           .owned_by(2, 1)
                            .with_damage(75)
                            .build();
 
@@ -68,9 +70,10 @@ void test_fix_ship_damage_persistence() {
 void test_fix_ship_dead_persistence() {
   TestContext ctx;
   ctx.with_galaxy();
+  ctx.em.create_race(make_test_race({.player = 2}));
 
   const auto ship_id =
-      TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE).owned_by(1, 1).build();
+      TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE).owned_by(2, 1).build();
 
   ctx.em.clear_cache();
   {

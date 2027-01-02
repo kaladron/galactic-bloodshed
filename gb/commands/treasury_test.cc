@@ -12,9 +12,9 @@ import std;
 namespace {
 
 void setup_test_world(TestContext& ctx) {
-  TestWorldBuilder(ctx).add_race("Bankers", 100.0, false, player_t{1});
+  TestWorldBuilder(ctx).add_race("Bankers", 100.0, false, player_t{2});
 
-  ctx.em.mutate_race(1, [](Race& r) {
+  ctx.em.mutate_race(2, [](Race& r) {
     r.leader().set_money(50000);
     r.leader().record_tax_income(1000);
     r.leader().record_market_profit(250);
@@ -29,8 +29,8 @@ void test_treasury_dispatch() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1});
-  ctx.setup_game_obj(g, player_t{1});
+  GameObj g(ctx.em, registry, player_t{2});
+  ctx.setup_game_obj(g, player_t{2});
 
   // Test treasury output at universe level and reject extra args
   g.set_scope_univ();
@@ -52,7 +52,7 @@ void test_treasury_dispatch() {
 
   // Verify 64-bit saturating totals do not overflow near INT64_MAX
   constexpr money_t max_money = std::numeric_limits<money_t>::max();
-  ctx.em.mutate_race(1, [](Race& r) {
+  ctx.em.mutate_race(2, [](Race& r) {
     r.leader().reset_turn_ledgers();
     r.leader().record_tax_income(max_money - 5);
     r.leader().record_market_profit(100);

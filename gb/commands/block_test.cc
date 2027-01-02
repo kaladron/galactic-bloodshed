@@ -18,14 +18,14 @@ void test_block_dispatch() {
   JsonStore store(ctx.db);
 
   // Create test races
-  Race race1 = make_test_race({.player = 1, .name = "TestRace1"});
-  race1.set_translation(player_t{2}, 50);
-  race1.set_translation(player_t{3}, 75);
+  Race race1 = make_test_race({.player = 2, .name = "TestRace1"});
+  race1.set_translation(player_t{3}, 50);
+  race1.set_translation(player_t{4}, 75);
 
-  Race race2 = make_test_race({.player = 2, .name = "TestRace2"});
+  Race race2 = make_test_race({.player = 3, .name = "TestRace2"});
 
   Race race3 =
-      make_test_race({.player = 3, .name = "TestRace3", .dissolved = true});
+      make_test_race({.player = 4, .name = "TestRace3", .dissolved = true});
 
   RaceRepository races(store);
   races.save(race1);
@@ -33,37 +33,37 @@ void test_block_dispatch() {
   races.save(race3);
 
   PowerRepository powers(store);
-  powers.save(make_test_power(player_t{1}, {.troops = 100,
+  powers.save(make_test_power(player_t{2}, {.troops = 100,
                                             .popn = 1000,
                                             .ships_owned = 5,
                                             .planets_owned = 2,
                                             .money = 500}));
-  powers.save(Power{player_t{2}});
   powers.save(Power{player_t{3}});
+  powers.save(Power{player_t{4}});
 
-  Block block1{player_t{1}, "ZeroVPBlock"};
+  Block block1{player_t{2}, "ZeroVPBlock"};
   block1.set_motto("We have no VPs yet");
-  block1.add_member(player_t{1});
   block1.add_member(player_t{2});
   block1.add_member(player_t{3});
+  block1.add_member(player_t{4});
   block1.accumulate_member_power(make_test_power(
-      player_t{1}, {.popn = 10000, .ships_owned = 5, .money = 1000}));
+      player_t{2}, {.popn = 10000, .ships_owned = 5, .money = 1000}));
 
-  // Block 2: Has VPs and members, plus player 1 invited-only
-  Block block2{player_t{2}, "HasVPsBlock"};
+  // Block 3: Has VPs and members, plus player 2 invited-only
+  Block block2{player_t{3}, "HasVPsBlock"};
   block2.set_motto("We are winning");
-  block2.invite(player_t{1});
-  block2.add_member(player_t{2});
+  block2.invite(player_t{2});
+  block2.add_member(player_t{3});
   block2.set_systems_owned(5);
   block2.accumulate_member_power(make_test_power(
-      player_t{2}, {.popn = 50000, .ships_owned = 20, .money = 5000}));
+      player_t{3}, {.popn = 50000, .ships_owned = 20, .money = 5000}));
 
-  // Block 3: Has VPs but NO members, plus player 1 pledged-only
-  Block block3{player_t{3}, "EmptyBlock"};
+  // Block 4: Has VPs but NO members, plus player 2 pledged-only
+  Block block3{player_t{4}, "EmptyBlock"};
   block3.set_motto("Nobody home");
-  block3.pledge(player_t{1});
+  block3.pledge(player_t{2});
   block3.set_systems_owned(1);
-  block3.accumulate_member_power(make_test_power(player_t{1}, {.money = 500}));
+  block3.accumulate_member_power(make_test_power(player_t{2}, {.money = 500}));
 
   BlockRepository blocks(store);
   blocks.save(block1);
@@ -74,8 +74,8 @@ void test_block_dispatch() {
       [](ServerState& state) { state.last_update_time = std::time(nullptr); });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, 1, 1);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, 2, 1);
   g.set_scope_univ();
 
   // 1. List all alliance blocks
@@ -88,22 +88,22 @@ void test_block_dispatch() {
 
   // 2. Query player block membership (member, invited-only, pledged-only)
   g.out.str("");
-  ctx.assert_dispatch_success(g, "block player 1");
+  ctx.assert_dispatch_success(g, "block player 2");
   test::expect_contains(g.out.str(), "TestRace1");
-  test::expect_contains(g.out.str(), "has been invited to join  2");
-  test::expect_contains(g.out.str(), "has pledged  3");
+  test::expect_contains(g.out.str(), "has been invited to join  3");
+  test::expect_contains(g.out.str(), "has pledged  4");
   std::println(std::cout, "    ✓ Player block membership query succeeded");
 
   // 3. Query specific block power report and modal/arity rejections
   g.out.str("");
-  ctx.assert_dispatch_success(g, "block 1");
+  ctx.assert_dispatch_success(g, "block 2");
   test::expect_contains(g.out.str(), "ZeroVPBlock");
   test::expect_contains(g.out.str(), "TestRace1");
   test::expect_false(g.out.str().contains("TestRace3"));
   std::println(std::cout, "    ✓ Specific block report query succeeded");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, "block 1 extra");
+  ctx.assert_dispatch_rejected(g, "block 2 extra");
   test::expect_contains(g.out.str(), "Too many arguments.");
   test::expect_contains(g.out.str(),
                         "Syntax: block [<player>|player <player>]");
@@ -115,7 +115,7 @@ void test_block_dispatch() {
                         "Syntax: block [<player>|player <player>]");
 
   g.out.str("");
-  ctx.assert_dispatch_rejected(g, "block player 1 extra");
+  ctx.assert_dispatch_rejected(g, "block player 2 extra");
   test::expect_contains(g.out.str(),
                         "Syntax: block [<player>|player <player>]");
 
@@ -128,11 +128,11 @@ void test_block_dispatch() {
   test::expect_contains(g.out.str(), R"("type":"block")");
   test::expect_contains(g.out.str(), R"("name":"ZeroVPBlock")");
   g.out.str("");
-  ctx.assert_dispatch_success(g, "block player 1");
+  ctx.assert_dispatch_success(g, "block player 2");
   test::expect_contains(g.out.str(), R"("type":"race")");
   test::expect_contains(g.out.str(), R"("name":"TestRace1")");
   g.out.str("");
-  ctx.assert_dispatch_success(g, "block 1");
+  ctx.assert_dispatch_success(g, "block 2");
   test::expect_contains(g.out.str(), R"("type":"block")");
   test::expect_contains(g.out.str(), R"("name":"ZeroVPBlock")");
   test::expect_contains(g.out.str(), R"("type":"race")");
@@ -141,9 +141,9 @@ void test_block_dispatch() {
   // 5. Intentional missing-Block row defensive path
   {
     const auto suppress = ctx.suppress_auto_invariants();
-    races.save(make_test_race({.player = 4, .name = "NoBlockRace"}));
-    powers.save(Power{player_t{4}});
-    ctx.assert_dispatch_rejected(g, "block 4");
+    races.save(make_test_race({.player = 5, .name = "NoBlockRace"}));
+    powers.save(Power{player_t{5}});
+    ctx.assert_dispatch_rejected(g, "block 5");
   }
 }
 

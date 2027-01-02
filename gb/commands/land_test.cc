@@ -526,7 +526,7 @@ void test_land_planet_preconditions_and_crashes() {
   ctx.setup_game_obj(god_g, 1, 1);
   god_g.set_scope_planet(PlanetId{1, 1});
   const auto crash_fuel_id = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
-                                 .owned_by(1, 1)
+                                 .owned_by(pilot_player, 1)
                                  .in_planet_orbit(1, 1)
                                  .with_fuel(0.0)
                                  .build();

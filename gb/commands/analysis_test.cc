@@ -15,7 +15,7 @@ int main() {
 
   // Create test race with tech high enough to see crystals
   Race race = make_test_race({
-      .player = 1,
+      .player = 2,
       .name = "TestRace",
       .tech = 100.0,  // High tech to see crystals
   });
@@ -24,22 +24,22 @@ int main() {
   ctx.em.create_race(race);
 
   // Create a second race for testing multi-player sectors
-  Race race2 = make_test_race({.player = 2, .name = "EnemyRace"});
+  Race race2 = make_test_race({.player = 3, .name = "EnemyRace"});
   ctx.em.create_race(race2);
 
   // Create test star
   Star star{1, "TestStar", {100.0, 200.0}};
   star.set_planet_name(1, "TestPlanet");
-  star.mark_explored_by(1);
   star.mark_explored_by(2);
+  star.mark_explored_by(3);
 
   ctx.em.create_star(star);
 
   // Create a test planet with a 5x5 grid
   Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{5, 5}};
   planet.set_explored(true);
-  planet.mark_explored_by(player_t{1});  // Player 1 has explored
   planet.mark_explored_by(player_t{2});  // Player 2 has explored
+  planet.mark_explored_by(player_t{3});  // Player 3 has explored
 
   // Create sector map with varied data for testing table output
   SectorMap smap(planet);
@@ -52,8 +52,8 @@ int main() {
   }
 
   // Set up sectors with different owners, types, and values
-  // Player 1 owns some sectors
-  smap.get(Coordinates{0, 0}).set_owner(1);
+  // Player 2 owns some sectors
+  smap.get(Coordinates{0, 0}).set_owner(2);
   smap.get(Coordinates{0, 0}).set_efficiency_bounded(80);
   smap.get(Coordinates{0, 0}).set_mobilization(50);
   smap.get(Coordinates{0, 0}).set_resource(100);
@@ -62,7 +62,7 @@ int main() {
   smap.get(Coordinates{0, 0}).set_condition(SectorType::SEC_LAND);
   smap.get(Coordinates{0, 0}).set_crystals(true);
 
-  smap.get(Coordinates{1, 0}).set_owner(1);
+  smap.get(Coordinates{1, 0}).set_owner(2);
   smap.get(Coordinates{1, 0}).set_efficiency_bounded(90);
   smap.get(Coordinates{1, 0}).set_mobilization(60);
   smap.get(Coordinates{1, 0}).set_resource(150);
@@ -70,7 +70,7 @@ int main() {
   smap.get(Coordinates{1, 0}).set_troops(20);
   smap.get(Coordinates{1, 0}).set_condition(SectorType::SEC_MOUNT);
 
-  smap.get(Coordinates{2, 0}).set_owner(1);
+  smap.get(Coordinates{2, 0}).set_owner(2);
   smap.get(Coordinates{2, 0}).set_efficiency_bounded(70);
   smap.get(Coordinates{2, 0}).set_mobilization(40);
   smap.get(Coordinates{2, 0}).set_resource(80);
@@ -78,8 +78,8 @@ int main() {
   smap.get(Coordinates{2, 0}).set_troops(5);
   smap.get(Coordinates{2, 0}).set_condition(SectorType::SEC_FOREST);
 
-  // Player 2 owns some sectors
-  smap.get(Coordinates{0, 1}).set_owner(2);
+  // Player 3 owns some sectors
+  smap.get(Coordinates{0, 1}).set_owner(3);
   smap.get(Coordinates{0, 1}).set_efficiency_bounded(60);
   smap.get(Coordinates{0, 1}).set_mobilization(30);
   smap.get(Coordinates{0, 1}).set_resource(50);
@@ -87,7 +87,7 @@ int main() {
   smap.get(Coordinates{0, 1}).set_troops(8);
   smap.get(Coordinates{0, 1}).set_condition(SectorType::SEC_SEA);
 
-  smap.get(Coordinates{1, 1}).set_owner(2);
+  smap.get(Coordinates{1, 1}).set_owner(3);
   smap.get(Coordinates{1, 1}).set_efficiency_bounded(50);
   smap.get(Coordinates{1, 1}).set_mobilization(25);
   smap.get(Coordinates{1, 1}).set_resource(40);
@@ -121,8 +121,8 @@ int main() {
 
   // Create GameObj for command execution
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1});
-  ctx.setup_game_obj(g, player_t{1});
+  GameObj g(ctx.em, registry, player_t{2});
+  ctx.setup_game_obj(g, player_t{2});
   g.set_scope_planet(PlanetId{1, 1});
 
   std::println(std::cout,
@@ -397,15 +397,15 @@ int main() {
   std::println(std::cout, "\n========================================\n");
   std::println(std::cout, "Analysis with player filter");
   {
-    ctx.assert_dispatch_success(g, "analysis 1");  // Filter to player 1
+    ctx.assert_dispatch_success(g, "analysis 2");  // Filter to player 2
 
     std::string output = g.out.str();
     std::println(std::cout, "\n--- Output ---");
     std::println(std::cout, "{}", output);
 
     test::expect_contains(
-        output, "sectors owned by 1",
-        "Player filter should show 'sectors owned by 1' in output");
+        output, "sectors owned by 2",
+        "Player filter should show 'sectors owned by 2' in output");
 
     g.out.str("");
   }
@@ -414,7 +414,7 @@ int main() {
   std::println(std::cout, "Combined sector type and player filter");
   {
     ctx.assert_dispatch_success(
-        g, "analysis * 1");  // Land sectors owned by player 1
+        g, "analysis * 2");  // Land sectors owned by player 2
 
     std::string output = g.out.str();
     std::println(std::cout, "\n--- Output ---");
@@ -423,7 +423,7 @@ int main() {
     test::expect_contains(output, "Land", "Should filter by land sectors");
     // Note: When both sector type and player are specified, the current
     // implementation shows the sector type but not the player in the header.
-    // The filtering still happens correctly (only land sectors from player 1
+    // The filtering still happens correctly (only land sectors from player 2
     // are shown in the top 5 lists).
 
     g.out.str("");
@@ -443,7 +443,7 @@ int main() {
     ctx.assert_dispatch_success(g, "analysis");
 
     std::string output = g.out.str();
-    // Should see stats for all players (1, 2, and 0 for unoccupied)
+    // Should see stats for all players (2, 3, and 0 for unoccupied)
     test::expect_contains(output, " sectors.\n",
                           "Default should show generic description");
     // Check that the table includes multiple players
@@ -470,22 +470,22 @@ int main() {
   {
     std::println(std::cout,
                  "Test: Specific player filter matches only that player");
-    ctx.assert_dispatch_success(g, "analysis 1");
+    ctx.assert_dispatch_success(g, "analysis 2");
 
     std::string output = g.out.str();
-    test::expect_contains(output, "owned by 1",
-                          "Should show player 1 in description");
+    test::expect_contains(output, "owned by 2",
+                          "Should show player 2 in description");
 
     g.out.str("");
 
-    // Try player 2: foreign sector mobilization (30, 25) is hidden from mortal
-    // viewer 1 and visible to Deity
-    constexpr std::string_view cmd2 = "analysis 2";
+    // Try player 3: foreign sector mobilization (30, 25) is hidden from mortal
+    // viewer 2 and visible to Deity
+    constexpr std::string_view cmd2 = "analysis 3";
     ctx.assert_dispatch_success(g, cmd2);
 
     output = g.out.str();
-    test::expect_contains(output, "owned by 2",
-                          "Should show player 2 in description");
+    test::expect_contains(output, "owned by 3",
+                          "Should show player 3 in description");
     test::expect_false(output.contains("30.("));
     g.set_god(true);
     g.out.str("");
@@ -500,11 +500,11 @@ int main() {
 
   // Test low-tech crystal masking, scope resolution, error paths, and JSON mode
   {
-    GameObj g_p2(ctx.em, registry, player_t{2}, governor_t{1});
-    ctx.setup_game_obj(g_p2, player_t{2}, governor_t{1});
-    g_p2.set_scope_planet(PlanetId{1, 1});
-    ctx.assert_dispatch_success(g_p2, "analysis /TestStar");
-    test::expect_contains(g_p2.out.str(), "Analysis of /TestStar/TestPlanet:");
+    GameObj g_p3(ctx.em, registry, player_t{3}, governor_t{1});
+    ctx.setup_game_obj(g_p3, player_t{3}, governor_t{1});
+    g_p3.set_scope_planet(PlanetId{1, 1});
+    ctx.assert_dispatch_success(g_p3, "analysis /TestStar");
+    test::expect_contains(g_p3.out.str(), "Analysis of /TestStar/TestPlanet:");
 
     ctx.assert_dispatch_rejected(g, "analysis 99");
     test::expect_contains(g.out.str(), "No such player #");
@@ -521,13 +521,13 @@ int main() {
     test::expect_contains(g.out.str(), "Unrecognized argument: q");
 
     // All four optional filters accepted together; 5th optional arg rejected
-    ctx.assert_dispatch_success(g, "analysis - * 1 /TestStar");
-    test::expect_contains(g.out.str(), "Lowest 5 Land sectors owned by 1.");
-    ctx.assert_dispatch_rejected(g, "analysis - * 1 /TestStar extra");
+    ctx.assert_dispatch_success(g, "analysis - * 2 /TestStar");
+    test::expect_contains(g.out.str(), "Lowest 5 Land sectors owned by 2.");
+    ctx.assert_dispatch_rejected(g, "analysis - * 2 /TestStar extra");
     test::expect_contains(g.out.str(), "Syntax: analysis ");
 
     const auto ship_scope_id = TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)
-                                   .owned_by(1, 1)
+                                   .owned_by(2, 1)
                                    .in_planet_orbit(1, 1)
                                    .build();
     g.set_scope_ship(ship_scope_id);

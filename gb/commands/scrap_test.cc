@@ -682,7 +682,7 @@ void test_scrap_query_and_scope_reconciliation() {
   GameObj god_g(ctx.em, registry, player_t{1}, governor_t{1});
   ctx.setup_game_obj(god_g, 1, 1);
   const auto god_gone = TestShipBuilder(ctx.em, ShipType::STYPE_POD)
-                            .owned_by(1, 1)
+                            .owned_by(scrap_player, 1)
                             .in_planet_orbit(1, 1)
                             .build();
   god_g.set_scope_ship(god_gone);

@@ -100,10 +100,8 @@ void test_send_to_governor_self_deity_and_json() {
   test::expect_false(ctx.em.peek_race(p1)->translations().contains(p1));
 
   // Sending to a deity race costs 0 AP
-  ctx.em.mutate_race(p2, [](Race& r) { r.set_role(RaceRole::God); });
   g.out.str("");
-  ctx.assert_dispatch_success(g, "send 3 Petition", 0);
-  ctx.em.mutate_race(p2, [](Race& r) { r.set_role(RaceRole::Mortal); });
+  ctx.assert_dispatch_success(g, "send 1 Petition", 0);
 
   // Sending as deity costs 0 AP and renders JSON in UiMode::JSON
   g.set_god(true);
@@ -259,14 +257,12 @@ void test_send_universe_scope_deity_messaging() {
   // 2. Mortal sending to Deity (alien.is_deity_race() == true, ap_cost == 0):
   // succeeds
   // from LEVEL_UNIV
-  ctx.em.mutate_race(p2, [](Race& r) { r.set_role(RaceRole::God); });
   g.out.str("");
-  ctx.assert_dispatch_success(g, "send 3 Prayer to Deity", 0);
+  ctx.assert_dispatch_success(g, "send 1 Prayer to Deity", 0);
   test::expect_contains(g.out.str(), "Message sent.");
 
   // 3. Deity sending from LEVEL_UNIV with snum == 0: succeeds with 0 AP
   g.set_god(true);
-  ctx.em.mutate_race(p2, [](Race& r) { r.set_role(RaceRole::Mortal); });
 
   // Deity to mortal
   g.out.str("");

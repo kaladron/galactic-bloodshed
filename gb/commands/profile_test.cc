@@ -57,35 +57,30 @@ void test_profile_dispatch() {
   test::expect_contains(out, "Normal Race");
   std::println(std::cout, "    ✓ Baseline self profile verified");
 
-  // 2. Profile for self without capital, with metamorphosis, deity, and
-  // discoveries (interim role swap on p1 until Step 3.19)
-  {
-    const auto suppress = ctx.suppress_auto_invariants();
-    ctx.em.mutate_race(p1, [](Race& r) {
-      r.set_role(RaceRole::God);
-      r.clear_gov_ship();
-      r.set_morale(100);
-      r.set_metamorph(true);
-      r.set_discoveries({
-          .hyperdrive = true,
-          .laser = true,
-          .cew = true,
-          .vn = true,
-          .tractor_beam = true,
-          .transporter = true,
-          .avpm = true,
-          .cloak = true,
-          .wormhole = true,
-          .crystal = true,
-      });
+  // 2. Profile for disembodied deity (no capital) with metamorphosis, morale,
+  // and discoveries
+  ctx.em.mutate_race(player_t{1}, [](Race& r) {
+    r.set_morale(100);
+    r.set_metamorph(true);
+    r.set_discoveries({
+        .hyperdrive = true,
+        .laser = true,
+        .cew = true,
+        .vn = true,
+        .tractor_beam = true,
+        .transporter = true,
+        .avpm = true,
+        .cloak = true,
+        .wormhole = true,
+        .crystal = true,
     });
-    g.set_god(true);
-
-    ctx.assert_dispatch_success(g, "profile");
-    out = g.out.str();
-    ctx.em.mutate_race(p1, [](Race& r) { r.set_role(RaceRole::Mortal); });
-    g.set_god(false);
-  }
+  });
+  ctx.setup_game_obj(g, player_t{1}, 1);
+  g.set_scope_univ();
+  ctx.assert_dispatch_success(g, "profile");
+  out = g.out.str();
+  ctx.setup_game_obj(g, p1, 1);
+  g.set_scope_planet(PlanetId{1, 1});
   test::expect_contains(out, "*** Diety Status ***");
   test::expect_contains(out, "NO DESIGNATED CAPITAL!!");
   test::expect_contains(out, "Morale: 100");

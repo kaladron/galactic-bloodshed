@@ -63,38 +63,38 @@ int main() {
   TestContext ctx;
 
   // Create test races
-  Race race1 = make_test_race({.player = 1, .name = "Giver"});
+  Race race1 = make_test_race({.player = 2, .name = "Giver"});
 
-  Race race2 = make_test_race({.player = 2, .name = "Receiver"});
+  Race race2 = make_test_race({.player = 3, .name = "Receiver"});
 
   ctx.em.create_race(race1);
   ctx.em.create_race(race2);
 
   // Create test star with APs
   Star star{1, "TransferHub", {100.0, 200.0}};
-  star.set_AP(player_t{1}, 50);  // Give player 1 enough APs
+  star.set_AP(player_t{2}, 50);  // Give player 2 enough APs
   star.set_planet_name(1, "TransferPlanet");
 
   ctx.em.create_star(star);
 
-  // Create test planet with resources for player 1
+  // Create test planet with resources for player 2
   Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{10, 10}};
-  planet.mark_explored_by(1);
-  planet.admin_override_colony_demographics(1, {.numsectsowned = 5});
-  planet.ensure_colony(1).deposit_stockpile(
-      {.resources = 1000, .destruct = 200, .fuel = 500, .crystals = 50});
   planet.mark_explored_by(2);
-  planet.admin_override_colony_demographics(2, {.numsectsowned = 3});
+  planet.admin_override_colony_demographics(2, {.numsectsowned = 5});
   planet.ensure_colony(2).deposit_stockpile(
+      {.resources = 1000, .destruct = 200, .fuel = 500, .crystals = 50});
+  planet.mark_explored_by(3);
+  planet.admin_override_colony_demographics(3, {.numsectsowned = 3});
+  planet.ensure_colony(3).deposit_stockpile(
       {.resources = 100, .destruct = 20, .fuel = 50, .crystals = 5});
 
   SectorMap smap(planet);
   ctx.em.create_planet(std::move(planet), std::move(smap));
 
-  // Create GameObj for player 1
+  // Create GameObj for player 2
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1});
-  ctx.setup_game_obj(g, player_t{1});
+  GameObj g(ctx.em, registry, player_t{2});
+  ctx.setup_game_obj(g, player_t{2});
 
   // 1. Scope rejection at UNIV level
   g.set_scope_univ();
@@ -111,8 +111,8 @@ int main() {
   std::println(std::cout, "    ✓ Scope rejection at star level verified");
 
   // 3. Guest rejection
-  ctx.em.mutate_race(1, [](Race& r) { r.set_role(RaceRole::Guest); });
-  ctx.setup_game_obj(g, player_t{1});
+  ctx.em.mutate_race(2, [](Race& r) { r.set_role(RaceRole::Guest); });
+  ctx.setup_game_obj(g, player_t{2});
   g.set_scope_planet(PlanetId{1, 1});
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "transfer Receiver r 100");
@@ -120,25 +120,25 @@ int main() {
   std::println(std::cout, "    ✓ Guest rejection verified");
 
   // Restore non-guest race
-  ctx.em.mutate_race(1, [](Race& r) { r.set_role(RaceRole::Mortal); });
-  ctx.setup_game_obj(g, player_t{1});
+  ctx.em.mutate_race(2, [](Race& r) { r.set_role(RaceRole::Mortal); });
+  ctx.setup_game_obj(g, player_t{2});
   g.set_scope_planet(PlanetId{1, 1});
 
   std::println(std::cout, "Transfer resources");
   {
     const auto* p_before = ctx.em.peek_planet(1, 1);
     resource_t p1_resource_before =
-        p_before->colony(1).commodity(CommodType::RESOURCE);
-    resource_t p2_resource_before =
         p_before->colony(2).commodity(CommodType::RESOURCE);
+    resource_t p2_resource_before =
+        p_before->colony(3).commodity(CommodType::RESOURCE);
 
     ctx.assert_dispatch_success(g, "transfer Receiver r 100", 1);
 
     ctx.em.clear_cache();
     const auto* p_after = ctx.em.peek_planet(1, 1);
-    test::expect_eq(p_after->colony(1).commodity(CommodType::RESOURCE),
-                    p1_resource_before - 100);
     test::expect_eq(p_after->colony(2).commodity(CommodType::RESOURCE),
+                    p1_resource_before - 100);
+    test::expect_eq(p_after->colony(3).commodity(CommodType::RESOURCE),
                     p2_resource_before + 100);
     std::println(std::cout, "✓ Resources transferred");
   }
@@ -146,16 +146,16 @@ int main() {
   std::println(std::cout, "Transfer fuel");
   {
     const auto* p_before = ctx.em.peek_planet(1, 1);
-    resource_t p1_fuel_before = p_before->colony(1).commodity(CommodType::FUEL);
-    resource_t p2_fuel_before = p_before->colony(2).commodity(CommodType::FUEL);
+    resource_t p1_fuel_before = p_before->colony(2).commodity(CommodType::FUEL);
+    resource_t p2_fuel_before = p_before->colony(3).commodity(CommodType::FUEL);
 
     ctx.assert_dispatch_success(g, "transfer Receiver f 75", 1);
 
     ctx.em.clear_cache();
     const auto* p_after = ctx.em.peek_planet(1, 1);
-    test::expect_eq(p_after->colony(1).commodity(CommodType::FUEL),
-                    p1_fuel_before - 75);
     test::expect_eq(p_after->colony(2).commodity(CommodType::FUEL),
+                    p1_fuel_before - 75);
+    test::expect_eq(p_after->colony(3).commodity(CommodType::FUEL),
                     p2_fuel_before + 75);
     std::println(std::cout, "✓ Fuel transferred");
   }
@@ -164,17 +164,17 @@ int main() {
   {
     const auto* p_before = ctx.em.peek_planet(1, 1);
     resource_t p1_destruct_before =
-        p_before->colony(1).commodity(CommodType::DESTRUCT);
-    resource_t p2_destruct_before =
         p_before->colony(2).commodity(CommodType::DESTRUCT);
+    resource_t p2_destruct_before =
+        p_before->colony(3).commodity(CommodType::DESTRUCT);
 
     ctx.assert_dispatch_success(g, "transfer Receiver d 50", 1);
 
     ctx.em.clear_cache();
     const auto* p_after = ctx.em.peek_planet(1, 1);
-    test::expect_eq(p_after->colony(1).commodity(CommodType::DESTRUCT),
-                    p1_destruct_before - 50);
     test::expect_eq(p_after->colony(2).commodity(CommodType::DESTRUCT),
+                    p1_destruct_before - 50);
+    test::expect_eq(p_after->colony(3).commodity(CommodType::DESTRUCT),
                     p2_destruct_before + 50);
     std::println(std::cout, "✓ Destruct transferred");
   }
@@ -183,9 +183,9 @@ int main() {
   {
     const auto* p_before = ctx.em.peek_planet(1, 1);
     resource_t p1_crystals_before =
-        p_before->colony(1).commodity(CommodType::CRYSTAL);
-    resource_t p2_crystals_before =
         p_before->colony(2).commodity(CommodType::CRYSTAL);
+    resource_t p2_crystals_before =
+        p_before->colony(3).commodity(CommodType::CRYSTAL);
 
     ctx.assert_dispatch_success(g, "transfer Receiver x 10", 1);
     g.set_ui_mode(UiMode::JSON);
@@ -193,7 +193,7 @@ int main() {
     ctx.assert_dispatch_success(g, "transfer Receiver x 5", 1);
     test::expect_contains(g.out.str(), R"("type":"message")");
     test::expect_contains(
-        g.out.str(), R"(5 crystal(s) transferred from player 1 to player #2)");
+        g.out.str(), R"(5 crystal(s) transferred from player 2 to player #3)");
     test::expect_contains(g.out.str(), R"("type":"planet")");
     test::expect_contains(g.out.str(), R"("crystals":35)");
     test::expect_false(g.out.str().contains(R"("crystals":20)"));
@@ -201,9 +201,9 @@ int main() {
 
     ctx.em.clear_cache();
     const auto* p_after = ctx.em.peek_planet(1, 1);
-    test::expect_eq(p_after->colony(1).commodity(CommodType::CRYSTAL),
-                    p1_crystals_before - 15);
     test::expect_eq(p_after->colony(2).commodity(CommodType::CRYSTAL),
+                    p1_crystals_before - 15);
+    test::expect_eq(p_after->colony(3).commodity(CommodType::CRYSTAL),
                     p2_crystals_before + 15);
     std::println(std::cout, "✓ Crystals transferred");
   }
@@ -213,9 +213,9 @@ int main() {
   {
     const auto* p_before = ctx.em.peek_planet(1, 1);
     resource_t p1_resource_before =
-        p_before->colony(1).commodity(CommodType::RESOURCE);
-    resource_t p2_resource_before =
         p_before->colony(2).commodity(CommodType::RESOURCE);
+    resource_t p2_resource_before =
+        p_before->colony(3).commodity(CommodType::RESOURCE);
 
     ctx.assert_dispatch_rejected(g, "transfer Receiver r 10000");
     ctx.assert_dispatch_rejected(g, "transfer Receiver f 10000");
@@ -240,35 +240,35 @@ int main() {
                           "Syntax: transfer <player> <commodity> <amount>");
 
     // Subordinate governor without star control and enslaved planet rejected
-    ctx.em.mutate_race(1, [](Race& r) { r.appoint_governor(2); });
-    ctx.setup_game_obj(g, 1, 2);
+    ctx.em.mutate_race(2, [](Race& r) { r.appoint_governor(2); });
+    ctx.setup_game_obj(g, 2, 2);
     g.set_scope_planet(PlanetId{1, 1});
     ctx.assert_dispatch_rejected(g, "transfer Receiver r 10");
     test::expect_contains(g.out.str(), "not authorized");
-    ctx.setup_game_obj(g, 1, 1);
+    ctx.setup_game_obj(g, 2, 1);
     g.set_scope_planet(PlanetId{1, 1});
-    ctx.em.mutate_planet(1, 1, [](Planet& p) { p.enslave_to(player_t{2}); });
+    ctx.em.mutate_planet(1, 1, [](Planet& p) { p.enslave_to(player_t{3}); });
     ctx.assert_dispatch_rejected(g, "transfer Receiver r 10");
-    test::expect_contains(g.out.str(), "enslaved to player 2");
+    test::expect_contains(g.out.str(), "enslaved to player 3");
     ctx.em.mutate_planet(1, 1, [](Planet& p) { p.free_slaves(); });
 
     // Uncolonized sender fails cleanly without inserting a Colony entry
-    Race race3 = make_test_race({.player = 3, .name = "Nomad"});
+    Race race3 = make_test_race({.player = 4, .name = "Nomad"});
     ctx.em.create_race(race3);
-    ctx.em.mutate_star(1, [](Star& s) { s.set_AP(3, 10); });
-    ctx.setup_game_obj(g, 3, 1);
+    ctx.em.mutate_star(1, [](Star& s) { s.set_AP(4, 10); });
+    ctx.setup_game_obj(g, 4, 1);
     g.set_scope_planet(PlanetId{1, 1});
     ctx.assert_dispatch_rejected(g, "transfer Receiver r 10");
-    test::expect_false(ctx.em.peek_planet(1, 1)->has_colony(3));
-    ctx.setup_game_obj(g, 1, 1);
+    test::expect_false(ctx.em.peek_planet(1, 1)->has_colony(4));
+    ctx.setup_game_obj(g, 2, 1);
     g.set_scope_planet(PlanetId{1, 1});
 
     // Should not have changed (command fails with error message)
     ctx.em.clear_cache();
     const auto* p_after = ctx.em.peek_planet(1, 1);
-    test::expect_eq(p_after->colony(1).commodity(CommodType::RESOURCE),
-                    p1_resource_before);
     test::expect_eq(p_after->colony(2).commodity(CommodType::RESOURCE),
+                    p1_resource_before);
+    test::expect_eq(p_after->colony(3).commodity(CommodType::RESOURCE),
                     p2_resource_before);
     std::println(std::cout, "✓ Transfer prevented when insufficient resources");
   }

@@ -12,7 +12,7 @@ import std;
 namespace {
 
 void setup_test_world(TestContext& ctx) {
-  Race race = make_test_race({.player = 1, .name = "Zoomers"});
+  Race race = make_test_race({.player = 2, .name = "Zoomers"});
   ctx.em.create_race(race);
 }
 
@@ -21,8 +21,8 @@ void test_zoom_happy_path() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, 1, 1);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, 2, 1);
   g.set_scope_star(1);
 
   // 1. Query current zoom
@@ -63,8 +63,8 @@ void test_zoom_domain_errors() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, 1, 1);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, 2, 1);
   g.set_scope_star(1);
   g.zoom[0] = 2.5;
 

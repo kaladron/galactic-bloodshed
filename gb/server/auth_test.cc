@@ -95,11 +95,12 @@ void test_check_connect_failure() {
   test::expect_contains(session2->pending_output(), "Connection refused.");
 
   // 3. Dissolved empire credentials rejected at login
-  ctx.em.mutate_race(1, [](Race& r) {
-    r.set_password("deadpass");
-    r.leader().password = "deadgov";
-    r.set_dissolved(true);
-  });
+  Race dead = make_test_race({.player = 2,
+                              .name = "Fallen",
+                              .gov_password = "deadgov",
+                              .dissolved = true});
+  dead.set_password("deadpass");
+  ctx.em.create_race(dead);
   asio::ip::tcp::socket socket3(io);
   auto session3 = Session::create(std::move(socket3), ctx.em, registry);
   check_connect(*session3, "deadpass deadgov");

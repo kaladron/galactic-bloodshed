@@ -28,7 +28,7 @@ void test_server_initialization_and_registry_primitives() {
   Server server(io, 0, ctx.em);
 
   test::expect_eq(server.session_count(), 0u);
-  test::expect_false(server.is_connected(1, 1));
+  test::expect_false(server.is_connected(2, 1));
   test::expect_true(server.get_connected_sessions().empty());
   test::expect_false(server.update_in_progress());
   test::expect_true(&server.entity_manager() == &ctx.em);
@@ -45,8 +45,8 @@ void test_server_initialization_and_registry_primitives() {
   test::expect_false(server.has_pending_turn());
 
   // Notification methods should safely handle empty session list
-  server.notify_race(1, "Broadcast message\n");
-  test::expect_false(server.notify_player(1, 1, "Personal message\n"));
+  server.notify_race(2, "Broadcast message\n");
+  test::expect_false(server.notify_player(2, 1, "Personal message\n"));
   server.flush_all();
 
   server.shutdown();
@@ -843,8 +843,9 @@ void test_server_fail_fast_boundaries() {
     server.process_commands();
     io.poll();
     (void)drain_socket(mortal_leader);
+    ctx.em.create_race(make_test_race({.player = 3, .name = "RivalRace"}));
     ctx.em.mutate_ship(m_ship, [](Ship& s) {
-      s.set_commander(Recipient{player_t{1}, Race::leader_id});
+      s.set_commander(Recipient{player_t{3}, Race::leader_id});
     });
     const std::string seg_cmd = "@@segment\n";
     deity1.write_some(asio::buffer(seg_cmd));

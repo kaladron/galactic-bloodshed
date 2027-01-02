@@ -16,7 +16,7 @@ import test;
 import std;
 
 struct SampleCommandResult {
-  player_t player{1};
+  player_t player{2};
   governor_t governor{0};
   starnum_t star{3};
   planetnum_t planet{2};
@@ -97,7 +97,7 @@ void test_render_json_envelope_and_polymorphic_presenter() {
               CapturedShipEvent{
                   .ship_number = shipnum_t{12},
                   .ship_display = "f12 Fighter",
-                  .new_owner = Recipient{player_t{1}, governor_t{0}},
+                  .new_owner = Recipient{player_t{2}, governor_t{0}},
               },
           },
   };
@@ -119,7 +119,7 @@ void test_render_json_envelope_and_polymorphic_presenter() {
 
   const ReactorOverloadEvent exploded{
       .outcome = ReactorOverloadOutcome::ShipExploded,
-      .owner = Recipient{player_t{1}, governor_t{0}},
+      .owner = Recipient{player_t{2}, governor_t{0}},
       .scope = ScopeLevel::LEVEL_STAR,
       .star_id = starnum_t{1},
       .location_display = "/Sol",
@@ -138,7 +138,7 @@ void test_render_json_envelope_and_polymorphic_presenter() {
 
   const ReactorOverloadEvent damaged_crystal{
       .outcome = ReactorOverloadOutcome::CrystalDamaged,
-      .owner = Recipient{player_t{1}, governor_t{0}},
+      .owner = Recipient{player_t{2}, governor_t{0}},
       .scope = ScopeLevel::LEVEL_STAR,
       .star_id = starnum_t{1},
       .location_display = "/Sol",
@@ -157,7 +157,7 @@ void test_render_json_envelope_and_polymorphic_presenter() {
 
   const ShipShotResult ship_shot{
       .attacker_kind = ShipShotAttackerKind::Ship,
-      .attacker_player = player_t{1},
+      .attacker_player = player_t{2},
       .attacker_display = "d1 Destroyer",
       .target_location_display = "/Sol",
       .target_display = "c2 Cruiser",
@@ -220,7 +220,7 @@ void test_render_json_envelope_and_polymorphic_presenter() {
 
   const ShipShotResult planet_rad_shot{
       .attacker_kind = ShipShotAttackerKind::Planet,
-      .attacker_player = player_t{1},
+      .attacker_player = player_t{2},
       .attacker_display = "/Sol/Terra",
       .target_location_display = "/Sol/Terra",
       .target_display = "c2 Cruiser",
@@ -238,7 +238,7 @@ void test_render_json_envelope_and_polymorphic_presenter() {
   const std::string planet_rad_ascii =
       GB::presentation::render_ship_shot_long(planet_rad_shot);
   test::expect_contains(planet_rad_ascii,
-                        "/Sol/Terra [1] attacked c2 Cruiser\n");
+                        "/Sol/Terra [2] attacked c2 Cruiser\n");
   test::expect_contains(planet_rad_ascii, "Rad: 30% for a total of 50%");
 
   const BombardResult bombard_res{
@@ -281,7 +281,7 @@ void test_render_json_envelope_and_polymorphic_presenter() {
       .location_display = "/Sol/Terra",
       .ship_display = "M1 Mech",
       .defender_race_name = "Humans",
-      .defender_player = 1,
+      .defender_player = 2,
       .sector_coords = Coordinates{1, 2},
       .sector_condition = "plowed",
       .guns_fired = 2,
@@ -296,7 +296,7 @@ void test_render_json_envelope_and_polymorphic_presenter() {
   };
   test::expect_contains(
       GB::presentation::render_for_mode(UiMode::ASCII, mech_attack),
-      "M1 Mech attacked Humans [1]");
+      "M1 Mech attacked Humans [2]");
   test::expect_contains(
       GB::presentation::render_for_mode(UiMode::JSON, mech_attack),
       R"("type":"combat_event")");
@@ -307,7 +307,7 @@ void test_render_json_envelope_and_polymorphic_presenter() {
   const PeopleAttackMechResult people_attack{
       .location_display = "/Sol/Terra",
       .attacker_race_name = "Humans",
-      .attacker_player = 1,
+      .attacker_player = 2,
       .mech_alive = true,
       .ship_display = "M1 Mech",
       .ship_type_name = "AFV",
@@ -322,7 +322,7 @@ void test_render_json_envelope_and_polymorphic_presenter() {
   };
   test::expect_contains(
       GB::presentation::render_for_mode(UiMode::ASCII, people_attack),
-      "Humans [1] attacked M1 Mech");
+      "Humans [2] attacked M1 Mech");
   test::expect_contains(
       GB::presentation::render_for_mode(UiMode::JSON, people_attack),
       R"("type":"combat_event")");
@@ -333,8 +333,9 @@ void test_render_json_envelope_and_polymorphic_presenter() {
 
 void test_gameobj_ui_mode_and_present() {
   TestContext ctx;
+  ctx.em.create_race(make_test_race({.player = 2}));
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1});
+  GameObj g(ctx.em, registry, player_t{2});
 
   const TripEstimate est{
       .distance = 10.0,
@@ -449,7 +450,7 @@ void test_planet_turn_bulletins() {
   test::expect_true(pres::render_recovery_report({}).empty());
   test::expect_true(
       pres::render_recovery_report({.shares = {pres::RecoveryShareRow{
-                                        .player = 1, .race_name = "Alpha"}},
+                                        .player = 2, .race_name = "Alpha"}},
                                     .total_stolen = {}})
           .empty());
 
@@ -459,7 +460,7 @@ void test_planet_turn_bulletins() {
       .planet_name = "Earth",
       .planet_num = 1,
       .shares = {pres::RecoveryShareRow{
-          .player = 1,
+          .player = 2,
           .race_name = "Humanoid",
           .share = {.resources = 60, .destruct = 30, .fuel = 10, .crystals = 3},
       }},
@@ -544,19 +545,19 @@ void test_ship_combat_turn_bulletins() {
   const pres::BerserkerBombardNotice bers{.ship_number = 9,
                                           .ship_letter = 'B',
                                           .ship_name = "Nemesis",
-                                          .attacker = 1,
+                                          .attacker = 2,
                                           .star_name = "Sol",
                                           .planet_name = "Earth",
                                           .target = {4, 5},
-                                          .old_owner = 2,
+                                          .old_owner = 3,
                                           .sectors_destroyed = 3};
   test::expect_contains(
       pres::render_berserker_bombard_owner_report(bers, bombard_res),
-      "sector 4,5 (owner 2). 3 sectors destroyed.\n");
+      "sector 4,5 (owner 3). 3 sectors destroyed.\n");
   test::expect_contains(pres::render_berserker_bombard_victim_alert(bers),
                         "B9 Nemesis bombarded sector 4,5; 3 sectors destroyed");
   test::expect_eq(pres::render_berserker_bombard_news(bers),
-                  "B9 Nemesis [1] bombards Sol/Earth\n");
+                  "B9 Nemesis [2] bombards Sol/Earth\n");
   test::expect_contains(pres::render_berserker_pdn_cancelled("/Sol/Earth"),
                         "PDNs are present");
   test::expect_contains(pres::render_berserker_saturation_report(bers),
@@ -576,11 +577,11 @@ void test_ship_combat_turn_bulletins() {
   test::expect_eq(
       pres::render_star_ground_assault_news({.star_name = "Sol",
                                              .attacker_name = "Terrans",
-                                             .attacker = 1,
+                                             .attacker = 2,
                                              .defender_name = "Martians",
-                                             .defender = 2,
+                                             .defender = 3,
                                              .assaults = 4}),
-      "Sol: Terrans [1] assaults Martians [2] 4 times.\n");
+      "Sol: Terrans [2] assaults Martians [3] 4 times.\n");
 }
 
 void test_empire_turn_bulletins() {
@@ -589,17 +590,17 @@ void test_empire_turn_bulletins() {
                                                    .type = CommodType::FUEL,
                                                    .amount = 50,
                                                    .bid = 300,
-                                                   .seller = 2,
+                                                   .seller = 3,
                                                    .seller_name = "VegaCorp",
-                                                   .buyer = 1,
+                                                   .buyer = 2,
                                                    .buyer_name = "SolEmpire",
                                                    .star_name = "Sol",
                                                    .planet_name = "Earth"};
   test::expect_eq(pres::render_market_purchase_telegram(settlement),
-                  "Lot 12 purchased from VegaCorp [2] at a cost of 300.\n"
+                  "Lot 12 purchased from VegaCorp [3] at a cost of 300.\n"
                   "   50 fuel arrived at /Sol/Earth\n");
   test::expect_eq(pres::render_market_sale_telegram(settlement),
-                  "Lot 12 (50 fuel) sold to SolEmpire [1] at a cost of 300.\n");
+                  "Lot 12 (50 fuel) sold to SolEmpire [2] at a cost of 300.\n");
 
   test::expect_eq(pres::render_star_nova_bulletin("Betelgeuse", true),
                   "***** BULLETIN! ******\n\n  Scientists report that star "
@@ -609,22 +610,22 @@ void test_empire_turn_bulletins() {
                   "longer undergoing nova.\n");
 
   const std::string single_victory = pres::render_victory_announcement(
-      {.big_winners = {{.player = 1, .name = "SolEmpire"}}});
+      {.big_winners = {{.player = 2, .name = "SolEmpire"}}});
   test::expect_contains(single_victory,
                         "*** Attention ***\n"
                         "This game of Galactic Bloodshed is now *over*\n"
                         "The big winner is\n"
-                        "*** [ 1] SolEmpire");
+                        "*** [ 2] SolEmpire");
   test::expect_false(single_victory.contains("Lesser winners:"));
 
   const std::string multi_victory = pres::render_victory_announcement(
-      {.big_winners = {{.player = 1, .name = "Alpha"},
-                       {.player = 2, .name = "Beta"}},
-       .lesser_winners = {{.player = 3, .name = "Gamma"}}});
+      {.big_winners = {{.player = 2, .name = "Alpha"},
+                       {.player = 3, .name = "Beta"}},
+       .lesser_winners = {{.player = 4, .name = "Gamma"}}});
   test::expect_contains(multi_victory, "The big winners are\n");
-  test::expect_contains(multi_victory, "*** [ 1] Alpha");
-  test::expect_contains(multi_victory, "*** [ 2] Beta");
-  test::expect_contains(multi_victory, "Lesser winners:\n+++ [ 3] Gamma");
+  test::expect_contains(multi_victory, "*** [ 2] Alpha");
+  test::expect_contains(multi_victory, "*** [ 3] Beta");
+  test::expect_contains(multi_victory, "Lesser winners:\n+++ [ 4] Gamma");
 }
 
 void test_detect_terminal_capabilities() {
@@ -1982,9 +1983,9 @@ void test_canonical_race_block_market_combat_views() {
 
   // 6. WhoisViewModel and NewsBundleResult branches
   const GB::presentation::WhoisViewModel whois_with_errors{
-      .entries = {GB::presentation::WhoisEntry{.player = 1,
+      .entries = {GB::presentation::WhoisEntry{.player = 2,
                                                .race_name = "Humans"}},
-      .races = {GB::presentation::RaceView{.player = 1, .name = "Humans"}},
+      .races = {GB::presentation::RaceView{.player = 2, .name = "Humans"}},
       .errors = {GB::presentation::ErrorView{.code = "not_found",
                                              .message = "Unknown race"}},
   };
@@ -2021,28 +2022,28 @@ void test_canonical_race_block_market_combat_views() {
 void test_project_block_view_sparse_player_ids() {
   TestContext ctx;
   TestWorldBuilder(ctx)
-      .add_race("Terrans", 100.0, false, 1)
-      .add_race("Vulcans", 120.0, false, 4);
+      .add_race("Terrans", 100.0, false, 2)
+      .add_race("Vulcans", 120.0, false, 5);
 
-  ctx.em.mutate_block(1, [](Block& b) {
-    b.invite(1);
-    b.pledge(1);
-    b.invite(4);
-    b.pledge(4);
+  ctx.em.mutate_block(2, [](Block& b) {
+    b.invite(2);
+    b.pledge(2);
+    b.invite(5);
+    b.pledge(5);
   });
 
   const ScopeContext viewer1{
-      .player = 1,
+      .player = 2,
       .governor = 0,
       .god = false,
   };
 
   const auto block1_view =
-      GB::presentation::project_block_view(ctx.em, viewer1, 1);
-  test::expect_eq(block1_view.block_id, 1);
-  test::expect_eq(block1_view.members, (std::vector<player_t>{1, 4}));
-  test::expect_eq(block1_view.invited, (std::vector<player_t>{1, 4}));
-  test::expect_eq(block1_view.pledged, (std::vector<player_t>{1, 4}));
+      GB::presentation::project_block_view(ctx.em, viewer1, 2);
+  test::expect_eq(block1_view.block_id, 2);
+  test::expect_eq(block1_view.members, (std::vector<player_t>{2, 5}));
+  test::expect_eq(block1_view.invited, (std::vector<player_t>{2, 5}));
+  test::expect_eq(block1_view.pledged, (std::vector<player_t>{2, 5}));
 }
 
 void test_project_race_view_governor_privacy() {

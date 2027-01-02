@@ -202,7 +202,7 @@ void test_find_suitable_planet_deterministic_search() {
 
   // Star 1: Inhabited -> skip
   TestStarBuilder(em, db, "Star1", 1)
-      .with_inhabited(player_t{1})
+      .with_inhabited(player_t{2})
       .with_planet_names({"P1", "P2"})
       .build();
 

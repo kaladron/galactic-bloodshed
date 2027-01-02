@@ -389,7 +389,7 @@ void test_order_specialty_ships() {
   {
     const auto suppress = ctx.suppress_auto_invariants();
     const auto deity_cmd_ship = TestShipBuilder(ctx.em, ShipType::STYPE_BATTLE)
-                                    .owned_by(1, 1)
+                                    .owned_by(fleet_player, 1)
                                     .in_planet_orbit(1, 1)
                                     .with_crew(100, 0)
                                     .with_speed(5)
@@ -406,7 +406,8 @@ void test_order_specialty_ships() {
     ctx.assert_dispatch_success(god_g, std::format("order #{} destination #{}",
                                                    deity_cmd_ship.value,
                                                    dead_id.value));
-    test::expect_contains(god_g.out.str(), "You don't own ship");
+    test::expect_contains(
+        god_g.out.str(), std::format("You don't own ship #{}.", dead_id.value));
     scope.rollback();
     ctx.em.mutate_ship(deity_cmd_ship,
                        [&](Ship& s) { ctx.em.destroy_ship(s); });

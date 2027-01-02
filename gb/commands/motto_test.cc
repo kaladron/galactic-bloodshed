@@ -12,19 +12,20 @@ import std;
 void test_motto_database_persistence() {
   std::println(std::cout, "Test: motto command database persistence");
 
-  // Create in-memory database
+  // Create in-memory database and seed a mortal race (plus its Block/Power)
   TestContext ctx;
+  ctx.em.create_race(make_test_race({.player = 2, .name = "TestRace"}));
 
   // Setup: Ensure block has initial empty motto
-  ctx.em.mutate_block(player_t{1}, [](Block& b) {
+  ctx.em.mutate_block(player_t{2}, [](Block& b) {
     b.set_name("Test Alliance");
     b.set_motto("");
   });
 
   // Create GameObj for command execution
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1});
-  ctx.setup_game_obj(g, player_t{1});
+  GameObj g(ctx.em, registry, player_t{2});
+  ctx.setup_game_obj(g, player_t{2});
   g.set_governor(1);  // Must be governor 1 to set motto
 
   // TEST 1: Set a motto
@@ -40,7 +41,7 @@ void test_motto_database_persistence() {
 
     // Verify database: motto should be set without trailing space
     ctx.em.clear_cache();
-    const auto* saved = ctx.em.peek_block(1);
+    const auto* saved = ctx.em.peek_block(2);
     test::expect_eq(saved->motto(), "For the Empire!");
     std::println(std::cout, "    ✓ Database: motto = '{}'", saved->motto());
   }
@@ -58,7 +59,7 @@ void test_motto_database_persistence() {
 
     // Verify database: motto should be changed
     ctx.em.clear_cache();
-    const auto* saved = ctx.em.peek_block(1);
+    const auto* saved = ctx.em.peek_block(2);
     test::expect_eq(saved->motto(), "Victory or Death");
     std::println(std::cout, "    ✓ Database: motto = '{}'", saved->motto());
   }
@@ -75,7 +76,7 @@ void test_motto_database_persistence() {
     test::expect_true(
         GB::commands::dispatch_command(g, "motto   Live  free  \t"));
     ctx.em.clear_cache();
-    const auto* saved = ctx.em.peek_block(1);
+    const auto* saved = ctx.em.peek_block(2);
     test::expect_eq(saved->motto(), "Live  free");
     std::println(std::cout, "    ✓ Database: motto = '{}'", saved->motto());
   }
@@ -83,7 +84,7 @@ void test_motto_database_persistence() {
   // TEST 4: Non-governor should be rejected
   std::println(std::cout, "  Testing: Non-governor authorization check");
   {
-    ctx.em.mutate_race(1, [](Race& r) { r.appoint_governor(2); });
+    ctx.em.mutate_race(2, [](Race& r) { r.appoint_governor(2); });
     g.set_governor(2);  // Change to non-leader governor
     ctx.assert_dispatch_rejected(g, "motto Should Fail");
 

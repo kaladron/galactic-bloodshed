@@ -222,18 +222,18 @@ void test_enslave_domain_errors() {
 void test_enslave_maxplayers_boundary() {
   TestContext ctx;
   TestWorldBuilder(ctx)
-      .add_race("Enslavers", 100.0, false, player_t{1})
+      .add_race("Enslavers", 100.0, false, enslaver)
       .add_race("VictimMax", 100.0, false, player_t{100})
       .add_star("TestStar", 100, starnum_t{1})
       .add_planet(1, PlanetType::EARTH);
 
   ctx.em.mutate_planet(1, 1, [](Planet& planet) {
-    planet.admin_override_colony_demographics(1, {.numsectsowned = 5});
+    planet.admin_override_colony_demographics(enslaver, {.numsectsowned = 5});
     planet.admin_override_colony_demographics(
         100, {.popn = 1000, .numsectsowned = 5});
-    auto& p1_col = planet.ensure_colony(1);
-    p1_col.drain_stockpile();
-    p1_col.deposit(CommodType::DESTRUCT, 1000);
+    auto& enslaver_col = planet.ensure_colony(enslaver);
+    enslaver_col.drain_stockpile();
+    enslaver_col.deposit(CommodType::DESTRUCT, 1000);
     auto& p100_col = planet.ensure_colony(100);
     p100_col.drain_stockpile();
     p100_col.deposit(CommodType::DESTRUCT, 10);
@@ -241,15 +241,15 @@ void test_enslave_maxplayers_boundary() {
   });
 
   TestShipBuilder(ctx.em, ShipType::STYPE_OAP)
-      .owned_by(1, 1)
+      .owned_by(enslaver, 1)
       .named("Observer")
       .in_planet_orbit(1, 1)
       .with_destruct(100)
       .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, 1, 1);
+  GameObj g(ctx.em, registry, enslaver, governor_t{1});
+  ctx.setup_game_obj(g, enslaver, 1);
   g.set_scope_univ();
 
   ctx.assert_dispatch_success(g, "enslave 1");
@@ -257,7 +257,7 @@ void test_enslave_maxplayers_boundary() {
 
   const auto* planet = ctx.em.peek_planet(1, 1);
   test::expect_true(planet != nullptr);
-  test::expect_eq(planet->slaved_to(), player_t{1});
+  test::expect_eq(planet->slaved_to(), enslaver);
 
   ctx.verify_universe_invariants();
 }

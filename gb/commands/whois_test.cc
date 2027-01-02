@@ -15,17 +15,17 @@ void test_whois_dispatch() {
   std::println(std::cout, "Test: whois and identify command dispatch");
   TestContext ctx;
   TestWorldBuilder(ctx)
-      .add_race("Federation", 50.0, false, player_t{1})
-      .add_race("Klingons", 50.0, false, player_t{2});
+      .add_race("Federation", 50.0, false, player_t{2})
+      .add_race("Klingons", 50.0, false, player_t{3});
 
-  ctx.em.mutate_race(player_t{1},
-                     [](Race& race1) { race1.leader().name = "Kirk"; });
   ctx.em.mutate_race(player_t{2},
+                     [](Race& race1) { race1.leader().name = "Kirk"; });
+  ctx.em.mutate_race(player_t{3},
                      [](Race& race2) { race2.leader().name = "Kang"; });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, 1, 1);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, 2, 1);
 
   // 1. Self identification (no args)
   ctx.assert_dispatch_success(g, "whois");
@@ -34,13 +34,13 @@ void test_whois_dispatch() {
   std::println(std::cout, "    ✓ Self whois output verified");
 
   // 2. Identify another player and self in multi-arg call
-  ctx.assert_dispatch_success(g, "whois 1 2");
+  ctx.assert_dispatch_success(g, "whois 2 3");
   test::expect_contains(g.out.str(), "Kirk");
   test::expect_contains(g.out.str(), "Klingons");
   std::println(std::cout, "    ✓ Other race whois output verified");
 
   // 3. Test alias "identify"
-  ctx.assert_dispatch_success(g, "identify 2");
+  ctx.assert_dispatch_success(g, "identify 3");
   test::expect_contains(g.out.str(), "Klingons");
   std::println(std::cout, "    ✓ Identify alias verified");
 
@@ -51,7 +51,7 @@ void test_whois_dispatch() {
 
   // 5. JSON mode rendering
   g.set_ui_mode(UiMode::JSON);
-  ctx.assert_dispatch_success(g, "whois 1 2");
+  ctx.assert_dispatch_success(g, "whois 2 3");
   test::expect_contains(g.out.str(), R"("type":"race")");
   test::expect_contains(g.out.str(), R"("name":"Kirk")");
   test::expect_contains(g.out.str(), R"("name":"Klingons")");

@@ -80,15 +80,15 @@ int main() {
   Database db(":memory:");
   initialize_schema(db);
   EntityManager em(db);
-  em.create_race(make_test_race({.player = 1, .name = "SessionRace1"}));
-  em.create_race(make_test_race({.player = 2, .name = "SessionRace2"}));
+  em.create_race(make_test_race({.player = 2, .name = "SessionRace1"}));
+  em.create_race(make_test_race({.player = 3, .name = "SessionRace2"}));
 
   std::println(std::cout, "Running session module tests...\n");
 
   // SessionRegistry::notify_player returns false when no sessions
   {
     MockSessionRegistry registry;
-    bool delivered = registry.notify_player(1, 1, "Hello");
+    bool delivered = registry.notify_player(2, 1, "Hello");
     test::expect_false(delivered);
     std::println(std::cout, "✓ notify_player returns false with no sessions");
   }
@@ -96,7 +96,7 @@ int main() {
   // SessionRegistry::notify_race does nothing when no sessions
   {
     MockSessionRegistry registry;
-    registry.notify_race(1, "Broadcast message");
+    registry.notify_race(2, "Broadcast message");
     std::println(std::cout, "✓ notify_race with no sessions doesn't crash");
   }
 
@@ -104,12 +104,12 @@ int main() {
   {
     MockSessionRegistry registry;
     registry.update_flag = true;
-    bool delivered = registry.notify_player(1, 1, "Hello");
+    bool delivered = registry.notify_player(2, 1, "Hello");
     test::expect_false(delivered);
 
     // Also test with mock data
-    registry.sessions.push_back({true, 1, 1, {}});
-    delivered = registry.test_notify_player(1, 1, "Hello");
+    registry.sessions.push_back({true, 2, 1, {}});
+    delivered = registry.test_notify_player(2, 1, "Hello");
     test::expect_false(delivered);  // Should still be false due to update flag
 
     std::println(std::cout, "✓ notify_player returns false during update");
@@ -119,10 +119,10 @@ int main() {
   {
     MockSessionRegistry registry;
     registry.sessions.push_back(
-        {.connected = true, .player = 1, .governor = 1, .output = {}});
+        {.connected = true, .player = 2, .governor = 1, .output = {}});
 
     registry.update_flag = true;
-    registry.test_notify_race(1, "Test message");
+    registry.test_notify_race(2, "Test message");
 
     // Message should not be in buffer since update is in progress
     test::expect_true(registry.sessions[0].output.str().empty());
@@ -135,24 +135,24 @@ int main() {
 
     // Create multiple sessions
     registry.sessions.push_back({.connected = true,
-                                 .player = 1,
+                                 .player = 2,
                                  .governor = 1,
                                  .output = {}});  // Match
     registry.sessions.push_back({.connected = true,
-                                 .player = 1,
+                                 .player = 2,
                                  .governor = 2,
                                  .output = {}});  // Different governor
     registry.sessions.push_back({.connected = true,
-                                 .player = 2,
+                                 .player = 3,
                                  .governor = 1,
                                  .output = {}});  // Different player
 
-    // Send to player 1, governor 1
-    bool delivered = registry.test_notify_player(1, 1, "Message for P1G1\n");
+    // Send to player 2, governor 1
+    bool delivered = registry.test_notify_player(2, 1, "Message for P2G1\n");
     test::expect_true(delivered);
 
     // Check only first session received the message
-    test::expect_eq(registry.sessions[0].output.str(), "Message for P1G1\n");
+    test::expect_eq(registry.sessions[0].output.str(), "Message for P2G1\n");
     test::expect_true(registry.sessions[1].output.str().empty());
     test::expect_true(registry.sessions[2].output.str().empty());
 
@@ -164,18 +164,18 @@ int main() {
     MockSessionRegistry registry;
 
     registry.sessions.push_back(
-        {.connected = true, .player = 1, .governor = 1, .output = {}});
-    registry.sessions.push_back(
-        {.connected = true, .player = 1, .governor = 2, .output = {}});
-    registry.sessions.push_back(
         {.connected = true, .player = 2, .governor = 1, .output = {}});
+    registry.sessions.push_back(
+        {.connected = true, .player = 2, .governor = 2, .output = {}});
+    registry.sessions.push_back(
+        {.connected = true, .player = 3, .governor = 1, .output = {}});
 
-    // Broadcast to race 1
-    registry.test_notify_race(1, "Race 1 broadcast\n");
+    // Broadcast to race 2
+    registry.test_notify_race(2, "Race 2 broadcast\n");
 
     // Check sessions 0 and 1 received message, but not session 2
-    test::expect_eq(registry.sessions[0].output.str(), "Race 1 broadcast\n");
-    test::expect_eq(registry.sessions[1].output.str(), "Race 1 broadcast\n");
+    test::expect_eq(registry.sessions[0].output.str(), "Race 2 broadcast\n");
+    test::expect_eq(registry.sessions[1].output.str(), "Race 2 broadcast\n");
     test::expect_true(registry.sessions[2].output.str().empty());
 
     std::println(std::cout, "✓ notify_race delivers to all governors of race");
@@ -186,16 +186,16 @@ int main() {
     MockSessionRegistry registry;
 
     registry.sessions.push_back({.connected = false,
-                                 .player = 1,
+                                 .player = 2,
                                  .governor = 1,
                                  .output = {}});  // Disconnected
     registry.sessions.push_back({.connected = true,
-                                 .player = 1,
+                                 .player = 2,
                                  .governor = 1,
                                  .output = {}});  // Connected
 
-    // Send to player 1, governor 1
-    bool delivered = registry.test_notify_player(1, 1, "Test\n");
+    // Send to player 2, governor 1
+    bool delivered = registry.test_notify_player(2, 1, "Test\n");
     test::expect_true(delivered);  // Should deliver to session 1
 
     // Only connected session should receive message
@@ -211,12 +211,12 @@ int main() {
     MockSessionRegistry registry;
 
     registry.sessions.push_back(
-        {.connected = true, .player = 1, .governor = 1, .output = {}});
+        {.connected = true, .player = 2, .governor = 1, .output = {}});
     registry.sessions.push_back(
-        {.connected = true, .player = 2, .governor = 2, .output = {}});
+        {.connected = true, .player = 3, .governor = 2, .output = {}});
 
-    // Try to send to player 3, governor 1 (no matching session)
-    bool delivered = registry.test_notify_player(3, 1, "Test\n");
+    // Try to send to player 4, governor 1 (no matching session)
+    bool delivered = registry.test_notify_player(4, 1, "Test\n");
     test::expect_false(delivered);
 
     // No sessions should have received message
@@ -232,12 +232,12 @@ int main() {
     MockSessionRegistry registry;
 
     registry.sessions.push_back(
-        {.connected = true, .player = 1, .governor = 1, .output = {}});
-    registry.sessions.push_back(
         {.connected = true, .player = 2, .governor = 1, .output = {}});
+    registry.sessions.push_back(
+        {.connected = true, .player = 3, .governor = 1, .output = {}});
 
-    // Broadcast to race 3 (no sessions)
-    registry.test_notify_race(3, "Nobody home\n");
+    // Broadcast to race 4 (no sessions)
+    registry.test_notify_race(4, "Nobody home\n");
 
     // No sessions should have received message
     test::expect_true(registry.sessions[0].output.str().empty());
@@ -252,12 +252,12 @@ int main() {
     MockSessionRegistry registry;
 
     registry.sessions.push_back(
-        {.connected = true, .player = 1, .governor = 1, .output = {}});
+        {.connected = true, .player = 2, .governor = 1, .output = {}});
 
     // Send multiple messages
-    registry.test_notify_player(1, 1, "Message 1\n");
-    registry.test_notify_player(1, 1, "Message 2\n");
-    registry.test_notify_race(1, "Broadcast\n");
+    registry.test_notify_player(2, 1, "Message 1\n");
+    registry.test_notify_player(2, 1, "Message 2\n");
+    registry.test_notify_race(2, "Broadcast\n");
 
     // All messages should be in the buffer
     std::string expected = "Message 1\nMessage 2\nBroadcast\n";
@@ -272,18 +272,18 @@ int main() {
     MockSessionRegistry registry;
 
     registry.sessions.push_back(
-        {.connected = true, .player = 1, .governor = 1, .output = {}});
+        {.connected = true, .player = 2, .governor = 1, .output = {}});
     registry.sessions.push_back({.connected = true,
-                                 .player = 1,
+                                 .player = 2,
                                  .governor = 1,
                                  .output = {}});  // Same player/governor
     registry.sessions.push_back(
-        {.connected = true, .player = 2, .governor = 1, .output = {}});
+        {.connected = true, .player = 3, .governor = 1, .output = {}});
 
-    bool delivered = registry.test_notify_player(1, 1, "Duplicate login\n");
+    bool delivered = registry.test_notify_player(2, 1, "Duplicate login\n");
     test::expect_true(delivered);
 
-    // Both sessions with player 1, governor 1 should receive message
+    // Both sessions with player 2, governor 1 should receive message
     test::expect_eq(registry.sessions[0].output.str(), "Duplicate login\n");
     test::expect_eq(registry.sessions[1].output.str(), "Duplicate login\n");
     test::expect_true(registry.sessions[2].output.str().empty());
@@ -297,9 +297,9 @@ int main() {
     MockSessionRegistry registry;
 
     registry.sessions.push_back(
-        {.connected = true, .player = 1, .governor = 1, .output = {}});
+        {.connected = true, .player = 2, .governor = 1, .output = {}});
 
-    bool delivered = registry.test_notify_player(1, 1, "");
+    bool delivered = registry.test_notify_player(2, 1, "");
     test::expect_true(delivered);  // Delivery succeeds even with empty message
 
     // Buffer should be empty but delivery still succeeded
@@ -328,12 +328,12 @@ int main() {
     MockSessionRegistry registry;
 
     registry.sessions.push_back(
-        {.connected = true, .player = 1, .governor = 1, .output = {}});
+        {.connected = true, .player = 2, .governor = 1, .output = {}});
 
     std::string long_message(1000, 'X');
     long_message += "\n";
 
-    bool delivered = registry.test_notify_player(1, 1, long_message);
+    bool delivered = registry.test_notify_player(2, 1, long_message);
     test::expect_true(delivered);
     test::expect_eq(registry.sessions[0].output.str(), long_message);
 
@@ -707,7 +707,7 @@ int main() {
     test::expect_true(session->terminal_capabilities().color);
     test::expect_true(session->terminal_capabilities().utf8);
     test::expect_true(session->color());
-    test::expect_true(session->authenticate(1, 1, false).color());
+    test::expect_true(session->authenticate(2, 1, false).color());
 
     // Verify server replied with IAC SB TTYPE SEND IAC SE
     std::array<char, 32> reply_buf{};
@@ -749,7 +749,7 @@ int main() {
                     std::string_view("\xff\xfa\x18\x01\xff\xf0", 6));
 
     // Simulate an already-connected session
-    (void)session->authenticate(1, 1, false);
+    (void)session->authenticate(2, 1, false);
 
     // Send post-login IAC SB TTYPE IS "xterm-256color" IAC SE without \n
     client_socket.write_some(

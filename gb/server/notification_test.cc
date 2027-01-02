@@ -144,28 +144,28 @@ void test_notify_player_basic() {
   std::println(std::cout, "Testing notify_player basic functionality...");
 
   MockRegistry registry;
-  auto session1 = std::make_shared<MockSession>(1, 1, 1, true, false);
-  auto session2 = std::make_shared<MockSession>(1, 2, 1, true, false);
-  auto session3 = std::make_shared<MockSession>(2, 1, 1, true, false);
+  auto session1 = std::make_shared<MockSession>(2, 1, 1, true, false);
+  auto session2 = std::make_shared<MockSession>(2, 2, 1, true, false);
+  auto session3 = std::make_shared<MockSession>(3, 1, 1, true, false);
 
   registry.add_session(session1);
   registry.add_session(session2);
   registry.add_session(session3);
 
-  // Test: Message to player 1, governor 1
-  bool delivered = registry.notify_player(1, 1, "Message to 1/1\n");
+  // Test: Message to player 2, governor 1
+  bool delivered = registry.notify_player(2, 1, "Message to 2/1\n");
   test::expect_true(delivered);
-  test::expect_eq(session1->get_output(), "Message to 1/1\n");
+  test::expect_eq(session1->get_output(), "Message to 2/1\n");
   test::expect_true(session2->get_output().empty());
   test::expect_true(session3->get_output().empty());
 
   session1->clear_output();
 
-  // Test: Message to player 1, governor 2
-  delivered = registry.notify_player(1, 2, "Message to 1/2\n");
+  // Test: Message to player 2, governor 2
+  delivered = registry.notify_player(2, 2, "Message to 2/2\n");
   test::expect_true(delivered);
   test::expect_true(session1->get_output().empty());
-  test::expect_eq(session2->get_output(), "Message to 1/2\n");
+  test::expect_eq(session2->get_output(), "Message to 2/2\n");
   test::expect_true(session3->get_output().empty());
 
   session2->clear_output();
@@ -181,28 +181,28 @@ void test_notify_race_basic() {
   std::println(std::cout, "Testing notify_race basic functionality...");
 
   MockRegistry registry;
-  auto session1 = std::make_shared<MockSession>(1, 1, 1, true, false);
-  auto session2 = std::make_shared<MockSession>(1, 2, 1, true, false);
-  auto session3 = std::make_shared<MockSession>(2, 1, 1, true, false);
+  auto session1 = std::make_shared<MockSession>(2, 1, 1, true, false);
+  auto session2 = std::make_shared<MockSession>(2, 2, 1, true, false);
+  auto session3 = std::make_shared<MockSession>(3, 1, 1, true, false);
 
   registry.add_session(session1);
   registry.add_session(session2);
   registry.add_session(session3);
 
-  // Test: Message to all governors of race 1
-  registry.notify_race(1, "Message to race 1\n");
-  test::expect_eq(session1->get_output(), "Message to race 1\n");
-  test::expect_eq(session2->get_output(), "Message to race 1\n");
+  // Test: Message to all governors of race 2
+  registry.notify_race(2, "Message to race 2\n");
+  test::expect_eq(session1->get_output(), "Message to race 2\n");
+  test::expect_eq(session2->get_output(), "Message to race 2\n");
   test::expect_true(session3->get_output().empty());
 
   session1->clear_output();
   session2->clear_output();
 
-  // Test: Message to race 2
-  registry.notify_race(2, "Message to race 2\n");
+  // Test: Message to race 3
+  registry.notify_race(3, "Message to race 3\n");
   test::expect_true(session1->get_output().empty());
   test::expect_true(session2->get_output().empty());
-  test::expect_eq(session3->get_output(), "Message to race 2\n");
+  test::expect_eq(session3->get_output(), "Message to race 3\n");
 
   std::println(std::cout, "  ✓ notify_race basic tests passed");
 }
@@ -212,15 +212,15 @@ void test_disconnected_sessions() {
 
   MockRegistry registry;
   auto session1 =
-      std::make_shared<MockSession>(1, 1, 1, true, false);  // connected
+      std::make_shared<MockSession>(2, 1, 1, true, false);  // connected
   auto session2 =
-      std::make_shared<MockSession>(1, 2, 1, false, false);  // disconnected
+      std::make_shared<MockSession>(2, 2, 1, false, false);  // disconnected
 
   registry.add_session(session1);
   registry.add_session(session2);
 
   // Only connected session should receive message
-  registry.notify_race(1, "Test message\n");
+  registry.notify_race(2, "Test message\n");
   test::expect_eq(session1->get_output(), "Test message\n");
   test::expect_true(session2->get_output().empty());
 
@@ -232,31 +232,31 @@ void test_d_broadcast_announce_think_and_shout() {
   initialize_schema(db);
   EntityManager em(db);
 
-  auto race1 = create_race(1);
+  auto race1 = create_race(2);
   race1.leader().toggle.gag = false;
   race1.governor(2).toggle.gag = true;
   race1.governor(3).toggle.gag = false;
-  auto race2 = create_race(2);
-  auto race3 = create_race(3);
-  auto race4 = create_race(4, /*god=*/true);
+  auto race2 = create_race(3);
+  auto race3 = create_race(4);
+  auto race4 = create_race(1, /*god=*/true);
 
   JsonStore store(db);
   RaceRepository races(store);
-  for (const auto& r : {race1, race2, race3, race4})
+  for (const auto& r : {race4, race1, race2, race3})
     races.save(r);
 
   Star star = create_star(5);
-  star.mark_inhabited_by(player_t{1});
   star.mark_inhabited_by(player_t{2});
+  star.mark_inhabited_by(player_t{3});
   StarRepository(store).save(star);
 
   MockRegistry registry;
-  auto s1_1 = std::make_shared<MockSession>(1, 1, 5, true, false);
-  auto s1_2 = std::make_shared<MockSession>(1, 2, 5, true, true);
-  auto s1_3 = std::make_shared<MockSession>(1, 3, 5, true, false);
-  auto s2_1 = std::make_shared<MockSession>(2, 1, 5, true, false);
-  auto s3_1 = std::make_shared<MockSession>(3, 1, 5, true, false);
-  auto s4_1 = std::make_shared<MockSession>(4, 1, 5, true, false);
+  auto s1_1 = std::make_shared<MockSession>(2, 1, 5, true, false);
+  auto s1_2 = std::make_shared<MockSession>(2, 2, 5, true, true);
+  auto s1_3 = std::make_shared<MockSession>(2, 3, 5, true, false);
+  auto s2_1 = std::make_shared<MockSession>(3, 1, 5, true, false);
+  auto s3_1 = std::make_shared<MockSession>(4, 1, 5, true, false);
+  auto s4_1 = std::make_shared<MockSession>(1, 1, 5, true, false);
   for (const auto& s : {s1_1, s1_2, s1_3, s2_1, s3_1, s4_1})
     registry.add_session(s);
 
@@ -265,7 +265,7 @@ void test_d_broadcast_announce_think_and_shout() {
       s->clear_output();
   };
 
-  d_broadcast(registry, em, 1, 1, "Broadcast!\n");
+  d_broadcast(registry, em, 2, 1, "Broadcast!\n");
   test::expect_true(s1_1->get_output().empty());
   test::expect_true(s1_2->get_output().empty());
   test::expect_eq(s1_3->get_output(), "Broadcast!\n");
@@ -274,7 +274,7 @@ void test_d_broadcast_announce_think_and_shout() {
   test::expect_eq(s4_1->get_output(), "Broadcast!\n");
   clear_all();
 
-  d_announce(registry, em, 1, 1, 5, "Announce!\n");
+  d_announce(registry, em, 2, 1, 5, "Announce!\n");
   test::expect_true(s1_1->get_output().empty());
   test::expect_true(s1_2->get_output().empty());
   test::expect_eq(s1_3->get_output(), "Announce!\n");
@@ -283,14 +283,14 @@ void test_d_broadcast_announce_think_and_shout() {
   test::expect_eq(s4_1->get_output(), "Announce!\n");
   clear_all();
 
-  d_think(registry, em, 1, 1, "Think!\n");
+  d_think(registry, em, 2, 1, "Think!\n");
   test::expect_true(s1_1->get_output().empty());
   test::expect_true(s1_2->get_output().empty());
   test::expect_eq(s1_3->get_output(), "Think!\n");
   test::expect_true(s2_1->get_output().empty());
   clear_all();
 
-  d_shout(registry, em, 1, 1, "Shout!\n");
+  d_shout(registry, em, 2, 1, "Shout!\n");
   test::expect_true(s1_1->get_output().empty());
   test::expect_eq(s1_2->get_output(), "Shout!\n");
   test::expect_eq(s1_3->get_output(), "Shout!\n");
@@ -302,30 +302,30 @@ void test_warn_player_and_leader_fallback() {
   initialize_schema(db);
   EntityManager em(db);
   JsonStore store(db);
-  RaceRepository(store).save(create_race(1));
+  RaceRepository(store).save(create_race(2));
 
   MockRegistry registry;
   registry.set_update_in_progress(true);
-  warn_player(registry, em, 1, 1, "Update message\n");
-  test::expect_eq(em.get_telegrams(1, 1).size(), 1u);
+  warn_player(registry, em, 2, 1, "Update message\n");
+  test::expect_eq(em.get_telegrams(2, 1).size(), 1u);
 
   registry.set_update_in_progress(false);
-  warn_player(registry, em, 1, 1, "Offline leader\n");
-  test::expect_eq(em.get_telegrams(1, 1).size(), 2u);
+  warn_player(registry, em, 2, 1, "Offline leader\n");
+  test::expect_eq(em.get_telegrams(2, 1).size(), 2u);
 
-  warn_player(registry, em, 1, 2, "Offline subordinate\n");
-  test::expect_eq(em.get_telegrams(1, 2).size(), 1u);
+  warn_player(registry, em, 2, 2, "Offline subordinate\n");
+  test::expect_eq(em.get_telegrams(2, 2).size(), 1u);
 
-  auto s1_1 = std::make_shared<MockSession>(1, 1, 1, true, false);
+  auto s1_1 = std::make_shared<MockSession>(2, 1, 1, true, false);
   registry.add_session(s1_1);
 
-  warn_player(registry, em, 1, 1, "Online leader\n");
+  warn_player(registry, em, 2, 1, "Online leader\n");
   test::expect_eq(s1_1->get_output(), "Online leader\n");
   s1_1->clear_output();
 
-  warn_player(registry, em, 1, 2, "Fallback to leader\n");
+  warn_player(registry, em, 2, 2, "Fallback to leader\n");
   test::expect_eq(s1_1->get_output(), "Fallback to leader\n");
-  test::expect_eq(em.get_telegrams(1, 2).size(), 1u);
+  test::expect_eq(em.get_telegrams(2, 2).size(), 1u);
 }
 
 void test_warn_race_all_governors() {
@@ -337,7 +337,7 @@ void test_warn_race_all_governors() {
   initialize_schema(db);
   EntityManager em(db);
 
-  Race race1 = make_test_race({.player = 1});
+  Race race1 = make_test_race({.player = 2});
   race1.appoint_governor(2);
 
   JsonStore store(db);
@@ -345,13 +345,13 @@ void test_warn_race_all_governors() {
   races.save(race1);
 
   MockRegistry registry(false);
-  auto session1 = std::make_shared<MockSession>(1, 1, 1, true, false);
-  auto session2 = std::make_shared<MockSession>(1, 2, 1, true, false);
+  auto session1 = std::make_shared<MockSession>(2, 1, 1, true, false);
+  auto session2 = std::make_shared<MockSession>(2, 2, 1, true, false);
 
   registry.add_session(session1);
   registry.add_session(session2);
 
-  warn_race(registry, em, 1, "Warning to all governors\n");
+  warn_race(registry, em, 2, "Warning to all governors\n");
   test::expect_eq(session1->get_output(), "Warning to all governors\n");
   test::expect_eq(session2->get_output(), "Warning to all governors\n");
 
@@ -366,9 +366,9 @@ void test_notify_star() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race1 = create_race(1);
-  Race race2 = create_race(2);
-  Race race3 = create_race(3);
+  Race race1 = create_race(2);
+  Race race2 = create_race(3);
+  Race race3 = create_race(4);
 
   RaceRepository races(store);
   races.save(race1);
@@ -376,42 +376,42 @@ void test_notify_star() {
   races.save(race3);
 
   Star star = create_star(5);
-  star.mark_inhabited_by(player_t{1});
   star.mark_inhabited_by(player_t{2});
+  star.mark_inhabited_by(player_t{3});
 
   StarRepository stars(store);
   stars.save(star);
 
   MockRegistry registry(false);
-  auto session1_1 = std::make_shared<MockSession>(1, 1, 5, true, false);
-  auto session1_2 = std::make_shared<MockSession>(1, 2, 5, true, false);
-  auto session2_1 = std::make_shared<MockSession>(2, 1, 5, true, false);
-  auto session3_1 = std::make_shared<MockSession>(3, 1, 5, true, false);
+  auto session1_1 = std::make_shared<MockSession>(2, 1, 5, true, false);
+  auto session1_2 = std::make_shared<MockSession>(2, 2, 5, true, false);
+  auto session2_1 = std::make_shared<MockSession>(3, 1, 5, true, false);
+  auto session3_1 = std::make_shared<MockSession>(4, 1, 5, true, false);
 
   registry.add_session(session1_1);
   registry.add_session(session1_2);
   registry.add_session(session2_1);
   registry.add_session(session3_1);
 
-  // Notify star from race 1 leader (1, 1):
-  // - (1, 1) is skipped (sender)
-  // - (1, 2) receives live message (subordinate governor of sender race!)
-  // - (1, 3) is offline and receives telegram
-  // - (2, 1) receives live message
-  // - (3, 1) is skipped (uninhabited)
-  notify_star(registry, em, 1, 1, 5, "Star event\n");
+  // Notify star from race 2 leader (2, 1):
+  // - (2, 1) is skipped (sender)
+  // - (2, 2) receives live message (subordinate governor of sender race!)
+  // - (2, 3) is offline and receives telegram
+  // - (3, 1) receives live message
+  // - (4, 1) is skipped (uninhabited)
+  notify_star(registry, em, 2, 1, 5, "Star event\n");
   test::expect_true(session1_1->get_output().empty());
   test::expect_eq(session1_2->get_output(), "Star event\n");
   test::expect_eq(session2_1->get_output(), "Star event\n");
   test::expect_true(session3_1->get_output().empty());
-  test::expect_eq(em.get_telegrams(1, 3).size(), 1u);
+  test::expect_eq(em.get_telegrams(2, 3).size(), 1u);
 
   // During update_in_progress, even online governors receive telegrams
   session1_2->clear_output();
   registry.set_update_in_progress(true);
-  notify_star(registry, em, 1, 1, 5, "Update star event\n");
+  notify_star(registry, em, 2, 1, 5, "Update star event\n");
   test::expect_true(session1_2->get_output().empty());
-  test::expect_eq(em.get_telegrams(1, 2).size(), 1u);
+  test::expect_eq(em.get_telegrams(2, 2).size(), 1u);
 
   std::println(std::cout, "  ✓ notify_star tests passed");
 }
@@ -424,9 +424,9 @@ void test_telegram_star() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race1 = create_race(1);
-  Race race2 = create_race(2);
-  Race race3 = create_race(3);
+  Race race1 = create_race(2);
+  Race race2 = create_race(3);
+  Race race3 = create_race(4);
 
   RaceRepository races(store);
   races.save(race1);
@@ -434,16 +434,16 @@ void test_telegram_star() {
   races.save(race3);
 
   Star star = create_star(7);
-  star.mark_inhabited_by(player_t{1});
   star.mark_inhabited_by(player_t{2});
+  star.mark_inhabited_by(player_t{3});
 
   StarRepository stars(store);
   stars.save(star);
 
-  telegram_star(em, 7, 1, 1, "Telegram from P1G1\n");
-  test::expect_eq(em.get_telegrams(1, 1).size(), 0u);
-  test::expect_eq(em.get_telegrams(1, 2).size(), 1u);
-  test::expect_eq(em.get_telegrams(2, 1).size(), 1u);
+  telegram_star(em, 7, 2, 1, "Telegram from P2G1\n");
+  test::expect_eq(em.get_telegrams(2, 1).size(), 0u);
+  test::expect_eq(em.get_telegrams(2, 2).size(), 1u);
+  test::expect_eq(em.get_telegrams(3, 1).size(), 1u);
 
   std::println(std::cout, "  ✓ telegram_star tests passed");
 }
@@ -456,29 +456,29 @@ void test_transactional_socket_outbox() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race1 = create_race(1);
-  Race race2 = create_race(2);
+  Race race1 = create_race(2);
+  Race race2 = create_race(3);
   RaceRepository races(store);
   races.save(race1);
   races.save(race2);
 
   RecordingSessionRegistry registry;
   registry.sessions = {
-      SessionInfo{.player = 1, .governor = 1, .connected = true},
-      SessionInfo{.player = 1, .governor = 2, .connected = true},
-      SessionInfo{.player = 2, .governor = 1, .connected = false},
+      SessionInfo{.player = 2, .governor = 1, .connected = true},
+      SessionInfo{.player = 2, .governor = 2, .connected = true},
+      SessionInfo{.player = 3, .governor = 1, .connected = false},
   };
 
   // 1. Rollback discards staged socket notifications while offline telegrams
   // were written to SQLite inside the caller's transaction
   registry.begin_outbox();
   test::expect_true(registry.outbox_active());
-  warn_player(registry, em, 1, 1, "Staged online warning\n");
-  warn_player(registry, em, 2, 1, "Offline telegram warning\n");
-  registry.notify_race(1, "Staged broadcast\n");
+  warn_player(registry, em, 2, 1, "Staged online warning\n");
+  warn_player(registry, em, 3, 1, "Offline telegram warning\n");
+  registry.notify_race(2, "Staged broadcast\n");
 
   test::expect_true(registry.notifications.empty());
-  test::expect_eq(em.get_telegrams(2, 1).size(), 1u);
+  test::expect_eq(em.get_telegrams(3, 1).size(), 1u);
 
   registry.rollback_outbox();
   test::expect_false(registry.outbox_active());
@@ -486,19 +486,19 @@ void test_transactional_socket_outbox() {
 
   // 2. Commit flushes staged notifications and returns any that disconnected
   registry.begin_outbox();
-  warn_player(registry, em, 1, 1, "Committed warning\n");
-  warn_player(registry, em, 1, 2, "Disconnected before commit\n");
-  registry.notify_race(1, "Committed broadcast\n");
+  warn_player(registry, em, 2, 1, "Committed warning\n");
+  warn_player(registry, em, 2, 2, "Disconnected before commit\n");
+  registry.notify_race(2, "Committed broadcast\n");
 
-  // Simulate (1, 2) disconnecting before commit_outbox()
+  // Simulate (2, 2) disconnecting before commit_outbox()
   registry.sessions[1].connected = false;
   auto undelivered = registry.commit_outbox();
   test::expect_false(registry.outbox_active());
   test::expect_eq(registry.notifications.size(), 2u);
-  test::expect_true(registry.has_received(1, "Committed warning"));
+  test::expect_true(registry.has_received(2, "Committed warning"));
   test::expect_true(registry.has_broadcast("Committed broadcast"));
   test::expect_eq(undelivered.size(), 1u);
-  test::expect_eq(undelivered[0].player, 1);
+  test::expect_eq(undelivered[0].player, 2);
   test::expect_eq(undelivered[0].governor, 2);
 
   std::println(std::cout, "  ✓ SessionRegistry transactional outbox passed");

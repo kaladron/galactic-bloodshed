@@ -380,24 +380,24 @@ void test_initialize_schedule_state_catchup_past_segments() {
 
 void test_initialize_block_data() {
   TestContext ctx;
-  Race race1 = make_test_race({.player = 1, .name = "Race1"});
+  Race race1 = make_test_race({.player = 2, .name = "Race1"});
 
-  Race race2 = make_test_race({.player = 2, .name = "Race2"});
+  Race race2 = make_test_race({.player = 3, .name = "Race2"});
 
   ctx.em.create_race(race1);
   ctx.em.create_race(race2);
 
   initialize_block_data(ctx.em);
 
-  const auto* block1 = ctx.em.peek_block(1);
+  const auto* block1 = ctx.em.peek_block(2);
   test::expect_ne(block1, nullptr);
-  test::expect_true(block1->is_invited(player_t{1}));
-  test::expect_true(block1->is_pledged(player_t{1}));
+  test::expect_true(block1->is_invited(player_t{2}));
+  test::expect_true(block1->is_pledged(player_t{2}));
 
-  const auto* block2 = ctx.em.peek_block(2);
+  const auto* block2 = ctx.em.peek_block(3);
   test::expect_ne(block2, nullptr);
-  test::expect_true(block2->is_invited(player_t{2}));
-  test::expect_true(block2->is_pledged(player_t{2}));
+  test::expect_true(block2->is_invited(player_t{3}));
+  test::expect_true(block2->is_pledged(player_t{3}));
 }
 
 void test_format_startup_banner() {

@@ -13,36 +13,36 @@ namespace {
 
 void setup_test_world(TestContext& ctx) {
   TestWorldBuilder(ctx)
-      .add_race("TestRace", 100.0, false, player_t{1})
-      .add_race("EnemyRace", 100.0, false, player_t{2});
+      .add_race("TestRace", 100.0, false, player_t{2})
+      .add_race("EnemyRace", 100.0, false, player_t{3});
 
   ctx.create_star("TestStar", starnum_t{1})
       .with_position(UniverseCoordinates{100.0, 200.0})
-      .with_explored(player_t{1})
-      .with_inhabited(player_t{1})
+      .with_explored(player_t{2})
+      .with_inhabited(player_t{2})
       .build();
 
   ctx.create_planet(1, PlanetType::EARTH, {10, 10}, planetnum_t{1})
       .named("TestPlanet")
-      .with_explored(player_t{1}, true)
-      .with_colony(player_t{1}, 1000)
+      .with_explored(player_t{2}, true)
+      .with_colony(player_t{2}, 1000)
       .build();
 
   // Setup: Create test ships at different scope levels
   TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
-      .owned_by(1, 1)
+      .owned_by(2, 1)
       .named("TestFighter")
       .in_star_orbit(1, UniverseCoordinates{100.0, 200.0})
       .build();
 
   TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
-      .owned_by(1, 1)
+      .owned_by(2, 1)
       .named("Voyager")
       .in_deep_space(UniverseCoordinates{150.0, 250.0})
       .build();
 
   TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
-      .owned_by(1, 1)
+      .owned_by(2, 1)
       .named("OrbitShuttle")
       .in_planet_orbit(1, 1, UniverseCoordinates{105.0, 205.0})
       .build();
@@ -53,8 +53,8 @@ void test_orbit_happy_path() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, 1, 1);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, 2, 1);
 
   // TEST: Orbit display at star level
   std::println(std::cout, "Orbit command displays ship at star");
@@ -66,7 +66,7 @@ void test_orbit_happy_path() {
     // Verify ships remain unchanged
     const auto* saved_ship = ctx.em.peek_ship(1);
     test::expect_ne(saved_ship, nullptr);
-    test::expect_eq(saved_ship->owner(), player_t{1});
+    test::expect_eq(saved_ship->owner(), player_t{2});
     test::expect_true(saved_ship->location() ==
                       ShipLocation{Spaceborne{InStar{starnum_t{1}}}});
     test::expect_eq(saved_ship->orbited_star(), starnum_t{1});
@@ -133,9 +133,9 @@ void test_orbit_happy_path() {
   {
     g.set_scope_star(1);
 
-    ctx.em.mutate_race(1, [](Race& r) {
+    ctx.em.mutate_race(2, [](Race& r) {
       r.governor(1).toggle.inverse = true;
-      r.governor(1).toggle.highlight = player_t{1};
+      r.governor(1).toggle.highlight = player_t{2};
       r.governor(1).toggle.compat = true;
     });
 
@@ -169,11 +169,11 @@ void test_orbit_happy_path() {
 
     const auto* saved_ship = ctx.em.peek_ship(1);
     test::expect_ne(saved_ship, nullptr);
-    test::expect_eq(saved_ship->owner(), player_t{1});
+    test::expect_eq(saved_ship->owner(), player_t{2});
 
     const auto* saved_ship2 = ctx.em.peek_ship(2);
     test::expect_ne(saved_ship2, nullptr);
-    test::expect_eq(saved_ship2->owner(), player_t{1});
+    test::expect_eq(saved_ship2->owner(), player_t{2});
     test::expect_true(saved_ship2->location() ==
                       ShipLocation{Spaceborne{DeepSpace{}}});
     std::println(
@@ -187,8 +187,8 @@ void test_orbit_domain_errors() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, 1, 1);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, 2, 1);
   g.set_scope_star(1);
 
   // 1. Invalid option number format (non-numeric and trailing garbage)
@@ -215,67 +215,67 @@ void test_orbit_visibility_and_filtering() {
   ctx.create_planet(1, PlanetType::GASGIANT, {10, 10}, planetnum_t{2})
       .named("HiddenWorld")
       .with_position(SystemCoordinates{50.0, -50.0})
-      .with_explored(player_t{1}, false)
+      .with_explored(player_t{2}, false)
       .build();
 
   // Add friendly mine, enemy mine, and enemy fighter in star
   const auto mine1_id = TestShipBuilder(ctx.em, ShipType::STYPE_MINE)
-                            .owned_by(1, 1)
+                            .owned_by(2, 1)
                             .in_star_orbit(1, UniverseCoordinates{100.0, 200.0})
                             .build();
   const auto mine2_id = TestShipBuilder(ctx.em, ShipType::STYPE_MINE)
-                            .owned_by(2, 1)
+                            .owned_by(3, 1)
                             .in_star_orbit(1, UniverseCoordinates{100.0, 200.0})
                             .build();
   const auto fighter_id =
       TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
-          .owned_by(2, 1)
+          .owned_by(3, 1)
           .in_star_orbit(1, UniverseCoordinates{100.0, 200.0})
           .build();
 
   // Add out-of-bounds ships (negative projected X and negative projected Y)
   const auto ob1_id =
       TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
-          .owned_by(1, 1)
+          .owned_by(2, 1)
           .in_star_orbit(1, UniverseCoordinates{-50000.0, 200.0})
           .build();
   const auto ob2_id =
       TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
-          .owned_by(1, 1)
+          .owned_by(2, 1)
           .in_star_orbit(1, UniverseCoordinates{100.0, -50000.0})
           .build();
 
   // Add enemy deep-space ship, landed planet ship, and enemy
   // planet-orbiting ship
   const auto deep_id = TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
-                           .owned_by(2, 1)
+                           .owned_by(3, 1)
                            .in_deep_space(UniverseCoordinates{150.0, 250.0})
                            .build();
   const auto land_id = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
-                           .owned_by(1, 1)
+                           .owned_by(2, 1)
                            .landed_on(1, 1, {0, 0})
                            .build();
   const auto plan_id =
       TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
-          .owned_by(2, 1)
+          .owned_by(3, 1)
           .in_planet_orbit(1, 1, UniverseCoordinates{105.0, 205.0})
           .build();
   const auto plan_mine_id =
       TestShipBuilder(ctx.em, ShipType::STYPE_MINE)
-          .owned_by(2, 1)
+          .owned_by(3, 1)
           .in_planet_orbit(1, 1, UniverseCoordinates{105.0, 205.0})
           .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, 1, 1);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, 2, 1);
 
   // 1. Star scope with sight (ship #1 has crew): sees friendly mine and
   // enemy fighter, hides enemy mine and out-of-bounds ships. Unexplored
   // planet 2 renders '?' symbol.
   ctx.em.mutate_ship(1, [](Ship& s) { s.admin_override_popn(1); });
   ctx.em.mutate_ship(3, [](Ship& s) { s.admin_override_popn(1); });
-  ctx.em.mutate_race(1, [](Race& r) { r.governor(1).toggle.compat = true; });
+  ctx.em.mutate_race(2, [](Race& r) { r.governor(1).toggle.compat = true; });
   g.set_scope_star(1);
   g.out.str("");
   ctx.assert_dispatch_success(g, "orbit");
@@ -287,8 +287,8 @@ void test_orbit_visibility_and_filtering() {
   test::expect_false(star_out.contains(std::format("#{}", ob1_id)));
   test::expect_false(star_out.contains(std::format("#{}", ob2_id)));
 
-  // 2. Star scope without sight (player 2 has no crewed ship if fighter is
-  // uncrewed): player 1 with ship #1 uncrewed cannot see enemy fighter unless
+  // 2. Star scope without sight (player 3 has no crewed ship if fighter is
+  // uncrewed): player 2 with ship #1 uncrewed cannot see enemy fighter unless
   // god.
   ctx.em.mutate_ship(1, [](Ship& s) { s.admin_override_popn(0); });
   g.out.str("");
@@ -377,7 +377,7 @@ void test_orbit_space_mirror_aiming() {
   // Space Mirror direction projection
   const auto mirror_id =
       TestShipBuilder(ctx.em, ShipType::STYPE_MIRROR)
-          .owned_by(1)
+          .owned_by(2)
           .named("SolarMirror")
           .with_alive(true)
           .with_active(true)
@@ -420,8 +420,8 @@ void test_orbit_space_mirror_aiming() {
 
   // 3. Verify orbit command includes the mirror in system view
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, 1, 1);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, 2, 1);
   g.set_scope_star(1);
 
   g.out.str("");

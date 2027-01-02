@@ -19,18 +19,18 @@ void test_personal_dispatch() {
 
   // Setup test race
   Race race1 = make_test_race(
-      {.player = 1, .name = "Federation", .info = "Old description"});
+      {.player = 2, .name = "Federation", .info = "Old description"});
 
   ctx.em.create_race(race1);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, 1, 1);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, 2, 1);
 
   // 1. Leader (governor 1) sets personal info without trailing space
   ctx.assert_dispatch_success(g, "personal Peaceful explorers of the galaxy");
   test::expect_contains(g.out.str(), "Personal information updated.");
-  const auto* updated_race = ctx.em.peek_race(1);
+  const auto* updated_race = ctx.em.peek_race(2);
   test::expect_ne(updated_race, nullptr);
   test::expect_eq(updated_race->info(), "Peaceful explorers of the galaxy");
   g.set_ui_mode(UiMode::JSON);
@@ -44,7 +44,7 @@ void test_personal_dispatch() {
 
   // 2. Non-leader governor (governor 2) is rejected by leader_only role
   // requirement
-  ctx.em.mutate_race(1, [](Race& r) { r.appoint_governor(2); });
+  ctx.em.mutate_race(2, [](Race& r) { r.appoint_governor(2); });
   g.set_governor(2);
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "personal Unauthorized update");

@@ -18,11 +18,12 @@ using GB::presentation::format_ship_prompt;
 
 void test_prompt_universe_scope() {
   TestContext ctx;
-  ctx.em.mutate_universe([](Universe& u) { u.set_AP(player_t{1}, 100); });
+  ctx.em.create_race(make_test_race({.player = 2}));
+  ctx.em.mutate_universe([](Universe& u) { u.set_AP(player_t{2}, 100); });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, player_t{1}, governor_t{1});
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, player_t{2}, governor_t{1});
   g.set_scope_univ();
 
   std::string prompt = do_prompt(g);
@@ -31,11 +32,12 @@ void test_prompt_universe_scope() {
 
 void test_prompt_star_scope() {
   TestContext ctx;
-  ctx.create_star("Sol", 1).with_ap(player_t{1}, 50).build();
+  ctx.em.create_race(make_test_race({.player = 2}));
+  ctx.create_star("Sol", 1).with_ap(player_t{2}, 50).build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, player_t{1}, governor_t{1});
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, player_t{2}, governor_t{1});
   g.set_scope_star(1);
 
   std::string prompt = do_prompt(g);
@@ -44,14 +46,15 @@ void test_prompt_star_scope() {
 
 void test_prompt_planet_scope() {
   TestContext ctx;
+  ctx.em.create_race(make_test_race({.player = 2}));
   ctx.create_star("Sol", 1)
-      .with_ap(player_t{1}, 50)
+      .with_ap(player_t{2}, 50)
       .with_planet_names({"Earth", "Mars"})
       .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, player_t{1}, governor_t{1});
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, player_t{2}, governor_t{1});
   g.set_scope_planet(PlanetId{1, 1});
 
   std::string prompt = do_prompt(g);
@@ -60,47 +63,48 @@ void test_prompt_planet_scope() {
 
 void test_prompt_ship_orbiting_scopes() {
   TestContext ctx;
+  ctx.em.create_race(make_test_race({.player = 2}));
   ctx.create_star("Sol", 1)
-      .with_ap(player_t{1}, 50)
+      .with_ap(player_t{2}, 50)
       .with_planet_names({"Earth"})
       .build();
   {
     Planet p{PlanetId{1, 1}};
     SectorMap smap(p);
     ctx.em.create_planet(std::move(p), std::move(smap));
-    ctx.em.mutate_universe([](Universe& u) { u.set_AP(player_t{1}, 100); });
+    ctx.em.mutate_universe([](Universe& u) { u.set_AP(player_t{2}, 100); });
 
     // Ship 10: in universe scope
     ctx.em.create_ship(TestShipBuilder(ShipType::STYPE_EXPLORER)
                            .numbered(10)
-                           .owned_by(1)
+                           .owned_by(2)
                            .in_deep_space()
                            .build_in_memory());
 
     // Ship 11: orbiting star
     ctx.em.create_ship(TestShipBuilder(ShipType::STYPE_EXPLORER)
                            .numbered(11)
-                           .owned_by(1)
+                           .owned_by(2)
                            .in_star_orbit(1)
                            .build_in_memory());
 
     // Ship 12: orbiting planet
     ctx.em.create_ship(TestShipBuilder(ShipType::STYPE_EXPLORER)
                            .numbered(12)
-                           .owned_by(1)
+                           .owned_by(2)
                            .in_planet_orbit(1, 1)
                            .build_in_memory());
   }
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, player_t{1}, governor_t{1});
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, player_t{2}, governor_t{1});
 
   // Missing ship throws EntityNotFoundError on set_scope_ship and when ship is
   // deleted while scoped
   test::expect_throws<EntityNotFoundError>([&]() { g.set_scope_ship(999); });
   const shipnum_t doomed = TestShipBuilder(ctx.em, ShipType::STYPE_POD)
-                               .owned_by(1, 1)
+                               .owned_by(2, 1)
                                .in_deep_space()
                                .build();
   g.set_scope_ship(doomed);
@@ -123,22 +127,23 @@ void test_prompt_ship_orbiting_scopes() {
 
 void test_prompt_nested_docked_ships() {
   TestContext ctx;
+  ctx.em.create_race(make_test_race({.player = 2}));
   ctx.create_star("Sol", 1)
-      .with_ap(player_t{1}, 50)
+      .with_ap(player_t{2}, 50)
       .with_planet_names({"Earth"})
       .build();
   {
     Planet p{PlanetId{1, 1}};
     SectorMap smap(p);
     ctx.em.create_planet(std::move(p), std::move(smap));
-    ctx.em.mutate_universe([](Universe& u) { u.set_AP(player_t{1}, 100); });
+    ctx.em.mutate_universe([](Universe& u) { u.set_AP(player_t{2}, 100); });
 
     const auto save_carrier = [&](shipnum_t num,
                                   std::optional<starnum_t> star = std::nullopt,
                                   std::optional<planetnum_t> planet =
                                       std::nullopt) {
       auto builder =
-          TestShipBuilder(ShipType::STYPE_CARRIER).numbered(num).owned_by(1);
+          TestShipBuilder(ShipType::STYPE_CARRIER).numbered(num).owned_by(2);
       if (planet) {
         builder.in_planet_orbit(*star, *planet);
       } else if (star) {
@@ -154,7 +159,7 @@ void test_prompt_nested_docked_ships() {
                                  std::optional<planetnum_t> planet =
                                      std::nullopt) {
       auto builder =
-          TestShipBuilder(ShipType::STYPE_FIGHTER).numbered(num).owned_by(1);
+          TestShipBuilder(ShipType::STYPE_FIGHTER).numbered(num).owned_by(2);
       if (planet) {
         builder.in_planet_orbit(*star, *planet);
       } else if (star) {
@@ -204,8 +209,8 @@ void test_prompt_nested_docked_ships() {
   }
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, player_t{1}, governor_t{1});
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, player_t{2}, governor_t{1});
 
   // 2-level nested prompts
   g.set_scope_ship(20);
@@ -232,9 +237,9 @@ void test_prompt_nested_docked_ships() {
   test::expect_eq(do_prompt(g), " ( [50] /Sol/Earth/#44/#43/#42/#41/#40 )\n");
 
   // Direct format_ship_prompt testing
-  test::expect_eq(format_ship_prompt(ctx.em, player_t{1}, 30),
+  test::expect_eq(format_ship_prompt(ctx.em, player_t{2}, 30),
                   " ( [100] /#32/#31/#30 )\n");
-  test::expect_eq(format_ship_prompt(ctx.em, player_t{1}, 40),
+  test::expect_eq(format_ship_prompt(ctx.em, player_t{2}, 40),
                   " ( [50] /Sol/Earth/#44/#43/#42/#41/#40 )\n");
 }
 

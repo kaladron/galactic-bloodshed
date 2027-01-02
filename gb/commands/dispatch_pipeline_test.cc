@@ -32,9 +32,12 @@ commodnum_t g_c2_id{0};
 
 void test_role_god_only() {
   TestContext ctx;
+  ctx.em.create_race(
+      make_test_race({.player = 1, .name = "Deity", .role = RaceRole::God}));
+  ctx.em.create_race(make_test_race({.player = 2, .name = "Mortal"}));
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1});
-  ctx.setup_game_obj(g, player_t{1});
+  GameObj g(ctx.em, registry, player_t{2});
+  ctx.setup_game_obj(g, player_t{2});
 
   GB::commands::CommandDescriptor desc{
       .name = "mock_god",
@@ -44,13 +47,12 @@ void test_role_god_only() {
   };
 
   // Mortal cannot run god command
-  g.set_god(false);
   g.out.str("");
   test::expect_false(GB::commands::dispatch_command(g, desc, "mock_god"));
   test::expect_contains(g.out.str(), "Only deity can use this command");
 
   // God can run god command
-  g.set_god(true);
+  ctx.setup_game_obj(g, player_t{1});
   g.out.str("");
   test::expect_true(GB::commands::dispatch_command(g, desc, "mock_god"));
   test::expect_contains(g.out.str(), "handler executed successfully");
@@ -61,12 +63,12 @@ void test_role_god_only() {
 void test_role_no_guests() {
   TestContext ctx;
 
-  Race guest_race = make_test_race({.player = 1, .role = RaceRole::Guest});
+  Race guest_race = make_test_race({.player = 2, .role = RaceRole::Guest});
   ctx.em.create_race(guest_race);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1});
-  ctx.setup_game_obj(g, player_t{1});
+  GameObj g(ctx.em, registry, player_t{2});
+  ctx.setup_game_obj(g, player_t{2});
 
   GB::commands::CommandDescriptor desc{
       .name = "mock_no_guests",
@@ -92,9 +94,10 @@ void test_role_no_guests() {
 
 void test_role_leader_only() {
   TestContext ctx;
+  ctx.em.create_race(make_test_race({.player = 2, .name = "TestRace"}));
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{2});
-  ctx.setup_game_obj(g, 1, 2);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{2});
+  ctx.setup_game_obj(g, 2, 2);
 
   GB::commands::CommandDescriptor desc{
       .name = "mock_leader",
@@ -120,15 +123,16 @@ void test_role_leader_only() {
 
 void test_role_star_control() {
   TestContext ctx;
+  ctx.em.create_race(make_test_race({.player = 2, .name = "TestRace"}));
 
   Star star{1};
-  star.set_governor(player_t{1},
-                    governor_t{1});  // controlled by player 1 gov 1
+  star.set_governor(player_t{2},
+                    governor_t{1});  // controlled by player 2 gov 1
   ctx.em.create_star(star);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{2});
-  ctx.setup_game_obj(g, 1, 2);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{2});
+  ctx.setup_game_obj(g, 2, 2);
   g.set_scope_star(1);
 
   GB::commands::CommandDescriptor desc{
@@ -168,15 +172,15 @@ void test_role_star_control() {
 
   // Declarative forbid_enslaved_planet check (foreign enslaver rejected,
   // enslaver itself and Deity allowed)
-  Race r2 = make_test_race({.player = 2, .name = "Enslaver"});
+  Race r2 = make_test_race({.player = 3, .name = "Enslaver"});
   ctx.em.create_race(r2);
   Planet planet{PlanetId{1, 1}, PlanetType::EARTH, {4, 4}};
-  planet.enslave_to(player_t{2});
-  planet.mark_explored_by(player_t{1});
+  planet.enslave_to(player_t{3});
   planet.mark_explored_by(player_t{2});
+  planet.mark_explored_by(player_t{3});
   star.set_planet_name(1, "Earth");
-  star.mark_explored_by(player_t{1});
   star.mark_explored_by(player_t{2});
+  star.mark_explored_by(player_t{3});
   ctx.em.create_star(star);
   SectorMap smap(planet);
   ctx.em.create_planet(std::move(planet), std::move(smap));
@@ -198,14 +202,14 @@ void test_role_star_control() {
   g.out.str("");
   test::expect_false(
       GB::commands::dispatch_command(g, enslaved_desc, "mock_enslaved"));
-  test::expect_contains(g.out.str(), "This planet is enslaved to player 2.");
+  test::expect_contains(g.out.str(), "This planet is enslaved to player 3.");
 
   g.set_god(true);
   test::expect_true(
       GB::commands::dispatch_command(g, enslaved_desc, "mock_enslaved"));
   g.set_god(false);
 
-  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.enslave_to(player_t{1}); });
+  ctx.em.mutate_planet(1, 1, [](Planet& p) { p.enslave_to(player_t{2}); });
   test::expect_true(
       GB::commands::dispatch_command(g, enslaved_desc, "mock_enslaved"));
 
@@ -214,9 +218,10 @@ void test_role_star_control() {
 
 void test_scope_validation() {
   TestContext ctx;
+  ctx.em.create_race(make_test_race({.player = 2, .name = "TestRace"}));
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1});
-  ctx.setup_game_obj(g, player_t{1});
+  GameObj g(ctx.em, registry, player_t{2});
+  ctx.setup_game_obj(g, player_t{2});
 
   GB::commands::CommandDescriptor desc{
       .name = "mock_plan_only",
@@ -241,10 +246,11 @@ void test_scope_validation() {
 
 void test_argument_validation() {
   TestContext ctx;
+  ctx.em.create_race(make_test_race({.player = 2, .name = "TestRace"}));
   ctx.create_star("Sol", 1).build();
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1});
-  ctx.setup_game_obj(g, player_t{1});
+  GameObj g(ctx.em, registry, player_t{2});
+  ctx.setup_game_obj(g, player_t{2});
   g.set_scope_star(1);
 
   GB::commands::CommandDescriptor desc{
@@ -289,34 +295,35 @@ void test_argument_validation() {
   test::expect_eq(g.out.str(), "Syntax: mock_bounded <arg1> [<arg2>]\n");
   test::expect_eq(bounded_calls, 0);
 
-  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(player_t{1}, 10); });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(player_t{2}, 10); });
   g.out.str("");
   test::expect_true(
       GB::commands::dispatch_command(g, bounded_desc, "mock_bounded a"));
   test::expect_contains(g.out.str(), "bounded ok");
   test::expect_eq(bounded_calls, 1);
-  test::expect_eq(ctx.em.peek_star(1)->AP(player_t{1}), 5);
+  test::expect_eq(ctx.em.peek_star(1)->AP(player_t{2}), 5);
 
   g.out.str("");
   test::expect_true(
       GB::commands::dispatch_command(g, bounded_desc, "mock_bounded a b"));
   test::expect_contains(g.out.str(), "bounded ok");
   test::expect_eq(bounded_calls, 2);
-  test::expect_eq(ctx.em.peek_star(1)->AP(player_t{1}), 0);
+  test::expect_eq(ctx.em.peek_star(1)->AP(player_t{2}), 0);
 
   ctx.verify_universe_invariants();
 }
 
 void test_fixed_star_ap_transactions() {
   TestContext ctx;
+  ctx.em.create_race(make_test_race({.player = 2, .name = "TestRace"}));
 
   Star star{1};
-  star.set_AP(player_t{1}, 10);
+  star.set_AP(player_t{2}, 10);
   ctx.em.create_star(star);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, 1, 1);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, 2, 1);
   g.set_scope_star(1);
 
   GB::commands::CommandDescriptor success_desc{
@@ -331,7 +338,7 @@ void test_fixed_star_ap_transactions() {
   test::expect_false(
       GB::commands::dispatch_command(g, success_desc, "mock_cost"));
   test::expect_contains(g.out.str(), "You don't have 15 action points there");
-  test::expect_eq(ctx.em.peek_star(1)->AP(player_t{1}), 10);
+  test::expect_eq(ctx.em.peek_star(1)->AP(player_t{2}), 10);
 
   // Case 1b: FixedStar in universe scope (no enclosing star) -> Rejected
   g.set_scope_univ();
@@ -342,7 +349,7 @@ void test_fixed_star_ap_transactions() {
   g.set_scope_star(1);
 
   // Set AP to 20
-  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(player_t{1}, 20); });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(player_t{2}, 20); });
 
   // Case 2: Sufficient AP, Handler returns false -> Rejected, AP unchanged
   GB::commands::CommandDescriptor fail_desc{
@@ -353,13 +360,13 @@ void test_fixed_star_ap_transactions() {
   };
   g.out.str("");
   test::expect_false(GB::commands::dispatch_command(g, fail_desc, "mock_fail"));
-  test::expect_eq(ctx.em.peek_star(1)->AP(player_t{1}), 20);
+  test::expect_eq(ctx.em.peek_star(1)->AP(player_t{2}), 20);
 
   // Case 3: Sufficient AP, Handler returns true -> Success, 15 AP deducted
   g.out.str("");
   test::expect_true(
       GB::commands::dispatch_command(g, success_desc, "mock_cost"));
-  test::expect_eq(ctx.em.peek_star(1)->AP(player_t{1}), 5);
+  test::expect_eq(ctx.em.peek_star(1)->AP(player_t{2}), 5);
 
   // Case 4: If handler drains AP before Step 6 deduction, dispatch rolls back
   // the transaction and truncates tentative output instead of going negative
@@ -377,19 +384,20 @@ void test_fixed_star_ap_transactions() {
       GB::commands::dispatch_command(g, drain_desc, "mock_drain"));
   test::expect_false(g.out.str().contains("Tentative output."));
   test::expect_contains(g.out.str(), "You don't have 5 action points there");
-  test::expect_eq(ctx.em.peek_star(1)->AP(player_t{1}), 5);
+  test::expect_eq(ctx.em.peek_star(1)->AP(player_t{2}), 5);
 
   ctx.verify_universe_invariants();
 }
 
 void test_fixed_univ_ap_transactions() {
   TestContext ctx;
+  ctx.em.create_race(make_test_race({.player = 2, .name = "TestRace"}));
 
-  ctx.em.mutate_universe([](Universe& u) { u.set_AP(player_t{1}, 10); });
+  ctx.em.mutate_universe([](Universe& u) { u.set_AP(player_t{2}, 10); });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, 1, 1);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, 2, 1);
 
   GB::commands::CommandDescriptor success_desc{
       .name = "mock_univ_cost",
@@ -403,10 +411,10 @@ void test_fixed_univ_ap_transactions() {
   test::expect_false(
       GB::commands::dispatch_command(g, success_desc, "mock_univ_cost"));
   test::expect_contains(g.out.str(), "You need 15 universe action points");
-  test::expect_eq(ctx.em.peek_universe()->get_AP(1), 10);
+  test::expect_eq(ctx.em.peek_universe()->get_AP(2), 10);
 
   // Set Univ AP to 20
-  ctx.em.mutate_universe([](Universe& u) { u.set_AP(1, 20); });
+  ctx.em.mutate_universe([](Universe& u) { u.set_AP(2, 20); });
 
   // Case 2: Handler returns false -> AP unchanged (still 20)
   GB::commands::CommandDescriptor fail_desc{
@@ -418,22 +426,23 @@ void test_fixed_univ_ap_transactions() {
   g.out.str("");
   test::expect_false(
       GB::commands::dispatch_command(g, fail_desc, "mock_univ_fail"));
-  test::expect_eq(ctx.em.peek_universe()->get_AP(1), 20);
+  test::expect_eq(ctx.em.peek_universe()->get_AP(2), 20);
 
   // Case 3: Handler returns true -> Success, 15 AP deducted
   g.out.str("");
   test::expect_true(
       GB::commands::dispatch_command(g, success_desc, "mock_univ_cost"));
-  test::expect_eq(ctx.em.peek_universe()->get_AP(1), 5);
+  test::expect_eq(ctx.em.peek_universe()->get_AP(2), 5);
 
   ctx.verify_universe_invariants();
 }
 
 void test_dispatch_by_command_name() {
   TestContext ctx;
+  ctx.em.create_race(make_test_race({.player = 2, .name = "TestRace"}));
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1});
-  ctx.setup_game_obj(g, player_t{1});
+  GameObj g(ctx.em, registry, player_t{2});
+  ctx.setup_game_obj(g, player_t{2});
 
   // Empty or whitespace-only line returns false
   test::expect_false(GB::commands::dispatch_command(g, ""));

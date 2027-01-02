@@ -134,7 +134,7 @@ void test_upgrade_command() {
                     8);  // Another 1 Star AP deducted
     std::println(std::cout, "    After: max_speed={}, resource={}, star AP={}",
                  ship_after->max_speed(), ship_after->resource(),
-                 star_after->AP(1));
+                 star_after->AP(races.empire));
 
     // Speed should have increased
     test::expect_eq(ship_after->max_speed(), target_speed);

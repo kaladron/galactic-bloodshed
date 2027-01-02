@@ -17,7 +17,7 @@ int main() {
 
   // Create a test race
   Race race = make_test_race({
-      .player = 1,
+      .player = 2,
       .name = "TestRace",
       .pods = true,   // Can build pods
       .tech = 500.0,  // High tech to build any ship
@@ -32,8 +32,8 @@ int main() {
 
   // Create GameObj for testing
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1});
-  ctx.setup_game_obj(g, player_t{1});
+  GameObj g(ctx.em, registry, player_t{2});
+  ctx.setup_game_obj(g, player_t{2});
   g.set_scope_univ();  // Scope doesn't matter for "build ?"
 
   // "build ?" displays ship list table

@@ -115,17 +115,17 @@ void test_victory_sparse_player_ids() {
 
   TestContext ctx;
   TestWorldBuilder(ctx)
-      .add_race("Terrans", 100.0, false, 1)
-      .add_race("Vulcans", 120.0, false, 4);
+      .add_race("Terrans", 100.0, false, 2)
+      .add_race("Vulcans", 120.0, false, 5);
 
-  ctx.em.mutate_race(1, [](Race& r) { r.set_victory_score(100); });
-  ctx.em.mutate_race(4, [](Race& r) { r.set_victory_score(250); });
+  ctx.em.mutate_race(2, [](Race& r) { r.set_victory_score(100); });
+  ctx.em.mutate_race(5, [](Race& r) { r.set_victory_score(250); });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, 1, 1);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, 2, 1);
 
-  // 1. victory (all players) - both Terrans (1) and Vulcans (4) present
+  // 1. victory (all players) - both Terrans (2) and Vulcans (5) present
   g.out.str("");
   ctx.assert_dispatch_success(g, "victory");
   std::string out = g.out.str();

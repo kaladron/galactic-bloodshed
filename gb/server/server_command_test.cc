@@ -96,12 +96,12 @@ void test_emulation_privilege_drop_and_guest_restrictions() {
 // Test server boundary dispatch lifecycle
 void test_server_boundary_dispatch_lifecycle() {
   TestContext ctx;
-  Race normal_race = make_test_race({.player = 1, .name = "NormalRace"});
+  Race normal_race = make_test_race({.player = 2, .name = "NormalRace"});
   ctx.em.create_race(normal_race);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1});
-  ctx.setup_game_obj(g, player_t{1});
+  GameObj g(ctx.em, registry, player_t{2});
+  ctx.setup_game_obj(g, player_t{2});
 
   // Normal player executes standard command
   ctx.assert_dispatch_success(g, no_guest_cmd, "mock_no_guest");
@@ -239,7 +239,7 @@ void test_process_command_fail_fast_logging_and_rollback() {
     TestContext ctx;
     ctx.with_races();
     const shipnum_t ship_id = TestShipBuilder(ctx.em, ShipType::STYPE_POD)
-                                  .owned_by(1, 1)
+                                  .owned_by(3, 1)
                                   .in_planet_orbit(1, 1)
                                   .build();
 

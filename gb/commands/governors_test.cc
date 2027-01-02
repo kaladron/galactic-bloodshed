@@ -14,22 +14,22 @@ namespace {
 void test_governors_list() {
   TestContext ctx;
   Race race = make_test_race(
-      {.player = 1, .name = "TestRace", .gov_password = "leadpass"});
+      {.player = 2, .name = "TestRace", .gov_password = "leadpass"});
   race.leader().login = 1'000'000;
   race.appoint_governor(2, {.name = "GovOne", .password = "gov1pass"});
   ctx.em.create_race(race);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
 
-  ctx.setup_game_obj(g, 1, 1);
+  ctx.setup_game_obj(g, 2, 1);
   ctx.assert_dispatch_success(g, "governors");
   test::expect_contains(g.out.str(), "Password");
   test::expect_contains(g.out.str(), "leadpass");
   test::expect_contains(g.out.str(), format_timestamp(1'000'000));
 
   g.out.str("");
-  ctx.setup_game_obj(g, 1, 2);
+  ctx.setup_game_obj(g, 2, 2);
   ctx.assert_dispatch_success(g, "governors");
   test::expect_false(g.out.str().contains("Password"));
   test::expect_false(g.out.str().contains("leadpass"));
@@ -37,13 +37,13 @@ void test_governors_list() {
 
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.setup_game_obj(g, 1, 1);
+  ctx.setup_game_obj(g, 2, 1);
   ctx.assert_dispatch_success(g, "governors");
   test::expect_contains(g.out.str(), R"("type":"race")");
   test::expect_contains(g.out.str(), R"("name":"GovOne")");
 
   g.out.str("");
-  ctx.setup_game_obj(g, 1, 2);
+  ctx.setup_game_obj(g, 2, 2);
   ctx.assert_dispatch_success(g, "governors");
   test::expect_contains(g.out.str(), R"("type":"race")");
   test::expect_contains(g.out.str(), R"("name":"GovOne")");
@@ -52,13 +52,13 @@ void test_governors_list() {
 void test_password_change_validation_and_modes() {
   TestContext ctx;
   Race race = make_test_race(
-      {.player = 1, .name = "TestRace", .gov_password = "leadpass"});
+      {.player = 2, .name = "TestRace", .gov_password = "leadpass"});
   race.appoint_governor(2, {.password = "oldpass"});
   ctx.em.create_race(race);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, 1, 1);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, 2, 1);
 
   for (const std::string_view bad_gov : {"abc", "0"}) {
     g.out.str("");
@@ -89,7 +89,7 @@ void test_password_change_validation_and_modes() {
   test::expect_eq(ctx.db.total_changes(), before_inactive);
 
   g.out.str("");
-  ctx.setup_game_obj(g, 1, 2);
+  ctx.setup_game_obj(g, 2, 2);
   ctx.assert_dispatch_rejected(g, "governors 1 password hacked");
   test::expect_contains(g.out.str(), "You can only change your own password");
 
@@ -107,19 +107,19 @@ void test_password_change_validation_and_modes() {
   g.out.str("");
   ctx.assert_dispatch_success(g, "governors 2 password selfpass");
   test::expect_contains(g.out.str(), "Password changed.");
-  test::expect_eq(ctx.em.peek_race(1)->governor(2).password, "selfpass");
+  test::expect_eq(ctx.em.peek_race(2)->governor(2).password, "selfpass");
 
   g.set_ui_mode(UiMode::JSON);
   g.out.str("");
-  ctx.setup_game_obj(g, 1, 1);
+  ctx.setup_game_obj(g, 2, 1);
   ctx.assert_dispatch_success(g, "governors 2 password newpass");
-  test::expect_eq(ctx.em.peek_race(1)->governor(2).password, "newpass");
+  test::expect_eq(ctx.em.peek_race(2)->governor(2).password, "newpass");
   test::expect_contains(g.out.str(), R"("type":"message")");
   test::expect_contains(g.out.str(), "Password changed.");
   test::expect_contains(g.out.str(), R"("type":"race")");
   g.set_ui_mode(UiMode::ASCII);
 
-  ctx.em.mutate_race(1, [](Race& r) { r.set_role(RaceRole::Guest); });
+  ctx.em.mutate_race(2, [](Race& r) { r.set_role(RaceRole::Guest); });
   g.out.str("");
   const auto before_guest = ctx.db.total_changes();
   ctx.assert_dispatch_rejected(g, "governors 2 password evennewer");

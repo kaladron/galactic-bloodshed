@@ -15,26 +15,22 @@ import test;
 import std;
 
 int main() {
-  // Initialize database
-  Database db(":memory:");
-  initialize_schema(db);
-  EntityManager em(db);
+  // Seed standard galaxy (including Player 1 Deity, Sol, and Earth)
+  TestContext base_ctx;
+  base_ctx.with_galaxy();
+  Database& db = base_ctx.db;
+  EntityManager& em = base_ctx.em;
 
   // Create a test race
-  Race race = make_test_race({.player = 1, .name = "TestRace", .tech = 50.0});
+  const Race race =
+      make_test_race({.player = 2, .name = "TestRace", .tech = 50.0});
+  em.create_race(race);
 
-  // Create a test planet with sectors
-  Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{10, 10}};
-  {
-    JsonStore store(db);
-    RaceRepository(store).save(race);
-    StarRepository(store).save(Star{1, "Sol"});
-    PlanetRepository(store).save(planet);
-  }
+  const Planet& planet = *em.peek_planet(1, 1);
 
   // Create a normal sector owned by the race with population
   Sector good_sector{};
-  good_sector.set_owner(1);
+  good_sector.set_owner(2);
   good_sector.set_popn_exact(100);
   good_sector.set_condition(SectorType::SEC_LAND);
 
@@ -49,7 +45,7 @@ int main() {
   // Fail - no population
   {
     Sector no_pop_sector{};
-    no_pop_sector.set_owner(1);
+    no_pop_sector.set_owner(2);
     no_pop_sector.clear_popn();
     no_pop_sector.set_condition(SectorType::SEC_LAND);
     auto result = can_build_on_sector(em, ShipType::OTYPE_PROBE, race, planet,
@@ -62,7 +58,7 @@ int main() {
   // Fail - wasted sector
   {
     Sector wasted_sector{};
-    wasted_sector.set_owner(1);
+    wasted_sector.set_owner(2);
     wasted_sector.set_popn_exact(100);
     wasted_sector.set_condition(SectorType::SEC_WASTED);
     auto result = can_build_on_sector(em, ShipType::OTYPE_PROBE, race, planet,
@@ -75,7 +71,7 @@ int main() {
   // Fail - sector not owned by race
   {
     Sector alien_sector{};
-    alien_sector.set_owner(2);  // Different player
+    alien_sector.set_owner(3);  // Different player
     alien_sector.set_popn_exact(100);
     alien_sector.set_condition(SectorType::SEC_LAND);
     auto result = can_build_on_sector(em, ShipType::OTYPE_PROBE, race, planet,
@@ -88,10 +84,9 @@ int main() {
 
   // Fail - God cannot bypass ownership on alien sector
   {
-    Race god_race = race;
-    god_race.set_role(RaceRole::God);
+    const auto& god_race = *em.peek_race(player_t{1});
     Sector alien_sector{};
-    alien_sector.set_owner(2);
+    alien_sector.set_owner(3);
     alien_sector.set_popn_exact(100);
     alien_sector.set_condition(SectorType::SEC_LAND);
     auto result = can_build_on_sector(em, ShipType::OTYPE_PROBE, god_race,
@@ -109,10 +104,11 @@ int main() {
     test::expect_false(result.has_value());
     test::expect_contains(result.error(), "cannot be built on a planet");
 
-    Race god_race = race;
-    god_race.set_role(RaceRole::God);
+    const auto& god_race = *em.peek_race(player_t{1});
+    const Sector god_sector = make_test_sector(
+        {.popn = 100, .owner = player_t{1}, .condition = SectorType::SEC_LAND});
     auto god_result = can_build_on_sector(em, ShipType::STYPE_HABITAT, god_race,
-                                          planet, good_sector, {0, 0});
+                                          planet, god_sector, {0, 0});
     test::expect_false(god_result.has_value());
     test::expect_contains(god_result.error(), "cannot be built on a planet");
     std::println(std::cout,
@@ -133,7 +129,7 @@ int main() {
   {
     // Create first ship - a probe at different location
     auto probe1 = ShipFactory::create_from_template(
-        ShipType::OTYPE_PROBE, Recipient{player_t{1}, Race::leader_id});
+        ShipType::OTYPE_PROBE, Recipient{player_t{2}, Race::leader_id});
     probe1->set_number(100);
     probe1->enter_planet_orbit(
         PlanetId{planet.star_id(), planet.planet_order()});
@@ -141,7 +137,7 @@ int main() {
 
     // Create second ship - another probe at different location
     auto probe2 = ShipFactory::create_from_template(
-        ShipType::OTYPE_PROBE, Recipient{player_t{1}, Race::leader_id});
+        ShipType::OTYPE_PROBE, Recipient{player_t{2}, Race::leader_id});
     probe2->set_number(101);
     probe2->enter_planet_orbit(
         PlanetId{planet.star_id(), planet.planet_order()});
@@ -149,7 +145,7 @@ int main() {
 
     // Create third ship - a quarry at coordinates (3, 3)
     auto quarry = ShipFactory::create_from_template(
-        ShipType::OTYPE_QUARRY, Recipient{player_t{1}, Race::leader_id});
+        ShipType::OTYPE_QUARRY, Recipient{player_t{2}, Race::leader_id});
     quarry->set_number(102);
     quarry->enter_planet_orbit(
         PlanetId{planet.star_id(), planet.planet_order()});
@@ -188,7 +184,7 @@ int main() {
   {
     // Create and then destroy a quarry at (7, 7)
     auto dead_quarry = ShipFactory::create_from_template(
-        ShipType::OTYPE_QUARRY, Recipient{player_t{1}, Race::leader_id});
+        ShipType::OTYPE_QUARRY, Recipient{player_t{2}, Race::leader_id});
     dead_quarry->set_number(2);
     dead_quarry->enter_planet_orbit(
         PlanetId{planet.star_id(), planet.planet_order()});
@@ -278,7 +274,7 @@ int main() {
   // Test 13: can_build_this technology and discovery checks
   {
     Race low_tech{};
-    low_tech.set_player_id(1);
+    low_tech.set_player_id(2);
     low_tech.set_tech(0.0);
     low_tech.set_pods(false);
 
@@ -297,8 +293,7 @@ int main() {
     test::expect_contains(unprog_res.error(), "not been programmed");
 
     test::expect_false(get_build_type('!').has_value());
-    Race god_race = low_tech;
-    god_race.set_role(RaceRole::God);
+    Race god_race = *em.peek_race(player_t{1});
     god_race.set_tech(9999.0);
     auto mortal_res = can_build_this(ShipType::OTYPE_BERS, low_tech);
     test::expect_false(mortal_res.has_value());
@@ -568,7 +563,7 @@ int main() {
     shuttle->admin_override_popn(10);
     shuttle->set_number(shipnum_t{10});
     auto moor_partner = ShipFactory::create_from_template(
-        ShipType::STYPE_SHUTTLE, Recipient{player_t{1}, Race::leader_id});
+        ShipType::STYPE_SHUTTLE, Recipient{player_t{2}, Race::leader_id});
     moor_partner->set_number(shipnum_t{99});
     shuttle->moor_together(*moor_partner);
     auto docked_res = build_at_ship(mortal, 1, false, *shuttle);

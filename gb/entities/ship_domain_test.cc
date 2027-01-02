@@ -22,7 +22,7 @@ void expect_near(double actual, double expected, double eps = 1e-5) {
 void test_hull_efficiency() {
   std::println(std::cout, "Testing Ship::hull_efficiency()...");
   auto ship_ptr = ShipFactory::create_from_template(
-      ShipType::STYPE_CRUISER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_CRUISER, Recipient{player_t{2}, Race::leader_id});
   Ship& ship = *ship_ptr;
 
   ship.admin_override_damage(0);
@@ -47,7 +47,7 @@ void test_laser_overload_thresholds() {
   std::println(std::cout, "Testing Ship::max_safe_laser_strength() and "
                           "laser_explosion_threshold()...");
   auto ship_ptr = ShipFactory::create_from_template(
-      ShipType::STYPE_CRUISER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_CRUISER, Recipient{player_t{2}, Race::leader_id});
   Ship& ship = *ship_ptr;
   ship.set_tech(100.0);
 
@@ -70,11 +70,11 @@ void test_laser_overload_thresholds() {
   test::expect_eq(ship.laser_explosion_threshold(), 0);
   test::expect_throws<std::invalid_argument>([]() {
     (void)ShipPersistence::from_struct(ship_struct{
-        .owner = player_t{1}, .tech = -40.0, .type = ShipType::STYPE_CRUISER});
+        .owner = player_t{2}, .tech = -40.0, .type = ShipType::STYPE_CRUISER});
   });
   test::expect_throws<std::invalid_argument>([]() {
     (void)ShipPersistence::from_struct(ship_struct{
-        .owner = player_t{1},
+        .owner = player_t{2},
         .tech = std::numeric_limits<double>::quiet_NaN(),
         .type = ShipType::STYPE_CRUISER,
     });
@@ -118,7 +118,7 @@ void test_crew_ratio() {
 
   // Zero-capacity ship returns 0.0 without division by zero
   auto zero_ship = ShipFactory::create_from_template(
-      ShipType::OTYPE_PROBE, Recipient{player_t{1}, Race::leader_id});
+      ShipType::OTYPE_PROBE, Recipient{player_t{2}, Race::leader_id});
   expect_near(zero_ship->crew_ratio(), 0.0);
 }
 
@@ -503,16 +503,16 @@ void test_dynamic_base_mass() {
   // FactoryShip stores manufactured blueprint in SpecialData without altering
   // the factory's own physical hull attributes.
   auto default_fac_ptr = ShipFactory::create_from_template(
-      ShipType::OTYPE_FACTORY, Recipient{player_t{1}, Race::leader_id});
+      ShipType::OTYPE_FACTORY, Recipient{player_t{2}, Race::leader_id});
   auto& default_fac = *default_fac_ptr->as<FactoryShip>();
   test::expect_false(default_fac.has_design());
   default_fac.set_blueprint_build_type(ShipType::STYPE_POD);
   test::expect_false(default_fac.has_design());
 
   auto fac_ship = ShipFactory::create_from_template(
-      ShipType::OTYPE_FACTORY, Recipient{player_t{1}, Race::leader_id});
+      ShipType::OTYPE_FACTORY, Recipient{player_t{2}, Race::leader_id});
   auto cruiser_ref = ShipFactory::create_from_template(
-      ShipType::STYPE_CRUISER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_CRUISER, Recipient{player_t{2}, Race::leader_id});
   test::expect_true(cruiser_ref->as<FactoryShip>() == nullptr);
   const Ship& const_fac_ref = *fac_ship;
   test::expect_true(const_fac_ref.as<FactoryShip>() != nullptr);
@@ -658,7 +658,7 @@ void test_gun_battery_invariants_and_operations() {
 
   // Ship battery encapsulation and atomic setters
   auto ship_ptr = ShipFactory::create_from_template(
-      ShipType::STYPE_CRUISER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_CRUISER, Recipient{player_t{2}, Race::leader_id});
   Ship& ship = *ship_ptr;
   ship.set_primary_battery(6, guntype_t::MEDIUM);
   test::expect_eq(ship.primary_battery().count(), 6u);
@@ -814,7 +814,7 @@ void test_ship_continuous_coordinates() {
 
 void test_crystals_domain() {
   auto ship_ptr = ShipFactory::create_from_template(
-      ShipType::STYPE_CRUISER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_CRUISER, Recipient{player_t{2}, Race::leader_id});
   Ship& ship = *ship_ptr;
 
   test::expect_eq(ship.crystals(), 0);
@@ -888,28 +888,28 @@ void test_decomposed_ship_mass() {
   // Hydration rejects negative or non-finite crew_mass / carried_mass
   test::expect_throws<std::invalid_argument>([]() {
     (void)ShipPersistence::from_struct(ship_struct{
-        .owner = player_t{1},
+        .owner = player_t{2},
         .crew_mass = -1.0,
         .type = ShipType::STYPE_SHUTTLE,
     });
   });
   test::expect_throws<std::invalid_argument>([]() {
     (void)ShipPersistence::from_struct(ship_struct{
-        .owner = player_t{1},
+        .owner = player_t{2},
         .carried_mass = -1.0,
         .type = ShipType::STYPE_SHUTTLE,
     });
   });
   test::expect_throws<std::invalid_argument>([]() {
     (void)ShipPersistence::from_struct(ship_struct{
-        .owner = player_t{1},
+        .owner = player_t{2},
         .crew_mass = std::numeric_limits<double>::quiet_NaN(),
         .type = ShipType::STYPE_SHUTTLE,
     });
   });
   test::expect_throws<std::invalid_argument>([]() {
     (void)ShipPersistence::from_struct(ship_struct{
-        .owner = player_t{1},
+        .owner = player_t{2},
         .carried_mass = std::numeric_limits<double>::infinity(),
         .type = ShipType::STYPE_SHUTTLE,
     });
@@ -926,7 +926,7 @@ void test_decomposed_ship_mass() {
   ship.adjust_carried_mass(std::numeric_limits<double>::quiet_NaN());
   expect_near(ship.carried_mass(), 0.0);
   ship_struct max_crew_raw{};
-  max_crew_raw.owner = player_t{1};
+  max_crew_raw.owner = player_t{2};
   max_crew_raw.type = ShipType::STYPE_SHUTTLE;
   max_crew_raw.max_crew = std::numeric_limits<population_t>::max();
   max_crew_raw.popn = std::numeric_limits<population_t>::max();
@@ -1024,7 +1024,7 @@ void test_ship_joint_crew_capacity() {
 void test_damage_and_radiation_subsystem() {
   std::println(std::cout, "Testing Ship damage and radiation subsystem...");
   auto ship_ptr = ShipFactory::create_from_template(
-      ShipType::STYPE_CRUISER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_CRUISER, Recipient{player_t{2}, Race::leader_id});
   Ship& ship = *ship_ptr;
 
   // 1. apply_damage returns DamageResult
@@ -1177,7 +1177,7 @@ void test_ship_location_transitions() {
   std::println(std::cout,
                "Testing Ship ShipLocation transitions and invariants...");
   auto ship_ptr = ShipFactory::create_from_template(
-      ShipType::STYPE_SHUTTLE, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_SHUTTLE, Recipient{player_t{2}, Race::leader_id});
   Ship& ship = *ship_ptr;
 
   // Default initial state is Spaceborne
@@ -1248,7 +1248,7 @@ void test_ship_location_transitions() {
   const shipnum_t other_ship_no{99};
   ship.set_number(shipnum_t{7});
   auto partner_ptr = ShipFactory::create_from_template(
-      ShipType::STYPE_SHUTTLE, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_SHUTTLE, Recipient{player_t{2}, Race::leader_id});
   Ship& partner = *partner_ptr;
   partner.set_number(other_ship_no);
   partner.enter_planet_orbit(
@@ -1275,7 +1275,7 @@ void test_ship_location_transitions() {
   const UniverseCoordinates moored_coords{12.0, 34.0};
   ship.set_coordinates(moored_coords);
   auto landed_carrier = ShipFactory::create_from_template(
-      ShipType::STYPE_CARRIER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_CARRIER, Recipient{player_t{2}, Race::leader_id});
   landed_carrier->set_number(carrier_no);
   landed_carrier->set_coordinates({99.0, 88.0});
   landed_carrier->place_on_planet(home_planet, Coordinates{1, 2});
@@ -1320,9 +1320,9 @@ void test_ship_location_transitions() {
   // unmoor_together rejects self, zero/duplicate IDs, non-moored, and
   // non-reciprocal or mismatched-frame pairs without mutating either ship.
   auto unnumbered = ShipFactory::create_from_template(
-      ShipType::STYPE_SHUTTLE, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_SHUTTLE, Recipient{player_t{2}, Race::leader_id});
   auto dup_id = ShipFactory::create_from_template(
-      ShipType::STYPE_SHUTTLE, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_SHUTTLE, Recipient{player_t{2}, Race::leader_id});
   dup_id->set_number(ship.number());
   test::expect_throws<std::logic_error>([&] { ship.unmoor_together(ship); });
   test::expect_throws<std::invalid_argument>(
@@ -1402,7 +1402,7 @@ void test_ship_location_transitions() {
   test::expect_throws<std::logic_error>(
       [&] { ship.launch_to_orbit(ScopeLevel::LEVEL_PLAN); });
   auto deep_carrier = ShipFactory::create_from_template(
-      ShipType::STYPE_CARRIER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_CARRIER, Recipient{player_t{2}, Race::leader_id});
   test::expect_throws<std::logic_error>(
       [&] { ship.land_on_planet(*deep_carrier); });
 
@@ -1483,7 +1483,7 @@ void test_ship_location_transitions() {
   []<typename S = Ship> {
     static_assert(!requires(const S& s) { s.storbits(); });
     static_assert(!requires(const S& s) { s.pnumorbits(); });
-    static_assert(!requires(S& s) { s.set_owner(player_t{1}); });
+    static_assert(!requires(S& s) { s.set_owner(player_t{2}); });
   }();
   static_assert(noexcept(ship.commander()));
   static_assert(std::same_as<decltype(LaunchShipResult::observers),
@@ -1926,19 +1926,20 @@ void test_mirror_aim_and_formatting_helpers() {
                "Testing SpaceMirrorShip aim_direction and location helpers...");
   TestContext ctx;
   ctx.with_galaxy();
+  ctx.em.create_race(make_test_race({.player = 2}));
 
   const auto mirror_id = TestShipBuilder(ctx.em, ShipType::STYPE_MIRROR)
-                             .owned_by(1)
+                             .owned_by(2)
                              .named("SolarMirror")
                              .in_star_orbit(1)
                              .build();
   const auto target_ship_id = TestShipBuilder(ctx.em, ShipType::STYPE_DESTROYER)
-                                  .owned_by(1)
+                                  .owned_by(2)
                                   .named("TargetCraft")
                                   .in_planet_orbit(1, 1)
                                   .build();
   const auto child_ship_id = TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
-                                 .owned_by(1)
+                                 .owned_by(2)
                                  .named("Parasite")
                                  .build();
   ctx.em.mutate_ship(child_ship_id, [&](Ship& child) {
@@ -1948,7 +1949,7 @@ void test_mirror_aim_and_formatting_helpers() {
   // Verify std::formatter<Ship> inserts a space before non-empty ship names
   // and omits the extra space when unnamed
   test::expect_eq(std::format("{}", *ctx.em.peek_ship(mirror_id)),
-                  std::format("M{} SolarMirror [1]", mirror_id));
+                  std::format("M{} SolarMirror [2]", mirror_id));
   auto named_green = TestShipBuilder(ShipType::OTYPE_GREEN)
                          .numbered(15)
                          .owned_by(2, 1)
@@ -2151,7 +2152,7 @@ void test_blueprint_complexity_defense_and_capture() {
   // base_mass invariants across all 46 ship templates
   for (const auto& tmpl : ship_templates) {
     auto tmpl_ship = ShipFactory::create_from_template(
-        tmpl.type, Recipient{player_t{1}, Race::leader_id});
+        tmpl.type, Recipient{player_t{2}, Race::leader_id});
     test::expect_true(tmpl_ship != nullptr);
     const auto tmpl_data = ShipPersistence::to_struct(*tmpl_ship);
     test::expect_true(
@@ -2167,7 +2168,7 @@ void test_blueprint_complexity_defense_and_capture() {
   // configure_blueprint resets cew_range, preserves Factory hull size, and
   // gates mount/hyperdrive/cloak/laser on template capability and Race tech
   auto fac = ShipFactory::create_from_template(
-      ShipType::OTYPE_FACTORY, Recipient{player_t{1}, Race::leader_id});
+      ShipType::OTYPE_FACTORY, Recipient{player_t{2}, Race::leader_id});
   auto* fac_typed = fac->as<FactoryShip>();
   const ship_size_t fac_hull_size = fac->size();
   fac_typed->configure_blueprint(ShipType::STYPE_BATTLE, race1);
@@ -2202,9 +2203,9 @@ void test_blueprint_complexity_defense_and_capture() {
 
   // admin_override_fuel/resource/destruct preserve carried hangar craft mass
   auto carrier_tmpl = ShipFactory::create_from_template(
-      ShipType::STYPE_CARRIER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_CARRIER, Recipient{player_t{2}, Race::leader_id});
   auto child_tmpl = ShipFactory::create_from_template(
-      ShipType::STYPE_FIGHTER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_FIGHTER, Recipient{player_t{2}, Race::leader_id});
   carrier_tmpl->load_docked_craft(*child_tmpl);
   const double expected_carried = child_tmpl->mass();
   carrier_tmpl->admin_override_fuel(50.0);
@@ -2213,7 +2214,7 @@ void test_blueprint_complexity_defense_and_capture() {
   expect_near(carrier_tmpl->mass(),
               carrier_tmpl->local_mass() + expected_carried);
   const auto cruiser_tmpl = ShipFactory::create_from_template(
-      ShipType::STYPE_CRUISER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_CRUISER, Recipient{player_t{2}, Race::leader_id});
   test::expect_true(std::holds_alternative<std::monostate>(
       ShipPersistence::to_struct(*cruiser_tmpl).special));
 
@@ -2880,7 +2881,7 @@ void test_orbital_and_destination_transitions() {
 
   auto s_ptr = TestShipBuilder(ShipType::STYPE_CRUISER)
                    .numbered(10)
-                   .owned_by(1)
+                   .owned_by(2)
                    .with_max_crew(10)
                    .with_crew(10, 0)
                    .build_in_memory();
@@ -3022,7 +3023,7 @@ void test_orbital_and_destination_transitions() {
   test::expect_eq(s.orbited_planet_id(), std::nullopt);
   test::expect_true(
       ShipFactory::create_from_template(ShipType::STYPE_SHUTTLE,
-                                        Recipient{player_t{1}, Race::leader_id})
+                                        Recipient{player_t{2}, Race::leader_id})
           ->alive());
 
   // 3. Carrier docking and launching (both to orbit and onto a landed planet)
@@ -3091,7 +3092,7 @@ void test_orbital_and_destination_transitions() {
     s.undock_into_frame(bad_star);
   });
   auto nested_carrier = ShipFactory::create_from_template(
-      ShipType::STYPE_CARRIER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_CARRIER, Recipient{player_t{2}, Race::leader_id});
   nested_carrier->dock_into_carrier(shipnum_t{100});
   test::expect_throws<std::logic_error>(
       [&] { s.launch_from_carrier_to_orbit(*nested_carrier); });
@@ -3144,7 +3145,7 @@ void test_subclass_special_data_clamping() {
 
   // 1. SpaceMirrorShip intensity clamped to [0, 100]
   auto mirror_ptr = ShipFactory::create_from_template(
-      ShipType::STYPE_MIRROR, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_MIRROR, Recipient{player_t{2}, Race::leader_id});
   auto& mirror = *mirror_ptr->as<SpaceMirrorShip>();
   mirror.set_intensity(150);
   test::expect_eq(mirror.intensity(), 100);
@@ -3155,7 +3156,7 @@ void test_subclass_special_data_clamping() {
 
   // 2. ToxicWasteShip toxic_level clamped to [0, 100]
   auto toxic_ptr = ShipFactory::create_from_template(
-      ShipType::OTYPE_TOXWC, Recipient{player_t{1}, Race::leader_id});
+      ShipType::OTYPE_TOXWC, Recipient{player_t{2}, Race::leader_id});
   auto& toxic = *toxic_ptr->as<ToxicWasteShip>();
   toxic.set_toxic_level(120);
   test::expect_eq(toxic.toxic_level(), 100);
@@ -3166,7 +3167,7 @@ void test_subclass_special_data_clamping() {
 
   // 3. SporePodShip decay and temperature clamped to >= 0
   auto pod_ptr = ShipFactory::create_from_template(
-      ShipType::STYPE_POD, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_POD, Recipient{player_t{2}, Race::leader_id});
   auto& pod = *pod_ptr->as<SporePodShip>();
   pod.set_decay(-5);
   test::expect_eq(pod.decay(), 0);
@@ -3179,20 +3180,20 @@ void test_subclass_special_data_clamping() {
 
   // 4. CanisterShip atmospheric_effect_kind and TerraformerShip index
   auto canister_ptr = ShipFactory::create_from_template(
-      ShipType::OTYPE_CANIST, Recipient{player_t{1}, Race::leader_id});
+      ShipType::OTYPE_CANIST, Recipient{player_t{2}, Race::leader_id});
   test::expect_ne(canister_ptr->as<CanisterShip>(), nullptr);
   test::expect_eq(
       canister_ptr->atmospheric_effect_kind(),
       std::optional<AtmosphericEffectKind>{AtmosphericEffectKind::Dust});
 
   auto green_ptr = ShipFactory::create_from_template(
-      ShipType::OTYPE_GREEN, Recipient{player_t{1}, Race::leader_id});
+      ShipType::OTYPE_GREEN, Recipient{player_t{2}, Race::leader_id});
   test::expect_eq(
       green_ptr->atmospheric_effect_kind(),
       std::optional<AtmosphericEffectKind>{AtmosphericEffectKind::Greenhouse});
 
   auto terra_ptr = ShipFactory::create_from_template(
-      ShipType::OTYPE_TERRA, Recipient{player_t{1}, Race::leader_id});
+      ShipType::OTYPE_TERRA, Recipient{player_t{2}, Race::leader_id});
   test::expect_eq(terra_ptr->atmospheric_effect_kind(), std::nullopt);
   auto& terra = *terra_ptr->as<TerraformerShip>();
   static_assert(std::unsigned_integral<decltype(terra.index())>,
@@ -3202,7 +3203,7 @@ void test_subclass_special_data_clamping() {
 
   // 5. MineShip trigger radius clamped to >= 0
   auto mine_ptr = ShipFactory::create_from_template(
-      ShipType::STYPE_MINE, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_MINE, Recipient{player_t{2}, Race::leader_id});
   auto& mine = *mine_ptr->as<MineShip>();
   mine.set_trigger_radius(-15);
   test::expect_eq(mine.trigger_radius(), 0);
@@ -3263,7 +3264,7 @@ void test_subclass_special_data_clamping() {
       max_carrier->can_fit_in_hangar(std::numeric_limits<ship_size_t>::max()));
 
   auto fac_ptr = ShipFactory::create_from_template(
-      ShipType::OTYPE_FACTORY, Recipient{player_t{1}, Race::leader_id});
+      ShipType::OTYPE_FACTORY, Recipient{player_t{2}, Race::leader_id});
   auto& fac = *fac_ptr->as<FactoryShip>();
   test::expect_false(fac.has_design());
   fac.set_blueprint_build_type(ShipType::STYPE_POD);
@@ -3277,16 +3278,16 @@ void test_subclass_special_data_clamping() {
   carrier.dock_into_carrier(99);
   test::expect_false(carrier.moored_ship_id().has_value());
 
-  carrier.set_commander(Recipient{player_t{1}, governor_t{1}});
+  carrier.set_commander(Recipient{player_t{2}, governor_t{1}});
   carrier.mark_destroyed();
   carrier.set_active(true);
-  test::expect_false(carrier.is_commandable_by(1, 1));
+  test::expect_false(carrier.is_commandable_by(2, 1));
   carrier.admin_override_alive(true);
   carrier.set_active(false);
-  test::expect_false(carrier.is_commandable_by(1, 1));
+  test::expect_false(carrier.is_commandable_by(2, 1));
 
   auto bs = ShipFactory::create_from_template(
-      ShipType::STYPE_DREADNT, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_DREADNT, Recipient{player_t{2}, Race::leader_id});
   test::expect_eq(bs->retal_strength(), 0);
 
   auto bers_ptr = TestShipBuilder(ShipType::OTYPE_BERS)
@@ -3373,14 +3374,14 @@ void test_subclass_special_data_clamping() {
   test::expect_false(fac.can_navigate());
   test::expect_true(terra.can_navigate());
   auto vn_ptr = ShipFactory::create_from_template(
-      ShipType::OTYPE_VN, Recipient{player_t{1}, Race::leader_id});
+      ShipType::OTYPE_VN, Recipient{player_t{2}, Race::leader_id});
   auto& vn = *vn_ptr->as<VonNeumannShip>();
   test::expect_false(vn.can_navigate());
   auto bers_nav_ptr = ShipFactory::create_from_template(
-      ShipType::OTYPE_BERS, Recipient{player_t{1}, Race::leader_id});
+      ShipType::OTYPE_BERS, Recipient{player_t{2}, Race::leader_id});
   test::expect_false(bers_nav_ptr->can_navigate());
   auto crippled_ftr = ShipFactory::create_from_template(
-      ShipType::STYPE_FIGHTER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_FIGHTER, Recipient{player_t{2}, Race::leader_id});
   crippled_ftr->set_max_speed(0);
   test::expect_false(crippled_ftr->can_navigate());
   test::expect_false(ftr.can_aim());
@@ -3389,11 +3390,11 @@ void test_subclass_special_data_clamping() {
   test::expect_true(ftr.is_exploration_capable());
   test::expect_true(
       ShipFactory::create_from_template(ShipType::OTYPE_PROBE,
-                                        Recipient{player_t{1}, Race::leader_id})
+                                        Recipient{player_t{2}, Race::leader_id})
           ->is_exploration_capable());
   test::expect_false(
       ShipFactory::create_from_template(ShipType::STYPE_FIGHTER,
-                                        Recipient{player_t{1}, Race::leader_id})
+                                        Recipient{player_t{2}, Race::leader_id})
           ->is_exploration_capable());
 
   auto shuttle_ptr = TestShipBuilder(ShipType::STYPE_SHUTTLE)
@@ -3412,7 +3413,7 @@ void test_subclass_special_data_clamping() {
   // Factory hull capacities remain fixed to OTYPE_FACTORY template regardless
   // of manufactured blueprint capacities
   auto fac_ship = ShipFactory::create_from_template(
-      ShipType::OTYPE_FACTORY, Recipient{player_t{1}, Race::leader_id});
+      ShipType::OTYPE_FACTORY, Recipient{player_t{2}, Race::leader_id});
   const auto& fac_tmpl = ship_template(ShipType::OTYPE_FACTORY);
   fac_ship->as<FactoryShip>()->configure_blueprint(ShipType::STYPE_FIGHTER);
   test::expect_eq(fac_ship->as<FactoryShip>()->blueprint().max_crew, 1);
@@ -3430,9 +3431,9 @@ void test_subclass_special_data_clamping() {
 
   // Fractional destination fuel does not destroy transferred fuel
   auto src_tanker = ShipFactory::create_from_template(
-      ShipType::STYPE_TANKER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_TANKER, Recipient{player_t{2}, Race::leader_id});
   auto dst_shuttle = ShipFactory::create_from_template(
-      ShipType::STYPE_SHUTTLE, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_SHUTTLE, Recipient{player_t{2}, Race::leader_id});
   src_tanker->admin_override_fuel(10.0);
   dst_shuttle->admin_override_fuel(dst_shuttle->max_fuel_capacity() - 0.4);
   const double total_fuel_before = src_tanker->fuel() + dst_shuttle->fuel();
@@ -3444,7 +3445,7 @@ void test_subclass_special_data_clamping() {
   // Radiation casualties conserve ship mass for non-unit race mass
   seed_rand(42);
   auto rad_cruiser = ShipFactory::create_from_template(
-      ShipType::STYPE_CRUISER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_CRUISER, Recipient{player_t{2}, Race::leader_id});
   rad_cruiser->add_popn(40, 2.5);
   rad_cruiser->add_troops(10, 2.5);
   rad_cruiser->apply_radiation(50);
@@ -3846,7 +3847,7 @@ void test_ship_order_hangar_and_aim_lockdown() {
 
   // 1. merchant() std::optional validation & can_land() enforcement
   auto shuttle = ShipFactory::create_from_template(
-      ShipType::STYPE_SHUTTLE, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_SHUTTLE, Recipient{player_t{2}, Race::leader_id});
   test::expect_eq(shuttle->merchant(), std::nullopt);
   test::expect_false(shuttle->set_merchant_route(0));
   test::expect_false(shuttle->set_merchant_route(MAX_ROUTES + 1));
@@ -3856,13 +3857,13 @@ void test_ship_order_hangar_and_aim_lockdown() {
   test::expect_eq(shuttle->merchant(), std::nullopt);
 
   auto carrier = ShipFactory::create_from_template(
-      ShipType::STYPE_CARRIER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_CARRIER, Recipient{player_t{2}, Race::leader_id});
   test::expect_false(carrier->set_merchant_route(1));
   test::expect_eq(carrier->merchant(), std::nullopt);
 
   // Corrupt stored merchant fields filter safely in merchant()
   auto corrupt_over = ShipFactory::create_from_template(
-      ShipType::STYPE_SHUTTLE, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_SHUTTLE, Recipient{player_t{2}, Race::leader_id});
   auto over_raw = ShipPersistence::to_struct(*corrupt_over);
   over_raw.merchant = MAX_ROUTES + 1;
   auto over_ship = ShipPersistence::from_struct(over_raw);
@@ -3910,12 +3911,12 @@ void test_ship_order_hangar_and_aim_lockdown() {
   for (ShipType aim_type : {ShipType::STYPE_MIRROR, ShipType::OTYPE_STELE,
                             ShipType::OTYPE_GTELE, ShipType::OTYPE_TRACT}) {
     test::expect_true(ShipFactory::create_from_template(
-                          aim_type, Recipient{player_t{1}, Race::leader_id})
+                          aim_type, Recipient{player_t{2}, Race::leader_id})
                           ->can_aim());
   }
   test::expect_false(
       ShipFactory::create_from_template(ShipType::STYPE_CARRIER,
-                                        Recipient{player_t{1}, Race::leader_id})
+                                        Recipient{player_t{2}, Race::leader_id})
           ->can_aim());
 
   // 4. Crew overrides respect joint crew capacity & maintain crew_mass
@@ -3977,34 +3978,34 @@ void test_ship_special_and_subclass_helpers() {
 
   // 2. is_valid_capital_site(): landed, null carrier, habitat scopes, carrier
   auto gov = ShipFactory::create_from_template(
-      ShipType::OTYPE_GOV, Recipient{player_t{1}, Race::leader_id});
+      ShipType::OTYPE_GOV, Recipient{player_t{2}, Race::leader_id});
   auto star_hab = ShipFactory::create_from_template(
-      ShipType::STYPE_HABITAT, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_HABITAT, Recipient{player_t{2}, Race::leader_id});
   star_hab->set_number(10);
   star_hab->enter_star_orbit(1);
   auto plan_hab = ShipFactory::create_from_template(
-      ShipType::STYPE_HABITAT, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_HABITAT, Recipient{player_t{2}, Race::leader_id});
   plan_hab->set_number(10);
   plan_hab->enter_planet_orbit(PlanetId{1, 1});
   auto deep_hab = ShipFactory::create_from_template(
-      ShipType::STYPE_HABITAT, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_HABITAT, Recipient{player_t{2}, Race::leader_id});
   deep_hab->set_number(10);
   deep_hab->enter_deep_space();
   auto berthed_hab = ShipFactory::create_from_template(
-      ShipType::STYPE_HABITAT, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_HABITAT, Recipient{player_t{2}, Race::leader_id});
   berthed_hab->set_number(10);
   berthed_hab->enter_star_orbit(1);
   berthed_hab->dock_into_carrier(20);
   auto carrier = ShipFactory::create_from_template(
-      ShipType::STYPE_CARRIER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_CARRIER, Recipient{player_t{2}, Race::leader_id});
   carrier->set_number(10);
   carrier->enter_planet_orbit(PlanetId{1, 1});
   auto wrong_hab = ShipFactory::create_from_template(
-      ShipType::STYPE_HABITAT, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_HABITAT, Recipient{player_t{2}, Race::leader_id});
   wrong_hab->set_number(11);
   wrong_hab->enter_star_orbit(1);
   auto unnumbered_hab = ShipFactory::create_from_template(
-      ShipType::STYPE_HABITAT, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_HABITAT, Recipient{player_t{2}, Race::leader_id});
   unnumbered_hab->enter_star_orbit(1);
 
   gov->place_on_planet(PlanetId{1, 1}, {2, 2});
@@ -4024,7 +4025,7 @@ void test_ship_special_and_subclass_helpers() {
   // 3. SporePodShip::warm() and tick_decay()
   seed_rand(42);
   auto pod_ptr = ShipFactory::create_from_template(
-      ShipType::STYPE_POD, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_POD, Recipient{player_t{2}, Race::leader_id});
   auto& pod = *pod_ptr->as<SporePodShip>();
   pod.set_temperature(0);
   test::expect_true(pod.warm(100, 0));
@@ -4043,7 +4044,7 @@ void test_ship_special_and_subclass_helpers() {
 
   // 4. SpaceMirrorShip::strike_ship() and heat_planet_delta()
   auto mirror_ptr = ShipFactory::create_from_template(
-      ShipType::STYPE_MIRROR, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_MIRROR, Recipient{player_t{2}, Race::leader_id});
   auto& mirror = *mirror_ptr->as<SpaceMirrorShip>();
   mirror.set_intensity(100);
   mirror.set_coordinates({0.0, 0.0});
@@ -4063,7 +4064,7 @@ void test_ship_special_and_subclass_helpers() {
   Planet planet{PlanetId{1, 1}};
   planet.set_dimensions(Coordinates{10, 6});
   auto missile_ptr = ShipFactory::create_from_template(
-      ShipType::STYPE_MISSILE, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_MISSILE, Recipient{player_t{2}, Race::leader_id});
   auto& missile = *missile_ptr->as<MissileShip>();
   missile.set_impact_coords(Coordinates{12, 99});
   test::expect_eq(missile.resolve_impact_coords(planet),
@@ -4072,7 +4073,7 @@ void test_ship_special_and_subclass_helpers() {
   test::expect_eq(missile.resolve_impact_coords(planet), std::nullopt);
 
   auto terra_ptr = ShipFactory::create_from_template(
-      ShipType::OTYPE_TERRA, Recipient{player_t{1}, Race::leader_id});
+      ShipType::OTYPE_TERRA, Recipient{player_t{2}, Race::leader_id});
   auto& terra = *terra_ptr->as<TerraformerShip>();
   terra.place_on_planet(PlanetId{1, 1}, {2, 0});
   terra.set_shipclass("");
@@ -4112,7 +4113,7 @@ void test_gun_battery_and_navigation_lockdown() {
   // Ship navigation encapsulation: 0 turns clears, >0 turns clears destination
   // and hyperdrive, and non-empty destination clears navigation.
   auto cruiser = ShipFactory::create_from_template(
-      ShipType::STYPE_CRUISER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_CRUISER, Recipient{player_t{2}, Race::leader_id});
   cruiser->install_hyperdrive();
   cruiser->set_star_destination(2);
   test::expect_true(cruiser->engage_hyperdrive());
@@ -4146,7 +4147,7 @@ void test_ship_hyperdrive_lockdown() {
                     decltype(std::declval<Ship&>().hyper_drive())>>);
 
   auto cruiser = ShipFactory::create_from_template(
-      ShipType::STYPE_CRUISER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_CRUISER, Recipient{player_t{2}, Race::leader_id});
   // Cannot engage or charge without an installed hyperdrive
   test::expect_false(cruiser->engage_hyperdrive());
   cruiser->charge_hyperdrive();
@@ -4185,7 +4186,7 @@ void test_ship_protect_lockdown() {
 
   auto escort = TestShipBuilder(ShipType::STYPE_CRUISER)
                     .numbered(5)
-                    .owned_by(1)
+                    .owned_by(2)
                     .build_in_memory();
   test::expect_eq(escort->protect().ship, std::nullopt);
 
@@ -4216,7 +4217,7 @@ void test_ship_crystal_mount_lockdown() {
       !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().mounted())>);
 
   auto cruiser = ShipFactory::create_from_template(
-      ShipType::STYPE_CRUISER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_CRUISER, Recipient{player_t{2}, Race::leader_id});
   // Cannot mount crystal without an installed mount slot (mounted => mount)
   test::expect_false(cruiser->mount());
   test::expect_false(cruiser->mounted());
@@ -4276,7 +4277,7 @@ void test_ship_directed_energy_and_cloak_lockdown() {
                 decltype(std::declval<Ship&>().fire_laser())>);
 
   auto cruiser = ShipFactory::create_from_template(
-      ShipType::STYPE_CRUISER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_CRUISER, Recipient{player_t{2}, Race::leader_id});
 
   // Cannot arm laser or enable focus without an installed combat laser
   test::expect_false(cruiser->laser());
@@ -4475,7 +4476,7 @@ void test_ship_battery_mode_and_flags_lockdown() {
                 decltype(std::declval<Ship&>().active_battery())>);
 
   auto cruiser = ShipFactory::create_from_template(
-      ShipType::STYPE_CRUISER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_CRUISER, Recipient{player_t{2}, Race::leader_id});
 
   test::expect_false(cruiser->mode());
   cruiser->set_radiative_mode(true);
@@ -4514,7 +4515,7 @@ void test_ship_power_switch_lockdown() {
       !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().on())>);
 
   auto cruiser = ShipFactory::create_from_template(
-      ShipType::STYPE_CRUISER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_CRUISER, Recipient{player_t{2}, Race::leader_id});
   test::expect_false(cruiser->on());
 
   cruiser->power_on();
@@ -4535,7 +4536,7 @@ void test_ship_active_and_notified_lockdown() {
       !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().notified())>);
 
   auto cruiser = ShipFactory::create_from_template(
-      ShipType::STYPE_CRUISER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_CRUISER, Recipient{player_t{2}, Race::leader_id});
   test::expect_true(cruiser->active());
   cruiser->set_active(false);
   test::expect_false(cruiser->active());
@@ -4554,7 +4555,7 @@ void test_ship_alive_lockdown() {
       !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().alive())>);
 
   auto cruiser = ShipFactory::create_from_template(
-      ShipType::STYPE_CRUISER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_CRUISER, Recipient{player_t{2}, Race::leader_id});
   test::expect_true(cruiser->alive());
   cruiser->mark_destroyed();
   test::expect_false(cruiser->alive());
@@ -4574,7 +4575,7 @@ void test_ship_identity_and_designation_lockdown() {
       !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().number())>);
 
   auto cruiser = ShipFactory::create_from_template(
-      ShipType::STYPE_CRUISER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_CRUISER, Recipient{player_t{2}, Race::leader_id});
   test::expect_eq(cruiser->build_type(), ShipType::STYPE_CRUISER);
   test::expect_eq(cruiser->number(), shipnum_t{0});
   test::expect_false(cruiser->set_number(shipnum_t{0}));
@@ -4627,8 +4628,8 @@ void test_ship_ownership_and_governorate_lockdown() {
   test::expect_eq(seeded_vn->as<VonNeumannShip>()->progenitor(), player_t{2});
 
   auto cruiser = ShipFactory::create_from_template(
-      ShipType::STYPE_CRUISER, Recipient{player_t{1}, Race::leader_id});
-  test::expect_eq(cruiser->owner(), player_t{1});
+      ShipType::STYPE_CRUISER, Recipient{player_t{2}, Race::leader_id});
+  test::expect_eq(cruiser->owner(), player_t{2});
   test::expect_eq(cruiser->governor(), governor_t{1});
 
   // set_commander validates both player and governor before mutating either
@@ -4643,7 +4644,7 @@ void test_ship_ownership_and_governorate_lockdown() {
     cruiser->set_commander(Recipient{player_t{3}, governor_t{-1}});
   });
   test::expect_eq(cruiser->commander(),
-                  (Recipient{player_t{1}, governor_t{1}}));
+                  (Recipient{player_t{2}, governor_t{1}}));
   cruiser->set_commander(Recipient{player_t{3}, governor_t{2}});
   test::expect_eq(cruiser->commander(),
                   (Recipient{player_t{3}, governor_t{2}}));
@@ -4664,7 +4665,7 @@ void test_ship_tech_complexity_and_armor_lockdown() {
       !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().armor())>);
 
   auto cruiser = ShipFactory::create_from_template(
-      ShipType::STYPE_CRUISER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_CRUISER, Recipient{player_t{2}, Race::leader_id});
   test::expect_true(cruiser->set_tech(42.5));
   expect_near(cruiser->tech(), 42.5);
   test::expect_false(cruiser->set_tech(-5.0));
@@ -4703,7 +4704,7 @@ void test_ship_size_and_build_cost_lockdown() {
                 decltype(std::declval<Ship&>().build_cost())>);
 
   auto cruiser = ShipFactory::create_from_template(
-      ShipType::STYPE_CRUISER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_CRUISER, Recipient{player_t{2}, Race::leader_id});
   cruiser->set_size(-12);
   test::expect_eq(cruiser->size(), 0);
   cruiser->set_size(120);
@@ -4730,7 +4731,7 @@ void test_ship_capacity_and_speed_lockdown() {
       !std::is_lvalue_reference_v<decltype(std::declval<Ship&>().max_speed())>);
 
   auto cruiser = ShipFactory::create_from_template(
-      ShipType::STYPE_CRUISER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_CRUISER, Recipient{player_t{2}, Race::leader_id});
   cruiser->set_max_crew(-5);
   test::expect_eq(cruiser->max_crew(), 0);
   cruiser->set_max_crew(80);
@@ -4769,7 +4770,7 @@ void test_factory_blueprint_and_replication_lockdown() {
                     decltype(std::declval<FactoryShip&>().blueprint())>>);
 
   auto fac_ptr = ShipFactory::create_from_template(
-      ShipType::OTYPE_FACTORY, Recipient{player_t{1}, Race::leader_id});
+      ShipType::OTYPE_FACTORY, Recipient{player_t{2}, Race::leader_id});
   auto& fac = *fac_ptr->as<FactoryShip>();
   fac.set_blueprint_cew(CewStrength::clamped(-5), CewRange::clamped(-10));
   test::expect_eq(fac.blueprint().cew, 0);
@@ -4812,7 +4813,7 @@ void test_factory_blueprint_and_replication_lockdown() {
   expect_near(fac.blueprint().complexity, 0.0);
 
   auto parent_ptr = ShipFactory::create_from_template(
-      ShipType::OTYPE_VN, Recipient{player_t{1}, Race::leader_id});
+      ShipType::OTYPE_VN, Recipient{player_t{2}, Race::leader_id});
   auto& parent = *parent_ptr->as<AutonomousShip>();
   parent.set_coordinates(UniverseCoordinates{120.0, 240.0});
   parent.place_on_planet(PlanetId{starnum_t{2}, planetnum_t{3}},
@@ -4823,7 +4824,7 @@ void test_factory_blueprint_and_replication_lockdown() {
   parent.add_fuel(80.0);
 
   auto vn_child_ptr = ShipFactory::create_from_template(
-      ShipType::OTYPE_VN, Recipient{player_t{1}, Race::leader_id});
+      ShipType::OTYPE_VN, Recipient{player_t{2}, Race::leader_id});
   auto* vn_child = vn_child_ptr->as<VonNeumannShip>();
   vn_child->initialize_replicated_from(parent,
                                        PlanetId{starnum_t{2}, planetnum_t{3}});
@@ -4834,7 +4835,7 @@ void test_factory_blueprint_and_replication_lockdown() {
   test::expect_eq(vn_child->land_coords(), Coordinates{4, 5});
 
   auto bers_child_ptr = ShipFactory::create_from_template(
-      ShipType::OTYPE_BERS, Recipient{player_t{1}, Race::leader_id});
+      ShipType::OTYPE_BERS, Recipient{player_t{2}, Race::leader_id});
   auto* bers_child = bers_child_ptr->as<BerserkerShip>();
   bers_child->initialize_replicated_from(
       parent, PlanetId{starnum_t{2}, planetnum_t{3}}, player_t{11});
@@ -4845,7 +4846,7 @@ void test_factory_blueprint_and_replication_lockdown() {
   test::expect_eq(bers_child->target(), player_t{11});
 
   auto unguided_bers_ptr = ShipFactory::create_from_template(
-      ShipType::OTYPE_BERS, Recipient{player_t{1}, Race::leader_id});
+      ShipType::OTYPE_BERS, Recipient{player_t{2}, Race::leader_id});
   auto* unguided_bers = unguided_bers_ptr->as<BerserkerShip>();
   unguided_bers->initialize_replicated_from(
       parent, PlanetId{starnum_t{2}, planetnum_t{3}}, std::nullopt);
@@ -4854,14 +4855,14 @@ void test_factory_blueprint_and_replication_lockdown() {
   // Replicated autonomous armor bonuses saturate at armor_t::max().
   parent.set_armor(armor_t{95});
   auto capped_bers_ptr = ShipFactory::create_from_template(
-      ShipType::OTYPE_BERS, Recipient{player_t{1}, Race::leader_id});
+      ShipType::OTYPE_BERS, Recipient{player_t{2}, Race::leader_id});
   capped_bers_ptr->as<BerserkerShip>()->initialize_replicated_from(
       parent, PlanetId{starnum_t{2}, planetnum_t{3}}, std::nullopt);
   test::expect_eq(capped_bers_ptr->armor(), armor_t::max());
 
   parent.set_armor(armor_t::max());
   auto capped_vn_ptr = ShipFactory::create_from_template(
-      ShipType::OTYPE_VN, Recipient{player_t{1}, Race::leader_id});
+      ShipType::OTYPE_VN, Recipient{player_t{2}, Race::leader_id});
   capped_vn_ptr->as<VonNeumannShip>()->initialize_replicated_from(
       parent, PlanetId{starnum_t{2}, planetnum_t{3}});
   test::expect_eq(capped_vn_ptr->armor(), armor_t::max());
@@ -4870,7 +4871,7 @@ void test_factory_blueprint_and_replication_lockdown() {
 
 void test_shuttle_and_nvi_invariants() {
   auto shuttle_ptr = ShipFactory::create_from_template(
-      ShipType::STYPE_SHUTTLE, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_SHUTTLE, Recipient{player_t{2}, Race::leader_id});
   auto* shuttle = shuttle_ptr->as<ShuttleShip>();
   test::expect_ne(shuttle, nullptr);
   test::expect_true(shuttle->can_strap_cargo_to_hull());
@@ -4880,13 +4881,13 @@ void test_shuttle_and_nvi_invariants() {
   test::expect_false(shuttle->can_exceed_resource_capacity());
 
   auto cruiser_ptr = ShipFactory::create_from_template(
-      ShipType::STYPE_CRUISER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_CRUISER, Recipient{player_t{2}, Race::leader_id});
   test::expect_eq(cruiser_ptr->as<ShuttleShip>(), nullptr);
   test::expect_false(cruiser_ptr->can_strap_cargo_to_hull());
   test::expect_false(cruiser_ptr->can_exceed_resource_capacity());
 
   auto vn_ptr = ShipFactory::create_from_template(
-      ShipType::OTYPE_VN, Recipient{player_t{1}, Race::leader_id});
+      ShipType::OTYPE_VN, Recipient{player_t{2}, Race::leader_id});
   test::expect_false(vn_ptr->can_strap_cargo_to_hull());
   test::expect_true(vn_ptr->can_exceed_resource_capacity());
 
@@ -4912,11 +4913,11 @@ void test_shuttle_and_nvi_invariants() {
   });
   test::expect_throws<std::invalid_argument>([]() {
     (void)ShipPersistence::from_struct(ship_struct{
-        .owner = player_t{1}, .governor = 0, .type = ShipType::STYPE_SHUTTLE});
+        .owner = player_t{2}, .governor = 0, .type = ShipType::STYPE_SHUTTLE});
   });
   test::expect_throws<std::invalid_argument>([]() {
     (void)ShipPersistence::from_struct(ship_struct{
-        .owner = player_t{1}, .size = -1, .type = ShipType::STYPE_CRUISER});
+        .owner = player_t{2}, .size = -1, .type = ShipType::STYPE_CRUISER});
   });
 
   // Subclass SpecialData variant mismatches fail NVI validate_invariants()
@@ -4936,7 +4937,7 @@ void test_shuttle_and_nvi_invariants() {
   for (const auto& [stype, wrong_special] : mismatched_specs) {
     test::expect_throws<std::invalid_argument>([&]() {
       (void)ShipPersistence::from_struct(ship_struct{
-          .owner = player_t{1}, .special = wrong_special, .type = stype});
+          .owner = player_t{2}, .special = wrong_special, .type = stype});
     });
   }
 
@@ -4994,7 +4995,7 @@ void test_shuttle_and_nvi_invariants() {
        })) {
     ship_struct copy = bad;
     if (!copy.owner.has_value()) {
-      copy.owner = player_t{1};
+      copy.owner = player_t{2};
     }
     test::expect_throws<std::invalid_argument>(
         [&] { (void)ShipPersistence::from_struct(copy); });
@@ -5032,7 +5033,7 @@ void test_shuttle_and_nvi_invariants() {
          }}) {
       test::expect_throws<std::invalid_argument>([&] {
         (void)ShipPersistence::from_struct(ship_struct{
-            .owner = player_t{1},
+            .owner = player_t{2},
             .location = bad_loc,
             .type = ShipType::STYPE_CRUISER,
         });
@@ -5065,31 +5066,31 @@ void test_shuttle_and_nvi_invariants() {
     });
     expect_names_raw([&]() {
       (void)ShipPersistence::from_struct(
-          ship_struct{.owner = player_t{1}, .type = bad_type});
+          ship_struct{.owner = player_t{2}, .type = bad_type});
     });
     expect_names_raw([&]() {
       (void)ShipPersistence::from_struct(ship_struct{
-          .owner = player_t{1}, .special = PodData{}, .type = bad_type});
+          .owner = player_t{2}, .special = PodData{}, .type = bad_type});
     });
     expect_names_raw([&]() {
       (void)ShipPersistence::from_struct(
-          ship_struct{.owner = player_t{1},
+          ship_struct{.owner = player_t{2},
                       .build_type = bad_type,
                       .type = ShipType::STYPE_CRUISER});
     });
     expect_names_raw([&]() {
       (void)ShipPersistence::from_struct(
-          ship_struct{.owner = player_t{1},
+          ship_struct{.owner = player_t{2},
                       .special = FactoryBlueprint{.build_type = bad_type},
                       .type = ShipType::OTYPE_FACTORY});
     });
     expect_names_raw([&]() {
       (void)ShipFactory::create_from_template(
-          bad_type, Recipient{player_t{1}, Race::leader_id});
+          bad_type, Recipient{player_t{2}, Race::leader_id});
     });
   }
   auto factory_ptr = ShipFactory::create_from_template(
-      ShipType::OTYPE_FACTORY, Recipient{player_t{1}, Race::leader_id});
+      ShipType::OTYPE_FACTORY, Recipient{player_t{2}, Race::leader_id});
   auto* factory = factory_ptr->as<FactoryShip>();
   factory->set_blueprint_build_type(ShipType::STYPE_FIGHTER);
   constexpr auto bad_ship_type = static_cast<ShipType>(99);
@@ -5106,7 +5107,7 @@ void test_shuttle_and_nvi_invariants() {
   shuttle->set_number(shipnum_t{11});
   shuttle->enter_star_orbit(1);
   auto moor_partner = ShipFactory::create_from_template(
-      ShipType::STYPE_SHUTTLE, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_SHUTTLE, Recipient{player_t{2}, Race::leader_id});
   moor_partner->set_number(shipnum_t{77});
   moor_partner->enter_star_orbit(1);
   shuttle->moor_together(*moor_partner);
@@ -5206,9 +5207,9 @@ void test_ship_detail_internalization() {
         ShipType::OTYPE_TERRA, ShipType::OTYPE_TRANSDEV, ShipType::OTYPE_TOXWC,
         ShipType::OTYPE_FACTORY}) {
     const auto hydrated = ShipPersistence::from_struct(
-        {.owner = player_t{1}, .special = std::monostate{}, .type = stype});
+        {.owner = player_t{2}, .special = std::monostate{}, .type = stype});
     test::expect_eq(hydrated->special().index(),
-                    default_special_data(stype, player_t{1}).index());
+                    default_special_data(stype, player_t{2}).index());
   }
 
   // Corrupted subclass payload fails fast on both const and mutable as<T>().

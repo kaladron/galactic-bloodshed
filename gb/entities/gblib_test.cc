@@ -20,7 +20,7 @@ int main() {
   // Test Ship member methods and predicates
   {
     auto ship_ptr = ShipFactory::create_from_template(
-        ShipType::STYPE_BATTLE, Recipient{player_t{1}, Race::leader_id});
+        ShipType::STYPE_BATTLE, Recipient{player_t{2}, Race::leader_id});
     Ship& ship = *ship_ptr;
     ship.set_armor(10);
     ship.admin_override_damage(20);
@@ -62,7 +62,7 @@ int main() {
 
     ship.set_number(shipnum_t{1});
     auto partner_ptr = ShipFactory::create_from_template(
-        ShipType::STYPE_SHUTTLE, Recipient{player_t{1}, Race::leader_id});
+        ShipType::STYPE_SHUTTLE, Recipient{player_t{2}, Race::leader_id});
     partner_ptr->set_number(shipnum_t{3});
     partner_ptr->enter_planet_orbit(PlanetId{starnum_t{1}, planetnum_t{1}});
     ship.moor_together(*partner_ptr);
@@ -104,7 +104,7 @@ int main() {
   // Test Factory specialization methods
   {
     auto fact = ShipFactory::create_from_template(
-        ShipType::OTYPE_FACTORY, Recipient{player_t{1}, Race::leader_id});
+        ShipType::OTYPE_FACTORY, Recipient{player_t{2}, Race::leader_id});
     fact->as<FactoryShip>()->configure_blueprint(ShipType::STYPE_CRUISER);
     fact->power_on();
 

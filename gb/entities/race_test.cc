@@ -221,22 +221,22 @@ int main() {
   std::println(std::cout, "Race diplomatic alliance methods...");
   {
     Race race{};
-    race.set_player_id(1);
+    race.set_player_id(2);
 
-    test::expect_false(race.is_allied_with(player_t{2}));
     test::expect_false(race.is_allied_with(player_t{3}));
-
-    race.declare_alliance_with(player_t{2});
-    test::expect_true(race.is_allied_with(player_t{2}));
-    test::expect_false(race.is_allied_with(player_t{3}));
+    test::expect_false(race.is_allied_with(player_t{4}));
 
     race.declare_alliance_with(player_t{3});
-    test::expect_true(race.is_allied_with(player_t{2}));
     test::expect_true(race.is_allied_with(player_t{3}));
+    test::expect_false(race.is_allied_with(player_t{4}));
 
-    race.rescind_alliance_with(player_t{2});
-    test::expect_false(race.is_allied_with(player_t{2}));
+    race.declare_alliance_with(player_t{4});
     test::expect_true(race.is_allied_with(player_t{3}));
+    test::expect_true(race.is_allied_with(player_t{4}));
+
+    race.rescind_alliance_with(player_t{3});
+    test::expect_false(race.is_allied_with(player_t{3}));
+    test::expect_true(race.is_allied_with(player_t{4}));
     std::println(std::cout, "  ✓ Race alliance methods work as expected");
   }
 
@@ -244,48 +244,48 @@ int main() {
   std::println(std::cout, "Race diplomatic war methods...");
   {
     Race race{};
-    race.set_player_id(1);
+    race.set_player_id(2);
 
-    test::expect_false(race.is_at_war_with(player_t{2}));
-    test::expect_false(race.is_at_war_with(player_t{4}));
+    test::expect_false(race.is_at_war_with(player_t{3}));
+    test::expect_false(race.is_at_war_with(player_t{5}));
 
-    race.declare_war_on(player_t{2});
-    test::expect_true(race.is_at_war_with(player_t{2}));
-    test::expect_false(race.is_at_war_with(player_t{4}));
+    race.declare_war_on(player_t{3});
+    test::expect_true(race.is_at_war_with(player_t{3}));
+    test::expect_false(race.is_at_war_with(player_t{5}));
 
-    race.declare_war_on(player_t{4});
-    test::expect_true(race.is_at_war_with(player_t{2}));
-    test::expect_true(race.is_at_war_with(player_t{4}));
+    race.declare_war_on(player_t{5});
+    test::expect_true(race.is_at_war_with(player_t{3}));
+    test::expect_true(race.is_at_war_with(player_t{5}));
 
-    race.make_peace_with(player_t{2});
-    test::expect_false(race.is_at_war_with(player_t{2}));
-    test::expect_true(race.is_at_war_with(player_t{4}));
+    race.make_peace_with(player_t{3});
+    test::expect_false(race.is_at_war_with(player_t{3}));
+    test::expect_true(race.is_at_war_with(player_t{5}));
 
     // Mutual exclusivity, self/zero validation, and persistence checks
-    race.declare_alliance_with(player_t{4});
-    test::expect_true(race.is_allied_with(player_t{4}));
-    test::expect_false(race.is_at_war_with(player_t{4}));
-    race.declare_war_on(player_t{4});
-    test::expect_true(race.is_at_war_with(player_t{4}));
-    test::expect_false(race.is_allied_with(player_t{4}));
+    race.declare_alliance_with(player_t{5});
+    test::expect_true(race.is_allied_with(player_t{5}));
+    test::expect_false(race.is_at_war_with(player_t{5}));
+    race.declare_war_on(player_t{5});
+    test::expect_true(race.is_at_war_with(player_t{5}));
+    test::expect_false(race.is_allied_with(player_t{5}));
 
     test::expect_throws<std::invalid_argument>(
         [&]() { race.declare_alliance_with(player_t{0}); });
     test::expect_throws<std::invalid_argument>(
-        [&]() { race.declare_alliance_with(player_t{1}); });
+        [&]() { race.declare_alliance_with(player_t{2}); });
     test::expect_throws<std::invalid_argument>(
         [&]() { race.declare_war_on(player_t{0}); });
     test::expect_throws<std::invalid_argument>(
-        [&]() { race.declare_war_on(player_t{1}); });
+        [&]() { race.declare_war_on(player_t{2}); });
     test::expect_throws<std::invalid_argument>([&]() {
-      RacePersistence::restore_diplomacy(race, {player_t{2}}, {player_t{2}});
+      RacePersistence::restore_diplomacy(race, {player_t{3}}, {player_t{3}});
     });
     test::expect_throws<std::invalid_argument>(
-        [&]() { RacePersistence::restore_diplomacy(race, {}, {player_t{1}}); });
+        [&]() { RacePersistence::restore_diplomacy(race, {}, {player_t{2}}); });
 
-    RacePersistence::restore_diplomacy(race, {player_t{3}}, {player_t{2}});
-    test::expect_true(race.is_at_war_with(player_t{3}));
-    test::expect_true(race.is_allied_with(player_t{2}));
+    RacePersistence::restore_diplomacy(race, {player_t{4}}, {player_t{3}});
+    test::expect_true(race.is_at_war_with(player_t{4}));
+    test::expect_true(race.is_allied_with(player_t{3}));
     race.clear_diplomacy();
     test::expect_true(race.at_war_players().empty());
     test::expect_true(race.allied_players().empty());
@@ -295,33 +295,33 @@ int main() {
   // block invitation and pledge methods
   std::println(std::cout, "block invitation and pledge methods...");
   {
-    Block b{player_t{1}, "Federation"};
+    Block b{player_t{2}, "Federation"};
 
-    test::expect_false(b.is_invited(player_t{2}));
-    test::expect_false(b.is_pledged(player_t{2}));
-    test::expect_false(b.is_member(player_t{2}));
+    test::expect_false(b.is_invited(player_t{3}));
+    test::expect_false(b.is_pledged(player_t{3}));
+    test::expect_false(b.is_member(player_t{3}));
 
-    b.invite(player_t{2});
-    test::expect_true(b.is_invited(player_t{2}));
-    test::expect_false(b.is_pledged(player_t{2}));
-    test::expect_false(b.is_member(player_t{2}));
+    b.invite(player_t{3});
+    test::expect_true(b.is_invited(player_t{3}));
+    test::expect_false(b.is_pledged(player_t{3}));
+    test::expect_false(b.is_member(player_t{3}));
 
-    b.pledge(player_t{2});
-    test::expect_true(b.is_invited(player_t{2}));
-    test::expect_true(b.is_pledged(player_t{2}));
-    test::expect_true(b.is_member(player_t{2}));
-    test::expect_true(b.active_members().contains(player_t{2}));
+    b.pledge(player_t{3});
+    test::expect_true(b.is_invited(player_t{3}));
+    test::expect_true(b.is_pledged(player_t{3}));
+    test::expect_true(b.is_member(player_t{3}));
+    test::expect_true(b.active_members().contains(player_t{3}));
     test::expect_eq(b.active_members().size(), 1zu);
 
-    b.uninvite(player_t{2});
-    test::expect_false(b.is_invited(player_t{2}));
-    test::expect_true(b.is_pledged(player_t{2}));
-    test::expect_false(b.is_member(player_t{2}));
+    b.uninvite(player_t{3});
+    test::expect_false(b.is_invited(player_t{3}));
+    test::expect_true(b.is_pledged(player_t{3}));
+    test::expect_false(b.is_member(player_t{3}));
     test::expect_true(b.active_members().empty());
 
-    b.unpledge(player_t{2});
-    test::expect_false(b.is_pledged(player_t{2}));
-    test::expect_false(b.is_member(player_t{2}));
+    b.unpledge(player_t{3});
+    test::expect_false(b.is_pledged(player_t{3}));
+    test::expect_false(b.is_member(player_t{3}));
     test::expect_true(b.active_members().empty());
     std::println(std::cout, "  ✓ block invitation, pledge, and membership "
                             "methods work as expected");
@@ -331,42 +331,42 @@ int main() {
   std::println(std::cout, "Race translate sparse map accessors...");
   {
     Race race{};
-    race.set_player_id(1);
-    test::expect_eq(race.translation_for(player_t{3}), 0);
+    race.set_player_id(2);
+    test::expect_eq(race.translation_for(player_t{4}), 0);
     test::expect_true(race.translations().empty());
 
-    race.set_translation(player_t{2}, 75);
+    race.set_translation(player_t{3}, 75);
 
-    test::expect_eq(race.translation_for(player_t{1}), 100);
-    test::expect_eq(race.translation_for(player_t{2}), 75);
-    test::expect_false(race.translations().contains(player_t{1}));
+    test::expect_eq(race.translation_for(player_t{2}), 100);
+    test::expect_eq(race.translation_for(player_t{3}), 75);
+    test::expect_false(race.translations().contains(player_t{2}));
 
     // Lookup directly by Race object
-    Race race2{};
-    race2.set_player_id(2);
-    test::expect_eq(race.translation_for(race2), 75);
+    Race race3{};
+    race3.set_player_id(3);
+    test::expect_eq(race.translation_for(race3), 75);
 
     // increase_translation increments and clamps to [0, 100]
-    race.increase_translation(player_t{2}, 15);
-    test::expect_eq(race.translation_for(player_t{2}), 90);
-    race.increase_translation(player_t{2}, 25);
-    test::expect_eq(race.translation_for(player_t{2}), 100);
-    race.increase_translation(player_t{3}, 5);
-    test::expect_eq(race.translation_for(player_t{3}), 5);
-    race.clear_translation(player_t{3});
-    test::expect_eq(race.translation_for(player_t{3}), 0);
+    race.increase_translation(player_t{3}, 15);
+    test::expect_eq(race.translation_for(player_t{3}), 90);
+    race.increase_translation(player_t{3}, 25);
+    test::expect_eq(race.translation_for(player_t{3}), 100);
+    race.increase_translation(player_t{4}, 5);
+    test::expect_eq(race.translation_for(player_t{4}), 5);
+    race.clear_translation(player_t{4});
+    test::expect_eq(race.translation_for(player_t{4}), 0);
 
     test::expect_throws<std::invalid_argument>(
         [&]() { race.set_translation(player_t{0}, 50); });
     test::expect_throws<std::invalid_argument>(
-        [&]() { race.set_translation(player_t{1}, 100); });
+        [&]() { race.set_translation(player_t{2}, 100); });
     test::expect_throws<std::invalid_argument>(
-        [&]() { race.increase_translation(player_t{1}, 5); });
+        [&]() { race.increase_translation(player_t{2}, 5); });
     test::expect_throws<std::invalid_argument>([&]() {
-      RacePersistence::restore_translations(race, {{player_t{1}, 100}});
+      RacePersistence::restore_translations(race, {{player_t{2}, 100}});
     });
-    RacePersistence::restore_translations(race, {{player_t{4}, 40}});
-    test::expect_eq(race.translation_for(player_t{4}), 40);
+    RacePersistence::restore_translations(race, {{player_t{5}, 40}});
+    test::expect_eq(race.translation_for(player_t{5}), 40);
     std::println(std::cout, "  ✓ Race translate accessors verified");
   }
 
@@ -377,11 +377,11 @@ int main() {
         !std::is_reference_v<decltype(std::declval<const Race&>().morale())>);
 
     Race winner{};
-    winner.set_player_id(1);
+    winner.set_player_id(2);
     winner.set_morale(100);
 
     Race loser{};
-    loser.set_player_id(2);
+    loser.set_player_id(3);
     loser.set_morale(50);
 
     winner.adjust_morale(loser, 25);
@@ -413,7 +413,7 @@ int main() {
   std::println(std::cout, "Race turn and victory invariants...");
   {
     Race race{};
-    race.set_player_id(1);
+    race.set_player_id(2);
 
     race.record_controlled_planet();
     test::expect_eq(race.controlled_planets(), 1);
@@ -498,7 +498,7 @@ int main() {
         !std::is_reference_v<decltype(std::declval<const Race&>().tech())>);
 
     Race race{};
-    race.set_player_id(1);
+    race.set_player_id(2);
     race.set_tech(0.0);
     test::expect_eq(race.tech(), 0.0);
     test::expect_true(race.unlock_eligible_discoveries().empty());
@@ -541,7 +541,7 @@ int main() {
     // advance_turn covers IQ == 0 and IQ > 0 branches, discovery unlock, and
     // maintenance deduction
     Race turn_race{};
-    turn_race.set_player_id(1);
+    turn_race.set_player_id(2);
     turn_race.set_iq(0);
     turn_race.set_tech(10.0);
     turn_race.set_morale(5);
@@ -912,12 +912,12 @@ int main() {
                "revoke_governor(), deduct_all_maintenance()...");
   {
     Race race{};
-    race.set_player_id(1);
+    race.set_player_id(2);
     race.init_leader(PlanetId{starnum_t{3}, planetnum_t{2}}, "leadpass");
 
     // Default scope mutators reject <= 0 and zero child coordinates
     Race deity_race{};
-    deity_race.set_player_id(9);
+    deity_race.set_player_id(1);
     deity_race.init_deity_leader("dpass");
     test::expect_eq(deity_race.leader().default_level(),
                     ScopeLevel::LEVEL_UNIV);
@@ -1017,7 +1017,7 @@ int main() {
     test::expect_eq(gov2.default_star(), starnum_t{3});
     test::expect_eq(gov2.homeplanetnum, planetnum_t{2});
     test::expect_eq(gov2.default_planet(), planetnum_t{2});
-    test::expect_eq(gov2.toggle.highlight, player_t{1});
+    test::expect_eq(gov2.toggle.highlight, player_t{2});
     test::expect_true(gov2.toggle.inverse);
 
     // Auto-assigned appoint_governor() assigns the next available ID (3)
@@ -1221,7 +1221,7 @@ int main() {
   // Power and Block encapsulation, synchronization, and hydration checks
   std::println(std::cout, "Power and Block invariants and hydration...");
   {
-    Power p{player_t{1}};
+    Power p{player_t{3}};
     p.set_troops(42);
     p.set_popn(200);
     p.set_resource(30);
@@ -1282,28 +1282,28 @@ int main() {
     test::expect_throws<std::invalid_argument>(
         []() { (void)PowerPersistence::from_struct(power_struct{.id = 0}); });
     test::expect_throws<std::invalid_argument>([]() {
-      (void)PowerPersistence::from_struct(power_struct{.id = 1, .troops = -1});
+      (void)PowerPersistence::from_struct(power_struct{.id = 2, .troops = -1});
     });
     test::expect_throws<std::invalid_argument>([]() {
-      (void)PowerPersistence::from_struct(power_struct{.id = 1, .popn = -1});
-    });
-    test::expect_throws<std::invalid_argument>([]() {
-      (void)PowerPersistence::from_struct(
-          power_struct{.id = 1, .resource = -1});
-    });
-    test::expect_throws<std::invalid_argument>([]() {
-      (void)PowerPersistence::from_struct(power_struct{.id = 1, .fuel = -1});
+      (void)PowerPersistence::from_struct(power_struct{.id = 2, .popn = -1});
     });
     test::expect_throws<std::invalid_argument>([]() {
       (void)PowerPersistence::from_struct(
-          power_struct{.id = 1, .destruct = -1});
+          power_struct{.id = 2, .resource = -1});
+    });
+    test::expect_throws<std::invalid_argument>([]() {
+      (void)PowerPersistence::from_struct(power_struct{.id = 2, .fuel = -1});
     });
     test::expect_throws<std::invalid_argument>([]() {
       (void)PowerPersistence::from_struct(
-          power_struct{.id = 1, .planets_owned = -1});
+          power_struct{.id = 2, .destruct = -1});
     });
     test::expect_throws<std::invalid_argument>([]() {
-      (void)PowerPersistence::from_struct(power_struct{.id = 1, .money = -1});
+      (void)PowerPersistence::from_struct(
+          power_struct{.id = 2, .planets_owned = -1});
+    });
+    test::expect_throws<std::invalid_argument>([]() {
+      (void)PowerPersistence::from_struct(power_struct{.id = 2, .money = -1});
     });
     static_assert(!std::is_default_constructible_v<Power>);
     static_assert(!std::is_default_constructible_v<Block>);
@@ -1315,7 +1315,7 @@ int main() {
     test::expect_eq(round_p.id, player_t{2});
     test::expect_eq(PowerPersistence::from_struct(round_p), p);
 
-    Block b{player_t{1}, "Coalition"};
+    Block b{player_t{3}, "Coalition"};
     test::expect_eq(b.members(), 0U);
     test::expect_throws<std::invalid_argument>(
         []() { (void)Block{player_t{0}, "Invalid"}; });
@@ -1377,51 +1377,51 @@ int main() {
     });
     test::expect_throws<std::invalid_argument>([]() {
       (void)BlockPersistence::from_struct(
-          block_struct{.Playernum = 1, .invited = {player_t{0}}});
+          block_struct{.Playernum = 2, .invited = {player_t{0}}});
     });
     test::expect_throws<std::invalid_argument>([]() {
       (void)BlockPersistence::from_struct(
-          block_struct{.Playernum = 1, .pledged = {player_t{0}}});
+          block_struct{.Playernum = 2, .pledged = {player_t{0}}});
     });
     test::expect_throws<std::invalid_argument>([]() {
       (void)BlockPersistence::from_struct(
-          block_struct{.Playernum = 1, .popn = -1});
+          block_struct{.Playernum = 2, .popn = -1});
     });
     test::expect_throws<std::invalid_argument>([]() {
       (void)BlockPersistence::from_struct(
-          block_struct{.Playernum = 1, .resource = -1});
+          block_struct{.Playernum = 2, .resource = -1});
     });
     test::expect_throws<std::invalid_argument>([]() {
       (void)BlockPersistence::from_struct(
-          block_struct{.Playernum = 1, .fuel = -1});
+          block_struct{.Playernum = 2, .fuel = -1});
     });
     test::expect_throws<std::invalid_argument>([]() {
       (void)BlockPersistence::from_struct(
-          block_struct{.Playernum = 1, .destruct = -1});
+          block_struct{.Playernum = 2, .destruct = -1});
     });
     test::expect_throws<std::invalid_argument>([]() {
       (void)BlockPersistence::from_struct(
-          block_struct{.Playernum = 1, .systems_owned = -1});
+          block_struct{.Playernum = 2, .systems_owned = -1});
     });
     test::expect_throws<std::invalid_argument>([]() {
       (void)BlockPersistence::from_struct(
-          block_struct{.Playernum = 1, .VPs = -1});
+          block_struct{.Playernum = 2, .VPs = -1});
     });
     test::expect_throws<std::invalid_argument>([]() {
       (void)BlockPersistence::from_struct(
-          block_struct{.Playernum = 1, .money = -1});
+          block_struct{.Playernum = 2, .money = -1});
     });
     test::expect_throws<std::invalid_argument>([]() {
       (void)BlockPersistence::from_struct(block_struct{
-          .Playernum = 1,
-          .invited = {player_t{1}},
-          .pledged = {player_t{1}},
+          .Playernum = 2,
+          .invited = {player_t{2}},
+          .pledged = {player_t{2}},
           .members = 0,
       });
     });
     test::expect_throws<std::invalid_argument>([]() {
       (void)BlockPersistence::from_struct(block_struct{
-          .Playernum = 1,
+          .Playernum = 2,
           .systems_owned = 3,
           .VPs = 25,
       });

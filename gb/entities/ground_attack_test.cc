@@ -21,14 +21,14 @@ void test_mech_attack_people() {
   EntityManager em(db);
 
   Race race{};
-  race.set_player_id(player_t{1});
+  race.set_player_id(player_t{2});
   race.set_name("AttackerRace");
   race.set_tech(10.0);
   race.set_morale(10);
   race.set_like(SectorType::SEC_LAND, 1.0);
 
   Race alien{};
-  alien.set_player_id(player_t{2});
+  alien.set_player_id(player_t{3});
   alien.set_name("DefenderRace");
   alien.set_tech(10.0);
   alien.set_morale(10);
@@ -38,7 +38,7 @@ void test_mech_attack_people() {
   sect.set_condition(SectorType::SEC_LAND);
 
   auto ship_ptr = ShipFactory::create_from_template(
-      ShipType::OTYPE_AFV, Recipient{player_t{1}, Race::leader_id});
+      ShipType::OTYPE_AFV, Recipient{player_t{2}, Race::leader_id});
   Ship& ship = *ship_ptr;
   ship.set_number(1);
   ship.set_tech(10.0);
@@ -83,7 +83,7 @@ void test_mech_attack_people() {
   // Extreme armor and garrison counts do not overflow before widening to double
   auto heavy_mech = TestShipBuilder(ShipType::STYPE_CRUISER)
                         .numbered(2)
-                        .owned_by(player_t{1})
+                        .owned_by(player_t{2})
                         .with_armor(std::numeric_limits<armor_t>::max())
                         .with_guns(guntype_t::HEAVY, 10)
                         .with_crew(10, 0)
@@ -355,11 +355,11 @@ void test_ground_assault_matrix() {
 
   // Zero-defender and zero-attacker ground_attack guard (no 0 * Inf NaN UB)
   Race r1{};
-  r1.set_player_id(1);
+  r1.set_player_id(2);
   r1.set_fighters(5);
   r1.set_morale(10);
   Race r2{};
-  r2.set_player_id(2);
+  r2.set_player_id(3);
   r2.set_fighters(5);
   r2.set_morale(10);
   const auto zero_def = ground_attack({

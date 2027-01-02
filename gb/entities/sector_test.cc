@@ -21,7 +21,7 @@ void test_sector_devastate() {
       .resource = 250,
       .popn = 1500,
       .troops = 200,
-      .owner = player_t{1},
+      .owner = player_t{2},
       .type = SectorType::SEC_LAND,
       .condition = SectorType::SEC_LAND,
   });
@@ -58,14 +58,14 @@ void test_sector_apply_supernova() {
       .fert = 100,
       .resource = 50,
       .popn = 1000,
-      .owner = player_t{1},
+      .owner = player_t{2},
   });
 
   sector.apply_supernova(5);
   test::expect_eq(sector.get_resource(), 51);
   test::expect_eq(sector.get_fert(), 80);
   test::expect_true(sector.get_popn() > 400 && sector.get_popn() < 600);
-  test::expect_eq(sector.get_owner(), player_t{1});
+  test::expect_eq(sector.get_owner(), player_t{2});
 
   // Test terminal supernova stage 14: resource + 1, fert - 20%, full wipe
   Sector dying_sector = make_test_sector({
@@ -76,7 +76,7 @@ void test_sector_apply_supernova() {
       .resource = 10,
       .popn = 500,
       .troops = 50,
-      .owner = player_t{1},
+      .owner = player_t{2},
   });
 
   dying_sector.apply_supernova(14);
@@ -115,13 +115,13 @@ void test_sector_plating_and_ownership() {
   // clear_owner_if_empty
   Sector populated = make_test_sector({
       .popn = 100,
-      .owner = player_t{1},
+      .owner = player_t{2},
   });
   populated.clear_owner_if_empty();
-  test::expect_eq(populated.get_owner(), player_t{1});
+  test::expect_eq(populated.get_owner(), player_t{2});
 
   Sector empty = make_test_sector({
-      .owner = player_t{1},
+      .owner = player_t{2},
   });
   empty.clear_owner_if_empty();
   test::expect_eq(empty.owner(), std::nullopt);
@@ -135,7 +135,7 @@ void test_sector_invariants() {
       .fert = 50,
       .resource = 100,
       .popn = 500,
-      .owner = player_t{1},
+      .owner = player_t{2},
   });
   Sector s2 = make_test_sector({
       .coords = {0, 1},
@@ -143,7 +143,7 @@ void test_sector_invariants() {
       .fert = 50,
       .resource = 100,
       .popn = 200,
-      .owner = player_t{1},
+      .owner = player_t{2},
   });
 
   // Population transfer
@@ -194,7 +194,7 @@ void test_sector_terraform() {
       .mobilization = 50,
       .popn = 1000,
       .troops = 100,
-      .owner = player_t{1},
+      .owner = player_t{2},
       .type = SectorType::SEC_SEA,
       .condition = SectorType::SEC_ICE,
   });
@@ -271,7 +271,7 @@ void test_sector_troops_and_mobilization() {
 void test_sector_transfer_autoclaim() {
   Sector source = make_test_sector({
       .popn = 100,
-      .owner = player_t{1},
+      .owner = player_t{2},
   });
   Sector target = make_test_sector({
       .popn = 0,
@@ -280,7 +280,7 @@ void test_sector_transfer_autoclaim() {
   source.transfer_popn_to(target, 40);
   test::expect_eq(source.get_popn(), 60);
   test::expect_eq(target.get_popn(), 40);
-  test::expect_eq(target.get_owner(), player_t{1});
+  test::expect_eq(target.get_owner(), player_t{2});
 }
 
 void test_sectormap_range_views() {
@@ -288,17 +288,17 @@ void test_sectormap_range_views() {
   SectorMap smap(planet);
 
   // Setup sectors:
-  // (0,0): owner 1, popn 100 (populated)
-  // (1,0): owner 1, popn 0 (unpopulated)
-  // (0,1): owner 2, popn 50 (populated)
+  // (0,0): owner 2, popn 100 (populated)
+  // (1,0): owner 2, popn 0 (unpopulated)
+  // (0,1): owner 3, popn 50 (populated)
   // (1,1): unowned, popn 0
-  smap.get(Coordinates{0, 0}).set_owner(1);
+  smap.get(Coordinates{0, 0}).set_owner(2);
   smap.get(Coordinates{0, 0}).set_popn_exact(100);
 
-  smap.get(Coordinates{1, 0}).set_owner(1);
+  smap.get(Coordinates{1, 0}).set_owner(2);
   smap.get(Coordinates{1, 0}).set_popn_exact(0);
 
-  smap.get(Coordinates{0, 1}).set_owner(2);
+  smap.get(Coordinates{0, 1}).set_owner(3);
   smap.get(Coordinates{0, 1}).set_popn_exact(50);
 
   smap.get(Coordinates{1, 1}).clear_owner();
@@ -321,19 +321,19 @@ void test_sectormap_range_views() {
   test::expect_eq(owned_count, 3UL);
 
   // 2. smap.owned_by()
-  std::size_t p1_count = 0;
-  for (const Sector& s : smap.owned_by(player_t{1})) {
-    test::expect_eq(s.get_owner(), player_t{1});
-    ++p1_count;
-  }
-  test::expect_eq(p1_count, 2UL);
-
   std::size_t p2_count = 0;
   for (const Sector& s : smap.owned_by(player_t{2})) {
     test::expect_eq(s.get_owner(), player_t{2});
     ++p2_count;
   }
-  test::expect_eq(p2_count, 1UL);
+  test::expect_eq(p2_count, 2UL);
+
+  std::size_t p3_count = 0;
+  for (const Sector& s : smap.owned_by(player_t{3})) {
+    test::expect_eq(s.get_owner(), player_t{3});
+    ++p3_count;
+  }
+  test::expect_eq(p3_count, 1UL);
 
   // 3. smap.populated()
   std::size_t pop_count = 0;
@@ -344,16 +344,16 @@ void test_sectormap_range_views() {
   test::expect_eq(pop_count, 2UL);
 
   // 4. smap.populated_by()
-  std::size_t p1_pop_count = 0;
-  for (const Sector& s : smap.populated_by(player_t{1})) {
-    test::expect_eq(s.get_owner(), player_t{1});
+  std::size_t p2_pop_count = 0;
+  for (const Sector& s : smap.populated_by(player_t{2})) {
+    test::expect_eq(s.get_owner(), player_t{2});
     test::expect_true(s.is_populated());
-    ++p1_pop_count;
+    ++p2_pop_count;
   }
-  test::expect_eq(p1_pop_count, 1UL);
+  test::expect_eq(p2_pop_count, 1UL);
 
   // 5. Mutable iteration through view
-  for (Sector& s : smap.owned_by(player_t{1})) {
+  for (Sector& s : smap.owned_by(player_t{2})) {
     s.add_resource(50);
   }
   test::expect_eq(smap.get(Coordinates{0, 0}).get_resource(), 50);
@@ -369,7 +369,7 @@ void test_sectormap_range_views() {
   test::expect_throws<std::out_of_range>(
       [&]() { static_cast<void>(const_smap.get(0, 2)); });
   std::size_t const_owned_count = 0;
-  for (const Sector& s : const_smap.owned_by(player_t{1})) {
+  for (const Sector& s : const_smap.owned_by(player_t{2})) {
     test::expect_eq(s.get_resource(), 50);
     ++const_owned_count;
   }
@@ -381,7 +381,7 @@ void test_sectormap_range_views() {
 
   std::size_t filtered_count = 0;
   for (Sector& s : smap.filter([&](const Sector& s) noexcept {
-         return s.is_owned_by(1) && s.get_popn() > 0;
+         return s.is_owned_by(2) && s.get_popn() > 0;
        })) {
     s.add_resource(25);
     ++filtered_count;
@@ -412,7 +412,7 @@ void test_sectormap_range_views() {
   smap.clear_dirty();
   std::size_t shuffled_matches = 0;
   for (Sector& s : smap.shuffle_if(
-           [](const Sector& s) noexcept { return s.is_owned_by(2); })) {
+           [](const Sector& s) noexcept { return s.is_owned_by(3); })) {
     s.add_resource(10);
     ++shuffled_matches;
   }
@@ -501,7 +501,7 @@ void test_sector_colonizable_predicates() {
 
   // 2. Already owned -> not colonizable
   Sector owned = make_test_sector({
-      .owner = player_t{1},
+      .owner = player_t{2},
       .condition = SectorType::SEC_FOREST,
   });
   test::expect_false(owned.is_colonizable_by(race));
@@ -528,9 +528,9 @@ void test_sector_bombardable_and_ownership_predicates() {
       .owner = player_t{2},
       .condition = SectorType::SEC_LAND,
   });
-  test::expect_true(enemy_sector.is_bombardable_by(player_t{1}));
+  test::expect_true(enemy_sector.is_bombardable_by(player_t{3}));
   test::expect_true(enemy_sector.is_owned_by(player_t{2}));
-  test::expect_false(enemy_sector.is_owned_by(player_t{1}));
+  test::expect_false(enemy_sector.is_owned_by(player_t{3}));
 
   // 2. Owned by attacker -> not bombardable
   test::expect_false(enemy_sector.is_bombardable_by(player_t{2}));
@@ -539,8 +539,8 @@ void test_sector_bombardable_and_ownership_predicates() {
   Sector unowned_sector = make_test_sector({
       .condition = SectorType::SEC_LAND,
   });
-  test::expect_false(unowned_sector.is_bombardable_by(player_t{1}));
-  test::expect_false(unowned_sector.is_owned_by(player_t{1}));
+  test::expect_false(unowned_sector.is_bombardable_by(player_t{3}));
+  test::expect_false(unowned_sector.is_owned_by(player_t{3}));
   test::expect_false(unowned_sector.is_owned_by(player_t{0}));
 
   // 4. Owned by enemy, but wasted -> not bombardable
@@ -548,7 +548,7 @@ void test_sector_bombardable_and_ownership_predicates() {
       .owner = player_t{2},
       .condition = SectorType::SEC_WASTED,
   });
-  test::expect_false(wasted_enemy_sector.is_bombardable_by(player_t{1}));
+  test::expect_false(wasted_enemy_sector.is_bombardable_by(player_t{3}));
 }
 
 void test_sector_recover_fertility() {
@@ -601,13 +601,13 @@ void test_sector_recover_fertility() {
 
 void test_sector_update_efficiency() {
   Race race{};
-  race.set_player_id(player_t{1});
+  race.set_player_id(player_t{2});
   race.set_metabolism(10.0);
   race.set_like(SectorType::SEC_LAND, 1.0);
   race.set_like(SectorType::SEC_GAS, 1.0);
 
   Planet planet{PlanetId{1, 1}};
-  planet.ensure_colony(1).set_tax(0);  // 100% chance of development
+  planet.ensure_colony(2).set_tax(0);  // 100% chance of development
 
   // 1. Unowned sector does not mutate or throw
   Sector unowned = make_test_sector({
@@ -620,7 +620,7 @@ void test_sector_update_efficiency() {
   // 2. Owned sector develops efficiency based on metabolism
   Sector developing = make_test_sector({
       .eff = 20,
-      .owner = player_t{1},
+      .owner = player_t{2},
       .condition = SectorType::SEC_LAND,
   });
   seed_rand(42);
@@ -631,7 +631,7 @@ void test_sector_update_efficiency() {
   // 3. Reaching 100% efficiency automatically plates land sector
   Sector near_max = make_test_sector({
       .eff = 95,
-      .owner = player_t{1},
+      .owner = player_t{2},
       .condition = SectorType::SEC_LAND,
   });
   near_max.update_efficiency(race, planet);
@@ -642,7 +642,7 @@ void test_sector_update_efficiency() {
   // 4. Gas sectors plate to 100% efficiency but retain SEC_GAS condition
   Sector gas_sector = make_test_sector({
       .eff = 95,
-      .owner = player_t{1},
+      .owner = player_t{2},
       .condition = SectorType::SEC_GAS,
   });
   gas_sector.update_efficiency(race, planet);
@@ -653,7 +653,7 @@ void test_sector_update_efficiency() {
   // 5. Already at 100% efficiency triggers plating directly
   Sector already_max = make_test_sector({
       .eff = 100,
-      .owner = player_t{1},
+      .owner = player_t{2},
       .condition = SectorType::SEC_LAND,
   });
   already_max.update_efficiency(race, planet);
@@ -662,7 +662,7 @@ void test_sector_update_efficiency() {
 
 void test_sector_produce_resources() {
   Race race{};
-  race.set_player_id(player_t{1});
+  race.set_player_id(player_t{2});
   race.set_metabolism(1.0);
 
   // 1. Unowned sector does not produce or throw
@@ -680,7 +680,7 @@ void test_sector_produce_resources() {
       .eff = 100,
       .mobilization = 0,
       .resource = 1000,
-      .owner = player_t{1},
+      .owner = player_t{2},
       .condition = SectorType::SEC_LAND,
   });
   seed_rand(42);
@@ -696,7 +696,7 @@ void test_sector_produce_resources() {
       .eff = 100,
       .mobilization = 0,
       .resource = 1000,
-      .owner = player_t{1},
+      .owner = player_t{2},
       .condition = SectorType::SEC_GAS,
   });
   seed_rand(42);
@@ -711,7 +711,7 @@ void test_sector_produce_resources() {
       .eff = 100,
       .mobilization = 100,
       .resource = 1000,
-      .owner = player_t{1},
+      .owner = player_t{2},
       .condition = SectorType::SEC_LAND,
   });
   seed_rand(42);
@@ -723,13 +723,13 @@ void test_sector_produce_resources() {
 
   // 5. Continuous fractional metabolism scaling
   Race low_metabolism{};
-  low_metabolism.set_player_id(player_t{1});
+  low_metabolism.set_player_id(player_t{2});
   low_metabolism.set_metabolism(0.5);
   Sector frac_sector = make_test_sector({
       .eff = 100,
       .mobilization = 0,
       .resource = 1000,
-      .owner = player_t{1},
+      .owner = player_t{2},
       .condition = SectorType::SEC_LAND,
   });
   seed_rand(42);
@@ -740,13 +740,13 @@ void test_sector_produce_resources() {
 
   // 6. Sector depletion cannot exceed available resource
   Race productive_race{};
-  productive_race.set_player_id(player_t{1});
+  productive_race.set_player_id(player_t{2});
   productive_race.set_metabolism(10.0);
   Sector scarce_sector = make_test_sector({
       .eff = 100,
       .mobilization = 0,
       .resource = 5,
-      .owner = player_t{1},
+      .owner = player_t{2},
       .condition = SectorType::SEC_LAND,
   });
   const Stockpile dep_prod = scarce_sector.produce_resources(productive_race);
@@ -757,7 +757,7 @@ void test_sector_produce_resources() {
   Sector empty_sec = make_test_sector({
       .eff = 0,
       .resource = 100,
-      .owner = player_t{1},
+      .owner = player_t{2},
       .condition = SectorType::SEC_LAND,
   });
   const Stockpile empty_prod = empty_sec.produce_resources(race);
@@ -767,7 +767,7 @@ void test_sector_produce_resources() {
 
 void test_sector_mine_crystals() {
   Race race{};
-  race.set_player_id(player_t{1});
+  race.set_player_id(player_t{2});
   race.set_discovery(&TechDiscoveries::crystal);
 
   // 1. Unowned sector cannot be mined
@@ -782,18 +782,18 @@ void test_sector_mine_crystals() {
   Sector empty = make_test_sector({
       .eff = 100,
       .crystals = 0,
-      .owner = player_t{1},
+      .owner = player_t{2},
   });
   test::expect_false(empty.mine_crystals(race));
 
   // 3. Race without crystal discovery cannot mine
   Race undiscovered{};
-  undiscovered.set_player_id(player_t{1});
+  undiscovered.set_player_id(player_t{2});
   undiscovered.set_discovery(&TechDiscoveries::crystal, false);
   Sector with_crystals = make_test_sector({
       .eff = 100,
       .crystals = 5,
-      .owner = player_t{1},
+      .owner = player_t{2},
   });
   test::expect_false(with_crystals.mine_crystals(undiscovered));
   test::expect_eq(with_crystals.get_crystals(), 5);
@@ -802,7 +802,7 @@ void test_sector_mine_crystals() {
   Sector zero_eff = make_test_sector({
       .eff = 0,
       .crystals = 5,
-      .owner = player_t{1},
+      .owner = player_t{2},
   });
   test::expect_false(zero_eff.mine_crystals(race));
   test::expect_eq(zero_eff.get_crystals(), 5);
@@ -811,7 +811,7 @@ void test_sector_mine_crystals() {
   Sector rich = make_test_sector({
       .eff = 100,
       .crystals = 3,
-      .owner = player_t{1},
+      .owner = player_t{2},
   });
   test::expect_true(rich.mine_crystals(race));
   test::expect_eq(rich.get_crystals(), 2);

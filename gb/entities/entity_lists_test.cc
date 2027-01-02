@@ -15,7 +15,7 @@ namespace {
 
 void populate_base_entities(EntityManager& em, Database& db, JsonStore& store) {
   RaceRepository races(store);
-  for (player_t i{1}; i <= 3; ++i) {
+  for (player_t i{2}; i <= 4; ++i) {
     races.save(make_test_race({
         .player = i,
         .name = std::format("TestRace{}", i.value),
@@ -44,10 +44,10 @@ void populate_base_entities(EntityManager& em, Database& db, JsonStore& store) {
 
   CommodRepository commod_repo(db);
   commod_repo.save(
-      Commod{1, 1, 1, CommodType::RESOURCE, 100, PlanetTarget{1, 1}});
+      Commod{1, 2, 1, CommodType::RESOURCE, 100, PlanetTarget{1, 1}});
   // IDs 2 and 3 intentionally absent to test sparse iteration
   commod_repo.save(
-      Commod{4, 3, 1, CommodType::CRYSTAL, 400, PlanetTarget{2, 1}});
+      Commod{4, 4, 1, CommodType::CRYSTAL, 400, PlanetTarget{2, 1}});
 
   em.clear_cache();
 }
@@ -64,16 +64,16 @@ void test_race_list_readonly(EntityManager& em) {
 
     count++;
     seen_players.push_back(race.player_id());
-    test::expect_eq(race.player_id().value, count);
+    test::expect_eq(race.player_id().value, count + 1);
     test::expect_eq(race.leader().money(),
                     static_cast<money_t>(race.player_id().value) * 1000L);
   }
 
   test::expect_eq(count, 3);
   test::expect_eq(seen_players.size(), 3);
-  test::expect_eq(seen_players[0], player_t{1});
-  test::expect_eq(seen_players[1], player_t{2});
-  test::expect_eq(seen_players[2], player_t{3});
+  test::expect_eq(seen_players[0], player_t{2});
+  test::expect_eq(seen_players[1], player_t{3});
+  test::expect_eq(seen_players[2], player_t{4});
   std::println(std::cout,
                "  RaceList: iterated {} races, all have correct Playernum",
                count);
@@ -262,7 +262,7 @@ void test_commod_list_readonly(EntityManager& em) {
 void test_getracenum_and_get_player(EntityManager& em) {
   std::println(std::cout, "Testing getracenum and get_player...");
 
-  em.mutate_race(1, [](Race& r) {
+  em.mutate_race(2, [](Race& r) {
     r.set_password("rpass1");
     r.leader().password.clear();  // active leader (gov 1) with empty password
     r.appoint_governor({.name = "SubGov", .password = "gpass2"});
@@ -276,16 +276,16 @@ void test_getracenum_and_get_player(EntityManager& em) {
   // 3. Right race password and right governor password
   {
     const auto creds = test::require_value(getracenum(em, "rpass1", "gpass2"));
-    test::expect_eq(creds.first, player_t{1});
+    test::expect_eq(creds.first, player_t{2});
     test::expect_eq(creds.second, governor_t{2});
   }
   // 4. Dissolved race credentials are rejected by getracenum
-  em.mutate_race(1, [](Race& r) { r.set_dissolved(true); });
+  em.mutate_race(2, [](Race& r) { r.set_dissolved(true); });
   test::expect_false(getracenum(em, "rpass1", "gpass2").has_value());
-  em.mutate_race(1, [](Race& r) { r.set_dissolved(false); });
+  em.mutate_race(2, [](Race& r) { r.set_dissolved(false); });
 
   // get_player found and not found
-  test::expect_eq(get_player(em, "TestRace2"), player_t{2});
+  test::expect_eq(get_player(em, "TestRace3"), player_t{3});
   test::expect_eq(get_player(em, "NoSuchRace"), player_t{0});
   std::println(std::cout, "  ✓ getracenum and get_player passed");
 }
@@ -295,12 +295,12 @@ void test_playernum_indexing(EntityManager& em) {
   std::array<money_t, 3> power_values{};
 
   for (const Race& race : RaceList::readonly(em)) {
-    power_values[race.player_id().value - 1] = race.leader().money();
+    power_values[race.player_id().value - 2] = race.leader().money();
   }
 
-  test::expect_eq(power_values[0], 1000);
-  test::expect_eq(power_values[1], 2000);
-  test::expect_eq(power_values[2], 3000);
+  test::expect_eq(power_values[0], 2000);
+  test::expect_eq(power_values[1], 3000);
+  test::expect_eq(power_values[2], 4000);
   std::println(std::cout, "  Array indexing via Playernum works correctly");
 }
 
@@ -308,7 +308,7 @@ void populate_ships(EntityManager& em, JsonStore&) {
   for (shipnum_t i = 1; i <= 3; i++) {
     TestShipBuilder(em, ShipType::STYPE_SHUTTLE)
         .named(std::format("Ship{}", i))
-        .owned_by(1, 1)
+        .owned_by(2, 1)
         .in_star_orbit(1)
         .with_max_fuel(500.0)
         .with_fuel(100.0 * static_cast<double>(i.value))
@@ -403,10 +403,10 @@ void test_sparse_entity_lists() {
   EntityManager em(db);
   JsonStore store(db);
 
-  // 1. Sparse races: player 1 and player 4 (gaps at 2, 3)
+  // 1. Sparse races: player 2 and player 4 (gap at 3)
   {
     RaceRepository races(store);
-    races.save(make_test_race({.player = 1, .name = "Empire1"}));
+    races.save(make_test_race({.player = 2, .name = "Empire2"}));
     races.save(make_test_race({.player = 4, .name = "Empire4"}));
 
     std::vector<player_t> visited_races;
@@ -414,7 +414,7 @@ void test_sparse_entity_lists() {
       visited_races.push_back(r.player_id());
     }
     test::expect_eq(visited_races.size(), 2);
-    test::expect_eq(visited_races[0], player_t{1});
+    test::expect_eq(visited_races[0], player_t{2});
     test::expect_eq(visited_races[1], player_t{4});
     std::println(std::cout, "  ✓ Sparse RaceList iteration passed");
   }
@@ -425,9 +425,9 @@ void test_sparse_entity_lists() {
     StarRepository(store).save(Star{1, "Star1"});
     PlanetRepository(store).save(Planet{PlanetId{1, 1}});
     CommodRepository commods(db);
-    commods.save(Commod{1, 1, 1, CommodType::RESOURCE, 50, PlanetTarget{1, 1}});
+    commods.save(Commod{1, 2, 1, CommodType::RESOURCE, 50, PlanetTarget{1, 1}});
     commods.save(Commod{6, 4, 1, CommodType::CRYSTAL, 200, PlanetTarget{1, 1}});
-    commods.save(Commod{3'000'000'000LL, 1, 1, CommodType::FUEL, 10,
+    commods.save(Commod{3'000'000'000LL, 2, 1, CommodType::FUEL, 10,
                         PlanetTarget{1, 1}});
     commods.save(Commod{5'000'000'000LL, 4, 1, CommodType::DESTRUCT, 20,
                         PlanetTarget{1, 1}});
@@ -512,16 +512,16 @@ void test_sparse_entity_lists() {
 void test_block_list(EntityManager& em, JsonStore& store) {
   BlockRepository repo(store);
   {
-    Block b1{player_t{1}, "Federation"};
-    b1.set_systems_owned(10);
-    repo.save(b1);
+    Block b2{player_t{2}, "Federation"};
+    b2.set_systems_owned(10);
+    repo.save(b2);
 
-    Block b3{player_t{3}, "Empire"};
-    b3.set_systems_owned(25);
-    repo.save(b3);
+    Block b4{player_t{4}, "Empire"};
+    b4.set_systems_owned(25);
+    repo.save(b4);
   }
 
-  // Readonly iteration (sparse: blocks 1 and 3, skipping 2)
+  // Readonly iteration (sparse: blocks 2 and 4, skipping 3)
   std::vector<std::string> names;
   for (const Block& b : BlockList::readonly(em)) {
     names.push_back(b.name());
@@ -537,22 +537,22 @@ void test_block_list(EntityManager& em, JsonStore& store) {
   }
 
   em.clear_cache();
-  const auto* b1_peek = em.peek_block(1);
-  test::expect_true(b1_peek != nullptr);
-  test::expect_eq(b1_peek->VPs(), 150);
+  const auto* b2_peek = em.peek_block(2);
+  test::expect_true(b2_peek != nullptr);
+  test::expect_eq(b2_peek->VPs(), 150);
 
-  const auto* b3_peek = em.peek_block(3);
-  test::expect_true(b3_peek != nullptr);
-  test::expect_eq(b3_peek->VPs(), 300);
+  const auto* b4_peek = em.peek_block(4);
+  test::expect_true(b4_peek != nullptr);
+  test::expect_eq(b4_peek->VPs(), 300);
   std::println(std::cout, "  ✓ Mutable BlockList auto-save passed");
 }
 
 void test_power_list(EntityManager& em, JsonStore& store) {
   PowerRepository repo(store);
   {
-    repo.save(make_test_power(player_t{1},
-                              {.troops = 1000, .popn = 50000, .money = 20000}));
     repo.save(make_test_power(player_t{2},
+                              {.troops = 1000, .popn = 50000, .money = 20000}));
+    repo.save(make_test_power(player_t{3},
                               {.troops = 2000, .popn = 80000, .money = 40000}));
   }
 
@@ -572,13 +572,13 @@ void test_power_list(EntityManager& em, JsonStore& store) {
   }
 
   em.clear_cache();
-  const auto* p1_peek = em.peek_power(1);
-  test::expect_true(p1_peek != nullptr);
-  test::expect_eq(p1_peek->troops(), 1500);
-
   const auto* p2_peek = em.peek_power(2);
   test::expect_true(p2_peek != nullptr);
-  test::expect_eq(p2_peek->troops(), 2500);
+  test::expect_eq(p2_peek->troops(), 1500);
+
+  const auto* p3_peek = em.peek_power(3);
+  test::expect_true(p3_peek != nullptr);
+  test::expect_eq(p3_peek->troops(), 2500);
   std::println(std::cout, "  ✓ Mutable PowerList auto-save passed");
 }
 

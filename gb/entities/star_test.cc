@@ -165,25 +165,25 @@ int main() {
     Star star{1, "SectorGovStar"};
 
     // Governor 1 (primary race leader) always has administrative control
-    test::expect_true(star.control(1, 1));
     test::expect_true(star.control(2, 1));
+    test::expect_true(star.control(3, 1));
 
     // Default governor is 1, so any subordinate governor query for non-assigned
     // player fails
-    test::expect_false(star.control(1, 2));
-    test::expect_false(star.control(1, 3));
-
-    // Assign specific governor for player 1
-    star.set_governor(1, 3);
-    test::expect_true(star.control(1, 1));   // Primary leader still controls
-    test::expect_true(star.control(1, 3));   // Assigned governor has control
-    test::expect_false(star.control(1, 2));  // Other governors do not
-
-    // Player 2's assignment is isolated
-    star.set_governor(2, 4);
-    test::expect_true(star.control(2, 4));
+    test::expect_false(star.control(2, 2));
     test::expect_false(star.control(2, 3));
-    test::expect_false(star.control(1, 4));
+
+    // Assign specific governor for player 2
+    star.set_governor(2, 3);
+    test::expect_true(star.control(2, 1));   // Primary leader still controls
+    test::expect_true(star.control(2, 3));   // Assigned governor has control
+    test::expect_false(star.control(2, 2));  // Other governors do not
+
+    // Player 3's assignment is isolated
+    star.set_governor(3, 4);
+    test::expect_true(star.control(3, 4));
+    test::expect_false(star.control(3, 3));
+    test::expect_false(star.control(2, 4));
     std::println(std::cout, "  ✓ Star::control correctly authorizes governors");
   }
 
@@ -193,27 +193,27 @@ int main() {
     Star star{1, "Alpha"};
 
     test::expect_false(star.is_explored());
-    test::expect_false(star.is_explored_by(player_t{1}));
     test::expect_false(star.is_explored_by(player_t{2}));
-
-    star.mark_explored_by(player_t{1});
-    test::expect_true(star.is_explored());
-    test::expect_true(star.is_explored_by(player_t{1}));
-    test::expect_false(star.is_explored_by(player_t{2}));
+    test::expect_false(star.is_explored_by(player_t{3}));
 
     star.mark_explored_by(player_t{2});
     test::expect_true(star.is_explored());
-    test::expect_true(star.is_explored_by(player_t{1}));
     test::expect_true(star.is_explored_by(player_t{2}));
+    test::expect_false(star.is_explored_by(player_t{3}));
 
-    star.clear_explored_by(player_t{1});
-    test::expect_false(star.is_explored_by(player_t{1}));
+    star.mark_explored_by(player_t{3});
+    test::expect_true(star.is_explored());
     test::expect_true(star.is_explored_by(player_t{2}));
+    test::expect_true(star.is_explored_by(player_t{3}));
+
+    star.clear_explored_by(player_t{2});
+    test::expect_false(star.is_explored_by(player_t{2}));
+    test::expect_true(star.is_explored_by(player_t{3}));
     test::expect_true(star.is_explored());
 
     star.clear_all_explored();
     test::expect_false(star.is_explored());
-    test::expect_false(star.is_explored_by(player_t{2}));
+    test::expect_false(star.is_explored_by(player_t{3}));
     std::println(std::cout, "  ✓ Star exploration methods work as expected");
   }
 
@@ -223,30 +223,30 @@ int main() {
     Star star{1, "Beta"};
 
     test::expect_false(star.is_inhabited());
-    test::expect_false(star.is_inhabited_by(player_t{1}));
     test::expect_false(star.is_inhabited_by(player_t{2}));
-
-    star.mark_inhabited_by(player_t{1});
-    test::expect_true(star.is_inhabited());
-    test::expect_true(star.is_inhabited_by(player_t{1}));
-    test::expect_false(star.is_inhabited_by(player_t{2}));
+    test::expect_false(star.is_inhabited_by(player_t{3}));
 
     star.mark_inhabited_by(player_t{2});
+    test::expect_true(star.is_inhabited());
     test::expect_true(star.is_inhabited_by(player_t{2}));
+    test::expect_false(star.is_inhabited_by(player_t{3}));
 
-    star.clear_inhabited_by(player_t{1});
-    test::expect_false(star.is_inhabited_by(player_t{1}));
-    test::expect_true(star.is_inhabited_by(player_t{2}));
+    star.mark_inhabited_by(player_t{3});
+    test::expect_true(star.is_inhabited_by(player_t{3}));
+
+    star.clear_inhabited_by(player_t{2});
+    test::expect_false(star.is_inhabited_by(player_t{2}));
+    test::expect_true(star.is_inhabited_by(player_t{3}));
     test::expect_true(star.is_inhabited());
 
     star.clear_all_inhabitants();
     test::expect_false(star.is_inhabited());
-    test::expect_false(star.is_inhabited_by(player_t{2}));
+    test::expect_false(star.is_inhabited_by(player_t{3}));
 
     // Verify read-only std::flat_set<player_t> accessor
-    star.mark_inhabited_by(player_t{3});
-    test::expect_true(star.is_inhabited_by(player_t{3}));
-    test::expect_true(star.inhabited().contains(player_t{3}));
+    star.mark_inhabited_by(player_t{4});
+    test::expect_true(star.is_inhabited_by(player_t{4}));
+    test::expect_true(star.inhabited().contains(player_t{4}));
     test::expect_eq(star.inhabited().size(), 1zu);
 
     std::println(std::cout, "  ✓ Star inhabitation methods work as expected");
@@ -261,69 +261,69 @@ int main() {
     const Star& cstar = star;
 
     // Read-only access on unpopulated star returns defaults without mutating
-    static_assert(!std::is_reference_v<decltype(star.AP(player_t{1}))>);
-    test::expect_eq(star.AP(player_t{1}), 0);
-    test::expect_eq(cstar.AP(player_t{1}), 0);
-    test::expect_false(cstar.has_AP(player_t{1}));
+    static_assert(!std::is_reference_v<decltype(star.AP(player_t{2}))>);
+    test::expect_eq(star.AP(player_t{2}), 0);
+    test::expect_eq(cstar.AP(player_t{2}), 0);
+    test::expect_false(cstar.has_AP(player_t{2}));
     test::expect_false(cstar.has_any_AP());
-    test::expect_eq(star.governor(player_t{1}), Race::leader_id);
-    test::expect_eq(cstar.governor(player_t{1}), Race::leader_id);
-    test::expect_eq(cstar.ground_assault_count(player_t{1}, player_t{2}), 0u);
+    test::expect_eq(star.governor(player_t{2}), Race::leader_id);
+    test::expect_eq(cstar.governor(player_t{2}), Race::leader_id);
+    test::expect_eq(cstar.ground_assault_count(player_t{2}, player_t{3}), 0u);
     test::expect_true(StarPersistence::to_struct(cstar).AP.empty());
     test::expect_true(StarPersistence::to_struct(cstar).governor.empty());
     test::expect_true(
         StarPersistence::to_struct(cstar).ground_assaults.empty());
 
-    star.set_AP(player_t{1}, 42);
-    star.set_AP(player_t{2}, 99);
+    star.set_AP(player_t{2}, 42);
+    star.set_AP(player_t{3}, 99);
     test::expect_true(cstar.has_any_AP());
-    test::expect_true(cstar.has_AP(player_t{1}));
-    test::expect_eq(cstar.AP(player_t{1}), 42);
-    test::expect_eq(cstar.AP(player_t{2}), 99);
+    test::expect_true(cstar.has_AP(player_t{2}));
+    test::expect_eq(cstar.AP(player_t{2}), 42);
+    test::expect_eq(cstar.AP(player_t{3}), 99);
 
     // Zero set_AP prunes sparse entries; out-of-range values fail fast
-    star.set_AP(player_t{1}, 0);
-    test::expect_false(cstar.has_AP(player_t{1}));
-    test::expect_eq(cstar.AP(player_t{1}), 0);
-    test::expect_throws<std::out_of_range>(
-        [&]() { star.set_AP(player_t{2}, -10); });
-    test::expect_throws<std::out_of_range>(
-        [&]() { star.set_AP(player_t{2}, 256); });
     star.set_AP(player_t{2}, 0);
     test::expect_false(cstar.has_AP(player_t{2}));
+    test::expect_eq(cstar.AP(player_t{2}), 0);
+    test::expect_throws<std::out_of_range>(
+        [&]() { star.set_AP(player_t{3}, -10); });
+    test::expect_throws<std::out_of_range>(
+        [&]() { star.set_AP(player_t{3}, 256); });
+    star.set_AP(player_t{3}, 0);
+    test::expect_false(cstar.has_AP(player_t{3}));
     test::expect_false(cstar.has_any_AP());
 
     // add_AP saturates at LIMIT_APs and floors/prunes at 0 (including
     // INT32_MIN)
-    star.add_AP(player_t{1}, 50);
-    test::expect_eq(cstar.AP(player_t{1}), 50);
-    star.add_AP(player_t{1}, std::numeric_limits<ap_delta_t>::max());
-    test::expect_eq(cstar.AP(player_t{1}), LIMIT_APs);
-    star.add_AP(player_t{1}, std::numeric_limits<ap_delta_t>::min());
-    test::expect_false(cstar.has_AP(player_t{1}));
+    star.add_AP(player_t{2}, 50);
+    test::expect_eq(cstar.AP(player_t{2}), 50);
+    star.add_AP(player_t{2}, std::numeric_limits<ap_delta_t>::max());
+    test::expect_eq(cstar.AP(player_t{2}), LIMIT_APs);
+    star.add_AP(player_t{2}, std::numeric_limits<ap_delta_t>::min());
+    test::expect_false(cstar.has_AP(player_t{2}));
 
     // add_AP_capped respects default LIMIT_APs, custom cap, saturation, and
     // zero pruning
-    star.add_AP_capped(player_t{3}, 100);
-    test::expect_eq(cstar.AP(player_t{3}), 100);
-    star.add_AP_capped(player_t{3}, 100, 150);
-    test::expect_eq(cstar.AP(player_t{3}), 150);
-    star.add_AP_capped(player_t{3}, std::numeric_limits<ap_delta_t>::max(),
+    star.add_AP_capped(player_t{4}, 100);
+    test::expect_eq(cstar.AP(player_t{4}), 100);
+    star.add_AP_capped(player_t{4}, 100, 150);
+    test::expect_eq(cstar.AP(player_t{4}), 150);
+    star.add_AP_capped(player_t{4}, std::numeric_limits<ap_delta_t>::max(),
                        LIMIT_APs);
-    test::expect_eq(cstar.AP(player_t{3}), LIMIT_APs);
-    star.add_AP_capped(player_t{3}, -500);
-    test::expect_false(cstar.has_AP(player_t{3}));
+    test::expect_eq(cstar.AP(player_t{4}), LIMIT_APs);
+    star.add_AP_capped(player_t{4}, -500);
+    test::expect_false(cstar.has_AP(player_t{4}));
 
     // deduct_AP clamps at 0 and prunes sparse entries without underflow
-    star.set_AP(player_t{4}, 30);
-    star.deduct_AP(player_t{4}, 10);
-    test::expect_eq(cstar.AP(player_t{4}), 20);
-    star.deduct_AP(player_t{4}, 20);
-    test::expect_false(cstar.has_AP(player_t{4}));
-    star.deduct_AP(player_t{4}, LIMIT_APs);
-    test::expect_false(cstar.has_AP(player_t{4}));
+    star.set_AP(player_t{5}, 30);
+    star.deduct_AP(player_t{5}, 10);
+    test::expect_eq(cstar.AP(player_t{5}), 20);
+    star.deduct_AP(player_t{5}, 20);
+    test::expect_false(cstar.has_AP(player_t{5}));
+    star.deduct_AP(player_t{5}, LIMIT_APs);
+    test::expect_false(cstar.has_AP(player_t{5}));
     test::expect_throws<std::out_of_range>(
-        [&]() { star.deduct_AP(player_t{4}, -1); });
+        [&]() { star.deduct_AP(player_t{5}, -1); });
 
     static_assert(!std::convertible_to<ap_t, std::int32_t>);
     static_assert(!std::convertible_to<ap_t, iq_t>);
@@ -334,41 +334,41 @@ int main() {
                   !ap_t::try_from(LIMIT_APs.value() + 1).has_value());
     static_assert(ap_t::clamped(-5) == 0 && ap_t::clamped(500) == LIMIT_APs);
 
-    test::expect_eq(cstar.recipient_for(player_t{1}),
-                    (Recipient{player_t{1}, Race::leader_id}));
-    star.set_governor(player_t{1}, 3);
-    test::expect_eq(cstar.governor(player_t{1}), 3);
-    test::expect_eq(cstar.recipient_for(player_t{1}),
-                    (Recipient{player_t{1}, governor_t{3}}));
+    test::expect_eq(cstar.recipient_for(player_t{2}),
+                    (Recipient{player_t{2}, Race::leader_id}));
+    star.set_governor(player_t{2}, 3);
+    test::expect_eq(cstar.governor(player_t{2}), 3);
+    test::expect_eq(cstar.recipient_for(player_t{2}),
+                    (Recipient{player_t{2}, governor_t{3}}));
     test::expect_eq(StarPersistence::to_struct(cstar).governor.size(), 1zu);
 
     // Resetting governor to Race::leader_id erases the sparse entry
-    star.set_governor(player_t{1}, Race::leader_id);
-    test::expect_eq(cstar.governor(player_t{1}), Race::leader_id);
-    test::expect_eq(cstar.recipient_for(player_t{1}),
-                    (Recipient{player_t{1}, Race::leader_id}));
+    star.set_governor(player_t{2}, Race::leader_id);
+    test::expect_eq(cstar.governor(player_t{2}), Race::leader_id);
+    test::expect_eq(cstar.recipient_for(player_t{2}),
+                    (Recipient{player_t{2}, Race::leader_id}));
     test::expect_true(StarPersistence::to_struct(cstar).governor.empty());
 
     // Ground assaults: ignore count == 0, saturate UINT32_MAX, prune empty map
-    star.record_ground_assault(player_t{1}, player_t{2}, 0);
+    star.record_ground_assault(player_t{2}, player_t{3}, 0);
     test::expect_true(
         StarPersistence::to_struct(cstar).ground_assaults.empty());
-    star.record_ground_assault(player_t{1}, player_t{2}, 2);
-    star.record_ground_assault(player_t{1}, player_t{3},
+    star.record_ground_assault(player_t{2}, player_t{3}, 2);
+    star.record_ground_assault(player_t{2}, player_t{4},
                                std::numeric_limits<std::uint32_t>::max());
-    star.record_ground_assault(player_t{1}, player_t{3}, 5);
-    test::expect_eq(cstar.ground_assault_count(player_t{1}, player_t{2}), 2u);
-    test::expect_eq(cstar.ground_assault_count(player_t{1}, player_t{3}),
+    star.record_ground_assault(player_t{2}, player_t{4}, 5);
+    test::expect_eq(cstar.ground_assault_count(player_t{2}, player_t{3}), 2u);
+    test::expect_eq(cstar.ground_assault_count(player_t{2}, player_t{4}),
                     std::numeric_limits<std::uint32_t>::max());
-    star.clear_ground_assaults(player_t{1}, player_t{2});
-    test::expect_eq(cstar.ground_assault_count(player_t{1}, player_t{2}), 0u);
+    star.clear_ground_assaults(player_t{2}, player_t{3});
+    test::expect_eq(cstar.ground_assault_count(player_t{2}, player_t{3}), 0u);
     test::expect_eq(StarPersistence::to_struct(cstar).ground_assaults.size(),
                     1zu);
-    star.clear_ground_assaults(player_t{1}, player_t{3});
+    star.clear_ground_assaults(player_t{2}, player_t{4});
     test::expect_true(
         StarPersistence::to_struct(cstar).ground_assaults.empty());
-    star.clear_ground_assaults(player_t{1}, player_t{2});
-    star.record_ground_assault(player_t{2}, player_t{1}, 1);
+    star.clear_ground_assaults(player_t{2}, player_t{3});
+    star.record_ground_assault(player_t{3}, player_t{2}, 1);
     star.clear_all_ground_assaults();
     test::expect_true(
         StarPersistence::to_struct(cstar).ground_assaults.empty());
@@ -395,23 +395,23 @@ int main() {
     test::expect_throws<std::out_of_range>(
         [&]() { star.set_governor(player_t{0}, 2); });
     test::expect_throws<std::out_of_range>(
-        [&]() { star.set_governor(player_t{1}, governor_t{0}); });
+        [&]() { star.set_governor(player_t{2}, governor_t{0}); });
     test::expect_throws<std::out_of_range>(
         [&]() { (void)cstar.control(player_t{0}, governor_t{1}); });
     test::expect_throws<std::out_of_range>(
-        [&]() { (void)cstar.control(player_t{1}, governor_t{0}); });
+        [&]() { (void)cstar.control(player_t{2}, governor_t{0}); });
     test::expect_throws<std::out_of_range>(
         [&]() { star.mark_explored_by(player_t{0}); });
     test::expect_throws<std::out_of_range>(
         [&]() { star.mark_inhabited_by(player_t{0}); });
     test::expect_throws<std::out_of_range>(
-        [&]() { star.record_ground_assault(player_t{0}, player_t{1}); });
+        [&]() { star.record_ground_assault(player_t{0}, player_t{2}); });
     test::expect_throws<std::out_of_range>(
-        [&]() { (void)cstar.ground_assault_count(player_t{1}, player_t{0}); });
+        [&]() { (void)cstar.ground_assault_count(player_t{2}, player_t{0}); });
     test::expect_throws<std::out_of_range>(
-        [&]() { star.clear_ground_assaults(player_t{0}, player_t{1}); });
+        [&]() { star.clear_ground_assaults(player_t{0}, player_t{2}); });
     test::expect_throws<std::out_of_range>(
-        [&]() { star.clear_ground_assaults(player_t{1}, player_t{0}); });
+        [&]() { star.clear_ground_assaults(player_t{2}, player_t{0}); });
     std::println(std::cout,
                  "  ✓ Star AP, governor, and ground_assaults verified");
   }
@@ -593,35 +593,35 @@ int main() {
     expect_bad([](star_struct& s) { s.gravity = -0.5; });
     expect_bad([&](star_struct& s) { s.gravity = nan; });
     expect_bad([](star_struct& s) { s.governor[player_t{0}] = governor_t{1}; });
-    expect_bad([](star_struct& s) { s.governor[player_t{1}] = governor_t{0}; });
+    expect_bad([](star_struct& s) { s.governor[player_t{2}] = governor_t{0}; });
     expect_bad([](star_struct& s) { s.AP[player_t{0}] = 10; });
     test::expect_throws<std::out_of_range>([]() { (void)ap_t{-5}; });
     test::expect_throws<std::out_of_range>([]() { (void)ap_t{256}; });
     expect_bad([](star_struct& s) { s.explored.insert(player_t{0}); });
     expect_bad([](star_struct& s) { s.inhabited.insert(player_t{0}); });
     expect_bad([](star_struct& s) {
-      s.ground_assaults[player_t{0}][player_t{1}] = 1;
+      s.ground_assaults[player_t{0}][player_t{2}] = 1;
     });
     expect_bad([](star_struct& s) {
-      s.ground_assaults[player_t{1}][player_t{0}] = 1;
+      s.ground_assaults[player_t{2}][player_t{0}] = 1;
     });
 
     // Sparse default entries are pruned on hydration
     star_struct sparse{.name = "Sparse", .star_id = 1};
-    sparse.governor[player_t{1}] = Race::leader_id;
-    sparse.governor[player_t{2}] = governor_t{3};
-    sparse.AP[player_t{1}] = 0;
-    sparse.AP[player_t{2}] = 40;
-    sparse.ground_assaults[player_t{1}][player_t{2}] = 0;
-    sparse.ground_assaults[player_t{2}][player_t{1}] = 3;
+    sparse.governor[player_t{2}] = Race::leader_id;
+    sparse.governor[player_t{3}] = governor_t{3};
+    sparse.AP[player_t{2}] = 0;
+    sparse.AP[player_t{3}] = 40;
+    sparse.ground_assaults[player_t{2}][player_t{3}] = 0;
+    sparse.ground_assaults[player_t{3}][player_t{2}] = 3;
     Star hydrated = StarPersistence::from_struct(sparse);
     const star_struct& out = StarPersistence::to_struct(hydrated);
-    test::expect_false(out.governor.contains(player_t{1}));
-    test::expect_eq(hydrated.governor(player_t{2}), governor_t{3});
-    test::expect_false(hydrated.has_AP(player_t{1}));
-    test::expect_eq(hydrated.AP(player_t{2}), 40);
-    test::expect_false(out.ground_assaults.contains(player_t{1}));
-    test::expect_eq(hydrated.ground_assault_count(player_t{2}, player_t{1}),
+    test::expect_false(out.governor.contains(player_t{2}));
+    test::expect_eq(hydrated.governor(player_t{3}), governor_t{3});
+    test::expect_false(hydrated.has_AP(player_t{2}));
+    test::expect_eq(hydrated.AP(player_t{3}), 40);
+    test::expect_false(out.ground_assaults.contains(player_t{2}));
+    test::expect_eq(hydrated.ground_assault_count(player_t{3}, player_t{2}),
                     3u);
     test::expect_eq(StarPersistence::from_struct(out), hydrated);
     std::println(std::cout,

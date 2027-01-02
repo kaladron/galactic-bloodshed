@@ -109,50 +109,50 @@ int main() {
   EntityManager em(db);
 
   // Create test race with translation capability (self translates at 100%)
-  Race race = make_test_race({.player = 1});
-  race.set_translation(player_t{2}, 50);  // Partial translation for player 2
-  race.set_translation(player_t{3}, 5);   // Very low translation for player 3
+  Race race = make_test_race({.player = 2});
+  race.set_translation(player_t{3}, 50);  // Partial translation for player 3
+  race.set_translation(player_t{4}, 5);   // Very low translation for player 4
 
   em.create_race(race);
 
-  const auto* saved = em.peek_race(1);
+  const auto* saved = em.peek_race(2);
   test::expect_ne(saved, nullptr);
 
   // Test with integer values
-  std::string result_int = saved->estimate(42, 1);
+  std::string result_int = saved->estimate(42, 2);
   test::expect_eq(result_int, "42");
 
-  std::string result_int_k = saved->estimate(5000, 1);
+  std::string result_int_k = saved->estimate(5000, 2);
   test::expect_true(result_int_k == "5.0K" || result_int_k == "5K");
 
-  std::string result_int_m = saved->estimate(1500000, 1);
+  std::string result_int_m = saved->estimate(1500000, 2);
   test::expect_eq(result_int_m, "1.5M");
 
   // Test with negative integer
-  std::string result_neg = saved->estimate(-42, 1);
+  std::string result_neg = saved->estimate(-42, 2);
   test::expect_eq(result_neg, "42");  // std::abs() is applied in the function
 
   // Test with double values
-  std::string result_double = saved->estimate(42.7, 1);
+  std::string result_double = saved->estimate(42.7, 2);
   test::expect_eq(result_double, "42");
 
-  std::string result_double_k = saved->estimate(5000.5, 1);
+  std::string result_double_k = saved->estimate(5000.5, 2);
   test::expect_true(result_double_k == "5.0K" || result_double_k == "5K");
 
-  std::string result_double_m = saved->estimate(1500000.0, 1);
+  std::string result_double_m = saved->estimate(1500000.0, 2);
   test::expect_eq(result_double_m, "1.5M");
 
   // Test edge case: exactly 1 million
-  std::string result_1m = saved->estimate(1000000, 1);
+  std::string result_1m = saved->estimate(1000000, 2);
   test::expect_eq(result_1m, "1.0M");
 
   // Test with low translation
-  std::string result_low_trans = saved->estimate(42, 3);
+  std::string result_low_trans = saved->estimate(42, 4);
   test::expect_eq(result_low_trans, "?");
 
   // Test with float type
   float float_val = 42.5f;
-  std::string result_float = saved->estimate(float_val, 1);
+  std::string result_float = saved->estimate(float_val, 2);
   test::expect_eq(result_float, "42");
 
   // Test overload taking const Race&
@@ -160,27 +160,27 @@ int main() {
   test::expect_eq(result_race_ref, "42");
 
   // Test estimate_value quantization and threshold
-  test::expect_eq(saved->estimate_value(149, 1),
+  test::expect_eq(saved->estimate_value(149, 2),
                   std::optional<std::int64_t>{149});
   test::expect_eq(saved->estimate_value(149, *saved),
                   std::optional<std::int64_t>{149});
-  // At 50% translation (player 2), k = 101 - 50 = 51 -> (149 / 51) * 51 = 102
-  test::expect_eq(saved->estimate_value(149, 2),
+  // At 50% translation (player 3), k = 101 - 50 = 51 -> (149 / 51) * 51 = 102
+  test::expect_eq(saved->estimate_value(149, 3),
                   std::optional<std::int64_t>{102});
-  test::expect_eq(saved->estimate(149, 2), "102");
-  test::expect_eq(saved->estimate(50000, 1), "50K");
-  // At 5% translation (player 3, <= 10), estimate_value returns std::nullopt
-  test::expect_false(saved->estimate_value(149, 3).has_value());
+  test::expect_eq(saved->estimate(149, 3), "102");
+  test::expect_eq(saved->estimate(50000, 2), "50K");
+  // At 5% translation (player 4, <= 10), estimate_value returns std::nullopt
+  test::expect_false(saved->estimate_value(149, 4).has_value());
 
   // Floating-point estimate_value preserves fractional traits (mass,
   // metabolism, birthrate) without truncating to 0
-  test::expect_eq(saved->estimate_value(0.75, 1), std::optional<double>{0.75});
+  test::expect_eq(saved->estimate_value(0.75, 2), std::optional<double>{0.75});
   test::expect_eq(saved->estimate_value(149.75, *saved),
                   std::optional<double>{149.75});
-  test::expect_eq(saved->estimate_value(0.75, 2), std::optional<double>{0.51});
-  test::expect_eq(saved->estimate_value(149.5, 2),
+  test::expect_eq(saved->estimate_value(0.75, 3), std::optional<double>{0.51});
+  test::expect_eq(saved->estimate_value(149.5, 3),
                   std::optional<double>{102.0});
-  test::expect_false(saved->estimate_value(0.75, 3).has_value());
+  test::expect_false(saved->estimate_value(0.75, 4).has_value());
 
   test_ship_visibility_helpers();
 

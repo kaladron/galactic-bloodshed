@@ -409,7 +409,7 @@ int main() {
     static_assert(![]<typename T>() {
       return requires { &T::validate_listing; } || requires { &T::validate; };
     }.template operator()<Commod>());
-    Commod lot{commodnum_t{1},       player_t{1}, governor_t{1},
+    Commod lot{commodnum_t{1},       player_t{4}, governor_t{1},
                CommodType::RESOURCE, 100,         PlanetTarget{1, 1}};
     test::expect_false(lot.has_bid());
     test::expect_false(lot.active_bid().has_value());
@@ -434,21 +434,21 @@ int main() {
       lot.place_bid(
           MarketBid{player_t{2}, governor_t{1}, *next_bid, PlanetTarget{3, 2}});
     }
-    test::expect_true(lot.involves_governor(player_t{1}, governor_t{1}));
-    test::expect_false(lot.involves_governor(player_t{1}, governor_t{2}));
+    test::expect_true(lot.involves_governor(player_t{4}, governor_t{1}));
+    test::expect_false(lot.involves_governor(player_t{4}, governor_t{2}));
     test::expect_true(lot.involves_governor(player_t{2}, governor_t{1}));
     test::expect_false(lot.involves_governor(player_t{2}, governor_t{2}));
     test::expect_false(lot.involves_governor(player_t{3}, governor_t{1}));
-    lot.transfer_governor(player_t{1}, governor_t{2}, governor_t{3});
+    lot.transfer_governor(player_t{4}, governor_t{2}, governor_t{3});
     lot.transfer_governor(player_t{2}, governor_t{2}, governor_t{3});
-    lot.transfer_governor(player_t{1}, governor_t{1}, governor_t{2});
+    lot.transfer_governor(player_t{4}, governor_t{1}, governor_t{2});
     lot.transfer_governor(player_t{2}, governor_t{1}, governor_t{2});
     test::expect_eq(lot.governor(), governor_t{2});
     test::expect_eq(lot.active_bid(), std::optional<MarketBid>{MarketBid{
                                           player_t{2}, governor_t{2}, lot.bid(),
                                           PlanetTarget{3, 2}}});
     test::expect_throws<std::invalid_argument>([&] {
-      lot.transfer_governor(player_t{1}, governor_t{2}, governor_t{0});
+      lot.transfer_governor(player_t{4}, governor_t{2}, governor_t{0});
     });
     lot.clear_bid();
     test::expect_false(lot.involves_governor(player_t{2}, governor_t{2}));
@@ -456,7 +456,7 @@ int main() {
     test::expect_false(lot.active_bid().has_value());
     test::expect_eq(lot.bidder(), std::nullopt);
     test::expect_eq(lot.bid(), 0);
-    lot.transfer_governor(player_t{1}, governor_t{2}, governor_t{3});
+    lot.transfer_governor(player_t{4}, governor_t{2}, governor_t{3});
     test::expect_eq(lot.governor(), governor_t{3});
 
     // Low-bid minimum increment (prevents stealing 1..9 bids at same price)
@@ -487,35 +487,35 @@ int main() {
     // Commod domain constructor & CommodPersistence hydration enforcement
     for (CommodType ct : {CommodType::RESOURCE, CommodType::DESTRUCT,
                           CommodType::FUEL, CommodType::CRYSTAL}) {
-      const Commod typed{1, 1, 1, ct, 1, PlanetTarget{1, 1}};
+      const Commod typed{1, 2, 1, ct, 1, PlanetTarget{1, 1}};
       test::expect_eq(typed.type(), ct);
     }
     test::expect_throws<std::invalid_argument>(
-        [] { Commod{0, 1, 1, CommodType::RESOURCE, 10, PlanetTarget{1, 1}}; });
+        [] { Commod{0, 2, 1, CommodType::RESOURCE, 10, PlanetTarget{1, 1}}; });
     test::expect_throws<std::invalid_argument>(
         [] { Commod{1, 0, 1, CommodType::RESOURCE, 10, PlanetTarget{1, 1}}; });
     test::expect_throws<std::invalid_argument>(
-        [] { Commod{1, 1, 0, CommodType::RESOURCE, 10, PlanetTarget{1, 1}}; });
+        [] { Commod{1, 2, 0, CommodType::RESOURCE, 10, PlanetTarget{1, 1}}; });
     test::expect_throws<std::invalid_argument>([] {
-      Commod{1, 1, 1, static_cast<CommodType>(99), 10, PlanetTarget{1, 1}};
+      Commod{1, 2, 1, static_cast<CommodType>(99), 10, PlanetTarget{1, 1}};
     });
     test::expect_throws<std::invalid_argument>(
-        [] { Commod{1, 1, 1, CommodType::RESOURCE, 0, PlanetTarget{1, 1}}; });
+        [] { Commod{1, 2, 1, CommodType::RESOURCE, 0, PlanetTarget{1, 1}}; });
     test::expect_throws<std::invalid_argument>([] {
       (void)CommodPersistence::from_struct(
-          {.id = 0, .owner = 1, .amount = 100});
+          {.id = 0, .owner = 2, .amount = 100});
     });
     test::expect_throws<std::invalid_argument>([] {
       (void)CommodPersistence::from_struct(
           {.id = 1,
-           .owner = 1,
+           .owner = 2,
            .amount = 100,
            .origin = {.star = 0, .planet = 1}});
     });
     test::expect_throws<std::invalid_argument>([] {
       (void)CommodPersistence::from_struct(
           {.id = 1,
-           .owner = 1,
+           .owner = 2,
            .amount = 100,
            .origin = {.star = 1, .planet = 1},
            .active_bid = market_bid_struct{.bidder = 0, .amount = 10}});
@@ -563,7 +563,7 @@ int main() {
   // Test 7: Colony defaults and optional tox_thresh behavior
   {
     Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{0, 0}};
-    auto& info = planet.ensure_colony(player_t{1});
+    auto& info = planet.ensure_colony(player_t{2});
 
     // Verify initial default states
     test::expect_eq(info.tox_thresh(), std::nullopt);
@@ -624,10 +624,10 @@ int main() {
     info.set_autorep(63U);
     info.set_explored(true);
     test::expect_true(info.explored());
-    test::expect_true(planet.is_explored_by(1));
-    planet.clear_explored_by(1);
+    test::expect_true(planet.is_explored_by(2));
+    planet.clear_explored_by(2);
     test::expect_false(info.explored());
-    test::expect_false(planet.is_explored_by(1));
+    test::expect_false(planet.is_explored_by(2));
     // clear_explored_by on an absent player does not insert a colony entry
     test::expect_false(planet.has_colony(9));
     planet.clear_explored_by(9);
@@ -766,21 +766,21 @@ int main() {
   {
     Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{0, 0}};
     const Planet& cplanet = planet;
-    Race r1{};
-    r1.set_player_id(player_t{1});
+    Race r3{};
+    r3.set_player_id(player_t{3});
     test::expect_true(PlanetPersistence::to_struct(cplanet).colonies.empty());
     test::expect_eq(cplanet.colony(player_t{42}).popn(), 0);
-    test::expect_eq(planet.sectors_owned_by(player_t{1}), 0u);
-    test::expect_eq(planet.sectors_owned_by(r1), 0u);
+    test::expect_eq(planet.sectors_owned_by(player_t{3}), 0u);
+    test::expect_eq(planet.sectors_owned_by(r3), 0u);
     test::expect_true(PlanetPersistence::to_struct(cplanet).colonies.empty());
 
     planet.admin_override_colony_demographics(
-        player_t{1}, {.popn = 5000, .numsectsowned = 7});
+        player_t{3}, {.popn = 5000, .numsectsowned = 7});
     planet.admin_override_colony_demographics(player_t{2}, {.popn = 9999});
 
-    test::expect_eq(cplanet.colony(player_t{1}).popn(), 5000);
-    test::expect_eq(planet.sectors_owned_by(player_t{1}), 7u);
-    test::expect_eq(planet.sectors_owned_by(r1), 7u);
+    test::expect_eq(cplanet.colony(player_t{3}).popn(), 5000);
+    test::expect_eq(planet.sectors_owned_by(player_t{3}), 7u);
+    test::expect_eq(planet.sectors_owned_by(r3), 7u);
     test::expect_eq(planet.sectors_owned_by(player_t{2}), 0u);
     test::expect_eq(cplanet.colony(player_t{2}).popn(), 9999);
     test::expect_eq(PlanetPersistence::to_struct(cplanet).colonies.size(), 2zu);
@@ -791,13 +791,13 @@ int main() {
 
     // Legacy info()/info_map()/has_info() accessors are removed
     static_assert(![]<typename T>(std::type_identity<T>) {
-      return requires(T& p) { p.info(player_t{1}); };
+      return requires(T& p) { p.info(player_t{2}); };
     }(std::type_identity<Planet>{}));
     static_assert(![]<typename T>(std::type_identity<T>) {
       return requires(T& p) { p.info_map(); };
     }(std::type_identity<Planet>{}));
     static_assert(![]<typename T>(std::type_identity<T>) {
-      return requires(const T& p) { p.has_info(player_t{1}); };
+      return requires(const T& p) { p.has_info(player_t{2}); };
     }(std::type_identity<Planet>{}));
   }
 
@@ -1272,7 +1272,7 @@ int main() {
                            200,
                            1000,
                            50,
-                           player_t{1},
+                           player_t{2},
                            SectorType::SEC_LAND,
                            SectorType::SEC_LAND};
     static_assert(csect.coords() == Coordinates{2, 3});
@@ -1459,18 +1459,18 @@ int main() {
   {
     Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{10, 10}};
     test::expect_false(planet.is_enslaved());
-    test::expect_false(planet.is_enslaved_to_foreign(player_t{1}));
+    test::expect_false(planet.is_enslaved_to_foreign(player_t{4}));
     test::expect_false(planet.is_enslaved_to_foreign(player_t{2}));
 
     planet.enslave_to(player_t{2});
     test::expect_true(planet.is_enslaved());
     test::expect_false(planet.is_enslaved_to_foreign(player_t{2}));
-    test::expect_true(planet.is_enslaved_to_foreign(player_t{1}));
+    test::expect_true(planet.is_enslaved_to_foreign(player_t{4}));
     test::expect_true(planet.is_enslaved_to_foreign(player_t{3}));
 
     planet.free_slaves();
     test::expect_false(planet.is_enslaved());
-    test::expect_false(planet.is_enslaved_to_foreign(player_t{1}));
+    test::expect_false(planet.is_enslaved_to_foreign(player_t{4}));
   }
 
   // Test 23: adjust_sector_population colonization and abandonment
@@ -1482,36 +1482,36 @@ int main() {
     test::expect_true(sect.is_empty());
 
     // 1. Colonize unowned sector
-    planet.adjust_sector_population(sect, player_t{1}, 100, 50);
-    test::expect_eq(sect.get_owner(), 1);
+    planet.adjust_sector_population(sect, player_t{2}, 100, 50);
+    test::expect_eq(sect.get_owner(), 2);
     test::expect_eq(sect.get_popn(), 100);
     test::expect_eq(sect.get_troops(), 50);
     test::expect_eq(planet.popn(), 100);
     test::expect_eq(planet.troops(), 50);
-    test::expect_eq(planet.sectors_owned_by(player_t{1}), 1U);
-    test::expect_eq(planet.colony(1).mob_points(), 25);
-    test::expect_eq(planet.colony(1).popn(), 100);
-    test::expect_eq(planet.colony(1).troops(), 50);
+    test::expect_eq(planet.sectors_owned_by(player_t{2}), 1U);
+    test::expect_eq(planet.colony(2).mob_points(), 25);
+    test::expect_eq(planet.colony(2).popn(), 100);
+    test::expect_eq(planet.colony(2).troops(), 50);
 
     // 2. Increase population
-    planet.adjust_sector_population(sect, player_t{1}, 50, 20);
+    planet.adjust_sector_population(sect, player_t{2}, 50, 20);
     test::expect_eq(sect.get_popn(), 150);
     test::expect_eq(sect.get_troops(), 70);
     test::expect_eq(planet.popn(), 150);
     test::expect_eq(planet.troops(), 70);
-    test::expect_eq(planet.sectors_owned_by(player_t{1}), 1U);
+    test::expect_eq(planet.sectors_owned_by(player_t{2}), 1U);
 
     // 3. Partial loss (does not empty)
-    planet.adjust_sector_population(sect, player_t{1}, -50, -30);
+    planet.adjust_sector_population(sect, player_t{2}, -50, -30);
     test::expect_eq(sect.get_popn(), 100);
     test::expect_eq(sect.get_troops(), 40);
     test::expect_eq(planet.popn(), 100);
     test::expect_eq(planet.troops(), 40);
-    test::expect_eq(sect.get_owner(), 1);
-    test::expect_eq(planet.sectors_owned_by(player_t{1}), 1U);
+    test::expect_eq(sect.get_owner(), 2);
+    test::expect_eq(planet.sectors_owned_by(player_t{2}), 1U);
 
     // 4. Complete loss triggers automatic abandonment
-    planet.adjust_sector_population(sect, player_t{1}, -100, -40);
+    planet.adjust_sector_population(sect, player_t{2}, -100, -40);
     test::expect_eq(sect.get_popn(), 0);
     test::expect_eq(sect.get_troops(), 0);
     test::expect_true(sect.is_empty());
@@ -1519,10 +1519,10 @@ int main() {
     test::expect_eq(sect.get_owner(), 0);
     test::expect_eq(planet.popn(), 0);
     test::expect_eq(planet.troops(), 0);
-    test::expect_eq(planet.sectors_owned_by(player_t{1}), 0U);
-    test::expect_eq(planet.colony(1).mob_points(), 0);
-    test::expect_eq(planet.colony(1).popn(), 0);
-    test::expect_eq(planet.colony(1).troops(), 0);
+    test::expect_eq(planet.sectors_owned_by(player_t{2}), 0U);
+    test::expect_eq(planet.colony(2).mob_points(), 0);
+    test::expect_eq(planet.colony(2).popn(), 0);
+    test::expect_eq(planet.colony(2).troops(), 0);
   }
 
   // Test 24: move_sector_population between friendly and empty sectors
@@ -1534,33 +1534,33 @@ int main() {
     to_sect.set_mobilization(20);
 
     // Seed origin sector
-    planet.adjust_sector_population(from_sect, player_t{1}, 500, 200);
+    planet.adjust_sector_population(from_sect, player_t{2}, 500, 200);
     test::expect_eq(planet.popn(), 500);
     test::expect_eq(planet.troops(), 200);
-    test::expect_eq(planet.sectors_owned_by(player_t{1}), 1U);
-    test::expect_eq(planet.colony(1).mob_points(), 30);
+    test::expect_eq(planet.sectors_owned_by(player_t{2}), 1U);
+    test::expect_eq(planet.colony(2).mob_points(), 30);
 
     // Move all civilians to unowned sector
-    planet.move_sector_population(from_sect, to_sect, player_t{1}, 500,
+    planet.move_sector_population(from_sect, to_sect, player_t{2}, 500,
                                   PopulationType::CIV);
     test::expect_eq(from_sect.get_popn(), 0);
     test::expect_eq(from_sect.get_troops(), 200);
-    test::expect_eq(from_sect.get_owner(), 1);  // troops still hold it
+    test::expect_eq(from_sect.get_owner(), 2);  // troops still hold it
     test::expect_eq(to_sect.get_popn(), 500);
-    test::expect_eq(to_sect.get_owner(), 1);  // colonized!
+    test::expect_eq(to_sect.get_owner(), 2);  // colonized!
     test::expect_eq(planet.popn(), 500);      // conserved
     test::expect_eq(planet.troops(), 200);    // conserved
-    test::expect_eq(planet.sectors_owned_by(player_t{1}), 2U);
-    test::expect_eq(planet.colony(1).mob_points(), 50);  // 30 + 20
+    test::expect_eq(planet.sectors_owned_by(player_t{2}), 2U);
+    test::expect_eq(planet.colony(2).mob_points(), 50);  // 30 + 20
 
     // Move all troops out of from_sect, emptying it completely
-    planet.move_sector_population(from_sect, to_sect, player_t{1}, 200,
+    planet.move_sector_population(from_sect, to_sect, player_t{2}, 200,
                                   PopulationType::MIL);
     test::expect_true(from_sect.is_empty());
     test::expect_eq(from_sect.get_owner(), 0);  // abandoned!
     test::expect_eq(to_sect.get_troops(), 200);
-    test::expect_eq(planet.sectors_owned_by(player_t{1}), 1U);
-    test::expect_eq(planet.colony(1).mob_points(), 20);
+    test::expect_eq(planet.sectors_owned_by(player_t{2}), 1U);
+    test::expect_eq(planet.colony(2).mob_points(), 20);
   }
 
   // Test 25: sync_demographics full reconciliation from SectorMap
@@ -1568,28 +1568,28 @@ int main() {
     Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{5, 5}};
     SectorMap smap(planet);
 
-    // Setup 2 sectors for player 1, 1 sector for player 2
+    // Setup 2 sectors for player 2, 1 sector for player 3
     auto& s1 = smap.get(Coordinates{1, 1});
-    s1.set_owner(1);
+    s1.set_owner(2);
     s1.set_popn_exact(300);
     s1.set_troops_exact(100);
     s1.set_mobilization(15);
 
     auto& s2 = smap.get(Coordinates{2, 2});
-    s2.set_owner(1);
+    s2.set_owner(2);
     s2.set_popn_exact(200);
     s2.set_troops_exact(50);
     s2.set_mobilization(25);
 
     auto& s3 = smap.get(Coordinates{3, 3});
-    s3.set_owner(2);
+    s3.set_owner(3);
     s3.set_popn_exact(150);
     s3.set_troops_exact(75);
     s3.set_mobilization(40);
 
     // Corrupt planet totals
     planet.admin_override_demographics({.popn = 9999, .troops = 8888});
-    planet.admin_override_colony_demographics(player_t{1},
+    planet.admin_override_colony_demographics(player_t{2},
                                               {.popn = 0, .numsectsowned = 0});
 
     // Full synchronization from SectorMap
@@ -1597,15 +1597,15 @@ int main() {
 
     test::expect_eq(planet.popn(), 650);    // 300 + 200 + 150
     test::expect_eq(planet.troops(), 225);  // 100 + 50 + 75
-    test::expect_eq(planet.colony(1).popn(), 500);
-    test::expect_eq(planet.colony(1).troops(), 150);
-    test::expect_eq(planet.sectors_owned_by(player_t{1}), 2U);
-    test::expect_eq(planet.colony(1).mob_points(), 40);  // 15 + 25
+    test::expect_eq(planet.colony(2).popn(), 500);
+    test::expect_eq(planet.colony(2).troops(), 150);
+    test::expect_eq(planet.sectors_owned_by(player_t{2}), 2U);
+    test::expect_eq(planet.colony(2).mob_points(), 40);  // 15 + 25
 
-    test::expect_eq(planet.colony(2).popn(), 150);
-    test::expect_eq(planet.colony(2).troops(), 75);
-    test::expect_eq(planet.sectors_owned_by(player_t{2}), 1U);
-    test::expect_eq(planet.colony(2).mob_points(), 40);
+    test::expect_eq(planet.colony(3).popn(), 150);
+    test::expect_eq(planet.colony(3).troops(), 75);
+    test::expect_eq(planet.sectors_owned_by(player_t{3}), 1U);
+    test::expect_eq(planet.colony(3).mob_points(), 40);
   }
 
   // Test 26: Zero-dimension adjacent_coordinates and non-positive
@@ -1619,8 +1619,8 @@ int main() {
     Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{5, 5}};
     Sector s1{};
     Sector s2{};
-    planet.adjust_sector_population(s1, player_t{1}, 100, 0);
-    planet.move_sector_population(s1, s2, player_t{1}, 0, PopulationType::CIV);
+    planet.adjust_sector_population(s1, player_t{2}, 100, 0);
+    planet.move_sector_population(s1, s2, player_t{2}, 0, PopulationType::CIV);
     test::expect_eq(s1.get_popn(), 100);
     test::expect_eq(s2.get_popn(), 0);
   }
@@ -1678,9 +1678,10 @@ int main() {
   {
     TestContext ctx;
     ctx.with_galaxy();
+    ctx.em.create_race(make_test_race({.player = 2}));
 
     const auto ship_id = TestShipBuilder(ctx.em, ShipType::STYPE_CRUISER)
-                             .owned_by(1, 1)
+                             .owned_by(2, 1)
                              .in_planet_orbit(1, 1)
                              .build();
 
@@ -1830,16 +1831,16 @@ int main() {
 
     Sector sect{};
     planet.adjust_sector_population(sect, 0, 10, 0);
-    planet.adjust_sector_population(sect, 1, 0, 0);
-    planet.adjust_sector_population(sect, 1, 0, 5);
-    test::expect_eq(sect.get_owner(), player_t{1});
+    planet.adjust_sector_population(sect, 2, 0, 0);
+    planet.adjust_sector_population(sect, 2, 0, 5);
+    test::expect_eq(sect.get_owner(), player_t{2});
 
     SectorMap smap{planet};
-    smap.get({0, 0}).claim(1);
+    smap.get({0, 0}).claim(2);
     smap.get({0, 0}).set_popn_exact(0);
     Race r{};
-    r.set_player_id(1);
-    test::expect_eq(planet.revolt(smap, r, 2), 0);
+    r.set_player_id(2);
+    test::expect_eq(planet.revolt(smap, r, 3), 0);
 
     PlanetExplorationContext exp{Coordinates{4, 4}};
     test::expect_true(exp.in_bounds({1, 1}));
@@ -1978,15 +1979,15 @@ int main() {
     test::expect_throws<std::out_of_range>([&] {
       planet.infect_sector(sect, player_t{0}, 2, SectorType::SEC_LAND);
     });
-    planet.infect_sector(sect, player_t{1}, 0, SectorType::SEC_LAND);
+    planet.infect_sector(sect, player_t{2}, 0, SectorType::SEC_LAND);
     test::expect_false(sect.is_owned());
 
-    planet.infect_sector(sect, player_t{1}, 10, SectorType::SEC_FOREST);
-    test::expect_eq(sect.get_owner(), player_t{1});
+    planet.infect_sector(sect, player_t{2}, 10, SectorType::SEC_FOREST);
+    test::expect_eq(sect.get_owner(), player_t{2});
     test::expect_eq(sect.get_condition(), SectorType::SEC_FOREST);
     test::expect_eq(planet.popn(), 10);
-    test::expect_eq(planet.colony(1).sectors_owned(), 1U);
-    test::expect_eq(planet.colony(1).mob_points(), 30U);
+    test::expect_eq(planet.colony(2).sectors_owned(), 1U);
+    test::expect_eq(planet.colony(2).mob_points(), 30U);
 
     // enlist_troops & demobilize_troops (unowned, non-positive, clamped, full)
     Sector unowned{};
@@ -1995,53 +1996,53 @@ int main() {
     planet.enlist_troops(sect, 0);
     planet.demobilize_troops(sect, 0);
     planet.enlist_troops(sect, 20);  // clamps to all 10 civilians
-    test::expect_eq(sect.get_owner(), player_t{1});
+    test::expect_eq(sect.get_owner(), player_t{2});
     test::expect_eq(sect.get_popn(), 0);
     test::expect_eq(sect.get_troops(), 10);
     test::expect_eq(planet.popn(), 0);
     test::expect_eq(planet.troops(), 10);
-    test::expect_eq(planet.colony(1).popn(), 0);
-    test::expect_eq(planet.colony(1).troops(), 10);
+    test::expect_eq(planet.colony(2).popn(), 0);
+    test::expect_eq(planet.colony(2).troops(), 10);
     planet.demobilize_troops(sect, 4);
     test::expect_eq(sect.get_popn(), 4);
     test::expect_eq(sect.get_troops(), 6);
-    test::expect_eq(planet.colony(1).popn(), 4);
-    test::expect_eq(planet.colony(1).troops(), 6);
+    test::expect_eq(planet.colony(2).popn(), 4);
+    test::expect_eq(planet.colony(2).troops(), 6);
 
     // Enemy spore takeover decrements previous owner and updates totals
-    planet.infect_sector(sect, player_t{2}, 3, SectorType::SEC_DESERT);
-    test::expect_eq(sect.get_owner(), player_t{2});
+    planet.infect_sector(sect, player_t{3}, 3, SectorType::SEC_DESERT);
+    test::expect_eq(sect.get_owner(), player_t{3});
     test::expect_eq(sect.get_popn(), 3);
     test::expect_eq(sect.get_troops(), 0);
     test::expect_eq(planet.popn(), 3);
     test::expect_eq(planet.troops(), 0);
-    test::expect_eq(planet.colony(1).sectors_owned(), 0U);
-    test::expect_false(planet.colony(1).has_sectors());
-    test::expect_eq(planet.colony(1).popn(), 0);
-    test::expect_eq(planet.colony(1).troops(), 0);
-    test::expect_eq(planet.colony(1).mob_points(), 0U);
-    test::expect_eq(planet.colony(2).sectors_owned(), 1U);
-    test::expect_true(planet.colony(2).has_sectors());
-    test::expect_eq(planet.colony(2).popn(), 3);
-    test::expect_eq(planet.colony(2).mob_points(), 30U);
+    test::expect_eq(planet.colony(2).sectors_owned(), 0U);
+    test::expect_false(planet.colony(2).has_sectors());
+    test::expect_eq(planet.colony(2).popn(), 0);
+    test::expect_eq(planet.colony(2).troops(), 0);
+    test::expect_eq(planet.colony(2).mob_points(), 0U);
+    test::expect_eq(planet.colony(3).sectors_owned(), 1U);
+    test::expect_true(planet.colony(3).has_sectors());
+    test::expect_eq(planet.colony(3).popn(), 3);
+    test::expect_eq(planet.colony(3).mob_points(), 30U);
 
     // recalculate_mobilization divides by owned sectors, not planet area (25),
     // and sync_demographics reconciles total_resources across all sectors
     SectorMap smap(planet);
-    smap.get({0, 0}).colonize(player_t{1}, 100);
+    smap.get({0, 0}).colonize(player_t{2}, 100);
     smap.get({0, 0}).set_mobilization(40);
     smap.get({0, 0}).set_resource(35);
-    smap.get({0, 1}).colonize(player_t{1}, 100);
+    smap.get({0, 1}).colonize(player_t{2}, 100);
     smap.get({0, 1}).set_mobilization(60);
     smap.get({0, 1}).set_resource(45);
     smap.get({1, 0}).set_resource(20);
-    planet.admin_override_colony_demographics(2, {.comread = 80U, .guns = 5});
+    planet.admin_override_colony_demographics(3, {.comread = 80U, .guns = 5});
     planet.recalculate_mobilization(smap);
     test::expect_eq(planet.total_resources(), 100);
-    test::expect_eq(planet.colony(1).combat_readiness(), 50U);
-    test::expect_eq(planet.colony(1).guns(), planet_guns(100));
-    test::expect_eq(planet.colony(2).combat_readiness(), 0U);
-    test::expect_eq(planet.colony(2).guns(), 0);
+    test::expect_eq(planet.colony(2).combat_readiness(), 50U);
+    test::expect_eq(planet.colony(2).guns(), planet_guns(100));
+    test::expect_eq(planet.colony(3).combat_readiness(), 0U);
+    test::expect_eq(planet.colony(3).guns(), 0);
 
     // admin_override_colony_demographics & Colony hydration validation
     planet.admin_override_colony_demographics(2, {.popn = 12,
@@ -2228,7 +2229,7 @@ int main() {
 
     // set_dimensions bounds, overflow, and existing route preservation
     Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{10, 10}};
-    planet.configure_route(player_t{1}, 1,
+    planet.configure_route(player_t{2}, 1,
                            {.active = true,
                             .destination = PlanetTarget{2, 1},
                             .landing_coords = Coordinates{4, 3}});

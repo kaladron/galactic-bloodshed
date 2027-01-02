@@ -15,6 +15,7 @@ int main() {
   // Create test context with standard galaxy (stars 1..3, deity race 1)
   TestContext ctx;
   ctx.with_galaxy();
+  ctx.em.create_race(make_test_race({.player = 2}));
 
   // Create JsonStore for repository operations
   JsonStore store(ctx.db);
@@ -25,19 +26,19 @@ int main() {
 
   // Create test ships via TestShipBuilder
   const shipnum_t ship1_id = TestShipBuilder(ctx.em, ShipType::OTYPE_FACTORY)
-                                 .owned_by(1)
+                                 .owned_by(2)
                                  .in_star_orbit(1)
                                  .with_destruct(0)
                                  .build();
   const shipnum_t ship2_id = TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)
-                                 .owned_by(1)
+                                 .owned_by(2)
                                  .in_star_orbit(1)
                                  .with_fuel(0.0)
                                  .with_max_fuel(1000.0)
                                  .with_destruct(0)
                                  .build();
   TestShipBuilder(ctx.em, ShipType::STYPE_CARGO)
-      .owned_by(1)
+      .owned_by(2)
       .in_star_orbit(1)
       .with_fuel(0.0)
       .with_max_fuel(1000.0)
@@ -54,7 +55,7 @@ int main() {
       count++;
       Ship& ship = *handle;
       test::expect_true(ship.alive());
-      test::expect_eq(ship.owner(), 1);
+      test::expect_eq(ship.owner(), 2);
     }
     test::expect_eq(count, 3);
     std::println(std::cout,
@@ -66,16 +67,16 @@ int main() {
   {
     // Create a cargo ship (#4) that contains two docked probes (#5, #6)
     const shipnum_t cargo_id = TestShipBuilder(ctx.em, ShipType::STYPE_CARGO)
-                                   .owned_by(1)
+                                   .owned_by(2)
                                    .in_star_orbit(1)
                                    .with_fuel(0.0)
                                    .build();
     TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)
-        .owned_by(1)
+        .owned_by(2)
         .docked_to(cargo_id)
         .build();
     TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)
-        .owned_by(1)
+        .owned_by(2)
         .docked_to(cargo_id)
         .build();
 
@@ -86,7 +87,7 @@ int main() {
       count++;
       Ship& ship = *handle;
       test::expect_true(ship.alive());
-      test::expect_eq(ship.owner(), 1);
+      test::expect_eq(ship.owner(), 2);
       test::expect_eq(ship.type(), ShipType::OTYPE_PROBE);
     }
     test::expect_eq(count, 2);
@@ -98,7 +99,7 @@ int main() {
 
   // Create GameObj for scope-based tests
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1});
+  GameObj g(ctx.em, registry, player_t{2});
   g.set_scope_univ();
 
   // Scope iteration at universe level
@@ -144,16 +145,16 @@ int main() {
   {
     // Create ships (#7, #8) at specific star 5
     TestShipBuilder(ctx.em, ShipType::OTYPE_FACTORY)
-        .owned_by(1)
+        .owned_by(2)
         .in_star_orbit(5)
         .build();
     TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)
-        .owned_by(1)
+        .owned_by(2)
         .in_star_orbit(5)
         .build();
 
     auto& star_registry = get_test_session_registry();
-    GameObj g_star(ctx.em, star_registry, player_t{1});
+    GameObj g_star(ctx.em, star_registry, player_t{2});
     g_star.set_scope_star(5);
 
     ShipList list(ctx.em, g_star, ShipList::IterationType::Scope);
@@ -174,12 +175,12 @@ int main() {
   {
     // Create ship (#9) at planet 3 of star 10
     TestShipBuilder(ctx.em, ShipType::STYPE_CARGO)
-        .owned_by(1)
+        .owned_by(2)
         .in_planet_orbit(10, 3)
         .build();
 
     auto& plan_registry = get_test_session_registry();
-    GameObj g_plan(ctx.em, plan_registry, player_t{1});
+    GameObj g_plan(ctx.em, plan_registry, player_t{2});
     g_plan.set_scope_planet(PlanetId{10, 3});
 
     ShipList list(ctx.em, g_plan, ShipList::IterationType::Scope);
@@ -451,7 +452,7 @@ int main() {
 
     // Create GameObj for scope-based iteration
     auto& scope_registry = get_test_session_registry();
-    GameObj scope_g(ctx.em, scope_registry, player_t{1});
+    GameObj scope_g(ctx.em, scope_registry, player_t{2});
     scope_g.set_scope_star(5);
 
     const ShipList ships(ctx.em, scope_g, ShipList::IterationType::Scope);
@@ -483,7 +484,7 @@ int main() {
 
     // Create ship #10
     TestShipBuilder(ctx.em, ShipType::OTYPE_FACTORY)
-        .owned_by(1)
+        .owned_by(2)
         .in_star_orbit(1)
         .build();
 
@@ -565,18 +566,19 @@ int main() {
     std::println(std::cout, "\nTest 8: Sparse ship IDs iteration");
     TestContext sparse_ctx;
     sparse_ctx.with_galaxy();
+    sparse_ctx.em.create_race(make_test_race({.player = 2}));
     JsonStore sparse_store(sparse_ctx.db);
     ShipRepository sparse_repo(sparse_store);
 
     // Create only ship 1 and ship 5 (gaps at 2, 3, 4)
     auto s1 = ShipFactory::create_from_template(
-        ShipType::OTYPE_PROBE, Recipient{player_t{1}, Race::leader_id});
+        ShipType::OTYPE_PROBE, Recipient{player_t{2}, Race::leader_id});
     s1->set_number(1);
     s1->enter_star_orbit(1);
     sparse_repo.save(*s1);
 
     auto s5 = ShipFactory::create_from_template(
-        ShipType::OTYPE_FACTORY, Recipient{player_t{1}, Race::leader_id});
+        ShipType::OTYPE_FACTORY, Recipient{player_t{2}, Race::leader_id});
     s5->set_number(5);
     s5->enter_star_orbit(1);
     sparse_repo.save(*s5);
@@ -631,10 +633,11 @@ int main() {
         "\nTest 10: Mid-loop hard-deletion skips destroyed subsequent ships");
     TestContext kill_ctx;
     kill_ctx.with_galaxy();
+    kill_ctx.em.create_race(make_test_race({.player = 2}));
 
     for (int i = 0; i < 3; ++i) {
       TestShipBuilder(kill_ctx.em, ShipType::STYPE_FIGHTER)
-          .owned_by(1)
+          .owned_by(2)
           .in_star_orbit(1)
           .build();
     }
@@ -681,13 +684,14 @@ int main() {
                  "\nTest 11: Dead ship alive_only MC/DC and LEVEL_SHIP scope");
     TestContext dead_ctx;
     dead_ctx.with_galaxy();
+    dead_ctx.em.create_race(make_test_race({.player = 2}));
 
     TestShipBuilder(dead_ctx.em, ShipType::STYPE_FIGHTER)
-        .owned_by(1, Race::leader_id)
+        .owned_by(2, Race::leader_id)
         .in_star_orbit(1)
         .build();
     TestShipBuilder(dead_ctx.em, ShipType::STYPE_FIGHTER)
-        .owned_by(1, Race::leader_id)
+        .owned_by(2, Race::leader_id)
         .in_star_orbit(1)
         .build();
 
@@ -695,7 +699,7 @@ int main() {
     dead_ctx.em.mutate_ship(2, [](Ship& s) { s.mark_destroyed(); });
 
     ScopeContext ship_scope{
-        .player = 1,
+        .player = 2,
         .governor = Race::leader_id,
         .god = false,
         .level = ScopeLevel::LEVEL_SHIP,
@@ -754,39 +758,41 @@ int main() {
     std::println(std::cout, "\nTest 12: ScopedCommandableShips");
     TestContext cmd_ctx;
     cmd_ctx.with_galaxy();
-    TestWorldBuilder(cmd_ctx).add_race("Foreign", 10.0, false, 2);
+    TestWorldBuilder(cmd_ctx)
+        .add_race("Commander", 10.0, false, 2)
+        .add_race("Foreign", 10.0, false, 3);
 
-    // Ship 1: owned by player 1, governor 1, active fighter at star 1, planet 1
-    TestShipBuilder(cmd_ctx.em, ShipType::STYPE_FIGHTER)
-        .owned_by(1, Race::leader_id)
-        .in_planet_orbit(1, 1)
-        .build();
-
-    // Ship 2: owned by player 2 (foreign!), governor 1, active fighter at star
-    // 1, planet 1
+    // Ship 1: owned by player 2, governor 1, active fighter at star 1, planet 1
     TestShipBuilder(cmd_ctx.em, ShipType::STYPE_FIGHTER)
         .owned_by(2, Race::leader_id)
         .in_planet_orbit(1, 1)
         .build();
 
-    // Ship 3: owned by player 1, governor 1, irradiated/inactive cargo ship at
+    // Ship 2: owned by player 3 (foreign!), governor 1, active fighter at star
+    // 1, planet 1
+    TestShipBuilder(cmd_ctx.em, ShipType::STYPE_FIGHTER)
+        .owned_by(3, Race::leader_id)
+        .in_planet_orbit(1, 1)
+        .build();
+
+    // Ship 3: owned by player 2, governor 1, irradiated/inactive cargo ship at
     // star 1, planet 1
     TestShipBuilder(cmd_ctx.em, ShipType::STYPE_CARGO)
-        .owned_by(1, Race::leader_id)
+        .owned_by(2, Race::leader_id)
         .in_planet_orbit(1, 1)
         .with_active(false)
         .build();
 
-    // Ship 4: owned by player 1, governor 1, marked dead in memory at star 1,
+    // Ship 4: owned by player 2, governor 1, marked dead in memory at star 1,
     // planet 1
     TestShipBuilder(cmd_ctx.em, ShipType::STYPE_FIGHTER)
-        .owned_by(1, Race::leader_id)
+        .owned_by(2, Race::leader_id)
         .in_planet_orbit(1, 1)
         .build();
 
-    // Ship 5: owned by player 1, governor 1, active fighter at star 1, planet 1
+    // Ship 5: owned by player 2, governor 1, active fighter at star 1, planet 1
     TestShipBuilder(cmd_ctx.em, ShipType::STYPE_FIGHTER)
-        .owned_by(1, Race::leader_id)
+        .owned_by(2, Race::leader_id)
         .in_planet_orbit(1, 1)
         .build();
 
@@ -794,7 +800,7 @@ int main() {
     cmd_ctx.em.mutate_ship(4, [](Ship& s) { s.mark_destroyed(); });
 
     ScopeContext p1_leader_star{
-        .player = 1,
+        .player = 2,
         .governor = Race::leader_id,
         .god = false,
         .level = ScopeLevel::LEVEL_STAR,

@@ -987,6 +987,14 @@ int main() {
       test::expect_throws<std::logic_error>(
           [&]() { (void)repo.save(*unnumbered); });
 
+      auto dead_ship = TestShipBuilder(ShipType::STYPE_POD)
+                           .numbered(998)
+                           .owned_by(player_t{1})
+                           .build_in_memory();
+      dead_ship->mark_destroyed();
+      test::expect_throws<std::logic_error>(
+          [&]() { (void)repo.save(*dead_ship); });
+
       // Non-canonical GunBattery JSON normalizes to empty on load
       std::string non_canon_json = *valid_json;
       const auto pbat = non_canon_json.find(R"("primary_battery":)");
@@ -1071,10 +1079,33 @@ int main() {
           test::expect_ne(pos, std::string::npos);
           mutated.replace(pos, needle.size(), bad);
           test::expect_true(store.store("tbl_ship", 51, mutated));
-          test::expect_throws<std::out_of_range>(
+          test::expect_throws<std::runtime_error>(
               [&]() { (void)repo.find_ship(51); });
         }
         test::expect_true(store.store("tbl_ship", 51, *valid_json));
+      }
+
+      // Invalid PlanetId in OrbitalFrame, FlightOrder, and ShipLocation sets
+      // Glaze ctx.error (surfaced as std::runtime_error, not invalid_argument).
+      {
+        Database raw_db(":memory:");
+        raw_db
+            .prepare("CREATE TABLE tbl_ship(id INTEGER PRIMARY KEY, "
+                     "data TEXT NOT NULL)")
+            .execute();
+        JsonStore raw_store(raw_db);
+        ShipRepository raw_repo(raw_store);
+        for (
+            const std::string_view bad_loc : {
+                R"({"location":{"kind":"spaceborne","frame":{"kind":"orbiting_planet","planet":{"star":0,"planet":1}},"order":{"kind":"none"}}})",
+                R"({"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"planet","planet":{"star":1,"planet":0}}}})",
+                R"({"location":{"kind":"landed","planet":{"star":0,"planet":0},"sector":{"x":0,"y":0}}})",
+            }) {
+          test::expect_true(
+              raw_store.store("tbl_ship", 1, std::string{bad_loc}));
+          test::expect_throws<std::runtime_error>(
+              [&]() { (void)raw_repo.find_ship(1); });
+        }
       }
     }
   }

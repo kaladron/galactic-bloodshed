@@ -28,6 +28,14 @@ struct meta<TechDiscoveries> {
              &T::wormhole, "crystal", &T::crystal);
 };
 
+template <typename Val>
+struct meta<NewsValues<Val>> {
+  using T = NewsValues<Val>;
+  static constexpr auto value =
+      object("announce", &T::announce, "combat", &T::combat, "declaration",
+             &T::declaration, "transfer", &T::transfer);
+};
+
 template <>
 struct meta<race_gov_struct> {
   using T = race_gov_struct;

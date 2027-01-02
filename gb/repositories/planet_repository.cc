@@ -19,6 +19,19 @@ import std;
 namespace glz {
 
 template <>
+struct meta<AtmosphericEffectKind> {
+  using enum AtmosphericEffectKind;
+  static constexpr auto value =
+      enumerate("dust", Dust, "greenhouse", Greenhouse);
+};
+
+template <>
+struct meta<atmospheric_effect_struct> {
+  using T = atmospheric_effect_struct;
+  static constexpr auto value = object("kind", &T::kind, "age", &T::age);
+};
+
+template <>
 struct meta<planet_struct> {
   using T = planet_struct;
   static constexpr auto value =

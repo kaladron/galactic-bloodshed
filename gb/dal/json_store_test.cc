@@ -303,25 +303,25 @@ int main() {
     tree_store.store("tbl_star", 2, "{}");
     tree_store.store(
         "tbl_ship", 1,
-        R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"in_star","star":1},"order":{"kind":"none"}},"alive":1})");
+        R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"in_star","star":1},"order":{"kind":"none"}}})");
     tree_store.store(
         "tbl_ship", 2,
-        R"({"owner":1,"location":{"kind":"berthed","carrier":1},"alive":1})");
+        R"({"owner":1,"type":6,"location":{"kind":"berthed","carrier":1}})");
     tree_store.store(
         "tbl_ship", 3,
-        R"({"owner":2,"location":{"kind":"berthed","carrier":2},"alive":1})");
+        R"({"owner":2,"type":6,"location":{"kind":"berthed","carrier":2}})");
     tree_store.store(
         "tbl_ship", 4,
-        R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"in_star","star":2},"order":{"kind":"none"}},"alive":1})");
+        R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"in_star","star":2},"order":{"kind":"none"}}})");
     tree_store.store(
         "tbl_ship", 5,
-        R"({"owner":1,"location":{"kind":"berthed","carrier":4},"alive":1})");
+        R"({"owner":1,"type":6,"location":{"kind":"berthed","carrier":4}})");
     tree_store.store(
         "tbl_ship", 6,
-        R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}},"alive":1})");
+        R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}}})");
     tree_store.store(
         "tbl_ship", 7,
-        R"({"owner":1,"location":{"kind":"berthed","carrier":6},"alive":1})");
+        R"({"owner":1,"type":6,"location":{"kind":"berthed","carrier":6}})");
 
     const std::array<KeyValue, 1> star1{1};
     const std::array<KeyValue, 1> star99{99};
@@ -334,20 +334,20 @@ int main() {
                     (std::vector<std::int64_t>{1, 2}));
     test::expect_true(tree_store
                           .query_ids_recursive("tbl_ship", "orbit_star = ?",
-                                               "carrier_id", "alive = 1",
+                                               "carrier_id", "owner = 1",
                                                star99)
                           .empty());
 
     // Self-cycle terminates via UNION deduplication
     tree_store.store(
         "tbl_ship", 10,
-        R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}},"alive":1})");
+        R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}}})");
     tree_store.store(
         "tbl_ship", 11,
-        R"({"owner":1,"location":{"kind":"berthed","carrier":10},"alive":1})");
+        R"({"owner":1,"type":6,"location":{"kind":"berthed","carrier":10}})");
     tree_store.store(
         "tbl_ship", 10,
-        R"({"owner":1,"location":{"kind":"berthed","carrier":11},"alive":1})");
+        R"({"owner":1,"type":6,"location":{"kind":"berthed","carrier":11}})");
     const std::array<KeyValue, 1> seed10{10};
     test::expect_eq(tree_store.query_ids_recursive("tbl_ship", "id = ?",
                                                    "carrier_id", {}, seed10),

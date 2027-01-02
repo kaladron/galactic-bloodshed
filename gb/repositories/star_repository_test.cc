@@ -190,7 +190,7 @@ int main() {
        {R"({"star_id":99,"name":"Bad","AP":{"1":-5}})",
         R"({"star_id":99,"name":"Bad","AP":{"1":256}})"}) {
     store.store("tbl_star", 99, bad_ap);
-    test::expect_throws<std::out_of_range>(
+    test::expect_throws<std::runtime_error>(
         [&]() { (void)repo.find_by_number(99); });
   }
   store.store("tbl_star", 99, R"({"star_id":"bad"})");

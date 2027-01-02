@@ -99,7 +99,7 @@ void initialize_schema(Database& db) {
     id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id >= 1),
     data TEXT NOT NULL CHECK (json_valid(data)),
     owner INT GENERATED ALWAYS AS (json_extract(data, '$.owner')) STORED,
-    type INT GENERATED ALWAYS AS (json_extract(data, '$.type')) STORED,
+    type INT NOT NULL GENERATED ALWAYS AS (json_extract(data, '$.type')) STORED,
     location_kind TEXT NOT NULL GENERATED ALWAYS AS (json_extract(data, '$.location.kind')) STORED,
     frame_kind TEXT GENERATED ALWAYS AS (json_extract(data, '$.location.frame.kind')) STORED,
     orbit_star INT GENERATED ALWAYS AS (
@@ -126,7 +126,6 @@ void initialize_schema(Database& db) {
     ) STORED,
     dest_planet INT GENERATED ALWAYS AS (json_extract(data, '$.location.order.planet.planet')) STORED,
     dest_ship INT GENERATED ALWAYS AS (json_extract(data, '$.location.order.ship')) STORED,
-    alive INT NOT NULL GENERATED ALWAYS AS (json_extract(data, '$.alive')) STORED CHECK (alive = 1),
     protect_ship INT GENERATED ALWAYS AS (json_extract(data, '$.protect.ship')) STORED,
     aimed_shipno INT GENERATED ALWAYS AS (json_extract(data, '$.special.shipno')) STORED,
     aimed_snum INT GENERATED ALWAYS AS (json_extract(data, '$.special.snum')) STORED,
@@ -161,7 +160,10 @@ void initialize_schema(Database& db) {
       ))
     ),
     -- 23 = OTYPE_VN, 24 = OTYPE_BERS (pinned in gb/entities/ship/ship_types.cppm).
-    CHECK (owner IS NOT NULL OR (type IS NOT NULL AND type IN (23, 24))),
+    CHECK (owner IS NOT NULL OR type IN (23, 24)),
+    -- SQLite FKs default to MATCH SIMPLE, so reject orphan aimed_pnum without
+    -- aimed_snum.
+    CHECK (aimed_pnum IS NULL OR aimed_snum IS NOT NULL),
     FOREIGN KEY(owner) REFERENCES tbl_race(id),
     FOREIGN KEY(orbit_star) REFERENCES tbl_star(id),
     FOREIGN KEY(orbit_star, orbit_planet) REFERENCES tbl_planet(star_id, planet_order),
@@ -183,7 +185,6 @@ void initialize_schema(Database& db) {
   CREATE INDEX idx_ship_carrier ON tbl_ship(carrier_id);
   CREATE INDEX idx_ship_moored_partner ON tbl_ship(moored_partner_id);
   CREATE INDEX idx_ship_dest_ship ON tbl_ship(dest_ship);
-  CREATE INDEX idx_ship_alive ON tbl_ship(alive);
 
   CREATE TABLE tbl_ship_exam(
     id INT PRIMARY KEY NOT NULL CHECK (id >= 0),

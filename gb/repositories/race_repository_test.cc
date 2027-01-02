@@ -300,11 +300,14 @@ int main() {
            R"("number_sexes":54)",
            R"("planet_points":-1)",
            R"("planet_points":256)",
+           R"("fertilize":-1)",
+           R"("fertilize":101)",
+           R"("temp":-274)",
        }) {
     store.store(
         "tbl_race", 9,
         std::format(R"({{"Playernum":9,"password":"ok",{}}})", bad_field));
-    test::expect_throws<std::out_of_range>(
+    test::expect_throws<std::runtime_error>(
         [&]() { (void)repo.find_by_player(9); });
   }
   store.remove("tbl_race", 9);

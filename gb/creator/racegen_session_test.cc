@@ -550,6 +550,26 @@ void test_standalone_save_and_load_race_spec() {
     test::expect_false(GB::creator::load_race_spec(tmp_file).has_value());
   }
 
+  // Out-of-range Bounded and Percentage values return std::unexpected instead
+  // of throwing std::out_of_range.
+  for (const auto& [needle, bad] :
+       std::array<std::pair<std::string_view, std::string_view>, 4>{{
+           {R"("fighters":11)", R"("fighters":999)"},
+           {R"("iq":150)", R"("iq":-5)"},
+           {R"("number_sexes":2)", R"("number_sexes":0)"},
+           {R"("fertilize":0)", R"("fertilize":101)"},
+       }}) {
+    const auto field_pos = valid_json.find(needle);
+    test::expect_ne(field_pos, std::string::npos);
+    std::string bad_json = valid_json;
+    bad_json.replace(field_pos, needle.size(), bad);
+    {
+      std::ofstream json_out(tmp_file);
+      json_out << bad_json;
+    }
+    test::expect_false(GB::creator::load_race_spec(tmp_file).has_value());
+  }
+
   // Test error on nonexistent file
   auto missing_res =
       GB::creator::load_race_spec("/path/to/missing/racegen.json");

@@ -325,7 +325,7 @@ void test_universe_repository() {
   for (const std::string_view bad_ap :
        {R"({"AP":{"1":-5}})", R"({"AP":{"1":256}})"}) {
     test::expect_true(store.store("tbl_universe", 1, bad_ap));
-    test::expect_throws<std::out_of_range>(
+    test::expect_throws<std::runtime_error>(
         [&]() { (void)repo.get_global_data(); });
   }
   test::expect_true(store.store("tbl_universe", 1, R"({"AP":"bad"})"));

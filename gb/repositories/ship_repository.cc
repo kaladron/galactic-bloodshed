@@ -92,6 +92,9 @@ bool ShipRepository::save(const Ship& ship) {
     throw std::logic_error("Attempted to persist an unnumbered Ship (number == "
                            "0) to the database!");
   }
+  if (!ship.alive()) {
+    throw std::logic_error("Attempted to persist a dead Ship to the database!");
+  }
   if (auto json = serialize(ship)) {
     return store.store(table_name, ship.number(), *json);
   }
@@ -133,62 +136,59 @@ shipnum_t ShipRepository::count_all_ships() {
 
 std::vector<shipnum_t> ShipRepository::find_in_star_system(starnum_t star_id) {
   const std::array<KeyValue, 1> params{star_id.value};
-  return to_ship_ids(
-      store.query_ids_recursive(table_name, "orbit_star = ? AND alive = 1",
-                                "carrier_id", "alive = 1", params));
+  return to_ship_ids(store.query_ids_recursive(table_name, "orbit_star = ?",
+                                               "carrier_id", "", params));
 }
 
 std::vector<shipnum_t> ShipRepository::find_in_star(starnum_t star_id) {
   const std::string where =
-      "orbit_star = ? AND frame_kind = 'in_star' AND alive = 1 ORDER BY id";
+      "orbit_star = ? AND orbit_planet IS NULL AND frame_kind = 'in_star' "
+      "ORDER BY id";
   const std::vector<KeyValue> params{star_id.value};
   return to_ship_ids(store.query_ids(table_name, where, params));
 }
 
 std::vector<shipnum_t> ShipRepository::find_on_planet(PlanetId planet) {
   const std::string where = "orbit_star = ? AND orbit_planet = ? AND "
-                            "location_kind != 'berthed' AND alive = 1 "
-                            "ORDER BY id";
+                            "location_kind != 'berthed' ORDER BY id";
   const std::vector<KeyValue> params{planet.star().value,
                                      planet.planet().value};
   return to_ship_ids(store.query_ids(table_name, where, params));
 }
 
 std::vector<shipnum_t> ShipRepository::find_in_hangar(shipnum_t carrier_id) {
-  const std::string where = "carrier_id = ? AND alive = 1 ORDER BY id";
+  const std::string where = "carrier_id = ? ORDER BY id";
   const std::vector<KeyValue> params{carrier_id.value};
   return to_ship_ids(store.query_ids(table_name, where, params));
 }
 
 std::vector<shipnum_t> ShipRepository::find_by_owner(player_t owner_id) {
-  const std::string where = "owner = ? AND alive = 1 ORDER BY id";
+  const std::string where = "owner = ? ORDER BY id";
   const std::vector<KeyValue> params{owner_id.value};
   return to_ship_ids(store.query_ids(table_name, where, params));
 }
 
 std::vector<shipnum_t> ShipRepository::find_at_scope(ScopeLevel scope) {
-  std::string_view where;
-  switch (scope) {
-    case ScopeLevel::LEVEL_UNIV:
-      where = "frame_kind = 'deep_space' AND alive = 1 ORDER BY id";
-      break;
-    case ScopeLevel::LEVEL_STAR:
-      where = "frame_kind = 'in_star' AND alive = 1 ORDER BY id";
-      break;
-    case ScopeLevel::LEVEL_PLAN:
-      where = "(frame_kind = 'orbiting_planet' OR location_kind = 'landed') "
-              "AND alive = 1 ORDER BY id";
-      break;
-    case ScopeLevel::LEVEL_SHIP:
-      where = "location_kind = 'berthed' AND alive = 1 ORDER BY id";
-      break;
-  }
+  const std::string_view where = [scope]() -> std::string_view {
+    switch (scope) {
+      case ScopeLevel::LEVEL_UNIV:
+        return "frame_kind = 'deep_space' ORDER BY id";
+      case ScopeLevel::LEVEL_STAR:
+        return "frame_kind = 'in_star' ORDER BY id";
+      case ScopeLevel::LEVEL_PLAN:
+        return "(frame_kind = 'orbiting_planet' OR location_kind = 'landed') "
+               "ORDER BY id";
+      case ScopeLevel::LEVEL_SHIP:
+        return "location_kind = 'berthed' ORDER BY id";
+    }
+    return {};
+  }();
   if (where.empty()) {
     return {};
   }
-  return to_ship_ids(store.query_ids(table_name, std::string{where}, {}));
+  return to_ship_ids(store.query_ids(table_name, where, {}));
 }
 
 std::vector<shipnum_t> ShipRepository::find_alive() {
-  return to_ship_ids(store.query_ids(table_name, "alive = 1 ORDER BY id", {}));
+  return to_ship_ids(store.list_ids(table_name));
 }

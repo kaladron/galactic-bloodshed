@@ -183,7 +183,7 @@ int main() {
       bad_guns_json.replace(guns_pos, 9, bad_guns);
       test::expect_true(store.store_multi(
           "tbl_planet", {{"star_id", 3}, {"planet_order", 1}}, bad_guns_json));
-      test::expect_throws<std::out_of_range>(
+      test::expect_throws<std::runtime_error>(
           [&] { (void)repo.find_by_location(PlanetId{3, 1}); });
     }
     test::expect_true(repo.save(planet3));
@@ -358,11 +358,14 @@ int main() {
         "tbl_planet", {{"star_id", 6}, {"planet_order", 1}}, bad_json));
     test::expect_throws<std::invalid_argument>(
         [&] { (void)repo.find_by_location(PlanetId{6, 1}); });
-    test::expect_true(store.store_multi("tbl_planet",
-                                        {{"star_id", 6}, {"planet_order", 1}},
-                                        R"({"popn":"bad"})"));
-    test::expect_throws<std::runtime_error>(
-        [&] { (void)repo.find_by_location(PlanetId{6, 1}); });
+    for (const std::string_view bad_scalar :
+         {R"({"popn":"bad"})", R"({"toxic":-1})", R"({"toxic":101})",
+          R"({"temp":-274})"}) {
+      test::expect_true(store.store_multi(
+          "tbl_planet", {{"star_id", 6}, {"planet_order", 1}}, bad_scalar));
+      test::expect_throws<std::runtime_error>(
+          [&] { (void)repo.find_by_location(PlanetId{6, 1}); });
+    }
     test::expect_true(repo.save(planet7));
   }
 

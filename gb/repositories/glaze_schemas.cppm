@@ -19,6 +19,7 @@ struct from<JSON, ID<Tag, T>> {
   static void op(ID<Tag, T>& id, is_context auto&& ctx, auto&& it, auto&& end) {
     T val{};
     parse<JSON>::op<Opts>(val, ctx, it, end);
+    if (bool(ctx.error)) return;
     id = ID<Tag, T>{val};
   }
 };
@@ -40,7 +41,12 @@ struct from<JSON, Bounded<Tag, T, Min, Max>> {
     T val{};
     parse<JSON>::op<Opts>(val, ctx, it, end);
     if (bool(ctx.error)) return;
-    b = Bounded<Tag, T, Min, Max>{val};
+    const auto parsed = Bounded<Tag, T, Min, Max>::try_from(val);
+    if (!parsed) {
+      ctx.error = error_code::constraint_violated;
+      return;
+    }
+    b = *parsed;
   }
 };
 
@@ -61,7 +67,12 @@ struct from<JSON, Percentage> {
     int val{};
     parse<JSON>::op<Opts>(val, ctx, it, end);
     if (bool(ctx.error)) return;
-    p = Percentage{val};
+    const auto parsed = Percentage::try_from(val);
+    if (!parsed) {
+      ctx.error = error_code::constraint_violated;
+      return;
+    }
+    p = *parsed;
   }
 };
 
@@ -82,7 +93,12 @@ struct from<JSON, Temperature> {
     int val{};
     parse<JSON>::op<Opts>(val, ctx, it, end);
     if (bool(ctx.error)) return;
-    t = Temperature{val};
+    const auto parsed = Temperature::try_from(val);
+    if (!parsed) {
+      ctx.error = error_code::constraint_violated;
+      return;
+    }
+    t = *parsed;
   }
 };
 
@@ -162,14 +178,6 @@ struct meta<ConditionValues> {
       object("methane", &T::methane, "oxygen", &T::oxygen, "co2", &T::co2,
              "hydrogen", &T::hydrogen, "nitrogen", &T::nitrogen, "sulfur",
              &T::sulfur, "helium", &T::helium, "other", &T::other);
-};
-
-template <typename Val>
-struct meta<NewsValues<Val>> {
-  using T = NewsValues<Val>;
-  static constexpr auto value =
-      object("announce", &T::announce, "combat", &T::combat, "declaration",
-             &T::declaration, "transfer", &T::transfer);
 };
 
 template <>
@@ -304,19 +312,6 @@ struct to<JSON, GunBattery> {
     RawGunBattery raw{.count = b.count(), .caliber = b.caliber()};
     serialize<JSON>::op<Opts>(raw, ctx, buf, ix);
   }
-};
-
-template <>
-struct meta<AtmosphericEffectKind> {
-  using enum AtmosphericEffectKind;
-  static constexpr auto value =
-      enumerate("dust", Dust, "greenhouse", Greenhouse);
-};
-
-template <>
-struct meta<atmospheric_effect_struct> {
-  using T = atmospheric_effect_struct;
-  static constexpr auto value = object("kind", &T::kind, "age", &T::age);
 };
 
 template <>
@@ -482,16 +477,23 @@ to_raw_orbital_frame(const OrbitalFrame& frame) noexcept {
       frame);
 }
 
-[[nodiscard]] inline OrbitalFrame
-from_raw_orbital_frame(const RawOrbitalFrame& frame) {
-  return std::visit(overloaded{
-                        [](const DeepSpace& d) -> OrbitalFrame { return d; },
-                        [](const InStar& s) -> OrbitalFrame { return s; },
-                        [](const RawOrbitingPlanet& p) -> OrbitalFrame {
-                          return OrbitingPlanet{PlanetId{p.planet}};
-                        },
-                    },
-                    frame);
+[[nodiscard]] inline std::optional<OrbitalFrame>
+from_raw_orbital_frame(const RawOrbitalFrame& frame) noexcept {
+  return visit_nothrow(
+      overloaded{
+          [](const DeepSpace& d) -> std::optional<OrbitalFrame> {
+            return OrbitalFrame{d};
+          },
+          [](const InStar& s) -> std::optional<OrbitalFrame> {
+            return OrbitalFrame{s};
+          },
+          [](const RawOrbitingPlanet& p) -> std::optional<OrbitalFrame> {
+            const auto id = PlanetId::try_from(p.planet.star, p.planet.planet);
+            if (!id) return std::nullopt;
+            return OrbitalFrame{OrbitingPlanet{*id}};
+          },
+      },
+      frame);
 }
 
 template <>
@@ -501,9 +503,13 @@ struct from<JSON, OrbitalFrame> {
                  auto&& end) {
     RawOrbitalFrame raw{};
     parse<JSON>::op<Opts>(raw, ctx, it, end);
-    if (!bool(ctx.error)) {
-      out = from_raw_orbital_frame(raw);
+    if (bool(ctx.error)) return;
+    const auto parsed = from_raw_orbital_frame(raw);
+    if (!parsed) {
+      ctx.error = error_code::constraint_violated;
+      return;
     }
+    out = *parsed;
   }
 };
 
@@ -525,17 +531,33 @@ struct from<JSON, FlightOrder> {
     RawFlightOrder raw{};
     parse<JSON>::op<Opts>(raw, ctx, it, end);
     if (bool(ctx.error)) return;
-    out = std::visit(
+    const auto parsed = visit_nothrow(
         overloaded{
-            [](const NoDestination& n) -> FlightOrder { return n; },
-            [](const StarDestination& s) -> FlightOrder { return s; },
-            [](const RawPlanetDestination& p) -> FlightOrder {
-              return PlanetDestination{PlanetId{p.planet}};
+            [](const NoDestination& n) -> std::optional<FlightOrder> {
+              return FlightOrder{n};
             },
-            [](const ShipTarget& t) -> FlightOrder { return t; },
-            [](const NavigateCourse& c) -> FlightOrder { return c; },
+            [](const StarDestination& s) -> std::optional<FlightOrder> {
+              return FlightOrder{s};
+            },
+            [](const RawPlanetDestination& p) -> std::optional<FlightOrder> {
+              const auto id =
+                  PlanetId::try_from(p.planet.star, p.planet.planet);
+              if (!id) return std::nullopt;
+              return FlightOrder{PlanetDestination{*id}};
+            },
+            [](const ShipTarget& t) -> std::optional<FlightOrder> {
+              return FlightOrder{t};
+            },
+            [](const NavigateCourse& c) -> std::optional<FlightOrder> {
+              return FlightOrder{c};
+            },
         },
         raw);
+    if (!parsed) {
+      ctx.error = error_code::constraint_violated;
+      return;
+    }
+    out = *parsed;
   }
 };
 
@@ -567,16 +589,30 @@ struct from<JSON, ShipLocation> {
     RawShipLocation raw{};
     parse<JSON>::op<Opts>(raw, ctx, it, end);
     if (bool(ctx.error)) return;
-    out = std::visit(overloaded{
-                         [](const Spaceborne& s) -> ShipLocation { return s; },
-                         [](const Moored& m) -> ShipLocation { return m; },
-                         [](const RawLanded& l) -> ShipLocation {
-                           return Landed{.planet = PlanetId{l.planet},
-                                         .sector = l.sector};
-                         },
-                         [](const Berthed& b) -> ShipLocation { return b; },
-                     },
-                     raw);
+    const auto parsed = visit_nothrow(
+        overloaded{
+            [](const Spaceborne& s) -> std::optional<ShipLocation> {
+              return ShipLocation{s};
+            },
+            [](const Moored& m) -> std::optional<ShipLocation> {
+              return ShipLocation{m};
+            },
+            [](const RawLanded& l) -> std::optional<ShipLocation> {
+              const auto id =
+                  PlanetId::try_from(l.planet.star, l.planet.planet);
+              if (!id) return std::nullopt;
+              return ShipLocation{Landed{.planet = *id, .sector = l.sector}};
+            },
+            [](const Berthed& b) -> std::optional<ShipLocation> {
+              return ShipLocation{b};
+            },
+        },
+        raw);
+    if (!parsed) {
+      ctx.error = error_code::constraint_violated;
+      return;
+    }
+    out = *parsed;
   }
 };
 

@@ -383,17 +383,15 @@ int main() {
     store.store_multi("tbl_planet", {{"star_id", 1}, {"planet_order", 1}},
                       R"({"slaved_to":1})");
 
+    SectorRepository sectors(db);
     test::expect_throws<SqliteError>([&] {
-      store.store_multi(
-          "tbl_sector",
-          {{"star_id", 1}, {"planet_order", 99}, {"xpos", 0}, {"ypos", 0}},
-          "{}");
+      (void)sectors.save_sector(make_test_sector({.coords = {0, 0}}),
+                                PlanetId{1, 99}, 0, 0);
     });
     test::expect_throws<SqliteError>([&] {
-      store.store_multi(
-          "tbl_sector",
-          {{"star_id", 1}, {"planet_order", 1}, {"xpos", 0}, {"ypos", 0}},
-          R"({"owner":99})");
+      (void)sectors.save_sector(
+          make_test_sector({.coords = {0, 0}, .owner = player_t{99}}),
+          PlanetId{1, 1}, 0, 0);
     });
 
     test::expect_throws<SqliteError>(

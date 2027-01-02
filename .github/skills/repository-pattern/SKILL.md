@@ -1,6 +1,6 @@
 ---
 name: repository-pattern
-description: 'Implement or extend a repository in gb.repositories for an entity persisted as JSON in SQLite. Use when adding a new entity type to the database, adding fields that need to round-trip through JSON, or wiring a new repository into EntityManager. Covers Glaze meta specialization, JsonStore CRUD, composite-key repositories, and monotonic ID allocation.'
+description: 'Implement or extend a repository in gb.repositories for an entity persisted in SQLite (plain STRICT relational columns via Statement, or JSON via JsonStore + Glaze). Use when adding a new entity type to the database, adding fields that need to round-trip through SQLite, or wiring a new repository into EntityManager. Covers the two-pattern layout, Glaze meta specialization, JsonStore CRUD, Statement bindings, composite keys, and monotonic ID allocation.'
 user-invocable: false
 ---
 
@@ -8,7 +8,10 @@ user-invocable: false
 
 Each entity type has a repository that owns its serialization, table layout, and CRUD. Repositories live below the service layer: they know how a `Race`/`Ship`/`Planet`/`NewsItem`/`TelegramItem` maps to storage but do not know game rules.
 
-All entity tables follow the same shape: `id INTEGER PRIMARY KEY` plus a `data TEXT` column holding the Glaze JSON encoding of the struct.
+Entity tables follow a **two-pattern layout** (see `gb/dal/schema.cc` and `ARCHITECTURE.md`):
+
+- **Plain relational `STRICT` tables** (e.g., `tbl_sector`, `WITHOUT ROWID, STRICT`) for flat, queryable rows with no nested collections or variants — accessed directly with `Database&` and `Database::prepare()` / `Statement` (no Glaze, no `Repository<T>` base, no `data` JSON column).
+- **JSON-in-SQLite tables** (`id INTEGER PRIMARY KEY` plus `data TEXT NOT NULL CHECK (json_valid(data))`, with `STORED` generated columns for foreign keys and indexes) for nested/polymorphic documents and tiny zero-generated-column tables — accessed via `JsonStore` + Glaze (`Repository<T>`, or standalone `ShipRepository` for polymorphic `Ship`).
 
 ## Anatomy of a Repository
 
@@ -36,7 +39,7 @@ private:
 };
 ```
 
-The repository never opens connections, manages transactions, or executes raw SQL. `JsonStore` (in `dallib`) owns those.
+The repository never opens connections, manages transactions, or calls raw `sqlite3_*` APIs. `JsonStore` and `Database::prepare()` / `Statement` (in `dallib`) own those.
 
 ## Glaze Meta Specialization
 
@@ -62,7 +65,7 @@ Strong ID types (`player_t`, `governor_t`) already serialize as plain integers t
 
 ## Composite Keys
 
-Planets, sectors, and similar entities are keyed by two columns. Use the existing `JsonStore` composite-key helpers:
+JSON-backed planets use `JsonStore` composite-key helpers (`PlanetRepository`), while flat relational `tbl_sector` keys on `(star_id, planet_order, xpos, ypos)` in `SectorRepository` using `Statement`:
 
 ```cpp
 // PlanetRepository keys on (star_id, planet_order)
@@ -122,4 +125,4 @@ The application/command layer must always go through `EntityManager`, never the 
 - [ ] `CREATE TABLE` registered in `gb/dal/schema.cc::initialize_schema`
 - [ ] `EntityManager` exposes `peek_foo` / `with_foo` / `mutate_foo` (or service methods for non-cached entities)
 - [ ] Round-trip test: save, `clear_cache()`, peek — fields match
-- [ ] No raw SQL or game logic leaked into the repository
+- [ ] No raw `sqlite3_*` calls or game logic leaked into the repository

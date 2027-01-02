@@ -52,7 +52,7 @@ void test_universe_generator_in_memory() {
   // Verify each star was persisted with valid properties
   StarRepository star_repo(store);
   PlanetRepository planet_repo(store);
-  SectorRepository sector_repo(store);
+  SectorRepository sector_repo(db);
 
   for (starnum_t snum = 1; snum <= 5; ++snum) {
     auto star_opt = star_repo.find_by_number(snum);

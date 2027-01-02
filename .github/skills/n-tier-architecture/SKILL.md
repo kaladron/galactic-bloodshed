@@ -22,7 +22,7 @@ Services (gb/services/, EntityManager)
    │ uses repositories + domain entities
    ▼
 Repositories (gb/repositories/)
-   │ uses dallib (JsonStore, Database) + domain entities
+   │ uses dallib (Database, Statement, JsonStore) + domain entities
    ▼
 Entities (gb/entities/) & DAL (gb/dal/, dallib)
    └─ dallib owns SQLite
@@ -34,7 +34,7 @@ Each layer may only depend on the layers below it. Reaching upward, or skipping 
 
 ### Data Access Layer (`dallib`)
 
-Owns SQLite connections, pragmas, transactions, schema, and SQL execution. `Database`, `JsonStore`, and `initialize_schema` live here. **Must not** know any entity type, game rule, or command behavior.
+Owns SQLite connections, pragmas, transactions, schema, and SQL execution. `Database`, `Statement`, `JsonStore`, and `initialize_schema` live here. **Must not** know any entity type, game rule, or command behavior.
 
 ### Domain Entities (`gb.entities`)
 
@@ -122,7 +122,7 @@ If a function does more than one of those, split it.
 
 - [ ] New code is in the directory matching its responsibility
 - [ ] Imports respect the layer dependency table
-- [ ] No SQL outside `dallib`
+- [ ] No raw `sqlite3_*` calls outside `dallib` (repositories pass parameterized SQL through `JsonStore` or `Statement`)
 - [ ] No game policy inside repositories
 - [ ] Commands talk to `EntityManager` / services and `gb.presentation`, not repositories
 - [ ] Services raise typed errors (`EntityNotFoundError`); commands translate untrusted user ID errors

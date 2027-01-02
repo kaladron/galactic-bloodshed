@@ -129,7 +129,7 @@ void test_do_turn_segment_vs_update() {
       s.set_condition(SectorType::SEC_LAND);
     }
   }
-  SectorRepository sectors(store);
+  SectorRepository sectors(db);
   sectors.save_map(initial_smap);
 
   NullSessionRegistry session_registry;
@@ -189,7 +189,7 @@ void test_do_turn_market_and_maintenance() {
 
   SectorMap smap1(planet1);
   SectorMap smap2(planet2);
-  SectorRepository sector_repo(store);
+  SectorRepository sector_repo(db);
   sector_repo.save_map(smap1);
   sector_repo.save_map(smap2);
 
@@ -256,7 +256,7 @@ void test_do_turn_victory_scores_and_discoveries() {
   planet_repo.save(planet);
 
   SectorMap smap(planet);
-  SectorRepository sector_repo(store);
+  SectorRepository sector_repo(db);
   sector_repo.save_map(smap);
 
   NullSessionRegistry session_registry;
@@ -313,7 +313,7 @@ void test_do_turn_victory_scores_with_derelict_and_multiple_players() {
   planet_repo.save(planet);
 
   SectorMap smap(planet);
-  SectorRepository sector_repo(store);
+  SectorRepository sector_repo(db);
   sector_repo.save_map(smap);
 
   ShipRepository ship_repo(store);

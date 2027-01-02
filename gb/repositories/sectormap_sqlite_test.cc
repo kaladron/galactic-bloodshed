@@ -83,7 +83,7 @@ void test_entitymanager_sectormap(EntityManager& em, Database& db) {
   // Create initial sector data using Repository (DAL layer)
   SectorMap initial_smap(test_planet);
   populate_sectormap(initial_smap, test_planet, 25, 50);
-  SectorRepository sectors(store);
+  SectorRepository sectors(db);
   sectors.save_map(initial_smap);
 
   // Test mutate_sectormap
@@ -178,7 +178,7 @@ void test_multiple_planets_isolation(EntityManager& em, Database& db) {
   // Create different sector maps for each planet using Repository
   SectorMap smap1(planet1);
   populate_sectormap(smap1, planet1, 10, 100);
-  SectorRepository sectors(store);
+  SectorRepository sectors(db);
   sectors.save_map(smap1);
 
   SectorMap smap2(planet2);
@@ -289,7 +289,7 @@ void test_sectormap_dirty_tracking_views_persistence(EntityManager& em,
 
   JsonStore store(db);
   PlanetRepository planets(store);
-  SectorRepository sectors(store);
+  SectorRepository sectors(db);
 
   Planet test_planet{PlanetId{9, 1}, PlanetType::EARTH, Coordinates{4, 4}};
   planets.save(test_planet);

@@ -14,11 +14,18 @@ import std;
 
 namespace {
 
-constexpr std::array<std::string_view, 13> all_tables = {
-    "tbl_star",     "tbl_race",     "tbl_planet",       "tbl_sector",
-    "tbl_power",    "tbl_universe", "tbl_server_state", "tbl_block",
-    "tbl_commod",   "tbl_ship",     "tbl_ship_exam",    "tbl_news",
-    "tbl_telegram",
+constexpr std::array<std::string_view, 12> json_tables = {
+    "tbl_star",     "tbl_race",         "tbl_planet", "tbl_power",
+    "tbl_universe", "tbl_server_state", "tbl_block",  "tbl_commod",
+    "tbl_ship",     "tbl_ship_exam",    "tbl_news",   "tbl_telegram",
+};
+
+// Relational tables have no `data` column; project all columns via json_array
+// so NULL, 0, and empty strings stay distinct in snapshots.
+constexpr std::array<std::string_view, 1> relational_snapshot_queries = {
+    "SELECT json_array(star_id, planet_order, xpos, ypos, eff, fert, "
+    "mobilization, crystals, resource, popn, troops, owner, type, condition) "
+    "FROM tbl_sector ORDER BY star_id, planet_order, xpos, ypos",
 };
 
 constexpr std::array<std::string_view, 11> single_pk_tables = {
@@ -37,10 +44,18 @@ struct DbSnapshot {
 DbSnapshot snapshot_db(Database& db) {
   JsonStore store(db);
   DbSnapshot snap;
-  snap.rows.reserve(all_tables.size());
-  for (const std::string_view table : all_tables) {
+  snap.rows.reserve(json_tables.size() + relational_snapshot_queries.size());
+  for (const std::string_view table : json_tables) {
     auto table_rows = store.retrieve_where(table);
     std::ranges::sort(table_rows);
+    snap.rows.push_back(std::move(table_rows));
+  }
+  for (const std::string_view sql : relational_snapshot_queries) {
+    auto stmt = db.prepare(sql);
+    std::vector<std::string> table_rows;
+    while (stmt.step()) {
+      table_rows.push_back(stmt.column_text(0));
+    }
     snap.rows.push_back(std::move(table_rows));
   }
   snap.ids.reserve(single_pk_tables.size());

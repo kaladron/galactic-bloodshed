@@ -195,12 +195,24 @@ protected:
   [[nodiscard]] Star deserialize(const std::string& json_str) const override;
 };
 
-// SectorRepository - provides type-safe access to Sector entities
-// Note: Sectors use composite keys (star_id, planet_order, xpos, ypos) in
-// database
-export class SectorRepository : public Repository<Sector> {
+// SectorRepository - provides type-safe access to Sector entities persisted in
+// the relational tbl_sector table (WITHOUT ROWID, STRICT).
+export class SectorRepository {
+  Database& db;
+
 public:
-  SectorRepository(JsonStore& store);
+  explicit SectorRepository(Database& database);
+
+  SectorRepository(const SectorRepository&) = delete (
+      "SectorRepository holds a Database reference; use std::move or "
+      "pass by reference");
+  SectorRepository& operator=(const SectorRepository&) = delete (
+      "SectorRepository holds a Database reference; use std::move or "
+      "pass by reference");
+  SectorRepository(SectorRepository&&) = default;
+  SectorRepository& operator=(SectorRepository&&) = delete (
+      "SectorRepository cannot be move-assigned because it binds a "
+      "Database reference");
 
   std::optional<Sector> find_sector(PlanetId planet, Coordinates coords);
   std::optional<Sector> find_sector(PlanetId planet, int x, int y) {
@@ -216,20 +228,6 @@ public:
   SectorMap load_map(const Planet& planet);
   bool save_map(SectorMap& map,
                 std::flat_set<Coordinates>* out_saved = nullptr);
-
-protected:
-  [[nodiscard]] std::optional<std::string>
-  serialize(const Sector& sector) const override;
-  [[nodiscard]] Sector deserialize(const std::string& json_str) const override;
-
-private:
-  static std::vector<std::pair<std::string, KeyValue>>
-  sector_keys(PlanetId planet, Coordinates coords) {
-    return {{"star_id", planet.star()},
-            {"planet_order", planet.planet()},
-            {"xpos", coords.x},
-            {"ypos", coords.y}};
-  }
 };
 
 // ============================================================================

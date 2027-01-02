@@ -1365,7 +1365,7 @@ void test_doplanet_full_cycle() {
       s.set_condition(SectorType::SEC_LAND);
     }
   }
-  SectorRepository sectors(store);
+  SectorRepository sectors(db);
   sectors.save_map(initial_smap);
 
   TurnStats stats{};
@@ -1482,7 +1482,7 @@ void test_exploration_island_discovery() {
     cand.set_condition(SectorType::SEC_LAND);
   }
 
-  SectorRepository sectors(store);
+  SectorRepository sectors(db);
   sectors.save_map(initial_smap);
 
   TurnStats stats{};
@@ -1545,7 +1545,7 @@ void test_64bit_production_and_stockpiles() {
       }
     }
   }
-  SectorRepository sectors(store);
+  SectorRepository sectors(db);
   sectors.save_map(smap);
 
   TurnStats stats{};

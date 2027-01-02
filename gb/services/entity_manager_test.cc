@@ -863,7 +863,7 @@ void test_entity_manager_with_scoped_peeks() {
   // 5. with_sectormap
   SectorMap smap(p);
   smap.get(Coordinates{2, 3}).set_owner(player_t{1});
-  SectorRepository sectors(store);
+  SectorRepository sectors(db);
   sectors.save_map(smap);
 
   auto sect_owner = em.with_sectormap(1, 1, [](const SectorMap& map) {

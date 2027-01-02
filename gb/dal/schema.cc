@@ -35,11 +35,20 @@ void initialize_schema(Database& db) {
     planet_order INT NOT NULL CHECK (planet_order >= 1),
     xpos INT NOT NULL CHECK (xpos >= 0),
     ypos INT NOT NULL CHECK (ypos >= 0),
-    data TEXT NOT NULL CHECK (json_valid(data)),
-    owner INT GENERATED ALWAYS AS (json_extract(data, '$.owner')) STORED,
+    eff INT NOT NULL CHECK (eff BETWEEN 0 AND 100),
+    fert INT NOT NULL CHECK (fert BETWEEN 0 AND 100),
+    mobilization INT NOT NULL CHECK (mobilization BETWEEN 0 AND 100),
+    crystals INT NOT NULL CHECK (crystals >= 0),
+    resource INT NOT NULL CHECK (resource >= 0),
+    popn INT NOT NULL CHECK (popn >= 0),
+    troops INT NOT NULL CHECK (troops >= 0),
+    owner INT,
+    -- 0..8 = SectorType::SEC_SEA..SEC_WASTED (pinned in sector_repository.cc).
+    type INT NOT NULL CHECK (type BETWEEN 0 AND 8),
+    condition INT NOT NULL CHECK (condition BETWEEN 0 AND 8),
     PRIMARY KEY(star_id, planet_order, xpos, ypos),
     FOREIGN KEY(star_id, planet_order) REFERENCES tbl_planet(star_id, planet_order),
-    FOREIGN KEY(owner) REFERENCES tbl_race(id));
+    FOREIGN KEY(owner) REFERENCES tbl_race(id)) WITHOUT ROWID, STRICT;
 
   CREATE TABLE tbl_power(
     id INT PRIMARY KEY NOT NULL CHECK (id >= 1),

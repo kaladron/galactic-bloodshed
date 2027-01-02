@@ -10,14 +10,14 @@ The current implementation is centered on a repository-backed `EntityManager` se
 
 These are the architectural guarantees the project is converging toward. Most are enforced in code today; active migration plans live in the conversation artifact directory (see `AGENTS.md`).
 
-1. **SQLite details stay in the DAL.** Raw `sqlite3_*` calls, pragmas, SQL statements, and connection lifecycle belong in `dallib` only.
+1. **SQLite details stay in the DAL.** Raw `sqlite3_*` handles and calls, pragmas, transactions, `initialize_schema()`, and connection lifecycle belong in `dallib` only. Repositories pass parameterized SQL through `JsonStore` or `Database::prepare()` / `Statement`.
 2. **Repositories own serialization and table-specific persistence.** A repository may know how a `Race`, `Ship`, or `Planet` maps to storage, but it must not contain game rules.
 3. **EntityManager is the game-facing persistence interface.** Commands and core game logic should load, cache, iterate, mutate, and flush entities through `EntityManager` rather than talking to repositories directly.
 4. **Writable access is monadic and scoped.** `mutate_*()` executes mutations inside a scoped lambda and automatically persists changes upon lambda completion. Internal `get_*()` handles are private to `EntityManager` to prevent handle lifetime errors.
 5. **Read-only access is explicit.** `peek_*()`, `with_*()`, and readonly iterators (`RaceList::readonly`, `StarList::readonly`, etc.) exist so callers can traverse and inspect state without paying writable-handle overhead or implying mutation.
 6. **Lookup semantics are consistent.** The target API is that entity lookup failures are treated as service-layer errors, with user-input paths translating those errors into clear command output.
 7. **Iteration semantics are consistent.** Read-only loops use explicit readonly patterns (`XxxList::readonly`); mutable loops use handle-based iterators or scoped monadic mutations.
-8. **Relational integrity and fail-fast persistence.** Database connections run with `PRAGMA foreign_keys = ON`. `JsonStore` updates existing rows in-place (`INSERT INTO ... ON CONFLICT(...) DO UPDATE SET data = excluded.data`) rather than using `REPLACE INTO` (`DELETE` + `INSERT`), preserving parent rows referenced by child foreign keys. Parent rows (`Star`, `Planet`, `Race`) are always persisted before child rows (`Planet`, `Sector`, `Ship`), and any `SqliteError` (`SQLITE_CONSTRAINT_FOREIGNKEY`, `SQLITE_CONSTRAINT_CHECK`) or `EntityNotFoundError` propagates immediately without defensive `try`/`catch` silencing.
+8. **Relational integrity and fail-fast persistence.** Database connections run with `PRAGMA foreign_keys = ON`. `JsonStore` and relational repositories update existing rows in-place (`INSERT INTO ... ON CONFLICT(...) DO UPDATE SET ...`) rather than using `REPLACE INTO` (`DELETE` + `INSERT`), preserving parent rows referenced by child foreign keys. Parent rows (`Star`, `Planet`, `Race`) are always persisted before child rows (`Planet`, `Sector`, `Ship`), and any `SqliteError` (`SQLITE_CONSTRAINT_FOREIGNKEY`, `SQLITE_CONSTRAINT_CHECK`) or `EntityNotFoundError` propagates immediately without defensive `try`/`catch` silencing.
 9. **Aggregate storage records stay behind the persistence boundary.** Domain entities wrap default-constructible C++ aggregate storage structs (`ship_struct`, `planet_struct`, `star_struct`, `sector_struct`, `commod_struct`, `power_struct`, `block_struct`, `universe_struct`) so Glaze JSON serialization and future C++26 static reflection operate directly without per-field translation glue. Raw `*_struct` types and persistence hydration bridges (`ShipPersistence`) belong strictly to Tier 1 entity internals, Tier 2 repository `.cc` serialization, and `gb/testing/` builders — never to Tiers 3–7 (`services`, `mechanics`, `presentation`, `turn`, `commands`, `creator`, `server`).
 
 ## Layer Responsibilities
@@ -100,12 +100,12 @@ Galactic Bloodshed uses **C++26 modules** to enforce architectural boundaries. S
   - Zero-dependency structured daemon logger writing atomic newline-terminated ISO-8601 UTC records with `[INFO]`/`[WARN]`/`[ERROR]`/`[FATAL]` labels in either `systemd-journald` priority-prefixed (`<6>`/`<4>`/`<3>`/`<2>`) or plain-text (`RecordFormat::Plain`) format to unbuffered `std::cerr` or a `ScopedSink`-redirected stream, escaping embedded ASCII control bytes to prevent log-line forging
 
 - **Tier 1: `dallib`** (Data Access Layer) - `gb/dal/dallib.cppm` (`dallib` target)
-  - `Database`, `JsonStore`, and `initialize_schema()`
+  - `Database`, `Statement`, `JsonStore`, and `initialize_schema()`
   - Only layer with direct dependency on SQLite3
 
 - **Tier 2: `gb.repositories`** (Repository Pattern) - `gb/repositories/repositories.cppm` (`gb_repositories` target)
   - Persistence mapping layer between `EntityManager` and `dallib`
-  - Specific `Repository<T>` adapters for races, ships, planets, stars, sectors, commodities, power, blocks, news, telegrams, universe, server state, and ship examination logs
+  - Specific repositories for races, ships, planets, stars, sectors, commodities, power, blocks, news, telegrams, universe, server state, and ship examination logs (JSON-backed via `JsonStore` + Glaze, or plain relational SQLite via `Statement` for flat tables)
   - `gb.repositories` exports zero Glaze headers; `glz::meta<T>` schemas are isolated inside `gb.repositories.glaze` (`gb/repositories/glaze_schemas.cppm`) and `.cc` implementation units
 
 - **Tier 3: `gb.services`** (Service Layer) - `gb/services/services.cppm` (`gb_services` target)
@@ -204,6 +204,10 @@ public:
 - Provides transaction support
 - No business logic
 
+**`Statement` Class**
+- Move-only RAII wrapper returned by `Database::prepare(std::string_view)` for relational repositories and one-off queries, keeping `sqlite3_stmt*` private to `dallib`
+- Enforces single-statement SQL, checks `Database::ReadOnlyScope` on `step()` via `sqlite3_stmt_readonly`, provides typed 1-based bindings and bounds-/NULL-checked 0-based column accessors, and supports `reset()` reuse across batch writes (such as `SectorRepository::save_map()`)
+
 **`JsonStore` Class**
 ```cpp
 export class JsonStore {
@@ -230,9 +234,11 @@ public:
 ```cpp
 export void initialize_schema(Database& db);
 ```
-- Creates all database tables with `CHECK (json_valid(data))` and 1-based primary key constraints (`CHECK (id >= 1)`, `CHECK (star_id >= 1)`, `CHECK (planet_order >= 1)`, singleton `CHECK (id = 1)` on `tbl_universe` and `tbl_server_state`)
-- Configures `STORED` generated columns extracting relational foreign keys and spatial fields from JSON documents (`tbl_race.gov_ship`, `tbl_planet.slaved_to`, `tbl_sector.owner`, `tbl_commod` owner/bidder/origin/destination planets, and `tbl_ship` orbital, destination, protection, aiming, autonomous mind, and transporter target references)
-- Enforces `FOREIGN KEY (...) REFERENCES ...` across all entity tables (`PRAGMA foreign_keys = ON`), plus `CHECK (alive = 1)` and tag-conditional `CHECK` constraints on `tbl_ship` (`location_kind` / `frame_kind` and `dest_kind` vs. `orbit_star`, `orbit_planet`, `carrier_id`, `moored_partner_id`, `dest_star`, `dest_planet`, and `dest_ship`). `Berthed` ships store no cached orbit (`orbit_star` and `orbit_planet` are `NULL`); `ShipRepository::find_in_star_system()` walks `carrier_id` via `JsonStore::query_ids_recursive()` (`WITH RECURSIVE`), and `EntityManager::effective_ship_orbit()` resolves a berthed ship's enclosing frame from its root carrier.
+- Uses a **two-pattern storage layout** (see `gb/dal/schema.cc` for exact columns and constraints):
+  - **Plain relational `STRICT` tables** for flat, queryable rows accessed via `Statement` with no JSON column: `tbl_sector` (14 integer columns, `WITHOUT ROWID, STRICT`, keyed by `(star_id, planet_order, xpos, ypos)` — `(xpos, ypos)` is the single source of truth for sector coordinates, with `CHECK` constraints on percentages, non-negative counts, and `SectorType` `0..8`).
+  - **Plain `TEXT` JSON tables** (`CHECK (json_valid(data))`) accessed via `JsonStore` + Glaze for nested/polymorphic documents (and small tables with no generated columns), with 1-based primary keys (`CHECK (id >= 1)`, `CHECK (star_id >= 1)`, `CHECK (planet_order >= 1)`, singleton `CHECK (id = 1)` on `tbl_universe` and `tbl_server_state`).
+- Configures `STORED` generated columns extracting relational foreign keys and spatial fields from JSON documents (`tbl_race.gov_ship`, `tbl_planet.slaved_to`, `tbl_commod` owner/bidder/origin/destination planets, and `tbl_ship` orbital, destination, protection, aiming, autonomous mind, and transporter target references)
+- Enforces `FOREIGN KEY (...) REFERENCES ...` across all entity tables (`PRAGMA foreign_keys = ON`), plus `CHECK (alive = 1)` and tag-conditional `CHECK` constraints on `tbl_ship` (`location_kind` / `frame_kind` and `order_kind` vs. `orbit_star`, `orbit_planet`, `carrier_id`, `moored_partner_id`, `dest_star`, `dest_planet`, and `dest_ship`). `Berthed` ships store no cached orbit (`orbit_star` and `orbit_planet` are `NULL`); `ShipRepository::find_in_star_system()` walks `carrier_id` via `JsonStore::query_ids_recursive()` (`WITH RECURSIVE`), and `EntityManager::effective_ship_orbit()` resolves a berthed ship's enclosing frame from its root carrier.
 - Sets up B-Tree indexes on generated columns for high-speed spatial queries
 - Configures SQLite pragmas
 
@@ -282,13 +288,13 @@ public:
 
 **Specific Repositories**
 
-Monomorphic game entities use a value-returning `Repository<T>` adapter backed by `JsonStore` + Glaze, whereas polymorphic `Ship` entities use a dedicated `ShipRepository` returning `std::unique_ptr<Ship>`:
+JSON-backed monomorphic game entities use a value-returning `Repository<T>` adapter backed by `JsonStore` + Glaze, flat relational tables use a standalone `Database&` repository backed by `Statement` (`SectorRepository`), and polymorphic `Ship` entities use a dedicated `ShipRepository` returning `std::unique_ptr<Ship>`:
 
 - **`RaceRepository`**: Player races (`tbl_race`)
 - **`ShipRepository`**: Polymorphic spacecraft (`tbl_ship`, standalone `std::unique_ptr<Ship>` interface)
 - **`PlanetRepository`**: Planets (`tbl_planet`)
 - **`StarRepository`**: Star systems (`tbl_star`)
-- **`SectorRepository`**: Planet surface sector maps (`tbl_sector`)
+- **`SectorRepository`**: Planet surface sector maps (`tbl_sector`, standalone relational repository on `Database&` + `Statement`)
 - **`CommodRepository`**: Commodity market lots (`tbl_commod`)
 - **`BlockRepository`**: Alliance power blocks (`tbl_block`)
 - **`PowerRepository`**: Imperial power reports (`tbl_power`)
@@ -298,16 +304,16 @@ Monomorphic game entities use a value-returning `Repository<T>` adapter backed b
 - **`ServerStateRepository`**: Turn/segment schedule state (`tbl_server_state`)
 - **`ShipExamRepository`**: Ship class examination blueprints (`tbl_ship_exam`)
 
-**Monomorphic `Repository<T>` vs. Polymorphic `ShipRepository`**
+**Monomorphic `Repository<T>`, Relational Repositories, and Polymorphic `ShipRepository`**
 
-Monomorphic entities (`Planet`, `Star`, `Sector`, `Commod`, `Block`, `Power`, `Universe`, `NewsItem`, `TelegramItem`, `ServerState`, `ShipExam`) have no subclasses, so inheriting `Repository<T>` and returning `std::optional<T>` by value is fast and slice-free. By contrast, `Ship` is the root of a polymorphic hierarchy (`FactoryShip`, `VonNeumannShip`, `BerserkerShip`, `SpaceMirrorShip`, etc.) with `protected` constructors and deleted copy/move operations. `ShipRepository` therefore omits `Repository<Ship>` and returns `std::unique_ptr<Ship>` from `find_ship(shipnum_t)`, preventing object slicing at compile time while also exposing SQLite-indexed spatial lookups (`find_in_star`, `find_on_planet`, `find_in_hangar`, `find_by_owner`, `find_alive`).
+JSON-backed monomorphic entities (`Planet`, `Star`, `Commod`, `Block`, `Power`, `Universe`, `NewsItem`, `TelegramItem`, `ServerState`, `ShipExam`) have no subclasses, so inheriting `Repository<T>` and returning `std::optional<T>` by value is fast and slice-free. `SectorRepository` omits `Repository<Sector>` and Glaze because `tbl_sector` is stored directly as 14 integer columns (`WITHOUT ROWID, STRICT`) and batch-saved by reusing a single prepared `Statement`. By contrast, `Ship` is the root of a polymorphic hierarchy (`FactoryShip`, `VonNeumannShip`, `BerserkerShip`, `SpaceMirrorShip`, etc.) with `protected` constructors and deleted copy/move operations. `ShipRepository` therefore omits `Repository<Ship>` and returns `std::unique_ptr<Ship>` from `find_ship(shipnum_t)`, preventing object slicing at compile time while also exposing SQLite-indexed spatial lookups (`find_in_star`, `find_on_planet`, `find_in_hangar`, `find_by_owner`, `find_alive`).
 
 #### Design Principles
 - **Type safety**: Strong typing for all operations, preserving polymorphic vtables for `Ship`
 - **Encapsulation**: Hides JSON/database details and raw `*_struct` storage records
 - **Single entity focus**: Each repository handles one entity type
 - **No business logic**: Pure data access
-- **Dependency injection**: Receives `JsonStore` reference
+- **Dependency injection**: Receives `JsonStore&` (JSON-backed repositories) or `Database&` (relational repositories)
 
 #### Aggregate Storage Records & JSON Serialization
 Each rich domain entity wraps a pure default-constructible C++ aggregate (`ship_struct`, `planet_struct`, `star_struct`, `sector_struct`, etc.). Repositories define `glz::meta<*_struct>` schemas inside `gb/repositories/` `.cc` implementation units (and `gb.repositories.glaze`) and convert between the storage aggregate and the domain wrapper at the persistence boundary (e.g., `ShipPersistence::from_struct()` and `ShipPersistence::to_struct()` in `ship_repository.cc`). This keeps Glaze headers out of `gb.entities` and `gb.repositories`'s public module interfaces while avoiding manual field-by-field serialization glue.
@@ -779,7 +785,7 @@ graph TD
     subgraph FoundationLayer ["Tier 1: Domain Entities & DAL"]
         Entities["gb.entities: Domain Wrappers (Race, Star, Planet, Ship, Sector, Power, Block, ...)"]
         Records["gb.entities: Aggregate Storage Records (*_struct) & ShipPersistence"]
-        DAL["dallib (Database, JsonStore, Schema)"]
+        DAL["dallib (Database, Statement, JsonStore, Schema)"]
         SQLite[("SQLite3 Storage")]
         Entities --> Records
         DAL --> SQLite

@@ -2,7 +2,7 @@
 
 /// \file sector_repository_test.cc
 /// \brief Unit tests for SectorRepository CRUD operations and SectorMap SQLite
-/// JSON persistence.
+/// persistence.
 
 import dallib;
 import gb.entities;
@@ -24,7 +24,7 @@ int main() {
   planets.save(Planet{PlanetId{5, 2}, PlanetType::EARTH, Coordinates{10, 10}});
   planets.save(Planet{PlanetId{9, 1}, PlanetType::EARTH, Coordinates{4, 4}});
   planets.save(Planet{PlanetId{10, 3}, PlanetType::EARTH, Coordinates{3, 3}});
-  SectorRepository repo(store);
+  SectorRepository repo(ctx.db);
 
   // Create a test planet to associate sectors with
   Planet test_planet{PlanetId{5, 1}, PlanetType::EARTH, Coordinates{10, 10}};
@@ -265,18 +265,22 @@ int main() {
   const auto missing = repo.find_sector(test_planet.id(), 99, 99);
   test::expect_false(missing.has_value());
 
-  // Verify unowned Sector omits null optional owner and round-trips as
-  // std::nullopt
+  // Verify unowned Sector stores SQL NULL owner and round-trips as
+  // std::nullopt, and coordinates derive from the (xpos, ypos) primary key
   Sector unowned_sec{};
-  unowned_sec.set_coords({0, 0});
+  unowned_sec.set_coords({9, 9});
   test::expect_true(repo.save_sector(unowned_sec, test_planet.id(), 0, 0));
-  auto unowned_json = test::require_value(store.retrieve_multi(
-      "tbl_sector",
-      {{"star_id", 5}, {"planet_order", 1}, {"xpos", 0}, {"ypos", 0}}));
-  test::expect_false(unowned_json.contains("\"owner\":"));
+  {
+    auto owner_stmt = ctx.db.prepare(
+        "SELECT owner FROM tbl_sector "
+        "WHERE star_id = 5 AND planet_order = 1 AND xpos = 0 AND ypos = 0");
+    test::expect_true(owner_stmt.step());
+    test::expect_true(owner_stmt.is_null(0));
+  }
   auto reloaded_unowned =
       test::require_value(repo.find_sector(test_planet.id(), 0, 0));
   test::expect_eq(reloaded_unowned.owner(), std::nullopt);
+  test::expect_eq(reloaded_unowned.coords(), Coordinates{0, 0});
 
   // Round-trip via save_sector and find_sector
   const Sector roundtrip(Coordinates{1, 1}, Percentage{42}, Percentage{73},
@@ -342,36 +346,47 @@ int main() {
   std::println(std::cout,
                "  ✓ SectorMap dirty bitmask and partial save verified");
 
-  // Corrupt SectorType values are rejected during JSON hydration
+  // CHECK, STRICT, WITHOUT ROWID, and ReadOnlyScope enforcement on tbl_sector
+  // (SectorPersistence::from_struct hydration guards are in sector_test.cc).
   {
-    const std::array<std::pair<std::string, KeyValue>, 4> key = {
-        {{"star_id", 5}, {"planet_order", 1}, {"xpos", 5}, {"ypos", 7}}};
-    const auto valid_json =
-        test::require_value(store.retrieve_multi("tbl_sector", key));
-    const int land_raw = std::to_underlying(SectorType::SEC_LAND);
-    for (const auto& [from, to] :
-         std::array<std::pair<std::string, std::string_view>, 3>{{
-             {std::format(R"("type":{})", land_raw), R"("type":99)"},
-             {std::format(R"("type":{})", land_raw), R"("type":-1)"},
-             {std::format(R"("condition":{})", land_raw), R"("condition":99)"},
-         }}) {
-      std::string bad_json = valid_json;
-      const auto pos = bad_json.find(from);
-      test::expect_ne(pos, std::string::npos);
-      bad_json.replace(pos, from.size(), to);
-      test::expect_true(store.store_multi("tbl_sector", key, bad_json));
-      test::expect_throws<std::invalid_argument>(
-          [&]() { (void)repo.find_sector(test_planet.id(), 5, 7); });
-      test::expect_throws<std::invalid_argument>(
-          [&]() { (void)repo.load_map(test_planet); });
+    test::expect_throws<SqliteError>(
+        [&]() { (void)ctx.db.prepare("SELECT rowid FROM tbl_sector"); });
+    test::expect_throws<SqliteError>(
+        [&]() { (void)ctx.db.prepare("SELECT data FROM tbl_sector"); });
+
+    for (const std::string_view bad_sql : {
+             "UPDATE tbl_sector SET type = 99 WHERE star_id = 5 AND "
+             "planet_order = 1 AND xpos = 5 AND ypos = 7",
+             "UPDATE tbl_sector SET type = -1 WHERE star_id = 5 AND "
+             "planet_order = 1 AND xpos = 5 AND ypos = 7",
+             "UPDATE tbl_sector SET condition = 99 WHERE star_id = 5 AND "
+             "planet_order = 1 AND xpos = 5 AND ypos = 7",
+             "UPDATE tbl_sector SET eff = 101 WHERE star_id = 5 AND "
+             "planet_order = 1 AND xpos = 5 AND ypos = 7",
+             "UPDATE tbl_sector SET eff = -1 WHERE star_id = 5 AND "
+             "planet_order = 1 AND xpos = 5 AND ypos = 7",
+             "UPDATE tbl_sector SET crystals = -1 WHERE star_id = 5 AND "
+             "planet_order = 1 AND xpos = 5 AND ypos = 7",
+             "UPDATE tbl_sector SET popn = 'bad' WHERE star_id = 5 AND "
+             "planet_order = 1 AND xpos = 5 AND ypos = 7",
+         }) {
+      test::expect_throws<SqliteError>(
+          [&]() { ctx.db.prepare(bad_sql).execute(); });
     }
-    test::expect_true(
-        store.store_multi("tbl_sector", key, R"({"popn":"bad"})"));
-    test::expect_throws<std::runtime_error>(
-        [&]() { (void)repo.find_sector(test_planet.id(), 5, 7); });
-    test::expect_throws<std::runtime_error>(
-        [&]() { (void)repo.load_map(test_planet); });
-    test::expect_true(store.store_multi("tbl_sector", key, valid_json));
+
+    auto ro = ctx.db.create_read_only_scope();
+    test::expect_throws<ReadOnlyError>(
+        [&]() { (void)repo.save_sector(test_sector, test_planet.id(), 5, 7); });
+    // ReadOnlyScope allows load_map and clean save_map, but blocks dirty saves
+    SectorMap clean_map = repo.load_map(dp_planet);
+    test::expect_eq(clean_map.dirty_count(), 0);
+    test::expect_true(repo.save_map(clean_map));
+    clean_map.get(Coordinates{0, 0}).set_popn_exact(123);
+    test::expect_throws<ReadOnlyError>(
+        [&]() { (void)repo.save_map(clean_map); });
+    test::expect_eq(
+        test::require_value(repo.find_sector(dp_planet.id(), 0, 0)).get_popn(),
+        100);
   }
 
   // Batched load_map populates sparse persisted rows, isolates other planets,
@@ -391,9 +406,14 @@ int main() {
     test::expect_true(repo.save_sector(oob_sector, test_planet.id(), 10, 0));
     test::expect_throws<std::out_of_range>(
         [&]() { (void)repo.load_map(test_planet); });
-    test::expect_true(repo.remove_where(
-        "star_id = ? AND planet_order = ? AND xpos = ? AND ypos = ?",
-        {test_planet.star_id(), test_planet.planet_order(), 10, 0}));
+    auto del = ctx.db.prepare(
+        "DELETE FROM tbl_sector "
+        "WHERE star_id = ? AND planet_order = ? AND xpos = ? AND ypos = ?");
+    del.bind_id(1, test_planet.star_id());
+    del.bind_id(2, test_planet.planet_order());
+    del.bind_int(3, 10);
+    del.bind_int(4, 0);
+    del.execute();
 
     const Planet max_planet{PlanetId{10, 4}, PlanetType::GASGIANT,
                             Coordinates{MAX_X, MAX_Y}};
@@ -409,6 +429,11 @@ int main() {
     test::expect_eq(max_map.get(MAX_X - 1, MAX_Y - 1).get_type(),
                     SectorType::SEC_GAS);
   }
+
+  static_assert(!std::is_copy_constructible_v<SectorRepository>);
+  static_assert(!std::is_copy_assignable_v<SectorRepository>);
+  static_assert(std::is_move_constructible_v<SectorRepository>);
+  static_assert(!std::is_move_assignable_v<SectorRepository>);
 
   std::println(std::cout, "\nAll SectorRepository tests passed!");
   return 0;

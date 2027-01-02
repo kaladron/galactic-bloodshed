@@ -440,7 +440,7 @@ void test_do_meta_infect() {
   smap.get({1, 1}).set_type(SectorType::SEC_LAND);
   smap.get({1, 1}).set_troops(1000);
 
-  SectorRepository(store).save_map(smap);
+  SectorRepository(db).save_map(smap);
 
   // Infect planet sector (2 of the 4 sectors are infectable)
   seed_rand(42);
@@ -459,7 +459,7 @@ void test_do_meta_infect() {
   pod_smap.get({0, 0}).set_owner(0);
   pod_smap.get({0, 0}).set_type(SectorType::SEC_SEA);
   pod_smap.get({0, 0}).set_condition(SectorType::SEC_WASTED);
-  SectorRepository(store).save_map(pod_smap);
+  SectorRepository(db).save_map(pod_smap);
 
   do_meta_infect(1, pod_planet, em, /*pod_terraform=*/false);
   test::expect_eq(em.peek_sectormap(1, 2)->get({0, 0}).get_condition(),
@@ -481,7 +481,7 @@ void test_do_meta_infect() {
   enemy_sec.set_type(SectorType::SEC_DESERT);
   enemy_planet.sync_demographics(enemy_smap);
   PlanetRepository(store).save(enemy_planet);
-  SectorRepository(store).save_map(enemy_smap);
+  SectorRepository(db).save_map(enemy_smap);
 
   do_meta_infect(player_t{1}, enemy_planet, em, /*pod_terraform=*/true);
   test::expect_eq(enemy_planet.colony(2).sectors_owned(), 0U);

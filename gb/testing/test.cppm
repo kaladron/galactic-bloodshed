@@ -1095,8 +1095,8 @@ public:
   explicit TestWorldBuilder(EntityManager& em);
 
   /// Add a race to the test world.
-  /// If explicit_id is std::nullopt, auto-assigns the next player ID (1, 2,
-  /// ...).
+  /// If explicit_id is std::nullopt, auto-assigns the next mortal player ID
+  /// (2, 3, ...; Player 1 is reserved for the Deity).
   TestWorldBuilder&
   add_race(std::string_view name = "Federation", double tech = 100.0,
            bool guest = false,
@@ -1121,7 +1121,7 @@ public:
 
 private:
   EntityManager& em_;
-  int next_player_id_{1};
+  int next_player_id_{2};
   int next_star_id_{1};
   std::vector<player_t> registered_races_;
   std::vector<starnum_t> registered_stars_;

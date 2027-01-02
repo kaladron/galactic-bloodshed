@@ -177,43 +177,49 @@ void test_test_world_builder() {
       .add_star("Sol", 100)
       .add_planet(1, PlanetType::EARTH, "Earth", 10, 10);
 
-  // 1. Verify auto-assigned Player 1 & 2 races
-  const auto* r1 = ctx.em.peek_race(1);
-  test::expect_true(r1 != nullptr, "Race 1 must exist");
-  test::expect_eq(r1->name(), "Federation");
-  test::expect_eq(r1->player_id(), player_t{1});
-  test::expect_eq(r1->tech(), 100.0);
-  test::expect_false(r1->guest());
-
+  // 1. Verify auto-assigned Player 2 & 3 races (leaving Player 1 untouched)
+  test::expect_ne(ctx.em.peek_race(player_t{1})->name(), "Federation");
   const auto* r2 = ctx.em.peek_race(2);
   test::expect_true(r2 != nullptr, "Race 2 must exist");
-  test::expect_eq(r2->name(), "Klingons");
+  test::expect_eq(r2->name(), "Federation");
   test::expect_eq(r2->player_id(), player_t{2});
-  test::expect_true(
-      ctx.em.peek_block(player_t{1})->is_member(player_t{1}),
-      "TestWorldBuilder must register self-membership on Block 1");
+  test::expect_eq(r2->tech(), 100.0);
+  test::expect_false(r2->guest());
+
+  const auto* r3 = ctx.em.peek_race(3);
+  test::expect_true(r3 != nullptr, "Race 3 must exist");
+  test::expect_eq(r3->name(), "Klingons");
+  test::expect_eq(r3->player_id(), player_t{3});
   test::expect_true(
       ctx.em.peek_block(player_t{2})->is_member(player_t{2}),
       "TestWorldBuilder must register self-membership on Block 2");
+  test::expect_true(
+      ctx.em.peek_block(player_t{3})->is_member(player_t{3}),
+      "TestWorldBuilder must register self-membership on Block 3");
 
   // 2. Verify Star 1 auto-exploration and AP
   const auto* star = ctx.em.peek_star(1);
   test::expect_true(star != nullptr, "Star 1 must exist");
   test::expect_eq(star->get_name(), "Sol");
-  test::expect_true(star->is_explored_by(player_t{1}),
-                    "Player 1 explored Star 1");
+  test::expect_false(star->is_explored_by(player_t{1}),
+                     "Player 1 must not be auto-assigned by TestWorldBuilder");
   test::expect_true(star->is_explored_by(player_t{2}),
                     "Player 2 explored Star 1");
-  test::expect_eq(star->AP(player_t{1}), 100);
+  test::expect_true(star->is_explored_by(player_t{3}),
+                    "Player 3 explored Star 1");
+  test::expect_false(star->has_AP(player_t{1}));
   test::expect_eq(star->AP(player_t{2}), 100);
+  test::expect_eq(star->AP(player_t{3}), 100);
 
   // 3. Verify Planet 1,1 auto-exploration and SectorMap
   const auto* planet = ctx.em.peek_planet(1, 1);
   test::expect_true(planet != nullptr, "Planet /1/1 must exist");
   test::expect_eq(planet->type(), PlanetType::EARTH);
-  test::expect_true(planet->is_explored_by(1));
+  test::expect_false(planet->is_explored_by(1));
+  test::expect_false(planet->has_colony(1));
   test::expect_true(planet->is_explored_by(2));
-  test::expect_eq(planet->colony(1).commodity(CommodType::DESTRUCT), 1000);
+  test::expect_true(planet->is_explored_by(3));
+  test::expect_eq(planet->colony(2).commodity(CommodType::DESTRUCT), 1000);
 
   const auto* smap = ctx.em.peek_sectormap(1, 1);
   test::expect_true(smap != nullptr, "SectorMap for /1/1 must exist");

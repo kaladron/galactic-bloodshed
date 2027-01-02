@@ -20,7 +20,7 @@ void setup_test_world(TestContext& ctx) {
 
   // Create a ship with cargo
   TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
-      .owned_by(1, 1)
+      .owned_by(2, 1)
       .named("CargoShip")
       .in_star_orbit(1)
       .with_fuel(100.0)
@@ -36,8 +36,8 @@ void test_jettison_happy_path() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, 1, 1);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, 2, 1);
   g.set_scope_star(1);
 
   std::println(std::cout, "Jettison crystals");
@@ -172,8 +172,8 @@ void test_jettison_domain_errors() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, 1, 1);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, 2, 1);
   g.set_scope_star(1);
 
   // 1. Min args check (< 3 args) and max args check (> 4 args)
@@ -226,7 +226,7 @@ void test_jettison_domain_errors() {
   // 7. Crewless boobytrapped pod: partial destruct jettison vs full destruct
   // jettison
   const auto ship2_id = TestShipBuilder(ctx.em, ShipType::OTYPE_CANIST)
-                            .owned_by(1, 1)
+                            .owned_by(2, 1)
                             .in_star_orbit(1)
                             .with_destruct(10)
                             .with_crew(0, 0)

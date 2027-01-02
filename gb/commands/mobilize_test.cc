@@ -19,13 +19,13 @@ void test_mobilize_dispatch() {
       .add_star("Sol", 10)
       .add_planet(1, PlanetType::EARTH, "Earth");
   ctx.em.mutate_planet(1, 1, [](Planet& planet) {
-    planet.admin_override_colony_demographics(1, {.comread = 20});
-    planet.ensure_colony(1).set_mob_set(20);
+    planet.admin_override_colony_demographics(2, {.comread = 20});
+    planet.ensure_colony(2).set_mob_set(20);
   });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, 1, 1);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, 2, 1);
   g.set_scope_planet(PlanetId{1, 1});
 
   // 1. Query mobilization (no args)
@@ -39,7 +39,7 @@ void test_mobilize_dispatch() {
   ctx.assert_dispatch_success(g, "mobilize 50");
   auto saved = ctx.em.peek_planet(1, 1);
   test::expect_ne(saved, nullptr);
-  test::expect_eq(saved->colony(1).mob_set(), 50);
+  test::expect_eq(saved->colony(2).mob_set(), 50);
   std::println(std::cout, "    ✓ Set mobilization to 50% succeeded");
 
   // 3. Set mobilization to 100%
@@ -47,7 +47,7 @@ void test_mobilize_dispatch() {
   ctx.assert_dispatch_success(g, "mobilize 100");
   saved = ctx.em.peek_planet(1, 1);
   test::expect_ne(saved, nullptr);
-  test::expect_eq(saved->colony(1).mob_set(), 100);
+  test::expect_eq(saved->colony(2).mob_set(), 100);
   std::println(std::cout, "    ✓ Set mobilization to 100% succeeded");
 
   // 4. Reject illegal values (>100, <0, non-numeric)
@@ -79,7 +79,7 @@ void test_mobilize_dispatch() {
   g.set_ui_mode(UiMode::ASCII);
 
   // 6. Reject when star lacks AP
-  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(player_t{1}, 0); });
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(player_t{2}, 0); });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "mobilize 50");
   test::expect_contains(g.out.str(), "You don't have 1 action points there.");

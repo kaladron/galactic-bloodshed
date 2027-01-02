@@ -17,18 +17,18 @@ void setup_test_world(TestContext& ctx) {
   TestWorldBuilder(ctx).add_race("Admirals").add_race("Rivals");
 
   ctx.create_star("Sol", 1)
-      .with_explored(1)
-      .with_inhabited(1)
+      .with_explored(2)
+      .with_inhabited(2)
       .with_planet_name(1, "Earth")
       .build();
 
   ctx.create_planet(1, PlanetType::EARTH, {10, 10}, 1)
-      .with_explored(player_t{1})
+      .with_explored(player_t{2})
       .build();
 
   // Ship 1: Shuttle in orbit of Sol
   TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
-      .owned_by(1)
+      .owned_by(2)
       .named("Hermes")
       .in_star_orbit(1)
       .with_crew(10, 0)
@@ -44,7 +44,7 @@ void setup_test_world(TestContext& ctx) {
 
   // Ship 2: Factory ship on Earth
   TestShipBuilder(ctx.em, ShipType::OTYPE_FACTORY)
-      .owned_by(1)
+      .owned_by(2)
       .named("Forge")
       .in_planet_orbit(1, 1)
       .with_build_type(ShipType::STYPE_FIGHTER)
@@ -61,8 +61,8 @@ void test_rst_dispatch() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, 1, 1);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, 2, 1);
   g.set_scope_star(1);
 
   // 1. report command: summary of ships
@@ -165,7 +165,7 @@ void test_rst_dispatch() {
   // 10. Spore Pod temperature suffix & sparse ship table (ship #2 deleted
   // while higher ID pod_id exists: pod_id > num_ships() succeeds, #2 rejects)
   const auto pod_id = TestShipBuilder(ctx.em, ShipType::STYPE_POD)
-                          .owned_by(1)
+                          .owned_by(2)
                           .named("PodAlpha")
                           .in_star_orbit(1)
                           .with_size(10)
@@ -191,58 +191,58 @@ void test_rst_filters_scopes_and_json() {
   // Add ships covering Terra, Plow, unconfigured factories, canisters,
   // greenhouses, dead/foreign/governor-restricted ships, and carrier cargo.
   const auto terra_id = TestShipBuilder(ctx.em, ShipType::OTYPE_TERRA)
-                            .owned_by(1)
+                            .owned_by(2)
                             .named("Terraformer")
                             .in_deep_space({5.0, 5.0})
                             .build();
   const auto plow_id = TestShipBuilder(ctx.em, ShipType::OTYPE_PLOW)
-                           .owned_by(1)
+                           .owned_by(2)
                            .named("SpacePlow")
                            .in_star_orbit(1)
                            .build();
   const auto fac1_id = TestShipBuilder(ctx.em, ShipType::OTYPE_FACTORY)
-                           .owned_by(1)
+                           .owned_by(2)
                            .named("UnconfPod")
                            .in_star_orbit(1)
                            .with_build_type(ShipType::STYPE_POD)
                            .build();
   const auto fac2_id = TestShipBuilder(ctx.em, ShipType::OTYPE_FACTORY)
-                           .owned_by(1)
+                           .owned_by(2)
                            .named("UnconfFac")
                            .in_star_orbit(1)
                            .with_build_type(ShipType::OTYPE_FACTORY)
                            .build();
   TestShipBuilder(ctx.em, ShipType::OTYPE_CANIST)
-      .owned_by(1)
+      .owned_by(2)
       .named("LandedCan")
       .landed_on(1, 1, {3, 4})
       .build();
   TestShipBuilder(ctx.em, ShipType::OTYPE_GREEN)
-      .owned_by(1)
+      .owned_by(2)
       .named("DockedGreen")
       .docked_to(1)
       .build();
   TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
-      .owned_by(1)
+      .owned_by(2)
       .named("IrradiatedShip")
       .with_active(false)
       .with_radiation(50)
       .in_star_orbit(1)
       .build();
   TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
-      .owned_by(2)
+      .owned_by(3)
       .named("EnemyShip")
       .in_star_orbit(1)
       .build();
   const auto other_gov_id = TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
-                                .owned_by(1, 3)
+                                .owned_by(2, 3)
                                 .named("OtherGovShip")
                                 .in_star_orbit(1)
                                 .build();
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, 1, 1);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, 2, 1);
 
   // Universe scope report for governor 1 (skips EnemyShip; includes
   // Terraformer, LandedCan, INACTIVE(50)).
@@ -256,7 +256,7 @@ void test_rst_filters_scopes_and_json() {
   test::expect_true(!univ_out.contains("EnemyShip"));
 
   // Subordinate governor 2 skips governor 3's ship
-  ctx.em.mutate_race(1, [](Race& r) { r.appoint_governor(2); });
+  ctx.em.mutate_race(2, [](Race& r) { r.appoint_governor(2); });
   g.out.str("");
   g.set_governor(2);
   ctx.assert_dispatch_success(g, std::format("report #{}", other_gov_id));
@@ -276,7 +276,7 @@ void test_rst_filters_scopes_and_json() {
 
   // Ship scope: destroyed ship resets scope; scoped to #1 reports #1 + #10
   const auto doomed_ship = TestShipBuilder(ctx.em, ShipType::STYPE_POD)
-                               .owned_by(1, 1)
+                               .owned_by(2, 1)
                                .in_star_orbit(1)
                                .build();
   g.set_scope_ship(doomed_ship);
@@ -293,14 +293,14 @@ void test_rst_filters_scopes_and_json() {
 
   // JSON mode output + Factory hull vs blueprint stock/factories isolation
   const auto carrier_fac_id = TestShipBuilder(ctx.em, ShipType::OTYPE_FACTORY)
-                                  .owned_by(1)
+                                  .owned_by(2)
                                   .named("CarrierPlant")
                                   .landed_on(1, 1, {2, 2})
                                   .with_build_type(ShipType::STYPE_CARRIER)
                                   .with_on(true)
                                   .build();
   const auto carrier_ref = ShipFactory::create_from_template(
-      ShipType::STYPE_CARRIER, Recipient{player_t{1}, Race::leader_id});
+      ShipType::STYPE_CARRIER, Recipient{player_t{2}, Race::leader_id});
   g.out.str("");
   ctx.assert_dispatch_success(g, std::format("stock #{}", carrier_fac_id));
   test::expect_contains(g.out.str(), "0:0");
@@ -334,7 +334,7 @@ void test_rst_filters_scopes_and_json() {
   // mortals (no existence oracle), while visible to Deity; and mortal's own
   // ship at an unexplored star/planet is still reported.
   const auto enemy_id = TestShipBuilder(ctx.em, ShipType::STYPE_FIGHTER)
-                            .owned_by(2)
+                            .owned_by(3)
                             .named("SecretRival")
                             .in_star_orbit(1)
                             .build();
@@ -350,7 +350,7 @@ void test_rst_filters_scopes_and_json() {
   ctx.create_star("Unexplored", 2).with_planet_name(1, "Mystery").build();
   ctx.create_planet(2, PlanetType::MARS, {5, 5}, 1).build();
   TestShipBuilder(ctx.em, ShipType::STYPE_POD)
-      .owned_by(1, 1)
+      .owned_by(2, 1)
       .named("UnexploredPod")
       .with_crew(0, 0)
       .landed_on(2, 1, {1, 1})

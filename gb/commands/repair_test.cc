@@ -21,20 +21,20 @@ void setup_test_world(TestContext& ctx) {
       .add_planet(1, PlanetType::EARTH, "TestPlanet");
 
   ctx.em.mutate_planet(1, 1, [](Planet& planet) {
-    planet.admin_override_colony_demographics(1, {.numsectsowned = 5});
-    auto& col = planet.ensure_colony(1);
+    planet.admin_override_colony_demographics(2, {.numsectsowned = 5});
+    auto& col = planet.ensure_colony(2);
     col.drain_stockpile();
     col.deposit(CommodType::RESOURCE, 1000);
   });
 
   // Populate test sectormap with wasted sectors
   ctx.em.mutate_sectormap(1, 1, [](SectorMap& smap) {
-    smap.get(Coordinates{3, 3}).set_owner(1);
+    smap.get(Coordinates{3, 3}).set_owner(2);
     smap.get(Coordinates{3, 3}).set_condition(SectorType::SEC_WASTED);
     smap.get(Coordinates{3, 3}).set_type(SectorType::SEC_MOUNT);
     smap.get(Coordinates{3, 3}).set_fert(50);
 
-    smap.get(Coordinates{4, 4}).set_owner(1);
+    smap.get(Coordinates{4, 4}).set_owner(2);
     smap.get(Coordinates{4, 4}).set_condition(SectorType::SEC_WASTED);
     smap.get(Coordinates{4, 4}).set_type(SectorType::SEC_LAND);
     smap.get(Coordinates{4, 4}).set_fert(30);
@@ -45,7 +45,7 @@ void setup_test_world(TestContext& ctx) {
     smap.get(Coordinates{5, 5}).set_fert(20);
 
     // Foreign-owned wasted sector should not be repaired
-    smap.get(Coordinates{4, 5}).set_owner(2);
+    smap.get(Coordinates{4, 5}).set_owner(3);
     smap.get(Coordinates{4, 5}).set_condition(SectorType::SEC_WASTED);
     smap.get(Coordinates{4, 5}).set_type(SectorType::SEC_LAND);
   });
@@ -56,8 +56,8 @@ void test_repair_happy_path() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, 1, 1);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, 2, 1);
   g.set_scope_planet(PlanetId{1, 1});
 
   ctx.assert_dispatch_success(g, "repair 3:5,3:5");
@@ -86,7 +86,7 @@ void test_repair_happy_path() {
   // Verify planet resources decreased
   const auto* saved_planet = ctx.em.peek_planet(1, 1);
   test::expect_ne(saved_planet, nullptr);
-  test::expect_eq(saved_planet->colony(1).commodity(CommodType::RESOURCE),
+  test::expect_eq(saved_planet->colony(2).commodity(CommodType::RESOURCE),
                   1000 - (3 * SECTOR_REPAIR_COST));
 }
 
@@ -96,14 +96,14 @@ void test_repair_whole_planet_and_json() {
   // Limit resources so only 2 of the 3 repairable wasted sectors can be
   // repaired
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
-    auto& col = p.ensure_colony(1);
+    auto& col = p.ensure_colony(2);
     col.drain_stockpile();
     col.deposit(CommodType::RESOURCE, resource_t{2} * SECTOR_REPAIR_COST);
   });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, 1, 1);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, 2, 1);
   g.set_ui_mode(GB::presentation::UiMode::JSON);
   g.set_scope_planet(PlanetId{1, 1});
 
@@ -116,7 +116,7 @@ void test_repair_whole_planet_and_json() {
 
   // Repairing by explicit planet path when 1 wasted sector remains
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
-    auto& col = p.ensure_colony(1);
+    auto& col = p.ensure_colony(2);
     col.drain_stockpile();
     col.deposit(CommodType::RESOURCE, 100);
   });
@@ -134,8 +134,8 @@ void test_repair_scope_and_domain_errors() {
   setup_test_world(ctx);
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, 1, 1);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, 2, 1);
 
   // 1. Scope rejection at UNIV level
   g.set_scope_univ();
@@ -166,21 +166,21 @@ void test_repair_scope_and_domain_errors() {
   // 4. Domain error: no sectors owned on planet, enslaved planet, and
   // subordinate governor without star control
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
-    p.admin_override_colony_demographics(1, {.numsectsowned = 0});
+    p.admin_override_colony_demographics(2, {.numsectsowned = 0});
   });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "repair 3:5,3:5");
   test::expect_contains(g.out.str(),
                         "You don't own any sectors on this planet");
   ctx.em.mutate_planet(1, 1, [](Planet& p) {
-    p.admin_override_colony_demographics(1, {.numsectsowned = 5});
-    p.enslave_to(player_t{2});
+    p.admin_override_colony_demographics(2, {.numsectsowned = 5});
+    p.enslave_to(player_t{3});
   });
   ctx.assert_dispatch_rejected(g, "repair");
-  test::expect_contains(g.out.str(), "enslaved to player 2");
+  test::expect_contains(g.out.str(), "enslaved to player 3");
   ctx.em.mutate_planet(1, 1, [](Planet& p) { p.free_slaves(); });
-  ctx.em.mutate_race(1, [](Race& r) { r.appoint_governor(2); });
-  ctx.setup_game_obj(g, 1, 2);
+  ctx.em.mutate_race(2, [](Race& r) { r.appoint_governor(2); });
+  ctx.setup_game_obj(g, 2, 2);
   g.set_scope_planet(PlanetId{1, 1});
   ctx.assert_dispatch_rejected(g, "repair");
   test::expect_contains(g.out.str(), "not authorized");

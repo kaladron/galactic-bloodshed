@@ -15,12 +15,12 @@ int main() {
   TestWorldBuilder(ctx).add_race("Spenders").add_star("Sol", 20);
 
   // Setup Universe APs
-  ctx.em.mutate_universe([](Universe& u) { u.set_AP(1, 50); });
+  ctx.em.mutate_universe([](Universe& u) { u.set_AP(2, 50); });
 
   // Create GameObj
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, player_t{1}, governor_t{1});
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, player_t{2}, governor_t{1});
 
   // 1. Scope rejection at universe level and deep-space ship scope (snum == 0)
   g.set_scope_univ();
@@ -29,7 +29,7 @@ int main() {
   test::expect_contains(g.out.str(), "Invalid scope for this command.");
 
   const shipnum_t deep_ship = TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
-                                  .owned_by(1, 1)
+                                  .owned_by(2, 1)
                                   .in_deep_space()
                                   .build();
   ctx.assert_dispatch_success(g, std::format("cs #{}", deep_ship));
@@ -79,8 +79,8 @@ int main() {
     ctx.em.clear_cache();
     const auto* u = ctx.em.peek_universe();
     const auto* s = ctx.em.peek_star(1);
-    test::expect_eq(u->get_AP(1), 35);
-    test::expect_eq(s->AP(1), 35);
+    test::expect_eq(u->get_AP(2), 35);
+    test::expect_eq(s->AP(2), 35);
   }
   std::println(std::cout, "    ✓ Successful allocation verified");
 
@@ -97,18 +97,18 @@ int main() {
   // 6b. Star AP at LIMIT_APs yields maximum = 0 (not negative), and exceeding
   // LIMIT_APs fails fast
   ctx.em.mutate_star(1, [](Star& s) {
-    s.set_AP(1, LIMIT_APs);
-    test::expect_throws<std::out_of_range>([&]() { s.set_AP(1, 256); });
+    s.set_AP(2, LIMIT_APs);
+    test::expect_throws<std::out_of_range>([&]() { s.set_AP(2, 256); });
   });
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "allocate 10");
   test::expect_contains(g.out.str(), "Illegal value (10) - maximum = 0");
-  test::expect_eq(ctx.em.peek_star(1)->AP(1), LIMIT_APs);
-  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(1, 40); });
+  test::expect_eq(ctx.em.peek_star(1)->AP(2), LIMIT_APs);
+  ctx.em.mutate_star(1, [](Star& s) { s.set_AP(2, 40); });
 
   // 7. Guest race rejection
-  ctx.em.mutate_race(1, [](Race& r) { r.set_role(RaceRole::Guest); });
-  ctx.setup_game_obj(g, player_t{1}, governor_t{1});
+  ctx.em.mutate_race(2, [](Race& r) { r.set_role(RaceRole::Guest); });
+  ctx.setup_game_obj(g, player_t{2}, governor_t{1});
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "allocate 5");
   test::expect_contains(g.out.str(), "Guest races cannot use this command.");

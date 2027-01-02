@@ -19,12 +19,12 @@ void test_toxicity_dispatch() {
       .add_star("Sol", 10)
       .add_planet(1, PlanetType::EARTH, "Earth");
   ctx.em.mutate_planet(1, 1, [](Planet& planet) {
-    planet.ensure_colony(player_t{1}).set_tox_thresh(50);
+    planet.ensure_colony(player_t{2}).set_tox_thresh(50);
   });
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, 1, 1);
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, 2, 1);
   g.set_scope_planet(PlanetId{1, 1});
 
   // 1. Valid threshold update
@@ -32,7 +32,7 @@ void test_toxicity_dispatch() {
   test::expect_contains(g.out.str(), "New threshold is: 75");
   auto saved = ctx.em.peek_planet(1, 1);
   test::expect_ne(saved, nullptr);
-  test::expect_eq(saved->colony(player_t{1}).tox_thresh(),
+  test::expect_eq(saved->colony(player_t{2}).tox_thresh(),
                   std::optional<std::uint32_t>{75});
   std::println(std::cout, "    ✓ Set toxicity threshold to 75 succeeded");
 
@@ -41,7 +41,7 @@ void test_toxicity_dispatch() {
   ctx.assert_dispatch_success(g, "toxicity 0");
   test::expect_contains(g.out.str(), "New threshold is: 0");
   saved = ctx.em.peek_planet(1, 1);
-  test::expect_eq(saved->colony(player_t{1}).tox_thresh(), std::nullopt);
+  test::expect_eq(saved->colony(player_t{2}).tox_thresh(), std::nullopt);
   std::println(std::cout,
                "    ✓ Reset toxicity threshold to 0 (nullopt) succeeded");
 
@@ -79,8 +79,8 @@ void test_toxicity_dispatch() {
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "toxicity 50");
   test::expect_contains(g.out.str(), "Invalid scope");
-  ctx.em.mutate_race(1, [](Race& r) { r.appoint_governor(2); });
-  ctx.setup_game_obj(g, 1, 2);
+  ctx.em.mutate_race(2, [](Race& r) { r.appoint_governor(2); });
+  ctx.setup_game_obj(g, 2, 2);
   g.set_scope_planet(PlanetId{1, 1});
   ctx.assert_dispatch_rejected(g, "toxicity 50");
   test::expect_contains(g.out.str(), "not authorized");

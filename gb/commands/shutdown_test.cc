@@ -15,9 +15,6 @@ namespace {
 // Test shutdown execution by deity
 void test_shutdown_as_god() {
   TestContext ctx;
-  Race god_race =
-      make_test_race({.player = 1, .name = "DeityRace", .role = RaceRole::God});
-  ctx.em.create_race(god_race);
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, player_t{1}, governor_t{1});

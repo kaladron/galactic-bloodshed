@@ -15,9 +15,6 @@ namespace {
 // Test news purge execution by deity
 void test_purge_as_god() {
   TestContext ctx;
-  Race god_race =
-      make_test_race({.player = 1, .name = "DeityRace", .role = RaceRole::God});
-  ctx.em.create_race(god_race);
 
   // Post a news item to be purged
   post(ctx.em, "Galactic bulletin\n", NewsType::ANNOUNCE);

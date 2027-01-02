@@ -17,7 +17,7 @@ import std;
 
 namespace {
 
-Race createTestRace(player_t playernum = player_t{1}) {
+Race createTestRace(player_t playernum = player_t{2}) {
   Race race = make_test_race({
       .player = playernum,
       .metabolism = 1.0,
@@ -95,13 +95,13 @@ void test_do_turn_segment_vs_update() {
   UniverseRepository univ_repo(store);
   univ_repo.save(u);
 
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   race.set_tech(10.0);
   race.set_turn(1);
   em.create_race(race);
-  em.mutate_block(1, [](Block& b) {
-    b.invite(1);
-    b.pledge(1);
+  em.mutate_block(2, [](Block& b) {
+    b.invite(2);
+    b.pledge(2);
     b.set_systems_owned(
         99);  // Should be reset to 0 and recounted to 1 on update
   });
@@ -111,8 +111,8 @@ void test_do_turn_segment_vs_update() {
   stars.save(star);
 
   Planet planet = createTestPlanet(1, 1);
-  planet.admin_override_colony_demographics(1, {.numsectsowned = 25});
-  planet.mark_explored_by(1);
+  planet.admin_override_colony_demographics(2, {.numsectsowned = 25});
+  planet.mark_explored_by(2);
   PlanetRepository planets(store);
   planets.save(planet);
 
@@ -121,7 +121,7 @@ void test_do_turn_segment_vs_update() {
     for (int x = 0; x < 5; x++) {
       auto& s = initial_smap.get(Coordinates{x, y});
       s.set_coords({x, y});
-      s.set_owner(1);
+      s.set_owner(2);
       s.set_popn_exact(100);
       s.set_efficiency_bounded(50);
       s.set_fert(50);
@@ -137,20 +137,20 @@ void test_do_turn_segment_vs_update() {
   // 1. Run a segment turn (TurnStepKind::Segment)
   do_turn(em, session_registry, TurnStepKind::Segment);
 
-  const auto* race_after_segment = em.peek_race(player_t{1});
+  const auto* race_after_segment = em.peek_race(player_t{2});
   test::expect_ne(race_after_segment, nullptr);
   test::expect_eq(race_after_segment->turn(), 1);
 
   // 2. Run a full update turn (TurnStepKind::Update)
   do_turn(em, session_registry, TurnStepKind::Update);
 
-  const auto* race_after_update = em.peek_race(player_t{1});
+  const auto* race_after_update = em.peek_race(player_t{2});
   test::expect_ne(race_after_update, nullptr);
   test::expect_eq(race_after_update->turn(), 2);
 
   // Verify block systems_owned was zeroed before star counting, recounted to 1,
   // converted to 10 VPs, and aggregated current-turn power stats
-  const auto* block_after_update = em.peek_block(1);
+  const auto* block_after_update = em.peek_block(2);
   test::expect_ne(block_after_update, nullptr);
   test::expect_eq(block_after_update->systems_owned(), 1U);
   test::expect_eq(block_after_update->VPs(), 10U);
@@ -168,12 +168,12 @@ void test_do_turn_market_and_maintenance() {
   UniverseRepository univ_repo(store);
   univ_repo.save(u);
 
-  Race race1 = createTestRace(player_t{1});
-  race1.leader().set_money(1000);
   Race race2 = createTestRace(player_t{2});
-  race2.leader().set_money(2000);
-  em.create_race(race1);
+  race2.leader().set_money(1000);
+  Race race3 = createTestRace(player_t{3});
+  race3.leader().set_money(2000);
   em.create_race(race2);
+  em.create_race(race3);
 
   Star star1 = createTestStar(starnum_t{1});
   Star star2 = createTestStar(starnum_t{2});
@@ -193,11 +193,11 @@ void test_do_turn_market_and_maintenance() {
   sector_repo.save_map(smap1);
   sector_repo.save_map(smap2);
 
-  // Post a commodity lot: Seller 1, Bidder 2
-  Commod commod{1,   player_t{1},       governor_t{1}, CommodType::RESOURCE,
+  // Post a commodity lot: Seller 2, Bidder 3
+  Commod commod{1,   player_t{2},       governor_t{1}, CommodType::RESOURCE,
                 100, PlanetTarget{1, 1}};
   commod.place_bid(
-      MarketBid{player_t{2}, governor_t{1}, 500, PlanetTarget{2, 1}});
+      MarketBid{player_t{3}, governor_t{1}, 500, PlanetTarget{2, 1}});
   CommodRepository commod_repo(db);
   commod_repo.save(commod);
 
@@ -217,13 +217,13 @@ void test_do_turn_market_and_maintenance() {
   // Commod lot should be deleted after successful purchase
   test::expect_throws<EntityNotFoundError>([&]() { em.peek_commod(1); });
 
-  // Seller 1 gained money
-  const auto* seller = em.peek_race(player_t{1});
+  // Seller 2 gained money
+  const auto* seller = em.peek_race(player_t{2});
   test::expect_gt(seller->leader().money(), 1000);
 
-  // Bidder 2 received resources on planet2
+  // Bidder 3 received resources on planet2
   const auto& p2_after = *em.peek_planet(starnum_t{2}, planetnum_t{1});
-  test::expect_eq(p2_after.colony(2).commodity(CommodType::RESOURCE), 100);
+  test::expect_eq(p2_after.colony(3).commodity(CommodType::RESOURCE), 100);
 }
 
 void test_do_turn_victory_scores_and_discoveries() {
@@ -237,7 +237,7 @@ void test_do_turn_victory_scores_and_discoveries() {
   UniverseRepository univ_repo(store);
   univ_repo.save(u);
 
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   race.set_tech(49.5);  // Just below TECH_HYPER_DRIVE (50.0)
   race.set_iq(100);     // Will gain +1.0 tech during turn
   race.leader().set_money(500000);
@@ -248,8 +248,8 @@ void test_do_turn_victory_scores_and_discoveries() {
   star_repo.save(star);
 
   Planet planet = createTestPlanet(starnum_t{1}, planetnum_t{1});
-  planet.admin_override_colony_demographics(1, {.numsectsowned = 5});
-  auto& col = planet.ensure_colony(1);
+  planet.admin_override_colony_demographics(2, {.numsectsowned = 5});
+  auto& col = planet.ensure_colony(2);
   col.set_explored(true);
   col.deposit(CommodType::RESOURCE, 100000);
   PlanetRepository planet_repo(store);
@@ -264,7 +264,7 @@ void test_do_turn_victory_scores_and_discoveries() {
   // Run full update turn
   do_turn(em, session_registry, TurnStepKind::Update);
 
-  const auto* race_after = em.peek_race(player_t{1});
+  const auto* race_after = em.peek_race(player_t{2});
   test::expect_ne(race_after, nullptr);
   // Tech increased
   test::expect_ge(race_after->tech(), 20.0);
@@ -285,30 +285,30 @@ void test_do_turn_victory_scores_with_derelict_and_multiple_players() {
   UniverseRepository univ_repo(store);
   univ_repo.save(u);
 
-  Race race1 = createTestRace(player_t{1});
-  race1.set_morale(100);
-  race1.leader().set_money(1000);
-  race1.appoint_governor(2, {.money = 500});
-  em.create_race(race1);
-
   Race race2 = createTestRace(player_t{2});
   race2.set_morale(100);
-  race2.leader().set_money(2000);
+  race2.leader().set_money(1000);
+  race2.appoint_governor(2, {.money = 500});
   em.create_race(race2);
+
+  Race race3 = createTestRace(player_t{3});
+  race3.set_morale(100);
+  race3.leader().set_money(2000);
+  em.create_race(race3);
 
   Star star = createTestStar(starnum_t{1});
   StarRepository star_repo(store);
   star_repo.save(star);
 
   Planet planet = createTestPlanet(starnum_t{1}, planetnum_t{1});
-  planet.admin_override_colony_demographics(1, {.numsectsowned = 10});
-  auto& col1 = planet.ensure_colony(1);
-  col1.set_explored(true);
-  col1.deposit(CommodType::RESOURCE, 50000);
-  planet.admin_override_colony_demographics(2, {.numsectsowned = 5});
+  planet.admin_override_colony_demographics(2, {.numsectsowned = 10});
   auto& col2 = planet.ensure_colony(2);
   col2.set_explored(true);
   col2.deposit(CommodType::RESOURCE, 50000);
+  planet.admin_override_colony_demographics(3, {.numsectsowned = 5});
+  auto& col3 = planet.ensure_colony(3);
+  col3.set_explored(true);
+  col3.deposit(CommodType::RESOURCE, 50000);
   PlanetRepository planet_repo(store);
   planet_repo.save(planet);
 
@@ -318,10 +318,10 @@ void test_do_turn_victory_scores_with_derelict_and_multiple_players() {
 
   ShipRepository ship_repo(store);
 
-  // Player 1 ship
+  // Player 2 ship
   ship_repo.save(*TestShipBuilder(ShipType::STYPE_SHUTTLE)
                       .numbered(1)
-                      .owned_by(1)
+                      .owned_by(2)
                       .with_tech(10.0)
                       .with_size(10)
                       .with_max_resource(100)
@@ -333,17 +333,17 @@ void test_do_turn_victory_scores_with_derelict_and_multiple_players() {
   // Run full update turn
   do_turn(em, session_registry, TurnStepKind::Update);
 
-  const auto* r1_after = em.peek_race(player_t{1});
   const auto* r2_after = em.peek_race(player_t{2});
-  test::expect_ne(r1_after, nullptr);
+  const auto* r3_after = em.peek_race(player_t{3});
   test::expect_ne(r2_after, nullptr);
-  test::expect_gt(r1_after->victory_score(), 0);
+  test::expect_ne(r3_after, nullptr);
   test::expect_gt(r2_after->victory_score(), 0);
+  test::expect_gt(r3_after->victory_score(), 0);
 }
 
 void test_planet_deposit_commodity() {
   Planet planet(PlanetId{1, 1}, PlanetType::EARTH, Coordinates{5, 5});
-  const player_t p{1};
+  const player_t p{2};
 
   planet.deposit_commodity(CommodType::RESOURCE, 150, p);
   test::expect_eq(planet.colony(p).commodity(CommodType::RESOURCE), 150);
@@ -365,13 +365,13 @@ void test_process_market_transactions_isolated() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race1 = createTestRace(player_t{1});
-  race1.leader().set_money(500);
   Race race2 = createTestRace(player_t{2});
-  race2.leader().set_money(1000);
+  race2.leader().set_money(500);
+  Race race3 = createTestRace(player_t{3});
+  race3.leader().set_money(1000);
   RaceRepository race_repo(store);
-  race_repo.save(race1);
   race_repo.save(race2);
+  race_repo.save(race3);
 
   Star star1 = createTestStar(starnum_t{1});
   Star star2 = createTestStar(starnum_t{2});
@@ -389,10 +389,10 @@ void test_process_market_transactions_isolated() {
   CommodRepository commod_repo(db);
 
   // 1. Undelivered lot: delivery flag is updated to true on first pass
-  Commod lot1{1,  player_t{1},       governor_t{1}, CommodType::FUEL,
+  Commod lot1{1,  player_t{2},       governor_t{1}, CommodType::FUEL,
               50, PlanetTarget{1, 1}};
   lot1.place_bid(
-      MarketBid{player_t{2}, governor_t{1}, 200, PlanetTarget{2, 1}});
+      MarketBid{player_t{3}, governor_t{1}, 200, PlanetTarget{2, 1}});
   commod_repo.save(lot1);
 
   process_market_transactions(em);
@@ -405,7 +405,7 @@ void test_process_market_transactions_isolated() {
   em.mutate_commod(1, [](Commod& c) {
     // Bidder only has 1000
     c.place_bid(
-        MarketBid{player_t{2}, governor_t{1}, 5000, PlanetTarget{2, 1}});
+        MarketBid{player_t{3}, governor_t{1}, 5000, PlanetTarget{2, 1}});
   });
 
   process_market_transactions(em);
@@ -415,13 +415,13 @@ void test_process_market_transactions_isolated() {
   test::expect_false(lot1_cleared->active_bid().has_value());
 
   // 3. Unbid deliverable lot stays on market untouched while valid bid settles
-  Commod unbid_lot{2,  player_t{1},       governor_t{1}, CommodType::RESOURCE,
+  Commod unbid_lot{2,  player_t{2},       governor_t{1}, CommodType::RESOURCE,
                    25, PlanetTarget{1, 1}};
   unbid_lot.mark_ready_for_delivery();
   commod_repo.save(unbid_lot);
 
   em.mutate_commod(1, [](Commod& c) {
-    c.place_bid(MarketBid{player_t{2}, governor_t{1}, 300, PlanetTarget{2, 1}});
+    c.place_bid(MarketBid{player_t{3}, governor_t{1}, 300, PlanetTarget{2, 1}});
   });
 
   process_market_transactions(em);
@@ -431,34 +431,34 @@ void test_process_market_transactions_isolated() {
   test::expect_false(em.peek_commod(2)->has_bid());
 
   // Seller received payment
-  const auto* seller = em.peek_race(player_t{1});
+  const auto* seller = em.peek_race(player_t{2});
   test::expect_eq(seller->leader().money(), 800);  // 500 + 300
 
   // Buyer charged bid + freight, and received fuel on destination planet
-  const auto* buyer = em.peek_race(player_t{2});
+  const auto* buyer = em.peek_race(player_t{3});
   test::expect_lt(buyer->leader().money(), 700);  // 1000 - 300 - shipping_cost
   const auto& dest_planet = *em.peek_planet(starnum_t{2}, planetnum_t{1});
-  test::expect_eq(dest_planet.colony(2).commodity(CommodType::FUEL), 50);
+  test::expect_eq(dest_planet.colony(3).commodity(CommodType::FUEL), 50);
 
   // 4. 64-bit saturation on seller money/profit_market and buyer cost_market
   constexpr money_t max_money = std::numeric_limits<money_t>::max();
-  em.mutate_race(player_t{1}, [](Race& r) {
+  em.mutate_race(player_t{2}, [](Race& r) {
     r.leader().set_money(max_money - 10);
     r.leader().record_market_profit(max_money - 10);
   });
-  em.mutate_race(player_t{2}, [](Race& r) {
+  em.mutate_race(player_t{3}, [](Race& r) {
     r.leader().set_money(max_money);
     r.leader().record_market_cost(max_money - 10);
   });
   em.mutate_commod(2, [](Commod& c) {
     c.place_bid(
-        MarketBid{player_t{2}, governor_t{1}, 1000, PlanetTarget{2, 1}});
+        MarketBid{player_t{3}, governor_t{1}, 1000, PlanetTarget{2, 1}});
   });
   process_market_transactions(em);
-  test::expect_eq(em.peek_race(player_t{1})->leader().money(), max_money);
-  test::expect_eq(em.peek_race(player_t{1})->leader().profit_market(),
+  test::expect_eq(em.peek_race(player_t{2})->leader().money(), max_money);
+  test::expect_eq(em.peek_race(player_t{2})->leader().profit_market(),
                   max_money);
-  test::expect_eq(em.peek_race(player_t{2})->leader().cost_market(), max_money);
+  test::expect_eq(em.peek_race(player_t{3})->leader().cost_market(), max_money);
 }
 
 void test_compute_governed_status() {
@@ -468,7 +468,7 @@ void test_compute_governed_status() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   RaceRepository race_repo(store);
   race_repo.save(race);
 
@@ -488,7 +488,7 @@ void test_compute_governed_status() {
   ShipRepository ship_repo(store);
   ship_repo.save(*TestShipBuilder(ShipType::OTYPE_GOV)
                       .numbered(1)
-                      .owned_by(1)
+                      .owned_by(2)
                       .in_planet_orbit(1, 1)
                       .build_in_memory());
   race.set_gov_ship(1);
@@ -501,7 +501,7 @@ void test_compute_governed_status() {
   // Case 5: Ship docked at habitat orbiting planet or star
   ship_repo.save(*TestShipBuilder(ShipType::STYPE_HABITAT)
                       .numbered(2)
-                      .owned_by(1)
+                      .owned_by(2)
                       .in_planet_orbit(1, 1)
                       .build_in_memory());
 
@@ -516,7 +516,7 @@ void test_action_points_computation_and_distribution() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   race.set_planet_points(50);
   RaceRepository race_repo(store);
   race_repo.save(race);
@@ -540,7 +540,7 @@ void test_action_points_computation_and_distribution() {
   ShipRepository ship_repo(store);
   ship_repo.save(*TestShipBuilder(ShipType::OTYPE_GOV)
                       .numbered(1)
-                      .owned_by(1)
+                      .owned_by(2)
                       .landed_on(1, 1, Coordinates{0, 0})
                       .build_in_memory());
   race.set_gov_ship(1);
@@ -551,7 +551,7 @@ void test_action_points_computation_and_distribution() {
 
   // 3. Universe Action Point Distribution
   Universe u{};
-  u.set_AP(1, 100);
+  u.set_AP(2, 100);
   UniverseRepository univ_repo(store);
   univ_repo.save(u);
 
@@ -561,7 +561,7 @@ void test_action_points_computation_and_distribution() {
 
   const auto* u_after = em.peek_universe();
   test::expect_ne(u_after, nullptr);
-  test::expect_eq(u_after->get_AP(1), 150);  // 100 + 50
+  test::expect_eq(u_after->get_AP(2), 150);  // 100 + 50
 }
 
 void test_output_ground_attacks() {
@@ -571,11 +571,11 @@ void test_output_ground_attacks() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race1 = createTestRace(player_t{1});
   Race race2 = createTestRace(player_t{2});
+  Race race3 = createTestRace(player_t{3});
   RaceRepository race_repo(store);
-  race_repo.save(race1);
   race_repo.save(race2);
+  race_repo.save(race3);
 
   Star star = createTestStar(starnum_t{1});
   StarRepository star_repo(store);
@@ -585,16 +585,16 @@ void test_output_ground_attacks() {
   UniverseRepository univ_repo(store);
   univ_repo.save(u);
 
-  em.mutate_star(1, [](Star& s) { s.record_ground_assault(1, 2, 3); });
-  test::expect_eq(em.peek_star(1)->ground_assault_count(1, 2), 3U);
+  em.mutate_star(1, [](Star& s) { s.record_ground_assault(2, 3, 3); });
+  test::expect_eq(em.peek_star(1)->ground_assault_count(2, 3), 3U);
 
   output_ground_attacks(em);
 
-  test::expect_eq(em.peek_star(1)->ground_assault_count(1, 2), 0U);
+  test::expect_eq(em.peek_star(1)->ground_assault_count(2, 3), 0U);
 }
 
 void test_race_turn_accounting_and_maintenance() {
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   race.set_controlled_planets(5);
   race.set_planet_points(20);
   race.leader().record_maintenance(100);
@@ -662,11 +662,11 @@ void test_update_von_neumann_target() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race1 = createTestRace(player_t{1});
   Race race2 = createTestRace(player_t{2});
+  Race race3 = createTestRace(player_t{3});
   RaceRepository race_repo(store);
-  race_repo.save(race1);
   race_repo.save(race2);
+  race_repo.save(race3);
 
   Universe u{};
   UniverseRepository univ_repo(store);
@@ -679,13 +679,13 @@ void test_update_von_neumann_target() {
   test::expect_eq(stats.VN_brain.most_mad, std::nullopt);
 
   em.mutate_universe([](Universe& univ) {
-    univ.set_vn_hits(1, 10);
-    univ.set_vn_hits(2, 25);
+    univ.set_vn_hits(2, 10);
+    univ.set_vn_hits(3, 25);
   });
   update_von_neumann_target(em, stats);
 
   test::expect_eq(stats.VN_brain.total_mad, 35U);
-  test::expect_eq(stats.VN_brain.most_mad, player_t{2});
+  test::expect_eq(stats.VN_brain.most_mad, player_t{3});
 }
 
 void test_check_technological_discoveries() {
@@ -694,7 +694,7 @@ void test_check_technological_discoveries() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   race.set_tech(
       160.0);  // Qualifies for HYPERDRIVE (50), LASER (100), CEW (150)
   RaceRepository race_repo(store);
@@ -718,11 +718,11 @@ void test_calculate_victory_scores_isolated() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race1 = createTestRace(player_t{1});
-  race1.set_morale(100);
-  race1.leader().set_money(1000);
+  Race race2 = createTestRace(player_t{2});
+  race2.set_morale(100);
+  race2.leader().set_money(1000);
   RaceRepository race_repo(store);
-  race_repo.save(race1);
+  race_repo.save(race2);
 
   Universe u{};
   UniverseRepository univ_repo(store);
@@ -733,8 +733,8 @@ void test_calculate_victory_scores_isolated() {
   star_repo.save(star);
 
   Planet planet = createTestPlanet(starnum_t{1}, planetnum_t{1});
-  planet.admin_override_colony_demographics(1, {.numsectsowned = 10});
-  auto& col = planet.ensure_colony(1);
+  planet.admin_override_colony_demographics(2, {.numsectsowned = 10});
+  auto& col = planet.ensure_colony(2);
   col.set_explored(true);
   col.deposit_stockpile({.resources = 100, .fuel = 50});
   PlanetRepository planet_repo(store);
@@ -742,7 +742,7 @@ void test_calculate_victory_scores_isolated() {
 
   calculate_victory_scores(em);
 
-  const auto* race_after = em.peek_race(player_t{1});
+  const auto* race_after = em.peek_race(player_t{2});
   test::expect_ne(race_after, nullptr);
   test::expect_gt(race_after->victory_score(), 0UL);
 }
@@ -753,12 +753,12 @@ void test_do_update_voting_reset_and_scheduling() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race1 = createTestRace(player_t{1});
-  race1.set_vote(true);  // Voted 'go'
   Race race2 = createTestRace(player_t{2});
   race2.set_vote(true);  // Voted 'go'
-  em.create_race(race1);
+  Race race3 = createTestRace(player_t{3});
+  race3.set_vote(true);  // Voted 'go'
   em.create_race(race2);
+  em.create_race(race3);
 
   Universe u{};
   UniverseRepository univ_repo(store);
@@ -776,12 +776,12 @@ void test_do_update_voting_reset_and_scheduling() {
   do_update(em, registry, TurnTrigger::Forced);
 
   // Verify that all races have their votes reset to false (wait) and persisted
-  const auto* r1 = em.peek_race(player_t{1});
   const auto* r2 = em.peek_race(player_t{2});
-  test::expect_ne(r1, nullptr);
+  const auto* r3 = em.peek_race(player_t{3});
   test::expect_ne(r2, nullptr);
-  test::expect_false(r1->votes());
+  test::expect_ne(r3, nullptr);
   test::expect_false(r2->votes());
+  test::expect_false(r3->votes());
 
   // Verify ServerState schedule lines updated
   const auto* updated_state = em.peek_server_state();
@@ -1260,7 +1260,7 @@ void test_advance_race_technology() {
 
 void test_update_victory_progress() {
   Race r{};
-  r.set_player_id(1);
+  r.set_player_id(2);
   r.set_victory_turns(2);
 
   // 1. Zero controlled planets -> victory_turns reset to 0

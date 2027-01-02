@@ -32,7 +32,7 @@ int main() {
 
   // Create Race (owner)
   {
-    Race race = make_test_race({.player = 1, .name = "TestRace"});
+    Race race = make_test_race({.player = 2, .name = "TestRace"});
 
     JsonStore store(db);
     RaceRepository races(store);
@@ -45,7 +45,7 @@ int main() {
 
     auto ship_ptr = TestShipBuilder(ShipType::STYPE_SHUTTLE)
                         .numbered(1)
-                        .owned_by(1, 1)
+                        .owned_by(2, 1)
                         .named("Scout1")
                         .with_damage(50)
                         .with_max_crew(20)
@@ -98,7 +98,7 @@ int main() {
 
     auto ship_ptr = TestShipBuilder(ShipType::STYPE_SHUTTLE)
                         .numbered(2)
-                        .owned_by(1, 1)
+                        .owned_by(2, 1)
                         .named("Scout2")
                         .with_damage(75)
                         .with_max_crew(20)
@@ -152,7 +152,7 @@ int main() {
 
     auto ship_ptr = TestShipBuilder(ShipType::STYPE_SHUTTLE)
                         .numbered(3)
-                        .owned_by(1, 1)
+                        .owned_by(2, 1)
                         .named("Scout3")
                         .with_damage(0)  // No damage
                         .with_max_crew(20)
@@ -201,7 +201,7 @@ int main() {
     std::println(std::cout, "Factory ship (has ABIL_REPAIR ability)");
 
     auto ship_ptr = ShipFactory::create_from_template(
-        ShipType::OTYPE_FACTORY, Recipient{player_t{1}, Race::leader_id});
+        ShipType::OTYPE_FACTORY, Recipient{player_t{2}, Race::leader_id});
     Ship& ship = *ship_ptr;
     ship.set_number(4);
     ship.set_name("Factory1");

@@ -727,6 +727,8 @@ public:
   Database db;
   EntityManager em;
 
+  /// Initializes an in-memory SQLite database, seeds the universe, and seeds
+  /// Player 1 as the disembodied Deity (`godpass` / `govpass`).
   TestContext();
 
   /// Setup a GameObj for testing.

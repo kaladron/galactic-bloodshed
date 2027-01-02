@@ -18,10 +18,7 @@ TestContext::TestContext() : db(":memory:"), em(db) {
   em.seed_universe(Universe{});
 
   GB::creator::EnrollmentService enrollment(em);
-  GB::creator::RaceEnrollmentSpec spec{};
-  spec.name = "TestRace";
-  spec.password = "testpass";
-  em.create_race(enrollment.build_race(1, spec));
+  enrollment.seed_deity("godpass", "govpass");
   em.clear_cache();
 }
 
@@ -453,10 +450,10 @@ TestContext& TestContext::with_universe(
     em.create_race(r);
   }
 
-  // Mark all generated stars explored and with 100 AP
+  // Mark all generated stars explored and with 100 AP for mortal races 2..4
   for (starnum_t snum = 1; snum <= cfg.num_stars; ++snum) {
     em.mutate_star(snum, [](Star& star) {
-      for (player_t p = 1; p <= 4; ++p) {
+      for (player_t p = 2; p <= 4; ++p) {
         star.mark_explored_by(p);
         star.mark_inhabited_by(p);
         star.set_AP(p, 100);
@@ -464,9 +461,9 @@ TestContext& TestContext::with_universe(
     });
   }
 
-  // Set universe AP
+  // Set universe AP for mortal races 2..4
   em.mutate_universe([](Universe& u) {
-    for (player_t p = 1; p <= 4; ++p) {
+    for (player_t p = 2; p <= 4; ++p) {
       u.set_AP(p, 100);
     }
   });

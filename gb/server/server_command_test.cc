@@ -45,9 +45,6 @@ constexpr GB::commands::CommandDescriptor no_guest_cmd{
 // Test god privilege propagation from session to GameObj
 void test_god_privilege_propagation() {
   TestContext ctx;
-  Race god_race =
-      make_test_race({.player = 1, .name = "DeityRace", .role = RaceRole::God});
-  ctx.em.create_race(god_race);
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, player_t{1});

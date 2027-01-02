@@ -59,8 +59,8 @@ void test_expectation_utilities() {
   test::expect_false(1 + 1 == 3, "Expression false");
 
   // 5. String contains, non-containment, and non-overlapping occurrence counts
-  std::string output = "Sector 5,5 colonized by player 1 (Federation)";
-  test::expect_contains(output, "colonized by player 1", "Sub-string matching");
+  std::string output = "Sector 5,5 colonized by player 2 (Federation)";
+  test::expect_contains(output, "colonized by player 2", "Sub-string matching");
   test::expect_contains(output, "Federation");
   test::expect_not_contains(output, "Romulans", "Negative substring matching");
   test::expect_not_contains(output, R"("type":"session")");
@@ -95,26 +95,47 @@ void test_expectation_utilities() {
                "  ✓ All expectation utilities verified successfully");
 }
 
+void test_default_deity_seeded() {
+  std::println(std::cout, "Test: TestContext seeds disembodied Player 1 Deity");
+  TestContext ctx;
+
+  const auto* deity = ctx.em.peek_race(player_t{1});
+  test::expect_eq(deity->player_id(), player_t{1});
+  test::expect_eq(deity->name(), "Deity");
+  test::expect_true(deity->is_deity_race());
+  test::expect_false(deity->guest());
+  test::expect_eq(deity->password(), "godpass");
+  test::expect_eq(deity->leader().password, "govpass");
+  test::expect_eq(deity->gov_ship(), std::nullopt);
+  test::expect_eq(deity->leader().default_level(), ScopeLevel::LEVEL_UNIV);
+  test::expect_eq(deity->leader().default_star(), starnum_t{0});
+  test::expect_eq(deity->leader().default_planet(), planetnum_t{0});
+  test::expect_ne(ctx.em.peek_block(player_t{1}), nullptr);
+  test::expect_ne(ctx.em.peek_power(player_t{1}), nullptr);
+  test::expect_no_throw([&]() { ctx.verify_universe_invariants(); });
+}
+
 void test_test_context_dispatch_helpers() {
   std::println(std::cout,
                "Test: TestContext dispatch and AP accounting helpers");
   TestContext ctx;
+  ctx.em.create_race(make_test_race({.player = 2}));
 
   // Setup Star 1 with 20 AP
-  ctx.create_star("Sol", 1).with_ap(1, 20).build();
+  ctx.create_star("Sol", 1).with_ap(2, 20).build();
 
   // Setup Universe with 30 AP
   {
     JsonStore store(ctx.db);
     UniverseRepository universe_repo(store);
     Universe u{};
-    u.set_AP(player_t{1}, 30);
+    u.set_AP(player_t{2}, 30);
     universe_repo.save(u);
   }
 
   auto& registry = get_test_session_registry();
-  GameObj g(ctx.em, registry, player_t{1}, governor_t{1});
-  ctx.setup_game_obj(g, player_t{1}, governor_t{1});
+  GameObj g(ctx.em, registry, player_t{2}, governor_t{1});
+  ctx.setup_game_obj(g, player_t{2}, governor_t{1});
   g.set_scope_star(1);
 
   GB::commands::CommandDescriptor star_cost_cmd{
@@ -141,18 +162,18 @@ void test_test_context_dispatch_helpers() {
   // 1. Success dispatch with star AP verification (20 -> 15)
   ctx.assert_dispatch_success(g, star_cost_cmd, "star_cost",
                               /*expected_star_ap_deducted=*/5);
-  test::expect_eq(ctx.em.peek_star(1)->AP(player_t{1}), 15);
+  test::expect_eq(ctx.em.peek_star(1)->AP(player_t{2}), 15);
   test::expect_contains(g.out.str(), "mock success");
 
   // 2. Success dispatch with universe AP verification (30 -> 20)
   ctx.assert_dispatch_success(g, univ_cost_cmd, "univ_cost",
                               /*expected_star_ap_deducted=*/0,
                               /*expected_univ_ap_deducted=*/10);
-  test::expect_eq(ctx.em.peek_universe()->get_AP(1), 20);
+  test::expect_eq(ctx.em.peek_universe()->get_AP(2), 20);
 
   // 3. Rejected dispatch due to handler returning false (AP remains 15)
   ctx.assert_dispatch_rejected(g, fail_cmd, "fail_cmd");
-  test::expect_eq(ctx.em.peek_star(1)->AP(player_t{1}), 15);
+  test::expect_eq(ctx.em.peek_star(1)->AP(player_t{2}), 15);
 
   // 4. Rejected dispatch due to insufficient AP (have 15, need 50 -> remains
   // 15)
@@ -163,7 +184,7 @@ void test_test_context_dispatch_helpers() {
       .handler = &mock_success_cmd,
   };
   ctx.assert_dispatch_rejected(g, expensive_cmd, "expensive_cmd");
-  test::expect_eq(ctx.em.peek_star(1)->AP(player_t{1}), 15);
+  test::expect_eq(ctx.em.peek_star(1)->AP(player_t{2}), 15);
 }
 
 void test_test_world_builder() {
@@ -597,33 +618,33 @@ void test_recording_session_registry() {
   test::expect_true(registry.notifications.empty());
 
   // 2. Notification recording
-  registry.notify_race(player_t{1}, "Planetary invasion detected!");
-  registry.notify_player(player_t{2}, governor_t{1},
+  registry.notify_race(player_t{2}, "Planetary invasion detected!");
+  registry.notify_player(player_t{3}, governor_t{1},
                          "Your treasury balance is low.");
 
   test::expect_eq(registry.notifications.size(), 2);
-  test::expect_true(registry.has_received(player_t{1}, "Planetary invasion"));
+  test::expect_true(registry.has_received(player_t{2}, "Planetary invasion"));
   test::expect_true(registry.has_broadcast("invasion detected"));
-  test::expect_true(registry.has_received(player_t{2}, "treasury balance"));
-  test::expect_false(registry.has_received(player_t{3}, "Planetary invasion"));
+  test::expect_true(registry.has_received(player_t{3}, "treasury balance"));
+  test::expect_false(registry.has_received(player_t{4}, "Planetary invasion"));
 
-  auto p1_msgs = registry.messages_for(player_t{1});
-  test::expect_eq(p1_msgs.size(), 1);
-  test::expect_eq(p1_msgs[0], "Planetary invasion detected!");
+  auto p2_msgs = registry.messages_for(player_t{2});
+  test::expect_eq(p2_msgs.size(), 1);
+  test::expect_eq(p2_msgs[0], "Planetary invasion detected!");
 
   registry.clear_notifications();
   test::expect_true(registry.notifications.empty());
-  test::expect_false(registry.has_received(player_t{1}, "Planetary invasion"));
+  test::expect_false(registry.has_received(player_t{2}, "Planetary invasion"));
 
   // 3. Connected session queries
   registry.sessions = {
-      SessionInfo{.player = 1, .governor = 1, .connected = true},
-      SessionInfo{.player = 2, .governor = 2, .connected = false},
+      SessionInfo{.player = 2, .governor = 1, .connected = true},
+      SessionInfo{.player = 3, .governor = 2, .connected = false},
   };
 
-  test::expect_true(registry.is_connected(player_t{1}, governor_t{1}));
-  test::expect_false(registry.is_connected(player_t{2}, governor_t{2}));
-  test::expect_false(registry.is_connected(player_t{3}, governor_t{1}));
+  test::expect_true(registry.is_connected(player_t{2}, governor_t{1}));
+  test::expect_false(registry.is_connected(player_t{3}, governor_t{2}));
+  test::expect_false(registry.is_connected(player_t{4}, governor_t{1}));
   test::expect_eq(registry.get_connected_sessions().size(), 2);
 
   // 4. Update in progress flag
@@ -754,19 +775,28 @@ void test_procedural_universe_fixture() {
   const auto* univ = ctx.em.peek_universe();
   test::expect_true(univ != nullptr, "Universe must exist");
   test::expect_eq(ctx.em.num_stars(), 3);
-  for (player_t pid = 1; pid <= 4; ++pid) {
+  test::expect_eq(univ->get_AP(player_t{1}), 0);
+  test::expect_ne(ctx.em.peek_race(player_t{1}), nullptr);
+  test::expect_ne(ctx.em.peek_block(player_t{1}), nullptr);
+  test::expect_ne(ctx.em.peek_power(player_t{1}), nullptr);
+  for (player_t pid = 2; pid <= 4; ++pid) {
     test::expect_eq(univ->get_AP(pid), 100);
     test::expect_ne(ctx.em.peek_race(pid), nullptr);
     test::expect_ne(ctx.em.peek_block(pid), nullptr);
     test::expect_ne(ctx.em.peek_power(pid), nullptr);
   }
 
-  // Verify all stars explored with 100 AP
+  // Verify all stars explored and inhabited with 100 AP for mortal races 2..4
+  // (leaving Player 1 Deity untouched)
   for (starnum_t snum = 1; snum <= 3; ++snum) {
     const auto* star = ctx.em.peek_star(snum);
     test::expect_true(star != nullptr, "Generated star must exist");
-    for (player_t pid = 1; pid <= 4; ++pid) {
+    test::expect_false(star->is_explored_by(player_t{1}));
+    test::expect_false(star->is_inhabited_by(player_t{1}));
+    test::expect_false(star->has_AP(player_t{1}));
+    for (player_t pid = 2; pid <= 4; ++pid) {
       test::expect_true(star->is_explored_by(pid));
+      test::expect_true(star->is_inhabited_by(pid));
       test::expect_eq(star->AP(pid), 100);
     }
   }
@@ -968,10 +998,10 @@ void test_make_test_power() {
       [] { (void)make_test_power(player_t{0}); },
       "zero player ID must be rejected");
   test::expect_throws<std::invalid_argument>(
-      [] { (void)make_test_power(player_t{1}, {.troops = -1}); },
+      [] { (void)make_test_power(player_t{2}, {.troops = -1}); },
       "negative troops must be rejected");
   test::expect_throws<std::invalid_argument>(
-      [] { (void)make_test_power(player_t{1}, {.money = -1}); },
+      [] { (void)make_test_power(player_t{2}, {.money = -1}); },
       "negative money must be rejected");
 
   std::println(std::cout, "  ✓ make_test_power verified");
@@ -1117,6 +1147,7 @@ void test_format_or_fallback_variants() {
 
 int main() {
   test_expectation_utilities();
+  test_default_deity_seeded();
   test_test_context_dispatch_helpers();
   test_test_world_builder();
   test_test_ship_builder();

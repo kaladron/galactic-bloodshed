@@ -32,8 +32,6 @@ commodnum_t g_c2_id{0};
 
 void test_role_god_only() {
   TestContext ctx;
-  ctx.em.create_race(
-      make_test_race({.player = 1, .name = "Deity", .role = RaceRole::God}));
   ctx.em.create_race(make_test_race({.player = 2, .name = "Mortal"}));
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, player_t{2});

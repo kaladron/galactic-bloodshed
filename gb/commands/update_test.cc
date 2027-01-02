@@ -14,12 +14,8 @@ namespace {
 void test_update_matrix() {
   TestContext ctx;
 
-  Race deity_race =
-      make_test_race({.player = 1, .name = "DeityRace", .role = RaceRole::God});
-
   Race mortal_race = make_test_race({.player = 2, .name = "MortalRace"});
 
-  ctx.em.create_race(deity_race);
   ctx.em.create_race(mortal_race);
   ctx.em.mutate_server_state([](ServerState& state) {
     state.segments = 1;

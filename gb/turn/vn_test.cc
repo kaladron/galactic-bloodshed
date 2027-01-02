@@ -27,37 +27,37 @@ int main() {
     Planet planet{PlanetId{1, 1}};
 
     // Set up resources on planet colonies for various players
-    planet.ensure_colony(1);
-    planet.ensure_colony(2).deposit(CommodType::RESOURCE, 500);
-    planet.ensure_colony(3).deposit(CommodType::RESOURCE, 1000);
-    planet.ensure_colony(4);
+    planet.ensure_colony(2);
+    planet.ensure_colony(3).deposit(CommodType::RESOURCE, 500);
+    planet.ensure_colony(4).deposit(CommodType::RESOURCE, 1000);
+    planet.ensure_colony(5);
 
-    // 1. Order [1, 2, 3, 4] -> Should pick player 2 (first with resources > 0)
-    std::vector<player_t> order1 = {player_t{1}, player_t{2}, player_t{3},
-                                    player_t{4}};
+    // 1. Order [2, 3, 4, 5] -> Should pick player 3 (first with resources > 0)
+    std::vector<player_t> order1 = {player_t{2}, player_t{3}, player_t{4},
+                                    player_t{5}};
     auto victim1 =
         test::require_value(planet.select_victim_to_steal_from(order1));
-    test::expect_eq(victim1.value, 2);
+    test::expect_eq(victim1.value, 3);
 
-    // 2. Order [3, 2, 1, 4] -> Should pick player 3
-    std::vector<player_t> order2 = {player_t{3}, player_t{2}, player_t{1},
-                                    player_t{4}};
+    // 2. Order [4, 3, 2, 5] -> Should pick player 4
+    std::vector<player_t> order2 = {player_t{4}, player_t{3}, player_t{2},
+                                    player_t{5}};
     auto victim2 =
         test::require_value(planet.select_victim_to_steal_from(order2));
-    test::expect_eq(victim2.value, 3);
+    test::expect_eq(victim2.value, 4);
 
-    // 3. Order [1, 4] -> None have resources -> Should return std::nullopt
-    std::vector<player_t> order3 = {player_t{1}, player_t{4}};
+    // 3. Order [2, 5] -> None have resources -> Should return std::nullopt
+    std::vector<player_t> order3 = {player_t{2}, player_t{5}};
     auto victim3 = planet.select_victim_to_steal_from(order3);
     test::expect_false(victim3.has_value());
 
     // 4. Test shuffled_indices produces valid race IDs permutation
-    auto rand_ids = shuffled_indices(1, 5);  // 1 to 4 inclusive
+    auto rand_ids = shuffled_indices(2, 6);  // 2 to 5 inclusive
     test::expect_eq(rand_ids.size(), 4);
     std::set<int> seen(rand_ids.begin(), rand_ids.end());
     test::expect_eq(seen.size(), 4);
-    test::expect_true(seen.contains(1) && seen.contains(2) &&
-                      seen.contains(3) && seen.contains(4));
+    test::expect_true(seen.contains(2) && seen.contains(3) &&
+                      seen.contains(4) && seen.contains(5));
 
     std::println(std::cout, "✓ select_victim_to_steal_from unit tests passed");
   }
@@ -68,10 +68,12 @@ int main() {
   RaceRepository race_repo(store);
   UniverseRepository universe_repo(store);
 
-  race_repo.save(make_test_race({.player = 1, .name = "VN Machine"}));
+  race_repo.save(
+      make_test_race({.player = 1, .name = "Deity", .role = RaceRole::God}));
   race_repo.save(make_test_race({.player = 2, .name = "Terran"}));
   race_repo.save(make_test_race({.player = 3, .name = "Martian"}));
   race_repo.save(make_test_race({.player = 4, .name = "Jovian"}));
+  race_repo.save(make_test_race({.player = 5, .name = "VN Machine"}));
 
   // =========================================================================
   // 2. find_closest_stars tests (including Bug 1: Star 1 Orbit Search Fix)
@@ -146,7 +148,7 @@ int main() {
 
     auto bers_ship = TestShipBuilder(ShipType::OTYPE_BERS)
                          .numbered(200)
-                         .owned_by(1)
+                         .owned_by(5)
                          .build_in_memory();
     bers_ship->install_hyperdrive();
     bers_ship->install_crystal_mount();
@@ -211,7 +213,7 @@ int main() {
 
     auto vn_ship = TestShipBuilder(ShipType::OTYPE_VN)
                        .numbered(201)
-                       .owned_by(1)
+                       .owned_by(5)
                        .in_star_orbit(1, UniverseCoordinates{0.0, 0.0})
                        .build_in_memory();
     auto* vn = vn_ship->as<VonNeumannShip>();
@@ -263,7 +265,7 @@ int main() {
 
     auto vn_ship = TestShipBuilder(ShipType::OTYPE_VN)
                        .numbered(301)
-                       .owned_by(1)
+                       .owned_by(5)
                        .with_max_resource(100)
                        .with_resource(0)
                        .with_max_fuel(100.0)
@@ -291,7 +293,7 @@ int main() {
     // Berserker mining converts to destruct (5x) and fuel
     auto bers_ship = TestShipBuilder(ShipType::OTYPE_BERS)
                          .numbered(302)
-                         .owned_by(1)
+                         .owned_by(5)
                          .with_max_destruct(500)
                          .with_destruct(0)
                          .with_max_fuel(1000.0)
@@ -316,7 +318,7 @@ int main() {
     // Uncustomized template VN (max_resource = 20) accumulates mined resources
     // past the 20-unit manual cargo limit up to replication threshold
     auto tmpl_vn = ShipFactory::create_from_template(
-        ShipType::OTYPE_VN, Recipient{player_t{1}, Race::leader_id});
+        ShipType::OTYPE_VN, Recipient{player_t{5}, Race::leader_id});
     sector.set_resource(300);
     test::expect_eq(tmpl_vn->as<VonNeumannShip>()->mine_sector(sector), 150);
     test::expect_eq(tmpl_vn->resource(), 150);
@@ -336,7 +338,7 @@ int main() {
 
     auto vn_ship = TestShipBuilder(ShipType::OTYPE_VN)
                        .numbered(303)
-                       .owned_by(1)
+                       .owned_by(5)
                        .landed_on(1, 1, {5, 5})
                        .build_in_memory();
     auto* vn = vn_ship->as<VonNeumannShip>();
@@ -381,7 +383,7 @@ int main() {
     });
 
     auto vn_ship = ShipFactory::create_from_template(
-        ShipType::OTYPE_VN, Recipient{player_t{1}, Race::leader_id});
+        ShipType::OTYPE_VN, Recipient{player_t{5}, Race::leader_id});
     vn_ship->enter_planet_orbit(PlanetId{1, 1});
     auto* vn = vn_ship->as<VonNeumannShip>();
     test::expect_true(vn != nullptr);
@@ -402,7 +404,7 @@ int main() {
     em.purge_all_telegrams();
     auto bers_steal_ship = TestShipBuilder(ShipType::OTYPE_BERS)
                                .numbered(305)
-                               .owned_by(1, 1)
+                               .owned_by(5, 1)
                                .in_planet_orbit(1, 1)
                                .with_max_destruct(500)
                                .with_destruct(0)
@@ -411,7 +413,7 @@ int main() {
     auto bers_steal = steal_planetary_resources(em, *bers_thief);
     test::expect_eq(bers_steal.victim, player_t{2});
     test::expect_eq(bers_thief->destruct(), vn_cost);
-    const auto owner_tele = em.get_telegrams(1, 1);
+    const auto owner_tele = em.get_telegrams(5, 1);
     test::expect_eq(owner_tele.size(), 1U);
     test::expect_contains(owner_tele[0].message, "resources stolen from [2]");
 
@@ -458,13 +460,13 @@ int main() {
 
     auto parent_ship = TestShipBuilder(ShipType::OTYPE_VN)
                            .numbered(401)
-                           .owned_by(1)
+                           .owned_by(5)
                            .with_tech(500.0)
                            .with_armor(2)
                            .with_resource(250)
                            .with_fuel(60.0)
                            .with_special(MindData{
-                               .progenitor = player_t{1},
+                               .progenitor = player_t{5},
                                .target_player = player_t{2},
                                .generation = 2,
                                .busy = true,
@@ -495,7 +497,7 @@ int main() {
     auto* child_vn = child->as<VonNeumannShip>();
     test::expect_true(child_vn != nullptr);
     test::expect_eq(child_vn->generation(), 3);
-    test::expect_eq(child_vn->progenitor(), player_t{1});
+    test::expect_eq(child_vn->progenitor(), player_t{5});
     test::expect_eq(child_vn->target(), player_t{2});
     test::expect_false(child_vn->is_busy());
     test::expect_false(child_vn->name().empty());
@@ -646,7 +648,7 @@ int main() {
     const auto vn_cost = ship_template(ShipType::OTYPE_VN).build_cost;
     auto parent_ship = TestShipBuilder(ShipType::OTYPE_VN)
                            .numbered(403)
-                           .owned_by(1)
+                           .owned_by(5)
                            .with_tech(100.0)
                            .with_resource(2 * vn_cost)
                            .with_fuel(50.0)
@@ -690,12 +692,12 @@ int main() {
 
     auto vn_ship = TestShipBuilder(ShipType::OTYPE_VN)
                        .numbered(501)
-                       .owned_by(1)
+                       .owned_by(5)
                        .landed_on(1, 1, {0, 0})
                        .with_max_fuel(100.0)
                        .with_fuel(50.0)  // Partial fuel
                        .with_special(MindData{
-                           .progenitor = player_t{1},
+                           .progenitor = player_t{5},
                            .target_player = std::nullopt,
                            .generation = 1,
                            .busy = true,
@@ -750,11 +752,11 @@ int main() {
 
     auto vn_ship = TestShipBuilder(ShipType::OTYPE_VN)
                        .numbered(502)
-                       .owned_by(1)
+                       .owned_by(5)
                        .in_planet_orbit(1, 1)
                        .targeting_planet(1, 1)
                        .with_special(MindData{
-                           .progenitor = player_t{1},
+                           .progenitor = player_t{5},
                            .target_player = std::nullopt,
                            .generation = 1,
                            .busy = true,
@@ -802,7 +804,7 @@ int main() {
     // Regular ship: no-op, does not crash or change orders
     auto cargo = TestShipBuilder(ShipType::STYPE_CARGO)
                      .numbered(601)
-                     .owned_by(1)
+                     .owned_by(5)
                      .in_star_orbit(1)
                      .build_in_memory();
     TurnStats stats{};
@@ -816,7 +818,7 @@ int main() {
     // Autonomous VN: sets destination and speed
     auto vn = TestShipBuilder(ShipType::OTYPE_VN)
                   .numbered(602)
-                  .owned_by(1)
+                  .owned_by(5)
                   .in_star_orbit(1, UniverseCoordinates{0.0, 0.0})
                   .build_in_memory();
 
@@ -833,7 +835,7 @@ int main() {
     stats.VN_brain.most_mad = player_t{2};
     auto bers = TestShipBuilder(ShipType::OTYPE_BERS)
                     .numbered(603)
-                    .owned_by(1)
+                    .owned_by(5)
                     .in_star_orbit(1, UniverseCoordinates{0.0, 0.0})
                     .with_special(MindData{
                         .target_player = std::nullopt,
@@ -868,7 +870,7 @@ int main() {
     // 1. Non-autonomous ship is not an AutonomousShip
     auto cargo = TestShipBuilder(ShipType::STYPE_CARGO)
                      .numbered(701)
-                     .owned_by(1)
+                     .owned_by(5)
                      .build_in_memory();
     test::expect_true(cargo->as<AutonomousShip>() == nullptr);
 
@@ -876,7 +878,7 @@ int main() {
     // busy
     auto unlanded_idle = TestShipBuilder(ShipType::OTYPE_VN)
                              .numbered(702)
-                             .owned_by(1)
+                             .owned_by(5)
                              .in_star_orbit(1)
                              .with_special(MindData{.busy = false})
                              .build_in_memory();
@@ -890,7 +892,7 @@ int main() {
     // 3. In-flight, busy VN keeps its existing destination without re-rolling
     auto unlanded_busy = TestShipBuilder(ShipType::OTYPE_VN)
                              .numbered(703)
-                             .owned_by(1)
+                             .owned_by(5)
                              .in_star_orbit(1)
                              .targeting_planet(4, 1)
                              .with_special(MindData{.busy = true})
@@ -904,7 +906,7 @@ int main() {
     stats.VN_brain.most_mad = player_t{2};
     auto unlanded_bers = TestShipBuilder(ShipType::OTYPE_BERS)
                              .numbered(706)
-                             .owned_by(1)
+                             .owned_by(5)
                              .in_star_orbit(1)
                              .with_special(MindData{.busy = false})
                              .build_in_memory();
@@ -921,7 +923,7 @@ int main() {
     // 4. Landed, fully-fueled VN launches to space
     auto landed_fueled = TestShipBuilder(ShipType::OTYPE_VN)
                              .numbered(704)
-                             .owned_by(1)
+                             .owned_by(5)
                              .landed_on(1, 1, {0, 0})
                              .with_fuel(100.0)
                              .with_special(MindData{.busy = false})
@@ -942,7 +944,7 @@ int main() {
     auto landed_low_fuel =
         TestShipBuilder(ShipType::OTYPE_VN)
             .numbered(705)
-            .owned_by(1)
+            .owned_by(5)
             .landed_on(1, 1, {0, 0})
             .with_fuel(10.0)  // Underfueled (capacity is 100)
             .with_special(MindData{.busy = false})
@@ -973,7 +975,7 @@ int main() {
     // 1. Non-autonomous ship is ignored
     auto cargo = TestShipBuilder(ShipType::STYPE_CARGO)
                      .numbered(801)
-                     .owned_by(1)
+                     .owned_by(5)
                      .build_in_memory();
     planet_doVN(*cargo, planet, smap, em, stats);
 
@@ -981,7 +983,7 @@ int main() {
     smap.get(Coordinates{2, 2}).set_resource(50);
     auto orbiting_vn = TestShipBuilder(ShipType::OTYPE_VN)
                            .numbered(802)
-                           .owned_by(1)
+                           .owned_by(5)
                            .in_planet_orbit(1, 1)
                            .targeting_planet(1, 1)
                            .with_fuel(0.0)
@@ -1010,7 +1012,7 @@ int main() {
     // 5. Newly replicated (busy = false, underfueled) VN offspring mines fuel
     // to full capacity, launches on do_VN, and picks a star destination
     auto offspring_vn = ShipFactory::create_from_template(
-        ShipType::OTYPE_VN, Recipient{player_t{1}, Race::leader_id});
+        ShipType::OTYPE_VN, Recipient{player_t{5}, Race::leader_id});
     offspring_vn->place_on_planet(PlanetId{1, 1}, Coordinates{1, 1});
     offspring_vn->as<VonNeumannShip>()->set_busy(false);
     offspring_vn->add_fuel(25.0);
@@ -1028,7 +1030,7 @@ int main() {
     // 6. Landed rearming Berserker mines until full fuel + destruct, then
     // clears busy so it can launch
     auto rearm_bers = ShipFactory::create_from_template(
-        ShipType::OTYPE_BERS, Recipient{player_t{1}, Race::leader_id});
+        ShipType::OTYPE_BERS, Recipient{player_t{5}, Race::leader_id});
     rearm_bers->place_on_planet(PlanetId{1, 1}, Coordinates{3, 3});
     rearm_bers->as<BerserkerShip>()->set_busy(true);
     rearm_bers->add_fuel(950.0);
@@ -1065,7 +1067,7 @@ int main() {
       TurnStats no_mad_stats{};
       auto bers_ship = TestShipBuilder(ShipType::OTYPE_BERS)
                            .numbered(901)
-                           .owned_by(1)
+                           .owned_by(5)
                            .build_in_memory();
       bers_ship->install_hyperdrive();
       bers_ship->dismount_crystal();
@@ -1091,7 +1093,7 @@ int main() {
           .build();
       auto vn_ship = TestShipBuilder(ShipType::OTYPE_VN)
                          .numbered(902)
-                         .owned_by(1)
+                         .owned_by(5)
                          .in_star_orbit(1, UniverseCoordinates{0.0, 0.0})
                          .build_in_memory();
       select_vn_destination(em, *vn_ship->as<VonNeumannShip>());
@@ -1104,13 +1106,13 @@ int main() {
     // 4. steal_planetary_resources with no victim and self-owner victim
     {
       em.mutate_planet(1, 1, [](Planet& p) {
-        for (player_t pl = 1; pl <= 4; ++pl) {
+        for (player_t pl = 1; pl <= 5; ++pl) {
           p.ensure_colony(pl).drain_stockpile();
         }
       });
       auto vn_ship = TestShipBuilder(ShipType::OTYPE_VN)
                          .numbered(903)
-                         .owned_by(1, 1)
+                         .owned_by(5, 1)
                          .in_planet_orbit(1, 1)
                          .with_max_resource(500)
                          .with_resource(0)
@@ -1121,7 +1123,7 @@ int main() {
       test::expect_eq(empty_steal.amount, 0);
 
       em.purge_all_telegrams();
-      // Player 1 stockpiles are protected from VN theft
+      // Player 1 (Deity) stockpiles are protected from VN theft
       em.mutate_planet(1, 1, [](Planet& p) {
         p.ensure_colony(1).deposit(CommodType::RESOURCE, 300);
       });
@@ -1156,7 +1158,7 @@ int main() {
       TurnStats stats{};
       auto vn_ship = TestShipBuilder(ShipType::OTYPE_VN)
                          .numbered(904)
-                         .owned_by(1)
+                         .owned_by(5)
                          .in_planet_orbit(1, 1)
                          .targeting_planet(2, 1)
                          .with_resource(0)
@@ -1177,7 +1179,7 @@ int main() {
 
       auto bers_landed = TestShipBuilder(ShipType::OTYPE_BERS)
                              .numbered(905)
-                             .owned_by(1)
+                             .owned_by(5)
                              .landed_on(1, 1, {0, 0})
                              .with_max_destruct(500)
                              .with_destruct(0)
@@ -1207,12 +1209,12 @@ int main() {
     {
       TurnStats stats{};
       const shipnum_t carrier_id = TestShipBuilder(em, ShipType::STYPE_HABITAT)
-                                       .owned_by(1)
+                                       .owned_by(5)
                                        .in_star_orbit(1)
                                        .with_max_hangar(200)
                                        .build();
       const shipnum_t berthed_vn_id = TestShipBuilder(em, ShipType::OTYPE_VN)
-                                          .owned_by(1)
+                                          .owned_by(5)
                                           .with_special(MindData{.busy = false})
                                           .build();
       em.mutate_ship(berthed_vn_id, [&](Ship& s) {
@@ -1230,7 +1232,7 @@ int main() {
 
       const shipnum_t moored_bers_id =
           TestShipBuilder(em, ShipType::OTYPE_BERS)
-              .owned_by(1)
+              .owned_by(5)
               .in_star_orbit(1)
               .with_special(MindData{.busy = false})
               .build();

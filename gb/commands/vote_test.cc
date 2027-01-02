@@ -12,8 +12,6 @@ import std;
 namespace {
 
 void setup_test_world(TestContext& ctx) {
-  ctx.em.create_race(
-      make_test_race({.player = 1, .name = "Deity", .role = RaceRole::God}));
   TestWorldBuilder(ctx).add_race("Democracy", 100.0, false, player_t{2});
 
   ctx.em.mutate_race(2, [](Race& r) { r.set_vote(false); });

@@ -20,7 +20,7 @@ void expect_near(double actual, double expected, double tolerance = 1e-5) {
                                 actual, expected, std::abs(actual - expected)));
 }
 
-Race createTestRace(player_t playernum = player_t{1}) {
+Race createTestRace(player_t playernum = player_t{2}) {
   return make_test_race({
       .player = playernum,
       .tech = 50.0,
@@ -410,17 +410,17 @@ void test_do_meta_infect() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race1 = createTestRace(player_t{1});
-  race1.set_number_sexes(2);
-  race1.set_likesbest(SectorType::SEC_LAND);
-
   Race race2 = createTestRace(player_t{2});
   race2.set_number_sexes(2);
-  race2.set_fighters(0);
+  race2.set_likesbest(SectorType::SEC_LAND);
+
+  Race race3 = createTestRace(player_t{3});
+  race3.set_number_sexes(2);
+  race3.set_fighters(0);
 
   RaceRepository races(store);
-  races.save(race1);
   races.save(race2);
+  races.save(race3);
 
   Star star = createTestStar(starnum_t{1});
   StarRepository(store).save(star);
@@ -431,12 +431,12 @@ void test_do_meta_infect() {
   SectorMap smap(planet);
   smap.get({0, 0}).set_owner(0);
   smap.get({0, 0}).set_type(SectorType::SEC_LAND);
-  smap.get({1, 0}).set_owner(1);
+  smap.get({1, 0}).set_owner(2);
   smap.get({1, 0}).set_type(SectorType::SEC_LAND);
-  smap.get({0, 1}).set_owner(2);
+  smap.get({0, 1}).set_owner(3);
   smap.get({0, 1}).set_type(SectorType::SEC_LAND);
   smap.get({0, 1}).set_troops(0);
-  smap.get({1, 1}).set_owner(2);
+  smap.get({1, 1}).set_owner(3);
   smap.get({1, 1}).set_type(SectorType::SEC_LAND);
   smap.get({1, 1}).set_troops(1000);
 
@@ -445,11 +445,11 @@ void test_do_meta_infect() {
   // Infect planet sector (2 of the 4 sectors are infectable)
   seed_rand(42);
   for (int attempt = 0;
-       attempt < 16 && !planet.colony(player_t{1}).has_sectors(); ++attempt) {
-    do_meta_infect(player_t{1}, planet, em);
+       attempt < 16 && !planet.colony(player_t{2}).has_sectors(); ++attempt) {
+    do_meta_infect(player_t{2}, planet, em);
   }
-  test::expect_gt(planet.sectors_owned_by(player_t{1}), 0);
-  test::expect_true(planet.is_explored_by(player_t{1}));
+  test::expect_gt(planet.sectors_owned_by(player_t{2}), 0);
+  test::expect_true(planet.is_explored_by(player_t{2}));
 
   // Verify pod_terraform = false preserves native sector type vs
   // pod_terraform = true terraforming to race.likesbest
@@ -461,12 +461,12 @@ void test_do_meta_infect() {
   pod_smap.get({0, 0}).set_condition(SectorType::SEC_WASTED);
   SectorRepository(db).save_map(pod_smap);
 
-  do_meta_infect(1, pod_planet, em, /*pod_terraform=*/false);
+  do_meta_infect(2, pod_planet, em, /*pod_terraform=*/false);
   test::expect_eq(em.peek_sectormap(1, 2)->get({0, 0}).get_condition(),
                   SectorType::SEC_SEA);
 
   em.mutate_sectormap(1, 2, [](SectorMap& m) { m.get({0, 0}).set_owner(0); });
-  do_meta_infect(1, pod_planet, em, /*pod_terraform=*/true);
+  do_meta_infect(2, pod_planet, em, /*pod_terraform=*/true);
   test::expect_eq(em.peek_sectormap(1, 2)->get({0, 0}).get_condition(),
                   SectorType::SEC_LAND);
 
@@ -475,7 +475,7 @@ void test_do_meta_infect() {
   Planet enemy_planet{PlanetId{1, 3}, PlanetType::EARTH, Coordinates{1, 1}};
   SectorMap enemy_smap(enemy_planet);
   auto& enemy_sec = enemy_smap.get({0, 0});
-  enemy_sec.colonize(player_t{2}, 500);
+  enemy_sec.colonize(player_t{3}, 500);
   enemy_sec.set_troops(0);
   enemy_sec.set_mobilization(40);
   enemy_sec.set_type(SectorType::SEC_DESERT);
@@ -483,13 +483,13 @@ void test_do_meta_infect() {
   PlanetRepository(store).save(enemy_planet);
   SectorRepository(db).save_map(enemy_smap);
 
-  do_meta_infect(player_t{1}, enemy_planet, em, /*pod_terraform=*/true);
-  test::expect_eq(enemy_planet.colony(2).sectors_owned(), 0U);
-  test::expect_eq(enemy_planet.colony(2).popn(), 0);
-  test::expect_eq(enemy_planet.colony(2).mob_points(), 0U);
-  test::expect_eq(enemy_planet.colony(1).sectors_owned(), 1U);
-  test::expect_eq(enemy_planet.colony(1).popn(), 2);
-  test::expect_eq(enemy_planet.colony(1).mob_points(), 40U);
+  do_meta_infect(player_t{2}, enemy_planet, em, /*pod_terraform=*/true);
+  test::expect_eq(enemy_planet.colony(3).sectors_owned(), 0U);
+  test::expect_eq(enemy_planet.colony(3).popn(), 0);
+  test::expect_eq(enemy_planet.colony(3).mob_points(), 0U);
+  test::expect_eq(enemy_planet.colony(2).sectors_owned(), 1U);
+  test::expect_eq(enemy_planet.colony(2).popn(), 2);
+  test::expect_eq(enemy_planet.colony(2).mob_points(), 40U);
   test::expect_eq(enemy_planet.popn(), 2);
   test::expect_eq(enemy_planet.troops(), 0);
 }
@@ -1103,14 +1103,14 @@ void test_doabm_intercept() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race1 = createTestRace(player_t{1});
   Race race2 = createTestRace(player_t{2});
   Race race3 = createTestRace(player_t{3});
-  race1.declare_alliance_with(player_t{3});
-  race3.declare_alliance_with(player_t{1});
-  RaceRepository(store).save(race1);
+  Race race4 = createTestRace(player_t{4});
+  race2.declare_alliance_with(player_t{4});
+  race4.declare_alliance_with(player_t{2});
   RaceRepository(store).save(race2);
   RaceRepository(store).save(race3);
+  RaceRepository(store).save(race4);
 
   Star star = createTestStar(starnum_t{1});
   StarRepository(store).save(star);
@@ -1120,7 +1120,7 @@ void test_doabm_intercept() {
 
   // 1. Hostile enemy missile in orbit
   auto hostile_handle = TestShipBuilder(em, ShipType::STYPE_MISSILE)
-                            .owned_by(2)
+                            .owned_by(3)
                             .with_size(1)
                             .with_tech(10.0)
                             .in_planet_orbit(1, 1)
@@ -1130,7 +1130,7 @@ void test_doabm_intercept() {
 
   // 2. Allied missile in orbit (should be spared)
   auto allied_handle = TestShipBuilder(em, ShipType::STYPE_MISSILE)
-                           .owned_by(3)
+                           .owned_by(4)
                            .with_size(1)
                            .with_tech(10.0)
                            .in_planet_orbit(1, 1)
@@ -1141,7 +1141,7 @@ void test_doabm_intercept() {
   // 3. Out-of-range hostile missile in orbit (must not drain ABM destruct)
   auto distant_handle =
       TestShipBuilder(em, ShipType::STYPE_MISSILE)
-          .owned_by(2)
+          .owned_by(3)
           .with_size(1)
           .with_tech(10.0)
           .in_planet_orbit(1, 1, UniverseCoordinates{10000.0, 10000.0})
@@ -1150,7 +1150,7 @@ void test_doabm_intercept() {
           .build_handle();
 
   auto abm_handle = TestShipBuilder(em, ShipType::OTYPE_ABM)
-                        .owned_by(1)
+                        .owned_by(2)
                         .with_size(1)
                         .with_max_crew(10)
                         .with_tech(10.0)
@@ -1702,7 +1702,7 @@ void test_process_ship_supernova() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   RaceRepository(store).save(race);
 
   Star star{1, "NovaStar"};
@@ -1714,7 +1714,7 @@ void test_process_ship_supernova() {
 
   // 1. Surviving ship
   auto ship_handle = TestShipBuilder(em, ShipType::STYPE_BATTLE)
-                         .owned_by(1)
+                         .owned_by(2)
                          .with_armor(2)
                          .with_damage(10)
                          .with_alive(true)
@@ -1734,12 +1734,12 @@ void test_process_ship_supernova() {
 }
 
 void test_sync_factory_technology() {
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   race.set_tech(150.0);
 
   // 1. Offline factory updates tech
   auto offline_factory = ShipFactory::create_from_template(
-      ShipType::OTYPE_FACTORY, Recipient{player_t{1}, Race::leader_id});
+      ShipType::OTYPE_FACTORY, Recipient{player_t{2}, Race::leader_id});
   offline_factory->set_tech(50.0);
   offline_factory->power_off();
   offline_factory->sync_factory_technology(race);
@@ -1747,7 +1747,7 @@ void test_sync_factory_technology() {
 
   // 2. Online factory preserves tech
   auto online_factory = ShipFactory::create_from_template(
-      ShipType::OTYPE_FACTORY, Recipient{player_t{1}, Race::leader_id});
+      ShipType::OTYPE_FACTORY, Recipient{player_t{2}, Race::leader_id});
   online_factory->set_tech(50.0);
   online_factory->power_on();
   online_factory->sync_factory_technology(race);
@@ -1776,9 +1776,9 @@ void test_exploration_domain_methods() {
 
   // Planet exploration
   Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{2, 2}};
-  test::expect_false(planet.is_explored_by(player_t{1}));
-  planet.mark_explored_by(player_t{1});
-  test::expect_true(planet.is_explored_by(player_t{1}));
+  test::expect_false(planet.is_explored_by(player_t{2}));
+  planet.mark_explored_by(player_t{2});
+  test::expect_true(planet.is_explored_by(player_t{2}));
 }
 
 void test_update_ship_inhabited_and_exploration() {
@@ -1787,10 +1787,10 @@ void test_update_ship_inhabited_and_exploration() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race = createTestRace(player_t{1});
-  Race race2 = createTestRace(player_t{2});
+  Race race = createTestRace(player_t{2});
+  Race race3 = createTestRace(player_t{3});
   RaceRepository(store).save(race);
-  RaceRepository(store).save(race2);
+  RaceRepository(store).save(race3);
 
   Star star = createTestStar(starnum_t{1});
   star.set_planet_name(2, "Planet2");
@@ -1801,19 +1801,19 @@ void test_update_ship_inhabited_and_exploration() {
 
   // 1. Probe in star orbit explores star
   auto probe_handle = TestShipBuilder(em, ShipType::OTYPE_PROBE)
-                          .owned_by(1)
+                          .owned_by(2)
                           .with_crew(0, 1)
                           .in_star_orbit(1)
                           .with_alive(true)
                           .build_handle();
   update_ship_inhabited_and_exploration(*probe_handle, em);
   const auto& star_after_probe = *em.peek_star(starnum_t{1});
-  test::expect_true(star_after_probe.is_inhabited_by(player_t{1}));
-  test::expect_true(star_after_probe.is_explored_by(player_t{1}));
+  test::expect_true(star_after_probe.is_inhabited_by(player_t{2}));
+  test::expect_true(star_after_probe.is_explored_by(player_t{2}));
 
   // 2. Manned ship in planet orbit explores star & planet
   auto manned_handle = TestShipBuilder(em, ShipType::STYPE_SHUTTLE)
-                           .owned_by(1)
+                           .owned_by(2)
                            .with_crew(10, 1)
                            .in_planet_orbit(1, 1)
                            .with_alive(true)
@@ -1821,21 +1821,21 @@ void test_update_ship_inhabited_and_exploration() {
   update_ship_inhabited_and_exploration(*manned_handle, em);
   const auto& planet_after_manned =
       *em.peek_planet(starnum_t{1}, planetnum_t{1});
-  test::expect_true(planet_after_manned.is_explored_by(player_t{1}));
+  test::expect_true(planet_after_manned.is_explored_by(player_t{2}));
 
   // 3. Uncrewed cargo ship does not explore
   Planet planet2{PlanetId{1, 2}, PlanetType::EARTH, Coordinates{2, 2}};
   PlanetRepository(store).save(planet2);
 
   auto cargo_handle = TestShipBuilder(em, ShipType::STYPE_CARGO)
-                          .owned_by(2)
+                          .owned_by(3)
                           .with_crew(0, 1)
                           .in_planet_orbit(1, 2)
                           .with_alive(true)
                           .build_handle();
   update_ship_inhabited_and_exploration(*cargo_handle, em);
   const auto& planet2_after = *em.peek_planet(starnum_t{1}, planetnum_t{2});
-  test::expect_false(planet2_after.is_explored_by(player_t{2}));
+  test::expect_false(planet2_after.is_explored_by(player_t{3}));
 }
 
 void test_synchronize_docked_carrier_ownership() {
@@ -1844,32 +1844,32 @@ void test_synchronize_docked_carrier_ownership() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race1 = createTestRace(player_t{1});
   Race race2 = createTestRace(player_t{2});
-  RaceRepository(store).save(race1);
+  Race race3 = createTestRace(player_t{3});
   RaceRepository(store).save(race2);
+  RaceRepository(store).save(race3);
 
   Star star = createTestStar(starnum_t{1});
   StarRepository(store).save(star);
   Planet planet{PlanetId{1, 1}, PlanetType::EARTH, Coordinates{2, 2}};
   PlanetRepository(store).save(planet);
 
-  // Carrier owned by Player 1
+  // Carrier owned by Player 2
   auto carrier_handle = TestShipBuilder(em, ShipType::STYPE_CARRIER)
-                            .owned_by(1)
+                            .owned_by(2)
                             .with_alive(true)
                             .build_handle();
 
-  // Docked fighter initially owned by Player 2
+  // Docked fighter initially owned by Player 3
   auto fighter_handle = TestShipBuilder(em, ShipType::STYPE_FIGHTER)
-                            .owned_by(2)
+                            .owned_by(3)
                             .docked_to(carrier_handle->number())
                             .with_alive(true)
                             .build_handle();
   Ship& fighter = *fighter_handle;
 
   synchronize_docked_carrier_ownership(fighter, em);
-  test::expect_eq(fighter.owner(), player_t{1});
+  test::expect_eq(fighter.owner(), player_t{2});
 }
 
 void test_accumulate_ship_power_stats() {
@@ -1879,7 +1879,7 @@ void test_accumulate_ship_power_stats() {
 
   // 1. Star-orbiting ship during update pass
   auto star_ship = TestShipBuilder(ShipType::STYPE_BATTLE)
-                       .owned_by(1)
+                       .owned_by(races.newcomer)
                        .in_star_orbit(1)
                        .with_fuel(25.0)
                        .with_destruct(5)
@@ -1888,20 +1888,20 @@ void test_accumulate_ship_power_stats() {
                        .build_in_memory();
 
   accumulate_ship_power_stats(*star_ship, ctx.em, stats, TurnStepKind::Update);
-  test::expect_eq(stats.power_stats(player_t{1}).ships_owned(), 1U);
-  test::expect_eq(stats.power_stats(player_t{1}).fuel(), 25);
-  test::expect_eq(stats.power_stats(player_t{1}).destruct(), 5);
-  test::expect_eq(stats.power_stats(player_t{1}).resource(), 50);
-  test::expect_eq(stats.power_stats(player_t{1}).popn(), 10);
-  test::expect_eq(stats.power_stats(player_t{1}).troops(), 4);
-  test::expect_eq(stats.star_player_stats(1, player_t{1}).num_ships, 1U);
-  test::expect_eq(stats.star_player_stats(1, player_t{1}).popn, 10);
+  test::expect_eq(stats.power_stats(races.newcomer).ships_owned(), 1U);
+  test::expect_eq(stats.power_stats(races.newcomer).fuel(), 25);
+  test::expect_eq(stats.power_stats(races.newcomer).destruct(), 5);
+  test::expect_eq(stats.power_stats(races.newcomer).resource(), 50);
+  test::expect_eq(stats.power_stats(races.newcomer).popn(), 10);
+  test::expect_eq(stats.power_stats(races.newcomer).troops(), 4);
+  test::expect_eq(stats.star_player_stats(1, races.newcomer).num_ships, 1U);
+  test::expect_eq(stats.star_player_stats(1, races.newcomer).popn, 10);
 
   // 2. Deep space ship in LEVEL_UNIV (and craft berthed inside a deep-space
   // carrier with storbits == 0) does not increment star-level census or index
   // star 0
   auto univ_ship = TestShipBuilder(ShipType::STYPE_EXPLORER)
-                       .owned_by(1)
+                       .owned_by(races.newcomer)
                        .in_deep_space()
                        .with_max_crew(20)
                        .with_crew(20, 0)
@@ -1924,8 +1924,8 @@ void test_accumulate_ship_power_stats() {
                               TurnStepKind::Update);
   test::expect_true(ctx.em.mutate_ship(
       deep_fighter, [&](Ship& f) { return evaluate_ship_hazards(f, ctx.em); }));
-  test::expect_eq(stats.star_player_stats(1, player_t{1}).num_ships, 1U);
-  test::expect_eq(stats.star_player_stats(1, player_t{1}).popn, 10);
+  test::expect_eq(stats.star_player_stats(1, races.newcomer).num_ships, 1U);
+  test::expect_eq(stats.star_player_stats(1, races.newcomer).popn, 10);
 }
 
 void test_special_subsystems_extended() {
@@ -1935,7 +1935,7 @@ void test_special_subsystems_extended() {
   JsonStore store(db);
   TurnStats stats{};
 
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   race.set_temp(50);
   race.set_condition(AtmosphereConditions::OXYGEN, 80);
   RaceRepository(store).save(race);
@@ -1950,7 +1950,7 @@ void test_special_subsystems_extended() {
 
   // 1. Habitat with 0 max_crew does not divide by zero
   auto hab_handle = TestShipBuilder(em, ShipType::STYPE_HABITAT)
-                        .owned_by(1)
+                        .owned_by(2)
                         .with_fuel(100.0)
                         .with_max_crew(0)
                         .with_alive(true)
@@ -1961,7 +1961,7 @@ void test_special_subsystems_extended() {
 
   // 2. Weapon plant with 0 max_crew does not divide by zero
   auto wplant_handle = TestShipBuilder(em, ShipType::OTYPE_WPLANT)
-                           .owned_by(1)
+                           .owned_by(2)
                            .with_fuel(100.0)
                            .with_max_crew(0)
                            .with_resource(100)
@@ -1974,7 +1974,7 @@ void test_special_subsystems_extended() {
   // 3. Space mirror destroys target ship when damage exceeds 100
   seed_rand(42);
   auto target_handle = TestShipBuilder(em, ShipType::STYPE_SHUTTLE)
-                           .owned_by(1)
+                           .owned_by(2)
                            .with_size(10)
                            .in_star_orbit(1)
                            .with_damage(99)
@@ -1982,7 +1982,7 @@ void test_special_subsystems_extended() {
                            .build_handle();
 
   auto mirror_handle = TestShipBuilder(em, ShipType::STYPE_MIRROR)
-                           .owned_by(1)
+                           .owned_by(2)
                            .in_star_orbit(1)
                            .with_alive(true)
                            .build_handle();
@@ -1995,7 +1995,7 @@ void test_special_subsystems_extended() {
   const auto* target_after = em.peek_ship(target_handle->number());
   // Destroyed ship is killed via kill_ship
   test::expect_true(target_after == nullptr || target_after->alive() == 0);
-  const auto self_telegrams = em.get_telegrams(1, 1);
+  const auto self_telegrams = em.get_telegrams(2, 1);
   test::expect_eq(self_telegrams.size(), 1U);
   test::expect_contains(self_telegrams[0].message, "aimed at");
 }

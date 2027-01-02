@@ -14,7 +14,7 @@ import std;
 
 namespace {
 
-Race createTestRace(player_t playernum = player_t{1}) {
+Race createTestRace(player_t playernum = player_t{2}) {
   Race race = make_test_race({
       .player = playernum,
       .metabolism = 1.0,
@@ -62,7 +62,7 @@ void test_moveship_onplanet() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   RaceRepository races(store);
   races.save(race);
 
@@ -75,7 +75,7 @@ void test_moveship_onplanet() {
   planets.save(planet);
 
   auto ship_handle = TestShipBuilder(em, ShipType::OTYPE_TERRA)
-                         .owned_by(1)
+                         .owned_by(2)
                          .landed_on(star.star_id(), 1, {5, 5})
                          .with_special(TerraformData{.index = 0})
                          .with_alive(true)
@@ -102,7 +102,7 @@ void test_moveship_onplanet() {
 
   // Test non-terraform ship error
   auto non_terra_handle = TestShipBuilder(em, ShipType::OTYPE_CANIST)
-                              .owned_by(1)
+                              .owned_by(2)
                               .landed_on(star.star_id(), 1, {5, 5})
                               .with_alive(true)
                               .with_active(true)
@@ -120,7 +120,7 @@ void test_moveship_onplanet() {
 
   // Test stopped ground ship ('s')
   auto stopped_handle = TestShipBuilder(em, ShipType::OTYPE_TERRA)
-                            .owned_by(1)
+                            .owned_by(2)
                             .landed_on(star.star_id(), 1, {5, 5})
                             .with_special(TerraformData{.index = 0})
                             .with_alive(true)
@@ -139,7 +139,7 @@ void test_moveship_onplanet() {
 
   // Test polar bouncing at south pole (y >= Maxy -> bounce y -= 2, flip order)
   auto bounce_handle = TestShipBuilder(em, ShipType::OTYPE_TERRA)
-                           .owned_by(1)
+                           .owned_by(2)
                            .landed_on(star.star_id(), 1, {5, 9})
                            .with_special(TerraformData{.index = 0})
                            .with_alive(true)
@@ -155,7 +155,7 @@ void test_moveship_onplanet() {
 
   // Test out-of-orders notification on multi-step orders
   auto ooo_handle = TestShipBuilder(em, ShipType::OTYPE_TERRA)
-                        .owned_by(1)
+                        .owned_by(2)
                         .landed_on(star.star_id(), 1, {5, 5})
                         .with_special(TerraformData{.index = 0})
                         .with_alive(true)
@@ -169,7 +169,7 @@ void test_moveship_onplanet() {
   // Test polar bouncing at north pole (y < 0 -> bounce y = 1, flip order '8' ->
   // '2')
   auto nb_handle = TestShipBuilder(em, ShipType::OTYPE_TERRA)
-                       .owned_by(1)
+                       .owned_by(2)
                        .landed_on(star.star_id(), 1, {5, 0})
                        .with_special(TerraformData{.index = 0})
                        .with_alive(true)
@@ -184,7 +184,7 @@ void test_moveship_onplanet() {
 
   // Test cycling order ('c') resetting index
   auto cycle_handle = TestShipBuilder(em, ShipType::OTYPE_TERRA)
-                          .owned_by(1)
+                          .owned_by(2)
                           .landed_on(star.star_id(), 1, {5, 5})
                           .with_special(TerraformData{.index = 1})
                           .with_alive(true)
@@ -200,7 +200,7 @@ void test_moveship_onplanet() {
 
   // Test cycling orders with empty cycle ("c") turning off ship
   auto empty_cycle_handle = TestShipBuilder(em, ShipType::OTYPE_TERRA)
-                                .owned_by(1)
+                                .owned_by(2)
                                 .landed_on(star.star_id(), 1, {5, 5})
                                 .with_special(TerraformData{.index = 0})
                                 .with_alive(true)
@@ -328,7 +328,7 @@ void test_execute_terraforming() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   race.set_likesbest(SectorType::SEC_LAND);
   RaceRepository races(store);
   races.save(race);
@@ -343,7 +343,7 @@ void test_execute_terraforming() {
   SectorMap smap(planet);
 
   auto ship_handle = TestShipBuilder(em, ShipType::OTYPE_TERRA)
-                         .owned_by(1)
+                         .owned_by(2)
                          .with_fuel(100.0)
                          .landed_on(star.star_id(), 1, {2, 2})
                          .with_crew(100, 0)
@@ -451,7 +451,7 @@ void test_execute_plowing() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   race.set_like(SectorType::SEC_LAND, 1.0);
   race.set_like(SectorType::SEC_WASTED, 0.0);
   RaceRepository races(store);
@@ -467,7 +467,7 @@ void test_execute_plowing() {
   SectorMap smap(planet);
 
   auto ship_handle = TestShipBuilder(em, ShipType::OTYPE_PLOW)
-                         .owned_by(1)
+                         .owned_by(2)
                          .with_fuel(50.0)
                          .with_max_fuel(100.0)
                          .landed_on(star.star_id(), 1, {1, 1})
@@ -570,7 +570,7 @@ void test_process_plow_turn() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   RaceRepository races(store);
   races.save(race);
 
@@ -587,7 +587,7 @@ void test_process_plow_turn() {
   smap.get(Coordinates{1, 2}).set_fert(40);
 
   auto ship_handle = TestShipBuilder(em, ShipType::OTYPE_PLOW)
-                         .owned_by(1)
+                         .owned_by(2)
                          .with_fuel(50.0)
                          .with_max_fuel(100.0)
                          .landed_on(1, 1, {1, 1})
@@ -610,7 +610,7 @@ void test_process_plow_turn() {
   // 2. Not landed telegram
   ship.launch_to_orbit();
   process_plow_turn(em, ship, planet, smap);
-  auto tele_landed = em.get_telegrams(player_t{1}, governor_t{1});
+  auto tele_landed = em.get_telegrams(player_t{2}, governor_t{1});
   test::expect_false(tele_landed.empty());
   test::expect_true(tele_landed.back().message.contains("is not landed"));
 
@@ -618,7 +618,7 @@ void test_process_plow_turn() {
   ship.land_on_planet({1, 2});
   ship.power_off();
   process_plow_turn(em, ship, planet, smap);
-  auto tele_on = em.get_telegrams(player_t{1}, governor_t{1});
+  auto tele_on = em.get_telegrams(player_t{2}, governor_t{1});
   test::expect_false(tele_on.empty());
   test::expect_true(tele_on.back().message.contains("is not switched on"));
 
@@ -628,7 +628,7 @@ void test_process_plow_turn() {
   const double fuel_before = ship.fuel();
   process_plow_turn(em, ship, planet, smap);
   test::expect_eq(ship.fuel(), fuel_before);
-  test::expect_true(em.get_telegrams(player_t{1}, governor_t{1})
+  test::expect_true(em.get_telegrams(player_t{2}, governor_t{1})
                         .back()
                         .message.contains("does not have workers aboard"));
 }
@@ -640,7 +640,7 @@ void test_upgrade_sector_dome() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   RaceRepository races(store);
   races.save(race);
 
@@ -654,7 +654,7 @@ void test_upgrade_sector_dome() {
   SectorMap smap(planet);
 
   auto ship_handle = TestShipBuilder(em, ShipType::OTYPE_DOME)
-                         .owned_by(1)
+                         .owned_by(2)
                          .landed_on(1, 1, {2, 2})
                          .with_resource(50)
                          .with_crew(100, 0)
@@ -722,7 +722,7 @@ void test_process_dome_turn() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   RaceRepository races(store);
   races.save(race);
 
@@ -737,7 +737,7 @@ void test_process_dome_turn() {
   smap.get(Coordinates{2, 2}).set_efficiency_bounded(50);
 
   auto ship_handle = TestShipBuilder(em, ShipType::OTYPE_DOME)
-                         .owned_by(1)
+                         .owned_by(2)
                          .landed_on(1, 1, {2, 2})
                          .with_resource(50)
                          .with_crew(100, 0)
@@ -756,7 +756,7 @@ void test_process_dome_turn() {
   // 2. Insufficient resources telegram
   ship.admin_override_resource(0);
   process_dome_turn(em, ship, smap);
-  auto tele_res = em.get_telegrams(player_t{1}, governor_t{1});
+  auto tele_res = em.get_telegrams(player_t{2}, governor_t{1});
   test::expect_false(tele_res.empty());
   test::expect_true(
       tele_res.back().message.contains("does not have enough resources"));
@@ -765,7 +765,7 @@ void test_process_dome_turn() {
   ship.admin_override_resource(50);
   ship.launch_to_orbit();
   process_dome_turn(em, ship, smap);
-  auto tele_landed = em.get_telegrams(player_t{1}, governor_t{1});
+  auto tele_landed = em.get_telegrams(player_t{2}, governor_t{1});
   test::expect_false(tele_landed.empty());
   test::expect_true(tele_landed.back().message.contains("is not landed"));
 
@@ -773,7 +773,7 @@ void test_process_dome_turn() {
   ship.land_on_planet({2, 2});
   ship.power_off();
   process_dome_turn(em, ship, smap);
-  auto tele_on = em.get_telegrams(player_t{1}, governor_t{1});
+  auto tele_on = em.get_telegrams(player_t{2}, governor_t{1});
   test::expect_false(tele_on.empty());
   test::expect_true(tele_on.back().message.contains("is not switched on"));
 
@@ -783,7 +783,7 @@ void test_process_dome_turn() {
   ship.admin_override_resource(50);
   process_dome_turn(em, ship, smap);
   test::expect_eq(ship.resource(), 50);
-  test::expect_true(em.get_telegrams(player_t{1}, governor_t{1})
+  test::expect_true(em.get_telegrams(player_t{2}, governor_t{1})
                         .back()
                         .message.contains("does not have workers aboard"));
 }
@@ -795,7 +795,7 @@ void test_strip_mine_quarry() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   race.set_metabolism(1.0);
   RaceRepository races(store);
   races.save(race);
@@ -810,7 +810,7 @@ void test_strip_mine_quarry() {
   SectorMap smap(planet);
 
   auto ship_handle = TestShipBuilder(em, ShipType::OTYPE_QUARRY)
-                         .owned_by(1)
+                         .owned_by(2)
                          .with_fuel(50.0)
                          .with_max_fuel(100.0)
                          .landed_on(1, 1, {3, 3})
@@ -825,7 +825,7 @@ void test_strip_mine_quarry() {
   smap.get(Coordinates{3, 3}).set_condition(SectorType::SEC_PLATED);
   smap.get(Coordinates{3, 3}).set_efficiency_bounded(100);
   smap.get(Coordinates{3, 3}).set_mobilization(40);
-  smap.get(Coordinates{3, 3}).set_owner(1);
+  smap.get(Coordinates{3, 3}).set_owner(2);
   smap.get(Coordinates{3, 3}).set_popn_exact(25);
   smap.get(Coordinates{3, 3}).set_fert(50);
 
@@ -841,7 +841,7 @@ void test_strip_mine_quarry() {
   test::expect_eq(smap.get(Coordinates{3, 3}).get_eff(), 0);
   test::expect_eq(smap.get(Coordinates{3, 3}).get_mobilization(), 0);
   test::expect_false(smap.get(Coordinates{3, 3}).is_owned());
-  test::expect_gt(stats.production(player_t{1}).resources, 0);
+  test::expect_gt(stats.production(player_t{2}).resources, 0);
   test::expect_eq(ship.fuel(), 50.0 - FUEL_COST_QUARRY);
 
   // 2. Insufficient fuel
@@ -888,7 +888,7 @@ void test_process_quarry_turn() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   race.set_metabolism(1.0);
   RaceRepository races(store);
   races.save(race);
@@ -905,7 +905,7 @@ void test_process_quarry_turn() {
   smap.get(Coordinates{3, 3}).set_fert(50);
 
   auto ship_handle = TestShipBuilder(em, ShipType::OTYPE_QUARRY)
-                         .owned_by(1)
+                         .owned_by(2)
                          .with_fuel(50.0)
                          .with_max_fuel(100.0)
                          .landed_on(1, 1, {3, 3})
@@ -922,13 +922,13 @@ void test_process_quarry_turn() {
   process_quarry_turn(em, ship, planet, smap, stats);
   test::expect_eq(smap.get(Coordinates{3, 3}).get_condition(),
                   SectorType::SEC_WASTED);
-  test::expect_gt(stats.production(player_t{1}).resources, 0);
+  test::expect_gt(stats.production(player_t{2}).resources, 0);
   test::expect_eq(ship.fuel(), 50.0 - FUEL_COST_QUARRY);
 
   // 2. Not switched on telegram
   ship.power_off();
   process_quarry_turn(em, ship, planet, smap, stats);
-  auto tele_on = em.get_telegrams(player_t{1}, governor_t{1});
+  auto tele_on = em.get_telegrams(player_t{2}, governor_t{1});
   test::expect_false(tele_on.empty());
   test::expect_true(tele_on.back().message.contains("is not switched on"));
 
@@ -936,7 +936,7 @@ void test_process_quarry_turn() {
   ship.power_on();
   ship.launch_to_orbit();
   process_quarry_turn(em, ship, planet, smap, stats);
-  auto tele_landed = em.get_telegrams(player_t{1}, governor_t{1});
+  auto tele_landed = em.get_telegrams(player_t{2}, governor_t{1});
   test::expect_false(tele_landed.empty());
   test::expect_true(tele_landed.back().message.contains("is not landed"));
 
@@ -944,7 +944,7 @@ void test_process_quarry_turn() {
   ship.land_on_planet({3, 3});
   ship.admin_override_popn(0);
   process_quarry_turn(em, ship, planet, smap, stats);
-  auto tele_crew = em.get_telegrams(player_t{1}, governor_t{1});
+  auto tele_crew = em.get_telegrams(player_t{2}, governor_t{1});
   test::expect_false(tele_crew.empty());
   test::expect_true(
       tele_crew.back().message.contains("does not have workers aboard"));
@@ -956,7 +956,7 @@ void test_process_weapon_plant_turn() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   race.set_tech(50.0);
   RaceRepository races(store);
   races.save(race);
@@ -970,7 +970,7 @@ void test_process_weapon_plant_turn() {
   planets.save(planet);
 
   auto ship_handle = TestShipBuilder(em, ShipType::OTYPE_WPLANT)
-                         .owned_by(1)
+                         .owned_by(2)
                          .with_fuel(50.0)
                          .with_max_fuel(100.0)
                          .landed_on(1, 1, {0, 0})
@@ -987,12 +987,12 @@ void test_process_weapon_plant_turn() {
 
   // 1. Successful weapon plant turn
   process_weapon_plant_turn(em, ship, stats);
-  test::expect_gt(stats.production(player_t{1}).destruct, 0);
+  test::expect_gt(stats.production(player_t{2}).destruct, 0);
 
   // 2. Not landed telegram
   ship.launch_to_orbit();
   process_weapon_plant_turn(em, ship, stats);
-  auto tele_landed = em.get_telegrams(player_t{1}, governor_t{1});
+  auto tele_landed = em.get_telegrams(player_t{2}, governor_t{1});
   test::expect_false(tele_landed.empty());
   test::expect_true(tele_landed.back().message.contains("is not landed"));
 
@@ -1000,7 +1000,7 @@ void test_process_weapon_plant_turn() {
   ship.land_on_planet({0, 0});
   ship.admin_override_resource(0);
   process_weapon_plant_turn(em, ship, stats);
-  auto tele_res = em.get_telegrams(player_t{1}, governor_t{1});
+  auto tele_res = em.get_telegrams(player_t{2}, governor_t{1});
   test::expect_false(tele_res.empty());
   test::expect_true(
       tele_res.back().message.contains("does not have enough resources"));
@@ -1009,16 +1009,16 @@ void test_process_weapon_plant_turn() {
   ship.admin_override_resource(50);
   ship.consume_fuel(ship.fuel());
   process_weapon_plant_turn(em, ship, stats);
-  auto tele_fuel = em.get_telegrams(player_t{1}, governor_t{1});
+  auto tele_fuel = em.get_telegrams(player_t{2}, governor_t{1});
   test::expect_false(tele_fuel.empty());
   test::expect_true(
       tele_fuel.back().message.contains("does not have enough fuel"));
 
   // 5. Fuel within FUEL_EPSILON of FUEL_COST_WPLANT still manufactures destruct
-  const auto destruct_before_eps = stats.production(player_t{1}).destruct;
+  const auto destruct_before_eps = stats.production(player_t{2}).destruct;
   ship.admin_override_fuel(FUEL_COST_WPLANT - Ship::FUEL_EPSILON * 0.5);
   process_weapon_plant_turn(em, ship, stats);
-  test::expect_eq(stats.production(player_t{1}).destruct,
+  test::expect_eq(stats.production(player_t{2}).destruct,
                   destruct_before_eps + 1);
   test::expect_eq(ship.fuel(), 0.0);
 }
@@ -1029,17 +1029,17 @@ void test_execute_berserker_bombardment() {
   EntityManager em(db);
   JsonStore store(db);
 
-  // Attacker (Race 1, at war with Race 2)
-  Race race1 = createTestRace(player_t{1});
-  race1.declare_war_on(player_t{2});
+  // Attacker (Race 2, at war with Race 3)
   Race race2 = createTestRace(player_t{2});
+  race2.declare_war_on(player_t{3});
+  Race race3 = createTestRace(player_t{3});
   RaceRepository races(store);
-  races.save(race1);
   races.save(race2);
+  races.save(race3);
 
-  // Initialize Universe with VN hitlist for Player 2
+  // Initialize Universe with VN hitlist for Player 3
   Universe udata{};
-  udata.set_vn_hits(2, 5);  // Player 2 hitlist entry = 5
+  udata.set_vn_hits(3, 5);  // Player 3 hitlist entry = 5
   UniverseRepository univ_repo(store);
   univ_repo.save(udata);
 
@@ -1050,7 +1050,7 @@ void test_execute_berserker_bombardment() {
   TestPlanetBuilder(em, db, 1, PlanetType::EARTH, Coordinates{10, 10}, 1)
       .named("Planet0")
       .with_temperature(50)
-      .with_colony(2, 100, Coordinates{5, 5})
+      .with_colony(3, 100, Coordinates{5, 5})
       .build();
   TestPlanetBuilder(em, db, 1, PlanetType::EARTH, Coordinates{10, 10}, 2)
       .named("Planet1")
@@ -1060,10 +1060,10 @@ void test_execute_berserker_bombardment() {
   // Berserker ship in orbit
   auto ship_handle =
       TestShipBuilder(em, ShipType::OTYPE_BERS)
-          .owned_by(1)
+          .owned_by(2)
           .with_destruct(100)
           .with_special(
-              MindData{.progenitor = player_t{1}, .who_killed = player_t{2}})
+              MindData{.progenitor = player_t{2}, .who_killed = player_t{3}})
           .in_planet_orbit(1, 1)
           .targeting_planet(1, 1)
           .with_active(true)
@@ -1084,7 +1084,7 @@ void test_execute_berserker_bombardment() {
     // 2. Successful bombardment decrements VN hits
     test::expect_true(execute_berserker_bombardment(em, ship, planet));
     const auto* universe_after = em.peek_universe();
-    test::expect_eq(universe_after->vn_hits(2), 4U);
+    test::expect_eq(universe_after->vn_hits(3), 4U);
 
     // 3. No remaining targets on planet causes ship to pick a new destination
     // Clear remaining defenders
@@ -1099,12 +1099,12 @@ void test_execute_berserker_bombardment() {
         starnum_t{1});
 
     // 4. Unowned Berserker bombards without an owner race, decrements VN hits,
-    // and emits no owner telegram to Player 1
+    // and emits no owner telegram to Player 1 or 2
     em.mutate_sectormap(planet.star_id(), planet.planet_order(),
                         [](SectorMap& smap) {
                           auto& sect = smap.get(Coordinates{2, 2});
                           sect.set_condition(SectorType::SEC_LAND);
-                          sect.colonize(player_t{2}, 100);
+                          sect.colonize(player_t{3}, 100);
                         });
     em.purge_all_telegrams();
     auto unowned_bers =
@@ -1112,7 +1112,7 @@ void test_execute_berserker_bombardment() {
             .unowned()
             .with_destruct(100)
             .with_special(
-                MindData{.progenitor = player_t{2}, .who_killed = player_t{2}})
+                MindData{.progenitor = player_t{3}, .who_killed = player_t{3}})
             .in_planet_orbit(1, 1)
             .targeting_planet(1, 1)
             .with_active(true)
@@ -1122,8 +1122,9 @@ void test_execute_berserker_bombardment() {
             .build_handle();
     unowned_bers->set_bombard(true);
     test::expect_true(execute_berserker_bombardment(em, *unowned_bers, planet));
-    test::expect_eq(em.peek_universe()->vn_hits(2), 3U);
+    test::expect_eq(em.peek_universe()->vn_hits(3), 3U);
     test::expect_false(em.has_telegrams(player_t{1}, governor_t{1}));
+    test::expect_false(em.has_telegrams(player_t{2}, governor_t{1}));
   });
 }
 
@@ -1133,7 +1134,7 @@ void test_refuel_gasgiant_orbiters() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   RaceRepository races(store);
   races.save(race);
 
@@ -1149,7 +1150,7 @@ void test_refuel_gasgiant_orbiters() {
   planets.save(earth);
 
   auto tanker_handle = TestShipBuilder(em, ShipType::STYPE_TANKER)
-                           .owned_by(1)
+                           .owned_by(2)
                            .with_fuel(50.0)
                            .with_max_fuel(500.0)
                            .in_planet_orbit(1, 1)
@@ -1177,7 +1178,7 @@ void test_refuel_gasgiant_orbiters() {
 
   // 4. Habitat in orbit around gas giant: FUEL_GAS_ADD_HABITAT added
   auto hab_handle = TestShipBuilder(em, ShipType::STYPE_HABITAT)
-                        .owned_by(1)
+                        .owned_by(2)
                         .with_fuel(50.0)
                         .with_max_fuel(500.0)
                         .in_planet_orbit(1, 1)
@@ -1192,7 +1193,7 @@ void test_refuel_gasgiant_orbiters() {
 
   // 5. Standard ship in orbit around gas giant: FUEL_GAS_ADD added
   auto pod_handle = TestShipBuilder(em, ShipType::STYPE_POD)
-                        .owned_by(1)
+                        .owned_by(2)
                         .with_fuel(50.0)
                         .with_max_fuel(500.0)
                         .in_planet_orbit(1, 1)
@@ -1220,7 +1221,7 @@ void test_process_planetary_ships() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   race.set_like(SectorType::SEC_LAND, 1.0);
   race.set_like(SectorType::SEC_WASTED, 0.0);
   RaceRepository race_repo(store);
@@ -1244,7 +1245,7 @@ void test_process_planetary_ships() {
 
   // 1. Dead plow ship (should be skipped)
   shipnum_t dead_plow_id = TestShipBuilder(em, ShipType::OTYPE_PLOW)
-                               .owned_by(1)
+                               .owned_by(2)
                                .landed_on(star.star_id(), 1, {0, 0})
                                .with_active(true)
                                .with_alive(true)
@@ -1254,7 +1255,7 @@ void test_process_planetary_ships() {
 
   // 2. Active Landed Plow on (1, 1) moving South to (1, 2)
   auto plow_handle = TestShipBuilder(em, ShipType::OTYPE_PLOW)
-                         .owned_by(1)
+                         .owned_by(2)
                          .with_fuel(50.0)
                          .with_max_fuel(100.0)
                          .landed_on(star.star_id(), 1, {1, 1})
@@ -1269,7 +1270,7 @@ void test_process_planetary_ships() {
 
   // 3. Orbiting Tanker (should receive gas giant fuel)
   auto tanker_handle = TestShipBuilder(em, ShipType::STYPE_TANKER)
-                           .owned_by(1)
+                           .owned_by(2)
                            .with_fuel(50.0)
                            .with_max_fuel(500.0)
                            .in_planet_orbit(star.star_id(), 1)
@@ -1299,38 +1300,38 @@ void test_do_recover() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race r1 = createTestRace(player_t{1});
   Race r2 = createTestRace(player_t{2});
   Race r3 = createTestRace(player_t{3});
-  r1.declare_alliance_with(player_t{2});
-  r2.declare_alliance_with(player_t{1});
+  Race r4 = createTestRace(player_t{4});
+  r2.declare_alliance_with(player_t{3});
+  r3.declare_alliance_with(player_t{2});
 
   RaceRepository races(store);
-  races.save(r1);
   races.save(r2);
   races.save(r3);
+  races.save(r4);
 
   Star star = createTestStar();
   Planet planet = createTestPlanet();
 
-  planet.ensure_colony(3).deposit_stockpile({.resources = 100, .destruct = 50});
+  planet.ensure_colony(4).deposit_stockpile({.resources = 100, .destruct = 50});
 
-  planet.admin_override_colony_demographics(player_t{1}, {.numsectsowned = 5});
   planet.admin_override_colony_demographics(player_t{2}, {.numsectsowned = 5});
+  planet.admin_override_colony_demographics(player_t{3}, {.numsectsowned = 5});
 
   SectorMap smap(planet);
   TurnStats stats{};
   PlanetTurn turn{em, star, planet, smap, stats};
   do_recover(turn);
 
-  test::expect_eq(planet.colony(1).commodity(CommodType::RESOURCE) +
-                      planet.colony(2).commodity(CommodType::RESOURCE),
+  test::expect_eq(planet.colony(2).commodity(CommodType::RESOURCE) +
+                      planet.colony(3).commodity(CommodType::RESOURCE),
                   100);
-  test::expect_eq(planet.colony(1).commodity(CommodType::DESTRUCT) +
-                      planet.colony(2).commodity(CommodType::DESTRUCT),
+  test::expect_eq(planet.colony(2).commodity(CommodType::DESTRUCT) +
+                      planet.colony(3).commodity(CommodType::DESTRUCT),
                   50);
-  test::expect_eq(planet.colony(3).commodity(CommodType::RESOURCE), 0);
-  test::expect_eq(planet.colony(3).commodity(CommodType::DESTRUCT), 0);
+  test::expect_eq(planet.colony(4).commodity(CommodType::RESOURCE), 0);
+  test::expect_eq(planet.colony(4).commodity(CommodType::DESTRUCT), 0);
 }
 
 void test_doplanet_full_cycle() {
@@ -1340,7 +1341,7 @@ void test_doplanet_full_cycle() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   RaceRepository races(store);
   races.save(race);
 
@@ -1357,7 +1358,7 @@ void test_doplanet_full_cycle() {
     for (int x = 0; x < 10; x++) {
       auto& s = initial_smap.get(Coordinates{x, y});
       s.set_coords({x, y});
-      s.set_owner(1);
+      s.set_owner(2);
       s.set_popn_exact(100);
       s.set_efficiency_bounded(50);
       s.set_fert(50);
@@ -1369,12 +1370,12 @@ void test_doplanet_full_cycle() {
   sectors.save_map(initial_smap);
 
   TurnStats stats{};
-  stats.set_compat(player_t{1}, 1.0);
+  stats.set_compat(player_t{2}, 1.0);
 
   doplanet(em, star, planet, stats);
 
   test::expect_gt(planet.popn(), 0);
-  test::expect_eq(planet.sectors_owned_by(player_t{1}), 100);
+  test::expect_eq(planet.sectors_owned_by(player_t{2}), 100);
 }
 
 void test_doplanet_revolt_and_orphaned_quarry_sync() {
@@ -1443,7 +1444,7 @@ void test_exploration_island_discovery() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   race.set_likesbest(SectorType::SEC_LAND);
   RaceRepository races(store);
   races.save(race);
@@ -1468,15 +1469,15 @@ void test_exploration_island_discovery() {
     }
   }
 
-  // Player 1 owns one sector at (0, 0)
+  // Player 2 owns one sector at (0, 0)
   auto& s_owned = initial_smap.get(Coordinates{0, 0});
-  s_owned.set_owner(1);
+  s_owned.set_owner(2);
   s_owned.set_popn_exact(100);
   s_owned.set_fert(100);
   s_owned.set_condition(SectorType::SEC_LAND);
 
   // Set up multiple vacant eligible candidate island sectors that have been
-  // explored by player 1
+  // explored by player 2
   for (int x = 1; x <= 4; ++x) {
     auto& cand = initial_smap.get(Coordinates{x, 0});
     cand.set_condition(SectorType::SEC_LAND);
@@ -1486,7 +1487,7 @@ void test_exploration_island_discovery() {
   sectors.save_map(initial_smap);
 
   TurnStats stats{};
-  stats.set_compat(player_t{1}, 1.0);
+  stats.set_compat(player_t{2}, 1.0);
 
   doplanet(em, star, planet, stats);
 
@@ -1496,7 +1497,7 @@ void test_exploration_island_discovery() {
 
   // Verify that EXACTLY 1 additional sector was claimed (1 owned + 1 new island
   // = 2 total), proving that iteration stopped after claiming the first island
-  test::expect_eq(planet.sectors_owned_by(player_t{1}), 2);
+  test::expect_eq(planet.sectors_owned_by(player_t{2}), 2);
 }
 
 void test_64bit_production_and_stockpiles() {
@@ -1505,7 +1506,7 @@ void test_64bit_production_and_stockpiles() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   race.set_metabolism(500.0);
   RaceRepository races(store);
   races.save(race);
@@ -1515,8 +1516,8 @@ void test_64bit_production_and_stockpiles() {
   stars.save(star);
 
   Planet planet = createTestPlanet();
-  planet.admin_override_colony_demographics(1, {.numsectsowned = 5});
-  auto& col = planet.ensure_colony(1);
+  planet.admin_override_colony_demographics(2, {.numsectsowned = 5});
+  auto& col = planet.ensure_colony(2);
   col.deposit_stockpile({
       .resources = 100'000,
       .destruct = 300'000,
@@ -1533,7 +1534,7 @@ void test_64bit_production_and_stockpiles() {
       auto& sect = smap.get(Coordinates{x, y});
       sect.set_coords({x, y});
       if (y == 0 && x < 5) {
-        sect.set_owner(1);
+        sect.set_owner(2);
         sect.set_popn_exact(100);
         sect.set_efficiency_bounded(100);
         sect.set_resource(100'000);
@@ -1549,20 +1550,20 @@ void test_64bit_production_and_stockpiles() {
   sectors.save_map(smap);
 
   TurnStats stats{};
-  stats.set_compat(player_t{1}, 1.0);
+  stats.set_compat(player_t{2}, 1.0);
 
   doplanet(em, star, planet, stats);
 
   // Verify production recorded as 64-bit resource_t (> 65,535) without 16-bit
   // overflow
   test::expect_gt(
-      planet.colony(player_t{1}).last_production().commodities.resources,
+      planet.colony(player_t{2}).last_production().commodities.resources,
       65'535);
-  test::expect_gt(planet.colony(player_t{1}).last_production().commodities.fuel,
+  test::expect_gt(planet.colony(player_t{2}).last_production().commodities.fuel,
                   65'535);
 
   // Verify stockpiles accumulated as 64-bit resource_t without overflow
-  const Stockpile stock = planet.colony(1).stockpile();
+  const Stockpile stock = planet.colony(2).stockpile();
   test::expect_gt(stock.resources, 165'535);
   test::expect_gt(stock.fuel, 265'535);
   test::expect_eq(stock.destruct, 300'000);
@@ -1573,26 +1574,26 @@ void test_turnstats_playervector_accumulation() {
   TurnStats stats{};
 
   // Verify initial zero-initialization across TurnStats accumulators
-  test::expect_eq(stats.production(player_t{1}).resources, 0);
-  test::expect_eq(stats.production(player_t{1}).fuel, 0);
-  test::expect_eq(stats.production(player_t{1}).destruct, 0);
-  test::expect_eq(stats.production(player_t{1}).crystals, 0);
-  test::expect_eq(stats.power_stats(player_t{1}).popn(), 0U);
-  test::expect_eq(stats.star_player_stats(1, player_t{1}).popn, 0);
-  test::expect_eq(stats.star_player_stats(1, player_t{1}).num_ships, 0U);
+  test::expect_eq(stats.production(player_t{2}).resources, 0);
+  test::expect_eq(stats.production(player_t{2}).fuel, 0);
+  test::expect_eq(stats.production(player_t{2}).destruct, 0);
+  test::expect_eq(stats.production(player_t{2}).crystals, 0);
+  test::expect_eq(stats.power_stats(player_t{2}).popn(), 0U);
+  test::expect_eq(stats.star_player_stats(1, player_t{2}).popn, 0);
+  test::expect_eq(stats.star_player_stats(1, player_t{2}).num_ships, 0U);
 
   // Mutate player stats using strongly-typed player_t keys
-  stats.record_production(player_t{1},
+  stats.record_production(player_t{2},
                           Stockpile{.resources = 5000, .fuel = 2500});
-  stats.mutable_power_stats(player_t{1}).set_popn(10000);
-  stats.add_star_popn(1, player_t{1}, 8000);
-  stats.add_star_ships(1, player_t{1}, 12);
+  stats.mutable_power_stats(player_t{2}).set_popn(10000);
+  stats.add_star_popn(1, player_t{2}, 8000);
+  stats.add_star_ships(1, player_t{2}, 12);
 
-  test::expect_eq(stats.production(player_t{1}).resources, 5000);
-  test::expect_eq(stats.production(player_t{1}).fuel, 2500);
-  test::expect_eq(stats.power_stats(player_t{1}).popn(), 10000U);
-  test::expect_eq(stats.star_player_stats(1, player_t{1}).popn, 8000);
-  test::expect_eq(stats.star_player_stats(1, player_t{1}).num_ships, 12U);
+  test::expect_eq(stats.production(player_t{2}).resources, 5000);
+  test::expect_eq(stats.production(player_t{2}).fuel, 2500);
+  test::expect_eq(stats.power_stats(player_t{2}).popn(), 10000U);
+  test::expect_eq(stats.star_player_stats(1, player_t{2}).popn, 8000);
+  test::expect_eq(stats.star_player_stats(1, player_t{2}).num_ships, 12U);
 
   // Verify bounds safety on 0
   test::expect_throws<std::out_of_range>(
@@ -1672,7 +1673,7 @@ void test_process_toxic_environmental_damage() {
     for (int x = 0; x < planet.dimensions().x; ++x) {
       auto& sect = smap.get(Coordinates{x, y});
       sect.set_coords(Coordinates{x, y});
-      sect.colonize(player_t{1}, 10);
+      sect.colonize(player_t{2}, 10);
       sect.set_condition(SectorType::SEC_LAND);
       sect.set_type(SectorType::SEC_LAND);
       sect.set_fert(80);
@@ -1681,7 +1682,7 @@ void test_process_toxic_environmental_damage() {
   }
   planet.sync_demographics(smap);
   test::expect_eq(planet.popn(), 1000);
-  test::expect_eq(planet.sectors_owned_by(player_t{1}), 100);
+  test::expect_eq(planet.sectors_owned_by(player_t{2}), 100);
   test::expect_eq(planet.total_resources(), 5000);
 
   // 1. Below or at toxic threshold (ENVIR_DAMAGE_TOX = 70) -> no damage
@@ -1701,7 +1702,7 @@ void test_process_toxic_environmental_damage() {
     test::expect_eq(devastated_sector.get_condition(), SectorType::SEC_WASTED);
   }
   test::expect_eq(planet.popn(), 990);
-  test::expect_eq(planet.sectors_owned_by(player_t{1}), 99);
+  test::expect_eq(planet.sectors_owned_by(player_t{2}), 99);
   test::expect_eq(planet.total_resources(), 5000);
 }
 
@@ -1721,7 +1722,7 @@ void test_process_supernova_sector_devastation() {
   }
 
   auto& inhabited = smap.get(Coordinates{2, 3});
-  inhabited.colonize(player_t{1}, 1000);
+  inhabited.colonize(player_t{2}, 1000);
   inhabited.set_troops(200);
 
   // 1. Star NOT in supernova (nova_stage = 0) -> no devastation
@@ -1773,7 +1774,7 @@ void test_build_automated_waste_can() {
     }
   }
 
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   RaceRepository races(store);
   races.save(race);
 
@@ -1816,8 +1817,8 @@ void test_build_automated_waste_can() {
   const auto* ship = em.peek_ship(res4);
   test::expect_true(ship != nullptr);
   test::expect_eq(ship->type(), ShipType::OTYPE_TOXWC);
-  test::expect_eq(ship->owner(), player_t{1});
-  test::expect_eq(ship->governor(), star.governor(player_t{1}));
+  test::expect_eq(ship->owner(), player_t{2});
+  test::expect_eq(ship->governor(), star.governor(player_t{2}));
   test::expect_eq(ship->speed(),
                   ship_template(ShipType::OTYPE_TOXWC).base_speed);
   test::expect_eq(ship->tech(), race.tech());
@@ -1859,59 +1860,59 @@ void test_check_mutual_alliances() {
   JsonStore store(db);
   RaceRepository races(store);
 
-  Race r1 = createTestRace(player_t{1});
   Race r2 = createTestRace(player_t{2});
   Race r3 = createTestRace(player_t{3});
+  Race r4 = createTestRace(player_t{4});
 
   // Base state: no alliances set
-  races.save(r1);
   races.save(r2);
   races.save(r3);
+  races.save(r4);
 
   // 1. Empty player list -> true (trivially allied)
   test::expect_true(check_mutual_alliances(em, {}));
 
   // 2. Single player list -> true (single conqueror)
-  std::vector<player_t> single_player = {player_t{1}};
+  std::vector<player_t> single_player = {player_t{2}};
   test::expect_true(check_mutual_alliances(em, single_player));
 
   // 3. Two unallied players -> false
-  std::vector<player_t> pair = {player_t{1}, player_t{2}};
+  std::vector<player_t> pair = {player_t{2}, player_t{3}};
   test::expect_false(check_mutual_alliances(em, pair));
 
-  // 4. One-way alliance: 1 allies 2, but 2 does not ally 1 -> false
-  em.mutate_race(player_t{1},
-                 [](Race& r) { r.declare_alliance_with(player_t{2}); });
-  test::expect_false(check_mutual_alliances(em, pair));
-
-  // 5. Mutual alliance: 1 allies 2, 2 allies 1 -> true
+  // 4. One-way alliance: 2 allies 3, but 3 does not ally 2 -> false
   em.mutate_race(player_t{2},
-                 [](Race& r) { r.declare_alliance_with(player_t{1}); });
+                 [](Race& r) { r.declare_alliance_with(player_t{3}); });
+  test::expect_false(check_mutual_alliances(em, pair));
+
+  // 5. Mutual alliance: 2 allies 3, 3 allies 2 -> true
+  em.mutate_race(player_t{3},
+                 [](Race& r) { r.declare_alliance_with(player_t{2}); });
   test::expect_true(check_mutual_alliances(em, pair));
 
-  // 6. Three players: 1-2 allied, 2-3 allied, but 1-3 unallied -> false
-  em.mutate_race(player_t{2},
-                 [](Race& r) { r.declare_alliance_with(player_t{3}); });
+  // 6. Three players: 2-3 allied, 3-4 allied, but 2-4 unallied -> false
   em.mutate_race(player_t{3},
-                 [](Race& r) { r.declare_alliance_with(player_t{2}); });
-  std::vector<player_t> trio = {player_t{1}, player_t{2}, player_t{3}};
+                 [](Race& r) { r.declare_alliance_with(player_t{4}); });
+  em.mutate_race(player_t{4},
+                 [](Race& r) { r.declare_alliance_with(player_t{3}); });
+  std::vector<player_t> trio = {player_t{2}, player_t{3}, player_t{4}};
   test::expect_false(check_mutual_alliances(em, trio));
 
-  // 7. Three players: complete mutual alliance triangle (1-2, 2-3, 1-3) -> true
-  em.mutate_race(player_t{1},
-                 [](Race& r) { r.declare_alliance_with(player_t{3}); });
-  em.mutate_race(player_t{3},
-                 [](Race& r) { r.declare_alliance_with(player_t{1}); });
+  // 7. Three players: complete mutual alliance triangle (2-3, 3-4, 2-4) -> true
+  em.mutate_race(player_t{2},
+                 [](Race& r) { r.declare_alliance_with(player_t{4}); });
+  em.mutate_race(player_t{4},
+                 [](Race& r) { r.declare_alliance_with(player_t{2}); });
   test::expect_true(check_mutual_alliances(em, trio));
 
   // 8. Non-existent player ID (unallied -> false)
-  std::vector<player_t> invalid_pair = {player_t{1}, player_t{5}};
+  std::vector<player_t> invalid_pair = {player_t{2}, player_t{6}};
   test::expect_false(check_mutual_alliances(em, invalid_pair));
 
   // 9. Allied with non-existent player -> throws EntityNotFoundError when
   // loading missing race
-  em.mutate_race(player_t{1},
-                 [](Race& r) { r.declare_alliance_with(player_t{5}); });
+  em.mutate_race(player_t{2},
+                 [](Race& r) { r.declare_alliance_with(player_t{6}); });
   test::expect_throws<EntityNotFoundError>(
       [&]() { (void)check_mutual_alliances(em, invalid_pair); });
 }
@@ -1928,7 +1929,7 @@ void test_calculate_plunder_distribution() {
 
   // 2. Error case: Empty loot
   {
-    std::vector<player_t> conquerors = {player_t{1}, player_t{2}};
+    std::vector<player_t> conquerors = {player_t{2}, player_t{3}};
     auto res = calculate_plunder_distribution(Stockpile{}, conquerors);
     test::expect_false(res.has_value());
     test::expect_eq(res.error(), PlunderError::EmptyLoot);
@@ -1938,11 +1939,11 @@ void test_calculate_plunder_distribution() {
   {
     Stockpile loot{
         .resources = 150, .destruct = 75, .fuel = 300, .crystals = 42};
-    std::vector<player_t> conquerors = {player_t{2}};
+    std::vector<player_t> conquerors = {player_t{3}};
     auto res = calculate_plunder_distribution(loot, conquerors);
     test::expect_true(res.has_value());
     test::expect_eq(res->shares.size(), 1UL);
-    test::expect_eq(res->shares[0].player, player_t{2});
+    test::expect_eq(res->shares[0].player, player_t{3});
     test::expect_eq(res->shares[0].share, loot);
     test::expect_eq(res->total_loot, loot);
   }
@@ -1951,12 +1952,12 @@ void test_calculate_plunder_distribution() {
   {
     Stockpile loot{
         .resources = 100, .destruct = 60, .fuel = 40, .crystals = 20};
-    std::vector<player_t> conquerors = {player_t{1}, player_t{2}};
+    std::vector<player_t> conquerors = {player_t{2}, player_t{3}};
     auto res = calculate_plunder_distribution(loot, conquerors);
     test::expect_true(res.has_value());
     test::expect_eq(res->shares.size(), 2UL);
-    test::expect_eq(res->shares[0].player, player_t{1});
-    test::expect_eq(res->shares[1].player, player_t{2});
+    test::expect_eq(res->shares[0].player, player_t{2});
+    test::expect_eq(res->shares[1].player, player_t{3});
 
     // Invariant: sum of all shares matches total_loot exactly
     Stockpile sum = res->shares[0].share;
@@ -1967,7 +1968,7 @@ void test_calculate_plunder_distribution() {
   // 5. Three conquerors: odd division and remainder conservation
   {
     Stockpile loot{.resources = 100, .destruct = 50, .fuel = 7, .crystals = 1};
-    std::vector<player_t> conquerors = {player_t{1}, player_t{2}, player_t{3}};
+    std::vector<player_t> conquerors = {player_t{2}, player_t{3}, player_t{4}};
     auto res = calculate_plunder_distribution(loot, conquerors);
     test::expect_true(res.has_value());
     test::expect_eq(res->shares.size(), 3UL);
@@ -1994,36 +1995,38 @@ void test_recover_conquered_stockpiles() {
   r1.set_role(RaceRole::God);
   Race r2 = createTestRace(player_t{2});
   Race r3 = createTestRace(player_t{3});
+  Race r4 = createTestRace(player_t{4});
 
   RaceRepository races(store);
   races.save(r1);
   races.save(r2);
   races.save(r3);
+  races.save(r4);
 
   Star star = createTestStar();
   Planet planet = createTestPlanet();
 
   // 1. No conquerors -> returns nullopt, defeated stockpiles untouched
-  planet.ensure_colony(3).deposit_stockpile(
+  planet.ensure_colony(4).deposit_stockpile(
       Stockpile{.resources = 100, .destruct = 50, .fuel = 20, .crystals = 5});
   auto report1 = recover_conquered_stockpiles(em, star, planet);
   test::expect_false(report1.has_value());
-  test::expect_eq(planet.colony(3).commodity(CommodType::RESOURCE), 100U);
+  test::expect_eq(planet.colony(4).commodity(CommodType::RESOURCE), 100U);
 
   // 2. Conqueror present, but unallied with another conqueror -> returns
   // nullopt
-  planet.admin_override_colony_demographics(player_t{1}, {.numsectsowned = 5});
   planet.admin_override_colony_demographics(player_t{2}, {.numsectsowned = 5});
+  planet.admin_override_colony_demographics(player_t{3}, {.numsectsowned = 5});
   auto report2 = recover_conquered_stockpiles(em, star, planet);
   test::expect_false(report2.has_value());
-  test::expect_eq(planet.colony(3).commodity(CommodType::RESOURCE), 100U);
+  test::expect_eq(planet.colony(4).commodity(CommodType::RESOURCE), 100U);
 
   // 3. Mutual alliance established -> plunder distributed, defeated player
   // drained
-  em.mutate_race(player_t{1},
-                 [](Race& r) { r.declare_alliance_with(player_t{2}); });
   em.mutate_race(player_t{2},
-                 [](Race& r) { r.declare_alliance_with(player_t{1}); });
+                 [](Race& r) { r.declare_alliance_with(player_t{3}); });
+  em.mutate_race(player_t{3},
+                 [](Race& r) { r.declare_alliance_with(player_t{2}); });
 
   const auto rep =
       test::require_value(recover_conquered_stockpiles(em, star, planet));
@@ -2035,15 +2038,15 @@ void test_recover_conquered_stockpiles() {
   test::expect_eq(rep.total_stolen.crystals, 5U);
 
   // Conquerors received their shares
-  const Stockpile s1 = planet.colony(1).stockpile();
   const Stockpile s2 = planet.colony(2).stockpile();
-  test::expect_eq(s1.resources + s2.resources, 100U);
-  test::expect_eq(s1.destruct + s2.destruct, 50U);
-  test::expect_eq(s1.fuel + s2.fuel, 20U);
-  test::expect_eq(s1.crystals + s2.crystals, 5U);
+  const Stockpile s3 = planet.colony(3).stockpile();
+  test::expect_eq(s2.resources + s3.resources, 100U);
+  test::expect_eq(s2.destruct + s3.destruct, 50U);
+  test::expect_eq(s2.fuel + s3.fuel, 20U);
+  test::expect_eq(s2.crystals + s3.crystals, 5U);
 
   // Defeated player's stockpiles drained
-  test::expect_true(planet.colony(3).stockpile().empty());
+  test::expect_true(planet.colony(4).stockpile().empty());
 
   // 4. RaceRole::God without sectors is no longer exempt from stockpile
   // recovery
@@ -2068,14 +2071,14 @@ void test_format_recovery_report() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race r1 = createTestRace(player_t{1});
-  r1.set_name("Humanoid");
   Race r2 = createTestRace(player_t{2});
-  r2.set_name("Klingon");
+  r2.set_name("Humanoid");
+  Race r3 = createTestRace(player_t{3});
+  r3.set_name("Klingon");
 
   RaceRepository races(store);
-  races.save(r1);
   races.save(r2);
+  races.save(r3);
 
   // 1. Empty report -> empty lines vector
   RecoveryReport empty_rep{};
@@ -2087,15 +2090,15 @@ void test_format_recovery_report() {
       .star_name = "Sol",
       .planet_name = "Earth",
       .planet_num = planetnum_t{1},
-      .recipients = {player_t{1}, player_t{2}},
+      .recipients = {player_t{2}, player_t{3}},
       .allocated_shares =
           {
-              PlayerLootShare{.player = player_t{1},
+              PlayerLootShare{.player = player_t{2},
                               .share = Stockpile{.resources = 60,
                                                  .destruct = 30,
                                                  .fuel = 10,
                                                  .crystals = 3}},
-              PlayerLootShare{.player = player_t{2},
+              PlayerLootShare{.player = player_t{3},
                               .share = Stockpile{.resources = 40,
                                                  .destruct = 20,
                                                  .fuel = 10,
@@ -2128,62 +2131,62 @@ void test_planet_exploration_context() {
 
   // Initially all sectors are unexplored (0)
   test::expect_false(ctx.all_explored());
-  test::expect_false(ctx.all_explored(player_t{1}));
+  test::expect_false(ctx.all_explored(player_t{2}));
   for (int y = 0; y < 3; ++y) {
     for (int x = 0; x < 5; ++x) {
       test::expect_false(ctx.is_explored(Coordinates{x, y}));
-      test::expect_false(ctx.is_explored(Coordinates{x, y}, player_t{1}));
+      test::expect_false(ctx.is_explored(Coordinates{x, y}, player_t{2}));
     }
   }
 
-  // Set explored for player 1
-  ctx.set_explored(Coordinates{2, 1}, player_t{1});
+  // Set explored for player 2
+  ctx.set_explored(Coordinates{2, 1}, player_t{2});
   test::expect_true(ctx.is_explored(Coordinates{2, 1}));
-  test::expect_true(ctx.is_explored(Coordinates{2, 1}, player_t{1}));
-  test::expect_false(ctx.is_explored(Coordinates{2, 1}, player_t{2}));
+  test::expect_true(ctx.is_explored(Coordinates{2, 1}, player_t{2}));
+  test::expect_false(ctx.is_explored(Coordinates{2, 1}, player_t{3}));
   test::expect_false(ctx.all_explored());
-  test::expect_false(ctx.all_explored(player_t{1}));
+  test::expect_false(ctx.all_explored(player_t{2}));
 
   // explore_sector on an already-explored sector propagates to adjacent
   // neighbors:
   Sector s_at_2_1{};
   s_at_2_1.set_coords(Coordinates{2, 1});
-  ctx.explore_sector(planet, s_at_2_1, player_t{1});
-  test::expect_true(ctx.is_explored(Coordinates{1, 1}, player_t{1}));
-  test::expect_true(ctx.is_explored(Coordinates{3, 1}, player_t{1}));
-  test::expect_true(ctx.is_explored(Coordinates{2, 0}, player_t{1}));
-  test::expect_true(ctx.is_explored(Coordinates{2, 2}, player_t{1}));
-  test::expect_true(ctx.is_explored(Coordinates{1, 0}, player_t{1}));
-  test::expect_true(ctx.is_explored(Coordinates{3, 0}, player_t{1}));
-  test::expect_true(ctx.is_explored(Coordinates{1, 2}, player_t{1}));
-  test::expect_true(ctx.is_explored(Coordinates{3, 2}, player_t{1}));
+  ctx.explore_sector(planet, s_at_2_1, player_t{2});
+  test::expect_true(ctx.is_explored(Coordinates{1, 1}, player_t{2}));
+  test::expect_true(ctx.is_explored(Coordinates{3, 1}, player_t{2}));
+  test::expect_true(ctx.is_explored(Coordinates{2, 0}, player_t{2}));
+  test::expect_true(ctx.is_explored(Coordinates{2, 2}, player_t{2}));
+  test::expect_true(ctx.is_explored(Coordinates{1, 0}, player_t{2}));
+  test::expect_true(ctx.is_explored(Coordinates{3, 0}, player_t{2}));
+  test::expect_true(ctx.is_explored(Coordinates{1, 2}, player_t{2}));
+  test::expect_true(ctx.is_explored(Coordinates{3, 2}, player_t{2}));
 
   // Toroidal boundary propagation in X:
-  // Set (0, 0) explored, then propagate for player 2 wrapping left to (4, 0)
+  // Set (0, 0) explored, then propagate for player 3 wrapping left to (4, 0)
   // and down to (0, 1)
-  ctx.set_explored(Coordinates{0, 0}, player_t{2});
+  ctx.set_explored(Coordinates{0, 0}, player_t{3});
   Sector s_at_0_0{};
   s_at_0_0.set_coords(Coordinates{0, 0});
-  ctx.explore_sector(planet, s_at_0_0, player_t{2});
-  test::expect_true(ctx.is_explored(Coordinates{4, 0}, player_t{2}));
-  test::expect_true(ctx.is_explored(Coordinates{1, 0}, player_t{2}));
-  test::expect_true(ctx.is_explored(Coordinates{0, 1}, player_t{2}));
+  ctx.explore_sector(planet, s_at_0_0, player_t{3});
+  test::expect_true(ctx.is_explored(Coordinates{4, 0}, player_t{3}));
+  test::expect_true(ctx.is_explored(Coordinates{1, 0}, player_t{3}));
+  test::expect_true(ctx.is_explored(Coordinates{0, 1}, player_t{3}));
 
   // Explore by sector ownership when unpopulated
   Sector s_owned{};
   s_owned.set_coords(Coordinates{4, 2});
-  s_owned.set_owner(3);
-  test::expect_false(ctx.is_explored(Coordinates{4, 2}, player_t{3}));
-  ctx.explore_sector(planet, s_owned, player_t{3});
-  test::expect_true(ctx.is_explored(Coordinates{4, 2}, player_t{3}));
+  s_owned.set_owner(4);
+  test::expect_false(ctx.is_explored(Coordinates{4, 2}, player_t{4}));
+  ctx.explore_sector(planet, s_owned, player_t{4});
+  test::expect_true(ctx.is_explored(Coordinates{4, 2}, player_t{4}));
 
-  // Filling all remaining cells for player 1 makes all_explored(p1) true
+  // Filling all remaining cells for player 2 makes all_explored(p2) true
   for (int y = 0; y < 3; ++y) {
     for (int x = 0; x < 5; ++x) {
-      ctx.set_explored(Coordinates{x, y}, player_t{1});
+      ctx.set_explored(Coordinates{x, y}, player_t{2});
     }
   }
-  test::expect_true(ctx.all_explored(player_t{1}));
+  test::expect_true(ctx.all_explored(player_t{2}));
 }
 
 void test_planet_exploration_spatial_edge_cases() {
@@ -2191,38 +2194,38 @@ void test_planet_exploration_spatial_edge_cases() {
   Planet p1x1 = createTestPlanet({1, 1});
   PlanetExplorationContext ctx1x1(p1x1);
   test::expect_eq(ctx1x1.dimensions(), (Coordinates{1, 1}));
-  test::expect_false(ctx1x1.all_explored(player_t{1}));
+  test::expect_false(ctx1x1.all_explored(player_t{2}));
 
   Sector s1x1{};
   s1x1.set_coords({0, 0});
-  s1x1.set_owner(1);
-  ctx1x1.explore_sector(p1x1, s1x1, player_t{1});
-  test::expect_true(ctx1x1.is_explored({0, 0}, player_t{1}));
-  test::expect_true(ctx1x1.all_explored(player_t{1}));
+  s1x1.set_owner(2);
+  ctx1x1.explore_sector(p1x1, s1x1, player_t{2});
+  test::expect_true(ctx1x1.is_explored({0, 0}, player_t{2}));
+  test::expect_true(ctx1x1.all_explored(player_t{2}));
   // Re-exploration on 1x1 keeps {0, 0} explored safely
-  ctx1x1.explore_sector(p1x1, s1x1, player_t{1});
-  test::expect_true(ctx1x1.is_explored({0, 0}, player_t{1}));
+  ctx1x1.explore_sector(p1x1, s1x1, player_t{2});
+  test::expect_true(ctx1x1.is_explored({0, 0}, player_t{2}));
 
   // 2. 1xN grid (1x4): vertical column with polar boundaries
   Planet p1x4 = createTestPlanet({1, 4});
   PlanetExplorationContext ctx1x4(p1x4);
   Sector s_north{};
   s_north.set_coords({0, 0});
-  ctx1x4.set_explored({0, 0}, player_t{1});
-  ctx1x4.explore_sector(p1x4, s_north, player_t{1});
+  ctx1x4.set_explored({0, 0}, player_t{2});
+  ctx1x4.explore_sector(p1x4, s_north, player_t{2});
   // North pole only propagates south to (0, 1), wrapping in X stays at x=0
-  test::expect_true(ctx1x4.is_explored({0, 1}, player_t{1}));
-  test::expect_false(ctx1x4.is_explored({0, 2}, player_t{1}));
-  test::expect_false(ctx1x4.is_explored({0, 3}, player_t{1}));
+  test::expect_true(ctx1x4.is_explored({0, 1}, player_t{2}));
+  test::expect_false(ctx1x4.is_explored({0, 2}, player_t{2}));
+  test::expect_false(ctx1x4.is_explored({0, 3}, player_t{2}));
 
   Sector s_south{};
   s_south.set_coords({0, 3});
-  ctx1x4.set_explored({0, 3}, player_t{2});
-  ctx1x4.explore_sector(p1x4, s_south, player_t{2});
+  ctx1x4.set_explored({0, 3}, player_t{3});
+  ctx1x4.explore_sector(p1x4, s_south, player_t{3});
   // South pole only propagates north to (0, 2)
-  test::expect_true(ctx1x4.is_explored({0, 2}, player_t{2}));
-  test::expect_false(ctx1x4.is_explored({0, 1}, player_t{2}));
-  test::expect_false(ctx1x4.is_explored({0, 0}, player_t{2}));
+  test::expect_true(ctx1x4.is_explored({0, 2}, player_t{3}));
+  test::expect_false(ctx1x4.is_explored({0, 1}, player_t{3}));
+  test::expect_false(ctx1x4.is_explored({0, 0}, player_t{3}));
 
   // 3. Nx1 grid (4x1): horizontal ring with toroidal wrapping and no vertical
   // neighbors
@@ -2230,20 +2233,20 @@ void test_planet_exploration_spatial_edge_cases() {
   PlanetExplorationContext ctx4x1(p4x1);
   Sector s_ring{};
   s_ring.set_coords({0, 0});
-  ctx4x1.set_explored({0, 0}, player_t{1});
-  ctx4x1.explore_sector(p4x1, s_ring, player_t{1});
+  ctx4x1.set_explored({0, 0}, player_t{2});
+  ctx4x1.explore_sector(p4x1, s_ring, player_t{2});
   // Toroidal wrap left to (3, 0) and right to (1, 0)
-  test::expect_true(ctx4x1.is_explored({3, 0}, player_t{1}));
-  test::expect_true(ctx4x1.is_explored({1, 0}, player_t{1}));
-  test::expect_false(ctx4x1.is_explored({2, 0}, player_t{1}));
+  test::expect_true(ctx4x1.is_explored({3, 0}, player_t{2}));
+  test::expect_true(ctx4x1.is_explored({1, 0}, player_t{2}));
+  test::expect_false(ctx4x1.is_explored({2, 0}, player_t{2}));
 
   // 4. Polar borders on general grid: north pole and south pole bounds
   Planet p5x5 = createTestPlanet({5, 5});
   PlanetExplorationContext ctx5x5(p5x5);
   Sector s_np{};
   s_np.set_coords({2, 0});
-  ctx5x5.set_explored({2, 0}, player_t{1});
-  ctx5x5.explore_sector(p5x5, s_np, player_t{1});
+  ctx5x5.set_explored({2, 0}, player_t{2});
+  ctx5x5.explore_sector(p5x5, s_np, player_t{2});
   for (int x = 0; x < 5; ++x) {
     // Cannot leak beyond north pole (y < 0)
     test::expect_false(ctx5x5.in_bounds({x, -1}));
@@ -2251,8 +2254,8 @@ void test_planet_exploration_spatial_edge_cases() {
 
   Sector s_sp{};
   s_sp.set_coords({2, 4});
-  ctx5x5.set_explored({2, 4}, player_t{1});
-  ctx5x5.explore_sector(p5x5, s_sp, player_t{1});
+  ctx5x5.set_explored({2, 4}, player_t{2});
+  ctx5x5.explore_sector(p5x5, s_sp, player_t{2});
   for (int x = 0; x < 5; ++x) {
     // Cannot leak beyond south pole (y >= 5)
     test::expect_false(ctx5x5.in_bounds({x, 5}));
@@ -2261,18 +2264,18 @@ void test_planet_exploration_spatial_edge_cases() {
   // 5. Multi-player independent bitmaps
   Planet p_multi = createTestPlanet({3, 3});
   PlanetExplorationContext ctx_multi(p_multi);
-  ctx_multi.set_explored({1, 1}, player_t{1});
   ctx_multi.set_explored({1, 1}, player_t{2});
+  ctx_multi.set_explored({1, 1}, player_t{3});
   test::expect_true(ctx_multi.is_explored({1, 1}));
-  test::expect_true(ctx_multi.is_explored({1, 1}, player_t{1}));
   test::expect_true(ctx_multi.is_explored({1, 1}, player_t{2}));
-  test::expect_false(ctx_multi.is_explored({1, 1}, player_t{3}));
+  test::expect_true(ctx_multi.is_explored({1, 1}, player_t{3}));
+  test::expect_false(ctx_multi.is_explored({1, 1}, player_t{4}));
 
-  ctx_multi.clear_explored({1, 1}, player_t{1});
-  test::expect_false(ctx_multi.is_explored({1, 1}, player_t{1}));
-  test::expect_true(ctx_multi.is_explored({1, 1}, player_t{2}));
+  ctx_multi.clear_explored({1, 1}, player_t{2});
+  test::expect_false(ctx_multi.is_explored({1, 1}, player_t{2}));
+  test::expect_true(ctx_multi.is_explored({1, 1}, player_t{3}));
   test::expect_true(
-      ctx_multi.is_explored({1, 1}));  // still explored by player 2
+      ctx_multi.is_explored({1, 1}));  // still explored by player 3
 }
 
 void test_process_island_exploration() {
@@ -2281,12 +2284,12 @@ void test_process_island_exploration() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race1 = createTestRace(1);
-  race1.set_name("Human");
-  race1.set_likesbest(SectorType::SEC_LAND);
-  race1.set_number_sexes(2);
+  Race race2 = createTestRace(2);
+  race2.set_name("Human");
+  race2.set_likesbest(SectorType::SEC_LAND);
+  race2.set_number_sexes(2);
   RaceRepository races(store);
-  races.save(race1);
+  races.save(race2);
 
   Star star = createTestStar();
   StarRepository stars(store);
@@ -2308,14 +2311,14 @@ void test_process_island_exploration() {
     }
   }
 
-  // Player 1 owns (0, 0)
+  // Player 2 owns (0, 0)
   auto& s00 = smap.get(Coordinates{0, 0});
-  s00.set_owner(1);
+  s00.set_owner(2);
   s00.set_popn_exact(100);
   s00.set_condition(SectorType::SEC_LAND);
   planet.sync_demographics(smap);
 
-  // Neighbor (1, 0) is land matching race1.likesbest
+  // Neighbor (1, 0) is land matching race2.likesbest
   auto& s10 = smap.get(Coordinates{1, 0});
   s10.set_condition(SectorType::SEC_LAND);
 
@@ -2343,17 +2346,17 @@ void test_process_island_exploration() {
   auto disc3 = process_island_exploration(turn);
   test::expect_true(disc3.has_value());
   if (disc3.has_value()) {
-    test::expect_eq(disc3->player, player_t{1});
+    test::expect_eq(disc3->player, player_t{2});
     test::expect_true(stats.Claims);
     test::expect_eq(stats.tot_captured, 1);
     test::expect_eq(planet.expltimer(), 5);
 
-    // Sector (1, 0) is now colonized by player 1 with population = number_sexes
+    // Sector (1, 0) is now colonized by player 2 with population = number_sexes
     // (2), and planet demographics are synced immediately
     auto& s_discovered = smap.get(disc3->coords);
-    test::expect_eq(s_discovered.get_owner(), player_t{1});
+    test::expect_eq(s_discovered.get_owner(), player_t{2});
     test::expect_eq(s_discovered.get_popn(), 2);
-    test::expect_eq(planet.sectors_owned_by(player_t{1}), 2);
+    test::expect_eq(planet.sectors_owned_by(player_t{2}), 2);
     test::expect_eq(planet.popn(), 102);
   }
 }
@@ -2364,9 +2367,9 @@ void test_process_enslavement_and_revolts() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race master_race = createTestRace(1);
+  Race master_race = createTestRace(2);
   master_race.set_name("MasterRace");
-  Race slave_race = createTestRace(2);
+  Race slave_race = createTestRace(3);
   slave_race.set_name("SlaveRace");
   RaceRepository races(store);
   races.save(master_race);
@@ -2398,45 +2401,45 @@ void test_process_enslavement_and_revolts() {
   test::expect_eq(res1.outcome, EnslavementOutcome::None);
 
   // 2. Peaceful production diversion:
-  // Planet is enslaved to Player 1. Master has ample population (10,000) so no
+  // Planet is enslaved to Player 2. Master has ample population (10,000) so no
   // revolt triggers.
-  planet.enslave_to(1);
+  planet.enslave_to(2);
   planet.admin_override_demographics({.popn = 10000});
-  planet.admin_override_colony_demographics(player_t{1}, {.popn = 10000});
-  planet.admin_override_colony_demographics(player_t{2}, {.numsectsowned = 5});
-  planet.ensure_colony(1).deposit_stockpile(
+  planet.admin_override_colony_demographics(player_t{2}, {.popn = 10000});
+  planet.admin_override_colony_demographics(player_t{3}, {.numsectsowned = 5});
+  planet.ensure_colony(2).deposit_stockpile(
       {.resources = 10, .destruct = 2, .fuel = 5});
 
   TurnStats stats2{};
   stats2.record_production(
-      player_t{2}, Stockpile{.resources = 50, .destruct = 8, .fuel = 25});
+      player_t{3}, Stockpile{.resources = 50, .destruct = 8, .fuel = 25});
 
   PlanetTurn turn2{em, star, planet, smap, stats2};
   auto res2 = process_enslavement_and_revolts(turn2);
   test::expect_eq(res2.outcome, EnslavementOutcome::ProductionDiverted);
-  test::expect_eq(res2.master, player_t{1});
-  const Stockpile master_stock = planet.colony(1).stockpile();
+  test::expect_eq(res2.master, player_t{2});
+  const Stockpile master_stock = planet.colony(2).stockpile();
   test::expect_eq(master_stock.resources, 60);
   test::expect_eq(master_stock.fuel, 30);
   test::expect_eq(master_stock.destruct, 10);
-  test::expect_eq(stats2.production(player_t{2}).resources, 0);
-  test::expect_eq(stats2.production(player_t{2}).fuel, 0);
-  test::expect_eq(stats2.production(player_t{2}).destruct, 0);
+  test::expect_eq(stats2.production(player_t{3}).resources, 0);
+  test::expect_eq(stats2.production(player_t{3}).fuel, 0);
+  test::expect_eq(stats2.production(player_t{3}).destruct, 0);
   test::expect_true(planet.is_enslaved());
 
   // 3. Unintimidated slave revolt (immediate, 100% master sector wipeout):
   // Master population drops below threshold (popn = 5 vs total popn = 500 /
   // 1000 = 0 -> 5 <= 0 is false, so use total popn = 5000 -> threshold = 5)
   seed_rand(12345);
-  planet.enslave_to(1);
+  planet.enslave_to(2);
   auto& s_master = smap.get(Coordinates{0, 0});
   s_master.set_condition(SectorType::SEC_LAND);
-  s_master.set_owner(1);
+  s_master.set_owner(2);
   s_master.set_popn_exact(5);
   for (int x = 1; x <= 4; ++x) {
     auto& s_slave = smap.get(Coordinates{x, 0});
     s_slave.set_condition(SectorType::SEC_LAND);
-    s_slave.set_owner(2);
+    s_slave.set_owner(3);
     s_slave.set_popn_exact(1250);
   }
   planet.sync_demographics(smap);
@@ -2447,17 +2450,17 @@ void test_process_enslavement_and_revolts() {
   PlanetTurn turn3{em, star, planet, smap, stats3};
   auto res3 = process_enslavement_and_revolts(turn3);
   test::expect_eq(res3.outcome, EnslavementOutcome::SlaveRevolt);
-  test::expect_eq(res3.master, player_t{1});
+  test::expect_eq(res3.master, player_t{2});
   test::expect_false(planet.is_enslaved());
   test::expect_eq(planet.slaved_to(), std::nullopt);
-  test::expect_eq(planet.sectors_owned_by(player_t{1}), 0);
-  test::expect_eq(planet.colony(player_t{1}).popn(), 0);
+  test::expect_eq(planet.sectors_owned_by(player_t{2}), 0);
+  test::expect_eq(planet.colony(player_t{2}).popn(), 0);
 
   // Verify telegram was pushed to BOTH slave player AND wiped-out former master
-  auto master_telegrams = em.get_telegrams(player_t{1}, governor_t{1});
+  auto master_telegrams = em.get_telegrams(player_t{2}, governor_t{1});
   test::expect_false(master_telegrams.empty());
   test::expect_true(master_telegrams[0].message.contains("SLAVE REVOLT"));
-  auto telegrams = em.get_telegrams(player_t{2}, governor_t{1});
+  auto telegrams = em.get_telegrams(player_t{3}, governor_t{1});
   test::expect_false(telegrams.empty());
   test::expect_true(telegrams[0].message.contains("SLAVE REVOLT"));
 
@@ -2466,25 +2469,25 @@ void test_process_enslavement_and_revolts() {
   int suppressed_count = 0;
   int revolted_count = 0;
   for (int trial = 0; trial < 40; ++trial) {
-    planet.enslave_to(1);
+    planet.enslave_to(2);
     smap.get(Coordinates{0, 0}).set_condition(SectorType::SEC_LAND);
-    smap.get(Coordinates{0, 0}).set_owner(1);
+    smap.get(Coordinates{0, 0}).set_owner(2);
     smap.get(Coordinates{0, 0}).set_popn_exact(1);
     smap.get(Coordinates{1, 0}).set_condition(SectorType::SEC_LAND);
-    smap.get(Coordinates{1, 0}).set_owner(2);
+    smap.get(Coordinates{1, 0}).set_owner(3);
     smap.get(Coordinates{1, 0}).set_popn_exact(2000);
     planet.sync_demographics(smap);
 
     TurnStats trial_stats{};
     trial_stats.set_intimidated(planet.id(), true);
-    trial_stats.record_production(player_t{2}, Stockpile{.resources = 10});
-    const auto before_res = planet.colony(1).commodity(CommodType::RESOURCE);
+    trial_stats.record_production(player_t{3}, Stockpile{.resources = 10});
+    const auto before_res = planet.colony(2).commodity(CommodType::RESOURCE);
     PlanetTurn trial_turn{em, star, planet, smap, trial_stats};
     const auto out = process_enslavement_and_revolts(trial_turn);
     if (out.outcome == EnslavementOutcome::ProductionDiverted) {
       ++suppressed_count;
       test::expect_true(planet.is_enslaved());
-      test::expect_eq(planet.colony(1).commodity(CommodType::RESOURCE),
+      test::expect_eq(planet.colony(2).commodity(CommodType::RESOURCE),
                       before_res + 10);
     } else {
       ++revolted_count;
@@ -2501,37 +2504,37 @@ void test_divert_slave_tribute() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race master_race = createTestRace(1);
+  Race master_race = createTestRace(2);
   master_race.set_name("MasterRace");
-  Race slave_race = createTestRace(2);
+  Race slave_race = createTestRace(3);
   slave_race.set_name("SlaveRace");
   RaceRepository races(store);
   races.save(master_race);
   races.save(slave_race);
 
   Planet planet = createTestPlanet();
-  planet.ensure_colony(1).deposit_stockpile(
+  planet.ensure_colony(2).deposit_stockpile(
       {.resources = 100, .destruct = 10, .fuel = 50});
-  planet.admin_override_colony_demographics(player_t{2}, {.numsectsowned = 3});
+  planet.admin_override_colony_demographics(player_t{3}, {.numsectsowned = 3});
 
   TurnStats stats{};
   stats.record_production(
-      player_t{2}, Stockpile{.resources = 30, .destruct = 5, .fuel = 15});
+      player_t{3}, Stockpile{.resources = 30, .destruct = 5, .fuel = 15});
 
-  divert_slave_tribute(em, planet, stats, player_t{1});
+  divert_slave_tribute(em, planet, stats, player_t{2});
 
-  const Stockpile trib_stock = planet.colony(1).stockpile();
+  const Stockpile trib_stock = planet.colony(2).stockpile();
   test::expect_eq(trib_stock.resources, 130);
   test::expect_eq(trib_stock.fuel, 65);
   test::expect_eq(trib_stock.destruct, 15);
-  test::expect_eq(stats.production(player_t{2}).resources, 0);
-  test::expect_eq(stats.production(player_t{2}).fuel, 0);
-  test::expect_eq(stats.production(player_t{2}).destruct, 0);
+  test::expect_eq(stats.production(player_t{3}).resources, 0);
+  test::expect_eq(stats.production(player_t{3}).fuel, 0);
+  test::expect_eq(stats.production(player_t{3}).destruct, 0);
 
   // Zero tribute must not insert an empty colony record for an absent master
-  planet.remove_colony(1);
-  divert_slave_tribute(em, planet, stats, player_t{1});
-  test::expect_false(planet.has_colony(1));
+  planet.remove_colony(2);
+  divert_slave_tribute(em, planet, stats, player_t{2});
+  test::expect_false(planet.has_colony(2));
 }
 
 void test_notify_slave_revolt() {
@@ -2540,9 +2543,9 @@ void test_notify_slave_revolt() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race master_race = createTestRace(1);
+  Race master_race = createTestRace(2);
   master_race.set_name("MasterRace");
-  Race slave_race = createTestRace(2);
+  Race slave_race = createTestRace(3);
   slave_race.set_name("SlaveRace");
   RaceRepository races(store);
   races.save(master_race);
@@ -2550,12 +2553,12 @@ void test_notify_slave_revolt() {
 
   Star star = createTestStar();
   Planet planet = createTestPlanet();
-  planet.admin_override_colony_demographics(player_t{2}, {.numsectsowned = 1});
+  planet.admin_override_colony_demographics(player_t{3}, {.numsectsowned = 1});
 
-  notify_slave_revolt(em, star, planet, player_t{1});
+  notify_slave_revolt(em, star, planet, player_t{2});
 
-  // Verify telegram was pushed to player 2
-  auto telegrams = em.get_telegrams(player_t{2}, governor_t{1});
+  // Verify telegram was pushed to player 3
+  auto telegrams = em.get_telegrams(player_t{3}, governor_t{1});
   test::expect_false(telegrams.empty());
   test::expect_true(telegrams[0].message.contains("SLAVE REVOLT"));
 }
@@ -2566,9 +2569,9 @@ void test_execute_slave_revolt() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race master_race = createTestRace(1);
+  Race master_race = createTestRace(2);
   master_race.set_name("MasterRace");
-  Race slave_race = createTestRace(2);
+  Race slave_race = createTestRace(3);
   slave_race.set_name("SlaveRace");
   RaceRepository races(store);
   races.save(master_race);
@@ -2582,17 +2585,17 @@ void test_execute_slave_revolt() {
   // master sector destruction, slave sectors spared, post-revolt census synced)
   {
     Planet planet = createTestPlanet(Coordinates{5, 5});
-    planet.enslave_to(1);
+    planet.enslave_to(2);
 
     SectorMap smap(planet);
     int idx = 0;
     for (Sector& s : smap) {
       s.set_condition(SectorType::SEC_LAND);
       if (idx < 5) {
-        s.set_owner(1);
+        s.set_owner(2);
         s.set_popn_exact(10);
       } else if (idx < 10) {
-        s.set_owner(2);
+        s.set_owner(3);
         s.set_popn_exact(100);
       } else {
         s.set_owner(0);
@@ -2606,24 +2609,24 @@ void test_execute_slave_revolt() {
     auto res =
         execute_slave_revolt(em, star, planet, smap, /*intimidated=*/false);
     test::expect_eq(res.outcome, EnslavementOutcome::SlaveRevolt);
-    test::expect_eq(res.master, player_t{1});
+    test::expect_eq(res.master, player_t{2});
     test::expect_eq(res.collateral_devastated_count, 0);
     test::expect_eq(res.master_devastated_count, 5);
     test::expect_false(planet.is_enslaved());
     test::expect_eq(planet.slaved_to(), std::nullopt);
     test::expect_eq(planet.popn(), 500);
-    test::expect_eq(planet.sectors_owned_by(player_t{1}), 0);
-    test::expect_eq(planet.colony(player_t{1}).popn(), 0);
-    test::expect_eq(planet.sectors_owned_by(player_t{2}), 5);
-    test::expect_eq(planet.colony(player_t{2}).popn(), 500);
-
-    auto tele1 = em.get_telegrams(player_t{1}, governor_t{1});
-    test::expect_false(tele1.empty());
-    test::expect_true(tele1.back().message.contains("SLAVE REVOLT"));
+    test::expect_eq(planet.sectors_owned_by(player_t{2}), 0);
+    test::expect_eq(planet.colony(player_t{2}).popn(), 0);
+    test::expect_eq(planet.sectors_owned_by(player_t{3}), 5);
+    test::expect_eq(planet.colony(player_t{3}).popn(), 500);
 
     auto tele2 = em.get_telegrams(player_t{2}, governor_t{1});
     test::expect_false(tele2.empty());
     test::expect_true(tele2.back().message.contains("SLAVE REVOLT"));
+
+    auto tele3 = em.get_telegrams(player_t{3}, governor_t{1});
+    test::expect_false(tele3.empty());
+    test::expect_true(tele3.back().message.contains("SLAVE REVOLT"));
   }
 
   // 2. Collateral + intimidated slave revolt:
@@ -2632,13 +2635,13 @@ void test_execute_slave_revolt() {
   {
     seed_rand(42);
     Planet planet = createTestPlanet(Coordinates{5, 5});
-    planet.remove_colony(2);
-    planet.enslave_to(1);
+    planet.remove_colony(3);
+    planet.enslave_to(2);
 
     SectorMap smap(planet);
     for (Sector& s : smap) {
       s.set_condition(SectorType::SEC_LAND);
-      s.set_owner(1);
+      s.set_owner(2);
       s.set_popn_exact(200);
     }
     planet.sync_demographics(smap);  // popn = 5000 -> 5 collateral draws
@@ -2646,15 +2649,15 @@ void test_execute_slave_revolt() {
     auto res =
         execute_slave_revolt(em, star, planet, smap, /*intimidated=*/true);
     test::expect_eq(res.outcome, EnslavementOutcome::SlaveRevolt);
-    test::expect_eq(res.master, player_t{1});
+    test::expect_eq(res.master, player_t{2});
     test::expect_gt(res.collateral_devastated_count, 0);
     test::expect_gt(res.master_devastated_count, 0);
-    test::expect_gt(planet.sectors_owned_by(player_t{1}), 0);
-    test::expect_eq(planet.popn(), planet.colony(player_t{1}).popn());
+    test::expect_gt(planet.sectors_owned_by(player_t{2}), 0);
+    test::expect_eq(planet.popn(), planet.colony(player_t{2}).popn());
     test::expect_false(planet.is_enslaved());
     test::expect_eq(planet.slaved_to(), std::nullopt);
     // notify_slave_revolt must not insert colony entries for uninvolved races
-    test::expect_false(planet.has_colony(2));
+    test::expect_false(planet.has_colony(3));
   }
 }
 
@@ -2664,13 +2667,13 @@ void test_recalculate_census() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race1 = createTestRace(1);
-  race1.set_name("Player1Race");
   Race race2 = createTestRace(2);
   race2.set_name("Player2Race");
+  Race race3 = createTestRace(3);
+  race3.set_name("Player3Race");
   RaceRepository races(store);
-  races.save(race1);
   races.save(race2);
+  races.save(race3);
 
   Star star = createTestStar();
   StarRepository stars(store);
@@ -2690,9 +2693,9 @@ void test_recalculate_census() {
   s00.clear_troops();
   s00.set_resource(50);
 
-  // (0,1): owned by player 1
+  // (0,1): owned by player 2
   auto& s01 = smap.get(Coordinates{0, 1});
-  s01.set_owner(1);
+  s01.set_owner(2);
   s01.set_popn_exact(100);
   s01.set_troops(20);
   s01.set_efficiency_bounded(80);
@@ -2701,9 +2704,9 @@ void test_recalculate_census() {
   s01.set_fert(10);
   s01.set_condition(SectorType::SEC_LAND);
 
-  // (1,0): owned by player 1
+  // (1,0): owned by player 2
   auto& s10 = smap.get(Coordinates{1, 0});
-  s10.set_owner(1);
+  s10.set_owner(2);
   s10.set_popn_exact(200);
   s10.set_troops(30);
   s10.set_efficiency_bounded(90);
@@ -2712,9 +2715,9 @@ void test_recalculate_census() {
   s10.set_fert(15);
   s10.set_condition(SectorType::SEC_LAND);
 
-  // (1,1): owned by player 2
+  // (1,1): owned by player 3
   auto& s11 = smap.get(Coordinates{1, 1});
-  s11.set_owner(2);
+  s11.set_owner(3);
   s11.set_popn_exact(300);
   s11.set_troops(40);
   s11.set_efficiency_bounded(70);
@@ -2724,8 +2727,8 @@ void test_recalculate_census() {
   s11.set_condition(SectorType::SEC_LAND);
 
   TurnStats stats{};
-  stats.set_compat(player_t{1}, 100.0);
-  stats.set_compat(player_t{2}, 80.0);
+  stats.set_compat(player_t{2}, 100.0);
+  stats.set_compat(player_t{3}, 80.0);
 
   PlanetTurn turn{em, star, planet, smap, stats};
   recalculate_census(turn);
@@ -2734,23 +2737,23 @@ void test_recalculate_census() {
   test::expect_eq(planet.popn(), 600);
   test::expect_eq(planet.troops(), 90);
 
-  test::expect_eq(planet.sectors_owned_by(player_t{1}), 2);
-  test::expect_eq(planet.colony(player_t{1}).popn(), 300);
-  test::expect_eq(planet.colony(player_t{1}).troops(), 50);
-
-  test::expect_eq(planet.sectors_owned_by(player_t{2}), 1);
+  test::expect_eq(planet.sectors_owned_by(player_t{2}), 2);
   test::expect_eq(planet.colony(player_t{2}).popn(), 300);
-  test::expect_eq(planet.colony(player_t{2}).troops(), 40);
+  test::expect_eq(planet.colony(player_t{2}).troops(), 50);
 
-  test::expect_eq(stats.power_stats(player_t{1}).popn(), 300);
-  test::expect_eq(stats.power_stats(player_t{1}).troops(), 50);
+  test::expect_eq(planet.sectors_owned_by(player_t{3}), 1);
+  test::expect_eq(planet.colony(player_t{3}).popn(), 300);
+  test::expect_eq(planet.colony(player_t{3}).troops(), 40);
 
   test::expect_eq(stats.power_stats(player_t{2}).popn(), 300);
-  test::expect_eq(stats.power_stats(player_t{2}).troops(), 40);
+  test::expect_eq(stats.power_stats(player_t{2}).troops(), 50);
 
-  test::expect_eq(stats.star_player_stats(star.star_id(), player_t{1}).popn,
-                  300);
+  test::expect_eq(stats.power_stats(player_t{3}).popn(), 300);
+  test::expect_eq(stats.power_stats(player_t{3}).troops(), 40);
+
   test::expect_eq(stats.star_player_stats(star.star_id(), player_t{2}).popn,
+                  300);
+  test::expect_eq(stats.star_player_stats(star.star_id(), player_t{3}).popn,
                   300);
   test::expect_true(planet.maxpopn() > 0);
 }
@@ -2783,16 +2786,16 @@ void test_process_planet_economy() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race1 = createTestRace(1);
-  race1.set_name("Player1Race");
   Race race2 = createTestRace(2);
   race2.set_name("Player2Race");
   Race race3 = createTestRace(3);
   race3.set_name("Player3Race");
+  Race race4 = createTestRace(4);
+  race4.set_name("Player4Race");
   RaceRepository races(store);
-  races.save(race1);
   races.save(race2);
   races.save(race3);
+  races.save(race4);
 
   Star star = createTestStar();
   StarRepository stars(store);
@@ -2802,9 +2805,9 @@ void test_process_planet_economy() {
   planet.set_dimensions(Coordinates{2, 2});
   planet.set_toxic(5);
   planet.set_maxpopn(100);
-  planet.remove_colony(2);
   planet.remove_colony(3);
-  auto& econ_col = planet.ensure_colony(1);
+  planet.remove_colony(4);
+  auto& econ_col = planet.ensure_colony(2);
   econ_col.set_tax(10);
   econ_col.set_tech_invest(10);
   econ_col.deposit_stockpile(
@@ -2814,17 +2817,17 @@ void test_process_planet_economy() {
   planets.save(planet);
 
   SectorMap smap(planet);
-  smap.get({0, 0}).colonize(player_t{1}, 100);
+  smap.get({0, 0}).colonize(player_t{2}, 100);
   smap.get({0, 0}).set_mobilization(20);
-  smap.get({0, 1}).colonize(player_t{1}, 100);
+  smap.get({0, 1}).colonize(player_t{2}, 100);
   smap.get({0, 1}).set_mobilization(30);
 
   TurnStats stats{};
   stats.record_production(
-      player_t{1},
+      player_t{2},
       Stockpile{.resources = 15, .destruct = 10, .fuel = 25, .crystals = 2});
-  // Orphaned Quarry / Weapons Plant output for Player 2 (0 owned sectors)
-  stats.record_production(player_t{2},
+  // Orphaned Quarry / Weapons Plant output for Player 3 (0 owned sectors)
+  stats.record_production(player_t{3},
                           Stockpile{.resources = 7, .destruct = 3});
 
   PlanetTurn turn{em, star, planet, smap, stats};
@@ -2832,32 +2835,32 @@ void test_process_planet_economy() {
 
   // Stockpiles increased by production deposits; mobilization computed from
   // live sectors (20 + 30 = 50 across 2 sectors -> 25% readiness)
-  const Stockpile econ_stock = planet.colony(1).stockpile();
+  const Stockpile econ_stock = planet.colony(2).stockpile();
   test::expect_eq(econ_stock.fuel, 75);
   test::expect_eq(econ_stock.resources, 115);
   test::expect_eq(econ_stock.destruct, 30);
   test::expect_eq(econ_stock.crystals, 7);
-  test::expect_eq(planet.colony(1).mob_points(), 50U);
-  test::expect_eq(planet.colony(1).combat_readiness(), 25U);
-  test::expect_eq(planet.colony(1).guns(), planet_guns(50));
+  test::expect_eq(planet.colony(2).mob_points(), 50U);
+  test::expect_eq(planet.colony(2).combat_readiness(), 25U);
+  test::expect_eq(planet.colony(2).guns(), planet_guns(50));
 
   // Toxicity updated: 5 + (200 / 100) = 7
   test::expect_eq(planet.toxic(), 7);
 
   // Power metrics accumulated
-  test::expect_eq(stats.power_stats(player_t{1}).resource(), 115);
-  test::expect_eq(stats.power_stats(player_t{1}).fuel(), 75);
-  test::expect_eq(stats.power_stats(player_t{1}).destruct(), 30);
-  test::expect_eq(stats.power_stats(player_t{1}).planets_owned(), 1);
+  test::expect_eq(stats.power_stats(player_t{2}).resource(), 115);
+  test::expect_eq(stats.power_stats(player_t{2}).fuel(), 75);
+  test::expect_eq(stats.power_stats(player_t{2}).destruct(), 30);
+  test::expect_eq(stats.power_stats(player_t{2}).planets_owned(), 1);
 
-  // Player 2 receives orphaned production without owning sectors or taxing;
-  // Player 3 with 0 sectors and no production does not get a colony entry
-  test::expect_eq(planet.colony(2).commodity(CommodType::RESOURCE), 7);
-  test::expect_eq(planet.colony(2).commodity(CommodType::DESTRUCT), 3);
-  test::expect_eq(stats.power_stats(player_t{2}).resource(), 7);
-  test::expect_eq(stats.power_stats(player_t{2}).destruct(), 3);
-  test::expect_eq(stats.power_stats(player_t{2}).planets_owned(), 0);
-  test::expect_false(planet.has_colony(3));
+  // Player 3 receives orphaned production without owning sectors or taxing;
+  // Player 4 with 0 sectors and no production does not get a colony entry
+  test::expect_eq(planet.colony(3).commodity(CommodType::RESOURCE), 7);
+  test::expect_eq(planet.colony(3).commodity(CommodType::DESTRUCT), 3);
+  test::expect_eq(stats.power_stats(player_t{3}).resource(), 7);
+  test::expect_eq(stats.power_stats(player_t{3}).destruct(), 3);
+  test::expect_eq(stats.power_stats(player_t{3}).planets_owned(), 0);
+  test::expect_false(planet.has_colony(4));
 }
 
 void test_process_planet_economy_automated_waste_can() {
@@ -2866,7 +2869,7 @@ void test_process_planet_economy_automated_waste_can() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race = createTestRace(1);
+  Race race = createTestRace(2);
   race.set_name("WorkerRace");
   RaceRepository races(store);
   races.save(race);
@@ -2879,7 +2882,7 @@ void test_process_planet_economy_automated_waste_can() {
   planet.set_dimensions(Coordinates{2, 2});
   planet.set_toxic(50);
   planet.set_maxpopn(1000);
-  auto& wc_col = planet.ensure_colony(1);
+  auto& wc_col = planet.ensure_colony(2);
   wc_col.set_tox_thresh(40);
   wc_col.deposit(CommodType::RESOURCE, 500);
 
@@ -2892,7 +2895,7 @@ void test_process_planet_economy_automated_waste_can() {
       smap.get(Coordinates{x, y}).set_coords(Coordinates{x, y});
     }
   }
-  smap.get({0, 0}).colonize(player_t{1}, 100);
+  smap.get({0, 0}).colonize(player_t{2}, 100);
 
   TurnStats stats{};
   PlanetTurn turn{em, star, planet, smap, stats};
@@ -2904,9 +2907,9 @@ void test_process_planet_economy_automated_waste_can() {
   // stays 30.
   const resource_t toxwc_cost = Shipcost(ShipType::OTYPE_TOXWC, race);
   test::expect_eq(planet.toxic(), 30);
-  test::expect_eq(planet.colony(1).commodity(CommodType::RESOURCE),
+  test::expect_eq(planet.colony(2).commodity(CommodType::RESOURCE),
                   500 - toxwc_cost);
-  test::expect_eq(stats.power_stats(player_t{1}).resource(), 500 - toxwc_cost);
+  test::expect_eq(stats.power_stats(player_t{2}).resource(), 500 - toxwc_cost);
 }
 
 void test_reset_planet_turn_state() {
@@ -2915,13 +2918,13 @@ void test_reset_planet_turn_state() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race1 = createTestRace(1);
-  race1.set_name("Player1Race");
   Race race2 = createTestRace(2);
   race2.set_name("Player2Race");
+  Race race3 = createTestRace(3);
+  race3.set_name("Player3Race");
   RaceRepository races(store);
-  races.save(race1);
   races.save(race2);
+  races.save(race3);
 
   Planet planet = createTestPlanet();
   planet.admin_override_demographics({
@@ -2931,13 +2934,13 @@ void test_reset_planet_turn_state() {
       .total_resources = 100,
   });
   planet.admin_override_colony_demographics(
-      player_t{1}, {.popn = 200, .troops = 30, .numsectsowned = 5});
-  planet.ensure_colony(player_t{1}).add_estimated_capacity(50.0);
+      player_t{2}, {.popn = 200, .troops = 30, .numsectsowned = 5});
+  planet.ensure_colony(player_t{2}).add_estimated_capacity(50.0);
 
   TurnStats stats{};
   stats.Claims = true;
   stats.tot_captured = 4;
-  stats.record_production(player_t{1}, Stockpile{.resources = 20, .fuel = 10});
+  stats.record_production(player_t{2}, Stockpile{.resources = 20, .fuel = 10});
 
   reset_planet_turn_state(em, planet, stats);
 
@@ -2948,14 +2951,14 @@ void test_reset_planet_turn_state() {
   test::expect_eq(planet.troops(), 0);
   test::expect_eq(planet.total_resources(), 0);
 
-  test::expect_eq(planet.sectors_owned_by(player_t{1}), 0);
-  test::expect_eq(planet.colony(player_t{1}).popn(), 0);
-  test::expect_eq(planet.colony(player_t{1}).troops(), 0);
+  test::expect_eq(planet.sectors_owned_by(player_t{2}), 0);
+  test::expect_eq(planet.colony(player_t{2}).popn(), 0);
+  test::expect_eq(planet.colony(player_t{2}).troops(), 0);
   test::expect_eq(
-      planet.colony(player_t{1}).last_production().estimated_capacity, 0.0);
-  test::expect_eq(stats.production(player_t{1}).fuel, 0);
-  test::expect_eq(stats.production(player_t{1}).resources, 0);
-  test::expect_true(stats.compat(player_t{1}) > 0.0);
+      planet.colony(player_t{2}).last_production().estimated_capacity, 0.0);
+  test::expect_eq(stats.production(player_t{2}).fuel, 0);
+  test::expect_eq(stats.production(player_t{2}).resources, 0);
+  test::expect_true(stats.compat(player_t{2}) > 0.0);
 }
 
 void test_process_planet_production() {
@@ -2964,7 +2967,7 @@ void test_process_planet_production() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race = createTestRace(1);
+  Race race = createTestRace(2);
   race.set_name("ProdRace");
   race.set_likesbest(SectorType::SEC_LAND);
   race.set_like(SectorType::SEC_LAND, 1.0);
@@ -2982,7 +2985,7 @@ void test_process_planet_production() {
 
   SectorMap smap(planet);
   auto& s00 = smap.get(Coordinates{0, 0});
-  s00.set_owner(1);
+  s00.set_owner(2);
   s00.set_popn_exact(100);
   s00.set_efficiency_bounded(100);
   s00.set_condition(SectorType::SEC_LAND);
@@ -2990,11 +2993,11 @@ void test_process_planet_production() {
   s00.set_fert(20);
 
   TurnStats stats{};
-  stats.set_compat(player_t{1}, 100.0);
+  stats.set_compat(player_t{2}, 100.0);
 
   PlanetTurn turn{em, star, planet, smap, stats};
   process_planet_production(turn);
-  test::expect_gt(stats.production(player_t{1}).resources, 0);
+  test::expect_gt(stats.production(player_t{2}).resources, 0);
 }
 
 void test_send_planet_turn_telegrams() {
@@ -3003,7 +3006,7 @@ void test_send_planet_turn_telegrams() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race = createTestRace(1);
+  Race race = createTestRace(2);
   race.set_name("TelegRace");
   RaceRepository races(store);
   races.save(race);
@@ -3016,12 +3019,12 @@ void test_send_planet_turn_telegrams() {
   Planet planet = createTestPlanet();
   planet.set_rtemp(200);
   planet.set_temp(250);
-  planet.enslave_to(2);
-  planet.ensure_colony(player_t{1}).set_autorep(2);
+  planet.enslave_to(3);
+  planet.ensure_colony(player_t{2}).set_autorep(2);
 
   TurnStats stats{};
   stats.record_production(
-      player_t{1},
+      player_t{2},
       Stockpile{.resources = 40, .destruct = 10, .fuel = 20, .crystals = 3});
   stats.set_temp_add(planet.id(), 50);
   stats.tot_captured = 3;
@@ -3030,8 +3033,8 @@ void test_send_planet_turn_telegrams() {
   PlanetTurn turn{em, star, planet, smap, stats};
   send_planet_turn_telegrams(turn, Coordinates{1, 1});
 
-  test::expect_eq(planet.colony(player_t{1}).autorep(), 1);
-  auto telegrams = em.get_telegrams(1, 1);
+  test::expect_eq(planet.colony(player_t{2}).autorep(), 1);
+  auto telegrams = em.get_telegrams(2, 1);
   test::expect_eq(telegrams.size(), 1);
   test::expect_true(
       telegrams[0].message.contains("Total      Prod: 40r 20f 10d"));
@@ -3041,7 +3044,7 @@ void test_send_planet_turn_telegrams() {
   test::expect_true(telegrams[0].message.contains("Temp: 200 to 250"));
   test::expect_true(telegrams[0].message.contains("3 sectors captured"));
   test::expect_true(telegrams[0].message.contains("Stage 2 nova"));
-  test::expect_true(telegrams[0].message.contains("ENSLAVED to player 2"));
+  test::expect_true(telegrams[0].message.contains("ENSLAVED to player 3"));
 }
 
 void test_send_planet_turn_telegrams_nova() {
@@ -3050,13 +3053,13 @@ void test_send_planet_turn_telegrams_nova() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race1 = createTestRace(1);
-  race1.set_name("Colonist1");
   Race race2 = createTestRace(2);
-  race2.set_name("Uninhabited2");
+  race2.set_name("Colonist2");
+  Race race3 = createTestRace(3);
+  race3.set_name("Uninhabited3");
   RaceRepository races(store);
-  races.save(race1);
   races.save(race2);
+  races.save(race3);
 
   Star star = createTestStar();
   star.set_nova_stage(1);
@@ -3067,9 +3070,9 @@ void test_send_planet_turn_telegrams_nova() {
   {
     Planet planet = createTestPlanet();
     planet.set_type(PlanetType::EARTH);
-    planet.admin_override_colony_demographics(player_t{1},
-                                              {.numsectsowned = 5});
     planet.admin_override_colony_demographics(player_t{2},
+                                              {.numsectsowned = 5});
+    planet.admin_override_colony_demographics(player_t{3},
                                               {.numsectsowned = 0});
 
     TurnStats stats{};
@@ -3077,18 +3080,18 @@ void test_send_planet_turn_telegrams_nova() {
     PlanetTurn turn{em, star, planet, smap, stats};
     send_planet_turn_telegrams(turn, std::nullopt);
 
-    auto tele1 = em.get_telegrams(player_t{1}, governor_t{1});
-    test::expect_false(tele1.empty());
-    test::expect_true(tele1.back().message.contains("BULLETIN from /"));
-    test::expect_true(
-        tele1.back().message.contains("Seas and rivers are boiling!"));
-    test::expect_true(tele1.back().message.contains(
-        "This planet must be evacuated immediately!"));
-    test::expect_false(tele1.back().message.contains('~'));
-
-    // Race 2 has 0 sectors owned -> no telegram received
     auto tele2 = em.get_telegrams(player_t{2}, governor_t{1});
-    test::expect_true(tele2.empty());
+    test::expect_false(tele2.empty());
+    test::expect_true(tele2.back().message.contains("BULLETIN from /"));
+    test::expect_true(
+        tele2.back().message.contains("Seas and rivers are boiling!"));
+    test::expect_true(tele2.back().message.contains(
+        "This planet must be evacuated immediately!"));
+    test::expect_false(tele2.back().message.contains('~'));
+
+    // Race 3 has 0 sectors owned -> no telegram received
+    auto tele3 = em.get_telegrams(player_t{3}, governor_t{1});
+    test::expect_true(tele3.empty());
   }
 
   // 2. Water and Forest planet types also include "Seas and rivers are
@@ -3096,7 +3099,7 @@ void test_send_planet_turn_telegrams_nova() {
   {
     Planet planet_water = createTestPlanet();
     planet_water.set_type(PlanetType::WATER);
-    planet_water.admin_override_colony_demographics(player_t{1},
+    planet_water.admin_override_colony_demographics(player_t{2},
                                                     {.numsectsowned = 3});
 
     TurnStats stats{};
@@ -3104,19 +3107,19 @@ void test_send_planet_turn_telegrams_nova() {
     PlanetTurn turn_water{em, star, planet_water, smap_water, stats};
     send_planet_turn_telegrams(turn_water, std::nullopt);
 
-    auto tele = em.get_telegrams(player_t{1}, governor_t{1});
+    auto tele = em.get_telegrams(player_t{2}, governor_t{1});
     test::expect_true(
         tele.back().message.contains("Seas and rivers are boiling!"));
 
     Planet planet_forest = createTestPlanet();
     planet_forest.set_type(PlanetType::FOREST);
-    planet_forest.admin_override_colony_demographics(player_t{1},
+    planet_forest.admin_override_colony_demographics(player_t{2},
                                                      {.numsectsowned = 3});
 
     SectorMap smap_forest(planet_forest);
     PlanetTurn turn_forest{em, star, planet_forest, smap_forest, stats};
     send_planet_turn_telegrams(turn_forest, std::nullopt);
-    auto tele_f = em.get_telegrams(player_t{1}, governor_t{1});
+    auto tele_f = em.get_telegrams(player_t{2}, governor_t{1});
     test::expect_true(
         tele_f.back().message.contains("Seas and rivers are boiling!"));
   }
@@ -3125,7 +3128,7 @@ void test_send_planet_turn_telegrams_nova() {
   {
     Planet planet_desert = createTestPlanet();
     planet_desert.set_type(PlanetType::DESERT);
-    planet_desert.admin_override_colony_demographics(player_t{1},
+    planet_desert.admin_override_colony_demographics(player_t{2},
                                                      {.numsectsowned = 5});
 
     TurnStats stats{};
@@ -3133,7 +3136,7 @@ void test_send_planet_turn_telegrams_nova() {
     PlanetTurn turn_desert{em, star, planet_desert, smap_desert, stats};
     send_planet_turn_telegrams(turn_desert, std::nullopt);
 
-    auto tele = em.get_telegrams(player_t{1}, governor_t{1});
+    auto tele = em.get_telegrams(player_t{2}, governor_t{1});
     test::expect_true(tele.back().message.contains("BULLETIN from /"));
     test::expect_false(
         tele.back().message.contains("Seas and rivers are boiling!"));
@@ -3156,11 +3159,11 @@ void test_planet_turn_simulation_defaults() {
 
 void test_moveplanet_and_ground_mcdc() {
   TestContext ctx;
-  ctx.with_races();
+  const auto races = ctx.with_races();
 
   // 1. advance_ground_vehicle empty orders, invalid index, and 'c' -> 's'
   shipnum_t terra_id = TestShipBuilder(ctx.em, ShipType::OTYPE_TERRA)
-                           .owned_by(1)
+                           .owned_by(races.nomad)
                            .landed_on(1, 1, {2, 2})
                            .with_special(TerraformData{.index = 0})
                            .with_on(true)
@@ -3216,7 +3219,7 @@ void test_moveplanet_and_ground_mcdc() {
     s.as<TerraformerShip>()->set_index(0);
   });
   const shipnum_t passenger_id = TestShipBuilder(ctx.em, ShipType::OTYPE_PROBE)
-                                     .owned_by(1)
+                                     .owned_by(races.nomad)
                                      .landed_on(1, 1, {2, 2})
                                      .build();
   test::expect_true(ctx.em.dock_carrier(passenger_id, terra_id).has_value());
@@ -3256,7 +3259,7 @@ void test_moveplanet_and_ground_mcdc() {
 
   // 3. process_planetary_ships OTYPE_BERS branches & non-Info player stats
   shipnum_t bers_id = TestShipBuilder(ctx.em, ShipType::OTYPE_BERS)
-                          .owned_by(1)
+                          .owned_by(races.nomad)
                           .in_planet_orbit(1, 1)
                           .with_destruct(0)
                           .build();
@@ -3298,7 +3301,7 @@ void test_moveplanet_and_ground_mcdc() {
       test::expect_eq(p.colony(2).mob_points(), 0U);
 
       p.set_expltimer(0);
-      p.admin_override_colony_demographics(1, {.numsectsowned = 1});
+      p.admin_override_colony_demographics(races.nomad, {.numsectsowned = 1});
       smap.get({0, 0}).set_owner(0);
       test::expect_false(process_island_exploration(turn).has_value());
     });
@@ -3308,7 +3311,7 @@ void test_moveplanet_and_ground_mcdc() {
   // radius/gravity
   shipnum_t orbiter_id =
       TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
-          .owned_by(1)
+          .owned_by(races.nomad)
           .in_planet_orbit(1, 1, SystemCoordinates{100.0, 0.0})
           .build();
   ctx.em.mutate_star(1, [](Star& st) { st.set_gravity(10.0); });

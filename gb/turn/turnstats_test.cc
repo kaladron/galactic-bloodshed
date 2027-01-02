@@ -97,38 +97,38 @@ void test_turnstats_record_production() {
   const Stockpile batch2{
       .resources = 15, .destruct = 5, .fuel = 30, .crystals = 2};
 
-  stats.record_production(1, batch1);
-  stats.record_production(1, batch2);
+  stats.record_production(2, batch1);
+  stats.record_production(2, batch2);
 
-  const auto& p1_prod = stats.production(1);
-  test::expect_eq(p1_prod.resources, 40);
-  test::expect_eq(p1_prod.destruct, 15);
-  test::expect_eq(p1_prod.fuel, 80);
-  test::expect_eq(p1_prod.crystals, 3);
-  test::expect_eq(stats.production(2).resources, 0);
+  const auto& p2_prod = stats.production(2);
+  test::expect_eq(p2_prod.resources, 40);
+  test::expect_eq(p2_prod.destruct, 15);
+  test::expect_eq(p2_prod.fuel, 80);
+  test::expect_eq(p2_prod.crystals, 3);
+  test::expect_eq(stats.production(3).resources, 0);
 
   // spend_produced_resources ignores non-positive amounts, ignores players
   // with no production entry, deducts normally, and floors at zero
-  stats.spend_produced_resources(1, 0);
-  stats.spend_produced_resources(1, -10);
-  test::expect_eq(stats.production(1).resources, 40);
-  stats.spend_produced_resources(2, 5);
+  stats.spend_produced_resources(2, 0);
+  stats.spend_produced_resources(2, -10);
+  test::expect_eq(stats.production(2).resources, 40);
+  stats.spend_produced_resources(3, 5);
+  test::expect_eq(stats.production(3).resources, 0);
+  stats.spend_produced_resources(2, 15);
+  test::expect_eq(stats.production(2).resources, 25);
+  stats.spend_produced_resources(2, 100);
   test::expect_eq(stats.production(2).resources, 0);
-  stats.spend_produced_resources(1, 15);
-  test::expect_eq(stats.production(1).resources, 25);
-  stats.spend_produced_resources(1, 100);
-  test::expect_eq(stats.production(1).resources, 0);
 }
 
 void test_turnstats_player_and_star_accumulators() {
   TurnStats stats{};
 
   // Default read-only access returns zero without inserting
-  test::expect_eq(stats.star_player_stats(1, 1).popn, 0);
-  test::expect_eq(stats.star_player_stats(1, 1).num_ships, 0U);
-  test::expect_eq(stats.power_stats(1).id(), player_t{1});
-  test::expect_eq(stats.power_stats(1).popn(), 0);
-  test::expect_eq(stats.compat(1), 0.0);
+  test::expect_eq(stats.star_player_stats(1, 2).popn, 0);
+  test::expect_eq(stats.star_player_stats(1, 2).num_ships, 0U);
+  test::expect_eq(stats.power_stats(2).id(), player_t{2});
+  test::expect_eq(stats.power_stats(2).popn(), 0);
+  test::expect_eq(stats.compat(2), 0.0);
 
   // Mutate and verify arbitrary high IDs
   stats.add_star_popn(500, 100, 8000);

@@ -19,7 +19,7 @@ Sector createTestSector(unsigned int x = 0, unsigned int y = 0,
                         unsigned int eff = 50, unsigned int fert = 50,
                         unsigned int mob = 0, unsigned int crystals = 0,
                         resource_t resource = 100, population_t popn = 1000,
-                        population_t troops = 0, player_t owner = 1,
+                        population_t troops = 0, player_t owner = 2,
                         SectorType type = SectorType::SEC_LAND,
                         SectorType condition = SectorType::SEC_LAND) {
   return make_test_sector({
@@ -38,7 +38,7 @@ Sector createTestSector(unsigned int x = 0, unsigned int y = 0,
 }
 
 // Helper function to create a test race
-Race createTestRace(player_t playernum = 1) {
+Race createTestRace(player_t playernum = 2) {
   Race race = make_test_race({
       .player = playernum,
       .metabolism = 1.0,
@@ -105,7 +105,7 @@ void test_sector_creation() {
 
   // Test sector types
   auto land_sector =
-      createTestSector(0, 0, 50, 50, 0, 0, 100, 1000, 0, 1,
+      createTestSector(0, 0, 50, 50, 0, 0, 100, 1000, 0, 2,
                        SectorType::SEC_LAND, SectorType::SEC_LAND);
   test::expect_eq(land_sector.get_type(), SectorType::SEC_LAND);
   test::expect_eq(land_sector.get_condition(), SectorType::SEC_LAND);
@@ -113,7 +113,7 @@ void test_sector_creation() {
   test::expect_false(land_sector.is_wasted());
 
   auto plated_sector =
-      createTestSector(0, 0, 100, 50, 0, 0, 100, 1000, 0, 1,
+      createTestSector(0, 0, 100, 50, 0, 0, 100, 1000, 0, 2,
                        SectorType::SEC_LAND, SectorType::SEC_PLATED);
   test::expect_eq(plated_sector.get_condition(), SectorType::SEC_PLATED);
   test::expect_true(plated_sector.is_plated());
@@ -128,7 +128,7 @@ void test_sector_creation() {
 
   // Test is_owned() method
   auto owned_sector =
-      createTestSector(0, 0, 50, 50, 0, 0, 100, 1000, 0, 1,
+      createTestSector(0, 0, 50, 50, 0, 0, 100, 1000, 0, 2,
                        SectorType::SEC_LAND, SectorType::SEC_LAND);
   test::expect_true(owned_sector.is_owned());
 
@@ -139,23 +139,23 @@ void test_sector_creation() {
 
   // Test is_empty() method
   auto empty_sector =
-      createTestSector(0, 0, 50, 50, 0, 0, 100, 0, 0, 1, SectorType::SEC_LAND,
+      createTestSector(0, 0, 50, 50, 0, 0, 100, 0, 0, 2, SectorType::SEC_LAND,
                        SectorType::SEC_LAND);
   test::expect_true(empty_sector.is_empty());
 
   auto populated_sector =
-      createTestSector(0, 0, 50, 50, 0, 0, 100, 1000, 0, 1,
+      createTestSector(0, 0, 50, 50, 0, 0, 100, 1000, 0, 2,
                        SectorType::SEC_LAND, SectorType::SEC_LAND);
   test::expect_false(populated_sector.is_empty());
 
   auto troops_only_sector =
-      createTestSector(0, 0, 50, 50, 0, 0, 100, 0, 50, 1, SectorType::SEC_LAND,
+      createTestSector(0, 0, 50, 50, 0, 0, 100, 0, 50, 2, SectorType::SEC_LAND,
                        SectorType::SEC_LAND);
   test::expect_false(troops_only_sector.is_empty());
 
   // Test plate() method
   auto unplated_sector =
-      createTestSector(0, 0, 50, 50, 0, 0, 100, 1000, 0, 1,
+      createTestSector(0, 0, 50, 50, 0, 0, 100, 1000, 0, 2,
                        SectorType::SEC_LAND, SectorType::SEC_LAND);
   test::expect_false(unplated_sector.is_plated());
   test::expect_eq(unplated_sector.get_eff(), 50);
@@ -164,7 +164,7 @@ void test_sector_creation() {
   test::expect_eq(unplated_sector.get_eff(), 100);
 
   // Gas sectors don't get SEC_PLATED condition
-  auto gas_sector = createTestSector(0, 0, 50, 50, 0, 0, 100, 1000, 0, 1,
+  auto gas_sector = createTestSector(0, 0, 50, 50, 0, 0, 100, 1000, 0, 2,
                                      SectorType::SEC_GAS, SectorType::SEC_GAS);
   gas_sector.plate();
   test::expect_eq(gas_sector.get_eff(), 100);
@@ -172,15 +172,15 @@ void test_sector_creation() {
 
   // Test clear_owner_if_empty() method
   auto sector_with_popn =
-      createTestSector(0, 0, 50, 50, 0, 0, 100, 1000, 0, 1,
+      createTestSector(0, 0, 50, 50, 0, 0, 100, 1000, 0, 2,
                        SectorType::SEC_LAND, SectorType::SEC_LAND);
   sector_with_popn.clear_owner_if_empty();
-  test::expect_eq(sector_with_popn.get_owner(), 1);  // Still owned
+  test::expect_eq(sector_with_popn.get_owner(), 2);  // Still owned
 
   auto sector_empty_owned =
-      createTestSector(0, 0, 50, 50, 0, 0, 100, 0, 0, 1, SectorType::SEC_LAND,
+      createTestSector(0, 0, 50, 50, 0, 0, 100, 0, 0, 2, SectorType::SEC_LAND,
                        SectorType::SEC_LAND);
-  test::expect_eq(sector_empty_owned.get_owner(), 1);
+  test::expect_eq(sector_empty_owned.get_owner(), 2);
   sector_empty_owned.clear_owner_if_empty();
   test::expect_eq(sector_empty_owned.get_owner(), 0);  // Now unowned
 }
@@ -203,7 +203,7 @@ void test_race_creation() {
   test::expect_eq(race.sector_compatibility(SectorType::SEC_WASTED), 0.0);
 
   // Test race variations
-  auto modified_race = createTestRace(1);
+  auto modified_race = createTestRace(2);
   modified_race.set_metabolism(2.0);
   modified_race.set_birthrate(0.2);
   modified_race.set_adventurism(1.0);
@@ -283,13 +283,13 @@ void test_sectormap_functionality() {
     for (int x = 0; x < 5; x++) {
       auto& sector = smap.get(Coordinates{x, y});
       sector.set_coords({x, y});
-      sector.set_owner(1);
+      sector.set_owner(2);
       sector.set_popn_exact(population_t{100} * (x + y));
       sector.set_condition(SectorType::SEC_LAND);
 
       // Verify the sector was set correctly
       test::expect_eq(smap.get(Coordinates{x, y}).coords(), Coordinates{x, y});
-      test::expect_eq(smap.get(Coordinates{x, y}).get_owner(), 1);
+      test::expect_eq(smap.get(Coordinates{x, y}).get_owner(), 2);
       test::expect_eq(smap.get(Coordinates{x, y}).get_popn(), 100 * (x + y));
       test::expect_eq(smap.get(Coordinates{x, y}).get_condition(),
                       SectorType::SEC_LAND);
@@ -317,8 +317,8 @@ void test_sectormap_functionality() {
 // Test sector production calculations (mathematical functions)
 void test_sector_calculations() {
   // Test maxsupport calculation
-  auto race = createTestRace(1);
-  auto sector = createTestSector(0, 0, 100, 80, 0, 0, 100, 1000, 0, 1);
+  auto race = createTestRace(2);
+  auto sector = createTestSector(0, 0, 100, 80, 0, 0, 100, 1000, 0, 2);
 
   // maxsupport should be based on fertility and race compatibility
   population_t max_support = maxsupport(race, sector, 100.0, 0);
@@ -379,7 +379,7 @@ void test_edge_cases() {
 // Test data consistency and relationships
 void test_data_consistency() {
   // Test that sector types and conditions are consistent
-  auto sector = createTestSector(0, 0, 100, 50, 0, 0, 100, 1000, 0, 1,
+  auto sector = createTestSector(0, 0, 100, 50, 0, 0, 100, 1000, 0, 2,
                                  SectorType::SEC_LAND, SectorType::SEC_PLATED);
 
   // High efficiency should be consistent with plated condition
@@ -387,12 +387,12 @@ void test_data_consistency() {
   test::expect_true(sector.is_plated());
 
   // Test race-sector compatibility relationships
-  auto race = createTestRace(1);
+  auto race = createTestRace(2);
   auto land_sector =
-      createTestSector(0, 0, 50, 50, 0, 0, 100, 1000, 0, 1,
+      createTestSector(0, 0, 50, 50, 0, 0, 100, 1000, 0, 2,
                        SectorType::SEC_LAND, SectorType::SEC_LAND);
   auto plated_sector =
-      createTestSector(0, 0, 100, 50, 0, 0, 100, 1000, 0, 1,
+      createTestSector(0, 0, 100, 50, 0, 0, 100, 1000, 0, 2,
                        SectorType::SEC_LAND, SectorType::SEC_PLATED);
 
   // Plated sectors should have higher compatibility
@@ -428,7 +428,7 @@ void test_produce_and_troop_maintenance() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   race.leader().reset_turn_ledgers();
   RaceRepository races(store);
   races.save(race);
@@ -436,13 +436,13 @@ void test_produce_and_troop_maintenance() {
   Star star = createTestStar();
   Planet planet = createTestPlanet(5, 5);
 
-  Sector s = createTestSector(0, 0, 50, 50, 0, 0, 100, 1000, 50, player_t{1});
+  Sector s = createTestSector(0, 0, 50, 50, 0, 0, 100, 1000, 50, player_t{2});
   TurnStats stats{};
-  stats.set_compat(player_t{1}, 1.0);
+  stats.set_compat(player_t{2}, 1.0);
 
   produce(em, star, planet, s, stats);
 
-  const auto* updated_race = em.peek_race(player_t{1});
+  const auto* updated_race = em.peek_race(player_t{2});
   test::expect_ne(updated_race, nullptr);
   test::expect_eq(updated_race->leader().maintain(), UPDATE_TROOP_COST * 50);
 }
@@ -455,19 +455,19 @@ void test_update_mobilization() {
 
   // 1. Sector mobilization below target: increases by 1
   Sector low_mob =
-      createTestSector(0, 0, 50, 50, 10, 0, 100, 1000, 0, player_t{1});
+      createTestSector(0, 0, 50, 50, 10, 0, 100, 1000, 0, player_t{2});
   update_mobilization(low_mob, pinf, stats);
   test::expect_eq(low_mob.get_mobilization(), 11);
 
   // 2. Sector mobilization above target: decreases by 1
   Sector high_mob =
-      createTestSector(0, 0, 50, 50, 25, 0, 100, 1000, 0, player_t{1});
+      createTestSector(0, 0, 50, 50, 25, 0, 100, 1000, 0, player_t{2});
   update_mobilization(high_mob, pinf, stats);
   test::expect_eq(high_mob.get_mobilization(), 24);
 
   // 3. Sector mobilization at target: remains unchanged
   Sector equal_mob =
-      createTestSector(0, 0, 50, 50, 20, 0, 100, 1000, 0, player_t{1});
+      createTestSector(0, 0, 50, 50, 20, 0, 100, 1000, 0, player_t{2});
   update_mobilization(equal_mob, pinf, stats);
   test::expect_eq(equal_mob.get_mobilization(), 20);
 
@@ -476,7 +476,7 @@ void test_update_mobilization() {
   poor_pinf.set_mob_set(50);
   TurnStats zero_res_stats{};
   Sector poor_mob =
-      createTestSector(0, 0, 50, 50, 10, 0, 100, 1000, 0, player_t{1});
+      createTestSector(0, 0, 50, 50, 10, 0, 100, 1000, 0, player_t{2});
   update_mobilization(poor_mob, poor_pinf, zero_res_stats);
   test::expect_eq(poor_mob.get_mobilization(), 10);
 }
@@ -488,33 +488,33 @@ void test_produce_sector_lifecycle() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   race.set_discovery(&TechDiscoveries::crystal);
   RaceRepository races(store);
   races.save(race);
 
   Star star = createTestStar();
   Planet planet = createTestPlanet(5, 5);
-  auto& col = planet.ensure_colony(1);
+  auto& col = planet.ensure_colony(2);
   col.set_tax(0);
   col.set_mob_set(10);
   col.deposit(CommodType::RESOURCE, 100);
 
   // Sector with 100% efficiency, resources, crystals, and land condition
-  Sector s = createTestSector(0, 0, 100, 50, 0, 2, 500, 1000, 0, player_t{1},
+  Sector s = createTestSector(0, 0, 100, 50, 0, 2, 500, 1000, 0, player_t{2},
                               SectorType::SEC_LAND, SectorType::SEC_LAND);
   TurnStats stats{};
-  stats.set_compat(player_t{1}, 1.0);
+  stats.set_compat(player_t{2}, 1.0);
 
   produce(em, star, planet, s, stats);
 
   // Verifies production was routed to TurnStats
-  test::expect_true(stats.production(player_t{1}).resources > 0);
-  test::expect_true(stats.production(player_t{1}).fuel > 0);
+  test::expect_true(stats.production(player_t{2}).resources > 0);
+  test::expect_true(stats.production(player_t{2}).fuel > 0);
 
   // Verifies crystal was mined
   test::expect_eq(s.get_crystals(), 1);
-  test::expect_eq(stats.production(player_t{1}).crystals, 1);
+  test::expect_eq(stats.production(player_t{2}).crystals, 1);
 
   // Verifies mobilization was incremented towards target
   test::expect_eq(s.get_mobilization(), 1);
@@ -531,7 +531,7 @@ void test_spread_population() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   race.set_adventurism(1.0);
   RaceRepository races(store);
   races.save(race);
@@ -549,19 +549,19 @@ void test_spread_population() {
 
   auto& center = smap.get(Coordinates{2, 2});
   center.set_coords({2, 2});
-  center.set_owner(1);
+  center.set_owner(2);
   center.set_popn_exact(10000);
   center.set_fert(0);
 
   TurnStats stats{};
-  stats.set_compat(player_t{1}, 1.0);
+  stats.set_compat(player_t{2}, 1.0);
 
   spread(em, planet, center, smap, stats);
 
   bool spread_occurred = false;
   for (int y = 0; y < 5; y++) {
     for (int x = 0; x < 5; x++) {
-      if ((x != 2 || y != 2) && smap.get(Coordinates{x, y}).get_owner() == 1) {
+      if ((x != 2 || y != 2) && smap.get(Coordinates{x, y}).get_owner() == 2) {
         spread_occurred = true;
         break;
       }
@@ -571,7 +571,7 @@ void test_spread_population() {
 }
 
 void test_calculate_migrating_colonists() {
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   race.set_like(SectorType::SEC_LAND, 0.8);
   race.set_like(SectorType::SEC_SEA, 0.2);
   race.set_like(SectorType::SEC_WASTED, 0.0);
@@ -580,10 +580,10 @@ void test_calculate_migrating_colonists() {
       createTestSector(1, 0, 50, 50, 0, 0, 100, 0, 0, 0, SectorType::SEC_LAND,
                        SectorType::SEC_LAND);
   Sector target_owned_self =
-      createTestSector(1, 0, 50, 50, 0, 0, 100, 500, 0, 1, SectorType::SEC_LAND,
+      createTestSector(1, 0, 50, 50, 0, 0, 100, 500, 0, 2, SectorType::SEC_LAND,
                        SectorType::SEC_LAND);
   Sector target_owned_enemy =
-      createTestSector(1, 0, 50, 50, 0, 0, 100, 500, 0, 2, SectorType::SEC_LAND,
+      createTestSector(1, 0, 50, 50, 0, 0, 100, 500, 0, 3, SectorType::SEC_LAND,
                        SectorType::SEC_LAND);
   Sector target_disliked =
       createTestSector(1, 0, 50, 50, 0, 0, 100, 0, 0, 0, SectorType::SEC_WASTED,
@@ -641,7 +641,7 @@ void test_attempt_colonist_migration() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   race.set_like(SectorType::SEC_LAND, 0.8);
   race.set_like(SectorType::SEC_WASTED, 0.0);
   RaceRepository races(store);
@@ -659,11 +659,11 @@ void test_attempt_colonist_migration() {
   }
 
   auto& source = smap.get(Coordinates{0, 0});
-  source.set_owner(1);
+  source.set_owner(2);
   source.set_popn_exact(1000);
 
   TurnStats stats{};
-  stats.set_compat(player_t{1}, 1.0);
+  stats.set_compat(player_t{2}, 1.0);
 
   // 1. Zero or negative available migrants rejected
   test::expect_eq(attempt_colonist_migration(em, planet, source,
@@ -684,7 +684,7 @@ void test_attempt_colonist_migration() {
   test::expect_eq(source.get_popn(), 1000);
 
   // 3. Destination sector already owned (friendly or hostile) rejected
-  smap.get(Coordinates{0, 1}).set_owner(player_t{1});
+  smap.get(Coordinates{0, 1}).set_owner(player_t{2});
   smap.get(Coordinates{0, 1}).set_popn_exact(100);
   test::expect_eq(attempt_colonist_migration(
                       em, planet, source, Coordinates{0, 1}, 100, smap, stats),
@@ -692,7 +692,7 @@ void test_attempt_colonist_migration() {
   test::expect_eq(stats.Claims, false);
   test::expect_eq(stats.tot_captured, 0U);
 
-  smap.get(Coordinates{0, 2}).set_owner(player_t{2});
+  smap.get(Coordinates{0, 2}).set_owner(player_t{3});
   smap.get(Coordinates{0, 2}).set_popn_exact(100);
   test::expect_eq(attempt_colonist_migration(
                       em, planet, source, Coordinates{0, 2}, 100, smap, stats),
@@ -713,7 +713,7 @@ void test_attempt_colonist_migration() {
   test::expect_eq(transferred, 8);
   test::expect_eq(source.get_popn(), 992);
   test::expect_eq(smap.get(Coordinates{1, 0}).get_popn(), 8);
-  test::expect_eq(smap.get(Coordinates{1, 0}).get_owner(), player_t{1});
+  test::expect_eq(smap.get(Coordinates{1, 0}).get_owner(), player_t{2});
   test::expect_true(stats.Claims);
   test::expect_eq(stats.tot_captured, 1U);
 
@@ -723,7 +723,7 @@ void test_attempt_colonist_migration() {
   test::expect_eq(transferred_2, 4);
   test::expect_eq(source.get_popn(), 988);
   test::expect_eq(smap.get(Coordinates{1, 1}).get_popn(), 4);
-  test::expect_eq(smap.get(Coordinates{1, 1}).get_owner(), player_t{1});
+  test::expect_eq(smap.get(Coordinates{1, 1}).get_owner(), player_t{2});
   test::expect_eq(stats.tot_captured, 2U);
 }
 
@@ -733,7 +733,7 @@ void test_spread_toroidal_wrapping() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   race.set_adventurism(1.0);
   RaceRepository races(store);
   races.save(race);
@@ -753,18 +753,18 @@ void test_spread_toroidal_wrapping() {
   // Populate western meridian at x=0
   auto& west_edge = smap.get(Coordinates{0, 2});
   west_edge.set_coords({0, 2});
-  west_edge.set_owner(1);
+  west_edge.set_owner(2);
   west_edge.set_popn_exact(10000);
   west_edge.set_fert(0);
 
   TurnStats stats{};
-  stats.set_compat(player_t{1}, 1.0);
+  stats.set_compat(player_t{2}, 1.0);
 
   // Attempt direct migration across western meridian to x=4
   population_t moved = attempt_colonist_migration(
       em, planet, west_edge, Coordinates{4, 2}, 500, smap, stats);
   test::expect_true(moved > 0);
-  test::expect_eq(smap.get(Coordinates{4, 2}).get_owner(), player_t{1});
+  test::expect_eq(smap.get(Coordinates{4, 2}).get_owner(), player_t{2});
   test::expect_eq(smap.get(Coordinates{4, 2}).get_popn(), moved);
 }
 
@@ -787,19 +787,19 @@ void test_spread_polar_boundary() {
 }
 
 void test_calculate_population_change() {
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   race.set_birthrate(0.1);
   race.set_number_sexes(2);
 
   // 1. Under-capacity breeding growth: popn = 500, maxsup = 1000 -> diff =
   // -500. Growth = 50.
-  Sector sector_growing = createTestSector(0, 0, 50, 50, 0, 0, 100, 500, 0, 1);
+  Sector sector_growing = createTestSector(0, 0, 50, 50, 0, 0, 100, 500, 0, 2);
   population_t change = calculate_population_change(race, sector_growing, 1000);
   test::expect_eq(change, 50);
 
   // 2. Underpopulated below breeding threshold: popn = 1, number_sexes = 2 ->
   // 0.
-  Sector sector_sterile = createTestSector(0, 0, 50, 50, 0, 0, 100, 1, 0, 1);
+  Sector sector_sterile = createTestSector(0, 0, 50, 50, 0, 0, 100, 1, 0, 2);
   change = calculate_population_change(race, sector_sterile, 1000);
   test::expect_eq(change, 0);
 
@@ -813,8 +813,8 @@ void test_calculate_population_change() {
   // 4. Tri-sexual reproduction: number_sexes = 3 requires popn >= 3
   Race trisexual_race = race;
   trisexual_race.set_number_sexes(3);
-  Sector sector_pair = createTestSector(0, 0, 50, 50, 0, 0, 100, 2, 0, 1);
-  Sector sector_trio = createTestSector(0, 0, 50, 50, 0, 0, 100, 3, 0, 1);
+  Sector sector_pair = createTestSector(0, 0, 50, 50, 0, 0, 100, 2, 0, 2);
+  Sector sector_trio = createTestSector(0, 0, 50, 50, 0, 0, 100, 3, 0, 2);
   test::expect_eq(
       calculate_population_change(trisexual_race, sector_pair, 1000), 0);
   test::expect_true(
@@ -827,7 +827,7 @@ void test_calculate_population_change() {
       calculate_population_change(sterile_race, sector_growing, 1000), 0);
 
   // 6. Equilibrium: popn == maxsup -> 0.
-  Sector sector_stable = createTestSector(0, 0, 50, 50, 0, 0, 100, 1000, 0, 1);
+  Sector sector_stable = createTestSector(0, 0, 50, 50, 0, 0, 100, 1000, 0, 2);
   change = calculate_population_change(race, sector_stable, 1000);
   test::expect_eq(change, 0);
 
@@ -841,7 +841,7 @@ void test_calculate_population_change() {
 
   // 8. Mild overpopulation starvation die-off: popn = 1200, maxsup = 1000 ->
   // diff = 200. Die-off must be non-positive and within [-400, 0].
-  Sector sector_overpop = createTestSector(0, 0, 50, 50, 0, 0, 100, 1200, 0, 1);
+  Sector sector_overpop = createTestSector(0, 0, 50, 50, 0, 0, 100, 1200, 0, 2);
   change = calculate_population_change(race, sector_overpop, 1000);
   test::expect_le(change, 0);
   test::expect_ge(change, -400);
@@ -849,7 +849,7 @@ void test_calculate_population_change() {
   // 9. Severe overpopulation starvation die-off: popn = 1000, maxsup = 100 ->
   // diff = 900. 2 * diff = 1800 > popn (1000). Max die-off is clamped to popn,
   // ensuring popn never drops below 0.
-  Sector sector_severe = createTestSector(0, 0, 50, 50, 0, 0, 100, 1000, 0, 1);
+  Sector sector_severe = createTestSector(0, 0, 50, 50, 0, 0, 100, 1000, 0, 2);
   change = calculate_population_change(race, sector_severe, 100);
   test::expect_le(change, 0);
   test::expect_ge(change, -1000);
@@ -857,7 +857,7 @@ void test_calculate_population_change() {
   // 10. Massive overpopulation arithmetic saturation: diff exceeds int64/2
   // without overflow.
   Sector sector_massive =
-      createTestSector(0, 0, 50, 50, 0, 0, 100, 1000000000L, 0, 1);
+      createTestSector(0, 0, 50, 50, 0, 0, 100, 1000000000L, 0, 2);
   change = calculate_population_change(race, sector_massive, 100);
   test::expect_le(change, 0);
   test::expect_ge(change, -1000000000L);
@@ -869,7 +869,7 @@ void test_spread_edge_cases() {
   EntityManager em(db);
   JsonStore store(db);
 
-  Race race = createTestRace(player_t{1});
+  Race race = createTestRace(player_t{2});
   race.set_adventurism(1.0);
   race.set_number_sexes(2);
   RaceRepository races(store);
@@ -888,15 +888,15 @@ void test_spread_edge_cases() {
 
   // 1. Enslaved world: popn does not spread when planet is slaved to another
   // player
-  planet.enslave_to(player_t{2});
+  planet.enslave_to(player_t{3});
   auto& slave_sector = smap.get(Coordinates{2, 2});
   slave_sector.set_coords({2, 2});
-  slave_sector.set_owner(player_t{1});
+  slave_sector.set_owner(player_t{2});
   slave_sector.set_popn_exact(5000);
   slave_sector.set_fert(0);
 
   TurnStats stats{};
-  stats.set_compat(player_t{1}, 1.0);
+  stats.set_compat(player_t{2}, 1.0);
   spread(em, planet, slave_sector, smap, stats);
 
   test::expect_eq(slave_sector.get_popn(), 5000);
@@ -911,7 +911,7 @@ void test_spread_edge_cases() {
   // 3. High fertility (100%) sector: base_migrants = 0, no migration occurs
   auto& content_sector = smap.get(Coordinates{3, 3});
   content_sector.set_coords({3, 3});
-  content_sector.set_owner(player_t{1});
+  content_sector.set_owner(player_t{2});
   content_sector.set_popn_exact(100);
   content_sector.set_fert(100);
   spread(em, planet, content_sector, smap, stats);

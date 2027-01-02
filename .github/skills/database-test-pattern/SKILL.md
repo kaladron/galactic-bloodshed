@@ -50,7 +50,7 @@ void test_something() {
 ```
 
 ### What `TestContext` Provides:
-- **Automatic DB & Schema**: Creates `Database db(":memory:")` and runs `initialize_schema(db)` automatically.
+- **Automatic DB & Schema**: Creates `Database db(":memory:")`, runs `initialize_schema(db)`, seeds the universe, and seeds Player 1 as the disembodied `Deity` (`RaceRole::God`, `godpass`/`govpass`) automatically.
 - **Galaxy & Race Archetypes**: `ctx.with_galaxy()` provisions 3 two-planet star systems (`Sol`, `Vega`, `Antares`) with Player 1 seeded as the disembodied `Deity` (`RaceRole::God`) and zero mortal colonies or omniscient exploration cheats; `ctx.with_races()` populates three mortal archetypes (`races.newcomer` = 2, `races.nomad` = 3, `races.empire` = 4) constructed via `EnrollmentService` and persisted via `EntityManager::create_race()` (which auto-seeds matching `block` and `power` entries).
 - **Populated Planets**: `ctx.with_populated_planet(snum, pnum, owner, popn)` colonizes and seeds population on a planet sector while keeping planet and sectormap populations synchronized.
 - **`TestShipBuilder`**: Fluent builder with canonical `ShipTemplate` defaults (armor, crew capacity, cargo, weapons, speed), eliminating magic numbers in test setups.

@@ -702,6 +702,7 @@ int main() {
   {
     auto base_ship = TestShipBuilder(ShipType::STYPE_SHUTTLE)
                          .numbered(999)
+                         .owned_by(2)
                          .build_in_memory();
     SimulatedShip sim{*base_ship};
     test::expect_true(sim.is_simulation());

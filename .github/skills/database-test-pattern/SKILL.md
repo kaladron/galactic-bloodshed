@@ -98,7 +98,7 @@ JsonStore store(db);
 RaceRepository races(store);
 
 Race race{};
-race.set_player_id(player_t{1});
+race.set_player_id(player_t{2});
 race.set_name("TestRace");
 race.set_role(RaceRole::Mortal);
 race.appoint_governor(Race::leader_id);
@@ -116,18 +116,18 @@ To prove a change actually persisted (vs only sitting in the cache):
 // 1. Initial state — clear cache to force a DB read (peek_race throws if missing)
 em.clear_cache();
 {
-  const auto& r = *em.peek_race(player_t{1});
+  const auto& r = *em.peek_race(player_t{2});
   test::expect_eq(r.leader().money(), 1000);
 }
 
 // 2. Mutate via the production code path
-em.mutate_race(player_t{1}, [](Race& race) {
+em.mutate_race(player_t{2}, [](Race& race) {
   race.leader().adjust_money(500);
 });  // auto-save fires on lambda exit
 
 // 3. Clear cache again and re-read from disk
 em.clear_cache();
-const auto& after = *em.peek_race(player_t{1});
+const auto& after = *em.peek_race(player_t{2});
 test::expect_eq(after.leader().money(), 1500);
 ```
 
@@ -217,7 +217,7 @@ ninja -C build commandname_test
 - [ ] `EntityManager em(db)` constructed after schema init
 - [ ] Test entities created via repositories or fluent builders, not cache
 - [ ] `em.clear_cache()` between mutate and re-read for persistence assertions
-- [ ] `ctx.setup_game_obj(g)` used whenever a `GameObj` is built
+- [ ] `ctx.setup_game_obj(g, player, gov)` used whenever a `GameObj` is built
 - [ ] Test executable wired in `gb/CMakeLists.txt` with `gb_add_test(...)`
 - [ ] `ctest -R <name>` passes from a clean build
 

@@ -364,15 +364,26 @@ void test_test_ship_builder() {
   test::expect_eq(star_sys_orbiter->coordinates(),
                   UniverseCoordinates(50.0, 75.0));
 
+  []<typename Ctx = TestContext> {
+    static_assert(!requires(Ctx& c, GameObj& g) { c.setup_game_obj(g); });
+    static_assert(!requires(Ctx& c) { c.with_populated_planet(); });
+    static_assert(!requires(Ctx& c) { c.with_populated_planet(starnum_t{1}); });
+    static_assert(!requires(Ctx& c) {
+      c.with_populated_planet(starnum_t{1}, planetnum_t{1});
+    });
+  }();
+
   // 9. Detached in-memory TestShipBuilder and order-independent mass invariants
   auto mem_order_a = TestShipBuilder(ShipType::STYPE_CRUISER)
                          .numbered(77)
+                         .owned_by(2)
                          .with_fuel(200.0)
                          .with_resource(50)
                          .with_crew(20, 10)
                          .build_in_memory();
   auto mem_order_b = TestShipBuilder(ShipType::STYPE_CRUISER)
                          .numbered(77)
+                         .owned_by(2)
                          .with_crew(20, 10)
                          .with_resource(50)
                          .with_fuel(200.0)
@@ -380,6 +391,54 @@ void test_test_ship_builder() {
   test::expect_eq(mem_order_a->number(), shipnum_t{77});
   test::expect_eq(mem_order_a->mass(), mem_order_a->local_mass());
   test::expect_eq(mem_order_a->mass(), mem_order_b->mass());
+
+  // 10. Explicit ownership requirement and autonomous progenitor defaults
+  test::expect_throws<std::logic_error>(
+      [&] { (void)TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE).build(); });
+  test::expect_throws<std::logic_error>([&] {
+    (void)TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE).build_handle();
+  });
+  test::expect_throws<std::logic_error>(
+      [] { (void)TestShipBuilder(ShipType::STYPE_SHUTTLE).build_in_memory(); });
+
+  const auto wild_vn =
+      TestShipBuilder(ShipType::OTYPE_VN).unowned().build_in_memory();
+  test::expect_eq(wild_vn->owner(), std::nullopt);
+  test::expect_eq(wild_vn->as<VonNeumannShip>()->progenitor(), std::nullopt);
+
+  const auto owned_vn =
+      TestShipBuilder(ShipType::OTYPE_VN).owned_by(3).build_in_memory();
+  test::expect_eq(owned_vn->owner(), player_t{3});
+  test::expect_eq(owned_vn->as<VonNeumannShip>()->progenitor(), player_t{3});
+
+  const auto cleared_vn = TestShipBuilder(ShipType::OTYPE_VN)
+                              .owned_by(3)
+                              .unowned()
+                              .build_in_memory();
+  test::expect_eq(cleared_vn->owner(), std::nullopt);
+  test::expect_eq(cleared_vn->as<VonNeumannShip>()->progenitor(), std::nullopt);
+
+  const auto custom_before = TestShipBuilder(ShipType::OTYPE_VN)
+                                 .with_special(MindData{.progenitor = 4})
+                                 .owned_by(3)
+                                 .build_in_memory();
+  test::expect_eq(custom_before->as<VonNeumannShip>()->progenitor(),
+                  player_t{4});
+
+  const auto custom_before_unowned =
+      TestShipBuilder(ShipType::OTYPE_VN)
+          .with_special(MindData{.progenitor = 4})
+          .unowned()
+          .build_in_memory();
+  test::expect_eq(custom_before_unowned->as<VonNeumannShip>()->progenitor(),
+                  player_t{4});
+
+  const auto custom_after = TestShipBuilder(ShipType::OTYPE_VN)
+                                .owned_by(3)
+                                .with_special(MindData{.progenitor = 4})
+                                .build_in_memory();
+  test::expect_eq(custom_after->as<VonNeumannShip>()->progenitor(),
+                  player_t{4});
 
   std::println(std::cout, "  ✓ TestShipBuilder verified successfully");
 }
@@ -857,6 +916,16 @@ void test_galaxy_and_archetype_races_fixture() {
   std::println(std::cout, "  ✓ with_galaxy and with_races archetypes verified");
 }
 
+void test_make_test_race() {
+  std::println(std::cout, "Test: make_test_race defaults");
+
+  const Race defaults = make_test_race();
+  test::expect_eq(defaults.player_id(), player_t{2});
+  test::expect_eq(defaults.role(), RaceRole::Mortal);
+
+  std::println(std::cout, "  ✓ make_test_race verified");
+}
+
 void test_make_test_power() {
   std::println(std::cout, "Test: make_test_power builder");
 
@@ -1051,6 +1120,7 @@ int main() {
   test_universe_invariants();
   test_procedural_universe_fixture();
   test_galaxy_and_archetype_races_fixture();
+  test_make_test_race();
   test_make_test_power();
   test_make_test_sector();
   test_format_or_fallback_variants();

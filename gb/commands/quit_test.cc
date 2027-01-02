@@ -19,7 +19,7 @@ void test_quit_command() {
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, player_t{1});
-  ctx.setup_game_obj(g);
+  ctx.setup_game_obj(g, player_t{1});
 
   // Happy Path: Player requests quit in ASCII and JSON modes
   ctx.assert_dispatch_rejected(g, "quit extra");

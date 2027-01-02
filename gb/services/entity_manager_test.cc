@@ -107,11 +107,14 @@ void test_entity_manager_composite_keys() {
 void test_entity_manager_create_delete() {
   TestContext ctx;
   EntityManager& em = ctx.em;
+  em.create_race(make_test_race({.player = 2}));
 
   std::println(std::cout, "Test: EntityManager create/delete");
 
-  shipnum_t ship_num =
-      TestShipBuilder(em, ShipType::STYPE_SHUTTLE).with_fuel(100.0).build();
+  shipnum_t ship_num = TestShipBuilder(em, ShipType::STYPE_SHUTTLE)
+                           .owned_by(2)
+                           .with_fuel(100.0)
+                           .build();
   std::println(std::cout, "  ✓ create_ship() creates and saves new ship");
 
   const auto* peek = em.peek_ship(ship_num);
@@ -945,6 +948,7 @@ void test_deletion_barrier() {
   TestContext ctx;
   ctx.with_galaxy();
   EntityManager& em = ctx.em;
+  em.create_race(make_test_race({.player = 2}));
 
   std::println(std::cout, "Test: EntityManager DeletionBarrier");
 
@@ -970,8 +974,10 @@ void test_deletion_barrier() {
   test::expect_false(em.is_deletion_barrier_active());
 
   // 3. Deferred ship deletion and pointer stability
-  shipnum_t ship_id =
-      TestShipBuilder(em, ShipType::STYPE_SHUTTLE).with_fuel(50.0).build();
+  shipnum_t ship_id = TestShipBuilder(em, ShipType::STYPE_SHUTTLE)
+                          .owned_by(2)
+                          .with_fuel(50.0)
+                          .build();
   {
     auto barrier = em.create_deletion_barrier();
     const auto* peek1 = em.peek_ship(ship_id);
@@ -1066,9 +1072,9 @@ void test_deletion_barrier() {
   // 7. flush_all throws EntityInUseError when a pending ship or commodity
   // deletion still has a live handle, without freeing it underneath the handle.
   const shipnum_t held_ship =
-      TestShipBuilder(em, ShipType::STYPE_SHUTTLE).build();
+      TestShipBuilder(em, ShipType::STYPE_SHUTTLE).owned_by(2).build();
   const shipnum_t idle_ship =
-      TestShipBuilder(em, ShipType::STYPE_SHUTTLE).build();
+      TestShipBuilder(em, ShipType::STYPE_SHUTTLE).owned_by(2).build();
   commodnum_t held_commod{0};
   {
     auto created =

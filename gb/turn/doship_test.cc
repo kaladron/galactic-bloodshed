@@ -1490,6 +1490,7 @@ void test_do_mirror() {
 
 void test_ship_domain_operations() {
   auto ship_ptr = TestShipBuilder(ShipType::STYPE_CRUISER)
+                      .owned_by(2)
                       .with_max_crew(150)
                       .with_max_resource(500)
                       .with_max_destruct(100)
@@ -1674,6 +1675,7 @@ void test_process_ship_radiation() {
 
   // 1. Ship with 0 rad is mobile (returns true)
   auto clean_ship = TestShipBuilder(ShipType::STYPE_CRUISER)
+                        .owned_by(2)
                         .with_max_crew(200)
                         .with_crew(100, 50)
                         .with_radiation(0)
@@ -1683,6 +1685,7 @@ void test_process_ship_radiation() {
 
   // 2. Ship with radiation on update pass decays crew and repairs rad
   auto rad_ship = TestShipBuilder(ShipType::STYPE_CRUISER)
+                      .owned_by(2)
                       .with_max_crew(200)
                       .with_crew(100, 50)
                       .with_radiation(20)
@@ -1753,17 +1756,22 @@ void test_sync_factory_technology() {
 
 void test_exploration_domain_methods() {
   // Ship capability
-  auto probe =
-      TestShipBuilder(ShipType::OTYPE_PROBE).with_crew(0, 0).build_in_memory();
+  auto probe = TestShipBuilder(ShipType::OTYPE_PROBE)
+                   .owned_by(2)
+                   .with_crew(0, 0)
+                   .build_in_memory();
   test::expect_true(probe->is_exploration_capable());
 
   auto manned = TestShipBuilder(ShipType::STYPE_SHUTTLE)
+                    .owned_by(2)
                     .with_crew(5, 0)
                     .build_in_memory();
   test::expect_true(manned->is_exploration_capable());
 
-  auto uncrewed =
-      TestShipBuilder(ShipType::STYPE_CARGO).with_crew(0, 0).build_in_memory();
+  auto uncrewed = TestShipBuilder(ShipType::STYPE_CARGO)
+                      .owned_by(2)
+                      .with_crew(0, 0)
+                      .build_in_memory();
   test::expect_false(uncrewed->is_exploration_capable());
 
   // Planet exploration

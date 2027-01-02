@@ -51,7 +51,7 @@ void test_god_privilege_propagation() {
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, player_t{1});
-  ctx.setup_game_obj(g);
+  ctx.setup_game_obj(g, player_t{1});
 
   // 1. Session with god = true executes god_cmd
   g.set_god(true);
@@ -101,7 +101,7 @@ void test_server_boundary_dispatch_lifecycle() {
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, player_t{1});
-  ctx.setup_game_obj(g);
+  ctx.setup_game_obj(g, player_t{1});
 
   // Normal player executes standard command
   ctx.assert_dispatch_success(g, no_guest_cmd, "mock_no_guest");

@@ -30,7 +30,7 @@ void test_treasury_dispatch() {
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, player_t{1});
-  ctx.setup_game_obj(g);
+  ctx.setup_game_obj(g, player_t{1});
 
   // Test treasury output at universe level and reject extra args
   g.set_scope_univ();

@@ -102,6 +102,7 @@ void test_laser_overload_thresholds() {
 void test_crew_ratio() {
   std::println(std::cout, "Testing Ship::crew_ratio()...");
   auto ship_ptr = TestShipBuilder(ShipType::STYPE_CRUISER)
+                      .owned_by(2)
                       .with_max_crew(100)
                       .with_crew(0, 0)
                       .build_in_memory();
@@ -124,6 +125,7 @@ void test_crew_ratio() {
 void test_fuel_predicates() {
   std::println(std::cout, "Testing Ship fuel predicates...");
   auto ship_ptr = TestShipBuilder(ShipType::STYPE_SHUTTLE)
+                      .owned_by(2)
                       .with_max_fuel(200.0)
                       .with_fuel(0.0)
                       .build_in_memory();
@@ -163,6 +165,7 @@ void test_fuel_predicates() {
 void test_available_resource_capacity() {
   std::println(std::cout, "Testing Ship::available_resource_capacity()...");
   auto ship_ptr = TestShipBuilder(ShipType::STYPE_CARGO)
+                      .owned_by(2)
                       .with_max_resource(500)
                       .with_resource(0)
                       .build_in_memory();
@@ -179,6 +182,7 @@ void test_available_resource_capacity() {
   // If resource exceeds capacity (via external cargo strapping), returns 0
   // rather than negative
   auto shuttle_ptr = TestShipBuilder(ShipType::STYPE_SHUTTLE)
+                         .owned_by(2)
                          .in_star_orbit(1)
                          .with_max_resource(500)
                          .with_resource(0)
@@ -191,6 +195,7 @@ void test_available_resource_capacity() {
 void test_admin_overrides() {
   std::println(std::cout, "Testing Ship admin overrides and clear_crew...");
   auto ship_ptr = TestShipBuilder(ShipType::STYPE_CRUISER)
+                      .owned_by(2)
                       .with_max_crew(50)
                       .with_max_resource(200)
                       .with_max_destruct(100)
@@ -277,6 +282,7 @@ void test_admin_overrides() {
 void test_fuel_consumption() {
   std::println(std::cout, "Testing Ship fuel consumption methods...");
   auto ship_ptr = TestShipBuilder(ShipType::STYPE_SHUTTLE)
+                      .owned_by(2)
                       .with_max_fuel(100.0)
                       .with_fuel(50.0)
                       .build_in_memory();
@@ -319,6 +325,7 @@ void test_fuel_consumption() {
 void test_resource_consumption() {
   std::println(std::cout, "Testing Ship resource consumption methods...");
   auto ship_ptr = TestShipBuilder(ShipType::STYPE_CARGO)
+                      .owned_by(2)
                       .with_max_resource(300)
                       .with_resource(150)
                       .build_in_memory();
@@ -348,6 +355,7 @@ void test_resource_consumption() {
 void test_destruct_consumption() {
   std::println(std::cout, "Testing Ship destruct consumption methods...");
   auto ship_ptr = TestShipBuilder(ShipType::STYPE_DREADNT)
+                      .owned_by(2)
                       .with_max_destruct(100000)
                       .with_destruct(70000)
                       .build_in_memory();
@@ -371,6 +379,7 @@ void test_destruct_consumption() {
 void test_clamped_add_and_consume() {
   std::println(std::cout, "Testing Ship clamped add_* and consume_*...");
   auto ship_ptr = TestShipBuilder(ShipType::STYPE_CRUISER)
+                      .owned_by(2)
                       .with_max_crew(100)
                       .with_crew(40, 10)
                       .with_max_resource(200)
@@ -465,6 +474,7 @@ void test_clamped_add_and_consume() {
 void test_dynamic_base_mass() {
   std::println(std::cout, "Testing Ship::base_mass() dynamic calculation...");
   auto ship_ptr = TestShipBuilder(ShipType::STYPE_CRUISER)
+                      .owned_by(2)
                       .with_armor(5)
                       .with_size(50)
                       .with_guns(guntype_t::MEDIUM, 4)
@@ -706,6 +716,7 @@ void test_active_gun_battery_and_formatting() {
 
   // 2. Active battery selection on Ship
   auto ship_ptr = TestShipBuilder(ShipType::STYPE_BATTLE)
+                      .owned_by(2)
                       .with_guns(guntype_t::NONE, 0, ActiveBattery::NONE)
                       .with_secondary_guns(guntype_t::NONE, 0)
                       .build_in_memory();
@@ -789,6 +800,7 @@ void test_active_gun_battery_and_formatting() {
 
 void test_ship_continuous_coordinates() {
   auto ship_ptr = TestShipBuilder(ShipType::STYPE_SHUTTLE)
+                      .owned_by(2)
                       .with_coordinates(UniverseCoordinates(-450.0, 1200.0))
                       .build_in_memory();
   Ship& ship = *ship_ptr;
@@ -845,6 +857,7 @@ void test_crystals_domain() {
 
 void test_decomposed_ship_mass() {
   auto ship_ptr = TestShipBuilder(ShipType::STYPE_CRUISER)
+                      .owned_by(2)
                       .with_max_fuel(500.0)
                       .with_fuel(200.0)
                       .with_armor(10)
@@ -929,6 +942,7 @@ void test_simulated_ship() {
   std::println(std::cout, "Testing SimulatedShip...");
   auto base_ship_ptr = TestShipBuilder(ShipType::STYPE_SHUTTLE)
                            .numbered(42)
+                           .owned_by(2)
                            .with_max_fuel(200.0)
                            .with_fuel(50.0)
                            .build_in_memory();
@@ -954,6 +968,7 @@ void test_ship_joint_crew_capacity() {
   std::println(std::cout,
                "Testing Ship joint crew capacity and casualty operations...");
   auto ship_ptr = TestShipBuilder(ShipType::STYPE_CRUISER)
+                      .owned_by(2)
                       .with_max_crew(60)
                       .build_in_memory();
   Ship& ship = *ship_ptr;
@@ -1657,14 +1672,17 @@ void test_carrier_craft_loading_and_unloading() {
   std::println(std::cout,
                "Testing Carrier craft loading and unloading encapsulation...");
   auto carrier_ptr = TestShipBuilder(ShipType::STYPE_CARRIER)
+                         .owned_by(2)
                          .with_hangar(0)
                          .with_max_hangar(100)
                          .build_in_memory();
   Ship& carrier = *carrier_ptr;
   const double carrier_base = carrier.mass();
 
-  auto child_ptr =
-      TestShipBuilder(ShipType::STYPE_FIGHTER).with_size(10).build_in_memory();
+  auto child_ptr = TestShipBuilder(ShipType::STYPE_FIGHTER)
+                       .owned_by(2)
+                       .with_size(10)
+                       .build_in_memory();
   Ship& child = *child_ptr;
   const double child_mass = child.mass();
 
@@ -1718,6 +1736,7 @@ void test_ship_cargo_transfer() {
 
   // Set up source and destination ships
   auto src_ptr = TestShipBuilder(ShipType::STYPE_CARGO)
+                     .owned_by(2)
                      .with_max_crew(100)
                      .with_crew(50, 20)
                      .with_max_resource(500)
@@ -1731,6 +1750,7 @@ void test_ship_cargo_transfer() {
   Ship& src = *src_ptr;
 
   auto dst_ptr = TestShipBuilder(ShipType::STYPE_CARGO)
+                     .owned_by(2)
                      .with_max_crew(100)
                      .with_crew(10, 5)
                      .with_max_resource(500)
@@ -2199,6 +2219,7 @@ void test_blueprint_complexity_defense_and_capture() {
 
   // roll_landing_crash() fuel and damage checks
   auto crash_ship_ptr = TestShipBuilder(ShipType::STYPE_SHUTTLE)
+                            .owned_by(2)
                             .with_fuel(5.0)
                             .with_damage(100)
                             .build_in_memory();
@@ -3008,6 +3029,7 @@ void test_orbital_and_destination_transitions() {
   auto carrier_ptr =
       TestShipBuilder(ShipType::STYPE_CARRIER)
           .numbered(99)
+          .owned_by(2)
           .in_planet_orbit(6, 2, UniverseCoordinates{123.0, 456.0})
           .build_in_memory();
   Ship& carrier = *carrier_ptr;
@@ -3216,6 +3238,7 @@ void test_subclass_special_data_clamping() {
 
   // 7. Ship::can_fit_in_hangar and domain predicates
   auto carrier_ptr = TestShipBuilder(ShipType::STYPE_CARRIER)
+                         .owned_by(2)
                          .with_guns(guntype_t::NONE, 0, ActiveBattery::NONE)
                          .with_secondary_guns(guntype_t::NONE, 0)
                          .with_max_hangar(20)
@@ -3229,6 +3252,7 @@ void test_subclass_special_data_clamping() {
   // Saturation regression: adding craft_size past hangar_t::max() must not
   // report a fit when max_hangar is itself at hangar_t::max().
   auto max_carrier = TestShipBuilder(ShipType::STYPE_CARRIER)
+                         .owned_by(2)
                          .with_max_hangar(hangar_t::max())
                          .with_hangar(5000)
                          .build_in_memory();
@@ -3266,6 +3290,7 @@ void test_subclass_special_data_clamping() {
   test::expect_eq(bs->retal_strength(), 0);
 
   auto bers_ptr = TestShipBuilder(ShipType::OTYPE_BERS)
+                      .unowned()
                       .with_guns(guntype_t::HEAVY, 2, ActiveBattery::PRIMARY)
                       .with_max_destruct(5)
                       .with_destruct(5)
@@ -3275,6 +3300,7 @@ void test_subclass_special_data_clamping() {
   test::expect_eq(bers.retal_strength(), 2);
 
   auto ftr_ptr = TestShipBuilder(ShipType::STYPE_FIGHTER)
+                     .owned_by(2)
                      .with_guns(guntype_t::LIGHT, 2, ActiveBattery::PRIMARY)
                      .with_max_crew(2)
                      .with_crew(1, 0)
@@ -3289,6 +3315,7 @@ void test_subclass_special_data_clamping() {
 
   test::expect_false(ftr.is_laser_on());
   auto afv_ptr = TestShipBuilder(ShipType::OTYPE_AFV)
+                     .owned_by(2)
                      .landed_on(1, 1, {0, 0})
                      .with_guns(guntype_t::LIGHT, 2, ActiveBattery::PRIMARY)
                      .with_crew(1, 0)
@@ -3314,6 +3341,7 @@ void test_subclass_special_data_clamping() {
   ftr.consume_weapon_resources(1, false);
 
   auto ov_ptr = TestShipBuilder(ShipType::STYPE_CARGO)
+                    .owned_by(2)
                     .with_max_resource(20)
                     .with_resource(0)
                     .with_max_fuel(20.0)
@@ -3369,6 +3397,7 @@ void test_subclass_special_data_clamping() {
           ->is_exploration_capable());
 
   auto shuttle_ptr = TestShipBuilder(ShipType::STYPE_SHUTTLE)
+                         .owned_by(2)
                          .in_star_orbit(1)
                          .with_max_resource(10)
                          .with_resource(10)
@@ -3429,6 +3458,7 @@ void test_subclass_special_data_clamping() {
 
   // Clamped speed, retaliate, battery collateral damage, and max_fuel override
   auto clamped_ptr = TestShipBuilder(ShipType::STYPE_CRUISER)
+                         .owned_by(2)
                          .with_destruct(0)
                          .with_fuel(0.0)
                          .build_in_memory();
@@ -3643,6 +3673,7 @@ void test_ship_constructor_lockdown_and_polymorphic_clone() {
 void test_ship_turn_mutators() {
   // 1. repair_hull(): guards, free/docked paths, paid/partial/zero-yield paths
   auto undamaged = TestShipBuilder(ShipType::STYPE_SHUTTLE)
+                       .owned_by(2)
                        .with_resource(20)
                        .with_damage(0)
                        .build_in_memory();
@@ -3653,6 +3684,7 @@ void test_ship_turn_mutators() {
   test::expect_eq(undamaged->damage(), 30);
 
   auto probe = TestShipBuilder(ShipType::OTYPE_PROBE)
+                   .owned_by(2)
                    .with_damage(40)
                    .with_resource(50)
                    .build_in_memory();
@@ -3660,6 +3692,7 @@ void test_ship_turn_mutators() {
   test::expect_eq(probe->resource(), 50);
 
   auto station = TestShipBuilder(ShipType::STYPE_STATION)
+                     .owned_by(2)
                      .with_damage(40)
                      .with_resource(0)
                      .build_in_memory();
@@ -3668,6 +3701,7 @@ void test_ship_turn_mutators() {
   test::expect_eq(station->resource(), 0);
 
   auto docked_shuttle = TestShipBuilder(ShipType::STYPE_SHUTTLE)
+                            .owned_by(2)
                             .with_damage(40)
                             .with_resource(0)
                             .with_crew(0, 0)
@@ -3676,6 +3710,7 @@ void test_ship_turn_mutators() {
   test::expect_eq(docked_shuttle->damage(), 15);
 
   auto cruiser = TestShipBuilder(ShipType::STYPE_CRUISER)
+                     .owned_by(2)
                      .with_damage(50)
                      .with_crew(20, 0)
                      .with_max_crew(20)
@@ -3691,6 +3726,7 @@ void test_ship_turn_mutators() {
                       MASS_RESOURCE);
 
   auto low_res_cruiser = TestShipBuilder(ShipType::STYPE_CRUISER)
+                             .owned_by(2)
                              .with_damage(50)
                              .with_crew(20, 0)
                              .with_max_crew(20)
@@ -3705,6 +3741,7 @@ void test_ship_turn_mutators() {
   // 2. produce_ordnance(): edge guards, saturation, stochastic zero, and cap
   seed_rand(42);
   auto wplant = TestShipBuilder(ShipType::OTYPE_WPLANT)
+                    .owned_by(2)
                     .with_crew(100, 0)
                     .with_max_crew(100)
                     .with_fuel(50.0)
@@ -3731,6 +3768,7 @@ void test_ship_turn_mutators() {
 
   // Fractional expected batches can roll 0 and must conserve inputs
   auto weak_wplant = TestShipBuilder(ShipType::OTYPE_WPLANT)
+                         .owned_by(2)
                          .with_crew(1, 0)
                          .with_max_crew(100)
                          .with_fuel(10.0)
@@ -3752,6 +3790,7 @@ void test_ship_turn_mutators() {
 
   // 3. synthesize_habitat_resources(): offline, probe, 0-fuel, partial capacity
   auto hab = TestShipBuilder(ShipType::STYPE_HABITAT)
+                 .owned_by(2)
                  .with_on(false)
                  .with_crew(1000, 0)
                  .with_max_crew(1000)
@@ -3881,6 +3920,7 @@ void test_ship_order_hangar_and_aim_lockdown() {
 
   // 4. Crew overrides respect joint crew capacity & maintain crew_mass
   auto transport = TestShipBuilder(ShipType::STYPE_CRUISER)
+                       .owned_by(2)
                        .with_max_crew(100)
                        .build_in_memory();
   transport->admin_override_crew(60, 40, 2.0);
@@ -3912,6 +3952,7 @@ void test_ship_special_and_subclass_helpers() {
 
   // 1. apply_supernova_damage(): guards, partial armor scaling, terminal kill
   auto cruiser = TestShipBuilder(ShipType::STYPE_CRUISER)
+                     .owned_by(2)
                      .with_armor(4)
                      .with_damage(0)
                      .build_in_memory();
@@ -3926,6 +3967,7 @@ void test_ship_special_and_subclass_helpers() {
   test::expect_true(lethal_nova.destroyed);
   test::expect_true(cruiser->apply_supernova_damage(0, 1).destroyed);
   auto max_armor = TestShipBuilder(ShipType::STYPE_CRUISER)
+                       .owned_by(2)
                        .with_armor(std::numeric_limits<armor_t>::max())
                        .with_damage(0)
                        .build_in_memory();
@@ -4006,6 +4048,7 @@ void test_ship_special_and_subclass_helpers() {
   mirror.set_intensity(100);
   mirror.set_coordinates({0.0, 0.0});
   auto target = TestShipBuilder(ShipType::STYPE_CRUISER)
+                    .owned_by(2)
                     .with_damage(0)
                     .with_size(1)
                     .build_in_memory();

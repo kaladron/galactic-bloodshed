@@ -33,7 +33,7 @@ int main() {
   // Create GameObj for testing
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, player_t{1});
-  ctx.setup_game_obj(g);
+  ctx.setup_game_obj(g, player_t{1});
   g.set_scope_univ();  // Scope doesn't matter for "build ?"
 
   // "build ?" displays ship list table

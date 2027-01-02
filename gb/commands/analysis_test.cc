@@ -122,7 +122,7 @@ int main() {
   // Create GameObj for command execution
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, player_t{1});
-  ctx.setup_game_obj(g);
+  ctx.setup_game_obj(g, player_t{1});
   g.set_scope_planet(PlanetId{1, 1});
 
   std::println(std::cout,

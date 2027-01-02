@@ -716,9 +716,10 @@ export struct TestRaces {
 /// Usage pattern:
 /// ```cpp
 /// TestContext ctx;
+/// const TestRaces races = ctx.with_races();
 /// auto& registry = get_test_session_registry();
-/// GameObj g(ctx.em, registry, player_t{1});
-/// ctx.setup_game_obj(g);
+/// GameObj g(ctx.em, registry, races.empire);
+/// ctx.setup_game_obj(g, races.empire);
 /// ctx.assert_dispatch_success(g, some_cmd, "some arg", 1);
 /// ```
 export class TestContext {
@@ -730,7 +731,7 @@ public:
 
   /// Setup a GameObj for testing.
   /// Rebinds player/governor (appointing `gov` if absent) and syncs god status.
-  void setup_game_obj(GameObj& g, player_t player = 1, governor_t gov = 1);
+  void setup_game_obj(GameObj& g, player_t player, governor_t gov = 1);
 
   /// Dispatch a command using an explicit CommandDescriptor.
   /// Automatically clears g.out buffer before executing.
@@ -813,9 +814,8 @@ public:
 
   /// Colonizes and seeds population on a planet sector, keeping planet and
   /// sectormap populations aligned for universe invariant verification.
-  TestContext& with_populated_planet(starnum_t snum = 1, planetnum_t pnum = 1,
-                                     player_t owner = 1,
-                                     population_t popn = 1000,
+  TestContext& with_populated_planet(starnum_t snum, planetnum_t pnum,
+                                     player_t owner, population_t popn = 1000,
                                      Coordinates capital_coords = {0, 0});
 
   /// Constructs a fluent TestStarBuilder targeting this TestContext.
@@ -899,7 +899,8 @@ private:
 };
 
 /// Fluent builder for constructing consistent test ship entities populated
-/// with canonical template defaults from ShipTemplate.
+/// with canonical template defaults from ShipTemplate. Callers must configure
+/// ownership via `owned_by()` or `unowned()` before building.
 export template <bool HasEntityManager = true>
 class TestShipBuilder {
 public:
@@ -981,6 +982,8 @@ private:
 
   EntityManager* em_{nullptr};
   ship_struct ship_{};
+  bool owner_configured_{false};
+  bool special_configured_{false};
 };
 
 export TestShipBuilder(EntityManager&, ShipType = ShipType::STYPE_BATTLE)
@@ -1127,7 +1130,7 @@ private:
 /// \brief Designated-initializer specification for constructing valid test Race
 /// instances with a safe default password.
 export struct TestRaceSpec {
-  player_t player{1};
+  player_t player{2};
   std::string_view name{"TestRace"};
   std::string_view password{"testpass"};
   std::string_view gov_name;

@@ -34,7 +34,7 @@ void test_role_god_only() {
   TestContext ctx;
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, player_t{1});
-  ctx.setup_game_obj(g);
+  ctx.setup_game_obj(g, player_t{1});
 
   GB::commands::CommandDescriptor desc{
       .name = "mock_god",
@@ -66,7 +66,7 @@ void test_role_no_guests() {
 
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, player_t{1});
-  ctx.setup_game_obj(g);
+  ctx.setup_game_obj(g, player_t{1});
 
   GB::commands::CommandDescriptor desc{
       .name = "mock_no_guests",
@@ -216,7 +216,7 @@ void test_scope_validation() {
   TestContext ctx;
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, player_t{1});
-  ctx.setup_game_obj(g);
+  ctx.setup_game_obj(g, player_t{1});
 
   GB::commands::CommandDescriptor desc{
       .name = "mock_plan_only",
@@ -244,7 +244,7 @@ void test_argument_validation() {
   ctx.create_star("Sol", 1).build();
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, player_t{1});
-  ctx.setup_game_obj(g);
+  ctx.setup_game_obj(g, player_t{1});
   g.set_scope_star(1);
 
   GB::commands::CommandDescriptor desc{
@@ -433,7 +433,7 @@ void test_dispatch_by_command_name() {
   TestContext ctx;
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, player_t{1});
-  ctx.setup_game_obj(g);
+  ctx.setup_game_obj(g, player_t{1});
 
   // Empty or whitespace-only line returns false
   test::expect_false(GB::commands::dispatch_command(g, ""));

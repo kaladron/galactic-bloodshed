@@ -12,8 +12,10 @@ import std;
 
 template <bool HasEntityManager>
 void TestShipBuilder<HasEntityManager>::init(ShipType type) {
-  auto ship = ShipFactory::create_from_template(
-      type, Recipient{player_t{1}, Race::leader_id});
+  auto ship = is_autonomous_ship_type(type)
+                  ? ShipFactory::create_autonomous(type)
+                  : ShipFactory::create_from_template(
+                        type, Recipient{player_t{2}, Race::leader_id});
   ship_ = ShipPersistence::to_struct(*ship);
   ship_.number = 0;
   ship_.on = ship_template(type).has_switch;
@@ -62,6 +64,12 @@ TestShipBuilder<HasEntityManager>&
 TestShipBuilder<HasEntityManager>::owned_by(player_t owner, governor_t gov) {
   ship_.owner = owner;
   ship_.governor = gov;
+  owner_configured_ = true;
+  if (!special_configured_) {
+    if (auto* mind = std::get_if<MindData>(&ship_.special)) {
+      mind->progenitor = owner > 0 ? std::optional{owner} : std::nullopt;
+    }
+  }
   return *this;
 }
 
@@ -70,6 +78,12 @@ TestShipBuilder<HasEntityManager>&
 TestShipBuilder<HasEntityManager>::unowned() {
   ship_.owner = std::nullopt;
   ship_.governor = Race::leader_id;
+  owner_configured_ = true;
+  if (!special_configured_) {
+    if (auto* mind = std::get_if<MindData>(&ship_.special)) {
+      mind->progenitor = std::nullopt;
+    }
+  }
   return *this;
 }
 
@@ -427,6 +441,7 @@ template <bool HasEntityManager>
 TestShipBuilder<HasEntityManager>&
 TestShipBuilder<HasEntityManager>::with_special(SpecialData special) {
   ship_.special = std::move(special);
+  special_configured_ = true;
   return *this;
 }
 
@@ -487,6 +502,11 @@ TestShipBuilder<HasEntityManager>::with_pod(unsigned char temp,
 
 template <bool HasEntityManager>
 std::unique_ptr<Ship> TestShipBuilder<HasEntityManager>::finalize_ship() {
+  if (!owner_configured_) {
+    throw std::logic_error(
+        "TestShipBuilder requires calling owned_by() or unowned() before "
+        "building");
+  }
   auto ship_obj = ShipPersistence::from_struct(std::move(ship_));
   double race_mass = 1.0;
   if (const auto owner = ship_obj->owner(); em_ != nullptr && owner) {

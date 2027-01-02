@@ -94,7 +94,7 @@ int main() {
   // Create GameObj for player 1
   auto& registry = get_test_session_registry();
   GameObj g(ctx.em, registry, player_t{1});
-  ctx.setup_game_obj(g);
+  ctx.setup_game_obj(g, player_t{1});
 
   // 1. Scope rejection at UNIV level
   g.set_scope_univ();
@@ -112,7 +112,7 @@ int main() {
 
   // 3. Guest rejection
   ctx.em.mutate_race(1, [](Race& r) { r.set_role(RaceRole::Guest); });
-  ctx.setup_game_obj(g);
+  ctx.setup_game_obj(g, player_t{1});
   g.set_scope_planet(PlanetId{1, 1});
   g.out.str("");
   ctx.assert_dispatch_rejected(g, "transfer Receiver r 100");
@@ -121,7 +121,7 @@ int main() {
 
   // Restore non-guest race
   ctx.em.mutate_race(1, [](Race& r) { r.set_role(RaceRole::Mortal); });
-  ctx.setup_game_obj(g);
+  ctx.setup_game_obj(g, player_t{1});
   g.set_scope_planet(PlanetId{1, 1});
 
   std::println(std::cout, "Transfer resources");

@@ -420,12 +420,16 @@ void test_deferred_write_spatial_and_ownership_cache_overlay() {
 
 void test_scopes_created_during_outer_unwind() {
   TestContext ctx;
-  ctx.with_galaxy();
-  ctx.em.mutate_race(player_t{1}, [](Race& r) { r.set_tech(10.0); });
+  const auto races = ctx.with_races();
+  ctx.em.mutate_race(races.newcomer, [](Race& r) { r.set_tech(10.0); });
   const shipnum_t committed_ship =
-      TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE).build();
+      TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
+          .owned_by(races.newcomer)
+          .build();
   const shipnum_t aborted_ship =
-      TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE).build();
+      TestShipBuilder(ctx.em, ShipType::STYPE_SHUTTLE)
+          .owned_by(races.newcomer)
+          .build();
 
   struct UnwindRunner {
     std::function<void()> on_destroy;
@@ -439,7 +443,7 @@ void test_scopes_created_during_outer_unwind() {
       // Normal exit inside an active outer unwind still commits and drains.
       {
         auto scope = ctx.em.create_deferred_write_scope();
-        ctx.em.mutate_race(player_t{1}, [](Race& r) { r.set_tech(25.0); });
+        ctx.em.mutate_race(races.newcomer, [](Race& r) { r.set_tech(25.0); });
       }
       {
         auto barrier = ctx.em.create_deletion_barrier();
@@ -450,7 +454,7 @@ void test_scopes_created_during_outer_unwind() {
       // still rolls back the deferred scope and clears the pending deletion.
       try {
         auto scope = ctx.em.create_deferred_write_scope();
-        ctx.em.mutate_race(player_t{1}, [](Race& r) { r.set_tech(999.0); });
+        ctx.em.mutate_race(races.newcomer, [](Race& r) { r.set_tech(999.0); });
         throw std::domain_error("inner scope unwind");
       } catch (const std::domain_error&) {
       }
@@ -466,10 +470,11 @@ void test_scopes_created_during_outer_unwind() {
   }
 
   ctx.em.clear_cache();
-  test::expect_eq(ctx.em.peek_race(player_t{1})->tech(), 25.0);
+  test::expect_eq(ctx.em.peek_race(races.newcomer)->tech(), 25.0);
   test::expect_throws<EntityNotFoundError>(
       [&]() { (void)ctx.em.peek_ship(committed_ship); });
   test::expect_eq(ctx.em.peek_ship(aborted_ship)->number(), aborted_ship);
+  ctx.verify_universe_invariants();
   std::println(std::cout, "✓ test_scopes_created_during_outer_unwind passed");
 }
 

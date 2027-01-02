@@ -11,7 +11,7 @@ Each entity type has a repository that owns its serialization, table layout, and
 Entity tables follow a **two-pattern layout** (see `gb/dal/schema.cc` and `ARCHITECTURE.md`):
 
 - **Plain relational `STRICT` tables** (`tbl_sector` with `WITHOUT ROWID, STRICT`, `tbl_commod`, `tbl_news`, `tbl_telegram`) for flat, queryable rows with no nested collections or variants — accessed directly with `Database&` and `Database::prepare()` / `Statement` (no Glaze, no `Repository<T>` base, no `data` JSON column).
-- **JSON-in-SQLite tables** (`id INTEGER PRIMARY KEY` plus `data TEXT NOT NULL CHECK (json_valid(data))`, with `STORED` generated columns for foreign keys and indexes) for nested/polymorphic documents and tiny zero-generated-column tables — accessed via `JsonStore` + Glaze (`Repository<T>`, or standalone `ShipRepository` for polymorphic `Ship`).
+- **JSON-in-SQLite `STRICT` tables** (`id INTEGER PRIMARY KEY` plus `data TEXT NOT NULL CHECK (json_valid(data) AND json_type(data) = 'object')`, with `STORED` generated columns for foreign keys and indexes) for nested/polymorphic documents and tiny zero-generated-column tables — accessed via `JsonStore` + Glaze (`Repository<T>`, or standalone `ShipRepository` for polymorphic `Ship`).
 
 ## Anatomy of a Repository
 

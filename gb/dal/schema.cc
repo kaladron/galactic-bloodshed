@@ -13,22 +13,22 @@ void initialize_schema(Database& db) {
   const char* tbl_create = R"(
   CREATE TABLE tbl_star(
     id INT PRIMARY KEY NOT NULL CHECK (id >= 1),
-    data TEXT NOT NULL CHECK (json_valid(data)));
+    data TEXT NOT NULL CHECK (json_valid(data) AND json_type(data) = 'object')) STRICT;
 
   CREATE TABLE tbl_race(
     id INT PRIMARY KEY NOT NULL CHECK (id >= 1),
-    data TEXT NOT NULL CHECK (json_valid(data)),
+    data TEXT NOT NULL CHECK (json_valid(data) AND json_type(data) = 'object'),
     gov_ship INT GENERATED ALWAYS AS (json_extract(data, '$.Gov_ship')) STORED,
-    FOREIGN KEY(gov_ship) REFERENCES tbl_ship(id));
+    FOREIGN KEY(gov_ship) REFERENCES tbl_ship(id)) STRICT;
 
   CREATE TABLE tbl_planet(
     star_id INT NOT NULL CHECK (star_id >= 1),
     planet_order INT NOT NULL CHECK (planet_order >= 1),
-    data TEXT NOT NULL CHECK (json_valid(data)),
+    data TEXT NOT NULL CHECK (json_valid(data) AND json_type(data) = 'object'),
     slaved_to INT GENERATED ALWAYS AS (json_extract(data, '$.slaved_to')) STORED,
     PRIMARY KEY(star_id, planet_order),
     FOREIGN KEY(star_id) REFERENCES tbl_star(id),
-    FOREIGN KEY(slaved_to) REFERENCES tbl_race(id));
+    FOREIGN KEY(slaved_to) REFERENCES tbl_race(id)) STRICT;
 
   CREATE TABLE tbl_sector(
     star_id INT NOT NULL CHECK (star_id >= 1),
@@ -52,21 +52,21 @@ void initialize_schema(Database& db) {
 
   CREATE TABLE tbl_power(
     id INT PRIMARY KEY NOT NULL CHECK (id >= 1),
-    data TEXT NOT NULL CHECK (json_valid(data)),
-    FOREIGN KEY(id) REFERENCES tbl_race(id));
+    data TEXT NOT NULL CHECK (json_valid(data) AND json_type(data) = 'object'),
+    FOREIGN KEY(id) REFERENCES tbl_race(id)) STRICT;
 
   CREATE TABLE tbl_universe(
     id INT PRIMARY KEY NOT NULL DEFAULT 1 CHECK (id = 1),
-    data TEXT NOT NULL CHECK (json_valid(data)));
+    data TEXT NOT NULL CHECK (json_valid(data) AND json_type(data) = 'object')) STRICT;
 
   CREATE TABLE tbl_server_state(
     id INT PRIMARY KEY NOT NULL DEFAULT 1 CHECK (id = 1),
-    data TEXT NOT NULL CHECK (json_valid(data)));
+    data TEXT NOT NULL CHECK (json_valid(data) AND json_type(data) = 'object')) STRICT;
 
   CREATE TABLE tbl_block(
     id INT PRIMARY KEY NOT NULL CHECK (id >= 1),
-    data TEXT NOT NULL CHECK (json_valid(data)),
-    FOREIGN KEY(id) REFERENCES tbl_race(id));
+    data TEXT NOT NULL CHECK (json_valid(data) AND json_type(data) = 'object'),
+    FOREIGN KEY(id) REFERENCES tbl_race(id)) STRICT;
 
   CREATE TABLE tbl_commod(
     id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id >= 1),
@@ -97,9 +97,11 @@ void initialize_schema(Database& db) {
 
   CREATE TABLE tbl_ship(
     id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id >= 1),
-    data TEXT NOT NULL CHECK (json_valid(data)),
+    data TEXT NOT NULL CHECK (json_valid(data) AND json_type(data) = 'object'),
     owner INT GENERATED ALWAYS AS (json_extract(data, '$.owner')) STORED,
-    type INT NOT NULL GENERATED ALWAYS AS (json_extract(data, '$.type')) STORED,
+    -- 0..45 = ShipType::STYPE_POD..STYPE_LANDER (pinned in ship_types.cppm and
+    -- ship_repository.cc).
+    type INT NOT NULL GENERATED ALWAYS AS (json_extract(data, '$.type')) STORED CHECK (type BETWEEN 0 AND 45),
     location_kind TEXT NOT NULL GENERATED ALWAYS AS (json_extract(data, '$.location.kind')) STORED,
     frame_kind TEXT GENERATED ALWAYS AS (json_extract(data, '$.location.frame.kind')) STORED,
     orbit_star INT GENERATED ALWAYS AS (
@@ -178,7 +180,7 @@ void initialize_schema(Database& db) {
     FOREIGN KEY(aimed_snum, aimed_pnum) REFERENCES tbl_planet(star_id, planet_order),
     FOREIGN KEY(mind_target_player) REFERENCES tbl_race(id),
     FOREIGN KEY(mind_who_killed) REFERENCES tbl_race(id),
-    FOREIGN KEY(transport_target_ship) REFERENCES tbl_ship(id));
+    FOREIGN KEY(transport_target_ship) REFERENCES tbl_ship(id)) STRICT;
 
   CREATE INDEX idx_ship_owner ON tbl_ship(owner);
   CREATE INDEX idx_ship_orbit ON tbl_ship(orbit_star, orbit_planet, location_kind, frame_kind);
@@ -187,8 +189,10 @@ void initialize_schema(Database& db) {
   CREATE INDEX idx_ship_dest_ship ON tbl_ship(dest_ship);
 
   CREATE TABLE tbl_ship_exam(
-    id INT PRIMARY KEY NOT NULL CHECK (id >= 0),
-    data TEXT NOT NULL CHECK (json_valid(data)));
+    -- 0..45 = ShipType::STYPE_POD..STYPE_LANDER (pinned in ship_types.cppm and
+    -- ship_repository.cc).
+    id INT PRIMARY KEY NOT NULL CHECK (id BETWEEN 0 AND 45),
+    data TEXT NOT NULL CHECK (json_valid(data) AND json_type(data) = 'object')) STRICT;
 
   CREATE TABLE tbl_news(
     id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id >= 1),

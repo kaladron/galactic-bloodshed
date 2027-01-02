@@ -200,6 +200,7 @@ public:
 };
 ```
 - Encapsulates SQLite connection
+- Configures `sqlite3_db_config` guards on open (`DQS_DML = 0`, `DQS_DDL = 0`, `DEFENSIVE = 1`, `TRUSTED_SCHEMA = 0`) plus `PRAGMA foreign_keys = ON`, `journal_mode = WAL`, and `synchronous = NORMAL`
 - Handles connection lifecycle
 - Provides transaction support
 - No business logic
@@ -234,11 +235,11 @@ public:
 ```cpp
 export void initialize_schema(Database& db);
 ```
-- Uses a **two-pattern storage layout** (see `gb/dal/schema.cc` for exact columns and constraints):
+- Uses a **two-pattern storage layout** with `STRICT` enabled on all 13 tables (see `gb/dal/schema.cc` for exact columns and constraints):
   - **Plain relational `STRICT` tables** for flat, queryable rows accessed via `Statement` with no JSON column: `tbl_sector` (14 integer columns, `WITHOUT ROWID, STRICT`, keyed by `(star_id, planet_order, xpos, ypos)` — `(xpos, ypos)` is the single source of truth for sector coordinates, with `CHECK` constraints on percentages, non-negative counts, and `SectorType` `0..8`), `tbl_commod` (13 columns with coupled 5-column nullable bid `CHECK` and `CommodType` `0..3`), `tbl_news` (4 columns, `NewsType` `0..3`, `AUTOINCREMENT`), and `tbl_telegram` (5 columns, `AUTOINCREMENT`).
-  - **Plain `TEXT` JSON tables** (`CHECK (json_valid(data))`) accessed via `JsonStore` + Glaze for nested/polymorphic documents (and small tables with no generated columns), with 1-based primary keys (`CHECK (id >= 1)`, `CHECK (star_id >= 1)`, `CHECK (planet_order >= 1)`, singleton `CHECK (id = 1)` on `tbl_universe` and `tbl_server_state`).
+  - **Plain `TEXT` JSON `STRICT` tables** (`CHECK (json_valid(data) AND json_type(data) = 'object')`) accessed via `JsonStore` + Glaze for nested/polymorphic documents (and small tables with no generated columns), with 1-based primary keys (`CHECK (id >= 1)`, `CHECK (star_id >= 1)`, `CHECK (planet_order >= 1)`, singleton `CHECK (id = 1)` on `tbl_universe` and `tbl_server_state`, and `ShipType` `0..45` on `tbl_ship_exam.id`).
 - Configures 21 `STORED` generated columns extracting relational foreign keys and spatial fields from JSON documents (`tbl_race.gov_ship`, `tbl_planet.slaved_to`, and 19 columns on `tbl_ship` covering owner, type, orbital, destination, protection, aiming, autonomous mind, and transporter target references)
-- Enforces `FOREIGN KEY (...) REFERENCES ...` across all entity tables (`PRAGMA foreign_keys = ON`), plus `NOT NULL` on `tbl_ship.type`, `CHECK (aimed_pnum IS NULL OR aimed_snum IS NOT NULL)` (closing SQLite's `MATCH SIMPLE` gap), and tag-conditional `CHECK` constraints on `tbl_ship` (`location_kind` / `frame_kind` and `order_kind` vs. `orbit_star`, `orbit_planet`, `carrier_id`, `moored_partner_id`, `dest_star`, `dest_planet`, and `dest_ship`). `ShipRepository::save()` rejects dead ships (`!ship.alive()`) with `std::logic_error` rather than storing a generated `alive` column or index. `Berthed` ships store no cached orbit (`orbit_star` and `orbit_planet` are `NULL`); `ShipRepository::find_in_star_system()` walks `carrier_id` via `JsonStore::query_ids_recursive()` (`WITH RECURSIVE`), and `EntityManager::effective_ship_orbit()` resolves a berthed ship's enclosing frame from its root carrier.
+- Enforces `FOREIGN KEY (...) REFERENCES ...` across all entity tables (`PRAGMA foreign_keys = ON`), plus `NOT NULL` and `CHECK (type BETWEEN 0 AND 45)` on `tbl_ship.type`, `CHECK (aimed_pnum IS NULL OR aimed_snum IS NOT NULL)` (closing SQLite's `MATCH SIMPLE` gap), and tag-conditional `CHECK` constraints on `tbl_ship` (`location_kind` / `frame_kind` and `order_kind` vs. `orbit_star`, `orbit_planet`, `carrier_id`, `moored_partner_id`, `dest_star`, `dest_planet`, and `dest_ship`). `ShipRepository::save()` rejects dead ships (`!ship.alive()`) with `std::logic_error` rather than storing a generated `alive` column or index. `Berthed` ships store no cached orbit (`orbit_star` and `orbit_planet` are `NULL`); `ShipRepository::find_in_star_system()` walks `carrier_id` via `JsonStore::query_ids_recursive()` (`WITH RECURSIVE`), and `EntityManager::effective_ship_orbit()` resolves a berthed ship's enclosing frame from its root carrier.
 - Sets up B-Tree indexes on generated columns for high-speed spatial queries (including `idx_ship_orbit`, which satisfies `find_in_star` and `find_on_planet` on `(orbit_star, orbit_planet)` without reading `tbl_ship` rows; SQLite omits the `COVERING` label on indexes over `STORED` generated columns and emits an unmaterialized `DeferredSeek`)
 - Configures SQLite pragmas
 

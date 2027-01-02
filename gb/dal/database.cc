@@ -46,7 +46,33 @@ SqliteStmtPtr prepare_stmt(sqlite3* conn, const char* sql) {
   return SqliteStmtPtr(stmt);
 }
 
-// Apply SQLite pragmas for strict mode (from existing apply_sqlite_strict_mode)
+// Configure SQLite connection flags that fail fast on SQL coding errors and
+// block unsafe schema-level operations.
+void apply_db_config(sqlite3* db) {
+  struct DbConfigOption {
+    int op;
+    int value;
+    std::string_view name;
+  };
+  constexpr std::array<DbConfigOption, 4> options{{
+      {SQLITE_DBCONFIG_DQS_DML, 0, "DQS_DML"},
+      {SQLITE_DBCONFIG_DQS_DDL, 0, "DQS_DDL"},
+      {SQLITE_DBCONFIG_DEFENSIVE, 1, "DEFENSIVE"},
+      {SQLITE_DBCONFIG_TRUSTED_SCHEMA, 0, "TRUSTED_SCHEMA"},
+  }};
+  for (const auto& [op, value, name] : options) {
+    int actual = -1;
+    const int rc = sqlite3_db_config(db, op, value, &actual);
+    if (rc != SQLITE_OK || actual != value) {
+      throw SqliteError(
+          std::format("Failed to set SQLITE_DBCONFIG_{} to {}: {}", name, value,
+                      sqlite3_errmsg(db)),
+          rc);
+    }
+  }
+}
+
+// Apply connection pragmas for foreign-key enforcement, WAL mode, and caching.
 void apply_pragmas(sqlite3* db) {
   const char* pragmas[] = {
       "PRAGMA foreign_keys = ON;",       "PRAGMA journal_mode = WAL;",
@@ -72,8 +98,9 @@ Database::Database(const std::string& path)
         std::format("Failed to open database '{}': {}", path, error), rc);
   }
 
-  // Apply SQLite pragmas for performance and safety
+  // Apply SQLite connection hardening and pragmas for performance and safety
   try {
+    apply_db_config(impl_->conn);
     apply_pragmas(impl_->conn);
   } catch (...) {
     impl_.reset();

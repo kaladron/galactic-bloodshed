@@ -49,6 +49,12 @@ struct meta<ship_struct> {
 
 namespace {
 
+static_assert(
+    std::to_underlying(ShipType::STYPE_POD) == 0 &&
+        std::to_underlying(ShipType::STYPE_LANDER) == 45 && NUMSTYPES == 46,
+    "Keep in sync with tbl_ship and tbl_ship_exam CHECK constraints in "
+    "gb/dal/schema.cc");
+
 [[nodiscard]] std::unique_ptr<Ship>
 deserialize_ship(std::string_view table_name, const std::string& json_str) {
   ship_struct data{};

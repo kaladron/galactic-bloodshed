@@ -976,11 +976,29 @@ int main() {
       corrupt_field(R"("crew_mass":0)", R"("crew_mass":-1.5)");
       corrupt_field(R"("carried_mass":0)", R"("carried_mass":-2.5)");
       const int explorer_raw = std::to_underlying(ShipType::STYPE_EXPLORER);
-      corrupt_field(std::format(R"("type":{})", explorer_raw), R"("type":99)");
-      corrupt_field(std::format(R"("type":{})", explorer_raw), R"("type":-1)");
+      const std::string explorer_type =
+          std::format(R"("type":{})", explorer_raw);
+      for (const std::string_view bad_type :
+           {R"("type":99)", R"("type":46)", R"("type":-1)",
+            R"("type":"bad")"}) {
+        std::string bad_json = *valid_json;
+        const auto pos = bad_json.find(explorer_type);
+        test::expect_ne(pos, std::string::npos);
+        bad_json.replace(pos, explorer_type.size(), bad_type);
+        test::expect_throws<SqliteError>(
+            [&]() { (void)store.store("tbl_ship", 51, bad_json); });
+      }
       corrupt_field(std::format(R"("build_type":{})", explorer_raw),
                     R"("build_type":99)");
       test::expect_true(store.store("tbl_ship", 51, *valid_json));
+      const ship_struct valid_data =
+          ShipPersistence::to_struct(*repo.find_ship(51));
+      for (const int raw_type : {-1, 99}) {
+        ship_struct bad_data = valid_data;
+        bad_data.type = static_cast<ShipType>(raw_type);
+        test::expect_throws<std::invalid_argument>(
+            [&]() { (void)ShipPersistence::from_struct(bad_data); });
+      }
 
       auto unnumbered = ShipFactory::create_from_template(
           ShipType::STYPE_POD, Recipient{player_t{1}, Race::leader_id});

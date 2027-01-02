@@ -395,18 +395,66 @@ int main() {
     initialize_schema(db);
     JsonStore store(db);
 
-    // 1. CHECK (id >= 1) and CHECK (json_valid(data))
+    // 0. Connection-level strictness flags (sqlite3_db_config) and STRICT on
+    // all 13 schema tables
+    test::expect_throws<SqliteError>(
+        [&] { (void)db.prepare(R"(SELECT "hello")"); });
+    test::expect_throws<SqliteError>([&] {
+      db.prepare(R"(CREATE TABLE dqs_t(x TEXT CHECK (x = "hi")))").execute();
+    });
+    {
+      auto ts_stmt = db.prepare("PRAGMA trusted_schema");
+      test::expect_true(ts_stmt.step());
+      test::expect_eq(ts_stmt.column_int(0), 0);
+    }
+    db.prepare("PRAGMA writable_schema = ON").execute();
+    {
+      auto ws_stmt = db.prepare("PRAGMA writable_schema");
+      test::expect_true(ws_stmt.step());
+      test::expect_eq(ws_stmt.column_int(0), 0);
+    }
+    test::expect_throws<SqliteError>(
+        [&] { db.prepare("DELETE FROM sqlite_schema").execute(); });
+    {
+      auto strict_stmt =
+          db.prepare("SELECT COUNT(*), SUM(strict) FROM pragma_table_list "
+                     "WHERE schema = 'main' AND type = 'table' "
+                     "AND name NOT LIKE 'sqlite_%'");
+      test::expect_true(strict_stmt.step());
+      test::expect_eq(strict_stmt.column_int(0), 13);
+      test::expect_eq(strict_stmt.column_int(1), 13);
+    }
+
+    // 1. CHECK (id >= 1), STRICT column typing, and object-only JSON CHECK
     test::expect_throws<SqliteError>([&] { store.store("tbl_star", 0, "{}"); });
     test::expect_throws<SqliteError>([&] { store.store("tbl_race", 0, "{}"); });
-    test::expect_throws<SqliteError>(
-        [&] { store.store("tbl_star", 1, "not-valid-json"); });
+    for (const std::string_view bad_typed_sql : {
+             "INSERT INTO tbl_star(id, data) VALUES('abc', '{}')",
+             "INSERT INTO tbl_star(id, data) VALUES(1.5, '{}')",
+             "INSERT INTO tbl_star(id, data) VALUES(1, X'7b7d')",
+         }) {
+      test::expect_throws<SqliteError>(
+          [&] { db.prepare(bad_typed_sql).execute(); });
+    }
+    for (const std::string_view bad_json :
+         {"not-valid-json", "{a:1}", "123", R"("hi")", "[]", "null", "true"}) {
+      test::expect_throws<SqliteError>(
+          [&] { store.store("tbl_star", 1, std::string{bad_json}); });
+    }
     test::expect_throws<SqliteError>(
         [&] { store.store("tbl_universe", 2, "{}"); });
     test::expect_throws<SqliteError>(
         [&] { store.store("tbl_server_state", 2, "{}"); });
+    // tbl_ship_exam accepts ShipType bounds 0..45 and rejects out-of-range IDs
+    store.store("tbl_ship_exam", 0, "{}");
+    store.store("tbl_ship_exam", 45, "{}");
+    for (const int bad_exam_id : {-1, 46}) {
+      test::expect_throws<SqliteError>(
+          [&] { store.store("tbl_ship_exam", bad_exam_id, "{}"); });
+    }
     std::println(std::cout,
-                 "✓ CHECK (id >= 1), CHECK (id = 1), and CHECK (json_valid) "
-                 "reject invalid rows");
+                 "✓ sqlite3_db_config, STRICT typing, CHECK (id), and "
+                 "object-only JSON CHECK reject invalid rows");
 
     // 2. FOREIGN KEY enforcement on tbl_planet, tbl_sector, tbl_block,
     // tbl_power, tbl_commod, tbl_telegram, and tbl_race
@@ -511,6 +559,11 @@ int main() {
         std::string_view bad_json : {
             R"({"owner":1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}}})",
             R"({"owner":1,"type":null,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}}})",
+            // Non-integer or out-of-range ShipType rejected by STRICT / CHECK
+            R"({"owner":1,"type":"bad","location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}}})",
+            R"({"owner":1,"type":1.5,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}}})",
+            R"({"owner":1,"type":-1,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}}})",
+            R"({"owner":1,"type":46,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}}})",
             R"({"owner":1,"type":6})",
             R"({"owner":1,"type":6,"location":{"kind":"bogus"}})",
             R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"}}})",
@@ -581,10 +634,10 @@ int main() {
     // Valid aimed_snum alone and (aimed_snum, aimed_pnum) pair succeed
     store.store(
         "tbl_ship", 16,
-        R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}},"special":{"snum":1}})");
+        R"({"owner":1,"type":0,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}},"special":{"snum":1}})");
     store.store(
         "tbl_ship", 17,
-        R"({"owner":1,"type":6,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}},"special":{"snum":1,"pnum":1}})");
+        R"({"owner":1,"type":45,"location":{"kind":"spaceborne","frame":{"kind":"deep_space"},"order":{"kind":"none"}},"special":{"snum":1,"pnum":1}})");
     // NULL/omitted owner is permitted only for autonomous VN/Berserker hulls
     store.store(
         "tbl_ship", 13,

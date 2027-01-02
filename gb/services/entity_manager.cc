@@ -190,10 +190,10 @@ struct EntityManager::Storage {
 
   explicit Storage(Database& database)
       : db(database), store(database), races(store), ships(store),
-        planets(store), stars(store), sectors(database), commods(store),
+        planets(store), stars(store), sectors(database), commods(database),
         blocks(store), powers(store), universe_repo(store),
-        server_state_repo(store), ship_exams(store), news(store),
-        telegrams(store) {}
+        server_state_repo(store), ship_exams(store), news(database),
+        telegrams(database) {}
 };
 
 EntityManager::EntityManager(Database& database)

@@ -220,11 +220,7 @@ void test_deferred_write_deletion_rollback_and_commit(TestContext& ctx) {
   ctx.em.mutate_race(5, [&](Race& race) { race.set_gov_ship(ship20_id); });
 
   Commod c{10, 5, 1, CommodType::RESOURCE, 250, PlanetTarget{2, 1}};
-  {
-    JsonStore store(ctx.db);
-    CommodRepository commod_repo(store);
-    commod_repo.save(c);
-  }
+  CommodRepository(ctx.db).save(c);
   ctx.em.clear_cache();
 
   // 1. Delete ship20_id (which recursively kills docked fighter ship21_id and

@@ -18,8 +18,7 @@ void test_commod_repository() {
   // Setup
   TestContext ctx;
   ctx.with_races();
-  JsonStore store(ctx.db);
-  CommodRepository repo(store);
+  CommodRepository repo(ctx.db);
 
   // Test data
   Commod c1{1, 1, 2, CommodType::FUEL, 100, PlanetTarget{1, 1}};
@@ -59,29 +58,85 @@ void test_commod_repository() {
   test::expect_false(none.has_value());
 
   // Remove
-  test::expect_true(repo.remove(1));
+  repo.delete_commod(1);
   test::expect_false(repo.find_by_id(1).has_value());
-  test::expect_true(repo.find_by_id(5).has_value());  // Other still exists
-
-  // Corrupt JSON hydration fails fast via CommodPersistence::from_struct
-  const std::array<std::string_view, 5> corrupt_rows{
-      R"({"id":0,"owner":1,"governor":1,"type":0,"amount":10,"origin":{"star":1,"planet":1}})",
-      R"({"id":20,"owner":1,"governor":0,"type":0,"amount":10,"origin":{"star":1,"planet":1}})",
-      R"({"id":21,"owner":1,"governor":1,"type":99,"amount":10,"origin":{"star":1,"planet":1}})",
-      R"({"id":22,"owner":1,"governor":1,"type":0,"amount":0,"origin":{"star":1,"planet":1}})",
-      R"({"id":23,"owner":1,"governor":1,"type":0,"amount":10,"origin":{"star":1,"planet":1},"active_bid":{"bidder":2,"governor":1,"amount":0,"destination":{"star":1,"planet":1}}})",
-  };
-  for (std::size_t i = 0; i < corrupt_rows.size(); ++i) {
-    const commodnum_t row_id{static_cast<commodnum_t::value_type>(20 + i)};
-    test::expect_true(
-        store.store("tbl_commod", row_id, std::string(corrupt_rows[i])));
-    test::expect_throws<std::invalid_argument>(
-        [&] { (void)repo.find_by_id(row_id); });
+  const auto unbid = test::require_value(repo.find_by_id(5));
+  test::expect_false(unbid.deliver());
+  test::expect_false(unbid.active_bid().has_value());
+  {
+    auto bid_stmt = ctx.db.prepare(
+        "SELECT bidder, bid_governor, bid_amount, star_to, planet_to "
+        "FROM tbl_commod WHERE id = 5");
+    test::expect_true(bid_stmt.step());
+    for (int col = 0; col < 5; ++col) {
+      test::expect_true(bid_stmt.is_null(col));
+    }
   }
-  test::expect_true(store.store(
-      "tbl_commod", 30,
-      R"({"owner":1,"origin":{"star":1,"planet":1},"amount":"bad"})"));
-  test::expect_throws<std::runtime_error>([&] { (void)repo.find_by_id(30); });
+
+  // Relational CHECK, STRICT, and ReadOnlyScope enforcement on tbl_commod
+  test::expect_throws<SqliteError>(
+      [&] { (void)ctx.db.prepare("SELECT data FROM tbl_commod"); });
+  for (const std::string_view bad_sql : {
+           "INSERT INTO tbl_commod(id, owner, governor, type, amount, deliver, "
+           "star_from, planet_from) VALUES(0, 1, 1, 0, 10, 0, 1, 1)",
+           "INSERT INTO tbl_commod(id, owner, governor, type, amount, deliver, "
+           "star_from, planet_from) VALUES(20, 1, 0, 0, 10, 0, 1, 1)",
+           "INSERT INTO tbl_commod(id, owner, governor, type, amount, deliver, "
+           "star_from, planet_from) VALUES(21, 1, 1, 99, 10, 0, 1, 1)",
+           "INSERT INTO tbl_commod(id, owner, governor, type, amount, deliver, "
+           "star_from, planet_from) VALUES(22, 1, 1, 0, 0, 0, 1, 1)",
+           "INSERT INTO tbl_commod(id, owner, governor, type, amount, deliver, "
+           "star_from, planet_from) VALUES(23, 1, 1, 0, 10, 2, 1, 1)",
+           "INSERT INTO tbl_commod(id, owner, governor, type, amount, deliver, "
+           "star_from, planet_from, bidder, bid_governor, bid_amount, star_to, "
+           "planet_to) VALUES(24, 1, 1, 0, 10, 0, 1, 1, 2, 1, 0, 1, 1)",
+           "INSERT INTO tbl_commod(id, owner, governor, type, amount, deliver, "
+           "star_from, planet_from, bidder, bid_governor, bid_amount, star_to, "
+           "planet_to) VALUES(25, 1, 1, 0, 10, 0, 1, 1, 2, 0, 5, 1, 1)",
+           "INSERT INTO tbl_commod(id, owner, governor, type, amount, deliver, "
+           "star_from, planet_from) VALUES(26, 1, 1, 0, 'bad', 0, 1, 1)",
+       }) {
+    test::expect_throws<SqliteError>(
+        [&] { ctx.db.prepare(bad_sql).execute(); });
+  }
+  {
+    auto ro = ctx.db.create_read_only_scope();
+    test::expect_throws<ReadOnlyError>([&] { (void)repo.save(c2); });
+    test::expect_throws<ReadOnlyError>([&] { repo.delete_commod(5); });
+  }
+
+  // CommodPersistence::from_struct rejects invalid storage records directly
+  test::expect_throws<std::invalid_argument>([&] {
+    (void)CommodPersistence::from_struct(commod_struct{
+        .id = 0, .owner = 1, .governor = 1, .amount = 10, .origin = {1, 1}});
+  });
+  test::expect_throws<std::invalid_argument>([&] {
+    (void)CommodPersistence::from_struct(commod_struct{
+        .id = 20, .owner = 1, .governor = 0, .amount = 10, .origin = {1, 1}});
+  });
+  test::expect_throws<std::invalid_argument>([&] {
+    (void)CommodPersistence::from_struct(
+        commod_struct{.id = 21,
+                      .owner = 1,
+                      .governor = 1,
+                      .type = static_cast<CommodType>(99),
+                      .amount = 10,
+                      .origin = {1, 1}});
+  });
+  test::expect_throws<std::invalid_argument>([&] {
+    (void)CommodPersistence::from_struct(commod_struct{
+        .id = 22, .owner = 1, .governor = 1, .amount = 0, .origin = {1, 1}});
+  });
+  test::expect_throws<std::invalid_argument>([&] {
+    (void)CommodPersistence::from_struct(commod_struct{
+        .id = 23,
+        .owner = 1,
+        .governor = 1,
+        .amount = 10,
+        .origin = {1, 1},
+        .active_bid = market_bid_struct{
+            .bidder = 2, .governor = 1, .amount = 0, .destination = {1, 1}}});
+  });
 
   std::println(std::cout, "✓ All CommodRepository tests passed");
 }
@@ -521,29 +576,78 @@ void test_ship_exam_repository() {
   std::println(std::cout, "✓ All ShipExamRepository tests passed");
 }
 
-void test_news_and_telegram_parse_errors() {
+void test_news_and_telegram_relational_constraints() {
   Database db(":memory:");
   initialize_schema(db);
   JsonStore store(db);
   RaceRepository races(store);
   test::expect_true(races.save(make_test_race({.player = player_t{1}})));
 
-  NewsRepository news(store);
+  NewsRepository news(db);
   test::expect_true(news.get_since(NewsType::ANNOUNCE).empty());
-  test::expect_true(
-      store.store("tbl_news", 1, R"({"type":0,"timestamp":1,"id":"bad"})"));
-  test::expect_throws<std::runtime_error>(
-      [&]() { (void)news.get_since(NewsType::ANNOUNCE); });
+  test::expect_throws<SqliteError>(
+      [&] { (void)db.prepare("SELECT data FROM tbl_news"); });
+  test::expect_throws<SqliteError>([&] {
+    db.prepare("INSERT INTO tbl_news(id, type, message, timestamp) "
+               "VALUES('bad', 0, 'x', 1)")
+        .execute();
+  });
+  test::expect_throws<SqliteError>(
+      [&] { (void)news.add(static_cast<NewsType>(99), "bad"); });
+  const auto empty_news_id = news.add(NewsType::ANNOUNCE, "");
+  const auto news_rows = news.get_since(NewsType::ANNOUNCE);
+  test::expect_eq(news_rows.size(), 1u);
+  test::expect_eq(news_rows[0].id, empty_news_id);
+  test::expect_eq(news_rows[0].message, "");
 
-  TelegramRepository telegrams(store);
+  TelegramRepository telegrams(db);
   test::expect_true(telegrams.get(player_t{1}, governor_t{1}).empty());
-  test::expect_true(store.store(
-      "tbl_telegram", 1,
-      R"({"recipient_player":1,"recipient_governor":1,"timestamp":1,"id":"bad"})"));
-  test::expect_throws<std::runtime_error>(
-      [&]() { (void)telegrams.get(player_t{1}, governor_t{1}); });
+  test::expect_throws<SqliteError>(
+      [&] { (void)db.prepare("SELECT data FROM tbl_telegram"); });
+  test::expect_throws<SqliteError>([&] {
+    db.prepare("INSERT INTO tbl_telegram(id, recipient_player, "
+               "recipient_governor, message, timestamp) "
+               "VALUES('bad', 1, 1, 'x', 1)")
+        .execute();
+  });
+  const auto empty_tg_id = telegrams.add(player_t{1}, governor_t{1}, "");
+  const auto tg_rows = telegrams.get(player_t{1}, governor_t{1});
+  test::expect_eq(tg_rows.size(), 1u);
+  test::expect_eq(tg_rows[0].id, empty_tg_id);
+  test::expect_eq(tg_rows[0].message, "");
 
-  std::println(std::cout, "✓ News and Telegram parse-error tests passed");
+  {
+    auto ro = db.create_read_only_scope();
+    test::expect_eq(news.get_since(NewsType::ANNOUNCE).size(), 1u);
+    test::expect_eq(telegrams.count(player_t{1}, governor_t{1}), 1);
+    test::expect_eq(telegrams.get(player_t{1}, governor_t{1}).size(), 1u);
+    test::expect_throws<ReadOnlyError>(
+        [&] { (void)news.add(NewsType::ANNOUNCE, "blocked"); });
+    test::expect_throws<ReadOnlyError>(
+        [&] { (void)news.purge_type(NewsType::ANNOUNCE); });
+    test::expect_throws<ReadOnlyError>([&] { (void)news.purge_all(); });
+    test::expect_throws<ReadOnlyError>(
+        [&] { (void)telegrams.add(player_t{1}, governor_t{1}, "blocked"); });
+    test::expect_throws<ReadOnlyError>(
+        [&] { telegrams.delete_for_governor(player_t{1}, governor_t{1}); });
+    test::expect_throws<ReadOnlyError>([&] { (void)telegrams.purge_all(); });
+  }
+
+  static_assert(!std::is_copy_constructible_v<CommodRepository>);
+  static_assert(!std::is_copy_assignable_v<CommodRepository>);
+  static_assert(std::is_move_constructible_v<CommodRepository>);
+  static_assert(!std::is_move_assignable_v<CommodRepository>);
+  static_assert(!std::is_copy_constructible_v<NewsRepository>);
+  static_assert(!std::is_copy_assignable_v<NewsRepository>);
+  static_assert(std::is_move_constructible_v<NewsRepository>);
+  static_assert(!std::is_move_assignable_v<NewsRepository>);
+  static_assert(!std::is_copy_constructible_v<TelegramRepository>);
+  static_assert(!std::is_copy_assignable_v<TelegramRepository>);
+  static_assert(std::is_move_constructible_v<TelegramRepository>);
+  static_assert(!std::is_move_assignable_v<TelegramRepository>);
+
+  std::println(std::cout,
+               "✓ News and Telegram relational constraint tests passed");
 }
 
 int main() {
@@ -555,7 +659,7 @@ int main() {
   test_universe_repository();
   test_server_state_repository();
   test_ship_exam_repository();
-  test_news_and_telegram_parse_errors();
+  test_news_and_telegram_relational_constraints();
 
   std::println(std::cout, "\n✅ All miscellaneous repository tests passed!");
   return 0;

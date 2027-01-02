@@ -46,8 +46,7 @@ int main() {
   {
     Database db(":memory:");
     initialize_schema(db);
-    JsonStore store(db);
-    NewsRepository news(store);
+    NewsRepository news(db);
 
     // Initial state: news table is empty
     test::expect_true(news.get_since(NewsType::COMBAT).empty());
@@ -84,12 +83,11 @@ int main() {
     std::println(std::cout, "✓ Can optimize database");
   }
 
-  // NewsRepository JSON storage and STORED generated columns
+  // NewsRepository relational storage and AUTOINCREMENT monotonicity
   {
     Database db(":memory:");
     initialize_schema(db);
-    JsonStore store(db);
-    NewsRepository news(store);
+    NewsRepository news(db);
 
     const auto id1 =
         news.add(NewsType::DECLARATION, "First declaration of war");
@@ -101,10 +99,14 @@ int main() {
     test::expect_true(id3 > id2);
     std::println(std::cout, "✓ NewsRepository::add creates incrementing IDs");
 
-    // Verify STORED generated column extraction on tbl_news
-    auto decl_ids =
-        store.query_ids("tbl_news", "type = ? ORDER BY id",
-                        {std::to_underlying(NewsType::DECLARATION)});
+    // Verify indexed type column query on relational tbl_news
+    auto decl_stmt =
+        db.prepare("SELECT id FROM tbl_news WHERE type = ? ORDER BY id");
+    decl_stmt.bind_int(1, std::to_underlying(NewsType::DECLARATION));
+    std::vector<std::int64_t> decl_ids;
+    while (decl_stmt.step()) {
+      decl_ids.push_back(decl_stmt.column_int64(0));
+    }
     test::expect_eq(decl_ids.size(), 2u);
 
     auto decl_all = news.get_since(NewsType::DECLARATION);
@@ -138,12 +140,12 @@ int main() {
                             "preserves monotonic IDs");
   }
 
-  // TelegramRepository JSON storage and STORED generated columns
+  // TelegramRepository relational storage and AUTOINCREMENT monotonicity
   {
     Database db(":memory:");
     initialize_schema(db);
     JsonStore store(db);
-    TelegramRepository telegrams(store);
+    TelegramRepository telegrams(db);
 
     player_t p1{1};
     player_t p2{2};
@@ -398,46 +400,62 @@ int main() {
         [&] { store.store("tbl_block", 99, "{}"); });
     test::expect_throws<SqliteError>(
         [&] { store.store("tbl_power", 99, "{}"); });
-    TelegramRepository telegrams(store);
+    TelegramRepository telegrams(db);
     test::expect_throws<SqliteError>(
         [&] { telegrams.add(player_t{99}, governor_t{1}, "Hi"); });
     test::expect_throws<SqliteError>(
         [&] { telegrams.add(player_t{1}, governor_t{0}, "Hi"); });
-    test::expect_throws<SqliteError>([&] { store.store("tbl_news", 1, "{}"); });
+    // Missing NOT NULL columns and out-of-range NewsType rejected on tbl_news
+    for (const std::string_view bad_news : {
+             "INSERT INTO tbl_news(id) VALUES(1)",
+             "INSERT INTO tbl_news(type, message, timestamp) "
+             "VALUES(-1, 'x', 1)",
+             "INSERT INTO tbl_news(type, message, timestamp) "
+             "VALUES(4, 'x', 1)",
+         }) {
+      test::expect_throws<SqliteError>([&] { db.prepare(bad_news).execute(); });
+    }
 
-    test::expect_throws<SqliteError>([&] {
-      store.store("tbl_commod", 1,
-                  R"({"owner":99,"origin":{"star":1,"planet":1}})");
-    });
-    test::expect_throws<SqliteError>([&] {
-      store.store("tbl_commod", 1,
-                  R"({"owner":1,"origin":{"star":1,"planet":99}})");
-    });
-    // Missing origin rejected by NOT NULL generated columns
-    test::expect_throws<SqliteError>(
-        [&] { store.store("tbl_commod", 1, R"({"owner":1})"); });
-    // Orphan active_bid bidder or destination rejected by FKs
-    test::expect_throws<SqliteError>([&] {
-      store.store(
-          "tbl_commod", 1,
-          R"({"owner":1,"origin":{"star":1,"planet":1},"active_bid":{"bidder":99,"destination":{"star":1,"planet":1}}})");
-    });
-    test::expect_throws<SqliteError>([&] {
-      store.store(
-          "tbl_commod", 1,
-          R"({"owner":1,"origin":{"star":1,"planet":1},"active_bid":{"bidder":1,"destination":{"star":1,"planet":99}}})");
-    });
-    // Half-populated active_bid rejected by coupled CHECK constraint
-    test::expect_throws<SqliteError>([&] {
-      store.store(
-          "tbl_commod", 1,
-          R"({"owner":1,"origin":{"star":1,"planet":1},"active_bid":{"bidder":1}})");
-    });
-    test::expect_throws<SqliteError>([&] {
-      store.store(
-          "tbl_commod", 1,
-          R"({"owner":1,"origin":{"star":1,"planet":1},"active_bid":{"destination":{"star":1,"planet":1}}})");
-    });
+    // Orphan FKs, missing NOT NULL columns, invalid enum, and partial bids
+    // (including bid_governor and bid_amount) rejected on tbl_commod
+    for (const std::string_view bad_commod : {
+             "INSERT INTO tbl_commod(id, owner, governor, type, amount, "
+             "deliver, star_from, planet_from) VALUES(1, 99, 1, 0, 10, 0, 1, "
+             "1)",
+             "INSERT INTO tbl_commod(id, owner, governor, type, amount, "
+             "deliver, star_from, planet_from) VALUES(1, 1, 1, 0, 10, 0, 1, "
+             "99)",
+             "INSERT INTO tbl_commod(id, owner, governor, type, amount, "
+             "deliver) VALUES(1, 1, 1, 0, 10, 0)",
+             "INSERT INTO tbl_commod(id, owner, governor, type, amount, "
+             "deliver, star_from, planet_from) VALUES(1, 1, 1, -1, 10, 0, 1, "
+             "1)",
+             "INSERT INTO tbl_commod(id, owner, governor, type, amount, "
+             "deliver, star_from, planet_from) VALUES(1, 1, 1, 4, 10, 0, 1, 1)",
+             "INSERT INTO tbl_commod(id, owner, governor, type, amount, "
+             "deliver, star_from, planet_from, bidder, bid_governor, "
+             "bid_amount, star_to, planet_to) "
+             "VALUES(1, 1, 1, 0, 10, 0, 1, 1, 99, 1, 5, 1, 1)",
+             "INSERT INTO tbl_commod(id, owner, governor, type, amount, "
+             "deliver, star_from, planet_from, bidder, bid_governor, "
+             "bid_amount, star_to, planet_to) "
+             "VALUES(1, 1, 1, 0, 10, 0, 1, 1, 1, 1, 5, 1, 99)",
+             "INSERT INTO tbl_commod(id, owner, governor, type, amount, "
+             "deliver, star_from, planet_from, bidder) "
+             "VALUES(1, 1, 1, 0, 10, 0, 1, 1, 1)",
+             "INSERT INTO tbl_commod(id, owner, governor, type, amount, "
+             "deliver, star_from, planet_from, star_to, planet_to) "
+             "VALUES(1, 1, 1, 0, 10, 0, 1, 1, 1, 1)",
+             "INSERT INTO tbl_commod(id, owner, governor, type, amount, "
+             "deliver, star_from, planet_from, bidder, bid_amount, star_to, "
+             "planet_to) VALUES(1, 1, 1, 0, 10, 0, 1, 1, 1, 5, 1, 1)",
+             "INSERT INTO tbl_commod(id, owner, governor, type, amount, "
+             "deliver, star_from, planet_from, bidder, bid_governor, star_to, "
+             "planet_to) VALUES(1, 1, 1, 0, 10, 0, 1, 1, 1, 1, 1, 1)",
+         }) {
+      test::expect_throws<SqliteError>(
+          [&] { db.prepare(bad_commod).execute(); });
+    }
     test::expect_throws<SqliteError>(
         [&] { store.store("tbl_race", 2, R"({"Gov_ship":999})"); });
     std::println(

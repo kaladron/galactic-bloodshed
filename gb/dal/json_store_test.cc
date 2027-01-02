@@ -125,12 +125,12 @@ int main() {
 
   // Empty table behavior
   {
-    // find_next_available_id should return 1 for empty table (tbl_commod)
-    const auto next_id = store.find_next_available_id("tbl_commod");
+    // find_next_available_id should return 1 for empty table (tbl_ship)
+    const auto next_id = store.find_next_available_id("tbl_ship");
     test::expect_eq(next_id, 1);
     std::println(std::cout, "✓ Empty table returns ID 1");
 
-    auto ids = store.list_ids("tbl_commod");
+    auto ids = store.list_ids("tbl_ship");
     test::expect_true(ids.empty());
     std::println(std::cout, "✓ Empty table returns empty ID list");
   }
@@ -188,28 +188,38 @@ int main() {
                  "✓ JsonStore respects database transaction rollback");
   }
 
+  // Dedicated JSON table for filtered query and 64-bit ID JsonStore tests
+  db.prepare("CREATE TABLE t_json("
+             "id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id >= 1), "
+             "data TEXT NOT NULL CHECK (json_valid(data)), "
+             "type INT GENERATED ALWAYS AS (json_extract(data, '$.type')) "
+             "STORED, "
+             "timestamp INT GENERATED ALWAYS AS "
+             "(json_extract(data, '$.timestamp')) STORED)")
+      .execute();
+
   // Filtered retrieve_where, count_where, and remove_where
   {
-    store.store("tbl_news", 1,
+    store.store("t_json", 1,
                 R"({"id":1,"type":1,"message":"War","timestamp":100})");
-    store.store("tbl_news", 2,
+    store.store("t_json", 2,
                 R"({"id":2,"type":1,"message":"Skirmish","timestamp":200})");
-    store.store("tbl_news", 3,
+    store.store("t_json", 3,
                 R"({"id":3,"type":2,"message":"Treaty","timestamp":300})");
 
-    test::expect_eq(store.count_where("tbl_news"), 3);
-    test::expect_eq(store.count_where("tbl_news", "type = ?", {1}), 2);
+    test::expect_eq(store.count_where("t_json"), 3);
+    test::expect_eq(store.count_where("t_json", "type = ?", {1}), 2);
 
     auto filtered = store.retrieve_where(
-        "tbl_news", "type = ? AND id > ? ORDER BY timestamp ASC", {1, 1});
+        "t_json", "type = ? AND id > ? ORDER BY timestamp ASC", {1, 1});
     test::expect_eq(filtered.size(), 1u);
     test::expect_contains(filtered[0], "Skirmish");
 
-    test::expect_true(store.remove_where("tbl_news", "type = ?", {1}));
-    test::expect_eq(store.count_where("tbl_news"), 1);
+    test::expect_true(store.remove_where("t_json", "type = ?", {1}));
+    test::expect_eq(store.count_where("t_json"), 1);
 
-    test::expect_true(store.remove_where("tbl_news"));
-    test::expect_eq(store.count_where("tbl_news"), 0);
+    test::expect_true(store.remove_where("t_json"));
+    test::expect_eq(store.count_where("t_json"), 0);
     std::println(
         std::cout,
         "✓ retrieve_where, count_where, and remove_where work correctly");
@@ -233,22 +243,22 @@ int main() {
     constexpr std::int64_t wrap_neg_id = 3'000'000'000LL;
     constexpr std::int64_t trunc_pos_id = 5'000'000'000LL;
     test::expect_true(
-        store.store("tbl_news", wrap_neg_id, R"({"type":1,"timestamp":100})"));
+        store.store("t_json", wrap_neg_id, R"({"type":1,"timestamp":100})"));
     test::expect_true(
-        store.store("tbl_news", trunc_pos_id, R"({"type":1,"timestamp":200})"));
-    const auto all_ids = store.list_ids("tbl_news");
+        store.store("t_json", trunc_pos_id, R"({"type":1,"timestamp":200})"));
+    const auto all_ids = store.list_ids("t_json");
     test::expect_eq(all_ids.size(), 2u);
     test::expect_eq(all_ids[0], wrap_neg_id);
     test::expect_eq(all_ids[1], trunc_pos_id);
 
     const auto queried_ids =
-        store.query_ids("tbl_news", "type = ? ORDER BY id", {1});
+        store.query_ids("t_json", "type = ? ORDER BY id", {1});
     test::expect_eq(queried_ids.size(), 2u);
     test::expect_eq(queried_ids[0], wrap_neg_id);
     test::expect_eq(queried_ids[1], trunc_pos_id);
 
-    test::expect_true(store.remove("tbl_news", wrap_neg_id));
-    test::expect_true(store.remove("tbl_news", trunc_pos_id));
+    test::expect_true(store.remove("t_json", wrap_neg_id));
+    test::expect_true(store.remove("t_json", trunc_pos_id));
   }
 
   // ReadOnlyScope blocks all 4 write methods and Database::optimize across
@@ -264,7 +274,7 @@ int main() {
       test::expect_true(store.is_read_only());
       test::expect_true(second_store.is_read_only());
       test::expect_true(store.retrieve("tbl_star", 1).has_value());
-      test::expect_eq(store.count_where("tbl_news"), 0);
+      test::expect_eq(store.count_where("t_json"), 0);
       test::expect_throws<ReadOnlyError>([&] { db.optimize(); });
       test::expect_throws<ReadOnlyError>(
           [&] { store.store("tbl_star", 77, R"({"id":77})"); });

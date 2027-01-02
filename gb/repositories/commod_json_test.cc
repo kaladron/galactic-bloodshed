@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /// \file commod_json_test.cc
-/// \brief Unit tests for Commod entity SQLite JSON serialization and
-/// EntityManager integration.
+/// \brief Unit tests for Commod entity SQLite persistence and EntityManager
+/// integration.
 
 import dallib;
 import gb.entities;
@@ -20,7 +20,7 @@ int main() {
   JsonStore store(ctx.db);
   PlanetRepository(store).save(Planet{PlanetId{1, 2}});
   PlanetRepository(store).save(Planet{PlanetId{2, 3}});
-  CommodRepository commod_repo(store);
+  CommodRepository commod_repo(ctx.db);
 
   Commod test_commod{42, 1, 2, CommodType::RESOURCE, 500, PlanetTarget{1, 2}};
   test_commod.mark_ready_for_delivery();
@@ -30,7 +30,7 @@ int main() {
                 "Commod::id() must return strong commodnum_t");
   const commodnum_t commodnum{42};
 
-  // Test Repository::save - stores in SQLite as JSON
+  // Test CommodRepository::save - stores in SQLite relationally
   commod_repo.save(test_commod);
 
   // Test EntityManager::peek_commod - reads from SQLite
@@ -102,6 +102,6 @@ int main() {
 
   // Database connection will be cleaned up automatically by Sql destructor
 
-  std::println(std::cout, "Commod SQLite JSON storage test passed!");
+  std::println(std::cout, "Commod SQLite storage test passed!");
   return 0;
 }

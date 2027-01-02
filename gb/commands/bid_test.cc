@@ -288,11 +288,8 @@ int main() {
 
     // 64-bit lot ID accepted by bid and listed by live-ID CommodList
     constexpr commodnum_t wide_lot{5'000'000'000LL};
-    {
-      JsonStore store(ctx.db);
-      CommodRepository(store).save(Commod{wide_lot, seller, 1, CommodType::FUEL,
-                                          25, PlanetTarget{1, 1}});
-    }
+    CommodRepository(ctx.db).save(
+        Commod{wide_lot, seller, 1, CommodType::FUEL, 25, PlanetTarget{1, 1}});
     ctx.assert_dispatch_success(g, "bid 5000000000 250");
     test::expect_contains(g.out.str(), "Bid accepted.");
     test::expect_eq(ctx.em.peek_commod(wide_lot)->bid(), 250);

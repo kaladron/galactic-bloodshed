@@ -465,7 +465,7 @@ public:
 };
 
 /// \brief Persistence hydration boundary between aggregate `sector_struct`
-/// storage records (used by Glaze JSON reflection) and `Sector` entities.
+/// storage records (used by `SectorRepository`) and `Sector` entities.
 export struct SectorPersistence {
   [[nodiscard]] static constexpr const sector_struct&
   to_struct(const Sector& sector) noexcept {

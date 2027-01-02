@@ -69,8 +69,8 @@ private:
   market_bid_struct data_{};
 };
 
-/// \brief Pure aggregate storage record for a market commodity lot (used for
-/// Glaze JSON serialization via `CommodPersistence`).
+/// \brief Pure aggregate storage record for a market commodity lot (used at the
+/// `CommodPersistence` boundary).
 export struct commod_struct {
   commodnum_t id{0};
   player_t owner{0};
@@ -285,7 +285,7 @@ private:
 };
 
 /// \brief Persistence hydration boundary between aggregate `commod_struct`
-/// storage records (used by Glaze JSON reflection) and `Commod` entities.
+/// storage records (used by `CommodRepository`) and `Commod` entities.
 export struct CommodPersistence {
   [[nodiscard]] static Commod from_struct(const commod_struct& data) {
     return Commod{data};

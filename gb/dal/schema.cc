@@ -70,21 +70,30 @@ void initialize_schema(Database& db) {
 
   CREATE TABLE tbl_commod(
     id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id >= 1),
-    data TEXT NOT NULL CHECK (json_valid(data)),
-    owner INT NOT NULL GENERATED ALWAYS AS (json_extract(data, '$.owner')) STORED,
-    bidder INT GENERATED ALWAYS AS (json_extract(data, '$.active_bid.bidder')) STORED,
-    star_from INT NOT NULL GENERATED ALWAYS AS (json_extract(data, '$.origin.star')) STORED,
-    planet_from INT NOT NULL GENERATED ALWAYS AS (json_extract(data, '$.origin.planet')) STORED,
-    star_to INT GENERATED ALWAYS AS (json_extract(data, '$.active_bid.destination.star')) STORED,
-    planet_to INT GENERATED ALWAYS AS (json_extract(data, '$.active_bid.destination.planet')) STORED,
+    owner INT NOT NULL CHECK (owner >= 1),
+    governor INT NOT NULL CHECK (governor >= 1),
+    -- 0..3 = CommodType::RESOURCE..CRYSTAL (pinned in domain_types.cppm).
+    type INT NOT NULL CHECK (type BETWEEN 0 AND 3),
+    amount INT NOT NULL CHECK (amount >= 1),
+    deliver INT NOT NULL CHECK (deliver IN (0, 1)),
+    star_from INT NOT NULL CHECK (star_from >= 1),
+    planet_from INT NOT NULL CHECK (planet_from >= 1),
+    bidder INT CHECK (bidder IS NULL OR bidder >= 1),
+    bid_governor INT CHECK (bid_governor IS NULL OR bid_governor >= 1),
+    bid_amount INT CHECK (bid_amount IS NULL OR bid_amount >= 1),
+    star_to INT CHECK (star_to IS NULL OR star_to >= 1),
+    planet_to INT CHECK (planet_to IS NULL OR planet_to >= 1),
     CHECK (
-      (bidder IS NULL AND star_to IS NULL AND planet_to IS NULL) OR
-      (bidder IS NOT NULL AND star_to IS NOT NULL AND planet_to IS NOT NULL)
+      (bidder IS NULL AND bid_governor IS NULL AND bid_amount IS NULL AND
+       star_to IS NULL AND planet_to IS NULL) OR
+      (bidder IS NOT NULL AND bid_governor IS NOT NULL AND
+       bid_amount IS NOT NULL AND star_to IS NOT NULL AND
+       planet_to IS NOT NULL)
     ),
     FOREIGN KEY(owner) REFERENCES tbl_race(id),
     FOREIGN KEY(bidder) REFERENCES tbl_race(id),
     FOREIGN KEY(star_from, planet_from) REFERENCES tbl_planet(star_id, planet_order),
-    FOREIGN KEY(star_to, planet_to) REFERENCES tbl_planet(star_id, planet_order));
+    FOREIGN KEY(star_to, planet_to) REFERENCES tbl_planet(star_id, planet_order)) STRICT;
 
   CREATE TABLE tbl_ship(
     id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id >= 1),
@@ -182,20 +191,24 @@ void initialize_schema(Database& db) {
 
   CREATE TABLE tbl_news(
     id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id >= 1),
-    data TEXT NOT NULL CHECK (json_valid(data)),
-    type INT NOT NULL GENERATED ALWAYS AS (json_extract(data, '$.type')) STORED,
-    timestamp INT NOT NULL GENERATED ALWAYS AS (json_extract(data, '$.timestamp')) STORED);
+    -- 0..3 = NewsType::ANNOUNCE..TRANSFER (pinned in domain_types.cppm).
+    type INT NOT NULL CHECK (type BETWEEN 0 AND 3),
+    message TEXT NOT NULL,
+    timestamp INT NOT NULL) STRICT;
 
+  -- SQLite appends the implicit rowid `id`, so idx_news_type acts as (type, id)
+  -- for get_since(type, since_id) while idx_news_timestamp covers timestamp
+  -- ordering for full-category reads.
   CREATE INDEX idx_news_type ON tbl_news(type);
   CREATE INDEX idx_news_timestamp ON tbl_news(type, timestamp);
 
   CREATE TABLE tbl_telegram(
     id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id >= 1),
-    data TEXT NOT NULL CHECK (json_valid(data)),
-    recipient_player INT NOT NULL GENERATED ALWAYS AS (json_extract(data, '$.recipient_player')) STORED CHECK (recipient_player >= 1),
-    recipient_governor INT NOT NULL GENERATED ALWAYS AS (json_extract(data, '$.recipient_governor')) STORED CHECK (recipient_governor >= 1),
-    timestamp INT NOT NULL GENERATED ALWAYS AS (json_extract(data, '$.timestamp')) STORED,
-    FOREIGN KEY(recipient_player) REFERENCES tbl_race(id));
+    recipient_player INT NOT NULL CHECK (recipient_player >= 1),
+    recipient_governor INT NOT NULL CHECK (recipient_governor >= 1),
+    message TEXT NOT NULL,
+    timestamp INT NOT NULL,
+    FOREIGN KEY(recipient_player) REFERENCES tbl_race(id)) STRICT;
 
   CREATE INDEX idx_telegram_recipient ON tbl_telegram(recipient_player, recipient_governor);
 )";

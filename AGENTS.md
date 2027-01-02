@@ -8,14 +8,14 @@
 
 - **Language & Toolchain**: C++26 with C++ Modules (prefer `import std;` over `import std.compat;`), CMake 4.0+ (Ninja), LLVM/Clang 22+ with libc++ 22+.
 - **Architecture**: Command-based server with player actions as free functions; see [`ARCHITECTURE.md`](ARCHITECTURE.md) for the full 7-tier architecture, module layout, and data flow.
-- **Database & Paths**: SQLite3 for persistent storage. Default DB path is resolved via `default_db_path()` (`gb.entities:build_config`, joining `PKG_STATE_DIR / "gb.db"`: `build/gamedata/gb.db` in Debug, `/var/lib/galactic-bloodshed/gb.db` in Release). Runtime/test overrides: `GB_DATADIR`, `GB_HELPDIR`, `GB_STATEDIR`.
+- **Database & Paths**: SQLite3 for persistent storage using a two-pattern layout (`gb/dal/schema.cc`): flat queryable tables (`tbl_sector`, `tbl_news`, `tbl_telegram`, `tbl_commod`) are plain `STRICT` relational tables via `Statement`; the other 9 tables (nested/polymorphic documents and tiny zero-generated-column tables) are plain `TEXT` JSON via `JsonStore` + Glaze with `STORED` generated columns strictly for FKs/indexes. Default DB path is resolved via `default_db_path()` (`gb.entities:build_config`, joining `PKG_STATE_DIR / "gb.db"`: `build/gamedata/gb.db` in Debug, `/var/lib/galactic-bloodshed/gb.db` in Release). Runtime/test overrides: `GB_DATADIR`, `GB_HELPDIR`, `GB_STATEDIR`.
 - **Dependencies & License**: Minimal — SQLite3, glaze (JSON), scnlib (parsing). Apache-2.0.
 
 ## Agent Skills
 
 Read the matching skill in `.github/skills/` for full templates, examples, and step-by-step workflows:
 
-- **add-field-to-serialized-entity**: `.github/skills/add-field-to-serialized-entity/SKILL.md` — Add fields to JSON-persisted entities and Glaze metadata.
+- **add-field-to-serialized-entity**: `.github/skills/add-field-to-serialized-entity/SKILL.md` — Add fields to persisted entities (relational columns or JSON/Glaze metadata).
 - **atomic-commit-workflow**: `.github/skills/atomic-commit-workflow/SKILL.md` — Bite-sized (~200 LOC) commits with in-commit tests.
 - **clang-format**: `.github/skills/clang-format/SKILL.md` — Format C++ files before committing.
 - **clang-query-refactoring**: `.github/skills/clang-query-refactoring/SKILL.md` — AST-matcher queries for codebase-wide refactors.
@@ -81,7 +81,7 @@ See also [`gb/commands/AGENTS.md`](gb/commands/AGENTS.md) (command conventions) 
   - Never pass negative balances as signed deltas; use explicit `deposit`/`withdraw` (or `try_withdraw`) or a dedicated delta type such as `temp_delta_t`.
 - **No Hungarian / `k` prefixes**: Use `snake_case` for constants and descriptors (`capital_cmd`, not `kCapitalCmd`).
 - **No migration comments**: State preconditions cleanly rather than documenting past refactors.
-- **Fail-fast on missing internal entities & SQLite constraint errors (no defensive `try/catch`)**: Every `peek_*()` (except `peek_server_state()` and `peek_ship_exam()`, which return cached defaults) throws `EntityNotFoundError` when missing — none return `nullptr` — and `with_*()` forwards directly to `peek_*()` without swallowing exceptions or returning `std::optional`. `JsonStore`/`Database` throw `SqliteError` on constraint violations. Never wrap validated internal ID lookups (`g.snum()`, `where.snum`, parsed `Place` values) or persistence/deletion calls (`mutate_*`, `destroy_ship`, `kill_ship`, `delete_ship`) in `try/catch`; let exceptions propagate. Wrap in `try/catch` **strictly** for untrusted user-supplied raw IDs (e.g., `#123`).
+- **Fail-fast on missing internal entities & SQLite constraint errors (no defensive `try/catch`)**: Every `peek_*()` (except `peek_server_state()` and `peek_ship_exam()`, which return cached defaults) throws `EntityNotFoundError` when missing — none return `nullptr` — and `with_*()` forwards directly to `peek_*()` without swallowing exceptions or returning `std::optional`. `JsonStore`/`Database`/`Statement` throw `SqliteError` on constraint violations. Never wrap validated internal ID lookups (`g.snum()`, `where.snum`, parsed `Place` values) or persistence/deletion calls (`mutate_*`, `destroy_ship`, `kill_ship`, `delete_ship`) in `try/catch`; let exceptions propagate. Wrap in `try/catch` **strictly** for untrusted user-supplied raw IDs (e.g., `#123`).
   - **SQLite threat model**: A corrupted database is unrecoverable — always let the process die. Do not add defensive recovery, rollback-and-continue, extra DAL queries, or speculative cross-column consistency checks solely to detect hand-corrupted SQLite rows, and do not propose them in §8 critiques. Only inspect persisted data to avoid UB (e.g. `std::unreachable()`), avoid silently masking a parse failure as "row missing" (which would overwrite state), or eliminate duplicate storage in the schema/API.
   - **No generic `catch (...)` or swallowing unexpected exceptions**: Aside from central access-control/rejection handling (`gb/commands/dispatch.cc`), untrusted-ID `EntityNotFoundError` lookups, and top-level fatal log-and-exit boundaries (`gb/server/server.cc`, `gb/server/GB_server.cc`), do not add `try/catch` or generic `catch (...)` blocks that swallow exceptions — unexpected exceptions (including `EntityInUseError`, since the server is single-threaded) signal a bug and should kill the server. Use RAII guards (e.g. `Transaction` or a `noexcept(false)` cleanup guard) for rollback/release on unwind instead of `catch (...)`.
 - **Code formatting scope**: Run `clang-format -i` strictly on C++ files (`.cc`, `.cppm`, `.h`, `.hpp`) — **NEVER** on CMake (`CMakeLists.txt`, `*.cmake`) or JSON files.
@@ -126,7 +126,7 @@ Prefer `ctest` over invoking test binaries directly; when running a single binar
 Top-level directories: `gb/` (core C++), `third_party/` (module wrappers: `asio`, `scnlib`, `glaze`, `strong_id`), `client/` (Python client), `docs/`, `help/` (in-game command manuals), `cmake/`, `data/`, `tools/`.
 
 **7-Tier C++26 Module DAG** (see [`ARCHITECTURE.md`](ARCHITECTURE.md) and `.github/skills/n-tier-architecture/SKILL.md`):
-- **Tier 1**: `gb.log` (stderr/journald logger), `dallib` (`Database`, `JsonStore`, `Schema`), `gb.entities` (pure in-memory domain models, strong IDs, `Coordinates`, `Tweakables`)
+- **Tier 1**: `gb.log` (stderr/journald logger), `dallib` (`Database`, `Statement`, `JsonStore`, `Schema`), `gb.entities` (pure in-memory domain models, strong IDs, `Coordinates`, `Tweakables`)
 - **Tier 2**: `gb.repositories` (DAL adapters for all entities)
 - **Tier 3**: `gb.services` (`EntityManager`, `GameObj`, `Place`, `EntityLists`, `SessionRegistry` / `SocketOutbox`, `DeferredWriteScope`)
 - **Tier 4**: `gb.mechanics` (stateless multi-entity rules: `:navigation`, `:combat`, `:construction`, `:visibility`, `:victory`)

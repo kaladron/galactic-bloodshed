@@ -585,8 +585,7 @@ void test_entity_manager_commods() {
 
   std::println(std::cout, "Test: EntityManager commod management");
 
-  JsonStore store(db);
-  CommodRepository repo(store);
+  CommodRepository repo(db);
 
   Commod c{1, 2, 1, CommodType::FUEL, 500, PlanetTarget{1, 1}};
   c.place_bid(MarketBid{1, 1, 100, PlanetTarget{1, 1}});

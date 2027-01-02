@@ -19,9 +19,8 @@ int main() {
   initialize_schema(db);
 
   // Create EntityManager and repositories
-  JsonStore store(db);
   EntityManager em(db);
-  NewsRepository news_repo(store);
+  NewsRepository news_repo(db);
 
   // Add news items
   const auto id1 = news_repo.add(NewsType::ANNOUNCE, "Server started\n");

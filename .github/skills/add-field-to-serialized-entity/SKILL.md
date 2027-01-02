@@ -1,12 +1,12 @@
 ---
 name: add-field-to-serialized-entity
-description: 'Add a new field to a persisted entity (Race, Ship, Planet, Sector, ServerState, etc.). Use when extending a persisted entity stored either as relational SQLite columns (e.g. tbl_sector) or as JSON in SQLite, adding a flag/counter/name to an existing entity, or migrating a feature from filesystem state to database state. Covers struct edit, schema/Statement or Glaze meta update, default values, optional index changes, and updating call sites and tests.'
+description: 'Add a new field to a persisted entity (Race, Ship, Planet, Sector, ServerState, etc.). Use when extending a persisted entity stored either as relational SQLite columns (tbl_sector, tbl_commod, tbl_news, tbl_telegram) or as JSON in SQLite, adding a flag/counter/name to an existing entity, or migrating a feature from filesystem state to database state. Covers struct edit, schema/Statement or Glaze meta update, default values, optional index changes, and updating call sites and tests.'
 user-invocable: false
 ---
 
 # Add a Field to a Serialized Entity
 
-Persisted entities use either **plain relational `STRICT` columns** (e.g., `tbl_sector` via `Database::prepare()` / `Statement`) or **Glaze JSON** in `tbl_<entity>.data` (with optional `STORED` generated columns for foreign keys and indexes). Check `gb/dal/schema.cc` first:
+Persisted entities use either **plain relational `STRICT` columns** (`tbl_sector`, `tbl_commod`, `tbl_news`, `tbl_telegram` via `Database::prepare()` / `Statement`) or **Glaze JSON** in `tbl_<entity>.data` (with optional `STORED` generated columns for foreign keys and indexes). Check `gb/dal/schema.cc` first:
 
 - For a **relational** table, add the column (and `CHECK`/FK constraint if applicable) in `gb/dal/schema.cc` and update the SQL strings, `bind_*`, and `column_*` helpers in its repository `.cc` file (plus the `relational_snapshot_queries` entry in `gb/commands/dispatch_property_test.cc`).
 - For a **JSON** table, follow the Glaze `meta` steps below — miss the meta and the field silently does not persist; miss the default and existing rows deserialize to whatever uninitialized memory had.

@@ -61,7 +61,7 @@ int main() {
   // Test commodities work the same way
   std::println(std::cout, "\nTesting monotonic commod ID management...");
 
-  CommodRepository commod_repo(store);
+  CommodRepository commod_repo(ctx.db);
 
   const auto cid1 = commod_repo.next_available_id();
   test::expect_eq(cid1, 1);

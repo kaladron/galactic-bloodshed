@@ -10,7 +10,7 @@ Each entity type has a repository that owns its serialization, table layout, and
 
 Entity tables follow a **two-pattern layout** (see `gb/dal/schema.cc` and `ARCHITECTURE.md`):
 
-- **Plain relational `STRICT` tables** (e.g., `tbl_sector`, `WITHOUT ROWID, STRICT`) for flat, queryable rows with no nested collections or variants — accessed directly with `Database&` and `Database::prepare()` / `Statement` (no Glaze, no `Repository<T>` base, no `data` JSON column).
+- **Plain relational `STRICT` tables** (`tbl_sector` with `WITHOUT ROWID, STRICT`, `tbl_commod`, `tbl_news`, `tbl_telegram`) for flat, queryable rows with no nested collections or variants — accessed directly with `Database&` and `Database::prepare()` / `Statement` (no Glaze, no `Repository<T>` base, no `data` JSON column).
 - **JSON-in-SQLite tables** (`id INTEGER PRIMARY KEY` plus `data TEXT NOT NULL CHECK (json_valid(data))`, with `STORED` generated columns for foreign keys and indexes) for nested/polymorphic documents and tiny zero-generated-column tables — accessed via `JsonStore` + Glaze (`Repository<T>`, or standalone `ShipRepository` for polymorphic `Ship`).
 
 ## Anatomy of a Repository
@@ -84,7 +84,7 @@ Mirror an existing composite repository (`PlanetRepository`, `SectorRepository`)
 
 ## Monotonic High-Water-Mark ID Allocation
 
-`ShipRepository` (and similar) allocate monotonically increasing IDs (`MAX(id) + 1` or `sqlite_sequence.seq + 1` for `AUTOINCREMENT` tables) so deleted entity IDs are never reused. New repositories should call into `Repository::next_available_id()` / `JsonStore::find_next_available_id()` rather than reimplementing ID allocation.
+`ShipRepository` and `CommodRepository` allocate monotonically increasing IDs (`MAX(id) + 1` or `sqlite_sequence.seq + 1` for `AUTOINCREMENT` tables) so deleted entity IDs are never reused; append-only relational logs (`NewsRepository`, `TelegramRepository`) allocate directly via `INSERT ... RETURNING id` on `INTEGER PRIMARY KEY AUTOINCREMENT`. New JSON-backed repositories should call `Repository::next_available_id()` / `JsonStore::find_next_available_id()` rather than reimplementing ID allocation.
 
 ## Schema Registration
 

@@ -231,28 +231,30 @@ public:
 };
 
 // ============================================================================
-// CommodRepository - Repository for commodity market data
+// CommodRepository - Relational repository for commodity market data
 // ============================================================================
-export class CommodRepository : public Repository<Commod> {
+export class CommodRepository {
+  Database& db;
+
 public:
-  explicit CommodRepository(JsonStore& store)
-      : Repository<Commod>(store, "tbl_commod") {}
+  explicit CommodRepository(Database& database) : db(database) {}
+
+  CommodRepository(const CommodRepository&) = delete (
+      "CommodRepository holds a Database reference; use std::move or "
+      "pass by reference");
+  CommodRepository& operator=(const CommodRepository&) = delete (
+      "CommodRepository holds a Database reference; use std::move or "
+      "pass by reference");
+  CommodRepository(CommodRepository&&) = default;
+  CommodRepository& operator=(CommodRepository&&) = delete (
+      "CommodRepository cannot be move-assigned because it binds a "
+      "Database reference");
 
   // Domain-specific methods
-  std::optional<Commod> find_by_id(commodnum_t id) {
-    return find(id);
-  }
-  bool save(const Commod& commod) {
-    return Repository<Commod>::save(commod.id(), commod);
-  }
-  void delete_commod(commodnum_t id) {
-    store.remove(table_name, id);
-  }
-
-protected:
-  [[nodiscard]] std::optional<std::string>
-  serialize(const Commod& commod) const override;
-  [[nodiscard]] Commod deserialize(const std::string& json_str) const override;
+  [[nodiscard]] std::optional<Commod> find_by_id(commodnum_t id);
+  bool save(const Commod& commod);
+  void delete_commod(commodnum_t id);
+  [[nodiscard]] std::int64_t next_available_id();
 };
 
 // ============================================================================
@@ -373,44 +375,57 @@ protected:
 };
 
 // ============================================================================
-// NewsRepository - Repository for news items
+// NewsRepository - Relational repository for news items
 // ============================================================================
-export class NewsRepository : public Repository<NewsItem> {
+export class NewsRepository {
+  Database& db;
+
 public:
-  explicit NewsRepository(JsonStore& store)
-      : Repository<NewsItem>(store, "tbl_news") {}
+  explicit NewsRepository(Database& database) : db(database) {}
+
+  NewsRepository(const NewsRepository&) = delete (
+      "NewsRepository holds a Database reference; use std::move or "
+      "pass by reference");
+  NewsRepository& operator=(const NewsRepository&) = delete (
+      "NewsRepository holds a Database reference; use std::move or "
+      "pass by reference");
+  NewsRepository(NewsRepository&&) = default;
+  NewsRepository& operator=(NewsRepository&&) = delete (
+      "NewsRepository cannot be move-assigned because it binds a "
+      "Database reference");
 
   news_id_t add(NewsType type, std::string_view message);
-  std::vector<NewsItem> get_since(NewsType type,
-                                  news_id_t since_id = news_id_t{0});
+  [[nodiscard]] std::vector<NewsItem>
+  get_since(NewsType type, news_id_t since_id = news_id_t{0});
   bool purge_type(NewsType type);
   bool purge_all();
-
-protected:
-  [[nodiscard]] std::optional<std::string>
-  serialize(const NewsItem& item) const override;
-  [[nodiscard]] NewsItem
-  deserialize(const std::string& json_str) const override;
 };
 
 // ============================================================================
-// TelegramRepository - Repository for telegram items
+// TelegramRepository - Relational repository for telegram items
 // ============================================================================
-export class TelegramRepository : public Repository<TelegramItem> {
+export class TelegramRepository {
+  Database& db;
+
 public:
-  explicit TelegramRepository(JsonStore& store)
-      : Repository<TelegramItem>(store, "tbl_telegram") {}
+  explicit TelegramRepository(Database& database) : db(database) {}
+
+  TelegramRepository(const TelegramRepository&) = delete (
+      "TelegramRepository holds a Database reference; use std::move or "
+      "pass by reference");
+  TelegramRepository& operator=(const TelegramRepository&) = delete (
+      "TelegramRepository holds a Database reference; use std::move or "
+      "pass by reference");
+  TelegramRepository(TelegramRepository&&) = default;
+  TelegramRepository& operator=(TelegramRepository&&) = delete (
+      "TelegramRepository cannot be move-assigned because it binds a "
+      "Database reference");
 
   telegram_id_t add(player_t player, governor_t governor,
                     std::string_view message);
-  std::vector<TelegramItem> get(player_t player, governor_t governor);
+  [[nodiscard]] std::vector<TelegramItem> get(player_t player,
+                                              governor_t governor);
   void delete_for_governor(player_t player, governor_t governor);
-  int count(player_t player, governor_t governor);
+  [[nodiscard]] int count(player_t player, governor_t governor);
   bool purge_all();
-
-protected:
-  [[nodiscard]] std::optional<std::string>
-  serialize(const TelegramItem& item) const override;
-  [[nodiscard]] TelegramItem
-  deserialize(const std::string& json_str) const override;
 };

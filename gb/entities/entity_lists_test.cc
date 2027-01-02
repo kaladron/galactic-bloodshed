@@ -13,7 +13,7 @@ import std;
 
 namespace {
 
-void populate_base_entities(EntityManager& em, JsonStore& store) {
+void populate_base_entities(EntityManager& em, Database& db, JsonStore& store) {
   RaceRepository races(store);
   for (player_t i{1}; i <= 3; ++i) {
     races.save(make_test_race({
@@ -42,7 +42,7 @@ void populate_base_entities(EntityManager& em, JsonStore& store) {
     planet_repo.save(Planet{PlanetId{2, pn}});
   }
 
-  CommodRepository commod_repo(store);
+  CommodRepository commod_repo(db);
   commod_repo.save(
       Commod{1, 1, 1, CommodType::RESOURCE, 100, PlanetTarget{1, 1}});
   // IDs 2 and 3 intentionally absent to test sparse iteration
@@ -424,7 +424,7 @@ void test_sparse_entity_lists() {
   {
     StarRepository(store).save(Star{1, "Star1"});
     PlanetRepository(store).save(Planet{PlanetId{1, 1}});
-    CommodRepository commods(store);
+    CommodRepository commods(db);
     commods.save(Commod{1, 1, 1, CommodType::RESOURCE, 50, PlanetTarget{1, 1}});
     commods.save(Commod{6, 4, 1, CommodType::CRYSTAL, 200, PlanetTarget{1, 1}});
     commods.save(Commod{3'000'000'000LL, 1, 1, CommodType::FUEL, 10,
@@ -611,7 +611,7 @@ int main() {
   EntityManager em(db);
   JsonStore store(db);
 
-  populate_base_entities(em, store);
+  populate_base_entities(em, db, store);
   test_race_list_readonly(em);
   test_star_list_readonly(em);
   test_star_list_shuffle(em);

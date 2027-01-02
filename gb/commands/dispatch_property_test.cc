@@ -14,18 +14,24 @@ import std;
 
 namespace {
 
-constexpr std::array<std::string_view, 12> json_tables = {
-    "tbl_star",     "tbl_race",         "tbl_planet", "tbl_power",
-    "tbl_universe", "tbl_server_state", "tbl_block",  "tbl_commod",
-    "tbl_ship",     "tbl_ship_exam",    "tbl_news",   "tbl_telegram",
+constexpr std::array<std::string_view, 9> json_tables = {
+    "tbl_star",  "tbl_race",     "tbl_planet",
+    "tbl_power", "tbl_universe", "tbl_server_state",
+    "tbl_block", "tbl_ship",     "tbl_ship_exam",
 };
 
 // Relational tables have no `data` column; project all columns via json_array
 // so NULL, 0, and empty strings stay distinct in snapshots.
-constexpr std::array<std::string_view, 1> relational_snapshot_queries = {
+constexpr std::array<std::string_view, 4> relational_snapshot_queries = {
     "SELECT json_array(star_id, planet_order, xpos, ypos, eff, fert, "
     "mobilization, crystals, resource, popn, troops, owner, type, condition) "
     "FROM tbl_sector ORDER BY star_id, planet_order, xpos, ypos",
+    "SELECT json_array(id, owner, governor, type, amount, deliver, star_from, "
+    "planet_from, bidder, bid_governor, bid_amount, star_to, planet_to) "
+    "FROM tbl_commod ORDER BY id",
+    "SELECT json_array(id, type, message, timestamp) FROM tbl_news ORDER BY id",
+    "SELECT json_array(id, recipient_player, recipient_governor, message, "
+    "timestamp) FROM tbl_telegram ORDER BY id",
 };
 
 constexpr std::array<std::string_view, 11> single_pk_tables = {

@@ -20,15 +20,6 @@ import std;
 namespace glz {
 
 template <>
-struct meta<commod_struct> {
-  using T = commod_struct;
-  static constexpr auto value =
-      object("id", &T::id, "owner", &T::owner, "governor", &T::governor, "type",
-             &T::type, "amount", &T::amount, "deliver", &T::deliver, "origin",
-             &T::origin, "active_bid", &T::active_bid);
-};
-
-template <>
 struct meta<vn_target_struct> {
   using T = vn_target_struct;
   static constexpr auto value =
@@ -84,23 +75,6 @@ struct meta<ShipExam> {
              &T::description);
 };
 
-template <>
-struct meta<NewsItem> {
-  using T = NewsItem;
-  static constexpr auto value =
-      object("id", &T::id, "type", &T::type, "message", &T::message,
-             "timestamp", &T::timestamp);
-};
-
-template <>
-struct meta<TelegramItem> {
-  using T = TelegramItem;
-  static constexpr auto value =
-      object("id", &T::id, "recipient_player", &T::recipient_player,
-             "recipient_governor", &T::recipient_governor, "message",
-             &T::message, "timestamp", &T::timestamp);
-};
-
 }  // namespace glz
 
 namespace {
@@ -140,16 +114,119 @@ std::optional<std::string> write_json_row(const T& value) {
   return out;
 }
 
-}  // namespace
+constexpr std::string_view select_commod_sql =
+    "SELECT id, owner, governor, type, amount, deliver, star_from, "
+    "planet_from, bidder, bid_governor, bid_amount, star_to, planet_to "
+    "FROM tbl_commod WHERE id = ?";
 
-std::optional<std::string>
-CommodRepository::serialize(const Commod& commod) const {
-  return write_json_row(CommodPersistence::to_struct(commod));
+constexpr std::string_view upsert_commod_sql =
+    "INSERT INTO tbl_commod (id, owner, governor, type, amount, deliver, "
+    "star_from, planet_from, bidder, bid_governor, bid_amount, star_to, "
+    "planet_to) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+    "ON CONFLICT(id) DO UPDATE SET owner = excluded.owner, "
+    "governor = excluded.governor, type = excluded.type, "
+    "amount = excluded.amount, deliver = excluded.deliver, "
+    "star_from = excluded.star_from, planet_from = excluded.planet_from, "
+    "bidder = excluded.bidder, bid_governor = excluded.bid_governor, "
+    "bid_amount = excluded.bid_amount, star_to = excluded.star_to, "
+    "planet_to = excluded.planet_to";
+
+constexpr std::string_view next_commod_id_sql =
+    "SELECT MAX("
+    "  IFNULL((SELECT MAX(id) FROM tbl_commod), 0),"
+    "  IFNULL((SELECT seq FROM sqlite_sequence WHERE name = 'tbl_commod'), 0)"
+    ") + 1";
+
+[[nodiscard]] std::int64_t current_unix_timestamp() {
+  return std::chrono::duration_cast<std::chrono::seconds>(
+             std::chrono::system_clock::now().time_since_epoch())
+      .count();
 }
 
-Commod CommodRepository::deserialize(const std::string& json_str) const {
-  return CommodPersistence::from_struct(
-      parse_json_row<commod_struct>(table_name, json_str));
+}  // namespace
+
+std::optional<Commod> CommodRepository::find_by_id(commodnum_t id) {
+  auto stmt = db.prepare(select_commod_sql);
+  stmt.bind_id(1, id);
+  if (!stmt.step()) {
+    return std::nullopt;
+  }
+  const std::optional<market_bid_struct> active_bid =
+      [&]() -> std::optional<market_bid_struct> {
+    if (stmt.is_null(8)) {
+      return std::nullopt;
+    }
+    return market_bid_struct{
+        .bidder = player_t{stmt.column_int(8)},
+        .governor = governor_t{stmt.column_int(9)},
+        .amount = stmt.column_int64(10),
+        .destination =
+            planet_target_struct{
+                .star = starnum_t{static_cast<starnum_t::value_type>(
+                    stmt.column_int64(11))},
+                .planet = planetnum_t{static_cast<planetnum_t::value_type>(
+                    stmt.column_int64(12))},
+            },
+    };
+  }();
+  return CommodPersistence::from_struct(commod_struct{
+      .id = commodnum_t{stmt.column_int64(0)},
+      .owner = player_t{stmt.column_int(1)},
+      .governor = governor_t{stmt.column_int(2)},
+      .type = static_cast<CommodType>(stmt.column_int(3)),
+      .amount = stmt.column_int64(4),
+      .deliver = stmt.column_bool(5),
+      .origin =
+          planet_target_struct{
+              .star = starnum_t{static_cast<starnum_t::value_type>(
+                  stmt.column_int64(6))},
+              .planet = planetnum_t{static_cast<planetnum_t::value_type>(
+                  stmt.column_int64(7))},
+          },
+      .active_bid = active_bid,
+  });
+}
+
+bool CommodRepository::save(const Commod& commod) {
+  const commod_struct& raw = CommodPersistence::to_struct(commod);
+  auto stmt = db.prepare(upsert_commod_sql);
+  stmt.bind_id(1, raw.id);
+  stmt.bind_id(2, raw.owner);
+  stmt.bind_id(3, raw.governor);
+  stmt.bind_int(4, std::to_underlying(raw.type));
+  stmt.bind_int64(5, raw.amount);
+  stmt.bind_bool(6, raw.deliver);
+  stmt.bind_id(7, raw.origin.star);
+  stmt.bind_id(8, raw.origin.planet);
+  if (raw.active_bid) {
+    stmt.bind_id(9, raw.active_bid->bidder);
+    stmt.bind_id(10, raw.active_bid->governor);
+    stmt.bind_int64(11, raw.active_bid->amount);
+    stmt.bind_id(12, raw.active_bid->destination.star);
+    stmt.bind_id(13, raw.active_bid->destination.planet);
+  } else {
+    stmt.bind_null(9);
+    stmt.bind_null(10);
+    stmt.bind_null(11);
+    stmt.bind_null(12);
+    stmt.bind_null(13);
+  }
+  stmt.execute();
+  return true;
+}
+
+void CommodRepository::delete_commod(commodnum_t id) {
+  auto stmt = db.prepare("DELETE FROM tbl_commod WHERE id = ?");
+  stmt.bind_id(1, id);
+  stmt.execute();
+}
+
+std::int64_t CommodRepository::next_available_id() {
+  auto stmt = db.prepare(next_commod_id_sql);
+  if (!stmt.step()) {
+    return 1;
+  }
+  return stmt.column_int64(0);
 }
 
 std::optional<std::string> BlockRepository::serialize(const Block& b) const {
@@ -244,91 +321,109 @@ ShipExam ShipExamRepository::deserialize(const std::string& json_str) const {
   return parse_json_row<ShipExam>(table_name, json_str);
 }
 
-std::optional<std::string>
-NewsRepository::serialize(const NewsItem& item) const {
-  return write_json_row(item);
-}
-
-NewsItem NewsRepository::deserialize(const std::string& json_str) const {
-  return parse_json_row<NewsItem>(table_name, json_str);
-}
-
 news_id_t NewsRepository::add(NewsType type, std::string_view message) {
-  const auto now = std::chrono::system_clock::now();
-  const auto timestamp =
-      std::chrono::duration_cast<std::chrono::seconds>(now.time_since_epoch())
-          .count();
-  const news_id_t id{next_available_id()};
-  const NewsItem item{
-      .id = id,
-      .type = type,
-      .message = std::string(message),
-      .timestamp = timestamp,
-  };
-  save(id, item);
-  return id;
+  auto stmt = db.prepare("INSERT INTO tbl_news (type, message, timestamp) "
+                         "VALUES (?, ?, ?) RETURNING id");
+  stmt.bind_int(1, std::to_underlying(type));
+  stmt.bind_text(2, message);
+  stmt.bind_int64(3, current_unix_timestamp());
+  if (!stmt.step()) {
+    throw SqliteError("INSERT INTO tbl_news RETURNING id returned no row");
+  }
+  return news_id_t{stmt.column_int64(0)};
 }
 
 std::vector<NewsItem> NewsRepository::get_since(NewsType type,
                                                 news_id_t since_id) {
-  return find_where("type = ? AND id > ? ORDER BY timestamp ASC, id ASC",
-                    {std::to_underlying(type), since_id});
+  auto stmt =
+      db.prepare("SELECT id, type, message, timestamp FROM tbl_news "
+                 "WHERE type = ? AND id > ? ORDER BY timestamp ASC, id ASC");
+  stmt.bind_int(1, std::to_underlying(type));
+  stmt.bind_id(2, since_id);
+  std::vector<NewsItem> items;
+  while (stmt.step()) {
+    items.push_back(NewsItem{
+        .id = news_id_t{stmt.column_int64(0)},
+        .type = static_cast<NewsType>(stmt.column_int(1)),
+        .message = stmt.column_text(2),
+        .timestamp = stmt.column_int64(3),
+    });
+  }
+  return items;
 }
 
 bool NewsRepository::purge_type(NewsType type) {
-  return remove_where("type = ?", {std::to_underlying(type)});
+  auto stmt = db.prepare("DELETE FROM tbl_news WHERE type = ?");
+  stmt.bind_int(1, std::to_underlying(type));
+  stmt.execute();
+  return true;
 }
 
 bool NewsRepository::purge_all() {
-  return remove_where();
-}
-
-std::optional<std::string>
-TelegramRepository::serialize(const TelegramItem& item) const {
-  return write_json_row(item);
-}
-
-TelegramItem
-TelegramRepository::deserialize(const std::string& json_str) const {
-  return parse_json_row<TelegramItem>(table_name, json_str);
+  db.prepare("DELETE FROM tbl_news").execute();
+  return true;
 }
 
 telegram_id_t TelegramRepository::add(player_t player, governor_t governor,
                                       std::string_view message) {
-  const auto now = std::chrono::system_clock::now();
-  const auto timestamp =
-      std::chrono::duration_cast<std::chrono::seconds>(now.time_since_epoch())
-          .count();
-  const telegram_id_t id{next_available_id()};
-  const TelegramItem item{
-      .id = id,
-      .recipient_player = player,
-      .recipient_governor = governor,
-      .message = std::string(message),
-      .timestamp = timestamp,
-  };
-  save(id, item);
-  return id;
+  auto stmt =
+      db.prepare("INSERT INTO tbl_telegram "
+                 "(recipient_player, recipient_governor, message, timestamp) "
+                 "VALUES (?, ?, ?, ?) RETURNING id");
+  stmt.bind_id(1, player);
+  stmt.bind_id(2, governor);
+  stmt.bind_text(3, message);
+  stmt.bind_int64(4, current_unix_timestamp());
+  if (!stmt.step()) {
+    throw SqliteError("INSERT INTO tbl_telegram RETURNING id returned no row");
+  }
+  return telegram_id_t{stmt.column_int64(0)};
 }
 
 std::vector<TelegramItem> TelegramRepository::get(player_t player,
                                                   governor_t governor) {
-  return find_where("recipient_player = ? AND recipient_governor = ? "
-                    "ORDER BY timestamp ASC, id ASC",
-                    {player, governor});
+  auto stmt = db.prepare(
+      "SELECT id, recipient_player, recipient_governor, message, timestamp "
+      "FROM tbl_telegram WHERE recipient_player = ? AND recipient_governor = ? "
+      "ORDER BY timestamp ASC, id ASC");
+  stmt.bind_id(1, player);
+  stmt.bind_id(2, governor);
+  std::vector<TelegramItem> items;
+  while (stmt.step()) {
+    items.push_back(TelegramItem{
+        .id = telegram_id_t{stmt.column_int64(0)},
+        .recipient_player = player_t{stmt.column_int(1)},
+        .recipient_governor = governor_t{stmt.column_int(2)},
+        .message = stmt.column_text(3),
+        .timestamp = stmt.column_int64(4),
+    });
+  }
+  return items;
 }
 
 void TelegramRepository::delete_for_governor(player_t player,
                                              governor_t governor) {
-  remove_where("recipient_player = ? AND recipient_governor = ?",
-               {player, governor});
+  auto stmt = db.prepare("DELETE FROM tbl_telegram "
+                         "WHERE recipient_player = ? AND "
+                         "recipient_governor = ?");
+  stmt.bind_id(1, player);
+  stmt.bind_id(2, governor);
+  stmt.execute();
 }
 
 int TelegramRepository::count(player_t player, governor_t governor) {
-  return count_where("recipient_player = ? AND recipient_governor = ?",
-                     {player, governor});
+  auto stmt = db.prepare("SELECT COUNT(*) FROM tbl_telegram "
+                         "WHERE recipient_player = ? AND "
+                         "recipient_governor = ?");
+  stmt.bind_id(1, player);
+  stmt.bind_id(2, governor);
+  if (!stmt.step()) {
+    return 0;
+  }
+  return stmt.column_int(0);
 }
 
 bool TelegramRepository::purge_all() {
-  return remove_where();
+  db.prepare("DELETE FROM tbl_telegram").execute();
+  return true;
 }

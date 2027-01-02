@@ -659,8 +659,7 @@ void test_universe_invariants() {
   // Add a commodity
   Commod commod{1,   races.empire,      1, CommodType::RESOURCE,
                 500, PlanetTarget{1, 1}};
-  JsonStore store(ctx.db);
-  CommodRepository(store).save(commod);
+  CommodRepository(ctx.db).save(commod);
 
   // Standard world satisfies all invariants
   test::expect_no_throw([&]() { ctx.verify_universe_invariants(); },

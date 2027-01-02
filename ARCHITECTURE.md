@@ -235,9 +235,9 @@ public:
 export void initialize_schema(Database& db);
 ```
 - Uses a **two-pattern storage layout** (see `gb/dal/schema.cc` for exact columns and constraints):
-  - **Plain relational `STRICT` tables** for flat, queryable rows accessed via `Statement` with no JSON column: `tbl_sector` (14 integer columns, `WITHOUT ROWID, STRICT`, keyed by `(star_id, planet_order, xpos, ypos)` — `(xpos, ypos)` is the single source of truth for sector coordinates, with `CHECK` constraints on percentages, non-negative counts, and `SectorType` `0..8`).
+  - **Plain relational `STRICT` tables** for flat, queryable rows accessed via `Statement` with no JSON column: `tbl_sector` (14 integer columns, `WITHOUT ROWID, STRICT`, keyed by `(star_id, planet_order, xpos, ypos)` — `(xpos, ypos)` is the single source of truth for sector coordinates, with `CHECK` constraints on percentages, non-negative counts, and `SectorType` `0..8`), `tbl_commod` (13 columns with coupled 5-column nullable bid `CHECK` and `CommodType` `0..3`), `tbl_news` (4 columns, `NewsType` `0..3`, `AUTOINCREMENT`), and `tbl_telegram` (5 columns, `AUTOINCREMENT`).
   - **Plain `TEXT` JSON tables** (`CHECK (json_valid(data))`) accessed via `JsonStore` + Glaze for nested/polymorphic documents (and small tables with no generated columns), with 1-based primary keys (`CHECK (id >= 1)`, `CHECK (star_id >= 1)`, `CHECK (planet_order >= 1)`, singleton `CHECK (id = 1)` on `tbl_universe` and `tbl_server_state`).
-- Configures `STORED` generated columns extracting relational foreign keys and spatial fields from JSON documents (`tbl_race.gov_ship`, `tbl_planet.slaved_to`, `tbl_commod` owner/bidder/origin/destination planets, and `tbl_ship` orbital, destination, protection, aiming, autonomous mind, and transporter target references)
+- Configures `STORED` generated columns extracting relational foreign keys and spatial fields from JSON documents (`tbl_race.gov_ship`, `tbl_planet.slaved_to`, and `tbl_ship` orbital, destination, protection, aiming, autonomous mind, and transporter target references)
 - Enforces `FOREIGN KEY (...) REFERENCES ...` across all entity tables (`PRAGMA foreign_keys = ON`), plus `CHECK (alive = 1)` and tag-conditional `CHECK` constraints on `tbl_ship` (`location_kind` / `frame_kind` and `order_kind` vs. `orbit_star`, `orbit_planet`, `carrier_id`, `moored_partner_id`, `dest_star`, `dest_planet`, and `dest_ship`). `Berthed` ships store no cached orbit (`orbit_star` and `orbit_planet` are `NULL`); `ShipRepository::find_in_star_system()` walks `carrier_id` via `JsonStore::query_ids_recursive()` (`WITH RECURSIVE`), and `EntityManager::effective_ship_orbit()` resolves a berthed ship's enclosing frame from its root carrier.
 - Sets up B-Tree indexes on generated columns for high-speed spatial queries
 - Configures SQLite pragmas
@@ -288,25 +288,25 @@ public:
 
 **Specific Repositories**
 
-JSON-backed monomorphic game entities use a value-returning `Repository<T>` adapter backed by `JsonStore` + Glaze, flat relational tables use a standalone `Database&` repository backed by `Statement` (`SectorRepository`), and polymorphic `Ship` entities use a dedicated `ShipRepository` returning `std::unique_ptr<Ship>`:
+JSON-backed monomorphic game entities use a value-returning `Repository<T>` adapter backed by `JsonStore` + Glaze, flat relational tables use standalone `Database&` repositories backed by `Statement` (`SectorRepository`, `CommodRepository`, `NewsRepository`, `TelegramRepository`), and polymorphic `Ship` entities use a dedicated `ShipRepository` returning `std::unique_ptr<Ship>`:
 
 - **`RaceRepository`**: Player races (`tbl_race`)
 - **`ShipRepository`**: Polymorphic spacecraft (`tbl_ship`, standalone `std::unique_ptr<Ship>` interface)
 - **`PlanetRepository`**: Planets (`tbl_planet`)
 - **`StarRepository`**: Star systems (`tbl_star`)
 - **`SectorRepository`**: Planet surface sector maps (`tbl_sector`, standalone relational repository on `Database&` + `Statement`)
-- **`CommodRepository`**: Commodity market lots (`tbl_commod`)
+- **`CommodRepository`**: Commodity market lots (`tbl_commod`, standalone relational repository on `Database&` + `Statement`)
 - **`BlockRepository`**: Alliance power blocks (`tbl_block`)
 - **`PowerRepository`**: Imperial power reports (`tbl_power`)
-- **`NewsRepository`**: Galactic news dispatches (`tbl_news`, `Repository<NewsItem>`)
-- **`TelegramRepository`**: Governor telegrams (`tbl_telegram`, `Repository<TelegramItem>`)
+- **`NewsRepository`**: Galactic news dispatches (`tbl_news`, standalone relational repository allocating IDs via `INSERT ... RETURNING id`)
+- **`TelegramRepository`**: Governor telegrams (`tbl_telegram`, standalone relational repository allocating IDs via `INSERT ... RETURNING id`)
 - **`UniverseRepository`**: Galaxy-wide state (`tbl_universe`)
 - **`ServerStateRepository`**: Turn/segment schedule state (`tbl_server_state`)
 - **`ShipExamRepository`**: Ship class examination blueprints (`tbl_ship_exam`)
 
 **Monomorphic `Repository<T>`, Relational Repositories, and Polymorphic `ShipRepository`**
 
-JSON-backed monomorphic entities (`Planet`, `Star`, `Commod`, `Block`, `Power`, `Universe`, `NewsItem`, `TelegramItem`, `ServerState`, `ShipExam`) have no subclasses, so inheriting `Repository<T>` and returning `std::optional<T>` by value is fast and slice-free. `SectorRepository` omits `Repository<Sector>` and Glaze because `tbl_sector` is stored directly as 14 integer columns (`WITHOUT ROWID, STRICT`) and batch-saved by reusing a single prepared `Statement`. By contrast, `Ship` is the root of a polymorphic hierarchy (`FactoryShip`, `VonNeumannShip`, `BerserkerShip`, `SpaceMirrorShip`, etc.) with `protected` constructors and deleted copy/move operations. `ShipRepository` therefore omits `Repository<Ship>` and returns `std::unique_ptr<Ship>` from `find_ship(shipnum_t)`, preventing object slicing at compile time while also exposing SQLite-indexed spatial lookups (`find_in_star`, `find_on_planet`, `find_in_hangar`, `find_by_owner`, `find_alive`).
+JSON-backed monomorphic entities (`Race`, `Planet`, `Star`, `Block`, `Power`, `Universe`, `ServerState`, `ShipExam`) have no subclasses, so inheriting `Repository<T>` and returning `std::optional<T>` by value is fast and slice-free. `SectorRepository`, `CommodRepository`, `NewsRepository`, and `TelegramRepository` omit `Repository<T>` and Glaze because their tables are stored directly as plain `STRICT` relational columns (`SectorRepository::save_map()` reuses one prepared `Statement` across dirty sectors; `NewsRepository::add()` and `TelegramRepository::add()` return `AUTOINCREMENT` IDs via `INSERT ... RETURNING id`). By contrast, `Ship` is the root of a polymorphic hierarchy (`FactoryShip`, `VonNeumannShip`, `BerserkerShip`, `SpaceMirrorShip`, etc.) with `protected` constructors and deleted copy/move operations. `ShipRepository` therefore omits `Repository<Ship>` and returns `std::unique_ptr<Ship>` from `find_ship(shipnum_t)`, preventing object slicing at compile time while also exposing SQLite-indexed spatial lookups (`find_in_star`, `find_on_planet`, `find_in_hangar`, `find_by_owner`, `find_alive`).
 
 #### Design Principles
 - **Type safety**: Strong typing for all operations, preserving polymorphic vtables for `Ship`

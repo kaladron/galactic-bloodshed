@@ -198,7 +198,7 @@ void test_do_turn_market_and_maintenance() {
                 100, PlanetTarget{1, 1}};
   commod.place_bid(
       MarketBid{player_t{2}, governor_t{1}, 500, PlanetTarget{2, 1}});
-  CommodRepository commod_repo(store);
+  CommodRepository commod_repo(db);
   commod_repo.save(commod);
 
   NullSessionRegistry session_registry;
@@ -386,7 +386,7 @@ void test_process_market_transactions_isolated() {
   planet_repo.save(planet1);
   planet_repo.save(planet2);
 
-  CommodRepository commod_repo(store);
+  CommodRepository commod_repo(db);
 
   // 1. Undelivered lot: delivery flag is updated to true on first pass
   Commod lot1{1,  player_t{1},       governor_t{1}, CommodType::FUEL,
@@ -1517,7 +1517,7 @@ void test_end_to_end_multi_turn_game_lifecycle() {
   // 5. Post a market commodity lot from Player 2 with a bid from Player 3
   Commod lot{1, 2, 1, CommodType::RESOURCE, 200, home0};
   lot.place_bid(MarketBid{3, 1, 300, home1});
-  CommodRepository(store).save(lot);
+  CommodRepository(db).save(lot);
 
   em.clear_cache();
   test::verify_universe_invariants(em);
